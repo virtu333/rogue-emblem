@@ -1744,6 +1744,11 @@
       "faction": "ember",
       "frame": 89
     },
+    "lord_astrid_promoted__storm_rider": {
+      "source": "generated",
+      "faction": "ember",
+      "variant": true
+    },
     "lord_cael": {
       "source": "rebuilt",
       "faction": "ember",
@@ -1758,6 +1763,11 @@
       "source": "rebuilt",
       "faction": "ember",
       "frame": 91
+    },
+    "lord_cael_promoted__old_guard": {
+      "source": "generated",
+      "faction": "ember",
+      "variant": true
     },
     "lord_edric": {
       "source": "rebuilt",
@@ -1774,6 +1784,11 @@
       "faction": "ember",
       "frame": 93
     },
+    "lord_edric_promoted__ashen_crown": {
+      "source": "generated",
+      "faction": "ember",
+      "variant": true
+    },
     "lord_kira": {
       "source": "rebuilt",
       "faction": "ember",
@@ -1788,6 +1803,11 @@
       "source": "rebuilt",
       "faction": "ember",
       "frame": 95
+    },
+    "lord_kira_promoted__field_marshal": {
+      "source": "generated",
+      "faction": "ember",
+      "variant": true
     },
     "lord_rowan": {
       "source": "rebuilt",
@@ -1804,6 +1824,11 @@
       "faction": "ember",
       "frame": 97
     },
+    "lord_rowan_promoted__black_banner": {
+      "source": "generated",
+      "faction": "ember",
+      "variant": true
+    },
     "lord_sera": {
       "source": "rebuilt",
       "faction": "ember",
@@ -1819,6 +1844,11 @@
       "faction": "ember",
       "frame": 99
     },
+    "lord_sera_promoted__hollow_sun_vestments": {
+      "source": "generated",
+      "faction": "ember",
+      "variant": true
+    },
     "lord_voss": {
       "source": "rebuilt",
       "faction": "ember",
@@ -1833,6 +1863,11 @@
       "source": "rebuilt",
       "faction": "ember",
       "frame": 101
+    },
+    "lord_voss_promoted__winter_ranger": {
+      "source": "generated",
+      "faction": "ember",
+      "variant": true
     },
     "special_old_knight": {
       "source": "rebuilt",

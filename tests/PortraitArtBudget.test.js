@@ -79,7 +79,8 @@ describe('portrait variety texture budget', () => {
       }
     };
     walk(PC98);
-    expect(bytes / 1e6).toBeLessThan(6); // 5.4 MB with ~240 variant faces
+    // 5.4 MB with ~240 variant faces; +0.2 MB for the Wardrobe's 14 outfit figures (2026-12-21)
+    expect(bytes / 1e6).toBeLessThan(6.5);
     expect(fs.existsSync(path.join(PC98, 'manifest.json'))).toBe(false); // provenance is not shipped
     const provenance = JSON.parse(
       fs.readFileSync(path.join(ROOT, 'tools/art/pc98/provenance.json'), 'utf8'),

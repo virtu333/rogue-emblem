@@ -16,22 +16,58 @@
     "pitch": 23.51,
     "at": "2026-10-27T07:35:32.079Z"
   },
+  "astrid_promoted__storm_rider": {
+    "take": "storm_rider_promoted-2",
+    "portrait": "lord_astrid_promoted__storm_rider",
+    "model": "gemini-3-pro-image",
+    "prompt": "Create ONE original production tactical MAP SPRITE for a tactics RPG. Image 1 is the owner-approved target style: copy the craftsmanship, compact proportions, purposeful pixel clusters and strong dark contour of its SMALL ON-MAP figures (not the terrain). Image 2 is an approved sprite made for this set: match its pixel scale, rendering and framing exactly (one figure, whole body and weapon visible, centred with a wide empty margin). The remaining images are the IDENTITY of this character (a large detailed sprite and a portrait): keep their face, hair, headgear, colours, costume and signature weapon, but redraw them at map size — simplify ornament into a few large identity-bearing shapes, never shrink the big drawing. Detailed late-16-bit pixel art, about 4 heads tall, the figure about 56 art pixels tall, every art pixel drawn as a crisp, equal, square block (a clean pixel grid, no anti-aliasing, no sub-pixel detail, no blur), readable face with a lit cheek and dark eyes, clearly grouped metal/cloth/skin colours, 1-pixel dark outline. Idle three-quarter stance facing slightly right, slight overhead map angle, feet planted. BACKGROUND: perfectly flat solid pure magenta (#FF00FF) filling the entire canvas — no floor, no shadow, no gradient, no glow, no text, no ring, no frame. Do not use magenta or pink anywhere on the figure. PIXEL SCALE IS THE POINT OF THIS IMAGE: the whole character, head to feet, is only about 56 pixels tall, like image 2 — big chunky square pixels, each about one fortieth of the image height, the head only about 12 pixels tall. The identity images are drawn at a much higher resolution: do NOT copy their resolution or their fine detail; redraw the same character with far fewer, larger pixels, as a small map sprite. Image 2 IS this same person, an approved map sprite of them: keep exactly its pixel scale, framing, face, hair, build, stance, weapon (and mount, if any), and change ONLY the clothes and armour to the new outfit shown in image 3 (a portrait of this person wearing it). Keep the outfit's colours and main shapes, simplified into a few large map-size shapes. MOUNTED: this is a mounted unit. Draw the whole rider seated on a white winged pegasus exactly as in image 2 (same mount, same size, facing right, all four legs visible), horse and rider together about 60 pixels tall; image 3 is only a bust of the rider for the outfit. Never draw the rider standing, and never crop the mount. Image 4 is the approved map sprite of this person in the base version of the outfit: the promoted sprite wears the same design made grander, as image 3 shows, on the promoted figure of image 2. Subject: Astrid in the \"Storm Rider\" outfit: slate-grey scaled armour with lightning-blue enamel trim and a storm-blue ribbon and scarf, a small jagged lightning motif on the pauldron, a dark grey riding cape; no glow. (Variation 2.)",
+    "refs": [
+      "docs/art/sprite-candidates-2026-09-22/reference.png",
+      "References/lord-outfits/sprites/exemplars/astrid_promoted_g.png",
+      "References/lord-outfits/raw/storm_rider_promoted-t2.png",
+      "docs/art/sprite-candidates-2026-10-27/sources/astrid__storm_rider.png"
+    ],
+    "native": [
+      87,
+      87
+    ],
+    "pitch": 23.71,
+    "at": "2026-12-21T20:21:09.810Z"
+  },
   "cael__old_guard": {
-    "take": "old_guard-3",
+    "take": "old_guard-13",
     "portrait": "lord_cael__old_guard",
     "model": "gemini-3-pro-image",
     "prompt": "Create ONE original production tactical MAP SPRITE for a tactics RPG. Image 1 is the owner-approved target style: copy the craftsmanship, compact proportions, purposeful pixel clusters and strong dark contour of its SMALL ON-MAP figures (not the terrain). Image 2 is an approved sprite made for this set: match its pixel scale, rendering and framing exactly (one figure, whole body and weapon visible, centred with a wide empty margin). The remaining images are the IDENTITY of this character (a large detailed sprite and a portrait): keep their face, hair, headgear, colours, costume and signature weapon, but redraw them at map size — simplify ornament into a few large identity-bearing shapes, never shrink the big drawing. Detailed late-16-bit pixel art, about 4 heads tall, the figure about 56 art pixels tall, every art pixel drawn as a crisp, equal, square block (a clean pixel grid, no anti-aliasing, no sub-pixel detail, no blur), readable face with a lit cheek and dark eyes, clearly grouped metal/cloth/skin colours, 1-pixel dark outline. Idle three-quarter stance facing slightly right, slight overhead map angle, feet planted. BACKGROUND: perfectly flat solid pure magenta (#FF00FF) filling the entire canvas — no floor, no shadow, no gradient, no glow, no text, no ring, no frame. Do not use magenta or pink anywhere on the figure. PIXEL SCALE IS THE POINT OF THIS IMAGE: the whole character, head to feet, is only about 56 pixels tall, like image 2 — big chunky square pixels, each about one fortieth of the image height, the head only about 12 pixels tall. The identity images are drawn at a much higher resolution: do NOT copy their resolution or their fine detail; redraw the same character with far fewer, larger pixels, as a small map sprite. Image 2 IS this same person, an approved map sprite of them: keep exactly its pixel scale, framing, face, hair, build, stance, weapon (and mount, if any), and change ONLY the clothes and armour to the new outfit shown in image 3 (a portrait of this person wearing it). Keep the outfit's colours and main shapes, simplified into a few large map-size shapes. Subject: Cael in the \"Old Guard\" outfit: battered, dented bronze armour of an older age, a rounded open-faced bronze helm, a scratched bronze rim of a great tower shield at the edge of the frame by one shoulder, faded olive-green cloth; worn and proud.",
     "refs": [
       "docs/art/sprite-candidates-2026-09-22/reference.png",
       "References/lord-outfits/sprites/exemplars/cael_g.png",
-      "References/lord-outfits/raw/old_guard-t1.jpg"
+      "References/lord-outfits/raw/old_guard-t1.png"
     ],
     "native": [
-      69,
+      101,
       96
     ],
-    "pitch": 20.43,
-    "at": "2026-10-27T07:33:56.163Z"
+    "pitch": 20.47,
+    "at": "2026-12-21T20:26:26.392Z"
+  },
+  "cael_promoted__old_guard": {
+    "take": "old_guard_promoted-4",
+    "portrait": "lord_cael_promoted__old_guard",
+    "model": "gemini-3-pro-image",
+    "prompt": "Create ONE original production tactical MAP SPRITE for a tactics RPG. Image 1 is the owner-approved target style: copy the craftsmanship, compact proportions, purposeful pixel clusters and strong dark contour of its SMALL ON-MAP figures (not the terrain). Image 2 is an approved sprite made for this set: match its pixel scale, rendering and framing exactly (one figure, whole body and weapon visible, centred with a wide empty margin). The remaining images are the IDENTITY of this character (a large detailed sprite and a portrait): keep their face, hair, headgear, colours, costume and signature weapon, but redraw them at map size — simplify ornament into a few large identity-bearing shapes, never shrink the big drawing. Detailed late-16-bit pixel art, about 4 heads tall, the figure about 56 art pixels tall, every art pixel drawn as a crisp, equal, square block (a clean pixel grid, no anti-aliasing, no sub-pixel detail, no blur), readable face with a lit cheek and dark eyes, clearly grouped metal/cloth/skin colours, 1-pixel dark outline. Idle three-quarter stance facing slightly right, slight overhead map angle, feet planted. BACKGROUND: perfectly flat solid pure magenta (#FF00FF) filling the entire canvas — no floor, no shadow, no gradient, no glow, no text, no ring, no frame. Do not use magenta or pink anywhere on the figure. PIXEL SCALE IS THE POINT OF THIS IMAGE: the whole character, head to feet, is only about 56 pixels tall, like image 2 — big chunky square pixels, each about one fortieth of the image height, the head only about 12 pixels tall. The identity images are drawn at a much higher resolution: do NOT copy their resolution or their fine detail; redraw the same character with far fewer, larger pixels, as a small map sprite. Image 2 IS this same person, an approved map sprite of them: keep exactly its pixel scale, framing, face, hair, build, stance, weapon (and mount, if any), and change ONLY the clothes and armour to the new outfit shown in image 3 (a portrait of this person wearing it). Keep the outfit's colours and main shapes, simplified into a few large map-size shapes. Image 4 is the approved map sprite of this person in the base version of the outfit: the promoted sprite wears the same design made grander, as image 3 shows, on the promoted figure of image 2. Subject: Cael in the \"Old Guard\" outfit: battered, dented bronze armour of an older age, a rounded open-faced bronze helm, a scratched bronze rim of a great tower shield at the edge of the frame by one shoulder, faded olive-green cloth; worn and proud. (Variation 4.)",
+    "refs": [
+      "docs/art/sprite-candidates-2026-09-22/reference.png",
+      "References/lord-outfits/sprites/exemplars/cael_promoted_g.png",
+      "References/lord-outfits/raw/old_guard_promoted-t2.png",
+      "docs/art/sprite-candidates-2026-10-27/sources/cael__old_guard.png"
+    ],
+    "native": [
+      62,
+      89
+    ],
+    "pitch": 20.44,
+    "at": "2026-12-21T20:21:36.722Z"
   },
   "edric__ashen_crown": {
     "take": "ashen_crown-6",
@@ -50,6 +86,24 @@
     "pitch": 20.44,
     "at": "2026-10-27T07:38:00.289Z"
   },
+  "edric_promoted__ashen_crown": {
+    "take": "ashen_crown_promoted-4",
+    "portrait": "lord_edric_promoted__ashen_crown",
+    "model": "gemini-3-pro-image",
+    "prompt": "Create ONE original production tactical MAP SPRITE for a tactics RPG. Image 1 is the owner-approved target style: copy the craftsmanship, compact proportions, purposeful pixel clusters and strong dark contour of its SMALL ON-MAP figures (not the terrain). Image 2 is an approved sprite made for this set: match its pixel scale, rendering and framing exactly (one figure, whole body and weapon visible, centred with a wide empty margin). The remaining images are the IDENTITY of this character (a large detailed sprite and a portrait): keep their face, hair, headgear, colours, costume and signature weapon, but redraw them at map size — simplify ornament into a few large identity-bearing shapes, never shrink the big drawing. Detailed late-16-bit pixel art, about 4 heads tall, the figure about 56 art pixels tall, every art pixel drawn as a crisp, equal, square block (a clean pixel grid, no anti-aliasing, no sub-pixel detail, no blur), readable face with a lit cheek and dark eyes, clearly grouped metal/cloth/skin colours, 1-pixel dark outline. Idle three-quarter stance facing slightly right, slight overhead map angle, feet planted. BACKGROUND: perfectly flat solid pure magenta (#FF00FF) filling the entire canvas — no floor, no shadow, no gradient, no glow, no text, no ring, no frame. Do not use magenta or pink anywhere on the figure. PIXEL SCALE IS THE POINT OF THIS IMAGE: the whole character, head to feet, is only about 56 pixels tall, like image 2 — big chunky square pixels, each about one fortieth of the image height, the head only about 12 pixels tall. The identity images are drawn at a much higher resolution: do NOT copy their resolution or their fine detail; redraw the same character with far fewer, larger pixels, as a small map sprite. Image 2 IS this same person, an approved map sprite of them: keep exactly its pixel scale, framing, face, hair, build, stance, weapon (and mount, if any), and change ONLY the clothes and armour to the new outfit shown in image 3 (a portrait of this person wearing it). Keep the outfit's colours and main shapes, simplified into a few large map-size shapes. Image 4 is the approved map sprite of this person in the base version of the outfit: the promoted sprite wears the same design made grander, as image 3 shows, on the promoted figure of image 2. Subject: Edric in the \"Ashen Crown\" outfit: blackened, soot-dark steel plate on the shoulders and chest, scorched as if it walked out of a great fire, with thin ember-orange trim along the plate edges and a charcoal-grey cloak with a frayed, burnt hem in place of his teal scarf; a dull iron circlet sits in his hair. (Variation 4.)",
+    "refs": [
+      "docs/art/sprite-candidates-2026-09-22/reference.png",
+      "References/lord-outfits/sprites/exemplars/edric_promoted_s.png",
+      "References/lord-outfits/raw/ashen_crown_promoted-t2.png",
+      "docs/art/sprite-candidates-2026-10-27/sources/edric__ashen_crown.png"
+    ],
+    "native": [
+      56,
+      89
+    ],
+    "pitch": 20.43,
+    "at": "2026-12-21T20:19:28.969Z"
+  },
   "kira__field_marshal": {
     "take": "field_marshal-6",
     "portrait": "lord_kira__field_marshal",
@@ -66,6 +120,24 @@
     ],
     "pitch": 25.67,
     "at": "2026-10-27T07:38:23.970Z"
+  },
+  "kira_promoted__field_marshal": {
+    "take": "field_marshal_promoted-1",
+    "portrait": "lord_kira_promoted__field_marshal",
+    "model": "gemini-3-pro-image",
+    "prompt": "Create ONE original production tactical MAP SPRITE for a tactics RPG. Image 1 is the owner-approved target style: copy the craftsmanship, compact proportions, purposeful pixel clusters and strong dark contour of its SMALL ON-MAP figures (not the terrain). Image 2 is an approved sprite made for this set: match its pixel scale, rendering and framing exactly (one figure, whole body and weapon visible, centred with a wide empty margin). The remaining images are the IDENTITY of this character (a large detailed sprite and a portrait): keep their face, hair, headgear, colours, costume and signature weapon, but redraw them at map size — simplify ornament into a few large identity-bearing shapes, never shrink the big drawing. Detailed late-16-bit pixel art, about 4 heads tall, the figure about 56 art pixels tall, every art pixel drawn as a crisp, equal, square block (a clean pixel grid, no anti-aliasing, no sub-pixel detail, no blur), readable face with a lit cheek and dark eyes, clearly grouped metal/cloth/skin colours, 1-pixel dark outline. Idle three-quarter stance facing slightly right, slight overhead map angle, feet planted. BACKGROUND: perfectly flat solid pure magenta (#FF00FF) filling the entire canvas — no floor, no shadow, no gradient, no glow, no text, no ring, no frame. Do not use magenta or pink anywhere on the figure. PIXEL SCALE IS THE POINT OF THIS IMAGE: the whole character, head to feet, is only about 56 pixels tall, like image 2 — big chunky square pixels, each about one fortieth of the image height, the head only about 12 pixels tall. The identity images are drawn at a much higher resolution: do NOT copy their resolution or their fine detail; redraw the same character with far fewer, larger pixels, as a small map sprite. Image 2 IS this same person, an approved map sprite of them: keep exactly its pixel scale, framing, face, hair, build, stance, weapon (and mount, if any), and change ONLY the clothes and armour to the new outfit shown in image 3 (a portrait of this person wearing it). Keep the outfit's colours and main shapes, simplified into a few large map-size shapes. Image 4 is the approved map sprite of this person in the base version of the outfit: the promoted sprite wears the same design made grander, as image 3 shows, on the promoted figure of image 2. Subject: Kira in the \"Field Marshal\" outfit: a long, high-collared grey officer's greatcoat with a double row of brass buttons and a dark sash, a leather map case slung on a strap across the chest, a black cravat; no armour.",
+    "refs": [
+      "docs/art/sprite-candidates-2026-09-22/reference.png",
+      "References/lord-outfits/sprites/exemplars/kira_promoted_g.png",
+      "References/lord-outfits/raw/field_marshal_promoted-t2.png",
+      "docs/art/sprite-candidates-2026-10-27/sources/kira__field_marshal.png"
+    ],
+    "native": [
+      43,
+      99
+    ],
+    "pitch": 20.41,
+    "at": "2026-12-21T20:19:47.039Z"
   },
   "rowan__black_banner": {
     "take": "black_banner-6",
@@ -84,6 +156,24 @@
     "pitch": 13.76,
     "at": "2026-10-27T07:35:04.814Z"
   },
+  "rowan_promoted__black_banner": {
+    "take": "black_banner_promoted-2",
+    "portrait": "lord_rowan_promoted__black_banner",
+    "model": "gemini-3-pro-image",
+    "prompt": "Create ONE original production tactical MAP SPRITE for a tactics RPG. Image 1 is the owner-approved target style: copy the craftsmanship, compact proportions, purposeful pixel clusters and strong dark contour of its SMALL ON-MAP figures (not the terrain). Image 2 is an approved sprite made for this set: match its pixel scale, rendering and framing exactly (one figure, whole body and weapon visible, centred with a wide empty margin). The remaining images are the IDENTITY of this character (a large detailed sprite and a portrait): keep their face, hair, headgear, colours, costume and signature weapon, but redraw them at map size — simplify ornament into a few large identity-bearing shapes, never shrink the big drawing. Detailed late-16-bit pixel art, about 4 heads tall, the figure about 56 art pixels tall, every art pixel drawn as a crisp, equal, square block (a clean pixel grid, no anti-aliasing, no sub-pixel detail, no blur), readable face with a lit cheek and dark eyes, clearly grouped metal/cloth/skin colours, 1-pixel dark outline. Idle three-quarter stance facing slightly right, slight overhead map angle, feet planted. BACKGROUND: perfectly flat solid pure magenta (#FF00FF) filling the entire canvas — no floor, no shadow, no gradient, no glow, no text, no ring, no frame. Do not use magenta or pink anywhere on the figure. PIXEL SCALE IS THE POINT OF THIS IMAGE: the whole character, head to feet, is only about 56 pixels tall, like image 2 — big chunky square pixels, each about one fortieth of the image height, the head only about 12 pixels tall. The identity images are drawn at a much higher resolution: do NOT copy their resolution or their fine detail; redraw the same character with far fewer, larger pixels, as a small map sprite. Image 2 IS this same person, an approved map sprite of them: keep exactly its pixel scale, framing, face, hair, build, stance, weapon (and mount, if any), and change ONLY the clothes and armour to the new outfit shown in image 3 (a portrait of this person wearing it). Keep the outfit's colours and main shapes, simplified into a few large map-size shapes. MOUNTED: this is a mounted unit. Draw the whole rider seated on a brown horse exactly as in image 2 (same mount, same size, facing right, all four legs visible), horse and rider together about 60 pixels tall; image 3 is only a bust of the rider for the outfit. Never draw the rider standing, and never crop the mount. Image 4 is the approved map sprite of this person in the base version of the outfit: the promoted sprite wears the same design made grander, as image 3 shows, on the promoted figure of image 2. Subject: Rowan in the \"Black Banner\" outfit: dark gunmetal cavalry plate with black lacquered pauldrons, a black cloth tabard trimmed in dull silver, and the end of a black pennant on a lance shaft rising behind one shoulder. (Variation 2.)",
+    "refs": [
+      "docs/art/sprite-candidates-2026-09-22/reference.png",
+      "References/lord-outfits/sprites/exemplars/rowan_promoted_s.png",
+      "References/lord-outfits/raw/black_banner_promoted-t2.png",
+      "docs/art/sprite-candidates-2026-10-27/sources/rowan__black_banner.png"
+    ],
+    "native": [
+      87,
+      85
+    ],
+    "pitch": 24.04,
+    "at": "2026-12-21T20:20:48.347Z"
+  },
   "sera__hollow_sun_vestments": {
     "take": "hollow_sun_vestments-2",
     "portrait": "lord_sera__hollow_sun_vestments",
@@ -101,6 +191,24 @@
     "pitch": 20.41,
     "at": "2026-10-27T07:32:42.659Z"
   },
+  "sera_promoted__hollow_sun_vestments": {
+    "take": "hollow_sun_vestments_promoted-2",
+    "portrait": "lord_sera_promoted__hollow_sun_vestments",
+    "model": "gemini-3-pro-image",
+    "prompt": "Create ONE original production tactical MAP SPRITE for a tactics RPG. Image 1 is the owner-approved target style: copy the craftsmanship, compact proportions, purposeful pixel clusters and strong dark contour of its SMALL ON-MAP figures (not the terrain). Image 2 is an approved sprite made for this set: match its pixel scale, rendering and framing exactly (one figure, whole body and weapon visible, centred with a wide empty margin). The remaining images are the IDENTITY of this character (a large detailed sprite and a portrait): keep their face, hair, headgear, colours, costume and signature weapon, but redraw them at map size — simplify ornament into a few large identity-bearing shapes, never shrink the big drawing. Detailed late-16-bit pixel art, about 4 heads tall, the figure about 56 art pixels tall, every art pixel drawn as a crisp, equal, square block (a clean pixel grid, no anti-aliasing, no sub-pixel detail, no blur), readable face with a lit cheek and dark eyes, clearly grouped metal/cloth/skin colours, 1-pixel dark outline. Idle three-quarter stance facing slightly right, slight overhead map angle, feet planted. BACKGROUND: perfectly flat solid pure magenta (#FF00FF) filling the entire canvas — no floor, no shadow, no gradient, no glow, no text, no ring, no frame. Do not use magenta or pink anywhere on the figure. PIXEL SCALE IS THE POINT OF THIS IMAGE: the whole character, head to feet, is only about 56 pixels tall, like image 2 — big chunky square pixels, each about one fortieth of the image height, the head only about 12 pixels tall. The identity images are drawn at a much higher resolution: do NOT copy their resolution or their fine detail; redraw the same character with far fewer, larger pixels, as a small map sprite. Image 2 IS this same person, an approved map sprite of them: keep exactly its pixel scale, framing, face, hair, build, stance, weapon (and mount, if any), and change ONLY the clothes and armour to the new outfit shown in image 3 (a portrait of this person wearing it). Keep the outfit's colours and main shapes, simplified into a few large map-size shapes. Image 4 is the approved map sprite of this person in the base version of the outfit: the promoted sprite wears the same design made grander, as image 3 shows, on the promoted figure of image 2. Subject: Sera in the \"Hollow Sun Vestments\" outfit: pale ivory and soft gold priestess vestments with a high collar, a sash embroidered with an eclipsed sun (a dark disc with a thin gold ring), and a thin gold circlet with a small dark eclipse disc on her brow; no glow, no halo of light. (Variation 2.)",
+    "refs": [
+      "docs/art/sprite-candidates-2026-09-22/reference.png",
+      "References/lord-outfits/sprites/exemplars/sera_promoted_g.png",
+      "References/lord-outfits/raw/hollow_sun_vestments_promoted-t3.png",
+      "docs/art/sprite-candidates-2026-10-27/sources/sera__hollow_sun_vestments.png"
+    ],
+    "native": [
+      63,
+      96
+    ],
+    "pitch": 17.03,
+    "at": "2026-12-21T20:20:28.698Z"
+  },
   "voss__winter_ranger": {
     "take": "winter_ranger-7",
     "portrait": "lord_voss__winter_ranger",
@@ -117,5 +225,23 @@
     ],
     "pitch": 20.44,
     "at": "2026-10-27T07:38:54.597Z"
+  },
+  "voss_promoted__winter_ranger": {
+    "take": "winter_ranger_promoted-3",
+    "portrait": "lord_voss_promoted__winter_ranger",
+    "model": "gemini-3-pro-image",
+    "prompt": "Create ONE original production tactical MAP SPRITE for a tactics RPG. Image 1 is the owner-approved target style: copy the craftsmanship, compact proportions, purposeful pixel clusters and strong dark contour of its SMALL ON-MAP figures (not the terrain). Image 2 is an approved sprite made for this set: match its pixel scale, rendering and framing exactly (one figure, whole body and weapon visible, centred with a wide empty margin). The remaining images are the IDENTITY of this character (a large detailed sprite and a portrait): keep their face, hair, headgear, colours, costume and signature weapon, but redraw them at map size — simplify ornament into a few large identity-bearing shapes, never shrink the big drawing. Detailed late-16-bit pixel art, about 4 heads tall, the figure about 56 art pixels tall, every art pixel drawn as a crisp, equal, square block (a clean pixel grid, no anti-aliasing, no sub-pixel detail, no blur), readable face with a lit cheek and dark eyes, clearly grouped metal/cloth/skin colours, 1-pixel dark outline. Idle three-quarter stance facing slightly right, slight overhead map angle, feet planted. BACKGROUND: perfectly flat solid pure magenta (#FF00FF) filling the entire canvas — no floor, no shadow, no gradient, no glow, no text, no ring, no frame. Do not use magenta or pink anywhere on the figure. PIXEL SCALE IS THE POINT OF THIS IMAGE: the whole character, head to feet, is only about 56 pixels tall, like image 2 — big chunky square pixels, each about one fortieth of the image height, the head only about 12 pixels tall. The identity images are drawn at a much higher resolution: do NOT copy their resolution or their fine detail; redraw the same character with far fewer, larger pixels, as a small map sprite. Image 2 IS this same person, an approved map sprite of them: keep exactly its pixel scale, framing, face, hair, build, stance, weapon (and mount, if any), and change ONLY the clothes and armour to the new outfit shown in image 3 (a portrait of this person wearing it). Keep the outfit's colours and main shapes, simplified into a few large map-size shapes. Image 4 is the approved map sprite of this person in the base version of the outfit: the promoted sprite wears the same design made grander, as image 3 shows, on the promoted figure of image 2. Subject: Voss in the \"Winter Ranger\" outfit: a white-and-grey fur-lined hooded mantle with the hood down on his shoulders, pale quilted leather, a quiver of white-fletched arrows and the curve of a pale birch-wood bow over one shoulder.",
+    "refs": [
+      "docs/art/sprite-candidates-2026-09-22/reference.png",
+      "References/lord-outfits/sprites/exemplars/voss_promoted_g.png",
+      "References/lord-outfits/raw/winter_ranger_promoted-t3.png",
+      "docs/art/sprite-candidates-2026-10-27/sources/voss__winter_ranger.png"
+    ],
+    "native": [
+      56,
+      92
+    ],
+    "pitch": 22.95,
+    "at": "2026-12-21T20:20:08.725Z"
   }
 }

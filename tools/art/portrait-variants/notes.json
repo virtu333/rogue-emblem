@@ -105,5 +105,19 @@
         "minScale": 1.12
       }
     }
+  },
+  "lord_astrid_promoted__storm_rider": {
+    "prepare": {
+      "framing": {
+        "minScale": 1.12
+      }
+    }
+  },
+  "lord_voss_promoted__winter_ranger": {
+    "prepare": {
+      "framing": {
+        "minScale": 1.12
+      }
+    }
   }
 }

@@ -232,9 +232,9 @@ describe('what the screens show', () => {
     );
   });
 
-  it('a promoted lord without the promoted drawing keeps the outfit, never the old look', () => {
+  it('a promoted lord wears the promoted outfit portrait, never the old look', () => {
     setWornOutfitSource(() => 'field_marshal');
-    expect(portraitIdForUnit(kira('promoted'))).toBe('lord_kira__field_marshal');
+    expect(portraitIdForUnit(kira('promoted'))).toBe('lord_kira_promoted__field_marshal');
   });
 
   it("no outfit, no source, or a foe of the same name: the lord's own portrait", () => {
@@ -270,8 +270,10 @@ describe('what the screens show', () => {
     const pc98Ids = JSON.stringify(pc98);
     for (const { id, lord } of LORD_OUTFIT_CATALOG.outfits) {
       const portrait = outfitPortraitId(lord, id);
-      expect(pc98Ids.includes(`"${portrait}"`), portrait).toBe(true);
-      expect(traced[portrait], portrait).toBeTruthy();
+      for (const tier of [portrait, outfitPortraitId(lord, id, { promoted: true })]) {
+        expect(pc98Ids.includes(`"${tier}"`), tier).toBe(true);
+        expect(traced[tier], tier).toBeTruthy();
+      }
       // the real resolver lands on it, from the shipped atlas
       setWornOutfitSource((name) => (name === lord ? id : null));
       expect(tracedKeyFor({ name: lord, isLord: true, faction: 'player', className: 'Lord' })).toBe(

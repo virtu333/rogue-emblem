@@ -1,26 +1,33 @@
 {
-  "note": "The take each outfit portrait ships (References/lord-outfits/raw/<outfit>[_promoted]-t<n>). Base takes picked by the owner 2026-10-27 (take 1 for every lord).",
+  "note": "The take each outfit portrait ships (References/lord-outfits/raw/<outfit>[_promoted]-t<n>). Base takes picked by the owner 2026-10-27 (take 1 for every lord); promoted takes are the thread's leans, chosen by the coordinator 2026-12-21 for the owner to swap if he likes (the raw takes were lost with a workspace; the promoted sources were rebuilt from the review sheet's tiles).",
   "picks": {
     "ashen_crown": {
-      "base": 1
+      "base": 1,
+      "promoted": 2
     },
     "field_marshal": {
-      "base": 1
+      "base": 1,
+      "promoted": 2
     },
     "winter_ranger": {
-      "base": 1
+      "base": 1,
+      "promoted": 3
     },
     "hollow_sun_vestments": {
-      "base": 1
+      "base": 1,
+      "promoted": 3
     },
     "black_banner": {
-      "base": 1
+      "base": 1,
+      "promoted": 2
     },
     "storm_rider": {
-      "base": 1
+      "base": 1,
+      "promoted": 2
     },
     "old_guard": {
-      "base": 1
+      "base": 1,
+      "promoted": 2
     }
   }
 }
