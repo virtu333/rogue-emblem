@@ -53,7 +53,8 @@ function body() {
     }
   }
   // Corner posts and the sill, picked out in brass.
-  for (const x of [LEFT + 1, RIGHT - 3]) for (let y = EAVES; y < FLOOR; y++) set(x + (y > 48), y, ember[3]);
+  for (const x of [LEFT + 1, RIGHT - 3])
+    for (let y = EAVES; y < FLOOR; y++) set(x + (y > 48), y, ember[3]);
   rect(LEFT + 1, FLOOR - 2, RIGHT - LEFT - 2, 1, ember[3]);
   rect(LEFT + 2, FLOOR - 1, RIGHT - LEFT - 4, 2, ember[0]);
 }
@@ -76,7 +77,9 @@ function hatch() {
   rect(x + 3, y + 7, 1, 1, ember[0]);
   const shield = ['.###.', '#####', '#####', '#####', '.###.'];
   shield.forEach((r, j) =>
-    [...r].forEach((c, i) => c === '#' && set(x + 7 + i, y + 2 + j, i + j < 3 ? blood[4] : blood[2])),
+    [...r].forEach(
+      (c, i) => c === '#' && set(x + 7 + i, y + 2 + j, i + j < 3 ? blood[4] : blood[2]),
+    ),
   );
   set(x + 9, y + 4, ember[5]);
   for (const [i, dark, lit] of [
@@ -125,12 +128,19 @@ function wheel(cx, cy, r) {
       const d = Math.hypot(x, y);
       if (d > r + 0.35) continue;
       if (d > r - 0.7) set(cx + x, cy + y, ink[1]);
-      else if (d > r - 2.3) set(cx + x, cy + y, x + y < -2 ? ember[4] : x + y < 4 ? ember[3] : ember[2]);
+      else if (d > r - 2.3)
+        set(cx + x, cy + y, x + y < -2 ? ember[4] : x + y < 4 ? ember[3] : ember[2]);
       else set(cx + x, cy + y, ink[1]);
     }
   for (let a = 0; a < 8; a++) {
     const t = (a * Math.PI) / 4 + 0.2;
-    line(cx, cy, cx + Math.cos(t) * (r - 2.4), cy + Math.sin(t) * (r - 2.4), a > 1 && a < 6 ? ember[3] : ember[2]);
+    line(
+      cx,
+      cy,
+      cx + Math.cos(t) * (r - 2.4),
+      cy + Math.sin(t) * (r - 2.4),
+      a > 1 && a < 6 ? ember[3] : ember[2],
+    );
   }
   rect(cx - 1, cy - 1, 3, 3, ember[4]);
   set(cx, cy, ember[6]);
@@ -152,7 +162,11 @@ function goods() {
   sack.forEach((r, j) =>
     [...r].forEach((c, i) => {
       if (c !== '#') return;
-      set(14 + i, FOOT - 7 + j, j === 1 ? blood[3] : i < 3 && j < 5 ? ink[9] : i < 5 ? ink[8] : ink[6]);
+      set(
+        14 + i,
+        FOOT - 7 + j,
+        j === 1 ? blood[3] : i < 3 && j < 5 ? ink[9] : i < 5 ? ink[8] : ink[6],
+      );
     }),
   );
   rect(46, FOOT - 7, 9, 7, ember[2]);
@@ -167,7 +181,8 @@ function outline() {
   const edge = [];
   for (let y = 0; y < SIZE; y++)
     for (let x = 0; x < SIZE; x++)
-      if (!at(x, y) && (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1))) edge.push([x, y]);
+      if (!at(x, y) && (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1)))
+        edge.push([x, y]);
   for (const [x, y] of edge) if (y < FOOT) set(x, y, ink[0]);
 }
 
@@ -188,5 +203,7 @@ px.forEach((c, i) => {
   data.set([n >> 16, (n >> 8) & 255, n & 255, 255], i * 4);
 });
 const out = process.argv[2] || 'assets/sprites/characters/merchant_caravan.png';
-await sharp(data, { raw: { width: SIZE, height: SIZE, channels: 4 } }).png().toFile(out);
+await sharp(data, { raw: { width: SIZE, height: SIZE, channels: 4 } })
+  .png()
+  .toFile(out);
 console.log(`wrote ${out}`);
