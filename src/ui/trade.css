@@ -19,8 +19,10 @@
   }
 }
 
-/* A fixed-height dialog, so the columns (not the page) scroll. Keeps the home-bar inset. */
+/* A fixed-height dialog, so the columns (not the page) scroll. Keeps the home-bar inset:
+   inside its box (its padding), so it fills a short phone's height, never inset again. */
 html .tm-trade.re-compact-menu.re-screen {
+  inset: 0;
   max-width: 760px;
   max-height: min(520px, 100%);
   gap: var(--re-s1);
@@ -222,8 +224,13 @@ html .tm-trade.re-compact-menu.re-screen {
     max-width: none;
     max-height: none;
     border: 0;
+    outline: 0;
     padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
       max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  }
+  /* The whole screen: no frame's corners at the glass's edge. */
+  html.portrait-ui .tm-trade.re-compact-menu.re-screen::after {
+    display: none;
   }
 
   /* Header: the title and Done share the top row; the bag tabs take the next. */
