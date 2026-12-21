@@ -115,14 +115,14 @@ export default defineConfig((env) => ({
     assetsDir: 'assets',
     rollupOptions: {
       output: {
+        // Only vendor code is grouped by hand. Scenes are left to Rollup: naming a scene's
+        // chunk pulled the modules it shares with the boot path into that chunk, so the
+        // entry imported the battle and route-map chunks (~2 MB) before the title showed
+        // (tests/StartupChunks.test.js). sceneLoader.warmSceneModules fetches them after.
         manualChunks(id) {
           if (!id) return;
           if (id.includes('node_modules/phaser')) return 'vendor-phaser';
           if (id.includes('node_modules/@supabase')) return 'vendor-supabase';
-          if (id.includes('/src/scenes/BattleScene.js')) return 'scene-battle';
-          if (id.includes('/src/scenes/NodeMapScene.js')) return 'scene-nodemap';
-          if (id.includes('/src/scenes/HomeBaseScene.js')) return 'scene-homebase';
-          if (id.includes('/src/scenes/TitleScene.js')) return 'scene-title';
         },
       },
     },
