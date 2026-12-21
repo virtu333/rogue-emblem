@@ -13,6 +13,7 @@
 
 import { DOM_UI_DEPTHS } from '../utils/uiDepths.js';
 import { prologueBossDefinitions } from '../engine/Prologue.js';
+import { setPieceCaptainDefinitions } from '../engine/SetPieces.js';
 import {
   actCardContent,
   arrivalContent,
@@ -166,7 +167,11 @@ export class CeremonyController {
       enemiesData: this.scene.gameData?.enemies,
       actId,
       // The prologue's own boss (Varro) is in no act pool: its epithet comes from there.
-      extraBosses: prologueBossDefinitions(this.scene.gameData?.prologue),
+      // So is a set piece's captain (the Iron Guardian).
+      extraBosses: [
+        ...prologueBossDefinitions(this.scene.gameData?.prologue),
+        ...setPieceCaptainDefinitions(this.scene.gameData?.setPieces),
+      ],
     });
     if (!content) return false;
     const t = this.timing('bossIntro');

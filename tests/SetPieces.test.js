@@ -18,6 +18,7 @@ import {
   classesForAct,
   findSetPiece,
   setPieceIdOfConfig,
+  setPieceCaptainDefinitions,
   validateSetPiecesConfig,
 } from '../src/engine/SetPieces.js';
 import { generateSeededBattle } from '../src/engine/BattleScout.js';
@@ -409,6 +410,35 @@ describe('validateSetPiecesConfig', () => {
       validateSetPiecesConfig(data.setPieces, { ...deps, events: data.events }).errors,
     ).toEqual([]);
     expect(validate()).toEqual([]);
+  });
+
+  it('a captain may carry an epithet for its encounter card: one per name, short, a string', () => {
+    const captain = (p, i = 0) => p.variants[i].enemies[1].captain;
+    expect(validate((p) => (captain(p).epithet = 'Keeper of the Gate'))).toEqual([]);
+    expect(validate((p) => (captain(p).epithet = '  ')).join('\n')).toMatch(/captain.epithet/);
+    expect(validate((p) => (captain(p).epithet = 7)).join('\n')).toMatch(/captain.epithet/);
+    expect(validate((p) => (captain(p).epithet = 'x'.repeat(33))).join('\n')).toMatch(/over 32/);
+    expect(validate((p) => (captain(p).title = 'Keeper')).join('\n')).toMatch(
+      /unknown key "title"/,
+    );
+    // The same captain in a second variant must read the same on both cards.
+    const twoHalls = (second) => (p) => {
+      const copy = structuredClone(p.variants[0]);
+      copy.id = 'second';
+      p.variants.push(copy);
+      captain(p).epithet = 'Keeper of the Gate';
+      if (second !== undefined) captain(p, 1).epithet = second;
+    };
+    expect(validate(twoHalls('Keeper of the Gate'))).toEqual([]);
+    expect(validate(twoHalls('Keeper of the Door')).join('\n')).toMatch(/another epithet/);
+    expect(validate(twoHalls()).join('\n')).toMatch(/another epithet/);
+  });
+
+  it('lists the captains that have a card: the Iron Guardian alone in the shipped data', () => {
+    expect(setPieceCaptainDefinitions(data.setPieces)).toEqual([
+      { name: 'The Iron Guardian', epithet: 'Keeper of the Buried Hall' },
+    ]);
+    expect(setPieceCaptainDefinitions(null)).toEqual([]);
   });
 
   it.each([

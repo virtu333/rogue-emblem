@@ -1,5 +1,6 @@
 // BattleScene only wires ceremonies: these pin the seams (once-per-battle boss
 // card, silent resume, HP → bar, phase/boss-felled bands with canvas fallback).
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('phaser', () => ({ default: { Scene: class {} } }));
 import { installFakeDom } from './helpers/fakeDom.js';
@@ -79,6 +80,47 @@ describe('BattleScene ceremony wiring', () => {
     await plain._presentBossEncounter();
     expect(c.showBossIntro).not.toHaveBeenCalled();
     expect(plain._bossPresence).toBeInstanceOf(BossPresenceController);
+  });
+
+  it('the Iron Guardian opens its event battle on its card; a captain with no card does not', async () => {
+    // The real set pieces: the Guardian's hall is an event battle (never a boss node).
+    const setPieces = JSON.parse(
+      readFileSync(new URL('../data/setPieces.json', import.meta.url), 'utf8'),
+    );
+    const battle = (bossName, extra = {}) => {
+      const scene = Object.create(BattleScene.prototype);
+      const boss = { name: bossName, isBoss: true };
+      const c = ceremonies();
+      Object.assign(scene, {
+        _battleSession: 1,
+        isBoss: false,
+        _bossName: bossName,
+        runManager: {},
+        gameData: { setPieces },
+        enemyUnits: [{ name: 'Zombie' }, boss],
+        battleParams: { act: 'act2' },
+        _resumeCheckpoint: null,
+        _getCeremonies: () => c,
+        ...extra,
+      });
+      return { scene, boss, c };
+    };
+    const hall = battle('The Iron Guardian');
+    await hall.scene._presentBossEncounter();
+    expect(hall.c.showBossIntro).toHaveBeenCalledTimes(1);
+    expect(hall.c.showBossIntro).toHaveBeenCalledWith({ unit: hall.boss, actId: 'act2' });
+
+    const toll = battle('The Toll-Keeper');
+    await toll.scene._presentBossEncounter();
+    expect(toll.c.showBossIntro).not.toHaveBeenCalled();
+
+    // Never again on a resume, nor on the way back from the formation's Roster.
+    const resumed = battle('The Iron Guardian', { _resumeCheckpoint: { turnNumber: 3 } });
+    await resumed.scene._presentBossEncounter();
+    expect(resumed.c.showBossIntro).not.toHaveBeenCalled();
+    const back = battle('The Iron Guardian', { _formationReturn: true });
+    await back.scene._presentBossEncounter();
+    expect(back.c.showBossIntro).not.toHaveBeenCalled();
   });
 
   it('boss HP changes reach the bar through updateHPBar; others do not', () => {

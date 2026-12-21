@@ -607,7 +607,7 @@
               "col": 6,
               "row": 2,
               "classes": ["Iron Guardian"],
-              "captain": { "name": "The Iron Guardian" }
+              "captain": { "name": "The Iron Guardian", "epithet": "Keeper of the Buried Hall" }
             },
             {
               "col": 3,
@@ -741,7 +741,7 @@
               "col": 6,
               "row": 2,
               "classes": ["Iron Guardian"],
-              "captain": { "name": "The Iron Guardian" }
+              "captain": { "name": "The Iron Guardian", "epithet": "Keeper of the Buried Hall" }
             },
             {
               "col": 3,
