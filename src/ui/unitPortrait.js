@@ -27,6 +27,10 @@ const PC98_SLOTS = Object.freeze({
   'svc-face': { size: 40, media: [[PAUSE_SIDEWAYS_QUERY, 32]] },
   'mr-portrait': { size: 96, media: [[ROSTER_SMALL_QUERY, 64]] },
   'mr-portrait-compact': { size: 48 },
+  // The run-end summary's people (runSummary.css): 64px, 48px on a phone held sideways; a
+  // crowded army's faces 48px, 40px sideways.
+  'rs-face': { size: 64, media: [[PAUSE_SIDEWAYS_QUERY, 48]] },
+  'rs-face-small': { size: 48, media: [[PAUSE_SIDEWAYS_QUERY, 40]] },
   // The Entity rally's speaker card (rallyCard.css): 64px, 96px on a large desktop.
   'rc-face': { size: 64, media: [[ROSTER_DESKTOP_QUERY, 96]] },
 });
