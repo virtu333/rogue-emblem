@@ -49,6 +49,10 @@ export class BoardFrame {
     const { grid } = this;
     try {
       const plan = planBoardFrame(boardRect(grid));
+      // Textures outlive the scene's display list: a re-opened battle (an orientation
+      // switch, a restart) makes a new frame, so this one's textures go with its scene.
+      this._onShutdown = () => this.destroy();
+      this.scene.events?.once?.('shutdown', this._onShutdown);
       this._layer([plan.skirt, plan.border], OUTER_DEPTH, 'outer');
       this._layer([plan.shade, plan.corners], INNER_DEPTH, 'inner');
     } catch (error) {
@@ -84,6 +88,8 @@ export class BoardFrame {
   }
 
   destroy() {
+    if (this._onShutdown) this.scene?.events?.off?.('shutdown', this._onShutdown);
+    this._onShutdown = null;
     for (const o of this.objects) if (o?.scene) o.destroy();
     this.objects = [];
     const textures = this.scene?.textures;

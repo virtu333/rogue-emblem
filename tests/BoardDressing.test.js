@@ -547,6 +547,39 @@ describe('the board frame', () => {
     expect(images.every((i) => i.destroyed)).toBe(true);
     expect(textures.size).toBe(0);
   });
+
+  it('releases its textures when the scene shuts down (a re-opened battle makes a new frame)', () => {
+    const textures = new Map();
+    const handlers = {};
+    const scene = {
+      events: {
+        once: (name, fn) => (handlers[name] = fn),
+        off: (name, fn) => handlers[name] === fn && delete handlers[name],
+      },
+      textures: {
+        createCanvas(key, w, h) {
+          const tex = { ctx: raster(w, h), getContext: () => tex.ctx, refresh() {} };
+          textures.set(key, tex);
+          return tex;
+        },
+        exists: (key) => textures.has(key),
+        remove: (key) => textures.delete(key),
+      },
+      add: {
+        image() {
+          const img = { scene, setOrigin: () => img, setDepth: () => img, destroy() {} };
+          return img;
+        },
+      },
+    };
+    const grid = makeGrid(fakeScene(), 6, 5);
+    for (let reopen = 0; reopen < 3; reopen++) {
+      new BoardFrame(scene, grid).create();
+      expect(textures.size).toBe(2);
+      handlers.shutdown(); // the scene shuts down before it is opened again
+    }
+    expect(textures.size).toBe(0);
+  });
 });
 
 describe('moving water', () => {
