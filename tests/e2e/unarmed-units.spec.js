@@ -87,7 +87,11 @@ for (const mobile of [true, false]) {
         'Fighter · Unarmed',
       );
       // The waiting card reads left-aligned (a .re-btn centres its content by default).
-      await expect(bench.locator('.fm-chip').first()).toHaveCSS('justify-content', 'flex-start');
+      // Newer Chrome reports flex-start as flow-start.
+      await expect(bench.locator('.fm-chip').first()).toHaveCSS(
+        'justify-content',
+        /^(flex|flow)-start$/,
+      );
       await finishFormation(page);
       await waitState(page, 'PLAYER_IDLE');
       const at = await battle(
