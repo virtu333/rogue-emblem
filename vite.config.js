@@ -44,7 +44,7 @@ export const pwaWorkboxOptions = {
   runtimeCaching: workboxRuntimeCaching(),
 };
 
-// Vite 5's default ('modules'), made explicit so the unit tests lower src the same way.
+// The browsers the build supports, explicit so the unit tests lower src the same way.
 export const BUILD_TARGET = ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'];
 
 // The commit and date a bug report names (src/utils/buildIdentity.js).
@@ -59,8 +59,10 @@ export default defineConfig((env) => ({
   // Unit tests run src through the build's own syntax lowering, so a transpile bug
   // (esbuild once leaked a temporary out of a lowered optional call in a default
   // parameter: `o is not defined` at the prologue's end) fails a test, not a player.
-  esbuild: process.env.VITEST
-    ? { include: /\/src\/.*\.js$/, exclude: [], target: BUILD_TARGET }
+  // A comma list, not an array: in a test run an array reaches oxc with its entries
+  // doubled, and oxc refuses a target named twice.
+  oxc: process.env.VITEST
+    ? { include: /\/src\/.*\.js$/, exclude: [], target: BUILD_TARGET.join(',') }
     : undefined,
   publicDir: 'public',
   plugins: [
@@ -113,16 +115,15 @@ export default defineConfig((env) => ({
     target: BUILD_TARGET,
     outDir: 'dist',
     assetsDir: 'assets',
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks(id) {
-          if (!id) return;
-          if (id.includes('node_modules/phaser')) return 'vendor-phaser';
-          if (id.includes('node_modules/@supabase')) return 'vendor-supabase';
-          if (id.includes('/src/scenes/BattleScene.js')) return 'scene-battle';
-          if (id.includes('/src/scenes/NodeMapScene.js')) return 'scene-nodemap';
-          if (id.includes('/src/scenes/HomeBaseScene.js')) return 'scene-homebase';
-          if (id.includes('/src/scenes/TitleScene.js')) return 'scene-title';
+        // Only the big libraries are grouped by hand. Naming a scene here would pull every
+        // module it shares with other scenes into its chunk, so each page would load it.
+        codeSplitting: {
+          groups: [
+            { name: 'vendor-phaser', test: /node_modules[\\/]phaser/ },
+            { name: 'vendor-supabase', test: /node_modules[\\/]@supabase/ },
+          ],
         },
       },
     },

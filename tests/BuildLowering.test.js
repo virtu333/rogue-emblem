@@ -9,9 +9,9 @@ describe('unit tests run the code the build ships', () => {
   it('the build and the test transform lower to the same targets', () => {
     const resolved = config({ command: 'build', mode: 'production' });
     expect(resolved.build.target).toBe(BUILD_TARGET);
-    expect(resolved.esbuild?.target).toBe(BUILD_TARGET);
-    expect('x.js').not.toMatch(resolved.esbuild.include);
-    expect('/repo/src/ui/PrologueEnding.js').toMatch(resolved.esbuild.include);
+    expect(resolved.oxc?.target).toBe(BUILD_TARGET.join(','));
+    expect('x.js').not.toMatch(resolved.oxc.include);
+    expect('/repo/src/ui/PrologueEnding.js').toMatch(resolved.oxc.include);
   });
 
   it('src arrives lowered (optional chaining rewritten for the Chrome 87 target)', () => {
