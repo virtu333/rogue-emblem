@@ -538,6 +538,13 @@ html.mobile-preview .re-screen {
   height: min(390px, 100dvh);
   margin: auto;
 }
+/* A compact dialog sits inside its inset (the notch and the home bar, 8px at least), as on a
+   device: its size comes from the inset and its own caps, never the frame's full width,
+   which would push it past the screen's edge by the inset. */
+html.mobile-preview .re-screen.re-compact-menu {
+  width: auto;
+  height: auto;
+}
 
 /* Covered rails should not remain in the tab or accessibility order. */
 #game-wrapper:has(> .re-screen:not([hidden])) > .mobile-panel,
