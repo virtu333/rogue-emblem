@@ -11,7 +11,7 @@ import {
 } from '../ui/portraitArt.js';
 import { preloadRebuiltSprites, prepareRebuiltSprites } from '../ui/RebuiltSprites.js';
 import { preloadTracedSprites, prepareTracedSprites } from '../ui/TracedSprites.js';
-import { CARAVAN_SPRITE_KEY } from '../ui/BattleUnitVisuals.js';
+import { caravanSpriteKey } from '../ui/BattleUnitVisuals.js';
 import { retainPortraitDownloads } from '../ui/textureImageSource.js';
 import { loadGameFont } from '../utils/loadGameFont.js';
 // BootScene - loads game data, then launches TitleScene
@@ -138,7 +138,7 @@ export class BootScene extends Phaser.Scene {
     });
     this._installPreloadStallWatch();
 
-    this.load.image(CARAVAN_SPRITE_KEY, 'assets/sprites/characters/merchant_caravan.png');
+    this.load.image(caravanSpriteKey(), 'assets/sprites/characters/merchant_caravan.png');
 
     // Character sprites (58) - keyed by filename
     const characterSprites = [

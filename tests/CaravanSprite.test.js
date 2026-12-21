@@ -2,7 +2,11 @@
 // opaque black columns down both sides, which showed as bars on the battlefield.
 import { describe, expect, it } from 'vitest';
 import sharp from 'sharp';
-import { battleUnitSpriteKey, CARAVAN_SPRITE_KEY } from '../src/ui/BattleUnitVisuals.js';
+import {
+  battleUnitSpriteKey,
+  CARAVAN_SPRITE_KEY,
+  caravanSpriteKey,
+} from '../src/ui/BattleUnitVisuals.js';
 import manifest from '../src/ui/TracedSpriteManifest.json';
 
 describe('the caravan sprite', () => {
@@ -31,5 +35,11 @@ describe('the caravan sprite', () => {
     const caravan = { isCaravan: true, className: 'Merchant', faction: 'npc' };
     expect(battleUnitSpriteKey(scene, caravan)).toBe(CARAVAN_SPRITE_KEY);
     expect(CARAVAN_SPRITE_KEY.startsWith('rebuilt-')).toBe(true);
+  });
+
+  it('loads under no rebuilt name in the classic comparison', () => {
+    expect(caravanSpriteKey('?spriteArt=classic')).toBe('merchant_caravan');
+    expect(caravanSpriteKey('?spriteArt=rebuilt')).toBe(CARAVAN_SPRITE_KEY);
+    expect(caravanSpriteKey('')).toBe(CARAVAN_SPRITE_KEY);
   });
 });

@@ -1,5 +1,6 @@
 import { rebuiltSpriteKey } from './RebuiltSprites.js';
 import { tracedSpriteKey } from './TracedSprites.js';
+import { battlefieldSpriteArtEnabled } from './battlefieldArtFlags.js';
 
 const LORD_SPRITE_KEYS = {
   Edric: { base: 'lordedric', promoted: 'greatlordedric' },
@@ -8,9 +9,18 @@ const LORD_SPRITE_KEYS = {
 // The wagon, drawn by tools/art/caravan/draw.mjs at the baked sprites' size and foot row; the
 // `rebuilt-` name is what has BattleScene show it at 64 world px like them.
 export const CARAVAN_SPRITE_KEY = 'rebuilt-merchant_caravan';
+const CLASSIC_CARAVAN_KEY = 'merchant_caravan';
+
+/** The key the wagon loads under: the plain one in the classic comparison (?spriteArt=classic). */
+export function caravanSpriteKey(search) {
+  return battlefieldSpriteArtEnabled(search) ? CARAVAN_SPRITE_KEY : CLASSIC_CARAVAN_KEY;
+}
 
 export function battleUnitSpriteKey(scene, unit) {
-  if (unit.isCaravan && scene.textures.exists(CARAVAN_SPRITE_KEY)) return CARAVAN_SPRITE_KEY;
+  if (unit.isCaravan) {
+    const key = caravanSpriteKey();
+    if (scene.textures.exists(key)) return key;
+  }
   const traced = tracedSpriteKey(scene, unit);
   if (traced) return traced;
   const rebuilt = rebuiltSpriteKey(scene, unit);
