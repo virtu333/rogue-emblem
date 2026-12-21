@@ -1066,11 +1066,14 @@ test('UI-only actions never advance the gameplay RNG', async ({ page }) => {
       const pause = page.getByRole('dialog', { name: 'Paused', exact: true });
       await pause.getByRole('button', { name: 'Settings', exact: true }).tap();
       const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
-      for (const name of [/^Battle speed/, /^Guidance/]) {
-        const control = settings.getByRole('button', { name });
-        const label = await control.textContent();
-        await control.tap();
-        await expect(control).not.toHaveText(label);
+      for (const name of ['Battle speed', 'Guidance']) {
+        const group = settings.getByRole('group', { name, exact: true });
+        const label = await group.locator('[aria-pressed="false"]').first().textContent();
+        await group.getByRole('button', { name: label, exact: true }).tap();
+        await expect(group.getByRole('button', { name: label, exact: true })).toHaveAttribute(
+          'aria-pressed',
+          'true',
+        );
       }
       await settings.getByRole('button', { name: 'Close', exact: true }).tap();
       await pause.getByRole('button', { name: 'View Campaign Map', exact: true }).tap();

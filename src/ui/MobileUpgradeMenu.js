@@ -4,7 +4,8 @@ import { pushInputScope, popInputScope } from '../utils/inputFocus.js';
 import { InputAction } from '../utils/InputActions.js';
 import { itemIcon } from './itemIcons.js';
 import { prefersStill } from './itemMoments.js';
-import { portraitListLayout, watchPortraitListLayout } from './portraitListLayout.js';
+import { compactDetailLayout, watchPortraitListLayout } from './portraitListLayout.js';
+import { trackScrollEdges } from './scrollEdgeCue.js';
 import { CATEGORY_CURRENCY } from '../utils/constants.js';
 import { isRepeatableUpgrade } from '../engine/RepeatableUpgrades.js';
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
@@ -116,6 +117,8 @@ export class MobileUpgradeMenu {
     this.visible = false;
     this.refundPending = false;
     this.unwatchPortrait?.();
+    this.copyEdges?.destroy();
+    this.copyEdges = null;
     popInputScope(this);
     this.root.remove();
     this.scene.input.enabled = this.previousInput;
@@ -265,7 +268,7 @@ export class MobileUpgradeMenu {
     const copy = node('div', 'mu-copy');
     const head = node('div', 'mu-head');
     head.append(
-      this.upgradeIcon(u, { level, hidden, maxed, size: portraitListLayout() ? 32 : 64 }),
+      this.upgradeIcon(u, { level, hidden, maxed, size: compactDetailLayout() ? 32 : 64 }),
       node('h2', '', hidden ? 'Unknown upgrade' : u.name),
     );
     if (this.justBought?.id === u.id && !hidden) {
@@ -345,6 +348,9 @@ export class MobileUpgradeMenu {
       }
     }
     this.detail.append(copy, actions);
+    // The copy scrolls above the pinned action: fade the edge that has more to read.
+    this.copyEdges?.destroy();
+    this.copyEdges = trackScrollEdges(copy);
     if (focus) this.root.querySelector(`[data-focus="${focus}"]`)?.focus({ preventScroll: true });
   }
   /**
@@ -388,6 +394,8 @@ export class MobileUpgradeMenu {
         : 'Refund unavailable. Your upgrades are unchanged.';
   }
   destroy() {
+    this.copyEdges?.destroy();
+    this.copyEdges = null;
     if (this.visible) {
       this.unwatchPortrait?.();
       popInputScope(this);

@@ -66,6 +66,7 @@ import { relocatePrompt } from '../engine/StaffRelocation.js';
 import { pc98PortraitElement, portraitFaction, portraitIdForUnit, usePc98 } from './portraitArt.js';
 import { equippedBadgeElement, EQUIPPED_MARKER } from './equippedBadge.js';
 import { itemIcon } from './itemIcons.js';
+import { hideWhileFits } from './scrollEdgeCue.js';
 import { plannedWeaponUsesNote, weaponUsesShort } from '../engine/ItemKeywords.js';
 
 // A horizontal swipe this long (and clearly more horizontal than vertical)
@@ -547,6 +548,7 @@ export class MobileBattleHUD {
     const scroll = (direction) => {
       sides.scrollTop += direction * Math.max(48, sides.clientHeight * 0.75);
     };
+    const scrollControls = [];
     for (const [label, direction] of [
       ['Read above', -1],
       ['Read below', 1],
@@ -557,7 +559,11 @@ export class MobileBattleHUD {
         direction < 0 ? 'Scroll forecast up' : 'Scroll forecast down',
       );
       heading.append(control);
+      scrollControls.push(control);
     }
+    // Shown only while the forecast has more to read than fits.
+    this.forecastScroll?.destroy();
+    this.forecastScroll = hideWhileFits(sides, scrollControls);
     const forecastNote = el('ul', 'mb-detail mb-reading');
     for (const point of forecastReadingPoints(config.forecast))
       forecastNote.append(el('li', '', point));
@@ -596,7 +602,8 @@ export class MobileBattleHUD {
     for (const type of DOM_INPUT_EVENTS)
       modal.addEventListener(type, (event) => event.stopPropagation());
     const moveFocus = (delta) => {
-      const buttons = [...panel.querySelectorAll('button:not(:disabled)')];
+      // A hidden scroll button can't take focus: a step onto it would stall.
+      const buttons = [...panel.querySelectorAll('button:not(:disabled):not([hidden])')];
       const index = buttons.indexOf(document.activeElement);
       buttons[(index + delta + buttons.length) % buttons.length]?.focus({ preventScroll: true });
     };
@@ -937,6 +944,8 @@ export class MobileBattleHUD {
     popInputScope(this);
     this._stopForecastHint?.();
     this._stopForecastHint = null;
+    this.forecastScroll?.destroy();
+    this.forecastScroll = null;
     this.modal?.remove();
     this.modal = null;
     this.forecast = null;

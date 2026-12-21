@@ -20,15 +20,21 @@ export function scrollEdges(box) {
   };
 }
 
-/** Start tracking `box`. Returns { update, destroy }. */
-export function trackScrollEdges(box) {
+/**
+ * Start tracking `box`. Returns { update, destroy }. `classes: false` leaves the box's
+ * classes alone (another tracker may own them); `onChange(edges)` hears every update.
+ */
+export function trackScrollEdges(box, { classes = true, onChange = null } = {}) {
   if (!box) return { update() {}, destroy() {} };
   const update = () => {
     const edges = scrollEdges(box);
-    box.classList.toggle('is-more-above', edges.above);
-    box.classList.toggle('is-more-below', edges.below);
-    box.classList.toggle('is-more-left', edges.left);
-    box.classList.toggle('is-more-right', edges.right);
+    if (classes) {
+      box.classList.toggle('is-more-above', edges.above);
+      box.classList.toggle('is-more-below', edges.below);
+      box.classList.toggle('is-more-left', edges.left);
+      box.classList.toggle('is-more-right', edges.right);
+    }
+    onChange?.(edges);
   };
   const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null;
   const observeAll = () => {
@@ -54,7 +60,53 @@ export function trackScrollEdges(box) {
       box.removeEventListener('scroll', update);
       resize?.disconnect();
       mutations?.disconnect();
-      box.classList.remove(...EDGE_CLASSES);
+      if (classes) box.classList.remove(...EDGE_CLASSES);
+    },
+  };
+}
+
+/**
+ * Hide scroll buttons while `box` has nothing to scroll, so a "Read below" never sits
+ * there doing nothing; they come back as soon as the text outgrows the box (a section
+ * opening, fonts arriving). The buttons carry `data-scroll-control`, whose [hidden]
+ * rule (reKit.css) beats any button display. Returns { update, destroy }.
+ *
+ * Showing or hiding a button can resize the box itself (they share a header), so the
+ * change waits for the next frame: made inside the ResizeObserver's callback it would
+ * resize an observed box in the same pass, which the browser reports as a "loop
+ * completed with undelivered notifications" error. `schedule` is that frame hook
+ * (requestAnimationFrame where there is one; without it the change is made at once).
+ */
+export function hideWhileFits(
+  box,
+  controls,
+  { schedule = globalThis.requestAnimationFrame?.bind(globalThis) } = {},
+) {
+  const list = [controls].flat().filter(Boolean);
+  for (const control of list) control.dataset.scrollControl = '';
+  let fits = null;
+  let queued = false;
+  let live = true;
+  const apply = () => {
+    queued = false;
+    if (!live) return;
+    for (const control of list) control.hidden = fits;
+  };
+  const tracker = trackScrollEdges(box, {
+    classes: false,
+    onChange: (edges) => {
+      fits = !edges.above && !edges.below;
+      if (!schedule) return apply();
+      if (queued) return;
+      queued = true;
+      schedule(apply);
+    },
+  });
+  return {
+    update: tracker.update,
+    destroy() {
+      live = false;
+      tracker.destroy();
     },
   };
 }
