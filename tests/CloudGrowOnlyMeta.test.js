@@ -86,3 +86,45 @@ describe('milestones and deeds at a login', () => {
     expect(store.get(KEY)).toBe(raw);
   });
 });
+
+// How a login settles each key of a slot's meta when the two copies differ. A new saved key
+// belongs in this table: anything that only ever grows must be a union, or the older copy's
+// share of it is lost without a word.
+const LOGIN_RULE = {
+  union: [
+    'achievements',
+    'deedsEarned',
+    'lordsMet',
+    'milestones',
+    'prologue',
+    'purchasedUpgrades', // its Compendium keys; the upgrades themselves follow the economy
+    'runRecords',
+  ],
+  newerCopy: [
+    'balanceRevision',
+    'hintState',
+    'lastDifficulty',
+    'legacyTierCosts',
+    'lordSelection',
+    'ngPlus',
+    'ngPlusInnateGrowths',
+    'retiredUpgradeRefunds',
+    'runsCompleted',
+    'runsStarted',
+    'savedAt',
+    'seenDialogueKeys',
+    'settledRunIds',
+    'skillAssignments',
+    'solRefundBasis',
+    'storyFlags',
+    'totalSupply',
+    'totalValor',
+  ],
+};
+
+it('every saved key has a stated rule for a login', () => {
+  open().addValor(1);
+  expect(Object.keys(saved()).sort()).toEqual(
+    [...LOGIN_RULE.union, ...LOGIN_RULE.newerCopy].sort(),
+  );
+});
