@@ -11,6 +11,8 @@
 //     the fall ceremony on the fx layer.
 // Pure Canvas2D, no DOM lookups; palette values are art ramps (ART_BIBLE.md).
 
+import { COUNTRY_SCALE, countryCanvas } from './loomCountry.js';
+
 export const LOOM_RAMP = Object.freeze({
   ink0: '#07060b',
   ink1: '#0e0c14',
@@ -277,6 +279,28 @@ function pixelLayer(w, h, paint) {
 const radiusOf = (node, medal) => (node?.type === 'boss' ? medal + 8 : medal) / 2 + 5;
 
 /**
+ * The chart of the act's land (loomCountry.js) under everything. Walked ground shows best;
+ * ahead of the party it sinks back, so the futures' dim threads still read over it.
+ */
+function drawCountry(ctx, { model, layout, W, H, vertical, actId, seed }) {
+  try {
+    const chart = countryCanvas({ actId, width: W, height: H, axis: layout.axis, seed });
+    ctx.drawImage(chart, 0, 0, chart.width * COUNTRY_SCALE, chart.height * COUNTRY_SCALE);
+    const near = layout.row(Math.max(0, model.frontierRow + 1));
+    const far = layout.row(Math.max(1, model.rows - 1));
+    const veil = vertical
+      ? ctx.createLinearGradient(0, near, 0, far)
+      : ctx.createLinearGradient(near, 0, far, 0);
+    veil.addColorStop(0, 'rgba(7,6,11,0.12)');
+    veil.addColorStop(1, 'rgba(7,6,11,0.5)');
+    ctx.fillStyle = veil;
+    ctx.fillRect(0, 0, W, H);
+  } catch (error) {
+    console.warn('[Loom] country skipped:', error?.message || error);
+  }
+}
+
+/**
  * Paint the static weave. Returns the sampled thread paths for the fx layer.
  * @param {CanvasRenderingContext2D} ctx  sized to innerW x height at `dpr`
  */
@@ -471,7 +495,7 @@ function drawEclipsedHalo(ctx, p, medal, id) {
 
 export function drawLoomWeave(
   ctx,
-  { model, layout, positions, dpr = 1, seed = 1, fontReady, eclipse = null },
+  { model, layout, positions, dpr = 1, seed = 1, fontReady, eclipse = null, actId = null },
 ) {
   const W = layout.innerW;
   const H = layout.innerH ?? layout.height;
@@ -485,6 +509,8 @@ export function drawLoomWeave(
   // 1. vellum ground with a faint ember pool where the party stands
   ctx.fillStyle = C.ink1;
   ctx.fillRect(0, 0, W, H);
+  // 1b. the act's country, charted on it (none when no act is named)
+  if (actId) drawCountry(ctx, { model, layout, W, H, vertical, actId, seed });
   const startPos = positions.get(model.startId) || layout.pos(0, 2);
   // Before the act starts the party waits just behind its first knot.
   const here = model.current
