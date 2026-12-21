@@ -14,7 +14,7 @@ import { blessingPriceKind } from '../ui/choiceContent.js';
 import { transitionToScene, TRANSITION_REASONS } from '../utils/SceneRouter.js';
 import { InputAction } from '../utils/InputActions.js';
 import { pushInputScope, popInputScope } from '../utils/inputFocus.js';
-import { devRoutesEnabled } from '../utils/devStartup.js';
+import { devRoutesEnabled } from '../utils/devRoutes.js';
 import {
   clearPendingRunSeed,
   readPendingRunSeed,

@@ -42,6 +42,7 @@ import {
 import { PROLOGUE_OFFER, PROLOGUE_TITLE_MENU } from '../data/prologueContent.js';
 import { logStartupSummary, markStartup } from '../utils/startupTelemetry.js';
 import { startDeferredAssetWarmup } from '../utils/assetWarmup.js';
+import { warmSceneModules } from '../utils/sceneLoader.js';
 import { transitionToScene, TRANSITION_REASONS } from '../utils/SceneRouter.js';
 import { MenuFocusController } from '../ui/MenuFocusController.js';
 import { InputAction } from '../utils/InputActions.js';
@@ -129,6 +130,7 @@ export class TitleScene extends Phaser.Scene {
       markStartup('first_interactive_frame');
       logStartupSummary({ reason: 'title_first_interactive' });
       startDeferredAssetWarmup(this);
+      warmSceneModules();
     });
 
     // --- Music ---

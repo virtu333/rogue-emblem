@@ -42,6 +42,37 @@ const SCENE_LOADERS = {
   Battle: () => import('../scenes/BattleScene.js').then((m) => m.BattleScene),
   RunComplete: () => import('../scenes/RunCompleteScene.js').then((m) => m.RunCompleteScene),
 };
+// The scenes a player reaches from the title, fetched in the background once the title
+// is up. They are lazy chunks, kept out of the startup bundle so the title shows sooner;
+// this keeps the first route map and battle from waiting on a download.
+export const WARM_SCENES = Object.freeze(['HomeBase', 'NodeMap', 'Battle']);
+let sceneWarmupStarted = false;
+
+/**
+ * Import the given scenes' modules one after another, after `delayMs`, once per page.
+ * A failure is left for the real start to retry. Resolves with the keys it loaded.
+ */
+export function warmSceneModules(keys = WARM_SCENES, options = {}) {
+  if (sceneWarmupStarted && !options.force) return Promise.resolve([]);
+  sceneWarmupStarted = true;
+  const delayMs = Number.isFinite(options.delayMs) ? options.delayMs : 2000;
+  const loaders = options.loaders || SCENE_LOADERS;
+  const wait = options.wait || ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+  return wait(delayMs).then(async () => {
+    const loaded = [];
+    for (const key of keys) {
+      try {
+        if (typeof loaders[key] !== 'function') continue;
+        await loaders[key]();
+        loaded.push(key);
+      } catch (_) {
+        // Offline or a stale deploy: startSceneLazy fetches it again when it is needed.
+      }
+    }
+    return loaded;
+  });
+}
+
 let globalStartSceneInFlight = false;
 let globalSceneStartCooldownUntil = 0;
 const GLOBAL_SCENE_START_COOLDOWN_MS = 350;
