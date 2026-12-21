@@ -84,7 +84,6 @@ import {
   markFoesShown,
   seenTileOccupant,
   statusStaffInfo,
-  statusStaffThreat,
 } from '../engine/BattleInformation.js';
 import { fogMoveCut } from '../engine/FogAmbush.js';
 import { playerKnowledgeOf } from '../ui/battleKnowledge.js';
@@ -199,10 +198,7 @@ import {
   getCombatForecast,
   resolveCombat,
   gridDistance,
-  calculateEffectiveSpeed,
-  isInRange,
   isStaff,
-  getEffectivenessMultiplier,
   getStaffRemainingUses,
   getStaffMaxUses,
   spendStaffUse,
@@ -227,16 +223,13 @@ import {
   enemyDifficultyConfigFromParams,
   addToInventory,
   addToConsumables,
-  removeFromConsumables,
   equipWeapon,
   normalizeEquippedFirst,
-  getStaffWeapon,
   getCombatWeapons,
   canPromote,
   resolvePromotionTargetClass,
   hasProficiency,
   canEquip,
-  applyStatBoost,
   canReclass,
   getReclassTargets,
   inventoryDisplayOrder,
@@ -287,25 +280,14 @@ import { GuidanceController } from '../ui/GuidanceController.js';
 import {
   TILE_SIZE,
   FACTION_COLORS,
-  MAX_SKILLS,
   BOSS_STAT_BONUS,
   INVENTORY_MAX,
   CONSUMABLE_MAX,
-  LOOT_CHOICES,
-  ELITE_LOOT_CHOICES,
   TERRAIN,
   LAVA_CRACK_DAMAGE,
-  GOLD_LOOT_REWARD_MULTIPLIER,
-  ENTITY_PRIMARY_ATTACK_RANGE,
 } from '../utils/constants.js';
 import { displayEdge, hasRoomRightOf } from '../utils/boardOrientation.js';
-import {
-  getHPBarColor,
-  applyTextResolution,
-  TEXT_RESOLUTION,
-  UI_PALETTE,
-  UI_HEX,
-} from '../utils/uiStyles.js';
+import { getHPBarColor, UI_PALETTE, UI_HEX } from '../utils/uiStyles.js';
 import { generateBattle, reconcileRecruitSpawnTile } from '../engine/MapGenerator.js';
 import {
   applyGenerationFields,
@@ -330,14 +312,9 @@ import {
   isWounded,
   isAcidPoisoned,
   isRooted,
-  willRemainRootedNextPhase,
   removeCondition,
-  clearAllConditions,
   resolveStatusStaff,
   processConditionRecovery,
-  isStatusStaff,
-  hasCondition,
-  parseStaffRange,
 } from '../engine/StatusConditionSystem.js';
 import {
   clearSavedRun,
@@ -345,11 +322,7 @@ import {
   saveRun,
   settleAndPersistEndRun,
 } from '../engine/RunManager.js';
-import {
-  calculateKillReward,
-  generateLootChoices,
-  calculateSkipLootBonus,
-} from '../engine/LootSystem.js';
+import { calculateKillReward } from '../engine/LootSystem.js';
 import {
   calculatePar,
   battleParMapParams,
@@ -365,14 +338,8 @@ import { SettingsOverlay } from '../ui/SettingsOverlay.js';
 import BattleMusicController from '../ui/BattleMusicController.js';
 import { battleMusicContext } from '../engine/BattleMusicSelection.js';
 import { LEVEL_UP_CUE_WAIT_MS, levelUpCue, playCue, stopCues } from '../ui/ceremonyMusic.js';
-import {
-  showImportantHint,
-  showMinorHint,
-  showContextualHint,
-  mobileBattleHint,
-} from '../ui/HintDisplay.js';
+import { showMinorHint, showContextualHint, mobileBattleHint } from '../ui/HintDisplay.js';
 import { bindShiftHoldBattleSpeed } from '../ui/HoldBattleSpeed.js';
-import { generateBossRecruitCandidates } from '../engine/BossRecruitSystem.js';
 import { stampCommanderFlag } from '../engine/Commander.js';
 import { buildRecruitNodeUnit, spawnTilesForDeployment } from '../engine/RecruitNodeSystem.js';
 import {
@@ -393,7 +360,6 @@ import { battleFeats, deedsFor, emptyBattleFeats } from '../ui/DeedController.js
 import { unitEpithet } from '../engine/DeedTitles.js';
 import { DEBUG_MODE, debugState } from '../utils/debugMode.js';
 import { DebugOverlay } from '../ui/DebugOverlay.js';
-import { RosterOverlay } from '../ui/RosterOverlay.js';
 import { createSeededRng } from '../engine/BlessingEngine.js';
 import { parRaiseForArrivals } from '../engine/ReinforcementScheduler.js';
 import {
@@ -508,18 +474,8 @@ import { recordFoesEncountered, recordRunDiscoveries } from '../engine/Compendiu
 import { heldBlessingEntries } from '../ui/heldBlessingsModel.js';
 import { strikeContactSfx } from '../utils/sfxConfig.js';
 import { pushInputScope, popInputScope, hasInputFocus } from '../utils/inputFocus.js';
-import {
-  summarizeWeaponArtEffect,
-  hasWeaponArt,
-  getWeaponArtTooltipLines,
-} from '../ui/WeaponArtVisibility.js';
-import {
-  selectBallistaTarget,
-  resolveBallistaStrike,
-  getBallistaRange,
-  getBallistaDangerTiles,
-  isBallistaTile,
-} from '../engine/BallistaEngine.js';
+import { hasWeaponArt, getWeaponArtTooltipLines } from '../ui/WeaponArtVisibility.js';
+import { selectBallistaTarget, resolveBallistaStrike } from '../engine/BallistaEngine.js';
 
 function dimColor(color, factor = 0.3) {
   const r = Math.floor(((color >> 16) & 0xff) * factor);
