@@ -50,6 +50,7 @@ import {
   undoLastRide,
 } from '../src/engine/NgPlusState.js';
 import { isNgPlusRun, ngPlusRunEnd, rideCandidates } from '../src/engine/NgPlusRun.js';
+import { victoryFacts } from '../src/ui/AchievementBattleController.js';
 import { resolveBossRecruit } from '../src/engine/PendingBossRecruit.js';
 import {
   barracksView,
@@ -1568,5 +1569,32 @@ describe('a full Barracks Wing: six recruit veterans ride', () => {
       (c) => c.recordId && kept.includes(c.recordId),
     );
     expect(survivors).toHaveLength(5);
+  });
+});
+
+describe('Who Rides Again (the achievement)', () => {
+  // Fails when the check reads a field no unit carries, or counts anyone who is no veteran.
+  it('a won NG+ battle counts for a veteran or a kitted lord left standing, and nobody else', () => {
+    const { meta, vet } = metaWithBarracks();
+    const rm = wonRun({ seed: 21, ngPlus: meta.ngPlusRunStart('lunatic') });
+    const counts = (survivors) =>
+      victoryFacts(
+        {
+          runManager: rm,
+          battleParams: { act: 'act1' },
+          battleConfig: { objective: 'rout' },
+          nodeId: 'n',
+          playerUnits: survivors,
+          registry: { get: () => meta },
+        },
+        survivors,
+      ).ngPlusVeteran;
+    const veteran = rm.roster.find((u) => u.name === vet.name);
+    const edric = rm.roster.find((u) => u.name === 'Edric');
+    const newcomer = addRecruit(rm, 'Archer');
+    expect(counts([veteran, newcomer])).toBe(true);
+    expect(counts([edric])).toBe(true); // his kit is on him, so he rides again too
+    expect(counts([newcomer])).toBe(false);
+    expect(counts([])).toBe(false);
   });
 });

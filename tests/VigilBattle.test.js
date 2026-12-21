@@ -1149,5 +1149,12 @@ describe('the shields in the scene', () => {
     }
     await scene.removeUnit(voiceOf(scene.enemyUnits, 'voice_feeding'), { killer });
     expect(waking).not.toHaveProperty('warded');
+    // And the player is told, though it is a later fall, whose last line only floats.
+    expect(scene.showMinorHintAt).toHaveBeenCalledWith(
+      waking.col * 32 + 16,
+      waking.row * 32 + 16 - 24,
+      'Ward broken',
+      expect.any(String),
+    );
   });
 });

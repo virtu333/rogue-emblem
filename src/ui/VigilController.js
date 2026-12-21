@@ -477,16 +477,13 @@ export class VigilController {
     // no Voice had left it before this one (voicesFallen counts it), so a resume or a rewind to
     // before that fall chooses as it did the first time.
     const line = vigilSilencedLine(this.words, unit?.authoredId);
-    if (!line) return;
-    if (fallen > 1) {
+    if (line && fallen > 1) {
       safeBattlePresentation(
         'vigil last line',
         () => this._beats()?.speakOver(unit, line, { foe: true, tile }),
         { scene },
       );
-      return;
-    }
-    if (scene.dialogueOverlay) {
+    } else if (line && scene.dialogueOverlay) {
       await safeBattlePresentation(
         'vigil last line',
         () => scene.dialogueOverlay.show(unit.name, line, scene._getPortraitKey?.(unit) ?? null),
