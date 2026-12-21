@@ -167,13 +167,13 @@ export function guidanceText(id, context = {}) {
         touch ? 'Tap Back' : 'Press Esc or right-click'
       } to try a closer tile, or Wait.`;
     case 'guide_commander_low_hp':
-      return `${lord} is badly hurt. If ${lord} falls, the run ends. Pull back, heal with a staff, or use a Vulnerary from Item.`;
+      return `${lord} is badly hurt. If ${lord} falls, the run ends. Pull back, heal with a staff, or use a Poultice from Item.`;
     case 'guide_recruit_on_map':
       return `${recruitWho(npc)} under the gold banner can join you. Move a Lord next to them and choose Talk before enemies reach them.`;
     case 'guide_veteran_kills':
       return `${name} is strong now but barely grows and earns little XP. Weaken enemies with ${name}, then leave the final blow to ${lord} and your recruits: they grow from it.`;
     case 'guide_zombie_remains':
-      return 'Fallen undead leave bones. The number counts the enemy phases until they rise again at half HP. Bring a unit within weapon reach and choose Smash to end them for good. Light magic leaves no bones.';
+      return 'Fallen undead leave bones. The number counts the enemy phases until they rise again at half HP. Bring a unit within weapon reach and choose Smash to end them for good. Light magic and Daybreak leave no bones.';
     case 'guide_first_shop':
       return 'A shop: buy and sell here, and Forge makes a weapon stronger for gold. Every shop stocks its own wares; gold also pays for revivals and promotions.';
     case 'guide_first_event':

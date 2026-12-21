@@ -228,14 +228,14 @@ export const GENERATED_MECHANICS_REFERENCE = {
       "special": "Effective vs dark enemies"
     },
     {
-      "name": "Fortify",
+      "name": "Canticle",
       "type": "Staff",
       "rankRequired": "Mast",
       "range": "1-2",
       "special": "Heals all allies in range, MAG + 5 HP"
     },
     {
-      "name": "Warp Staff",
+      "name": "Fold Staff",
       "type": "Staff",
       "rankRequired": "Mast",
       "range": "1-4",
@@ -246,7 +246,7 @@ export const GENERATED_MECHANICS_REFERENCE = {
       "type": "Sword",
       "rankRequired": "Mast",
       "range": "1",
-      "special": "x3 against dragons and the undead; x2 against the Entity"
+      "special": "x3 against dragons and the undead (felled undead leave no remains); x2 against the Entity"
     },
     {
       "name": "Eldritch Grasp",

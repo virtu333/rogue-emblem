@@ -186,7 +186,9 @@ test('art pauses while covered or hidden, freezes under reduced motion and is re
   await page.getByRole('button', { name: 'Skip to the first run', exact: true }).tap();
   await waitForScene(page, 'NodeMap');
   await expect(page.locator('.re-title')).toHaveCount(0);
-  await expect(page.locator('.re-keyart-canvas')).toHaveCount(0);
+  // The route map's act card paints its own vista (.ce-vista) with the same helper: the
+  // title's canvas is the one that must be gone.
+  await expect(page.locator('.re-keyart-canvas:not(.ce-vista .re-keyart-canvas)')).toHaveCount(0);
 });
 
 test.describe('desktop', () => {
@@ -226,8 +228,10 @@ test.describe('desktop', () => {
     await expect(prompt).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'New Game', exact: true })).toBeFocused();
     await expect(primary).not.toBeFocused();
+    // The fill eases back to gold when focus leaves, so wait for the transition to settle
+    // (a computed colour read mid-ease is a translucent rgba of the same gold).
+    await expect.poll(async () => (await fill()).bg).toBe((await fill()).accent);
     const rest = await fill();
-    expect(rest.bg).toBe(rest.accent);
     expect(rest.image).toContain('gradient');
     // The subline Resume carries with several runs going: one line, nothing cut off.
     await expectSublineFits(page);
