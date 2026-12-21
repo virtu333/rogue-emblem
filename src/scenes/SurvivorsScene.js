@@ -273,16 +273,20 @@ export class SurvivorsScene extends Phaser.Scene {
     this.numberPools = new Map();
     this.sfxAt = new Map();
     this.bossEnraged = new Set();
-    // the field fades into the dark at its edge; past it is the night's void
-    for (const [x, y, w, h, angle] of [
-      [0, 0, field.width, EDGE_FADE, 0],
-      [field.width, field.height, field.width, EDGE_FADE, Math.PI],
-      [0, field.height, field.height, EDGE_FADE, -Math.PI / 2],
-      [field.width, 0, field.height, EDGE_FADE, Math.PI / 2],
-    ])
-      this.groundLayer.add(
-        this.add.image(x, y, 'dbd-edge').setOrigin(0, 0).setDisplaySize(w, h).setRotation(angle),
-      );
+    // the field fades into the dark at its edge (stepped bands, darkest outermost); past it
+    // is the night's void
+    const edge = this.add.graphics();
+    const bands = 14;
+    const band = EDGE_FADE / bands;
+    for (let i = 0; i < bands; i++) {
+      edge.fillStyle(0x08070c, (1 - i / bands) ** 1.6);
+      const d = i * band;
+      edge.fillRect(d, d, field.width - d * 2, band); // top
+      edge.fillRect(d, field.height - d - band, field.width - d * 2, band); // bottom
+      edge.fillRect(d, d + band, band, field.height - d * 2 - band * 2); // left
+      edge.fillRect(field.width - d - band, d + band, band, field.height - d * 2 - band * 2);
+    }
+    this.groundLayer.add(edge);
     const cam = this.cameras.main;
     // room past the field's edges, so a lord at the edge is never at the screen's edge (and
     // more above, so never under the HUD)
@@ -714,18 +718,6 @@ export class SurvivorsScene extends Phaser.Scene {
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, 32, 32);
         ctx.restore();
-        canvas.refresh();
-      }
-    }
-    if (!this.textures.exists('dbd-edge')) {
-      const canvas = this.textures.createCanvas('dbd-edge', 4, 32);
-      const ctx = canvas?.getContext?.();
-      if (ctx) {
-        const grad = ctx.createLinearGradient(0, 0, 0, 32);
-        grad.addColorStop(0, 'rgba(8,7,12,1)');
-        grad.addColorStop(1, 'rgba(8,7,12,0)');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, 4, 32);
         canvas.refresh();
       }
     }
