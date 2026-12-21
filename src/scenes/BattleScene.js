@@ -8929,6 +8929,7 @@ export class BattleScene extends Phaser.Scene {
     for (const beat of beats) {
       if (!isCurrentBattleSession(this, session)) return;
       if (beat.kind === 'banner') this._noteBannerHold(beat.unit);
+      if (beat.kind === 'stone') battleFeats.stoneBreak(this, beat.unit);
       // State beats (a removal, a move, a fog contact) are never skipped by a presentation
       // failure; the rest are drawing only.
       if (beat.kind === 'remove' || beat.kind === 'moved' || beat.kind === 'contact') {
@@ -9573,7 +9574,6 @@ export class BattleScene extends Phaser.Scene {
           if (line) {
             try {
               await this.dialogueOverlay?.show(unit.name, line, this._getPortraitKey(unit));
-              if (!isCurrentBattleSession(this, session)) return;
             } catch (_) {}
             if (!isCurrentBattleSession(this, session)) return;
           }
@@ -9594,7 +9594,6 @@ export class BattleScene extends Phaser.Scene {
             const portraitKey = this._getPortraitKey(unit);
             try {
               await this.dialogueOverlay?.show(unit.name, line, portraitKey);
-              if (!isCurrentBattleSession(this, session)) return;
             } catch (_) {}
             if (!isCurrentBattleSession(this, session)) return;
           }
@@ -9608,7 +9607,6 @@ export class BattleScene extends Phaser.Scene {
               this.runManager?.pickNarrativeLine?.(pool, `commanderFall:${unit.name}`) || pool[0];
             try {
               await this.dialogueOverlay?.show(unit.name, line, this._getPortraitKey(unit));
-              if (!isCurrentBattleSession(this, session)) return;
             } catch (_) {}
             if (!isCurrentBattleSession(this, session)) return;
           }
@@ -9717,6 +9715,7 @@ export class BattleScene extends Phaser.Scene {
           continue;
         }
         const { victim, damage, stoneBroken, bannerHeld } = step;
+        if (stoneBroken) battleFeats.stoneBreak(this, victim);
         if (bannerHeld) this._noteBannerHold(victim);
         safeBattlePresentation(
           'Deathburst',
@@ -10305,6 +10304,7 @@ export class BattleScene extends Phaser.Scene {
       const stoneBroken = Boolean(struck?.stoneBroken);
       const bannerHeld = Boolean(struck?.bannerHeld);
       if (bannerHeld) this._noteBannerHold(target);
+      if (stoneBroken) battleFeats.stoneBreak(this, target);
       // Presentation of the resolved shot: the bolt flies before the number shows.
       await safeBattlePresentation(
         'ballista shot',

@@ -14,6 +14,7 @@
 //     same swap and the run is saved.
 //   - Between battles (Team XP, the arena), through the run save that screen uses.
 // Any failed write rolls the unit, the record and the count back (engine/LevelUpReroll.js).
+import { battleFeats } from './AchievementBattleController.js';
 import { battleSession, isCurrentBattleSession } from './BattleSession.js';
 import { BattleSuspendController } from './BattleSuspendController.js';
 import { findBattleEntity } from '../engine/BattleEntityIdentity.js';
@@ -99,10 +100,17 @@ export function battleLevelUpReroll(
       return {
         unit,
         rng,
-        persist: () =>
-          (scene._battleSuspendController ||= new BattleSuspendController(scene)).rewriteCheckpoint(
-            { session },
-          ).ok,
+        // The record holds the new gains by now: a perfect level counts for the achievements,
+        // in the same write as the reroll (and not at all when that write is refused).
+        persist: () => {
+          const feats = scene._battleFeats && { ...scene._battleFeats };
+          battleFeats.levelUps(scene, unit, [record]);
+          const saved = (scene._battleSuspendController ||= new BattleSuspendController(
+            scene,
+          )).rewriteCheckpoint({ session });
+          if (!saved.ok) scene._battleFeats = feats;
+          return saved.ok;
+        },
       };
     }
     // Won and saved: the roster holds the unit now (completeBattle), so it takes the swap too.
