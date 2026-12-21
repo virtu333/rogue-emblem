@@ -53,6 +53,7 @@ const NUMBER_CAP = 36;
 const FX_CAP = 48;
 const FX_KEYS = ['fx_slash', 'fx_thrust', 'fx_ring', 'fx_magic', 'fx_crit'];
 const SFX_GAP_MS = 90;
+const FOOT_DY = 1; // world px below a unit's position where its feet (shadow, ring) are
 const LORD_RING = 0x6f9ee8; // the player's blue, lifted to read on a dark field
 const FOE_RING = 0xec5a3c;
 const LANE_COLOR = 0xec5a3c;
@@ -821,9 +822,9 @@ export class SurvivorsScene extends Phaser.Scene {
     this.playerSprite.setDepth(pl.y);
     this.playerSprite.setAlpha(pl.invuln > 0 && Math.floor(now / 60) % 2 ? 0.55 : 1);
     this.playerSprite.setTint(unitTint(share, 0.8));
-    this.lordShadow.setPosition(pl.x, pl.y + 8);
+    this.lordShadow.setPosition(pl.x, pl.y + FOOT_DY);
     this.lordRing
-      .setPosition(pl.x, pl.y + 8)
+      .setPosition(pl.x, pl.y + FOOT_DY)
       .setAlpha(reduced ? 0.8 : 0.65 + 0.25 * Math.sin(now / 260));
     const warning = Math.round(lowHpWarning(pl.hp, pl.maxHp) * 20) / 20;
     if (warning !== this._warning) {
@@ -865,8 +866,8 @@ export class SurvivorsScene extends Phaser.Scene {
       }
       s.seen = seen;
       s.setPosition(e.x, e.y + 6 + (reduced ? 0 : -Math.abs(Math.sin(now / 110 + s.phase)) * 1.5));
-      s.shadow.setPosition(e.x, e.y + 8);
-      s.ring.setPosition(e.x, e.y + 8);
+      s.shadow.setPosition(e.x, e.y + FOOT_DY);
+      s.ring.setPosition(e.x, e.y + FOOT_DY);
       s.setDepth(e.y);
       s.setFlipX(e.facing > 0);
       const frame = reduced ? IDLE_FRAMES[0] : idleFrameAt(now, s.phase);
