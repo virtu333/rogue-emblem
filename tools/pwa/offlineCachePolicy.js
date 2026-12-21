@@ -12,7 +12,8 @@
 //    Precaching all halves in one worker means a page only ever sees the image and the
 //    frames from the same deploy: an update installs the new pair beside the old one and
 //    swaps both (and the JS) on activation; offline, the installed pair is served.
-//    ~3.5 MB — boot-critical files BootScene / the deferred warmup load every launch.
+//    About 10 MB in all: the JS bundles (~5.6 MB, every chunk, so a page still open
+//    across a deploy can load a later scene), data (~1.4 MB) and atlases (~3.2 MB).
 //
 // 2. RUNTIME: stable image filenames use StaleWhileRevalidate; immutable,
 //    content-addressed audio uses CacheFirst. Never precached (well over 100 MB).
@@ -23,9 +24,12 @@
 // the old bytes forever (workbox skips URLs already cached without a revision). Only
 // Vite's flat, content-hashed files may skip revisioning.
 
-/** Small, revisioned app shell (unchanged from the original precache list). */
+/**
+ * Small, revisioned app shell. Fonts as woff2 only: every browser the build targets
+ * (vite.config.js BUILD_TARGET) reads woff2, so the .woff copies are never fetched.
+ */
 export const APP_SHELL_GLOBS = Object.freeze([
-  '**/*.{js,css,html,woff,woff2}',
+  '**/*.{js,css,html,woff2}',
   'data/*.json',
   'icons/*.png',
   'manifest.webmanifest',

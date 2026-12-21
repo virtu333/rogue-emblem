@@ -38,7 +38,7 @@ import { detectMobileRuntime } from '../utils/runtimeFlags.js';
 import { UI_DEPTHS } from '../utils/uiDepths.js';
 import { withPresentationRandom } from '../utils/presentationRandom.js';
 import { safeBattlePresentation } from './safeBattlePresentation.js';
-import { devRoutesEnabled } from '../utils/devStartup.js';
+import { devRoutesEnabled } from '../utils/devRoutes.js';
 
 const TEXTURE_PREFIX = 'weather_';
 const SHAPE_SIZES = Object.freeze({ streak: [1, 12], dot: [2, 2], soft: [4, 4] });
