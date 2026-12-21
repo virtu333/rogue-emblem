@@ -529,7 +529,17 @@ function hitEnemy(world, held, e, fromX, fromY) {
   const dealt = Math.min(damage, e.hp);
   e.hp -= damage;
   world.damageByWeapon[held.id] = (world.damageByWeapon[held.id] || 0) + dealt;
-  emit(world, { type: 'hit', id: e.id, x: e.x, y: e.y, amount: damage, crit, weapon: held.id });
+  // `amount` is the blow, `dealt` what the foe had left to lose (the number the field shows)
+  emit(world, {
+    type: 'hit',
+    id: e.id,
+    x: e.x,
+    y: e.y,
+    amount: damage,
+    dealt,
+    crit,
+    weapon: held.id,
+  });
   if (!e.boss) {
     const dx = e.x - fromX;
     const dy = e.y - fromY;

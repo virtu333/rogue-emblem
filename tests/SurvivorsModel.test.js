@@ -67,6 +67,7 @@ describe('the menus’ words', () => {
       );
     for (const id of Object.keys(config.passives))
       subjects.push(choiceView(config, { kind: 'passive', id, level: 1 }).icon);
+    subjects.push(choiceView(config, { kind: 'rest', id: 'rest', level: 0 }).icon);
     for (const icon of subjects) expect(hasItemIcon(itemIconId(icon)), icon).toBe(true);
   });
 
@@ -81,15 +82,46 @@ describe('the menus’ words', () => {
     world.status = 'lost';
     world.kills = 40;
     world.damageByWeapon = { sword: 300, bow: 900 };
-    const view = resultView(world, { best: 125 });
+    const view = resultView(world, { best: 130, previous: 130 });
     expect(view.won).toBe(false);
     expect(view.title).toBe('The night takes you');
     expect(view.lines[0]).toBe('You held for 2:05.');
-    expect(view.lines).toContain('Best night with Edric: 2:05');
+    expect(view.lines).toContain('Best night with Edric: 2:10');
     expect(view.damage.map((d) => d.name)).toEqual(['Bow', 'Sword']);
+    // a night that sets the best says so once, not twice
+    const record = resultView(world, { best: 125, previous: 100 });
+    expect(record.newBest).toBe('New best · 1:40 → 2:05');
+    expect(record.lines.some((l) => l.startsWith('Best night'))).toBe(false);
     world.status = 'won';
-    expect(resultView(world, { best: 600 }).title).toBe('Dawn breaks');
-    expect(resultView(world, { best: 600 }).lines).toContain('Best night with Edric: dawn');
+    expect(resultView(world, { best: 600, previous: 600 }).title).toBe('Dawn breaks');
+    expect(resultView(world, { best: 600, previous: 600 }).lines).toContain(
+      'Best night with Edric: dawn',
+    );
+  });
+
+  it('says when a night beat the lord’s best, and only then', () => {
+    const world = createSurvivorsWorld({
+      config,
+      gameData: loadGameData(),
+      lordName: 'Sera',
+      seed: 2,
+    });
+    world.status = 'lost';
+    world.t = 200.9;
+    expect(resultView(world, { best: 200, previous: null })).toMatchObject({
+      lordName: 'Sera',
+      newBest: 'First night with Sera',
+    });
+    expect(resultView(world, { best: 200, previous: 150 }).newBest).toBe('New best · 2:30 → 3:20');
+    expect(resultView(world, { best: 200, previous: 200 }).newBest).toBeNull();
+    expect(resultView(world, { best: 300, previous: 300 }).newBest).toBeNull();
+    world.status = 'won';
+    expect(resultView(world, { best: 600, previous: 480 }).newBest).toBe('First dawn with Sera');
+    expect(resultView(world, { best: 600, previous: 600 }).newBest).toBeNull();
+    // a night given up at once held nothing, so it is no record
+    world.status = 'lost';
+    world.t = 0.4;
+    expect(resultView(world, { best: 0, previous: null }).newBest).toBeNull();
   });
 });
 

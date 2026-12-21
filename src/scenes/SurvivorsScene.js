@@ -12,6 +12,14 @@ import { battleCanvasSize } from '../ui/BattlefieldLab.js';
 import { SurvivorsMenus } from '../ui/survivors/SurvivorsMenus.js';
 import { bestFor, clockText, recordNight, resultView } from '../ui/survivors/survivorsModel.js';
 import {
+  chargeLane,
+  edgePointer,
+  lowHpWarning,
+  nightColor,
+  numberOffset,
+  unitTint,
+} from '../ui/survivors/survivorsLook.js';
+import {
   STEP,
   activeBosses,
   chooseOffer,
@@ -36,37 +44,18 @@ import { popInputScope, pushInputScope } from '../utils/inputFocus.js';
 import { transitionToScene, TRANSITION_REASONS } from '../utils/SceneRouter.js';
 
 const VIEW_SHORT_SIDE = 400;
-const HUD_ROOM = 72; // world px the screen's short side shows
+const HUD_ROOM = 72; // world px above the field, so the lord is never under the HUD
+const FIELD_MARGIN = 112; // world px past the field's other edges the camera may show
+const EDGE_FADE = 56; // world px over which the field darkens into the dark past it
 const UNIT_SIZE = 50;
 const BOSS_SIZE = 78;
 const NUMBER_CAP = 36;
 const FX_CAP = 48;
 const FX_KEYS = ['fx_slash', 'fx_thrust', 'fx_ring', 'fx_magic', 'fx_crit'];
 const SFX_GAP_MS = 90;
-
-// The night's colour, multiplied over the field: dusk, deepest just before dawn, then dawn.
-const NIGHT_STOPS = [
-  { t: 0, color: [96, 108, 150] },
-  { t: 0.88, color: [42, 50, 86] },
-  { t: 0.94, color: [150, 110, 120] },
-  { t: 1, color: [255, 236, 214] },
-];
-
-/** The night's multiply colour at `share` of the night (0..1). Pure. */
-export function nightColor(share) {
-  const s = Math.max(0, Math.min(1, share));
-  let a = NIGHT_STOPS[0];
-  let b = NIGHT_STOPS[NIGHT_STOPS.length - 1];
-  for (let i = 0; i < NIGHT_STOPS.length - 1; i++)
-    if (s >= NIGHT_STOPS[i].t && s <= NIGHT_STOPS[i + 1].t) {
-      a = NIGHT_STOPS[i];
-      b = NIGHT_STOPS[i + 1];
-      break;
-    }
-  const k = b.t > a.t ? (s - a.t) / (b.t - a.t) : 1;
-  const mix = a.color.map((v, i) => Math.round(v + (b.color[i] - v) * k));
-  return (mix[0] << 16) | (mix[1] << 8) | mix[2];
-}
+const LORD_RING = 0x6f9ee8; // the player's blue, lifted to read on a dark field
+const FOE_RING = 0xec5a3c;
+const LANE_COLOR = 0xec5a3c;
 
 /** A seed for a fresh night: the clock, never Math.random (the battle's stream). */
 function freshSeed() {
@@ -222,12 +211,15 @@ export class SurvivorsScene extends Phaser.Scene {
 
   _buildNight() {
     const field = this.world.field;
+    // The night is multiplied over the ground alone; the units take a lighter tint of it
+    // (survivorsLook.unitTint), so a foe in the dark still reads as a foe.
     this.groundLayer = this.add.layer().setDepth(0);
-    this.pickupLayer = this.add.layer().setDepth(1);
-    this.unitLayer = this.add.layer().setDepth(2);
-    this.fxLayer = this.add.layer().setDepth(3);
-    this.nightLayer = this.add.layer().setDepth(4);
-    this.numberLayer = this.add.layer().setDepth(5);
+    this.nightLayer = this.add.layer().setDepth(1);
+    this.markLayer = this.add.layer().setDepth(2);
+    this.pickupLayer = this.add.layer().setDepth(3);
+    this.unitLayer = this.add.layer().setDepth(4);
+    this.fxLayer = this.add.layer().setDepth(5);
+    this.numberLayer = this.add.layer().setDepth(6);
     if (this.fieldKey) {
       this.groundLayer.add(
         this.add
@@ -246,6 +238,10 @@ export class SurvivorsScene extends Phaser.Scene {
       this.groundLayer.add(g);
     }
     const pl = this.world.player;
+    this.laneGfx = this.add.graphics();
+    this.markLayer.add(this.laneGfx);
+    this.lordShadow = this._layerImage(this.markLayer, 'dbd-shadow').setScale(1.1);
+    this.lordRing = this._layerImage(this.markLayer, 'dbd-ring').setTint(LORD_RING);
     this.playerSprite = this.add
       .image(pl.x, pl.y, this._lordTexture(pl.name), IDLE_FRAMES[0])
       .setDisplaySize(UNIT_SIZE + 4, UNIT_SIZE + 4)
@@ -277,9 +273,27 @@ export class SurvivorsScene extends Phaser.Scene {
     this.numberPools = new Map();
     this.sfxAt = new Map();
     this.bossEnraged = new Set();
+    // the field fades into the dark at its edge; past it is the night's void
+    for (const [x, y, w, h, angle] of [
+      [0, 0, field.width, EDGE_FADE, 0],
+      [field.width, field.height, field.width, EDGE_FADE, Math.PI],
+      [0, field.height, field.height, EDGE_FADE, -Math.PI / 2],
+      [field.width, 0, field.height, EDGE_FADE, Math.PI / 2],
+    ])
+      this.groundLayer.add(
+        this.add.image(x, y, 'dbd-edge').setOrigin(0, 0).setDisplaySize(w, h).setRotation(angle),
+      );
     const cam = this.cameras.main;
-    // room above the field so the lord is never under the HUD at the top edge
-    cam.setBounds(0, -HUD_ROOM, field.width, field.height + HUD_ROOM);
+    // room past the field's edges, so a lord at the edge is never at the screen's edge (and
+    // more above, so never under the HUD)
+    cam.setBounds(
+      -FIELD_MARGIN,
+      -HUD_ROOM - FIELD_MARGIN,
+      field.width + FIELD_MARGIN * 2,
+      field.height + HUD_ROOM + FIELD_MARGIN * 2,
+    );
+    this.pointerGfx = this.add.graphics();
+    this.numberLayer.add(this.pointerGfx);
     cam.startFollow(this.playerSprite, true, 0.18, 0.18);
     cam.centerOn(pl.x, pl.y);
   }
@@ -289,6 +303,7 @@ export class SurvivorsScene extends Phaser.Scene {
     this.cameras.main.stopFollow();
     for (const layer of [
       this.groundLayer,
+      this.markLayer,
       this.pickupLayer,
       this.unitLayer,
       this.fxLayer,
@@ -296,9 +311,10 @@ export class SurvivorsScene extends Phaser.Scene {
       this.numberLayer,
     ])
       layer?.destroy?.();
-    this.groundLayer = this.pickupLayer = this.unitLayer = this.fxLayer = null;
+    this.groundLayer = this.markLayer = this.pickupLayer = this.unitLayer = this.fxLayer = null;
     this.nightLayer = this.numberLayer = null;
-    this.playerSprite = null;
+    this.playerSprite = this.laneGfx = this.lordShadow = this.lordRing = this.pointerGfx = null;
+    this.menus?.setLowHp?.(0);
     if (this.fieldKey && this.textures.exists(this.fieldKey)) this.textures.remove(this.fieldKey);
     this.fieldKey = null;
     this.world = null;
@@ -417,6 +433,7 @@ export class SurvivorsScene extends Phaser.Scene {
     if (gaveUp && world.status !== 'won') world.status = 'lost';
     this.mode = 'over';
     this.menus.setStickEnabled(false);
+    const previous = bestFor(world.player.name);
     const best = recordNight(
       world.player.name,
       world.status === 'won' ? world.config.durationSec : world.t,
@@ -424,7 +441,7 @@ export class SurvivorsScene extends Phaser.Scene {
     this._music(world.status === 'won' ? this.config.music.win : this.config.music.lose);
     if (world.status === 'won') haptic('success');
     this.menus.showResult({
-      view: resultView(world, { best }),
+      view: resultView(world, { best, previous }),
       onAgain: () => void this.beginNight(world.player.name),
       onLords: () => this.showLordPicker(),
       onHome: () => this.leave(),
@@ -523,11 +540,13 @@ export class SurvivorsScene extends Phaser.Scene {
         case 'hit': {
           const sprite = this.enemySprites.get(event.id);
           if (sprite) sprite.flashUntil = this.time.now + 70;
+          const shown = event.dealt ?? event.amount;
+          const step = numberOffset(event.id, (this._hitCount = (this._hitCount || 0) + 1));
           if (event.crit) {
             this._fx('fx_crit', event.x, event.y - 14, { scale: 0.8 });
-            this._number(event.crit ? 'crit' : 'strike', event.amount, event.x, event.y - 30, true);
+            this._number('crit', shown, event.x + step.dx, event.y - 30 + step.dy, true);
             this._sfx('sfx_crit', 0.35, 150);
-          } else this._number('strike', event.amount, event.x, event.y - 28, false);
+          } else this._number('strike', shown, event.x + step.dx, event.y - 28 + step.dy, false);
           break;
         }
         case 'kill': {
@@ -535,6 +554,8 @@ export class SurvivorsScene extends Phaser.Scene {
           if (sprite) {
             this.enemySprites.delete(event.id);
             sprite.dieAt = this.time.now;
+            sprite.shadow.setVisible(false);
+            sprite.ring.setVisible(false);
             this.dying.push(sprite);
           }
           if (event.kind === 'boss') this._sfx('sfx_death', 0.7, 0);
@@ -543,6 +564,7 @@ export class SurvivorsScene extends Phaser.Scene {
         case 'playerHit':
           this._number('thorns', event.amount, event.x, event.y - 34, true, `-${event.amount}`);
           this._sfx('sfx_hit', 0.5, 100);
+          this.menus.flashHurt();
           haptic('light');
           break;
         case 'dodge':
@@ -550,7 +572,14 @@ export class SurvivorsScene extends Phaser.Scene {
           this._sfx('sfx_miss', 0.4, 150);
           break;
         case 'miracle':
-          this._number('heal', 0, event.x, event.y - 40, true, 'Miracle');
+          this._number(
+            'heal',
+            0,
+            event.x,
+            event.y - 40,
+            true,
+            this.config.passives.miracle?.name || 'Reprieve',
+          );
           this._sfx('sfx_light', 0.6, 0);
           break;
         case 'heal':
@@ -669,6 +698,37 @@ export class SurvivorsScene extends Phaser.Scene {
       g.fillStyle(0x86b27b, 1).fillRect(2, 6, 6, 7);
       g.fillStyle(0xb8ae78, 1).fillRect(4, 1, 2, 3);
     });
+    make('dbd-ring', 40, 16, (g) => {
+      g.lineStyle(2, 0xffffff, 1).strokeEllipse(20, 8, 36, 12);
+    });
+    if (!this.textures.exists('dbd-shadow')) {
+      const canvas = this.textures.createCanvas('dbd-shadow', 32, 12);
+      const ctx = canvas?.getContext?.();
+      if (ctx) {
+        ctx.save();
+        ctx.scale(1, 12 / 32);
+        const grad = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+        grad.addColorStop(0, 'rgba(0,0,0,0.55)');
+        grad.addColorStop(0.7, 'rgba(0,0,0,0.35)');
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 32, 32);
+        ctx.restore();
+        canvas.refresh();
+      }
+    }
+    if (!this.textures.exists('dbd-edge')) {
+      const canvas = this.textures.createCanvas('dbd-edge', 4, 32);
+      const ctx = canvas?.getContext?.();
+      if (ctx) {
+        const grad = ctx.createLinearGradient(0, 0, 0, 32);
+        grad.addColorStop(0, 'rgba(8,7,12,1)');
+        grad.addColorStop(1, 'rgba(8,7,12,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 4, 32);
+        canvas.refresh();
+      }
+    }
     if (!this.textures.exists('dbd-glow')) {
       const size = 64;
       const canvas = this.textures.createCanvas('dbd-glow', size, size);
@@ -756,7 +816,9 @@ export class SurvivorsScene extends Phaser.Scene {
     const now = this.time.now;
     const pl = world.player;
     const reduced = this._reduced();
-    // the lord
+    const share = world.t / world.config.durationSec;
+    const tint = unitTint(share);
+    // the lord: a little brighter than the foes, on a ring of the player's blue
     const walking = pl.moving && this.mode === 'playing';
     const hop = walking && !reduced ? -Math.abs(Math.sin(now / 95)) * 2 : 0;
     this.playerSprite.setPosition(pl.x, pl.y + 6 + hop);
@@ -766,6 +828,16 @@ export class SurvivorsScene extends Phaser.Scene {
     if (pl.facing.x) this.playerSprite.setFlipX(pl.facing.x < -0.1);
     this.playerSprite.setDepth(pl.y);
     this.playerSprite.setAlpha(pl.invuln > 0 && Math.floor(now / 60) % 2 ? 0.55 : 1);
+    this.playerSprite.setTint(unitTint(share, 0.8));
+    this.lordShadow.setPosition(pl.x, pl.y + 8);
+    this.lordRing
+      .setPosition(pl.x, pl.y + 8)
+      .setAlpha(reduced ? 0.8 : 0.65 + 0.25 * Math.sin(now / 260));
+    const warning = Math.round(lowHpWarning(pl.hp, pl.maxHp) * 20) / 20;
+    if (warning !== this._warning) {
+      this._warning = warning;
+      this.menus.setLowHp(warning);
+    }
     this.hpBar.clear();
     const w = 30;
     this.hpBar.fillStyle(0x08070c, 0.85).fillRect(pl.x - w / 2 - 1, pl.y + 12, w + 2, 5);
@@ -787,6 +859,12 @@ export class SurvivorsScene extends Phaser.Scene {
           .setDisplaySize(size, size)
           .setVisible(true)
           .setAlpha(1);
+        s.shadow.setVisible(true).setScale(size / 40);
+        // an elite or a boss stands on a ring of the foe's red, so it reads in a crowd
+        s.ring
+          .setVisible(e.kind !== 'normal')
+          .setScale(size / 44)
+          .setAlpha(e.kind === 'boss' ? 0.9 : 0.7);
         s.phase = e.id % 4;
         s.flashUntil = 0;
         s.windupUntil = 0;
@@ -795,13 +873,15 @@ export class SurvivorsScene extends Phaser.Scene {
       }
       s.seen = seen;
       s.setPosition(e.x, e.y + 6 + (reduced ? 0 : -Math.abs(Math.sin(now / 110 + s.phase)) * 1.5));
+      s.shadow.setPosition(e.x, e.y + 8);
+      s.ring.setPosition(e.x, e.y + 8);
       s.setDepth(e.y);
       s.setFlipX(e.facing > 0);
       const frame = reduced ? IDLE_FRAMES[0] : idleFrameAt(now, s.phase);
       if (s.frame?.name !== frame) s.setFrame(frame, false, false);
       if (now < s.flashUntil) s.setTintFill(0xffffff);
-      else if (now < s.windupUntil) s.setTint(Math.floor(now / 80) % 2 ? 0xff6a48 : 0xffffff);
-      else s.setTint(0xffffff);
+      else if (now < s.windupUntil) s.setTint(Math.floor(now / 80) % 2 ? 0xff6a48 : tint);
+      else s.setTint(tint);
       if (e.kind === 'boss' && e.hp <= e.maxHp / 2 && !this.bossEnraged.has(e.id)) {
         this.bossEnraged.add(e.id);
         this.audio?.setMusicIntensity?.('enrage', 800);
@@ -812,6 +892,7 @@ export class SurvivorsScene extends Phaser.Scene {
       this.enemySprites.delete(id);
       this._releaseUnitSprite(s);
     }
+    this._drawChargeLanes(world);
     this.dying = this.dying.filter((s) => {
       const k = (now - s.dieAt) / 260;
       if (k >= 1) {
@@ -898,13 +979,13 @@ export class SurvivorsScene extends Phaser.Scene {
     });
     // the night
     const cam = this.cameras.main;
-    const share = world.t / world.config.durationSec;
     this.night
       .setPosition(cam.midPoint.x, cam.midPoint.y)
       .setSize(cam.width / cam.zoom + 64, cam.height / cam.zoom + 64)
       .setFillStyle(nightColor(share));
     this.night.setOrigin(0.5);
     this.lantern.setPosition(pl.x, pl.y).setAlpha(0.3 * (1 - Math.max(0, share - 0.9) * 10));
+    this._drawBossPointers(world, cam);
     // HUD
     if (this.mode === 'playing' || this.mode === 'choosing' || this.mode === 'paused') {
       const boss = activeBosses(world)[0] || null;
@@ -920,6 +1001,65 @@ export class SurvivorsScene extends Phaser.Scene {
     }
   }
 
+  /** A boss's charge, shown on the ground before it runs: the lane fills through the windup. */
+  _drawChargeLanes(world) {
+    const g = this.laneGfx;
+    g.clear();
+    for (const e of activeBosses(world)) {
+      const lane = chargeLane(e);
+      if (!lane) continue;
+      const len = Math.hypot(lane.x1 - lane.x0, lane.y1 - lane.y0) || 1;
+      const nx = (-(lane.y1 - lane.y0) / len) * (lane.width / 2);
+      const ny = ((lane.x1 - lane.x0) / len) * (lane.width / 2);
+      const points = [
+        { x: lane.x0 + nx, y: lane.y0 + ny },
+        { x: lane.x1 + nx, y: lane.y1 + ny },
+        { x: lane.x1 - nx, y: lane.y1 - ny },
+        { x: lane.x0 - nx, y: lane.y0 - ny },
+      ];
+      g.fillStyle(LANE_COLOR, 0.1 + 0.22 * lane.strength).fillPoints(points, true);
+      g.lineStyle(2, LANE_COLOR, 0.35 + 0.5 * lane.strength).strokePoints(points, true);
+    }
+  }
+
+  /** A boss off the screen: a red arrow at the screen's edge, under the HUD, pointing at it. */
+  _drawBossPointers(world, cam) {
+    const g = this.pointerGfx;
+    g.clear();
+    const bosses = activeBosses(world);
+    if (!bosses.length) return;
+    const view = cam.worldView;
+    const perPx = view.height / Math.max(1, this.scale.displaySize?.height || cam.height);
+    const now = this.time.now;
+    if (!this._hudAt || now - this._hudAt > 500) {
+      this._hudAt = now;
+      this._hudPx = this.menus?.hudHeight?.() || 0;
+    }
+    const inset = 18;
+    const top = this._hudPx * perPx + inset;
+    const box = {
+      x: view.x + inset,
+      y: view.y + top,
+      width: view.width - inset * 2,
+      height: view.height - top - inset,
+    };
+    if (box.width <= 0 || box.height <= 0) return;
+    for (const boss of bosses) {
+      const at = edgePointer(box, boss);
+      if (!at) continue;
+      const c = Math.cos(at.angle);
+      const sn = Math.sin(at.angle);
+      // a narrow arrowhead with a notch, so which way it points is never in doubt
+      const p = (ahead, side) => ({
+        x: at.x + c * ahead - sn * side,
+        y: at.y + sn * ahead + c * side,
+      });
+      const points = [p(12, 0), p(-6, 8), p(-2, 0), p(-6, -8)];
+      g.fillStyle(0x08070c, 0.8).fillCircle(at.x + c * 2, at.y + sn * 2, 12);
+      g.fillStyle(FOE_RING, 1).fillPoints(points, true);
+    }
+  }
+
   _layerImage(layer, key, frame, add = false) {
     const image = this.add.image(0, 0, key, frame);
     if (add) image.setBlendMode(Phaser.BlendModes.ADD);
@@ -930,11 +1070,15 @@ export class SurvivorsScene extends Phaser.Scene {
   _newUnitSprite() {
     const s = this.add.image(0, 0, '__WHITE').setOrigin(0.5, 0.78);
     this.unitLayer.add(s);
+    s.shadow = this._layerImage(this.markLayer, 'dbd-shadow');
+    s.ring = this._layerImage(this.markLayer, 'dbd-ring').setTint(FOE_RING);
     return s;
   }
 
   _releaseUnitSprite(s) {
     s.setVisible(false).setTint(0xffffff).setAlpha(1);
+    s.shadow.setVisible(false);
+    s.ring.setVisible(false);
     this.spritePool.push(s);
   }
 

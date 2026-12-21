@@ -1,5 +1,6 @@
 // SurvivorsConfig.js — validation of data/survivors.json (Darkest Before Dawn) against the
-// rest of the game's data: every weapon, class, boss and lord it names must exist, and every
+// rest of the game's data: every weapon, class, boss, lord, skill and icon it names must exist
+// under the name the game uses now (an item or skill rename must reach this file too), and every
 // number the rules divide or loop by must be sane. Run by `npm run validate:data`. Pure.
 import { GROWN_STATS } from './SurvivorsUnits.js';
 
@@ -21,6 +22,11 @@ const PATTERN_FIELDS = {
 };
 const BOSS_TIER_CLASSES = new Set(['Entity', 'Grasping Limb', 'Iron Guardian']);
 
+/** The item whose icon a passive shows: its own `icon`, a skill's scroll, else itself. */
+export function passiveIconName(def) {
+  return def.icon || (def.kind === 'skill' ? `${def.name} Scroll` : def.name);
+}
+
 const positive = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0;
 
 export function validateSurvivorsConfig(config, gameData) {
@@ -31,6 +37,13 @@ export function validateSurvivorsConfig(config, gameData) {
   const classNames = new Set((gameData.classes || []).map((c) => c.name));
   const lordNames = new Set((gameData.lords || []).map((l) => l.name));
   const terrainNames = new Set((gameData.terrain || []).map((t) => t.name));
+  // what an item icon can name: weapons (scrolls among them), accessories, consumables
+  const itemNames = new Set([
+    ...weaponNames,
+    ...(gameData.accessories || []).map((a) => a.name),
+    ...(gameData.consumables || []).map((c) => c.name),
+  ]);
+  const skillsById = new Map((gameData.skills || []).map((s) => [s.id, s]));
 
   if (!positive(config.durationSec)) err('durationSec must be a positive number');
   const f = config.field || {};
@@ -90,7 +103,20 @@ export function validateSurvivorsConfig(config, gameData) {
       err(`passives.${id}: stat must be a grown stat with a positive perLevel`);
     if (def.cooldownSec && def.cooldownSec.length !== def.maxLevel)
       err(`passives.${id}: cooldownSec needs one entry a level`);
+    if (!['skill', 'accessory'].includes(def.kind))
+      err(`passives.${id}: kind must be skill or accessory`);
+    if (def.kind === 'skill') {
+      const skill = skillsById.get(def.skillId);
+      if (!skill) err(`passives.${id}: unknown skill ${def.skillId}`);
+      else if (skill.name !== def.name)
+        err(
+          `passives.${id}: the game calls skill ${def.skillId} "${skill.name}", not "${def.name}"`,
+        );
+    }
+    const icon = passiveIconName(def);
+    if (!itemNames.has(icon)) err(`passives.${id}: no item named ${icon} for its icon`);
   }
+  if (!itemNames.has(config.restIcon)) err(`restIcon: no item named ${config.restIcon}`);
 
   const waves = config.waves || [];
   if (!waves.length || waves[0].fromSec !== 0) err('waves: the first wave must start at 0');

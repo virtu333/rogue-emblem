@@ -79,7 +79,10 @@ export class SurvivorsMenus {
     this.panel = el('div', 'dbd-panel');
     this.panel.hidden = true;
     this.panel.setAttribute('role', 'dialog');
-    this.root.append(this.hud, this.stick, this.banner, this.panel);
+    // the edge of the screen reddens on a blow, and stays red while HP is low
+    this.vignette = el('div', 'dbd-vignette');
+    this.vignette.setAttribute('aria-hidden', 'true');
+    this.root.append(this.vignette, this.hud, this.stick, this.banner, this.panel);
     host.append(this.root);
     this.slotKey = '';
     this.stickEnabled = false;
@@ -171,6 +174,26 @@ export class SurvivorsMenus {
       this.bossName.textContent = boss.name;
       this.bossFill.style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100).toFixed(1)}%`;
     } else this.boss.hidden = true;
+  }
+
+  /** The HUD's height in CSS px (the scene keeps its pointers below it). */
+  hudHeight() {
+    return this.hud.hidden ? 0 : this.hud.offsetHeight;
+  }
+
+  /** The screen's edge flashes red: the lord took a blow. */
+  flashHurt() {
+    const v = this.vignette;
+    v.classList.remove('is-hurt');
+    void v.offsetWidth; // restart the flash on a blow that lands during the last one
+    v.classList.add('is-hurt');
+  }
+
+  /** The low-HP warning's strength (0..1; survivorsLook.lowHpWarning). */
+  setLowHp(level) {
+    const v = Math.max(0, Math.min(1, Number(level) || 0));
+    this.vignette.style.setProperty('--dbd-low', String(v));
+    this.vignette.classList.toggle('is-low', v > 0);
   }
 
   /** A line across the field for a moment ("The Iron Captain rides in"). */
@@ -297,8 +320,11 @@ export class SurvivorsMenus {
   }
 
   showResult({ view, onAgain, onLords, onHome }) {
-    const head = el('header', 'dbd-head');
+    this.setLowHp(0);
+    const head = el('header', 'dbd-head dbd-result-head');
+    if (view.lordName) head.append(lordPortrait(view.lordName, 64));
     head.append(el('h1', view.won ? 'is-dawn' : '', view.title));
+    if (view.newBest) head.append(el('p', 'dbd-new-best', view.newBest));
     const lines = el('div', 'dbd-lines');
     for (const line of view.lines) lines.append(el('p', '', line));
     const damage = el('ul', 'dbd-damage');

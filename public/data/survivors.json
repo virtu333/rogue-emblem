@@ -51,6 +51,7 @@
   "triangleDamage": 2,
   "offerCount": 3,
   "restHealShare": 0.3,
+  "restIcon": "Poultice",
   "vulneraryHealShare": 0.25,
   "startWeaponByType": {
     "Swords": "sword",
@@ -377,7 +378,7 @@
       "description": "+4 HP a level."
     },
     "boots": {
-      "name": "Boots",
+      "name": "Courier's Boots",
       "kind": "accessory",
       "maxLevel": 3,
       "moveBonus": 0.12,
@@ -391,7 +392,7 @@
       "description": "15% more EXP a level."
     },
     "sol": {
-      "name": "Sol",
+      "name": "Reclaim",
       "kind": "skill",
       "skillId": "sol",
       "maxLevel": 3,
@@ -410,7 +411,7 @@
       "icon": "Soothing Stone"
     },
     "wrath": {
-      "name": "Wrath",
+      "name": "Seethe",
       "kind": "skill",
       "skillId": "wrath",
       "maxLevel": 3,
@@ -418,7 +419,7 @@
       "description": "+15 crit a level while below half HP."
     },
     "miracle": {
-      "name": "Miracle",
+      "name": "Reprieve",
       "kind": "skill",
       "skillId": "miracle",
       "maxLevel": 3,

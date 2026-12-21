@@ -84,6 +84,21 @@ describe('survivors.json', () => {
     expect(errors.join('\n')).toMatch(/no boss Nobody/);
   });
 
+  it('the validator holds passive names and icons to what the game calls them now', () => {
+    // the rename pass turned Sol into Reclaim, Boots into Courier's Boots, Vulnerary into Poultice
+    const stale = structuredClone(config);
+    stale.passives.sol.name = 'Sol';
+    stale.passives.boots.name = 'Boots';
+    stale.restIcon = 'Vulnerary';
+    const { ok, errors } = validateSurvivorsConfig(stale, gameData);
+    expect(ok).toBe(false);
+    const text = errors.join('\n');
+    expect(text).toMatch(/passives\.sol: the game calls skill sol "Reclaim", not "Sol"/);
+    expect(text).toMatch(/passives\.sol: no item named Sol Scroll/);
+    expect(text).toMatch(/passives\.boots: no item named Boots/);
+    expect(text).toMatch(/restIcon: no item named Vulnerary/);
+  });
+
   it('every music key it names is a track the game ships', async () => {
     const { MUSIC_LOOPS } = await import('../src/utils/musicLoops.js');
     for (const key of [config.music.battle, config.music.win, config.music.lose])
@@ -230,6 +245,33 @@ describe('a night', () => {
     });
     play(newWorld('Kira', 5), 120);
     expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('a hit says what the foe lost, never past its HP, and the damage table agrees', () => {
+    const world = newWorld('Edric', 5);
+    const dealtByWeapon = {};
+    let overkill = 0;
+    let hits = 0;
+    while (world.t < 90 && (world.status === 'playing' || world.status === 'choosing')) {
+      if (world.status === 'choosing') chooseOffer(world, botChoice(world));
+      else {
+        const before = new Map(world.enemies.map((e) => [e.id, e.hp]));
+        stepWorld(world, botInput(world));
+        const left = new Map(before);
+        for (const event of drainEvents(world)) {
+          if (event.type !== 'hit') continue;
+          hits++;
+          const hp = left.get(event.id);
+          expect(event.dealt).toBe(Math.min(event.amount, hp));
+          left.set(event.id, hp - event.amount);
+          if (event.dealt < event.amount) overkill++;
+          dealtByWeapon[event.weapon] = (dealtByWeapon[event.weapon] || 0) + event.dealt;
+        }
+      }
+    }
+    expect(hits).toBeGreaterThan(50);
+    expect(overkill).toBeGreaterThan(0);
+    expect(dealtByWeapon).toEqual(world.damageByWeapon);
   });
 
   it('starts each lord with their own weapon', () => {

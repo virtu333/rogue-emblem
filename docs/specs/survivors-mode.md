@@ -31,7 +31,10 @@ assets.
 the XP curve, the six weapons (each five levels naming a real catalog weapon), the passives,
 the seven waves, elites, the two bosses and the music. `npm run validate:data` checks it
 against the rest of the game's data (`engine/survivors/SurvivorsConfig.js`
-`validateSurvivorsConfig`: weapons, classes, bosses, lords and terrain must exist; boss-tier
+`validateSurvivorsConfig`: weapons, classes, bosses, lords and terrain must exist; a skill
+passive's `name` must be what `skills.json` calls its `skillId` now, and every passive's icon
+(its `icon`, a skill's `<name> Scroll`, else its name) and `restIcon` must be a catalog item,
+so an item or skill rename on main fails validation until this file follows it; boss-tier
 classes are refused in waves; numbers the rules divide by must be positive).
 
 **Rules (pure, `src/engine/survivors/`).** A fixed step (`STEP` 1/60 s) on a seeded mulberry32
@@ -58,8 +61,19 @@ night runs headless in a unit test (about 7 s).
 - `SurvivorsBot.js`: a simple player for the balance sim and `autoplay`.
 
 **Scene (`scenes/SurvivorsScene.js`, `ui/survivors/`).** The traced unit sprites, the terrain
-painter, the fx atlas, `combatNumberStyle` numbers and the item icons. The night darkens and
-lightens on a multiply layer with a lantern glow around the lord. A DOM HUD (XP bar, level,
+painter, the fx atlas, `combatNumberStyle` numbers and the item icons. How it is lit and marked
+is pure, in `ui/survivors/survivorsLook.js`: the night darkens and lightens on a multiply layer
+over the ground only, with a lantern glow around the lord, while units take a lighter tint of
+the same night (`unitTint`), so a foe reads against the dark. Every unit has a soft shadow; the
+lord stands on a ring of the player's blue, elites and bosses on a ring of the foe's red. A
+boss's charge shows its lane on the ground, filling through the windup (`chargeLane`), and a
+boss off the screen is pointed at by a red arrow at the screen's edge, under the HUD
+(`edgePointer`). A blow on the lord flashes the screen's edge red; below 30% HP the edge stays
+red (`lowHpWarning`; it pulses only without reduced motion). Damage numbers show what the foe
+lost (the hit event's `dealt`, never past its HP) and step aside by a hash of foe and hit
+(`numberOffset`), so a crowd's numbers don't print over each other. The field fades into the
+dark at its edge, and the camera may look past it, so a lord at the edge is never at the
+screen's edge. A DOM HUD (XP bar, level,
 clock, kills, pause, held weapons and passives, the boss bar) and DOM panels for the lord
 picker, the level-up cards, pause and the result. Input: a floating stick (touch anywhere on
 the field), WASD and arrows, a pad's left stick; Escape, P, the pad's Start and the input bus's
@@ -68,7 +82,9 @@ battle theme, calm or full by the number of foes, each boss's own theme and its 
 then the run's win or defeat theme.
 
 **Records.** The longest night per lord on this device (`emblem_rogue_survivors_best`,
-`ui/survivors/survivorsModel.js` `recordNight`), shown on the lord picker and the result.
+`ui/survivors/survivorsModel.js` `recordNight`), shown on the lord picker and the result. The
+result shows the lord's face and says when the night set a record ("First night with Sera",
+"New best · 2:30 → 3:20", "First dawn with Sera"; a night under a second is none).
 Not in the meta save yet. Lords: a run must have met a lord before the mode offers them
 (`meta.hasMetLord`); review routes offer all seven.
 
@@ -78,8 +94,10 @@ easiest, a lone Light Sage hardest). Tune it by Dave's play, not by the bot.
 
 **Tests.** `tests/Survivors.test.js` (rules, determinism, no `Math.random`, waves, bosses,
 dawn), `tests/SurvivorsModel.test.js` (words, records, where the entry shows),
-`tests/e2e/survivors.spec.js` (`mobile-ui` lane: Home Base's entry, the picker, the stick, a
-level-up card, pause, giving up, the trip home).
+`tests/SurvivorsLook.test.js` (the night's colours, the charge lane, the boss pointer, number
+offsets, the low-HP warning), `tests/e2e/survivors.spec.js` (`mobile-ui` lane: Home Base's
+entry, the picker, the stick, a level-up card, pause, giving up and the new-best line, the red
+edge on a blow and at low HP, the trip home).
 
 ## Not built yet (Tier 1 and on)
 

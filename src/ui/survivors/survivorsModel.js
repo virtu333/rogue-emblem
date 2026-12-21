@@ -1,6 +1,7 @@
 // survivorsModel.js — the words and numbers Darkest Before Dawn's menus show (pure, no DOM):
 // the clock, a level-up's gains line, what a choice is and does, the night's summary, and the
 // device's best nights. The DOM in SurvivorsMenus.js only lays these out.
+import { passiveIconName } from '../../engine/survivors/SurvivorsConfig.js';
 import { GROWN_STATS } from '../../engine/survivors/SurvivorsUnits.js';
 
 export const BEST_KEY = 'emblem_rogue_survivors_best';
@@ -18,10 +19,7 @@ export function gainsLine(gains) {
   return parts.length ? parts.join(' · ') : null;
 }
 
-/** The icon a passive shows: its own `icon`, a skill's scroll, else the accessory itself. */
-function passiveIcon(def) {
-  return def.icon || (def.kind === 'skill' ? `${def.name} Scroll` : def.name);
-}
+const passiveIcon = passiveIconName;
 
 /**
  * One level-up choice as the card shows it: `{ title, tag, note, icon }`. `icon` is what the
@@ -58,7 +56,7 @@ export function choiceView(config, choice) {
     title: 'Rest',
     tag: 'Heal',
     note: `Heal ${Math.round((config.restHealShare || 0) * 100)}% of your HP.`,
-    icon: 'Vulnerary',
+    icon: config.restIcon,
   };
 }
 
@@ -87,8 +85,12 @@ export function heldView(config, player) {
   return [...weapons, ...passives];
 }
 
-/** The night's end in numbers: `{ won, title, lines, damage: [{ name, amount }] }`. */
-export function resultView(world, { best = null } = {}) {
+/**
+ * The night's end in numbers: `{ won, title, lordName, newBest, lines, damage: [{ name, amount }] }`.
+ * `best` is the lord's best after this night, `previous` the best before it (null: none);
+ * `newBest` is the line that says this night beat it, else null.
+ */
+export function resultView(world, { best = null, previous = null } = {}) {
   const won = world.status === 'won';
   const damage = Object.entries(world.damageByWeapon)
     .map(([id, amount]) => ({ name: world.config.weapons[id]?.name || id, amount }))
@@ -99,11 +101,28 @@ export function resultView(world, { best = null } = {}) {
   ];
   if (world.bossesDown)
     lines.push(`${world.bossesDown} ${world.bossesDown === 1 ? 'captain' : 'captains'} fell`);
-  if (best != null)
+  const held = won ? world.config.durationSec : Math.floor(world.t);
+  let newBest = null;
+  if (held > 0 && (previous == null || held > previous))
+    newBest =
+      previous == null
+        ? `First night with ${world.player.name}`
+        : won && previous < world.config.durationSec
+          ? `First dawn with ${world.player.name}`
+          : `New best · ${clockText(previous)} → ${clockText(held)}`;
+  // the best to beat, unless this night just set it (newBest says so)
+  if (best != null && !newBest)
     lines.push(
       `Best night with ${world.player.name}: ${best >= world.config.durationSec ? 'dawn' : clockText(best)}`,
     );
-  return { won, title: won ? 'Dawn breaks' : 'The night takes you', lines, damage };
+  return {
+    won,
+    title: won ? 'Dawn breaks' : 'The night takes you',
+    lordName: world.player.name,
+    newBest,
+    lines,
+    damage,
+  };
 }
 
 function readBest(storage) {

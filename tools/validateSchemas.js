@@ -255,6 +255,9 @@ const survivorsResult = validateSurvivorsConfig(readData('survivors.json'), {
   lords: readData('lords.json'),
   terrain: readData('terrain.json'),
   enemies: readData('enemies.json'),
+  accessories: readData('accessories.json'),
+  consumables: readData('consumables.json'),
+  skills: readData('skills.json'),
 });
 if (survivorsResult.ok) {
   console.log('  OK  survivors.json (engine validator)');

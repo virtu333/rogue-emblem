@@ -21,8 +21,15 @@
   top: 0;
   left: 0;
   right: 0;
-  padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0
+  padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 12px
     max(10px, env(safe-area-inset-left));
+  /* a scrim, so the clock and the counts read over whatever the field shows under them */
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--re-sunken) 78%, transparent),
+    color-mix(in srgb, var(--re-sunken) 40%, transparent) 70%,
+    transparent
+  );
   pointer-events: none;
   display: flex;
   flex-direction: column;
@@ -126,6 +133,39 @@
   background: var(--re-accent);
   opacity: 0.85;
 }
+/* the edge of the screen: a red flash on a blow, a steady red while HP is low */
+.dbd-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 48%,
+    color-mix(in srgb, var(--re-bad) 55%, transparent) 100%
+  );
+  opacity: 0;
+}
+.dbd-vignette.is-low {
+  opacity: calc(0.2 + 0.45 * var(--dbd-low, 0));
+}
+.dbd-vignette.is-hurt {
+  animation: dbd-hurt 0.35s ease-out;
+}
+@keyframes dbd-hurt {
+  from {
+    opacity: 0.9;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dbd-vignette.is-low:not(.is-hurt) {
+    animation: dbd-low-pulse 1.1s ease-in-out infinite alternate;
+  }
+}
+@keyframes dbd-low-pulse {
+  to {
+    opacity: calc(0.1 + 0.3 * var(--dbd-low, 0));
+  }
+}
 .dbd-banner {
   position: absolute;
   left: 0;
@@ -197,6 +237,7 @@
 .dbd-gains {
   color: var(--re-good);
   font: var(--re-t-label);
+  text-wrap: balance;
 }
 .dbd-lords {
   display: grid;
@@ -286,4 +327,14 @@
   .dbd-boss-fill {
     transition: width 0.15s linear;
   }
+}
+.dbd-result-head .dbd-face {
+  display: block;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 6px;
+}
+.dbd-new-best {
+  font: var(--re-t-label);
+  color: var(--re-good);
 }

@@ -164,8 +164,9 @@ test('pause holds the night; giving up ends it; Home Base takes the lord home', 
   expect((await nightState(page)).t).toBe(pausedAt);
 
   await page.getByRole('button', { name: 'Resume', exact: true }).tap();
+  // play on past a whole second, so the night held long enough to count as a record
   await page.waitForFunction(
-    (t) => window.__emblemRogueGame.scene.getScene('Survivors').world.t > t,
+    (t) => window.__emblemRogueGame.scene.getScene('Survivors').world.t > Math.max(t, 1.2),
     pausedAt,
   );
 
@@ -176,6 +177,8 @@ test('pause holds the night; giving up ends it; Home Base takes the lord home', 
   );
   await expect(page.locator('.dbd-panel h1')).toHaveText('The night takes you');
   await expect(page.getByTestId('survivors-again')).toBeVisible();
+  // a lord's first night on this device is their best so far, and the screen says so
+  await expect(page.locator('.dbd-new-best')).toHaveText('First night with Edric');
   // the best night is kept on the device, per lord
   const { best, t } = await page.evaluate(() => ({
     best: JSON.parse(localStorage.getItem('emblem_rogue_survivors_best') || '{}'),
@@ -193,6 +196,40 @@ test('pause holds the night; giving up ends it; Home Base takes the lord home', 
   });
   expect(size.w).toBeGreaterThan(0);
   expect(size.h).toBeGreaterThan(0);
+});
+
+test('a blow reddens the screen’s edge, and low HP keeps it red', async ({ page }) => {
+  await openNight(page);
+  await page.waitForFunction(() => {
+    const s = window.__emblemRogueGame.scene.getScene('Survivors');
+    return s?.mode === 'playing' && s.world.enemies.length > 0;
+  });
+  const vignette = page.locator('.dbd-vignette');
+  await expect(vignette).not.toHaveClass(/is-hurt/);
+  await expect(vignette).not.toHaveClass(/is-low/);
+  // a foe walks into the lord: the next step lands its blow
+  await page.evaluate(() => {
+    const w = window.__emblemRogueGame.scene.getScene('Survivors').world;
+    const foe = w.enemies.find((e) => e.kind === 'normal');
+    foe.x = w.player.x + 4;
+    foe.y = w.player.y;
+  });
+  await expect(vignette).toHaveClass(/is-hurt/);
+  expect(
+    await page.evaluate(() => {
+      const pl = window.__emblemRogueGame.scene.getScene('Survivors').world.player;
+      return pl.hp < pl.maxHp;
+    }),
+  ).toBe(true);
+  // below 30% HP the edge stays red
+  await page.evaluate(() => {
+    const pl = window.__emblemRogueGame.scene.getScene('Survivors').world.player;
+    pl.hp = Math.max(1, Math.floor(pl.maxHp * 0.15));
+    pl.invuln = 1e9;
+  });
+  await expect(vignette).toHaveClass(/is-low/);
+  const level = await vignette.evaluate((node) => Number(node.style.getPropertyValue('--dbd-low')));
+  expect(level).toBeGreaterThan(0.5);
 });
 
 test('Escape pauses on a keyboard, and the arrow keys move the lord', async ({ page }) => {
