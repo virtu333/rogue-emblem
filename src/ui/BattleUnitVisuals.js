@@ -5,8 +5,12 @@ const LORD_SPRITE_KEYS = {
   Edric: { base: 'lordedric', promoted: 'greatlordedric' },
 };
 
+// The wagon, drawn by tools/art/caravan/draw.mjs at the baked sprites' size and foot row; the
+// `rebuilt-` name is what has BattleScene show it at 64 world px like them.
+export const CARAVAN_SPRITE_KEY = 'rebuilt-merchant_caravan';
+
 export function battleUnitSpriteKey(scene, unit) {
-  if (unit.isCaravan && scene.textures.exists('merchant_caravan')) return 'merchant_caravan';
+  if (unit.isCaravan && scene.textures.exists(CARAVAN_SPRITE_KEY)) return CARAVAN_SPRITE_KEY;
   const traced = tracedSpriteKey(scene, unit);
   if (traced) return traced;
   const rebuilt = rebuiltSpriteKey(scene, unit);

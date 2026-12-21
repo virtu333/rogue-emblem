@@ -24,6 +24,7 @@
 // setDefaultBattlefieldTerrainRenderer(id). Callers never see atlases.
 
 import { attachRangeDressing } from './RangeDressing.js';
+import { attachHpBarDressing } from './HpBarDressing.js';
 import { attachBoardFrame, boardRect } from './BoardFrame.js';
 import { collectShimmer, shimmerFrame } from '../art/terrain/shimmer.js';
 import { collectWater, waterFrame, WATER_MOTION } from '../art/terrain/waterMotion.js';
@@ -509,6 +510,7 @@ export function paintBattlefieldTerrain(scene, grid, options = {}) {
   if (boardDressingEnabled()) {
     attachRangeDressing(scene, grid);
     attachBoardFrame(scene, grid);
+    attachHpBarDressing(scene);
   }
   if (!battlefieldTerrainArtEnabled()) return null;
   if (typeof document === 'undefined' || !grid?.tiles?.length || !scene?.textures?.addCanvas)
