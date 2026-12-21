@@ -80,14 +80,9 @@
 }
 .mu-detail,
 .mr-card,
-.mr-stats,
 .mp-panel,
 .mb-forecast {
   box-shadow: var(--re-bevel);
-}
-.mr-stats::before,
-.mr-stats::after {
-  display: none;
 }
 :is(.mr-sheet, .mu-screen) button[aria-pressed='true'] {
   background: var(--re-select);
