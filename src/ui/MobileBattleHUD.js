@@ -262,11 +262,19 @@ export function uprightBattleRail(env = globalThis) {
   if (!root?.classList.contains('portrait-battle-capable') || !root.classList.contains('touch-ui'))
     return false;
   try {
-    return env.matchMedia?.('(orientation: portrait)')?.matches === true;
+    // One live MediaQueryList per window: the rail asks every frame, and matchMedia
+    // parses its query and allocates on each call.
+    let query = portraitQueries.get(env);
+    if (query === undefined) {
+      query = env.matchMedia?.('(orientation: portrait)') || null;
+      portraitQueries.set(env, query);
+    }
+    return query?.matches === true;
   } catch {
     return false;
   }
 }
+const portraitQueries = new WeakMap();
 
 // A unit is being moved or acted with: the upright rail gives its header to that unit
 // (portraitBattle.css hides the turn and objective row) so its commands, lists and
@@ -963,8 +971,11 @@ export class MobileBattleHUD {
     const ceremony = Boolean(s._ceremonies?.isBlocking?.());
     const show =
       tutorialHint || (supported && (ceremony || this.available({ allowTurnStart: true })));
-    this.root.inert = !show || tutorialHint || turnStarting || ceremony || Boolean(this.modal);
-    this.root.setAttribute('aria-hidden', String(!show));
+    // Written only on change: this runs every frame.
+    const inert = !show || tutorialHint || turnStarting || ceremony || Boolean(this.modal);
+    if (this.root.inert !== inert) this.root.inert = inert;
+    if (this.root.getAttribute('aria-hidden') !== String(!show))
+      this.root.setAttribute('aria-hidden', String(!show));
     // The lab reserves its viewport for the entire battle, including modal/animation states.
     if (this.lab) {
       this.root.classList.toggle('bl-inactive', !show);

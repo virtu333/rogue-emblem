@@ -1,3 +1,4 @@
+import { disableContextMenuOnce } from '../utils/contextMenu.js';
 import { MovementActionController } from '../ui/MovementActionController.js';
 import { startDeferredAssetWarmup } from '../utils/assetWarmup.js';
 import { cantoAllowance } from '../engine/CantoRule.js';
@@ -2237,8 +2238,7 @@ export class BattleScene extends Phaser.Scene {
       // One-time field notes for new players (Guidance setting).
       this._guidance = new GuidanceController(this).create();
 
-      // Disable browser context menu
-      this.input.mouse.disableContextMenu();
+      disableContextMenuOnce(this.input); // no browser context menu (added once a game)
 
       // Input handlers
       this.input.on('pointermove', (pointer) => this.onPointerMove(pointer));

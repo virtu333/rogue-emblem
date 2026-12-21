@@ -13,9 +13,15 @@ import {
   RANGE_STYLE,
 } from '../src/ui/rangeDressingModel.js';
 import { RangeDressing, attachRangeDressing } from '../src/ui/RangeDressing.js';
-import { planBoardFrame, FRAME_STYLE } from '../src/ui/boardFrameModel.js';
-import { boardRect } from '../src/ui/BoardFrame.js';
-import { collectWater, waterFrame, hash3 } from '../src/art/terrain/waterMotion.js';
+import {
+  planBoardFrame,
+  planBounds,
+  paintFramePlan,
+  FRAME_STYLE,
+  FRAME_COLORS,
+} from '../src/ui/boardFrameModel.js';
+import { boardRect, BoardFrame } from '../src/ui/BoardFrame.js';
+import { animatedBounds, collectWater, waterFrame, hash3 } from '../src/art/terrain/waterMotion.js';
 import { renderBattlefieldTerrain } from '../src/art/terrain/index.js';
 import { G } from '../src/art/terrain/biomes.js';
 import { rampPosition } from '../src/art/terrain/palette.js';
@@ -425,6 +431,122 @@ describe('the board frame', () => {
     expect(r.width).toBe(6 * S);
     expect(r.height).toBe(5 * S);
   });
+
+  // A tiny RGBA raster standing in for a 2D canvas: source-over blending, as both the
+  // canvas and the frame's old Graphics blend.
+  const raster = (width, height) => {
+    const px = new Float64Array(width * height * 4);
+    return {
+      px,
+      width,
+      fillStyle: '',
+      fillRect(x, y, w, h) {
+        const [r, g, b, a] = this.fillStyle.match(/[\d.]+/g).map(Number);
+        for (let yy = Math.max(0, y); yy < Math.min(height, y + h); yy++) {
+          for (let xx = Math.max(0, x); xx < Math.min(width, x + w); xx++) {
+            const i = (yy * width + xx) * 4;
+            const da = px[i + 3];
+            const oa = a + da * (1 - a);
+            for (const [k, c] of [
+              [0, r],
+              [1, g],
+              [2, b],
+            ])
+              px[i + k] = oa ? (c * a + px[i + k] * da * (1 - a)) / oa : 0;
+            px[i + 3] = oa;
+          }
+        }
+      },
+    };
+  };
+
+  it('bakes every rectangle into its texture, blended in the order it was drawn', () => {
+    const small = planBoardFrame({ x: 40, y: 40, width: 4 * S, height: 3 * S });
+    const lists = [small.shade, small.corners];
+    const b = planBounds(...lists);
+    const ctx = raster(b.width, b.height);
+    paintFramePlan(ctx, small.shade, b.x, b.y);
+    paintFramePlan(ctx, small.corners, b.x, b.y);
+    // Expected pixels, worked out from the entries alone: alpha-over each entry that
+    // covers the pixel, in list order.
+    const expectAt = (wx, wy) => {
+      let a = 0;
+      let rgb = [0, 0, 0];
+      for (const [x, y, w, h, color, alpha] of [...small.shade, ...small.corners]) {
+        if (wx < x || wx >= x + w || wy < y || wy >= y + h) continue;
+        const c = FRAME_COLORS[color];
+        const src = [(c >> 16) & 255, (c >> 8) & 255, c & 255];
+        const oa = alpha + a * (1 - alpha);
+        rgb = rgb.map((v, k) => (src[k] * alpha + v * a * (1 - alpha)) / oa);
+        a = oa;
+      }
+      return [rgb, a];
+    };
+    let checked = 0;
+    for (let wy = b.y; wy < b.y + b.height; wy += 3) {
+      for (let wx = b.x; wx < b.x + b.width; wx += 3) {
+        const [rgb, a] = expectAt(wx, wy);
+        const i = ((wy - b.y) * b.width + (wx - b.x)) * 4;
+        expect(ctx.px[i + 3]).toBeCloseTo(a, 6);
+        if (a > 0) {
+          for (let k = 0; k < 3; k++) expect(ctx.px[i + k]).toBeCloseTo(rgb[k], 4);
+          checked++;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(20);
+  });
+
+  it('holds every rectangle inside its bounds', () => {
+    const b = planBounds(plan.skirt, plan.border);
+    for (const r of [...plan.skirt, ...plan.border]) expect(inside(r, b)).toBe(true);
+    expect(planBounds([])).toBeNull();
+  });
+
+  it('shows the frame as two still images, never as Graphics redrawn every frame', () => {
+    const textures = new Map();
+    const images = [];
+    let graphicsMade = 0;
+    const scene = {
+      textures: {
+        createCanvas(key, w, h) {
+          const tex = { key, w, h, ctx: raster(w, h), refreshed: 0 };
+          tex.getContext = () => tex.ctx;
+          tex.refresh = () => tex.refreshed++;
+          textures.set(key, tex);
+          return tex;
+        },
+        exists: (key) => textures.has(key),
+        remove: (key) => textures.delete(key),
+      },
+      add: {
+        image(x, y, key) {
+          const img = { x, y, key, scene, destroyed: false };
+          img.setOrigin = () => img;
+          img.setDepth = (d) => ((img.depth = d), img);
+          img.destroy = () => ((img.destroyed = true), (img.scene = null));
+          images.push(img);
+          return img;
+        },
+        graphics() {
+          graphicsMade++;
+          throw new Error('the frame must not be drawn as Graphics');
+        },
+      },
+    };
+    const grid = makeGrid(fakeScene(), 6, 5);
+    const frame = new BoardFrame(scene, grid).create();
+    expect(graphicsMade).toBe(0);
+    expect(images.map((i) => i.depth)).toEqual([-1, 0.7]);
+    for (const img of images) {
+      const tex = textures.get(img.key);
+      expect(tex.refreshed).toBe(1);
+      expect(tex.ctx.px.some((v, i) => i % 4 === 3 && v > 0)).toBe(true);
+    }
+    frame.destroy();
+    expect(images.every((i) => i.destroyed)).toBe(true);
+    expect(textures.size).toBe(0);
+  });
 });
 
 describe('moving water', () => {
@@ -436,6 +558,23 @@ describe('moving water', () => {
   ];
   const state = renderBattlefieldTerrain({ names, biome: 'grassland', seed: 7 }).state;
   const water = collectWater(state);
+
+  it('redraws a box that holds every moving pixel, and only the rows with water', () => {
+    const box = animatedBounds(state.W, water);
+    const out = new Uint32Array(state.W * state.H);
+    for (let t = 0; t < 4000; t += 125) waterFrame(water, out, t);
+    for (let i = 0; i < out.length; i++) {
+      if (!out[i]) continue;
+      const x = i % state.W;
+      const y = Math.floor(i / state.W);
+      expect(x >= box.x && x < box.x + box.width && y >= box.y && y < box.y + box.height).toBe(
+        true,
+      );
+    }
+    // The bottom row is all plain: the box stops well short of it.
+    expect(box.y + box.height).toBeLessThan(state.H - state.H / 8);
+    expect(animatedBounds(state.W, { count: 0, index: [] })).toBeNull();
+  });
 
   it('finds open water only: never land, never a bridge deck', () => {
     expect(water.count).toBeGreaterThan(500);
