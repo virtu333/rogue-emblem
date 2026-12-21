@@ -28,11 +28,20 @@ import {
   defaultNgPlusState,
   lordRecordId,
   normalizeNgPlusState,
+  packOf,
+  ridingKeptItems,
   runStartOf,
   setKeptItemHome,
+  setPack,
 } from '../src/engine/NgPlusState.js';
 import { isDuplicateLegendary } from '../src/engine/LegendaryOwnership.js';
-import { barracksView, candidateDetail, ngPlusRunNote } from '../src/ui/ngPlusModel.js';
+import {
+  barracksView,
+  candidateDetail,
+  ngPlusRunNote,
+  packItemTap,
+  packView,
+} from '../src/ui/ngPlusModel.js';
 
 const data = loadGameData();
 const META_KEY = getMetaKey(1);
@@ -115,7 +124,7 @@ describe('a kept item left home', () => {
     const state = defaultNgPlusState();
     state.barracks.push(
       lordRecord('Edric', [weapon('Breachbolt', 'itm_bb'), weapon('Steel Sword', 'itm_ss')], {
-        homeUids: ['itm_bb'],
+        pack: { home: ['itm_bb'] },
       }),
     );
     const rm = startRun(state);
@@ -135,7 +144,7 @@ describe('a kept item left home', () => {
     const s = meta.ngPlus;
     s.barracks.push(
       lordRecord('Edric', [weapon('Breachbolt', 'itm_bb'), weapon('Steel Sword', 'itm_ss')], {
-        homeUids: ['itm_bb'],
+        pack: { home: ['itm_bb'] },
       }),
     );
     const rm = new RunManager(data);
@@ -154,7 +163,7 @@ describe('a kept item left home', () => {
       .barracks.find((r) => r.id === lordRecordId('Edric'));
     expect(record.keptItems.map((i) => i.uid)).toEqual(['itm_bb']);
     expect(record.keptItems[0].name).toBe('Breachbolt');
-    expect(record.homeUids).toEqual(['itm_bb']);
+    expect(record.pack).toEqual({ wield: null, convoy: [], equip: [], home: ['itm_bb'] });
   });
 
   it('the toggle is saved, refused for an item the record does not keep, and brought back', () => {
@@ -162,13 +171,13 @@ describe('a kept item left home', () => {
     const meta = unlockedMeta();
     meta.ngPlus.barracks.push(lordRecord('Edric', [weapon('Breachbolt', 'itm_bb')]));
     expect(meta.setNgPlusItemHome(lordRecordId('Edric'), 'itm_bb', true)).toEqual({ ok: true });
-    expect(freshMeta().getNgPlus().barracks[0].homeUids).toEqual(['itm_bb']);
+    expect(freshMeta().getNgPlus().barracks[0].pack.home).toEqual(['itm_bb']);
     expect(meta.setNgPlusItemHome(lordRecordId('Edric'), 'itm_nope', true)).toMatchObject({
       ok: false,
     });
     expect(meta.setNgPlusItemHome('lord:Nobody', 'itm_bb', true)).toMatchObject({ ok: false });
     expect(meta.setNgPlusItemHome(lordRecordId('Edric'), 'itm_bb', false)).toEqual({ ok: true });
-    expect(freshMeta().getNgPlus().barracks[0].homeUids).toBeUndefined();
+    expect(freshMeta().getNgPlus().barracks[0].pack).toBeUndefined();
   });
 
   it('a home mark for an item the record no longer keeps is dropped', () => {
@@ -177,11 +186,17 @@ describe('a kept item left home', () => {
       v: 1,
       barracks: [
         lordRecord('Edric', [weapon('Steel Sword', 'itm_ss')], {
-          homeUids: ['itm_gone', 'itm_ss', 'itm_ss'],
+          pack: { home: ['itm_gone', 'itm_ss', 'itm_ss'], convoy: ['itm_ss'] },
         }),
       ],
     });
-    expect(state.barracks[0].homeUids).toEqual(['itm_ss']);
+    // Left home wins over the convoy: a home item is in no run's convoy.
+    expect(state.barracks[0].pack).toEqual({
+      wield: null,
+      convoy: [],
+      equip: [],
+      home: ['itm_ss'],
+    });
     const s = defaultNgPlusState();
     s.barracks.push(lordRecord('Edric', [weapon('Steel Sword', 'itm_ss')]));
     expect(setKeptItemHome(s, lordRecordId('Edric'), 'itm_ss', true)).toEqual({ ok: true });
@@ -190,7 +205,7 @@ describe('a kept item left home', () => {
     });
     // It rode (an older build's run ignores home marks), was lost, and the mark goes with it.
     expect(s.barracks[0].keptItems).toEqual([]);
-    expect(s.barracks[0].homeUids).toBeUndefined();
+    expect(s.barracks[0].pack).toBeUndefined();
   });
 
   it('a run end written without the riding list still replaces the kept items whole', () => {
@@ -268,7 +283,7 @@ describe('the NG+ screens name the kept legends', () => {
     const meta = metaWith(
       [
         lordRecord('Edric', [weapon('Breachbolt', 'itm_bb'), weapon('Ragnarok', 'itm_rg')], {
-          homeUids: ['itm_rg'],
+          pack: { home: ['itm_rg'] },
         }),
         vetRecord('vet:x:1', 'Ilse', [weapon('Starfall', 'itm_sf')]),
         vetRecord('vet:x:2', 'Odo', [weapon('Firstwind', 'itm_fw')]),
@@ -286,23 +301,49 @@ describe('the NG+ screens name the kept legends', () => {
     expect(ngPlusRunNote(plain)).not.toMatch(/another copy/);
   });
 
-  it('the Barracks lists each kept item with its toggle and warns for a riding legend', () => {
+  it('the Pack lists each kept item with its place and warns for a riding legend', () => {
     const state = normalizeNgPlusState({
       v: 1,
       barracks: [
         lordRecord('Edric', [weapon('Breachbolt', 'itm_bb'), weapon('Steel Sword', 'itm_ss')]),
       ],
     });
-    let row = barracksView(state, data).records[0];
-    expect(row.kit).toEqual([
-      { uid: 'itm_bb', label: 'Breachbolt', home: false, onePerRun: true },
-      { uid: 'itm_ss', label: 'Steel Sword', home: false, onePerRun: false },
+    let pack = barracksView(state, data).records[0].pack;
+    expect(
+      pack.items.map(({ uid, label, place, onePerRun }) => ({ uid, label, place, onePerRun })),
+    ).toEqual([
+      { uid: 'itm_bb', label: 'Breachbolt · In the bag', place: 'bag', onePerRun: true },
+      { uid: 'itm_ss', label: 'Steel Sword · In the bag', place: 'bag', onePerRun: false },
     ]);
-    expect(row.legendNote).toMatch(/^One per run: a run Breachbolt rides in offers no other copy/);
+    expect(pack.legendNote).toMatch(/^One per run: a run Breachbolt rides in offers no other copy/);
     setKeptItemHome(state, lordRecordId('Edric'), 'itm_bb', true);
-    row = barracksView(state, data).records[0];
-    expect(row.kit[0].home).toBe(true);
-    expect(row.legendNote).toBe('');
+    pack = barracksView(state, data).records[0].pack;
+    expect(pack.items[0].label).toBe('Breachbolt · Left home');
+    expect(pack.legendNote).toBe('');
+  });
+
+  it('a tap takes a weapon round bag, held, convoy, home; an accessory worn and home', () => {
+    // Failure: the Pack has no way to leave an item home, or a home item stays held or in the
+    // convoy (and rides).
+    const state = defaultNgPlusState();
+    const ring = { ...data.accessories.find((a) => a.name === 'Power Ring'), uid: 'itm_ring' };
+    state.barracks.push(lordRecord('Edric', [weapon('Breachbolt', 'itm_bb'), ring]));
+    const id = lordRecordId('Edric');
+    const record = () => state.barracks.find((r) => r.id === id);
+    const label = (uid) => packView(record(), data).items.find((i) => i.uid === uid).label;
+    for (const expected of ['Held', 'In the convoy', 'Left home', 'In the bag']) {
+      expect(setPack(state, id, packItemTap(record(), 'itm_bb')).ok).toBe(true);
+      expect(label('itm_bb')).toBe(`Breachbolt · ${expected}`);
+      if (expected === 'Left home')
+        expect(packOf(record())).toMatchObject({ wield: null, convoy: [], home: ['itm_bb'] });
+    }
+    expect(label('itm_ring')).toBe('Power Ring · Worn');
+    setPack(state, id, packItemTap(record(), 'itm_ring'));
+    expect(label('itm_ring')).toBe('Power Ring · Left home');
+    expect(ridingKeptItems(record()).map((i) => i.uid)).toEqual(['itm_bb']);
+    setPack(state, id, packItemTap(record(), 'itm_ring'));
+    expect(label('itm_ring')).toBe('Power Ring · Worn');
+    expect(record().pack).toBeUndefined();
   });
 
   it('"Who rides again?" explains a legend picked to keep', () => {

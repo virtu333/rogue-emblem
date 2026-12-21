@@ -291,6 +291,15 @@ describe('rewardForWhom', () => {
     expect(result.detail).toBe(
       'Atk 15 → 18 · AS\u00a0\u22124 · Hit\u00a0\u221210 · Crit\u00a0+30 · Range\u00a01\u00a0→\u00a01-2 · 1 can wield',
     );
+    // Each piece says whether it is a gain (true), a loss (false) or neither (null), so the
+    // card can colour it: Atk up, AS down, Hit down, Crit up, range and count neutral.
+    expect(result.parts.map((p) => p.better)).toEqual([true, false, false, true, null, null]);
+    // A heavier weapon that hits less hard is worse in Atk even when speed and hit improve.
+    const weak = { ...blade, name: 'Weak Blade', might: 2, weight: 1, hit: 100, crit: 0 };
+    const weakParts = rewardForWhom({ type: 'weapon', item: weak }, run([brom])).parts;
+    expect(weakParts[0]).toEqual({ text: 'Atk 15 → 12', better: false });
+    expect(weakParts.find((p) => p.text.startsWith('AS')).better).toBe(true);
+    expect(weakParts.find((p) => p.text.startsWith('Hit')).better).toBe(true);
     // Nothing else changes: attack alone.
     const same = { ...iron, name: 'Iron Sword Copy', might: 6 };
     expect(rewardForWhom({ type: 'weapon', item: same }, run([brom])).detail).toBe(
@@ -325,7 +334,7 @@ describe('rewardForWhom', () => {
         tone: 'good',
       });
     }
-    const speedwing = boosters.find((c) => c.name === 'Speedwing');
+    const speedwing = boosters.find((c) => c.name === 'Fleet Plume');
     expect(rewardForWhom({ type: 'consumable', item: speedwing }, run([brom, anouk])).detail).toBe('SPD +2'); // prettier-ignore
   });
   it('covers staves, forge stones, supplies, boosters, gold and skipping', () => {
@@ -399,7 +408,7 @@ describe('reward item art', () => {
     expect(itemIconId({ type: 'weapon', item: { name: 'Steel Sword', type: 'Sword' } })).toBe(
       'steel-sword',
     );
-    expect(itemIconId({ type: 'consumable', item: { name: 'Speedwing', type: 'Consumable' } })).toBe('speedwing'); // prettier-ignore
+    expect(itemIconId({ type: 'consumable', item: { name: 'Fleet Plume', type: 'Consumable' } })).toBe('fleet-plume'); // prettier-ignore
     expect(itemIconId({ type: 'accessory', item: { name: "Veteran's Crest", type: 'Accessory' } })).toBe('veterans-crest'); // prettier-ignore
     expect(itemIconId({ type: 'consumable', item: { name: 'Herb', type: 'Consumable', effect: 'cure' } })).toBe('herb'); // prettier-ignore
     expect(itemIconId({ type: 'forge', item: { name: 'Prismatic Stone', type: 'Whetstone' } })).toBe('prismatic-stone'); // prettier-ignore

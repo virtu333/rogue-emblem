@@ -18,6 +18,7 @@
 import {
   addToConsumables,
   addToInventory,
+  canEquip,
   createRecruitUnit,
   equipAccessory,
   equipIfUnarmed,
@@ -27,8 +28,14 @@ import {
 import { applyTraitCreationMods, reapplyTraitGrowthMods } from './TraitSystem.js';
 import { applyRecruitJoinBonus } from './RecruitScaling.js';
 import { unitBaseClassName } from './ClassLineage.js';
-import { lockedSkillIds } from './SkillLoadout.js';
-import { slotKindOf, swornOathSkillId } from './SkillSlots.js';
+import { benchSkillBlock, equipSkill, lockedSkillIds } from './SkillLoadout.js';
+import {
+  equippedOfKind,
+  slotKindFor,
+  slotKindOf,
+  slotsFullFor,
+  swornOathSkillId,
+} from './SkillSlots.js';
 import { everFallenUnits } from './LaidToRest.js';
 import { isDuplicateLegendary, recordLegendaryGrant } from './LegendaryOwnership.js';
 import { isSignatureWeapon } from './SignatureWeapons.js';
@@ -36,12 +43,14 @@ import { findCommander } from './Commander.js';
 import { serializeUnit } from './UnitSerialization.js';
 import { isPrologueRun } from './ScriptedBattle.js';
 import { carriedCopy, keptForgeAwakeLimit, lullForges } from './KeptForges.js';
-import { keptForgeAwakeTable, keptForgeCarry, recordEcho } from './NgPlusEcho.js';
+import { keptForgeAwakeTable, recordEcho } from './NgPlusEcho.js';
+import { refreshRenamedItemText } from './ItemNameMigration.js';
 import {
   INNATE_GROWTHS,
   isNgPlusRung,
   keptItemKind,
   lordRecordId,
+  packOf,
   ridingKeptItems,
   sanitizeRecord,
 } from './NgPlusState.js';
@@ -89,15 +98,21 @@ function makeRoomForSignature(unit, kept) {
   if (wasEquipped) unit.weapon = null;
 }
 
-/** Put one kept item on the unit (bag, belt, worn) or, with no room, in the army's stores. */
-function placeKeptItem(run, unit, item) {
-  const copy = structuredClone(item);
+/**
+ * Put one kept item on the unit (bag, belt, worn) or, with no room, in the army's stores. A
+ * kept accessory is worn: one the unit started with goes to the accessory pool. `toConvoy`
+ * (the record's Pack) starts a bag item in the convoy instead, the bag when the convoy is full.
+ */
+function placeKeptItem(run, unit, item, { toConvoy = false } = {}) {
+  // A kept item renamed since it was kept (NgPlusState renamed it) takes the catalog's text.
+  const copy = refreshRenamedItemText(structuredClone(item), run.gameData);
   const kind = keptItemKind(copy);
   if (kind === 'accessory') {
-    if (!unit.accessory) equipAccessory(unit, copy);
-    else run.accessories.push(copy);
+    const started = equipAccessory(unit, copy);
+    if (started) run.accessories.push(started);
   } else if (kind === 'consumable') {
-    if (!addToConsumables(unit, copy)) run._keepMigratedItem(copy);
+    if (!(toConvoy && run.addToConvoy(copy)) && !addToConsumables(unit, copy))
+      run._keepMigratedItem(copy);
   } else if (kind === 'weapon') {
     // Its forges above the act's limit sleep until a later act (engine/KeptForges.js).
     lullForges(
@@ -105,7 +120,9 @@ function placeKeptItem(run, unit, item) {
       keptForgeAwakeLimit(run.currentAct || 'act1', keptForgeAwakeTable(run.gameData)),
     );
     makeRoomForSignature(unit, copy);
-    if (addToInventory(unit, copy)) {
+    if (toConvoy && run.addToConvoy(copy)) {
+      // Stored, not lost: a convoy copy is still the kept uid, read at the run's end.
+    } else if (addToInventory(unit, copy)) {
       const placed = unit.inventory.at(-1);
       if (isSignatureWeapon(placed) && !unit.weapon) equipWeapon(unit, placed);
       else equipIfUnarmed(unit, placed);
@@ -115,14 +132,41 @@ function placeKeptItem(run, unit, item) {
 }
 
 /**
- * A record's kept skills and items put on the unit (never a second copy of an item held).
- * An item left home stays in the Barracks, and so does a one-per-run weapon the run already
- * has (another member's kept copy, or one found before this lord joined): the run holds one.
- * Returns the uids of the kept items riding with the unit, the ones the run's end reads again.
+ * The Pack's skills take their slots: each one benched goes in, in the Pack's order, benching
+ * an equipped skill of its kind the Pack does not name (the latest first) when the slots are
+ * full. A locked skill (lord, class, Oath) never moves; with nothing to bench it stays benched.
+ */
+function equipPackSkills(run, unit, equip) {
+  const gameData = run.gameData || {};
+  const want = new Set(equip);
+  for (const skillId of equip) {
+    if (!(unit.benchedSkills || []).includes(skillId)) continue;
+    if (!slotsFullFor(unit, skillId, gameData.skills)) {
+      equipSkill(unit, skillId, null, gameData);
+      continue;
+    }
+    const kind = slotKindFor(unit, skillId, gameData.skills);
+    const out = equippedOfKind(unit, kind, gameData.skills)
+      .filter((id) => !want.has(id) && !benchSkillBlock(unit, id, gameData))
+      .at(-1);
+    if (out) equipSkill(unit, skillId, out, gameData);
+  }
+  unit.benchedUnseen = (unit.benchedUnseen || []).filter((id) => !want.has(id));
+}
+
+/**
+ * A record's kept skills and items put on the unit (never a second copy of an item held),
+ * set out as its Pack says (NgPlusState.packOf: the weapon held, the items in the convoy, the
+ * skills equipped). An item left home stays in the Barracks, and so does a one-per-run weapon
+ * the run already has (another member's kept copy, or one found before this lord joined): the
+ * run holds one. Returns the uids of the kept items riding with the unit, the ones the run's
+ * end reads again.
  */
 function applyKit(run, unit, record) {
   const skillsData = run.gameData?.skills;
+  const pack = packOf(record);
   for (const skillId of record.keptSkills || []) learnSkill(unit, skillId, { skillsData });
+  equipPackSkills(run, unit, pack.equip);
   if (!Array.isArray(run.accessories)) run.accessories = [];
   const held = heldItemsByUid(run);
   const riding = [];
@@ -130,10 +174,12 @@ function applyKit(run, unit, record) {
     if (!isId(item?.uid)) continue;
     if (!held.has(item.uid)) {
       if (isDuplicateLegendary(run, item)) continue;
-      placeKeptItem(run, unit, item);
+      placeKeptItem(run, unit, item, { toConvoy: pack.convoy.includes(item.uid) });
     }
     riding.push(item.uid);
   }
+  const wield = pack.wield && (unit.inventory || []).find((w) => w?.uid === pack.wield);
+  if (wield && canEquip(unit, wield)) equipWeapon(unit, wield);
   return riding;
 }
 
@@ -314,26 +360,12 @@ function keepableSkills(run, unit) {
   );
 }
 
-/** Uids of the items the run's Barracks members brought (kept before this run). */
-function memberKeptUids(run) {
-  return new Set((run.ngPlus?.members || []).flatMap((m) => m?.keptUids || []));
-}
-
-/**
- * What the Barracks stores of an item: every kept forge awake, and only `ngPlus.keptForgeCarry`
- * of this run's forges (engine/KeptForges.js `carriedCopy`).
- */
-function carriedItem(run, item, keptUids = memberKeptUids(run)) {
-  return carriedCopy(item, keptForgeCarry(run.gameData), { kept: keptUids.has(item?.uid) });
-}
-
 /** Items a unit could keep: its bag, belt and worn accessory (no other lord's weapon). */
 function keepableItems(run, unit) {
-  const keptUids = memberKeptUids(run);
   return [...(unit.inventory || []), ...(unit.consumables || []), unit.accessory]
     .filter((item) => keptItemKind(item) && isId(item.uid))
     .filter((item) => !isSignatureWeapon(item) || item.signatureOf === unit.name)
-    .map((item) => carriedItem(run, item, keptUids));
+    .map((item) => carriedCopy(item));
 }
 
 const hasGrowthTable = (value) =>
@@ -412,20 +444,26 @@ export function rideCandidates(run) {
   });
 }
 
-/** Every item the army holds, by uid: the roster's bags, belts and accessories, the stores. */
-function heldItemsByUid(run) {
+/**
+ * Every item the army holds, by uid: the roster's bags, belts and accessories, the stores, and
+ * with `fallen` last what a fallen unit still carries (a full convoy leaves its bag on it), so
+ * at a win a heirloom it held is not lost to its owner's record.
+ */
+function heldItemsByUid(run, { fallen = false } = {}) {
   const byUid = new Map();
   const add = (item) => {
     if (isRecord(item) && isId(item.uid) && !byUid.has(item.uid)) byUid.set(item.uid, item);
   };
-  for (const unit of run.roster || []) {
+  const addUnit = (unit) => {
     for (const item of unit?.inventory || []) add(item);
     for (const item of unit?.consumables || []) add(item);
     add(unit?.accessory);
-  }
+  };
+  for (const unit of run.roster || []) addUnit(unit);
   for (const item of run.convoy?.weapons || []) add(item);
   for (const item of run.convoy?.consumables || []) add(item);
   for (const item of run.accessories || []) add(item);
+  if (fallen) for (const unit of everFallenUnits(run)) addUnit(unit);
   return byUid;
 }
 
@@ -456,7 +494,7 @@ export function ngPlusRunEnd(run, summary) {
     .map((m) => m.id);
   const refresh = [];
   if (victory) {
-    const held = heldItemsByUid(run);
+    const held = heldItemsByUid(run, { fallen: true });
     const standing = new Set((run.roster || []).map((u) => u?.unitUid).filter(Boolean));
     for (const member of members) {
       if (fallenUids.has(member.uid) || !standing.has(member.uid)) continue;
@@ -466,7 +504,7 @@ export function ngPlusRunEnd(run, summary) {
         keptItems: member.keptUids
           .map((uid) => held.get(uid))
           .filter(Boolean)
-          .map((item) => carriedItem(run, item)),
+          .map((item) => carriedCopy(item)),
       });
     }
   }

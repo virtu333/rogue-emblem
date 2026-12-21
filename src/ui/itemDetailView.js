@@ -4,7 +4,7 @@
 // detail sheet (long press, Details) both build it here, so they cannot disagree.
 
 import { shopRequirementLabel } from './itemDecisionText.js';
-import { equipmentComparison } from './equipmentComparison.js';
+import { comparisonFragment, equipmentComparisonSegments } from './equipmentComparison.js';
 import { appendItemArtDetails } from './ItemArtDetails.js';
 import { itemKeywordRow } from './itemKeywordChips.js';
 import { itemHero } from './itemIcons.js';
@@ -15,7 +15,7 @@ import { itemBaseLine } from '../engine/ItemKeywords.js';
 import { canEquip } from '../engine/UnitManager.js';
 import { classChangeItemTag } from '../engine/TwistedBoons.js';
 import { whetstoneTag } from '../engine/SmithsExile.js';
-import { getForgeDisplayInfo } from '../engine/ForgeSystem.js';
+import { forgeStatusLine, getForgeDisplayInfo } from '../engine/ForgeSystem.js';
 import { isWorn, wearDisplay } from '../engine/WeaponWear.js';
 import {
   getImbueDisplayInfo,
@@ -135,7 +135,7 @@ export function appendItemDetail(
   if (keys) title.append(keys);
   const requirement = shopRequirementLabel(item);
   if (requirement) title.append(el('p', requirement, 'shop-meta'));
-  // A Master Seal under Kingmaker's Oath: sold and dropped, but it can't be used.
+  // A Sovereign Seal under Kingmaker's Oath: sold and dropped, but it can't be used.
   const banned = run ? classChangeItemTag(run, item) : '';
   if (banned) title.append(el('p', banned, 'shop-meta'));
   // A whetstone under Smith's Exile: offered, but it forges nothing.
@@ -170,7 +170,10 @@ export function appendItemDetail(
       comparisons.append(
         el(
           'p',
-          `${unit.name}: ${equipmentComparison(unit, item, unit.weapon, { ...compareOptions, run })}`,
+          comparisonFragment([
+            { text: `${unit.name}: `, better: null },
+            ...equipmentComparisonSegments(unit, item, unit.weapon, { ...compareOptions, run }),
+          ]),
         ),
       );
     if (!able.length)
@@ -189,6 +192,9 @@ export function appendItemDetail(
           .join(' · ')}`,
       ),
     );
+  // How many forge slots are spent, an NG+ weapon's sleeping forges included (they take a slot).
+  const forgeStatus = forgeStatusLine(item);
+  if (forgeStatus) copy.append(el('p', forgeStatus));
   if (isWorn(item)) copy.append(el('p', wearDisplayText(item), 'shop-wear'));
   const imbue = getImbueDisplayInfo(item, gameData?.imbues);
   if (imbue) copy.append(el('p', `${imbue.name}: ${imbue.description}`));

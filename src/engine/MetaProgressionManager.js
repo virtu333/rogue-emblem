@@ -16,6 +16,7 @@ import {
   releaseRecord,
   runStartOf,
   setBring,
+  setPack,
   setKeptItemHome,
   NG_PLUS_UPGRADES,
   bringLimitFor,
@@ -915,6 +916,21 @@ export class MetaProgressionManager {
     });
   }
 
+  /**
+   * Spend Valor on a purchase that is not an upgrade (Redraw road): refused, with nothing
+   * written, when the save holds less than `amount` ('short') or the write fails.
+   */
+  spendValor(amount) {
+    const price = Math.floor(Number(amount));
+    if (!Number.isFinite(price) || price <= 0) return { ok: false, reason: 'invalid' };
+    return this._commit(() => {
+      const current = Number.isFinite(this.totalValor) ? this.totalValor : 0;
+      if (current < price) return { ok: false, reason: 'short' };
+      this.totalValor = current - price;
+      return { ok: true };
+    });
+  }
+
   addSupply(amount) {
     if (!Number.isFinite(amount)) return { ok: false };
     return this._commit(() => {
@@ -1235,6 +1251,11 @@ export class MetaProgressionManager {
 
   setNgPlusBring(ids) {
     return this._commitNgPlus((state) => setBring(state, ids, this.ngPlusBringLimit()));
+  }
+
+  /** A veteran's Pack (NgPlusState.setPack): how it sets out each NG+ run. */
+  setNgPlusPack(id, patch) {
+    return this._commitNgPlus((state) => setPack(state, id, patch));
   }
 
   /** Leave a veteran's kept item home, or bring it again (NgPlusState.setKeptItemHome). */

@@ -11,11 +11,18 @@
 // forges or not: `_keptForgeBase` is how many forges the weapon rode in with, so the awake limit
 // counts kept forges only, and waking slips them in under the run's forges (the history stays
 // kept forges first, then the run's). ForgeSystem counts sleeping forges toward its caps, so a
-// wake never fails. A ride carries the kept forges plus at most `ngPlus.keptForgeCarry` of the
-// run's (the earliest; the rest are taken off with their price): `carriedCopy`.
+// wake never fails. A ride carries every forge, all awake: `carriedCopy`.
 //
 // Pure: mutates only the weapons it is handed. No Math.random.
-import { deforgeWeapon, reapplyForgeStep } from './ForgeSystem.js';
+import {
+  deforgeWeapon,
+  keptForgeBase,
+  liftRunForges,
+  reapplyForgeStep,
+  runForgeCount,
+} from './ForgeSystem.js';
+
+export { keptForgeBase, runForgeCount };
 
 /** The awake forge level per act for a kept weapon (difficulty.json `ngPlus.keptForgeAwake`). */
 export const DEFAULT_KEPT_FORGE_AWAKE = Object.freeze({ act1: 2, act2: 4, act3: 6, act4: 8 });
@@ -39,31 +46,6 @@ export function hasDormantForges(weapon) {
 export function keptForgeAwakeLimit(act, table = DEFAULT_KEPT_FORGE_AWAKE) {
   const limit = table?.[act];
   return Number.isFinite(limit) && limit >= 0 ? Math.floor(limit) : Infinity;
-}
-
-/** How many forges the weapon rode in with (asleep or awake); legacy: all it has, none run-made. */
-export function keptForgeBase(weapon) {
-  const base = weapon?._keptForgeBase;
-  if (Number.isInteger(base) && base >= 0) return base;
-  return (weapon?._forgeLevel || 0) + dormantForgeCount(weapon);
-}
-
-/** How many of the weapon's awake forges this run made (never below 0). */
-export function runForgeCount(weapon) {
-  if (!isWeaponLike(weapon)) return 0;
-  const keptAwake = keptForgeBase(weapon) - dormantForgeCount(weapon);
-  return Math.max(0, (weapon._forgeLevel || 0) - keptAwake);
-}
-
-/** Take the run's forges off the top (latest first), returning them in the order they were made. */
-function liftRunForges(weapon) {
-  const lifted = [];
-  for (let n = runForgeCount(weapon); n > 0; n--) {
-    const result = deforgeWeapon(weapon);
-    if (!result.success) break;
-    lifted.unshift({ stat: result.stat, cost: result.refundedCost || 0 });
-  }
-  return lifted;
 }
 
 /**
@@ -109,28 +91,15 @@ export function lullForges(weapon, limit) {
   return sleeping.length;
 }
 
-/** How many of a run's forges a ride carries (difficulty.json `ngPlus.keptForgeCarry`). */
-export const DEFAULT_KEPT_FORGE_CARRY = 4;
-
 /**
- * What the Barracks stores of a weapon: every forge awake, the forges it rode in with, and at
- * most `carry` of the run's own (the earliest made; each one dropped takes its price with it).
- * A weapon kept for the first time rode in with none; `kept` marks a Barracks item placed before
- * the run stamped what it rode in with (a save from before the cap), which keeps every forge.
+ * What the Barracks stores of a weapon: every forge it has, awake (the forges it rode in with and
+ * all of the run's own). `_keptForgeBase` was only the awake limit's stamp, so it is dropped.
  */
-export function carriedCopy(item, carry = DEFAULT_KEPT_FORGE_CARRY, { kept = false } = {}) {
+export function carriedCopy(item) {
   const copy = structuredClone(item);
   if (!isWeaponLike(copy)) return copy;
-  const stamped = Number.isInteger(copy._keptForgeBase);
-  const base = stamped || kept ? keptForgeBase(copy) : 0;
   wakeForges(copy, Infinity);
   delete copy._keptForgeBase;
-  const keep = base + Math.max(0, Math.floor(Number(carry) || 0));
-  const history = Array.isArray(copy._forgeHistory) ? copy._forgeHistory.length : 0;
-  // A legacy weapon with no exact history keeps what it has: a step can't be told apart.
-  while ((copy._forgeLevel || 0) > keep && history >= (copy._forgeLevel || 0)) {
-    if (!deforgeWeapon(copy).success) break;
-  }
   return copy;
 }
 

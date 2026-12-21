@@ -15,11 +15,11 @@
 //                   //   portraitVariant; growthsBasis 'innate' when growths are the roll
 //                   //   and its traits' growth changes only, else absent: a legacy record,
 //                   //   its growths as the unit ended a run, upgrades and blessings in them,
-//                   //   kept as they are because those cannot be taken back out). `homeUids`
-//                   //   (absent when empty) are kept items left home: the record keeps them,
-//                   //   untouched, and they stay out of the runs until brought again. `rideLog`
+//                   //   kept as they are because those cannot be taken back out). `rideLog`
 //                   //   is each ride's keeps, newest last, so a lost run can take back the
-//                   //   commander's latest ride (undoLastRide)
+//                   //   commander's latest ride (undoLastRide). `pack` (optional) is how the
+//                   //   veteran sets out each NG+ run: { wield, convoy, equip, home }
+//                   //   (setPack; `home` only when non-empty)
 //     bring,        // up to bringLimitFor(Barracks Wing) recruit record ids for the next NG+ run
 //     pendingRide,  // the last eligible win's survivors, until picked or passed:
 //                   //   { runId, difficultyId, endedAt, candidates: [candidate], picked: [ref] }
@@ -35,8 +35,9 @@
 //
 // A candidate is what NgPlusRun.rideCandidates read off a surviving unit: { ref, kind, name,
 // className, level, tier, recordId, identity (a recruit's), items, skills, skillKinds }.
-import { CONSUMABLE_MAX, INVENTORY_MAX } from '../utils/constants.js';
+import { CONSUMABLE_MAX, INVENTORY_MAX, MAX_ABILITIES, MAX_SKILLS } from '../utils/constants.js';
 import { settleGeminiStat } from './GeminiRing.js';
+import { renameItemNamesIn } from './ItemNameMigration.js';
 
 export const NG_PLUS_STATE_VERSION = 1;
 /** purchasedUpgrades key of the unlock (max-merged with the upgrades, so never lost). */
@@ -146,10 +147,12 @@ export function keptItemKind(item) {
   return 'weapon';
 }
 
+// Kept items live in the meta save, which the run save's item-name migration never walks: an
+// item renamed since it was kept takes its new name here, on every read (ItemNameMigration).
 const sanitizeItems = (raw) =>
   (Array.isArray(raw) ? raw : [])
     .filter((item) => keptItemKind(item) && isId(item.uid))
-    .map((item) => settleGeminiStat(structuredClone(item)));
+    .map((item) => settleGeminiStat(renameItemNamesIn(structuredClone(item))));
 
 const sanitizeSkillIds = (raw) => [...new Set((Array.isArray(raw) ? raw : []).filter(isName))];
 
@@ -184,7 +187,8 @@ function sanitizeIdentity(raw) {
   };
 }
 
-const sanitizeItem = (raw) => (keptItemKind(raw) && isId(raw.uid) ? structuredClone(raw) : null);
+const sanitizeItem = (raw) =>
+  keptItemKind(raw) && isId(raw.uid) ? renameItemNamesIn(structuredClone(raw)) : null;
 
 /** One ride's keeps on a record (what undoLastRide takes back), or null. */
 function sanitizeRideEntry(raw) {
@@ -201,6 +205,112 @@ function sanitizeRideEntry(raw) {
 
 const sanitizeRideLog = (raw) =>
   (Array.isArray(raw) ? raw : []).map(sanitizeRideEntry).filter(Boolean).slice(-RIDE_LOG_LIMIT);
+
+/**
+ * A veteran's Pack: how it sets out each NG+ run, so its gear needs no redoing (playtest
+ * 2026-10-21). `wield`: the kept weapon it starts holding; `convoy`: kept items that start in
+ * the convoy instead of its bag (never lost: they stay kept); `equip`: kept skills that start
+ * equipped, ahead of any other skill that would hold the slot; `home` (absent when empty):
+ * kept items left home, which the record keeps untouched and no run places, so a run can find
+ * a kept one-per-run weapon fresh (docs/specs/ng-plus.md §15). Only ids the record still keeps
+ * count; an empty Pack is no Pack. Null when there is nothing to save. An older build drops
+ * `home`, and the item simply rides again.
+ */
+function sanitizePack(raw, record) {
+  if (!isRecord(raw)) return null;
+  const kept = (kind) =>
+    new Set(record.keptItems.filter((i) => kind(keptItemKind(i))).map((i) => i.uid));
+  const weapons = kept((k) => k === 'weapon');
+  const bagged = kept((k) => k !== 'accessory');
+  const all = kept(() => true);
+  const home = [...new Set(Array.isArray(raw.home) ? raw.home : [])].filter(
+    (uid) => isId(uid) && all.has(uid),
+  );
+  const convoy = [...new Set(Array.isArray(raw.convoy) ? raw.convoy : [])].filter(
+    (uid) => isId(uid) && bagged.has(uid) && !home.includes(uid),
+  );
+  const wield =
+    isId(raw.wield) &&
+    weapons.has(raw.wield) &&
+    !convoy.includes(raw.wield) &&
+    !home.includes(raw.wield)
+      ? raw.wield
+      : null;
+  const used = { skill: 0, ability: 0 };
+  const equip = packEquipIds(raw.equip, record).filter(
+    (id) => ++used[packSlotKind(record, id)] <= PACK_EQUIP_CAPS[packSlotKind(record, id)],
+  );
+  if (!wield && !convoy.length && !equip.length && !home.length) return null;
+  return { wield, convoy, equip, ...(home.length ? { home } : {}) };
+}
+
+/** Kept skills a Pack can start equipped, by kind (a unit's slots: SkillSlots.js). */
+export const PACK_EQUIP_CAPS = Object.freeze({ skill: MAX_SKILLS, ability: MAX_ABILITIES });
+
+const packSlotKind = (record, id) => (record.skillKinds?.[id] === 'ability' ? 'ability' : 'skill');
+const packEquipIds = (raw, record) =>
+  sanitizeSkillIds(raw).filter((id) => record.keptSkills.includes(id));
+
+/** A record's Pack, always whole: `{ wield, convoy, equip, home }` (empty when it has none). */
+export function packOf(record) {
+  const pack = isRecord(record) ? sanitizePack(record.pack, record) : null;
+  return { wield: null, convoy: [], equip: [], home: [], ...(pack || {}) };
+}
+
+/** A record's saved Pack held to the items it still keeps (dropped when nothing is left). */
+function settlePack(record) {
+  const pack = sanitizePack(record.pack, record);
+  if (pack) record.pack = pack;
+  else delete record.pack;
+  return record;
+}
+
+/**
+ * Change a veteran's Pack (`patch`: any of wield, convoy, equip). Ids the record no longer
+ * keeps are dropped; more skills or abilities to equip than a unit has slots for is refused
+ * (`pack_full`), never cut silently.
+ */
+export function setPack(state, id, patch) {
+  const record = findRecord(state, id);
+  if (!record) return { ok: false, reason: 'unknown' };
+  const next = { ...packOf(record), ...(isRecord(patch) ? patch : {}) };
+  const asked = packEquipIds(next.equip, record);
+  for (const kind of ['skill', 'ability'])
+    if (asked.filter((s) => packSlotKind(record, s) === kind).length > PACK_EQUIP_CAPS[kind])
+      return { ok: false, reason: 'pack_full' };
+  const pack = sanitizePack(next, record);
+  if (pack) record.pack = pack;
+  else delete record.pack;
+  bump(state);
+  return { ok: true };
+}
+
+/** True when the record leaves this kept item home (it rides in no run until brought again). */
+export function isKeptItemHome(record, uid) {
+  return packOf(record).home.includes(uid);
+}
+
+/**
+ * Leave one of a record's kept items home, or bring it again (a Pack change: leaving it home
+ * takes it out of the convoy and out of the hand). The record keeps the item either way.
+ */
+export function setKeptItemHome(state, id, uid, home) {
+  const record = findRecord(state, id);
+  if (!record) return { ok: false, reason: 'unknown' };
+  if (!record.keptItems.some((item) => item.uid === uid))
+    return { ok: false, reason: 'unknown_item' };
+  const pack = packOf(record);
+  if (pack.home.includes(uid) === Boolean(home)) return { ok: true };
+  return setPack(state, id, {
+    home: home ? [...pack.home, uid] : pack.home.filter((other) => other !== uid),
+  });
+}
+
+/** The items a record brings into a run: every kept item not left home. */
+export function ridingKeptItems(record) {
+  const home = packOf(record).home;
+  return (record?.keptItems || []).filter((item) => !home.includes(item.uid));
+}
 
 /** One Barracks record as saved, or null. */
 export function sanitizeRecord(raw) {
@@ -219,15 +329,13 @@ export function sanitizeRecord(raw) {
     rides: count(raw.rides),
     rideLog: sanitizeRideLog(raw.rideLog),
   };
-  const kept = new Set(record.keptItems.map((item) => item.uid));
-  const homeUids = [...new Set((Array.isArray(raw.homeUids) ? raw.homeUids : []).filter(isId))];
-  if (homeUids.some((uid) => kept.has(uid)))
-    record.homeUids = homeUids.filter((uid) => kept.has(uid));
   if (kind === 'recruit') {
     const identity = sanitizeIdentity(raw);
     if (!identity) return null;
     Object.assign(record, identity);
   }
+  const pack = sanitizePack(raw.pack, record);
+  if (pack) record.pack = pack;
   return record;
 }
 
@@ -300,7 +408,7 @@ export function normalizeNgPlusState(raw) {
       ownedUids.add(item.uid);
       return true;
     });
-    pruneHomeUids(record);
+    settlePack(record);
     state.barracks.push(record);
   }
   for (const record of state.barracks)
@@ -403,44 +511,6 @@ export function lordRecord(state, name) {
   return findRecord(state, lordRecordId(name));
 }
 
-/** A record's `homeUids` held to the items it still keeps (dropped when none are left). */
-function pruneHomeUids(record) {
-  if (!record?.homeUids) return record;
-  const kept = new Set(record.keptItems.map((item) => item.uid));
-  const homeUids = record.homeUids.filter((uid) => kept.has(uid));
-  if (homeUids.length) record.homeUids = homeUids;
-  else delete record.homeUids;
-  return record;
-}
-
-/** True when the record leaves this kept item home (it rides in no run until brought again). */
-export function isKeptItemHome(record, uid) {
-  return Boolean(record?.homeUids?.includes(uid));
-}
-
-/**
- * Leave one of a record's kept items home, or bring it again. The record keeps the item
- * either way; a run never places an item left home and never touches it at its end.
- */
-export function setKeptItemHome(state, id, uid, home) {
-  const record = findRecord(state, id);
-  if (!record) return { ok: false, reason: 'unknown' };
-  if (!record.keptItems.some((item) => item.uid === uid))
-    return { ok: false, reason: 'unknown_item' };
-  if (isKeptItemHome(record, uid) === Boolean(home)) return { ok: true };
-  record.homeUids = home
-    ? [...(record.homeUids || []), uid]
-    : (record.homeUids || []).filter((other) => other !== uid);
-  pruneHomeUids(record);
-  bump(state);
-  return { ok: true };
-}
-
-/** The items a record brings into a run: every kept item not left home. */
-export function ridingKeptItems(record) {
-  return (record?.keptItems || []).filter((item) => !isKeptItemHome(record, item.uid));
-}
-
 const bump = (state) => {
   state.rev = count(state.rev) + 1;
   return state;
@@ -503,7 +573,7 @@ export function applyRunEnd(state, end) {
         .map((item) => (rode.has(item.uid) ? byUid.get(item.uid) : item))
         .filter(Boolean);
     } else record.keptItems = refreshed;
-    pruneHomeUids(record);
+    settlePack(record);
     changed = true;
   }
   const ride = sanitizePendingRide(end.pendingRide);
@@ -656,7 +726,7 @@ export function applyRidePicks(state, picks) {
       if (pick.replaceItemUid != null)
         record.keptItems = record.keptItems.filter((i) => i.uid !== pick.replaceItemUid);
       record.keptItems.push(structuredClone(candidate.items.find((i) => i.uid === pick.itemUid)));
-      pruneHomeUids(record);
+      settlePack(record);
     }
     record.rides += 1;
     record.rideLog = [...(record.rideLog || []), entry].slice(-RIDE_LOG_LIMIT);
@@ -696,7 +766,7 @@ export function undoLastRide(state, id) {
     !ownedElsewhere(state, record, entry.replacedItem.uid)
   )
     record.keptItems.push(structuredClone(entry.replacedItem));
-  pruneHomeUids(record);
+  settlePack(record);
   record.rides = Math.max(0, count(record.rides) - 1);
   if (!record.rides && !record.keptSkills.length && !record.keptItems.length)
     removeRecords(state, [record.id]);

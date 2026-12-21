@@ -282,14 +282,37 @@ Write-up: project file `reviews/ascension-true-ending.md`.
   limit counts kept forges only and a wake slips them in under the run's forges (history: kept
   first, then the run's); `canForge`, `forgeStatBlock` and `getForgeCost` count sleeping forges
   toward the +15 and per-stat caps and the per-stat price, so a wake never fails.
-- **Only some forges ride on** (the owner, 2026-10-17): the Barracks stores a weapon awake with
-  the forges it rode in with plus at most `ngPlus.keptForgeCarry` (4) of the run's own, the
-  earliest made (`KeptForges.carriedCopy`, read by `rideCandidates` and the run end's refresh);
-  each one dropped takes its price with it. A weapon kept for the first time rode in with none.
-  Grandfathered: a Barracks weapon placed before the stamp existed (a live run of an older
-  build) keeps every forge it has, and every Barracks record keeps what it already stores.
+- **Every forge rides on** (the owner, 2026-10-25, undoing the 2026-10-17 cap of four new forges
+  per run: it made NG+ tedious and added nothing the awake limits did not): the Barracks stores a
+  weapon awake with all its forges, the run's own included (`KeptForges.carriedCopy`, read by
+  `rideCandidates` and the run end's refresh). Records already stored keep what they hold.
   The roster card says "N kept forges still waking".
 - Tests: `tests/NgPlusEcho.test.js`.
+
+### 13.1 Waking at a shop (2026-10-18)
+
+The owner's ask: a shop's smith can wake a kept weapon's sleeping forges early, up to the act's
+awake limit per shop (Act I 2, II 4, III 6, IV 8). `engine/ShopForgeWake.js` (pure):
+
+- **One wake** brings back the weapon's earliest sleeping forge (`wakeForges` to one more than
+  are awake, so the run's own forges stay on top), at the price forging that stat would cost the
+  weapon now (`FORGE_COSTS` at the stat's awake count, times the tier, the shop's discount
+  applied; Smith's Mark's first-forge credit is for forges and repairs, not wakes). The weapon's
+  price is unchanged: a sleeping forge was always counted in it.
+- **The shop's count**: `shopWakeLimit(run)` reads `ngPlus.keptForgeAwake` for the act, shared by
+  the whole army and apart from the shop's forge uses. It is saved with the shop
+  (`shopStateByNodeId[node].wakesUsed`, written only once a wake is made; an older client drops it
+  harmlessly), so leaving, re-entering or reloading never resets it. The final act wakes every
+  forge at its start, so it has nothing left to wake.
+- **The act start counts them**: a forge woken early is awake, so the next act start wakes only up
+  to that act's limit (two shop wakes in Act I leave Act II's start two to wake).
+- **Refused** (nothing spent): no forge asleep, Smith's Exile, the shop's wakes spent, gold short,
+  or the weapon changed since the player reviewed it (`expectedDormant`). A kept weapon is forged,
+  so it never wears.
+- **Shop screen** (`ui/ShopMenu.js`): the Forge tab lists a weapon with sleeping forges even at
+  the forge cap; its card says "N kept forges sleeping · L of X shop wakes left." beside a
+  "Wake +5 Crit · 300 G" button with one confirm.
+- Tests: `tests/ShopForgeWake.test.js`, `tests/ShopForgeWakeMenu.test.js`.
 
 ## 14. Black Sun only (2026-10-18)
 
@@ -303,13 +326,70 @@ Nightfall and Black Sun. `sim/ngplus.js` still harvests veterans from Nightfall 
 scripted player wins those far more often, and a harvest only reads the survivors
 (`rideCandidates`), so it stays a fair stand-in for Black Sun veterans.
 
-## 15. Kept legends and leaving an item home (2026-10-18)
+## 15. The Pack, and forge slots shown whole (2026-10-21)
 
-A kept Legend or Epic weapon is the run's one copy (`LegendaryOwnership`): while it rides, loot, shops and rewards offer no other. So that a Barracks member is never stuck with that, each kept item can be **left home** (the Barracks record view's toggle per item, `NgPlusState.setKeptItemHome`, saved on the record as `homeUids`, absent when empty). The record keeps a left-home item untouched: a run never places it, never writes it into the ledger (the run can find the weapon fresh) and never reads it at the run's end.
+Playtest feedback (Jeff, via Dave): every NG+ run he redid each veteran's gear by hand, and kept
+weapons looked unfinished when they were not.
 
-- **One copy a run.** Two records may each keep the same legend (one found while the other's copy was home). A run places the first copy it meets (the starting lords, then the brought veterans, then a lord who joins later) and leaves any later copy home for that run, as it does a kept copy of a legend the run already found before that lord joined (`NgPlusRun.applyKit`, `isDuplicateLegendary`).
-- **The run's end** reads again only the kept items that rode (`members[].keptUids`, passed in each `refresh` entry as `keptUids`); a refresh written without that list (a run started before this) still replaces the record's items whole, as before.
-- **Words.** The difficulty screen's NG+ line names each kept legend that rides and its keeper ("Kept legends ride along, so you won't find another copy this run: Ragnarok (Edric)."); the Barracks record warns under a riding legend; "Who rides again?" explains a legend picked to keep; a reward's notes under the cards say the one-per-run rule in full (a phone's card can clip its tag row).
-- An older build drops `homeUids` when it rewrites the record, so the item simply rides again.
+**The Pack** (`NgPlusState.packOf` / `setPack`, saved on the record as `pack`; the meta command
+`setNgPlusPack`; the Barracks' veteran page, `ui/ngPlusModel.packView`). Set once per veteran,
+used every NG+ run by `NgPlusRun.applyKit`:
+- `wield`: the kept weapon it starts holding (equipped when it can wield it).
+- `convoy`: kept bag items that start in the convoy (the bag if the convoy is full). They stay
+  kept: a convoy copy is the same uid, read at the run's end like any other.
+- `equip`: kept skills that start equipped (at most `MAX_SKILLS` skills and `MAX_ABILITIES`
+  abilities, `pack_full` past that). Each benched one goes in, benching an equipped skill of its
+  kind the Pack does not name (latest first); lord, class and Oath skills never move.
+- A kept accessory is always worn, Pack or not: the one the unit started with goes to the pool.
+Ids the record no longer keeps drop out on read. A build from before the Pack rebuilds records
+through its own whitelist and drops `pack`, so the veteran sets out as before there: nothing is
+lost but the preference.
 
-Tests: `tests/NgPlusOnePerRun.test.js`. Review: `?devScene=homebase&preset=ngplus` (Edric's kit holds Ragnarok).
+**Forge slots** (`ForgeSystem.forgeSlots`, `forgeProgressText`, `forgeStatusLine`): the forge caps
+count sleeping forges, so every forge view now counts them too: "Fully forged 15/15 · 13 asleep"
+in the roster and item details, "Might is at its forge limit (5/5 · 2 asleep)." when a stone or
+shop forge is refused, and the reward picker lists a full weapon with that reason instead of
+hiding it (`LootRewardCommands.rewardWeaponBlock` / `rewardWeaponCandidates`).
+
+### 15.1 Pull forward (2026-10-21)
+
+The forge cap stays 15 with sleeping forges counted, but a forge with no room left no longer
+fails on a kept weapon: a forge of a stat whose cap is reached (in total or for that stat) wakes
+the earliest sleeping forge **of that stat** (`ForgeSystem.forgePullsForward`, inside
+`applyForge`, so a shop forge, a whetstone, an event's forge and a blessing's all do it). It costs
+what forging that stat costs the weapon as it stands awake (the shop wake's price), leaves the
+weapon's price as it was (the sleeping forge was always counted in it) and stays a kept forge:
+the act start then wakes one fewer, and the ride's carry of four new forges is untouched. A stat
+with nothing asleep and no room is still refused. The shop's Wake button (§13.1) stays.
+
+## 16. Kept legends and leaving an item home (2026-10-18, folded into the Pack 2026-12-21)
+
+A kept Legend or Epic weapon is the run's one copy (`LegendaryOwnership`): while it rides, loot,
+shops and rewards offer no other. So that a Barracks member is never stuck with that, any kept
+item can be **left home**, a fourth place in the Pack (`pack.home`, `NgPlusState.setKeptItemHome`,
+the meta command `setNgPlusItemHome`). The record keeps a left-home item untouched: a run never
+places it, never writes it into the ledger (the run can find the weapon fresh) and never reads it
+at the run's end.
+
+- **The Pack's tap.** Each kept item is one button on the veteran's page, its label naming its
+  place; a tap moves it on: a weapon bag → held → convoy → left home → bag, a consumable bag →
+  convoy → left home → bag, the accessory worn → left home → worn. A left-home uid is never also
+  in `wield` or `convoy` (`sanitizePack`).
+- **One copy a run.** Two records may each keep the same legend (one found while the other's copy
+  was home). A run places the first copy it meets (the starting lords, then the brought veterans,
+  then a lord who joins later) and leaves any later copy home for that run, as it does a kept copy
+  of a legend the run already found before that lord joined (`NgPlusRun.applyKit`,
+  `isDuplicateLegendary`).
+- **The run's end** reads again only the kept items that rode (`members[].keptUids`, passed in
+  each `refresh` entry as `keptUids`); a refresh written without that list (a run started before
+  this) still replaces the record's items whole, as before.
+- **Words.** The difficulty screen's NG+ line names each kept legend that rides and its keeper
+  ("Kept legends ride along, so you won't find another copy this run: Ragnarok (Edric)."); the
+  Pack warns under a riding legend; "Who rides again?" explains a legend picked to keep; a
+  reward's notes under the cards say the one-per-run rule in full (a phone's card can clip its
+  tag row).
+- A build from before the Pack drops `pack` when it rewrites the record, so the item simply rides
+  again.
+
+Tests: `tests/NgPlusOnePerRun.test.js`. Review: `?devScene=homebase&preset=ngplus` (Edric keeps
+Ragnarok).

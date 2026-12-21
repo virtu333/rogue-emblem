@@ -66,7 +66,8 @@ import {
   savedMetaBattlePoints,
 } from './MetaProgressionManager.js';
 import { lordNamesInRun } from './LordsMet.js';
-import { generateNodeMap } from './NodeMapGenerator.js';
+import { generateNodeMap, nodeMapOptionsForRun } from './NodeMapGenerator.js';
+import { sanitizeRouteRedraws } from './RouteRedraw.js';
 import { buildDescentNodeMap, descentRouteIdFor, isDescentMap, isGateBossNode } from './Descent.js';
 import {
   RITE_MAX_WORDS_PER_COMMIT,
@@ -513,7 +514,7 @@ function createBlessingRuntimeModifiers() {
     // Chronicle, Tithe Box, Lantern of the Road, Crest of the Road).
     ...earnedBoonModifierDefaults(),
     // The twisted earned blessings of engine/TwistedBoons.js (Darkened Dawn's faster Eclipse and
-    // its carry, Kingmaker's Oath and its ban on Master Seals, Hollow Sun's Favor's loot gold).
+    // its carry, Kingmaker's Oath and its ban on Sovereign Seals, Hollow Sun's Favor's loot gold).
     ...twistedBoonModifierDefaults(),
     // The act boss's trade cards of engine/TradeBoons.js (combat numbers, Move, the Levy's cut,
     // Featherweight, Gambler's Edge, Way of the Art, Collector's Eye, Chronicle, Kingmaker's terms).
@@ -991,7 +992,7 @@ export class RunManager {
     this.rngSeed = this.runSeed >>> 0;
     this.visionChargesRemaining = this.getBaseVisionCharges();
     this.visionCount = 0;
-    this.randomLegendary = generateRandomLegendary(this.gameData.weapons);
+    this.randomLegendary = generateRandomLegendary(this.gameData.weapons, this.gameData.skills);
     // A new run starts with no floor, before its first map can raise one (_buildActNodeMap).
     this.requiredCapabilityFloor = [];
     this.nodeMap = this._buildActNodeMap();
@@ -1000,6 +1001,7 @@ export class RunManager {
     this.pendingCaravanShop = null;
     this.pendingBattleReward = null;
     this.rewardRerollsSpent = 0;
+    this.routeRedraws = 0;
     this.legendaryGrants = [];
     this.pendingBossRecruit = null;
     this.pendingThirdLord = null;
@@ -3137,7 +3139,7 @@ export class RunManager {
 
   /**
    * Build one starting lord. The commander slot carries the extra Steel-tier
-   * weapon, Deadly Arsenal loadout, Battle Trinket, and extra Vulnerary;
+   * weapon, Deadly Arsenal loadout, Battle Trinket, and extra Poultice;
    * Sera's healer kit (Staff proficiency + staff) travels with Sera herself,
    * whichever slot she occupies.
    */
@@ -3179,7 +3181,7 @@ export class RunManager {
       this._applyDeadlyArsenalLoadout(unit, primaryType);
     }
 
-    // The Vulnerary comes from the catalog, with the uses this run's Vulneraries have.
+    // The Poultice comes from the catalog, with the uses this run's Poultices have.
     const vulnerary = this.getConsumableTemplate(VULNERARY_NAME);
     if (vulnerary) {
       addToConsumables(unit, vulnerary);
@@ -4027,7 +4029,7 @@ export class RunManager {
   }
 
   /**
-   * The effects a Vulnerary is made under: the run's meta effects (snapshotted when the
+   * The effects a Poultice is made under: the run's meta effects (snapshotted when the
    * run started, saved with it), or a prologue run's authored `consumableEffects`
    * (the prologue applies no meta effects). One rule for every item the army acquires.
    */
@@ -4929,15 +4931,12 @@ export class RunManager {
       }
     }
     return this._withNodeMapSeed(() =>
-      generateNodeMap(this.currentAct, this.currentActConfig, this.gameData.mapTemplates, {
-        fogChanceBonus: this.getDifficultyModifier('fogChanceBonus', 0),
-        halfFogChance: this.difficultyId === 'normal',
-        villageAmbushChance: this.getDifficultyModifier('villageAmbushChance', 0),
-        // an object — read directly (getDifficultyModifier coerces objects)
-        villageMinRow: this.difficultyModifiers?.villageMinRow ?? null,
-        colosseumConfig: this.gameData.colosseum?.nodeGeneration ?? null,
-        caravanChanceBonus: this.metaEffects?.caravanChanceBonus || 0,
-      }),
+      generateNodeMap(
+        this.currentAct,
+        this.currentActConfig,
+        this.gameData.mapTemplates,
+        nodeMapOptionsForRun(this),
+      ),
     );
   }
 
@@ -5671,7 +5670,7 @@ export class RunManager {
     migrateSavedGamblerCoins(saved, gameData);
     // Per-battle weapons (Breachbolt) take the catalog's shot counts (same places).
     migrateSavedPerBattleWeapons(saved, gameData);
-    // Staves with a use rule of their own (the Warp Staff) take the catalog's (same places).
+    // Staves with a use rule of their own (the Fold Staff) take the catalog's (same places).
     migrateSavedStaffUseRules(saved, gameData);
     // Legendaries saved before the rework take its changes (Oathblade, Hermit's Bow).
     migrateSavedLegendaryRelics(saved);
@@ -6116,6 +6115,7 @@ export class RunManager {
         : null;
     // Saves from before Branching Threads have spent none.
     rm.rewardRerollsSpent = Math.max(0, Math.trunc(Number(saved.rewardRerollsSpent) || 0));
+    rm.routeRedraws = sanitizeRouteRedraws(saved.routeRedraws);
     // Saves from before the ledger have none (what the army holds still counts).
     rm.legendaryGrants = sanitizeLegendaryGrants(saved.legendaryGrants);
     rm.ngPlus = restoreNgPlusRun(rm, saved);

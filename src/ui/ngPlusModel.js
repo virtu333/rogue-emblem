@@ -11,11 +11,12 @@ import {
   NG_PLUS_UPGRADE_IDS,
   RIDE_LORD_PICKS,
   RIDE_RECRUIT_PICKS,
-  isKeptItemHome,
   keptItemKind,
   keptItemsOfKind,
   keptOfKind,
+  PACK_EQUIP_CAPS,
   ngPlusUpgradeNextCost,
+  packOf,
   recordFor,
   ridePickBlock,
   rideSlotsLeft,
@@ -45,6 +46,8 @@ const PICK_BLOCK_TEXT = {
   locked: 'Unlock New Game+ first.',
   maxed: 'Fully upgraded.',
   too_many: 'Bringing as many as the Barracks allows.',
+  pack_full: 'Their slots are full: take one off first.',
+  unknown: 'That veteran is no longer in the Barracks.',
   save_failed: 'Could not save. Please try again.',
 };
 
@@ -275,14 +278,7 @@ export function barracksView(state, gameData = {}, bringLimit = BRING_LIMIT) {
       line: `${describeRecord(record)} · Rode ${plural(record.rides, 'time')} · Echo ${recordEcho(record)}`,
       skills: record.keptSkills.map((id) => skillName(id, skills)),
       items: record.keptItems.map((i) => itemDisplayName(i, skills)),
-      // Each kept item with its toggle: brought into the runs, or left home.
-      kit: record.keptItems.map((i) => ({
-        uid: i.uid,
-        label: itemDisplayName(i, skills),
-        home: isKeptItemHome(record, i.uid),
-        onePerRun: isOnePerRunWeapon(i),
-      })),
-      legendNote: onePerRunRidingNote(record),
+      pack: packView(record, gameData),
       brought: bring.has(record.id),
       canBring: record.kind === 'recruit' && (bring.has(record.id) || bring.size < bringLimit),
     })),
@@ -399,4 +395,89 @@ export function upgradesView(meta) {
             : '',
     };
   });
+}
+
+const PLACE_LABEL = {
+  held: 'Held',
+  bag: 'In the bag',
+  convoy: 'In the convoy',
+  worn: 'Worn',
+  home: 'Left home',
+};
+
+/**
+ * A veteran's Pack (NgPlusState.packOf), as the Barracks shows it: each kept item's place at the
+ * start of a run (a weapon Held, in the bag or in the convoy; a consumable in the bag or the
+ * convoy; the kept accessory worn; any of them left home, out of the runs) and each kept skill,
+ * equipped or left to wait. A kept one-per-run weapon says what riding means.
+ */
+export function packView(record, gameData = {}) {
+  const skills = gameData.skills || [];
+  const pack = packOf(record);
+  // The accessory last, as the bag lists it after the weapons and consumables.
+  const kept = record?.keptItems || [];
+  const items = [
+    ...kept.filter((i) => keptItemKind(i) !== 'accessory'),
+    ...kept.filter((i) => keptItemKind(i) === 'accessory'),
+  ];
+  const placeOf = (item) => {
+    if (pack.home.includes(item.uid)) return 'home';
+    if (keptItemKind(item) === 'accessory') return 'worn';
+    if (pack.convoy.includes(item.uid)) return 'convoy';
+    return pack.wield === item.uid ? 'held' : 'bag';
+  };
+  const counts = { skill: 0, ability: 0 };
+  for (const id of pack.equip)
+    counts[record.skillKinds?.[id] === 'ability' ? 'ability' : 'skill']++;
+  return {
+    items: items.map((item) => {
+      const place = placeOf(item);
+      return {
+        uid: item.uid,
+        weapon: keptItemKind(item) === 'weapon',
+        place,
+        label: `${itemDisplayName(item, skills)} · ${PLACE_LABEL[place]}`,
+        onePerRun: isOnePerRunWeapon(item),
+      };
+    }),
+    skills: (record?.keptSkills || []).map((id) => {
+      const equip = pack.equip.includes(id);
+      return {
+        id,
+        equip,
+        label: `${skillName(id, skills)} · ${equip ? 'Starts equipped' : 'May wait on the bench'}`,
+      };
+    }),
+    equipLine: `Starts equipped: ${counts.skill}/${PACK_EQUIP_CAPS.skill} skills · ${counts.ability}/${PACK_EQUIP_CAPS.ability} abilities`,
+    lead: 'Set it once: every NG+ run they set out like this. Tap an item to move it (or leave it home: still kept, out of the runs), a skill to equip it at the start.',
+    legendNote: onePerRunRidingNote(record),
+  };
+}
+
+/**
+ * The Pack change one tap on a kept item makes (NgPlusState.setPack's patch): a weapon goes
+ * from the bag to Held, then to the convoy, then home, then back to the bag; a consumable from
+ * the bag to the convoy, then home; an accessory between worn and home.
+ */
+export function packItemTap(record, uid) {
+  const pack = packOf(record);
+  const item = (record?.keptItems || []).find((i) => i.uid === uid);
+  if (!item) return null;
+  if (pack.home.includes(uid)) return { home: pack.home.filter((u) => u !== uid) };
+  const toHome = { home: [...pack.home, uid] };
+  if (keptItemKind(item) === 'accessory') return toHome;
+  const inConvoy = pack.convoy.includes(uid);
+  const convoy = pack.convoy.filter((u) => u !== uid);
+  if (inConvoy) return { convoy, ...toHome };
+  if (keptItemKind(item) !== 'weapon') return { convoy: [...convoy, uid] };
+  if (pack.wield === uid) return { wield: null, convoy: [...convoy, uid] };
+  return { wield: uid };
+}
+
+/** The Pack change one tap on a kept skill makes: equipped at the start, or not. */
+export function packSkillTap(record, skillId) {
+  const equip = packOf(record).equip;
+  return {
+    equip: equip.includes(skillId) ? equip.filter((id) => id !== skillId) : [...equip, skillId],
+  };
 }
