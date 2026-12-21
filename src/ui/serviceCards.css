@@ -1,0 +1,325 @@
+/* Service screens: the church, the ruins and the colosseum (serviceCards.js).
+   Each service is one card the size of a tap: its icon (or the unit's face) in a sunken
+   socket on the left, its name over a line of what it does (or why it can't), and its
+   price in a chip on the right. Lit from the upper left like every kit surface; gold
+   means the player's choice, so only a price the player can pay now burns: a free
+   service is the ember fill, a gold price a gilt outline, and a card that can't be used
+   dims with a dashed chip. Headings are the kit's bronze lozenge (reliquary.css .re-sec
+   look), notes sit on ink under a bronze rule so the painting behind can't swallow them. */
+
+/* ── The card ─────────────────────────────────────────────────────────── */
+.service-menu .re-btn.svc-card {
+  display: flex;
+  flex-shrink: 0;
+  align-items: stretch;
+  justify-content: stretch;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 10px 8px 8px;
+  text-align: left;
+  font-weight: 400;
+  white-space: normal;
+  background-color: var(--re-panel);
+  background-image:
+    var(--re-key-light),
+    linear-gradient(180deg, rgba(255, 230, 190, 0.045), transparent 45%, rgba(7, 6, 11, 0.2));
+}
+.service-menu .re-btn.svc-card:not(:disabled):hover {
+  border-color: var(--re-gilt);
+}
+.svc-face-layer {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+.svc-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  background: var(--re-sunken);
+  box-shadow:
+    inset 0 0 0 1px var(--re-line-soft),
+    inset 0 2px 3px rgba(7, 6, 11, 0.7),
+    0 1px 0 rgba(255, 230, 190, 0.05);
+  clip-path: polygon(
+    var(--re-chamfer) 0,
+    calc(100% - var(--re-chamfer)) 0,
+    100% var(--re-chamfer),
+    100% calc(100% - var(--re-chamfer)),
+    calc(100% - var(--re-chamfer)) 100%,
+    var(--re-chamfer) 100%,
+    0 calc(100% - var(--re-chamfer)),
+    0 var(--re-chamfer)
+  );
+}
+.svc-icon > * {
+  max-width: 100%;
+  max-height: 100%;
+  image-rendering: pixelated;
+}
+/* A unit's face fills its socket (the PC-98 portrait at the svc-face slot). */
+.svc-icon > :is(img, canvas, .pc98-portrait, .mr-unit-face) {
+  width: 40px;
+  height: 40px;
+}
+/* The Kindle card's Hollow Sun: round, glowing, inside the socket. */
+.svc-icon > canvas {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  box-shadow: 0 0 8px var(--re-ember-haze);
+}
+/* An arena tier's medal (AchievementsTab.achievementMedal), larger in its socket; the arena's
+   platinum tier, which no achievement has, is silver with a pale core. */
+.svc-icon > .ach-medal {
+  width: 30px;
+  height: 30px;
+}
+.svc-icon > .ach-medal[data-tier='platinum'] {
+  --ach-tier: var(--re-tier-silver);
+  background: radial-gradient(
+    circle at 50% 45%,
+    var(--re-parchment) 0 22%,
+    var(--re-tier-silver) 40%,
+    var(--re-sunken) 100%
+  );
+  box-shadow:
+    0 0 0 1px var(--re-void),
+    0 0 6px var(--re-tier-silver);
+}
+.svc-icon.is-empty::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  background: var(--re-gilt-lo);
+}
+.svc-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.svc-name {
+  font: 600 15px/1.25 var(--re-body);
+  color: var(--re-parchment);
+  overflow-wrap: anywhere;
+}
+.svc-sub {
+  font: var(--re-t-small);
+  color: var(--re-parchment-dim);
+}
+.svc-line {
+  font: var(--re-t-small);
+  color: var(--re-muted);
+  overflow-wrap: anywhere;
+}
+.svc-line.svc-warn {
+  color: var(--re-warn);
+  font-weight: 600;
+}
+
+/* ── The price chip ───────────────────────────────────────────────────── */
+.svc-price {
+  min-width: 60px;
+  padding: 7px 10px;
+  text-align: center;
+  white-space: nowrap;
+  font: 700 13px/1.2 var(--re-body);
+  clip-path: polygon(
+    3px 0,
+    calc(100% - 3px) 0,
+    100% 3px,
+    100% calc(100% - 3px),
+    calc(100% - 3px) 100%,
+    3px 100%,
+    0 calc(100% - 3px),
+    0 3px
+  );
+}
+.svc-price.is-gold {
+  color: var(--re-gold-hi);
+  background: var(--re-sunken);
+  box-shadow: inset 0 0 0 1px var(--re-gilt);
+}
+.svc-price.is-free {
+  color: var(--re-action-ink);
+  background: var(--re-ember-fill);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 189, 0.5);
+}
+.svc-price.is-none {
+  color: var(--re-muted);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--re-line-soft);
+}
+
+/* ── A service that can't be used now ─────────────────────────────────── */
+.service-menu .re-btn.svc-card:disabled {
+  opacity: 1;
+  background-color: var(--re-bg);
+  background-image: none;
+}
+.svc-card:disabled :is(.svc-icon, .svc-name, .svc-sub, .svc-line:not(.svc-warn)) {
+  opacity: 0.55;
+}
+.svc-card:disabled .svc-price {
+  color: var(--re-muted);
+  background: transparent;
+  box-shadow: none;
+  clip-path: none;
+  outline: 1px dashed var(--re-line);
+  outline-offset: -1px;
+}
+
+/* ── Headings, notes, the vow ─────────────────────────────────────────── */
+.service-menu h3.svc-sec {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0 2px;
+  font: var(--re-pf-8, 8px) / 1.6 var(--re-pixel);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--re-parchment-dim);
+}
+.service-menu h3.svc-sec::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background: var(--re-gilt);
+  box-shadow: 0 0 0 1px var(--re-gilt-lo);
+}
+.service-menu h3.svc-sec::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--re-gilt-lo), transparent);
+}
+.service-menu p.svc-note {
+  margin: 0;
+  padding: 4px 10px;
+  border-left: 2px solid var(--re-gilt-lo);
+  background: var(--re-sunken);
+  color: var(--re-parchment-dim);
+  font: var(--re-t-small);
+}
+.service-menu p.svc-vow {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--re-gilt);
+  background: linear-gradient(90deg, var(--re-ember-deep), var(--re-sunken) 70%);
+  color: var(--re-parchment);
+}
+/* The status line speaks only when it has something to say. */
+.service-menu p.svc-status:empty {
+  display: none;
+}
+.service-menu p.svc-status {
+  margin: 0;
+  color: var(--re-good);
+}
+/* A fallen ally's details: a quiet link-sized row under their card. */
+.service-menu .re-btn.svc-more {
+  align-self: flex-end;
+  min-height: 36px;
+  margin-top: -4px;
+  padding: 4px 12px;
+  border-color: var(--re-line-soft);
+  background: transparent;
+  color: var(--re-parchment-dim);
+  font: var(--re-t-small);
+  font-weight: 600;
+}
+
+/* ── The altar's blessings: the shrine's tarot cards ──────────────────── */
+.svc-tarots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 10px;
+  flex-shrink: 0;
+}
+.svc-tarot-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.svc-tarot-slot > .ch-tarot {
+  width: 100%;
+}
+/* Side by side, a card stands tall enough for its painting (upright, the shrine's row
+   layout gives the painting the card's left edge: choice.css). */
+@media (orientation: landscape) {
+  .svc-tarot-slot > .ch-tarot {
+    min-height: 250px;
+  }
+}
+.svc-tarot-slot > .ch-tarot:disabled {
+  filter: saturate(0.5) brightness(0.7);
+}
+.svc-tarot-slot > p.svc-tarot-reason {
+  color: var(--re-warn);
+  border-left-color: var(--re-warn);
+}
+
+/* ── The painted band on phones ───────────────────────────────────────────
+   Desktop draws the place as a band over the menu (itemArt.css). Upright, a phone has the
+   height for a short band too: the painting at 1x under the header, its kicker over it, in
+   place of the faint wash behind the whole screen. A sideways phone keeps the wash (its
+   height is the list's). */
+@media (orientation: portrait) and (max-width: 999px) {
+  html.portrait-ui .ia-has-backdrop .ia-band {
+    position: relative;
+    display: block;
+    flex: none;
+    height: clamp(88px, 13vh, 120px);
+    margin: 0 0 2px;
+    overflow: hidden;
+    background: var(--ia-vignette) var(--ia-band-x, right) var(--ia-band-y, 60%) / 640px 360px
+      no-repeat var(--ia-ink-0);
+    image-rendering: pixelated;
+    box-shadow:
+      inset 0 0 0 1px var(--re-line-soft),
+      inset 0 -1px 0 var(--re-ember-deep);
+  }
+  /* Where each painting's subject sits in the 1x strip: the church's rose window over its
+     saint, the arena's gate onto the sand, the ruins' candle under the dome. */
+  html.portrait-ui .ia-has-backdrop .ia-band[data-service='church'] {
+    --ia-band-y: 22%;
+  }
+  html.portrait-ui .ia-has-backdrop .ia-band[data-service='arena'] {
+    --ia-band-x: 40%;
+    --ia-band-y: 52%;
+  }
+  html.portrait-ui .ia-has-backdrop .ia-band[data-service='ruins'] {
+    --ia-band-y: 62%;
+  }
+  html.portrait-ui .ia-has-backdrop .ia-band::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, var(--re-bg) 0%, transparent 55%),
+      linear-gradient(0deg, var(--ia-ink-0) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  /* The header already names the place: the band carries only its kicker. */
+  html.portrait-ui .ia-has-backdrop .ia-band .ia-band-title {
+    display: none;
+  }
+  html.portrait-ui .ia-has-backdrop .ia-band .ia-band-caption {
+    left: 12px;
+    bottom: 10px;
+  }
+  html.portrait-ui .ia-has-backdrop > .ia-backdrop {
+    display: none;
+  }
+}

@@ -238,8 +238,8 @@ test('Church vow: taking a blessing is this church’s vow, and closes its promo
   const church = page.getByRole('dialog', { name: 'Church', exact: true });
   await expect(church).toContainText('one vow per church');
   const blessing = church.locator('.church-blessing').first();
-  const label = await blessing.textContent();
-  const name = label.split(' · ')[0];
+  // The altar's tarot card names its blessing on the card itself.
+  const name = await blessing.locator('.ch-tarot-name').textContent();
   await blessing.tap();
   const confirm = page.getByRole('dialog', { name: `Take ${name}?`, exact: true });
   await confirm.getByRole('button', { name: 'Take the blessing', exact: true }).tap();

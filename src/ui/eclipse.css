@@ -561,20 +561,7 @@
   color: var(--re-bad);
 }
 
-/* ───────── Church Kindle ───────── */
-.re-kindle-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.re-kindle-head canvas {
-  flex: none;
-  border-radius: 50%;
-  box-shadow: 0 0 10px var(--re-ember-haze);
-}
-.re-kindle-head h3 {
-  margin: 0;
-}
+/* ───────── Church Kindle: its card glows while the sun can be kindled ───────── */
 .re-btn.re-kindle:not(:disabled) {
   border-color: var(--re-gilt);
   box-shadow:
