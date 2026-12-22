@@ -9,3 +9,8 @@
 # tried directly from its preview link. Production never sets this.
 [context.deploy-preview.environment]
   VITE_DEV_ROUTES = "true"
+
+# A deploy preview is skipped when a push changes only tests, docs, sims or CI files
+# (tools/netlify/ignorePreview.mjs; any doubt builds). Production always builds.
+[context.deploy-preview]
+  ignore = "node tools/netlify/ignorePreview.mjs"
