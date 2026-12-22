@@ -1,7 +1,8 @@
 // Minimal DOM for unit-testing DOM presenters under Node (no jsdom in this
 // repo). Implements only what the ceremony/menu surfaces touch: elements with
 // classList/style/dataset/attributes, a tree with append/remove/replace,
-// simple selectors (tag, #id, .class, :not(:disabled), comma lists),
+// simple selectors (tag, #id, .class, [attr], [attr="value"], :not(:disabled), :not([attr]),
+// comma lists),
 // focus, and EventTarget-style listeners on window, document and elements.
 
 class FakeClassList {
@@ -103,6 +104,16 @@ export class FakeEvent {
   }
 }
 
+/** An attribute as CSS sees it: set by hand, through dataset, or a reflected property. */
+function attributeOf(el, name) {
+  if (name in el.attributes) return el.attributes[name];
+  if (name.startsWith('data-')) {
+    const key = name.slice(5).replace(/-(\w)/g, (_m, c) => c.toUpperCase());
+    return key in el.dataset ? String(el.dataset[key]) : null;
+  }
+  return el[name] === true ? '' : null;
+}
+
 function matchesSimple(el, selector) {
   let rest = selector.trim();
   if (!rest) return false;
@@ -112,6 +123,18 @@ function matchesSimple(el, selector) {
     return '';
   });
   if (notDisabled && el.disabled) return false;
+  // [name] and [name="value"], alone or inside :not().
+  let attributesHold = true;
+  rest = rest.replace(
+    /(:not\()?\[([\w-]+)(?:=["']?([^"'\]]*)["']?)?\](?:\))?/g,
+    (_match, not, name, value) => {
+      const actual = attributeOf(el, name);
+      const holds = actual != null && (value === undefined || actual === value);
+      if (holds === Boolean(not)) attributesHold = false;
+      return '';
+    },
+  );
+  if (!attributesHold) return false;
   const tag = /^[a-zA-Z][\w-]*/.exec(rest)?.[0];
   if (tag && el.tagName !== tag.toUpperCase()) return false;
   for (const [, id] of rest.matchAll(/#([\w-]+)/g)) if (el.id !== id) return false;
@@ -222,10 +245,15 @@ export class FakeElement extends FakeEventTarget {
   }
   replaceChildren(...nodes) {
     for (const child of [...this.children]) this._detach(child);
+    this._text = '';
     this.append(...nodes);
   }
   remove() {
     this.parentNode?._detach(this);
+  }
+  replaceWith(...nodes) {
+    this.after(...nodes);
+    this.remove();
   }
   contains(node) {
     while (node) {

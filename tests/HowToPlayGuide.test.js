@@ -2,7 +2,7 @@
 // Ways it can fail, one test each: a page loses its summary or paragraphs; a number in the
 // prose drifts from the rule it describes; the touch wording or the desktop key leaks to the
 // wrong input; the guide grows a search field or a one-tab strip; upright reading rejoins
-// paragraphs that are already whole; the canvas fallback stops showing a page's words.
+// paragraphs that are already whole.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { HOW_TO_PLAY_PAGES, howToPlayParagraphText } from '../src/data/helpContent.js';
 import { HowToPlayOverlay, howToPlayEntries } from '../src/ui/HowToPlayOverlay.js';
@@ -199,50 +199,5 @@ describe('the guide on screen', () => {
     menu.setQuery('par');
     expect(menu.input.value).toBe('par');
     menu.destroy();
-  });
-});
-
-describe('the canvas fallback (no page to draw on)', () => {
-  it('pages through the paragraphs, wrapped to the panel', () => {
-    const texts = [];
-    const obj = () => {
-      const o = {
-        height: 30,
-        setDepth: () => o,
-        setInteractive: () => o,
-        setStrokeStyle: () => o,
-        setOrigin: () => o,
-        setColor: () => o,
-        on: () => o,
-        destroy: () => {},
-        lineStyle: () => o,
-        beginPath: () => o,
-        moveTo: () => o,
-        lineTo: () => o,
-        strokePath: () => o,
-      };
-      return o;
-    };
-    const scene = {
-      isMobileInput: false,
-      cameras: { main: { centerX: 320, centerY: 240 } },
-      add: {
-        rectangle: obj,
-        graphics: obj,
-        text: (x, y, text, style) => {
-          const o = obj();
-          texts.push({ y, text, style });
-          return o;
-        },
-      },
-    };
-    const overlay = new HowToPlayOverlay(scene, vi.fn());
-    overlay._draw();
-    const page0 = HOW_TO_PLAY_PAGES[0].paragraphs.map((p) => howToPlayParagraphText(p));
-    const drawn = texts.filter((t) => page0.includes(t.text));
-    expect(drawn.map((t) => t.text)).toEqual(page0);
-    for (const t of drawn) expect(t.style.wordWrap.width).toBeGreaterThan(400);
-    // Each paragraph sits below the one before it.
-    for (let i = 1; i < drawn.length; i++) expect(drawn[i].y).toBeGreaterThan(drawn[i - 1].y);
   });
 });

@@ -233,14 +233,14 @@ export class MobilePauseMenu {
     overlay.scene.game.events.on('poststep', this.tick);
     this.shutdown = () => {
       this.destroy();
-      this.overlay._teardownFocus();
+      this.overlay._releaseInput();
     };
     overlay.scene.events.once('shutdown', this.shutdown);
     this.sync();
   }
   back() {
     if (!hasInputFocus(this.overlay)) return;
-    if (this.overlay._confirmButtons.length) this.overlay._hideConfirm();
+    if (this.overlay.confirmActions.length) this.overlay._hideConfirm();
     else this.overlay.hide();
     this.sync();
   }
@@ -332,9 +332,9 @@ export class MobilePauseMenu {
         return;
       }
       start = null;
-      const current = o._confirmButtons.length ? o._confirmButtons : o._menuButtons;
+      const current = o.confirmActions.length ? o.confirmActions : o.menuActions;
       if (this.destroyed || !o.visible || !hasInputFocus(o) || !current.includes(source)) return;
-      source.emit('pointerdown');
+      source.activate();
       this.sync();
     });
     return button;
@@ -348,11 +348,9 @@ export class MobilePauseMenu {
     // Back from a screen it opened (Settings, Help): the card is simply there again, with no
     // second fade over the battle (menuMotion.css skips a swap's).
     if (wasHidden && !hidden) this.root.classList.add('is-swapping');
-    for (const obj of [...o.objects, ...o.confirmObjects]) obj.setVisible?.(false);
-    o._focus?.setRingVisible(false);
     if (hidden) return;
-    const confirming = o._confirmButtons.length > 0;
-    const buttons = confirming ? o._confirmButtons : o._menuButtons;
+    const confirming = o.confirmActions.length > 0;
+    const buttons = confirming ? o.confirmActions : o.menuActions;
     if (buttons === this.buttons) {
       if (wasHidden)
         (this.root.querySelector('.mp-primary') || this.root.querySelector('button'))?.focus();
@@ -371,8 +369,7 @@ export class MobilePauseMenu {
       body.append(element('h2', 'Confirm action'));
       const message = document.createElement('p');
       message.className = 'mp-message';
-      message.textContent =
-        o.confirmObjects.find((obj) => obj.text && !buttons.includes(obj))?.text || '';
+      message.textContent = o.confirmMessage;
       body.append(message);
       for (const source of buttons) list.append(this.button(source, true));
       body.append(list);

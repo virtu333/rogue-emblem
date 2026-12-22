@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('phaser', () => ({
   default: {
@@ -9,9 +9,10 @@ vi.mock('phaser', () => ({
 import { BattleScene } from '../src/scenes/BattleScene.js';
 import { NodeMapScene } from '../src/scenes/NodeMapScene.js';
 import { PauseOverlay } from '../src/ui/PauseOverlay.js';
-import { HowToPlayOverlay } from '../src/ui/HowToPlayOverlay.js';
 import { PromotionChoicePanel } from '../src/ui/PromotionChoicePanel.js';
 import { consumeEscEvent } from '../src/utils/escPriority.js';
+import { _resetInputFocus } from '../src/utils/inputFocus.js';
+import { installMenuDom, makeEmitter, press } from './helpers/menuDom.js';
 
 function makeDisplayObject(extra = {}) {
   return {
@@ -202,155 +203,88 @@ function setupBattleShortcutContext(scene, keyboard) {
   scene.battleState = 'PLAYER_IDLE';
 }
 
-describe('ESC priority model', () => {
-  it('NodeMap: first ESC closes Help child only, second ESC closes Pause', async () => {
-    const scene = createNodeMapEscScene();
-    let resumeCount = 0;
-    const pause = new PauseOverlay(scene, {
-      onResume: () => {
-        resumeCount++;
-        scene.pauseOverlay = null;
-      },
-    });
-    pause.show();
-    scene.pauseOverlay = pause;
-
-    const helpBtn = pause.objects.find((obj) => obj.text === 'More Info');
-    helpBtn.handlers.pointerdown();
-    expect(pause.helpOverlay?.visible).toBe(true);
-
-    const firstEsc = makeEscEvent();
-    pause.helpOverlay._onEsc(null, firstEsc);
-    scene._onEsc(firstEsc);
-    expect(scene.requestCancel).toHaveBeenCalledTimes(0);
-    expect(scene.pauseOverlay?.visible).toBe(true);
-    expect(scene.pauseOverlay?.helpOverlay).toBeNull();
-
-    await Promise.resolve();
-
-    const secondEsc = makeEscEvent();
-    scene._onEsc(secondEsc);
-    expect(scene.requestCancel).toHaveBeenCalledTimes(1);
-    expect(scene.pauseOverlay).toBeNull();
-    expect(resumeCount).toBe(1);
+describe('Escape over the pause menu: one press, one layer', () => {
+  const MAP = { nodeMap: { nodes: [] }, currentNodeId: null, actId: 'act1', activeNodeId: null };
+  let dom;
+  beforeEach(() => {
+    _resetInputFocus();
+    dom = installMenuDom(vi);
+  });
+  afterEach(() => {
+    _resetInputFocus();
+    vi.unstubAllGlobals();
   });
 
-  it('NodeMap: first ESC closes Campaign Map child only, second ESC closes Pause', async () => {
-    const scene = createNodeMapEscScene();
-    let resumeCount = 0;
-    const pause = new PauseOverlay(scene, {
-      onResume: () => {
-        resumeCount++;
-        scene.pauseOverlay = null;
-      },
-      campaignMapData: {
-        nodeMap: { nodes: [] },
-        currentNodeId: null,
-        actId: 'act1',
-        activeNodeId: null,
-      },
+  /** The pause menu over a scene whose own Escape handler hears what no menu stopped. */
+  function paused(scene, onSceneEsc, extra = {}) {
+    scene.events = makeEmitter();
+    dom.doc.body.addEventListener('keydown', onSceneEsc);
+    const onResume = vi.fn(() => {
+      scene.pauseOverlay = null;
     });
+    const pause = new PauseOverlay(scene, { onResume, ...extra });
     pause.show();
     scene.pauseOverlay = pause;
+    return { pause, onResume, tap: (name) => press(dom.host.querySelector('.mp-backdrop'), name) };
+  }
 
-    const mapBtn = pause.objects.find((obj) => obj.text === 'View Campaign Map');
-    mapBtn.handlers.pointerdown();
-    expect(pause.campaignMapOverlay?.visible).toBe(true);
-
-    const firstEsc = makeEscEvent();
-    pause.campaignMapOverlay._onEsc(null, firstEsc);
-    scene._onEsc(firstEsc);
-    expect(scene.requestCancel).toHaveBeenCalledTimes(0);
-    expect(scene.pauseOverlay?.visible).toBe(true);
-    expect(scene.pauseOverlay?.campaignMapOverlay).toBeNull();
-
-    await Promise.resolve();
-
-    const secondEsc = makeEscEvent();
-    scene._onEsc(secondEsc);
-    expect(scene.requestCancel).toHaveBeenCalledTimes(1);
-    expect(scene.pauseOverlay).toBeNull();
-    expect(resumeCount).toBe(1);
-  });
-
-  it('NodeMap: pointer-closing Campaign Map does not consume next ESC', () => {
+  function pausedNodeMap(extra) {
     const scene = createNodeMapEscScene();
-    let resumeCount = 0;
-    const pause = new PauseOverlay(scene, {
-      onResume: () => {
-        resumeCount++;
-        scene.pauseOverlay = null;
-      },
-      campaignMapData: {
-        nodeMap: { nodes: [] },
-        currentNodeId: null,
-        actId: 'act1',
-        activeNodeId: null,
-      },
-    });
-    pause.show();
-    scene.pauseOverlay = pause;
+    return { scene, ...paused(scene, (event) => scene._onEsc(event), extra) };
+  }
 
-    const mapBtn = pause.objects.find((obj) => obj.text === 'View Campaign Map');
-    mapBtn.handlers.pointerdown();
-    expect(pause.campaignMapOverlay?.visible).toBe(true);
-
-    const closeBtn = pause.campaignMapOverlay.objects.find((obj) => obj.text === '[X]');
-    closeBtn.handlers.pointerdown();
-    expect(scene.pauseOverlay?.campaignMapOverlay).toBeNull();
-
-    const esc = makeEscEvent();
-    scene._onEsc(esc);
-    expect(scene.requestCancel).toHaveBeenCalledTimes(1);
-    expect(scene.pauseOverlay).toBeNull();
-    expect(resumeCount).toBe(1);
-  });
-
-  it('Battle: first ESC closes Help child only, second ESC closes Pause', async () => {
-    const overlayScene = makeOverlayScene();
+  function pausedBattle() {
     const keyboard = createBattleKeyboardEmitter();
     const scene = new BattleScene();
     scene.init({ gameData: { skills: [] }, battleParams: { act: 'act1' } });
     setupBattleShortcutContext(scene, keyboard);
-    scene.cameras = overlayScene.cameras;
-    scene.add = overlayScene.add;
-    scene.game = overlayScene.game;
-    scene.tweens = overlayScene.tweens;
+    scene.game = makeOverlayScene().game;
     scene.isDevToolsEnabled = () => false;
     scene._isPrologueGateActive = () => false;
     scene.requestCancel = vi.fn((opts) => BattleScene.prototype.requestCancel.call(scene, opts));
     scene._bindGameplayKeyboardHandlers();
+    return { scene, ...paused(scene, (event) => keyboard.emit('keydown-ESC', event)) };
+  }
 
-    let resumeCount = 0;
-    const pause = new PauseOverlay(scene, {
-      onResume: () => {
-        resumeCount++;
-        scene.pauseOverlay = null;
-      },
-    });
-    pause.show();
-    scene.pauseOverlay = pause;
+  it.each([
+    ['NodeMap: Help', () => pausedNodeMap(), 'More Info', 'helpOverlay'],
+    [
+      'NodeMap: Campaign Map',
+      () => pausedNodeMap({ campaignMapData: MAP }),
+      'View Campaign Map',
+      'campaignMapOverlay',
+    ],
+    ['Battle: Help', () => pausedBattle(), 'More Info', 'helpOverlay'],
+  ])('%s closes first, the pause menu on the next press', (_name, open, tile, child) => {
+    const { scene, pause, onResume, tap } = open();
+    tap(tile);
+    expect(pause[child]?.visible).toBe(true);
 
-    const helpBtn = pause.objects.find((obj) => obj.text === 'More Info');
-    helpBtn.handlers.pointerdown();
-    expect(pause.helpOverlay?.visible).toBe(true);
-
-    const firstEsc = makeEscEvent();
-    pause.helpOverlay._onEsc(null, firstEsc);
-    keyboard.emit('keydown-ESC', firstEsc);
-    expect(scene.requestCancel).toHaveBeenCalledTimes(0);
+    dom.key('Escape');
+    expect(pause[child]).toBeNull();
     expect(scene.pauseOverlay?.visible).toBe(true);
-    expect(scene.pauseOverlay?.helpOverlay).toBeNull();
+    expect(onResume).not.toHaveBeenCalled();
 
-    await Promise.resolve();
-
-    const secondEsc = makeEscEvent();
-    keyboard.emit('keydown-ESC', secondEsc);
-    expect(scene.requestCancel).toHaveBeenCalledTimes(1);
+    dom.key('Escape');
     expect(scene.pauseOverlay).toBeNull();
-    expect(resumeCount).toBe(1);
+    expect(onResume).toHaveBeenCalledTimes(1);
+    // The menus took both presses: the scene under them acted on neither.
+    expect(scene.requestCancel).not.toHaveBeenCalled();
   });
 
+  it('closing the campaign map with its button leaves the next Escape to the pause menu', () => {
+    const { scene, pause, onResume, tap } = pausedNodeMap({ campaignMapData: MAP });
+    tap('View Campaign Map');
+    press(pause.campaignMapOverlay.domMenu.surface.root, 'Close');
+    expect(scene.pauseOverlay?.campaignMapOverlay).toBeNull();
+
+    dom.key('Escape');
+    expect(scene.pauseOverlay).toBeNull();
+    expect(onResume).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ESC priority model', () => {
   it('Battle ESC handler ignores keydown already consumed by higher-priority overlay', async () => {
     const keyboard = createBattleKeyboardEmitter();
     const scene = new BattleScene();
@@ -368,26 +302,6 @@ describe('ESC priority model', () => {
     const normalEsc = makeEscEvent();
     keyboard.emit('keydown-ESC', normalEsc);
     expect(scene.requestCancel).toHaveBeenCalledTimes(1);
-  });
-
-  it('HowToPlay ESC respects consumed-event contract (topmost layer only)', async () => {
-    const scene = makeOverlayScene();
-    const overlay = new HowToPlayOverlay(scene, vi.fn());
-    overlay.show();
-    expect(overlay.visible).toBe(true);
-
-    const consumedEsc = makeEscEvent();
-    consumeEscEvent(scene, consumedEsc);
-    overlay._onEsc(null, consumedEsc);
-    expect(overlay.visible).toBe(true);
-
-    await Promise.resolve();
-
-    const ownEsc = makeEscEvent();
-    overlay._onEsc(null, ownEsc);
-    expect(ownEsc.preventDefault).toHaveBeenCalledTimes(1);
-    expect(ownEsc.stopPropagation).toHaveBeenCalledTimes(1);
-    expect(overlay.visible).toBe(false);
   });
 
   it('PromotionChoicePanel ESC respects consumed-event contract', async () => {

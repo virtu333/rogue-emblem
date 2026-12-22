@@ -4,7 +4,7 @@
 // Descent on they all appear; a save that has already met one keeps it. The flag is read
 // through engine/DescentSwitch.js only. The shipped file has it on, so the dark data here
 // is built by the test itself.
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { HELP_TABS, helpTabsFor } from '../src/data/helpContent.js';
 import { HelpOverlay } from '../src/ui/HelpOverlay.js';
 import { PauseOverlay } from '../src/ui/PauseOverlay.js';
@@ -12,7 +12,9 @@ import { CompendiumOverlay, TAB_DEFS } from '../src/ui/CompendiumOverlay.js';
 import { compendiumEntries } from '../src/ui/ReferenceMenu.js';
 import { discoveryView } from '../src/engine/CompendiumDiscovery.js';
 import { descentEntryShown, isDescentEnabled, isDescentOnly } from '../src/engine/DescentSwitch.js';
+import { _resetInputFocus } from '../src/utils/inputFocus.js';
 import { loadGameData } from './testData.js';
+import { installMenuDom, menuScene, press } from './helpers/menuDom.js';
 
 const store = {};
 Object.defineProperty(globalThis, 'localStorage', {
@@ -32,8 +34,15 @@ Object.defineProperty(globalThis, 'localStorage', {
   configurable: true,
   writable: true,
 });
+let dom;
 beforeEach(() => {
   for (const k of Object.keys(store)) delete store[k];
+  _resetInputFocus();
+  dom = installMenuDom(vi);
+});
+afterEach(() => {
+  _resetInputFocus();
+  vi.unstubAllGlobals();
 });
 
 const base = loadGameData();
@@ -51,7 +60,6 @@ const names = (list) => list.map((e) => e.name);
 function compendium(gameData, seenItems = []) {
   const view = Object.create(CompendiumOverlay.prototype);
   view.gameData = gameData;
-  view.searchQuery = '';
   view._discovery = discoveryView({ items: seenItems });
   return view;
 }
@@ -99,17 +107,16 @@ describe('Help', () => {
     expect(helpTitles(helpTabsFor(dark)).length).toBe(helpTitles(HELP_TABS).length - 2);
   });
 
-  const scene = (extra = {}) => ({
-    cameras: { main: { centerX: 320, centerY: 240 } },
-    game: { events: { emit: vi.fn(), on: vi.fn(), off: vi.fn() } },
-    ...extra,
-  });
+  const scene = (extra) => menuScene(extra);
 
   it('the overlay lists and searches the tabs it was given', () => {
     const search = (gameData) => {
       const overlay = new HelpOverlay(scene(), vi.fn(), gameData);
-      overlay._buildSearchIndex();
-      return overlay.searchIndex.some((e) => /court circle/.test(JSON.stringify(e)));
+      overlay.show();
+      overlay.domMenu.setQuery('court circle');
+      const found = overlay.domMenu.list.querySelectorAll('.re-row').length > 0;
+      overlay.hide();
+      return found;
     };
     expect(helpTitles(new HelpOverlay(scene(), vi.fn(), dark).tabs)).not.toContain(
       'The Court Circle',
@@ -130,21 +137,15 @@ describe('Help', () => {
 
   it("the pause menu hands Help the game data (its own, else its scene's)", () => {
     const open = (gameData, sceneData) => {
-      const s = {
-        ...scene({ gameData: sceneData }),
-        add: {
-          rectangle: () => stub(),
-          text: (_x, _y, label) => stub({ text: label }),
-          graphics: () => stub(),
-        },
-        input: {
-          keyboard: { addKey: () => ({ on: vi.fn(), off: vi.fn() }), on: vi.fn(), off: vi.fn() },
-        },
-      };
-      const pause = new PauseOverlay(s, { onResume: vi.fn(), gameData });
+      const pause = new PauseOverlay(scene({ gameData: sceneData }), {
+        onResume: vi.fn(),
+        gameData,
+      });
       pause.show();
-      pause.objects.find((o) => o.text === 'More Info').handlers.pointerdown();
-      return helpTitles(pause.helpOverlay.tabs);
+      press(dom.host.querySelector('.mp-backdrop'), 'More Info');
+      const titles = helpTitles(pause.helpOverlay.tabs);
+      pause.hideForTransition();
+      return titles;
     };
     expect(open(lit, undefined)).toContain('The Court Circle');
     expect(open(undefined, lit)).toContain('The Court Circle'); // the route map's pause
@@ -152,30 +153,6 @@ describe('Help', () => {
     expect(open(undefined, undefined)).not.toContain('The Court Circle');
   });
 });
-
-function stub(extra = {}) {
-  const o = {
-    handlers: {},
-    style: {},
-    setDepth: () => o,
-    setInteractive: () => o,
-    setStrokeStyle: () => o,
-    setOrigin: () => o,
-    setColor: () => o,
-    lineStyle: () => o,
-    beginPath: () => o,
-    moveTo: () => o,
-    lineTo: () => o,
-    strokePath: () => o,
-    on(event, handler) {
-      o.handlers[event] = handler;
-      return o;
-    },
-    destroy: vi.fn(),
-    ...extra,
-  };
-  return o;
-}
 
 describe('the Compendium', () => {
   const classNames = (gameData, seen) =>
@@ -238,14 +215,22 @@ describe('the Compendium', () => {
   });
 
   it('never finds a hidden entry by search', () => {
-    const view = compendium(dark);
-    view._buildSearchIndex();
-    const hit = (word) => view.searchIndex.some((e) => e.searchText.includes(word));
-    expect(hit('greycord')).toBe(false);
-    expect(hit('hollowed')).toBe(false);
-    expect(hit('circle adept')).toBe(false);
-    const open = compendium(lit, [HIDDEN_WEAPON]);
-    open._buildSearchIndex();
-    expect(open.searchIndex.some((e) => e.searchText.includes('hollowed'))).toBe(true);
+    // Every category searched, as a player would look for the word.
+    const hit = (gameData, word) => {
+      const overlay = new CompendiumOverlay(menuScene(), gameData, vi.fn());
+      overlay.show();
+      const menu = overlay.domMenu;
+      const found = TAB_DEFS.some((_, i) => {
+        menu.selectTab(i);
+        menu.setQuery(word);
+        return menu.list.querySelectorAll('.re-row').length > 0;
+      });
+      overlay.hide();
+      return found;
+    };
+    expect(hit(dark, 'greycord')).toBe(false);
+    expect(hit(dark, 'hollowed')).toBe(false);
+    expect(hit(dark, 'circle adept')).toBe(false);
+    expect(hit(lit, 'hollowed')).toBe(true);
   });
 });

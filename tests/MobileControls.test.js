@@ -16,6 +16,10 @@ vi.mock('phaser', () => ({
 import { BattleScene } from '../src/scenes/BattleScene.js';
 import { NodeMapScene } from '../src/scenes/NodeMapScene.js';
 import { HomeBaseScene } from '../src/scenes/HomeBaseScene.js';
+import { HelpOverlay } from '../src/ui/HelpOverlay.js';
+import { HowToPlayOverlay } from '../src/ui/HowToPlayOverlay.js';
+import { CompendiumOverlay } from '../src/ui/CompendiumOverlay.js';
+import { installMenuDom, menuScene } from './helpers/menuDom.js';
 
 function createMockEvents() {
   const listeners = {};
@@ -495,36 +499,6 @@ describe('Overlay show/hide idempotency', () => {
     scene = createMockScene({ events });
   });
 
-  it('HelpOverlay hide() without prior show() does not emit popContext', async () => {
-    const { HelpOverlay } = await import('../src/ui/HelpOverlay.js');
-    const overlay = new HelpOverlay(scene, vi.fn());
-    overlay.hide();
-    expect(popCount).toBe(0);
-  });
-
-  it('HelpOverlay show->hide emits exactly one popContext', async () => {
-    const { HelpOverlay } = await import('../src/ui/HelpOverlay.js');
-    const overlay = new HelpOverlay(scene, vi.fn());
-    overlay.show();
-    overlay.hide();
-    expect(popCount).toBe(1);
-  });
-
-  it('HowToPlayOverlay hide() without prior show() does not emit popContext', async () => {
-    const { HowToPlayOverlay } = await import('../src/ui/HowToPlayOverlay.js');
-    const overlay = new HowToPlayOverlay(scene, vi.fn());
-    overlay.hide();
-    expect(popCount).toBe(0);
-  });
-
-  it('HowToPlayOverlay show->hide emits exactly one popContext', async () => {
-    const { HowToPlayOverlay } = await import('../src/ui/HowToPlayOverlay.js');
-    const overlay = new HowToPlayOverlay(scene, vi.fn());
-    overlay.show();
-    overlay.hide();
-    expect(popCount).toBe(1);
-  });
-
   it('UnitDetailOverlay hide() without prior show() does not emit popContext', async () => {
     const { UnitDetailOverlay } = await import('../src/ui/UnitDetailOverlay.js');
     const overlay = new UnitDetailOverlay(scene, null);
@@ -587,6 +561,35 @@ describe('Overlay show/hide idempotency', () => {
     overlay.show(unitA, null);
     expect(pushed).toEqual(['overlay_unit_detail', 'overlay_tabs']);
     overlay.hide();
+  });
+});
+
+describe('The reading menus and the phone controls', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // They draw their own controls: the phone's buttons and their stack stay as they were.
+  it.each([
+    ['HelpOverlay', HelpOverlay],
+    ['HowToPlayOverlay', HowToPlayOverlay],
+    ['CompendiumOverlay', CompendiumOverlay],
+  ])('%s leaves the context stack and its listeners as it found them', (_name, Overlay) => {
+    installMenuDom(vi);
+    const scene = menuScene();
+    const contexts = [];
+    scene.game.events.on('mobile:pushContext', () => contexts.push('push'));
+    scene.game.events.on('mobile:popContext', () => contexts.push('pop'));
+    const overlay = Overlay === CompendiumOverlay ? new Overlay(scene, null) : new Overlay(scene);
+    const handlers = ['mobile:prevTab', 'mobile:nextTab', 'mobile:cancel', 'mobile:menu'];
+    const listening = () => handlers.map((name) => scene.game.events.count(name));
+    overlay.hide(); // never shown
+    overlay.show();
+    overlay.hide();
+    overlay.show();
+    scene.events.emit('shutdown'); // closed by the scene, not by hide()
+    expect(contexts.filter((c) => c === 'push')).toHaveLength(
+      contexts.filter((c) => c === 'pop').length,
+    );
+    expect(listening()).toEqual([0, 0, 0, 0]);
   });
 });
 
@@ -926,55 +929,6 @@ describe('Overlay shutdown mobile cleanup (Fix 8)', () => {
     popCount = 0;
     events.on('mobile:popContext', () => popCount++);
     scene = createMockScene({ events });
-  });
-
-  it('HelpOverlay shutdown cleans up mobile listeners', async () => {
-    const { HelpOverlay } = await import('../src/ui/HelpOverlay.js');
-    const overlay = new HelpOverlay(scene, vi.fn());
-    overlay.show();
-    expect(overlay._mobileContextPushed).toBe(true);
-
-    // Simulate scene shutdown instead of normal hide
-    const shutdownCb = scene.events.on.mock.calls.find(([ev]) => ev === 'shutdown')?.[1];
-    expect(typeof shutdownCb).toBe('function');
-    shutdownCb();
-
-    expect(overlay._mobilePrev).toBeNull();
-    expect(overlay._mobileNext).toBeNull();
-    expect(overlay._mobileContextPushed).toBe(false);
-    expect(popCount).toBe(1);
-  });
-
-  it('HowToPlayOverlay shutdown cleans up mobile listeners', async () => {
-    const { HowToPlayOverlay } = await import('../src/ui/HowToPlayOverlay.js');
-    const overlay = new HowToPlayOverlay(scene, vi.fn());
-    overlay.show();
-    expect(overlay._mobileContextPushed).toBe(true);
-
-    const shutdownCb = scene.events.on.mock.calls.find(([ev]) => ev === 'shutdown')?.[1];
-    expect(typeof shutdownCb).toBe('function');
-    shutdownCb();
-
-    expect(overlay._mobilePrev).toBeNull();
-    expect(overlay._mobileNext).toBeNull();
-    expect(overlay._mobileContextPushed).toBe(false);
-    expect(popCount).toBe(1);
-  });
-
-  it('CompendiumOverlay shutdown cleans up mobile listeners', async () => {
-    const { CompendiumOverlay } = await import('../src/ui/CompendiumOverlay.js');
-    const overlay = new CompendiumOverlay(scene, null, vi.fn());
-    overlay.show();
-    expect(overlay._mobileContextPushed).toBe(true);
-
-    const shutdownCb = scene.events.on.mock.calls.find(([ev]) => ev === 'shutdown')?.[1];
-    expect(typeof shutdownCb).toBe('function');
-    shutdownCb();
-
-    expect(overlay._mobilePrev).toBeNull();
-    expect(overlay._mobileNext).toBeNull();
-    expect(overlay._mobileContextPushed).toBe(false);
-    expect(popCount).toBe(1);
   });
 
   it('UnitDetailOverlay shutdown cleans up mobile listeners', async () => {

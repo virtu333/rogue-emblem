@@ -1,140 +1,82 @@
-import { describe, it, expect, vi } from 'vitest';
-
+// Help's search: every category at once, the matched words marked, and what was being read
+// back in place when the search is cleared.
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { HelpOverlay } from '../src/ui/HelpOverlay.js';
 import { HELP_TABS } from '../src/data/helpContent.js';
+import { _resetInputFocus } from '../src/utils/inputFocus.js';
+import { installMenuDom, menuScene, press } from './helpers/menuDom.js';
 
-function makeDisplayObject(extra = {}) {
-  return {
-    handlers: {},
-    style: {},
-    setDepth() {
-      return this;
-    },
-    setInteractive() {
-      return this;
-    },
-    setStrokeStyle() {
-      return this;
-    },
-    setOrigin() {
-      return this;
-    },
-    setColor(color) {
-      this.style.color = color;
-      return this;
-    },
-    on(event, handler) {
-      this.handlers[event] = handler;
-      return this;
-    },
-    destroy: vi.fn(),
-    ...extra,
-  };
-}
+let dom, overlay, menu;
+beforeEach(() => {
+  _resetInputFocus();
+  dom = installMenuDom(vi);
+  overlay = new HelpOverlay(menuScene(), vi.fn(), { descent: { enabled: true } });
+  overlay.show();
+  menu = overlay.domMenu;
+});
+afterEach(() => {
+  overlay.hide();
+  _resetInputFocus();
+  vi.unstubAllGlobals();
+});
 
-function makeScene() {
-  return {
-    cameras: { main: { centerX: 320, centerY: 240 } },
-    add: {
-      rectangle: (_x, _y, _w, _h, _color, _alpha) => makeDisplayObject(),
-      graphics: () => ({
-        ...makeDisplayObject(),
-        lineStyle() {
-          return this;
-        },
-        beginPath() {
-          return this;
-        },
-        moveTo() {
-          return this;
-        },
-        lineTo() {
-          return this;
-        },
-        strokePath() {
-          return this;
-        },
-      }),
-      text: (_x, _y, text, style = {}) => makeDisplayObject({ text, style: { ...style } }),
-    },
-    input: {
-      keyboard: {
-        addKey: () => ({ on: vi.fn(), off: vi.fn() }),
-        on: vi.fn(),
-        off: vi.fn(),
-      },
-    },
-    game: {
-      events: {
-        emit: vi.fn(),
-        on: vi.fn(),
-        off: vi.fn(),
-      },
-    },
-  };
+/** Type into the search field, as the input event reports it. */
+function type(text) {
+  menu.input.value = text;
+  menu.input.dispatchEvent(new dom.FakeEvent('input'));
 }
+const rows = () => menu.list.querySelectorAll('.re-row');
+const root = () => menu.surface.root;
 
 describe('HelpOverlay search', () => {
-  it('querying "Par:" jumps to a matching section and highlights the matched term', () => {
-    const overlay = new HelpOverlay(makeScene(), vi.fn());
-    overlay.show();
+  it('"Par:" finds pages in any category, shows the first and marks the matched words', () => {
+    type('Par:');
+    expect(rows().length).toBeGreaterThan(0);
+    const shown = menu.detail.querySelectorAll('p').map((p) => p.textContent);
+    expect(shown.some((line) => line.includes('Par: target turns'))).toBe(true);
+    const marks = menu.detail.querySelectorAll('mark').map((m) => m.textContent.toLowerCase());
+    expect(marks.length).toBeGreaterThan(0);
+    expect(new Set(marks)).toEqual(new Set(['par:']));
+    // A hit says which category it is in.
+    const labels = HELP_TABS.map((t) => t.label);
+    for (const row of rows())
+      expect(labels.some((l) => row.querySelector('small').textContent.startsWith(l))).toBe(true);
+  });
 
-    overlay.searchInputActive = true;
-    overlay._setSearchQuery('Par:');
+  it('says when nothing matches', () => {
+    type('zzzz_no_result_term');
+    expect(rows()).toHaveLength(0);
+    expect(menu.detail.textContent).toBe('No matching help entries.');
+  });
 
-    expect(overlay.searchResults.length).toBeGreaterThan(0);
-    expect(overlay.activeTabIndex).toBe(overlay.searchResults[0].tabIndex);
-    expect(overlay.currentPage).toBe(overlay.searchResults[0].pageIndex);
-
-    const parLine = overlay.objects.find((obj) =>
-      String(obj?.text || '').includes('Par: target turns'),
+  it('choosing a category after a search leaves the search', () => {
+    type('Par');
+    press(root(), HELP_TABS[1].label);
+    expect(menu.input.value).toBe('');
+    expect(rows().map((r) => r.querySelector('strong').textContent)).toEqual(
+      HELP_TABS[1].pages.map((p) => p.title),
     );
-    expect(parLine).toBeTruthy();
-    expect(parLine.style.color).toBe('#95c487');
+    expect(menu.detail.querySelector('h3').textContent).toBe(HELP_TABS[1].pages[0].title);
   });
 
-  it('shows "No matches" when no help entries match the query', () => {
-    const overlay = new HelpOverlay(makeScene(), vi.fn());
-    overlay.show();
-
-    overlay.searchInputActive = true;
-    overlay._setSearchQuery('zzzz_no_result_term');
-
-    const noMatches = overlay.objects.find((obj) => obj?.text === 'No matches');
-    expect(noMatches).toBeTruthy();
+  it('clearing the search goes back to the page that was open', () => {
+    const tab = HELP_TABS.findIndex((t) => t.pages.length > 1);
+    press(root(), HELP_TABS[tab].label);
+    rows()[1].click();
+    const reading = HELP_TABS[tab].pages[1].title;
+    expect(menu.detail.querySelector('h3').textContent).toBe(reading);
+    type('zzzz_no_result_term');
+    type('');
+    expect(menu.detail.querySelector('h3').textContent).toBe(reading);
   });
 
-  it('tab navigation still works after a search', () => {
-    const overlay = new HelpOverlay(makeScene(), vi.fn());
-    overlay.show();
-
-    overlay.searchInputActive = true;
-    overlay._setSearchQuery('Par');
-
-    const nextTab = (overlay.activeTabIndex + 1) % HELP_TABS.length;
-    const nextLabel = HELP_TABS[nextTab].label;
-    const tabText = overlay.objects.find(
-      (obj) => obj?.text === nextLabel && obj.handlers?.pointerdown,
-    );
-    expect(tabText).toBeTruthy();
-
-    tabText.handlers.pointerdown();
-
-    expect(overlay.activeTabIndex).toBe(nextTab);
-    expect(overlay.currentPage).toBe(0);
-  });
-
-  it('ESC in search mode exits search only and keeps overlay open', () => {
-    const overlay = new HelpOverlay(makeScene(), vi.fn());
-    overlay.show();
-    overlay.searchInputActive = true;
-    const event = { preventDefault: vi.fn(), stopPropagation: vi.fn() };
-
-    overlay._onEsc(null, event);
-
-    expect(event.preventDefault).toHaveBeenCalledTimes(1);
-    expect(event.stopPropagation).toHaveBeenCalledTimes(1);
-    expect(overlay.searchInputActive).toBe(false);
+  it("'/' jumps to the field, and typing there never moves the list", () => {
+    root().querySelector('button').focus();
+    const slash = dom.key('/');
+    expect(slash.defaultPrevented).toBe(true);
+    expect(dom.doc.activeElement).toBe(menu.input);
+    dom.key('ArrowDown');
+    expect(dom.doc.activeElement).toBe(menu.input);
     expect(overlay.visible).toBe(true);
   });
 });

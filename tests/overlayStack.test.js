@@ -3,7 +3,7 @@
 // acts while it is top-of-stack, and scene-level handlers defer entirely
 // while any overlay is open.
 
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   pushOverlay,
   removeOverlay,
@@ -16,115 +16,25 @@ import {
 } from '../src/utils/overlayStack.js';
 import { HelpOverlay } from '../src/ui/HelpOverlay.js';
 import { CampaignMapOverlay } from '../src/ui/CampaignMapOverlay.js';
+import { _resetInputFocus } from '../src/utils/inputFocus.js';
+import { installMenuDom, menuScene } from './helpers/menuDom.js';
 
-function makeDisplayObject(seed = {}) {
-  return {
-    ...seed,
-    handlers: {},
-    style: {},
-    setDepth() {
-      return this;
-    },
-    setStrokeStyle() {
-      return this;
-    },
-    setInteractive() {
-      return this;
-    },
-    setOrigin() {
-      return this;
-    },
-    setColor() {
-      return this;
-    },
-    setAlpha() {
-      return this;
-    },
-    on(event, cb) {
-      this.handlers[event] = cb;
-      return this;
-    },
-    destroy: vi.fn(),
-  };
-}
+let dom;
+beforeEach(() => {
+  _resetInputFocus();
+  dom = installMenuDom(vi);
+});
+afterEach(() => {
+  _resetInputFocus();
+  vi.unstubAllGlobals();
+});
 
+/** A scene whose shutdown listeners are counted. */
 function makeScene() {
-  const onceHandlers = new Map();
-  const keyObjects = [];
-  return {
-    events: {
-      once: vi.fn((event, cb) => {
-        const list = onceHandlers.get(event) || [];
-        list.push(cb);
-        onceHandlers.set(event, list);
-      }),
-      on: vi.fn(),
-      off: vi.fn(),
-      emit: vi.fn(),
-    },
-    emitShutdown() {
-      const list = onceHandlers.get('shutdown') || [];
-      onceHandlers.delete('shutdown');
-      for (const cb of list) cb();
-    },
-    input: {
-      keyboard: {
-        addKey: vi.fn(() => {
-          const key = {
-            handlers: [],
-            on(event, fn, ctx) {
-              this.handlers.push({ event, fn, ctx });
-            },
-            off() {
-              this.handlers = [];
-            },
-            pressEsc(event) {
-              for (const h of [...this.handlers]) {
-                if (h.event === 'down') h.fn.call(h.ctx, this, event);
-              }
-            },
-          };
-          keyObjects.push(key);
-          return key;
-        }),
-        on: vi.fn(),
-        off: vi.fn(),
-      },
-    },
-    cameras: { main: { centerX: 320, centerY: 240, width: 640, height: 480 } },
-    add: {
-      rectangle: (x, y, w, h, color, alpha) =>
-        makeDisplayObject({ kind: 'rect', x, y, w, h, color, alpha }),
-      text: (x, y, text, style) => makeDisplayObject({ kind: 'text', x, y, text, style }),
-      circle: () => makeDisplayObject({ kind: 'circle' }),
-      graphics: () =>
-        makeDisplayObject({
-          kind: 'graphics',
-          lineStyle() {
-            return this;
-          },
-          lineBetween() {
-            return this;
-          },
-          beginPath() {
-            return this;
-          },
-          moveTo() {
-            return this;
-          },
-          lineTo() {
-            return this;
-          },
-          strokePath() {
-            return this;
-          },
-        }),
-    },
-    tweens: { add: vi.fn() },
-    game: { events: null },
-    registry: { get: vi.fn(() => null) },
-    _keyObjects: keyObjects,
-  };
+  const scene = menuScene();
+  vi.spyOn(scene.events, 'once');
+  scene.emitShutdown = () => scene.events.emit('shutdown');
+  return scene;
 }
 
 describe('overlayStack core', () => {
@@ -198,33 +108,28 @@ describe('overlayStack core', () => {
 });
 
 describe('overlay ESC routing via the stack', () => {
-  it('a lower overlay ignores ESC while a newer overlay is on top (LIFO by construction)', async () => {
+  it('a lower overlay ignores ESC while a newer overlay is on top (LIFO by construction)', () => {
     const scene = makeScene();
 
     // CampaignMapOverlay opened first…
     const campaign = new CampaignMapOverlay(scene, {});
     campaign.show();
-    expect(getTopOverlayName(scene)).toBe('campaign_map');
+    expect(getTopOverlayName(scene)).toBe('Campaign map');
 
     // …then HelpOverlay opens on top of it.
     const help = new HelpOverlay(scene, null);
     help.show();
-    expect(getTopOverlayName(scene)).toBe('help');
+    expect(getTopOverlayName(scene)).toBe('Help');
 
-    // ESC dispatched to BOTH key handlers (simulates Phaser broadcasting the
-    // key to every registered handler, in either order).
-    const escEvent = {};
-    for (const key of scene._keyObjects) key.pressEsc(escEvent);
+    dom.key('Escape');
 
     // Only the top overlay closed; the campaign map is still open and is now top.
     expect(help.visible).toBe(false);
     expect(campaign.visible).toBe(true);
-    expect(getTopOverlayName(scene)).toBe('campaign_map');
+    expect(getTopOverlayName(scene)).toBe('Campaign map');
 
-    // Next ESC (new input tick — the per-tick consume flag has reset)
-    // closes the campaign map.
-    await new Promise((resolve) => queueMicrotask(resolve));
-    for (const key of scene._keyObjects) key.pressEsc({});
+    // The next one (a pad's B or a phone's Back this time) closes the campaign map.
+    routeCancel(scene);
     expect(campaign.visible).toBe(false);
     expect(hasOpenOverlay(scene)).toBe(false);
   });
