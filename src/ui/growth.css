@@ -1443,7 +1443,6 @@
   }
 }
 
-
 /* Effects quality Low: no sparks, no breathing corona, no glows. */
 .ce-layer.is-low-fx .gr-spark {
   display: none;
