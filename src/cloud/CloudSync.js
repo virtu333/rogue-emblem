@@ -1,23 +1,7 @@
-import {
-  mergeAchievementStates,
-  normalizeAchievementState,
-  sameAchievementState,
-} from '../engine/Achievements.js';
+import { sameAchievementState } from '../engine/Achievements.js';
 import { achievementsOnDevice } from '../engine/AchievementStore.js';
-import { mergeRunRecords } from '../engine/RunRecords.js';
-import { lordsMetOfMetaSave, mergeLordNames } from '../engine/LordsMet.js';
-import {
-  discoveriesOfMetaSave,
-  mergeDiscoveries,
-  withDiscoveryKeys,
-  withoutDiscoveryKeys,
-} from '../engine/CompendiumDiscovery.js';
-import {
-  mergeDeedIds,
-  normalizePrologueState,
-  reconcilePickedPrologue,
-} from '../engine/MetaProgressionManager.js';
-import { grant as PROLOGUE_GRANT } from '../../data/prologue.json';
+import { withoutDiscoveryKeys } from '../engine/CompendiumDiscovery.js';
+import { settleMetaCopies } from '../engine/MetaSaveFields.js';
 import { normalizeSettings } from '../utils/SettingsManager.js';
 import { stampPendingCloudPair } from '../engine/CloudPendingRecovery.js';
 import { nativeCapacitor, getNativeSaveMirror } from '../utils/nativeSaveMirror.js';
@@ -348,10 +332,6 @@ function applyRunSlots(userId, runData, metaData, reservedAtStart = new Set()) {
   return skipped;
 }
 
-const stringSet = (values) => [
-  ...new Set((Array.isArray(values) ? values : []).filter((v) => typeof v === 'string' && v)),
-];
-
 function applyMetaSlots(metaData, skipped = new Set()) {
   const metaSlots = migrateCloudData(metaData);
   for (let i = 1; i <= MAX_SLOTS; i++) {
@@ -365,69 +345,20 @@ function applyMetaSlots(metaData, skipped = new Set()) {
     const cloudSlot = metaSlots[String(i)];
     if (cloudSlot == null) continue;
     const localSlot = readLocalJSON(key);
-    const shouldKeepLocal = shouldPreferLocalMeta(localSlot, cloudSlot);
-    const records = mergeRunRecords(localSlot?.runRecords || [], cloudSlot?.runRecords || []);
-    // Lords met on either copy stay met (a union, like the run records).
-    const localLords = lordsMetOfMetaSave(localSlot);
-    const lordsMet = mergeLordNames(localLords, lordsMetOfMetaSave(cloudSlot));
-    // So do the items and skills the Compendium has filled in.
-    const localSeen = discoveriesOfMetaSave(localSlot);
-    const seen = mergeDiscoveries(localSeen, discoveriesOfMetaSave(cloudSlot));
-    const seenGrew =
-      seen.items.length > localSeen.items.length || seen.skills.length > localSeen.skills.length;
-    // And the achievements either copy earned (engine/Achievements.js: a grow-only union).
-    const achievements = mergeAchievementStates(localSlot?.achievements, cloudSlot?.achievements);
-    const achievementsGrew = !sameAchievementState(
-      achievements,
-      normalizeAchievementState(localSlot?.achievements),
-    );
-    // And the milestones (unlocks, the best Heat on each rung) and the deeds seen.
-    const localMilestones = stringSet(localSlot?.milestones);
-    const milestones = stringSet([...localMilestones, ...stringSet(cloudSlot?.milestones)]);
-    const localDeeds = mergeDeedIds(localSlot?.deedsEarned);
-    const deedsEarned = mergeDeedIds(localDeeds, cloudSlot?.deedsEarned);
-    // The prologue on either copy: the further state, the chapters and lessons unioned;
-    // the grant's receipt only from the payload whose economy is kept (a completion the
-    // other copy brought is paid into it once: reconcilePickedPrologue).
-    const winner = shouldKeepLocal ? localSlot : cloudSlot;
-    const hasPrologue = localSlot?.prologue != null || cloudSlot?.prologue != null;
-    const reconciled = hasPrologue
-      ? reconcilePickedPrologue(winner, shouldKeepLocal ? cloudSlot : localSlot, PROLOGUE_GRANT)
-      : null;
-    const prologue = reconciled?.prologue ?? null;
-    const prologueChanged =
-      hasPrologue &&
-      JSON.stringify(prologue) !== JSON.stringify(normalizePrologueState(localSlot?.prologue));
-    if (
-      !shouldKeepLocal ||
-      JSON.stringify(records) !== JSON.stringify(localSlot?.runRecords || []) ||
-      lordsMet.length > localLords.length ||
-      seenGrew ||
-      achievementsGrew ||
-      milestones.length > localMilestones.length ||
-      deedsEarned.length > localDeeds.length ||
-      prologueChanged
-    ) {
+    // The newer copy's economy, and every fact either copy holds (MetaSaveFields.js).
+    const keepLocal = shouldPreferLocalMeta(localSlot, cloudSlot);
+    const kept = keepLocal ? localSlot : cloudSlot;
+    const { meta, granted } = settleMetaCopies(kept, keepLocal ? cloudSlot : localSlot);
+    // A local copy that learns nothing from the cloud's is left as it is.
+    const learnedNothing = () =>
+      !granted &&
+      JSON.stringify(meta) === JSON.stringify(settleMetaCopies(localSlot, localSlot).meta);
+    if (!keepLocal || !learnedNothing()) {
       try {
         // A repaired copy is a new write: newer than both, so the next fetch keeps it.
-        const selected =
-          shouldKeepLocal || reconciled?.economy
-            ? { ...winner, savedAt: Math.max(Date.now(), Number(winner.savedAt || 0) + 1) }
-            : cloudSlot;
-        const merged = records.length ? { ...selected, runRecords: records } : selected;
-        localStorage.setItem(
-          key,
-          JSON.stringify({
-            ...merged,
-            lordsMet,
-            achievements,
-            milestones,
-            deedsEarned,
-            purchasedUpgrades: withDiscoveryKeys(merged.purchasedUpgrades, seen),
-            ...(prologue ? { prologue } : {}),
-            ...(reconciled?.economy ?? {}),
-          }),
-        );
+        if (keepLocal || granted)
+          meta.savedAt = Math.max(Date.now(), Number(kept.savedAt || 0) + 1);
+        localStorage.setItem(key, JSON.stringify(meta));
       } catch (e) {
         console.warn('[CloudSync] localStorage write failed:', key, e);
       }

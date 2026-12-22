@@ -20,6 +20,8 @@ vi.mock('../src/cloud/supabaseClient.js', () => ({ supabase: { from: mocked.from
 vi.mock('../src/utils/startupTelemetry.js', () => ({ markStartup: vi.fn() }));
 
 import { fetchAllToLocalStorage } from '../src/cloud/CloudSync.js';
+import { cloudConflictKey, resolveCloudSaveConflict } from '../src/engine/CloudSaveConflict.js';
+import { ownedOutfitKey } from '../src/engine/LordOutfits.js';
 import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js';
 import { bestHeatOn } from '../src/engine/Omens.js';
 import { getMetaKey } from '../src/engine/SlotManager.js';
@@ -87,45 +89,110 @@ describe('milestones and deeds at a login', () => {
   });
 });
 
-// How a login settles each key of a slot's meta when the two copies differ. A new saved key
-// belongs in this table: anything that only ever grows must be a union, or the older copy's
-// share of it is lost without a word.
-const LOGIN_RULE = {
-  union: [
-    'achievements',
-    'deedsEarned',
-    'lordsMet',
-    'milestones',
-    'prologue',
-    'purchasedUpgrades', // its Compendium keys; the upgrades themselves follow the economy
-    'runRecords',
-  ],
-  newerCopy: [
-    'balanceRevision',
-    'hintState',
-    'lastDifficulty',
-    'legacyTierCosts',
-    'lordOutfitsWorn', // a choice, checked against the outfits owned on load
-    'lordSelection',
-    'ngPlus',
-    'ngPlusInnateGrowths',
-    'retiredUpgradeRefunds',
-    'runsCompleted',
-    'runsStarted',
-    'savedAt',
-    'seenDialogueKeys',
-    'settledRunIds',
-    'skillAssignments',
-    'solRefundBasis',
-    'storyFlags',
-    'totalSupply',
-    'totalValor',
-  ],
-};
+// One slot's meta can exist twice in three places: at a login, on the "Choose save version"
+// screen and in two tabs. Each keeps one copy's economy whole and must lose nothing the other
+// copy learned (engine/MetaSaveFields.js).
+//
+// Ways this can fail: a place drops a fact only the other copy holds; it mixes the two
+// economies; the kept copy's later last run is replaced by an older one.
+describe('two copies of a save, wherever they meet', () => {
+  /** `kept` has the newer economy and last run; `other` the older ones and facts of its own. */
+  function twoCopies() {
+    const base = { savedAt: Date.now() - 50_000, runsStarted: 4, runsCompleted: 3 };
+    const other = {
+      ...base,
+      totalValor: 900,
+      totalSupply: 900,
+      purchasedUpgrades: { deploy_limit: 2, [ownedOutfitKey('ashen_crown')]: 1 },
+      lordOutfitsWorn: { Edric: 'ashen_crown' },
+      runsStarted: 9,
+      runsCompleted: 8,
+      milestones: ['beatLunatic'],
+      deedsEarned: ['kingslayer'],
+      seenDialogueKeys: ['old_line'],
+      hintState: { seen: ['a_hint'], updatedAt: 5 },
+      settledRunIds: ['paid_there'],
+      storyFlags: {
+        bossSlain: { 'The Emperor': 2, Warchief: 1 },
+        lordFalls: { Sera: 3 },
+        lossStreak: 4,
+        lastRun: { result: 'defeat', act: 'act1', endedAt: 100 },
+        linesPlayed: ['l1'],
+      },
+    };
+    const kept = {
+      ...base,
+      totalValor: 130,
+      totalSupply: 7,
+      purchasedUpgrades: {},
+      milestones: ['beatAct1'],
+      settledRunIds: ['paid_here'],
+      storyFlags: {
+        bossSlain: { Warchief: 5 },
+        lossStreak: 0,
+        lastRun: { result: 'victory', act: 'act4', endedAt: 200 },
+        linesPlayed: ['l2'],
+      },
+    };
+    return { kept, other };
+  }
 
-it('every saved key has a stated rule for a login', () => {
-  open().addValor(1);
-  expect(Object.keys(saved()).sort()).toEqual(
-    [...LOGIN_RULE.union, ...LOGIN_RULE.newerCopy].sort(),
-  );
+  function expectSettled(meta) {
+    // The kept copy's economy and receipts, whole.
+    expect([meta.totalValor, meta.totalSupply]).toEqual([130, 7]);
+    expect(meta.purchasedUpgrades).toEqual({});
+    expect(meta.lordOutfitsWorn).toEqual({}); // bought with the other copy's Valor
+    expect(meta.settledRunIds).toEqual(['paid_here']);
+    // Every fact of both.
+    expect([meta.runsStarted, meta.runsCompleted]).toEqual([9, 8]);
+    expect([...meta.milestones].sort()).toEqual(['beatAct1', 'beatLunatic']);
+    expect(meta.deedsEarned).toEqual(['kingslayer']);
+    expect(meta.seenDialogueKeys).toEqual(['old_line']);
+    expect(meta.hintState.seen).toEqual(['a_hint']);
+    expect(meta.storyFlags.bossSlain).toEqual({ 'The Emperor': 2, Warchief: 5 });
+    expect(meta.storyFlags.lordFalls).toEqual({ Sera: 3 });
+    expect([...meta.storyFlags.linesPlayed].sort()).toEqual(['l1', 'l2']);
+    // The last run is the later one, with its own streak.
+    expect(meta.storyFlags.lastRun.result).toBe('victory');
+    expect(meta.storyFlags.lossStreak).toBe(0);
+  }
+
+  it('a login keeping the cloud copy', async () => {
+    const { kept, other } = twoCopies();
+    store.set(KEY, JSON.stringify(other));
+    await login({ ...kept, savedAt: Date.now() });
+    expectSettled(open());
+  });
+
+  it('a login keeping this device', async () => {
+    const { kept, other } = twoCopies();
+    store.set(KEY, JSON.stringify({ ...kept, savedAt: Date.now() }));
+    await login(other);
+    expectSettled(open());
+  });
+
+  it.each(['local', 'cloud'])('"Choose save version", keeping the %s copy', (choice) => {
+    const { kept, other } = twoCopies();
+    const run = (name) => ({ roster: [{ name }], savedAt: 1 });
+    store.set(
+      cloudConflictKey(1),
+      JSON.stringify({
+        localRun: run('Edric'),
+        cloudRun: run('Sera'),
+        localMeta: choice === 'local' ? kept : other,
+        cloudMeta: choice === 'cloud' ? kept : other,
+      }),
+    );
+    expect(resolveCloudSaveConflict(1, choice).ok).toBe(true);
+    expectSettled(open());
+  });
+
+  it('two tabs: the older one takes in the newer write before it saves', () => {
+    const { kept, other } = twoCopies();
+    store.set(KEY, JSON.stringify(other));
+    const stale = open();
+    store.set(KEY, JSON.stringify({ ...kept, savedAt: Date.now() + 5000 }));
+    stale.rememberDifficulty('hard');
+    expectSettled(open());
+  });
 });

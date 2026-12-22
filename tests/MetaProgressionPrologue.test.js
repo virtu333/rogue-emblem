@@ -5,11 +5,8 @@
 // runsStarted / runsCompleted never move. The cloud fetch's merge of the record
 // (CloudSync.applyMetaSlots) is covered in CloudSync.test.js.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  MetaProgressionManager,
-  normalizePrologueState,
-  mergePrologueState,
-} from '../src/engine/MetaProgressionManager.js';
+import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js';
+import { normalizePrologueState, mergePrologueState } from '../src/engine/MetaSaveFields.js';
 import upgradesData from '../data/metaUpgrades.json';
 import prologueData from '../data/prologue.json';
 

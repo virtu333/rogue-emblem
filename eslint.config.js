@@ -45,7 +45,7 @@ export default [
       'src/engine/CantoRule.js',
       'src/engine/WeaponUses.js',
       'src/engine/SkillSlots.js',
-      'src/engine/MetaProgressionManager.js',
+      'src/engine/MetaSaveFields.js',
       'src/engine/Achievements.js',
       'src/engine/LordOutfits.js',
       'src/utils/audioAssets.js',

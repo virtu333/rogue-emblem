@@ -7,8 +7,8 @@
 //
 //   state = {
 //     v: 1,
-//     rev,          // bumped on every change (a change count; the adopt-merge takes the newer
-//                   //   write whole, adoptNgPlusState)
+//     rev,          // bumped on every change (a change count; of two copies the newer write
+//                   //   is kept whole, MetaSaveFields.js)
 //     barracks,     // records: a lord's ({ id: 'lord:<name>', kind: 'lord', name, keptSkills,
 //                   //   keptItems, rides, rideLog }) or a recruit's (also className (base),
 //                   //   growths, growthsBasis, traits, traitAttackStat, markId,
@@ -422,19 +422,6 @@ export function normalizeNgPlusState(raw) {
   state.pendingRide = sanitizePendingRide(raw.pendingRide);
   state.wins = count(raw.wins);
   return state;
-}
-
-/**
- * The adopt-merge of a stale manager (MetaProgressionManager._adoptForeignDiskStateIfNewer,
- * only when the disk copy was written after this one): the newer write's state, whole. Every
- * NG+ change adopts the disk before it applies, so the newer write already holds every change
- * this copy made; taking it whole never brings back a veteran it released or a pick it spent,
- * and a revision count can't outvote it. A disk payload without the key (a build that dropped
- * it) keeps `local`.
- */
-export function adoptNgPlusState(local, disk) {
-  if (disk === undefined || disk === null) return normalizeNgPlusState(local);
-  return normalizeNgPlusState(disk);
 }
 
 /**

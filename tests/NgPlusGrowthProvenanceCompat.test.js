@@ -132,7 +132,7 @@ describe('an innate veteran survives a write by a build from before the marker',
   });
 
   it('a manager left open while the older build saves takes the marker back when it adopts', () => {
-    // Failure: the stale manager adopts the older build's newer copy whole (adoptNgPlusState)
+    // Failure: the stale manager adopts the older build's newer copy whole (MetaSaveFields.js)
     // and writes the record back as legacy.
     const meta = unlockedMeta();
     const recruit = winWithRecruit(meta, 53);
