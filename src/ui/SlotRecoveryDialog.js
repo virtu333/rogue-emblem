@@ -22,59 +22,23 @@ import {
   slotArchiveByteSize,
 } from '../engine/SlotRecovery.js';
 import { fetchAllToLocalStorage } from '../cloud/CloudSync.js';
-import { hasDOMHost } from '../utils/domUI.js';
 import { nativeCapacitor, getNativeSaveMirror } from '../utils/nativeSaveMirror.js';
 import { slotDialog } from './RunFlowMenus.js';
-import { UI_DEPTHS } from '../utils/uiDepths.js';
-import { UI_HEX, UI_PALETTE, applyTextResolution } from '../utils/uiStyles.js';
 
 function present(scene, title, message, actions) {
   scene.requestCancel({ allowExit: false });
-  if (hasDOMHost()) {
-    if (scene.slotMenu) scene.slotMenu.root.inert = true;
-    scene.nativeDialog = slotDialog(scene, title, message, actions);
-    return scene.nativeDialog;
-  }
-  const cx = scene.cameras.main.centerX;
-  const cy = scene.cameras.main.centerY;
-  const depth = UI_DEPTHS.CONFIRM_DIALOG;
-  const objects = [];
-  objects.push(
-    scene.add.rectangle(cx, cy, 640, 480, 0x000000, 0.75).setDepth(depth).setInteractive(),
-  );
-  objects.push(scene.add.rectangle(cx, cy, 440, 440, UI_HEX.panel).setDepth(depth + 1));
-  const text = (y, copy, size) =>
-    applyTextResolution(
-      scene.add.text(cx, y, copy, {
-        fontFamily: 'Arial',
-        fontSize: `${size}px`,
-        color: UI_PALETTE.text,
-        align: 'center',
-        wordWrap: { width: 400 },
-      }),
-    )
-      .setOrigin(0.5)
-      .setDepth(depth + 2);
-  objects.push(text(cy - 194, title, 16), text(cy - 132, message, 12));
-  const buttons = actions.map(([label, action], i) => {
-    const btn = text(cy - 20 + i * 34, `[ ${label} ]`, 13).setInteractive({ useHandCursor: true });
-    btn.on('pointerdown', () => action());
-    objects.push(btn);
-    return btn;
-  });
-  scene.confirmDialog = objects;
-  scene._setDialogFocus(buttons);
-  return objects;
+  if (scene.slotMenu) scene.slotMenu.root.inert = true;
+  scene.nativeDialog = slotDialog(scene, title, message, actions);
+  return scene.nativeDialog;
 }
 
 function confirm(scene, title, message, label, cancel, change, cancelLabel = 'Keep save') {
-  let dialog;
-  dialog = present(scene, title, message, [
+  const dialog = present(scene, title, message, [
     [cancelLabel, cancel, true],
     [
       label,
       () => {
-        if ((scene.nativeDialog || scene.confirmDialog) !== dialog) return;
+        if (scene.nativeDialog !== dialog) return;
         change();
       },
     ],
@@ -106,10 +70,10 @@ async function confirmRecoveryChange(scene, slot, retire) {
   if (scene._recoveryAttempt) return;
   const attempt = {};
   scene._recoveryAttempt = attempt;
-  const dialog = scene.nativeDialog || scene.confirmDialog;
+  const dialog = scene.nativeDialog;
   const ownsDialog = () =>
     scene._recoveryAttempt === attempt &&
-    (scene.nativeDialog || scene.confirmDialog) === dialog &&
+    scene.nativeDialog === dialog &&
     scene.sys?.isActive?.() !== false;
   try {
     let archiveRaw;
@@ -214,7 +178,7 @@ export function showSlotRecovery(scene, slot, notice = '') {
         : archived
           ? 'A recovery copy holds your original save. Keep it, or export it before freeing this slot.'
           : 'Your save has been kept. Missing progression will not be replaced with defaults. Retry reading, or archive the original data before discarding it.';
-  if (hasDOMHost() && !nativeCapacitor())
+  if (!nativeCapacitor())
     actions.push([
       'Export recovery copy',
       () => {
@@ -302,10 +266,9 @@ export function showSlotRecovery(scene, slot, notice = '') {
           'Release reservation',
           () => showSlotRecovery(scene, slot),
           async () => {
-            const dialog = scene.nativeDialog || scene.confirmDialog;
+            const dialog = scene.nativeDialog;
             const ownsDialog = () =>
-              (scene.nativeDialog || scene.confirmDialog) === dialog &&
-              scene.sys?.isActive?.() !== false;
+              scene.nativeDialog === dialog && scene.sys?.isActive?.() !== false;
             const originalData = [
               ...getSlotDataKeys(slot).filter(
                 (key) =>
@@ -354,11 +317,7 @@ export function showSlotRecovery(scene, slot, notice = '') {
                 return;
               }
             }
-            if (
-              (scene.nativeDialog || scene.confirmDialog) !== dialog ||
-              scene.sys?.isActive?.() === false
-            )
-              return;
+            if (scene.nativeDialog !== dialog || scene.sys?.isActive?.() === false) return;
             scene.drawSlots();
             showSlotRecovery(scene, slot);
           },

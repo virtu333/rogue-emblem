@@ -5,29 +5,35 @@ import {
   assertNoInvariantErrors,
   attachSceneCrashArtifacts,
   collectErrors,
+  openRosterUnit,
 } from './helpers.js';
 
 test.afterEach(async ({ page }, testInfo) => {
   await attachSceneCrashArtifacts(page, testInfo);
 });
 
+/** The route map past its opening lines, taking clicks. */
+async function openRouteMap(page) {
+  await page.goto('/?devScene=nodemap&preset=weapon_arts');
+  await waitForGame(page);
+  await waitForScene(page, 'NodeMap');
+  // The run-start lines open after the act card; wait for them or for a
+  // ready map instead of sampling once, then wait until nodes take clicks.
+  const skip = page.getByRole('button', { name: 'Skip conversation', exact: true });
+  const mapReady = () =>
+    page.waitForFunction(
+      () => window.__emblemRogueGame.scene.getScene('NodeMap')?.isSceneReady === true,
+    );
+  await Promise.race([skip.waitFor({ state: 'visible' }), mapReady()]);
+  if (await skip.isVisible().catch(() => false)) await skip.click();
+  await mapReady();
+}
+
 test.describe('Accessory UI smoke', () => {
   test('shop scroll/accessory purchases land in the shared pools', async ({ page }) => {
     const errors = collectErrors(page);
 
-    await page.goto('/?devScene=nodemap&preset=weapon_arts');
-    await waitForGame(page);
-    await waitForScene(page, 'NodeMap');
-    // The run-start lines open after the act card; wait for them or for a
-    // ready map instead of sampling once, then wait until nodes take clicks.
-    const skip = page.getByRole('button', { name: 'Skip conversation', exact: true });
-    const mapReady = () =>
-      page.waitForFunction(
-        () => window.__emblemRogueGame.scene.getScene('NodeMap')?.isSceneReady === true,
-      );
-    await Promise.race([skip.waitFor({ state: 'visible' }), mapReady()]);
-    if (await skip.isVisible().catch(() => false)) await skip.click();
-    await mapReady();
+    await openRouteMap(page);
 
     const before = await page.evaluate(() => {
       const s = window.__emblemRogueGame.scene.getScene('NodeMap');
@@ -80,68 +86,41 @@ test.describe('Accessory UI smoke', () => {
     expect(errors).toEqual([]);
   });
 
-  test('accessory picker uses dynamic rows and paginates above cap', async ({ page }) => {
+  test('the Equipment page lists the whole accessory pool, and its last one can be worn', async ({
+    page,
+  }) => {
     const errors = collectErrors(page);
 
-    await page.goto('/?devScene=nodemap&preset=weapon_arts');
-    await waitForGame(page);
-    await waitForScene(page, 'NodeMap');
-
-    const result = await page.evaluate(() => {
-      const game = window.__emblemRogueGame;
-      const nodeMap = game?.scene?.getScene?.('NodeMap');
-      if (!nodeMap) return null;
-
-      nodeMap._openRoster();
-      const overlay = nodeMap.rosterOverlay;
-      if (!overlay) return null;
-
-      const unit = nodeMap.runManager.roster?.[0];
-      if (!unit) return null;
-
-      const getPickerState = () => {
-        const bg = overlay.tradeObjects.find(
-          (o) => o?.type === 'Rectangle' && Number(o.width) === 460,
-        );
-        const pageLabel = overlay.tradeObjects.find(
-          (o) => typeof o?.text === 'string' && o.text.startsWith('Page '),
-        );
-        return {
-          height: bg ? Number(bg.height) : null,
-          page: pageLabel ? pageLabel.text : null,
-        };
-      };
-
-      nodeMap.runManager.accessories = [
-        { name: 'Fatethread Pendant', effects: { LCK: 5 } },
-        { name: 'Power Ring', effects: { STR: 2 } },
-      ];
-      overlay._showAccessoryPicker(unit);
-      const small = getPickerState();
-
-      overlay._destroyTrade();
-      nodeMap.runManager.accessories = Array.from({ length: 10 }, (_v, i) => ({
+    await openRouteMap(page);
+    const name = await page.evaluate(() => {
+      const s = window.__emblemRogueGame.scene.getScene('NodeMap');
+      const unit = s.runManager.roster[0];
+      unit.accessory = null;
+      s.runManager.accessories = Array.from({ length: 10 }, (_v, i) => ({
         name: `Acc ${i + 1}`,
+        type: 'Accessory',
+        uid: `acc_${i + 1}`,
         effects: { STR: 1 },
       }));
-      overlay._showAccessoryPicker(unit);
-      const large = getPickerState();
-
-      const next = overlay.tradeObjects.find(
-        (o) => typeof o?.text === 'string' && o.text === 'Next',
-      );
-      if (next?.emit) next.emit('pointerdown');
-      const afterNext = getPickerState();
-
-      return { small, large, afterNext };
+      return unit.name;
     });
+    await page.locator('.re-node-map').getByRole('button', { name: 'Roster', exact: true }).click();
+    const roster = page.getByRole('dialog', { name: 'Manage roster', exact: true });
+    await openRosterUnit(roster, name);
+    await roster.getByRole('button', { name: 'Equipment', exact: true }).click();
 
-    expect(result).toBeTruthy();
-    expect(result.small.height).toBe(142);
-    expect(result.small.page).toBe('Page 1/1');
-    expect(result.large.height).toBe(286);
-    expect(result.large.page).toBe('Page 1/2');
-    expect(result.afterNext.page).toBe('Page 2/2');
+    const equip = roster.getByRole('button', { name: 'Equip accessory', exact: true });
+    await expect(equip).toHaveCount(10);
+    await roster
+      .locator('.mr-item-card', { has: page.getByRole('heading', { name: /^Acc 10/ }) })
+      .getByRole('button', { name: 'Equip accessory', exact: true })
+      .click();
+    await expect(equip).toHaveCount(9);
+    const state = await page.evaluate(() => {
+      const rm = window.__emblemRogueGame.scene.getScene('NodeMap').runManager;
+      return { worn: rm.roster[0].accessory?.name, pool: rm.accessories.length };
+    });
+    expect(state).toEqual({ worn: 'Acc 10', pool: 9 });
 
     await assertNoInvariantErrors(page);
     expect(errors).toEqual([]);

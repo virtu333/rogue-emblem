@@ -2,7 +2,7 @@
 // settled defeat routes to the RunComplete game-over flow; everything else
 // resumes on the NodeMap.
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('phaser', () => ({
   default: { Scene: class {} },
@@ -35,7 +35,9 @@ vi.mock('../src/utils/audioUnlock.js', () => ({
 import { SlotPickerScene } from '../src/scenes/SlotPickerScene.js';
 import { RunManager } from '../src/engine/RunManager.js';
 import { TRANSITION_REASONS } from '../src/utils/SceneRouter.js';
+import { _resetInputFocus } from '../src/utils/inputFocus.js';
 import { loadGameData } from './testData.js';
+import { buttonNames, installMenuDom, makeEmitter, press } from './helpers/menuDom.js';
 
 const prologueData = loadGameData();
 
@@ -54,24 +56,6 @@ Object.defineProperty(globalThis, 'localStorage', {
   writable: true,
 });
 
-function makeDisplayObject() {
-  const obj = {
-    setOrigin: () => obj,
-    setDepth: () => obj,
-    setStrokeStyle: () => obj,
-    setAlpha: () => obj,
-    setInteractive: () => obj,
-    setColor: () => obj,
-    handlers: {},
-    on(event, cb) {
-      obj.handlers[event] = cb;
-      return obj;
-    },
-    destroy: vi.fn(),
-  };
-  return obj;
-}
-
 function makeScene() {
   const map = new Map();
   const scene = Object.create(SlotPickerScene.prototype);
@@ -83,30 +67,22 @@ function makeScene() {
   scene.gameData = { metaUpgrades: [] };
   scene.input = null;
   scene.isTransitioning = false;
-  scene.confirmDialog = null;
-  scene.cameras = { main: { centerX: 320, centerY: 240, width: 640, height: 480 } };
-  scene._dialogObjects = [];
-  scene.add = {
-    rectangle: () => {
-      const obj = makeDisplayObject();
-      scene._dialogObjects.push(obj);
-      return obj;
-    },
-    text: (x, y, content) => {
-      const obj = makeDisplayObject();
-      obj.text = content;
-      scene._dialogObjects.push(obj);
-      return obj;
-    },
-  };
+  scene.events = makeEmitter();
   return scene;
 }
 
 describe('SlotPickerScene continue routing', () => {
+  let dom;
   beforeEach(() => {
     for (const key of Object.keys(store)) delete store[key];
     vi.clearAllMocks();
     transitionToSceneMock.mockResolvedValue(true);
+    _resetInputFocus();
+    dom = installMenuDom(vi);
+  });
+  afterEach(() => {
+    _resetInputFocus();
+    vi.unstubAllGlobals();
   });
 
   it('routes a settled defeat to RunComplete', async () => {
@@ -186,11 +162,9 @@ describe('SlotPickerScene continue routing', () => {
       };
     }
 
-    function dialogButtons(scene) {
-      return scene._dialogObjects
-        .map((o) => o.text)
-        .filter((t) => typeof t === 'string' && t.startsWith('[ '));
-    }
+    const dialog = () => dom.host.querySelector('.re-live-menu');
+    /** The open dialog's choices (its header's Close is always there). */
+    const dialogButtons = () => buttonNames(dialog()).filter((name) => name !== 'Close');
 
     it('shows the Resume-or-Revert choice instead of transitioning', async () => {
       const scene = makeScene();
@@ -199,8 +173,18 @@ describe('SlotPickerScene continue routing', () => {
       await scene.selectSlot(2, { hasActiveRun: true });
 
       expect(transitionToSceneMock).not.toHaveBeenCalled();
-      expect(scene.confirmDialog).toBeTruthy();
+      expect(dialogButtons()).toEqual(['Resume Battle', 'Continue from Map']);
       expect(scene.isTransitioning).toBe(false);
+
+      // Backed out of, it leaves the save as it was; chosen, it closes and goes.
+      dom.key('Escape');
+      expect(dialog()).toBeNull();
+      expect(transitionToSceneMock).not.toHaveBeenCalled();
+      await scene.selectSlot(2, { hasActiveRun: true });
+      press(dialog(), 'Resume Battle');
+      expect(dialog()).toBeNull();
+      await vi.waitFor(() => expect(transitionToSceneMock).toHaveBeenCalledTimes(1));
+      expect(transitionToSceneMock.mock.calls[0][1]).toBe('Battle');
     });
 
     it('Resume Battle transitions to Battle with the stored entry data + checkpoint', async () => {
@@ -251,8 +235,8 @@ describe('SlotPickerScene continue routing', () => {
       rm._battleRecoveryLegacy = true;
 
       scene._showSuspendedBattleChoice(2, rm);
-      expect(dialogButtons(scene)).toEqual(['[ Continue from Map ]']);
-      expect(scene._dialogObjects.some((o) => /older version/.test(o.text || ''))).toBe(true);
+      expect(dialogButtons()).toEqual(['Continue from Map']);
+      expect(dialog().textContent).toMatch(/older version/);
 
       await scene._continueSuspendedRun(2, rm, 'battle');
       expect(transitionToSceneMock).not.toHaveBeenCalled();
@@ -275,7 +259,7 @@ describe('SlotPickerScene continue routing', () => {
       rm._battleRecoveryInvalid = true;
 
       scene._showSuspendedBattleChoice(2, rm);
-      expect(dialogButtons(scene)).toEqual(['[ Continue from Map ]']);
+      expect(dialogButtons()).toEqual(['Continue from Map']);
     });
 
     it('settles an unreadable fatal checkpoint as a defeat, never a free map revert', async () => {
@@ -285,7 +269,7 @@ describe('SlotPickerScene continue routing', () => {
       rm.battleInProgress.checkpoint.recoveryKind = 'fatal_pending';
 
       scene._showSuspendedBattleChoice(2, rm);
-      expect(dialogButtons(scene)).toEqual(['[ Accept defeat ]']);
+      expect(dialogButtons()).toEqual(['Accept defeat']);
 
       await scene._continueSuspendedRun(2, rm, 'map');
       expect(clearBattleInProgressInSaveMock).not.toHaveBeenCalled();
@@ -317,7 +301,7 @@ describe('SlotPickerScene continue routing', () => {
 
       expect(transitionToSceneMock).not.toHaveBeenCalled();
       expect(scene.isTransitioning).toBe(false);
-      expect(dialogButtons(scene)).toContain('[ Accept defeat ]');
+      expect(dialogButtons()).toContain('Accept defeat');
     });
 
     it('offers a retry beside Accept defeat after a fatal resume failed once', async () => {
@@ -327,8 +311,8 @@ describe('SlotPickerScene continue routing', () => {
       rm.battleInProgress.checkpoint.recoveryKind = 'fatal_pending';
 
       scene._showSuspendedBattleChoice(2, rm);
-      expect(dialogButtons(scene)).toEqual(['[ Resume Battle ]', '[ Accept defeat ]']);
-      expect(scene._dialogObjects.some((o) => /try again/.test(o.text || ''))).toBe(true);
+      expect(dialogButtons()).toEqual(['Resume Battle', 'Accept defeat']);
+      expect(dialog().textContent).toMatch(/try again/);
 
       await scene._continueSuspendedRun(2, rm, 'map');
       expect(clearBattleInProgressInSaveMock).not.toHaveBeenCalled();
@@ -341,7 +325,7 @@ describe('SlotPickerScene continue routing', () => {
       rm.battleInProgress.checkpoint.recoveryKind = 'fatal_pending';
 
       scene._showSuspendedBattleChoice(2, rm);
-      expect(dialogButtons(scene)).toEqual(['[ Resume Battle ]']);
+      expect(dialogButtons()).toEqual(['Resume Battle']);
     });
 
     describe('in the prologue run (a fall restarts the chapter; nothing is ever settled)', () => {
@@ -362,8 +346,8 @@ describe('SlotPickerScene continue routing', () => {
         const scene = makeScene();
         const rm = prologueRm({ invalid: true });
         scene._showSuspendedBattleChoice(2, rm);
-        expect(dialogButtons(scene)).toEqual(['[ Continue from Map ]']);
-        expect(scene._dialogObjects.some((o) => /restarts the chapter/.test(o.text || ''))).toBe(true); // prettier-ignore
+        expect(dialogButtons()).toEqual(['Continue from Map']);
+        expect(dialog().textContent).toMatch(/restarts the chapter/);
 
         await scene._continueSuspendedRun(2, rm, 'defeat');
         expect(rm.failRun).not.toHaveBeenCalled();
@@ -388,7 +372,7 @@ describe('SlotPickerScene continue routing', () => {
       it('a readable fatal checkpoint offers Resume (the rewind prompt) and the restart', () => {
         const scene = makeScene();
         scene._showSuspendedBattleChoice(2, prologueRm());
-        expect(dialogButtons(scene)).toEqual(['[ Resume Battle ]', '[ Continue from Map ]']);
+        expect(dialogButtons()).toEqual(['Resume Battle', 'Continue from Map']);
       });
 
       it('a restart whose save fails keeps the choice', async () => {
@@ -399,7 +383,7 @@ describe('SlotPickerScene continue routing', () => {
         await scene._continueSuspendedRun(2, rm, 'map');
         expect(transitionToSceneMock).not.toHaveBeenCalled();
         expect(scene.isTransitioning).toBe(false);
-        expect(dialogButtons(scene)).toContain('[ Continue from Map ]');
+        expect(dialogButtons()).toContain('Continue from Map');
       });
     });
   });

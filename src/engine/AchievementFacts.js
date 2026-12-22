@@ -7,6 +7,7 @@
 //                                          prologue, outside a run, or while a battle is open)
 //   runEndAchievementFacts(run, summary)   a finished standard run (its payout's summary)
 //   recordRunAchievements(meta, run, gameData)  the route map's call, beside each run save
+//   oweVictory / recordOwedVictories       a won battle's facts, held until the win is on disk
 //   reconcileSlotAchievements(meta, gameData)   a slot opened: what its older records prove,
 //                                          told once as a summary
 //
@@ -148,6 +149,39 @@ export function runEndAchievementFacts(run, summary) {
   };
 }
 
+// The won battles' facts a run still owes the meta save: the device refused the run save at the
+// victory, or the meta write after it. Held in memory with the run they belong to, as the win
+// itself is: a reload that replays the battle owes nothing.
+const owedVictories = new WeakMap();
+
+/** A battle is won: its facts are owed until a save of the run, then the meta, has landed. */
+export function oweVictory(run, facts) {
+  if (!run || !facts) return;
+  owedVictories.set(run, [...(owedVictories.get(run) || []), facts]);
+}
+
+/**
+ * Record every won battle `run` owes, oldest first. Call only once the run's save has landed.
+ * A battle stays owed until the meta write holding it lands; recording one twice counts it once.
+ * `keep`: inside a payout's transaction, whose write is still to come.
+ * @returns {string[]} the ids newly earned
+ */
+export function recordOwedVictories(meta, run, gameData = null, { keep = false } = {}) {
+  const owed = owedVictories.get(run);
+  if (!owed?.length || typeof meta?.recordAchievementFacts !== 'function') return [];
+  const totals = achievementTotals(gameData || run.gameData);
+  const earned = [];
+  const left = [];
+  for (const battle of owed) {
+    let saved = false;
+    const onSaved = () => (saved = true);
+    earned.push(...(meta.recordAchievementFacts({ battle, totals }, { onSaved }) || []));
+    if (keep || !saved) left.push(battle);
+  }
+  owedVictories.set(run, left);
+  return earned;
+}
+
 /**
  * The route map's call beside each run save: what the run now shows, for the achievements.
  * Idempotent; writes the meta save only when something changed. Never throws.
@@ -155,12 +189,11 @@ export function runEndAchievementFacts(run, summary) {
 export function recordRunAchievements(meta, run, gameData = null) {
   if (typeof meta?.recordAchievementFacts !== 'function') return [];
   try {
+    const owed = recordOwedVictories(meta, run, gameData);
     const facts = runAchievementFacts(run, gameData);
-    if (!facts) return [];
-    return meta.recordAchievementFacts({
-      run: facts,
-      totals: achievementTotals(gameData || run.gameData),
-    });
+    if (!facts) return owed;
+    const totals = achievementTotals(gameData || run.gameData);
+    return [...owed, ...(meta.recordAchievementFacts({ run: facts, totals }) || [])];
   } catch (err) {
     console.warn('[Achievements] run facts skipped:', err?.message || err);
     return [];

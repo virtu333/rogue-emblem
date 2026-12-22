@@ -2,8 +2,7 @@
 // pool: engine/RerollPool.js) wherever a card is shown, and hands the card a small handle:
 // `state()` (what the button shows: ui/rewardRerollButton.js) and `run()` (one reroll,
 // committed and saved, or nothing changed). The cards themselves (GrowthCeremonyController's
-// level-up card, LevelUpPopup's canvas fallback, the reward screen's Team XP notice) only
-// draw: they never touch the unit, the RNG or a save.
+// level-up card, the reward screen's Team XP notice) only draw: they never touch the unit, the RNG or a save.
 //
 // Where it saves:
 //   - In battle, the reroll is written over the checkpoint the card's boundary already

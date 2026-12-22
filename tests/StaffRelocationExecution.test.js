@@ -484,7 +484,6 @@ describe('cancel flow', () => {
         turnManager: { currentPhase: 'player' },
         pauseOverlay: null,
         unitDetailOverlay: null,
-        lootSettingsOverlay: null,
       };
       expect(BattleScene.prototype.canForceEndTurn.call(ctx)).toBe(true);
     }

@@ -31,6 +31,7 @@ import {
   getRunKey,
   getSlotSummary,
 } from '../src/engine/SlotManager.js';
+import { installMenuDom, menuScene } from './helpers/menuDom.js';
 import { CompendiumOverlay, TAB_DEFS } from '../src/ui/CompendiumOverlay.js';
 import { compendiumEntries } from '../src/ui/ReferenceMenu.js';
 import { LOCKED_NAME } from '../src/ui/compendiumLocked.js';
@@ -422,27 +423,29 @@ describe('the Compendium', () => {
   });
 
   it('search never finds an entry not met, and finds it once met', () => {
-    const scene = {
-      registry: new Map(),
-      cameras: { main: { centerX: 320, centerY: 240 } },
-    };
+    installMenuDom(vi);
+    const registry = new Map();
+    const scene = menuScene();
+    scene.registry = registry;
     const searchFor = (query) => {
       const view = new CompendiumOverlay(scene, gameData, () => {});
-      view._buildSearchIndex();
-      view._draw = () => {};
-      view._setSearchQuery(query);
-      // Hits in the Arms tab (the Arts tab names "Starfall Volley" whatever is found).
-      return view.searchResults.filter((r) => r.tabIndex === tab('weapons')).length;
+      view.show();
+      view.domMenu.selectTab(tab('weapons'));
+      view.domMenu.setQuery(query);
+      const found = view.domMenu.list.querySelectorAll('.re-row').length;
+      view.hide();
+      return found;
     };
     expect(searchFor('Starfall')).toBe(0);
     store[getMetaKey(1)] = JSON.stringify(seenSave({ items: ['Starfall'] }));
     expect(searchFor('Starfall')).toBeGreaterThan(0);
     // The open save's lists and the run in play count before anything is written.
     delete store[getMetaKey(1)];
-    scene.registry.set('meta', { itemsSeen: ['Starfall'], skillsSeen: [] });
+    registry.set('meta', { itemsSeen: ['Starfall'], skillsSeen: [] });
     expect(searchFor('Starfall')).toBeGreaterThan(0);
-    scene.registry.delete('meta');
+    registry.delete('meta');
     scene.runManager = { roster: [{ weapon: weapon('Starfall') }] };
     expect(searchFor('Starfall')).toBeGreaterThan(0);
+    vi.unstubAllGlobals();
   });
 });

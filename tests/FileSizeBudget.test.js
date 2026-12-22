@@ -18,9 +18,9 @@ const ROOT = path.resolve(__dirname, '..');
 // round 12,100, so it keeps the next hundred above it rather than a budget with no room at all.
 // A PR that needs room extracts first, or raises the budget here with its reason.
 const BUDGETS = {
-  'src/scenes/BattleScene.js': 12200,
+  'src/scenes/BattleScene.js': 11600,
   'src/engine/RunManager.js': 6694,
-  'src/scenes/NodeMapScene.js': 2700,
+  'src/scenes/NodeMapScene.js': 2100,
   // The harness's copy of the scene's state machine: a rule moved to src/engine/ deletes
   // its copy here, it never grows a second one.
   'tests/harness/HeadlessBattle.js': 2700,

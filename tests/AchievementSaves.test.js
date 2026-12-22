@@ -9,6 +9,8 @@
 // - a stale second manager on a slot writes over an achievement the other earned;
 // - the retroactive pass is told achievement by achievement instead of once;
 // - a run's end, the prologue's end or a run's save on the route map earns nothing;
+// - signing out with the only slot deleted loses them, or hands them to the next account;
+// - a won battle whose run or meta save was refused is never recorded, or counted twice;
 // - the run's counters are lost by a save and load, or counted by a battle never won.
 
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -34,14 +36,17 @@ Object.defineProperty(globalThis, 'localStorage', {
 import { loadGameData } from './testData.js';
 import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js';
 import { RunManager, saveRun, loadRun } from '../src/engine/RunManager.js';
-import { deleteSlot, getMetaKey } from '../src/engine/SlotManager.js';
+import { clearAllSlotData, deleteSlot, getMetaKey } from '../src/engine/SlotManager.js';
 import {
   DEVICE_ACHIEVEMENTS_KEY,
+  KEPT_ACHIEVEMENTS_KEY,
   achievementsOnDevice,
   onAchievementsUnlocked,
+  restoreAccountAchievements,
 } from '../src/engine/AchievementStore.js';
 import {
   achievementTotals,
+  oweVictory,
   reconcileSlotAchievements,
   recordRunAchievements,
   runAchievementFacts,
@@ -160,6 +165,70 @@ describe('they belong to the player, not the slot', () => {
     const saved = disk(1).achievements;
     expect(isEarned(saved, 'dawn_strike')).toBe(true);
     expect(isEarned(saved, 'heavy_hand')).toBe(true);
+  });
+});
+
+describe('signing out', () => {
+  const dawnStrike = () =>
+    metaFor(1).recordAchievementFacts({ battle: wonBattle({ turn: 1, steals: 2 }) });
+
+  it('with the only slot deleted, the account gets them back at its next sign-in here', () => {
+    dawnStrike();
+    deleteSlot(1);
+    clearAllSlotData('account-a');
+    expect(isEarned(achievementsOnDevice(), 'dawn_strike')).toBe(false);
+    expect(restoreAccountAchievements('account-a')).toBe(true);
+    const back = metaFor(1).getAchievements();
+    expect(isEarned(back, 'dawn_strike')).toBe(true);
+    expect(back.tally.steals).toEqual({ 1: 2 });
+    expect(store[KEPT_ACHIEVEMENTS_KEY]).toBeUndefined();
+  });
+
+  it('another account, or play without one, never takes them in, and they still wait', () => {
+    dawnStrike();
+    clearAllSlotData('account-a');
+    expect(restoreAccountAchievements('account-b')).toBe(false);
+    expect(isEarned(metaFor(1).getAchievements(), 'dawn_strike')).toBe(false);
+    metaFor(1).recordAchievementFacts({ battle: wonBattle({ maxStrike: 60 }) });
+    clearAllSlotData('account-b');
+    restoreAccountAchievements('account-a');
+    expect(isEarned(achievementsOnDevice(), 'dawn_strike')).toBe(true);
+    expect(isEarned(achievementsOnDevice(), 'heavy_hand')).toBe(false);
+  });
+});
+
+describe('a won battle the device would not save', () => {
+  function run() {
+    const rm = new RunManager(data);
+    rm.startRun({ runSeed: 21, applyBlessingsAtStart: false, difficultyId: 'normal' });
+    return rm;
+  }
+
+  it('stays owed past a refused meta write, then is recorded once', () => {
+    const rm = run();
+    const meta = metaFor();
+    meta.addValor(10);
+    oweVictory(rm, wonBattle({ turn: 1, steals: 2 }));
+    failMetaWrites = true;
+    expect(recordRunAchievements(meta, rm, data)).toEqual([]);
+    failMetaWrites = false;
+    expect(recordRunAchievements(meta, rm, data)).toContain('dawn_strike');
+    expect(recordRunAchievements(meta, rm, data)).toEqual([]);
+    expect(disk().achievements.tally.steals).toEqual({ 1: 2 });
+  });
+
+  it("a run that ends first records it with the payout, a refused payout's retry included", () => {
+    const rm = run();
+    const meta = metaFor();
+    meta.addValor(10);
+    oweVictory(rm, wonBattle({ turn: 1, steals: 2 }));
+    failMetaWrites = true;
+    rm.settleEndRunRewards(meta, 'defeat');
+    failMetaWrites = false;
+    expect(isEarned(disk().achievements, 'dawn_strike')).toBe(false);
+    rm.settleEndRunRewards(meta, 'defeat');
+    expect(isEarned(disk().achievements, 'dawn_strike')).toBe(true);
+    expect(disk().achievements.tally.steals).toEqual({ 1: 2 });
   });
 });
 

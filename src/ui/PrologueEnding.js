@@ -115,13 +115,10 @@ export function commitPrologueEnd(
  */
 export function finishPrologue(scene, ledgers = {}) {
   if (!isPrologueRun(scene.runManager)) return Promise.resolve(false);
-  // One at a time: a second call while the ending plays (the battle's post-loot
-  // fallback, a double tap) joins it instead of starting another ending and commit.
+  // One at a time: a second call while the ending plays (a double tap) joins it instead of starting another ending and commit.
   if (scene._prologueFinishing) return scene._prologueFinishing;
-  scene._prologueEndingActive = true;
   const finishing = runFinishPrologue(scene, ledgers).finally(() => {
     if (scene._prologueFinishing === finishing) scene._prologueFinishing = null;
-    scene._prologueEndingActive = false;
   });
   scene._prologueFinishing = finishing;
   return finishing;

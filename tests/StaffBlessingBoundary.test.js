@@ -213,8 +213,6 @@ describe("a staff's uses come from staffRunOptions", () => {
       'tests/harness/HeadlessBattle.js',
       'src/ui/HealController.js',
       'src/ui/MobileRosterSheet.js',
-      'src/ui/RosterOverlay.js',
-      'src/ui/RosterTradeController.js',
       'src/ui/UnitDetailOverlay.js',
       'src/ui/MobileBattleHUD.js',
       'src/ui/choiceContent.js',

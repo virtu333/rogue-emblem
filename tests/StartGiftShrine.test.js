@@ -32,7 +32,9 @@ import { BlessingSelectScene } from '../src/scenes/BlessingSelectScene.js';
 import { transitionToScene } from '../src/utils/SceneRouter.js';
 import { recordBlessingSelection } from '../src/utils/blessingAnalytics.js';
 import { InputAction } from '../src/utils/InputActions.js';
+import { dispatchInputAction, _resetInputFocus } from '../src/utils/inputFocus.js';
 import { loadGameData } from './testData.js';
+import { installMenuDom, makeEmitter } from './helpers/menuDom.js';
 
 const gameData = loadGameData();
 // tests/StartGifts.test.js pins these: seed 6 offers the Fallen Hoard, seed 3 the Sealed
@@ -103,18 +105,18 @@ describe("the shrine's gift card", () => {
     expect(unlucky.gift).toBeNull();
   });
 
-  it('is reached by the keyboard and the controller, between the blessings and No blessing', () => {
+  it('is reached by the keyboard, between the blessings and No blessing', () => {
     // Failure: navigation stops at the last blessing (the gift is unreachable without touch), or
     // runs past skip.
     const scene = openShrine(registry({ activeSlot: 1, meta: meta(1) }), HOARD_SEED);
     for (let i = 0; i < scene.options.length; i++) scene._navigate(1);
     expect(scene.selectedIndex).toBe(scene.options.length);
     expect(scene._giftSelected()).toBe(true);
-    scene._onInputAction(InputAction.NAVIGATE, { dy: 1 });
+    scene._navigate(1);
     expect(scene.selectedIndex).toBe(scene._skipIndex());
     scene._navigate(1); // skip is the end
     expect(scene.selectedIndex).toBe(scene._skipIndex());
-    scene._onInputAction(InputAction.NAVIGATE, { dy: -1 });
+    scene._navigate(-1);
     expect(scene._giftSelected()).toBe(true);
   });
 
@@ -283,69 +285,31 @@ describe("the shrine's gift card", () => {
     expect(scene.runManager.accessories).toEqual([]);
   });
 
-  it('the canvas fallback (no DOM host) fits four cards above Skip, each cost line on its card', () => {
-    // Failure: four cards keep the three-card minimum height (68), so the last overlaps the
-    // Skip button, or a card's cost line is drawn over the next card.
+  it('is the fourth card on the page, its catch at its foot, reached and taken with the pad', () => {
+    // Failure: the menu draws the blessings only, the gift's catch goes unsaid, or the d-pad
+    // steps over it.
+    _resetInputFocus();
+    const dom = installMenuDom(vi);
     const scene = openShrine(registry({ activeSlot: 1, meta: meta(1) }), HOARD_SEED);
-    expect(scene.gift?.id).toBe('fallen_hoard');
-    const rects = [];
-    const texts = [];
-    const chain = (extra) => {
-      const obj = {
-        setStrokeStyle: () => obj,
-        setInteractive: () => obj,
-        setOrigin: () => obj,
-        setColor: () => obj,
-        setText(text) {
-          obj.text = text;
-          return obj;
-        },
-        on: () => obj,
-        ...extra,
-      };
-      return obj;
-    };
-    scene.children = { removeAll: () => {} };
-    scene.cameras = { main: { width: 640, height: 480 } };
-    scene.add = {
-      rectangle: (x, y, w, h) => {
-        const r = chain({ x, y, w, h });
-        rects.push(r);
-        return r;
-      },
-      text: (x, y, text, style) => {
-        // One line per ~6px of 9-10px text on a wrap: enough to drive the truncation.
-        const width = style?.wordWrap?.width || 1e9;
-        const t = chain({ x, y, text, style });
-        Object.defineProperty(t, 'height', {
-          get: () => Math.ceil((t.text.length * 5.5) / width) * 12,
-        });
-        texts.push(t);
-        return t;
-      },
-    };
-    BlessingSelectScene.prototype._draw.call(scene);
-    const cardW = Math.min(600, 640 - 40) - 28;
-    const cards = rects.filter((r) => r.w === cardW && r.h > 10);
+    scene.events = makeEmitter();
+    delete scene._draw;
+    scene._draw();
+    const root = scene.domSetup.surface.root;
+    const cards = root.querySelectorAll('.ch-tarot');
     expect(cards).toHaveLength(4);
-    const skip = texts.find((t) => /Skip Blessing/.test(t.text));
-    for (let i = 0; i < cards.length; i++) {
-      const top = cards[i].y - cards[i].h / 2;
-      const bottom = cards[i].y + cards[i].h / 2;
-      if (i > 0) expect(top).toBeGreaterThanOrEqual(cards[i - 1].y + cards[i - 1].h / 2);
-      expect(bottom).toBeLessThan(skip.y - 10);
-      const cost = texts.find(
-        (t) => /^(Cost|Price|Pact|Catch|Twist): /.test(t.text) && t.y >= top && t.y < bottom,
-      );
-      if (cost) expect(cost.y + 11).toBeLessThanOrEqual(bottom);
-    }
-    // Every priced card's cost line sits on its own card (the gift's catch included).
-    const costs = texts.filter((t) => /^(Cost|Price|Pact|Catch|Twist): /.test(t.text));
-    expect(costs.some((t) => t.text.includes('Hunted for the next 3 battles'))).toBe(true);
-    for (const cost of costs)
-      expect(
-        cards.some((c) => cost.y >= c.y - c.h / 2 && cost.y + 11 <= c.y + c.h / 2),
-        cost.text,
-      ).toBe(true);
+    expect(cards[3].textContent).toContain('Fallen Hoard');
+    expect(cards[3].textContent).toContain('Hunted for the next 3 battles');
+    expect(root.querySelectorAll('.ch-blank')).toHaveLength(1);
+    // Every priced blessing says its price on its own card.
+    scene.options.forEach((option, i) => {
+      if (option.rolledCost?.label) expect(cards[i].textContent).toContain(option.rolledCost.label);
+    });
+    for (let i = 0; i < 20 && dom.doc.activeElement.dataset.focus !== 'choice-3'; i++)
+      dispatchInputAction(InputAction.NAVIGATE, { dx: 1 });
+    dispatchInputAction(InputAction.CONFIRM);
+    expect(scene._giftSelected()).toBe(true);
+    scene.events.emit('shutdown');
+    _resetInputFocus();
+    vi.unstubAllGlobals();
   });
 });

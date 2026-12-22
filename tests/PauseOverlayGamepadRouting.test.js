@@ -1,4 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+// The pad on the pause menu: PauseOverlay owns one input scope while it is open, and hands
+// its actions to the menu that draws it.
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 vi.mock('phaser', () => ({ default: { Scene: class {} } }));
 
@@ -11,114 +13,127 @@ import {
   dispatchInputAction,
   _resetInputFocus,
 } from '../src/utils/inputFocus.js';
+import { buttonNamed, installMenuDom, menuScene, nameOf } from './helpers/menuDom.js';
 
-beforeEach(() => _resetInputFocus());
+let dom;
+beforeEach(() => {
+  _resetInputFocus();
+  dom = installMenuDom(vi);
+});
+afterEach(() => {
+  _resetInputFocus();
+  vi.unstubAllGlobals();
+});
 
-function makeOverlay(overrides = {}) {
-  const overlay = new PauseOverlay({}, { onResume: vi.fn() });
-  overlay.visible = true;
-  overlay._focus = {
-    setObjects: vi.fn(),
-    clear: vi.fn(),
-    destroy: vi.fn(),
-    move: vi.fn(),
-    activate: vi.fn(),
-    setRingVisible: vi.fn(),
-  };
-  overlay.hide = vi.fn();
-  overlay._hideConfirm = vi.fn();
-  Object.assign(overlay, overrides);
+const menuRoot = () => dom.host.querySelector('.mp-backdrop');
+const focused = () => nameOf(dom.doc.activeElement);
+
+function open(callbacks = {}) {
+  const overlay = new PauseOverlay(menuScene(), { onResume: vi.fn(), ...callbacks });
+  overlay.show();
   return overlay;
 }
 
 describe('PauseOverlay gamepad routing', () => {
-  it('main menu: NAVIGATE moves with dy, CONFIRM activates, CANCEL resumes', () => {
-    const o = makeOverlay();
-    o._onInputAction(InputAction.NAVIGATE, { dy: 1, dx: 0 });
-    expect(o._focus.move).toHaveBeenCalledWith(1);
-    o._onInputAction(InputAction.CONFIRM);
-    expect(o._focus.activate).toHaveBeenCalledTimes(1);
-    o._onInputAction(InputAction.CANCEL);
-    expect(o.hide).toHaveBeenCalledTimes(1);
+  it('main menu: NAVIGATE moves the focus, CONFIRM presses it, CANCEL resumes', () => {
+    const o = open();
+    expect(focused()).toBe('Resume');
+    dispatchInputAction(InputAction.NAVIGATE, { dy: 1, dx: 0 });
+    expect(focused()).toBe('Settings');
+    dispatchInputAction(InputAction.NAVIGATE, { dy: 1, dx: 0 });
+    dispatchInputAction(InputAction.CONFIRM);
+    expect(o.helpOverlay.visible).toBe(true);
+    o.helpOverlay.hide();
+    dispatchInputAction(InputAction.CANCEL);
+    expect(o.visible).toBe(false);
+    expect(o.onResume).toHaveBeenCalledTimes(1);
   });
 
-  it('confirm modal: NAVIGATE uses dx, CANCEL dismisses the modal (not the menu)', () => {
-    const o = makeOverlay({ _confirmButtons: [{}, {}] });
-    o._onInputAction(InputAction.NAVIGATE, { dy: 1, dx: -1 });
-    expect(o._focus.move).toHaveBeenCalledWith(-1); // horizontal
-    o._onInputAction(InputAction.CANCEL);
-    expect(o._hideConfirm).toHaveBeenCalledTimes(1);
-    expect(o.hide).not.toHaveBeenCalled();
+  it('PAUSE (Start) resumes too', () => {
+    const o = open();
+    dispatchInputAction(InputAction.PAUSE);
+    expect(o.onResume).toHaveBeenCalledTimes(1);
   });
 
-  // Defensive fallback: each sub-overlay now pushes its own input-focus scope, so
+  it('confirm step: sideways moves between its buttons, CANCEL dismisses it (not the menu)', () => {
+    const o = open({ onAbandon: vi.fn() });
+    buttonNamed(menuRoot(), 'Abandon Run').click();
+    expect(focused()).toBe('Cancel');
+    dispatchInputAction(InputAction.NAVIGATE, { dy: 0, dx: 1 });
+    expect(focused()).toBe('Abandon run');
+    dispatchInputAction(InputAction.CANCEL);
+    expect(o.confirmActions).toEqual([]);
+    expect(o.visible).toBe(true);
+    expect(o.onAbandon).not.toHaveBeenCalled();
+    expect(o.onResume).not.toHaveBeenCalled();
+  });
+
+  // Defensive fallback: each sub-overlay pushes its own input-focus scope, so
   // the LIFO bus routes actions straight to it and this handler isn't reached while
   // one is open. This guards the mid-transition case where it somehow is.
   it('a sub-overlay confines the pad to backing out', () => {
-    const closeActiveSubOverlay = vi.fn();
-    const o = makeOverlay({
-      helpOverlay: { visible: true },
-      closeActiveSubOverlay,
-    });
+    const o = open({ onAbandon: vi.fn() });
+    const hide = vi.fn();
+    o.helpOverlay = { visible: true, hide };
+    const before = dom.doc.activeElement;
     o._onInputAction(InputAction.NAVIGATE, { dy: 1 });
     o._onInputAction(InputAction.CONFIRM);
-    expect(o._focus.move).not.toHaveBeenCalled();
-    expect(o._focus.activate).not.toHaveBeenCalled();
+    expect(dom.doc.activeElement).toBe(before);
+    expect(hide).not.toHaveBeenCalled();
+    expect(o.visible).toBe(true);
     o._onInputAction(InputAction.CANCEL);
-    expect(closeActiveSubOverlay).toHaveBeenCalledTimes(1);
+    expect(hide).toHaveBeenCalledTimes(1);
+    expect(o.onResume).not.toHaveBeenCalled();
   });
 
   it('ignores input when not visible', () => {
-    const o = makeOverlay({ visible: false });
-    o._onInputAction(InputAction.CONFIRM);
-    expect(o._focus.activate).not.toHaveBeenCalled();
+    const o = open();
+    o.visible = false;
+    o._onInputAction(InputAction.CANCEL);
+    expect(o.onResume).not.toHaveBeenCalled();
   });
 });
 
 describe('PauseOverlay input-focus scope lifecycle', () => {
-  it('_setupFocus claims the stack and _teardownFocus releases it', () => {
-    const o = makeOverlay();
-    o._menuButtons = [{ a: 1 }, { b: 2 }];
-    o._setupFocus();
-    expect(activeInputOwner()).toBe(o);
-    expect(o._focus.setObjects).toHaveBeenCalledWith(o._menuButtons, true);
-
-    o._teardownFocus();
-    expect(activeInputOwner()).toBe(null);
-    expect(o._focus).toBe(null);
-    expect(o._onInputActionBound).toBe(null);
-    expect(o._onTopChangeBound).toBe(null);
+  it('show() claims the stack; both ways out release it', () => {
+    for (const leave of ['hide', 'hideForTransition']) {
+      const o = open();
+      expect(activeInputOwner()).toBe(o);
+      o[leave]();
+      expect(activeInputOwner()).toBe(null);
+    }
   });
 
-  it('hides its focus ring while a sub-overlay covers the scope, restores on uncover', () => {
-    const o = makeOverlay();
-    o._menuButtons = [{ a: 1 }];
-    o._setupFocus();
-    // pushInputScope fires the pusher's own onTopChange(true) when it gains the top.
-    expect(o._focus.setRingVisible).toHaveBeenLastCalledWith(true);
+  it('a scene shutdown while open releases the stack and leaves the page clean', () => {
+    const o = open();
+    o.scene.events.emit('shutdown');
+    expect(activeInputOwner()).toBe(null);
+    expect(menuRoot()).toBe(null);
+    expect(o.scene.game.events.count('poststep')).toBe(0);
+  });
 
-    // A sub-overlay (Help/Settings/etc.) pushes its own scope on top -> pause covered.
+  it('hides while another scope covers it and comes back, focused, when that one goes', () => {
+    const o = open();
     const sub = { id: 'help' };
     pushInputScope(sub, vi.fn());
-    expect(o._focus.setRingVisible).toHaveBeenLastCalledWith(false); // ring hidden
-
-    // Sub-overlay closes (pops) -> pause re-exposed -> ring restored.
+    o.scene.game.events.emit('poststep');
+    expect(menuRoot().hidden).toBe(true);
+    dom.doc.activeElement = dom.doc.body;
     popInputScope(sub);
-    expect(o._focus.setRingVisible).toHaveBeenLastCalledWith(true);
+    o.scene.game.events.emit('poststep');
+    expect(menuRoot().hidden).toBe(false);
+    expect(focused()).toBe('Resume');
   });
 
   it('dispatched actions only reach the topmost (pause) scope', () => {
     const sceneSpy = vi.fn();
-    // Simulate a scene already holding the stack (the battle behind the pause menu).
+    // A scene already holds the stack (the battle behind the pause menu).
     pushInputScope({ id: 'scene' }, sceneSpy);
-
-    const o = makeOverlay();
-    o._onInputAction = vi.fn();
-    o._onInputActionBound = (a, p) => o._onInputAction(a, p);
-    pushInputScope(o, o._onInputActionBound);
-
-    dispatchInputAction(InputAction.CONFIRM);
-    expect(o._onInputAction).toHaveBeenCalledTimes(1);
+    open();
+    dispatchInputAction(InputAction.NAVIGATE, { dy: 1 });
+    dispatchInputAction(InputAction.CANCEL);
     expect(sceneSpy).not.toHaveBeenCalled();
+    dispatchInputAction(InputAction.CONFIRM);
+    expect(sceneSpy).toHaveBeenCalledTimes(1);
   });
 });

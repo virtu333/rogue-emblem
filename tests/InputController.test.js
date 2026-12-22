@@ -55,7 +55,6 @@ function makeScene(overrides = {}) {
     refreshEndTurnControl: vi.fn(),
     unitDetailOverlay: null,
     pauseOverlay: null,
-    lootSettingsOverlay: false,
     inspectionPanel: { show: vi.fn(), hide: vi.fn(), visible: false, objects: [] },
     getUnitAt: vi.fn(() => null),
     ballistas: [],

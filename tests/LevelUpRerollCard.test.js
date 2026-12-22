@@ -1,6 +1,6 @@
-// The level-up card's Reroll (Branching Threads): GrowthCeremonyController's card and
-// LevelUpPopup's canvas fallback. The card only draws: the handle it is given commits (and
-// saves) the reroll and hands back the level's record with its new gains.
+// The level-up card's Reroll (Branching Threads), on GrowthCeremonyController's card. The card
+// only draws: the handle it is given commits (and saves) the reroll and hands back the level's
+// record with its new gains.
 //
 // Ways this can fail, one test (or more) each:
 //   - the button shown before the gains are revealed, or without rerolls at all
@@ -16,7 +16,6 @@ import dialogue from '../data/dialogue.json';
 import { GrowthCeremonyController } from '../src/ui/GrowthCeremonyController.js';
 import { _resetInputFocus, dispatchInputAction } from '../src/utils/inputFocus.js';
 import { InputAction } from '../src/utils/InputActions.js';
-import { LevelUpPopup } from '../src/ui/LevelUpPopup.js';
 import { levelUpRerollButtonState } from '../src/ui/rewardRerollButton.js';
 
 const gameData = { ...loadGameData(), dialogue };
@@ -195,76 +194,5 @@ describe('the card’s Reroll', () => {
       'Could not save the reroll: nothing changed.',
     );
     expect(layer().classList.contains('is-done')).toBe(true);
-  });
-});
-
-describe('the canvas fallback (no DOM host)', () => {
-  function canvasScene() {
-    const texts = [];
-    const object = (text = '') => {
-      const handlers = {};
-      return {
-        text,
-        handlers,
-        interactive: false,
-        setDepth() {
-          return this;
-        },
-        setOrigin() {
-          return this;
-        },
-        setStrokeStyle() {
-          return this;
-        },
-        setInteractive() {
-          this.interactive = true;
-          return this;
-        },
-        on(event, cb) {
-          handlers[event] = cb;
-          return this;
-        },
-        once(event, cb) {
-          handlers[event] = cb;
-          return this;
-        },
-        destroy: vi.fn(function () {
-          this.destroyed = true;
-        }),
-      };
-    };
-    return {
-      texts,
-      cameras: { main: { width: 640, height: 480 } },
-      add: {
-        rectangle: () => object(),
-        text: (_x, _y, text) => {
-          const t = object(text);
-          texts.push(t);
-          return t;
-        },
-      },
-      events: { once: vi.fn(), off: vi.fn() },
-      registry: { get: () => null },
-    };
-  }
-
-  it('shows "[ Reroll (N) ]", rerolls in place and redraws the new gains', async () => {
-    vi.stubGlobal('document', undefined);
-    const scene = canvasScene();
-    const record = { newLevel: 5, gains: gainsOf(['HP']) };
-    const h = handle(record);
-    const popup = new LevelUpPopup(scene, unit, record, false, [], null, { reroll: h });
-    let settled = false;
-    void popup.show().then(() => (settled = true));
-    const live = () => scene.texts.filter((t) => !t.destroyed);
-    const button = live().find((t) => t.text === '[ Reroll (2) ]');
-    expect(button.interactive).toBe(true);
-    button.handlers.pointerdown({}, 0, 0, { stopPropagation: vi.fn() });
-    expect(h.run).toHaveBeenCalledTimes(1);
-    expect(live().some((t) => t.text === '[ Reroll (1) ]')).toBe(true);
-    expect(live().filter((t) => /\+1$/.test(t.text))).toHaveLength(3);
-    await Promise.resolve();
-    expect(settled).toBe(false);
   });
 });

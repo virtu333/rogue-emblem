@@ -127,8 +127,6 @@ function makeScene({ runManager, deployed, battleDebuffs }) {
     'requestVisionRewind',
     'refreshEndTurnControl',
     'openUnitDetailOverlay',
-    'showLootRoster',
-    'hideLootRoster',
     '_cycleForecastWeapon',
   ])
     scene[name] = vi.fn();

@@ -24,7 +24,7 @@ import { RunManager } from '../src/engine/RunManager.js';
 import { hasUsableWeapon, unarmedDeparture } from '../src/engine/PrologueDeparture.js';
 import { NodeMapScene } from '../src/scenes/NodeMapScene.js';
 import { PROLOGUE_UNARMED_DEPARTURE } from '../src/data/prologueContent.js';
-import { readFileSync } from 'fs';
+import { installMenuDom, menuScene } from './helpers/menuDom.js';
 
 const data = loadGameData();
 const weapon = (name) => structuredClone(data.weapons.find((w) => w.name === name));
@@ -157,29 +157,32 @@ describe('the route map asks once per Travel attempt, and never blocks', () => {
     expect(s.handleBattle).toHaveBeenCalledTimes(1);
   });
 
-  it('both route-map travel paths reach it: a click and a phone tap-tap on the node, and the Travel button', async () => {
-    const rm = atFork();
-    const s = sceneAt(rm);
-    s.showNodeTooltip = vi.fn();
-    s.hideNodeTooltip = vi.fn();
-    const handlers = new Map();
-    const nodeObj = { on: (event, fn) => handlers.set(event, fn) };
-    s._bindNodeTouchHandlers(nodeObj, node(rm, 'prologue_3'), { x: 0, y: 0 }, true);
-    confirmPrologueDeparture.mockResolvedValue('stay');
-    // Desktop: a click.
-    handlers.get('pointerdown')({ button: 0, pointerType: 'mouse' });
-    await settle();
-    expect(confirmPrologueDeparture).toHaveBeenCalledTimes(1);
-    // A phone: the first tap previews, the second travels.
-    handlers.get('pointerdown')({ button: 0, pointerType: 'touch' });
-    expect(confirmPrologueDeparture).toHaveBeenCalledTimes(1);
-    handlers.get('pointerdown')({ button: 0, pointerType: 'touch' });
-    await settle();
-    expect(confirmPrologueDeparture).toHaveBeenCalledTimes(2);
-    expect(s.handleBattle).not.toHaveBeenCalled();
-    // The loom's Travel button (desktop and phone) commits through the same entry.
-    const menu = readFileSync(new URL('../src/ui/NodeMapMenu.js', import.meta.url), 'utf8');
-    expect(menu).toMatch(/this\.travel = button\([\s\S]{0,400}s\.onNodeClick\(nodes\.find/);
+  it('the Travel button reaches it, and picking the node on the map does not', async () => {
+    const dom = installMenuDom(vi);
+    try {
+      const rm = atFork();
+      const s = Object.assign(sceneAt(rm), menuScene(), {
+        cameras: { main: {} },
+        children: { removeAll: vi.fn() },
+      });
+      s.drawMap();
+      confirmPrologueDeparture.mockResolvedValue('stay');
+      const root = dom.host.querySelector('.re-node-map');
+      root
+        .querySelectorAll('[data-node]')
+        .find((b) => b.dataset.node === 'prologue_3')
+        .click();
+      expect(confirmPrologueDeparture).not.toHaveBeenCalled();
+      for (const times of [1, 2]) {
+        root.querySelector('.re-loom-travel').click();
+        await settle();
+        expect(confirmPrologueDeparture).toHaveBeenCalledTimes(times);
+      }
+      expect(s.handleBattle).not.toHaveBeenCalled();
+      s.events.emit('shutdown');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('without a DOM host the question is the road: Continue', async () => {

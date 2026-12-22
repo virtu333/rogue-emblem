@@ -39,10 +39,15 @@ vi.mock('../src/utils/SceneRouter.js', async () => {
 });
 
 import { BattleScene } from '../src/scenes/BattleScene.js';
+import { recordRunAchievements } from '../src/engine/AchievementFacts.js';
 
 // A battle's achievements are recorded only once the victory's run save has landed
 // (PostCombatController). Recorded before it, a refused save (Keep playing) or a crash
 // between the two would replay the battle on resume with its achievements already earned.
+
+/** The won battles handed to the meta save. */
+const battlesRecorded = (meta) =>
+  meta.recordAchievementFacts.mock.calls.map(([facts]) => facts.battle).filter(Boolean);
 
 /** A won ordinary battle, as the victory flow sees it, with a meta that counts records. */
 function wonBattle(saveResult) {
@@ -65,7 +70,10 @@ function wonBattle(saveResult) {
   const pending = [];
   scene.time = { delayedCall: vi.fn((_ms, cb) => pending.push(cb())) };
   const meta = {
-    recordAchievementFacts: vi.fn(() => ['first_blood']),
+    recordAchievementFacts: vi.fn((_facts, options) => {
+      options?.onSaved?.();
+      return ['first_blood'];
+    }),
     getDefeatedByCount: () => 0,
   };
   const audio = { playMusic: vi.fn() };
@@ -100,7 +108,10 @@ describe('a victory records its achievements only once its save lands', () => {
     BattleScene.prototype.onVictory.call(scene);
     await Promise.all(pending);
     expect(scene._persistBattleRunState).toHaveBeenCalled();
-    expect(meta.recordAchievementFacts).toHaveBeenCalledTimes(1);
+    expect(battlesRecorded(meta)).toHaveLength(1);
+    // Paid: the route map's next save has nothing left to record for it.
+    recordRunAchievements(meta, scene.runManager, scene.gameData);
+    expect(battlesRecorded(meta)).toHaveLength(1);
   });
 
   it('records nothing when the device refuses the save', async () => {
@@ -113,11 +124,24 @@ describe('a victory records its achievements only once its save lands', () => {
     }
   });
 
+  it('a refused victory save leaves them owed, and the next save that lands records them once', async () => {
+    const { scene, pending, meta } = wonBattle({ ok: false, reason: 'quota' });
+    BattleScene.prototype.onVictory.call(scene);
+    await Promise.all(pending);
+    expect(battlesRecorded(meta)).toEqual([]);
+    // The route map saves the run (NodeMapScene.persistRunSave), then calls this.
+    recordRunAchievements(meta, scene.runManager, scene.gameData);
+    expect(battlesRecorded(meta)).toEqual([expect.objectContaining({ standard: true })]);
+    recordRunAchievements(meta, scene.runManager, scene.gameData);
+    expect(battlesRecorded(meta)).toHaveLength(1);
+  });
+
   it('records nothing when the win did not stand', async () => {
     const { scene, pending, meta } = wonBattle({ ok: true });
     scene.runManager.completeBattle = vi.fn(() => false);
     BattleScene.prototype.onVictory.call(scene);
     await Promise.all(pending);
-    expect(meta.recordAchievementFacts).not.toHaveBeenCalled();
+    recordRunAchievements(meta, scene.runManager, scene.gameData);
+    expect(battlesRecorded(meta)).toEqual([]);
   });
 });

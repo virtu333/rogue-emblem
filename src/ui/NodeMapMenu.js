@@ -85,7 +85,6 @@ export class NodeMapMenu {
         s._colosseumLoading ||
         s.rosterOverlay?.visible ||
         s.pauseOverlay?.visible ||
-        s.settingsOverlay?.visible ||
         // The Eclipse card is read over the loom it explains.
         (hasOpenOverlay(s) && !isTopOverlay(s, this._eclipseCard?.surface?.token)) ||
         s.isTransitioning ||

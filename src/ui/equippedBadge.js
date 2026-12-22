@@ -4,11 +4,6 @@
 import './attackFlow.css';
 
 export const EQUIPPED_MARKER = 'E ';
-export const UNEQUIPPED_MARKER = '  ';
-
-export function equippedMarker(unit, item) {
-  return item && unit?.weapon === item ? EQUIPPED_MARKER : UNEQUIPPED_MARKER;
-}
 
 /**
  * Small "E" badge (screen readers hear "Equipped"). `make(tag)` lets a view

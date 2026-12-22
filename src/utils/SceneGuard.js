@@ -20,13 +20,11 @@ const OVERLAY_PROPS = {
     unitDetailOverlay: 'visible',
     dangerZone: 'visible',
     pauseOverlay: 'visible', // PauseOverlay has .visible flag
-    lootSettingsOverlay: 'visible', // SettingsOverlay has .visible flag
     dialogueOverlay: 'visible', // persistent object, uses .visible
     visionDialog: 'truthy', // plain object, nulled on close
-    lootGroup: 'truthy', // Phaser group, nulled on close
+    lootGroup: 'truthy', // set while a reward or draft screen is up, nulled on close
     debugOverlay: 'visible', // DebugOverlay has .visible flag (dev-only)
     actionMenu: 'truthy', // nulled on close
-    lootRosterVisible: 'boolean',
   },
   NodeMap: {
     pauseOverlay: 'visible', // PauseOverlay has .visible flag

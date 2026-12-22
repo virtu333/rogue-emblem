@@ -165,8 +165,7 @@ import { applyDevScenario } from '../utils/devScenarios.js';
 import { contrastSpriteKey } from '../ui/BattleContrast.js';
 import { hasDOMHost } from '../utils/domUI.js';
 import { BattleTradeMenu } from '../ui/BattleTradeMenu.js';
-import { battleTradeController } from '../ui/BattleTradeController.js';
-import { canTradeBetween, unitHolder } from '../engine/ItemTrade.js';
+import { canTradeBetween } from '../engine/ItemTrade.js';
 import { routeMobileAction } from '../utils/overlayStack.js';
 import { canUseTouchUI } from '../utils/domUI.js';
 import { unitPortraitKey } from '../ui/RebuiltPortraits.js';
@@ -283,8 +282,6 @@ import {
   TILE_SIZE,
   FACTION_COLORS,
   BOSS_STAT_BONUS,
-  INVENTORY_MAX,
-  CONSUMABLE_MAX,
   TERRAIN,
   LAVA_CRACK_DAMAGE,
 } from '../utils/constants.js';
@@ -336,7 +333,6 @@ import {
 } from '../engine/TurnBonusCalculator.js';
 import { deleteRunSave, pushRunSave } from '../cloud/CloudSync.js';
 import { PauseOverlay } from '../ui/PauseOverlay.js';
-import { SettingsOverlay } from '../ui/SettingsOverlay.js';
 import BattleMusicController from '../ui/BattleMusicController.js';
 import { battleMusicContext } from '../engine/BattleMusicSelection.js';
 import { LEVEL_UP_CUE_WAIT_MS, levelUpCue, playCue, stopCues } from '../ui/ceremonyMusic.js';
@@ -398,7 +394,6 @@ import {
   prologueChapterOf,
 } from '../engine/ScriptedBattle.js';
 import { resetTransitionLocks, ensureSceneLoaded } from '../utils/sceneLoader.js';
-import { formatAccessoryDetail } from '../utils/accessoryText.js';
 import { markStartup } from '../utils/startupTelemetry.js';
 import { reportAsyncError } from '../utils/errorReporter.js';
 import { settleAndPresent } from '../ui/BattleActionSettlement.js';
@@ -423,9 +418,6 @@ import { entityKitWorld, initialEntityKitState } from '../engine/EntityKit.js';
 import { classChangeItemBlock } from '../engine/TwistedBoons.js';
 import { HealController } from '../ui/HealController.js';
 import { InputController } from '../ui/InputController.js';
-import { LootFlowController } from '../ui/LootFlowController.js';
-import { BoundingFocusController } from '../ui/BoundingFocusController.js';
-import { LootScreenController } from '../ui/LootScreenController.js';
 import { PostCombatController } from '../ui/PostCombatController.js';
 import { PromotionController } from '../ui/PromotionController.js';
 import { ReclassController } from '../ui/ReclassController.js';
@@ -649,14 +641,6 @@ export class BattleScene extends Phaser.Scene {
     this._bossName = null;
     this._commanderKillerName = null;
     this._battleCommanderName = null;
-    this._postLootTransitionStarted = false;
-    this._postLootTransitionCompleted = false;
-    this._postLootTransitionStartedAt = 0;
-    this._postLootTransitionTimer = null;
-    // An earned-blessing pick open when the last battle's scene shut down never cleared its
-    // hold on the post-loot fallback (PostCombatController._presentEarnedPick).
-    this._earnedPickActive = false;
-    this._transitionAfterBattlePromise = null;
     this._levelUpSfxKey = null;
     this._pendingLevelUpPopups = [];
     this._pendingXpGauges = [];
@@ -675,10 +659,6 @@ export class BattleScene extends Phaser.Scene {
     this._devToggleKey = null;
     this._onDevToggleKeyDown = null;
     this._mobileHandlers = null;
-    this._lootCleanupTimeout = null;
-    this._lootCleanupScheduled = false;
-    this._lootResolving = false;
-    this._lootCleanedUp = false;
     this._managedSceneTimers = new Set();
     this._lifecycleAwaitGuards = new Set();
     this._reinforcementsPendingThisTurn = false;
@@ -686,8 +666,6 @@ export class BattleScene extends Phaser.Scene {
     this._ladderResolvedTurn = 0;
     this._enemyPhaseReinforcedTurn = null;
     this._playerTurnStartPipelineTurn = null;
-    this.lootSettingsOverlay = null;
-    this.lootRosterVisible = false;
     this.defeatRecoveryPrompt = null;
     this.victoryRecoveryPrompt = null;
     this.debugOverlay = null;
@@ -789,14 +767,9 @@ export class BattleScene extends Phaser.Scene {
     this.cancelTouchInspectHold();
     this._hideMenuTooltip();
     this._restoreBattleRng();
-    this._clearPostLootTransitionFallback();
     if (typeof this._clearManagedSceneTimers === 'function') this._clearManagedSceneTimers();
     if (typeof this._cancelLifecycleAwaits === 'function') {
       this._cancelLifecycleAwaits('scene_shutdown');
-    }
-    if (this._lootCleanupTimeout) {
-      clearTimeout(this._lootCleanupTimeout);
-      this._lootCleanupTimeout = null;
     }
     try {
       this.tweens?.killAll?.();
@@ -824,10 +797,6 @@ export class BattleScene extends Phaser.Scene {
     if (this._recoveryController) {
       this._recoveryController.destroy();
       this._recoveryController = null;
-    }
-    if (this._lootFlowController) {
-      this._lootFlowController.destroy();
-      this._lootFlowController = null;
     }
     if (this._weaponArtController) {
       this._weaponArtController.destroy();
@@ -934,7 +903,6 @@ export class BattleScene extends Phaser.Scene {
 
     if (this.pauseOverlay?.hideForTransition) this.pauseOverlay.hideForTransition();
     this.pauseOverlay = null;
-    this.lootSettingsOverlay = null;
     this.debugOverlay = null;
 
     if (this._mobileHandlers) {
@@ -1467,23 +1435,9 @@ export class BattleScene extends Phaser.Scene {
         const handled = this.requestCancel({ cancelAction: true });
         if (handled) consumeEscEvent(this, event);
       },
-      rewindAndLootRoster: () => {
+      rewind: () => {
         if (this.isStoryInputLocked()) return;
         this.requestVisionRewind();
-        // Loot roster toggle during BATTLE_END (click button shouldn't trigger this)
-        if (
-          this.battleState === 'BATTLE_END' &&
-          this.lootGroup?.length > 0 &&
-          !this.isTransitioningOut &&
-          this.runManager
-        ) {
-          if (this.lootRosterVisible) {
-            this.hideLootRoster();
-          } else {
-            this._hideLootTooltip();
-            this.showLootRoster();
-          }
-        }
         this.refreshEndTurnControl();
       },
       roster: () => {
@@ -1535,7 +1489,7 @@ export class BattleScene extends Phaser.Scene {
     keyboard.on('keydown-V', this._gameplayKeyHandlers.viewUnit);
     keyboard.on('keydown-E', this._gameplayKeyHandlers.forceEndTurn);
     keyboard.on('keydown-ESC', this._gameplayKeyHandlers.cancel);
-    keyboard.on('keydown-R', this._gameplayKeyHandlers.rewindAndLootRoster);
+    keyboard.on('keydown-R', this._gameplayKeyHandlers.rewind);
     keyboard.on('keydown-O', this._gameplayKeyHandlers.roster);
     keyboard.on('keydown-D', this._gameplayKeyHandlers.danger);
     keyboard.on('keydown-W', this._gameplayKeyHandlers.wait);
@@ -1555,7 +1509,7 @@ export class BattleScene extends Phaser.Scene {
       keyboard.off('keydown-V', this._gameplayKeyHandlers.viewUnit);
       keyboard.off('keydown-E', this._gameplayKeyHandlers.forceEndTurn);
       keyboard.off('keydown-ESC', this._gameplayKeyHandlers.cancel);
-      keyboard.off('keydown-R', this._gameplayKeyHandlers.rewindAndLootRoster);
+      keyboard.off('keydown-R', this._gameplayKeyHandlers.rewind);
       keyboard.off('keydown-O', this._gameplayKeyHandlers.roster);
       keyboard.off('keydown-D', this._gameplayKeyHandlers.danger);
       keyboard.off('keydown-W', this._gameplayKeyHandlers.wait);
@@ -2238,18 +2192,7 @@ export class BattleScene extends Phaser.Scene {
           },
           roster: () => {
             if (this.isStoryInputLocked()) return;
-            if (
-              this.battleState === 'BATTLE_END' &&
-              this.lootGroup?.length > 0 &&
-              !this.isTransitioningOut &&
-              this.runManager
-            ) {
-              this._hideLootTooltip();
-              if (this.lootRosterVisible) this.hideLootRoster();
-              else this.showLootRoster();
-            } else {
-              this._onRosterClick();
-            }
+            this._onRosterClick();
           },
           objective: () => {
             if (this.isStoryInputLocked()) return;
@@ -2633,14 +2576,6 @@ export class BattleScene extends Phaser.Scene {
     if (lineKeys.length) this.registry?.get?.('meta')?.recordLinesPlayed?.(lineKeys);
     await this._showStorySequence(entries, { ...options, key: dialogueKey });
     if (!isCurrentBattleSession(this, session)) return;
-  }
-
-  _clearPostLootTransitionFallback() {
-    (this._lootFlowController ||= new LootFlowController(this))._clearPostLootTransitionFallback();
-  }
-
-  _startPostLootTransition() {
-    (this._lootFlowController ||= new LootFlowController(this))._startPostLootTransition();
   }
 
   /** A prologue chapter's guided step (select / move) still blocks free play. */
@@ -4047,7 +3982,6 @@ export class BattleScene extends Phaser.Scene {
     if (this.pauseOverlay?.visible || this.unitDetailOverlay?.visible || this.visionDialog)
       return false;
     if (this.rosterOverlay?.visible) return false;
-    if (this.lootSettingsOverlay || this.lootRosterVisible) return false;
 
     if (this._inputController?.isSelectionMenu() || this.battleState?.startsWith('SELECTING_'))
       return true;
@@ -4166,10 +4100,6 @@ export class BattleScene extends Phaser.Scene {
     if (this.inspectionPanel?.visible) return true;
     if (this.isMobileInput && this.inspectMode) return true;
     if (this.pauseOverlay?.visible) return true;
-    if (this.lootRosterVisible) return true;
-    // Only the legacy canvas loot screen fills lootGroup; the DOM reward flow's is always [].
-    if (this.battleState === 'BATTLE_END' && this.lootGroup?.length > 0 && !this.isTransitioningOut)
-      return true;
     if (this.isCancelableBattleState()) return true;
     if (allowPause && this.battleState === 'PLAYER_IDLE') return true;
     return false;
@@ -4235,29 +4165,10 @@ export class BattleScene extends Phaser.Scene {
       if (!this.pauseOverlay.closeActiveSubOverlay()) {
         this.pauseOverlay.hide();
       }
-    } else if (this.lootRosterVisible) {
-      this.hideLootRoster();
     } else if (!allowPause && this.isMobileInput && this.inspectMode) {
       this.inspectMode = false;
       this.clearInspectionVisuals();
       return true;
-    } else if (
-      this.battleState === 'BATTLE_END' &&
-      this.lootGroup?.length > 0 &&
-      !this.isTransitioningOut
-    ) {
-      // Toggle: a second ESC closes the open settings overlay instead of
-      // stacking another one on top of it.
-      if (this.lootSettingsOverlay?.visible) {
-        this.lootSettingsOverlay.hide();
-        this.lootSettingsOverlay = null;
-      } else {
-        this._hideLootTooltip();
-        this.lootSettingsOverlay = new SettingsOverlay(this, () => {
-          this.lootSettingsOverlay = null;
-        });
-        this.lootSettingsOverlay.show();
-      }
     } else if (this.isCancelableBattleState()) {
       this.handleCancel();
     } else if (allowPause && this.battleState === 'PLAYER_IDLE') {
@@ -4409,7 +4320,6 @@ export class BattleScene extends Phaser.Scene {
       this.turnManager?.currentPhase === 'player' &&
       !this.pauseOverlay?.visible &&
       !this.unitDetailOverlay?.visible &&
-      !this.lootSettingsOverlay &&
       this.battleState !== 'BATTLE_END'
     );
   }
@@ -4474,8 +4384,7 @@ export class BattleScene extends Phaser.Scene {
         this.battleState !== 'DEPLOY_SELECTION' &&
         this.battleState !== 'PAUSED' &&
         !this.pauseOverlay?.visible &&
-        !this.unitDetailOverlay?.visible &&
-        !this.lootSettingsOverlay;
+        !this.unitDetailOverlay?.visible;
       this.inspectButton.setVisible(enabled);
       this.inspectButton.setText(this.inspectMode ? '[Inspect: ON]' : '[Inspect: OFF]');
       if (enabled) {
@@ -4560,12 +4469,7 @@ export class BattleScene extends Phaser.Scene {
       'SELECTING_STAFF_ALLY',
       'SELECTING_STAFF_TILE',
     ];
-    if (
-      !rosterStates.includes(this.battleState) ||
-      !this.playerUnits ||
-      this.pauseOverlay?.visible ||
-      this.lootSettingsOverlay
-    )
+    if (!rosterStates.includes(this.battleState) || !this.playerUnits || this.pauseOverlay?.visible)
       return;
     if (this.unitDetailOverlay?.visible) {
       this.unitDetailOverlay.hide();
@@ -5654,191 +5558,13 @@ export class BattleScene extends Phaser.Scene {
 
   showBattleTradeUI(unitA, unitB) {
     if (this.inspectionPanel) this.inspectionPanel.hide();
-    const cam = this.cameras.main;
     this.battleState = 'TRADING';
-    if (hasDOMHost()) {
-      this.battleTradeMenu = new BattleTradeMenu(this, unitA, unitB);
-      return;
-    }
-
-    // Dark overlay
-    const overlay = this.add
-      .rectangle(cam.centerX, cam.centerY, 640, 480, 0x000000, 0.7)
-      .setDepth(400)
-      .setInteractive();
-    this.tradeUIObjects = [overlay];
-
-    // Title
-    const title = this.add
-      .text(cam.centerX, 30, 'TRADE ITEMS', {
-        fontFamily: 'monospace',
-        fontSize: '16px',
-        color: UI_PALETTE.accentText,
-        fontStyle: 'bold',
-      })
-      .setOrigin(0.5)
-      .setDepth(401);
-    this.tradeUIObjects.push(title);
-
-    // Unit names
-    const leftName = this.add
-      .text(160, 60, unitA.name, {
-        fontFamily: 'monospace',
-        fontSize: '13px',
-        color: UI_PALETTE.text,
-      })
-      .setOrigin(0.5)
-      .setDepth(401);
-    const rightName = this.add
-      .text(480, 60, unitB.name, {
-        fontFamily: 'monospace',
-        fontSize: '13px',
-        color: UI_PALETTE.text,
-      })
-      .setOrigin(0.5)
-      .setDepth(401);
-    const leftCounts = this.add
-      .text(
-        160,
-        76,
-        `Inventory ${(unitA.inventory || []).length}/${INVENTORY_MAX} | Consumables ${(unitA.consumables || []).length}/${CONSUMABLE_MAX}`,
-        { fontFamily: 'monospace', fontSize: '10px', color: UI_PALETTE.muted },
-      )
-      .setOrigin(0.5)
-      .setDepth(401);
-    const rightCounts = this.add
-      .text(
-        480,
-        76,
-        `Inventory ${(unitB.inventory || []).length}/${INVENTORY_MAX} | Consumables ${(unitB.consumables || []).length}/${CONSUMABLE_MAX}`,
-        { fontFamily: 'monospace', fontSize: '10px', color: UI_PALETTE.muted },
-      )
-      .setOrigin(0.5)
-      .setDepth(401);
-    this.tradeUIObjects.push(leftName, rightName, leftCounts, rightCounts);
-
-    // Give-only rows (headless fallback); the write is the controller's.
-    const giveCanvasItem = (giver, receiver, bag, item) => {
-      const result = battleTradeController(this).commit(
-        unitA,
-        unitB,
-        { holder: unitHolder(giver), bag, item },
-        { holder: unitHolder(receiver), bag, item: null },
-      );
-      if (!result.ok) return;
-      this.cleanupTradeUI();
-      this.showBattleTradeUI(unitA, unitB);
-    };
-
-    // Two-column item lists (weapons + consumables)
-    let yOffset = 90;
-    const drawItems = (unit, x, otherUnit) => {
-      const inventory = inventoryDisplayOrder(unit);
-      const consumables = unit.consumables || [];
-
-      // Weapons
-      inventory.forEach((item, i) => {
-        const hasCapacity = (otherUnit.inventory?.length || 0) < INVENTORY_MAX;
-        const noProf = !hasProficiency(otherUnit, item);
-        const suffix = noProf ? ` (${otherUnit.name} cannot equip)` : '';
-        const color = hasCapacity
-          ? noProf
-            ? UI_PALETTE.warn
-            : UI_PALETTE.text
-          : UI_PALETTE.lineStrong;
-        const btn = this.add
-          .text(
-            x,
-            yOffset + i * 20,
-            `${item === unit.weapon ? EQUIPPED_MARKER : ''}${item.name}${suffix}`,
-            {
-              fontFamily: 'monospace',
-              fontSize: '11px',
-              color,
-              backgroundColor: UI_PALETTE.panel,
-              padding: { x: 6, y: 2 },
-            },
-          )
-          .setOrigin(0.5)
-          .setDepth(401);
-
-        if (hasCapacity) {
-          btn.setInteractive({ useHandCursor: true });
-          btn.on('pointerover', () => btn.setColor(UI_PALETTE.accentText));
-          btn.on('pointerout', () => btn.setColor(color));
-          btn.on('pointerdown', (pointer) => {
-            if (pointer?.button !== 0) return;
-            giveCanvasItem(unit, otherUnit, 'inventory', item);
-          });
-        }
-        this.tradeUIObjects.push(btn);
-      });
-
-      // Consumables (below weapons)
-      const consumableOffset = inventory.length * 20;
-      consumables.forEach((item, i) => {
-        const hasCapacity = (otherUnit.consumables?.length || 0) < CONSUMABLE_MAX;
-        const color = hasCapacity ? UI_PALETTE.info : UI_PALETTE.lineStrong;
-        const suffix = hasCapacity ? '' : ' (consumables full)';
-        const btn = this.add
-          .text(x, yOffset + consumableOffset + i * 20, `${item.name}${suffix}`, {
-            fontFamily: 'monospace',
-            fontSize: '11px',
-            color,
-            backgroundColor: UI_PALETTE.panel,
-            padding: { x: 6, y: 2 },
-          })
-          .setOrigin(0.5)
-          .setDepth(401);
-
-        if (hasCapacity) {
-          btn.setInteractive({ useHandCursor: true });
-          btn.on('pointerover', () => btn.setColor(UI_PALETTE.accentText));
-          btn.on('pointerout', () => btn.setColor(color));
-          btn.on('pointerdown', (pointer) => {
-            if (pointer?.button !== 0) return;
-            giveCanvasItem(unit, otherUnit, 'consumables', item);
-          });
-        }
-        this.tradeUIObjects.push(btn);
-      });
-    };
-
-    drawItems(unitA, 160, unitB);
-    drawItems(unitB, 480, unitA);
-
-    // Done button
-    const doneBtn = this.add
-      .text(cam.centerX, cam.height - 40, '[ Done ]', {
-        fontFamily: 'monospace',
-        fontSize: '14px',
-        color: UI_PALETTE.text,
-        backgroundColor: UI_PALETTE.raised,
-        padding: { x: 16, y: 6 },
-      })
-      .setOrigin(0.5)
-      .setDepth(401)
-      .setInteractive({ useHandCursor: true });
-    doneBtn.on('pointerover', () => doneBtn.setColor(UI_PALETTE.accentText));
-    doneBtn.on('pointerout', () => doneBtn.setColor(UI_PALETTE.text));
-    doneBtn.on('pointerdown', (pointer) => {
-      if (pointer?.button !== 0) return;
-      this.cleanupTradeUI();
-      const tradeMutated = this.tradeMutatedThisSession;
-      this.showActionMenu(unitA);
-      this.tradeMutatedThisSession = tradeMutated;
-    });
-    this.tradeUIObjects.push(doneBtn);
-    this._pinToScreen(this.tradeUIObjects);
+    this.battleTradeMenu = new BattleTradeMenu(this, unitA, unitB);
   }
 
   cleanupTradeUI() {
     this.battleTradeMenu?.destroy();
     this.battleTradeMenu = null;
-    if (this.tradeUIObjects) {
-      this.tradeUIObjects.forEach((obj) => obj.destroy());
-      this.tradeUIObjects = null;
-    }
   }
 
   startSwapTargetSelection(unit) {
@@ -11720,46 +11446,6 @@ export class BattleScene extends Phaser.Scene {
     (this._postCombatController ||= new PostCombatController(this)).showLootScreen();
   }
 
-  getLootCardDetailLines(choice, item, cardWidth = 110) {
-    return LootScreenController.getCardDetailLines(this, choice, item, cardWidth);
-  }
-
-  /** Format accessory effects for loot card display. */
-  getAccessoryDetailText(item) {
-    return formatAccessoryDetail(item, {
-      separator: '\n',
-      statSeparator: '/',
-      fallback: 'Equip for passive bonus',
-      skills: this.gameData?.skills,
-    });
-  }
-
-  // -- Loot card hover tooltip ------------------------------------
-
-  _getLootTooltipText(choice, item) {
-    return LootScreenController.getTooltipText(this, choice, item);
-  }
-
-  _showLootTooltip(choice, item, cx, cardY, cardH) {
-    (this._lootFlowController ||= new LootFlowController(this))._showLootTooltip(
-      choice,
-      item,
-      cx,
-      cardY,
-      cardH,
-    );
-  }
-
-  _hideLootTooltip() {
-    (this._lootFlowController ||= new LootFlowController(this))._hideLootTooltip();
-  }
-
-  _clearLootTooltipTimer() {
-    (this._lootFlowController ||= new LootFlowController(this))._clearLootTooltipTimer();
-  }
-
-  // -- End loot tooltip ------------------------------------------
-
   /** Simple text wrapping helper. */
   wrapText(text, maxChars) {
     const value = typeof text === 'string' ? text : String(text ?? '');
@@ -11828,297 +11514,6 @@ export class BattleScene extends Phaser.Scene {
     const head = roomForText > 0 ? lastLine.slice(0, roomForText).trimEnd() : '';
     trimmed[lastIndex] = `${head}${ellipsis}`;
     return trimmed;
-  }
-
-  _setupLootPickerScroller({
-    pickerGroup,
-    rows,
-    topY,
-    bottomY,
-    rowHeight,
-    listLeft,
-    listRight,
-    onBack = null,
-    extraFocusTargets = [],
-  }) {
-    const setVisibleSafe = (obj, visible) => {
-      if (!obj) return;
-      if (typeof obj.setVisible === 'function') obj.setVisible(visible);
-      else obj.visible = visible;
-    };
-
-    const setInteractiveSafe = (obj, enabled) => {
-      if (!obj) return;
-      if (enabled) {
-        if (typeof obj.setInteractive === 'function') obj.setInteractive({ useHandCursor: true });
-        else if (obj.input) obj.input.enabled = true;
-        return;
-      }
-      if (typeof obj.disableInteractive === 'function') obj.disableInteractive();
-      else if (obj.input) obj.input.enabled = false;
-    };
-
-    const normalizedRowHeight = Math.max(1, Math.floor(rowHeight || 1));
-    const availableHeight = Math.max(0, (bottomY || 0) - (topY || 0));
-    const maxVisibleRows = Math.max(1, Math.floor(availableHeight / normalizedRowHeight));
-    const maxScrollOffset = Math.max(0, rows.length - maxVisibleRows);
-    const canScroll = maxScrollOffset > 0;
-    const rowBottomBound = topY + maxVisibleRows * normalizedRowHeight;
-    let scrollOffset = 0;
-    const detachHandlers = [];
-
-    let scrollUp = null;
-    let scrollDown = null;
-
-    const setArrowEnabled = (arrow, enabled) => {
-      if (!arrow) return;
-      if (typeof arrow.setAlpha === 'function') arrow.setAlpha(enabled ? 1 : 0.45);
-      if (typeof arrow.setColor === 'function')
-        arrow.setColor(enabled ? UI_PALETTE.info : UI_PALETTE.lineStrong);
-    };
-
-    const updateScrollArrows = () => {
-      if (!canScroll) return;
-      setArrowEnabled(scrollUp, scrollOffset > 0);
-      setArrowEnabled(scrollDown, scrollOffset < maxScrollOffset);
-    };
-
-    const applyLayout = () => {
-      for (let i = 0; i < rows.length; i++) {
-        const row = rows[i];
-        const visibleIndex = i - scrollOffset;
-        const visible = visibleIndex >= 0 && visibleIndex < maxVisibleRows;
-        const centerY = topY + visibleIndex * normalizedRowHeight + normalizedRowHeight / 2;
-        if (typeof row?.setCenterY === 'function') row.setCenterY(centerY);
-        const objects = Array.isArray(row?.objects) ? row.objects : [];
-        for (const obj of objects) setVisibleSafe(obj, visible);
-        if (row?.inputTarget && row?.selectable) {
-          setInteractiveSafe(row.inputTarget, visible);
-        }
-      }
-      updateScrollArrows();
-    };
-
-    const setScrollOffset = (nextOffset) => {
-      const clamped = Math.max(0, Math.min(maxScrollOffset, nextOffset));
-      if (clamped === scrollOffset) return;
-      scrollOffset = clamped;
-      applyLayout();
-    };
-
-    if (canScroll) {
-      const camWidth = Number(this.cameras?.main?.width) || 640;
-      const arrowX = Math.min(listRight + 18, camWidth - 10);
-      scrollUp = this.add
-        .text(arrowX, topY + 10, '^', {
-          fontFamily: 'monospace',
-          fontSize: '14px',
-          color: UI_PALETTE.info,
-        })
-        .setOrigin(0.5)
-        .setDepth(713)
-        .setInteractive({ useHandCursor: true });
-      scrollDown = this.add
-        .text(arrowX, rowBottomBound - 10, 'v', {
-          fontFamily: 'monospace',
-          fontSize: '14px',
-          color: UI_PALETTE.info,
-        })
-        .setOrigin(0.5)
-        .setDepth(713)
-        .setInteractive({ useHandCursor: true });
-      const hint = this.add
-        .text(arrowX, rowBottomBound + 2, 'Scroll', {
-          fontFamily: 'monospace',
-          fontSize: '8px',
-          color: UI_PALETTE.lineStrong,
-        })
-        .setOrigin(0.5, 0)
-        .setDepth(713);
-      pickerGroup.push(scrollUp, scrollDown, hint);
-
-      scrollUp.on('pointerdown', (pointer) => {
-        if (pointer?.button !== 0) return;
-        setScrollOffset(scrollOffset - 1);
-      });
-      scrollDown.on('pointerdown', (pointer) => {
-        if (pointer?.button !== 0) return;
-        setScrollOffset(scrollOffset + 1);
-      });
-
-      if (this.input?.on && this.input?.off) {
-        const wheelHandler = (pointer, _gameObjects, _deltaX, deltaY) => {
-          if (!pointer || !Number.isFinite(deltaY) || deltaY === 0) return;
-          if (pointer.x < listLeft || pointer.x > listRight) return;
-          if (pointer.y < topY || pointer.y > rowBottomBound) return;
-          setScrollOffset(scrollOffset + (deltaY > 0 ? 1 : -1));
-        };
-        this.input.on('wheel', wheelHandler);
-        detachHandlers.push(() => this.input.off('wheel', wheelHandler));
-      }
-    }
-
-    if (this.input?.keyboard?.on && this.input?.keyboard?.off) {
-      const keyHandler = (event) => {
-        const key = String(event?.key ?? event?.code ?? '').toLowerCase();
-        if (!key) return;
-        if ((key === 'escape' || key === 'esc') && typeof onBack === 'function') {
-          if (typeof event?.preventDefault === 'function') event.preventDefault();
-          onBack();
-          return;
-        }
-        if (!canScroll) return;
-
-        let nextOffset = scrollOffset;
-        if (key === 'arrowdown' || key === 'down') nextOffset += 1;
-        else if (key === 'arrowup' || key === 'up') nextOffset -= 1;
-        else if (key === 'pagedown') nextOffset += maxVisibleRows;
-        else if (key === 'pageup') nextOffset -= maxVisibleRows;
-        else if (key === 'home') nextOffset = 0;
-        else if (key === 'end') nextOffset = maxScrollOffset;
-        else return;
-
-        if (typeof event?.preventDefault === 'function') event.preventDefault();
-        setScrollOffset(nextOffset);
-      };
-      this.input.keyboard.on('keydown', keyHandler);
-      detachHandlers.push(() => this.input.keyboard.off('keydown', keyHandler));
-    }
-
-    applyLayout();
-
-    // --- Gamepad/keyboard focus over selectable rows + extra buttons ----------
-    // A ring tracks the selectable row targets (scroll follows it) plus any extra
-    // buttons (Convoy / Back). The loot-card ring beneath auto-hides while this
-    // picker scope is on top (inputFocus onTopChange). Torn down with the picker.
-    const focusEntries = [];
-    for (let i = 0; i < rows.length; i++) {
-      if (rows[i]?.selectable && rows[i]?.inputTarget) {
-        focusEntries.push({ target: rows[i].inputTarget, rowIndex: i });
-      }
-    }
-    for (const extra of extraFocusTargets) {
-      if (extra) focusEntries.push({ target: extra, rowIndex: -1 });
-    }
-
-    if (focusEntries.length > 0) {
-      const pickerFocus = new BoundingFocusController(this, 715);
-      pickerFocus.setObjects(
-        focusEntries.map((e) => e.target),
-        true,
-      );
-
-      const ensureRowVisible = (rowIdx) => {
-        if (rowIdx < 0) return;
-        if (rowIdx < scrollOffset) setScrollOffset(rowIdx);
-        else if (rowIdx >= scrollOffset + maxVisibleRows) {
-          setScrollOffset(rowIdx - maxVisibleRows + 1);
-        }
-      };
-
-      const moveFocus = (delta) => {
-        if (!delta) return;
-        pickerFocus.move(delta);
-        const entry = focusEntries[pickerFocus.index];
-        if (entry) {
-          ensureRowVisible(entry.rowIndex);
-          pickerFocus.refresh();
-        }
-      };
-
-      const scopeOwner = {}; // unique identity for this picker instance
-      const handler = (action, payload) => {
-        switch (action) {
-          case InputAction.NAVIGATE:
-            moveFocus(payload?.dy || 0);
-            break;
-          case InputAction.CONFIRM:
-            pickerFocus.activate(); // -> the row/convoy/back button's pointerdown
-            break;
-          case InputAction.CANCEL:
-          case InputAction.PAUSE:
-            if (typeof onBack === 'function') onBack();
-            break;
-        }
-      };
-      pushInputScope(scopeOwner, handler);
-      detachHandlers.push(() => {
-        popInputScope(scopeOwner);
-        pickerFocus.destroy();
-      });
-    }
-
-    return () => {
-      for (const detach of detachHandlers) detach();
-    };
-  }
-
-  showForgeLootPicker(whetstone, lootGroup, cardIdx) {
-    LootScreenController.renderForgePicker(this, whetstone, lootGroup, cardIdx);
-  }
-
-  /** Step 2: pick which weapon to forge. */
-  showForgeWeaponPicker(whetstone, unit, lootGroup, cardIdx) {
-    (this._lootFlowController ||= new LootFlowController(this)).showForgeWeaponPicker(
-      whetstone,
-      unit,
-      lootGroup,
-      cardIdx,
-    );
-  }
-
-  /** Step 3 (Silver Whetstone only): pick which stat to forge. */
-  showForgeStatPickerLoot(whetstone, weapon, lootGroup, cardIdx) {
-    (this._lootFlowController ||= new LootFlowController(this)).showForgeStatPickerLoot(
-      whetstone,
-      weapon,
-      lootGroup,
-      cardIdx,
-    );
-  }
-
-  /** Show unit picker to give a loot item to a roster unit. */
-  showLootUnitPicker(item, lootGroup, cardIdx) {
-    LootScreenController.renderUnitPicker(this, item, lootGroup, cardIdx);
-  }
-
-  /** Show unit picker for stat boost items. */
-  showStatBoostUnitPicker(item, lootGroup, cardIdx) {
-    LootScreenController.renderStatBoostPicker(this, item, lootGroup, cardIdx);
-  }
-
-  showConsumableUnitPicker(item, lootGroup, cardIdx) {
-    LootScreenController.renderConsumableUnitPicker(this, item, lootGroup, cardIdx);
-  }
-
-  /** Show compact read-only roster viewer during loot screen. */
-  showLootRoster() {
-    (this._lootFlowController ||= new LootFlowController(this)).showLootRoster();
-  }
-
-  /** Hide loot roster viewer. */
-  hideLootRoster() {
-    (this._lootFlowController ||= new LootFlowController(this)).hideLootRoster();
-  }
-
-  /**
-   * Unified exit path for all loot picks. Handles elite pick-2 counter.
-   * Non-elite: immediate cleanup. Elite: gray out card, decrement, cleanup at 0.
-   */
-  finalizeLootPick(lootGroup, cardIndex) {
-    (this._lootFlowController ||= new LootFlowController(this)).finalizeLootPick(
-      lootGroup,
-      cardIndex,
-    );
-  }
-
-  /** Clean up loot screen and transition. */
-  cleanupLootScreen(lootGroup) {
-    (this._lootFlowController ||= new LootFlowController(this)).cleanupLootScreen(lootGroup);
-  }
-
-  scheduleLootCleanup(lootGroup) {
-    (this._lootFlowController ||= new LootFlowController(this)).scheduleLootCleanup(lootGroup);
   }
 
   showLootStatus(message, color = UI_PALETTE.bad) {

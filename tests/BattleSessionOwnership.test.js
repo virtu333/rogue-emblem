@@ -10,17 +10,16 @@ const require = createRequire(import.meta.url);
 const PhaserSceneManager = require('phaser/src/scene/SceneManager.js');
 const PhaserSystems = require('phaser/src/scene/Systems.js');
 const EventEmitter = require('eventemitter3');
+import { installMenuDom } from './helpers/menuDom.js';
 vi.mock('phaser', () => ({ default: { Scene: class {} } }));
 vi.mock('../src/utils/errorReporter.js', () => ({ reportAsyncError: vi.fn() }));
 import { DialogueOverlay } from '../src/ui/DialogueOverlay.js';
-import { LootFlowController } from '../src/ui/LootFlowController.js';
 import { AbilityController } from '../src/ui/AbilityController.js';
 import { PostCombatController } from '../src/ui/PostCombatController.js';
 import { HealController } from '../src/ui/HealController.js';
 import { BattleScene } from '../src/scenes/BattleScene.js';
 import { reportAsyncError } from '../src/utils/errorReporter.js';
 import { isCurrentBattleSession } from '../src/ui/BattleSession.js';
-import { LootScreenController } from '../src/ui/LootScreenController.js';
 import { BossRecruitOverlay } from '../src/ui/BossRecruitOverlay.js';
 import { BattleSuspendController } from '../src/ui/BattleSuspendController.js';
 import { completeBattleAction } from '../src/ui/BattleActionCompletion.js';
@@ -53,17 +52,10 @@ function restart(scene) {
   scene._combatSpeedSnapshot = 3;
 }
 function attachDialogue(scene) {
-  const display = () => {
-    let item;
-    item = new Proxy({ destroy: vi.fn() }, { get: (target, key) => target[key] || (() => item) });
-    return item;
-  };
-  scene.cameras = { main: { centerX: 320, centerY: 240, width: 640, height: 480 } };
-  scene.add = { rectangle: display, text: display };
+  installMenuDom(vi);
   scene.registry = { get: () => null };
   scene.events = { once() {}, off() {} };
   scene.textures = { exists: () => false };
-  scene.input = { keyboard: { addKey: () => ({ once() {}, off() {} }) } };
   scene.time = { delayedCall: () => ({ remove() {} }) };
   scene.dialogueOverlay = new DialogueOverlay(scene);
   return scene.dialogueOverlay;
@@ -412,21 +404,6 @@ describe('originating battle session ownership', () => {
     expect(scene.battleState).toBe('PLAYER_IDLE');
     expect(scene._battleSession).toBe(2);
   });
-  it('queued old loot cleanup cannot clear replacement flags or destroy its screen', async () => {
-    const { scene } = sceneWithPendingTween();
-    const controller = new LootFlowController(scene);
-    const cleanup = vi.spyOn(controller, 'cleanupLootScreen');
-    controller.scheduleLootCleanup([]);
-    const timeout = scene._lootCleanupTimeout;
-    restart(scene);
-    scene._lootCleanupScheduled = true;
-    scene._lootCleanupTimeout = 'new timer';
-    await drain();
-    clearTimeout(timeout);
-    expect(scene._lootCleanupScheduled).toBe(true);
-    expect(scene._lootCleanupTimeout).toBe('new timer');
-    expect(cleanup).not.toHaveBeenCalled();
-  });
   it('the current creating scene can persist before Phaser reaches RUNNING, while old owners remain rejected', () => {
     const { scene } = sceneWithPendingTween();
     const oldSession = scene._battleSession;
@@ -659,18 +636,6 @@ describe('checkpoint retry uses the live save owner', () => {
     expect(rm.battleInProgress.checkpoint).toEqual(before);
     expect(scene.reseedBattleRng).toHaveBeenCalledTimes(reseeds);
   });
-  it('init resets parked loot cleanup flags for the replacement battle', () => {
-    const { scene } = sceneWithPendingTween();
-    scene._lootCleanupScheduled = true;
-    scene._lootResolving = true;
-    scene._lootCleanedUp = true;
-    restart(scene);
-    expect([scene._lootCleanupScheduled, scene._lootResolving, scene._lootCleanedUp]).toEqual([
-      false,
-      false,
-      false,
-    ]);
-  });
 });
 
 it('missing origin tokens never grant mutation permission, including an uninitialized scene', () => {
@@ -774,31 +739,6 @@ describe('required operation origins protect a live replacement save', () => {
 });
 
 describe('previous-session continuations leave replacement state intact', () => {
-  it('a previous post-combat controller cannot initialize a replacement loot screen', () => {
-    const { scene } = liveCheckpointHost();
-    const controller = new PostCombatController(scene);
-    restart(scene);
-    scene._elitePicksRemaining = 7;
-    scene._lootCleanedUp = true;
-    scene._lootResolving = true;
-    const render = vi.spyOn(controller, '_showMasteryNotice').mockImplementation(() => {});
-    const cards = vi
-      .spyOn(LootScreenController.prototype, 'renderCards')
-      .mockImplementation(() => {});
-    try {
-      controller.showLootScreen();
-      expect([scene._elitePicksRemaining, scene._lootCleanedUp, scene._lootResolving]).toEqual([
-        7,
-        true,
-        true,
-      ]);
-      expect(scene._lootController).toBeUndefined();
-      expect(render).not.toHaveBeenCalled();
-    } finally {
-      render.mockRestore();
-      cards.mockRestore();
-    }
-  });
   it('a stale boss-recruit pick cannot clear the new offer or add a recruit', () => {
     const { scene, store } = liveCheckpointHost();
     const controller = new PostCombatController(scene);

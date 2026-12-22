@@ -34,7 +34,6 @@ function idleScene(hud) {
     unitDetailOverlay: null,
     inspectionPanel: { visible: false, hide: vi.fn() },
     pauseOverlay: null,
-    lootRosterVisible: false,
     lootGroup: [],
     debugOverlay: null,
     selectedUnit: null,

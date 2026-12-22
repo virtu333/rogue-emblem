@@ -7,16 +7,7 @@
 // ordinary road.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('phaser', () => ({
-  default: {
-    Scene: class {},
-    Math: { Clamp: (v, min, max) => Math.min(max, Math.max(min, v)) },
-  },
-}));
-vi.mock('../src/utils/domUI.js', async (importOriginal) => ({
-  ...(await importOriginal()),
-  hasDOMHost: () => true,
-}));
+vi.mock('phaser', () => ({ default: { Scene: class {} } }));
 vi.mock('../src/ui/HintDisplay.js', () => ({
   showImportantHint: vi.fn(async () => 'back'),
   showMinorHint: vi.fn(),

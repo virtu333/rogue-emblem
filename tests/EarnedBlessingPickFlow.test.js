@@ -71,7 +71,6 @@ import {
   takeEarnedBlessing,
 } from '../src/engine/EarnedBlessings.js';
 import { PostCombatController } from '../src/ui/PostCombatController.js';
-import { LootFlowController } from '../src/ui/LootFlowController.js';
 import { NodeMapScene } from '../src/scenes/NodeMapScene.js';
 import { EarnedBlessingPick } from '../src/ui/EarnedBlessingPick.js';
 import {
@@ -377,7 +376,6 @@ describe('the battle path: the pick before the act advance', () => {
     });
     const done = new PostCombatController(scene).transitionAfterBattle();
     await vi.waitFor(() => expect(dialogNamed(doc, 'An earned blessing')).toBeTruthy());
-    expect(scene._earnedPickActive).toBe(true);
     expect(rm.currentAct).toBe('act1');
     const take = buttonIn(dialogNamed(doc, 'An earned blessing'), 'Take');
     expect(take.disabled).toBe(true); // nothing chosen yet
@@ -392,7 +390,6 @@ describe('the battle path: the pick before the act advance', () => {
     expect(rm.currentAct).toBe('act2');
     expect(rm.visionChargesRemaining).toBe(visionAfterBoss + 1);
     expect(rm.earnedBlessingPicks.act1).toMatchObject({ status: 'taken', chosen: 'second_dawn' });
-    expect(scene._earnedPickActive).toBe(false);
     expect(dialogNamed(doc, 'An earned blessing')).toBeUndefined();
   });
 
@@ -513,112 +510,6 @@ describe('the battle path: what comes before the pick, and its save', () => {
     const hints = vi.mocked(showMinorHint).mock.calls.map((c) => c[1]);
     expect(hints.includes(EARNED_PICK_SAVE_FAILED)).toBe(warned);
     expect(rm.currentAct).toBe('act2'); // the act advance's save tries again
-  });
-});
-
-describe('the post-loot fallback never cuts the pick off, nor what follows it', () => {
-  function fallbackScene(extra = {}) {
-    return {
-      _battleSession: 1,
-      _earnedPickActive: true,
-      _storyLocked: false,
-      isStoryInputLocked() {
-        return this._storyLocked;
-      },
-      forceTransitionAfterBattle: vi.fn(),
-      // The transition is waiting on the pick: it never settles in these tests.
-      transitionAfterBattle: () => new Promise(() => {}),
-      ...extra,
-    };
-  }
-
-  it('holds while the pick is open; once it closes, a story beat keeps its 30 s from the close', async () => {
-    // Failure: the 8 s fallback forces the route map under an open pick, or (the pick open past
-    // the 30 s grace) fires the moment it closes, cutting the act card and story off.
-    vi.useFakeTimers();
-    const scene = fallbackScene();
-    new LootFlowController(scene)._startPostLootTransition();
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(scene.forceTransitionAfterBattle).not.toHaveBeenCalled();
-    scene._earnedPickActive = false; // Take: the act transition's story begins
-    scene._storyLocked = true;
-    await vi.advanceTimersByTimeAsync(29_000);
-    expect(scene.forceTransitionAfterBattle).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(2_000);
-    expect(scene.forceTransitionAfterBattle).toHaveBeenCalledTimes(1);
-  });
-
-  it('once the pick closes with no story beat, the transition still has its own 8 s', async () => {
-    // Failure: the re-check ignores POST_LOOT_TRANSITION_TIMEOUT_MS after a long pick, so the
-    // fallback fires within a quarter second of the close (the act advance and its save are
-    // still running).
-    vi.useFakeTimers();
-    const scene = fallbackScene();
-    new LootFlowController(scene)._startPostLootTransition();
-    await vi.advanceTimersByTimeAsync(20_000);
-    scene._earnedPickActive = false;
-    await vi.advanceTimersByTimeAsync(7_000);
-    expect(scene.forceTransitionAfterBattle).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(2_000);
-    expect(scene.forceTransitionAfterBattle).toHaveBeenCalledTimes(1);
-  });
-
-  it('a pick held 40 s, then Take: the act story plays out and the fallback never fires', async () => {
-    // Failure (the review's repro): the grace was counted from the transition's start, so the
-    // story that follows a long pick (_storyDialogueActive) is cut off by a forced exit.
-    vi.useFakeTimers();
-    const { doc } = withDom();
-    const rm = freshRun({ seed: 9310 });
-    winAct(rm);
-    const scene = battleScene(rm, {
-      isStoryInputLocked: () => scene._storyDialogueActive === true,
-      _showStoryDialogueOnce: vi.fn(() => {
-        scene._storyDialogueActive = true;
-        return new Promise((resolve) =>
-          setTimeout(() => {
-            scene._storyDialogueActive = false;
-            resolve();
-          }, 20_000),
-        );
-      }),
-    });
-    const controller = new PostCombatController(scene);
-    scene.transitionAfterBattle = () => controller.transitionAfterBattle();
-    new LootFlowController(scene)._startPostLootTransition();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(dialogNamed(doc, 'An earned blessing')).toBeTruthy();
-    await vi.advanceTimersByTimeAsync(40_000);
-    pickCards(doc)[0].click();
-    buttonIn(dialogNamed(doc, 'An earned blessing'), 'Take').click();
-    await vi.advanceTimersByTimeAsync(1_000); // the seal, then the act story begins
-    expect(rm.currentAct).toBe('act2');
-    expect(scene._storyDialogueActive).toBe(true);
-    await vi.advanceTimersByTimeAsync(15_000);
-    expect(scene._storyDialogueActive).toBe(true);
-    expect(scene.forceTransitionAfterBattle).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(10_000); // the story ends; the route map opens
-    expect(vi.mocked(transitionToScene).mock.calls.map((c) => c[1])).toEqual(['NodeMap']);
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(scene.forceTransitionAfterBattle).not.toHaveBeenCalled();
-  });
-
-  it('a scene shut down under an open pick, and the next battle, hold nothing', async () => {
-    // Failure: the pick's promise never settles on shutdown, so `_earnedPickActive` stays true on
-    // the reused scene and the next battle's post-loot fallback never fires.
-    withDom();
-    const rm = freshRun({ seed: 9311 });
-    winAct(rm);
-    const scene = battleScene(rm);
-    void new PostCombatController(scene).transitionAfterBattle();
-    await vi.waitFor(() => expect(scene._earnedPickActive).toBe(true));
-    scene._battleSession = 2; // the scene is left (a quit, a crash recovery)
-    scene.events.emit('shutdown');
-    expect(scene._earnedPickActive).toBe(false);
-
-    const reused = Object.create(BattleScene.prototype);
-    reused._earnedPickActive = true;
-    BattleScene.prototype.init.call(reused, { gameData: { skills: [] } });
-    expect(reused._earnedPickActive).toBe(false);
   });
 });
 

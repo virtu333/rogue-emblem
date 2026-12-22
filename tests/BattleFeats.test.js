@@ -12,6 +12,7 @@
 // - the prologue or a scripted chapter counts anything;
 // - a victory whose commit failed is recorded; the deeds' scratch is read after it is cleared.
 
+import { oweVictory } from '../src/engine/AchievementFacts.js';
 import { describe, expect, it } from 'vitest';
 import {
   battleAchievementFacts,
@@ -297,7 +298,14 @@ describe('the scene seam', () => {
     scene.registry = {
       get: (key) =>
         key === 'meta'
-          ? { recordAchievementFacts: (f) => (calls.push(f), ['first_blood']), getDefeatedByCount: () => 0 } // prettier-ignore
+          ? {
+              recordAchievementFacts: (f, options) => {
+                calls.push(f);
+                options?.onSaved?.();
+                return f.battle ? ['first_blood'] : [];
+              },
+              getDefeatedByCount: () => 0,
+            }
           : null,
     };
     const survivor = { isCommander: true, _battleDeeds: { kills: 2, bossNames: [] } };
@@ -305,9 +313,10 @@ describe('the scene seam', () => {
     // The deeds commit clears the scratch after this point; the facts already hold it.
     delete survivor._battleDeeds;
     expect(calls).toEqual([]);
-    expect(recordVictory(scene, facts)).toEqual(['first_blood']);
+    oweVictory(scene.runManager, facts);
+    expect(recordVictory(scene)).toEqual(['first_blood']);
     expect(calls[0].battle).toMatchObject({ standard: true, foesDefeated: 2, actId: 'act2' });
-    expect(recordVictory(scene, null)).toEqual([]);
+    expect(recordVictory(scene)).toEqual([]);
   });
 });
 

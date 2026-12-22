@@ -45,17 +45,6 @@ export class RunSetupMenu {
       return false;
     };
   }
-  navigate(delta) {
-    if (this.scene.isTransitioning) return;
-    // The shrine: its blessings, the gift (when one is offered), then No blessing, last.
-    const count = this.kind === 'blessing' ? this.scene._skipIndex() + 1 : this.scene.modes.length;
-    this.scene.selectedIndex = (this.scene.selectedIndex + delta + count) % count;
-    this.render();
-    (
-      this.surface.body.querySelector('[data-focus="confirm"]:not(:disabled)') ||
-      this.surface.body.querySelector(`[data-focus="choice-${this.scene.selectedIndex}"]`)
-    )?.focus();
-  }
   render() {
     const s = this.scene,
       blessing = this.kind === 'blessing';

@@ -396,7 +396,6 @@ describe('state registration for SELECTING_ABILITY_TILE', () => {
     scene.turnManager = { currentPhase: 'player' };
     scene.pauseOverlay = null;
     scene.unitDetailOverlay = null;
-    scene.lootSettingsOverlay = null;
     expect(scene.canForceEndTurn()).toBe(true);
   });
 
@@ -465,7 +464,6 @@ describe('ability execution blocks input while resolving', () => {
     scene.isStoryInputLocked = () => false;
     scene.pauseOverlay = null;
     scene.unitDetailOverlay = null;
-    scene.lootSettingsOverlay = null;
     scene.visionDialog = null;
     scene.visionSnapshot = {};
   }
