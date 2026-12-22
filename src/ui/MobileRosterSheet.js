@@ -9,7 +9,7 @@ import { rosterDeploySlots } from '../engine/BattleDeployCount.js';
 import { saveServiceRun } from './serviceSave.js';
 import { skillScrollText, weaponArtScrollText } from './weaponArtDisplay.js';
 import { appendItemArtDetails } from './ItemArtDetails.js';
-import { itemUsageText } from '../engine/ItemUsage.js';
+import { itemUsageText, usedItemText } from '../engine/ItemUsage.js';
 import { goldPouchValue } from '../engine/GoldPouch.js';
 import {
   statusDescriptions,
@@ -1775,6 +1775,7 @@ export class MobileRosterSheet {
           return;
         }
         const gold = action === 'use' ? goldPouchValue(item) : 0;
+        const hpBefore = unit.currentHP;
         const result = rosterItemAction(this.run, unit, item, action);
         if (!result && ['heal', 'healFull', 'cureHeal'].includes(item.effect))
           this.scene.registry.get('audio')?.playSFX('sfx_heal');
@@ -1784,7 +1785,9 @@ export class MobileRosterSheet {
           result ||
             (gold > 0
               ? `${item.name}: +${gold} G.${this.persistNow()}`
-              : `${label}: ${item.name}${warning ? `. ${warning}` : ''}${this.persistNow()}`),
+              : action === 'use'
+                ? `${usedItemText(unit, item, hpBefore)}${this.persistNow()}`
+                : `${label}: ${item.name}${warning ? `. ${warning}` : ''}${this.persistNow()}`),
         );
       },
       reason,

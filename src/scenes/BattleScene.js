@@ -14,7 +14,8 @@ import {
   discardHistoryPath,
   resetHistoryRecording,
 } from '../ui/BattleHistoryRecorder.js';
-import { hydrateBattleTimeline } from '../engine/BattleTimeline.js';
+import { hydrateBattleTimeline, resolveRewindGranularity } from '../engine/BattleTimeline.js';
+import { rewindScopeNote } from '../engine/Guidance.js';
 import { bannerHoldFact, combatTimelineFacts } from '../engine/BattleTimelineFacts.js';
 import { createBattleRng, keyedBattleRandom } from '../engine/BattleRng.js';
 import { AttackFlowController } from '../ui/AttackFlowController.js';
@@ -994,6 +995,7 @@ export class BattleScene extends Phaser.Scene {
   // the SAME methods mouse/keyboard use. NAVIGATE/CONFIRM are context-sensitive:
   // they drive the action-menu focus while it is open, else the grid cursor.
   _onInputAction(action, payload) {
+    this._mobileBattleHud?.setTouchDriven?.(false); // a pad press: its menu cursor shows
     if (this.isStoryInputLocked()) return;
     if (
       (this.battleState === 'SELECTING_TARGET' || this.battleState === 'SHOWING_FORECAST') &&
@@ -9998,7 +10000,9 @@ export class BattleScene extends Phaser.Scene {
                   showContextualHint(
                     this,
                     'battle_vision_scope_v2',
-                    'Rewind lists every moment you can return to: before each unit acted this turn, and earlier turns. Tap one to preview it for free; Rewind here spends 1 charge. Black Sun returns to turn starts only. Repeating the same actions keeps the same outcomes. Charges last the run, with +1 after each act boss.',
+                    rewindScopeNote(
+                      resolveRewindGranularity(this.battleParams?.difficultyId) === 'turn',
+                    ),
                   );
               },
               { phase: 'player', turn },

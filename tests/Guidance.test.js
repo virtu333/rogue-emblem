@@ -327,6 +327,21 @@ describe('GuidanceController moments', () => {
     expect(g.pick()?.id).not.toBe('guide_fragile_in_reach');
   });
 
+  it('says nothing about attacking on a tile the unit came to for Talk', () => {
+    const { scene, sera } = guidanceScene();
+    Object.assign(scene, {
+      battleState: 'UNIT_ACTION_MENU',
+      selectedUnit: sera,
+      preMoveLoc: { col: 2, row: 2 },
+      getUsableStaves: () => [],
+      _mobileBattleHud: { menu: { items: [{ label: 'Equip' }, { label: 'Wait' }] } },
+    });
+    const g = new GuidanceController(scene);
+    expect(g.pick()?.id).toBe('guide_no_attack');
+    scene._mobileBattleHud.menu.items.push({ label: 'Talk' });
+    expect(g.pick()?.id).not.toBe('guide_no_attack');
+  });
+
   it('teaches healing when a healer is selected and an ally is hurt', () => {
     const { scene, sera, edric } = guidanceScene();
     edric.currentHP = 14;

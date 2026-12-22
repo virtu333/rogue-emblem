@@ -121,6 +121,8 @@ test('a fresh prologue teaches the forecast as a note, the Fort, the triangle an
     await expect.poll(() => forecast.locator('..').evaluate((e) => e.inert)).toBe(true);
     expect(await note.getByRole('button', { name: 'Continue', exact: true }).count()).toBe(1);
     await expect(page.locator('.mb-tutorial-forecast')).toBeVisible();
+    // The note takes half the short screen, so the forecast above it keeps only its numbers.
+    await expect(page.locator('.mb-tutorial-forecast .mb-eyebrow').first()).toBeHidden();
     await expect
       .poll(
         async () => {

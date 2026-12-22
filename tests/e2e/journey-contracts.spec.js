@@ -235,7 +235,7 @@ test('the preparation note waits for a battle that left someone below half HP, a
       await expect(notes).toContainText(
         'Edric ended that battle badly hurt. HP carries between battles',
       );
-      await expect(notes).toContainText('Roster › Item heals now');
+      await expect(notes).toContainText('Roster › Equipment heals now');
       await expect(async () => {
         if (await notes.count())
           await notes.getByRole('button', { name: 'Continue', exact: true }).tap({ timeout: 1000 }).catch(() => {}); // prettier-ignore

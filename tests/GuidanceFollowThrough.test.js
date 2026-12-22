@@ -116,7 +116,7 @@ describe('the notes', () => {
       'Knights shrug off swords. Magic hits RES.',
     );
     expect(guidanceText('guide_prepare', { hurt: { name: 'Bram' } })).toBe(
-      "Bram ended that battle badly hurt. HP carries between battles: staves refill, consumables don't. Roster › Item heals now, or a church or ruins Rest heals everyone.",
+      "Bram ended that battle badly hurt. HP carries between battles: staves refill, consumables don't. Roster › Equipment heals now, or a church or ruins Rest heals everyone.",
     );
     expect(guidanceText('guide_specialist_dance', { unit: { name: 'Lyre' } })).toMatch(
       /^Lyre dances: move next to an ally who has already acted and choose Dance/,

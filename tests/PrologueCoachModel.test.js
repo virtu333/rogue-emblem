@@ -183,6 +183,7 @@ describe('Prologue coach: which actions the open menu offers', () => {
         menu: ['Attack', 'Heal', 'Wait'],
       });
       expect(state).toMatchObject({ id: 'act-heal', goal: 'Heal Tamsin' });
+      expect(state.detail).toContain('Choose Staff'); // the row's own name
       expect(state.detail).not.toContain('forecast');
     });
 

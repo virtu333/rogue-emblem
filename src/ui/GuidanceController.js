@@ -59,6 +59,12 @@ import {
 import { hasDOMHost } from '../utils/domUI.js';
 import { TILE_SIZE } from '../utils/constants.js';
 import { showGuidanceNote } from './GuidanceNote.js';
+import { availableMenuLabels } from './prologueCoachModel.js';
+
+// Commands that are a reason to be on this tile: with one open, "no enemy is in reach" is
+// beside the point (it covered the first Talk of a run).
+const OTHER_JOBS = /^(Talk|Seize|Escape|Staff|Dance|Smash|Unweave)\b/;
+const hasOtherJob = (labels) => labels.some((label) => OTHER_JOBS.test(label));
 
 const COACH_NOTES_PER_BATTLE = 2;
 // The unit's own planning: selected, walking to a tile, choosing an action.
@@ -240,6 +246,7 @@ export class GuidanceController {
         return { id: 'guide_fragile_in_reach', context: { unit, count, touch }, anchor: unit };
       if (
         moved &&
+        !hasOtherJob(availableMenuLabels(s)) &&
         coach('guide_no_attack') &&
         this.noTargetAttackReason(unit, s.findAttackTargets?.(unit) || [])
       )

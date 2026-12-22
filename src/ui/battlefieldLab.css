@@ -368,7 +368,6 @@ html.touch-ui .battlefield-lab .mobile-battle-hud {
 .battlefield-lab .mb-summary .mb-hp {
   grid-column: 2;
   grid-row: 1;
-  color: var(--re-good);
 }
 .battlefield-lab .mb-summary .mb-detail {
   grid-column: 1 / -1;

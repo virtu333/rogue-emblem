@@ -96,7 +96,7 @@ export function prologueCoachState(s) {
         id: 'act-heal',
         chapter: 'fight',
         goal: `Heal ${hurt.name}`,
-        detail: `Choose Heal, then ${hurt.name}. The staff works from here; attacking can wait.`,
+        detail: `Choose Staff, then ${hurt.name}. The staff works from here; attacking can wait.`,
         anchor: { kind: 'hud', hud: 'actions' },
         canSkip: false,
       };
