@@ -82,8 +82,8 @@ export function createXpRow(unit, options = {}) {
 }
 
 /**
- * The same EXP row on a Phaser canvas (the headless RosterOverlay / UnitDetailOverlay
- * fallbacks): "EXP", then a bar drawn with the panels' 180×8 HP-bar code, then the value
+ * The same EXP row on a Phaser canvas (UnitDetailOverlay's headless
+ * fallback): "EXP", then a bar drawn with the panels' 180×8 HP-bar code, then the value
  * ("45/100" or MAX). The words go through the panel's own `text(x, y, str, color, size)`
  * helper (which owns them); returns the bar's two rectangles for the caller to own, []
  * for a unit that shows no EXP.

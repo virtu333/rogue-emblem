@@ -1,9 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+// The boss's reward draft (BossRecruitOverlay over PartyMenus.showArrivalMenu): the offer it
+// shows, the one answer it hands back, and what it takes down with it.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { generateBossRecruitCandidatesMock } = vi.hoisted(() => ({
   generateBossRecruitCandidatesMock: vi.fn(),
 }));
 
+vi.mock('phaser', () => ({ default: { Scene: class {} } }));
 vi.mock('../src/engine/BossRecruitSystem.js', async () => {
   const actual = await vi.importActual('../src/engine/BossRecruitSystem.js');
   return {
@@ -12,124 +15,16 @@ vi.mock('../src/engine/BossRecruitSystem.js', async () => {
   };
 });
 
-vi.mock('../src/utils/uiStyles.js', async () => {
-  const actual = await vi.importActual('../src/utils/uiStyles.js');
-  return {
-    ...actual,
-    applyTextResolution: (text) => text,
-  };
-});
-
-vi.mock('../src/engine/UnitManager.js', async () => {
-  const actual = await vi.importActual('../src/engine/UnitManager.js');
-  return {
-    ...actual,
-    getDisplayLevel: (u) => String(u.level || 1),
-  };
-});
-
+import { buttonNamed, installMenuDom, press, sceneEvents } from './helpers/menuDom.js';
 import { BossRecruitOverlay } from '../src/ui/BossRecruitOverlay.js';
-
-// ── Mock helpers ────────────────────────────────────────────────
-
-function makeDisplayObject(seed = {}) {
-  return {
-    kind: 'display',
-    destroyed: false,
-    active: true,
-    visible: true,
-    interactive: false,
-    input: null,
-    handlers: {},
-    style: {},
-    depth: 0,
-    width: 10,
-    height: 10,
-    x: 0,
-    y: 0,
-    ...seed,
-    setDepth(d) {
-      this.depth = d;
-      return this;
-    },
-    setStrokeStyle() {
-      return this;
-    },
-    setOrigin() {
-      return this;
-    },
-    setAlpha(alpha) {
-      this.alpha = alpha;
-      return this;
-    },
-    setPosition(x, y) {
-      this.x = x;
-      this.y = y;
-      return this;
-    },
-    setResolution() {
-      return this;
-    },
-    setInteractive(options) {
-      this.interactive = true;
-      this._interactiveOptions = options || null;
-      this.input = { enabled: true };
-      return this;
-    },
-    on(event, cb) {
-      if (!this.handlers) this.handlers = {};
-      this.handlers[event] = cb;
-      return this;
-    },
-    getBounds() {
-      return {
-        x: this.x,
-        y: this.y,
-        right: this.x + (this.width || 10),
-        left: this.x,
-        top: this.y,
-        bottom: this.y + (this.height || 10),
-        width: this.width || 10,
-        height: this.height || 10,
-      };
-    },
-    destroy() {
-      this.destroyed = true;
-      this.active = false;
-      if (this.input) this.input.enabled = false;
-    },
-  };
-}
+import { _resetInputFocus } from '../src/utils/inputFocus.js';
 
 function makeScene() {
   return {
-    cameras: { main: { centerX: 320, centerY: 240, width: 640, height: 480 } },
-    registry: { get: () => null },
-    add: {
-      rectangle: (x, y, w, h, color, alpha) =>
-        makeDisplayObject({ kind: 'rectangle', x, y, width: w, height: h, color, alpha }),
-      text: (x, y, content, style = {}) => {
-        const str = typeof content === 'string' ? content : '';
-        return makeDisplayObject({
-          kind: 'text',
-          x,
-          y,
-          text: str,
-          width: Math.max(1, str.length) * 6,
-          style: { ...style },
-        });
-      },
-      container: (x, y, children = []) =>
-        makeDisplayObject({ kind: 'container', x, y, list: children }),
-    },
-    time: {
-      delayedCall: vi.fn((ms, cb) => ({ remove: vi.fn(), cb, ms })),
-    },
-    _pinToScreen: vi.fn(),
-    _hideMenuTooltip: vi.fn(),
-    _clearMenuTooltipTimer: vi.fn(),
+    events: sceneEvents(),
+    // Reduced motion: the seal's short beat is skipped, so Recruit answers at once.
+    registry: { get: (key) => (key === 'settings' ? { getReduceMotion: () => true } : null) },
     hideLootRoster: vi.fn(),
-    _menuTooltip: null,
   };
 }
 
@@ -149,12 +44,14 @@ function makeCandidate(name, className, isLord = false) {
       name,
       className,
       level: 5,
+      currentHP: 20,
       stats: { HP: 20, STR: 8, MAG: 3, SKL: 6, SPD: 7, DEF: 5, RES: 3, LCK: 4, MOV: 5 },
       proficiencies: [{ type: 'Sword', rank: 'Prof' }],
       skills: [],
       consumables: [],
-      weapons: [],
+      inventory: [],
       faction: 'player',
+      isLord,
     },
     isLord,
     className,
@@ -172,8 +69,6 @@ function makeGameData() {
   };
 }
 
-// ── Tests ───────────────────────────────────────────────────────
-
 describe('BossRecruitOverlay', () => {
   let scene;
   let runManager;
@@ -181,139 +76,94 @@ describe('BossRecruitOverlay', () => {
   let overlay;
 
   beforeEach(() => {
+    installMenuDom(vi);
+    _resetInputFocus();
     scene = makeScene();
     runManager = makeRunManager();
     gameData = makeGameData();
     overlay = new BossRecruitOverlay(scene, runManager, gameData);
     generateBossRecruitCandidatesMock.mockReset();
   });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    _resetInputFocus();
+  });
 
-  it('renders candidate cards and skip button (displayObjects populated)', () => {
-    const candidates = [
+  /** Offer these candidates; returns the menu as the player sees it. */
+  function offer(...candidates) {
+    generateBossRecruitCandidatesMock.mockReturnValue(candidates);
+    return shown();
+  }
+  function shown() {
+    const cb = vi.fn();
+    overlay.show(cb);
+    const { root } = overlay.domMenu;
+    const cards = () => root.querySelectorAll('.ch-card');
+    return { cb, root, cards, card: (name) => cards().find((c) => c.dataset.choiceCard === name) };
+  }
+
+  it('shows a card per candidate and Skip recruit, and waits for the player', () => {
+    const { cb, root, cards } = offer(
       makeCandidate('Arin', 'Myrmidon'),
       makeCandidate('Bran', 'Fighter'),
       makeCandidate('Cora', 'Archer'),
-    ];
-    generateBossRecruitCandidatesMock.mockReturnValue(candidates);
-
-    const cb = vi.fn();
-    overlay.show(cb);
-
-    // Should have created display objects (dark overlay + title + subtitle + 3 cards + skip card + footer)
-    expect(overlay.displayObjects.length).toBeGreaterThan(0);
-    // Callback should not have been called yet (waiting for user selection)
+    );
+    expect(cards().map((c) => c.dataset.choiceCard)).toEqual(['Arin', 'Bran', 'Cora']);
+    expect(buttonNamed(root, 'Skip recruit')).toBeTruthy();
     expect(cb).not.toHaveBeenCalled();
   });
 
-  it('clicking a candidate card fires callback with that unit', () => {
-    const candidates = [
-      makeCandidate('Arin', 'Myrmidon'),
-      makeCandidate('Bran', 'Fighter'),
-      makeCandidate('Cora', 'Archer'),
-    ];
-    generateBossRecruitCandidatesMock.mockReturnValue(candidates);
-
-    const cb = vi.fn();
-    overlay.show(cb);
-
-    // Find the first candidate card (a rectangle with pointerdown handler)
-    const cards = overlay.displayObjects.filter(
-      (obj) => obj.kind === 'rectangle' && obj.handlers?.pointerdown && obj.depth === 701,
-    );
-    // Should have 3 candidate cards + 1 skip card = 4 interactive rectangles at depth 701
-    // (dark overlay is at depth 700)
-    expect(cards.length).toBe(4);
-
-    // Click the first candidate card (left mouse button)
-    cards[0].handlers.pointerdown({ button: 0 });
-
+  it('Recruit hands back the chosen candidate; choosing alone does not', () => {
+    const picked = makeCandidate('Bran', 'Fighter');
+    const { cb, root, card } = offer(makeCandidate('Arin', 'Myrmidon'), picked);
+    card('Bran').click();
+    expect(cb).not.toHaveBeenCalled();
+    press(root, 'Recruit');
     expect(cb).toHaveBeenCalledTimes(1);
-    expect(cb).toHaveBeenCalledWith(candidates[0].unit);
+    expect(cb).toHaveBeenCalledWith(picked.unit);
   });
 
-  it('clicking skip fires callback with null', () => {
-    const candidates = [
-      makeCandidate('Arin', 'Myrmidon'),
-      makeCandidate('Bran', 'Fighter'),
-      makeCandidate('Cora', 'Archer'),
-    ];
-    generateBossRecruitCandidatesMock.mockReturnValue(candidates);
-
-    const cb = vi.fn();
-    overlay.show(cb);
-
-    // Skip card is the last interactive rectangle at depth 701
-    const cards = overlay.displayObjects.filter(
-      (obj) => obj.kind === 'rectangle' && obj.handlers?.pointerdown && obj.depth === 701,
-    );
-    const skipCard = cards[cards.length - 1];
-
-    skipCard.handlers.pointerdown({ button: 0 });
-
+  it('Skip recruit hands back null', () => {
+    const { cb, root } = offer(makeCandidate('Arin', 'Myrmidon'), makeCandidate('Bran', 'Fighter'));
+    press(root, 'Skip recruit');
     expect(cb).toHaveBeenCalledTimes(1);
     expect(cb).toHaveBeenCalledWith(null);
   });
 
-  it('double-tap on card after resolution does not fire second callback (one-shot guard)', () => {
-    const candidates = [makeCandidate('Arin', 'Myrmidon')];
-    generateBossRecruitCandidatesMock.mockReturnValue(candidates);
-
-    const cb = vi.fn();
-    overlay.show(cb);
-
-    const cards = overlay.displayObjects.filter(
-      (obj) => obj.kind === 'rectangle' && obj.handlers?.pointerdown && obj.depth === 701,
-    );
-    const candidateCard = cards[0];
-
-    // First click resolves
-    candidateCard.handlers.pointerdown({ button: 0 });
-    expect(cb).toHaveBeenCalledTimes(1);
-
-    // Second click on same card does nothing (one-shot latch)
-    candidateCard.handlers.pointerdown({ button: 0 });
+  it('a second Recruit press after the answer does nothing', () => {
+    const { cb, root } = offer(makeCandidate('Arin', 'Myrmidon'));
+    const recruit = buttonNamed(root, 'Recruit');
+    recruit.click();
+    recruit.click();
     expect(cb).toHaveBeenCalledTimes(1);
   });
 
-  it('skip after card selection does not fire second callback', () => {
-    const candidates = [makeCandidate('Arin', 'Myrmidon'), makeCandidate('Bran', 'Fighter')];
-    generateBossRecruitCandidatesMock.mockReturnValue(candidates);
-
-    const cb = vi.fn();
-    overlay.show(cb);
-
-    const cards = overlay.displayObjects.filter(
-      (obj) => obj.kind === 'rectangle' && obj.handlers?.pointerdown && obj.depth === 701,
-    );
-    const candidateCard = cards[0];
-    const skipCard = cards[cards.length - 1];
-
-    // Select a candidate
-    candidateCard.handlers.pointerdown({ button: 0 });
+  it('Skip after a recruit does nothing', () => {
+    const arin = makeCandidate('Arin', 'Myrmidon');
+    const { cb, root } = offer(arin, makeCandidate('Bran', 'Fighter'));
+    const skip = buttonNamed(root, 'Skip recruit');
+    press(root, 'Recruit');
+    skip.click();
     expect(cb).toHaveBeenCalledTimes(1);
-    expect(cb).toHaveBeenCalledWith(candidates[0].unit);
-
-    // Attempt skip after resolution
-    skipCard.handlers.pointerdown({ button: 0 });
-    expect(cb).toHaveBeenCalledTimes(1);
+    expect(cb).toHaveBeenCalledWith(arin.unit);
   });
 
-  it('_cleanup() destroys all display objects', () => {
-    const candidates = [makeCandidate('Arin', 'Myrmidon')];
-    generateBossRecruitCandidatesMock.mockReturnValue(candidates);
-
-    const cb = vi.fn();
-    overlay.show(cb);
-
-    const objsBefore = [...overlay.displayObjects];
-    expect(objsBefore.length).toBeGreaterThan(0);
-    expect(objsBefore.every((obj) => !obj.destroyed)).toBe(true);
-
+  it('_cleanup() takes the menu off the page and hides the loot roster', () => {
+    const { root } = offer(makeCandidate('Arin', 'Myrmidon'));
+    expect(root.isConnected).toBe(true);
     overlay._cleanup();
-
-    expect(objsBefore.every((obj) => obj.destroyed)).toBe(true);
-    expect(scene._hideMenuTooltip).toHaveBeenCalled();
+    expect(root.isConnected).toBe(false);
     expect(scene.hideLootRoster).toHaveBeenCalled();
+  });
+
+  it('the answer cleans up first', () => {
+    generateBossRecruitCandidatesMock.mockReturnValue([makeCandidate('Arin', 'Myrmidon')]);
+    const onPage = [];
+    overlay.show(() => onPage.push(root.isConnected));
+    const { root } = overlay.domMenu;
+    press(root, 'Recruit');
+    expect(onPage).toEqual([false]);
+    expect(scene.hideLootRoster).toHaveBeenCalledTimes(1);
   });
 
   it('shows the offer already saved on the run and does not roll another', () => {
@@ -322,12 +172,9 @@ describe('BossRecruitOverlay', () => {
     generateBossRecruitCandidatesMock.mockReturnValue([makeCandidate('Other', 'Archer')]);
     scene._persistBattleRunState = vi.fn();
 
-    const cb = vi.fn();
-    overlay.show(cb);
-    const cards = overlay.displayObjects.filter(
-      (obj) => obj.kind === 'rectangle' && obj.handlers?.pointerdown && obj.depth === 701,
-    );
-    cards[1].handlers.pointerdown({ button: 0 });
+    const { cb, root, card } = shown();
+    card('Eno').click();
+    press(root, 'Recruit');
 
     expect(generateBossRecruitCandidatesMock).not.toHaveBeenCalled();
     expect(cb).toHaveBeenCalledWith(saved[1].unit);
@@ -338,88 +185,31 @@ describe('BossRecruitOverlay', () => {
     const rolled = [makeCandidate('Arin', 'Myrmidon')];
     generateBossRecruitCandidatesMock.mockReturnValue(rolled);
     let heldWhenSaved = null;
+    let drawnWhenSaved = null;
     scene._persistBattleRunState = vi.fn(() => {
       heldWhenSaved = runManager.pendingBossRecruit?.candidates;
+      drawnWhenSaved = document.querySelectorAll('.ch-card').length;
     });
 
-    overlay.show(vi.fn());
+    const { cards } = shown();
 
     expect(scene._persistBattleRunState).toHaveBeenCalledTimes(1);
     expect(heldWhenSaved).toBe(rolled);
-    expect(overlay.displayObjects.length).toBeGreaterThan(0);
+    expect(drawnWhenSaved).toBe(0);
+    expect(cards()).toHaveLength(1);
   });
 
-  it('empty candidates fires callback immediately with null', () => {
-    generateBossRecruitCandidatesMock.mockReturnValue(null);
-
+  it.each([
+    ['null', null],
+    ['an empty list', []],
+  ])('with no candidates (%s) it answers null at once and draws nothing', (_label, none) => {
+    generateBossRecruitCandidatesMock.mockReturnValue(none);
     const cb = vi.fn();
     overlay.show(cb);
-
     expect(cb).toHaveBeenCalledTimes(1);
     expect(cb).toHaveBeenCalledWith(null);
-    // No display objects created
-    expect(overlay.displayObjects.length).toBe(0);
-  });
-
-  it('empty array candidates fires callback immediately with null', () => {
-    generateBossRecruitCandidatesMock.mockReturnValue([]);
-
-    const cb = vi.fn();
-    overlay.show(cb);
-
-    expect(cb).toHaveBeenCalledTimes(1);
-    expect(cb).toHaveBeenCalledWith(null);
-    expect(overlay.displayObjects.length).toBe(0);
-  });
-
-  it('right-click on card does not fire callback', () => {
-    const candidates = [makeCandidate('Arin', 'Myrmidon')];
-    generateBossRecruitCandidatesMock.mockReturnValue(candidates);
-
-    const cb = vi.fn();
-    overlay.show(cb);
-
-    const cards = overlay.displayObjects.filter(
-      (obj) => obj.kind === 'rectangle' && obj.handlers?.pointerdown && obj.depth === 701,
-    );
-    // Right-click (button 2)
-    cards[0].handlers.pointerdown({ button: 2 });
-    expect(cb).not.toHaveBeenCalled();
-  });
-
-  it('right-click on skip does not fire callback', () => {
-    const candidates = [makeCandidate('Arin', 'Myrmidon')];
-    generateBossRecruitCandidatesMock.mockReturnValue(candidates);
-
-    const cb = vi.fn();
-    overlay.show(cb);
-
-    const cards = overlay.displayObjects.filter(
-      (obj) => obj.kind === 'rectangle' && obj.handlers?.pointerdown && obj.depth === 701,
-    );
-    const skipCard = cards[cards.length - 1];
-    skipCard.handlers.pointerdown({ button: 2 });
-    expect(cb).not.toHaveBeenCalled();
-  });
-
-  it('cleanup is called automatically on resolve', () => {
-    const candidates = [makeCandidate('Arin', 'Myrmidon')];
-    generateBossRecruitCandidatesMock.mockReturnValue(candidates);
-
-    const cb = vi.fn();
-    overlay.show(cb);
-
-    const objsBefore = [...overlay.displayObjects];
-    expect(objsBefore.length).toBeGreaterThan(0);
-
-    const cards = overlay.displayObjects.filter(
-      (obj) => obj.kind === 'rectangle' && obj.handlers?.pointerdown && obj.depth === 701,
-    );
-    cards[0].handlers.pointerdown({ button: 0 });
-
-    // All display objects should be destroyed after resolution
-    expect(objsBefore.every((obj) => obj.destroyed)).toBe(true);
-    expect(scene._hideMenuTooltip).toHaveBeenCalled();
+    expect(overlay.domMenu).toBeFalsy();
+    expect(document.querySelectorAll('.re-screen')).toHaveLength(0);
   });
 
   it('passes correct args to generateBossRecruitCandidates', () => {
@@ -471,55 +261,12 @@ describe('BossRecruitOverlay', () => {
     }
   });
 
-  it('lord candidate card renders lord tag', () => {
-    const candidates = [makeCandidate('Kira', 'Ranger', true)];
-    generateBossRecruitCandidatesMock.mockReturnValue(candidates);
-
-    const cb = vi.fn();
-    overlay.show(cb);
-
-    // Find text objects containing '[LORD]'
-    const lordTags = overlay.displayObjects.filter(
-      (obj) => obj.kind === 'text' && obj.text === '[LORD]',
+  it('a lord among the candidates is marked as one', () => {
+    const { card } = offer(
+      makeCandidate('Kira', 'Ranger', true),
+      makeCandidate('Arin', 'Myrmidon'),
     );
-    expect(lordTags.length).toBe(1);
-  });
-
-  it('_pinToScreen is called with displayObjects', () => {
-    const candidates = [makeCandidate('Arin', 'Myrmidon')];
-    generateBossRecruitCandidatesMock.mockReturnValue(candidates);
-
-    const cb = vi.fn();
-    overlay.show(cb);
-
-    expect(scene._pinToScreen).toHaveBeenCalled();
-    expect(scene._pinToScreen).toHaveBeenCalledWith(overlay.displayObjects);
-  });
-
-  it('tooltip methods do not throw when scene lacks _hideMenuTooltip and _clearMenuTooltipTimer', () => {
-    // Scene without tooltip methods (simulates standalone/test contexts)
-    const bareScene = {
-      ...makeScene(),
-    };
-    delete bareScene._hideMenuTooltip;
-    delete bareScene._clearMenuTooltipTimer;
-    bareScene._menuTooltip = null;
-
-    const bareOverlay = new BossRecruitOverlay(bareScene, makeRunManager(), makeGameData());
-
-    // _showBossRecruitClassTooltip calls scene._hideMenuTooltip — should not throw
-    const anchor = makeDisplayObject({ kind: 'text', text: 'Knight', width: 40 });
-    expect(() => bareOverlay._showBossRecruitClassTooltip(anchor, 'A heavy unit.')).not.toThrow();
-
-    // _wireBossRecruitClassTooltip sets up pointer handlers — should not throw on any event
-    const text = makeDisplayObject({ kind: 'text', text: 'Mage', width: 30 });
-    bareOverlay._wireBossRecruitClassTooltip(text, 'A spell caster.', vi.fn());
-
-    const pointer = { button: 0, id: 1, x: 10, y: 10 };
-    expect(() => text.handlers.pointerover?.()).not.toThrow();
-    expect(() => text.handlers.pointerout?.()).not.toThrow();
-    expect(() => text.handlers.pointerdown?.(pointer)).not.toThrow();
-    expect(() => text.handlers.pointerup?.(pointer)).not.toThrow();
-    expect(() => text.handlers.pointermove?.(pointer)).not.toThrow();
+    expect(card('Kira').querySelector('.ch-kicker').textContent).toContain('Lord');
+    expect(card('Arin').textContent).not.toContain('Lord');
   });
 });

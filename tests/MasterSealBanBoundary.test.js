@@ -5,7 +5,7 @@
 //
 // The paths, each held here:
 //   1. the roster sheet (bag) and the convoy's Use (MobileRosterSheet -> RosterCommands
-//      .rosterClassChangeBlock / applyRosterClassChange), and the desktop overlay (RosterOverlay);
+//      .rosterClassChangeBlock / applyRosterClassChange);
 //   2. the battle's Promote command and its item menu (BattleScene.getPromotionConsumable, and
 //      the menu row's reason);
 //   3. the promotion itself in battle (PromotionController._executePromotion, which a seal handed
@@ -169,15 +169,11 @@ const PATHS = {
   'src/engine/TwistedBoons.js': { needs: null, why: 'defines the rule' },
   'src/engine/RosterCommands.js': {
     needs: 'classChangeItemBlock',
-    why: 'rosterClassChangeBlock: the roster sheet, the convoy and the overlay all apply through it',
+    why: 'rosterClassChangeBlock: the roster sheet and the convoy apply through it',
   },
   'src/ui/MobileRosterSheet.js': {
     needs: 'rosterClassChangeBlock',
     why: 'the bag card and the convoy card ask RosterCommands before they offer Promote',
-  },
-  'src/ui/RosterOverlay.js': {
-    needs: 'classChangeItemBlock',
-    why: 'the desktop [Use] is hidden and _usePromote refuses before applyRosterClassChange',
   },
   'src/scenes/BattleScene.js': {
     needs: 'classChangeItemBlock',

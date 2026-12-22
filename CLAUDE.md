@@ -278,7 +278,6 @@ Several files have grown large enough to require active management. When adding 
 ### Large (watch for growth)
 - **NodeMapScene.js (~2,700 lines)** — ChurchController/ShopController now own lifecycle and persistence only; ChurchMenu/ShopMenu and ArenaMenu are the sole service renderers. Do not restore headless canvas branches for tests—use rendering-only test adapters and real engine commands.
 - **RunManager.js (~6,700 lines)** — The run-start blessing effects are a handler table (`engine/RunStartBlessingEffects.js`, pinned by `tests/BlessingEffectFingerprints.test.js`); storage and migrations (`fromJSON`, the `migrate*` statics) are the next candidate.
-- **RosterOverlay.js (~3,200 lines)** — Trade state machine extracted to RosterTradeController (state stays on the overlay; methods are delegating shims).
 
 ### Guardrails
 Line budgets (`tests/FileSizeBudget.test.js`: these files only shrink; lower a budget when a PR frees room), no `src/engine/` import of `src/ui/`, `src/scenes/` or Phaser (`eslint.config.js`), and no new static import cycle (`tests/ImportCycles.test.js` against `tools/importCycleBaseline.json`; `npm run check:cycles -- --write` after breaking one). A new rule is a pure function in `src/engine/` that the scene and the harness both import, never a BattleScene method the harness copies.

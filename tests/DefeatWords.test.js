@@ -23,6 +23,7 @@ vi.mock('phaser', () => ({
 
 import { readFileSync } from 'node:fs';
 import { installFakeDom } from './helpers/fakeDom.js';
+import { installMenuDom, sceneEvents } from './helpers/menuDom.js';
 import { loadGameData } from './testData.js';
 import { BattleScene } from '../src/scenes/BattleScene.js';
 import { NodeMapScene } from '../src/scenes/NodeMapScene.js';
@@ -386,30 +387,22 @@ describe('before the map exists: the deploy screen, the party menu, the route ma
     expect(deployObjectiveLine(undefined, setPieces)).toBe('Rout: defeat all enemies');
   });
 
-  it('the canvas deploy banner says Defeat the Voices, and keeps the others', () => {
-    const bannerOf = (battleParams, gameData = data) => {
-      const texts = [];
-      const stub = new Proxy({}, { get: (t, p) => (p === 'destroy' ? () => {} : () => stub) });
-      const scene = {
-        battleParams,
-        cameras: { main: { centerX: 320, centerY: 240, width: 640, height: 480 } },
-        registry: { get: () => null },
-        add: {
-          rectangle: () => stub,
-          text: (x, y, text) => {
-            texts.push(text);
-            return stub;
-          },
-        },
-        _pinToScreen: vi.fn(),
-      };
-      new DeployScreenOverlay(scene, { getRoster: () => [] }, gameData).show([], { min: 1, max: 3 }, vi.fn()); // prettier-ignore
-      return texts.filter((t) => /Defeat|ROUT|SEIZE|ESCAPE/.test(t));
+  it('the deploy screen says Defeat the Voices, and keeps the others', () => {
+    installMenuDom(vi);
+    const statusOf = (battleParams) => {
+      const scene = { battleParams, events: sceneEvents(), registry: { get: () => null } };
+      const overlay = new DeployScreenOverlay(scene, { getRoster: () => [] }, data);
+      overlay.show([], { min: 1, max: 3 }, vi.fn());
+      const words = overlay.domMenu.root.textContent;
+      overlay.domMenu.destroy();
+      return words;
     };
-    expect(bannerOf(vigilParams)).toContain('Defeat the Voices. The rest need not fall.');
-    expect(bannerOf({ objective: 'rout' })).toEqual(['ROUT: Defeat all enemies']);
-    expect(bannerOf({ objective: 'seize' })[0]).toMatch(/^SEIZE:/);
-    expect(bannerOf({ objective: 'escape' })[0]).toMatch(/^ESCAPE:/);
+    const defeat = statusOf(vigilParams);
+    expect(defeat).toContain('Defeat the Voices. The rest need not fall.');
+    expect(defeat).not.toContain('Rout:');
+    expect(statusOf({ objective: 'rout' })).toContain('Rout: defeat all enemies');
+    expect(statusOf({ objective: 'seize' })).toContain('Seize: defeat the boss');
+    expect(statusOf({ objective: 'escape' })).toContain('Escape: only Lords must exit');
   });
 
   it('the loom card names the kind and the targets; a rout and a boss node are as before', () => {

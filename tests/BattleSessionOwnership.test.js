@@ -10,6 +10,7 @@ const require = createRequire(import.meta.url);
 const PhaserSceneManager = require('phaser/src/scene/SceneManager.js');
 const PhaserSystems = require('phaser/src/scene/Systems.js');
 const EventEmitter = require('eventemitter3');
+import { installMenuDom } from './helpers/menuDom.js';
 vi.mock('phaser', () => ({ default: { Scene: class {} } }));
 vi.mock('../src/utils/errorReporter.js', () => ({ reportAsyncError: vi.fn() }));
 import { DialogueOverlay } from '../src/ui/DialogueOverlay.js';
@@ -53,17 +54,10 @@ function restart(scene) {
   scene._combatSpeedSnapshot = 3;
 }
 function attachDialogue(scene) {
-  const display = () => {
-    let item;
-    item = new Proxy({ destroy: vi.fn() }, { get: (target, key) => target[key] || (() => item) });
-    return item;
-  };
-  scene.cameras = { main: { centerX: 320, centerY: 240, width: 640, height: 480 } };
-  scene.add = { rectangle: display, text: display };
+  installMenuDom(vi);
   scene.registry = { get: () => null };
   scene.events = { once() {}, off() {} };
   scene.textures = { exists: () => false };
-  scene.input = { keyboard: { addKey: () => ({ once() {}, off() {} }) } };
   scene.time = { delayedCall: () => ({ remove() {} }) };
   scene.dialogueOverlay = new DialogueOverlay(scene);
   return scene.dialogueOverlay;

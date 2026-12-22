@@ -1,9 +1,8 @@
 // BattleSceneFogSnapshot.test.js - Integration tests for fog snapshot lifecycle in BattleScene
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { transitionToSceneMock, rosterOverlayInstances } = vi.hoisted(() => ({
+const { transitionToSceneMock } = vi.hoisted(() => ({
   transitionToSceneMock: vi.fn(async () => true),
-  rosterOverlayInstances: [],
 }));
 
 vi.mock('phaser', () => ({
@@ -20,23 +19,8 @@ vi.mock('../src/utils/SceneRouter.js', async () => {
   };
 });
 
-vi.mock('../src/ui/RosterOverlay.js', () => ({
-  RosterOverlay: class {
-    constructor(scene, runManager, gameData, options = {}) {
-      this.scene = scene;
-      this.runManager = runManager;
-      this.gameData = gameData;
-      this.options = options;
-      this.visible = false;
-      rosterOverlayInstances.push(this);
-    }
-
-    show() {
-      this.visible = true;
-    }
-  },
-}));
-
+import { buttonNamed, installMenuDom, press, sceneEvents } from './helpers/menuDom.js';
+import { _resetInputFocus } from '../src/utils/inputFocus.js';
 import { BattleScene, resetUnitForBattle } from '../src/scenes/BattleScene.js';
 import { TRANSITION_REASONS } from '../src/utils/SceneRouter.js';
 import { CONSUMABLE_MAX, INVENTORY_MAX } from '../src/utils/constants.js';
@@ -159,7 +143,6 @@ function setupScene() {
 beforeEach(() => {
   transitionToSceneMock.mockReset();
   transitionToSceneMock.mockResolvedValue(true);
-  rosterOverlayInstances.length = 0;
 });
 
 function makeUiObject(seed = {}) {
@@ -974,29 +957,42 @@ describe('BattleScene trade weapon gating', () => {
 });
 
 describe('BattleScene deploy controls', () => {
-  function makeRosterUnit(name) {
-    return {
-      name,
-      level: 1,
-      className: 'Fighter',
-      currentHP: 18,
-      stats: { HP: 18 },
-    };
+  beforeEach(() => {
+    installMenuDom(vi);
+    _resetInputFocus();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    _resetInputFocus();
+  });
+
+  const makeRosterUnit = (name) => ({
+    name,
+    level: 1,
+    className: 'Fighter',
+    currentHP: 18,
+    stats: { HP: 18 },
+  });
+
+  /** The battle's deploy screen, as `showDeployScreen` opens it. */
+  function open(roster, limits, runManager = { roster, getRoster: vi.fn(() => []) }) {
+    const { scene } = setupScene();
+    scene.events = sceneEvents();
+    scene.runManager = runManager;
+    scene.gameData = { classes: [], lords: [] };
+    const onConfirm = vi.fn();
+    BattleScene.prototype.showDeployScreen.call(scene, roster, limits, onConfirm);
+    return { scene, onConfirm, root: scene._deployOverlay.domMenu.root };
   }
+  const pair = () => [makeRosterUnit('Edric'), makeRosterUnit('Sera')];
+  const rowOf = (root, name) =>
+    root
+      .querySelectorAll('.re-party-row')
+      .find((r) => r.querySelector('strong').textContent === name);
 
   it('deploy BACK transitions to NodeMap with BACK reason', () => {
-    const { scene } = setupScene();
-    const { texts } = attachUiHarness(scene);
-    scene.runManager = { getRoster: vi.fn(() => []) };
-    scene.gameData = { classes: [], lords: [] };
-    const roster = [makeRosterUnit('Edric'), makeRosterUnit('Sera')];
-
-    BattleScene.prototype.showDeployScreen.call(scene, roster, { min: 1, max: 2 }, vi.fn());
-
-    const backText = texts.find((obj) => obj.text === 'BACK');
-    expect(backText).toBeTruthy();
-    backText.trigger('pointerdown', { button: 0 });
-
+    const { scene, root } = open(pair(), { min: 1, max: 2 });
+    press(root, 'Back');
     expect(transitionToSceneMock).toHaveBeenCalledWith(
       scene,
       'NodeMap',
@@ -1009,150 +1005,64 @@ describe('BattleScene deploy controls', () => {
   });
 
   it('deploy BACK is a safe no-op when runManager is missing', () => {
-    const { scene } = setupScene();
-    const { texts } = attachUiHarness(scene);
-    scene.runManager = null;
-    scene.gameData = { classes: [], lords: [] };
-    const roster = [makeRosterUnit('Edric'), makeRosterUnit('Sera')];
-
-    BattleScene.prototype.showDeployScreen.call(scene, roster, { min: 1, max: 2 }, vi.fn());
-
-    const backText = texts.find((obj) => obj.text === 'BACK');
-    expect(backText).toBeTruthy();
-    expect(() => backText.trigger('pointerdown', { button: 0 })).not.toThrow();
+    const { root } = open(pair(), { min: 1, max: 2 }, null);
+    expect(() => press(root, 'Back')).not.toThrow();
     expect(transitionToSceneMock).not.toHaveBeenCalled();
-    expect(backText.destroyed).toBe(false);
+    expect(root.isConnected).toBe(true);
   });
 
   it('deploy BACK keeps overlay open when transition fails and closes on retry success', async () => {
-    const { scene } = setupScene();
-    const { texts } = attachUiHarness(scene);
-    scene.runManager = { getRoster: vi.fn(() => []) };
-    scene.gameData = { classes: [], lords: [] };
-    const roster = [makeRosterUnit('Edric'), makeRosterUnit('Sera')];
     transitionToSceneMock.mockResolvedValueOnce(false);
+    const { root } = open(pair(), { min: 1, max: 2 });
 
-    BattleScene.prototype.showDeployScreen.call(scene, roster, { min: 1, max: 2 }, vi.fn());
-
-    const backText = texts.find((obj) => obj.text === 'BACK');
-    expect(backText).toBeTruthy();
-
-    backText.trigger('pointerdown', { button: 0 });
-    await Promise.resolve();
-
+    press(root, 'Back');
+    await vi.waitFor(() =>
+      expect(root.textContent).toContain('Could not return to map. Try again.'),
+    );
     expect(transitionToSceneMock).toHaveBeenCalledTimes(1);
-    expect(backText.destroyed).toBe(false);
+    expect(root.isConnected).toBe(true);
 
-    backText.trigger('pointerdown', { button: 0 });
-    await Promise.resolve();
-
+    press(root, 'Back');
+    await vi.waitFor(() => expect(root.isConnected).toBe(false));
     expect(transitionToSceneMock).toHaveBeenCalledTimes(2);
-    expect(backText.destroyed).toBe(true);
   });
 
-  it('deploy ROSTER close reopens deploy and restores selected names', () => {
-    const { scene } = setupScene();
-    const { rectangles, texts } = attachUiHarness(scene);
-    const initialRoster = [makeRosterUnit('Edric'), makeRosterUnit('Sera'), makeRosterUnit('Brom')];
-    const refreshedRoster = [
-      makeRosterUnit('Edric'),
-      makeRosterUnit('Brom'),
-      makeRosterUnit('Sera'),
-    ];
-    scene.runManager = { getRoster: vi.fn(() => refreshedRoster) };
-    scene.gameData = { classes: [], lords: [] };
-    const onConfirm = vi.fn();
+  it('closing the ROSTER returns to deploy with the selected names restored', () => {
+    const roster = [makeRosterUnit('Edric'), makeRosterUnit('Sera'), makeRosterUnit('Brom')];
+    const refreshed = [makeRosterUnit('Edric'), makeRosterUnit('Brom'), makeRosterUnit('Sera')];
+    const runManager = { roster, getRoster: vi.fn(() => refreshed) };
+    const { scene, root, onConfirm } = open(roster, { min: 1, max: 3 }, runManager);
+    rowOf(root, 'Sera').click();
+    press(root, 'Roster');
+    const sheet = scene._deployOverlay.inspector;
+    expect(sheet.root.isConnected).toBe(true);
 
-    BattleScene.prototype.showDeployScreen.call(
-      scene,
-      initialRoster,
-      { min: 1, max: 3 },
-      onConfirm,
-    );
+    sheet.onClose();
 
-    // Select "Sera" on the first deploy overlay.
-    const seraRowBg = rectangles.find(
-      (obj) => obj.kind === 'rectangle' && obj.width === 400 && obj.y === 134,
-    );
-    expect(seraRowBg).toBeTruthy();
-    seraRowBg.trigger('pointerdown', { button: 0 });
-
-    const rosterText = texts.find((obj) => obj.text === 'ROSTER');
-    expect(rosterText).toBeTruthy();
-    rosterText.trigger('pointerdown', { button: 0 });
-    expect(rosterOverlayInstances).toHaveLength(1);
-
-    // Simulate closing RosterOverlay to trigger deploy reopen with refreshed roster.
-    rosterOverlayInstances[0].options.onClose();
-
-    // Confirm the reopened deploy list; selection should still include Sera by name.
-    const activeConfirm = rectangles
-      .filter((obj) => obj.kind === 'rectangle' && obj.width === 120 && !obj.destroyed)
-      .at(-1);
-    expect(activeConfirm).toBeTruthy();
-    activeConfirm.trigger('pointerdown', { button: 0 });
-
-    expect(scene.runManager.getRoster).toHaveBeenCalled();
+    expect(sheet.root.isConnected).toBe(false);
+    expect(runManager.getRoster).toHaveBeenCalled();
+    press(root, 'Deploy');
     expect(onConfirm).toHaveBeenCalledTimes(1);
-    const selectedNames = onConfirm.mock.calls[0][0].map((unit) => unit.name);
-    expect(selectedNames).toContain('Edric');
-    expect(selectedNames).toContain('Sera');
+    expect(onConfirm.mock.calls[0][0]).toEqual([refreshed[0], refreshed[2]]);
   });
 
-  it('keeps deploy controls visible and allows scrolling when roster exceeds viewport', () => {
-    const { scene } = setupScene();
-    const { rectangles, texts } = attachUiHarness(scene);
+  it('a roster longer than the screen keeps Deploy outside the scrolling list', () => {
     const roster = [
       makeRosterUnit('Edric'),
       ...Array.from({ length: 12 }, (_v, idx) => makeRosterUnit(`Unit${idx + 1}`)),
     ];
-
-    BattleScene.prototype.showDeployScreen.call(scene, roster, { min: 6, max: 6 }, vi.fn());
-
-    const confirmBg = rectangles.find(
-      (obj) => obj.kind === 'rectangle' && obj.width === 120 && obj.height === 32,
-    );
-    expect(confirmBg).toBeTruthy();
-    expect(confirmBg.y).toBe(426);
-    expect(confirmBg.y).toBeLessThan(scene.cameras.main.height);
-
-    const lastRow = texts.find((obj) => obj.text.includes('Unit12'));
-    expect(lastRow).toBeTruthy();
-    expect(lastRow.visible).toBe(false);
-    const ninthVisibleRow = texts.find((obj) => obj.text.includes('Unit8'));
-    expect(ninthVisibleRow).toBeTruthy();
-    expect(ninthVisibleRow.visible).toBe(true);
-
-    const scrollDown = texts.find((obj) => obj.text === 'v');
-    expect(scrollDown).toBeTruthy();
-    for (let i = 0; i < 12; i++) scrollDown.trigger('pointerdown', { button: 0 });
-
-    expect(lastRow.visible).toBe(true);
+    const { root } = open(roster, { min: 6, max: 6 });
+    const list = root.querySelector('.re-scroll');
+    expect(list.contains(rowOf(root, 'Unit12'))).toBe(true);
+    expect(list.contains(buttonNamed(root, 'Deploy'))).toBe(false);
   });
 
-  it('detaches deploy wheel listener when overlay closes', () => {
-    const { scene } = setupScene();
-    const { rectangles } = attachUiHarness(scene);
-    scene.input = { on: vi.fn(), off: vi.fn() };
-    const roster = [
-      makeRosterUnit('Edric'),
-      ...Array.from({ length: 12 }, (_v, idx) => makeRosterUnit(`Unit${idx + 1}`)),
-    ];
-
-    BattleScene.prototype.showDeployScreen.call(scene, roster, { min: 1, max: 6 }, vi.fn());
-
-    expect(scene.input.on).toHaveBeenCalledTimes(1);
-    const [eventName, wheelHandler] = scene.input.on.mock.calls[0];
-    expect(eventName).toBe('wheel');
-    expect(typeof wheelHandler).toBe('function');
-
-    const confirmBg = rectangles.find(
-      (obj) => obj.kind === 'rectangle' && obj.width === 120 && obj.height === 32,
-    );
-    expect(confirmBg).toBeTruthy();
-    confirmBg.trigger('pointerdown', { button: 0 });
-
-    expect(scene.input.off).toHaveBeenCalledWith('wheel', wheelHandler);
+  it('leaves no menu listener on the scene once deployed', () => {
+    const { scene, root } = open(pair(), { min: 1, max: 2 });
+    const held = scene.events.count('shutdown');
+    press(root, 'Deploy');
+    // The menu's own listener is gone (the overlay stack keeps its one per scene).
+    expect(scene.events.count('shutdown')).toBe(held - 1);
   });
 });
 

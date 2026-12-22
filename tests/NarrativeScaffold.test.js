@@ -14,6 +14,9 @@ import {
   selectDialogueEntries,
 } from '../src/engine/NarrativeDirector.js';
 import { loadGameData } from './testData.js';
+import { installMenuDom, sceneEvents } from './helpers/menuDom.js';
+import { InputAction } from '../src/utils/InputActions.js';
+import { dispatchInputAction, pushInputScope, _resetInputFocus } from '../src/utils/inputFocus.js';
 
 vi.mock('phaser', () => ({
   default: {
@@ -877,84 +880,46 @@ describe('Input gate', () => {
 });
 
 describe('DialogueOverlay lifecycle', () => {
-  function createDisplayObject() {
-    return {
-      setDepth() {
-        return this;
-      },
-      setInteractive() {
-        return this;
-      },
-      setStrokeStyle() {
-        return this;
-      },
-      setOrigin() {
-        return this;
-      },
-      setDisplaySize() {
-        return this;
-      },
-      destroy: vi.fn(),
-      on: vi.fn(),
-    };
-  }
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    _resetInputFocus();
+  });
 
-  function createKey() {
-    const listeners = [];
-    return {
-      listeners,
-      once(_event, fn) {
-        listeners.push(fn);
-        return this;
-      },
-      off(_event, fn) {
-        if (!fn) {
-          listeners.length = 0;
-          return this;
-        }
-        const idx = listeners.indexOf(fn);
-        if (idx >= 0) listeners.splice(idx, 1);
-        return this;
-      },
-    };
-  }
-
-  it('hide removes only overlay key listeners and resolves pending promise', async () => {
-    const esc = createKey();
-    const space = createKey();
-    const enter = createKey();
-    const external = () => {};
-    esc.listeners.push(external);
-    space.listeners.push(external);
-    enter.listeners.push(external);
-
+  it('hide settles the pending line and lets go only of what the box took', async () => {
+    const { doc } = installMenuDom(vi);
+    _resetInputFocus();
+    const events = sceneEvents();
+    const external = vi.fn();
+    events.once('shutdown', external);
+    const below = vi.fn();
+    pushInputScope({}, below);
+    const timer = { remove: vi.fn() };
     const scene = {
-      events: { once: vi.fn() },
-      cameras: { main: { centerX: 320, centerY: 240, width: 640, height: 480 } },
+      events,
+      registry: { get: () => null },
       textures: { exists: () => false },
-      add: {
-        rectangle: () => createDisplayObject(),
-        image: () => createDisplayObject(),
-        text: () => createDisplayObject(),
-      },
-      time: {
-        delayedCall: () => ({ remove: vi.fn() }),
-      },
-      input: {
-        keyboard: {
-          addKey: (key) => ({ ESC: esc, SPACE: space, ENTER: enter })[key],
-        },
-      },
+      time: { delayedCall: () => timer },
     };
 
     const overlay = new DialogueOverlay(scene);
+    void overlay.show('Sera', 'first', null); // the scene's overlay stack hooks shutdown once
+    overlay.hide();
+    timer.remove.mockClear();
+    const held = events.count('shutdown');
     const pending = overlay.show('Sera', 'line', null);
+    expect(doc.querySelectorAll('.re-dialogue')).toHaveLength(1);
+    dispatchInputAction(InputAction.NEXT_UNIT);
+    expect(below).not.toHaveBeenCalled();
     overlay.hide();
     await pending;
 
-    expect(esc.listeners).toContain(external);
-    expect(space.listeners).toContain(external);
-    expect(enter.listeners).toContain(external);
+    expect(doc.querySelectorAll('.re-dialogue')).toHaveLength(0);
+    expect(timer.remove).toHaveBeenCalledTimes(1);
+    expect(events.count('shutdown')).toBe(held);
+    dispatchInputAction(InputAction.NEXT_UNIT);
+    expect(below).toHaveBeenCalledTimes(1);
+    events.emit('shutdown');
+    expect(external).toHaveBeenCalledTimes(1);
   });
 });
 

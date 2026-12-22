@@ -29,7 +29,7 @@ import { findRelocateTargets, getRelocationDestinations } from '../src/engine/St
 import { sceneHealPreview } from '../src/ui/healTargetPreview.js';
 import { battleItemSummary } from '../src/ui/battleItemSummary.js';
 import { HealController } from '../src/ui/HealController.js';
-import { RosterTradeController } from '../src/ui/RosterTradeController.js';
+import { MobileRosterSheet } from '../src/ui/MobileRosterSheet.js';
 import { HeadlessBattle } from './harness/HeadlessBattle.js';
 import { HeadlessGrid } from './harness/HeadlessGrid.js';
 import { freeForgeAvailable } from '../src/engine/ShopCommands.js';
@@ -194,31 +194,16 @@ describe("Saint's Reliquary: staves heal 5 more and reach a tile further", () =>
     expect(getStaffMaxUses(warp, caster, options)).toBe(getStaffMaxUses(warp, caster));
   });
 
-  it('the trade pane says what the staff heals and how far it reaches, the Reliquary counted', () => {
-    // Failure: the roster's trade pane reads the catalog's healBase and range ("MAG+5", "Rng 1")
-    // while the heal in battle adds the Reliquary's 5 HP and a tile.
-    const drawn = (run) => {
-      const texts = [];
-      const text = { setDepth: () => text, destroy() {} };
-      const overlay = {
-        _tradeDetailPaneY: 0,
-        runManager: run,
-        scene: { add: { text: (x, y, str) => (texts.push(str), text) } },
-        _getWeaponBaseName: (item) => item.name,
-        _getWeaponForgeLevel: () => 0,
-        _getWeaponNameColor: () => '#fff',
-      };
+  it('the roster card says how far the staff reaches, the Reliquary counted', () => {
+    // Failure: the roster's card reads the catalog's range ("Range 1") while the heal in
+    // battle reaches a tile further.
+    const cardText = (run) => {
       const heal = staff('Heal');
       const healer = unit('Cleric', 'player', 0, 0, { inventory: [heal], weapon: heal });
-      new RosterTradeController(overlay)._drawTradeDetailPane(heal, healer, null);
-      return texts;
+      return MobileRosterSheet.prototype.itemDescription.call({ run }, heal, healer);
     };
-    const held = drawn(runHolding(['saints_reliquary']));
-    expect(held.some((t) => t.startsWith('Heal: MAG+10  Uses:'))).toBe(true);
-    expect(held).toContain('Rng 1-2');
-    const plain = drawn(runHolding([]));
-    expect(plain.some((t) => t.startsWith('Heal: MAG+5  Uses:'))).toBe(true);
-    expect(plain).toContain('Rng 1');
+    expect(cardText(runHolding(['saints_reliquary']))).toMatch(/^Staff · Range 1–2 · Uses /);
+    expect(cardText(runHolding([]))).toMatch(/^Staff · Range 1 · Uses /);
   });
 
   it('every reader of a staff passes the options (tests/StaffBlessingBoundary.test.js scans)', () => {
