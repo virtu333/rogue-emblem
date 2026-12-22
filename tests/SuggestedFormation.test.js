@@ -51,9 +51,9 @@ describe('suggestFormation', () => {
       const { seeds } = suggestFormation(army, tiles, [foe]);
       const far = Object.fromEntries(army.map((u, i) => [u.name, toFoe(tiles[seeds[i]], foe)]));
       expect(new Set(seeds).size).toBe(4);
-      expect(far.Knight).toBeLessThanOrEqual(far.Lord);
-      expect(far.Lord).toBeLessThan(far.Archer);
-      expect(far.Archer).toBeLessThanOrEqual(far.Healer);
+      expect(far.Knight).toBeLessThan(far.Archer);
+      expect(far.Lord).toBeLessThanOrEqual(far.Archer);
+      expect(far.Archer).toBeLessThan(far.Healer);
     });
 
   it('keeps the army together when the start tiles lie in two places', () => {

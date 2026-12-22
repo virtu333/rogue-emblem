@@ -12,11 +12,16 @@ vi.mock('../src/ui/CeremonyController.js', () => ({
     }
   },
 }));
+vi.mock('../src/ui/ceremonyDom.js', async (original) => ({
+  ...(await original()),
+  canRenderCeremony: () => true,
+}));
 import { playPrologueOpening } from '../src/ui/PrologueOpening.js';
 import { validatePrologueConfig } from '../src/engine/Prologue.js';
+import dialogue from '../data/dialogue.json';
 import { loadGameData } from './testData.js';
 
-const gameData = loadGameData();
+const gameData = { ...loadGameData(), dialogue };
 const card = { close: vi.fn(async () => {}), finish: vi.fn(async () => {}), destroy: vi.fn() };
 
 function scene({ chapter = 'p1_banner_at_dawn', mode = 'prologue', resume = null } = {}) {
@@ -52,6 +57,7 @@ describe('the prologue opens on its title and three lines', () => {
       kicker: 'Prologue',
       title: 'Banner at Dawn',
       grade: 'The Border Marches',
+      plate: 'prologue',
     });
     expect(s.spoken).toHaveLength(3);
     expect(card.close).toHaveBeenCalled();

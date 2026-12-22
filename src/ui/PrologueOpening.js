@@ -28,12 +28,19 @@ export async function playPrologueOpening(scene) {
   if (!opening) return false;
   scene.runManager.markDialogueShown?.(PROLOGUE_OPENING_KEY);
   let card = null;
+  // As a boss's words before the battle: the board waits until the lines are read.
+  scene._storyDialogueActive = true;
   try {
     card = canRenderCeremony()
       ? (scene._ceremonies ||= new CeremonyController(scene)).showActCard({
           actId: 'act1',
           withLines: true,
-          content: { kicker: 'Prologue', title: opening.title, grade: opening.place },
+          content: {
+            kicker: 'Prologue',
+            title: opening.title,
+            grade: opening.place,
+            plate: 'prologue',
+          },
         })
       : null;
     await scene.dialogueOverlay?.showSequence(
@@ -50,6 +57,8 @@ export async function playPrologueOpening(scene) {
   } catch (err) {
     card?.destroy();
     console.warn('[Prologue] opening failed, going to the field:', err);
+  } finally {
+    scene._storyDialogueActive = false;
   }
   return true;
 }

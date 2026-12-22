@@ -8,6 +8,7 @@ import { compactDetailLayout, watchPortraitListLayout } from './portraitListLayo
 import { trackScrollEdges } from './scrollEdgeCue.js';
 import { CATEGORY_CURRENCY } from '../utils/constants.js';
 import { isRepeatableUpgrade } from '../engine/RepeatableUpgrades.js';
+import { firstUpgradePicks } from '../engine/FirstUpgrades.js';
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const roman = (n) => ROMAN[n] || String(n);
 const categories = [
@@ -24,6 +25,16 @@ export const CURRENCY_TAB_GROUPS = ['valor', 'supply'].map((currency) => ({
   categories: categories.filter(([id]) => CATEGORY_CURRENCY[id] === currency),
 }));
 export const currencyName = (currency) => (currency === 'valor' ? 'Valor' : 'Supply');
+/** "Valor 50" and "Supply 35", as Home Base and this menu show them; `active` is lit. */
+export function currencyBalances(meta, active = null) {
+  return ['valor', 'supply'].map((cur) => {
+    const amount = cur === 'valor' ? meta.totalValor : meta.totalSupply;
+    const lit = cur === active ? ' active' : '';
+    const balance = node('span', 'mu-currency' + lit, `${currencyName(cur)} ${amount}`);
+    balance.dataset.currency = cur;
+    return balance;
+  });
+}
 const node = (tag, cls, text) => {
   const n = document.createElement(tag);
   n.className = cls;
@@ -151,16 +162,10 @@ export class MobileUpgradeMenu {
       ? m.getCurrencyForUpgrade(u.id)
       : CATEGORY_CURRENCY[this.category] || 'supply';
     const currency = currencyName(currencyId);
+    // A save that has bought nothing yet is pointed at a few good first buys.
+    const picks = firstUpgradePicks(m);
     this.header.replaceChildren(node('h1', '', 'Army upgrades'));
-    for (const cur of ['valor', 'supply']) {
-      const balance = node(
-        'span',
-        'mu-currency' + (cur === currencyId ? ' active' : ''),
-        `${currencyName(cur)} ${cur === 'valor' ? m.totalValor : m.totalSupply}`,
-      );
-      balance.dataset.currency = cur;
-      this.header.append(balance);
-    }
+    this.header.append(...currencyBalances(m, currencyId));
     const close = this.button('Home base', () => this.close());
     close.dataset.focus = 'close';
     this.header.append(close);
@@ -174,6 +179,8 @@ export class MobileUpgradeMenu {
       for (const [id, label] of group.categories) {
         const b = this.button(label, () => this.selectCategory(id));
         b.setAttribute('aria-pressed', String(id === this.category));
+        if (picks.some((pick) => m.upgradesData.find((item) => item.id === pick)?.category === id))
+          b.classList.add('has-first-pick');
         b.dataset.focus = 'cat-' + id;
         box.append(b);
       }
@@ -242,14 +249,16 @@ export class MobileUpgradeMenu {
       }
       const note = node(
         'small',
-        needs.length ? 'mu-row-needs' : '',
+        needs.length ? 'mu-row-needs' : picks.includes(item.id) ? 'mu-row-first' : '',
         hidden
           ? 'Tap for requirements'
           : needs.length
             ? `Needs ${needs.join(', ')}`
-            : repeatable
-              ? `Tier ${level}`
-              : `Tier ${level} / ${item.maxLevel}`,
+            : picks.includes(item.id)
+              ? 'Good first buy'
+              : repeatable
+                ? `Tier ${level}`
+                : `Tier ${level} / ${item.maxLevel}`,
       );
       if (needs.length) note.title = note.textContent;
       b.append(pips, note);

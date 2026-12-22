@@ -122,12 +122,17 @@ describe('the dock', () => {
   it("offers Finish while a rider's extra move is being chosen, and it ends the turn", () => {
     const { hud, scene } = hudFor('CANTO_MOVING', null);
     scene.requestCancel = vi.fn();
-    hud.sync = vi.fn();
+    let action = null;
+    const make = hud.button;
+    hud.button = (label, run, cls) => {
+      if (label === 'Finish here') action = run;
+      return make.call(hud, label, run, cls);
+    };
     hud.syncDock('CANTO_MOVING');
     expect(hud.dock.hidden).toBe(false);
     const finish = hud.dock.children[0];
     expect(finish.textContent).toBe('Finish here');
-    const press = () => finish.listeners.click.forEach((fn) => fn({ detail: 0, preventDefault() {}, stopPropagation() {} })); // prettier-ignore
+    const press = () => action();
     press();
     expect(scene.requestCancel).toHaveBeenCalledWith({ allowPause: false, cancelAction: true });
     // A stale press, once the move has settled, does nothing.

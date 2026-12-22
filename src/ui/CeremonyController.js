@@ -544,7 +544,8 @@ export class CeremonyController {
     if (!canRenderCeremony() || this.destroyed) return null;
     const actId = devActCardOverride() || givenActId;
     // The run's Eclipse phase rides the kicker ("Act III · Umbral").
-    // `content`: a title that is not an act's (the prologue's first chapter).
+    // `content`: a title that is not an act's (the prologue's first chapter), over
+    // its own `plate`.
     const content = given || actCardContent(actId, { phase: actPhaseName(this.scene?.runManager) }); // prettier-ignore
     if (!content.title && !content.kicker) return null;
     // Edric's oath, voiced for the act (in that act's map key).
@@ -555,7 +556,7 @@ export class CeremonyController {
       label: [content.kicker, content.title, content.grade].filter(Boolean).join(' · '),
       withLines,
       build: (layer) => {
-        this._paintBehind(layer, actId); // the road ahead
+        this._paintBehind(layer, content.plate || actId); // the road ahead
         const card = el('div', 'ce-act');
         if (content.kicker) card.append(el('div', 'ce-act-kicker', content.kicker));
         const title = el('div', 'ce-act-title', content.title);
