@@ -143,6 +143,17 @@ export function specialistJob(unit) {
   return null;
 }
 
+/**
+ * The first real battle's Rewind note. A rung that only rewinds to turn starts says that
+ * instead of offering each action; no other rung hears about it.
+ */
+export function rewindScopeNote(turnStartsOnly = false) {
+  const moments = turnStartsOnly
+    ? 'the start of this turn and earlier turns'
+    : 'before each unit acted this turn, and earlier turns';
+  return `Rewind lists every moment you can return to: ${moments}. Tap one to preview it for free; Rewind here spends 1 charge. Repeating the same actions keeps the same outcomes. Charges last the run, with +1 after each act boss.`;
+}
+
 /** Copy for each note. `touch` picks the tap / key wording. */
 export function guidanceText(id, context = {}) {
   const { unit, commander, count = 0, touch = true, npc } = context;
@@ -181,7 +192,7 @@ export function guidanceText(id, context = {}) {
     case 'guide_first_church':
       return 'A church: Heal all is free, and the fallen revive for gold. Each church takes one vow: a promotion or a blessing, not both.';
     case 'guide_prepare':
-      return `${context.hurt?.name || 'A unit'} ended that battle badly hurt. HP carries between battles: staves refill, consumables don't. Roster › Item heals now, or a church or ruins Rest heals everyone.`;
+      return `${context.hurt?.name || 'A unit'} ended that battle badly hurt. HP carries between battles: staves refill, consumables don't. Roster › Equipment heals now, or a church or ruins Rest heals everyone.`;
     case 'guide_objective_changed':
       return context.objective === 'seize'
         ? `${context.boss || 'The boss'} has fallen. The objective is the throne now: move a Lord onto it (the SEIZE tile) and choose Seize.`

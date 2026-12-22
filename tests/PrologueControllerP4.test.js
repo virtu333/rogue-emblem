@@ -97,6 +97,7 @@ function makeP4({ run = false, deploy = ['Edric', 'Gaspar', 'Sera'], confirmed =
     turnPar: battle.turnPar,
     getVisionChargesRemaining: () => 0,
     _persistBattleRunState: vi.fn(),
+    battleConfig: battle.battleConfig,
     playerUnits: battle.playerUnits,
     enemyUnits: battle.enemyUnits,
     npcUnits: battle.npcUnits,
@@ -164,13 +165,15 @@ afterEach(() => {
 
 describe('P4: the quarry gate, beat by beat', () => {
   it('the opening: the coach names only the objective; the note explains seize and this par', async () => {
-    const { scene, hints } = makeP4({ run: true });
+    const { scene, hints, varro } = makeP4({ run: true });
     expect(scene.turnPar).toBe(10);
     const prologue = new PrologueController(scene).create();
     prologue.onPhaseStart('player', 1);
     await flushNotes(prologue);
     expect(prologue.scripted()).toMatchObject({
       goal: 'Defeat Captain Varro, then Seize the gate',
+      // The coach docks away from its anchor, so it never covers Varro on the throne.
+      anchor: { kind: 'tile', col: varro.col, row: varro.row },
     });
     expect(notes()).toEqual([
       'Seize: defeat Captain Varro, then a lord steps onto the gate and chooses Seize.\n' +
@@ -230,7 +233,10 @@ describe('P4: the quarry gate, beat by beat', () => {
     scene.enemyUnits.splice(scene.enemyUnits.indexOf(varro), 1);
     prologue.onUnitDefeated(varro);
     await flushNotes(prologue);
-    expect(prologue.scripted()).toMatchObject({ goal: 'A lord: step onto the gate and Seize' });
+    expect(prologue.scripted()).toMatchObject({
+      goal: 'A lord: step onto the gate and Seize',
+      anchor: { kind: 'tile', col: varro.col, row: varro.row },
+    });
     // Edric says so first (he is always on the field), then the tip: the coach already
     // names the goal and the gate is ringed, so the chapter adds no modal (P4 fades).
     expect(scene.dialogueOverlay.showSequence).toHaveBeenCalledWith(

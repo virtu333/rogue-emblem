@@ -21,6 +21,7 @@ import {
   draftRow,
   fitDraft,
   sealChoice,
+  watchClippedBoon,
 } from './choiceCards.js';
 import {
   EARNED_PICK_SKIP,
@@ -102,8 +103,17 @@ export class EarnedBlessingPick {
     const footer = element('footer', null, 're-footer ch-footer');
     const lead = element('p', null, 'ch-footer-lead');
     const line = earnedPickFooter(this.model, this.chosen);
+    // The chosen card's boon, said again while its card clips it (a sideways phone).
+    const chosen = this.model.cards.find((card) => card.id === this.chosen);
+    const boon = chosen ? element('span', null, 'ch-lead-boon') : null;
+    if (boon) {
+      boon.append(element('b', 'Boon:'), ` ${chosen.content.boon} `);
+      boon.hidden = true;
+      if (line.kind !== 'terms') lead.append(boon);
+    }
     if (line.kind === 'terms') {
       const terms = element('span', null, 'ch-term');
+      if (boon) terms.append(boon);
       for (const t of line.terms) terms.append(element('b', `${t.term}:`), ` ${t.text} `);
       lead.append(terms);
     } else lead.append(element('span', line.text, line.kind === 'lore' ? 'ch-lore' : ''));
@@ -118,6 +128,10 @@ export class EarnedBlessingPick {
     this.row = row;
     this.fitStop?.();
     this.fitStop = fitDraft(body, '.ch-tarot-name', { min: 10 });
+    this.boonStop?.();
+    this.boonStop = boon
+      ? watchClippedBoon(row.querySelector('.ch-card[aria-pressed="true"] .ch-lines'), boon)
+      : null;
   }
 
   select(id) {
@@ -211,6 +225,8 @@ export class EarnedBlessingPick {
     this.closed = true;
     this.fitStop?.();
     this.fitStop = null;
+    this.boonStop?.();
+    this.boonStop = null;
     this.confirm?.destroy();
     this.confirm = null;
     this.surface?.destroy();

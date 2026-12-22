@@ -12,6 +12,7 @@ import {
   itemUsage,
   itemUsageShort,
   itemUsageText,
+  usedItemText,
 } from '../src/engine/ItemUsage.js';
 import { recordCombat, recordKill, recordStaffUse } from '../src/engine/DeedSystem.js';
 import { DeedController } from '../src/ui/DeedController.js';
@@ -247,5 +248,18 @@ describe('the count stays with the very item', () => {
     // Striking with a unit's weapon never reaches the catalog it was copied from.
     recordCombat({ events: [strike('attacker')] }, lead, fighter('Foe', 'enemy'), {});
     expect(data.weapons.find((w) => w.name === lead.weapon.name)._strikes).toBeUndefined();
+  });
+});
+
+describe('what using a consumable from the Roster says', () => {
+  const unit = { name: 'Edric', currentHP: 17, stats: { HP: 21 } };
+  it('names the healing and the HP it left', () => {
+    expect(usedItemText(unit, { name: 'Poultice', effect: 'heal' }, 7)).toBe(
+      'Edric healed 10 HP (17/21).',
+    );
+  });
+  it('says a cure cured, and anything else was used', () => {
+    expect(usedItemText(unit, { name: 'Antidote', effect: 'cure' }, 17)).toContain('is cured');
+    expect(usedItemText(unit, { name: 'Tonic', effect: 'other' }, 17)).toBe('Edric used Tonic.');
   });
 });

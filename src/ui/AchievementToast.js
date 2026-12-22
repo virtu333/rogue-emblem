@@ -10,7 +10,9 @@
 // never the RNG, so a card shown mid-battle changes nothing in it.
 //
 // An act title or the end-of-run card has the screen to itself: a card earned under one waits
-// until it leaves, so "THE THREAD HOLDS" is never half covered by what the win earned.
+// until it leaves, so "THE THREAD HOLDS" is never half covered by what the win earned. So does
+// a card earned by a battle's end: the victory band, the deeds, the last words and the reward
+// choice are read first, and the card comes with the route map.
 
 import { element } from './MenuSurface.js';
 import { achievementMedal } from './AchievementsTab.js';
@@ -68,7 +70,16 @@ export function installAchievementToasts({
     return stack;
   };
 
+  const battleEnding = () => {
+    try {
+      const battle = gameGetter()?.scene?.getScene?.('Battle');
+      return battle?.battleState === 'BATTLE_END' && Boolean(battle.scene?.isActive?.());
+    } catch {
+      return false;
+    }
+  };
   const storyCardUp = () =>
+    battleEnding() ||
     [...(host().querySelectorAll?.('.ce-story-layer') || [])].some(
       (layer) => !layer.classList.contains('is-leaving'),
     );

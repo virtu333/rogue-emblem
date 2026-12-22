@@ -82,6 +82,10 @@ test("a twisted card taken from the boss's pick: its Hunted chip and its Twist l
 
   await card.tap();
   await expect(card).toHaveAttribute('aria-pressed', 'true');
+  // This short a card clips the boon under its three-line twist: the footer says it whole.
+  const boon = pick.locator('.ch-lead-boon');
+  await expect(boon).toBeVisible();
+  await expect(boon).toContainText('+30% battle gold and +30% gold from loot cards.');
   await pick.getByRole('button', { name: 'Take', exact: true }).tap();
   await expect(pick).toHaveCount(0);
 

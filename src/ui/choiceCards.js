@@ -438,6 +438,34 @@ export function fitDraft(root, selector = '.ch-name', { min = 12 } = {}) {
 }
 
 /**
+ * Show `node` (the chosen blessing's boon, said again in the footer) while the card's `lines`
+ * are clipped (`scrollHeight > clientHeight`), re-checked as the card settles (fonts, fitDraft,
+ * a turn of the phone), so a boon is never unread. Returns the stop.
+ * @param {HTMLElement|null} lines - the card's `.ch-lines`
+ * @param {HTMLElement} node
+ * @returns {() => void}
+ */
+export function watchClippedBoon(lines, node) {
+  if (!lines) return () => {};
+  let stopped = false;
+  const sync = () => {
+    if (!stopped) node.hidden = !(lines.scrollHeight > lines.clientHeight + 1);
+  };
+  sync();
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(sync);
+  let observer = null;
+  if (typeof ResizeObserver === 'function') {
+    observer = new ResizeObserver(sync);
+    observer.observe(lines);
+    for (const child of lines.children) observer.observe(child);
+  }
+  return () => {
+    stopped = true;
+    observer?.disconnect();
+  };
+}
+
+/**
  * A blessing as a tarot card (choiceContent.blessingCardContent): the tier numeral burning in
  * the Hollow Sun (a star for an earned blessing), the name, the boon and the cost. The shrine
  * (RunSetupMenu) and the earned pick (EarnedBlessingPick) draw the same card.

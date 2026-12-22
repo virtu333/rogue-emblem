@@ -55,7 +55,7 @@ import { ignoreRepeatedActivation } from '../utils/domInputBoundary.js';
 import { DOM_INPUT_EVENTS } from '../utils/domUI.js';
 import { battleItemBrief, battleItemSummary, ITEM_ACTION_NOTE } from './battleItemSummary.js';
 import { BattlefieldLab, battlefieldLabEnabled } from './BattlefieldLab.js';
-import { createHealthBar } from './healthBar.js';
+import { createHealthBar, hpTextColor } from './healthBar.js';
 import { healthBarsBadge } from '../engine/RevivalStones.js';
 import { textureImageSource } from './textureImageSource.js';
 import { hasInputFocus, pushInputScope, popInputScope } from '../utils/inputFocus.js';
@@ -362,6 +362,10 @@ export class MobileBattleHUD {
     );
     this.body.addEventListener('scroll', () => this.syncScrollCues(), { passive: true });
     this.wrapper.append(this.root);
+    this._onTouchInput = (event) => this.setTouchDriven(event.pointerType === 'touch');
+    this._onKeyInput = () => this.setTouchDriven(false);
+    document.addEventListener('pointerdown', this._onTouchInput, true);
+    document.addEventListener('keydown', this._onKeyInput, true);
     for (const type of DOM_INPUT_EVENTS)
       this.root.addEventListener(type, (event) => event.stopPropagation());
     this.root.addEventListener('keyup', (event) => event.stopPropagation());
@@ -518,6 +522,14 @@ export class MobileBattleHUD {
     this.scene._hideWeaponDetailTooltip();
     this.lastSnapshot = '';
     this.sync();
+  }
+
+  /**
+   * Whether the player's last input was a touch. The keyboard and pad cursor (the gold ring
+   * on the focused command) is not drawn then: on a phone it read as advice to press it.
+   */
+  setTouchDriven(touch) {
+    this.root?.classList.toggle('is-touch-driven', Boolean(touch));
   }
 
   /** Focus a menu row's rail button: `source` is the row's item, or (older menus) its canvas row. */
@@ -1161,6 +1173,7 @@ export class MobileBattleHUD {
         ),
       );
       const hpLine = el('span', 'mb-hp', `${unit.currentHP}/${unit.stats.HP} HP`);
+      hpLine.style.color = hpTextColor(unit.currentHP / Math.max(1, unit.stats.HP));
       appendHealthBarsBadge(hpLine, unit);
       this.summary.append(hpLine);
       // The Entity's two reaches: its blows stop short of where its weapons answer.
@@ -1914,6 +1927,8 @@ export class MobileBattleHUD {
   destroy() {
     this.help?.destroy();
     this.disposeSpeedHold?.();
+    document.removeEventListener('pointerdown', this._onTouchInput, true);
+    document.removeEventListener('keydown', this._onKeyInput, true);
     this.lab?.destroy();
     this.restoreLabels();
     this.hideForecast();

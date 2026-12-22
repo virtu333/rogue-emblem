@@ -71,7 +71,7 @@ export class VillageController {
     if (hints?.shouldShow('battle_village')) {
       showMinorHint(
         scene,
-        "A village lies on this map. End a unit's action on it for gold and supplies -- before bandits raze it.",
+        "A village lies on this map. End a unit's action on it for gold and supplies before bandits raze it.",
       );
     }
   }
