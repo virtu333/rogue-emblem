@@ -17,6 +17,7 @@ import {
   runStartOf,
   setBring,
   setPack,
+  setKeptItemHome,
   NG_PLUS_UPGRADES,
   bringLimitFor,
   ngPlusUpgradeNextCost,
@@ -1255,6 +1256,11 @@ export class MetaProgressionManager {
   /** A veteran's Pack (NgPlusState.setPack): how it sets out each NG+ run. */
   setNgPlusPack(id, patch) {
     return this._commitNgPlus((state) => setPack(state, id, patch));
+  }
+
+  /** Leave a veteran's kept item home, or bring it again (NgPlusState.setKeptItemHome). */
+  setNgPlusItemHome(id, uid, home) {
+    return this._commitNgPlus((state) => setKeptItemHome(state, id, uid, home));
   }
 
   /** A run's end (NgPlusRun.ngPlusRunEnd), applied inside the run's payout write. */

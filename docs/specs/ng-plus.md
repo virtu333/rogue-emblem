@@ -361,3 +361,37 @@ what forging that stat costs the weapon as it stands awake (the shop wake's pric
 weapon's price as it was (the sleeping forge was always counted in it) and stays a kept forge:
 the act start then wakes one fewer, and the ride's carry of four new forges is untouched. A stat
 with nothing asleep and no room is still refused. The shop's Wake button (§13.1) stays.
+
+## 16. Kept legends and leaving an item home (2026-10-18, folded into the Pack 2026-12-21)
+
+A kept Legend or Epic weapon is the run's one copy (`LegendaryOwnership`): while it rides, loot,
+shops and rewards offer no other. So that a Barracks member is never stuck with that, any kept
+item can be **left home**, a fourth place in the Pack (`pack.home`, `NgPlusState.setKeptItemHome`,
+the meta command `setNgPlusItemHome`). The record keeps a left-home item untouched: a run never
+places it, never writes it into the ledger (the run can find the weapon fresh) and never reads it
+at the run's end.
+
+- **The Pack's tap.** Each kept item is one button on the veteran's page, its label naming its
+  place; a tap moves it on: a weapon bag → held → convoy → left home → bag, a consumable bag →
+  convoy → left home → bag, the accessory worn → left home → worn. A left-home uid is never also
+  in `wield` or `convoy` (`sanitizePack`).
+- **One copy a run.** Two records may each keep the same legend (one found while the other's copy
+  was home). A run places the first copy it meets (the starting lords, then the brought veterans,
+  then a lord who joins later) and leaves any later copy home for that run, as it does a kept copy
+  of a legend the run already found before that lord joined (`NgPlusRun.applyKit`,
+  `isDuplicateLegendary`).
+- **The run's end** reads again only the kept items that rode (`members[].keptUids`, passed in
+  each `refresh` entry as `keptUids`); a refresh written without that list (a run started before
+  this) still replaces the record's items whole, as before.
+- **Words.** The difficulty screen's NG+ line names each kept legend that rides and its keeper
+  ("Kept legends ride along, so you won't find another copy this run: Ragnarok (Edric). To find
+  one fresh, leave it home in its keeper's Pack at the Barracks."); the
+  Pack warns under a riding legend and, left home, says a run can drop a fresh copy; "Who
+  rides again?" marks a legend "One per run" on its keep button and explains it once picked; a
+  reward's notes under the cards say the one-per-run rule in full (a phone's card can clip its
+  tag row).
+- A build from before the Pack drops `pack` when it rewrites the record, so the item simply rides
+  again.
+
+Tests: `tests/NgPlusOnePerRun.test.js`. Review: `?devScene=homebase&preset=ngplus` (Edric keeps
+Ragnarok).

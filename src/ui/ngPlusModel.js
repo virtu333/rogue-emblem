@@ -20,8 +20,10 @@ import {
   recordFor,
   ridePickBlock,
   rideSlotsLeft,
+  ridingKeptItems,
 } from '../engine/NgPlusState.js';
-import { itemDisplayName } from '../utils/itemNames.js';
+import { isOnePerRunWeapon } from '../engine/LegendaryOwnership.js';
+import { itemDisplayName, stripItemNameSuffix } from '../utils/itemNames.js';
 import { echoEffectLines, recordEcho } from '../engine/NgPlusEcho.js';
 
 export const NG_PLUS_TAB_LABEL = 'NG+';
@@ -50,6 +52,17 @@ const PICK_BLOCK_TEXT = {
 };
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** A kept weapon's plain name ("Breachbolt", never "Breachbolt +3") for the one-per-run notes. */
+const weaponName = (item) => stripItemNameSuffix(item?._baseName || item?.name || '');
+
+const listWords = (words) =>
+  words.length <= 1 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`;
+
+/** What a kept one-per-run weapon means for the runs it rides in (the Barracks, the pick). */
+export function onePerRunKeepNote(item) {
+  return `${weaponName(item)} is one per run: in a run it rides in, no other copy turns up. Leave it home from their Pack in the Barracks to find it fresh.`;
+}
 
 /** The NG+ tab shows once the slot has won Black Sun or bought NG+. */
 export function ngPlusTabVisible(meta) {
@@ -199,7 +212,10 @@ export function candidateDetail(state, ref, pick, gameData = {}) {
       .filter((i) => !keptItems.has(i.uid) && !keptByOthers.has(i.uid))
       .map((i) => ({
         uid: i.uid,
-        label: itemDisplayName(i, skills),
+        // Said before the pick, not only after: keeping a legend changes what later runs find.
+        label: isOnePerRunWeapon(i)
+          ? `${itemDisplayName(i, skills)} · One per run`
+          : itemDisplayName(i, skills),
         chosen: pick?.itemUid === i.uid,
       })),
     heirlooms: candidate.items
@@ -219,8 +235,47 @@ export function candidateDetail(state, ref, pick, gameData = {}) {
           chosen: pick?.replaceItemUid === i.uid,
         }))
       : null,
+    itemNote: item && isOnePerRunWeapon(item) ? onePerRunKeepNote(item) : '',
     caps: `Kept skills cap at ${KEPT_SKILL_CAPS.skill} skills and ${KEPT_SKILL_CAPS.ability} abilities.`,
   };
+}
+
+/**
+ * The Pack's word on a record's kept one-per-run weapons, or '': the ones that ride keep any
+ * other copy out of the run; the ones left home leave the run free to drop one.
+ */
+function onePerRunRidingNote(record) {
+  const kept = (record?.keptItems || []).filter(isOnePerRunWeapon);
+  const riding = new Set(ridingKeptItems(record).map((i) => i.uid));
+  const names = kept.filter((i) => riding.has(i.uid)).map(weaponName);
+  const home = kept.filter((i) => !riding.has(i.uid)).map(weaponName);
+  const lines = [];
+  if (names.length) {
+    const them = names.length === 1 ? 'it' : 'them';
+    lines.push(
+      `One per run: a run ${listWords(names)} ${names.length === 1 ? 'rides' : 'ride'} in offers no other copy. Leave ${them} home to find ${them} fresh.`,
+    );
+  }
+  if (home.length)
+    lines.push(
+      `${listWords(home)} ${home.length === 1 ? 'stays' : 'stay'} in the Barracks, so a run can drop a fresh copy.`,
+    );
+  return lines.join(' ');
+}
+
+/**
+ * The kept one-per-run weapons the next NG+ run brings: the brought veterans' and every
+ * Barracks lord's (a lord's when they are in the run), each by name with its keeper.
+ */
+export function ridingLegends(state, bringLimit = BRING_LIMIT) {
+  const bring = new Set((state?.bring || []).slice(0, bringLimit));
+  const out = [];
+  for (const record of state?.barracks || []) {
+    if (record.kind !== 'lord' && !bring.has(record.id)) continue;
+    for (const item of ridingKeptItems(record))
+      if (isOnePerRunWeapon(item)) out.push({ name: weaponName(item), keeper: record.name });
+  }
+  return out;
 }
 
 /** The Barracks: every record, the recruits marked when brought into the next NG+ run. */
@@ -300,7 +355,11 @@ export function ngPlusRunNote(meta, gameData = null) {
   const rides = brought === 1 ? '1 veteran rides' : `${brought} veterans ride`;
   const kits =
     lords === 1 ? '1 Barracks lord brings their kit' : `${lords} Barracks lords bring their kit`;
-  const note = `New Game+: ${rides} with you; ${kits} when in the run.`;
+  const legends = ridingLegends(state, meta?.ngPlusBringLimit?.() ?? BRING_LIMIT);
+  const legendLine = legends.length
+    ? ` Kept legends ride along, so you won't find another copy this run: ${legends.map((l) => `${l.name} (${l.keeper})`).join(', ')}. To find one fresh, leave it home in its keeper's Pack at the Barracks.`
+    : '';
+  const note = `New Game+: ${rides} with you; ${kits} when in the run.${legendLine}`;
   return gameData ? `${note} ${echoLine(echoPreview(meta), gameData)}` : note;
 }
 
@@ -356,20 +415,35 @@ export function upgradesView(meta) {
   });
 }
 
-const PLACE_LABEL = { held: 'Held', bag: 'In the bag', convoy: 'In the convoy' };
+const PLACE_LABEL = {
+  held: 'Held',
+  bag: 'In the bag',
+  convoy: 'In the convoy',
+  worn: 'Worn',
+  home: 'Left home',
+};
 
 /**
  * A veteran's Pack (NgPlusState.packOf), as the Barracks shows it: each kept item's place at the
  * start of a run (a weapon Held, in the bag or in the convoy; a consumable in the bag or the
- * convoy), the kept accessory (always worn) and each kept skill, equipped or left to wait.
+ * convoy; the kept accessory worn; any of them left home, out of the runs) and each kept skill,
+ * equipped or left to wait. A kept one-per-run weapon says what riding means.
  */
 export function packView(record, gameData = {}) {
   const skills = gameData.skills || [];
   const pack = packOf(record);
-  const items = (record?.keptItems || []).filter((i) => keptItemKind(i) !== 'accessory');
-  const accessory = (record?.keptItems || []).find((i) => keptItemKind(i) === 'accessory');
-  const placeOf = (item) =>
-    pack.convoy.includes(item.uid) ? 'convoy' : pack.wield === item.uid ? 'held' : 'bag';
+  // The accessory last, as the bag lists it after the weapons and consumables.
+  const kept = record?.keptItems || [];
+  const items = [
+    ...kept.filter((i) => keptItemKind(i) !== 'accessory'),
+    ...kept.filter((i) => keptItemKind(i) === 'accessory'),
+  ];
+  const placeOf = (item) => {
+    if (pack.home.includes(item.uid)) return 'home';
+    if (keptItemKind(item) === 'accessory') return 'worn';
+    if (pack.convoy.includes(item.uid)) return 'convoy';
+    return pack.wield === item.uid ? 'held' : 'bag';
+  };
   const counts = { skill: 0, ability: 0 };
   for (const id of pack.equip)
     counts[record.skillKinds?.[id] === 'ability' ? 'ability' : 'skill']++;
@@ -381,9 +455,9 @@ export function packView(record, gameData = {}) {
         weapon: keptItemKind(item) === 'weapon',
         place,
         label: `${itemDisplayName(item, skills)} · ${PLACE_LABEL[place]}`,
+        onePerRun: isOnePerRunWeapon(item),
       };
     }),
-    accessory: accessory ? `Worn: ${itemDisplayName(accessory, skills)}` : null,
     skills: (record?.keptSkills || []).map((id) => {
       const equip = pack.equip.includes(id);
       return {
@@ -393,23 +467,27 @@ export function packView(record, gameData = {}) {
       };
     }),
     equipLine: `Starts equipped: ${counts.skill}/${PACK_EQUIP_CAPS.skill} skills · ${counts.ability}/${PACK_EQUIP_CAPS.ability} abilities`,
-    lead: 'Set it once: every NG+ run they set out like this. Tap an item to move it, a skill to equip it at the start.',
+    lead: 'Set it once: every NG+ run they set out like this. Tap an item to move it (or leave it home: still kept, out of the runs), a skill to equip it at the start.',
+    legendNote: onePerRunRidingNote(record),
   };
 }
 
 /**
  * The Pack change one tap on a kept item makes (NgPlusState.setPack's patch): a weapon goes
- * from the bag to Held, then to the convoy, then back to the bag; a consumable between bag and
- * convoy.
+ * from the bag to Held, then to the convoy, then home, then back to the bag; a consumable from
+ * the bag to the convoy, then home; an accessory between worn and home.
  */
 export function packItemTap(record, uid) {
   const pack = packOf(record);
   const item = (record?.keptItems || []).find((i) => i.uid === uid);
   if (!item) return null;
+  if (pack.home.includes(uid)) return { home: pack.home.filter((u) => u !== uid) };
+  const toHome = { home: [...pack.home, uid] };
+  if (keptItemKind(item) === 'accessory') return toHome;
   const inConvoy = pack.convoy.includes(uid);
   const convoy = pack.convoy.filter((u) => u !== uid);
-  if (keptItemKind(item) !== 'weapon') return { convoy: inConvoy ? convoy : [...convoy, uid] };
-  if (inConvoy) return { convoy };
+  if (inConvoy) return { convoy, ...toHome };
+  if (keptItemKind(item) !== 'weapon') return { convoy: [...convoy, uid] };
   if (pack.wield === uid) return { wield: null, convoy: [...convoy, uid] };
   return { wield: uid };
 }
