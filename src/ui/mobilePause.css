@@ -16,15 +16,22 @@
   touch-action: pan-y;
 }
 .mp-panel {
-  width: min(420px, 100%);
+  width: min(440px, 100%);
   max-height: 100%;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 14px;
+  padding: 14px 16px;
   background: var(--re-panel-raised);
-  border: 1px solid var(--re-gold);
+  /* Bronze: the frame is decoration, gold is for the player's own choices. */
+  border: 1px solid var(--re-gilt);
   box-sizing: border-box;
+}
+.mp-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 .mp-panel h2 {
   font: var(--re-pf-12, 12px)/1.6 var(--re-pixel);
@@ -40,6 +47,176 @@
   margin: 0 0 12px;
   overflow-y: auto;
 }
+
+/* ───────── The run card (pauseRunCardModel) ─────────
+   The head: a pixel kicker (Paused · the rung · the row, or the turn and par) over the act
+   and its place in Cinzel, as the route map's own header reads, over a gilt rule. */
+.mp-head {
+  flex-shrink: 0;
+  padding: 0 0 10px;
+  margin: 0 0 10px;
+  border-bottom: 1px solid transparent;
+  border-image: var(--re-gilt-rule) 1;
+}
+.mp-panel .mp-kicker {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: var(--re-pf-8, 8px) / 1.7 var(--re-pixel);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--re-parchment-dim);
+}
+/* Each part stays whole with the dot after it when the kicker wraps. */
+.mp-kicker span {
+  white-space: nowrap;
+}
+.mp-title {
+  margin: 3px 0 0;
+  font: 700 20px/1.15 var(--re-display);
+  letter-spacing: 0.03em;
+  color: var(--re-parchment);
+  text-shadow: 0 1px 0 var(--re-void);
+  overflow-wrap: anywhere;
+}
+.mp-act {
+  color: var(--re-accent-text);
+}
+
+/* The Eclipse, gold and Vision: chips on one row (they wrap on a narrow phone). */
+.mp-stats {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.mp-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 3px 8px 3px 5px;
+  background: var(--re-sunken);
+  border: 1px solid var(--re-line-soft);
+  box-shadow:
+    inset 0 1px 0 rgba(7, 6, 11, 0.45),
+    inset 0 -1px 0 rgba(255, 230, 190, 0.04);
+  font: 600 12px/1 var(--re-body);
+  color: var(--re-parchment);
+  white-space: nowrap;
+}
+.mp-stat-detail {
+  font-weight: 400;
+  color: var(--re-muted);
+}
+.mp-stat.is-gold .mp-stat-text {
+  color: var(--re-accent-text);
+}
+.mp-coin {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 35%,
+    var(--re-ember-pale),
+    var(--re-accent) 45%,
+    var(--re-gilt-lo) 100%
+  );
+  box-shadow: 0 0 0 1px rgba(7, 6, 11, 0.6);
+}
+.mp-stat canvas {
+  flex: none;
+}
+
+/* The army: a face per unit, its health a bar under it, and how the army stands. */
+.mp-army {
+  flex-shrink: 0;
+  margin: 0 0 12px;
+}
+.mp-army-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 6px;
+  font: var(--re-t-small);
+  color: var(--re-muted);
+}
+.mp-army-label {
+  font: var(--re-pf-8, 8px) / 1.6 var(--re-pixel);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--re-parchment-dim);
+}
+.mp-faces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mp-face-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 40px;
+}
+.mp-face {
+  display: block;
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  background-color: var(--re-bg);
+  border: 1px solid var(--re-line);
+  box-sizing: border-box;
+}
+/* A unit with no face: its initial on the plate. */
+.mp-face-initial {
+  display: grid;
+  place-items: center;
+  font: var(--re-pf-12, 12px) / 1 var(--re-pixel);
+  color: var(--re-parchment-dim);
+}
+.mp-face-slot.is-low .mp-face {
+  border-color: var(--re-bad);
+}
+/* Health under the face: the share left, in the HUD's health colours. */
+.mp-face-hp {
+  display: block;
+  height: 4px;
+  background:
+    linear-gradient(var(--mp-hp-tone, var(--re-hp-high)), var(--mp-hp-tone, var(--re-hp-high)))
+      left / var(--hp, 100%) 100% no-repeat,
+    var(--re-void);
+  box-shadow: 0 0 0 1px rgba(7, 6, 11, 0.6);
+}
+.mp-face-slot.is-hurt {
+  --mp-hp-tone: var(--re-hp-medium);
+}
+.mp-face-slot.is-low {
+  --mp-hp-tone: var(--re-hp-low);
+}
+.mp-face-more {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px dashed var(--re-line);
+  box-sizing: border-box;
+  font: var(--re-pf-8, 8px) / 1 var(--re-pixel);
+  color: var(--re-parchment-dim);
+}
+
+/* ───────── The actions ─────────
+   Resume across the width; the rest as tiles of two, each a glyph, its name and a line
+   under it; Save & Return to Title across the width; Abandon Run in the footer. */
 .mp-actions {
   overflow-y: auto;
   min-height: 0;
@@ -48,7 +225,21 @@
   gap: 8px;
   overscroll-behavior: contain;
 }
-:is(.mp-actions, .mp-lead) button {
+.mp-card .mp-actions {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  overflow: visible;
+}
+.mp-card .mp-actions > :is(.mp-primary, :not(.mp-tile)) {
+  grid-column: 1 / -1;
+}
+/* An odd tile out takes the whole last row (Resume is the first child). */
+.mp-card .mp-actions > .mp-tile:last-child:nth-child(even) {
+  grid-column: 1 / -1;
+}
+:is(.mp-actions, .mp-lead, .mp-foot) button {
   flex-shrink: 0;
   min-height: 46px;
   padding: 10px 12px;
@@ -60,7 +251,7 @@
   cursor: pointer;
   touch-action: pan-y;
 }
-:is(.mp-actions, .mp-lead) button:focus-visible {
+:is(.mp-actions, .mp-lead, .mp-foot) button:focus-visible {
   border-color: var(--re-gold);
   color: var(--re-gold-hi);
   background: var(--re-selected);
@@ -68,7 +259,7 @@
   outline-offset: -2px;
 }
 @media (hover: hover) {
-  :is(.mp-actions, .mp-lead) button:hover {
+  :is(.mp-actions, .mp-lead, .mp-foot) button:hover {
     border-color: var(--re-gold);
     color: var(--re-gold-hi);
     background: var(--re-selected);
@@ -77,58 +268,67 @@
   }
 }
 :is(.mp-actions, .mp-lead) .mp-primary {
+  min-height: 52px;
   border-color: var(--re-accent-text);
   background: var(--re-action);
   color: var(--re-action-ink);
+  font-size: 17px;
+  letter-spacing: 0.02em;
 }
-:is(.mp-actions, .mp-lead) .mp-danger {
+/* Focused, Resume keeps its fill (it is still the way back) and takes an ink ring inside. */
+:is(.mp-actions, .mp-lead) .mp-primary:focus-visible {
+  background: var(--re-ember-fill-hi);
+  background-color: var(--re-accent-text);
+  color: var(--re-action-ink);
+  border-color: var(--re-gold-hi);
+  outline: 2px solid var(--re-action-ink);
+  outline-offset: -6px;
+}
+.mp-actions .mp-danger {
   color: var(--re-bad);
 }
-
-/* Landscape phones: two columns so every action (including the exits) is visible
-   without scrolling; Resume leads across the full width. */
-@media (orientation: landscape) and (max-height: 540px) {
-  .mp-panel {
-    width: min(560px, 100%);
-    padding: 12px;
-  }
-  .mp-panel h2 {
-    padding-bottom: 8px;
-    margin-bottom: 8px;
-  }
-  .mp-actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-  }
-  :is(.mp-actions, .mp-lead) button {
-    min-height: 44px;
-    padding: 8px 10px;
-  }
-  :is(.mp-actions, .mp-lead) .mp-primary {
-    grid-column: 1 / -1;
-  }
-  /* The burden and blessing lists give way first: they shrink and scroll, the actions keep
-     their full height. */
-  .mp-actions {
-    flex-shrink: 0;
-  }
+/* A tile: the glyph on the left, the name and its line beside it. */
+:is(.mp-actions, .mp-lead) button.mp-tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  text-align: left;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 230, 190, 0.045),
+    transparent 45%,
+    rgba(7, 6, 11, 0.2)
+  );
 }
-/* The lists under the note shrink before the actions do (a percentage max-height cannot
-   resolve against the panel's auto height), and scroll within what is left. */
-.mp-burdens,
-.mp-blessings {
-  flex: 0 1 auto;
-  min-height: 0;
+.mg-glyph {
+  flex: none;
+  width: 24px;
+  height: 24px;
 }
-.mp-burdens li,
-.mp-blessings li {
-  flex-shrink: 0;
+.mg-l {
+  fill: var(--re-ember-pale);
 }
-.mp-note {
-  margin: -4px 0 10px;
-  color: var(--re-muted);
+.mg-g {
+  fill: var(--re-gilt);
+}
+.mg-s {
+  fill: var(--re-gilt-lo);
+}
+.mp-tile-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.mp-tile-name {
+  font-weight: 600;
+  color: var(--re-parchment);
+}
+.mp-tile .mp-hint {
+  margin-top: 1px;
   font: var(--re-t-small);
+  color: var(--re-muted);
 }
 :is(.mp-actions, .mp-lead) .mp-exit {
   border-color: var(--re-gilt);
@@ -144,8 +344,133 @@
   color: var(--re-muted);
   cursor: default;
 }
+:is(.mp-actions, .mp-lead) button.mp-disabled :is(.mp-tile-name, .mg-glyph) {
+  opacity: 0.55;
+}
 
-/* The run's burdens, under the pause note (PauseOverlay `burdens`). */
+/* A run action under the card (Redraw road), above the menu's own actions: one full-width
+   row, a glyph, its price, and a chevron: it opens its own question. */
+.mp-lead {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  margin: 0 0 10px;
+}
+.mp-lead .mp-chevron {
+  flex: none;
+  font: 700 20px/1 var(--re-body);
+  color: var(--re-gilt);
+}
+
+/* The footer: what is saved, and Abandon Run kept apart from everything else. */
+.mp-foot {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid transparent;
+  border-image: var(--re-gilt-rule) 1;
+}
+.mp-note {
+  margin: 0;
+  color: var(--re-muted);
+  font: var(--re-t-small);
+}
+.mp-foot .mp-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.mp-foot .mp-note::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background: var(--re-good);
+}
+.mp-foot .mp-note.is-warn {
+  color: var(--re-warn);
+}
+.mp-foot .mp-note.is-warn::before {
+  background: var(--re-warn);
+}
+.mp-foot .mp-note.is-off::before {
+  background: var(--re-muted-dim);
+}
+/* Abandon Run reads as a quiet red link, still a whole 44px target. */
+.mp-foot button.mp-danger {
+  flex: none;
+  min-height: 44px;
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--re-bad);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: rgba(236, 122, 92, 0.5);
+}
+@media (hover: hover) {
+  .mp-foot button.mp-danger:hover {
+    background: var(--re-danger-bg);
+    color: var(--re-bad);
+    outline-color: var(--re-bad);
+  }
+}
+.mp-foot button.mp-danger:focus-visible {
+  background: var(--re-danger-bg);
+  color: var(--re-bad);
+  outline-color: var(--re-bad);
+}
+
+/* The run's burdens and blessings, under the actions. */
+.mp-lists {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: 12px;
+}
+.mp-burdens,
+.mp-blessings {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.mp-burdens li,
+.mp-blessings li {
+  flex-shrink: 0;
+}
+
+/* A list's heading: a bronze lozenge, the label, a rule fading right (the kit's .re-sec). */
+.mp-sec {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font: var(--re-pf-8, 8px) / 1.6 var(--re-pixel);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--re-parchment-dim);
+}
+.mp-sec::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background: var(--re-gilt);
+}
+.mp-sec::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--re-gilt-lo), transparent);
+}
+
+/* The run's burdens (PauseOverlay `burdens`). */
 .mp-burdens {
   display: flex;
   flex-direction: column;
@@ -181,6 +506,9 @@
   list-style: none;
   overflow-y: auto;
   max-height: 30%;
+}
+.mp-lists > :last-child {
+  margin-bottom: 0;
 }
 .mp-blessings li {
   display: flex;
@@ -233,49 +561,208 @@
 .mp-burdens li.is-rite strong {
   color: var(--re-mark);
 }
-/* Upright, the panel scrolls as one when its contents cannot fit (after the lists' own rules,
-   so the cap below wins). A list squeezed to fit could end shorter than its own entry (the
-   Rite's highest tier on a 375x667 phone), and no scroll would ever show that entry whole.
-   Each list keeps its rows, capped well above any one entry and scrolling past that; the
-   actions keep their full height; the panel scrolls over what is left. */
+
+/* Upright (and any screen that is not a short landscape): the panel scrolls as one when its
+   contents cannot fit. A list squeezed to fit could end shorter than its own entry (the Rite's
+   highest tier on a 375x667 phone), and no scroll would ever show that entry whole. Each list
+   keeps its rows, capped well above any one entry and scrolling past that; the actions keep
+   their full height; the panel scrolls over what is left. */
 @media (orientation: portrait) {
-  .mp-panel {
+  .mp-body {
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+  /* Anything scrolled into view (a focused tile, an entry read to its end) stops a little
+     inside the edge, never flush against the clip, where a fraction of a pixel is cut. */
+  .mp-body,
+  .mp-burdens,
+  .mp-blessings {
+    scroll-padding-block: 6px;
+  }
+  /* Upright, a tile stands: the glyph over its name and the line under it. */
+  .mp-card .mp-actions > button.mp-tile {
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    min-height: 76px;
+    padding: 10px 8px;
+    text-align: center;
+  }
+  .mp-card .mp-actions > button.mp-tile .mp-tile-text {
+    flex: none;
+    align-items: center;
+  }
+  /* A tile across the whole row lies down again: glyph, then its name and line. */
+  .mp-card .mp-actions > button.mp-tile:last-child:nth-child(even) {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 10px;
+    min-height: 56px;
+    padding: 8px 12px;
+    text-align: left;
+  }
+  .mp-card .mp-actions > button.mp-tile:last-child:nth-child(even) .mp-tile-text {
+    flex: 1;
+    align-items: flex-start;
   }
   .mp-burdens,
   .mp-blessings {
     flex-shrink: 0;
     max-height: 30vh;
+    /* A whole pixel: a fraction of one (30vh of 667px is 200.1px) leaves an entry scrolled
+       flush to the list's edge a hair short of whole. */
+    max-height: round(down, 30vh, 1px);
   }
-  .mp-actions {
+  .mp-actions,
+  .mp-lists {
     flex-shrink: 0;
   }
 }
 
-/* A run action under the note (Redraw road), above the burdens and blessings: one
-   full-width row, apart from the menu's own actions below. */
-.mp-lead {
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  margin: 0 0 10px;
+/* ───────── Sideways and wide: the card in two columns ─────────
+   The run on the left (head, chips, army, then its burdens and blessings), the menu on the
+   right (the run action, Resume, the tiles, the footer). Every phone held sideways takes it,
+   however narrow: one column could not keep every action in view. */
+@media (orientation: landscape) and (min-width: 600px),
+  (orientation: landscape) and (max-height: 540px) {
+  .mp-panel.mp-card {
+    width: min(760px, 100%);
+  }
+  .mp-card .mp-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'head actions'
+      'stats actions'
+      'army actions'
+      'lists actions'
+      'lists foot';
+    column-gap: 18px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  /* Redraw road heads the menu's column, beside the card's head: the run's lists keep the
+     left column's room. */
+  .mp-card .mp-body:has(.mp-lead) {
+    grid-template-areas:
+      'head lead'
+      'stats actions'
+      'army actions'
+      'lists actions'
+      'lists foot';
+  }
+  .mp-card .mp-head {
+    grid-area: head;
+  }
+  .mp-card .mp-stats {
+    grid-area: stats;
+  }
+  .mp-card .mp-army {
+    grid-area: army;
+  }
+  .mp-card .mp-lead {
+    grid-area: lead;
+  }
+  .mp-card .mp-actions {
+    grid-area: actions;
+    align-self: start;
+  }
+  .mp-card .mp-lists {
+    grid-area: lists;
+    margin-top: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .mp-card .mp-foot {
+    grid-area: foot;
+    align-self: end;
+  }
 }
+/* A phone held sideways: every action stays in view without scrolling. */
 @media (orientation: landscape) and (max-height: 540px) {
+  .mp-panel {
+    padding: 12px 14px;
+  }
+  /* With the run's lists, the panel takes the screen's height so they have a definite room
+     to scroll in; without them it is only as tall as it needs. */
+  .mp-panel.mp-card:has(.mp-lists) {
+    height: 100%;
+  }
+  .mp-card .mp-body:has(.mp-lists) {
+    overflow: hidden;
+  }
+  .mp-panel h2 {
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+  }
+  .mp-head {
+    padding-bottom: 7px;
+    margin-bottom: 8px;
+  }
+  .mp-title {
+    font-size: 17px;
+  }
+  .mp-stats {
+    margin-bottom: 8px;
+  }
+  .mp-stat {
+    min-height: 24px;
+    font-size: 12px;
+  }
+  .mp-army {
+    margin-bottom: 8px;
+  }
+  .mp-face-slot,
+  .mp-face,
+  .mp-face-more {
+    width: 32px;
+  }
+  .mp-face,
+  .mp-face-more {
+    height: 32px;
+  }
+  /* Must match PAUSE_SIDEWAYS_QUERY (unitPortrait.js): the 32px plate under the figure. */
+  .mp-face.pc98-portrait.has-plate.has-media {
+    background-image: var(--pc98-plate-1, var(--pc98-plate));
+  }
+  .mp-card .mp-actions {
+    gap: 6px;
+  }
+  .mp-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  :is(.mp-actions, .mp-lead, .mp-foot) button {
+    min-height: 44px;
+    padding: 8px 10px;
+  }
+  :is(.mp-actions, .mp-lead) .mp-primary {
+    grid-column: 1 / -1;
+    min-height: 46px;
+    font-size: 16px;
+  }
+  /* The tiles keep their names; the lines under them give way. */
+  .mp-tile .mp-hint {
+    display: none;
+  }
+  :is(.mp-actions, .mp-lead) button.mp-tile {
+    padding: 6px 8px;
+    gap: 8px;
+  }
   .mp-lead {
     margin-bottom: 8px;
   }
-  /* With a lead row, the actions below take three columns, so the panel is no taller than
-     without it and the burdens and blessings keep their room. */
-  .mp-panel:has(.mp-lead) .mp-actions {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .mp-foot {
+    margin-top: 8px;
+    padding-top: 4px;
   }
-  /* One line on a short screen, so the burdens and blessings keep their room. */
-  .mp-lead .mp-detail {
-    display: inline;
-    margin: 0 0 0 0.5em;
-  }
-  .mp-lead .mp-detail::before {
-    content: '\00b7  ';
+  /* The run's lists scroll inside their room; each entry keeps its rows. */
+  .mp-card .mp-burdens,
+  .mp-card .mp-blessings {
+    max-height: none;
+    overflow: visible;
+    flex-shrink: 0;
   }
 }

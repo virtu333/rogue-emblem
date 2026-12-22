@@ -13,10 +13,14 @@ import { promotedFromName } from '../engine/ClassLineage.js';
 // roster list faces 32px; the roster summary 40px, 64px on large desktops; the rally card's
 // face 64px, 96px on large desktops.
 export const ROSTER_DESKTOP_QUERY = '(min-width: 1000px) and (min-height: 600px)';
+// Must match mobilePause.css: a phone held sideways, where the Pause menu takes two columns.
+export const PAUSE_SIDEWAYS_QUERY = '(orientation: landscape) and (max-height: 540px)';
 const PC98_SLOTS = Object.freeze({
   'mr-unit-face': { size: 32 },
   // The Roster overview's cards (rosterOverviewModel): 32px, 28px upright.
   'mr-ov-face': { size: 32 },
+  // The Pause menu's army (pauseRunCardModel): 40px, 32px on a phone held sideways.
+  'mp-face': { size: 40, media: [[PAUSE_SIDEWAYS_QUERY, 32]] },
   'mr-portrait': { size: 40, media: [[ROSTER_DESKTOP_QUERY, 64]] },
   // The Entity rally's speaker card (rallyCard.css): 64px, 96px on a large desktop.
   'rc-face': { size: 64, media: [[ROSTER_DESKTOP_QUERY, 96]] },

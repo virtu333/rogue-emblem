@@ -130,7 +130,7 @@ test('phone: the coach Skip confirms, then the ending plays and Home Base holds 
   await expect(pause.getByRole('button', { name: 'Abandon Run', exact: true })).toHaveCount(0);
   await expect(pause.getByRole('button', { name: 'Leave Prologue', exact: true })).toHaveCount(0);
   await expect(pause).toContainText('Banner at Dawn');
-  await expect(pause).toContainText('progress saves automatically');
+  await expect(pause).toContainText(/progress saves automatically/i);
   await pause.getByRole('button', { name: 'Skip Prologue', exact: true }).tap();
   await pause.getByRole('button', { name: 'Skip prologue', exact: true }).tap();
   await readEnding(page, (button) => button.tap());
@@ -384,7 +384,7 @@ test('desktop: with saves, Prologue offers a new save first and a chapter replay
   );
   await page.keyboard.press('Escape');
   const pause = page.getByRole('dialog', { name: 'Paused', exact: true });
-  await expect(pause).toContainText('nothing here is saved');
+  await expect(pause).toContainText(/nothing here is saved/i);
   await pause.getByRole('button', { name: 'Leave Prologue', exact: true }).click();
   await expect(pause).toContainText('Leave the prologue?');
   await pause.getByRole('button', { name: 'Leave prologue', exact: true }).click();
