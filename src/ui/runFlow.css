@@ -5,17 +5,6 @@
   padding: var(--re-s3);
   font: 15px/1.5 var(--re-body);
 }
-.re-run-summary {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px 24px;
-  max-width: 560px;
-  margin: 0 auto 16px;
-}
-.re-run-summary dd {
-  margin: 0;
-  color: var(--re-accent-text);
-}
 .re-flow-actions {
   display: flex;
   flex-wrap: wrap;
@@ -84,20 +73,6 @@ html .re-run-flow.re-compact-menu {
   max-width: 540px;
   max-height: 42dvh;
   margin-bottom: max(8px, env(safe-area-inset-bottom));
-}
-
-/* Upright phones (portrait mode): the run's numbers read as one full-width list, each
-   value against the right edge beside its label, rather than a narrow centred block.
-   Landscape and desktop never match. */
-@media (orientation: portrait) {
-  html.portrait-ui .re-run-flow .re-run-summary {
-    width: 100%;
-    margin-inline: 0;
-    gap: 8px 16px;
-  }
-  html.portrait-ui .re-run-flow .re-run-summary dd {
-    text-align: right;
-  }
 }
 
 /* The prologue's handoff (PrologueHandoff): the rules that hold from the first run on,

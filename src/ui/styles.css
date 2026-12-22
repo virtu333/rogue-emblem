@@ -53,6 +53,8 @@
 @import './itemArt.css';
 /* Service screens: church, ruins and colosseum cards, the altar's tarot, the phone band. */
 @import './serviceCards.css';
+/* The run-end summary: the card's word, the people, the grade, the run in tiles, the purse. */
+@import './runSummary.css';
 
 /* Save select: the candle shrine (SlotPickerView.js). */
 @import './slotPicker.css';
