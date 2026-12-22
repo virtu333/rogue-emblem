@@ -23,6 +23,7 @@ import {
   featsRecordPush,
   featsRecordRefreshBurst,
   featsRecordSteal,
+  featsRecordStoneBreak,
 } from '../engine/BattleFeats.js';
 import { achievementTotals, runAchievementFacts } from '../engine/AchievementFacts.js';
 import { heraldHeard } from '../engine/FinaleRally.js';
@@ -66,6 +67,8 @@ export const battleFeats = Object.freeze({
   combat: guarded('combat', (scene, attacker, defender, result) =>
     featsRecordCombat(feats(scene), result, attacker, defender, context(scene)),
   ),
+  /** A blow that was no strike (an area art, a ram, a ballista, a Deathburst) broke a stone. */
+  stoneBreak: guarded('stone', (scene, victim) => featsRecordStoneBreak(victim, context(scene))),
   /** From removeUnit, the single death funnel. */
   kill: guarded('kill', (scene, victim, killer) =>
     featsRecordKill(feats(scene), victim, killer, context(scene)),
@@ -90,12 +93,12 @@ export const battleFeats = Object.freeze({
   ),
 });
 
-/** Is a veteran riding again among `survivors` (an NG+ run's Barracks member or lord kit)? */
+/** Is a veteran riding again among `survivors`? `members` holds every Barracks unit that has
+ *  joined, a kitted lord included, by its `unitUid` (NgPlusRun.js). */
 function veteranRides(run, survivors) {
   if (!isNgPlusRun(run)) return false;
   const uids = new Set((run.ngPlus.members || []).map((m) => m.uid));
-  const lords = new Set((run.ngPlus.lordKits || []).map((r) => r?.name).filter(Boolean));
-  return survivors.some((u) => uids.has(u?.uid) || (u?.isLord && lords.has(u.name)));
+  return survivors.some((u) => u?.unitUid && uids.has(u.unitUid));
 }
 
 /**

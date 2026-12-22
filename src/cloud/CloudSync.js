@@ -3,6 +3,7 @@ import {
   normalizeAchievementState,
   sameAchievementState,
 } from '../engine/Achievements.js';
+import { achievementsOnDevice } from '../engine/AchievementStore.js';
 import { mergeRunRecords } from '../engine/RunRecords.js';
 import { lordsMetOfMetaSave, mergeLordNames } from '../engine/LordsMet.js';
 import {
@@ -12,6 +13,7 @@ import {
   withoutDiscoveryKeys,
 } from '../engine/CompendiumDiscovery.js';
 import {
+  mergeDeedIds,
   normalizePrologueState,
   reconcilePickedPrologue,
 } from '../engine/MetaProgressionManager.js';
@@ -346,6 +348,10 @@ function applyRunSlots(userId, runData, metaData, reservedAtStart = new Set()) {
   return skipped;
 }
 
+const stringSet = (values) => [
+  ...new Set((Array.isArray(values) ? values : []).filter((v) => typeof v === 'string' && v)),
+];
+
 function applyMetaSlots(metaData, skipped = new Set()) {
   const metaSlots = migrateCloudData(metaData);
   for (let i = 1; i <= MAX_SLOTS; i++) {
@@ -375,6 +381,11 @@ function applyMetaSlots(metaData, skipped = new Set()) {
       achievements,
       normalizeAchievementState(localSlot?.achievements),
     );
+    // And the milestones (unlocks, the best Heat on each rung) and the deeds seen.
+    const localMilestones = stringSet(localSlot?.milestones);
+    const milestones = stringSet([...localMilestones, ...stringSet(cloudSlot?.milestones)]);
+    const localDeeds = mergeDeedIds(localSlot?.deedsEarned);
+    const deedsEarned = mergeDeedIds(localDeeds, cloudSlot?.deedsEarned);
     // The prologue on either copy: the further state, the chapters and lessons unioned;
     // the grant's receipt only from the payload whose economy is kept (a completion the
     // other copy brought is paid into it once: reconcilePickedPrologue).
@@ -393,6 +404,8 @@ function applyMetaSlots(metaData, skipped = new Set()) {
       lordsMet.length > localLords.length ||
       seenGrew ||
       achievementsGrew ||
+      milestones.length > localMilestones.length ||
+      deedsEarned.length > localDeeds.length ||
       prologueChanged
     ) {
       try {
@@ -408,6 +421,8 @@ function applyMetaSlots(metaData, skipped = new Set()) {
             ...merged,
             lordsMet,
             achievements,
+            milestones,
+            deedsEarned,
             purchasedUpgrades: withDiscoveryKeys(merged.purchasedUpgrades, seen),
             ...(prologue ? { prologue } : {}),
             ...(reconciled?.economy ?? {}),
@@ -972,6 +987,25 @@ export async function backupAllLocalSlots(userId, options = {}) {
   return { ok: ok === true, localOnly: listLocalOnlySaves() };
 }
 
+/**
+ * Logout clears the device's own copy of the achievements (SlotManager.clearAllSlotData), and
+ * the cloud keeps them only inside a slot's meta. What a deleted slot earned may be in no
+ * remaining meta, so it is folded into the first slot the backup will write.
+ */
+function foldDeviceAchievements() {
+  const all = achievementsOnDevice();
+  for (let slot = 1; slot <= MAX_SLOTS; slot++) {
+    if (protectedLocalSlot(slot)) continue;
+    const key = getMetaKey(slot);
+    const meta = readLocalJSON(key);
+    if (!isCloudSlotPayload(meta)) continue;
+    if (sameAchievementState(all, meta.achievements)) return;
+    const savedAt = Math.max(Date.now(), Number(meta.savedAt || 0) + 1);
+    localStorage.setItem(key, JSON.stringify({ ...meta, achievements: all, savedAt }));
+    return;
+  }
+}
+
 /** Confirm the exact captured local batch was durably written before logout.
  * Queue settlement and auth status alone do not imply successful network writes.
  * Capture all payloads before scheduling any writes so failure/timeout leaves the
@@ -984,6 +1018,7 @@ async function backupLocalSlotBatch(
   if (!supabase || !userId) return false;
   const batch = [];
   try {
+    foldDeviceAchievements();
     for (let slot = 1; slot <= MAX_SLOTS; slot++) {
       const protectedSlot = protectedLocalSlot(slot);
       if (protectedSlot) {

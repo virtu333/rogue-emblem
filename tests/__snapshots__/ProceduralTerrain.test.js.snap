@@ -2,11 +2,11 @@
 
 exports[`procedural terrain: determinism and output > pins a snapshot hash per biome (update deliberately when the art changes) 1`] = `
 {
-  "castle": "66d35560",
-  "grassland": "a2eab942",
-  "swamp": "977e3b39",
-  "tundra": "c2f76e1f",
-  "void": "42fc420c",
-  "volcano": "334ea846",
+  "castle": "ca5bd41c",
+  "grassland": "a4237bd9",
+  "swamp": "73c0f12b",
+  "tundra": "1ff319f7",
+  "void": "31d6e9fd",
+  "volcano": "65c38d3e",
 }
 `;

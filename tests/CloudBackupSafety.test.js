@@ -41,6 +41,27 @@ function api(table, { fail = false, remote = null, wait = null } = {}) {
     },
   };
 }
+describe('the achievements of a deleted slot', () => {
+  // The device's own copy is all that holds them once their slot is gone, and logout clears it.
+  const earned = { v: 1, earned: { first_blood: { at: 5 } } };
+  it('are backed up in a remaining slot before logout clears the device copy', async () => {
+    store.set('emblem_rogue_achievements', JSON.stringify(earned));
+    mocks.from.mockImplementation((t) => api(t));
+    expect((await backupAllLocalSlots('u')).ok).toBe(true);
+    const pushed = writes.find((w) => w.table === 'meta_progression').payload.data['1'];
+    expect(pushed.achievements.earned).toEqual({ first_blood: { at: 5 } });
+    expect(pushed.totalValor).toBe(7);
+    expect(pushed.savedAt).toBeGreaterThan(20); // a new write: the freshness guard lets it by
+  });
+  it('already in the slot: the slot is backed up exactly as it is', async () => {
+    const meta = { totalValor: 7, savedAt: 20, achievements: earned };
+    store.set(getMetaKey(1), JSON.stringify(meta));
+    store.set('emblem_rogue_achievements', JSON.stringify(earned));
+    mocks.from.mockImplementation((t) => api(t));
+    expect((await backupAllLocalSlots('u')).ok).toBe(true);
+    expect(JSON.parse(store.get(getMetaKey(1)))).toEqual(meta);
+  });
+});
 describe('durable local-save backup batch', () => {
   it('requires success for every captured run and metadata payload', async () => {
     mocks.from.mockImplementation((t) => api(t));

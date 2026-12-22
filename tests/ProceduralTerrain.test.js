@@ -540,7 +540,8 @@ describe('procedural terrain: locality and repaint', { timeout: 180000 }, () => 
 });
 
 describe('procedural terrain: borders stay on the cell grid', { timeout: 60000 }, () => {
-  it('soft materials drift at most 3 art px off the true cell line', () => {
+  // 3 px of wobble along a straight border; a rounded corner may give up one more.
+  it('soft materials drift at most 4 art px off the true cell line', () => {
     let worst = 0;
     for (const biome of ['grassland', 'swamp', 'tundra', 'volcano'])
       for (let t = 0; t < 4; t++) {
@@ -557,7 +558,7 @@ describe('procedural terrain: borders stay on the cell grid', { timeout: 60000 }
             worst = Math.max(worst, d);
           }
       }
-    expect(worst).toBeLessThanOrEqual(3);
+    expect(worst).toBeLessThanOrEqual(4);
     expect(groundOf('Forest', G.FLOOR)).toBe(G.GRASS);
   });
 });

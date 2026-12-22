@@ -8,6 +8,9 @@
 // rest waiting their turn. The retroactive pass is one summary card. One chime per notice.
 // Reduce motion: no slide, the card simply appears and goes. Timers only: no Phaser tween and
 // never the RNG, so a card shown mid-battle changes nothing in it.
+//
+// An act title or the end-of-run card has the screen to itself: a card earned under one waits
+// until it leaves, so "THE THREAD HOLDS" is never half covered by what the win earned.
 
 import { element } from './MenuSurface.js';
 import { achievementMedal } from './AchievementsTab.js';
@@ -17,6 +20,8 @@ import { onAchievementsUnlocked } from '../engine/AchievementStore.js';
 export const TOAST_HOLD_MS = 4200;
 export const TOAST_LEAVE_MS = 260;
 export const TOAST_MAX_SHOWN = 3;
+/** How often a waiting card looks again while a story card holds the screen. */
+export const TOAST_RETRY_MS = 250;
 export const TOAST_SFX = 'sfx_chime';
 
 function defaultHost() {
@@ -63,7 +68,27 @@ export function installAchievementToasts({
     return stack;
   };
 
+  const storyCardUp = () =>
+    [...(host().querySelectorAll?.('.ce-story-layer') || [])].some(
+      (layer) => !layer.classList.contains('is-leaving'),
+    );
+  let retrying = false;
+  const retryIn = (ms) => {
+    if (retrying) return;
+    retrying = true;
+    setTimer(() => {
+      retrying = false;
+      showNext();
+    }, ms);
+  };
+
   const showNext = () => {
+    if (waiting.length && storyCardUp()) {
+      retryIn(TOAST_RETRY_MS);
+      return;
+    }
+    if (waiting.some((card) => card.chime)) chime();
+    for (const card of waiting) card.chime = false;
     while (shown < TOAST_MAX_SHOWN && waiting.length) {
       const card = waiting.shift();
       const parent = stackEl();
@@ -100,9 +125,10 @@ export function installAchievementToasts({
     try {
       const cards = unlockCards(ids, { retro });
       if (!cards.length) return;
+      cards[0].chime = true;
       waiting.push(...cards);
-      chime();
-      showNext();
+      // Next task: the run's end settles its rewards just before it opens its card.
+      retryIn(0);
     } catch (error) {
       console.warn('[Achievements] card skipped:', error?.message || error);
     }

@@ -1,3 +1,4 @@
+import { disableContextMenuOnce } from '../utils/contextMenu.js';
 import { MovementActionController } from '../ui/MovementActionController.js';
 import { startDeferredAssetWarmup } from '../utils/assetWarmup.js';
 import { cantoAllowance } from '../engine/CantoRule.js';
@@ -83,7 +84,6 @@ import {
   markFoesShown,
   seenTileOccupant,
   statusStaffInfo,
-  statusStaffThreat,
 } from '../engine/BattleInformation.js';
 import { fogMoveCut } from '../engine/FogAmbush.js';
 import { playerKnowledgeOf } from '../ui/battleKnowledge.js';
@@ -198,10 +198,7 @@ import {
   getCombatForecast,
   resolveCombat,
   gridDistance,
-  calculateEffectiveSpeed,
-  isInRange,
   isStaff,
-  getEffectivenessMultiplier,
   getStaffRemainingUses,
   getStaffMaxUses,
   spendStaffUse,
@@ -226,16 +223,13 @@ import {
   enemyDifficultyConfigFromParams,
   addToInventory,
   addToConsumables,
-  removeFromConsumables,
   equipWeapon,
   normalizeEquippedFirst,
-  getStaffWeapon,
   getCombatWeapons,
   canPromote,
   resolvePromotionTargetClass,
   hasProficiency,
   canEquip,
-  applyStatBoost,
   canReclass,
   getReclassTargets,
   inventoryDisplayOrder,
@@ -286,25 +280,14 @@ import { GuidanceController } from '../ui/GuidanceController.js';
 import {
   TILE_SIZE,
   FACTION_COLORS,
-  MAX_SKILLS,
   BOSS_STAT_BONUS,
   INVENTORY_MAX,
   CONSUMABLE_MAX,
-  LOOT_CHOICES,
-  ELITE_LOOT_CHOICES,
   TERRAIN,
   LAVA_CRACK_DAMAGE,
-  GOLD_LOOT_REWARD_MULTIPLIER,
-  ENTITY_PRIMARY_ATTACK_RANGE,
 } from '../utils/constants.js';
 import { displayEdge, hasRoomRightOf } from '../utils/boardOrientation.js';
-import {
-  getHPBarColor,
-  applyTextResolution,
-  TEXT_RESOLUTION,
-  UI_PALETTE,
-  UI_HEX,
-} from '../utils/uiStyles.js';
+import { getHPBarColor, UI_PALETTE, UI_HEX } from '../utils/uiStyles.js';
 import { generateBattle, reconcileRecruitSpawnTile } from '../engine/MapGenerator.js';
 import {
   applyGenerationFields,
@@ -329,14 +312,9 @@ import {
   isWounded,
   isAcidPoisoned,
   isRooted,
-  willRemainRootedNextPhase,
   removeCondition,
-  clearAllConditions,
   resolveStatusStaff,
   processConditionRecovery,
-  isStatusStaff,
-  hasCondition,
-  parseStaffRange,
 } from '../engine/StatusConditionSystem.js';
 import {
   clearSavedRun,
@@ -344,11 +322,7 @@ import {
   saveRun,
   settleAndPersistEndRun,
 } from '../engine/RunManager.js';
-import {
-  calculateKillReward,
-  generateLootChoices,
-  calculateSkipLootBonus,
-} from '../engine/LootSystem.js';
+import { calculateKillReward } from '../engine/LootSystem.js';
 import {
   calculatePar,
   battleParMapParams,
@@ -364,14 +338,8 @@ import { SettingsOverlay } from '../ui/SettingsOverlay.js';
 import BattleMusicController from '../ui/BattleMusicController.js';
 import { battleMusicContext } from '../engine/BattleMusicSelection.js';
 import { LEVEL_UP_CUE_WAIT_MS, levelUpCue, playCue, stopCues } from '../ui/ceremonyMusic.js';
-import {
-  showImportantHint,
-  showMinorHint,
-  showContextualHint,
-  mobileBattleHint,
-} from '../ui/HintDisplay.js';
+import { showMinorHint, showContextualHint, mobileBattleHint } from '../ui/HintDisplay.js';
 import { bindShiftHoldBattleSpeed } from '../ui/HoldBattleSpeed.js';
-import { generateBossRecruitCandidates } from '../engine/BossRecruitSystem.js';
 import { stampCommanderFlag } from '../engine/Commander.js';
 import { buildRecruitNodeUnit, spawnTilesForDeployment } from '../engine/RecruitNodeSystem.js';
 import {
@@ -392,7 +360,6 @@ import { battleFeats, deedsFor, emptyBattleFeats } from '../ui/DeedController.js
 import { unitEpithet } from '../engine/DeedTitles.js';
 import { DEBUG_MODE, debugState } from '../utils/debugMode.js';
 import { DebugOverlay } from '../ui/DebugOverlay.js';
-import { RosterOverlay } from '../ui/RosterOverlay.js';
 import { createSeededRng } from '../engine/BlessingEngine.js';
 import { parRaiseForArrivals } from '../engine/ReinforcementScheduler.js';
 import {
@@ -507,18 +474,8 @@ import { recordFoesEncountered, recordRunDiscoveries } from '../engine/Compendiu
 import { heldBlessingEntries } from '../ui/heldBlessingsModel.js';
 import { strikeContactSfx } from '../utils/sfxConfig.js';
 import { pushInputScope, popInputScope, hasInputFocus } from '../utils/inputFocus.js';
-import {
-  summarizeWeaponArtEffect,
-  hasWeaponArt,
-  getWeaponArtTooltipLines,
-} from '../ui/WeaponArtVisibility.js';
-import {
-  selectBallistaTarget,
-  resolveBallistaStrike,
-  getBallistaRange,
-  getBallistaDangerTiles,
-  isBallistaTile,
-} from '../engine/BallistaEngine.js';
+import { hasWeaponArt, getWeaponArtTooltipLines } from '../ui/WeaponArtVisibility.js';
+import { selectBallistaTarget, resolveBallistaStrike } from '../engine/BallistaEngine.js';
 
 function dimColor(color, factor = 0.3) {
   const r = Math.floor(((color >> 16) & 0xff) * factor);
@@ -2237,8 +2194,7 @@ export class BattleScene extends Phaser.Scene {
       // One-time field notes for new players (Guidance setting).
       this._guidance = new GuidanceController(this).create();
 
-      // Disable browser context menu
-      this.input.mouse.disableContextMenu();
+      disableContextMenuOnce(this.input); // no browser context menu (added once a game)
 
       // Input handlers
       this.input.on('pointermove', (pointer) => this.onPointerMove(pointer));
@@ -3401,7 +3357,7 @@ export class BattleScene extends Phaser.Scene {
         bodyWidthTiles: body.width,
       });
       const barWidth = entitySize - 8;
-      const barHeight = 4;
+      const barHeight = 5;
       const barY = cPos.y + entitySize / 2 - 4;
       unit.hpBar = {
         bg: this.add
@@ -3468,7 +3424,7 @@ export class BattleScene extends Phaser.Scene {
 
     // HP bar
     const barWidth = TILE_SIZE - 6;
-    const barHeight = 3;
+    const barHeight = 4;
     const barX = pos.x - barWidth / 2;
     const barY = pos.y + TILE_SIZE / 2 - 4;
     unit.hpBar = {
@@ -3611,7 +3567,7 @@ export class BattleScene extends Phaser.Scene {
     const pos = this.grid.gridToPixel(center.col, center.row);
     const large = isLargeUnit(unit);
     const barWidth = large ? TILE_SIZE * body.width - 8 : TILE_SIZE - 6;
-    const barHeight = large ? 4 : 3;
+    const barHeight = large ? 5 : 4;
     const barY = pos.y + (TILE_SIZE * body.height) / 2 - 4;
     const ratio = shownRatio ?? Math.max(0, unit.currentHP / unit.stats.HP);
     const fillWidth = barWidth * ratio;
@@ -8929,6 +8885,7 @@ export class BattleScene extends Phaser.Scene {
     for (const beat of beats) {
       if (!isCurrentBattleSession(this, session)) return;
       if (beat.kind === 'banner') this._noteBannerHold(beat.unit);
+      if (beat.kind === 'stone') battleFeats.stoneBreak(this, beat.unit);
       // State beats (a removal, a move, a fog contact) are never skipped by a presentation
       // failure; the rest are drawing only.
       if (beat.kind === 'remove' || beat.kind === 'moved' || beat.kind === 'contact') {
@@ -9573,7 +9530,6 @@ export class BattleScene extends Phaser.Scene {
           if (line) {
             try {
               await this.dialogueOverlay?.show(unit.name, line, this._getPortraitKey(unit));
-              if (!isCurrentBattleSession(this, session)) return;
             } catch (_) {}
             if (!isCurrentBattleSession(this, session)) return;
           }
@@ -9594,7 +9550,6 @@ export class BattleScene extends Phaser.Scene {
             const portraitKey = this._getPortraitKey(unit);
             try {
               await this.dialogueOverlay?.show(unit.name, line, portraitKey);
-              if (!isCurrentBattleSession(this, session)) return;
             } catch (_) {}
             if (!isCurrentBattleSession(this, session)) return;
           }
@@ -9608,7 +9563,6 @@ export class BattleScene extends Phaser.Scene {
               this.runManager?.pickNarrativeLine?.(pool, `commanderFall:${unit.name}`) || pool[0];
             try {
               await this.dialogueOverlay?.show(unit.name, line, this._getPortraitKey(unit));
-              if (!isCurrentBattleSession(this, session)) return;
             } catch (_) {}
             if (!isCurrentBattleSession(this, session)) return;
           }
@@ -9717,6 +9671,7 @@ export class BattleScene extends Phaser.Scene {
           continue;
         }
         const { victim, damage, stoneBroken, bannerHeld } = step;
+        if (stoneBroken) battleFeats.stoneBreak(this, victim);
         if (bannerHeld) this._noteBannerHold(victim);
         safeBattlePresentation(
           'Deathburst',
@@ -10305,6 +10260,7 @@ export class BattleScene extends Phaser.Scene {
       const stoneBroken = Boolean(struck?.stoneBroken);
       const bannerHeld = Boolean(struck?.bannerHeld);
       if (bannerHeld) this._noteBannerHold(target);
+      if (stoneBroken) battleFeats.stoneBreak(this, target);
       // Presentation of the resolved shot: the bolt flies before the number shows.
       await safeBattlePresentation(
         'ballista shot',

@@ -17,7 +17,6 @@ import {
 import { gridDistance, thornsReflectDamage } from './CombatGeometry.js';
 import { affixForecastNotes } from './AffixForecast.js';
 import { rollHit } from './HitRoll.js';
-import { rollDefenseAffixes } from './AffixSystem.js';
 import { isSleeping, isSilenced, isWounded, removeCondition } from './StatusConditionSystem.js';
 import { combatDistance, isEntity } from './EntitySystem.js';
 import { effectiveSkills } from './EffectiveSkills.js';
@@ -1039,7 +1038,8 @@ function foeMaxHpShareBonus(defender, atkMods) {
  * One strike's damage before crits, procs and multi-hit (what the forecast shows and
  * resolveCombat rolls from): attack with the art/skill/imbue mods in `atkMods`, minus
  * the defender's DEF or RES, terrain, weapon stat bonuses and `defMods`. Deterministic.
- * `effectivenessCap` lowers the weapon/art effectiveness cap (area blows cap at 3×).
+ * `effectivenessCap` lowers the weapon/art effectiveness cap (area blows cap at 3×);
+ * `halveDefense` is the same strike under Umbra; `isInitiating` is false for a counter.
  */
 export function strikeDamage(
   attacker,
@@ -1049,9 +1049,9 @@ export function strikeDamage(
   defTerrain,
   atkMods = null,
   defMods = null,
-  { effectivenessCap = null } = {},
+  { effectivenessCap = null, halveDefense = false, isInitiating = true, ignoreWard = false } = {},
 ) {
-  if (!atkWeapon || isWardedUnit(defender)) return 0;
+  if (!atkWeapon || (isWardedUnit(defender) && !ignoreWard)) return 0;
   const ignoreTriangle = Boolean(atkMods?.ignoreWeaponTriangle || defMods?.ignoreWeaponTriangle);
   const hitsRes = strikeHitsRes(atkWeapon, atkMods);
   const defWeaponDef = defWeapon
@@ -1062,8 +1062,9 @@ export function strikeDamage(
     effectiveness = Math.min(effectiveness, Math.max(1, effectivenessCap));
   let damage = Math.max(
     0,
-    calculateDamage(attacker, atkWeapon, defender, defWeapon, defTerrain, true, {
+    calculateDamage(attacker, atkWeapon, defender, defWeapon, defTerrain, isInitiating, {
       targetsRES: atkMods?.targetsRES,
+      halveDefense,
       effectivenessMultiplier: effectiveness,
       ignoreTriangle,
       ignoreRES: atkMods?.ignoreRES,
@@ -1073,7 +1074,9 @@ export function strikeDamage(
       defWeaponDef,
   );
   damage += getCombatStatScalingBonus(attacker, atkMods);
-  damage += foeDefShareBonus(defender, atkWeapon, defWeapon, defTerrain, atkMods, defMods);
+  damage += foeDefShareBonus(defender, atkWeapon, defWeapon, defTerrain, atkMods, defMods, {
+    halveDefense,
+  });
   damage += foeMaxHpShareBonus(defender, atkMods);
   if (atkMods?.vengeance) damage += getMissingHp(attacker);
   if (defMods?.halfPhysicalDamage && isPhysical(atkWeapon)) damage = Math.floor(damage / 2);
@@ -1126,76 +1129,215 @@ export function artFollowUpStrike(
   targetTerrain,
   { strikerMods = null, targetMods = null, isInitiating = true, silenced = false } = {},
 ) {
-  const ignoreTriangle = Boolean(
-    strikerMods?.ignoreWeaponTriangle || targetMods?.ignoreWeaponTriangle,
-  );
   const triangle =
-    targetWeapon && !ignoreTriangle
+    targetWeapon && !(strikerMods?.ignoreWeaponTriangle || targetMods?.ignoreWeaponTriangle)
       ? getWeaponTriangleBonus(strikerWeapon, targetWeapon, striker.weaponRank)
-      : { hit: 0, damage: 0 };
-  const hitsRes = strikeHitsRes(strikerWeapon, strikerMods);
-  const targetWeaponDef = targetWeapon
-    ? sumWeaponBonus(getWeaponStatBonuses(targetWeapon), hitsRes ? 'RES' : 'DEF')
-    : 0;
-  const effectiveness = getCombinedEffectivenessMultiplier(strikerWeapon, target, strikerMods);
-  const strikeDmg = (halveDefense) => {
-    // A warded Voice (engine/Vigil.js) takes nothing: no bonus is added to a blow it turns aside.
-    if (isWardedUnit(target)) return 0;
-    let dmg = Math.max(
-      0,
-      calculateDamage(striker, strikerWeapon, target, targetWeapon, targetTerrain, isInitiating, {
-        targetsRES: strikerMods?.targetsRES,
-        halveDefense,
-        effectivenessMultiplier: effectiveness,
-        ignoreTriangle,
-        ignoreRES: strikerMods?.ignoreRES,
-      }) +
-        (strikerMods?.atkBonus || 0) -
-        combatModDefense(targetMods, hitsRes) -
-        targetWeaponDef,
-    );
-    dmg += getCombatStatScalingBonus(striker, strikerMods);
-    dmg += foeDefShareBonus(
-      target,
+      : NO_TRIANGLE;
+  const strikeDmg = (halveDefense) =>
+    strikeDamage(
+      striker,
       strikerWeapon,
+      target,
       targetWeapon,
       targetTerrain,
       strikerMods,
       targetMods,
-      {
-        halveDefense,
-      },
+      { halveDefense, isInitiating },
     );
-    dmg += foeMaxHpShareBonus(target, strikerMods);
-    if (strikerMods?.vengeance) dmg += getMissingHp(striker);
-    if (targetMods?.halfPhysicalDamage && isPhysical(strikerWeapon)) dmg = Math.floor(dmg / 2);
-    if (strikerMods?.damageMultiplier > 1) dmg = Math.floor(dmg * strikerMods.damageMultiplier);
-    return Math.max(0, scaleDealtDamage(dmg, strikerMods));
-  };
-  const terrainForHit = strikerMods?.ignoreTerrainAvoid ? null : targetTerrain;
-  let hit = Math.max(
-    0,
-    Math.min(
-      100,
-      calculateHitRate(striker, strikerWeapon, target, terrainForHit, triangle) +
-        (strikerMods?.hitBonus || 0) -
-        (targetMods?.avoidBonus || 0),
-    ),
+  const { hit, crit } = strikeHitAndCrit(
+    striker,
+    strikerWeapon,
+    target,
+    targetTerrain,
+    triangle,
+    strikerMods,
+    targetMods,
   );
-  let crit = Math.max(
+  return {
+    damage: silenced ? 0 : strikeDmg(false),
+    lunaDamage: strikeDmg(true),
+    hit: silenced ? 0 : hit,
+    crit,
+    mods: strikerMods,
+  };
+}
+
+/**
+ * One strike's Hit and Crit with both sides' merged mods. `firstHit` is the Hit of the first
+ * strike of a combat its holder starts (Keen Eye's `firstStrikeHitBonus`).
+ */
+function strikeHitAndCrit(
+  striker,
+  strikerWeapon,
+  target,
+  targetTerrain,
+  triangle,
+  strikerMods,
+  targetMods,
+) {
+  const terrain = strikerMods?.ignoreTerrainAvoid ? null : targetTerrain;
+  const rawHit =
+    calculateHitRate(striker, strikerWeapon, target, terrain, triangle) +
+    (strikerMods?.hitBonus || 0) -
+    (targetMods?.avoidBonus || 0);
+  const crit = Math.max(
     0,
     Math.min(
       100,
       calculateCritRate(striker, strikerWeapon, target) + (strikerMods?.critBonus || 0),
     ),
   );
-  if (isEntity(target)) crit = Math.floor(crit * ENTITY_CRIT_RATE_MULT);
-  let damage = strikeDmg(false);
-  if (silenced) {
-    damage = 0;
-    hit = 0;
+  return {
+    hit: clampHit(rawHit),
+    firstHit: clampHit(rawHit + (strikerMods?.firstStrikeHitBonus || 0)),
+    crit: isEntity(target) ? Math.floor(crit * ENTITY_CRIT_RATE_MULT) : crit,
+  };
+}
+
+// A counter's damage is worked out as if a warded attacker had no ward: rollStrike turns the
+// blow aside, and the AI weighs a warded Voice's targets by these numbers.
+const COUNTER_STRIKE = Object.freeze({ isInitiating: false, ignoreWard: true });
+const NO_TRIANGLE = Object.freeze({ hit: 0, damage: 0 });
+
+/**
+ * Everything about an exchange that is settled before a die is rolled: both sides' merged
+ * mods, damage, Hit, Crit, Attack Speed, follow-ups and whether the defender can answer. The
+ * forecast shows these numbers and resolveCombat rolls with them, so the two cannot disagree.
+ * `damage` is one strike's, before a multi-hit split. A side that cannot strike holds zeros.
+ */
+function exchangeSetup(
+  attacker,
+  atkWeapon,
+  defender,
+  defWeapon,
+  distance,
+  atkTerrain,
+  defTerrain,
+  skillCtx,
+) {
+  // Weapon imbue mods merge exactly like weapon-art mods, on whichever side
+  // wields the imbued weapon (so defensive imbues also apply when defending).
+  const atkMods = combatStrikeMods(skillCtx, atkWeapon);
+  const defMods = mergeCombatMods(
+    mergeCombatMods(skillCtx?.defMods, skillCtx?.defWeaponArtMods),
+    defWeapon ? getImbueCombatMods(defWeapon, skillCtx?.imbuesData) : null,
+  );
+
+  // `ignoreWeaponTriangle`: either side's art neutralizes the weapon triangle for the whole combat
+  const useTriangle =
+    Boolean(defWeapon) && !(atkMods?.ignoreWeaponTriangle || defMods?.ignoreWeaponTriangle);
+  const atkTriangle = useTriangle
+    ? getWeaponTriangleBonus(atkWeapon, defWeapon, attacker.weaponRank)
+    : NO_TRIANGLE;
+
+  // Silenced units cannot initiate (a defensive guard: the UI prevents it) or counter with magic.
+  const magicSilenced = (unit, weapon) =>
+    Boolean(isSilenced(unit) && weapon && (isMagical(weapon) || isStaff(weapon)));
+  const atkSilenced = magicSilenced(attacker, atkWeapon);
+  const defSilenced = magicSilenced(defender, defWeapon);
+  const triangleNoCounter = triangleBlocksCounter(skillCtx, atkTriangle);
+  const canCounterNow =
+    !atkMods?.preventCounter &&
+    !triangleNoCounter &&
+    !defSilenced &&
+    !isSleeping(defender) &&
+    canCounter(defender, defWeapon, distance);
+
+  // Doubling, with accessory, skill and weight modifiers. An art's follow-up is a plain strike.
+  const isBrave = (weapon) => weapon?.special?.includes('twice consecutively') ?? false;
+  const pursuit = (unit) => unit.accessory?.combatEffects?.doubleThresholdReduction || 0;
+  const preventsDouble = (unit, mods) =>
+    Boolean(unit.accessory?.combatEffects?.preventEnemyDouble || mods?.preventEnemyDouble);
+  const atkSpeed = calculateEffectiveSpeed(attacker, atkWeapon, atkMods?.spdBonus || 0);
+  const defSpeed = calculateEffectiveSpeed(defender, defWeapon, defMods?.spdBonus || 0);
+  const atkDoubles =
+    !preventsDouble(defender, defMods) &&
+    atkSpeed >= defSpeed + followUpSpeedThreshold(atkMods) - pursuit(attacker);
+  // Riposte: always double when defending above 50% HP
+  const defDoubles =
+    canCounterNow &&
+    Boolean(
+      defMods?.quickRiposte ||
+      (!preventsDouble(attacker, atkMods) &&
+        defSpeed >= atkSpeed + followUpSpeedThreshold(defMods) - pursuit(defender)),
+    );
+
+  const atkNumbers = strikeHitAndCrit(
+    attacker,
+    atkWeapon,
+    defender,
+    defTerrain,
+    atkTriangle,
+    atkMods,
+    defMods,
+  );
+  const atk = {
+    mods: atkMods,
+    triangle: atkTriangle,
+    silenced: atkSilenced,
+    speed: atkSpeed,
+    doubles: atkDoubles,
+    brave: isBrave(atkWeapon),
+    damage: atkSilenced
+      ? 0
+      : strikeDamage(attacker, atkWeapon, defender, defWeapon, defTerrain, atkMods, defMods),
+    hit: atkSilenced ? 0 : atkNumbers.hit,
+    firstHit: atkSilenced ? 0 : atkNumbers.firstHit,
+    crit: atkNumbers.crit,
+    followUp:
+      hasWeaponArtActivation(atkMods) && atkDoubles
+        ? artFollowUpStrike(attacker, atkWeapon, defender, defWeapon, defTerrain, {
+            strikerMods: plainSideMods(skillCtx, 'attacker', atkWeapon),
+            targetMods: defMods,
+            isInitiating: true,
+            silenced: atkSilenced,
+          })
+        : null,
+  };
+
+  const def = {
+    mods: defMods,
+    silenced: defSilenced,
+    triangleNoCounter,
+    canCounter: canCounterNow,
+    speed: defSpeed,
+    doubles: defDoubles,
+    brave: canCounterNow && isBrave(defWeapon),
+    damage: 0,
+    hit: 0,
+    crit: 0,
+    followUp: null,
+  };
+  if (canCounterNow) {
+    const { hit, crit } = strikeHitAndCrit(
+      defender,
+      defWeapon,
+      attacker,
+      atkTerrain,
+      useTriangle ? getWeaponTriangleBonus(defWeapon, atkWeapon, defender.weaponRank) : NO_TRIANGLE,
+      defMods,
+      atkMods,
+    );
+    def.hit = hit;
+    def.crit = crit;
+    def.damage = strikeDamage(
+      defender,
+      defWeapon,
+      attacker,
+      atkWeapon,
+      atkTerrain,
+      defMods,
+      atkMods,
+      COUNTER_STRIKE,
+    );
+    if (hasWeaponArtActivation(defMods) && defDoubles)
+      def.followUp = artFollowUpStrike(defender, defWeapon, attacker, atkWeapon, atkTerrain, {
+        strikerMods: plainSideMods(skillCtx, 'defender', defWeapon),
+        targetMods: atkMods,
+        isInitiating: false,
+      });
   }
-  return { damage, lunaDamage: strikeDmg(true), hit, crit, mods: strikerMods };
+  return { atk, def };
 }
 
 /**
@@ -1496,164 +1638,34 @@ export function getCombatForecast(
     };
   }
 
-  // Weapon imbue mods merge exactly like weapon-art mods, on whichever side
-  // wields the imbued weapon (so defensive imbues also apply when defending).
-  const atkMods = combatStrikeMods(skillCtx, atkWeapon);
-  const defMods = mergeCombatMods(
-    mergeCombatMods(skillCtx?.defMods, skillCtx?.defWeaponArtMods),
-    defWeapon ? getImbueCombatMods(defWeapon, skillCtx?.imbuesData) : null,
+  const { atk, def } = exchangeSetup(
+    attacker,
+    atkWeapon,
+    defender,
+    defWeapon,
+    distance,
+    atkTerrain,
+    defTerrain,
+    skillCtx,
   );
+  const atkMods = atk.mods;
+  const defMods = def.mods;
   const atkMultiHit = atkMods?.multiHit || null;
   const defMultiHit = defMods?.multiHit || null;
-
-  // `ignoreWeaponTriangle`: either side's art neutralizes the weapon triangle for the whole combat
-  const fIgnoreTriangle = Boolean(atkMods?.ignoreWeaponTriangle || defMods?.ignoreWeaponTriangle);
-  const atkTriangle =
-    defWeapon && !fIgnoreTriangle
-      ? getWeaponTriangleBonus(atkWeapon, defWeapon, attacker.weaponRank)
-      : { hit: 0, damage: 0 };
-
-  // Weapon stat bonuses (e.g. Ragnarok +5 DEF, Tidebreaker +5 DEF +5 RES)
-  // Pick the relevant defensive bonus based on incoming weapon type
-  const fAtkWpnBonuses = getWeaponStatBonuses(atkWeapon);
-  const fDefHitsRes = defWeapon ? strikeHitsRes(defWeapon, defMods) : false;
-  const fAtkWpnDef = defWeapon ? sumWeaponBonus(fAtkWpnBonuses, fDefHitsRes ? 'RES' : 'DEF') : 0;
-
-  // Attacker stats (skill mods applied as flat adjustments)
-  const defTerrainForAtkHit = atkMods?.ignoreTerrainAvoid ? null : defTerrain;
-  let atkDmg = strikeDamage(attacker, atkWeapon, defender, defWeapon, defTerrain, atkMods, defMods);
-  if (atkMultiHit) atkDmg = Math.max(1, Math.floor(atkDmg * atkMultiHit.damageMultiplier));
-  // Keen Eye: the first strike of a combat its holder starts has a Hit of its own.
-  const atkHitRaw =
-    calculateHitRate(attacker, atkWeapon, defender, defTerrainForAtkHit, atkTriangle) +
-    (atkMods?.hitBonus || 0) -
-    (defMods?.avoidBonus || 0);
-  let atkHit = clampHit(atkHitRaw);
-  let atkFirstHit = clampHit(atkHitRaw + (atkMods?.firstStrikeHitBonus || 0));
-  let atkCrit = calculateCritRate(attacker, atkWeapon, defender) + (atkMods?.critBonus || 0);
-  atkCrit = Math.max(0, Math.min(100, atkCrit));
-  if (isEntity(defender)) atkCrit = Math.floor(atkCrit * ENTITY_CRIT_RATE_MULT);
-
-  // Silenced attackers cannot initiate with magic weapons (defensive guard)
-  const fSilencedAttacker =
-    isSilenced(attacker) && atkWeapon && (isMagical(atkWeapon) || isStaff(atkWeapon));
-  if (fSilencedAttacker) {
-    atkDmg = 0;
-    atkHit = 0;
-    atkFirstHit = 0;
-  }
-
-  // Doubling with accessory + skill + weight modifiers
-  const fAtkPursuit = attacker.accessory?.combatEffects?.doubleThresholdReduction || 0;
-  const fDefPursuit = defender.accessory?.combatEffects?.doubleThresholdReduction || 0;
-  const fAtkPrevent =
-    attacker.accessory?.combatEffects?.preventEnemyDouble || atkMods?.preventEnemyDouble || false;
-  const fDefPrevent =
-    defender.accessory?.combatEffects?.preventEnemyDouble || defMods?.preventEnemyDouble || false;
-  const atkSpdBonus = atkMods?.spdBonus || 0;
-  const defSpdBonus = defMods?.spdBonus || 0;
-
-  const atkEffectiveSpd = calculateEffectiveSpeed(attacker, atkWeapon, atkSpdBonus);
-  const defEffectiveSpd = calculateEffectiveSpeed(defender, defWeapon, defSpdBonus);
-
-  const atkArtActive = hasWeaponArtActivation(atkMods);
-  const atkDoubles =
-    !fDefPrevent &&
-    atkEffectiveSpd >= defEffectiveSpd + followUpSpeedThreshold(atkMods) - fAtkPursuit;
-  const atkBrave = atkWeapon?.special?.includes('twice consecutively') ?? false;
-  const atkBaseCount = atkMultiHit ? atkMultiHit.count : atkBrave ? 2 : 1;
-  // An art's follow-up is a plain strike: its own values and strike count.
-  const atkFollowUp =
-    atkArtActive && atkDoubles
-      ? forecastFollowUp(
-          artFollowUpStrike(attacker, atkWeapon, defender, defWeapon, defTerrain, {
-            strikerMods: plainSideMods(skillCtx, 'attacker', atkWeapon),
-            targetMods: defMods,
-            isInitiating: true,
-            silenced: fSilencedAttacker,
-          }),
-          atkBrave,
-        )
-      : null;
-  const atkCount = atkFollowUp
-    ? atkBaseCount + atkFollowUp.attackCount
-    : atkBaseCount * (atkDoubles ? 2 : 1);
-
-  // Silenced defenders cannot counter with magic weapons
-  const fSilencedNoCounter =
-    isSilenced(defender) && defWeapon && (isMagical(defWeapon) || isStaff(defWeapon));
-  const fTriangleNoCounter = triangleBlocksCounter(skillCtx, atkTriangle);
-  const defCanCounter =
-    !atkMods?.preventCounter &&
-    !fTriangleNoCounter &&
-    !fSilencedNoCounter &&
-    !isSleeping(defender) &&
-    canCounter(defender, defWeapon, distance);
-  const combatSkillState = { adeptUsed: new Set() };
-  let defLunaDmg = 0;
-  let defDmg = 0,
-    defHit = 0,
-    defCrit = 0,
-    defDoubles = false,
-    defBrave = false,
-    defCount = 0,
-    defFollowUp = null;
-
-  if (defCanCounter) {
-    const defTriangle = fIgnoreTriangle
-      ? { hit: 0, damage: 0 }
-      : getWeaponTriangleBonus(defWeapon, atkWeapon, defender.weaponRank);
-    const atkTerrainForDefHit = defMods?.ignoreTerrainAvoid ? null : atkTerrain;
-    const defEffectiveness = getCombinedEffectivenessMultiplier(defWeapon, attacker, defMods);
-    defDmg = Math.max(
-      0,
-      calculateDamage(defender, defWeapon, attacker, atkWeapon, atkTerrain, false, {
-        targetsRES: defMods?.targetsRES,
-        effectivenessMultiplier: defEffectiveness,
-        ignoreTriangle: fIgnoreTriangle,
-        ignoreRES: defMods?.ignoreRES,
-      }) +
-        (defMods?.atkBonus || 0) -
-        combatModDefense(atkMods, fDefHitsRes) -
-        fAtkWpnDef,
-    );
-    defDmg += getCombatStatScalingBonus(defender, defMods);
-    if (defMods?.vengeance) defDmg += getMissingHp(defender);
-    if (atkMods?.halfPhysicalDamage && isPhysical(defWeapon)) defDmg = Math.floor(defDmg / 2);
-    if (defMods?.damageMultiplier > 1) defDmg = Math.floor(defDmg * defMods.damageMultiplier);
-    defDmg = Math.max(0, scaleDealtDamage(defDmg, defMods));
-    if (defMultiHit) defDmg = Math.max(1, Math.floor(defDmg * defMultiHit.damageMultiplier));
-    defHit =
-      calculateHitRate(defender, defWeapon, attacker, atkTerrainForDefHit, defTriangle) +
-      (defMods?.hitBonus || 0) -
-      (atkMods?.avoidBonus || 0);
-    defHit = Math.max(0, Math.min(100, defHit));
-    defCrit = calculateCritRate(defender, defWeapon, attacker) + (defMods?.critBonus || 0);
-    defCrit = Math.max(0, Math.min(100, defCrit));
-    if (isEntity(attacker)) defCrit = Math.floor(defCrit * ENTITY_CRIT_RATE_MULT);
-    // Riposte: always double when defending above 50% HP
-    const defArtActive = hasWeaponArtActivation(defMods);
-    defDoubles =
-      defMods?.quickRiposte ||
-      (!fAtkPrevent &&
-        defEffectiveSpd >= atkEffectiveSpd + followUpSpeedThreshold(defMods) - fDefPursuit);
-    defBrave = defWeapon?.special?.includes('twice consecutively') ?? false;
-    const defBaseCount = defMultiHit ? defMultiHit.count : defBrave ? 2 : 1;
-    defFollowUp =
-      defArtActive && defDoubles
-        ? forecastFollowUp(
-            artFollowUpStrike(defender, defWeapon, attacker, atkWeapon, atkTerrain, {
-              strikerMods: plainSideMods(skillCtx, 'defender', defWeapon),
-              targetMods: atkMods,
-              isInitiating: false,
-            }),
-            defBrave,
-          )
-        : null;
-    defCount = defFollowUp
-      ? defBaseCount + defFollowUp.attackCount
-      : defBaseCount * (defDoubles ? 2 : 1);
-  }
+  const defCanCounter = def.canCounter;
+  // The damage shown is per strike, after a multi-hit split.
+  const splitDamage = (damage, multiHit) =>
+    multiHit ? Math.max(1, Math.floor(damage * multiHit.damageMultiplier)) : damage;
+  const atkDmg = atk.silenced ? 0 : splitDamage(atk.damage, atkMultiHit);
+  const defDmg = defCanCounter ? splitDamage(def.damage, defMultiHit) : 0;
+  const atkFollowUp = atk.followUp ? forecastFollowUp(atk.followUp, atk.brave) : null;
+  const defFollowUp = def.followUp ? forecastFollowUp(def.followUp, def.brave) : null;
+  const strikeCount = (side, multiHit, followUp) => {
+    const base = multiHit ? multiHit.count : side.brave ? 2 : 1;
+    return followUp ? base + followUp.attackCount : base * (side.doubles ? 2 : 1);
+  };
+  const atkCount = strikeCount(atk, atkMultiHit, atkFollowUp);
+  const defCount = defCanCounter ? strikeCount(def, defMultiHit, defFollowUp) : 0;
 
   // Collect activated skills for UI display
   const atkActivated = atkMods?.activated || [];
@@ -1665,17 +1677,17 @@ export function getCombatForecast(
       display: { distance },
       attacker: {
         damage: atkDmg,
-        crit: atkCrit,
-        hit: atkHit,
+        crit: atk.crit,
+        hit: atk.hit,
         // The first strike's chance decides whether an exchange can land at all (Keen Eye).
-        firstHit: atkFirstHit,
+        firstHit: atk.firstHit,
         attackCount: atkCount,
         critMultiplier: isEntity(defender) ? ENTITY_CRIT_DMG_MULT : CRIT_MULTIPLIER,
       },
       defender: {
         damage: defDmg,
-        crit: defCrit,
-        hit: defHit,
+        crit: def.crit,
+        hit: def.hit,
         attackCount: defCount,
         canCounter: defCanCounter,
         critMultiplier: isEntity(attacker) ? ENTITY_CRIT_DMG_MULT : CRIT_MULTIPLIER,
@@ -1714,7 +1726,7 @@ export function getCombatForecast(
   // Read-only display metadata. Resolution order and RNG are untouched.
   const forecast = {
     display: {
-      triangle: atkTriangle,
+      triangle: atk.triangle,
       distance,
       // The Entity counters farther than it strikes (its weapons reach 4, its blows 2): the
       // distance of such a counter, so the forecast can say so (EntityReach.entityCounterNote).
@@ -1730,11 +1742,11 @@ export function getCombatForecast(
         ? null
         : isSleeping(defender)
           ? 'Asleep'
-          : fSilencedNoCounter
+          : def.silenced
             ? 'Silenced'
             : atkMods?.preventCounter
               ? 'Counter prevented by attack'
-              : fTriangleNoCounter
+              : def.triangleNoCounter
                 ? TRIANGLE_COUNTER_REASON
                 : !defWeapon || isStaff(defWeapon)
                   ? 'No combat weapon equipped'
@@ -1798,12 +1810,12 @@ export function getCombatForecast(
       // A ready Warden's Buckler: the first blow on this side that lands deals 1.
       ...(wardReady(attacker) ? { ward: true } : {}),
       damage: atkDmg,
-      hit: atkHit,
-      firstHit: atkFirstHit,
-      crit: atkCrit,
-      as: atkEffectiveSpd,
-      doubles: atkDoubles,
-      brave: atkBrave,
+      hit: atk.hit,
+      firstHit: atk.firstHit,
+      crit: atk.crit,
+      as: atk.speed,
+      doubles: atk.doubles,
+      brave: atk.brave,
       attackCount: atkCount,
       multiHit: atkMultiHit,
       followUp: forecastFollowUpInfo(
@@ -1834,11 +1846,11 @@ export function getCombatForecast(
       ...(isWardedUnit(defender) ? { warded: true } : {}),
       canCounter: defCanCounter,
       damage: defDmg,
-      hit: defHit,
-      crit: defCrit,
-      as: defEffectiveSpd,
-      doubles: defDoubles,
-      brave: defBrave,
+      hit: def.hit,
+      crit: def.crit,
+      as: def.speed,
+      doubles: def.doubles,
+      brave: def.brave,
       attackCount: defCount,
       multiHit: defMultiHit,
       followUp: forecastFollowUpInfo(
@@ -2230,200 +2242,36 @@ export function resolveCombat(
   attacker._teleportUsedThisCombat = false;
   defender._teleportUsedThisCombat = false;
 
-  // Weapon imbue mods merge exactly like weapon-art mods, on whichever side
-  // wields the imbued weapon (so defensive imbues also apply when defending).
-  const atkMods = combatStrikeMods(skillCtx, atkWeapon);
-  const defMods = mergeCombatMods(
-    mergeCombatMods(skillCtx?.defMods, skillCtx?.defWeaponArtMods),
-    defWeapon ? getImbueCombatMods(defWeapon, skillCtx?.imbuesData) : null,
+  const { atk, def } = exchangeSetup(
+    attacker,
+    atkWeapon,
+    defender,
+    defWeapon,
+    distance,
+    atkTerrain,
+    defTerrain,
+    skillCtx,
   );
-
-  // Weapon stat bonuses (e.g. Ragnarok +5 DEF, Tidebreaker +5 DEF +5 RES) — combat-time mods only
-  // Pick the relevant defensive bonus based on incoming weapon type
-  const atkWeaponBonuses = getWeaponStatBonuses(atkWeapon);
-  const defWeaponBonuses = defWeapon ? getWeaponStatBonuses(defWeapon) : [];
-  const atkHitsRes = strikeHitsRes(atkWeapon, atkMods);
-  const defHitsRes = defWeapon ? strikeHitsRes(defWeapon, defMods) : false;
-  const defWeaponDefBonus = sumWeaponBonus(defWeaponBonuses, atkHitsRes ? 'RES' : 'DEF');
-  const atkWeaponDefBonus = defWeapon
-    ? sumWeaponBonus(atkWeaponBonuses, defHitsRes ? 'RES' : 'DEF')
-    : 0;
-
-  // Pre-compute all the static combat values (with skill mods applied)
-  // `ignoreWeaponTriangle`: either side's art neutralizes the weapon triangle for the whole combat
-  const ignoreTriangle = Boolean(atkMods?.ignoreWeaponTriangle || defMods?.ignoreWeaponTriangle);
-  const atkTriangle =
-    defWeapon && !ignoreTriangle
-      ? getWeaponTriangleBonus(atkWeapon, defWeapon, attacker.weaponRank)
-      : { hit: 0, damage: 0 };
-  const defTriangle =
-    defWeapon && !ignoreTriangle
-      ? getWeaponTriangleBonus(defWeapon, atkWeapon, defender.weaponRank)
-      : { hit: 0, damage: 0 };
-
-  const defTerrainForAtkHit = atkMods?.ignoreTerrainAvoid ? null : defTerrain;
-  const atkEffectiveness = getCombinedEffectivenessMultiplier(atkWeapon, defender, atkMods);
-  let atkDmg = strikeDamage(attacker, atkWeapon, defender, defWeapon, defTerrain, atkMods, defMods);
-  let atkLunaDmg = Math.max(
-    0,
-    calculateDamage(attacker, atkWeapon, defender, defWeapon, defTerrain, true, {
-      targetsRES: atkMods?.targetsRES,
-      halveDefense: true,
-      effectivenessMultiplier: atkEffectiveness,
-      ignoreTriangle,
-      ignoreRES: atkMods?.ignoreRES,
-    }) +
-      (atkMods?.atkBonus || 0) -
-      combatModDefense(defMods, atkHitsRes) -
-      defWeaponDefBonus,
+  const atkMods = atk.mods;
+  const defMods = def.mods;
+  const defCanCounter = def.canCounter;
+  // The same strikes under Umbra, whose proc halves the foe's DEF.
+  const atkLunaDmg = strikeDamage(
+    attacker,
+    atkWeapon,
+    defender,
+    defWeapon,
+    defTerrain,
+    atkMods,
+    defMods,
+    { halveDefense: true },
   );
-  atkLunaDmg += getCombatStatScalingBonus(attacker, atkMods);
-  atkLunaDmg += foeDefShareBonus(defender, atkWeapon, defWeapon, defTerrain, atkMods, defMods, {
-    halveDefense: true,
-  });
-  atkLunaDmg += foeMaxHpShareBonus(defender, atkMods);
-  if (atkMods?.vengeance) atkLunaDmg += getMissingHp(attacker);
-  if (defMods?.halfPhysicalDamage && isPhysical(atkWeapon)) atkLunaDmg = Math.floor(atkLunaDmg / 2);
-  if (atkMods?.damageMultiplier > 1) atkLunaDmg = Math.floor(atkLunaDmg * atkMods.damageMultiplier);
-  atkLunaDmg = Math.max(0, scaleDealtDamage(atkLunaDmg, atkMods));
-  // Keen Eye: only the attacker's first rolled strike takes `firstStrikeHitBonus`.
-  const atkHitRaw =
-    calculateHitRate(attacker, atkWeapon, defender, defTerrainForAtkHit, atkTriangle) +
-    (atkMods?.hitBonus || 0) -
-    (defMods?.avoidBonus || 0);
-  let atkHit = clampHit(atkHitRaw);
-  let atkFirstHit = clampHit(atkHitRaw + (atkMods?.firstStrikeHitBonus || 0));
-  let atkCrit = Math.max(
-    0,
-    Math.min(100, calculateCritRate(attacker, atkWeapon, defender) + (atkMods?.critBonus || 0)),
-  );
-  if (isEntity(defender)) atkCrit = Math.floor(atkCrit * ENTITY_CRIT_RATE_MULT);
-
-  // Silenced attackers cannot initiate with magic weapons (defensive guard — UI should prevent this)
-  const silencedAttacker =
-    isSilenced(attacker) && atkWeapon && (isMagical(atkWeapon) || isStaff(atkWeapon));
-  if (silencedAttacker) {
-    atkDmg = 0;
-    atkHit = 0;
-    atkFirstHit = 0;
-  }
-
-  // Silenced defenders cannot counter with magic weapons (Tome/Light/Staff)
-  const silencedNoCounter =
-    isSilenced(defender) && defWeapon && (isMagical(defWeapon) || isStaff(defWeapon));
-  const defCanCounter =
-    !atkMods?.preventCounter &&
-    !triangleBlocksCounter(skillCtx, atkTriangle) &&
-    !silencedNoCounter &&
-    !isSleeping(defender) &&
-    canCounter(defender, defWeapon, distance);
-
-  // Doubling: apply accessory + skill + weight modifiers
-  const atkPursuitReduction = attacker.accessory?.combatEffects?.doubleThresholdReduction || 0;
-  const defPursuitReduction = defender.accessory?.combatEffects?.doubleThresholdReduction || 0;
-  const atkPreventDouble =
-    attacker.accessory?.combatEffects?.preventEnemyDouble || atkMods?.preventEnemyDouble || false;
-  const defPreventDouble =
-    defender.accessory?.combatEffects?.preventEnemyDouble || defMods?.preventEnemyDouble || false;
-  const rAtkSpdBonus = atkMods?.spdBonus || 0;
-  const rDefSpdBonus = defMods?.spdBonus || 0;
-
-  // Use shared AS helper to keep combat resolution aligned with forecast/UI.
-  const rAtkAs = calculateEffectiveSpeed(attacker, atkWeapon, rAtkSpdBonus);
-  const rDefAs = calculateEffectiveSpeed(defender, defWeapon, rDefSpdBonus);
-
-  const atkArtActive = hasWeaponArtActivation(atkMods);
-  const atkDoubles =
-    !defPreventDouble && rAtkAs >= rDefAs + followUpSpeedThreshold(atkMods) - atkPursuitReduction;
-  const defArtActive = hasWeaponArtActivation(defMods);
-  // Riposte: always double when defending above 50% HP
-  const defDoubles =
-    defCanCounter &&
-    (defMods?.quickRiposte ||
-      (!atkPreventDouble &&
-        rDefAs >= rAtkAs + followUpSpeedThreshold(defMods) - defPursuitReduction));
-
-  const atkBrave = atkWeapon?.special?.includes('twice consecutively') ?? false;
-  const defBrave = defWeapon?.special?.includes('twice consecutively') ?? false;
-
-  let defLunaDmg = 0;
-  let defDmg = 0,
-    defHit = 0,
-    defCrit = 0;
-  if (defCanCounter) {
-    const atkTerrainForDefHit = defMods?.ignoreTerrainAvoid ? null : atkTerrain;
-    const defEffectiveness = getCombinedEffectivenessMultiplier(defWeapon, attacker, defMods);
-    defDmg = Math.max(
-      0,
-      calculateDamage(defender, defWeapon, attacker, atkWeapon, atkTerrain, false, {
-        targetsRES: defMods?.targetsRES,
-        effectivenessMultiplier: defEffectiveness,
-        ignoreTriangle,
-        ignoreRES: defMods?.ignoreRES,
-      }) +
-        (defMods?.atkBonus || 0) -
-        combatModDefense(atkMods, defHitsRes) -
-        atkWeaponDefBonus,
-    );
-    defDmg += getCombatStatScalingBonus(defender, defMods);
-    if (defMods?.vengeance) defDmg += getMissingHp(defender);
-    if (atkMods?.halfPhysicalDamage && isPhysical(defWeapon)) defDmg = Math.floor(defDmg / 2);
-    if (defMods?.damageMultiplier > 1) defDmg = Math.floor(defDmg * defMods.damageMultiplier);
-    defDmg = Math.max(0, scaleDealtDamage(defDmg, defMods));
-    defLunaDmg = Math.max(
-      0,
-      calculateDamage(defender, defWeapon, attacker, atkWeapon, atkTerrain, false, {
-        targetsRES: defMods?.targetsRES,
+  const defLunaDmg = defCanCounter
+    ? strikeDamage(defender, defWeapon, attacker, atkWeapon, atkTerrain, defMods, atkMods, {
+        ...COUNTER_STRIKE,
         halveDefense: true,
-        effectivenessMultiplier: defEffectiveness,
-        ignoreTriangle,
-        ignoreRES: defMods?.ignoreRES,
-      }) +
-        (defMods?.atkBonus || 0) -
-        combatModDefense(atkMods, defHitsRes) -
-        atkWeaponDefBonus,
-    );
-    defLunaDmg += getCombatStatScalingBonus(defender, defMods);
-    if (defMods?.vengeance) defLunaDmg += getMissingHp(defender);
-    if (atkMods?.halfPhysicalDamage && isPhysical(defWeapon))
-      defLunaDmg = Math.floor(defLunaDmg / 2);
-    if (defMods?.damageMultiplier > 1)
-      defLunaDmg = Math.floor(defLunaDmg * defMods.damageMultiplier);
-    defLunaDmg = Math.max(0, scaleDealtDamage(defLunaDmg, defMods));
-    defHit = Math.max(
-      0,
-      Math.min(
-        100,
-        calculateHitRate(defender, defWeapon, attacker, atkTerrainForDefHit, defTriangle) +
-          (defMods?.hitBonus || 0) -
-          (atkMods?.avoidBonus || 0),
-      ),
-    );
-    defCrit = Math.max(
-      0,
-      Math.min(100, calculateCritRate(defender, defWeapon, attacker) + (defMods?.critBonus || 0)),
-    );
-    if (isEntity(attacker)) defCrit = Math.floor(defCrit * ENTITY_CRIT_RATE_MULT);
-  }
-
-  // A weapon art's follow-up strikes without the art (its bonuses ride the first phase).
-  const atkFollowUp =
-    atkArtActive && atkDoubles
-      ? artFollowUpStrike(attacker, atkWeapon, defender, defWeapon, defTerrain, {
-          strikerMods: plainSideMods(skillCtx, 'attacker', atkWeapon),
-          targetMods: defMods,
-          isInitiating: true,
-          silenced: silencedAttacker,
-        })
-      : null;
-  const defFollowUp =
-    defArtActive && defDoubles
-      ? artFollowUpStrike(defender, defWeapon, attacker, atkWeapon, atkTerrain, {
-          strikerMods: plainSideMods(skillCtx, 'defender', defWeapon),
-          targetMods: atkMods,
-          isInitiating: false,
-        })
-      : null;
+      })
+    : 0;
 
   // Build per-strike skill context for attacker and defender
   const isMelee = distance === 1;
@@ -2708,36 +2556,36 @@ export function resolveCombat(
   // One side's strike phase. A weapon art's follow-up (`followUp`) is a plain strike:
   // the art's bonuses ride the first phase only (artFollowUpStrike).
   function atkPhase(followUp = false) {
-    const f = followUp ? atkFollowUp : null;
+    const f = followUp ? atk.followUp : null;
     const firstEvent = events.length;
     strikePhase(
       attacker.name,
       defender.name,
-      f ? f.hit : atkHit,
-      f ? f.damage : atkDmg,
-      f ? f.crit : atkCrit,
+      f ? f.hit : atk.hit,
+      f ? f.damage : atk.damage,
+      f ? f.crit : atk.crit,
       true,
-      atkBrave ? 2 : 1,
+      atk.brave ? 2 : 1,
       atkStrikeSkills,
       attacker,
       atkWeapon,
       f ? f.mods : atkMods,
       f ? f.lunaDamage : undefined,
-      f ? null : atkFirstHit,
+      f ? null : atk.firstHit,
     );
     if (f) markArtFollowUpStrikes(events, firstEvent);
   }
   function defPhase(followUp = false) {
-    const f = followUp ? defFollowUp : null;
+    const f = followUp ? def.followUp : null;
     const firstEvent = events.length;
     strikePhase(
       defender.name,
       attacker.name,
-      f ? f.hit : defHit,
-      f ? f.damage : defDmg,
-      f ? f.crit : defCrit,
+      f ? f.hit : def.hit,
+      f ? f.damage : def.damage,
+      f ? f.crit : def.crit,
       false,
-      defBrave ? 2 : 1,
+      def.brave ? 2 : 1,
       defStrikeSkills,
       defender,
       defWeapon,
@@ -2770,9 +2618,9 @@ export function resolveCombat(
     });
     defPhase();
     if (!warpedSide()) atkPhase();
-    if (defDoubles && !defenderFollowUpCancelled && !warpedSide()) defPhase(true);
-    if (atkDoubles && !attackerFollowUpCancelled && !warpedSide()) atkPhase(true);
-  } else if (attackerDesperation && atkDoubles) {
+    if (def.doubles && !defenderFollowUpCancelled && !warpedSide()) defPhase(true);
+    if (atk.doubles && !attackerFollowUpCancelled && !warpedSide()) atkPhase(true);
+  } else if (attackerDesperation && atk.doubles) {
     // Death's Door: all attacker hits before defender responds
     events.push({
       type: 'skill',
@@ -2784,8 +2632,8 @@ export function resolveCombat(
     if (defCanCounter && !warpedSide()) {
       defPhase();
     }
-    if (defDoubles && !defenderFollowUpCancelled && !warpedSide()) defPhase(true);
-  } else if (defenderDesperation && defDoubles) {
+    if (def.doubles && !defenderFollowUpCancelled && !warpedSide()) defPhase(true);
+  } else if (defenderDesperation && def.doubles) {
     // Defender-side Death's Door: defender follow-up occurs before attacker follow-up
     atkPhase();
     if (atkHP > 0 && defHP > 0 && !exchangeEnded && !warpedSide()) {
@@ -2799,15 +2647,15 @@ export function resolveCombat(
       }
       if (!defenderFollowUpCancelled && !warpedSide()) defPhase(true);
     }
-    if (atkDoubles && !attackerFollowUpCancelled && !warpedSide()) atkPhase(true);
+    if (atk.doubles && !attackerFollowUpCancelled && !warpedSide()) atkPhase(true);
   } else {
     // Normal order
     atkPhase();
     if (defCanCounter && !warpedSide()) {
       defPhase();
     }
-    if (atkDoubles && !attackerFollowUpCancelled && !warpedSide()) atkPhase(true);
-    if (defDoubles && !defenderFollowUpCancelled && !warpedSide()) defPhase(true);
+    if (atk.doubles && !attackerFollowUpCancelled && !warpedSide()) atkPhase(true);
+    if (def.doubles && !defenderFollowUpCancelled && !warpedSide()) defPhase(true);
   }
 
   // Post-combat effects: suppress effects originating FROM the escaped side.

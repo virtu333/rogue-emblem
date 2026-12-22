@@ -11,6 +11,7 @@ import {
 } from '../ui/portraitArt.js';
 import { preloadRebuiltSprites, prepareRebuiltSprites } from '../ui/RebuiltSprites.js';
 import { preloadTracedSprites, prepareTracedSprites } from '../ui/TracedSprites.js';
+import { caravanSpriteKey } from '../ui/BattleUnitVisuals.js';
 import { retainPortraitDownloads } from '../ui/textureImageSource.js';
 import { loadGameFont } from '../utils/loadGameFont.js';
 // BootScene - loads game data, then launches TitleScene
@@ -28,7 +29,7 @@ import { migrateOldSaves } from '../engine/SlotManager.js';
 import { getStartupFlags } from '../utils/runtimeFlags.js';
 import { markStartup, recordStartupAssetFailure } from '../utils/startupTelemetry.js';
 import { restartScene, TRANSITION_REASONS } from '../utils/SceneRouter.js';
-import { parseDevStartupConfig, buildDevStartupRoute } from '../utils/devStartup.js';
+import { parseDevStartupConfig } from '../utils/devRoutes.js';
 import { installSceneGuard } from '../utils/SceneGuard.js';
 import { bootTransition } from './bootTransition.js';
 
@@ -137,7 +138,7 @@ export class BootScene extends Phaser.Scene {
     });
     this._installPreloadStallWatch();
 
-    this.load.image('merchant_caravan', 'assets/sprites/characters/merchant_caravan.png');
+    this.load.image(caravanSpriteKey(), 'assets/sprites/characters/merchant_caravan.png');
 
     // Character sprites (58) - keyed by filename
     const characterSprites = [
@@ -634,6 +635,8 @@ export class BootScene extends Phaser.Scene {
 
     const devStartupConfig = parseDevStartupConfig(globalThis?.location?.search || '');
     if (devStartupConfig?.enabled) {
+      // The route builder (fixtures, the run engine's review set-ups) loads only here.
+      const { buildDevStartupRoute } = await import('../utils/devStartup.js');
       const devRoute = buildDevStartupRoute(data, this.registry, devStartupConfig);
       if (devRoute?.key) {
         markStartup('boot_dev_route', {
