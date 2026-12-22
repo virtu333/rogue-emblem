@@ -70,6 +70,7 @@ import {
 } from './AchievementStore.js';
 import {
   achievementTotals,
+  recordOwedVictories,
   runAchievementFacts,
   runEndAchievementFacts,
 } from './AchievementFacts.js';
@@ -1221,9 +1222,11 @@ export class MetaProgressionManager {
    * Apply what a durable point knows (a won battle, the route map's run, a run's end, the
    * prologue's end). One write, only when something changed; the ids newly earned are
    * announced once it has landed. Inside a payout transaction it rides that write.
+   * @param {{ quiet?: boolean, onSaved?: () => void }} [options]  onSaved: called once the
+   *   save holds these facts (never after a failed write)
    * @returns {string[]} the ids newly earned (empty when nothing was, or the write failed)
    */
-  recordAchievementFacts(facts = {}, { quiet = false } = {}) {
+  recordAchievementFacts(facts = {}, { quiet = false, onSaved = null } = {}) {
     let unlocked = [];
     const slot = /^emblem_rogue_slot_(\d+)_meta$/.exec(this.storageKey)?.[1] ?? 'local';
     const result = this._commit(() => {
@@ -1242,7 +1245,9 @@ export class MetaProgressionManager {
       if (!quiet) this._achievementNotices.push(...ids);
       return { ok: true };
     });
-    return result?.ok ? unlocked : [];
+    if (!result?.ok) return [];
+    onSaved?.();
+    return unlocked;
   }
 
   /**
@@ -1254,6 +1259,7 @@ export class MetaProgressionManager {
       const facts = runEndAchievementFacts(run, summary);
       if (!facts) return [];
       const gameData = run.gameData;
+      recordOwedVictories(this, run, gameData, { keep: true }); // this write may still fail
       return this.recordAchievementFacts({
         runEnd: facts,
         run: runAchievementFacts(run, gameData),
