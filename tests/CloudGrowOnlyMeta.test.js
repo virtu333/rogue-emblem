@@ -105,6 +105,7 @@ const LOGIN_RULE = {
     'hintState',
     'lastDifficulty',
     'legacyTierCosts',
+    'lordOutfitsWorn', // a choice, checked against the outfits owned on load
     'lordSelection',
     'ngPlus',
     'ngPlusInnateGrowths',

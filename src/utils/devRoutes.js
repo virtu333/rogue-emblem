@@ -39,6 +39,8 @@ const DEV_PRESETS = new Set([
   'event',
   // NG+ review (docs/specs/ng-plus.md): a Black Sun win's survivors at Home Base.
   'ngplus',
+  // The Wardrobe review (docs/specs/lord-outfits.md): every lord met, Kira's outfit owned.
+  'wardrobe',
 ]);
 // Presets built on the combat_actions loadout (Edric, Sera and three utility units).
 export const COMBAT_LOADOUT_PRESETS = new Set(['combat_actions', 'fog_ambush', 'zombie_remains']);
