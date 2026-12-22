@@ -54,6 +54,7 @@ import { PostCombatController } from '../src/ui/PostCombatController.js';
 import { TransitionRecoveryController } from '../src/ui/TransitionRecoveryController.js';
 import { VisionRewindController } from '../src/ui/VisionRewindController.js';
 import { WeaponArtController } from '../src/ui/WeaponArtController.js';
+import { installMenuDom, menuScene } from './helpers/menuDom.js';
 
 // ── Helpers ──────────────────────────────────────────────────
 
@@ -1346,9 +1347,11 @@ describe('BattleScene shim delegation contracts', () => {
   describe('showPauseMenu() transition watchdog', () => {
     it('Save & Return falls back to scene.start when transitionToScene hangs', async () => {
       vi.useFakeTimers();
+      installMenuDom(vi);
       try {
         transitionWithBlockedRetryMock.mockImplementation(() => new Promise(() => {}));
-        const scene = makeScene();
+        const { game, events } = menuScene();
+        const scene = Object.assign(makeScene(), { game, events });
         scene.scene = { start: vi.fn() };
         scene.playerUnits = [];
         scene.nonDeployedUnits = [];
@@ -1366,6 +1369,7 @@ describe('BattleScene shim delegation contracts', () => {
         expect(scene.showPauseTransitionRecovery).not.toHaveBeenCalled();
       } finally {
         vi.useRealTimers();
+        vi.unstubAllGlobals();
         transitionWithBlockedRetryMock.mockImplementation(async () => ({ status: 'started' }));
       }
     });
