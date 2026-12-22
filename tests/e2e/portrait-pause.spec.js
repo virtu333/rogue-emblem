@@ -134,12 +134,11 @@ async function expectWholePause(page, { blessings, safeArea = true }) {
   await expect(pause.locator('.mp-blessings')).toContainText('Twist:');
 
   const fit = await pause.evaluate((root) => {
-    const panel = root.querySelector('.mp-panel');
+    const body = root.querySelector('.mp-body');
     const actions = root.querySelector('.mp-actions');
     return {
       // The case under test: the contents are taller than the room the panel has.
-      overflow:
-        [...panel.children].reduce((sum, el) => sum + el.scrollHeight, 0) - panel.clientHeight,
+      overflow: body.scrollHeight - body.clientHeight,
       lists: ['.mp-burdens', '.mp-blessings'].map((sel) => {
         const list = root.querySelector(sel);
         return {
@@ -176,6 +175,20 @@ async function expectWholePause(page, { blessings, safeArea = true }) {
     await expectWholeInViewport(button);
     await expectTappable(button);
   }
+  // Read to its end, the body has scrolled and the framed panel has not: its corners stay on
+  // its corners.
+  const scrolled = await pause.evaluate((root) => {
+    root.querySelector('.mp-foot').scrollIntoView({ block: 'end', inline: 'nearest' });
+    const panel = root.querySelector('.mp-panel');
+    return {
+      body: root.querySelector('.mp-body').scrollTop,
+      panel: panel.scrollTop,
+      panelOverflow: panel.scrollHeight - panel.clientHeight,
+    };
+  });
+  expect(scrolled.body, 'the body scrolled to show the last rows').toBeGreaterThan(0);
+  expect(scrolled.panel, 'the frame never scrolls').toBe(0);
+  expect(scrolled.panelOverflow, 'the frame holds the body whole').toBeLessThanOrEqual(1);
   if (safeArea) await expectInsideSafeArea(page, '.mp-panel', NOTCH_PORTRAIT);
   await expectNoSidewaysScroll(page);
   return pause;

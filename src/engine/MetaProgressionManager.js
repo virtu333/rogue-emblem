@@ -15,6 +15,7 @@ import {
   runStartOf,
   setBring,
   setPack,
+  setKeptItemHome,
   NG_PLUS_UPGRADES,
   bringLimitFor,
   ngPlusUpgradeNextCost,
@@ -22,6 +23,15 @@ import {
   ngPlusVisionBonus,
 } from './NgPlusState.js';
 import { DEFAULT_MARK_CHANCE } from './MarkSystem.js';
+import {
+  hasWonWithLord,
+  LORD_OUTFIT_PRICE,
+  lordOutfit,
+  normalizeWornOutfits,
+  ownedOutfitIds,
+  ownedOutfitKey,
+  wonWithMilestonesFor,
+} from './LordOutfits.js';
 import {
   settledBalanceRevision,
   withBalanceRevisionMarker,
@@ -472,6 +482,10 @@ export class MetaProgressionManager {
         if (saved.storyFlags) this.storyFlags = normalizeStoryFlags(saved.storyFlags);
         this.prologue = normalizePrologueState(saved.prologue);
         this.achievements = normalizeAchievementState(saved.achievements);
+        this.lordOutfitsWorn = normalizeWornOutfits(
+          saved.lordOutfitsWorn,
+          ownedOutfitIds(this.purchasedUpgrades),
+        );
         // The innate markers an older build's write dropped come back from the ledger it kept.
         this.ngPlus = restoreInnateGrowths(
           normalizeNgPlusState(saved.ngPlus),
@@ -994,10 +1008,82 @@ export class MetaProgressionManager {
     return this._commitNgPlus((state) => setPack(state, id, patch));
   }
 
+  /** Leave a veteran's kept item home, or bring it again (NgPlusState.setKeptItemHome). */
+  setNgPlusItemHome(id, uid, home) {
+    return this._commitNgPlus((state) => setKeptItemHome(state, id, uid, home));
+  }
+
   /** A run's end (NgPlusRun.ngPlusRunEnd), applied inside the run's payout write. */
   recordNgPlusRunEnd(end) {
     if (!end) return { ok: true };
     return this._commitNgPlus((state) => ({ ok: true, ...applyRunEnd(state, end) }));
+  }
+
+  // --- The Wardrobe (docs/specs/lord-outfits.md; the rules are LordOutfits.js) ---
+
+  /** `{ owned: [ids], worn: { <lord>: id } }` (copies). */
+  getLordOutfits() {
+    return { owned: ownedOutfitIds(this.purchasedUpgrades), worn: { ...this.lordOutfitsWorn } };
+  }
+
+  /** The outfit id a lord wears, or null (portraits and sprites read this). */
+  wornLordOutfit(lordName) {
+    return this.lordOutfitsWorn[lordName] || null;
+  }
+
+  ownsLordOutfit(id) {
+    return ownedOutfitIds(this.purchasedUpgrades).includes(id);
+  }
+
+  /** Has this save won a run with the lord alive (Edric: any win)? */
+  hasWonWithLord(lordName) {
+    return hasWonWithLord(lordName, { milestones: this.milestones, runRecords: this.runRecords });
+  }
+
+  /** Why an outfit cannot be bought ('unknown' | 'owned' | 'locked' | 'valor'), or null. */
+  lordOutfitBlock(id) {
+    const outfit = lordOutfit(id);
+    if (!outfit) return 'unknown';
+    if (this.ownsLordOutfit(id)) return 'owned';
+    if (!this.hasWonWithLord(outfit.lord)) return 'locked';
+    if (this.totalValor < LORD_OUTFIT_PRICE) return 'valor';
+    return null;
+  }
+
+  /**
+   * Buy an outfit: the Valor, the outfit and wearing it in one write, never refunded.
+   * Checked inside the commit after a newer copy on disk is adopted, so a stale copy never
+   * pays twice for an outfit the other copy already bought.
+   */
+  buyLordOutfit(id) {
+    return this._commit(() => {
+      const reason = this.lordOutfitBlock(id);
+      if (reason) return { ok: false, reason };
+      this.totalValor -= LORD_OUTFIT_PRICE;
+      this.purchasedUpgrades[ownedOutfitKey(id)] = 1;
+      this.lordOutfitsWorn = { ...this.lordOutfitsWorn, [lordOutfit(id).lord]: id };
+      return { ok: true };
+    });
+  }
+
+  /** Wear an owned outfit (`id`), or the lord's own look (`null`). */
+  setLordOutfit(lordName, id) {
+    return this._commit(() => {
+      const current = this.lordOutfitsWorn[lordName] || null;
+      if (id == null) {
+        if (!current) return { ok: true, unchanged: true };
+        const worn = { ...this.lordOutfitsWorn };
+        delete worn[lordName];
+        this.lordOutfitsWorn = worn;
+        return { ok: true };
+      }
+      const outfit = lordOutfit(id);
+      if (!outfit || outfit.lord !== lordName) return { ok: false, reason: 'unknown' };
+      if (!this.ownsLordOutfit(id)) return { ok: false, reason: 'not_owned' };
+      if (current === id) return { ok: true, unchanged: true };
+      this.lordOutfitsWorn = { ...this.lordOutfitsWorn, [lordName]: id };
+      return { ok: true };
+    });
   }
 
   /** An NG+ change (`change` gets the NG+ state) as one transaction (`_commit`). */
@@ -1290,8 +1376,11 @@ export class MetaProgressionManager {
   } = {}) {
     if (result !== 'victory' && result !== 'defeat') return;
     return this._commit(() => {
-      if (result === 'victory' && victoryRecord)
+      if (result === 'victory' && victoryRecord) {
         this.runRecords = mergeRunRecords(this.runRecords, [victoryRecord]);
+        // The Wardrobe's unlocks (LordOutfits.js): kept apart from the records, which age out.
+        for (const m of wonWithMilestonesFor(victoryRecord)) this.milestones.add(m);
+      }
       const foe = typeof defeatedBy === 'string' && defeatedBy ? defeatedBy : null;
       this.storyFlags.lastRun = {
         result,
@@ -2005,6 +2094,9 @@ export class MetaProgressionManager {
     this.storyFlags = defaultStoryFlags(); // run-aware narrative memory
     this.prologue = defaultPrologueState();
     this.ngPlus = defaultNgPlusState(); // NG+: the Barracks and the ride (NgPlusState.js)
+    // What each lord wears ({ Edric: 'ashen_crown' }; engine/LordOutfits.js). Ownership is
+    // `purchasedUpgrades` keys; this is the choice.
+    this.lordOutfitsWorn = {};
     // The player's achievements (engine/Achievements.js): grow-only, the same on every slot.
     this.achievements = emptyAchievementState();
     // A newer build's keys, kept as found and written back by `_save` (unknownMetaFields).

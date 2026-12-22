@@ -320,6 +320,7 @@ const META_SAVE_RULES = Object.freeze({
   ngPlus: (kept, other) => kept.ngPlus ?? other.ngPlus,
   achievements: (kept, other) => mergeAchievementStates(kept.achievements, other.achievements),
   ngPlusInnateGrowths: (kept, other) => kept.ngPlusInnateGrowths ?? other.ngPlusInnateGrowths,
+  lordOutfitsWorn: KEPT, // a choice among the kept copy's owned outfits
   savedAt: KEPT,
 });
 

@@ -21,6 +21,7 @@ vi.mock('../src/utils/startupTelemetry.js', () => ({ markStartup: vi.fn() }));
 
 import { fetchAllToLocalStorage } from '../src/cloud/CloudSync.js';
 import { cloudConflictKey, resolveCloudSaveConflict } from '../src/engine/CloudSaveConflict.js';
+import { ownedOutfitKey } from '../src/engine/LordOutfits.js';
 import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js';
 import { bestHeatOn } from '../src/engine/Omens.js';
 import { getMetaKey } from '../src/engine/SlotManager.js';
@@ -102,7 +103,8 @@ describe('two copies of a save, wherever they meet', () => {
       ...base,
       totalValor: 900,
       totalSupply: 900,
-      purchasedUpgrades: { deploy_limit: 2 },
+      purchasedUpgrades: { deploy_limit: 2, [ownedOutfitKey('ashen_crown')]: 1 },
+      lordOutfitsWorn: { Edric: 'ashen_crown' },
       runsStarted: 9,
       runsCompleted: 8,
       milestones: ['beatLunatic'],
@@ -139,6 +141,7 @@ describe('two copies of a save, wherever they meet', () => {
     // The kept copy's economy and receipts, whole.
     expect([meta.totalValor, meta.totalSupply]).toEqual([130, 7]);
     expect(meta.purchasedUpgrades).toEqual({});
+    expect(meta.lordOutfitsWorn).toEqual({}); // bought with the other copy's Valor
     expect(meta.settledRunIds).toEqual(['paid_here']);
     // Every fact of both.
     expect([meta.runsStarted, meta.runsCompleted]).toEqual([9, 8]);

@@ -336,7 +336,7 @@ for (const viewport of PORTRAIT_VIEWPORTS) {
     test('home base: stacked lords over a detail with Begin Run in reach', async ({ page }) => {
       await openHome(page);
       await expectNoSidewaysScroll(page, '.mh-screen');
-      await expectTabsOnOneLineAndVisible(page, '.mh-screen .mu-tabs button', 4);
+      await expectTabsOnOneLineAndVisible(page, '.mh-screen .mu-tabs button', 5);
       await expectStacked(page, '.mh-screen .mu-list', '.mh-screen .mu-detail');
       // A new save shows Edric and Sera, and a line saying more lords come.
       const lords = page.locator('.mh-lord');

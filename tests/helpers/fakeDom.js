@@ -156,6 +156,7 @@ export class FakeElement extends FakeEventTarget {
   }
   setAttribute(name, value) {
     this.attributes[name] = String(value);
+    if (name === 'class') this.className = String(value);
   }
   getAttribute(name) {
     return name in this.attributes ? this.attributes[name] : null;
@@ -321,6 +322,10 @@ class FakeDocument extends FakeEventTarget {
     this.fonts = { load: () => Promise.resolve([]) };
   }
   createElement(tag) {
+    return new FakeElement(tag, this);
+  }
+  // SVG elements: the same fake element (its class set through setAttribute('class')).
+  createElementNS(_namespace, tag) {
     return new FakeElement(tag, this);
   }
   createTextNode(text) {
