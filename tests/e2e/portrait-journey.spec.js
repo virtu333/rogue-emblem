@@ -543,7 +543,8 @@ test.describe('refresh mid-battle, upright', () => {
         vision: bip.visionChargesAtEntry,
         gold: bip.entryBattleState.gold,
         rngSeed: bip.rngSeedAtEntry,
-        start: b.playerUnits.map((u) => [u.name, u.col, u.row]),
+        foes: b.enemyUnits.map((u) => [u.className, u.level, u.col, u.row]),
+        army: b.playerUnits.map((u) => u.name),
       };
     });
     expect(entry.vision).toBeGreaterThan(0);
@@ -595,18 +596,25 @@ test.describe('refresh mid-battle, upright', () => {
       completed: false,
     });
 
-    // The same battle again, from its start, upright.
+    // The same battle again, from its start, upright: the same map and foes. (The review
+    // route skips the formation; this time the army opens where it suggests.)
     await travel(page, errors, { id: entry.node });
     await enterBattle(page, errors);
     const again = await page.evaluate(() => {
       const b = window.__emblemRogueGame.scene.getScene('Battle');
       return {
         turn: b.turnManager.turnNumber,
-        start: b.playerUnits.map((u) => [u.name, u.col, u.row]),
+        foes: b.enemyUnits.map((u) => [u.className, u.level, u.col, u.row]),
+        army: b.playerUnits.map((u) => u.name),
         vision: b.runManager.visionChargesRemaining,
       };
     });
-    expect(again).toEqual({ turn: 1, start: entry.start, vision: entry.vision });
+    expect(again).toEqual({
+      turn: 1,
+      foes: entry.foes,
+      army: entry.army,
+      vision: entry.vision,
+    });
     expect(errors).toEqual([]);
   });
 });
