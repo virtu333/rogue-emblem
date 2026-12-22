@@ -104,7 +104,6 @@ describe('Async shutdown hardening', () => {
       registry: { get: vi.fn((key) => (key === 'audio' ? audio : null)) },
       sound: { stopByKey: vi.fn() },
       pauseOverlay: { visible: true, hide: vi.fn() },
-      settingsOverlay: { visible: true, hide: vi.fn() },
       rosterOverlay: { visible: true, hide: vi.fn() },
       debugOverlay: { visible: true, hide: vi.fn() },
       shopOverlay: [{}],
@@ -113,7 +112,6 @@ describe('Async shutdown hardening', () => {
       closeChurchOverlay: vi.fn(),
       transientMessage: { destroy: vi.fn() },
       churchMessage: { destroy: vi.fn() },
-      nodeTooltip: { destroy: vi.fn() },
       dialogueOverlay: { destroy: vi.fn() },
       _unbindInputHandlers: vi.fn(),
       _pendingNodeSelection: { nodeId: 'n1' },
@@ -131,7 +129,6 @@ describe('Async shutdown hardening', () => {
     expect(timerA.remove).toHaveBeenCalledTimes(1);
     expect(timerB.remove).toHaveBeenCalledTimes(1);
     expect(scene.pauseOverlay).toBeNull();
-    expect(scene.settingsOverlay).toBeNull();
     expect(scene.rosterOverlay).toBeNull();
     expect(scene.debugOverlay).toBeNull();
     expect(scene.closeShopOverlay).toHaveBeenCalledTimes(1);
@@ -290,7 +287,6 @@ describe('pointerupoutside binding and cleanup', () => {
     const inputEmitter = createEmitter();
     const keyboard = createEmitter();
     keyboard.addKey = vi.fn(() => createEmitter());
-    const mobileEvents = createEmitter();
     const audio = { releaseMusic: vi.fn() };
 
     const scene = new NodeMapScene();

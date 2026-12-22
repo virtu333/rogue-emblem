@@ -130,10 +130,6 @@ export class ChurchController {
       scene.churchOverlay.forEach((o) => o.destroy());
       scene.churchOverlay = null;
     }
-    if (scene.churchContentGroup) {
-      scene.churchContentGroup.forEach((o) => o.destroy());
-      scene.churchContentGroup = null;
-    }
     if (scene.churchMessage) {
       scene.churchMessage.destroy();
       scene.churchMessage = null;
@@ -141,16 +137,11 @@ export class ChurchController {
     scene.churchGoldText = null;
     scene._churchNode = null;
     scene._churchViewingMap = false;
-    if (scene._churchReturnBtn) {
-      scene._churchReturnBtn.destroy();
-      scene._churchReturnBtn = null;
-    }
     scene._churchMapViewSuppressCancel = false;
     scene.churchScrollOffset = 0;
     scene.churchScrollMax = 0;
     scene._churchScrollItems = null;
     scene._churchRuinsMode = false;
-    scene._touchScrollDrag = null;
   }
 
   destroy() {

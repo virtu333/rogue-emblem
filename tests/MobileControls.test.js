@@ -22,6 +22,7 @@ import { CompendiumOverlay } from '../src/ui/CompendiumOverlay.js';
 import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js';
 import { loadGameData } from './testData.js';
 import { installMenuDom, menuScene } from './helpers/menuDom.js';
+import { newRun } from './eventKit.js';
 
 function createMockEvents() {
   const listeners = {};
@@ -211,62 +212,24 @@ function createMockMobileDom() {
   return { documentMock, leftPanel, rightPanel, rotatePrompt };
 }
 
-function createNodeMapDrawSceneStub(events) {
-  const textObj = createDisplayObject();
-  textObj.width = 120;
-  return {
-    children: { removeAll: vi.fn() },
-    add: {
-      text: vi.fn(() => createDisplayObject()),
-      rectangle: vi.fn(() => createDisplayObject()),
-      circle: vi.fn(() => createDisplayObject()),
-      line: vi.fn(() => createDisplayObject()),
-      image: vi.fn(() => textObj),
-      graphics: vi.fn(() => ({
-        ...createDisplayObject(),
-        lineStyle() {
-          return this;
-        },
-        beginPath() {
-          return this;
-        },
-        moveTo() {
-          return this;
-        },
-        lineTo() {
-          return this;
-        },
-        strokePath() {
-          return this;
-        },
-      })),
+/** The route map as a phone draws it: the real route menu on a fresh run. */
+function createNodeMapScene(events) {
+  const run = newRun();
+  return Object.assign(
+    Object.create(NodeMapScene.prototype),
+    menuScene({ registry: { startupFlags: { isMobile: true } } }),
+    {
+      game: { events },
+      cameras: { main: {} },
+      children: { removeAll: vi.fn() },
+      runManager: run,
+      gameData: run.gameData,
+      isSceneReady: true,
+      requestCancel: vi.fn(),
+      _openRoster: vi.fn(),
+      _unbindInputHandlers: vi.fn(),
     },
-    cameras: { main: { width: 640, height: 480, centerX: 320 } },
-    registry: {
-      get: vi.fn((key) => {
-        if (key === 'startupFlags') return { isMobile: true };
-        return null;
-      }),
-    },
-    game: { events },
-    runManager: {
-      nodeMap: { nodes: [], edges: [] },
-      getAvailableNodes: () => [],
-      roster: [],
-      actIndex: 0,
-      currentAct: 'act1',
-      gold: 0,
-      difficultyModifiers: null,
-    },
-    drawRoster: vi.fn(),
-    requestCancel: vi.fn(),
-    _openRoster: vi.fn(),
-    _unbindInputHandlers: vi.fn(),
-    onNodeClick: vi.fn(),
-    showNodeTooltip: vi.fn(),
-    hideNodeTooltip: vi.fn(),
-    tweens: { add: vi.fn() },
-  };
+  );
 }
 
 describe('MobileControls context stack', () => {
@@ -683,59 +646,64 @@ describe('BattleScene refreshEndTurnControl mobile guard', () => {
 });
 
 describe('Cancel vs Menu semantic parity', () => {
-  it('NodeMap mobile handlers map cancel to allowPause:false and menu to default', () => {
-    const events = createMockEvents();
-    const scene = createNodeMapDrawSceneStub(events);
+  describe('NodeMap', () => {
+    beforeEach(() => installMenuDom(vi));
+    afterEach(() => vi.unstubAllGlobals());
 
-    NodeMapScene.prototype.drawMap.call(scene);
+    it('NodeMap mobile handlers map cancel to allowPause:false and menu to default', () => {
+      const events = createMockEvents();
+      const scene = createNodeMapScene(events);
 
-    events.emit('mobile:cancel');
-    events.emit('mobile:menu');
+      scene.drawMap();
 
-    expect(scene.requestCancel).toHaveBeenNthCalledWith(1, { allowPause: false });
-    expect(scene.requestCancel).toHaveBeenNthCalledWith(2);
-  });
+      events.emit('mobile:cancel');
+      events.emit('mobile:menu');
 
-  it('NodeMap redraw does not duplicate mobile handlers', () => {
-    const events = createMockEvents();
-    const scene = createNodeMapDrawSceneStub(events);
+      expect(scene.requestCancel).toHaveBeenNthCalledWith(1, { allowPause: false });
+      expect(scene.requestCancel).toHaveBeenNthCalledWith(2);
+    });
 
-    NodeMapScene.prototype.drawMap.call(scene);
-    NodeMapScene.prototype.drawMap.call(scene);
+    it('NodeMap redraw does not duplicate mobile handlers', () => {
+      const events = createMockEvents();
+      const scene = createNodeMapScene(events);
 
-    events.emit('mobile:cancel');
-    events.emit('mobile:menu');
+      scene.drawMap();
+      scene.drawMap();
 
-    expect(scene.requestCancel).toHaveBeenCalledTimes(2);
-    expect(scene.requestCancel).toHaveBeenNthCalledWith(1, { allowPause: false });
-    expect(scene.requestCancel).toHaveBeenNthCalledWith(2);
-  });
+      events.emit('mobile:cancel');
+      events.emit('mobile:menu');
 
-  it('NodeMap shutdown unregisters mobile handlers and resets context stack', () => {
-    const events = createMockEvents();
-    const contexts = [];
-    events.on('mobile:setContext', (payload) => contexts.push(payload));
-    const scene = createNodeMapDrawSceneStub(events);
+      expect(scene.requestCancel).toHaveBeenCalledTimes(2);
+      expect(scene.requestCancel).toHaveBeenNthCalledWith(1, { allowPause: false });
+      expect(scene.requestCancel).toHaveBeenNthCalledWith(2);
+    });
 
-    NodeMapScene.prototype.drawMap.call(scene);
-    expect(events._listeners['mobile:cancel']?.length ?? 0).toBe(1);
-    expect(events._listeners['mobile:menu']?.length ?? 0).toBe(1);
-    expect(events._listeners['mobile:roster']?.length ?? 0).toBe(1);
+    it('NodeMap shutdown unregisters mobile handlers and resets context stack', () => {
+      const events = createMockEvents();
+      const contexts = [];
+      events.on('mobile:setContext', (payload) => contexts.push(payload));
+      const scene = createNodeMapScene(events);
 
-    NodeMapScene.prototype._onSceneShutdown.call(scene);
+      scene.drawMap();
+      expect(events._listeners['mobile:cancel']?.length ?? 0).toBe(1);
+      expect(events._listeners['mobile:menu']?.length ?? 0).toBe(1);
+      expect(events._listeners['mobile:roster']?.length ?? 0).toBe(1);
 
-    expect(scene._unbindInputHandlers).toHaveBeenCalledTimes(1);
-    expect(scene._mobileHandlers).toBeNull();
-    expect(contexts.at(-1)).toEqual({ context: 'none', resetStack: true });
-    expect(events._listeners['mobile:cancel']?.length ?? 0).toBe(0);
-    expect(events._listeners['mobile:menu']?.length ?? 0).toBe(0);
-    expect(events._listeners['mobile:roster']?.length ?? 0).toBe(0);
+      NodeMapScene.prototype._onSceneShutdown.call(scene);
 
-    events.emit('mobile:cancel');
-    events.emit('mobile:menu');
-    events.emit('mobile:roster');
-    expect(scene.requestCancel).not.toHaveBeenCalled();
-    expect(scene._openRoster).not.toHaveBeenCalled();
+      expect(scene._unbindInputHandlers).toHaveBeenCalledTimes(1);
+      expect(scene._mobileHandlers).toBeNull();
+      expect(contexts.at(-1)).toEqual({ context: 'none', resetStack: true });
+      expect(events._listeners['mobile:cancel']?.length ?? 0).toBe(0);
+      expect(events._listeners['mobile:menu']?.length ?? 0).toBe(0);
+      expect(events._listeners['mobile:roster']?.length ?? 0).toBe(0);
+
+      events.emit('mobile:cancel');
+      events.emit('mobile:menu');
+      events.emit('mobile:roster');
+      expect(scene.requestCancel).not.toHaveBeenCalled();
+      expect(scene._openRoster).not.toHaveBeenCalled();
+    });
   });
 
   it('NodeMap requestCancel does not open pause when allowPause is false', () => {
@@ -745,7 +713,6 @@ describe('Cancel vs Menu semantic parity', () => {
       forgePicker: null,
       unitPicker: null,
       unitPickerState: null,
-      settingsOverlay: null,
       rosterOverlay: null,
       pauseOverlay: null,
       shopOverlay: null,

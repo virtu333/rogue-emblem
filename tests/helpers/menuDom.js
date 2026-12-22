@@ -50,6 +50,7 @@ export function menuScene({ registry = {}, ...extra } = {}) {
   return {
     events: makeEmitter(),
     game: { events: makeEmitter() },
+    textures: { exists: () => false },
     registry: { get: (key) => registry[key] ?? null },
     ...extra,
   };

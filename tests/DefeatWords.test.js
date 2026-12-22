@@ -25,7 +25,6 @@ import { readFileSync } from 'node:fs';
 import { installFakeDom } from './helpers/fakeDom.js';
 import { loadGameData } from './testData.js';
 import { BattleScene } from '../src/scenes/BattleScene.js';
-import { NodeMapScene } from '../src/scenes/NodeMapScene.js';
 import { DeployScreenOverlay } from '../src/ui/DeployScreenOverlay.js';
 import { deployObjectiveLine } from '../src/ui/PartyMenus.js';
 import { objectiveRail } from '../src/ui/MobileBattleHUD.js';
@@ -429,35 +428,21 @@ describe('before the map exists: the deploy screen, the party menu, the route ma
     expect(boss.objective).toBe('SEIZE');
   });
 
-  it('the node tooltip says Defeat for a defeat set piece, boss and elite included', () => {
-    const tip = (node, gameData = data) => {
-      const scene = {
-        hideNodeTooltip: vi.fn(),
-        gameData,
-        cameras: { main: { width: 640 } },
-        add: { text: (x, y, text) => ({ x, y, text, width: 200, setOrigin() { return this; }, setDepth() { return this; } }) }, // prettier-ignore
-      };
-      NodeMapScene.prototype.showNodeTooltip.call(scene, node, { x: 100, y: 100 });
-      return scene.nodeTooltip.text;
-    };
+  it('the loom card says Defeat for a defeat set piece, boss and elite included', () => {
+    const card = (node) =>
+      describeLoomNode({ id: 'n1', row: 3, ...node }, { state: 'live', actId: 'act2', setPieces });
     const params = (extra = {}) => ({ ...vigilParams, ...extra });
-    expect(tip({ type: 'battle', battleParams: params() })).toBe('Battle (defeat)');
-    expect(tip({ type: 'boss', battleParams: params() })).toBe('Boss Battle (Defeat)');
-    expect(tip({ type: 'battle', battleParams: params({ isElite: true }) })).toBe(
-      'Elite Battle (Defeat) — Harder fight, better loot',
-    );
-    // Unchanged: a template rout, the plain boss, elite seize and elite escape.
-    expect(tip({ type: 'battle', battleParams: { objective: 'rout' } })).toBe('Battle (rout)');
-    expect(tip({ type: 'battle', battleParams: { objective: 'seize' } })).toBe('Battle (seize)');
-    expect(tip({ type: 'boss', battleParams: { objective: 'seize' } })).toBe('Boss Battle (Seize)');
-    expect(tip({ type: 'boss' })).toBe('Boss Battle (Seize)');
-    expect(tip({ type: 'battle', battleParams: { objective: 'rout', isElite: true } })).toMatch(
-      /^Elite Battle \(Seize\)/,
-    );
-    expect(tip({ type: 'battle', battleParams: { objective: 'escape', isElite: true } })).toMatch(
-      /^Elite Battle \(Escape\)/,
-    );
-    expect(tip({ type: 'battle' })).toBe('Battle (rout)');
+    expect(card({ type: 'battle', battleParams: params() }).objective).toBe('DEFEAT');
+    expect(card({ type: 'boss', battleParams: params() }).objective).toBe('DEFEAT');
+    const elite = card({ type: 'battle', battleParams: params({ isElite: true }) });
+    expect(elite).toMatchObject({ objective: 'DEFEAT', elite: true });
+    // Unchanged: a template's own objective, a boss's, an elite's.
+    for (const objective of ['rout', 'seize', 'escape'])
+      for (const isElite of [false, true])
+        expect(card({ type: 'battle', battleParams: { objective, isElite } }).objective).toBe(
+          objective.toUpperCase(),
+        );
+    expect(card({ type: 'boss', battleParams: { objective: 'seize' } }).objective).toBe('SEIZE');
   });
 });
 
