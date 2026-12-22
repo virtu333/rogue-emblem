@@ -9,10 +9,12 @@ import {
 } from './portraitArt.js';
 import { promotedFromName } from '../engine/ClassLineage.js';
 
-// PC-98 variant per portrait class, matching its CSS box (mobileRoster.css):
-// roster list faces 32px; the roster summary 40px, 64px on large desktops; the rally card's
-// face 64px, 96px on large desktops.
+// PC-98 variant per portrait class, matching its CSS box (mobileRoster.css, rosterHero.css):
+// roster list faces 32px; the roster's unit page figure 96px, 64px on small screens, 48px
+// compact (the tabs past Stats); the rally card's face 64px, 96px on large desktops.
 export const ROSTER_DESKTOP_QUERY = '(min-width: 1000px) and (min-height: 600px)';
+// Must match rosterHero.css: the unit page's figure drops to 64px.
+export const ROSTER_SMALL_QUERY = '(max-width: 700px)';
 // Must match mobilePause.css: a phone held sideways, where the Pause menu takes two columns.
 export const PAUSE_SIDEWAYS_QUERY = '(orientation: landscape) and (max-height: 540px)';
 const PC98_SLOTS = Object.freeze({
@@ -23,7 +25,8 @@ const PC98_SLOTS = Object.freeze({
   'mp-face': { size: 40, media: [[PAUSE_SIDEWAYS_QUERY, 32]] },
   // A service card's face (serviceCards.js: revival, promotion): 40px, 32px held sideways.
   'svc-face': { size: 40, media: [[PAUSE_SIDEWAYS_QUERY, 32]] },
-  'mr-portrait': { size: 40, media: [[ROSTER_DESKTOP_QUERY, 64]] },
+  'mr-portrait': { size: 96, media: [[ROSTER_SMALL_QUERY, 64]] },
+  'mr-portrait-compact': { size: 48 },
   // The Entity rally's speaker card (rallyCard.css): 64px, 96px on a large desktop.
   'rc-face': { size: 64, media: [[ROSTER_DESKTOP_QUERY, 96]] },
 });

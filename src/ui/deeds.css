@@ -426,11 +426,6 @@
   font: italic 500 11px / 1.25 var(--re-body);
   color: var(--re-accent);
 }
-.mr-summary p.mr-epithet {
-  margin: -2px 0 4px;
-  font: italic 500 13px / 1.3 var(--re-body);
-  color: var(--re-accent);
-}
 .mr-deed-tally {
   font: var(--re-t-small, 12px / 1.4 var(--re-body));
   color: var(--re-muted);
