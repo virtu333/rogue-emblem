@@ -14,8 +14,8 @@ const SOURCE_FILES = [
   'scenes/NodeMapScene.js',
   'scenes/BattleScene.js',
   'scenes/RunCompleteScene.js',
-  'ui/DeployScreenOverlay.js',
   'ui/MobileHomeBase.js',
+  'ui/PartyMenus.js',
   'ui/PostCombatController.js',
   'ui/TransitionRecoveryPrompt.js',
   'ui/TransitionRecoveryController.js',
@@ -32,8 +32,8 @@ const REQUIRED_REASON_MATRIX = {
   // VICTORY, BATTLE_COMPLETE, DEFEAT, RETRY moved to PostCombatController + TransitionRecoveryController
   'scenes/BattleScene.js': ['BACK', 'ABANDON_RUN', 'SAVE_EXIT'],
   'scenes/RunCompleteScene.js': ['RETURN_HOME', 'RETURN_TITLE'],
-  'ui/DeployScreenOverlay.js': ['BACK'],
   'ui/MobileHomeBase.js': ['BACK'],
+  'ui/PartyMenus.js': ['BACK'],
   'ui/PostCombatController.js': ['VICTORY', 'BATTLE_COMPLETE', 'DEFEAT', 'RETRY'],
   'ui/TransitionRecoveryController.js': ['DEFEAT', 'RETURN_TITLE'],
 };

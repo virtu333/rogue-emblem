@@ -13,6 +13,9 @@ import { PromotionChoicePanel } from '../src/ui/PromotionChoicePanel.js';
 import { consumeEscEvent } from '../src/utils/escPriority.js';
 import { _resetInputFocus } from '../src/utils/inputFocus.js';
 import { installMenuDom, makeEmitter, press } from './helpers/menuDom.js';
+import { loadGameData } from './testData.js';
+
+const gameData = loadGameData();
 
 function makeDisplayObject(extra = {}) {
   return {
@@ -304,121 +307,85 @@ describe('ESC priority model', () => {
     expect(scene.requestCancel).toHaveBeenCalledTimes(1);
   });
 
-  it('PromotionChoicePanel ESC respects consumed-event contract', async () => {
-    const overlayScene = makeOverlayScene();
-    const keyboard = createBattleKeyboardEmitter();
-    const scene = {
-      ...overlayScene,
-      input: {
-        ...overlayScene.input,
-        keyboard,
-      },
-    };
+  describe('PromotionChoicePanel (a page menu over the scene)', () => {
+    let dom;
+    beforeEach(() => {
+      dom = installMenuDom(vi);
+      _resetInputFocus();
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      _resetInputFocus();
+    });
 
-    const unit = {
-      name: 'Test Unit',
-      className: 'Myrmidon',
-      moveType: 'infantry',
-      stats: { HP: 20, STR: 8, MAG: 0, SKL: 8, SPD: 10, LCK: 5, DEF: 6, RES: 3, MOV: 5 },
-    };
-    const targets = [
-      {
-        name: 'Swordmaster',
-        promotionBonuses: { STR: 1, SKL: 2, SPD: 2 },
-        weaponProficiencies: 'Sword',
-        moveType: 'infantry',
-      },
-      {
-        name: 'Duelist',
-        promotionBonuses: { STR: 2, SPD: 1, RES: 1 },
-        weaponProficiencies: 'Sword,Lance',
-        moveType: 'infantry',
-      },
-    ];
-    const skills = [
-      {
-        id: 'crit_plus_15',
-        name: 'Crit +15',
-        description: 'Gain +15 crit.',
-        classInnate: 'Swordmaster',
-      },
-      {
-        id: 'duelist_stance',
-        name: 'Duelist Stance',
-        description: 'Defending grants avoid and defenses.',
-        classInnate: 'Duelist',
-      },
-    ];
+    /** Escape as the browser sends it: the page first, then Phaser's window listener. */
+    function pressEscape(keyboard) {
+      const event = new dom.FakeEvent('keydown', { key: 'Escape', repeat: false });
+      const calls = {
+        preventDefault: vi.spyOn(event, 'preventDefault'),
+        stopPropagation: vi.spyOn(event, 'stopPropagation'),
+      };
+      document.activeElement.dispatchEvent(event);
+      if (!event._stopped) keyboard.emit('keydown-ESC', event);
+      return calls;
+    }
 
-    const panel = new PromotionChoicePanel(scene, unit, targets, skills);
-    const resultPromise = panel.show();
+    function openChooser(scene, className, paths) {
+      Object.assign(scene, { events: makeEmitter(), textures: { exists: () => false } });
+      scene.registry = { get: () => null };
+      const byName = (name) => gameData.classes.find((c) => c.name === name);
+      const unit = {
+        name: 'Test Unit',
+        className,
+        faction: 'player',
+        level: 12,
+        currentHP: 20,
+        moveType: byName(className).moveType,
+        stats: { HP: 20, STR: 8, MAG: 0, SKL: 8, SPD: 10, LCK: 5, DEF: 6, RES: 3, MOV: 5 },
+        proficiencies: [],
+        skills: [],
+        inventory: [],
+        consumables: [],
+      };
+      return new PromotionChoicePanel(scene, unit, paths.map(byName), gameData.skills).show();
+    }
+    const onPage = () => document.querySelectorAll('.gr-chooser').length;
 
-    const consumedEsc = makeEscEvent();
-    consumeEscEvent(scene, consumedEsc);
-    keyboard.emit('keydown-ESC', consumedEsc);
-    expect(panel.objects.length).toBeGreaterThan(0);
+    it('an ESC another layer spent leaves it open; its own closes it and goes no further', async () => {
+      const keyboard = createBattleKeyboardEmitter();
+      const scene = { ...makeOverlayScene(), input: { keyboard } };
+      const answer = openChooser(scene, 'Myrmidon', ['Swordmaster', 'Assassin']);
 
-    await Promise.resolve();
+      const consumedEsc = makeEscEvent();
+      consumeEscEvent(scene, consumedEsc);
+      keyboard.emit('keydown-ESC', consumedEsc);
+      expect(onPage()).toBe(1);
 
-    const ownEsc = makeEscEvent();
-    keyboard.emit('keydown-ESC', ownEsc);
-    await expect(resultPromise).resolves.toBeNull();
-    expect(ownEsc.preventDefault).toHaveBeenCalledTimes(1);
-    expect(ownEsc.stopPropagation).toHaveBeenCalledTimes(1);
-  });
+      await Promise.resolve();
 
-  it('NodeMap ESC does not bubble cancel while PromotionChoicePanel is open', async () => {
-    const keyboard = createBattleKeyboardEmitter();
-    const scene = createNodeMapEscScene(keyboard);
-    scene.churchOverlay = [makeDisplayObject()];
-    scene.requestCancel = vi.fn(() => true);
+      const own = pressEscape(keyboard);
+      await expect(answer).resolves.toBeNull();
+      expect(own.preventDefault).toHaveBeenCalledTimes(1);
+      expect(own.stopPropagation).toHaveBeenCalled();
+      expect(onPage()).toBe(0);
+    });
 
-    const unit = {
-      name: 'Test Unit',
-      className: 'Knight',
-      moveType: 'infantry',
-      stats: { HP: 24, STR: 9, MAG: 0, SKL: 6, SPD: 5, LCK: 4, DEF: 10, RES: 2, MOV: 4 },
-    };
-    const targets = [
-      {
-        name: 'General',
-        promotionBonuses: { HP: 3, DEF: 2, STR: 1 },
-        weaponProficiencies: 'Lance,Axe',
-        moveType: 'infantry',
-      },
-      {
-        name: 'Great Knight',
-        promotionBonuses: { HP: 2, STR: 2, MOV: 1 },
-        weaponProficiencies: 'Lance,Axe,Sword',
-        moveType: 'cavalry',
-      },
-    ];
-    const skills = [
-      {
-        id: 'pavise',
-        name: 'Shieldwall',
-        description: 'Halve physical damage sometimes.',
-        classInnate: 'General',
-      },
-      {
-        id: 'armored_blow',
-        name: 'Iron Advance',
-        description: 'Initiating grants +4 DEF.',
-        classInnate: 'Great Knight',
-      },
-    ];
+    it('NodeMap ESC does not bubble cancel while it is open', async () => {
+      const keyboard = createBattleKeyboardEmitter();
+      const scene = createNodeMapEscScene(keyboard);
+      scene.churchOverlay = [makeDisplayObject()];
+      scene.requestCancel = vi.fn(() => true);
+      const answer = openChooser(scene, 'Knight', ['General', 'Great Knight']);
+      expect(scene._promotionChoicePanelOpen).toBe(1);
 
-    const panel = new PromotionChoicePanel(scene, unit, targets, skills);
-    const resultPromise = panel.show();
+      const esc = pressEscape(keyboard);
 
-    const esc = makeEscEvent();
-    keyboard.emit('keydown-ESC', esc);
-
-    await expect(resultPromise).resolves.toBeNull();
-    expect(scene.requestCancel).toHaveBeenCalledTimes(0);
-    expect(esc.preventDefault).toHaveBeenCalledTimes(1);
-    expect(esc.stopPropagation).toHaveBeenCalledTimes(1);
-    expect(scene._promotionChoicePanelOpen).toBe(0);
+      await expect(answer).resolves.toBeNull();
+      expect(scene.requestCancel).toHaveBeenCalledTimes(0);
+      expect(esc.preventDefault).toHaveBeenCalledTimes(1);
+      expect(esc.stopPropagation).toHaveBeenCalled();
+      expect(scene._promotionChoicePanelOpen).toBe(0);
+    });
   });
 
   it('NodeMap requestCancel is a no-op while PromotionChoicePanel is open', () => {

@@ -69,10 +69,11 @@ export function buttonNamed(root, name) {
   );
 }
 
-/** Press a button by its name, as a tap does; throws when the menu does not offer it. */
+/** Press a button by its name, as a tap does: a disabled one does nothing; throws when the menu does not offer it. */
 export function press(root, name) {
   const target = buttonNamed(root, name);
   if (!target) throw new Error(`No button "${name}" among: ${buttonNames(root).join(' | ')}`);
+  if (target.disabled) return target;
   target.focus();
   target.click();
   return target;

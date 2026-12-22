@@ -197,7 +197,7 @@ describe('the roster sheet’s EXP', () => {
   });
 });
 
-// The headless fallbacks (RosterOverlay / UnitDetailOverlay) draw the same row on the
+// The headless fallback (UnitDetailOverlay) draws the same row on the
 // canvas with the 180×8 HP-bar code: the fill must match the DOM meter's ratio and MAX.
 describe('drawCanvasXpRow', () => {
   function canvas() {

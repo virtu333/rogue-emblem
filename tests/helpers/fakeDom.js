@@ -2,7 +2,7 @@
 // repo). Implements only what the ceremony/menu surfaces touch: elements with
 // classList/style/dataset/attributes, a tree with append/remove/replace,
 // simple selectors (tag, #id, .class, [attr], [attr="value"], :not(:disabled), :not([attr]),
-// comma lists),
+// descendants, comma lists),
 // focus, and EventTarget-style listeners on window, document and elements.
 
 class FakeClassList {
@@ -142,6 +142,20 @@ function matchesSimple(el, selector) {
   return true;
 }
 
+/** `.a .b`: the last part matches the element, the others its ancestors in order. */
+function matchesPath(el, selector) {
+  const parts = selector.trim().split(/\s+(?![^[]*\])/);
+  if (!matchesSimple(el, parts.pop())) return false;
+  let node = el.parentNode;
+  while (parts.length) {
+    while (node?.tagName && !matchesSimple(node, parts.at(-1))) node = node.parentNode;
+    if (!node?.tagName) return false;
+    parts.pop();
+    node = node.parentNode;
+  }
+  return true;
+}
+
 export class FakeElement extends FakeEventTarget {
   constructor(tagName, doc) {
     super();
@@ -274,7 +288,7 @@ export class FakeElement extends FakeEventTarget {
     return out;
   }
   matches(selector) {
-    return selector.split(',').some((s) => matchesSimple(this, s));
+    return selector.split(',').some((s) => matchesPath(this, s));
   }
   querySelectorAll(selector) {
     return this._descendants().filter((el) => el.tagName !== '#TEXT' && el.matches(selector));

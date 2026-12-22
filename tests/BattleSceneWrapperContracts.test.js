@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 
 // ── Phaser mock ──────────────────────────────────────────────
 vi.mock('phaser', () => ({
@@ -41,6 +41,9 @@ vi.mock('../src/utils/SceneRouter.js', async () => {
   };
 });
 
+import { installMenuDom, press, makeEmitter, menuScene } from './helpers/menuDom.js';
+import { GrowthCeremonyController } from '../src/ui/GrowthCeremonyController.js';
+import { _resetInputFocus } from '../src/utils/inputFocus.js';
 import { BattleScene } from '../src/scenes/BattleScene.js';
 import { BossRecruitOverlay } from '../src/ui/BossRecruitOverlay.js';
 import { DeployScreenOverlay } from '../src/ui/DeployScreenOverlay.js';
@@ -54,7 +57,6 @@ import { PostCombatController } from '../src/ui/PostCombatController.js';
 import { TransitionRecoveryController } from '../src/ui/TransitionRecoveryController.js';
 import { VisionRewindController } from '../src/ui/VisionRewindController.js';
 import { WeaponArtController } from '../src/ui/WeaponArtController.js';
-import { installMenuDom, menuScene } from './helpers/menuDom.js';
 
 // ── Helpers ──────────────────────────────────────────────────
 
@@ -131,6 +133,7 @@ function makeDisplayObject(seed = {}) {
 function makeScene() {
   const scene = new BattleScene();
   scene.registry = { get: () => null };
+  scene.events = makeEmitter();
   scene.cameras = {
     main: {
       centerX: 320,
@@ -200,6 +203,21 @@ function makeScene() {
 
 // ── Tests ────────────────────────────────────────────────────
 
+// The browser's document for a block whose menus are DOM; nothing outside it has one.
+function useMenuDom() {
+  beforeEach(() => {
+    installMenuDom(vi);
+    _resetInputFocus();
+    vi.stubGlobal('matchMedia', () => ({ matches: true })); // reduced motion: no sealing beat
+    // The join card settles at once: what follows a recruit is the contract here.
+    vi.spyOn(GrowthCeremonyController.prototype, 'showRecruit').mockResolvedValue(undefined);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    _resetInputFocus();
+  });
+}
+
 describe('BattleScene shim delegation contracts', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -213,8 +231,16 @@ describe('BattleScene shim delegation contracts', () => {
   // ── Boss recruit contracts ────────────────────────────────
 
   describe('showBossRecruitScreen()', () => {
+    useMenuDom();
+    const recruitUnit = (name, className) => ({
+      name,
+      className,
+      currentHP: 20,
+      stats: { HP: 20, STR: 6, MAG: 0, SKL: 5, SPD: 5, DEF: 4, RES: 1, LCK: 3, MOV: 5 },
+    });
+
     it('creates BossRecruitOverlay and sets lootGroup to overlay displayObjects', () => {
-      const fakeUnit = { name: 'TestRecruit', className: 'Myrmidon', stats: { HP: 20 } };
+      const fakeUnit = recruitUnit('TestRecruit', 'Myrmidon');
       generateBossRecruitCandidatesMock.mockReturnValue([
         { unit: fakeUnit, displayName: 'TestRecruit', isLord: false },
       ]);
@@ -227,13 +253,13 @@ describe('BattleScene shim delegation contracts', () => {
 
       // lootGroup should be the overlay's displayObjects array
       expect(scene.lootGroup).toBeInstanceOf(Array);
-      expect(scene.lootGroup.length).toBeGreaterThan(0);
+      expect(scene.lootGroup).toBe(scene._bossRecruitOverlay.displayObjects);
       // The overlay instance should be stored
       expect(scene._bossRecruitOverlay).toBeInstanceOf(BossRecruitOverlay);
     });
 
-    it('boss recruit callback pushes selected unit to roster, nulls lootGroup, calls showLootScreen', () => {
-      const fakeUnit = { name: 'Recruit', className: 'Fighter', stats: { HP: 25, STR: 8 } };
+    it('boss recruit callback pushes selected unit to roster, nulls lootGroup, calls showLootScreen', async () => {
+      const fakeUnit = recruitUnit('Recruit', 'Fighter');
       generateBossRecruitCandidatesMock.mockReturnValue([
         { unit: fakeUnit, displayName: 'Recruit', isLord: false },
       ]);
@@ -246,17 +272,11 @@ describe('BattleScene shim delegation contracts', () => {
       const overlay = scene._bossRecruitOverlay;
       expect(overlay).toBeTruthy();
 
-      // Find clickable cards — those with both interactive flag AND a pointerdown handler
-      const clickableCards = overlay.displayObjects.filter(
-        (obj) => obj.interactive && typeof obj.handlers?.pointerdown === 'function',
-      );
-      expect(clickableCards.length).toBeGreaterThan(0);
-
-      // First clickable card is the candidate (last is the skip card)
-      const candidateCard = clickableCards[0];
-      candidateCard.handlers['pointerdown']({ button: 0 });
+      press(overlay.domMenu.root, 'Recruit');
 
       expect(scene.runManager.roster).toContain(fakeUnit);
+      expect(scene.lootGroup).toBeNull();
+      await vi.waitFor(() => expect(scene.showLootScreen).toHaveBeenCalled());
       expect(scene.showLootScreen).toHaveBeenCalledTimes(1);
       // Overlay reference should be cleared after resolution
       expect(scene._bossRecruitOverlay).toBeNull();
@@ -284,7 +304,7 @@ describe('BattleScene shim delegation contracts', () => {
     );
 
     it('boss recruit skip (null) still nulls lootGroup and calls showLootScreen', () => {
-      const fakeUnit = { name: 'Recruit', className: 'Archer', stats: { HP: 18, STR: 6 } };
+      const fakeUnit = recruitUnit('Recruit', 'Archer');
       generateBossRecruitCandidatesMock.mockReturnValue([
         { unit: fakeUnit, displayName: 'Recruit', isLord: false },
       ]);
@@ -294,15 +314,11 @@ describe('BattleScene shim delegation contracts', () => {
 
       BattleScene.prototype.showBossRecruitScreen.call(scene);
 
-      // Find the skip card — it's the last interactive card
-      const overlay = scene._bossRecruitOverlay;
-      const interactiveCards = overlay.displayObjects.filter((obj) => obj.interactive);
-      const skipCard = interactiveCards[interactiveCards.length - 1];
-
-      skipCard.handlers['pointerdown']({ button: 0 });
+      press(scene._bossRecruitOverlay.domMenu.root, 'Skip recruit');
 
       // Should NOT add any unit to roster
       expect(scene.runManager.roster).toHaveLength(0);
+      expect(scene.lootGroup).toBeNull();
       expect(scene.showLootScreen).toHaveBeenCalledTimes(1);
       expect(scene._bossRecruitOverlay).toBeNull();
     });
@@ -978,6 +994,8 @@ describe('BattleScene shim delegation contracts', () => {
   // ── Deploy screen shim contracts ────────────────────────────
 
   describe('showDeployScreen shim', () => {
+    useMenuDom();
+
     it('sets battleState to DEPLOY_SELECTION and creates DeployScreenOverlay', () => {
       const scene = makeScene();
       const roster = [
@@ -1001,18 +1019,11 @@ describe('BattleScene shim delegation contracts', () => {
 
       BattleScene.prototype.showDeployScreen.call(scene, roster, { min: 1, max: 2 }, onConfirm);
 
-      // Find the confirm button (120x32 rectangle)
       const overlay = scene._deployOverlay;
       expect(overlay).toBeTruthy();
 
-      // Find confirm bg among display objects
-      const confirmBg = overlay.displayObjects.find(
-        (obj) => obj.width === 120 && obj.height === 32,
-      );
-      expect(confirmBg).toBeTruthy();
-
-      // Click confirm — Edric is auto-selected so min=1 is satisfied
-      confirmBg.handlers['pointerdown']({ button: 0 });
+      // Edric is always chosen, so min=1 is satisfied
+      press(overlay.domMenu.root, 'Deploy');
 
       expect(onConfirm).toHaveBeenCalledTimes(1);
       const selectedNames = onConfirm.mock.calls[0][0].map((u) => u.name);
