@@ -24,9 +24,15 @@
 // setDefaultBattlefieldTerrainRenderer(id). Callers never see atlases.
 
 import { attachRangeDressing } from './RangeDressing.js';
+import { attachHpBarDressing } from './HpBarDressing.js';
 import { attachBoardFrame, boardRect } from './BoardFrame.js';
 import { collectShimmer, shimmerFrame } from '../art/terrain/shimmer.js';
-import { collectWater, waterFrame, WATER_MOTION } from '../art/terrain/waterMotion.js';
+import {
+  animatedBounds,
+  collectWater,
+  waterFrame,
+  WATER_MOTION,
+} from '../art/terrain/waterMotion.js';
 import { loadWeatheredArt, drawWeatheredTile, WEATHERED_TILE_SIZE } from './WeatheredTerrain.js';
 import { softenGrassTexture } from './BattleContrast.js';
 import { TILE_SIZE } from '../utils/constants.js';
@@ -322,13 +328,16 @@ export class BattlefieldTerrainPainting {
         life.out32 = new Uint32Array(life.image.data.buffer);
         life.glints = collectShimmer(state);
         life.water = collectWater(state);
+        life.box = animatedBounds(state.W, life.glints, life.water);
       };
       life.draw = () => {
         if (!life.glints.count && !life.water.count) return;
         const t = scene.time.now - life.started;
         waterFrame(life.water, life.out32, t);
         shimmerFrame(life.glints, life.out32, t);
-        ctx.putImageData(life.image, 0, 0);
+        // Only the box that holds moving pixels is written back (a river is a strip).
+        const b = life.box;
+        ctx.putImageData(life.image, 0, 0, b.x, b.y, b.width, b.height);
         texture.refresh();
       };
       life.collect();
@@ -509,6 +518,7 @@ export function paintBattlefieldTerrain(scene, grid, options = {}) {
   if (boardDressingEnabled()) {
     attachRangeDressing(scene, grid);
     attachBoardFrame(scene, grid);
+    attachHpBarDressing(scene);
   }
   if (!battlefieldTerrainArtEnabled()) return null;
   if (typeof document === 'undefined' || !grid?.tiles?.length || !scene?.textures?.addCanvas)

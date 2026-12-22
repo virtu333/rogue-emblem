@@ -216,8 +216,9 @@ for 20×13 maps.
   into cells whose own 3×3 neighbourhood contains them. A tree decided from
   the 2×2 block at its cell's north-west corner may spill north and west
   only; a context-free part may spill anywhere.
-- **Borders stay on the grid.** Soft materials drift at most 3 art px off
-  the true cell line, which is ≤ 3 CSS px at phone scale.
+- **Borders stay on the grid.** Soft materials drift at most 4 art px off
+  the true cell line, which is ≤ 4 CSS px at phone scale (a rounded patch corner
+  gives up the fourth).
 - **Consistency across paths.** Time-sliced painting equals the sync paint,
   aborting works, and a Worker-packed result repaints like a local one.
 
@@ -225,11 +226,11 @@ for 20×13 maps.
 
 `pipeline.js` runs region passes over art pixels:
 
-1. `materials`: per-pixel ground material from a box-blurred (radius 5)
+1. `materials`: per-pixel ground material from a box-blurred (radius 8)
    cell indicator plus world-space noise, followed by two 1-px spur
    clean-ups.
 2. `edges`: directional distance to a different material class, capped at
-   12.
+   9 (with the blur and noise, inside the painter's 24 px locality budget).
 3. `ground`: the painters (open ground, water, sand, ice, lava, swamp, bog,
    flagstones, walls) and the emissive spill from lava. Region fields
    (`fields.js`: the share of forest / water / wall cells around each cell

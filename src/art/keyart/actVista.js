@@ -41,6 +41,7 @@ import {
   stars,
   profile,
 } from './plateKit.js';
+import { RUN_END_PAINTERS, RUN_END_VISTA_IDS } from './runEndVista.js';
 
 const INK = PALETTE.ink.map(pack);
 const EMB = PALETTE.ember.map(pack);
@@ -57,9 +58,12 @@ export const ACT_VISTA_IDS = Object.freeze([
   'secretAct',
 ]);
 
+/** Every plate this module can paint: the acts', and the end-of-run card's two (runEndVista.js). */
+export const VISTA_IDS = Object.freeze([...ACT_VISTA_IDS, ...RUN_END_VISTA_IDS]);
+
 /** The vista an act id shows (the prologue walks the Border Marches; unknown ids too). */
 export function actVistaId(actId) {
-  return ACT_VISTA_IDS.includes(actId) ? actId : 'act1';
+  return VISTA_IDS.includes(actId) ? actId : 'act1';
 }
 
 /** Plate size limits: below MIN nothing reads, above MAX the bake costs too much. */
@@ -1121,6 +1125,7 @@ const PAINTERS = {
   act4: paintAct4,
   finalBoss: paintDeep,
   secretAct: paintVeil,
+  ...RUN_END_PAINTERS,
 };
 
 const HEX_OF = new Map();
@@ -1134,7 +1139,7 @@ export function paintActVista({ act, width, height, seed = 7 } = {}) {
   const id = actVistaId(act);
   const W = clamp(Math.round(width) || VISTA_MIN, VISTA_MIN, VISTA_MAX);
   const H = clamp(Math.round(height) || VISTA_MIN, VISTA_MIN, VISTA_MAX);
-  const s = (seed >>> 0) + ACT_VISTA_IDS.indexOf(id) * 101;
+  const s = (seed >>> 0) + VISTA_IDS.indexOf(id) * 101;
   const R = new Raster(W, H);
   const layout = vistaLayout(W, H);
   const animate = PAINTERS[id](R, {

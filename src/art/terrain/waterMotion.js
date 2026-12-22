@@ -116,3 +116,28 @@ export function waterFrame(water, out32, timeMs, cfg = WATER_MOTION) {
   }
   return lit;
 }
+
+/**
+ * The smallest pixel box holding every listed index of a W-wide raster, or null for
+ * none: the overlay redraws only that box each frame, not the whole board.
+ */
+export function animatedBounds(W, ...lists) {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -1;
+  let y1 = -1;
+  for (const list of lists) {
+    const index = list?.index;
+    for (let k = 0; k < (list?.count || 0); k++) {
+      const i = index[k];
+      const x = i % W;
+      const y = (i - x) / W;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+  }
+  if (x1 < 0) return null;
+  return { x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 };
+}

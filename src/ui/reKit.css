@@ -125,6 +125,11 @@
   overflow-wrap: anywhere;
   -webkit-tap-highlight-color: transparent;
 }
+/* A scroll button hidden while its box has nothing to scroll (scrollEdgeCue.js
+   hideWhileFits): [hidden] must beat every button's display. */
+[data-scroll-control][hidden] {
+  display: none !important;
+}
 .re-btn:disabled,
 .re-btn[aria-disabled='true'] {
   opacity: 0.45;

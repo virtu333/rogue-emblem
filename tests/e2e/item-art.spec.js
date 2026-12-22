@@ -205,7 +205,12 @@ for (const view of VIEWS) {
       await dialog.locator('.mu-tabs button', { hasText: 'Economy' }).click();
       const chest = dialog.locator('[data-upgrade="starting_gold"]');
       await chest.click();
-      await expect(dialog.locator('.mu-head .ia-icon')).toHaveAttribute('data-size', '64');
+      // A phone held sideways keeps the detail's head small (compactDetailLayout), so the
+      // upgrade's words have the room; a desktop shows the large icon.
+      await expect(dialog.locator('.mu-head .ia-icon')).toHaveAttribute(
+        'data-size',
+        view.desktop ? '64' : '32',
+      );
       await dialog.locator('.mu-buy').click();
       await expect(dialog.locator('.mu-stamp')).toHaveText(/Tier I/i);
       await expect(chest.locator('.ia-icon')).toHaveAttribute('data-rim', 'fine');

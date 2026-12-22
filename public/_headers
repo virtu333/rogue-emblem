@@ -16,3 +16,11 @@
 # These physical filenames contain the SHA-256 of their immutable audio bytes.
 /assets/audio/versioned/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Vite's code and style bundles carry a content hash in their names (index-3FW3ypcb.js),
+# so a changed file is a new URL: they can be cached for a year. Only .js and .css: the
+# art under /assets/ keeps stable names and must stay revalidated.
+/assets/*.js
+  Cache-Control: public, max-age=31536000, immutable
+/assets/*.css
+  Cache-Control: public, max-age=31536000, immutable

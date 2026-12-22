@@ -308,6 +308,7 @@ export function createRouteGraph({
       dpr,
       seed: nodes.length * 31 + (model.rows || 0),
       fontReady: ready,
+      actId,
       eclipse: eclipse
         ? {
             laneDarkness: eclipse.laneDarkness,

@@ -18,6 +18,7 @@ import { achievementChipText } from './achievementsModel.js';
 import { achievementMedal } from './AchievementsTab.js';
 import { NG_PLUS_TAB_LABEL, ngPlusTabVisible, openRideWarning } from './ngPlusModel.js';
 import { CampPlateHost } from './CampPlateHost.js';
+import { trackScrollEdges } from './scrollEdgeCue.js';
 const node = (tag, cls, text) => {
   const el = document.createElement(tag);
   el.className = cls;
@@ -112,6 +113,8 @@ export class MobileHomeBase {
     this.visible = false;
     popInputScope(this);
     this.camp?.destroy();
+    this.copyEdges?.destroy();
+    this.copyEdges = null;
     this.root.remove();
     this.scene.input.enabled = this.previousInput;
   }
@@ -391,6 +394,9 @@ export class MobileHomeBase {
     const status = node('div', 'mu-status', this.message || 'Progress stored on this device.');
     status.setAttribute('role', 'status');
     this.root.append(header, tabs, split);
+    // The copy scrolls above Begin Run: fade the edge that has more to read.
+    this.copyEdges?.destroy();
+    this.copyEdges = trackScrollEdges(copy);
     if (this.onboarding.length) {
       const hint = node('aside', 'mh-onboarding');
       hint.append(

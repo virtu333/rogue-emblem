@@ -523,7 +523,11 @@ for (const viewport of PORTRAIT_VIEWPORTS) {
       const back = dialog.getByRole('button', { name: 'Back to list', exact: true });
       await expectReachable(back);
       await expect(back).toBeFocused();
-      await expectReachable(dialog.getByRole('button', { name: 'Scroll details down' }));
+      // The scroll buttons stand only while the entry has more to read than fits.
+      const scrollDown = dialog.getByRole('button', { name: 'Scroll details down' });
+      const overflows = await detail.evaluate((el) => el.scrollHeight > el.clientHeight + 1);
+      if (overflows) await expectReachable(scrollDown);
+      else await expect(scrollDown).toBeHidden();
       await expectNoSidewaysScroll(page, '.re-reference');
       await page.screenshot({ path: test.info().outputPath(`compendium-entry-${size}.png`) });
 

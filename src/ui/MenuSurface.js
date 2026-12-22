@@ -5,6 +5,10 @@ import { pushOverlay, removeOverlay } from '../utils/overlayStack.js';
 import { pushInputScope, popInputScope } from '../utils/inputFocus.js';
 import { InputAction } from '../utils/InputActions.js';
 
+// What keyboard and controller focus steps through. A hidden button (a scroll button
+// while nothing scrolls) can't take focus, so a step onto it would stall.
+const FOCUSABLE = 'button:not(:disabled):not([hidden]),input,select,summary';
+
 export function element(tag, text, className = '') {
   const el = document.createElement(tag);
   if (text?.nodeType) el.append(text);
@@ -134,10 +138,10 @@ export class MenuSurface {
     }
   }
   focusContent() {
-    (this.body.querySelector('button:not(:disabled),input,select,summary') || this.root).focus();
+    (this.body.querySelector(FOCUSABLE) || this.root).focus();
   }
   focusNext(delta) {
-    const items = [...this.root.querySelectorAll('button:not(:disabled),input,select,summary')];
+    const items = [...this.root.querySelectorAll(FOCUSABLE)];
     const i = items.indexOf(document.activeElement);
     items[(i + delta + items.length) % items.length]?.focus();
   }

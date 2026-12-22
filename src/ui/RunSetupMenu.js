@@ -313,7 +313,8 @@ export class RunSetupMenu {
       detail.append(element('p', ngPlusRunNote(s.meta, s.gameData), 're-note'));
     const omensLine = s._omensAvailable?.() ? omensNote(s.gameData, s._omenRanks()) : '';
     if (omensLine) detail.append(element('p', omensLine, 're-note'));
-    appendDetailScrollControls(footer, detail);
+    this.detailScroll?.destroy();
+    this.detailScroll = appendDetailScrollControls(footer, detail);
     return [row, detail];
   }
   /** The Omens picker over this menu; closing it redraws the menu with the choice kept. */
@@ -340,6 +341,8 @@ export class RunSetupMenu {
     this.leadBoonObserver?.disconnect();
     this.leadBoonObserver = null;
     this.fitStop?.();
+    this.detailScroll?.destroy();
+    this.detailScroll = null;
     this.help?.destroy();
     this.help = null;
     this.surface.destroy();

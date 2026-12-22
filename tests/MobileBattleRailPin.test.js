@@ -202,6 +202,22 @@ describe('End turn on the upright rail', () => {
     expect(uprightBattleRail({})).toBe(false);
   });
 
+  it('follows the phone turning, from one query asked once (it runs every frame)', () => {
+    const query = { matches: true };
+    let asked = 0;
+    const classes = ['touch-ui', 'portrait-battle-capable'];
+    const env = {
+      document: { documentElement: { classList: { contains: (c) => classes.includes(c) } } },
+      matchMedia: () => (asked++, query),
+    };
+    expect(uprightBattleRail(env)).toBe(true);
+    query.matches = false; // turned sideways: the live list changes in place
+    expect(uprightBattleRail(env)).toBe(false);
+    query.matches = true;
+    expect(uprightBattleRail(env)).toBe(true);
+    expect(asked).toBe(1);
+  });
+
   it('puts End turn beside a compact Danger in one dock row', () => {
     const { hud } = hudFor('PLAYER_IDLE', null);
     hud.syncDock('PLAYER_IDLE', null, true);

@@ -2,9 +2,9 @@
 // final production audio bytes. The old worker uses the previous audio policy.
 import { test, expect } from '@playwright/test';
 import { generateSW } from 'workbox-build';
-import { build } from 'esbuild';
+import { build } from 'vite';
 import http from 'node:http';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { extname, join, resolve } from 'node:path';
 
@@ -28,6 +28,36 @@ test.skip(!existsSync(join(DIST, 'sw.js')), 'requires npm run build');
 
 async function wait(page, check) {
   await expect.poll(() => page.evaluate(check), { timeout: 60_000 }).toBe(true);
+}
+
+// The two audio classes as one module, bundled by the Vite that builds the game.
+async function bundleProbe() {
+  const temp = mkdtempSync(join(tmpdir(), 'er-audio-probe-'));
+  try {
+    const entry = join(temp, 'probe.js');
+    writeFileSync(
+      entry,
+      ['AudioManager', 'LoopedMusic']
+        .map(
+          (name) => `export { ${name} } from ${JSON.stringify(resolve(`src/utils/${name}.js`))};\n`,
+        )
+        .join(''),
+    );
+    const [{ output }] = await build({
+      configFile: false,
+      publicDir: false,
+      logLevel: 'warn',
+      build: {
+        write: false,
+        minify: false,
+        lib: { entry, formats: ['es'] },
+        rolldownOptions: { output: { codeSplitting: false } },
+      },
+    });
+    return output.find((file) => file.type === 'chunk' && file.isEntry).code;
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
 }
 
 async function serverFor(legacyWorker, probe) {
@@ -93,17 +123,8 @@ for (const oldKeys of [[KEY], [KEY, CALM]]) {
           },
         ],
       });
-      const probe = await build({
-        stdin: {
-          contents:
-            "export {AudioManager} from './src/utils/AudioManager.js'; export {LoopedMusic} from './src/utils/LoopedMusic.js';",
-          resolveDir: process.cwd(),
-        },
-        bundle: true,
-        format: 'esm',
-        write: false,
-      });
-      server = await serverFor(readFileSync(join(temp, 'sw.js')), probe.outputFiles[0].contents);
+      const probe = await bundleProbe();
+      server = await serverFor(readFileSync(join(temp, 'sw.js')), probe);
       // Quiet document: no game's update/reload handlers racing the test.
       await page.goto(`${ORIGIN}/manifest.webmanifest`);
       await page.evaluate(() => navigator.serviceWorker.register('/sw.js'));
@@ -264,16 +285,8 @@ for (const oldKeys of [[KEY], [KEY, CALM]]) {
 test('shared-clock crossfades and a late layer stay aligned over repeated wraps in native Web Audio', async ({
   page,
 }) => {
-  const probe = await build({
-    stdin: {
-      contents: "export {LoopedMusic} from './src/utils/LoopedMusic.js';",
-      resolveDir: process.cwd(),
-    },
-    bundle: true,
-    format: 'esm',
-    write: false,
-  });
-  const server = await serverFor(null, probe.outputFiles[0].contents);
+  const probe = await bundleProbe();
+  const server = await serverFor(null, probe);
   try {
     await page.goto(`${ORIGIN}/manifest.webmanifest`);
     const result = await page.evaluate(async () => {

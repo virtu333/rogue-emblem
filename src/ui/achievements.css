@@ -239,6 +239,26 @@
   width: min(280px, calc(100% - 16px));
   pointer-events: none;
 }
+/* An upright phone: below the header, so its Close stays in sight; centred. */
+@media (orientation: portrait) {
+  html.portrait-ui .ach-toasts {
+    top: calc(max(8px, env(safe-area-inset-top)) + 60px);
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    width: min(340px, calc(100% - 24px));
+  }
+}
+/* A short sideways phone: the header's buttons sit top right, so the card takes the top
+   centre. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .ach-toasts {
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    width: min(300px, calc(100% - 16px));
+  }
+}
 .ach-toast {
   display: flex;
   align-items: center;

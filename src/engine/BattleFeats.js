@@ -70,9 +70,15 @@ export function featsRecordCombat(feats, result, attacker, defender, ctx = {}) {
     if (!isPlayer(striker) || !isFoe(target)) continue;
     bump(feats, 'maxStrike', event.damage);
     if (event.isCrit && target.isEntity === true) bump(feats, 'entityCrits');
-    if (event.stoneBroken && target.isBoss && ctx.phase === 'player' && Number.isFinite(ctx.turn))
-      target._stoneBreakTurns = [...list(target._stoneBreakTurns), Math.trunc(ctx.turn)].slice(-8);
+    if (event.stoneBroken) featsRecordStoneBreak(target, ctx);
   }
+}
+
+/** A boss's Revival Stone broke, by any blow: stamp the turn when the player phase broke it. */
+export function featsRecordStoneBreak(target, ctx = {}) {
+  if (!isFoe(target) || !target.isBoss || ctx.phase !== 'player' || !Number.isFinite(ctx.turn))
+    return;
+  target._stoneBreakTurns = [...list(target._stoneBreakTurns), Math.trunc(ctx.turn)].slice(-8);
 }
 
 /**

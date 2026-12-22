@@ -21,6 +21,7 @@ import {
   featsRecordKill,
   featsRecordLevelUps,
   featsRecordPush,
+  featsRecordStoneBreak,
   isPerfectLevelUp,
   sanitizeBattleFeats,
 } from '../src/engine/BattleFeats.js';
@@ -321,3 +322,24 @@ function minimalValidState() {
   });
   return JSON.parse(JSON.stringify(captureBattleState(scene, { rngSeed: 7 })));
 }
+
+describe('Shatter: stones broken by a blow that was no strike', () => {
+  const boss = () => ({ name: 'B', faction: 'enemy', isBoss: true, revivalStonesMax: 1 });
+  const felled = (target, turn = 3) => {
+    const feats = emptyBattleFeats();
+    featsRecordKill(feats, target, { faction: 'player' }, { phase: 'player', turn });
+    return feats.shatters;
+  };
+  it('counts in the player phase the boss falls in, never another turn or the enemy phase', () => {
+    const now = boss();
+    featsRecordStoneBreak(now, { phase: 'player', turn: 3 });
+    expect(felled(now)).toBe(1);
+    expect(felled(now, 4)).toBe(0);
+    const theirs = boss();
+    featsRecordStoneBreak(theirs, { phase: 'enemy', turn: 3 });
+    expect(felled(theirs)).toBe(0);
+    const ally = { ...boss(), faction: 'player' };
+    featsRecordStoneBreak(ally, { phase: 'player', turn: 3 });
+    expect(ally).not.toHaveProperty('_stoneBreakTurns');
+  });
+});

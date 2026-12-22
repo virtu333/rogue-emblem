@@ -510,6 +510,19 @@ for (const viewport of PORTRAIT_PHONES) {
         );
       expect(await clippedText(page, '.mb-forecast')).toEqual([]);
       await expectNoSidewaysScroll(page);
+      // Read above / Read below stand only while the sheet has more to read: hidden when it
+      // all fits (Nov 9 review, 3.4), back as soon as the text outgrows the box.
+      const sides = dialog.locator('.mb-forecast-sides');
+      // By marker, not role: a hidden button leaves the accessibility tree.
+      const scrollControls = dialog.locator('button[data-scroll-control]');
+      const overflowing = () => sides.evaluate((el) => el.scrollHeight > el.clientHeight + 1);
+      await expect(scrollControls).toHaveCount(2);
+      for (const control of await scrollControls.all())
+        await expect(control).toBeVisible({ visible: await overflowing() });
+      await sides.evaluate((el) => (el.style.maxHeight = '120px'));
+      await expect.poll(overflowing).toBe(true);
+      for (const control of await scrollControls.all()) await expect(control).toBeVisible();
+      await sides.evaluate((el) => (el.style.maxHeight = ''));
 
       // The longest names, a planned weapon switch ("Confirming equips …") and skills that
       // change the numbers (details.mb-modifier): whole, and each modifier a 44px row.

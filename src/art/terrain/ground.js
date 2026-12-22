@@ -6,8 +6,8 @@
 // Locality budget (art px; one cell = 24). A pixel may only depend on cells
 // in its own 3x3 neighbourhood, so the dependency reach of every chain must
 // stay <= 24 px:
-//   materials   box blur 5 + two 1-px spur clean-ups           = 7
-//   edges       capped at EDGE_CAP (12) on top of materials    = 19
+//   materials   box blur 8 + two 1-px spur clean-ups           = 10
+//   edges       capped at EDGE_CAP (9) on top of materials     = 19
 //   decals      stamp origin <= 5 px away, reads edges there   = 24
 //   ground      reads edges / materials at the pixel (+1..2)   <= 21
 import { R, down, up } from './palette.js';
@@ -17,21 +17,21 @@ import { ART_CELL as CELL } from './state.js';
 import { ANIM } from './shimmer.js';
 import { cornerShares, fieldAt } from './fields.js';
 
-const BLUR = 5; // box radius in art px: corner rounding + wobble range
+const BLUR = 8; // box radius in art px: corner rounding + wobble range
 const sat = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
-export const EDGE_CAP = 12;
+export const EDGE_CAP = 9;
 export const DECAL_REACH = 5;
 
 // Border wobble per material (noise amplitude in blurred-indicator units).
 // score difference across a straight border is t / BLUR, so a border moves
 // at most about BLUR * (AMP_a + AMP_b) * 0.6 px off the true cell line.
-const AMP = new Float32Array(MATERIAL_COUNT).fill(0.3);
-AMP[G.WATER] = 0.26;
-AMP[G.ICE] = 0.34;
-AMP[G.SWAMP] = 0.34;
-AMP[G.BOG] = 0.34;
-AMP[G.ASWAMP] = 0.34;
-AMP[G.ABOG] = 0.34;
+const AMP = new Float32Array(MATERIAL_COUNT).fill(0.2);
+AMP[G.WATER] = 0.17;
+AMP[G.ICE] = 0.22;
+AMP[G.SWAMP] = 0.22;
+AMP[G.BOG] = 0.22;
+AMP[G.ASWAMP] = 0.22;
+AMP[G.ABOG] = 0.22;
 // Noise period per material: liquids get long, gentle curves; soft ground
 // gets a shorter, more organic wobble.
 const PERIOD = new Float32Array(MATERIAL_COUNT).fill(9);
@@ -568,29 +568,89 @@ function paintWall(S, x, y) {
     if (eastOpen && u === CELL - 1) t = Fc[0];
     return t;
   }
-  // Rampart top.
-  const topH = southOpen ? CELL - FACE_H : CELL;
-  const course = Math.floor(y / 7),
-    off = course % 2 ? 5 : 0;
-  let t;
-  if (y % 7 === 6 || (x + off) % 10 === 9) t = T[5];
-  else {
-    const h = hash2(Math.floor((x + off) / 10), course, S.seed + 102) % 10;
-    t = h < 8 ? T[1] : T[2];
+  return paintRampart(S, x, y, u, v, southOpen ? CELL - FACE_H : CELL, {
+    n: northOpen,
+    s: southOpen,
+    w: westOpen,
+    e: eastOpen,
+    nw: r > 0 && c > 0 && !isWall(c - 1, r - 1),
+    ne: r > 0 && c + 1 < S.cols && !isWall(c + 1, r - 1),
+    sw: r + 1 < S.rows && c > 0 && !isWall(c - 1, r + 1),
+    se: r + 1 < S.rows && c + 1 < S.cols && !isWall(c + 1, r + 1),
+  });
+}
+
+const PARAPET = 4; // rim, merlons, inner lip
+const TURRET = 9;
+
+/**
+ * The top of a wall seen from above: a paved walk sunk behind a crenellated parapet on
+ * every exposed side, a raised turret where two exposed sides meet, and the parapet's
+ * shadow lying over the walk (light from the upper left). A thick mass is paved in broad
+ * slabs, so it reads as a bastion you could stand on, not as a painted square.
+ */
+function paintRampart(S, x, y, u, v, topH, open) {
+  const T = S.masonry.wallTop;
+  const { n, s, w, e } = open;
+  // Turrets on convex corners; a one-cell wall is a single tower, so it keeps the parapet.
+  const lone = n && s && w && e;
+  if (!lone) {
+    const right = CELL - 1 - u,
+      low = topH - 1 - v;
+    const corner =
+      (n && w && u < TURRET && v < TURRET && [u, v]) ||
+      (n && e && right < TURRET && v < TURRET && [TURRET - 1 - right, v]) ||
+      (s && w && u < TURRET && low < TURRET && [u, TURRET - 1 - low]) ||
+      (s && e && right < TURRET && low < TURRET && [TURRET - 1 - right, TURRET - 1 - low]);
+    if (corner) {
+      const [a, b] = corner,
+        k = TURRET - 1;
+      if (a === 0 || b === 0) return a === k || b === k ? T[3] : T[4];
+      if (a === k || b === k) return T[0];
+      if (a === 1 || b === 1 || a === k - 1 || b === k - 1) return (a + b) % 4 < 2 ? T[3] : T[1]; // merlons round the platform
+      if (a === 2 || b === 2) return T[0]; // the platform sits below them, in shade
+      return T[2] === T[5] ? T[1] : T[2];
+    }
   }
-  // Parapets with merlons on exposed long edges.
-  const merlonRow = (vv, from) => {
-    const p = (x + 1) % 5;
-    if (p >= 3) return T[0];
-    if (vv === from) return T[4];
-    if (p === 2) return T[1];
-    return T[3];
-  };
-  if (southOpen && v >= topH - 3) t = merlonRow(v, topH - 3);
-  if (northOpen && v < 3) t = merlonRow(v, 0);
-  if (northOpen && v === 0) t = T[4];
-  if (westOpen && u === 0) t = T[3];
-  if (eastOpen && u === CELL - 1) t = T[0];
+  const dn = n ? v : 99,
+    ds = s ? topH - 1 - v : 99,
+    dw = w ? u : 99,
+    de = e ? CELL - 1 - u : 99;
+  const d = Math.min(dn, ds, dw, de);
+  if (d < PARAPET) {
+    const along = d === dn || d === ds ? x : y;
+    const gap = (along + 1) % 6 >= 4; // crenel between merlons
+    if (d === 0) return gap ? T[1] : d === dn || d === dw ? T[4] : T[3];
+    if (d === PARAPET - 1) return T[0];
+    return gap ? T[0] : d === 1 ? T[3] : T[1];
+  }
+  // Inner corners: the parapets of the two neighbours meet here.
+  const right = CELL - 1 - u,
+    low = CELL - 1 - v;
+  const nook = Math.min(
+    open.nw && !n && !w ? Math.max(u, v) : 99,
+    open.ne && !n && !e ? Math.max(right, v) : 99,
+    open.sw && !s && !w ? Math.max(u, low) : 99,
+    open.se && !s && !e ? Math.max(right, low) : 99,
+  );
+  if (nook < PARAPET) return nook === PARAPET - 1 ? T[0] : nook === 0 ? T[4] : T[3];
+  // The walk: broad slabs in a broken bond.
+  const course = Math.floor(y / 8),
+    off = (hash2(course, 3, S.seed + 103) % 5) + (course % 2 ? 6 : 0);
+  const slab = Math.floor((x + off) / 12);
+  const h = hash2(slab, course, S.seed + 102) % 16;
+  const wear = S.nz.fbm(x, y, 26, S.seed + 104, 2);
+  let t = h < 2 ? T[2] : T[1];
+  if (y % 8 === 7 || (x + off) % 12 === 11) t = T[0];
+  else if (y % 8 === 0 && h > 5) t = T[3]; // lit upper arris
+  if (h === 15 && (x + off) % 12 === (y % 8) + 2) t = T[0]; // a cracked slab
+  // The parapet's shadow falls down and to the right.
+  if (dn < PARAPET + 3 || dw < PARAPET + 2) return down(t, 1);
+  // Moss, snow or soot settles in the damp stretches.
+  if (wear > 0.7 && S.nz.vn(x, y, 3, S.seed + 105) > 0.5) {
+    const g = GRIME[S.biome] || GRIME.castle;
+    return wear > 0.76 ? g[0] : g[1];
+  }
   return t;
 }
 
