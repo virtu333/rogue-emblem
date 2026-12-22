@@ -325,26 +325,11 @@
   color: var(--re-gold-hi);
   font-weight: 600;
 }
-/* The church's Cleanse vow (ChurchMenu.renderCleanse): each burden's words under its row, the
-   altar's refusal of a Debt, and a vow already made here said once. */
-.service-menu .church-cleanse-text {
-  margin: 0 0 8px;
-  padding: 4px 10px;
-  border-left: 2px solid var(--re-gilt-lo);
-  /* The church's painting runs behind the page: the words sit on ink so they can be read. */
-  background: var(--re-sunken);
-  color: var(--re-parchment-dim);
-  font: var(--re-t-small);
-  overflow-wrap: anywhere;
-}
-.service-menu .church-cleanse-debt,
-.service-menu .church-cleanse-reason {
-  margin: 0 0 8px;
-  padding: 4px 10px;
-  border-left: 2px solid var(--re-warn);
-  background: var(--re-sunken);
+/* The church's Cleanse vow (ChurchMenu.renderCleanse): a vow already made here, said once
+   above the burdens' cards (serviceCards.css). */
+.service-menu p.church-cleanse-reason {
+  border-left-color: var(--re-warn);
   color: var(--re-warn);
-  font: var(--re-t-small);
   font-weight: 600;
 }
 /* "Bouts left here: N": the colosseum visit's cap (ColosseumEngine.arenaVisitBoutsLeft). */

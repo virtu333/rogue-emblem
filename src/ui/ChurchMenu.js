@@ -5,7 +5,9 @@ import { promotionPathContent, projectUnit } from './growthContent.js';
 import { growthCeremonies } from './GrowthCeremonyController.js';
 import { MenuSurface, element as el, button } from './MenuSurface.js';
 import { ChoicePicker } from './ChoicePicker.js';
-import { withUnitFace } from './unitPortrait.js';
+import { serviceCard, serviceFace, serviceHeading, serviceIcon } from './serviceCards.js';
+import { blessingTarotCard } from './choiceCards.js';
+import { blessingCardContent } from './choiceContent.js';
 import { MobileRosterSheet } from './MobileRosterSheet.js';
 import { saveServiceRun } from './serviceSave.js';
 import {
@@ -179,7 +181,7 @@ export class ChurchMenu {
       }),
     );
     this.gold.textContent = `${run.gold} G`;
-    const status = el('p', this.status);
+    const status = el('p', this.status, 'svc-status');
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
     body.append(status);
@@ -191,28 +193,49 @@ export class ChurchMenu {
     }
     if (ruins) body.append(el('p', chosenLine(path), 'ruins-chosen'));
     if (ruins && path === 'scavenge') {
-      body.append(button('Browse wares', () => this.browseWares()));
+      body.append(
+        serviceCard('Browse wares', () => this.browseWares(), {
+          icon: serviceIcon('Gold Pouch'),
+          name: 'Browse wares',
+          line: `Buy and sell the ruins' stock at +${ruinsMarkupPct()}% over village prices.`,
+          className: 'ruins-wares',
+        }),
+      );
       this.renderTools(body);
       body.scrollTop = scroll;
       return;
     }
-    body.append(
-      button('Heal all · Free', () => {
-        if (ruins) {
-          this.finish(healAtRuins(run, nodeId));
-          return;
-        }
-        this.finish(healRosterAtChurch(run));
-      }),
-    );
+    body.append(serviceHeading('Services'));
     // A lingering injury is mended by this heal, with no vow: say so where the player looks for a cure.
     const woundLine = woundHealLine(run, { nodeId: ruins ? nodeId : null });
-    if (woundLine) body.append(el('p', woundLine, 'church-wound-line'));
+    body.append(
+      serviceCard(
+        'Heal all · Free',
+        () => {
+          if (ruins) {
+            this.finish(healAtRuins(run, nodeId));
+            return;
+          }
+          this.finish(healRosterAtChurch(run));
+        },
+        {
+          icon: serviceIcon('Heal'),
+          name: 'Heal all',
+          line: [
+            'Every unit back to full HP.',
+            woundLine && { text: woundLine, className: 'church-wound-line' },
+          ],
+          price: 'Free',
+          priceTone: 'free',
+          className: 'church-heal',
+        },
+      ),
+    );
     if (!ruins) this.renderKindle(body, run);
     const reviveBlock = (u) =>
       ruins ? ruinsReviveBlock(run, nodeId, u) : churchReviveBlock(run, u, nodeId);
-    body.append(el('h3', 'Revive fallen ally'));
-    if (!run.fallenUnits.length) body.append(el('p', 'No fallen allies.'));
+    body.append(serviceHeading('Revive fallen ally'));
+    if (!run.fallenUnits.length) body.append(el('p', 'No fallen allies.', 'svc-note'));
     else if (ruins)
       body.append(
         el(
@@ -220,7 +243,7 @@ export class ChurchMenu {
           ruinsReviveSpent(run, nodeId)
             ? RUINS_REVIVE_SPENT_LINE
             : 'The ruins give back only one of the fallen, and they return injured.',
-          'ruins-revive-rule',
+          'svc-note ruins-revive-rule',
         ),
       );
     else {
@@ -231,12 +254,12 @@ export class ChurchMenu {
           left > 0
             ? `This church revives up to ${CHURCH_REVIVE_LIMIT} of the fallen · ${left} left.`
             : CHURCH_REVIVE_LIMIT_LINE,
-          'church-revive-rule',
+          'svc-note church-revive-rule',
         ),
       );
     }
     if (run.fallenUnits.some((u) => reviveCostFor(run, u).discounted))
-      body.append(el('p', REVIVE_DISCOUNT_LINE, 'church-revive-rule'));
+      body.append(el('p', REVIVE_DISCOUNT_LINE, 'svc-note church-revive-rule'));
     for (const unit of run.fallenUnits) {
       const reason = reviveBlock(unit);
       const catchUp = revivalCatchUpPlan(unit, run.roster);
@@ -244,55 +267,82 @@ export class ChurchMenu {
       const priceText = cost.discounted
         ? `${cost.price} gold (full price ${cost.full})`
         : `${cost.price} gold`;
-      const b = button(`${unit.name} · ${unit.className} · Revive ${cost.price} G`, () =>
-        this.choose({
-          title: `Revive ${unit.name}?`,
-          choices: [unit],
-          confirmation: true,
-          label: (u) => u.name,
-          describe: () =>
-            `${ruins ? ruinsInjuryLine(run, unit) : ''}${priceText}. Returns at level ${catchUp.targetLevel} with 1 HP.${catchUp.levels ? ` Gains ${catchUp.levels} missed levels, to ${REVIVAL_LEVELS_BEHIND} below the living roster average (promotion-adjusted, capped in this class). Each catch-up growth is reduced by 10 percentage points, minimum 0%; future growths are unchanged.` : ' No catch-up levels needed.'}${starterLine(unit, this.scene.gameData)} Use Heal all, then Roster to re-equip. ${unit._fallenItemsNotice || 'Transferred gear stays in the convoy.'}`,
-          blocked: (u) => reviveBlock(u),
-          apply: (u) => {
-            const result = ruins ? reviveAtRuins(run, nodeId, u) : reviveAtChurch(run, u, nodeId);
-            const line = specialCharacterEntries(this.scene.gameData, u, 'revival')[0]?.line;
-            return this.finish(
-              result.ok && line
-                ? { ...result, message: `${result.message} ${u.name}: ${line}` }
-                : result,
-            );
-          },
-        }),
+      const label = `${unit.name} · ${unit.className} · Revive ${cost.price} G`;
+      const b = serviceCard(
+        label,
+        () =>
+          this.choose({
+            title: `Revive ${unit.name}?`,
+            choices: [unit],
+            confirmation: true,
+            label: (u) => u.name,
+            describe: () =>
+              `${ruins ? ruinsInjuryLine(run, unit) : ''}${priceText}. Returns at level ${catchUp.targetLevel} with 1 HP.${catchUp.levels ? ` Gains ${catchUp.levels} missed levels, to ${REVIVAL_LEVELS_BEHIND} below the living roster average (promotion-adjusted, capped in this class). Each catch-up growth is reduced by 10 percentage points, minimum 0%; future growths are unchanged.` : ' No catch-up levels needed.'}${starterLine(unit, this.scene.gameData)} Use Heal all, then Roster to re-equip. ${unit._fallenItemsNotice || 'Transferred gear stays in the convoy.'}`,
+            blocked: (u) => reviveBlock(u),
+            apply: (u) => {
+              const result = ruins ? reviveAtRuins(run, nodeId, u) : reviveAtChurch(run, u, nodeId);
+              const line = specialCharacterEntries(this.scene.gameData, u, 'revival')[0]?.line;
+              return this.finish(
+                result.ok && line
+                  ? { ...result, message: `${result.message} ${u.name}: ${line}` }
+                  : result,
+              );
+            },
+          }),
+        {
+          icon: serviceFace(this.scene, this.scene.gameData, unit),
+          name: unit.name,
+          sub: `${unit.className} · Lv ${getDisplayLevel(unit)}`,
+          line: cost.discounted ? `Full price ${cost.full} G` : '',
+          warn: reason,
+          price: `${cost.price} G`,
+          disabled: !!reason,
+          className: 'church-revive',
+        },
       );
-      b.disabled = !!reason;
-      body.append(withUnitFace(b, this.scene, this.scene.gameData, unit));
-      const info = button(`${unit.name}'s details`, () => this.fallenDetails(unit));
-      info.classList.add('church-fallen-details');
+      body.append(b);
+      const info = button(
+        `${unit.name}'s details`,
+        () => this.fallenDetails(unit),
+        're-btn church-fallen-details svc-more',
+      );
       body.append(info);
-      if (reason) body.append(el('p', reason));
     }
     if (!ruins) {
       // One vow per church (two with Twin Chapel): Promotion, a Blessing or Cleansing (ChurchVow).
-      body.append(el('h3', churchVowCapacity(run) > 1 ? 'Your vows here' : 'Your vow here'));
+      body.append(serviceHeading(churchVowCapacity(run) > 1 ? 'Your vows here' : 'Your vow here'));
       body.append(
         el(
           'p',
           churchVowStatusLine(run, nodeId, { offersCleanse: churchOffersCleanse(run, nodeId) }),
-          'church-vow-line',
+          'svc-vow church-vow-line',
         ),
       );
-      body.append(el('h3', churchPromoteHeading(run)));
+      body.append(serviceHeading(churchPromoteHeading(run)));
       const eligible = run.roster.filter(canPromote);
       if (!eligible.length)
-        body.append(el('p', 'No units eligible yet. Base classes can promote from level 10.'));
+        body.append(
+          el('p', 'No units eligible yet. Base classes can promote from level 10.', 'svc-note'),
+        );
       for (const unit of eligible) {
         const reason = churchPromotionBlock(run, unit, nodeId, this.scene.gameData);
-        const b = button(`${unit.name} · ${unit.className} · Lv ${getDisplayLevel(unit)}`, () =>
-          this.promote(unit, nodeId),
+        const level = getDisplayLevel(unit);
+        const b = serviceCard(
+          `${unit.name} · ${unit.className} · Lv ${level}`,
+          () => this.promote(unit, nodeId),
+          {
+            icon: serviceFace(this.scene, this.scene.gameData, unit),
+            name: unit.name,
+            sub: `${unit.className} · Lv ${level}`,
+            line: reason ? '' : 'Choose a promoted class.',
+            warn: reason,
+            price: churchPromotePriceText(unit, run),
+            priceTone: churchPromoteCost(unit, run) > 0 ? 'gold' : 'free',
+            disabled: !!reason,
+            className: 'church-promote',
+          },
         );
-        b.disabled = !!reason;
-        body.append(withUnitFace(b, this.scene, this.scene.gameData, unit));
-        if (reason) body.append(el('p', reason));
+        body.append(b);
       }
       this.renderBlessings(body, run, nodeId);
       this.renderCleanse(body, run, nodeId);
@@ -317,20 +367,38 @@ export class ChurchMenu {
     // Only the rows that lift anything wait on the altar's offer and its vow.
     const offers = churchOffersCleanse(run, nodeId) && !churchVows(run, nodeId).includes('cleanse');
     if (!offers && !twists.length) return;
-    body.append(el('h3', offers ? 'Cleanse · Free' : 'Cleanse'));
+    body.append(serviceHeading(offers ? 'Cleanse · Free' : 'Cleanse'));
     // Burdens.isCleansable is the one rule; the described burden carries its verdict.
     const lifts = offers ? burdens.filter((burden) => burden.cleansable) : [];
     // One reason for the whole section when a vow already made here shuts them all
     // (not the same line under every row).
     const reasons = lifts.map((burden) => churchCleanseBlock(run, nodeId, burden.id));
     const shared = reasons.every((reason) => reason && reason === reasons[0]) ? reasons[0] : '';
-    if (shared) body.append(el('p', shared, 'church-cleanse-reason'));
+    if (shared) body.append(el('p', shared, 'svc-note church-cleanse-reason'));
+    // Each burden is a card: its name and how long it has left, its words, and the altar's
+    // price (free) or its refusal. The label stays "<burden> · <time left>".
+    const burdenCard = (short, action, { burden, words, wordsClass, warn, price, disabled }) => {
+      const card = serviceCard(`${burden.label} · ${short}`, action, {
+        icon: serviceIcon('Unbinding'),
+        name: burden.label,
+        sub: short,
+        line: { text: words, className: wordsClass },
+        warn,
+        price,
+        priceTone: price === 'Free' ? 'free' : 'none',
+        disabled,
+        className: 'church-cleanse',
+      });
+      card.dataset.burden = burden.id;
+      body.append(card);
+      return card;
+    };
     lifts.forEach((burden, index) => {
       const reason = reasons[index];
       // A merged record lifts its passing countdown only: the row names that part.
       const part = burden.lift || null;
-      const b = button(
-        `${burden.label} · ${part ? part.short : burden.short}`,
+      burdenCard(
+        part ? part.short : burden.short,
         () =>
           this.choose({
             title: `Lift ${burden.label}?`,
@@ -343,39 +411,69 @@ export class ChurchMenu {
             blocked: (x) => churchCleanseBlock(run, nodeId, x.id),
             apply: (x) => this.finish(cleanseAtChurch(run, nodeId, x.id)),
           }),
-        're-btn church-cleanse',
+        {
+          burden,
+          words: part ? `${burden.line} ${part.detail}.` : `${burden.line} ${burden.detail}.`,
+          wordsClass: 'church-cleanse-text',
+          warn: shared ? '' : reason,
+          price: 'Free',
+          disabled: !!reason,
+        },
       );
-      b.dataset.burden = burden.id;
-      b.disabled = !!reason;
-      body.append(b);
-      body.append(
-        el(
-          'p',
-          part ? `${burden.line} ${part.detail}.` : `${burden.line} ${burden.detail}.`,
-          'church-cleanse-text',
-        ),
-      );
-      if (reason && !shared) body.append(el('p', reason));
     });
     // A Debt on the run: listed, greyed, with the altar's refusal (never offered, never lifted).
     const debt = burdens.find((burden) => burden.id === 'debt');
-    if (debt) {
-      const b = button(`${debt.label} · ${debt.short}`, () => {}, 're-btn church-cleanse');
-      b.dataset.burden = 'debt';
-      b.disabled = true;
-      body.append(b);
-      body.append(el('p', 'The lender has lawyers: no altar lifts a Debt.', 'church-cleanse-debt'));
-    }
+    if (debt)
+      burdenCard(debt.short, () => {}, {
+        burden: debt,
+        words: 'The lender has lawyers: no altar lifts a Debt.',
+        wordsClass: 'svc-warn church-cleanse-debt',
+        disabled: true,
+      });
     // A twisted blessing's burden (Blood Covenant's omen, Hollow Sun's Favor's Hunted), its twist
     // part alone on a merged record: listed, greyed, with the altar's refusal.
     for (const twist of twists) {
-      const b = button(`${twist.label} · ${twist.twistShort}`, () => {}, 're-btn church-cleanse');
-      b.dataset.burden = twist.id;
-      b.dataset.twist = 'true';
-      b.disabled = true;
-      body.append(b);
-      body.append(el('p', twist.twistRefusal, 'church-cleanse-twist'));
+      const card = burdenCard(twist.twistShort, () => {}, {
+        burden: twist,
+        words: twist.twistRefusal,
+        wordsClass: 'svc-warn church-cleanse-twist',
+        disabled: true,
+      });
+      card.dataset.twist = 'true';
     }
+  }
+  /**
+   * The altar's blessings as the shrine's tarot cards (its painting, sun, boon and cost), in a
+   * row of slots, each with the altar's refusal under it when it can't be taken now. A card's
+   * accessible name is the tarot's own ("<name> · <tier> · <boon> · <cost>"); `church-earned`
+   * marks the Old Sanctum's.
+   */
+  renderBlessingCards(body, offers, { className, block, take, describe }) {
+    const grid = el('div', null, 'svc-tarots');
+    for (const blessing of offers) {
+      const reason = block(blessing);
+      const slot = el('div', null, 'svc-tarot-slot');
+      const card = blessingTarotCard(blessingCardContent(blessing), {
+        onSelect: () =>
+          this.choose({
+            title: `Take ${blessing.name}?`,
+            choices: [blessing],
+            confirmation: true,
+            confirmLabel: 'Take the blessing',
+            label: (x) => x.name,
+            describe,
+            blocked: (x) => block(x),
+            apply: (x) => this.finish(take(x)),
+          }),
+      });
+      card.classList.add(...className.split(' '));
+      card.dataset.blessing = blessing.id;
+      card.disabled = !!reason;
+      slot.append(card);
+      if (reason) slot.append(el('p', reason, 'svc-note svc-tarot-reason'));
+      grid.append(slot);
+    }
+    if (offers.length) body.append(grid);
   }
   /**
    * The Old Sanctum's altar (ChurchVow.sanctumBlessingOffers): the earned pair it rolled when its
@@ -384,31 +482,14 @@ export class ChurchMenu {
    */
   renderSanctumBlessings(body, run, nodeId) {
     const gameData = this.scene.gameData;
-    body.append(el('h3', SANCTUM_BLESSING_HEADING));
-    const offers = sanctumBlessingOffers(run, nodeId, gameData);
-    for (const blessing of offers) {
-      const reason = sanctumBlessingBlock(run, nodeId, blessing.id, gameData);
-      const b = button(
-        `${blessing.name} · ${blessing.description} · Earned`,
-        () =>
-          this.choose({
-            title: `Take ${blessing.name}?`,
-            choices: [blessing],
-            confirmation: true,
-            confirmLabel: 'Take the blessing',
-            label: (x) => x.name,
-            describe: (x) =>
-              `${x.description} An earned blessing: no price. ${churchVowCommitNote(run, nodeId, 'blessing') ?? 'This is your vow here: this church will promote no one.'}`,
-            blocked: (x) => sanctumBlessingBlock(run, nodeId, x.id, gameData),
-            apply: (x) => this.finish(takeSanctumBlessing(run, nodeId, x.id, gameData)),
-          }),
-        're-btn church-blessing church-earned',
-      );
-      b.dataset.blessing = blessing.id;
-      b.disabled = !!reason;
-      body.append(b);
-      if (reason) body.append(el('p', reason));
-    }
+    body.append(serviceHeading(SANCTUM_BLESSING_HEADING));
+    this.renderBlessingCards(body, sanctumBlessingOffers(run, nodeId, gameData), {
+      className: 'church-blessing church-earned',
+      block: (x) => sanctumBlessingBlock(run, nodeId, x.id, gameData),
+      take: (x) => takeSanctumBlessing(run, nodeId, x.id, gameData),
+      describe: (x) =>
+        `${x.description} An earned blessing: no price. ${churchVowCommitNote(run, nodeId, 'blessing') ?? 'This is your vow here: this church will promote no one.'}`,
+    });
   }
   /** The altar's minor blessings: taking one is this church's vow. */
   renderBlessings(body, run, nodeId) {
@@ -418,31 +499,17 @@ export class ChurchMenu {
       this.renderSanctumBlessings(body, run, nodeId);
       return;
     }
-    body.append(el('h3', 'Blessing · Free'));
+    body.append(serviceHeading('Blessing · Free'));
     const offers = churchBlessingOffers(run, nodeId, gameData);
-    if (!offers.length) body.append(el('p', 'You already hold every blessing this altar gives.'));
-    for (const blessing of offers) {
-      const reason = churchBlessingBlock(run, nodeId, blessing.id, gameData);
-      const b = button(
-        `${blessing.name} · ${blessing.description}`,
-        () =>
-          this.choose({
-            title: `Take ${blessing.name}?`,
-            choices: [blessing],
-            confirmation: true,
-            confirmLabel: 'Take the blessing',
-            label: (x) => x.name,
-            describe: (x) =>
-              `${x.description} ${churchVowCommitNote(run, nodeId, 'blessing') ?? 'This is your vow here: this church will promote no one.'}`,
-            blocked: (x) => churchBlessingBlock(run, nodeId, x.id, gameData),
-            apply: (x) => this.finish(takeChurchBlessing(run, nodeId, x.id, gameData)),
-          }),
-        're-btn church-blessing',
-      );
-      b.disabled = !!reason;
-      body.append(b);
-      if (reason) body.append(el('p', reason));
-    }
+    if (!offers.length)
+      body.append(el('p', 'You already hold every blessing this altar gives.', 'svc-note'));
+    this.renderBlessingCards(body, offers, {
+      className: 'church-blessing',
+      block: (x) => churchBlessingBlock(run, nodeId, x.id, gameData),
+      take: (x) => takeChurchBlessing(run, nodeId, x.id, gameData),
+      describe: (x) =>
+        `${x.description} ${churchVowCommitNote(run, nodeId, 'blessing') ?? 'This is your vow here: this church will promote no one.'}`,
+    });
   }
   renderTools(body) {
     const tools = el('div', null, 'shop-tools');
@@ -527,7 +594,8 @@ export class ChurchMenu {
     this.c.closeChurchOverlay();
     this.scene.handleShop(node, { ruins: true });
   }
-  // The Eclipse: Kindle lifts shadow for gold, once per chapel.
+  // The Eclipse: Kindle lifts shadow for gold, once per chapel. A service card under Heal
+  // all, the Hollow Sun as its icon.
   renderKindle(body, run) {
     const config = run.getEclipseConfig?.();
     if (!run.isEclipseActive?.() || !config) return;
@@ -537,46 +605,50 @@ export class ChurchMenu {
     const amount = Math.max(0, Math.trunc(Number(config.kindleAmount) || 0));
     const shadow = run.eclipse.shadow;
     const phase = eclipsePhase(shadow, config).name;
-    const head = el('div', null, 're-kindle-head');
-    head.append(
-      createEclipseSunCanvas((tag) => el(tag), {
-        size: 28,
+    let sun;
+    try {
+      sun = createEclipseSunCanvas((tag) => el(tag), {
+        size: 32,
         shadow,
         cap: config.cap,
         phaseIndex: eclipsePhase(shadow, config).index,
         dpr: Math.min(3, globalThis.window?.devicePixelRatio || 1),
         seed: 'kindle',
-      }),
-      el('h3', `Kindle the sun · ${price} G`),
-    );
-    body.append(head);
-    body.append(
-      el(
-        'p',
-        `Lift ${amount} shadow from the Eclipse. Now ${phase} · ${shadow} shadow. Once per chapel.`,
-      ),
-    );
+      });
+    } catch {
+      sun = null; // the card works without its picture
+    }
     const reason = churchKindleBlock(run, nodeId);
     const after = Math.max(0, shadow - amount);
     const lift = Math.min(amount, shadow);
     // A clear sun has nothing to lift: no "−0 shadow" on the (disabled) button.
     const label = lift > 0 ? `Kindle · −${lift} shadow · ${price} G` : `Kindle · ${price} G`;
-    const b = button(label, () =>
-      this.choose({
-        title: 'Kindle the sun?',
-        choices: [nodeId],
-        confirmation: true,
-        label: () => 'Kindle',
-        describe: () =>
-          `${price} gold. Shadow ${shadow} → ${after} (${eclipsePhase(after, config).name}). Nodes fall later this act; places already taken stay taken.`,
-        blocked: () => churchKindleBlock(run, nodeId),
-        apply: () => this.finish(kindleAtChurch(run, nodeId)),
-      }),
+    body.append(
+      serviceCard(
+        label,
+        () =>
+          this.choose({
+            title: 'Kindle the sun?',
+            choices: [nodeId],
+            confirmation: true,
+            label: () => 'Kindle',
+            describe: () =>
+              `${price} gold. Shadow ${shadow} → ${after} (${eclipsePhase(after, config).name}). Nodes fall later this act; places already taken stay taken.`,
+            blocked: () => churchKindleBlock(run, nodeId),
+            apply: () => this.finish(kindleAtChurch(run, nodeId)),
+          }),
+        {
+          icon: sun,
+          name: 'Kindle the sun',
+          sub: `Now ${phase} · ${shadow} shadow`,
+          line: `Lift ${amount} shadow from the Eclipse. Once per chapel.`,
+          warn: reason,
+          price: `${price} G`,
+          disabled: !!reason,
+          className: 're-kindle',
+        },
+      ),
     );
-    b.classList.add('re-kindle');
-    b.disabled = !!reason;
-    body.append(b);
-    if (reason) body.append(el('p', reason));
   }
   /** The church's bell over a committed vow, heal or revival (the Ruins keep the heal). */
   serviceSfx() {

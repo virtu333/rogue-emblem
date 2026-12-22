@@ -173,7 +173,9 @@ export function itemArtSlot(choice, category, { count = 0 } = {}) {
  * opens, art loads) without the list itself changing size.
  */
 export function fadeScroll(node, { rows = false } = {}) {
-  if (!hasDocument() || !node?.addEventListener) return node;
+  // A page without frames (a test's bare DOM) keeps the node as it is: the fades are looks.
+  if (!hasDocument() || !node?.addEventListener || typeof requestAnimationFrame !== 'function')
+    return node;
   const update = () => {
     const more = node.scrollHeight - node.clientHeight > 1;
     node.classList.toggle('has-more', more);

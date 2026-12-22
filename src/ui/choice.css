@@ -646,6 +646,28 @@
 .ch-footer .re-btn--primary {
   min-width: 132px;
 }
+/* The difficulty footer holds up to six controls once New Game+ and the Knots are open
+   (the scroll pair, Army upgrades, New Game+, Knots, Confirm), more than a phone held
+   sideways is wide. Sideways the scroll pair is two arrows (each keeps its name, "Scroll
+   details up/down"), and a footer still too narrow wraps, Confirm last and at the right,
+   rather than run past the screen's edge. */
+.ch-footer.ch-run-footer {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: 8px;
+}
+.ch-run-footer > .ch-footer-lead {
+  flex-basis: 0;
+}
+@media (orientation: landscape) {
+  .ch-run-footer .re-scroll-word {
+    display: none;
+  }
+  .ch-run-footer > [data-focus^='detail-'] {
+    min-width: var(--re-tap);
+    padding-inline: 8px;
+  }
+}
 .ch-legend {
   display: inline-flex;
   align-items: center;

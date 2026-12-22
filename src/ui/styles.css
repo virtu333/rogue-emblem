@@ -51,6 +51,8 @@
 
 /* Item art: socketed pixel icons, painted heroes, blessing cards and service vignettes. */
 @import './itemArt.css';
+/* Service screens: church, ruins and colosseum cards, the altar's tarot, the phone band. */
+@import './serviceCards.css';
 
 /* Save select: the candle shrine (SlotPickerView.js). */
 @import './slotPicker.css';

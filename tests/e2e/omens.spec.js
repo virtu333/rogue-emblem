@@ -2,6 +2,7 @@
 // the picker by taps, carried into the run, and laid out inside the phone and the 640x480 screen.
 import { test, expect, devices } from '@playwright/test';
 import { waitForScene } from './helpers.js';
+import { emulateSafeArea, expectWholeInViewport, NOTCH_LANDSCAPE } from './portraitHelpers.js';
 
 async function openDifficulty(page, { won = true } = {}) {
   await page.goto('/?devScene=homebase&mobilePreview=1');
@@ -124,6 +125,49 @@ test.describe('phone', () => {
     await context.close();
   });
 });
+
+// With New Game+ bought and the Knots open the footer holds six controls (the terms' scroll
+// pair, Army upgrades, New Game+, Knots, Confirm). Failure: on a phone held sideways the row
+// ran past the screen's edge, Confirm cut on an iPhone 13 (its notch's safe areas) and gone
+// altogether at 568x320, where the player could not start the run.
+for (const [width, height, insets] of [
+  [844, 390, NOTCH_LANDSCAPE],
+  [667, 375, null],
+  [568, 320, null],
+])
+  test(`every difficulty control stays on a ${width}x${height} phone held sideways, NG+ and Knots open`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      ...devices['iPhone 13'],
+      viewport: { width, height },
+      screen: { width: height, height: width },
+    });
+    const page = await context.newPage();
+    if (insets) await emulateSafeArea(page, insets);
+    await page.goto('/?devScene=homebase');
+    await waitForScene(page, 'HomeBase');
+    await page.evaluate(() => {
+      const { meta } = window.__emblemRogueGame.scene.getScene('HomeBase');
+      for (const m of ['beatGame', 'beatDusk', 'beatHard', 'beatLunatic']) meta.milestones.add(m);
+      meta.purchasedUpgrades.ng_plus = 1;
+    });
+    await page.getByRole('button', { name: 'Begin Run', exact: true }).tap();
+    await waitForScene(page, 'DifficultySelect');
+    await page.locator('[data-mode="lunatic"]').tap();
+    const footer = page.locator('.ch-footer');
+    await expect(footer.locator('[data-focus="ngplus"]')).toBeVisible();
+    await expect(footer.locator('[data-focus="omens"]')).toBeVisible();
+    // Black Sun's terms are long enough to scroll on each of these: the pair is shown.
+    await expect(footer.getByRole('button', { name: 'Scroll details down' })).toBeVisible();
+    expect(await footer.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    for (const control of await footer.locator('button:visible').all())
+      await expectWholeInViewport(control);
+    // Confirm still starts the run from there.
+    await footer.getByRole('button', { name: 'Confirm', exact: true }).tap();
+    await waitForScene(page, 'BlessingSelect');
+    await context.close();
+  });
 
 for (const [width, height, label] of [
   [640, 480, 'desktop 640x480'],
