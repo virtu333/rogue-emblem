@@ -175,11 +175,9 @@
     transform: translateX(4px);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .re-coach,
-  .re-coach.is-nudged {
-    animation: none;
-  }
+:where(html.re-still) .re-coach,
+:where(html.re-still) .re-coach.is-nudged {
+  animation: none;
 }
 
 /* The rail command the coach points at carries a gilt pulse. */
@@ -194,10 +192,8 @@
     outline-color: transparent;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .mobile-battle-hud[data-coach-target] .mb-button {
-    animation: none;
-  }
+:where(html.re-still) .mobile-battle-hud[data-coach-target] .mb-button {
+  animation: none;
 }
 
 /* Prologue notes (.re-tutorial-note: the field-note styling hook) stay over the map pane, never over the command rail. */

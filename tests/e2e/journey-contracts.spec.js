@@ -123,7 +123,8 @@ test('DOM Help resolves mobile copy, searches all categories and restores browsi
   await page.keyboard.press('Escape');
   await showReference(page, 'HowToPlay');
   const guide = page.getByRole('dialog', { name: 'How to play', exact: true });
-  await guide.getByRole('button', { name: 'Combat Basics', exact: true }).click();
+  // A row's name is its title then its summary line.
+  await guide.getByRole('button', { name: 'Combat Basics' }).click();
   await expect(guide.locator('article')).toContainText('Tap Danger');
   await expect(guide.locator('article')).not.toContainText('Press D');
 });

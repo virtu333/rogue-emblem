@@ -9,6 +9,12 @@ import { unitPortrait } from './unitPortrait.js';
 import { runCreditsSection } from './runCreditsView.js';
 import { mountActVista } from '../art/keyart/actVistaBackdrop.js';
 import { actVistaId } from '../art/keyart/actVista.js';
+import { showCount } from './countUp.js';
+
+// The purse counts up once it has risen into place (runSummary.css: `.rs-purse` rises at
+// 1080 ms for 520 ms); until then it holds at nothing.
+export const PURSE_COUNT_DELAY_MS = 1400;
+export const PURSE_COUNT_MS = 900;
 
 // More than this many faces and the strip drops to its small faces, so a full army stays short.
 export const RUN_SUMMARY_CROWD = 10;
@@ -103,7 +109,7 @@ function tilesBlock(model) {
   return node;
 }
 
-function purseBlock(model, notes) {
+function purseBlock(model, notes, still) {
   const node = section('rs-purse', 'Carried home');
   const coins = element('div', null, 'rs-coins');
   for (const coin of model.purse.coins) {
@@ -111,7 +117,16 @@ function purseBlock(model, notes) {
     card.dataset.currency = coin.key;
     const mark = element('i', null, 'rs-coin-face');
     mark.setAttribute('aria-hidden', 'true');
-    card.append(mark, element('b', coin.value), element('span', coin.label));
+    const amount = element('b', coin.value);
+    card.append(mark, amount, element('span', coin.label));
+    if (Number.isFinite(coin.amount))
+      showCount(amount, coin.amount, {
+        from: 0,
+        format: (n) => `+${n}`,
+        delayMs: PURSE_COUNT_DELAY_MS,
+        durationMs: PURSE_COUNT_MS,
+        still,
+      });
     coins.append(card);
   }
   node.append(heading(model.purse.heading), coins);
@@ -156,7 +171,7 @@ export function renderRunSummary(
   menu,
   scene,
   model,
-  { badge = '', notes = [], deeds = null, actions = [] } = {},
+  { badge = '', notes = [], deeds = null, actions = [], still } = {},
 ) {
   const grade = model.grade
     ? runCreditsSection({ grade: model.grade, details: [] }, model.rung, { title: 'Run grade' })
@@ -172,7 +187,7 @@ export function renderRunSummary(
     if (isPrimary && !primary) primary = press;
     way.append(press);
   }
-  run.append(tilesBlock(model), purseBlock(model, notes), way);
+  run.append(tilesBlock(model), purseBlock(model, notes, still), way);
   const cols = element('div', null, 'rs-cols');
   if (people.childElementCount) cols.append(people);
   else cols.classList.add('is-single');

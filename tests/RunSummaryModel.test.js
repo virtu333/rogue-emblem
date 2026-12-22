@@ -10,6 +10,8 @@ import {
   runTiles,
 } from '../src/ui/runSummaryModel.js';
 import {
+  PURSE_COUNT_DELAY_MS,
+  PURSE_COUNT_MS,
   RUN_SUMMARY_CROWD,
   mountRunSummaryPlate,
   renderRunSummary,
@@ -246,8 +248,8 @@ describe('the whole summary', () => {
     });
     expect(purse.heading).toEqual(['Carried home', '×0.80 First Light']);
     expect(purse.coins).toEqual([
-      { key: 'valor', label: 'Valor', value: '+640', tier: 'gold' },
-      { key: 'supply', label: 'Supply', value: '+212', tier: 'silver' },
+      { key: 'valor', label: 'Valor', amount: 640, value: '+640', tier: 'gold' },
+      { key: 'supply', label: 'Supply', amount: 212, value: '+212', tier: 'silver' },
     ]);
     expect(purse.total).toBe('Total: 1900 Valor · 880 Supply');
   });
@@ -339,6 +341,40 @@ describe('the summary on the page', () => {
     expect(ledger.querySelector('summary').textContent).toBe(model.ledger.summary);
     expect(ledger.querySelectorAll('dt')).toHaveLength(model.ledger.rows.length);
     expect(ledger.querySelectorAll('dd')).toHaveLength(model.ledger.rows.length);
+  });
+
+  it('the purse counts up from nothing once it has risen, unless the summary is still', () => {
+    const frames = [];
+    vi.stubGlobal('requestAnimationFrame', (fn) => frames.push(fn));
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+    const model = runSummaryModel(run(), {
+      result: 'victory',
+      rewards: { valor: 640, supply: 212 },
+      gameData,
+      now: NOW,
+    });
+    const coins = (m) => m.body.querySelectorAll('.rs-coin').map((c) => c.querySelector('b'));
+    const moving = menu();
+    // On the page, as the scene shows it: a count stops at once for a detached element.
+    document.body.append(moving.body);
+    renderRunSummary(moving, scene, model, { actions, still: false });
+    // The final words are there from the start; the count runs over them.
+    expect(coins(moving).map((b) => b.textContent)).toEqual(['+640', '+212']);
+    expect(frames).toHaveLength(2);
+    frames.splice(0).forEach((step) => step(0));
+    expect(coins(moving).map((b) => b.dataset.shown)).toEqual(['+0', '+0']);
+    frames.splice(0).forEach((step) => step(PURSE_COUNT_DELAY_MS + PURSE_COUNT_MS / 2));
+    const half = coins(moving).map((b) => Number(b.dataset.shown.slice(1)));
+    expect(half[0]).toBeGreaterThan(0);
+    expect(half[0]).toBeLessThan(640);
+    frames.splice(0).forEach((step) => step(PURSE_COUNT_DELAY_MS + PURSE_COUNT_MS));
+    expect(coins(moving).map((b) => b.dataset.shown)).toEqual([undefined, undefined]);
+    expect(frames).toHaveLength(0);
+
+    const still = menu();
+    renderRunSummary(still, scene, model, { actions, still: true });
+    expect(coins(still).map((b) => b.textContent)).toEqual(['+640', '+212']);
+    expect(frames).toHaveLength(0);
   });
 
   it(`more than ${RUN_SUMMARY_CROWD} faces take the small slot`, () => {

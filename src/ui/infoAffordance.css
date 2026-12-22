@@ -165,10 +165,8 @@
     transform: scaleX(1);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .re-info-card.is-holding::after {
-    animation: none;
-  }
+:where(html.re-still) .re-info-card.is-holding::after {
+  animation: none;
 }
 
 /* One-time tip teaching the hold gesture. */

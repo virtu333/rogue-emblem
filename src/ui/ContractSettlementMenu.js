@@ -25,6 +25,7 @@ import {
   contractSettlementCloseLabel,
   contractSettlementView,
 } from './contractSettlementModel.js';
+import { showRunGold } from './countUp.js';
 
 export class ContractSettlementMenu {
   constructor(controller) {
@@ -74,7 +75,7 @@ export class ContractSettlementMenu {
     const scroll = body.scrollTop;
     body.replaceChildren();
     this.primary = null;
-    this.gold.textContent = `${this.run.gold} G`;
+    showRunGold(this.gold, this.run);
     const view = this.view();
     this.closeButton.textContent = contractSettlementCloseLabel(view);
     if (!view) {

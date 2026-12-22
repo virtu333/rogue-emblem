@@ -106,7 +106,9 @@ describe('game identity', () => {
   });
 
   it('introduces the game by name in How to Play', () => {
-    expect(HOW_TO_PLAY_PAGES[0].lines[0].text).toBe(`${GAME_TITLE} is a tactical RPG with`);
+    expect(HOW_TO_PLAY_PAGES[0].paragraphs[0].text).toMatch(
+      new RegExp(`^${GAME_TITLE} is a tactical RPG `),
+    );
   });
 
   it('keeps the retired name out of shipped code and distribution metadata', () => {

@@ -8,6 +8,8 @@ import { compactDetailLayout, watchPortraitListLayout } from './portraitListLayo
 import { trackScrollEdges } from './scrollEdgeCue.js';
 import { CATEGORY_CURRENCY } from '../utils/constants.js';
 import { isRepeatableUpgrade } from '../engine/RepeatableUpgrades.js';
+import { markMenuEntering } from './menuMotion.js';
+import { showCount } from './countUp.js';
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const roman = (n) => ROMAN[n] || String(n);
 const categories = [
@@ -60,6 +62,7 @@ export class MobileUpgradeMenu {
     this.previousInput = this.scene.input.enabled;
     this.scene.input.enabled = false;
     this.root = node('section', 'mu-screen mu-upgrades');
+    this.endEntering = markMenuEntering(this.root);
     this.root.setAttribute('role', 'dialog');
     this.root.setAttribute('aria-modal', 'true');
     this.root.setAttribute('aria-label', 'Army upgrades');
@@ -120,6 +123,7 @@ export class MobileUpgradeMenu {
     this.copyEdges?.destroy();
     this.copyEdges = null;
     popInputScope(this);
+    this.endEntering?.();
     this.root.remove();
     this.scene.input.enabled = this.previousInput;
     this.scene.drawUI();
@@ -153,11 +157,12 @@ export class MobileUpgradeMenu {
     const currency = currencyName(currencyId);
     this.header.replaceChildren(node('h1', '', 'Army upgrades'));
     for (const cur of ['valor', 'supply']) {
-      const balance = node(
-        'span',
-        'mu-currency' + (cur === currencyId ? ' active' : ''),
-        `${currencyName(cur)} ${cur === 'valor' ? m.totalValor : m.totalSupply}`,
-      );
+      const balance = node('span', 'mu-currency' + (cur === currencyId ? ' active' : ''));
+      // A purchase counts the balance down from what this header showed before.
+      showCount(balance, cur === 'valor' ? m.totalValor : m.totalSupply, {
+        key: `${cur}:${m.storageKey || ''}`,
+        format: (n) => `${currencyName(cur)} ${n}`,
+      });
       balance.dataset.currency = cur;
       this.header.append(balance);
     }

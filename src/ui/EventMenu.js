@@ -50,6 +50,7 @@ import {
   eventTellModel,
   eventTrailModel,
 } from './eventMenuModel.js';
+import { showRunGold } from './countUp.js';
 
 export class EventMenu {
   constructor(controller) {
@@ -116,7 +117,7 @@ export class EventMenu {
     body.replaceChildren();
     this.primary = null;
     const run = this.run;
-    this.gold.textContent = `${run.gold} G`;
+    showRunGold(this.gold, run);
     const view = eventView(run, this.nodeId);
     this.closeButton.textContent = eventCloseLabel(view);
     if (!view) {

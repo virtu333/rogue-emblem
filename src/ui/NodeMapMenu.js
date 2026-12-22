@@ -34,6 +34,7 @@ import {
 import { contractChipModel, owedContractChipModel } from './eventMenuModel.js';
 import { riteChipModel } from './riteModel.js';
 import { riteNoteContent } from './RiteView.js';
+import { showRunGold } from './countUp.js';
 
 const ECLIPSE_TOAST_MS = 4200;
 // How long an event's change to the route (a new road, a redrawn place) stays ringed.
@@ -191,9 +192,12 @@ export class NodeMapMenu {
     const header = element('header', null, 're-header re-loom-header');
     const meta = element('div', null, 're-loom-meta');
     if (eclipse) meta.append(createEclipseMedallion(eclipse, () => this._openEclipse()));
-    meta.append(
-      element('span', `${Number(rm.gold || 0).toLocaleString('en-US')} G`, 're-loom-gold'),
-    );
+    // The coin is the chip's own ::before; the number counts in a span of its own.
+    const gold = element('span', null, 're-loom-gold');
+    const goldValue = element('span');
+    gold.append(goldValue);
+    showRunGold(goldValue, rm, (n) => `${n.toLocaleString('en-US')} G`);
+    meta.append(gold);
     meta.append(
       element(
         'span',

@@ -423,8 +423,6 @@
 .mr-hero.is-still .ch-sprite {
   animation: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  .mr-hero .ch-sprite {
-    animation: none;
-  }
+:where(html.re-still) .mr-hero .ch-sprite {
+  animation: none;
 }

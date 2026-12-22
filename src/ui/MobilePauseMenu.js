@@ -6,6 +6,7 @@ import { createEclipseSunCanvas } from '../art/eclipse/eclipseSun.js';
 import { menuGlyph } from './menuGlyphs.js';
 import { pauseRunCardSource } from './pauseRunCardModel.js';
 import { unitPortrait } from './unitPortrait.js';
+import { markMenuEntering } from './menuMotion.js';
 
 /**
  * The run's burdens under the pause note (Burdens.describeBurdens), its open contract and, in the
@@ -205,6 +206,7 @@ export class MobilePauseMenu {
     this.previousFocus = document.activeElement;
     this.root = document.createElement('section');
     this.root.className = 'mp-backdrop';
+    this.endEntering = markMenuEntering(this.root);
     this.root.setAttribute('role', 'dialog');
     this.root.setAttribute('aria-modal', 'true');
     this.root.setAttribute('aria-label', 'Paused');
@@ -343,6 +345,9 @@ export class MobilePauseMenu {
     const hidden = o.hasActiveSubOverlay() || !hasInputFocus(o);
     const wasHidden = this.root.hidden;
     this.root.hidden = hidden;
+    // Back from a screen it opened (Settings, Help): the card is simply there again, with no
+    // second fade over the battle (menuMotion.css skips a swap's).
+    if (wasHidden && !hidden) this.root.classList.add('is-swapping');
     for (const obj of [...o.objects, ...o.confirmObjects]) obj.setVisible?.(false);
     o._focus?.setRingVisible(false);
     if (hidden) return;
@@ -420,6 +425,7 @@ export class MobilePauseMenu {
   destroy() {
     if (this.destroyed) return;
     this.destroyed = true;
+    this.endEntering?.();
     this.overlay.scene.game.events.off('poststep', this.tick);
     this.overlay.scene.events.off('shutdown', this.shutdown);
     this.root.remove();
