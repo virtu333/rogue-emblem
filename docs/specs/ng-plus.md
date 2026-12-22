@@ -384,8 +384,10 @@ at the run's end.
   each `refresh` entry as `keptUids`); a refresh written without that list (a run started before
   this) still replaces the record's items whole, as before.
 - **Words.** The difficulty screen's NG+ line names each kept legend that rides and its keeper
-  ("Kept legends ride along, so you won't find another copy this run: Ragnarok (Edric)."); the
-  Pack warns under a riding legend; "Who rides again?" explains a legend picked to keep; a
+  ("Kept legends ride along, so you won't find another copy this run: Ragnarok (Edric). To find
+  one fresh, leave it home in its keeper's Pack at the Barracks."); the
+  Pack warns under a riding legend and, left home, says a run can drop a fresh copy; "Who
+  rides again?" marks a legend "One per run" on its keep button and explains it once picked; a
   reward's notes under the cards say the one-per-run rule in full (a phone's card can clip its
   tag row).
 - A build from before the Pack drops `pack` when it rewrites the record, so the item simply rides

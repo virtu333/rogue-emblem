@@ -292,7 +292,7 @@ describe('the NG+ screens name the kept legends', () => {
     );
     const note = ngPlusRunNote(meta);
     expect(note).toContain(
-      "you won't find another copy this run: Breachbolt (Edric), Starfall (Ilse).",
+      "you won't find another copy this run: Breachbolt (Edric), Starfall (Ilse). To find one fresh, leave it home in its keeper's Pack at the Barracks.",
     );
     expect(note).not.toContain('Ragnarok');
     expect(note).not.toContain('Firstwind');
@@ -319,7 +319,10 @@ describe('the NG+ screens name the kept legends', () => {
     setKeptItemHome(state, lordRecordId('Edric'), 'itm_bb', true);
     pack = barracksView(state, data).records[0].pack;
     expect(pack.items[0].label).toBe('Breachbolt · Left home');
-    expect(pack.legendNote).toBe('');
+    // Left home, the Pack says what that buys: the run is free to drop one.
+    expect(pack.legendNote).toBe(
+      'Breachbolt stays in the Barracks, so a run can drop a fresh copy.',
+    );
   });
 
   it('a tap takes a weapon round bag, held, convoy, home; an accessory worn and home', () => {
@@ -371,8 +374,10 @@ describe('the NG+ screens name the kept legends', () => {
     };
     const legend = candidateDetail(state, 'u1', { itemUid: 'itm_bb' }, data);
     expect(legend.itemNote).toBe(
-      'Breachbolt is one per run: in a run it rides in, no other copy turns up. Leave it home from the Barracks to find it fresh.',
+      'Breachbolt is one per run: in a run it rides in, no other copy turns up. Leave it home from their Pack in the Barracks to find it fresh.',
     );
     expect(candidateDetail(state, 'u1', { itemUid: 'itm_ss' }, data).itemNote).toBe('');
+    // The rule is on the button before the pick, so the player chooses knowing it.
+    expect(legend.items.map((i) => i.label)).toEqual(['Breachbolt · One per run', 'Steel Sword']);
   });
 });
