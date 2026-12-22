@@ -1,3 +1,4 @@
+import { rewardDetailText } from './rewardDetailText.js';
 import { forgeChangeSections, forgeImpactSegments } from './itemDecisionText.js';
 import {
   changeLine,
@@ -118,7 +119,7 @@ export class MobileRewards {
     return b;
   }
   open() {
-    if (this.visible || this.scene._lootResolving || this.scene._lootCleanedUp) return;
+    if (this.visible) return;
     this.visible = true;
     this.previousFocus = document.activeElement;
     this.overlayToken = pushOverlay(this.overlayScene, {
@@ -148,7 +149,6 @@ export class MobileRewards {
       }
     });
     document.getElementById('game-wrapper').append(this.root);
-    for (const obj of this.controller.lootGroup) obj.setVisible(false);
     pushInputScope(this, (action, payload) => {
       if (action === InputAction.PAUSE) this.openReference('Menu');
       // L2 reads the card under the cursor in full (the pad's long press).
@@ -276,7 +276,7 @@ export class MobileRewards {
           ? 'The gold reward pays more.'
           : 'Pass on the remaining rewards and add this gold to your vault.'
         : c.item
-          ? scene._getLootTooltipText(c, c.item)
+          ? rewardDetailText(scene.gameData, c, c.item)
           : 'Gold is added to your vault. Team XP is shared with your roster.';
     // The spoils as cards: art, rarity frame, what it does, and for whom. Upright
     // they are a list that scrolls, its edges fading while there is more.

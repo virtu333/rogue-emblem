@@ -129,8 +129,6 @@ function startedScene() {
     'requestVisionRewind',
     'refreshEndTurnControl',
     'openUnitDetailOverlay',
-    'showLootRoster',
-    'hideLootRoster',
     '_cycleForecastWeapon',
     '_playBossEnrageFx',
   ])

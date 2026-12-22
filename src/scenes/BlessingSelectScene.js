@@ -1,6 +1,4 @@
-import { hasDOMHost } from '../utils/domUI.js';
 import { RunSetupMenu } from '../ui/RunSetupMenu.js';
-import { UI_PALETTE, UI_HEX, applyTextResolution } from '../utils/uiStyles.js';
 // BlessingSelectScene — Choose a shrine blessing before the run begins
 
 import Phaser from 'phaser';
@@ -10,10 +8,7 @@ import { deleteRunSave } from '../cloud/CloudSync.js';
 import { recordBlessingSelection } from '../utils/blessingAnalytics.js';
 import { presentGiftReveal } from '../ui/GiftReveal.js';
 import { giftRevealModel } from '../ui/giftRevealModel.js';
-import { blessingPriceKind } from '../ui/choiceContent.js';
 import { transitionToScene, TRANSITION_REASONS } from '../utils/SceneRouter.js';
-import { InputAction } from '../utils/InputActions.js';
-import { pushInputScope, popInputScope } from '../utils/inputFocus.js';
 import { devRoutesEnabled } from '../utils/devRoutes.js';
 import {
   clearPendingRunSeed,
@@ -43,14 +38,6 @@ export function devRunSeedParam(search = globalThis.location?.search, env = impo
   return Number.isFinite(seed) ? seed : null;
 }
 
-const TIER_COLORS = {
-  1: { label: '#88ffbb', border: 0x2c7a4a, bg: 0x14281f },
-  2: { label: '#9ed5ff', border: 0x2f5c88, bg: 0x132234 },
-  3: { label: '#ffd68a', border: 0x8c6430, bg: 0x302312 },
-  4: { label: '#ff9ea7', border: 0x8e2f45, bg: 0x341521 },
-  gift: { label: '#dcaaf0', border: 0x6a3f86, bg: 0x261734 },
-};
-
 export class BlessingSelectScene extends Phaser.Scene {
   constructor() {
     super('BlessingSelect');
@@ -76,6 +63,7 @@ export class BlessingSelectScene extends Phaser.Scene {
     const audio = this.registry.get('audio');
     if (audio) audio.playMusic(MUSIC.shrine, this);
 
+    // The menu takes the keys while it holds the focus; these answer once the focus is off it.
     this._onKeyUp = () => this._navigate(-1);
     this._onKeyDown = () => this._navigate(1);
     this._onKeyEnter = () => this._confirm();
@@ -89,8 +77,6 @@ export class BlessingSelectScene extends Phaser.Scene {
         keyboard.off('keydown-ENTER', this._onKeyEnter);
         keyboard.off('keydown-ESC', this._onKeyEsc);
       }
-      popInputScope(this);
-      this._onInputActionBound = null;
       this._onKeyUp = null;
       this._onKeyDown = null;
       this._onKeyEnter = null;
@@ -107,26 +93,7 @@ export class BlessingSelectScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-ENTER', this._onKeyEnter);
     this.input.keyboard.on('keydown-ESC', this._onKeyEsc);
 
-    // Gamepad: blessings are a vertical list, so NAVIGATE.dy browses; route into
-    // the SAME _navigate/_confirm/_back the keyboard uses. Released on shutdown.
-    this._onInputActionBound = (action, payload) => this._onInputAction(action, payload);
-    pushInputScope(this, this._onInputActionBound);
-
     this._draw();
-  }
-
-  _onInputAction(action, payload) {
-    switch (action) {
-      case InputAction.NAVIGATE:
-        if (payload?.dy) this._navigate(payload.dy);
-        break;
-      case InputAction.CONFIRM:
-        this._confirm();
-        break;
-      case InputAction.CANCEL:
-        this._back();
-        break;
-    }
   }
 
   _rebuildRunManager() {
@@ -263,7 +230,7 @@ export class BlessingSelectScene extends Phaser.Scene {
         gameData: this.gameData,
         runManager: this.runManager,
       },
-      { reason: TRANSITION_REASONS.BEGIN_RUN, retryBlocked: hasDOMHost() },
+      { reason: TRANSITION_REASONS.BEGIN_RUN, retryBlocked: true },
     )
       .then((ok) => {
         if (!ok) {
@@ -311,266 +278,15 @@ export class BlessingSelectScene extends Phaser.Scene {
         ngPlusRun: this.ngPlusPreference,
         omensChoice: this.omens,
       },
-      { reason: TRANSITION_REASONS.BACK, retryBlocked: hasDOMHost() },
+      { reason: TRANSITION_REASONS.BACK, retryBlocked: true },
     ).then((ok) => {
       if (!ok) this.isTransitioning = false;
     });
   }
 
   _draw() {
-    if (hasDOMHost()) {
-      if (!this.domSetup || this.domSetup.surface.destroyed)
-        this.domSetup = new RunSetupMenu(this, 'blessing');
-      this.domSetup.render();
-      return;
-    }
-    this.children.removeAll(true);
-
-    const w = this.cameras.main.width;
-    const h = this.cameras.main.height;
-    const cx = w / 2;
-
-    // Background
-    this.add.rectangle(cx, h / 2, w, h, UI_HEX.bg);
-
-    // Panel
-    const panelW = Math.min(600, w - 40);
-    const panelH = Math.min(410, h - 60);
-    const panelTop = (h - panelH) / 2;
-    const panelBottom = panelTop + panelH;
-    this.add
-      .rectangle(cx, h / 2, panelW, panelH, 0x0e1322, 0.96)
-      .setStrokeStyle(2, UI_HEX.accent, 0.9);
-
-    // Header
-    const headerY = panelTop + 24;
-    this.add.rectangle(cx, headerY, panelW - 24, 30, 0x1a2138).setStrokeStyle(1, 0x3d4a77);
-    applyTextResolution(
-      this.add.text(cx, headerY, 'Shrine Blessing', {
-        fontFamily: 'Arial',
-        fontSize: '17px',
-        color: UI_PALETTE.accent,
-        fontStyle: 'bold',
-      }),
-    ).setOrigin(0.5);
-
-    const subtitleY = panelTop + 52;
-    applyTextResolution(
-      this.add.text(
-        cx,
-        subtitleY,
-        'Select one blessing to shape this run. Or skip for a neutral start.',
-        {
-          fontFamily: 'Arial',
-          fontSize: '11px',
-          color: UI_PALETTE.muted,
-        },
-      ),
-    ).setOrigin(0.5);
-
-    const dividerY = panelTop + 68;
-    this.add.rectangle(cx, dividerY, panelW - 28, 1, UI_HEX.lineSoft);
-
-    // Blessing cards
-    const cardW = panelW - 28;
-    const skipY = panelBottom - 62;
-    const cardsTop = dividerY + 16;
-    const cardsBottom = skipY - 18;
-    const cardGap = 10;
-    // The gift (when offered) is a card after the blessings: its badge says Gift, its foot Catch.
-    const cards = [
-      ...this.options,
-      ...(this.gift
-        ? [
-            {
-              ...this.gift,
-              tier: 'gift',
-              rolledCost: { label: this.gift.catch?.label || '', effects: [], kind: 'gift' },
-            },
-          ]
-        : []),
-    ];
-    const slotCount = Math.max(cards.length, 1);
-    // Four cards (a gift beside three blessings) are compact so they fit above Skip: a shorter
-    // minimum, the boon a line under the name, the cost on the card's last line. Three keep
-    // their layout.
-    const compact = slotCount > 3;
-    const cardH = Math.min(
-      86,
-      Math.max(
-        compact ? 50 : 68,
-        Math.floor((cardsBottom - cardsTop - cardGap * (slotCount - 1)) / slotCount),
-      ),
-    );
-    const totalCardsH = cardH * slotCount + cardGap * (slotCount - 1);
-    let y = cardsTop + Math.floor((cardsBottom - cardsTop - totalCardsH) / 2);
-
-    for (let i = 0; i < cards.length; i++) {
-      const blessing = cards[i];
-      const isSelected = i === this.selectedIndex;
-      const tierStyle = TIER_COLORS[blessing.tier] || TIER_COLORS[1];
-      const cardCY = y + cardH / 2;
-
-      const card = this.add
-        .rectangle(cx, cardCY, cardW, cardH, tierStyle.bg)
-        .setStrokeStyle(isSelected ? 2 : 1, isSelected ? UI_HEX.accent : tierStyle.border);
-
-      card.setInteractive({ useHandCursor: true });
-      card.on('pointerdown', () => this._select(i));
-
-      const left = cx - cardW / 2 + 12;
-      const right = cx + cardW / 2 - 12;
-      const row1Y = y + 10;
-
-      // Tier badge
-      applyTextResolution(
-        this.add.text(left, row1Y, blessing.tier === 'gift' ? 'Gift' : `T${blessing.tier}`, {
-          fontFamily: 'Arial',
-          fontSize: '10px',
-          color: '#0b101f',
-          backgroundColor: tierStyle.label,
-          padding: { x: 5, y: 2 },
-          fontStyle: 'bold',
-        }),
-      );
-
-      // Name
-      const nameX = left + 38;
-      applyTextResolution(
-        this.add.text(nameX, row1Y + 1, blessing.name, {
-          fontFamily: 'Arial',
-          fontSize: '12px',
-          color: UI_PALETTE.text,
-          fontStyle: 'bold',
-        }),
-      );
-
-      // Description
-      const descWrapWidth = Math.max(150, cardW - 38 - 80);
-      const hasCostLine =
-        typeof blessing?.rolledCost?.label === 'string' &&
-        blessing.rolledCost.label.trim().length > 0;
-      const descFontSize = cardH < 76 ? '9px' : '10px';
-      const descY = compact ? row1Y + 16 : row1Y + 20;
-      const costY = compact ? y + cardH - 14 : row1Y + cardH - 34;
-      const desc = applyTextResolution(
-        this.add.text(nameX, descY, blessing.description || '-', {
-          fontFamily: 'Arial',
-          fontSize: descFontSize,
-          color: UI_PALETTE.muted,
-          wordWrap: { width: descWrapWidth, useAdvancedWrap: true },
-        }),
-      );
-      // Truncate if too tall
-      let guard = 0;
-      const maxDescHeight = compact
-        ? Math.max(11, (hasCostLine ? costY : y + cardH - 4) - descY - 1)
-        : hasCostLine
-          ? Math.max(12, cardH - 48)
-          : Math.max(18, cardH - 34);
-      while (desc.height > maxDescHeight && desc.text.length > 8 && guard < 40) {
-        const next = `${desc.text.slice(0, -4).trimEnd()}...`;
-        if (next === desc.text) break;
-        desc.setText(next);
-        guard++;
-      }
-      if (hasCostLine) {
-        applyTextResolution(
-          this.add.text(
-            nameX,
-            costY,
-            `${blessingPriceKind(blessing)}: ${blessing.rolledCost.label}`,
-            {
-              fontFamily: 'Arial',
-              fontSize: '9px',
-              color: '#c8a27b',
-            },
-          ),
-        );
-      }
-
-      // Select button
-      const pickBtn = applyTextResolution(
-        this.add.text(right, cardCY, isSelected ? '\u25b6 Selected' : '[Select]', {
-          fontFamily: 'Arial',
-          fontSize: '11px',
-          color: isSelected ? UI_PALETTE.accent : UI_PALETTE.good,
-          backgroundColor: isSelected ? '#2f5d39' : '#21442a',
-          padding: { x: 8, y: 4 },
-        }),
-      )
-        .setOrigin(1, 0.5)
-        .setInteractive({ useHandCursor: true });
-
-      pickBtn.on('pointerover', () => {
-        pickBtn.setColor(UI_PALETTE.accent);
-        card.setStrokeStyle(2, UI_HEX.accent);
-      });
-      pickBtn.on('pointerout', () => {
-        if (i !== this.selectedIndex) {
-          pickBtn.setColor(UI_PALETTE.good);
-          card.setStrokeStyle(1, tierStyle.border);
-        }
-      });
-      pickBtn.on('pointerdown', () => this._select(i));
-
-      y += cardH + cardGap;
-    }
-
-    // Skip option
-    const isSkipSelected = this.selectedIndex >= this._skipIndex();
-    const skipBtn = applyTextResolution(
-      this.add.text(
-        cx,
-        skipY,
-        isSkipSelected ? '\u25b6 Skip Blessing (Selected)' : '[Skip Blessing]',
-        {
-          fontFamily: 'Arial',
-          fontSize: '12px',
-          color: isSkipSelected ? UI_PALETTE.accent : UI_PALETTE.text,
-          backgroundColor: isSkipSelected ? '#3a4053' : '#2a2f3f',
-          padding: { x: 10, y: 4 },
-        },
-      ),
-    )
-      .setOrigin(0.5)
-      .setInteractive({ useHandCursor: true });
-    skipBtn.on('pointerover', () => skipBtn.setColor(UI_PALETTE.accent));
-    skipBtn.on('pointerout', () => {
-      if (!isSkipSelected) skipBtn.setColor(UI_PALETTE.text);
-    });
-    skipBtn.on('pointerdown', () => this._select(this._skipIndex()));
-
-    // Bottom buttons
-    const bottomY = panelBottom - 30;
-    const confirmBtn = applyTextResolution(
-      this.add.text(cx - 80, bottomY, '[ Confirm ]', {
-        fontFamily: 'Arial',
-        fontSize: '16px',
-        color: UI_PALETTE.good,
-        backgroundColor: '#000000aa',
-        padding: { x: 14, y: 8 },
-      }),
-    )
-      .setOrigin(0.5)
-      .setInteractive({ useHandCursor: true });
-    confirmBtn.on('pointerover', () => confirmBtn.setColor(UI_PALETTE.accent));
-    confirmBtn.on('pointerout', () => confirmBtn.setColor(UI_PALETTE.good));
-    confirmBtn.on('pointerdown', () => this._confirm());
-
-    const backBtn = applyTextResolution(
-      this.add.text(cx + 80, bottomY, '[ Back ]', {
-        fontFamily: 'Arial',
-        fontSize: '16px',
-        color: UI_PALETTE.text,
-        backgroundColor: '#000000aa',
-        padding: { x: 14, y: 8 },
-      }),
-    )
-      .setOrigin(0.5)
-      .setInteractive({ useHandCursor: true });
-    backBtn.on('pointerover', () => backBtn.setColor(UI_PALETTE.accent));
-    backBtn.on('pointerout', () => backBtn.setColor(UI_PALETTE.text));
-    backBtn.on('pointerdown', () => this._back());
+    if (!this.domSetup || this.domSetup.surface.destroyed)
+      this.domSetup = new RunSetupMenu(this, 'blessing');
+    this.domSetup.render();
   }
 }

@@ -384,8 +384,6 @@ export function reflowLines(lines) {
   return out;
 }
 
-// Reuse existing compendium formatting without building hidden Phaser text.
-// The receiver inherits the formatter methods and data, and owns only _text.
 // Tabs whose entries are things the game draws as items (their icon and picture).
 const ART_TABS = { weapons: 'item', items: 'item', blessings: 'blessing' };
 
@@ -413,6 +411,10 @@ function artCarrierLines(controller, view, art, arts) {
   return [`Carried by: ${names.join(', ')}`];
 }
 
+/**
+ * One Compendium tab's entries for the menu. The view inherits the controller's data and
+ * rules, and holds only which tab and filter is being read.
+ */
 export function compendiumEntries(controller, tab, filter, tabKey = null) {
   const artKind = ART_TABS[tabKey] || null;
   const view = Object.create(controller);
@@ -435,15 +437,7 @@ export function compendiumEntries(controller, tab, filter, tabKey = null) {
     const art = artKind ? { subject: item, kind: artKind } : null;
     if (item.referenceLines)
       return { name: item.name, summary: item.type, lines: item.referenceLines, art };
-    const lines = [];
-    view._text = (_x, _y, text) => {
-      if (text != null && text !== '') lines.push(String(text));
-    };
-    view._renderLoreLine = (entry) => {
-      if (entry.lore) lines.push(entry.lore);
-    };
-    view._wrapLore = (text) => (text ? [text] : []);
-    view._renderItems([item], 0, 0, 560);
+    const lines = view._entryLines(key, item).filter(Boolean).map(String);
     // A weapon's own arts (the legendaries'), read as the shop and rewards read them.
     if (key === 'weapons')
       for (const id of resolveWeaponArtIds(item, arts)) {

@@ -4,7 +4,6 @@ const mocks = vi.hoisted(() => ({
   native: vi.fn(),
   deleteCloud: vi.fn(),
   fetch: vi.fn(),
-  dom: vi.fn(),
   dialog: vi.fn(),
   mirrorAvailable: true,
 }));
@@ -16,13 +15,12 @@ vi.mock('../src/utils/nativeSaveMirror.js', () => ({
   nativeCapacitor: mocks.native,
   getNativeSaveMirror: () => (mocks.mirrorAvailable ? { ensureDurable: mocks.durable } : null),
 }));
-vi.mock('../src/utils/domUI.js', () => ({ hasDOMHost: mocks.dom }));
 vi.mock('../src/ui/RunFlowMenus.js', () => ({ slotDialog: mocks.dialog }));
 import { archiveAndDiscardSlot, retireSlotArchive } from '../src/engine/SlotRecovery.js';
 import { prepareRecoveryLogout } from '../src/engine/SlotManager.js';
 import { showSlotRecovery } from '../src/ui/SlotRecoveryDialog.js';
 
-let values, scene, buttons;
+let values, scene;
 const META = 'emblem_rogue_slot_1_meta';
 const RUN = 'emblem_rogue_slot_1_run';
 const ARCHIVE = 'emblem_rogue_slot_1_quarantine';
@@ -30,8 +28,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.mirrorAvailable = true;
   mocks.native.mockReturnValue({});
-  mocks.dom.mockReturnValue(false);
-  mocks.dialog.mockImplementation((_scene, _title, _body, actions) => ({ actions }));
+  // The dialog as the menu receives it: what it says and the actions it offers.
+  mocks.dialog.mockImplementation((_scene, title, body, actions) => ({ title, body, actions }));
   values = new Map([
     [META, '{bad'],
     [RUN, '{"gold":137}'],
@@ -41,35 +39,23 @@ beforeEach(() => {
     setItem: (key, raw) => values.set(key, raw),
     removeItem: (key) => values.delete(key),
   });
-  const display = (copy) => {
-    const object = { copy, destroy: vi.fn(), handlers: {} };
-    for (const key of ['setOrigin', 'setDepth', 'setInteractive']) object[key] = () => object;
-    object.on = (event, act) => {
-      object.handlers[event] = act;
-      return object;
-    };
-    return object;
-  };
   scene = {
-    cameras: { main: { centerX: 320, centerY: 240 } },
     sys: { isActive: () => true },
-    add: { rectangle: () => display(), text: (_x, _y, copy) => display(copy) },
     registry: { get: () => null },
     drawSlots: vi.fn(),
     requestCancel: () => {
-      scene.confirmDialog = null;
-    },
-    _setDialogFocus: (entries) => {
-      buttons = entries;
+      scene.nativeDialog = null;
     },
   };
 });
 afterEach(() => vi.unstubAllGlobals());
-function activate(label) {
-  const button = buttons.find((b) => b.copy === `[ ${label} ]`);
-  expect(button, label).toBeDefined();
-  return button.handlers.pointerdown();
+/** The open dialog's action by its button's label. */
+function action(label) {
+  const entry = scene.nativeDialog.actions.find(([name]) => name === label);
+  expect(entry, label).toBeDefined();
+  return entry[1];
 }
+const activate = (label) => action(label)();
 function confirmDiscard() {
   showSlotRecovery(scene, 1);
   activate('Archive and discard…');
@@ -106,13 +92,9 @@ describe('native recovery discard', () => {
       mocks.durable.mockResolvedValue(kind !== 'failed device backup');
       showSlotRecovery(scene, 1);
       if (kind === 'offline')
-        expect(scene.confirmDialog.some((o) => o.copy?.includes('You are playing offline'))).toBe(
-          true,
-        );
+        expect(scene.nativeDialog.body.includes('You are playing offline')).toBe(true);
       activate('Release reservation…');
-      expect(scene.confirmDialog.some((o) => o.copy?.includes('may replace that cloud copy'))).toBe(
-        true,
-      );
+      expect(scene.nativeDialog.body.includes('may replace that cloud copy')).toBe(true);
       expect(values.has(key)).toBe(true);
       activate('Keep reservation');
       expect(values.has(key)).toBe(true);
@@ -168,11 +150,9 @@ describe('native recovery discard', () => {
       }
       if (kind === 'failed acknowledgement') {
         await vi.waitFor(() =>
-          expect(
-            scene.confirmDialog.some((o) =>
-              o.copy?.includes('Device backup could not verify release'),
-            ),
-          ).toBe(true),
+          expect(scene.nativeDialog.body.includes('Device backup could not verify release')).toBe(
+            true,
+          ),
         );
         expect(values.get(ownerKey)).toBe(originalOwner);
         expect(values.get(pendingKey)).toBe(pending);
@@ -213,7 +193,7 @@ describe('native recovery discard', () => {
       expect(values.has(ownerKey)).toBe(false);
       if (kind.includes('cancel')) scene.requestCancel();
       if (kind === 'restart') {
-        scene.confirmDialog = [];
+        scene.nativeDialog = {};
         scene.sys.isActive = () => false;
       }
       if (kind.includes('new save')) {
@@ -265,7 +245,9 @@ describe('native recovery discard', () => {
     values.set(RUN, 'original'.repeat(100000));
     const before = new Map(values);
     showSlotRecovery(scene, 1);
-    expect(buttons.some((entry) => entry.copy === '[ Release on this device only… ]')).toBe(true);
+    expect(
+      scene.nativeDialog.actions.some(([label]) => label === 'Release on this device only…'),
+    ).toBe(true);
     expect(values).toEqual(before);
   });
 
@@ -294,14 +276,13 @@ describe('native recovery discard', () => {
     confirmDiscard();
     await vi.waitFor(() => expect(scene._recoveryAttempt).toBeNull());
     showSlotRecovery(scene, 1);
-    expect(buttons.some((entry) => entry.copy === '[ Free slot… ]')).toBe(true);
-    expect(buttons.some((entry) => entry.copy === '[ Remove copy only… ]')).toBe(false);
+    expect(scene.nativeDialog.actions.some(([label]) => label === 'Free slot…')).toBe(true);
+    expect(scene.nativeDialog.actions.some(([label]) => label === 'Remove copy only…')).toBe(false);
     expect(values.has(ARCHIVE)).toBe(true);
   });
   it.each([false, true])(
     'native never offers blob export attestation, and oversized originals offer Keep only (%s)',
     (oversized) => {
-      mocks.dom.mockReturnValue(true);
       if (oversized) values.set(RUN, 'original'.repeat(100000));
       const before = new Map(values);
       showSlotRecovery(scene, 1);
@@ -417,8 +398,7 @@ describe('native recovery discard', () => {
   it('ignores a stale discard confirmation after the dialog was cancelled', () => {
     showSlotRecovery(scene, 1);
     activate('Archive and discard…');
-    const oldConfirm = buttons.find((b) => b.copy === '[ Archive and discard ]').handlers
-      .pointerdown;
+    const oldConfirm = action('Archive and discard');
     scene.requestCancel();
     showSlotRecovery(scene, 1);
     const before = new Map(values);
@@ -432,8 +412,7 @@ describe('native recovery discard', () => {
     confirmDiscard();
     await vi.waitFor(() => expect(scene._recoveryAttempt).toBeNull());
     activate('Free slot…');
-    const oldConfirm = buttons.find((b) => b.copy === '[ Delete copy and free slot ]').handlers
-      .pointerdown;
+    const oldConfirm = action('Delete copy and free slot');
     scene.requestCancel();
     showSlotRecovery(scene, 1);
     const before = new Map(values);
@@ -472,7 +451,7 @@ describe('native recovery discard', () => {
     const cloud = { userId: 'tester' };
     scene.registry.get = () => cloud;
     activate('Free slot…');
-    expect(scene.confirmDialog.some((o) => o.copy?.includes('Cloud saves are kept'))).toBe(true);
+    expect(scene.nativeDialog.body.includes('Cloud saves are kept')).toBe(true);
     activate('Delete copy and free slot');
     await vi.waitFor(() => expect(scene._recoveryAttempt).toBeNull());
     expect(values.has(ARCHIVE)).toBe(false);
@@ -492,7 +471,7 @@ describe('native recovery discard', () => {
     await vi.waitFor(() => expect(scene._recoveryAttempt).toBeNull());
     expect(values.get(META)).toBe('{bad');
     expect(values.get(RUN)).toBe('{"gold":137}');
-    expect(scene.confirmDialog.some((o) => o.copy?.includes('could not be verified'))).toBe(true);
+    expect(scene.nativeDialog.body.includes('could not be verified')).toBe(true);
   });
 
   it('removes canonical keys only after the acknowledged copy matches exactly', async () => {
@@ -520,7 +499,7 @@ describe('native recovery discard', () => {
       if (kind === 'cancel') scene.requestCancel();
       else {
         scene._recoveryAttempt = null;
-        scene.confirmDialog = [];
+        scene.nativeDialog = {};
       }
       resolve(true);
       await vi.waitFor(() => expect(scene._recoveryAttempt).toBeNull());

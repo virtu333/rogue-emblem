@@ -1036,12 +1036,7 @@ export class InputController {
       const start = scene._touchHoldStart;
       scene._touchHoldTimer = null;
       if (!start) return;
-      if (
-        scene.unitDetailOverlay?.visible ||
-        scene.pauseOverlay?.visible ||
-        scene.lootSettingsOverlay
-      )
-        return;
+      if (scene.unitDetailOverlay?.visible || scene.pauseOverlay?.visible) return;
       const world = this._screenToWorld(start.x, start.y);
       if (world && this._showInspectionAtPixel(world.x, world.y)) {
         scene._touchHoldTriggered = true;

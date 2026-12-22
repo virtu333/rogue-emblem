@@ -9,13 +9,9 @@ vi.mock('../src/utils/SceneRouter.js', async () => {
   const actual = await vi.importActual('../src/utils/SceneRouter.js');
   return { ...actual, transitionToScene: vi.fn(async () => true) };
 });
-vi.mock('../src/ui/RosterOverlay.js', async () => {
-  const actual = await vi.importActual('../src/ui/RosterOverlay.js');
-  return actual;
-});
 
 import { BattleScene } from '../src/scenes/BattleScene.js';
-import { RosterOverlay } from '../src/ui/RosterOverlay.js';
+import { rosterItemAction } from '../src/engine/RosterInventory.js';
 import { equipAccessory, unequipAccessory } from '../src/engine/UnitManager.js';
 import { applyCombatHP, applyCombatSideHP } from '../src/engine/UnitHealth.js';
 import { resolveCombat } from '../src/engine/Combat.js';
@@ -280,17 +276,17 @@ describe('the arena applies a bout like a battle does', () => {
 
 describe('the roster’s item heal settles the debt on a heal to full', () => {
   it('a Poultice that fills the unit forgives it; one that falls short keeps it', () => {
-    const overlay = Object.create(RosterOverlay.prototype);
-    Object.assign(overlay, {
-      scene: { registry: { get: () => null } },
-      _showBanner() {},
-      refresh() {},
-    });
+    const drink = (unit) => {
+      const poultice = { name: 'Poultice', type: 'Consumable', effect: 'heal', value: 10, uses: 3 };
+      unit.consumables = [poultice];
+      expect(rosterItemAction({ roster: [unit] }, unit, poultice, 'use')).toBe('');
+      expect(poultice.uses).toBe(2);
+    };
     const full = debtor(15);
-    overlay._useHealItem(full, { name: 'Poultice', effect: 'heal', value: 10, uses: 3 });
+    drink(full);
     expect([full.currentHP, full._accessoryHpOwed]).toEqual([20, undefined]);
     const short = debtor(5);
-    overlay._useHealItem(short, { name: 'Poultice', effect: 'heal', value: 10, uses: 3 });
+    drink(short);
     expect([short.currentHP, short._accessoryHpOwed]).toEqual([15, 5]);
   });
 });

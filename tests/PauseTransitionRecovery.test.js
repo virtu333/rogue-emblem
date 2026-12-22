@@ -1,11 +1,17 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { PauseOverlay } from '../src/ui/PauseOverlay.js';
 import { showTransitionRecoveryPrompt } from '../src/ui/TransitionRecoveryPrompt.js';
 import { transitionToScene, TRANSITION_REASONS } from '../src/utils/SceneRouter.js';
 import { resetTransitionLocks } from '../src/utils/sceneLoader.js';
-import { markStartup } from '../src/utils/startupTelemetry.js';
+import { InputAction } from '../src/utils/InputActions.js';
+import {
+  activeInputOwner,
+  dispatchInputAction,
+  _resetInputFocus,
+} from '../src/utils/inputFocus.js';
+import { buttonNamed, buttonNames, installMenuDom, menuScene, press } from './helpers/menuDom.js';
 
 // ---- Mock deps used by TransitionRecoveryPrompt ----
 vi.mock('../src/utils/SceneRouter.js', () => ({
@@ -20,395 +26,139 @@ vi.mock('../src/utils/SceneRouter.js', () => ({
   transitionToScene: vi.fn().mockResolvedValue(true),
 }));
 vi.mock('../src/utils/sceneLoader.js', () => ({
-  TRANSITION_REASONS: {
-    SAVE_EXIT: 'save_exit',
-    ABANDON_RUN: 'abandon_run',
-    BACK: 'back',
-    VICTORY: 'victory',
-    DEFEAT: 'defeat',
-    RETRY: 'retry',
-  },
-  normalizeTransitionReason: vi.fn((r) => r),
   resetTransitionLocks: vi.fn(),
-  startSceneLazy: vi.fn(),
-}));
-vi.mock('../src/utils/startupTelemetry.js', () => ({
-  markStartup: vi.fn(),
 }));
 
-// ---- Helpers ----
+let dom;
+beforeEach(() => {
+  vi.clearAllMocks();
+  transitionToScene.mockResolvedValue(true);
+  _resetInputFocus();
+  dom = installMenuDom(vi);
+});
+afterEach(() => {
+  _resetInputFocus();
+  vi.unstubAllGlobals();
+});
 
-/** Minimal Phaser scene mock */
-function mockScene(overrides = {}) {
-  const objects = [];
-  const scene = {
-    cameras: { main: { centerX: 320, centerY: 240, width: 640, height: 480 } },
-    add: {
-      rectangle: (_x, _y, _w, _h, _c, _a) => {
-        const obj = {
-          setDepth: function () {
-            return this;
-          },
-          setInteractive: function () {
-            return this;
-          },
-          setStrokeStyle: function () {
-            return this;
-          },
-          destroy: vi.fn(),
-          type: 'rectangle',
-        };
-        objects.push(obj);
-        return obj;
-      },
-      text: (_x, _y, label, _style) => {
-        const obj = {
-          text: label,
-          setOrigin: function () {
-            return this;
-          },
-          setDepth: function () {
-            return this;
-          },
-          setInteractive: function () {
-            return this;
-          },
-          disableInteractive: function () {
-            return this;
-          },
-          setColor: function () {
-            return this;
-          },
-          setText: function (t) {
-            this.text = t;
-            return this;
-          },
-          on: vi.fn().mockReturnThis(),
-          destroy: vi.fn(),
-          type: 'text',
-        };
-        objects.push(obj);
-        return obj;
-      },
-    },
-    scene: { isActive: () => true, start: vi.fn() },
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+const mockScene = (extra = {}) =>
+  menuScene({
+    scene: { start: vi.fn() },
     gameData: {},
     pauseOverlay: { visible: false },
-    pauseTransitionRecovery: null,
-    nodeMapTransitionRecovery: null,
-    registry: { get: () => null },
-    _createdObjects: objects,
-    ...overrides,
-  };
-  return scene;
-}
-
-/** Extract pointerdown handler for a text button by label */
-function findBtnHandler(objects, label) {
-  const btn = objects.find((o) => o.type === 'text' && o.text === label);
-  return btn?.on.mock.calls.find((c) => c[0] === 'pointerdown')?.[1] || null;
-}
-
-// ---- Tests: BattleScene showTransitionRecoveryPrompt (pauseTransitionRecovery guard) ----
-
-describe('showTransitionRecoveryPrompt (BattleScene guard)', () => {
-  it('creates recovery UI elements (blocker + panel + msg + retryBtn + reloadBtn)', () => {
-    const scene = mockScene();
-    const group = showTransitionRecoveryPrompt(scene, {
-      reason: TRANSITION_REASONS.SAVE_EXIT,
-      sceneName: 'Battle',
-      guardKey: 'pauseTransitionRecovery',
-      titleData: { gameData: scene.gameData },
-    });
-    expect(group).not.toBeNull();
-    expect(group.length).toBe(5);
-    expect(scene.pauseTransitionRecovery).toBe(group);
+    ...extra,
   });
 
-  it('does not create duplicate UI when called twice', () => {
-    const scene = mockScene();
-    const first = showTransitionRecoveryPrompt(scene, {
-      reason: TRANSITION_REASONS.SAVE_EXIT,
-      sceneName: 'Battle',
-      guardKey: 'pauseTransitionRecovery',
-      titleData: { gameData: scene.gameData },
-    });
-    const second = showTransitionRecoveryPrompt(scene, {
-      reason: TRANSITION_REASONS.SAVE_EXIT,
-      sceneName: 'Battle',
-      guardKey: 'pauseTransitionRecovery',
-      titleData: { gameData: scene.gameData },
-    });
-    expect(second).toBeNull();
-    expect(scene.pauseTransitionRecovery).toBe(first);
-  });
+const prompts = () => dom.host.querySelectorAll('.re-live-menu');
+const status = () => prompts()[0].querySelector('[role="status"]').textContent;
 
-  it('guard reset on init allows new recovery UI', () => {
-    const scene = mockScene();
-    scene.pauseTransitionRecovery = [1, 2, 3]; // stale
-    scene.pauseTransitionRecovery = null; // init() reset
-    const group = showTransitionRecoveryPrompt(scene, {
-      reason: TRANSITION_REASONS.SAVE_EXIT,
-      sceneName: 'Battle',
-      guardKey: 'pauseTransitionRecovery',
-      titleData: { gameData: scene.gameData },
-    });
-    expect(group).not.toBeNull();
-    expect(group.length).toBe(5);
-  });
+// ---- The prompt, under each scene's guard ----
 
-  it('contains [ Retry ] button', () => {
-    const scene = mockScene();
+describe.each([
+  ['Battle', 'pauseTransitionRecovery', TRANSITION_REASONS.SAVE_EXIT],
+  ['NodeMap', 'nodeMapTransitionRecovery', TRANSITION_REASONS.ABANDON_RUN],
+])('showTransitionRecoveryPrompt (%s guard)', (_name, guardKey, reason) => {
+  const show = (scene, extra = {}) =>
     showTransitionRecoveryPrompt(scene, {
-      reason: TRANSITION_REASONS.SAVE_EXIT,
-      sceneName: 'Battle',
-      guardKey: 'pauseTransitionRecovery',
+      reason,
+      guardKey,
       titleData: { gameData: scene.gameData },
+      ...extra,
     });
-    const textObjects = scene._createdObjects.filter((o) => o.type === 'text');
-    const labels = textObjects.map((o) => o.text);
-    expect(labels).toContain('[ Retry ]');
-  });
 
-  it('contains [ Reload Page ] escape hatch button', () => {
+  it('asks once: Retry or Reload, held under its guard key', () => {
     const scene = mockScene();
-    showTransitionRecoveryPrompt(scene, {
-      reason: TRANSITION_REASONS.SAVE_EXIT,
-      sceneName: 'Battle',
-      guardKey: 'pauseTransitionRecovery',
-      titleData: { gameData: scene.gameData },
-    });
-    const textObjects = scene._createdObjects.filter((o) => o.type === 'text');
-    const labels = textObjects.map((o) => o.text);
-    expect(labels).toContain('[ Reload Page ]');
+    const group = show(scene);
+    expect(group.length).toBeGreaterThan(0);
+    expect(scene[guardKey]).toBe(group);
+    expect(buttonNames(prompts()[0])).toEqual(['Retry', 'Reload']);
+    expect(status()).toMatch(/could not return to the title/);
+
+    expect(show(scene)).toBeNull();
+    expect(scene[guardKey]).toBe(group);
+    expect(prompts()).toHaveLength(1);
   });
 
-  it('clears pauseOverlay ref on show when overlayKey provided', () => {
-    const scene = mockScene({ pauseOverlay: { visible: true } });
-    showTransitionRecoveryPrompt(scene, {
-      reason: TRANSITION_REASONS.SAVE_EXIT,
-      sceneName: 'Battle',
-      guardKey: 'pauseTransitionRecovery',
-      overlayKey: 'pauseOverlay',
-      titleData: { gameData: scene.gameData },
-    });
-    expect(scene.pauseOverlay).toBeNull();
+  it('a cleared guard allows a new prompt', () => {
+    const scene = mockScene();
+    scene[guardKey] = null; // the scene's init() / create() reset
+    expect(show(scene)).not.toBeNull();
   });
 
-  it('does not clear pauseOverlay when overlayKey omitted', () => {
-    const scene = mockScene({ pauseOverlay: { visible: true } });
-    showTransitionRecoveryPrompt(scene, {
-      reason: TRANSITION_REASONS.SAVE_EXIT,
-      sceneName: 'Battle',
-      guardKey: 'pauseTransitionRecovery',
-      titleData: { gameData: scene.gameData },
-    });
-    expect(scene.pauseOverlay).toEqual({ visible: true });
+  it('is taken away with the scene, which can then ask again', () => {
+    const scene = mockScene();
+    show(scene);
+    scene.events.emit('shutdown');
+    expect(prompts()).toHaveLength(0);
+    expect(scene[guardKey]).toBeNull();
+    expect(activeInputOwner()).toBe(null);
+    expect(show(scene)).not.toBeNull();
+  });
+
+  it('clears the stale pauseOverlay ref only when overlayKey names it', () => {
+    const kept = mockScene({ pauseOverlay: { visible: true } });
+    show(kept);
+    expect(kept.pauseOverlay).toEqual({ visible: true });
+    const cleared = mockScene({ pauseOverlay: { visible: true } });
+    show(cleared, { overlayKey: 'pauseOverlay' });
+    expect(cleared.pauseOverlay).toBeNull();
   });
 });
 
-// ---- Tests: NodeMapScene showTransitionRecoveryPrompt (nodeMapTransitionRecovery guard) ----
-
-describe('showTransitionRecoveryPrompt (NodeMapScene guard)', () => {
-  it('creates recovery UI elements', () => {
-    const scene = mockScene();
-    const group = showTransitionRecoveryPrompt(scene, {
-      reason: TRANSITION_REASONS.SAVE_EXIT,
-      sceneName: 'NodeMap',
-      guardKey: 'nodeMapTransitionRecovery',
-      titleData: { gameData: scene.gameData },
-    });
-    expect(group).not.toBeNull();
-    expect(group.length).toBe(5);
-    expect(scene.nodeMapTransitionRecovery).toBe(group);
-  });
-
-  it('does not create duplicate UI when called twice', () => {
-    const scene = mockScene();
-    const first = showTransitionRecoveryPrompt(scene, {
-      reason: TRANSITION_REASONS.SAVE_EXIT,
-      sceneName: 'NodeMap',
-      guardKey: 'nodeMapTransitionRecovery',
-      titleData: { gameData: scene.gameData },
-    });
-    const second = showTransitionRecoveryPrompt(scene, {
-      reason: TRANSITION_REASONS.SAVE_EXIT,
-      sceneName: 'NodeMap',
-      guardKey: 'nodeMapTransitionRecovery',
-      titleData: { gameData: scene.gameData },
-    });
-    expect(second).toBeNull();
-    expect(scene.nodeMapTransitionRecovery).toBe(first);
-  });
-
-  it('guard reset in create allows new recovery UI', () => {
-    const scene = mockScene();
-    scene.nodeMapTransitionRecovery = [1, 2, 3];
-    scene.nodeMapTransitionRecovery = null;
-    const group = showTransitionRecoveryPrompt(scene, {
-      reason: TRANSITION_REASONS.ABANDON_RUN,
-      sceneName: 'NodeMap',
-      guardKey: 'nodeMapTransitionRecovery',
-      titleData: { gameData: scene.gameData },
-    });
-    expect(group).not.toBeNull();
-    expect(group.length).toBe(5);
-  });
-});
-
-// ---- Tests: PauseOverlay rejection safety (via real button handlers) ----
+// ---- Tests: PauseOverlay rejection safety (via the real menu) ----
 
 describe('PauseOverlay async callback rejection safety', () => {
-  function mockPauseScene() {
-    const objects = [];
-    return {
-      cameras: { main: { centerX: 320, centerY: 240 } },
-      add: {
-        rectangle: () => {
-          const obj = {
-            setDepth: function () {
-              return this;
-            },
-            setInteractive: function () {
-              return this;
-            },
-            setStrokeStyle: function () {
-              return this;
-            },
-            destroy: vi.fn(),
-            type: 'rectangle',
-          };
-          objects.push(obj);
-          return obj;
-        },
-        text: (_x, _y, label, _style) => {
-          const obj = {
-            text: label,
-            setOrigin: function () {
-              return this;
-            },
-            setDepth: function () {
-              return this;
-            },
-            setInteractive: function () {
-              return this;
-            },
-            disableInteractive: function () {
-              return this;
-            },
-            setColor: function () {
-              return this;
-            },
-            setText: function (t) {
-              this.text = t;
-              return this;
-            },
-            on: vi.fn().mockReturnThis(),
-            destroy: vi.fn(),
-            type: 'text',
-          };
-          objects.push(obj);
-          return obj;
-        },
-      },
-      _createdObjects: objects,
-    };
+  let consoleError;
+  beforeEach(() => {
+    consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+  afterEach(() => consoleError.mockRestore());
+
+  /** Opens the menu with these callbacks and presses the named tiles in turn. */
+  async function pauseAndPress(callbacks, ...names) {
+    new PauseOverlay(menuScene(), { onResume: vi.fn(), ...callbacks }).show();
+    for (const name of names) press(dom.host.querySelector('.mp-backdrop'), name);
+    await settle();
   }
 
   it('Save & Return to Title sync throw caught by production wrapper', async () => {
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     const error = new Error('transition kaboom');
-    const scene = mockPauseScene();
-    const overlay = new PauseOverlay(scene, {
-      onResume: vi.fn(),
-      onSaveAndExit: () => {
-        throw error;
-      }, // sync throw — no onSaveAndExitWarning → direct path
-    });
-    overlay.show();
-
-    const handler = findBtnHandler(scene._createdObjects, 'Save & Return to Title');
-    expect(handler).not.toBeNull();
-    handler(); // triggers production Promise.resolve().then(() => cb()).catch()
-    await new Promise((r) => setTimeout(r, 0)); // flush microtasks
-
+    await pauseAndPress(
+      {
+        onSaveAndExit: () => {
+          throw error;
+        }, // sync throw — no onSaveAndExitWarning → direct path
+      },
+      'Save & Return to Title',
+    );
     expect(consoleError).toHaveBeenCalledWith('[PauseOverlay] onSaveAndExit rejected:', error);
-    consoleError.mockRestore();
   });
 
   it('Save & Return to Title async rejection caught by production wrapper', async () => {
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     const error = new Error('async kaboom');
-    const scene = mockPauseScene();
-    const overlay = new PauseOverlay(scene, {
-      onResume: vi.fn(),
-      onSaveAndExit: async () => {
-        throw error;
-      },
-    });
-    overlay.show();
-
-    const handler = findBtnHandler(scene._createdObjects, 'Save & Return to Title');
-    handler();
-    await new Promise((r) => setTimeout(r, 0));
-
+    await pauseAndPress({ onSaveAndExit: () => Promise.reject(error) }, 'Save & Return to Title');
     expect(consoleError).toHaveBeenCalledWith('[PauseOverlay] onSaveAndExit rejected:', error);
-    consoleError.mockRestore();
   });
 
   it('Abandon Run rejection caught through confirm dialog', async () => {
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     const error = new Error('abandon kaboom');
-    const scene = mockPauseScene();
-    const overlay = new PauseOverlay(scene, {
-      onResume: vi.fn(),
-      onAbandon: async () => {
-        throw error;
-      },
-    });
-    overlay.show();
-
-    // Click "Abandon Run" → opens the explicit abandon confirmation
-    const abandonHandler = findBtnHandler(scene._createdObjects, 'Abandon Run');
-    expect(abandonHandler).not.toBeNull();
-    abandonHandler();
-
-    // Activate the explicit abandon confirmation
-    const yesHandler = findBtnHandler(scene._createdObjects, 'Abandon run');
-    expect(yesHandler).not.toBeNull();
-    yesHandler(); // triggers production Promise.resolve().then(() => onAbandon()).catch()
-    await new Promise((r) => setTimeout(r, 0));
-
+    await pauseAndPress({ onAbandon: () => Promise.reject(error) }, 'Abandon Run', 'Abandon run');
     expect(consoleError).toHaveBeenCalledWith('[PauseOverlay] onAbandon rejected:', error);
-    consoleError.mockRestore();
   });
 
   it('Save & Return to Title warning-confirm rejection caught', async () => {
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     const error = new Error('warning confirm kaboom');
-    const scene = mockPauseScene();
-    const overlay = new PauseOverlay(scene, {
-      onResume: vi.fn(),
-      onSaveAndExit: async () => {
-        throw error;
+    await pauseAndPress(
+      {
+        onSaveAndExit: () => Promise.reject(error),
+        onSaveAndExitWarning: 'Battle Progress Will Be Lost',
       },
-      onSaveAndExitWarning: 'Battle Progress Will Be Lost',
-    });
-    overlay.show();
-
-    // Click "Save & Return to Title" → triggers _showConfirm (not direct call)
-    const saveHandler = findBtnHandler(scene._createdObjects, 'Save & Return to Title');
-    expect(saveHandler).not.toBeNull();
-    saveHandler();
-
-    // Activate the explicit save confirmation
-    const yesHandler = findBtnHandler(scene._createdObjects, 'Save & return');
-    expect(yesHandler).not.toBeNull();
-    yesHandler();
-    await new Promise((r) => setTimeout(r, 0));
-
+      'Save & Return to Title',
+      'Save & return',
+    );
     expect(consoleError).toHaveBeenCalledWith('[PauseOverlay] onSaveAndExit rejected:', error);
-    consoleError.mockRestore();
   });
 });
 
@@ -416,85 +166,67 @@ describe('PauseOverlay async callback rejection safety', () => {
 
 describe('showTransitionRecoveryPrompt button behavior', () => {
   const titleData = { gameData: {} };
-  const opts = {
-    reason: TRANSITION_REASONS.SAVE_EXIT,
-    sceneName: 'Battle',
-    guardKey: 'pauseTransitionRecovery',
-    titleData,
+  const open = () => {
+    const scene = mockScene();
+    showTransitionRecoveryPrompt(scene, {
+      reason: TRANSITION_REASONS.SAVE_EXIT,
+      guardKey: 'pauseTransitionRecovery',
+      titleData,
+    });
+    const root = prompts()[0];
+    return { scene, root, retry: buttonNamed(root, 'Retry'), reload: buttonNamed(root, 'Reload') };
   };
 
-  beforeEach(() => {
-    vi.clearAllMocks();
-    transitionToScene.mockResolvedValue(true);
-  });
-
-  it('Retry calls resetTransitionLocks + transitionToScene with correct args', () => {
-    const scene = mockScene();
-    showTransitionRecoveryPrompt(scene, opts);
-
-    const handler = findBtnHandler(scene._createdObjects, '[ Retry ]');
-    expect(handler).not.toBeNull();
-    handler();
+  it('Retry frees the transition locks and goes to Title once, however often it is pressed', () => {
+    const { scene, root, retry, reload } = open();
+    press(root, 'Retry');
+    retry.onclick(); // a second press while the first is on its way
 
     expect(resetTransitionLocks).toHaveBeenCalledWith(scene);
+    expect(transitionToScene).toHaveBeenCalledTimes(1);
     expect(transitionToScene).toHaveBeenCalledWith(scene, 'Title', titleData, {
       reason: TRANSITION_REASONS.SAVE_EXIT,
     });
-    // Button text changes to retrying
-    const retryBtn = scene._createdObjects.find(
-      (o) => o.type === 'text' && o.text === '[ Retrying... ]',
-    );
-    expect(retryBtn).toBeTruthy();
+    expect(status()).toBe('Returning to title…');
+    expect([retry.disabled, reload.disabled]).toEqual([true, true]);
   });
 
-  it('Retry fallback calls scene.start when transitionToScene resolves false', async () => {
+  it('Retry starts Title itself when the transition is refused', async () => {
     transitionToScene.mockResolvedValueOnce(false);
-    const scene = mockScene();
-    showTransitionRecoveryPrompt(scene, opts);
-
-    const handler = findBtnHandler(scene._createdObjects, '[ Retry ]');
-    handler();
-    await new Promise((r) => setTimeout(r, 0));
-
+    const { scene, root } = open();
+    press(root, 'Retry');
+    await settle();
     expect(scene.scene.start).toHaveBeenCalledWith('Title', titleData);
   });
 
-  it('Retry re-enables on transitionToScene rejection', async () => {
+  it('Retry can be pressed again after a transition that throws', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     transitionToScene.mockRejectedValueOnce(new Error('boom'));
-    const scene = mockScene();
-    showTransitionRecoveryPrompt(scene, opts);
-
-    const retryBtn = scene._createdObjects.find((o) => o.type === 'text' && o.text === '[ Retry ]');
-    const handler = retryBtn.on.mock.calls.find((c) => c[0] === 'pointerdown')[1];
-    handler();
-    await new Promise((r) => setTimeout(r, 0));
-
-    // Button text reset to [ Retry ]
-    expect(retryBtn.text).toBe('[ Retry ]');
+    const { scene, root, retry } = open();
+    press(root, 'Retry');
+    await settle();
     expect(consoleError).toHaveBeenCalled();
     consoleError.mockRestore();
+    expect(retry.disabled).toBe(false);
+    expect(status()).toMatch(/Try again or Reload/);
+    press(root, 'Retry');
+    await settle();
+    expect(transitionToScene).toHaveBeenCalledTimes(2);
+    expect(scene.scene.start).not.toHaveBeenCalled();
   });
 
-  it('Reload calls markStartup + globalThis.location.reload', () => {
-    const savedLocation = globalThis.location;
-    globalThis.location = { reload: vi.fn() };
-    try {
-      const scene = mockScene();
-      showTransitionRecoveryPrompt(scene, opts);
+  it('Reload reloads the page', () => {
+    const reload = vi.fn();
+    window.location = { reload };
+    press(open().root, 'Reload');
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
 
-      const handler = findBtnHandler(scene._createdObjects, '[ Reload Page ]');
-      expect(handler).not.toBeNull();
-      handler();
-
-      expect(markStartup).toHaveBeenCalledWith('pause_transition_reload', {
-        scene: 'Battle',
-        reason: TRANSITION_REASONS.SAVE_EXIT,
-      });
-      expect(globalThis.location.reload).toHaveBeenCalled();
-    } finally {
-      globalThis.location = savedLocation;
-    }
+  it('Cancel leaves it open: there is nothing to go back to', () => {
+    open();
+    dispatchInputAction(InputAction.CANCEL);
+    expect(prompts()).toHaveLength(1);
+    expect(status()).toBe('Choose Retry or Reload to continue.');
   });
 });
 

@@ -199,7 +199,7 @@ function nameOf(el) {
 describe('the phone pause menu', () => {
   let dom;
   let overlay;
-  const source = (text, extra = {}) => ({ text, emit: vi.fn(), ...extra });
+  const source = (text, extra = {}) => ({ text, activate: vi.fn(), ...extra });
 
   beforeEach(() => {
     dom = installFakeDom(vi);
@@ -212,10 +212,9 @@ describe('the phone pause menu', () => {
     overlay = {
       scene,
       visible: true,
-      objects: [],
-      confirmObjects: [],
-      _confirmButtons: [],
-      _menuButtons: [
+      confirmMessage: '',
+      confirmActions: [],
+      menuActions: [
         source('Resume'),
         source('Redraw road', { lead: true, detail: '300 Valor · 5 left' }),
         source('Settings'),
@@ -233,7 +232,7 @@ describe('the phone pause menu', () => {
       hasActiveSubOverlay: () => false,
       _hideConfirm: vi.fn(),
       hide: vi.fn(),
-      _teardownFocus: vi.fn(),
+      _releaseInput: vi.fn(),
     };
     pushInputScope(overlay, () => {});
   });
@@ -299,7 +298,7 @@ describe('the phone pause menu', () => {
     expect(menu.root.querySelector('.mp-actions').textContent).not.toContain('Abandon');
     // A press reaches the overlay's own action.
     foot.children[1].click();
-    expect(overlay._menuButtons.at(-1).emit).toHaveBeenCalledWith('pointerdown');
+    expect(overlay.menuActions.at(-1).activate).toHaveBeenCalledTimes(1);
     menu.destroy();
   });
 
@@ -339,8 +338,8 @@ describe('the phone pause menu', () => {
 
   it('asks to confirm without the card, Cancel focused', () => {
     const menu = new MobilePauseMenu(overlay);
-    overlay._confirmButtons = [source('Cancel'), source('Abandon run')];
-    overlay.confirmObjects = [{ text: 'Abandon this run?' }, ...overlay._confirmButtons];
+    overlay.confirmActions = [source('Cancel'), source('Abandon run')];
+    overlay.confirmMessage = 'Abandon this run?';
     menu.sync();
     const panel = menu.root.querySelector('.mp-panel');
     expect(panel.classList.contains('mp-confirm')).toBe(true);

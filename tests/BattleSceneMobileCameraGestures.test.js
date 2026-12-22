@@ -19,8 +19,6 @@ function makeGesturePolicyScene(overrides = {}) {
     unitDetailOverlay: null,
     visionDialog: null,
     rosterOverlay: null,
-    lootSettingsOverlay: false,
-    lootRosterVisible: false,
     battleState: 'PLAYER_IDLE',
     ...overrides,
   };
@@ -107,8 +105,6 @@ describe('BattleScene mobile camera gesture policy', () => {
       { pauseOverlay: { visible: true } },
       { unitDetailOverlay: { visible: true } },
       { visionDialog: {} },
-      { lootSettingsOverlay: true },
-      { lootRosterVisible: true },
     ];
 
     for (const overrides of blockedOverlayScenarios) {

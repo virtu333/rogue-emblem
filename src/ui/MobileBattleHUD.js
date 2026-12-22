@@ -406,8 +406,7 @@ export class MobileBattleHUD {
       !s.pauseOverlay?.visible &&
       !s.unitDetailOverlay?.visible &&
       !s.visionDialog &&
-      !s.rosterOverlay?.visible &&
-      !s.lootSettingsOverlay
+      !s.rosterOverlay?.visible
     );
   }
 

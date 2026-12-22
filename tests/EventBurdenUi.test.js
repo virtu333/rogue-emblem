@@ -304,6 +304,10 @@ describe('the route map card', () => {
         detail: 'Leaving and coming back brings the same map and foes.',
       },
     ]);
+    // Without a fight there is nothing to be set.
+    expect(describeLoomNode({ ...node, eventBattle: false }, { state: 'current' }).tags).toEqual(
+      [],
+    );
     // The owed spoils say so on the card of the won node.
     const owed = describeLoomNode(node, { state: 'done', actId: 'act1', shopOpen: true });
     expect(owed.stateLine.text).toBe('The fight is won · the spoils await');

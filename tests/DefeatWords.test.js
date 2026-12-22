@@ -23,9 +23,9 @@ vi.mock('phaser', () => ({
 
 import { readFileSync } from 'node:fs';
 import { installFakeDom } from './helpers/fakeDom.js';
+import { installMenuDom, makeEmitter } from './helpers/menuDom.js';
 import { loadGameData } from './testData.js';
 import { BattleScene } from '../src/scenes/BattleScene.js';
-import { NodeMapScene } from '../src/scenes/NodeMapScene.js';
 import { DeployScreenOverlay } from '../src/ui/DeployScreenOverlay.js';
 import { deployObjectiveLine } from '../src/ui/PartyMenus.js';
 import { objectiveRail } from '../src/ui/MobileBattleHUD.js';
@@ -386,30 +386,22 @@ describe('before the map exists: the deploy screen, the party menu, the route ma
     expect(deployObjectiveLine(undefined, setPieces)).toBe('Rout: defeat all enemies');
   });
 
-  it('the canvas deploy banner says Defeat the Voices, and keeps the others', () => {
-    const bannerOf = (battleParams, gameData = data) => {
-      const texts = [];
-      const stub = new Proxy({}, { get: (t, p) => (p === 'destroy' ? () => {} : () => stub) });
-      const scene = {
-        battleParams,
-        cameras: { main: { centerX: 320, centerY: 240, width: 640, height: 480 } },
-        registry: { get: () => null },
-        add: {
-          rectangle: () => stub,
-          text: (x, y, text) => {
-            texts.push(text);
-            return stub;
-          },
-        },
-        _pinToScreen: vi.fn(),
-      };
-      new DeployScreenOverlay(scene, { getRoster: () => [] }, gameData).show([], { min: 1, max: 3 }, vi.fn()); // prettier-ignore
-      return texts.filter((t) => /Defeat|ROUT|SEIZE|ESCAPE/.test(t));
+  it('the deploy screen says Defeat the Voices, and keeps the others', () => {
+    installMenuDom(vi);
+    const statusOf = (battleParams) => {
+      const scene = { battleParams, events: makeEmitter(), registry: { get: () => null } };
+      const overlay = new DeployScreenOverlay(scene, { getRoster: () => [] }, data);
+      overlay.show([], { min: 1, max: 3 }, vi.fn());
+      const words = overlay.domMenu.root.textContent;
+      overlay.domMenu.destroy();
+      return words;
     };
-    expect(bannerOf(vigilParams)).toContain('Defeat the Voices. The rest need not fall.');
-    expect(bannerOf({ objective: 'rout' })).toEqual(['ROUT: Defeat all enemies']);
-    expect(bannerOf({ objective: 'seize' })[0]).toMatch(/^SEIZE:/);
-    expect(bannerOf({ objective: 'escape' })[0]).toMatch(/^ESCAPE:/);
+    const defeat = statusOf(vigilParams);
+    expect(defeat).toContain('Defeat the Voices. The rest need not fall.');
+    expect(defeat).not.toContain('Rout:');
+    expect(statusOf({ objective: 'rout' })).toContain('Rout: defeat all enemies');
+    expect(statusOf({ objective: 'seize' })).toContain('Seize: defeat the boss');
+    expect(statusOf({ objective: 'escape' })).toContain('Escape: only Lords must exit');
   });
 
   it('the loom card names the kind and the targets; a rout and a boss node are as before', () => {
@@ -429,35 +421,21 @@ describe('before the map exists: the deploy screen, the party menu, the route ma
     expect(boss.objective).toBe('SEIZE');
   });
 
-  it('the node tooltip says Defeat for a defeat set piece, boss and elite included', () => {
-    const tip = (node, gameData = data) => {
-      const scene = {
-        hideNodeTooltip: vi.fn(),
-        gameData,
-        cameras: { main: { width: 640 } },
-        add: { text: (x, y, text) => ({ x, y, text, width: 200, setOrigin() { return this; }, setDepth() { return this; } }) }, // prettier-ignore
-      };
-      NodeMapScene.prototype.showNodeTooltip.call(scene, node, { x: 100, y: 100 });
-      return scene.nodeTooltip.text;
-    };
+  it('the loom card says Defeat for a defeat set piece, boss and elite included', () => {
+    const card = (node) =>
+      describeLoomNode({ id: 'n1', row: 3, ...node }, { state: 'live', actId: 'act2', setPieces });
     const params = (extra = {}) => ({ ...vigilParams, ...extra });
-    expect(tip({ type: 'battle', battleParams: params() })).toBe('Battle (defeat)');
-    expect(tip({ type: 'boss', battleParams: params() })).toBe('Boss Battle (Defeat)');
-    expect(tip({ type: 'battle', battleParams: params({ isElite: true }) })).toBe(
-      'Elite Battle (Defeat) — Harder fight, better loot',
-    );
-    // Unchanged: a template rout, the plain boss, elite seize and elite escape.
-    expect(tip({ type: 'battle', battleParams: { objective: 'rout' } })).toBe('Battle (rout)');
-    expect(tip({ type: 'battle', battleParams: { objective: 'seize' } })).toBe('Battle (seize)');
-    expect(tip({ type: 'boss', battleParams: { objective: 'seize' } })).toBe('Boss Battle (Seize)');
-    expect(tip({ type: 'boss' })).toBe('Boss Battle (Seize)');
-    expect(tip({ type: 'battle', battleParams: { objective: 'rout', isElite: true } })).toMatch(
-      /^Elite Battle \(Seize\)/,
-    );
-    expect(tip({ type: 'battle', battleParams: { objective: 'escape', isElite: true } })).toMatch(
-      /^Elite Battle \(Escape\)/,
-    );
-    expect(tip({ type: 'battle' })).toBe('Battle (rout)');
+    expect(card({ type: 'battle', battleParams: params() }).objective).toBe('DEFEAT');
+    expect(card({ type: 'boss', battleParams: params() }).objective).toBe('DEFEAT');
+    const elite = card({ type: 'battle', battleParams: params({ isElite: true }) });
+    expect(elite).toMatchObject({ objective: 'DEFEAT', elite: true });
+    // Unchanged: a template's own objective, a boss's, an elite's.
+    for (const objective of ['rout', 'seize', 'escape'])
+      for (const isElite of [false, true])
+        expect(card({ type: 'battle', battleParams: { objective, isElite } }).objective).toBe(
+          objective.toUpperCase(),
+        );
+    expect(card({ type: 'boss', battleParams: { objective: 'seize' } }).objective).toBe('SEIZE');
   });
 });
 

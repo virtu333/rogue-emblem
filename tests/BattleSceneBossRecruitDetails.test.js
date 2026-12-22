@@ -1,4 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+// The boss recruit draft as the battle opens it: what a candidate's card says, and what
+// recruiting does to the run.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { generateBossRecruitCandidatesMock } = vi.hoisted(() => ({
   generateBossRecruitCandidatesMock: vi.fn(),
@@ -18,103 +20,17 @@ vi.mock('../src/engine/BossRecruitSystem.js', async () => {
   };
 });
 
+import { installMenuDom, press, makeEmitter } from './helpers/menuDom.js';
 import { BattleScene } from '../src/scenes/BattleScene.js';
+import { GrowthCeremonyController } from '../src/ui/GrowthCeremonyController.js';
+import { _resetInputFocus } from '../src/utils/inputFocus.js';
 
-function makeDisplayObject(seed = {}) {
-  return {
-    x: 0,
-    y: 0,
-    width: 0,
-    height: 14,
-    depth: 0,
-    originX: 0,
-    originY: 0,
-    list: null,
-    ...seed,
-    handlers: {},
-    setOrigin(x = 0, y = x) {
-      this.originX = x;
-      this.originY = y;
-      return this;
-    },
-    setDepth(depth) {
-      this.depth = depth;
-      return this;
-    },
-    setInteractive() {
-      this.interactive = true;
-      return this;
-    },
-    setStrokeStyle() {
-      return this;
-    },
-    setPosition(x, y) {
-      this.x = x;
-      this.y = y;
-      return this;
-    },
-    setScrollFactor() {
-      return this;
-    },
-    on(event, cb) {
-      this.handlers[event] = cb;
-      return this;
-    },
-    getBounds() {
-      const left = this.x - this.width * this.originX;
-      const top = this.y - this.height * this.originY;
-      return {
-        left,
-        top,
-        right: left + this.width,
-        bottom: top + this.height,
-      };
-    },
-    destroy() {},
-  };
-}
-
-function makeScene(textCalls) {
+function makeScene() {
   const scene = new BattleScene();
   scene.registry = {
-    get: () => null,
+    get: (key) => (key === 'settings' ? { getReduceMotion: () => true } : null),
   };
-  scene.cameras = {
-    main: { centerX: 320, centerY: 240, width: 640, height: 480 },
-  };
-  scene.time = {
-    delayedCall: vi.fn((ms, cb) => {
-      const timer = {
-        ms,
-        cb,
-        removed: false,
-        remove: vi.fn(() => {
-          timer.removed = true;
-        }),
-      };
-      scene._testDelayedTimers.push(timer);
-      return timer;
-    }),
-  };
-  scene.add = {
-    rectangle: (x, y, width, height) => makeDisplayObject({ x, y, width, height }),
-    text: (...args) => {
-      textCalls.push(args);
-      const content = typeof args[2] === 'string' ? args[2] : '';
-      const obj = makeDisplayObject({
-        x: Number(args[0]) || 0,
-        y: Number(args[1]) || 0,
-        text: content,
-        width: Math.max(1, content.length) * 6,
-      });
-      scene._testTextObjects.push(obj);
-      return obj;
-    },
-    container: (x, y, children = []) => makeDisplayObject({ x, y, list: children }),
-  };
-  scene._testTextObjects = [];
-  scene._testDelayedTimers = [];
-  scene.hideLootRoster = vi.fn();
+  scene.events = makeEmitter();
   scene.showLootScreen = vi.fn();
   scene.runManager = {
     currentAct: 'act2',
@@ -129,162 +45,113 @@ function makeScene(textCalls) {
         description: 'A flying juggernaut — tough and strong in the air, but magic cuts deep.',
       },
     ],
+    skills: [{ id: 'flurry', name: 'Flurry', description: 'Strikes again.' }],
   };
   return scene;
 }
 
+const rhea = (over = {}) => ({
+  isLord: false,
+  displayName: 'Rhea',
+  unit: {
+    name: 'Rhea',
+    className: 'Wyvern Rider',
+    level: 10,
+    mov: 8,
+    currentHP: 32,
+    stats: { HP: 32, STR: 14, MAG: 3, SKL: 9, SPD: 12, DEF: 11, RES: 6, LCK: 5, MOV: 8 },
+    proficiencies: [],
+    skills: [],
+    ...over,
+  },
+});
+
+/** Open the draft on the scene; returns its menu's root and Rhea's card. */
+function open(scene) {
+  BattleScene.prototype.showBossRecruitScreen.call(scene);
+  const { root } = scene._bossRecruitOverlay.domMenu;
+  return { root, card: root.querySelector('.ch-card') };
+}
+
 describe('BattleScene boss recruit card details', () => {
   beforeEach(() => {
+    installMenuDom(vi);
+    _resetInputFocus();
     generateBossRecruitCandidatesMock.mockReset();
   });
-
-  it('shows compact comparison details (core stats, MOV, weapon signal, skill)', () => {
-    generateBossRecruitCandidatesMock.mockReturnValue([
-      {
-        isLord: false,
-        displayName: 'Rhea',
-        unit: {
-          name: 'Rhea',
-          className: 'Wyvern Rider',
-          level: 10,
-          mov: 8,
-          stats: {
-            HP: 32,
-            STR: 14,
-            MAG: 3,
-            SPD: 12,
-            DEF: 11,
-            RES: 6,
-          },
-          proficiencies: [
-            { type: 'Lance', rank: 'Prof' },
-            { type: 'Axe', rank: 'Adept' },
-          ],
-          skills: ['Flurry'],
-        },
-      },
-    ]);
-
-    const textCalls = [];
-    const scene = makeScene(textCalls);
-
-    BattleScene.prototype.showBossRecruitScreen.call(scene);
-
-    const labels = textCalls.map((call) => call[2]).filter((text) => typeof text === 'string');
-    expect(labels.some((text) => text.includes('HP 32 STR 14 SPD 12'))).toBe(true);
-    expect(labels.some((text) => text.includes('DEF 11 RES 6 MOV 8'))).toBe(true);
-    expect(labels.some((text) => text.includes('Wpn: Lnc(P) Axe(A)'))).toBe(true);
-    expect(labels.some((text) => text.includes('Skill: Flurry'))).toBe(true);
-    expect(labels.some((text) => text.includes('flying juggernaut'))).toBe(false);
-
-    const nameObj = scene._testTextObjects.find((obj) => obj.text === 'Rhea');
-    const classObj = scene._testTextObjects.find((obj) => obj.text === 'Wyvern Rider');
-    expect(nameObj?.interactive).toBe(true);
-    expect(classObj?.interactive).toBe(true);
-    expect(typeof nameObj?.handlers.pointerover).toBe('function');
-    expect(typeof nameObj?.handlers.pointerdown).toBe('function');
-    expect(typeof nameObj?.handlers.pointerup).toBe('function');
-    expect(typeof classObj?.handlers.pointerover).toBe('function');
-    expect(typeof classObj?.handlers.pointerdown).toBe('function');
-    expect(typeof classObj?.handlers.pointerup).toBe('function');
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    _resetInputFocus();
   });
 
-  it('tap on recruit name/class selects recruit (same flow as card)', () => {
+  it('shows what the candidates are compared by (core stats, MOV, weapons, skill)', () => {
     generateBossRecruitCandidatesMock.mockReturnValue([
-      {
-        isLord: false,
-        displayName: 'Rhea',
-        unit: {
-          name: 'Rhea',
-          className: 'Wyvern Rider',
-          level: 10,
-          mov: 8,
-          stats: { HP: 32, STR: 14, MAG: 3, SPD: 12, DEF: 11, RES: 6 },
-          proficiencies: [],
-          skills: [],
-        },
-      },
+      rhea({
+        proficiencies: [
+          { type: 'Lance', rank: 'Prof' },
+          { type: 'Axe', rank: 'Mast' },
+        ],
+        skills: ['flurry'],
+      }),
     ]);
+    const { card } = open(makeScene());
+    const text = card.textContent;
+    expect(text).toContain('Rhea');
+    expect(text).toContain('Wyvern Rider');
+    expect(text).toContain('HP32/32');
+    for (const [stat, value] of Object.entries({ STR: 14, SPD: 12, DEF: 11, RES: 6 }))
+      expect(
+        card.querySelectorAll('.ch-stat').some((c) => c.textContent.startsWith(`${stat}${value}`)),
+        stat,
+      ).toBe(true);
+    expect(text).toContain('MOV 8');
+    const weapons = card.querySelector('.ch-weapons');
+    expect(weapons.children.map((w) => w.getAttribute('title')).join()).toMatch(/Lance.*,.*Axe/);
+    expect(text).toContain('Flurry');
+    // The class's own description is not on the card.
+    expect(text).not.toContain('flying juggernaut');
+  });
 
-    const textCalls = [];
-    const scene = makeScene(textCalls);
+  it('recruiting adds the unit to the army once, shows its join card, then the loot', async () => {
+    const join = vi
+      .spyOn(GrowthCeremonyController.prototype, 'showRecruit')
+      .mockResolvedValue(undefined);
+    generateBossRecruitCandidatesMock.mockReturnValue([rhea()]);
+    const scene = makeScene();
+    const { root, card } = open(scene);
 
-    BattleScene.prototype.showBossRecruitScreen.call(scene);
-    const classObj = scene._testTextObjects.find((obj) => obj.text === 'Wyvern Rider');
-    expect(classObj).toBeTruthy();
-
-    classObj.handlers.pointerdown({ button: 0, id: 1, x: 10, y: 10 });
-    classObj.handlers.pointerup({ button: 0, id: 1, x: 10, y: 10 });
+    card.click();
+    expect(scene.runManager.roster).toHaveLength(0);
+    press(root, 'Recruit');
 
     expect(scene.runManager.roster).toHaveLength(1);
     expect(scene.runManager.roster[0]?.name).toBe('Rhea');
-    expect(scene.hideLootRoster).toHaveBeenCalledTimes(1);
+    expect(join).toHaveBeenCalledWith({ unit: scene.runManager.roster[0], kind: 'boss' });
+    await vi.waitFor(() => expect(scene.showLootScreen).toHaveBeenCalled());
     expect(scene.showLootScreen).toHaveBeenCalledTimes(1);
   });
 
-  it('long-press shows class tooltip above modal and suppresses recruit select', () => {
-    generateBossRecruitCandidatesMock.mockReturnValue([
-      {
-        isLord: false,
-        displayName: 'Rhea',
-        unit: {
-          name: 'Rhea',
-          className: 'Wyvern Rider',
-          level: 10,
-          mov: 8,
-          stats: { HP: 32, STR: 14, MAG: 3, SPD: 12, DEF: 11, RES: 6 },
-          proficiencies: [],
-          skills: [],
-        },
-      },
-    ]);
-
-    const textCalls = [];
-    const scene = makeScene(textCalls);
-
-    BattleScene.prototype.showBossRecruitScreen.call(scene);
-    const nameObj = scene._testTextObjects.find((obj) => obj.text === 'Rhea');
-    expect(nameObj).toBeTruthy();
-
-    nameObj.handlers.pointerdown({ button: 0, id: 7, x: 120, y: 200 });
-    const pressTimer = scene._testDelayedTimers[scene._testDelayedTimers.length - 1];
-    expect(pressTimer).toBeTruthy();
-    pressTimer.cb();
-    nameObj.handlers.pointerup({ button: 0, id: 7, x: 120, y: 200 });
-
+  it('reading the full details recruits nobody', () => {
+    generateBossRecruitCandidatesMock.mockReturnValue([rhea()]);
+    const scene = makeScene();
+    scene.textures = { exists: () => false };
+    const { root } = open(scene);
+    press(root, 'Full unit details');
+    const sheet = scene._bossRecruitOverlay.inspector;
+    expect(sheet.root.textContent).toContain('Wyvern Rider');
+    sheet.onClose();
     expect(scene.runManager.roster).toHaveLength(0);
     expect(scene.showLootScreen).not.toHaveBeenCalled();
-    expect(scene._menuTooltip).toBeTruthy();
-    expect(scene._menuTooltip?.depth).toBeGreaterThanOrEqual(703);
+    expect(root.isConnected).toBe(true);
   });
 
-  it('renders without crash when gameData.classes is missing', () => {
-    generateBossRecruitCandidatesMock.mockReturnValue([
-      {
-        isLord: false,
-        displayName: 'Rhea',
-        unit: {
-          name: 'Rhea',
-          className: 'Wyvern Rider',
-          level: 10,
-          mov: 8,
-          stats: { HP: 32, STR: 14, MAG: 3, SPD: 12, DEF: 11, RES: 6 },
-          proficiencies: [],
-          skills: [],
-        },
-      },
-    ]);
-
-    const textCalls = [];
-    const scene = makeScene(textCalls);
+  it('opens without class data', () => {
+    generateBossRecruitCandidatesMock.mockReturnValue([rhea()]);
+    const scene = makeScene();
     scene.gameData = {}; // no classes array
-
-    expect(() => {
-      BattleScene.prototype.showBossRecruitScreen.call(scene);
-    }).not.toThrow();
-
-    const labels = textCalls.map((call) => call[2]).filter((text) => typeof text === 'string');
-    // No description text should appear
-    expect(labels.some((text) => text.includes('flying juggernaut'))).toBe(false);
+    const { card } = open(scene);
+    expect(card.textContent).toContain('Rhea');
+    expect(card.textContent).not.toContain('flying juggernaut');
   });
 });

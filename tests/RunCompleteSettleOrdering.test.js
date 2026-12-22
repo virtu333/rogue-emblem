@@ -37,6 +37,9 @@ vi.mock('../src/ui/DialogueOverlay.js', () => ({
   }),
 }));
 
+const { runResultMenuMock } = vi.hoisted(() => ({ runResultMenuMock: vi.fn() }));
+vi.mock('../src/ui/RunFlowMenus.js', () => ({ runResultMenu: runResultMenuMock }));
+
 vi.mock('../src/engine/RunManager.js', async () => {
   const actual = await vi.importActual('../src/engine/RunManager.js');
   return { ...actual, clearSavedRun: vi.fn() };
@@ -64,27 +67,6 @@ Object.defineProperty(globalThis, 'localStorage', {
   },
   writable: true,
 });
-
-function makeUiObject() {
-  return {
-    setOrigin() {
-      return this;
-    },
-    setInteractive() {
-      return this;
-    },
-    setColor() {
-      return this;
-    },
-    setDepth() {
-      return this;
-    },
-    on() {
-      return this;
-    },
-    destroy() {},
-  };
-}
 
 function makeScene({ result, dialogueEntries = null }) {
   const callOrder = [];
@@ -114,7 +96,6 @@ function makeScene({ result, dialogueEntries = null }) {
   };
   scene.cameras = { main: { centerX: 320, centerY: 240, setBackgroundColor: vi.fn() } };
   scene.events = { once: vi.fn() };
-  scene.add = { text: vi.fn(() => makeUiObject()) };
   clearSavedRun.mockImplementation(() => {
     callOrder.push('clear');
   });
@@ -133,6 +114,12 @@ describe('RunCompleteScene reward settlement ordering', () => {
     await RunCompleteScene.prototype.create.call(scene);
 
     expect(callOrder).toEqual(['settle', 'clear']);
+    // The result page opens on what was settled.
+    expect(runResultMenuMock).toHaveBeenCalledWith(
+      scene,
+      expect.objectContaining({ valor: 120, supply: 80 }),
+      null,
+    );
   });
 
   it('settles rewards and clears the save before the defeat dialogue can block', async () => {

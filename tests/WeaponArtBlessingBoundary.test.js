@@ -191,7 +191,6 @@ describe('weapon-art run options come from weaponArtRunOptions', () => {
       'src/ui/WeaponArtController.js',
       'src/ui/AreaTargetingController.js',
       'src/ui/MobileRosterSheet.js',
-      'src/ui/RosterOverlay.js',
       'src/ui/UnitDetailOverlay.js',
       'src/ui/MobileBattleHUD.js',
     ]) {

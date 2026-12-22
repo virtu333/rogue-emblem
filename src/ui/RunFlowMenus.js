@@ -13,7 +13,7 @@ import { mountRunSummaryPlate, renderRunSummary } from './runSummaryView.js';
 import { choiceReducedMotion } from './choiceCards.js';
 
 /** Shown when a finished run's rewards could not be written (they retry on Continue). */
-export const PAYOUT_PENDING_NOTE =
+const PAYOUT_PENDING_NOTE =
   "Rewards couldn't be saved yet. They'll be added the next time you open this slot.";
 
 export function runResultMenu(scene, rewards, meta) {

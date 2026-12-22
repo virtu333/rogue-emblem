@@ -389,18 +389,13 @@ describe('the held list, the card and the Compendium say Earned', () => {
       for (const id of RETIRED_EARNED_IDS) expect(filteredBy('All')).not.toContain(id);
     });
 
-    it('a row reads "Earned" at its right edge, not "Tier ?", and the reference summary agrees', () => {
-      const overlay = view();
-      const texts = [];
-      overlay._text = (_x, _y, text) => texts.push(String(text));
-      overlay._matchesSearch = () => false;
-      overlay._renderLoreLine = () => {};
-      overlay._renderBlessing(
-        data.blessings.blessings.find((b) => b.id === 'ember_lantern'),
-        0,
-        0,
-        500,
-      );
+    it('an entry reads "Earned", not "Tier ?", and the reference summary agrees', () => {
+      const texts = view()
+        ._entryLines(
+          'blessings',
+          data.blessings.blessings.find((b) => b.id === 'ember_lantern'),
+        )
+        .map(String);
       expect(texts).toContain('Earned');
       expect(texts.some((t) => /Tier/.test(t))).toBe(false);
       const entries = compendiumEntries(

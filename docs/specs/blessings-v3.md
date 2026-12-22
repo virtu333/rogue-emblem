@@ -663,10 +663,7 @@ act-start grant (`_payActStartGrants`) is stamped with that act and pays from th
 - The battle scene: `PostCombatController.transitionAfterBattle`, after the rewards are claimed.
   A kept contract's reward owed at the boss goes to the route map first, act unadvanced (the
   map's order below). A pick that cannot be shown (no document, an error) goes to the route map
-  with the act unadvanced. The post-loot fallback holds while it is open
-  (`scene._earnedPickActive`, cleared on close, on scene shutdown and in `BattleScene.init`), and
-  its clock (8 s, or 30 s while story input is locked) starts again when the pick closes, so the
-  act card and story that follow are never cut off. A save the device refuses says so (a minor
+  with the act unadvanced. A save the device refuses says so (a minor
   hint); the act advance's save tries again.
 - The route map, after a reload or rewards left with View map: `NodeMapScene.checkActComplete`,
   in the order rewards, contract reward, pick, Act Complete, advance. `_maybeOpenEarnedPick` is

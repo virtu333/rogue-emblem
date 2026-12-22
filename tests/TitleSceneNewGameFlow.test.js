@@ -12,7 +12,6 @@ const {
   metaInstances,
   getSlotCountMock,
   getSlotSummaryMock,
-  hasDOMHostMock,
 } = vi.hoisted(() => ({
   transitionToSceneMock: vi.fn(),
   startFirstRunFastPathMock: vi.fn(),
@@ -25,7 +24,6 @@ const {
   metaInstances: [],
   getSlotCountMock: vi.fn(() => 0),
   getSlotSummaryMock: vi.fn(() => null),
-  hasDOMHostMock: vi.fn(() => false),
 }));
 
 vi.mock('phaser', () => ({
@@ -62,10 +60,6 @@ vi.mock('../src/engine/SlotManager.js', () => ({
 }));
 
 // The New Game dialog as plain nodes (no DOM in unit tests).
-vi.mock('../src/utils/domUI.js', async (importOriginal) => ({
-  ...(await importOriginal()),
-  hasDOMHost: hasDOMHostMock,
-}));
 vi.mock('../src/ui/MenuSurface.js', async (importOriginal) => ({
   ...(await importOriginal()),
   element: (tag, text) => ({ tag, text }),
@@ -143,7 +137,6 @@ describe('TitleScene NEW GAME → first-run fast path', () => {
     getNextAvailableSlotMock.mockReturnValue(1);
     getSlotCountMock.mockReturnValue(0);
     getSlotSummaryMock.mockReturnValue(null);
-    hasDOMHostMock.mockReturnValue(false);
     metaInstances.length = 0;
   });
 
@@ -261,7 +254,6 @@ describe('TitleScene NEW GAME: the slot that keeps its upgrades', () => {
     metaSavedAt,
   });
   function openDialog(slots, nextSlot) {
-    hasDOMHostMock.mockReturnValue(true);
     getNextAvailableSlotMock.mockReturnValue(nextSlot);
     getSlotCountMock.mockReturnValue(slots.filter(Boolean).length);
     getSlotSummaryMock.mockImplementation((slot) => slots[slot - 1] || null);
@@ -358,8 +350,7 @@ describe('TitleScene NEW GAME: the slot that keeps its upgrades', () => {
 
 describe('TitleScene NEW GAME: the prologue offer (docs/specs/prologue-chapter.md §4)', () => {
   const gameData = loadGameData();
-  function freshDevice({ dom = true, tutorialDone = false } = {}) {
-    hasDOMHostMock.mockReturnValue(dom);
+  function freshDevice({ tutorialDone = false } = {}) {
     getNextAvailableSlotMock.mockReturnValue(1);
     getSlotCountMock.mockReturnValue(0);
     const { scene, store } = makeScene();
@@ -432,13 +423,6 @@ describe('TitleScene NEW GAME: the prologue offer (docs/specs/prologue-chapter.m
     await vi.waitFor(() => expect(skipPrologueToFirstRunMock).toHaveBeenCalledTimes(1));
     expect(skipPrologueToFirstRunMock).toHaveBeenCalledWith(scene, { gameData, slot: 1 });
     expect(startPrologueRunMock).not.toHaveBeenCalled();
-  });
-
-  it('without a DOM the offer is the skip', async () => {
-    const { scene } = freshDevice({ dom: false });
-    expect(await TitleScene.prototype.handleNewGame.call(scene)).toBe(true);
-    expect(skipPrologueToFirstRunMock).toHaveBeenCalledTimes(1);
-    expect(scene._openTitleMenu).not.toHaveBeenCalled();
   });
 
   it('the title Prologue item on a fresh device starts the prologue run in a new slot', async () => {

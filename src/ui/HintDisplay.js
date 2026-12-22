@@ -1,155 +1,57 @@
-import { presentationText } from '../utils/presentationText.js';
 import { isScriptedBattle } from '../engine/ScriptedBattle.js';
-import { hasDOMHost } from '../utils/domUI.js';
 import { MenuSurface, element, button } from './MenuSurface.js';
-import { inputHint } from '../utils/inputHint.js';
-import { UI_PALETTE, UI_HEX } from '../utils/uiStyles.js';
 // HintDisplay — Two display functions for field notes and hints
 // Important/long hints require dismissal. Short hints allow a reading window.
-
-const DEPTH = 965;
 
 /**
  * Show a centered hint box that blocks until the player dismisses it.
  * Returns a Promise that resolves when Space, Enter, or click is pressed.
- * `actions` (DOM only) replaces the lone Continue with labelled choices; the
+ * `actions` replaces the lone Continue with labelled choices; the
  * promise then resolves to the chosen `value` (the first action is the default
  * for Space/Escape). Without actions it resolves true (false on shutdown).
  */
 export function showImportantHint(scene, message, { minimumMs = 0, actions = null } = {}) {
-  if (hasDOMHost())
-    return new Promise((resolve) => {
-      let settled = false;
-      const openedAt = Date.now();
-      const choices = Array.isArray(actions) && actions.length ? actions : null;
-      const shutdown = () => finish(false);
-      const finish = (acknowledged = true) => {
-        if (acknowledged && Date.now() - openedAt < minimumMs) return;
-        if (settled) return;
-        settled = true;
-        scene.events.off('shutdown', shutdown);
-        menu.destroy();
-        resolve(acknowledged === true && choices ? choices[0].value : acknowledged);
-      };
-      const menu = new MenuSurface(scene, 'Field notes', () => finish(), { modal: true });
-      menu.root.classList.add('re-run-flow');
-      menu.header.querySelector('button').remove();
-      // A prologue note keeps the map in view (the .re-tutorial-note styling hook).
-      if (isScriptedBattle(scene.battleParams)) menu.root.classList.add('re-tutorial-note');
-      let actionsEl;
-      if (choices) {
-        actionsEl = element('div', null, 're-tutorial-actions');
-        for (const choice of choices) {
-          const b = button(
-            choice.label,
-            () => finish(choice.value),
-            choice.primary ? 're-btn re-btn--primary' : 're-btn',
-          );
-          if (choice.ariaLabel) b.setAttribute('aria-label', choice.ariaLabel);
-          actionsEl.append(b);
-        }
-      } else actionsEl = button('Continue', () => finish(), 're-btn re-btn--primary');
-      menu.body.append(element('p', message), actionsEl);
-      menu.onKey = (event) => {
-        if (event.key !== ' ') return false;
-        const focused = document.activeElement;
-        if (choices && focused?.tagName === 'BUTTON' && menu.root.contains(focused))
-          focused.click();
-        else finish();
-        return true;
-      };
-      scene.events.once('shutdown', shutdown);
-      menu.focusContent();
-    });
   return new Promise((resolve) => {
-    const cam = scene.cameras.main;
-    const cx = cam.centerX;
-    const cy = cam.centerY;
-    const objects = [];
-
-    // Dark box background
-    const textObj = presentationText(scene, cx, cy - 10, message, {
-      fontFamily: 'monospace',
-      fontSize: '12px',
-      color: UI_PALETTE.accentText,
-      align: 'center',
-      wordWrap: { width: 420 },
-      lineSpacing: 4,
-    })
-      .setOrigin(0.5)
-      .setDepth(DEPTH + 1)
-      .setAlpha(0);
-
-    const footerObj = presentationText(
-      scene,
-      cx,
-      0,
-      inputHint(scene, '[Space / Click to continue]', 'Tap to continue'),
-      {
-        fontFamily: 'monospace',
-        fontSize: '9px',
-        color: UI_PALETTE.muted,
-        align: 'center',
-      },
-    )
-      .setOrigin(0.5)
-      .setDepth(DEPTH + 1)
-      .setAlpha(0);
-
-    // Size box around text
-    const padX = 30;
-    const padTop = 20;
-    const padBottom = 32;
-    const boxW = textObj.width + padX * 2;
-    const boxH = textObj.height + padTop + padBottom;
-    const boxY = cy - 10;
-
-    footerObj.setY(boxY + boxH / 2 - 14);
-
-    const bg = scene.add
-      .rectangle(cx, boxY, boxW, boxH, 0x000000, 0.92)
-      .setStrokeStyle(2, UI_HEX.accent)
-      .setDepth(DEPTH)
-      .setAlpha(0);
-
-    objects.push(bg, textObj, footerObj);
-
-    // Fade in
-    for (const obj of objects) {
-      scene.tweens.add({ targets: obj, alpha: 1, duration: 200 });
-    }
-
-    // Dismiss handler
+    let settled = false;
     const openedAt = Date.now();
-    const cleanup = (acknowledged) => {
-      spaceKey.off('down', onDismiss);
-      enterKey.off('down', onDismiss);
-      bg.off('pointerdown', onDismiss);
-      for (const obj of objects) obj.destroy();
-      resolve(acknowledged);
+    const choices = Array.isArray(actions) && actions.length ? actions : null;
+    const shutdown = () => finish(false);
+    const finish = (acknowledged = true) => {
+      if (acknowledged && Date.now() - openedAt < minimumMs) return;
+      if (settled) return;
+      settled = true;
+      scene.events.off('shutdown', shutdown);
+      menu.destroy();
+      resolve(acknowledged === true && choices ? choices[0].value : acknowledged);
     };
-
-    let dismissed = false;
-    const onShutdown = () => {
-      if (dismissed) return;
-      dismissed = true;
-      cleanup(false);
+    const menu = new MenuSurface(scene, 'Field notes', () => finish(), { modal: true });
+    menu.root.classList.add('re-run-flow');
+    menu.header.querySelector('button').remove();
+    // A prologue note keeps the map in view (the .re-tutorial-note styling hook).
+    if (isScriptedBattle(scene.battleParams)) menu.root.classList.add('re-tutorial-note');
+    let actionsEl;
+    if (choices) {
+      actionsEl = element('div', null, 're-tutorial-actions');
+      for (const choice of choices) {
+        const b = button(
+          choice.label,
+          () => finish(choice.value),
+          choice.primary ? 're-btn re-btn--primary' : 're-btn',
+        );
+        if (choice.ariaLabel) b.setAttribute('aria-label', choice.ariaLabel);
+        actionsEl.append(b);
+      }
+    } else actionsEl = button('Continue', () => finish(), 're-btn re-btn--primary');
+    menu.body.append(element('p', message), actionsEl);
+    menu.onKey = (event) => {
+      if (event.key !== ' ') return false;
+      const focused = document.activeElement;
+      if (choices && focused?.tagName === 'BUTTON' && menu.root.contains(focused)) focused.click();
+      else finish();
+      return true;
     };
-    scene.events.once('shutdown', onShutdown);
-
-    const onDismiss = () => {
-      if (Date.now() - openedAt < minimumMs) return;
-      if (dismissed) return;
-      dismissed = true;
-      scene.events.off('shutdown', onShutdown);
-      cleanup(true);
-    };
-
-    const spaceKey = scene.input.keyboard.addKey('SPACE');
-    const enterKey = scene.input.keyboard.addKey('ENTER');
-    spaceKey.on('down', onDismiss);
-    enterKey.on('down', onDismiss);
-    bg.setInteractive().on('pointerdown', onDismiss);
+    scene.events.once('shutdown', shutdown);
+    menu.focusContent();
   });
 }
 
@@ -185,72 +87,25 @@ export function hintReadingPolicy(message) {
 function renderMinorHint(scene, message) {
   const policy = hintReadingPolicy(message);
   if (policy.requiresDismissal) return showImportantHint(scene, message, { minimumMs: 500 });
-  if (hasDOMHost())
-    return new Promise((resolve) => {
-      const toast = element('div', message, 're re-hint-toast');
-      toast.setAttribute('role', 'status');
-      document.getElementById('game-wrapper').append(toast);
-      let remainedVisible = document.visibilityState !== 'hidden';
-      const visibilityChanged = () => {
-        if (document.visibilityState === 'hidden') remainedVisible = false;
-      };
-      document.addEventListener('visibilitychange', visibilityChanged);
-      const shutdown = () => finish(false);
-      const finish = (read = true) => {
-        clearTimeout(timer);
-        scene.events.off('shutdown', shutdown);
-        document.removeEventListener('visibilitychange', visibilityChanged);
-        toast.remove();
-        resolve(read && remainedVisible);
-      };
-      const timer = setTimeout(finish, policy.duration);
-      scene.events.once('shutdown', shutdown);
-    });
   return new Promise((resolve) => {
-    const cam = scene.cameras.main;
-    const cx = cam.centerX;
-    const y = cam.height - 40;
-
-    const text = presentationText(scene, cx, y, message, {
-      fontFamily: 'monospace',
-      fontSize: '11px',
-      color: UI_PALETTE.accentText,
-      align: 'center',
-      backgroundColor: '#000000cc',
-      padding: { x: 12, y: 6 },
-    })
-      .setOrigin(0.5)
-      .setDepth(DEPTH)
-      .setAlpha(0);
-
-    let settled = false;
-    const shutdown = () => finish(false);
-    const finish = (read) => {
-      if (settled) return;
-      settled = true;
-      scene.events.off('shutdown', shutdown);
-      scene.tweens.killTweensOf?.(text);
-      text.destroy();
-      resolve(read);
+    const toast = element('div', message, 're re-hint-toast');
+    toast.setAttribute('role', 'status');
+    document.getElementById('game-wrapper').append(toast);
+    let remainedVisible = document.visibilityState !== 'hidden';
+    const visibilityChanged = () => {
+      if (document.visibilityState === 'hidden') remainedVisible = false;
     };
+    document.addEventListener('visibilitychange', visibilityChanged);
+    const shutdown = () => finish(false);
+    const finish = (read = true) => {
+      clearTimeout(timer);
+      scene.events.off('shutdown', shutdown);
+      document.removeEventListener('visibilitychange', visibilityChanged);
+      toast.remove();
+      resolve(read && remainedVisible);
+    };
+    const timer = setTimeout(finish, policy.duration);
     scene.events.once('shutdown', shutdown);
-    // Fade in → hold → fade out → destroy
-    scene.tweens.add({
-      targets: text,
-      alpha: 1,
-      duration: 200,
-      onComplete: () => {
-        scene.tweens.add({
-          targets: text,
-          alpha: 0,
-          delay: policy.duration,
-          duration: 200,
-          onComplete: () => {
-            finish(true);
-          },
-        });
-      },
-    });
   });
 }
 

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('phaser', () => ({
   default: {
@@ -9,99 +9,19 @@ vi.mock('phaser', () => ({
 import { SettingsOverlay } from '../src/ui/SettingsOverlay.js';
 import { HowToPlayOverlay } from '../src/ui/HowToPlayOverlay.js';
 import { TitleScene } from '../src/scenes/TitleScene.js';
+import { _resetInputFocus } from '../src/utils/inputFocus.js';
+import { fakeSettings, installMenuDom, menuScene } from './helpers/menuDom.js';
 
-function makeDisplayObject(extra = {}) {
-  return {
-    handlers: {},
-    setDepth() {
-      return this;
-    },
-    setInteractive() {
-      return this;
-    },
-    setStrokeStyle() {
-      return this;
-    },
-    setOrigin() {
-      return this;
-    },
-    setColor() {
-      return this;
-    },
-    on(event, handler) {
-      this.handlers[event] = handler;
-      return this;
-    },
-    destroy: vi.fn(),
-    ...extra,
-  };
-}
+beforeEach(() => {
+  _resetInputFocus();
+  installMenuDom(vi);
+});
+afterEach(() => {
+  _resetInputFocus();
+  vi.unstubAllGlobals();
+});
 
-function makeOverlayScene() {
-  return {
-    cameras: { main: { centerX: 320, centerY: 240 } },
-    add: {
-      rectangle: () => makeDisplayObject(),
-      text: () => makeDisplayObject(),
-      graphics: () => ({
-        ...makeDisplayObject(),
-        lineStyle() {
-          return this;
-        },
-        beginPath() {
-          return this;
-        },
-        moveTo() {
-          return this;
-        },
-        lineTo() {
-          return this;
-        },
-        strokePath() {
-          return this;
-        },
-      }),
-    },
-    input: {
-      keyboard: {
-        addKey: () => ({ on: vi.fn(), off: vi.fn() }),
-        on: vi.fn(),
-        off: vi.fn(),
-      },
-    },
-    game: {
-      events: {
-        emit: vi.fn(),
-        on: vi.fn(),
-        off: vi.fn(),
-      },
-    },
-    registry: {
-      get: vi.fn((key) => {
-        if (key === 'settings') {
-          return {
-            getMusicVolume: () => 0.5,
-            getSFXVolume: () => 0.5,
-            getReduceMotion: () => false,
-            getEffectsQuality: () => 'high',
-            setMusicVolume: vi.fn(),
-            setSFXVolume: vi.fn(),
-            setReduceMotion: vi.fn(),
-            setEffectsQuality: vi.fn(),
-          };
-        }
-        if (key === 'audio') {
-          return {
-            setMusicVolume: vi.fn(),
-            setSFXVolume: vi.fn(),
-            playSFX: vi.fn(),
-          };
-        }
-        return null;
-      }),
-    },
-  };
-}
+const makeOverlayScene = () => menuScene({ registry: { settings: fakeSettings() } });
 
 describe('overlay lifecycle guards', () => {
   it('SettingsOverlay show() does not fire onClose during initial hide()', () => {

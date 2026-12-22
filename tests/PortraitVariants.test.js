@@ -529,11 +529,7 @@ describe('one resolver, every surface', () => {
         /portrait_(generic|enemy)_\$\{|rebuilt-portrait-generic_/.test(readFileSync(f, 'utf8')),
     );
     expect(offenders).toEqual([]);
-    for (const f of [
-      'src/scenes/BattleScene.js',
-      'src/ui/RosterOverlay.js',
-      'src/ui/UnitDetailOverlay.js',
-    ]) {
+    for (const f of ['src/scenes/BattleScene.js', 'src/ui/UnitDetailOverlay.js']) {
       const src = readFileSync(f, 'utf8');
       const body = src.slice(
         src.indexOf('_getPortraitKey(unit) {'),
