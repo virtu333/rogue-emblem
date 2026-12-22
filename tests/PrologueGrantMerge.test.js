@@ -34,8 +34,8 @@ import {
 import {
   CURRENT_BALANCE_REVISION,
   MetaProgressionManager,
-  reconcilePickedPrologue,
 } from '../src/engine/MetaProgressionManager.js';
+import { reconcilePickedPrologue } from '../src/engine/MetaSaveFields.js';
 import { getMetaKey, getRunKey, getSlotSummary } from '../src/engine/SlotManager.js';
 import { routeForSlot, PROLOGUE_ROUTES } from '../src/engine/PrologueRouting.js';
 import upgradesData from '../data/metaUpgrades.json';

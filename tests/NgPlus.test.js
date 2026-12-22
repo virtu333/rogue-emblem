@@ -37,7 +37,6 @@ import {
   MAX_BRING_LIMIT,
   NG_PLUS_UPGRADES,
   KEPT_ITEM_CAPS,
-  adoptNgPlusState,
   NG_PLUS_COST,
   applyRidePicks,
   applyRunEnd,
@@ -49,6 +48,7 @@ import {
   setBring,
   undoLastRide,
 } from '../src/engine/NgPlusState.js';
+import { settleMetaCopies } from '../src/engine/MetaSaveFields.js';
 import { isNgPlusRun, ngPlusRunEnd, rideCandidates } from '../src/engine/NgPlusRun.js';
 import { victoryFacts } from '../src/ui/AchievementBattleController.js';
 import { resolveBossRecruit } from '../src/engine/PendingBossRecruit.js';
@@ -1042,8 +1042,9 @@ describe('the Barracks state', () => {
     const b = defaultNgPlusState();
     b.rev = 1;
     // A lower count does not outvote the newer write.
-    expect(adoptNgPlusState(a, b).barracks).toEqual([]);
-    expect(adoptNgPlusState(a, undefined).barracks).toHaveLength(1);
+    const settled = (kept) => settleMetaCopies(kept, { ngPlus: a }).meta.ngPlus;
+    expect(settled({ ngPlus: b }).barracks).toEqual([]);
+    expect(settled({}).barracks).toHaveLength(1);
   });
 
   it('one kept item has one owner: a later record’s copy of the same uid is dropped', () => {

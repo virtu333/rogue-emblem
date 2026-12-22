@@ -1,4 +1,5 @@
 import { getRunKey, getMetaKey } from './SlotManager.js';
+import { settleMetaCopies } from './MetaSaveFields.js';
 
 export const cloudConflictKey = (slot) => `emblem_rogue_slot_${slot}_cloud_conflict`;
 export function getCloudSaveConflict(slot) {
@@ -76,6 +77,11 @@ export function resolveCloudSaveConflict(slot, choice) {
           'This version is missing progression data. Keep the other version or retry cloud sync before choosing.',
       };
     }
+    // The chosen copy's economy whole; the unlocks and records of both.
+    const { meta: chosenMeta } = settleMetaCopies(
+      selectedMeta,
+      choice === 'local' ? conflict.cloudMeta : conflict.localMeta,
+    );
     const savedAt = Math.max(
       Date.now(),
       (currentRun?.savedAt || 0) + 1,
@@ -87,12 +93,10 @@ export function resolveCloudSaveConflict(slot, choice) {
       runKey,
       JSON.stringify(choice === 'local' ? { ...selectedRun, savedAt } : selectedRun),
     );
-    if (selectedMeta)
-      localStorage.setItem(
-        metaKey,
-        JSON.stringify(choice === 'local' ? { ...selectedMeta, savedAt } : selectedMeta),
-      );
-    else localStorage.removeItem(metaKey);
+    localStorage.setItem(
+      metaKey,
+      JSON.stringify(choice === 'local' ? { ...chosenMeta, savedAt } : chosenMeta),
+    );
     const run = JSON.parse(localStorage.getItem(runKey) || 'null');
     const meta = JSON.parse(localStorage.getItem(metaKey) || 'null');
     localStorage.removeItem(cloudConflictKey(slot));

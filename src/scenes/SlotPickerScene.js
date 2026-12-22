@@ -520,7 +520,7 @@ export class SlotPickerScene extends Phaser.Scene {
     dialog = this.nativeDialog = slotDialog(
       this,
       'Choose save version',
-      `A newer cloud save differs from this device. Both versions were preserved for this choice.\n\nThis device: ${describeSavedRun(conflict.localRun)}\n\nCloud: ${describeSavedRun(conflict.cloudRun)}\n\nChoosing a version keeps that run and its progression; the other version will be discarded.`,
+      `A newer cloud save differs from this device. Both versions were preserved for this choice.\n\nThis device: ${describeSavedRun(conflict.localRun)}\n\nCloud: ${describeSavedRun(conflict.cloudRun)}\n\nChoosing a version keeps its run, currency and upgrades and discards the other's. Unlocks, records and achievements from both are kept.`,
       [
         ['Decide later', () => this.requestCancel({ allowExit: false }), true],
         ['Use this device save', () => choose('local')],

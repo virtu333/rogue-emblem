@@ -3,11 +3,8 @@
 // it knew, and its cloud push then carried the loss to every device on the account.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  META_SAVE_FIELDS,
-  MetaProgressionManager,
-  unknownMetaFields,
-} from '../src/engine/MetaProgressionManager.js';
+import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js';
+import { META_SAVE_FIELDS, unknownMetaFields } from '../src/engine/MetaSaveFields.js';
 import upgradesData from '../data/metaUpgrades.json';
 
 const store = {};
