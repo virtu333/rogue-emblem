@@ -19,6 +19,8 @@ import { HomeBaseScene } from '../src/scenes/HomeBaseScene.js';
 import { HelpOverlay } from '../src/ui/HelpOverlay.js';
 import { HowToPlayOverlay } from '../src/ui/HowToPlayOverlay.js';
 import { CompendiumOverlay } from '../src/ui/CompendiumOverlay.js';
+import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js';
+import { loadGameData } from './testData.js';
 import { installMenuDom, menuScene } from './helpers/menuDom.js';
 
 function createMockEvents() {
@@ -760,75 +762,38 @@ describe('Cancel vs Menu semantic parity', () => {
     expect(scene.showPauseMenu).not.toHaveBeenCalled();
   });
 
-  it('HomeBase create wires cancel/menu to allowExit false/true respectively', () => {
-    const events = createMockEvents();
-    const scene = {
-      registry: {
-        get: vi.fn((key) => {
-          if (key === 'startupFlags') return { isMobile: true };
-          return null;
-        }),
-      },
-      events: { once: vi.fn() },
-      game: { events },
-      input: {
-        keyboard: { on: vi.fn() },
-        on: vi.fn(),
-      },
-      requestCancel: vi.fn(),
-      drawUI: vi.fn(),
-      add: {
-        rectangle: vi.fn(() => createDisplayObject()),
-        text: vi.fn(() => createDisplayObject()),
-      },
-      cameras: { main: { width: 640, height: 480 } },
-    };
+  describe('Home Base', () => {
+    let events, contexts, scene;
+    beforeEach(() => {
+      installMenuDom(vi);
+      events = createMockEvents();
+      contexts = [];
+      events.on('mobile:setContext', (payload) => contexts.push(payload));
+      const gameData = loadGameData();
+      const meta = new MetaProgressionManager(gameData.metaUpgrades);
+      scene = Object.assign(
+        Object.create(HomeBaseScene.prototype),
+        menuScene({ registry: { meta, startupFlags: { isMobile: true } } }),
+        { gameData, game: { events }, input: { enabled: true }, requestCancel: vi.fn() },
+      );
+      scene.create();
+    });
+    afterEach(() => vi.unstubAllGlobals());
 
-    HomeBaseScene.prototype.create.call(scene);
-    events.emit('mobile:cancel');
-    events.emit('mobile:menu');
+    it('create wires cancel/menu to allowExit false/true respectively', () => {
+      events.emit('mobile:cancel');
+      events.emit('mobile:menu');
 
-    expect(scene.requestCancel).toHaveBeenNthCalledWith(1, { allowExit: false });
-    expect(scene.requestCancel).toHaveBeenNthCalledWith(2, { allowExit: true });
-  });
+      expect(scene.requestCancel).toHaveBeenNthCalledWith(1, { allowExit: false });
+      expect(scene.requestCancel).toHaveBeenNthCalledWith(2, { allowExit: true });
+      scene.events.emit('shutdown');
+    });
 
-  it('HomeBase shutdown resets mobile context with stack reset', () => {
-    const events = createMockEvents();
-    const contexts = [];
-    events.on('mobile:setContext', (payload) => contexts.push(payload));
-    const scene = {
-      registry: {
-        get: vi.fn((key) => {
-          if (key === 'startupFlags') return { isMobile: true };
-          return null;
-        }),
-      },
-      events: { once: vi.fn() },
-      game: { events },
-      input: {
-        keyboard: { on: vi.fn(), off: vi.fn() },
-        on: vi.fn(),
-        off: vi.fn(),
-      },
-      requestCancel: vi.fn(),
-      drawUI: vi.fn(),
-      _hideRefundConfirm: vi.fn(),
-      add: {
-        rectangle: vi.fn(() => createDisplayObject()),
-        text: vi.fn(() => createDisplayObject()),
-      },
-      cameras: { main: { width: 640, height: 480 } },
-    };
+    it('shutdown resets mobile context with stack reset', () => {
+      scene.events.emit('shutdown');
 
-    HomeBaseScene.prototype.create.call(scene);
-    const shutdownHandler = scene.events.once.mock.calls.find(
-      ([eventName]) => eventName === 'shutdown',
-    )?.[1];
-    expect(typeof shutdownHandler).toBe('function');
-
-    shutdownHandler();
-
-    expect(contexts.at(-1)).toEqual({ context: 'none', resetStack: true });
+      expect(contexts.at(-1)).toEqual({ context: 'none', resetStack: true });
+    });
   });
 });
 

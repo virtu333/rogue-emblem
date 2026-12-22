@@ -187,29 +187,6 @@ describe('Async shutdown hardening', () => {
     expect(keyboard.addKey).toHaveBeenCalledTimes(2);
   });
 
-  it('HomeBase startup hints do not show follow-up hint after shutdown', async () => {
-    const deferred = createDeferred();
-    showImportantHintMock.mockImplementationOnce(() => deferred.promise);
-
-    const scene = {
-      _sceneLifecycleGeneration: 1,
-      _sceneShuttingDown: false,
-      sys: { isActive: () => true },
-    };
-    const hints = {
-      shouldShow: (key) => key === 'homebase_intro' || key === 'homebase_begin',
-    };
-
-    const hintPromise = HomeBaseScene.prototype._runStartupHints.call(scene, hints, 1);
-    scene._sceneShuttingDown = true;
-    scene._sceneLifecycleGeneration = 2;
-    deferred.resolve();
-    await hintPromise;
-
-    expect(showImportantHintMock).toHaveBeenCalledTimes(1);
-    expect(showMinorHintMock).not.toHaveBeenCalled();
-  });
-
   it('HomeBase runTransition skips late transition work when shutdown happens mid-await', async () => {
     const deferred = createDeferred();
     const action = vi.fn(async () => true);
@@ -241,22 +218,16 @@ describe('Async shutdown hardening', () => {
   it('HomeBase _onSceneShutdown clears timers and detaches listeners exactly once', () => {
     const timer = { remove: vi.fn() };
     const audio = { releaseMusic: vi.fn() };
+    const mobileHome = { destroy: vi.fn() };
+    const mobileUpgrades = { destroy: vi.fn() };
     const mobileEvents = { off: vi.fn(), emit: vi.fn() };
     const scene = {
       _sceneShutdownCleanedUp: false,
       _sceneTimers: new Set([timer]),
       _transientMessageTimer: timer,
-      refundMode: true,
-      _hideRefundConfirm: vi.fn(),
-      _hideUpgradeTooltip: vi.fn(),
-      _destroySkillPicker: vi.fn(),
-      _prereqTooltip: { destroy: vi.fn() },
-      _tierTooltip: { destroy: vi.fn() },
       transientMessage: { destroy: vi.fn() },
-      input: {
-        keyboard: { off: vi.fn() },
-        off: vi.fn(),
-      },
+      mobileHome,
+      mobileUpgrades,
       isMobileInput: true,
       _mobileHandlers: {
         cancel: vi.fn(),
@@ -270,11 +241,8 @@ describe('Async shutdown hardening', () => {
     HomeBaseScene.prototype._onSceneShutdown.call(scene);
 
     expect(timer.remove).toHaveBeenCalledTimes(1);
-    expect(scene._hideRefundConfirm).toHaveBeenCalledTimes(1);
-    expect(scene._hideUpgradeTooltip).toHaveBeenCalledTimes(1);
-    expect(scene._destroySkillPicker).toHaveBeenCalledTimes(1);
-    expect(scene.input.keyboard.off).toHaveBeenCalledTimes(1);
-    expect(scene.input.off).toHaveBeenCalledTimes(5);
+    expect(mobileHome.destroy).toHaveBeenCalledTimes(1);
+    expect(mobileUpgrades.destroy).toHaveBeenCalledTimes(1);
     expect(mobileEvents.off).toHaveBeenCalledTimes(2);
     expect(mobileEvents.emit).toHaveBeenCalledWith('mobile:setContext', {
       context: 'none',
@@ -343,44 +311,5 @@ describe('pointerupoutside binding and cleanup', () => {
     scene._onSceneShutdown();
     expect(inputEmitter.listenerCount('pointerupoutside')).toBe(0);
     expect(inputEmitter.listenerCount('pointerup')).toBe(0);
-  });
-
-  it('HomeBaseScene _onSceneShutdown unbinds pointerupoutside', () => {
-    const inputEmitter = createEmitter();
-    const keyboard = createEmitter();
-    const mobileEvents = createEmitter();
-    const audio = { releaseMusic: vi.fn() };
-
-    // Simulate the input binding done in HomeBaseScene.create()
-    const onPointerUp = vi.fn();
-    inputEmitter.on('pointerup', onPointerUp);
-    inputEmitter.on('pointerupoutside', onPointerUp);
-
-    expect(inputEmitter.listenerCount('pointerup')).toBe(1);
-    expect(inputEmitter.listenerCount('pointerupoutside')).toBe(1);
-
-    // Simulate shutdown cleanup matching HomeBaseScene._onSceneShutdown
-    const scene = {
-      _sceneShutdownCleanedUp: false,
-      _sceneTimers: new Set(),
-      _transientMessageTimer: null,
-      refundMode: false,
-      _hideRefundConfirm: vi.fn(),
-      _hideUpgradeTooltip: vi.fn(),
-      _destroySkillPicker: vi.fn(),
-      input: Object.assign(inputEmitter, { keyboard }),
-      _onEsc: vi.fn(),
-      _onPointerDown: vi.fn(),
-      _onPointerMove: vi.fn(),
-      _onPointerUp: onPointerUp,
-      _onWheelHandler: vi.fn(),
-      isMobileInput: false,
-      registry: { get: vi.fn((key) => (key === 'audio' ? audio : null)) },
-    };
-
-    HomeBaseScene.prototype._onSceneShutdown.call(scene);
-
-    expect(inputEmitter.listenerCount('pointerup')).toBe(0);
-    expect(inputEmitter.listenerCount('pointerupoutside')).toBe(0);
   });
 });

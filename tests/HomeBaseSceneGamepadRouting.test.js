@@ -1,116 +1,236 @@
-import { describe, it, expect, vi } from 'vitest';
+// Home Base driven as a player drives it: the real scene over its page menus, by pad,
+// keyboard and the phone's Back and Menu buttons. Cancel steps back one stage at a time
+// (a refund question, the upgrades, the loadout tab) before it ever leaves for the title.
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 
-vi.mock('phaser', () => ({
-  default: {
-    Scene: class {},
-    Math: { Clamp: (v, min, max) => Math.min(max, Math.max(min, v)) },
-  },
+vi.mock('phaser', () => ({ default: { Scene: class {} } }));
+vi.mock('../src/utils/SceneRouter.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  transitionToScene: vi.fn(async () => true),
+  transitionToSceneWithBlockedRetry: vi.fn(async () => ({ status: 'started' })),
 }));
 
 import { HomeBaseScene } from '../src/scenes/HomeBaseScene.js';
+import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js';
+import { transitionToSceneWithBlockedRetry } from '../src/utils/SceneRouter.js';
 import { InputAction } from '../src/utils/InputActions.js';
+import {
+  activeInputOwner,
+  dispatchInputAction,
+  _resetInputFocus,
+} from '../src/utils/inputFocus.js';
+import { loadGameData } from './testData.js';
+import { buttonNamed, installMenuDom, makeEmitter, menuScene, nameOf } from './helpers/menuDom.js';
 
-function makeScene(overrides = {}) {
-  const s = new HomeBaseScene();
-  return Object.assign(s, {
-    _homeFocus: { move: vi.fn(), activate: vi.fn() },
-    requestCancel: vi.fn(),
-    drawUI: vi.fn(),
-    _hideMetaTooltips: vi.fn(),
-    activeTab: 'recruit_stats',
-    tabScrollOffsets: {},
-    ...overrides,
-  });
+const gameData = loadGameData();
+let dom, scene, meta, gameEvents;
+
+const press = (action, payload) => dispatchInputAction(action, payload);
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const upgrades = () => scene.mobileUpgrades;
+const wentTo = () => vi.mocked(transitionToSceneWithBlockedRetry).mock.calls.map((c) => c[1]);
+/** Step the pad's focus until it rests on the named button. */
+function step(name) {
+  for (let i = 0; i < 80; i++) {
+    if (nameOf(dom.doc.activeElement) === name) return;
+    press(InputAction.NAVIGATE, { dy: 1 });
+  }
+  throw new Error(`The d-pad never reached ${name}`);
 }
 
-describe('HomeBaseScene gamepad routing', () => {
-  it('NAVIGATE drives focus; CONFIRM activates', () => {
-    const s = makeScene();
-    s._onInputAction(InputAction.NAVIGATE, { dy: 1, dx: 0 });
-    expect(s._homeFocus.move).toHaveBeenCalledWith(1);
-    s._onInputAction(InputAction.NAVIGATE, { dy: 0, dx: -1 });
-    expect(s._homeFocus.move).toHaveBeenCalledWith(-1);
-    s._onInputAction(InputAction.CONFIRM);
-    expect(s._homeFocus.activate).toHaveBeenCalledTimes(1);
+beforeEach(() => {
+  vi.clearAllMocks();
+  _resetInputFocus();
+  dom = installMenuDom(vi);
+  const store = {};
+  vi.stubGlobal('localStorage', {
+    getItem: (key) => store[key] ?? null,
+    setItem: (key, value) => (store[key] = String(value)),
+    removeItem: (key) => delete store[key],
+  });
+  meta = new MetaProgressionManager(gameData.metaUpgrades, 'emblem_rogue_slot_1_meta');
+  meta.totalSupply = 1000;
+  gameEvents = makeEmitter();
+  scene = Object.assign(
+    new HomeBaseScene(),
+    menuScene({ registry: { meta, activeSlot: 1, startupFlags: { isMobile: true } } }),
+    {
+      gameData,
+      game: { events: gameEvents },
+      sys: { isActive: () => true },
+      input: { enabled: true },
+      sound: { locked: false },
+    },
+  );
+  scene.create();
+});
+afterEach(() => {
+  scene.events.emit('shutdown');
+  _resetInputFocus();
+  vi.unstubAllGlobals();
+});
+
+describe('Home Base by pad', () => {
+  it('the d-pad and A open Upgrades; B comes back, with the pad back on Home Base', () => {
+    step('Upgrades');
+    press(InputAction.CONFIRM);
+    expect(upgrades().visible).toBe(true);
+    expect(scene.mobileHome.visible).toBe(false);
+    press(InputAction.CANCEL);
+    expect(upgrades().visible).toBe(false);
+    expect(activeInputOwner()).toBe(scene.mobileHome);
+    expect(wentTo()).toEqual([]);
   });
 
-  it('CANCEL/PAUSE cascade through requestCancel', () => {
-    const s = makeScene();
-    s._onInputAction(InputAction.CANCEL);
-    s._onInputAction(InputAction.PAUSE);
-    expect(s.requestCancel).toHaveBeenCalledTimes(2);
-    expect(s.requestCancel).toHaveBeenCalledWith({ allowExit: true });
+  it('the d-pad reaches another tab and A opens it; B returns to the lords, then leaves', async () => {
+    step('Starting skills');
+    press(InputAction.CONFIRM);
+    expect(scene.mobileHome.tab).toBe('skills');
+    press(InputAction.CANCEL);
+    expect(scene.mobileHome.tab).toBe('lords');
+    expect(wentTo()).toEqual([]);
+    press(InputAction.CANCEL);
+    press(InputAction.CANCEL); // a second press while the road opens starts nothing more
+    await flush();
+    expect(wentTo()).toEqual(['Title']);
   });
 
-  it('L1/R1 cycle tabs, but not while a picker modal is open', () => {
-    const s = makeScene();
-    s._onInputAction(InputAction.NEXT_UNIT); // recruit_stats -> lord_bonuses
-    expect(s.activeTab).toBe('lord_bonuses');
-    expect(s.drawUI).toHaveBeenCalled();
-    s._onInputAction(InputAction.PREV_UNIT); // back to recruit_stats
-    expect(s.activeTab).toBe('recruit_stats');
-
-    s.drawUI.mockClear();
-    s._commanderPickerObjects = [{}];
-    s._onInputAction(InputAction.NEXT_UNIT);
-    expect(s.activeTab).toBe('recruit_stats'); // unchanged while picker open
-    expect(s.drawUI).not.toHaveBeenCalled();
-  });
-
-  it('_cycleTab wraps around the 6 categories', () => {
-    const s = makeScene({ activeTab: 'starting_skills' }); // last
-    s._cycleTab(1);
-    expect(s.activeTab).toBe('recruit_stats'); // wrapped to first
-    s._cycleTab(-1);
-    expect(s.activeTab).toBe('starting_skills');
+  it('Start leaves for the title as Cancel does', async () => {
+    press(InputAction.PAUSE);
+    await flush();
+    expect(wentTo()).toEqual(['Title']);
   });
 });
 
-describe('HomeBaseScene _refreshHomeFocus focusable collection', () => {
-  const handBtn = (y) => ({
-    y,
-    x: 0,
-    input: { enabled: true, cursor: 'pointer' },
-    listenerCount: () => 1,
+describe('Home Base: a first visit', () => {
+  it('says what the currencies are for and what to do next, while the hints are unread', () => {
+    const lines = (seen) => {
+      const hints = { shouldShow: (key) => !seen.includes(key) };
+      const registry = { get: (key) => ({ meta, hints })[key] ?? null };
+      const visit = Object.assign(new HomeBaseScene(), menuScene(), {
+        gameData,
+        registry,
+        input: { enabled: true },
+      });
+      visit.create();
+      const text = visit.mobileHome.root.querySelector('.mh-onboarding')?.textContent ?? '';
+      visit.events.emit('shutdown');
+      return text;
+    };
+    expect(lines([])).toContain('Spend Valor and Supply');
+    expect(lines(['homebase_intro'])).toContain('then Begin Run');
+    expect(lines(['homebase_intro'])).not.toContain('Spend Valor');
+    expect(lines(['homebase_intro', 'homebase_begin'])).toBe('');
   });
-  const infoLabel = (y) => ({
-    y,
-    x: 0,
-    input: { enabled: true, cursor: undefined }, // no hand cursor
-    listenerCount: () => 1,
+});
+
+describe('Home Base: leaving', () => {
+  it('a transition that began blocks every later one', async () => {
+    expect(await scene.runTransition(async () => true)).toBe(true);
+    const second = vi.fn(async () => true);
+    expect(await scene.runTransition(second)).toBe(false);
+    expect(second).not.toHaveBeenCalled();
+  });
+});
+
+describe('Home Base: refunding an upgrade', () => {
+  const ID = 'recruit_hp_growth';
+  let supply;
+  beforeEach(() => {
+    expect(meta.buyUpgrade(ID).ok).toBe(true);
+    supply = meta.totalSupply;
+    buttonNamed(scene.mobileHome.root, 'Upgrades').click();
+    buttonNamed(upgrades().root, 'Refund one tier').click();
   });
 
-  it('collects only hand-cursor + pointerdown objects, in reading order', () => {
-    const setObjects = vi.fn();
-    const b1 = handBtn(50);
-    const b2 = handBtn(10);
-    const label = infoLabel(30);
-    const s = makeScene({
-      _homeFocus: { setObjects },
-      children: { list: [b1, label, b2] },
-    });
-    s._refreshHomeFocus();
-    const passed = setObjects.mock.calls[0][0];
-    expect(passed).toEqual([b2, b1]); // sorted by y, label excluded
+  it('asks first: Cancel drops the question, then the upgrades, then leaves', async () => {
+    expect(meta.getUpgradeLevel(ID)).toBe(1); // nothing refunded by asking
+    expect(nameOf(dom.doc.activeElement)).toBe('Confirm refund');
+    press(InputAction.CANCEL);
+    expect(upgrades().refundPending).toBe(false);
+    expect(upgrades().visible).toBe(true);
+    press(InputAction.CANCEL);
+    expect(upgrades().visible).toBe(false);
+    expect(wentTo()).toEqual([]);
+    press(InputAction.CANCEL);
+    await flush();
+    expect(wentTo()).toEqual(['Title']);
+    expect(meta.getUpgradeLevel(ID)).toBe(1);
+    expect(meta.totalSupply).toBe(supply);
   });
 
-  it('restricts to live picker objects while a modal is open', () => {
-    const setObjects = vi.fn();
-    const pickerBtn = { ...handBtn(100), scene: {} };
-    const baseBtn = { ...handBtn(10), scene: {} };
-    const s = makeScene({
-      _homeFocus: { setObjects },
-      children: { list: [baseBtn] },
-      _commanderPickerObjects: [pickerBtn],
-    });
-    s._refreshHomeFocus();
-    expect(setObjects.mock.calls[0][0]).toEqual([pickerBtn]); // base excluded
+  it('Escape steps back the same way', () => {
+    dom.key('Escape');
+    expect(upgrades().refundPending).toBe(false);
+    expect(upgrades().visible).toBe(true);
+    buttonNamed(upgrades().root, 'Refund one tier').focus();
+    dom.key('Escape');
+    expect(scene.mobileHome.visible).toBe(true);
   });
 
-  it('no-ops during shutdown', () => {
-    const setObjects = vi.fn();
-    const s = makeScene({ _homeFocus: { setObjects }, _sceneShuttingDown: true });
-    s._refreshHomeFocus();
-    expect(setObjects).not.toHaveBeenCalled();
+  it('confirming refunds one tier once and closes the question', () => {
+    const { refundAmount, refundFee } = meta.canRefund(ID);
+    press(InputAction.CONFIRM);
+    expect(meta.getUpgradeLevel(ID)).toBe(0);
+    expect(meta.totalSupply).toBe(supply + refundAmount - refundFee);
+    expect(upgrades().refundPending).toBe(false);
+    press(InputAction.CONFIRM);
+    expect(meta.totalSupply).toBe(supply + refundAmount - refundFee);
+    expect(upgrades().visible).toBe(true);
+  });
+
+  it("choosing another upgrade drops the question: it never refunds the one that wasn't asked", () => {
+    upgrades().root.querySelector('[data-upgrade="recruit_str_growth"]').click();
+    expect(upgrades().refundPending).toBe(false);
+    expect(meta.getUpgradeLevel(ID)).toBe(1);
+  });
+});
+
+describe("Home Base: the phone's Back and Menu", () => {
+  it('Back never leaves the scene from the lords tab; Menu does', async () => {
+    gameEvents.emit('mobile:cancel');
+    await flush();
+    expect(wentTo()).toEqual([]);
+    gameEvents.emit('mobile:menu');
+    await flush();
+    expect(wentTo()).toEqual(['Title']);
+  });
+
+  it('Back closes the upgrades', () => {
+    buttonNamed(scene.mobileHome.root, 'Upgrades').click();
+    gameEvents.emit('mobile:cancel');
+    expect(upgrades().visible).toBe(false);
+    expect(scene.mobileHome.visible).toBe(true);
+  });
+
+  it('shutdown takes both menus down and hears neither button again', async () => {
+    scene.events.emit('shutdown');
+    expect(dom.host.querySelector('.mu-screen')).toBeNull();
+    expect(dom.host.querySelector('.mu-launch')).toBeNull();
+    gameEvents.emit('mobile:menu');
+    await flush();
+    expect(wentTo()).toEqual([]);
+    expect(activeInputOwner()).toBeNull();
+  });
+});
+
+describe('Home Base: an upgrade still hidden behind a milestone', () => {
+  it('shows ???, its requirements and no name, value or purchase', () => {
+    const hidden = gameData.metaUpgrades.find((u) => meta.isMilestoneLocked(u));
+    buttonNamed(scene.mobileHome.root, 'Upgrades').click();
+    upgrades().selectCategory(hidden.category);
+    const row = () => upgrades().root.querySelector(`[data-upgrade="${hidden.id}"]`);
+    expect(row().querySelector('strong').textContent).toBe('???');
+    row().click();
+    const detail = upgrades().root.querySelector('.mu-detail');
+    expect(detail.querySelector('h2').textContent).toBe('Unknown upgrade');
+    const missing = meta.getPrerequisiteInfo(hidden.id).missing;
+    expect(missing.length).toBeGreaterThan(0);
+    expect(detail.querySelector('.mu-requirements').textContent).toBe(
+      `Requires:\n${missing.join('\n')}`,
+    );
+    expect(detail.querySelector('.mu-effects')).toBeNull();
+    expect(detail.querySelector('.mu-buy').disabled).toBe(true);
+    expect(nameOf(upgrades().root)).not.toContain(hidden.name);
   });
 });
