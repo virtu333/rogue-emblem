@@ -11,6 +11,9 @@ export function installMenuDom(vi) {
     addEventListener() {},
     removeEventListener() {},
   }));
+  // Frames only fit text and scroll here, and nothing has a size: none ever comes.
+  vi.stubGlobal('requestAnimationFrame', () => 0);
+  vi.stubGlobal('cancelAnimationFrame', () => {});
   return dom;
 }
 

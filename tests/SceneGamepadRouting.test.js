@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 
 // Scenes import Phaser at module load; we only need a base class to extend.
 vi.mock('phaser', () => ({ default: { Scene: class {} } }));
@@ -11,7 +11,10 @@ vi.mock('../src/engine/RunManager.js', async () => {
     RunManager: class {
       startRun() {}
       getBlessingOptions() {
-        return [{ id: 'a' }, { id: 'b' }];
+        return [
+          { id: 'a', name: 'A', tier: 1, description: 'One.' },
+          { id: 'b', name: 'B', tier: 1, description: 'Two.' },
+        ];
       }
     },
   };
@@ -25,106 +28,91 @@ import {
   activeInputOwner,
   _resetInputFocus,
 } from '../src/utils/inputFocus.js';
+import { loadGameData } from './testData.js';
+import { installMenuDom, menuScene } from './helpers/menuDom.js';
 
-function createKeyboard() {
-  return { on: vi.fn(), off: vi.fn() };
+const keyboard = { on: vi.fn(), off: vi.fn() };
+let dom;
+beforeEach(() => {
+  _resetInputFocus();
+  dom = installMenuDom(vi);
+  vi.stubGlobal('localStorage', { getItem: () => null, setItem() {}, removeItem() {} });
+});
+afterEach(() => {
+  _resetInputFocus();
+  vi.unstubAllGlobals();
+});
+
+/** Step the d-pad until the control with this focus key has the focus. */
+function stepTo(key) {
+  for (let i = 0; i < 40; i++) {
+    if (dom.doc.activeElement.dataset.focus === key) return;
+    dispatchInputAction(InputAction.NAVIGATE, { dx: 1 });
+  }
+  throw new Error(`The d-pad never reached ${key}`);
+}
+
+function open(Scene, extra) {
+  const scene = Object.assign(new Scene(), menuScene(extra), { input: { keyboard } });
+  scene.init({ gameData: loadGameData() });
+  scene._back = vi.fn();
+  scene.create();
+  return scene;
 }
 
 describe('DifficultySelectScene gamepad routing', () => {
-  function fakeScene() {
-    return {
-      _navigate: vi.fn(),
-      _confirm: vi.fn(),
-      _back: vi.fn(),
-      _toggleMetaMode: vi.fn(),
-    };
-  }
+  const meta = { hasMilestone: () => true, getMilestones: () => [] };
+  const enter = () => {
+    const scene = open(DifficultySelectScene, { registry: { meta } });
+    scene._confirm = vi.fn();
+    return scene;
+  };
 
-  it('routes NAVIGATE.dx into _navigate (horizontal cards)', () => {
-    const s = fakeScene();
-    DifficultySelectScene.prototype._onInputAction.call(s, InputAction.NAVIGATE, { dx: 1, dy: 0 });
-    expect(s._navigate).toHaveBeenCalledWith(1);
-    DifficultySelectScene.prototype._onInputAction.call(s, InputAction.NAVIGATE, { dx: -1 });
-    expect(s._navigate).toHaveBeenCalledWith(-1);
+  it('the d-pad and A choose a rung, A on Confirm begins, B goes back', () => {
+    const scene = enter();
+    expect(scene.selectedIndex).toBe(0);
+    stepTo('choice-2');
+    expect(scene.selectedIndex).toBe(0); // only a press chooses
+    dispatchInputAction(InputAction.CONFIRM);
+    expect(scene.selectedIndex).toBe(2);
+    stepTo('confirm');
+    dispatchInputAction(InputAction.CONFIRM);
+    expect(scene._confirm).toHaveBeenCalledTimes(1);
+    dispatchInputAction(InputAction.CANCEL);
+    expect(scene._back).toHaveBeenCalledTimes(1);
   });
 
-  it('ignores NAVIGATE with no horizontal component', () => {
-    const s = fakeScene();
-    DifficultySelectScene.prototype._onInputAction.call(s, InputAction.NAVIGATE, { dx: 0, dy: 1 });
-    expect(s._navigate).not.toHaveBeenCalled();
+  it('X turns the army upgrades off and on', () => {
+    const scene = enter();
+    dispatchInputAction(InputAction.DANGER);
+    expect(scene._noMetaUpgrades).toBe(true);
+    dispatchInputAction(InputAction.DANGER);
+    expect(scene._noMetaUpgrades).toBe(false);
   });
 
-  it('routes CONFIRM/CANCEL/DANGER into _confirm/_back/_toggleMetaMode', () => {
-    const s = fakeScene();
-    DifficultySelectScene.prototype._onInputAction.call(s, InputAction.CONFIRM);
-    DifficultySelectScene.prototype._onInputAction.call(s, InputAction.CANCEL);
-    DifficultySelectScene.prototype._onInputAction.call(s, InputAction.DANGER);
-    expect(s._confirm).toHaveBeenCalledTimes(1);
-    expect(s._back).toHaveBeenCalledTimes(1);
-    expect(s._toggleMetaMode).toHaveBeenCalledTimes(1);
+  it('holds the pad while it is open and lets go at shutdown', () => {
+    const scene = enter();
+    expect(activeInputOwner()).toBe(scene.domSetup.surface);
+    scene.events.emit('shutdown');
+    expect(activeInputOwner()).toBeNull();
+    dispatchInputAction(InputAction.CONFIRM);
+    expect(scene._confirm).not.toHaveBeenCalled(); // dead scene no longer routed
   });
 });
 
 describe('BlessingSelectScene gamepad routing', () => {
-  function fakeScene() {
-    return { _navigate: vi.fn(), _confirm: vi.fn(), _back: vi.fn() };
-  }
-
-  it('routes NAVIGATE.dy into _navigate (vertical list)', () => {
-    const s = fakeScene();
-    BlessingSelectScene.prototype._onInputAction.call(s, InputAction.NAVIGATE, { dy: 1, dx: 0 });
-    expect(s._navigate).toHaveBeenCalledWith(1);
-  });
-
-  it('ignores NAVIGATE with no vertical component', () => {
-    const s = fakeScene();
-    BlessingSelectScene.prototype._onInputAction.call(s, InputAction.NAVIGATE, { dx: 1, dy: 0 });
-    expect(s._navigate).not.toHaveBeenCalled();
-  });
-
-  it('routes CONFIRM/CANCEL into _confirm/_back', () => {
-    const s = fakeScene();
-    BlessingSelectScene.prototype._onInputAction.call(s, InputAction.CONFIRM);
-    BlessingSelectScene.prototype._onInputAction.call(s, InputAction.CANCEL);
-    expect(s._confirm).toHaveBeenCalledTimes(1);
-    expect(s._back).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('select scenes register/release an input-focus scope across create/shutdown', () => {
-  beforeEach(() => _resetInputFocus());
-
-  it('DifficultySelect: dispatched actions reach routing while focused, stop after shutdown', () => {
-    const keyboard = createKeyboard();
-    let shutdownHandler = null;
-    const scene = {
-      registry: { get: vi.fn((k) => (k === 'meta' ? { hasMilestone: () => false } : null)) },
-      events: {
-        once: vi.fn((name, h) => {
-          if (name === 'shutdown') shutdownHandler = h;
-        }),
-      },
-      input: { keyboard, on: vi.fn(), off: vi.fn() },
-      gameData: { difficulty: { modes: { normal: {} } } },
-      _draw: vi.fn(),
-      _navigate: vi.fn(),
-      _confirm: vi.fn(),
-      _back: vi.fn(),
-      _toggleMetaMode: vi.fn(),
-      _buildModes: vi.fn(() => [{ id: 'normal', locked: false }]),
-      // real routing method so dispatch exercises the true switch
-      _onInputAction: DifficultySelectScene.prototype._onInputAction,
-    };
-
-    DifficultySelectScene.prototype.create.call(scene);
-    expect(activeInputOwner()).toBe(scene); // create() claimed focus
-
-    dispatchInputAction(InputAction.NAVIGATE, { dx: 1 });
-    expect(scene._navigate).toHaveBeenCalledWith(1);
-
-    shutdownHandler();
-    expect(activeInputOwner()).toBeNull(); // shutdown released focus
+  it('the d-pad and A choose a card, A on Confirm takes it, B goes back', () => {
+    const scene = open(BlessingSelectScene);
+    scene._confirm = vi.fn();
+    stepTo('choice-1');
     dispatchInputAction(InputAction.CONFIRM);
-    expect(scene._confirm).not.toHaveBeenCalled(); // dead scene no longer routed
+    expect(scene.selectedIndex).toBe(1);
+    stepTo('confirm');
+    dispatchInputAction(InputAction.CONFIRM);
+    expect(scene._confirm).toHaveBeenCalledTimes(1);
+    dispatchInputAction(InputAction.CANCEL);
+    expect(scene._back).toHaveBeenCalledTimes(1);
+    scene.events.emit('shutdown');
+    expect(activeInputOwner()).toBeNull();
   });
 });

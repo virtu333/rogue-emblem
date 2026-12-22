@@ -190,7 +190,6 @@ describe("the shrine's reveal", () => {
     expect(textOf(root)).toContain('-1 Vision charge now');
     expect(transitionToScene).not.toHaveBeenCalled();
     scene._confirm();
-    scene._onInputAction(InputAction.CONFIRM);
     await flush();
     expect(transitionToScene).not.toHaveBeenCalled();
     const begin = [...root.querySelectorAll('button')].find(

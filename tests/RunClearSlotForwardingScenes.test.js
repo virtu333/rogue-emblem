@@ -55,6 +55,11 @@ vi.mock('../src/ui/DialogueOverlay.js', () => ({
   }),
 }));
 
+vi.mock('../src/ui/RunFlowMenus.js', async (importActual) => ({
+  ...(await importActual()),
+  runResultMenu: vi.fn(),
+}));
+
 vi.mock('../src/ui/PauseOverlay.js', () => ({
   PauseOverlay: vi.fn(function (_scene, options = {}) {
     this.onResume = options.onResume ?? null;
@@ -210,7 +215,6 @@ describe('Run clear callback forwarding across scenes', () => {
     };
     scene.cameras = { main: { centerX: 320, centerY: 240, setBackgroundColor: vi.fn() } };
     scene.events = { once: vi.fn() };
-    scene.add = { text: vi.fn(() => makeUiObject()) };
 
     await RunCompleteScene.prototype.create.call(scene);
 
