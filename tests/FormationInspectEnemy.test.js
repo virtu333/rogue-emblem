@@ -360,7 +360,7 @@ describe('The purple Danger outline is explained to the player', () => {
     );
     expect(text(staves.lines)).toMatch(/purple outline/i);
     const basics = HOW_TO_PLAY_PAGES.find((p) => p.title === 'Combat Basics');
-    expect(text(basics.lines)).toMatch(/purple edge: status staff/i);
+    expect(text(basics.paragraphs)).toMatch(/purple edge marks a status staff/i);
   });
 });
 

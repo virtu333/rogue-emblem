@@ -63,3 +63,5 @@
 @import './portraitMode.css';
 /* The scene-change veil: over everything, click-through. */
 @import './sceneVeil.css';
+/* Menu motion: entrances, row stagger, press sink, counting numbers. */
+@import './menuMotion.css';

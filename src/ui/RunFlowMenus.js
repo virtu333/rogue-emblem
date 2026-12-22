@@ -64,6 +64,7 @@ export function runResultMenu(scene, rewards, meta) {
     badge,
     notes,
     deeds: deedsOfTheMarchSection(rm),
+    still: reducedMotion(),
     actions: [
       ['Home Base', () => leave(true), true],
       ['Title', () => leave(false)],

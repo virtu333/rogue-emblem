@@ -76,6 +76,7 @@ import { isPrologueRun } from '../engine/ScriptedBattle.js';
 import { PROLOGUE_SERVICE_LINES } from '../data/prologueContent.js';
 import { canShowRunNote, markNoteSeen } from './guidanceGate.js';
 import { guidanceText } from '../engine/Guidance.js';
+import { showRunGold } from './countUp.js';
 // The sanctuary's band kicker: both paths before the choice, the chosen one after.
 const RUINS_KICKER = Object.freeze({
   none: 'Heal or wares',
@@ -180,7 +181,7 @@ export class ChurchMenu {
         backdrop: true,
       }),
     );
-    this.gold.textContent = `${run.gold} G`;
+    showRunGold(this.gold, run);
     const status = el('p', this.status, 'svc-status');
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');

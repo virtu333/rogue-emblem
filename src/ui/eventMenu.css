@@ -63,10 +63,8 @@
   background: linear-gradient(0deg, var(--re-bg) 0%, transparent 38%);
   pointer-events: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  .ev-band::before {
-    transition: none;
-  }
+:where(html.re-still) .ev-band::before {
+  transition: none;
 }
 @media (min-width: 560px) {
   .ev-head {

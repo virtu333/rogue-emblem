@@ -314,10 +314,8 @@
     opacity: 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .re-loom-changed.is-pulsing {
-    animation: none;
-  }
+:where(html.re-still) .re-loom-changed.is-pulsing {
+  animation: none;
 }
 
 /* ───────── Body: loom + side pane (the pane stays a column at every width) ───────── */
@@ -1458,11 +1456,9 @@ html:not(.touch-ui):not(.mobile-preview) .re-loom-card {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .re-loom-medal,
-  .re-loom-medal .re-node-art,
-  .re-loom-frame::before,
-  .re-loom-frame::after {
-    transition: none;
-  }
+:where(html.re-still) .re-loom-medal,
+:where(html.re-still) .re-loom-medal .re-node-art,
+:where(html.re-still) .re-loom-frame::before,
+:where(html.re-still) .re-loom-frame::after {
+  transition: none;
 }

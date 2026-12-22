@@ -9,6 +9,8 @@ import { trackScrollEdges } from './scrollEdgeCue.js';
 import { CATEGORY_CURRENCY } from '../utils/constants.js';
 import { isRepeatableUpgrade } from '../engine/RepeatableUpgrades.js';
 import { firstUpgradePicks } from '../engine/FirstUpgrades.js';
+import { markMenuEntering } from './menuMotion.js';
+import { showCount } from './countUp.js';
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const roman = (n) => ROMAN[n] || String(n);
 const categories = [
@@ -29,8 +31,12 @@ export const currencyName = (currency) => (currency === 'valor' ? 'Valor' : 'Sup
 export function currencyBalances(meta, active = null) {
   return ['valor', 'supply'].map((cur) => {
     const amount = cur === 'valor' ? meta.totalValor : meta.totalSupply;
-    const lit = cur === active ? ' active' : '';
-    const balance = node('span', 'mu-currency' + lit, `${currencyName(cur)} ${amount}`);
+    const balance = node('span', 'mu-currency' + (cur === active ? ' active' : ''));
+    // A purchase counts the balance down from what either header showed before.
+    showCount(balance, amount, {
+      key: `${cur}:${meta.storageKey || ''}`,
+      format: (n) => `${currencyName(cur)} ${n}`,
+    });
     balance.dataset.currency = cur;
     return balance;
   });
@@ -71,6 +77,7 @@ export class MobileUpgradeMenu {
     this.previousInput = this.scene.input.enabled;
     this.scene.input.enabled = false;
     this.root = node('section', 'mu-screen mu-upgrades');
+    this.endEntering = markMenuEntering(this.root);
     this.root.setAttribute('role', 'dialog');
     this.root.setAttribute('aria-modal', 'true');
     this.root.setAttribute('aria-label', 'Army upgrades');
@@ -131,6 +138,7 @@ export class MobileUpgradeMenu {
     this.copyEdges?.destroy();
     this.copyEdges = null;
     popInputScope(this);
+    this.endEntering?.();
     this.root.remove();
     this.scene.input.enabled = this.previousInput;
     this.scene.drawUI();

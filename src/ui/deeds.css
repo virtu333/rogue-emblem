@@ -511,10 +511,8 @@
   font: italic 500 12px / 1.35 var(--re-body);
   color: var(--re-accent);
 }
-@media (prefers-reduced-motion: reduce) {
-  .re-disclosure-chevron {
-    transition: none;
-  }
+:where(html.re-still) .re-disclosure-chevron {
+  transition: none;
 }
 .mr-deed-fold {
   margin: 0 0 10px;

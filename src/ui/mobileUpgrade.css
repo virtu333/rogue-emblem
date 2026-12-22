@@ -250,16 +250,14 @@
 .ia-icon.is-flare .ia-socket {
   filter: drop-shadow(0 0 6px var(--ia-glow-ember));
 }
-@media (prefers-reduced-motion: no-preference) {
-  .mu-screen:not(.ia-still) .mu-stamp {
-    animation: mu-stamp 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
-  }
-  .mu-screen:not(.ia-still) .mu-pips .ignite {
-    animation: mu-ignite 900ms ease-out both;
-  }
-  .mu-screen:not(.ia-still) .ia-icon.is-flare .ia-socket {
-    animation: mu-flare 900ms ease-out both;
-  }
+:where(html:not(.re-still)) .mu-screen:not(.ia-still) .mu-stamp {
+  animation: mu-stamp 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+:where(html:not(.re-still)) .mu-screen:not(.ia-still) .mu-pips .ignite {
+  animation: mu-ignite 900ms ease-out both;
+}
+:where(html:not(.re-still)) .mu-screen:not(.ia-still) .ia-icon.is-flare .ia-socket {
+  animation: mu-flare 900ms ease-out both;
 }
 @keyframes mu-stamp {
   0% {

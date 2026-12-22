@@ -72,6 +72,7 @@ import {
   prefersStill,
   vignetteMotes,
 } from './itemMoments.js';
+import { showRunGold } from './countUp.js';
 
 /**
  * A forge or repair's price as the shop shows it, naming Smith's Mark's credit when it applies
@@ -188,7 +189,7 @@ export class ShopMenu {
       },
     );
     body.append(band);
-    this.gold.textContent = `${this.run.gold} G`;
+    showRunGold(this.gold, this.run);
     const tabs = el('nav', null, 'shop-tabs');
     tabs.setAttribute('aria-label', 'Shop sections');
     for (const tab of this.controller._getShopTabs()) {

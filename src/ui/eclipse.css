@@ -569,14 +569,12 @@
     0 0 10px var(--re-ember-haze);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .re-node.is-falling .re-eclipse-ink,
-  .re-node.is-falling .re-loom-medal,
-  .re-node.is-falling .re-loom-medal .re-node-art,
-  .re-node.is-falling .re-eclipse-cracks,
-  .re-eclipse-toast {
-    animation: none;
-  }
+:where(html.re-still) .re-node.is-falling .re-eclipse-ink,
+:where(html.re-still) .re-node.is-falling .re-loom-medal,
+:where(html.re-still) .re-node.is-falling .re-loom-medal .re-node-art,
+:where(html.re-still) .re-node.is-falling .re-eclipse-cracks,
+:where(html.re-still) .re-eclipse-toast {
+  animation: none;
 }
 
 /* ───────── Upright phones (portrait mode) ─────────

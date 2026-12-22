@@ -31,6 +31,7 @@ import {
 import { loomHeader } from '../src/ui/loomModel.js';
 import { MENU_GLYPH_NAMES, menuGlyphRuns } from '../src/ui/menuGlyphs.js';
 import { MobilePauseMenu } from '../src/ui/MobilePauseMenu.js';
+import { resetMenuMotion } from '../src/ui/menuMotion.js';
 import { _resetInputFocus, popInputScope, pushInputScope } from '../src/utils/inputFocus.js';
 
 const unit = (name, hp, max) => ({ name, currentHP: hp, stats: { HP: max } });
@@ -317,6 +318,22 @@ describe('the phone pause menu', () => {
     expect(menu.root.querySelector('.mp-kicker').textContent).toBe('Paused');
     expect(menu.root.querySelector('.mp-stats')).toBeNull();
     expect(menu.root.querySelector('.mp-army')).toBeNull();
+    menu.destroy();
+  });
+
+  it('opens with its entrance, and returns from a screen it opened without a second one', () => {
+    // The test before closed a card a moment ago: that would make this one a swap.
+    resetMenuMotion();
+    const menu = new MobilePauseMenu(overlay);
+    expect(menu.root.classList.contains('is-entering')).toBe(true);
+    expect(menu.root.classList.contains('is-swapping')).toBe(false);
+    overlay.hasActiveSubOverlay = () => true;
+    menu.sync();
+    expect(menu.root.hidden).toBe(true);
+    overlay.hasActiveSubOverlay = () => false;
+    menu.sync();
+    expect(menu.root.hidden).toBe(false);
+    expect(menu.root.classList.contains('is-swapping')).toBe(true);
     menu.destroy();
   });
 

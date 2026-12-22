@@ -584,15 +584,13 @@
     filter: none;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .ia-face-down,
-  .ia-card-back,
-  .ia-flash {
-    animation: none;
-  }
-  .ia-card-back {
-    display: none;
-  }
+:where(html.re-still) .ia-face-down,
+:where(html.re-still) .ia-card-back,
+:where(html.re-still) .ia-flash {
+  animation: none;
+}
+:where(html.re-still) .ia-card-back {
+  display: none;
 }
 
 /* ── Motes: forge sparks, candle flicker, torch breath ────────────────── */
@@ -668,10 +666,8 @@
 .ia-still .ia-motes {
   display: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  .ia-motes {
-    display: none;
-  }
+:where(html.re-still) .ia-motes {
+  display: none;
 }
 
 /* ── A list row led by its item (re-row grid: icon, text, meta) ─────────── */

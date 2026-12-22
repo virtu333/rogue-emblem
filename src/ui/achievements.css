@@ -322,9 +322,7 @@
 .ach-toasts.is-still .ach-toast.is-leaving {
   animation: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  .ach-toast,
-  .ach-toast.is-leaving {
-    animation: none;
-  }
+:where(html.re-still) .ach-toast,
+:where(html.re-still) .ach-toast.is-leaving {
+  animation: none;
 }

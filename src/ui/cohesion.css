@@ -126,6 +126,11 @@
 .re-reference-detail p {
   margin: 0 0 10px;
 }
+/* A guide paragraph's lead (How to Play): bronze, the kit's ornament ink, never gold. */
+.re-reference-detail .re-lead {
+  color: var(--re-tier-bronze);
+  font-weight: 700;
+}
 /* ───────── Settings: grouped controls (SettingsMenu.js) ─────────
    A switch shows its state where the thumb rests; a choice of two or three shows every
    option with the chosen one lit; volume is a ten-pip meter between − and +. */
@@ -355,10 +360,8 @@
     display: none;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .re-switch-knob {
-    transition: none;
-  }
+:where(html.re-still) .re-switch-knob {
+  transition: none;
 }
 /* Settings' "This build" card: copyable text for a bug report. */
 .re-build-info {
@@ -495,10 +498,8 @@
 .re-dialogue.is-still .re-dialogue-next {
   animation: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  .re-dialogue-next {
-    animation: none;
-  }
+:where(html.re-still) .re-dialogue-next {
+  animation: none;
 }
 .re-dialogue footer {
   display: flex;
