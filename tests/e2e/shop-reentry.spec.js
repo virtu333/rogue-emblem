@@ -66,6 +66,10 @@ test('church re-entry keeps Kindle and promotion use', async ({ page }) => {
   const church = page.getByRole('dialog', { name: 'Church', exact: true });
   await expect(church).toBeVisible();
   await church.getByRole('button', { name: 'Leave', exact: true }).tap();
+  await page
+    .getByRole('button', { name: /^Church ·/ })
+    .first()
+    .tap();
   await page.getByRole('button', { name: 'Re-enter church', exact: true }).tap();
   await expect(church).toBeVisible();
   await expect(church).toContainText(/Already kindled/);

@@ -7,7 +7,7 @@
 // recording only the lessons read. The Guidance setting thins it: Light drops the tips,
 // Off the notes and guided steps too.
 import { test, expect, devices } from '@playwright/test';
-import { waitForScene } from './helpers.js';
+import { skipPrologueOpening, waitForScene } from './helpers.js';
 test.use({ ...devices['iPhone SE'], viewport: { width: 667, height: 375 } });
 test.setTimeout(120000);
 async function tapTile(page, col, row) {
@@ -53,6 +53,7 @@ test('a fresh prologue teaches the forecast as a note, the Fort, the triangle an
   if (!fits) throw new Error('Prologue recommendation must fit its tap target');
   await prologue.tap();
   await waitForScene(page, 'Battle');
+  await skipPrologueOpening(page);
   const note = page.getByRole('dialog', { name: 'Field notes', exact: true });
   // Teach by doing: no welcome wall. The coach states one goal at a time over the map
   // and always offers a way out.
@@ -222,6 +223,7 @@ async function openPrologueWithGuidance(page, guidance) {
   await waitForScene(page, 'Title');
   await page.getByRole('button', { name: /^Prologue/ }).tap();
   await waitForScene(page, 'Battle');
+  await skipPrologueOpening(page);
   const coach = page.getByRole('region', { name: 'Prologue guide', exact: true });
   await expect(coach).toBeVisible({ timeout: 15000 });
   await page.waitForFunction(() => {

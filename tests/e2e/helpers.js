@@ -384,3 +384,11 @@ export async function stepBeside(page, nodeId) {
     return rm.getAvailableNodes().some((n) => n.id === id);
   }, nodeId);
 }
+
+/** A new prologue run opens on Edric's words over the painted dawn: skip them to the field. */
+export async function skipPrologueOpening(page) {
+  await page.getByRole('button', { name: 'Skip conversation', exact: true }).click();
+  await page.waitForFunction(
+    () => window.__emblemRogueGame.scene.getScene('Battle')._storyDialogueActive === false,
+  );
+}

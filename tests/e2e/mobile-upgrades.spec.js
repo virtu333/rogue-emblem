@@ -36,7 +36,8 @@ test('real purchase, refund fee, selection, scroll and saved reload', async ({ p
   await expect(row).toContainText('Tier 1 / 5');
   await page.getByRole('button', { name: 'Refund one tier' }).tap();
   await page.getByRole('button', { name: 'Confirm refund' }).tap();
-  await expect(row).toContainText('Tier 0 / 5');
+  // Nothing is owned again, so the row recommends itself where its tier would read.
+  await expect(row).toContainText('Good first buy');
   // Refund returns the tier's cost less the flat 20 fee.
   await expect(page.locator('.mu-currency.active')).toContainText('980');
   await page.evaluate(() => {

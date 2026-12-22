@@ -133,9 +133,10 @@ test('production mobile bundle boots offline and uses traced battle art without 
     if (await cameraNote.isVisible()) {
       await page.waitForTimeout(550);
       await cameraNote.tap();
-    } else if (await page.getByRole('button', { name: 'Auto-place', exact: true }).isVisible())
-      break;
+    } else if (await page.getByRole('button', { name: 'Clear', exact: true }).isVisible()) break;
   }
+  // It opens with everyone placed: clear the field, then Auto-place puts them back.
+  await page.getByRole('button', { name: 'Clear', exact: true }).tap();
   await page.getByRole('button', { name: 'Auto-place', exact: true }).tap();
   await page.getByRole('button', { name: 'Start battle', exact: true }).tap();
   await expect

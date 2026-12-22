@@ -224,6 +224,7 @@ test.describe('phone', () => {
     await battle(
       page,
       `const f = s._formation;
+       f.clearAll();
        const t = f.tiles[0];
        const mountain = s.gameData.terrain.findIndex((x) => x.name === 'Mountain');
        f.ctx.mapLayout[t.row][t.col] = mountain;

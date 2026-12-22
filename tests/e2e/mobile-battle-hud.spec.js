@@ -400,7 +400,7 @@ for (const viewport of [
     await expect(hud.locator('.mb-dock .mb-danger-toggle')).toBeVisible();
     await expect(hud.locator('.mb-dock .mb-pinned-command')).toHaveCount(0);
 
-    // Support has six commands on Full: greyed Attack, Shove, Pull, Trade, Swap, Wait.
+    // Support has six commands on Full: greyed Attack, Trade, Swap, Shove, Pull, Wait.
     // That needs an ally beside her with room to shove it and to step back from it, and
     // no foe in reach: stage it on open ground (the generated map decides where the
     // army spawns, so the spawn cannot be relied on to give her a neighbour).
@@ -417,10 +417,10 @@ for (const viewport of [
         focus: s._menuFocus.items.map((item) => item.label),
       };
     });
-    // The command order and the keyboard/gamepad order are unchanged: Wait last.
+    // One order for the rail, the keyboard and the gamepad (inCommandOrder): Wait last.
     expect(menu.canvasRows).toBe(0);
-    expect(menu.labels).toEqual(['Attack', 'Shove', 'Pull', 'Trade', 'Swap', 'Wait']);
-    expect(menu.focus).toEqual(['Shove', 'Pull', 'Trade', 'Swap', 'Wait']);
+    expect(menu.labels).toEqual(['Attack', 'Trade', 'Swap', 'Shove', 'Pull', 'Wait']);
+    expect(menu.focus).toEqual(['Trade', 'Swap', 'Shove', 'Pull', 'Wait']);
     const list = hud.locator('.mb-body .mb-actions > button');
     await expect(list).toHaveCount(5);
     await expect(list.first()).toContainText('No target in range 1');
@@ -485,12 +485,12 @@ for (const viewport of [
     await expect.poll(layout).toMatchObject({ waitInView: true, waitOnTop: true });
 
     // Keyboard/gamepad: focus walks the list and ends on the pinned Wait.
-    await hud.getByRole('button', { name: 'Shove', exact: true }).focus();
+    await hud.getByRole('button', { name: 'Trade', exact: true }).focus();
     for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown');
     await expect(wait).toBeFocused();
     await expect(wait).toHaveClass(/mb-menu-focused/);
     await page.keyboard.press('ArrowDown'); // wraps back to the first enabled command
-    await expect(hud.getByRole('button', { name: 'Shove', exact: true })).toBeFocused();
+    await expect(hud.getByRole('button', { name: 'Trade', exact: true })).toBeFocused();
     await page.keyboard.press('ArrowUp');
     await expect(wait).toBeFocused();
 

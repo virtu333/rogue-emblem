@@ -49,6 +49,12 @@ export function renderFormationPanel(container, formation, makeButton, { withSta
   const statusEdge = (zone) => zone?.visible && zone.tiles?.some((tile) => tile.statusThreat);
   if (statusEdge(s.dangerZone) || statusEdge(s._inputController?._idleThreat))
     container.append(el('p', 'fm-legend', DANGER_STATUS_LEGEND));
+  // A placed fighter with nothing it can wield (the bench marks one still waiting).
+  const unarmed = formation.units.filter((u) => !bench.includes(u) && isUnarmed(u));
+  if (unarmed.length)
+    container.append(
+      el('p', 'fm-notice', `Unarmed: ${unarmed.map((unit) => unit.name).join(', ')}.`),
+    );
   if (formation.lesson) container.append(el('p', 'fm-notice', formation.lesson));
   if (formation.notice) container.append(el('p', 'fm-notice', formation.notice));
 
