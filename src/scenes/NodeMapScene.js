@@ -82,7 +82,7 @@ import { PROLOGUE_FIRST_RUN_ROUTE_NOTE, PROLOGUE_FORK_NOTE } from '../data/prolo
 import { arriveAtPrologueNode } from '../ui/PrologueArrival.js';
 import { unarmedDeparture } from '../engine/PrologueDeparture.js';
 import { confirmPrologueDeparture } from '../ui/PrologueDepartureWarning.js';
-import { canShowRunNote, markNoteSeen } from '../ui/guidanceGate.js';
+import { canShowRunNote, eclipseNoteDue, markNoteSeen } from '../ui/guidanceGate.js';
 import { guidanceText } from '../engine/Guidance.js';
 
 // Maps runManager.currentAct → the meta milestone recorded on node-map entry,
@@ -609,6 +609,9 @@ export class NodeMapScene extends Phaser.Scene {
     } else if (pending.prepareFor && canShowRunNote(this, 'guide_prepare')) {
       markNoteSeen(this, 'guide_prepare');
       void showMinorHint(this, guidanceText('guide_prepare', { hurt: pending.prepareFor }));
+    } else if (eclipseNoteDue(this)) {
+      markNoteSeen(this, 'guide_first_shadow');
+      void showMinorHint(this, guidanceText('guide_first_shadow'));
     }
   }
 

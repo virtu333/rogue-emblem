@@ -58,10 +58,13 @@ export const ACT_VISTA_IDS = Object.freeze([
   'secretAct',
 ]);
 
-/** Every plate this module can paint: the acts', and the end-of-run card's two (runEndVista.js). */
-export const VISTA_IDS = Object.freeze([...ACT_VISTA_IDS, ...RUN_END_VISTA_IDS]);
+/**
+ * Every plate this module can paint: the acts', the end-of-run card's two (runEndVista.js) and
+ * the prologue's opening. Order seeds each plate, so a new one goes last.
+ */
+export const VISTA_IDS = Object.freeze([...ACT_VISTA_IDS, ...RUN_END_VISTA_IDS, 'prologue']);
 
-/** The vista an act id shows (the prologue walks the Border Marches; unknown ids too). */
+/** The vista an act id shows (unknown ids walk the Border Marches). */
 export function actVistaId(actId) {
   return VISTA_IDS.includes(actId) ? actId : 'act1';
 }
@@ -125,6 +128,21 @@ function watchtower(R, cx, baseY) {
   return { window: { x: cx - 4, y: hy - 4 }, pole: { x: cx, y: hy - 21 } };
 }
 
+/** A whole sun, low and unbroken, banded where the haze crosses it. */
+function risingSun(R, cx, cy, r) {
+  for (let dy = -r; dy <= r; dy++)
+    for (let dx = -r; dx <= r; dx++) {
+      const d = Math.hypot(dx, dy);
+      if (d > r) continue;
+      const haze = dy > 0 && (dy + 20) % 5 === 0;
+      const tone = 2.4 - (d / r) * 0.9 - (haze ? 1 : 0) - Math.max(0, dy / r) * 0.5;
+      R.set(cx + dx, cy + dy, pick([EMB[4], EMB[5], EMB[6]], tone, cx + dx, cy + dy));
+    }
+}
+
+/** The prologue's plate: the same marches the morning before the sun broke. */
+const paintPrologue = (R, ctx) => paintAct1(R, { ...ctx, wholeSun: true });
+
 function paintAct1(R, ctx) {
   const { W, H, hz, wide, noise, rng } = ctx;
   const n = DUSK_SKY.length - 1;
@@ -148,9 +166,11 @@ function paintAct1(R, ctx) {
     }
   }
   const sun = wide ? { x: W * 0.87, y: H * 0.2 } : { x: W * 0.74, y: H * 0.3 };
-  hollowSun(R, noise, Math.round(sun.x), Math.round(sun.y), wide ? 8 : 9, {
-    corona: [EMB[4], EMB[6]],
-  });
+  if (ctx.wholeSun) risingSun(R, Math.round(gx), Math.round(hz - 8), wide ? 17 : 15);
+  else
+    hollowSun(R, noise, Math.round(sun.x), Math.round(sun.y), wide ? 8 : 9, {
+      corona: [EMB[4], EMB[6]],
+    });
 
   // Far marches: two soft ranges against the burning horizon.
   const farA = profile(W, (x) => hz - 5 - noise.fbm1(x * 0.011 + 3, 3) * 15);
@@ -1126,6 +1146,7 @@ const PAINTERS = {
   finalBoss: paintDeep,
   secretAct: paintVeil,
   ...RUN_END_PAINTERS,
+  prologue: paintPrologue,
 };
 
 const HEX_OF = new Map();

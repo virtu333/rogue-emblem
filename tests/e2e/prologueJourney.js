@@ -269,7 +269,7 @@ export async function talkToSera(d, { side = [1, 0] } = {}) {
 /**
  * P4 from the watchtower: Rest (or Scavenge), travel to the gate, the deploy screen
  * (`deploy`: names to pick beyond the commander, or null for the default lineup), the
- * formation (Auto-place, Start battle), up to the first player turn.
+ * formation (Start battle as suggested), up to the first player turn.
  */
 export async function watchtower(d, { choice = 'rest' } = {}) {
   const { page } = d;
@@ -322,7 +322,6 @@ export async function enterP4(d, { deploy = null } = {}) {
       ![...document.querySelectorAll('[role="dialog"]')].some((e) => e.getClientRects().length),
   );
   const formation = page.getByRole('region', { name: 'Formation', exact: true });
-  await d.click(formation.getByRole('button', { name: 'Auto-place', exact: true }));
   await d.click(formation.getByRole('button', { name: 'Start battle', exact: true }));
   await d.idle();
 }

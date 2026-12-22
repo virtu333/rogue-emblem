@@ -41,12 +41,12 @@ describe('act vistas', () => {
 
   it('the end of a run has a plate for each way it can end', () => {
     for (const tone of ['threadHolds', 'threadCut']) expect(actVistaId(tone)).toBe(tone);
-    expect(new Set(VISTA_IDS).size).toBe(ACT_VISTA_IDS.length + 2);
+    expect(new Set(VISTA_IDS).size).toBe(ACT_VISTA_IDS.length + 3);
   });
 
-  it('an unknown act or the prologue shows the Border Marches', () => {
-    for (const act of ['prologue', 'act9', '', null, undefined])
-      expect(actVistaId(act)).toBe('act1');
+  it('an unknown act shows the Border Marches; the prologue has its own morning there', () => {
+    expect(actVistaId('prologue')).toBe('prologue');
+    for (const act of ['act9', '', null, undefined]) expect(actVistaId(act)).toBe('act1');
     expect(paintActVista({ act: 'nope', width: 120, height: 120 }).id).toBe('act1');
   });
 

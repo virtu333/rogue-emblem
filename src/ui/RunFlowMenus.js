@@ -8,6 +8,7 @@ import { latestSlot } from './titleMenuModel.js';
 import { buildSlotCard, mountSlotPickerArt, slotPickerReducedMotion } from './SlotPickerView.js';
 import { ngPlusResultNote } from './ngPlusModel.js';
 import { gradeRunOf } from '../engine/RunLedger.js';
+import { firstLossTopUpNote } from '../engine/FirstUpgrades.js';
 import { runSummaryModel } from './runSummaryModel.js';
 import { mountRunSummaryPlate, renderRunSummary } from './runSummaryView.js';
 import { choiceReducedMotion } from './choiceCards.js';
@@ -52,6 +53,8 @@ export function runResultMenu(scene, rewards, meta) {
       ? 'Badge earned: No Meta Victory'
       : '';
   const notes = [];
+  const topUp = rewards.appliedToMeta !== false && firstLossTopUpNote(rewards);
+  if (topUp) notes.push(topUp);
   const ngPlusNote = rewards.appliedToMeta !== false && ngPlusResultNote(meta, rm);
   if (ngPlusNote) notes.push(ngPlusNote);
   if (meta && rewards.appliedToMeta === false) notes.push(PAYOUT_PENDING_NOTE);

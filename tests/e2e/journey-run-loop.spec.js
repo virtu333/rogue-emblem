@@ -92,7 +92,6 @@ async function travelToBattle(page) {
   if (await deploy.isVisible())
     await deploy.getByRole('button', { name: 'Deploy', exact: true }).click();
   if ((await page.evaluate(() => window.__sceneState?.battle?.state)) === 'DEPLOY_POSITIONING') {
-    await page.getByRole('button', { name: 'Auto-place', exact: true }).click();
     await page.getByRole('button', { name: 'Start battle', exact: true }).click();
   }
   await page.waitForFunction(() => window.__sceneState?.battle?.state === 'PLAYER_IDLE', null, {

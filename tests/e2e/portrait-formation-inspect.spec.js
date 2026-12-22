@@ -159,7 +159,6 @@ for (const size of [PORTRAIT_PHONES[0], PORTRAIT_PHONES[1]]) {
       await expect.poll(() => lit(page)).toMatchObject({ move: 0, attack: 0, panel: null });
 
       // A unit in hand stays in hand through the look, and setting it down ends the look.
-      await hud.getByRole('button', { name: 'Auto-place', exact: true }).tap();
       const first = await battle(
         page,
         `const f = s._formation; const t = f.tiles[f.formation.at[0]]; return { col: t.col, row: t.row, name: f.units[0].name };`,
@@ -256,7 +255,6 @@ test.describe('Ballista upright', () => {
     await expect.poll(reach).toBe(0);
 
     // On turn 1 the same tap does the same.
-    await hud.getByRole('button', { name: 'Auto-place', exact: true }).tap();
     await hud.getByRole('button', { name: 'Start battle', exact: true }).tap();
     await page.waitForFunction(() => window.__sceneState?.battle?.state === 'PLAYER_IDLE');
     await page.touchscreen.tap(at.x, at.y);

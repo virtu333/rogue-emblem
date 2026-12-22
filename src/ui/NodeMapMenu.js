@@ -147,6 +147,27 @@ export class NodeMapMenu {
     return available;
   }
 
+  /**
+   * Keep the selection on the road ahead. Nothing selected yet, or the stop the party has just
+   * finished (a shop, church or ruins it may still re-enter): the next stop is selected, so the
+   * gold button travels on. Once per stop: a player who taps the finished stop keeps it.
+   */
+  _selectOnward(nodes, available) {
+    const rm = this.scene.runManager;
+    const onward = new Set(rm.getAvailableNodes().map((n) => n.id));
+    const first = nodes.find((n) => onward.has(n.id))?.id;
+    if (!nodes.some((n) => n.id === this.selected))
+      this.selected = first || nodes.find((n) => available.has(n.id))?.id || nodes[0]?.id;
+    if (
+      this.selected === rm.currentNodeId &&
+      this._leftStop !== this.selected &&
+      rm.canReenterService?.(this.selected)
+    ) {
+      this._leftStop = this.selected;
+      if (first) this.selected = first;
+    }
+  }
+
   render() {
     const s = this.scene,
       rm = s.runManager,
@@ -159,8 +180,7 @@ export class NodeMapMenu {
     const pendingFalls = new Set(
       (eclipse?.unseen || []).map((n) => n.id).filter((id) => !this._playedFalls.has(id)),
     );
-    if (!nodes.some((n) => n.id === this.selected))
-      this.selected = nodes.find((n) => available.has(n.id))?.id || nodes[0]?.id;
+    this._selectOnward(nodes, available);
     const focus = this.root.contains(document.activeElement)
       ? document.activeElement.dataset.node
       : null;
@@ -536,6 +556,8 @@ export class NodeMapMenu {
               : `Re-enter ${selected?.type === 'church' ? 'church' : 'shop'}`
             : 'Travel';
     this.travel.replaceChildren(element('span', label));
+    // Going back into a finished stop is never the way on: the gold is for Travel.
+    this.travel.classList.toggle('re-btn--primary', !(shopOpen && !eventReturn && !contractHold));
     // A long label ("Return to the event") steps down a size rather than wrapping.
     this.travel.classList.toggle('is-long', label.length > 16);
     const enabled = !!rm.pendingBattleReward || available.has(this.selected);

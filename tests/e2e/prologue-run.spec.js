@@ -13,7 +13,7 @@
 // today's fast path. A refresh mid-chapter resumes the chapter or re-opens it from the
 // map. Every wait is on state, never on time.
 import { test, expect } from '@playwright/test';
-import { waitForScene as waitForSceneQuick, closeRoster } from './helpers.js';
+import { waitForScene as waitForSceneQuick, closeRoster, skipPrologueOpening } from './helpers.js';
 
 test.setTimeout(480000);
 
@@ -113,6 +113,7 @@ test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the
   await expect(page.getByRole('button', { name: 'Skip to the first run', exact: true })).toBeVisible(); // prettier-ignore
   await play.click();
   await waitForScene(page, 'Battle');
+  await skipPrologueOpening(page);
   await prologueIdle(page);
   // P1 as a run in prologue mode: no par, the route map never drawn first.
   const p1 = await battle(page);
@@ -415,12 +416,9 @@ test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the
   // Varro's card and lines over the empty field (he is the prologue's own boss).
   await readLine(page, 'Captain Varro', 'There is no border.');
   await readLine(page, 'Edric', 'Then you will have to cross my people');
-  // The first formation: the army waits off the field with the lesson line; Auto-place
-  // fills the start tiles, then Start battle.
+  // The first formation: the army stands as suggested, with the lesson line, ready to start.
   const formation = page.getByRole('region', { name: 'Formation', exact: true });
   await expect(formation).toContainText('Who stands in front takes the first blow.');
-  await expect(formation).toContainText('0 / 3 placed');
-  await formation.getByRole('button', { name: 'Auto-place', exact: true }).click();
   await expect(formation).toContainText('3 / 3 placed');
   await formation.getByRole('button', { name: 'Start battle', exact: true }).click();
   // The chapter opens on its objective and par.
@@ -596,6 +594,7 @@ test('a refresh mid-P1 offers Resume Battle (the chapter as left) and Continue f
   const { context, page, errors } = await boot(browser);
   await page.getByRole('button', { name: /^Prologue/ }).click(); // a fresh device: the run
   await waitForScene(page, 'Battle');
+  await skipPrologueOpening(page);
   await prologueIdle(page);
   await waitForSuspendSave(page);
   // Teach one step (select Edric: the gate moves on to the Fort), step back, and
@@ -741,7 +740,8 @@ test('a refresh at the gate: the deploy screen returns to the route map, a battl
   await readLine(page, 'Captain Varro', 'There is no border.');
   await readLine(page, 'Edric', 'Then you will have to cross my people');
   const formation = page.getByRole('region', { name: 'Formation', exact: true });
-  await formation.getByRole('button', { name: 'Auto-place', exact: true }).click();
+  // Formation opens with all three placed, so Auto-place has nothing to offer.
+  await expect(formation.getByRole('button', { name: 'Auto-place', exact: true })).toHaveCount(0);
   await formation.getByRole('button', { name: 'Start battle', exact: true }).click();
   await continueNote(page, 'Seize: defeat Captain Varro');
   await prologueIdle(page);

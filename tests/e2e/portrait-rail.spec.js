@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { waitForScene } from './helpers.js';
+import { skipPrologueOpening, waitForScene } from './helpers.js';
 import {
   DESKTOPS,
   LANDSCAPE_PHONES,
@@ -725,6 +725,9 @@ test.describe('Formation upright', () => {
       null,
       { timeout: 30_000 },
     );
+    // It opens with everyone placed; these tests place by hand, from an empty field.
+    await expect(rail(page)).toContainText('5 / 5 placed');
+    await rail(page).getByRole('button', { name: 'Clear', exact: true }).tap();
   }
   const formationTile = (page, i) =>
     battle(page, `const t = s._formation.tiles[a]; return { col: t.col, row: t.row };`, i).then(
@@ -976,6 +979,7 @@ test.describe('prologue note upright', () => {
         await waitForScene(page, 'Title');
         await page.getByRole('button', { name: /^Prologue/ }).tap();
         await waitForScene(page, 'Battle');
+        await skipPrologueOpening(page);
         await expect(page.getByRole('region', { name: 'Prologue guide', exact: true })).toBeVisible(
           {
             timeout: 20_000,
@@ -1029,6 +1033,7 @@ test.describe('prologue forecast lessons upright', () => {
     await waitForScene(page, 'Title');
     await page.getByRole('button', { name: /^Prologue/ }).tap();
     await waitForScene(page, 'Battle');
+    await skipPrologueOpening(page);
     // Wait until the battle takes taps: a press while input is locked is not a tap.
     await page.waitForFunction(
       () => {
@@ -1525,7 +1530,8 @@ for (const viewport of DESKTOPS) {
         ),
       })),
     ).toEqual({ rail: 0, classes: [] });
-    // The desktop dock keeps each unit's class line.
+    // The desktop dock keeps each unit's class line on its bench (Clear fills it).
+    await page.locator('.fm-dock .fm-clearall').click();
     await expect(page.locator('.fm-dock .fm-chip-text small').first()).toBeVisible();
   });
 }

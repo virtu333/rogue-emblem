@@ -76,10 +76,14 @@ for (const mobile of [true, false]) {
          s.registry.get('settings')?.setGuidance?.('full');
          s._formation.touch();`,
       );
-      // The bench marks it before it is placed.
+      // It opens in place, and the panel names it.
       const bench = mobile
         ? page.getByRole('complementary', { name: 'Battle commands' })
         : page.locator('.fm-dock');
+      await expect(bench.locator('.fm-notice')).toHaveText('Unarmed: Patient.');
+      // Sent back to wait, the bench marks it instead.
+      await battle(page, 's._formation.clearAll();');
+      await expect(bench.locator('.fm-notice')).toHaveCount(0);
       await expect(
         bench.getByRole('button', { name: /^Patient, Lv \d+ Fighter · Unarmed$/ }),
       ).toBeVisible();

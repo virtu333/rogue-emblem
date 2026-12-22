@@ -113,6 +113,7 @@
       "id": "p1_banner_at_dawn",
       "node": "prologue_0",
       "title": "Banner at Dawn",
+      "opening": { "dialogue": "p1_opening", "place": "The Border Marches" },
       "objective": "rout",
       "roster": [
         "Edric"

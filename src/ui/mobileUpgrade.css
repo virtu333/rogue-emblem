@@ -138,6 +138,20 @@
   text-align: right;
   color: var(--re-muted);
 }
+/* A save that owns nothing yet: the few good first buys, and the tabs that hold them. */
+.mu-row .mu-row-first {
+  color: var(--re-accent-text);
+}
+.mu-tabs button.has-first-pick::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  vertical-align: middle;
+  background: var(--re-accent);
+  transform: rotate(45deg);
+}
 /* An upgrade waiting on another names it under its own name (the gems move right). */
 .mu-row.is-blocked .mu-row-state {
   color: var(--re-muted);
@@ -729,6 +743,26 @@ html.mobile-preview .mu-screen {
   html.portrait-ui :is(.mh-screen, .mu-upgrades) .mu-header button {
     flex-shrink: 0;
     white-space: nowrap;
+  }
+
+  /* Home base: title and its three doors on one row, balances under them. */
+  html.portrait-ui .mh-screen .mu-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+  }
+  html.portrait-ui .mh-screen .mu-header h1 {
+    flex: 1 1 0;
+    margin: 0;
+  }
+  html.portrait-ui .mh-screen .mu-header::before {
+    content: '';
+    flex: 0 0 100%;
+    order: 1;
+  }
+  html.portrait-ui .mh-screen .mu-header .mu-currency {
+    order: 2;
+    margin-right: 8px;
   }
 
   /* Home base: loadout tabs on one row (two, or three with NG+), the lord pair on the

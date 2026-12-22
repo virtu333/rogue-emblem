@@ -532,11 +532,11 @@ describe('FormationRoster: placement restored on the re-opened screen', () => {
     expect(f.notice).toBe("Roster saved. Rider waits: it can't stand on that tile now.");
   });
 
-  it('a fresh battle (no memory) starts with everyone waiting and no notice', () => {
+  it('a fresh battle (no memory) opens with everyone placed and no notice', () => {
     const units = [unit('ru1'), unit('ru2'), unit('ru3')];
     const f = new FormationController(liftScene(units, null));
     f.lift();
-    expect(f.placed()).toBe(0);
+    expect(f.placed()).toBe(3);
     expect(f.notice).toBeUndefined();
   });
 });
