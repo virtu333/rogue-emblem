@@ -69,6 +69,8 @@ describe('logout preserves local progress unless backup and signout succeed', ()
       await scene._handleLogout({ userId: 'tester' });
       expect(mocks.flush).toHaveBeenCalledWith('tester', { skipRecovery: true });
       expect(mocks.signOut).toHaveBeenCalledOnce();
+      // Whose achievements this device keeps (SlotManager.clearAllSlotData).
+      expect(mocks.clear).toHaveBeenCalledWith('tester');
       expect(values.get('save')).toBe('precious progress');
       expect(reload).toHaveBeenCalledOnce();
     },

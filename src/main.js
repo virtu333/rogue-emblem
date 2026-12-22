@@ -1,6 +1,7 @@
 import './utils/storageGuard.js';
 import { showUpdateToast } from './ui/UpdateToast.js';
 import { installAchievementToasts } from './ui/AchievementToast.js';
+import { restoreAccountAchievements } from './engine/AchievementStore.js';
 import { ownRecoveryInput, installDOMDragRelease } from './utils/domInputBoundary.js';
 import { UI_PALETTE } from './utils/uiStyles.js';
 import { installAudioRecovery } from './utils/audioRecovery.js';
@@ -501,6 +502,7 @@ function bootGame(user) {
   installBootWatchdog();
 
   if (user) {
+    restoreAccountAchievements(user.id); // what it left here at sign-out, before a slot loads
     cloudState = {
       userId: user.id,
       displayName: user.user_metadata?.display_name || 'Player',

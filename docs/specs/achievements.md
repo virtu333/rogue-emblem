@@ -32,6 +32,11 @@ achievements simply point at Deeds ("earn your first epithet", "earn every Deed"
    `MetaProgressionManager._commit`) and mirrored into a device-wide key
    (`emblem_rogue_achievements`) so deleting a slot never loses one. Records shows the
    union, as the Compendium does. Older builds keep the unknown key (#368).
+   Sign-out clears the device key, and keeps what the account had earned under its user id
+   (`emblem_rogue_achievements_kept`) for its next sign-in on this device: with its only slot
+   deleted, no slot carries it to the cloud, so another device does not see it until then.
+   A won battle whose save the device refused stays owed in memory (`oweVictory`) and is
+   recorded by the next save that lands, or with the run's payout.
 5. **Lifetime counters** for progress achievements (kills, steals, events seen) go in the
    same field (`achievementStats`), counted at the victory commit only.
 6. **Retroactive.** On first load, award what the save already proves (milestones,

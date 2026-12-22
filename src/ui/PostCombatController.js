@@ -20,6 +20,7 @@ import {
 } from '../engine/RunManager.js';
 import { recordBattleParticipation, isMastered, getMasteryPerk } from '../engine/MasterySystem.js';
 import { deedsFor } from './DeedController.js';
+import { oweVictory } from '../engine/AchievementFacts.js';
 import { recordVictory, victoryFacts } from './AchievementBattleController.js';
 import { GrowthCeremonyController, growthCeremonies } from './GrowthCeremonyController.js';
 import {
@@ -261,8 +262,10 @@ export class PostCombatController {
       }
       const victorySave = scene._persistBattleRunState?.(null, { session: session });
       // Achievements only once the win is on disk: a refused save (Keep playing) or a crash
-      // before it would replay this battle with them already earned.
-      if (completionApplied && victorySave?.ok) recordVictory(scene, achievementFacts);
+      // before it would replay this battle with them already earned. Until then they are owed:
+      // the next save that lands (the route map's) records them.
+      if (completionApplied) oweVictory(scene.runManager, achievementFacts);
+      if (completionApplied && victorySave?.ok) recordVictory(scene);
       afterVictoryBand(async () => {
         if (!isCurrentBattleSession(scene, session) || !scene.scene?.isActive?.()) return;
         if (!completionApplied) {

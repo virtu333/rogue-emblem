@@ -6,9 +6,9 @@
 // level-ups). Each records a count on the battle's scratch (`scene._battleFeats`,
 // engine/BattleFeats.js), which rides the checkpoint, so a Vision rewind takes it back and a
 // resume keeps it. Nothing reaches the meta save until the victory: `victoryFacts` reads the
-// won battle before the deeds commit clears their scratch, and `recordVictory` hands those
-// facts (with the run's) to MetaProgressionManager.recordAchievementFacts once
-// completeBattle has applied the win.
+// won battle before the deeds commit clears their scratch, `oweVictory` holds those facts with
+// the run once completeBattle has applied the win, and `recordVictory` hands them (with the
+// run's) to MetaProgressionManager.recordAchievementFacts once the run's save has landed.
 //
 // A run's battles only: a prologue chapter or a standalone replay records nothing.
 // Recording never throws and never touches the RNG: achievements are decoration.
@@ -25,7 +25,7 @@ import {
   featsRecordSteal,
   featsRecordStoneBreak,
 } from '../engine/BattleFeats.js';
-import { achievementTotals, runAchievementFacts } from '../engine/AchievementFacts.js';
+import { recordRunAchievements } from '../engine/AchievementFacts.js';
 import { heraldHeard } from '../engine/FinaleRally.js';
 import { isNgPlusRun } from '../engine/NgPlusRun.js';
 import { isPrologueRun, isScriptedBattle } from '../engine/ScriptedBattle.js';
@@ -140,21 +140,15 @@ export function victoryFacts(scene, survivors) {
 }
 
 /**
- * Once completeBattle has applied the win: the battle's and the run's facts into the meta
- * save (its write announces what was earned). Returns the newly earned ids.
+ * Once completeBattle has applied the win and its run save has landed: the battle's and the
+ * run's facts into the meta save (its write announces what was earned). After a refused save
+ * the battle stays owed (`oweVictory`), and the next save that lands records it.
  */
-export function recordVictory(scene, facts) {
-  const meta = scene?.registry?.get?.('meta');
-  if (!facts || typeof meta?.recordAchievementFacts !== 'function') return [];
-  try {
-    const gameData = scene.gameData || scene.runManager?.gameData;
-    return meta.recordAchievementFacts({
-      battle: facts,
-      run: runAchievementFacts(scene.runManager, gameData),
-      totals: achievementTotals(gameData),
-    });
-  } catch (error) {
-    warn('victory', error);
-    return [];
-  }
+export function recordVictory(scene) {
+  if (!scene?.runManager) return [];
+  return recordRunAchievements(
+    scene.registry?.get?.('meta'),
+    scene.runManager,
+    scene.gameData || scene.runManager.gameData,
+  );
 }

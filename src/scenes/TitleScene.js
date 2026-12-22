@@ -569,7 +569,7 @@ export class TitleScene extends Phaser.Scene {
     }
     // Sign-out clears backed-up playable cache, preserving damaged/conflicting
     // slots and recovery copies. Those stay blocked from play and cloud upload.
-    clearAllSlotData();
+    clearAllSlotData(this._logoutUserId || this.registry?.get?.('cloud')?.userId);
     try {
       localStorage.removeItem('emblem_rogue_settings');
     } catch {
