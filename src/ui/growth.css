@@ -1443,17 +1443,6 @@
   }
 }
 
-/* Roster summary crest */
-.mr-summary h3:has(.mr-crest) {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.mr-summary .mr-crest {
-  width: 28px;
-  height: 28px;
-}
-
 /* Effects quality Low: no sparks, no breathing corona, no glows. */
 .ce-layer.is-low-fx .gr-spark {
   display: none;

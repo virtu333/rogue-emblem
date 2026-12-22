@@ -3,15 +3,15 @@ import { MenuSurface, element, button } from './MenuSurface.js';
 import { MAX_SLOTS, getSlotSummary } from '../engine/SlotManager.js';
 import { TRANSITION_REASONS } from '../utils/SceneRouter.js';
 import { deedsOfTheMarchSection } from './deedDisplay.js';
-import { runEclipseSummary } from './eclipseContent.js';
 import { slotCardModel } from './slotCardModel.js';
 import { latestSlot } from './titleMenuModel.js';
 import { buildSlotCard, mountSlotPickerArt, slotPickerReducedMotion } from './SlotPickerView.js';
 import { ngPlusResultNote } from './ngPlusModel.js';
 import { gradeRunOf } from '../engine/RunLedger.js';
-import { runCreditsModel } from './runCreditsModel.js';
 import { firstLossTopUpNote } from '../engine/FirstUpgrades.js';
-import { runCreditsSection } from './runCreditsView.js';
+import { runSummaryModel } from './runSummaryModel.js';
+import { mountRunSummaryPlate, renderRunSummary } from './runSummaryView.js';
+import { choiceReducedMotion } from './choiceCards.js';
 
 /** Shown when a finished run's rewards could not be written (they retry on Continue). */
 export const PAYOUT_PENDING_NOTE =
@@ -28,60 +28,56 @@ export function runResultMenu(scene, rewards, meta) {
     scene.result === 'victory' ? 'Run complete' : 'Game over',
     () => leave(true),
   );
-  menu.root.classList.add('re-run-flow');
+  // The summary's own word leads (runSummaryView.js): the dialog keeps its name, Escape and
+  // Cancel still go home, and the header steps aside.
+  menu.root.classList.add('re-run-flow', 'rs-summary');
   menu.header.querySelector('button').textContent = 'Home Base';
+  menu.header.hidden = true;
   const rm = scene.runManager;
-  const stats = element('dl', null, 're-run-summary');
-  for (const [label, value] of [
-    ['Battles won', rm.completedBattles],
-    ['Act reached', `${rm.actIndex + 1} / ${rm.actSequence?.length || 4}`],
-    ['Difficulty', rm.difficultyModifiers?.label || rm.difficultyId || 'Normal'],
-    ...(runEclipseSummary(rm) ? [['Eclipse', runEclipseSummary(rm)]] : []),
-    ['Currency multiplier', `×${rewards.currencyMultiplier.toFixed(2)}`],
-    ['Valor earned', `+${rewards.valor}`],
-    ['Supply earned', `+${rewards.supply}`],
-  ])
-    stats.append(element('dt', label), element('dd', String(value)));
-  menu.body.append(stats);
-  if (
+  const model = runSummaryModel(rm, {
+    result: scene.result,
+    rewards,
+    meta,
+    gameData: scene.gameData,
+    grade: gradeRunOf(rm, scene.result),
+  });
+  menu.root.classList.add(`is-${model.tone}`);
+  const reducedMotion = () => choiceReducedMotion(scene);
+  if (reducedMotion()) menu.root.classList.add('is-static');
+  const badge =
     scene.result === 'victory' &&
     meta?.runRecords?.some(
       (record) =>
         record.id === (rm.runRecordId || `legacy-${rm.runSeed}`) && record.noMetaMode === true,
     )
-  ) {
-    menu.body.append(element('p', 'Badge earned: No Meta Victory', 're-run-note'));
-  }
-  const credits = runCreditsModel(rm, {
-    result: scene.result,
-    grade: gradeRunOf(rm, scene.result),
-    gameData: scene.gameData,
-  });
-  if (credits.grade || credits.details.length)
-    menu.body.append(
-      runCreditsSection(credits, rm.difficultyModifiers?.label || rm.difficultyId || ''),
-    );
+      ? 'Badge earned: No Meta Victory'
+      : '';
+  const notes = [];
   const topUp = rewards.appliedToMeta !== false && firstLossTopUpNote(rewards);
-  if (topUp) menu.body.append(element('p', topUp, 're-run-note'));
-  const deeds = deedsOfTheMarchSection(rm);
-  if (deeds) menu.body.append(deeds);
+  if (topUp) notes.push(topUp);
   const ngPlusNote = rewards.appliedToMeta !== false && ngPlusResultNote(meta, rm);
-  if (ngPlusNote) menu.body.append(element('p', ngPlusNote, 're-run-note'));
-  if (meta && rewards.appliedToMeta === false)
-    menu.body.append(element('p', PAYOUT_PENDING_NOTE, 're-run-note'));
-  if (meta)
-    menu.body.append(
-      element('p', `Total: ${meta.getTotalValor()} Valor · ${meta.getTotalSupply()} Supply`),
-    );
-  const actions = element('div', null, 're-flow-actions');
-  actions.append(
-    button('Home Base', () => leave(true), 're-btn re-btn--primary'),
-    button('Title', () => leave(false)),
-  );
+  if (ngPlusNote) notes.push(ngPlusNote);
+  if (meta && rewards.appliedToMeta === false) notes.push(PAYOUT_PENDING_NOTE);
   // The Battle report (last battle's timeline) is off for now: it misbehaved on the
   // phone (playtest 2026-09-29). The run still records rm.lastBattleReport.
-  menu.body.append(actions);
-  menu.focusContent();
+  const primary = renderRunSummary(menu, scene, model, {
+    badge,
+    notes,
+    deeds: deedsOfTheMarchSection(rm),
+    actions: [
+      ['Home Base', () => leave(true), true],
+      ['Title', () => leave(false)],
+    ],
+  });
+  const plate = mountRunSummaryPlate(menu.root, model.plate, reducedMotion);
+  const destroy = menu.destroy.bind(menu);
+  menu.destroy = () => {
+    plate?.destroy();
+    destroy();
+  };
+  // Home Base takes the focus, so Confirm goes home, without scrolling the summary to it.
+  if (primary) primary.focus({ preventScroll: true });
+  else menu.focusContent();
   return menu;
 }
 

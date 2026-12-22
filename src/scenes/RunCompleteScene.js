@@ -21,7 +21,7 @@ import { MenuFocusController } from '../ui/MenuFocusController.js';
 import { InputAction } from '../utils/InputActions.js';
 import { pushInputScope, popInputScope } from '../utils/inputFocus.js';
 import { CeremonyController } from '../ui/CeremonyController.js';
-import { runEclipseSummary } from '../ui/eclipseContent.js';
+import { runEndContextOf } from '../ui/runSummaryModel.js';
 
 export class RunCompleteScene extends Phaser.Scene {
   constructor() {
@@ -352,30 +352,7 @@ export class RunCompleteScene extends Phaser.Scene {
 
   /** Where and when the run ended, for the result card (presentation only). */
   _runEndContext() {
-    const rm = this.runManager;
-    let commander;
-    try {
-      commander = rm?.getStartingLordNames?.()?.[0] || null;
-    } catch {
-      commander = null;
-    }
-    const report = rm?.lastBattleReport;
-    const lastEntry = Array.isArray(report?.entries) ? report.entries.at(-1) : null;
-    const turn = Number.isFinite(lastEntry?.turnNumber)
-      ? lastEntry.turnNumber
-      : Number.isFinite(report?.currentTurn)
-        ? report.currentTurn
-        : null;
-    return {
-      result: this.result,
-      commander,
-      actId: rm?.currentAct,
-      // The report's last turn is where the run died; an abandoned run has none.
-      turn: this.result !== 'victory' && rm?.defeatContext ? turn : null,
-      defeatContext: rm?.defeatContext || null,
-      battlesWon: rm?.completedBattles,
-      eclipse: runEclipseSummary(rm),
-    };
+    return runEndContextOf(this.runManager, this.result);
   }
 
   _getRunCompleteDialogue() {

@@ -704,28 +704,38 @@ for (const viewport of PORTRAIT_PHONES) {
       const result = page.getByRole('dialog', { name: 'Game over', exact: true });
       await expect(result).toBeVisible({ timeout: 20_000 });
       await expectNoSidewaysScroll(page, '.re-run-flow .re-menu-body');
-      await expect(result.locator('.re-run-summary dt').first()).toHaveText('Battles won');
-      // One full-width list: each value on its label's row, against the right edge.
-      const list = await result.evaluate((el) => {
-        const dl = el.querySelector('.re-run-summary').getBoundingClientRect();
+      await expect(result.locator('.rs-word')).toHaveText('THE THREAD IS CUT');
+      await expectSingleLine(result.locator('.rs-word'));
+      await expect(result.locator('.rs-tile dt').first()).toHaveText('Battles won');
+      // The run in tiles, three to a row across the body: each label over its value, both
+      // whole inside their tile.
+      const tiles = await result.evaluate((el) => {
+        const dl = el.querySelector('.rs-tiles').getBoundingClientRect();
         const body = el.querySelector('.re-menu-body');
         const pad = parseFloat(getComputedStyle(body).paddingLeft) || 0;
         const inner = body.getBoundingClientRect().width - 2 * pad;
-        const rows = [...el.querySelectorAll('.re-run-summary dt')].map((dt) => {
-          const dd = dt.nextElementSibling;
+        const cells = [...el.querySelectorAll('.rs-tile')].map((tile) => {
+          const box = tile.getBoundingClientRect();
+          const [dt, dd] = [tile.querySelector('dt'), tile.querySelector('dd')];
           const a = dt.getBoundingClientRect();
           const b = dd.getBoundingClientRect();
-          const range = document.createRange();
-          range.selectNodeContents(dd);
-          const text = range.getBoundingClientRect();
-          return { sameRow: Math.abs(a.top - b.top) < 2, rightGap: dl.right - text.right };
+          const inside = (r) => r.left >= box.left - 0.5 && r.right <= box.right + 0.5;
+          return {
+            top: Math.round(box.top),
+            stacked: a.bottom <= b.top + 1,
+            inside: inside(a) && inside(b),
+            whole: dt.scrollWidth <= dt.clientWidth + 1 && dd.scrollWidth <= dd.clientWidth + 1,
+          };
         });
-        return { share: dl.width / inner, rows };
+        return { share: dl.width / inner, cells };
       });
-      expect(list.share).toBeGreaterThan(0.98);
-      for (const row of list.rows) {
-        expect(row.sameRow).toBe(true);
-        expect(row.rightGap).toBeLessThan(1.5);
+      expect(tiles.share).toBeGreaterThan(0.98);
+      expect(tiles.cells.length).toBeGreaterThanOrEqual(3);
+      expect(new Set(tiles.cells.slice(0, 3).map((c) => c.top)).size).toBe(1);
+      for (const cell of tiles.cells) {
+        expect(cell.stacked).toBe(true);
+        expect(cell.inside).toBe(true);
+        expect(cell.whole).toBe(true);
       }
       await expectTappable(result.getByRole('button', { name: 'Title', exact: true }));
       await expectInsideSafeArea(page, '.re-run-flow .re-flow-actions .re-btn', NOTCH_PORTRAIT);

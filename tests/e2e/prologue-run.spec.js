@@ -740,7 +740,8 @@ test('a refresh at the gate: the deploy screen returns to the route map, a battl
   await readLine(page, 'Captain Varro', 'There is no border.');
   await readLine(page, 'Edric', 'Then you will have to cross my people');
   const formation = page.getByRole('region', { name: 'Formation', exact: true });
-  await formation.getByRole('button', { name: 'Auto-place', exact: true }).click();
+  // Formation opens with all three placed, so Auto-place has nothing to offer.
+  await expect(formation.getByRole('button', { name: 'Auto-place', exact: true })).toHaveCount(0);
   await formation.getByRole('button', { name: 'Start battle', exact: true }).click();
   await continueNote(page, 'Seize: defeat Captain Varro');
   await prologueIdle(page);

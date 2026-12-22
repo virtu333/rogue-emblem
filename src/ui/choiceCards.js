@@ -246,7 +246,8 @@ function statCell(row) {
   return cell;
 }
 
-function weaponRow(marks) {
+/** Weapon ranks as glyph marks (the recruit card's row; the roster's hero card too). */
+export function weaponRow(marks) {
   const row = span(null, 'ch-weapons');
   for (const mark of marks) {
     const w = span(null, `ch-weapon is-${mark.rank === 'M' ? 'master' : 'prof'}`);
