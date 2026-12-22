@@ -77,6 +77,7 @@ export class RunSetupMenu {
       blank.setAttribute('aria-pressed', String(s.selectedIndex === none));
       footer.append(blank);
     } else {
+      footer.classList.add('ch-run-footer');
       const meta = button(`Army upgrades: ${s._noMetaUpgrades ? 'Off' : 'On'}`, () =>
         s._toggleMetaMode(),
       );
