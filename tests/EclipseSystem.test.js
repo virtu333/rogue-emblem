@@ -14,6 +14,7 @@ import {
   fallToastText,
   isEclipseActive,
   kindleBlock,
+  kindleOffered,
   kindlePrice,
   kindleResult,
   laneKind,
@@ -611,6 +612,15 @@ describe('Kindle', () => {
     const low = kindleResult({ ...base, state: state(5), gold: 5000 });
     expect(low.state.shadow).toBe(0);
     expect(low.removed).toBe(5);
+  });
+
+  it('is offered only once half of what it lifts is there to lift, or where it was bought', () => {
+    const offered = (st) => kindleOffered({ state: st, config, nodeId: base.nodeId });
+    expect(offered(state(0))).toBe(false);
+    expect(offered(state(3))).toBe(false); // the first battle's shadow
+    expect(offered(state(4))).toBe(true); // kindleAmount is 8
+    expect(offered(state(0, 0, { kindledNodeIds: [base.nodeId] }))).toBe(true);
+    expect(offered(state(0, 0, { kindledNodeIds: ['elsewhere'] }))).toBe(false);
   });
 
   it('refuses a clear sun, a poor purse or a disabled clock', () => {

@@ -240,7 +240,7 @@ export const PROLOGUE_FORK_NOTE =
 
 /** P4's formation lesson: the line the placement panel adds (FormationController). */
 export const PROLOGUE_FORMATION_LINE =
-  'Tap a start tile to move a unit there. Who stands in front takes the first blow.';
+  'Who stands in front takes the first blow. Tap a unit, then the tile it should stand on.';
 
 /** A service node's opening line in the prologue (the shop / church / ruins status). */
 export const PROLOGUE_SERVICE_LINES = Object.freeze({

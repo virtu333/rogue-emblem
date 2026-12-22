@@ -252,7 +252,6 @@ test('turned during Formation, the board waits for Start battle and keeps the pl
     state: 'DEPLOY_POSITIONING',
   });
   const rail = battleRail(page);
-  await rail.getByRole('button', { name: 'Auto-place', exact: true }).tap();
   const chosen = await scene(page, () => {
     const f = window.__emblemRogueGame.scene.getScene('Battle')._formation;
     return f.units.map((u, i) => [u.name, f.tiles[f.formation.at[i]]]);

@@ -57,7 +57,7 @@ const snapshot = (page) =>
 test.describe('phone', () => {
   test.use({ ...IPHONE, viewport: { width: 844, height: 390 } });
 
-  test('the army waits off the field; tiles and the bench place units, then Start begins turn 1', async ({
+  test('opens with everyone placed; cleared, tiles and the bench place units, then Start begins turn 1', async ({
     page,
   }) => {
     const errors = [];
@@ -65,8 +65,18 @@ test.describe('phone', () => {
     await ready(page, PHONE);
     const rail = page.getByRole('complementary', { name: 'Battle commands' });
     let snap = await snapshot(page);
-    // 5 units + a cushion of max(2, ceil(5/2)) = 3 spare tiles; nobody on the field.
-    expect(snap).toMatchObject({ state: 'DEPLOY_POSITIONING', onField: [], tiles: 8 });
+    // 5 units + a cushion of max(2, ceil(5/2)) = 3 spare tiles; the screen opens ready to
+    // start, everyone on a suggested tile.
+    expect(snap).toMatchObject({ state: 'DEPLOY_POSITIONING', tiles: 8, hidden: [] });
+    expect(new Set(snap.at).size).toBe(5);
+    expect(snap.at).not.toContain(null);
+    await expect(rail).toContainText('5 / 5 placed');
+    await expect(rail.getByRole('button', { name: 'Start battle', exact: true })).toBeEnabled();
+
+    // Clear sends everyone back to wait.
+    await rail.getByRole('button', { name: 'Clear', exact: true }).tap();
+    snap = await snapshot(page);
+    expect(snap.onField).toEqual([]);
     expect(snap.hidden).toEqual(snap.names);
     await expect(rail).toContainText('0 / 5 placed');
     await expect(rail.getByRole('button', { name: /^Start battle/ })).toBeDisabled();
@@ -133,7 +143,6 @@ test.describe('phone', () => {
     page.on('pageerror', (e) => errors.push(e.message));
     await ready(page, PHONE);
     const rail = page.getByRole('complementary', { name: 'Battle commands' });
-    await rail.getByRole('button', { name: 'Auto-place', exact: true }).tap();
     let snap = await snapshot(page);
     expect(snap.at.every((t) => t !== null)).toBe(true);
     const free = [...Array(snap.tiles).keys()].filter((t) => !snap.at.includes(t));
@@ -294,6 +303,8 @@ test('desktop: the dock stays off the map, Esc opens the formation menu, Start n
       t.x >= box.x && t.x <= box.x + box.width && t.y >= box.y && t.y <= box.y + box.height;
     expect(inside, `tile ${i} under the dock`).toBe(false);
   }
+  await expect(dock.getByRole('button', { name: 'Start battle', exact: true })).toBeEnabled();
+  await dock.getByRole('button', { name: 'Clear', exact: true }).click();
   await expect(dock.getByRole('button', { name: /^Start battle/ })).toBeDisabled();
   await page.keyboard.press('Escape');
   const menu = page.getByRole('dialog', { name: 'Formation', exact: true });
@@ -313,7 +324,6 @@ test('desktop: click a placed unit to pick it up; Esc closes its menu, then sets
   await page.setViewportSize({ width: 1280, height: 720 });
   await ready(page, DESKTOP);
   const dock = page.getByRole('region', { name: 'Formation' });
-  await dock.getByRole('button', { name: 'Auto-place', exact: true }).click();
   const snap = await snapshot(page);
   const at = await tileOnPage(page, snap.at[1]);
   await page.mouse.click(at.x, at.y);

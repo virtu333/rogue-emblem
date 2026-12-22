@@ -42,7 +42,7 @@ import {
   ruinsReviveSpent,
   RUINS_REVIVE_SPENT_LINE,
 } from '../engine/RuinsCommands.js';
-import { eclipsePhase, kindlePrice } from '../engine/EclipseSystem.js';
+import { eclipsePhase, kindleOffered, kindlePrice } from '../engine/EclipseSystem.js';
 import {
   churchBlessingBlock,
   churchBlessingOffers,
@@ -602,6 +602,7 @@ export class ChurchMenu {
     const price = kindlePrice(run.currentAct, config);
     if (price == null) return;
     const nodeId = this.scene._churchNode?.id;
+    if (!kindleOffered({ state: run.eclipse, config, nodeId })) return;
     const amount = Math.max(0, Math.trunc(Number(config.kindleAmount) || 0));
     const shadow = run.eclipse.shadow;
     const phase = eclipsePhase(shadow, config).name;

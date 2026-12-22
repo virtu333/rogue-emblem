@@ -481,6 +481,17 @@ export function kindlePrice(actId, config) {
   return Number.isFinite(price) && price >= 0 ? Math.trunc(price) : null;
 }
 
+/**
+ * Whether a church offers Kindle at all: only once there is enough shadow for the price to be
+ * worth reading (half of what it can lift), so a first church never sells a newcomer the lift
+ * of 2 shadow at full price. A chapel already kindled keeps its row, which says so. Presentation
+ * only: the rule for buying it is `kindleBlock`.
+ */
+export function kindleOffered({ state, config, nodeId }) {
+  if ((state?.kindledNodeIds || []).includes(nodeId)) return true;
+  return int(state?.shadow, 0) >= Math.ceil(Math.max(0, int(config?.kindleAmount, 0)) / 2);
+}
+
 /** Why Kindle can't be bought here ('' when it can). */
 export function kindleBlock({ state, config, nodeId, actId, gold }) {
   if (!isEclipseActive(state, config)) return 'The sun cannot be kindled here.';

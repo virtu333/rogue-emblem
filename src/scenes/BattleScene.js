@@ -96,6 +96,7 @@ import {
   canUseDanger,
   isObjectiveCommand,
   isUnitMenuState,
+  inCommandOrder,
   menuRow,
   railOwnsMenus,
   rowText,
@@ -430,6 +431,7 @@ import { PromotionController } from '../ui/PromotionController.js';
 import { ReclassController } from '../ui/ReclassController.js';
 import { TransitionRecoveryController } from '../ui/TransitionRecoveryController.js';
 import { PrologueController } from '../ui/PrologueController.js';
+import { playPrologueOpening } from '../ui/PrologueOpening.js';
 import { locateUnit, nextReadyUnit } from '../ui/UnitLocator.js';
 import {
   registerBattleEntity,
@@ -2421,6 +2423,7 @@ export class BattleScene extends Phaser.Scene {
         this._formation.lift();
       }
 
+      if (this._prologue) await playPrologueOpening(this);
       await this._presentBossEncounter();
       if (!isCurrentBattleSession(this, session)) return;
 
@@ -6633,7 +6636,8 @@ export class BattleScene extends Phaser.Scene {
       this.finishUnitAction(unit, { skipCanto: true, session: session }),
     );
 
-    const rows = commands.map(({ id, label, run }) => {
+    const ordered = inCommandOrder(commands, (id) => blockedActions.has(id));
+    const rows = ordered.map(({ id, label, run }) => {
       const blocked = blockedActions.has(id);
       return menuRow({
         id,

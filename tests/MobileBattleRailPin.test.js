@@ -119,6 +119,24 @@ describe('the dock', () => {
     expect(hud.dock.children[0].textContent).toBe('Wait');
   });
 
+  it("offers Finish while a rider's extra move is being chosen, and it ends the turn", () => {
+    const { hud, scene } = hudFor('CANTO_MOVING', null);
+    scene.requestCancel = vi.fn();
+    hud.sync = vi.fn();
+    hud.syncDock('CANTO_MOVING');
+    expect(hud.dock.hidden).toBe(false);
+    const finish = hud.dock.children[0];
+    expect(finish.textContent).toBe('Finish here');
+    const press = () => finish.listeners.click.forEach((fn) => fn({ detail: 0, preventDefault() {}, stopPropagation() {} })); // prettier-ignore
+    press();
+    expect(scene.requestCancel).toHaveBeenCalledWith({ allowPause: false, cancelAction: true });
+    // A stale press, once the move has settled, does nothing.
+    scene.requestCancel.mockClear();
+    scene.battleState = 'PLAYER_IDLE';
+    press();
+    expect(scene.requestCancel).not.toHaveBeenCalled();
+  });
+
   it('holds Wait and a compact Danger in one row in a six-command menu', () => {
     const { hud, scene } = hudFor('UNIT_ACTION_MENU', SIX);
     const wait = hud.menu.items[5];

@@ -95,7 +95,7 @@ const HINTS = {
   UNIT_MOVING: 'Moving…',
   UNIT_SELECTED: 'Tap a highlighted tile to move.',
   UNIT_ACTION_MENU: 'Choose an action for this unit.',
-  CANTO_MOVING: 'Tap a tile to reposition, or choose Menu to finish.',
+  CANTO_MOVING: 'Tap a blue tile to ride on, or finish here.',
   CANTO_CONFIRM: 'Wait to end the turn here, or Back to choose another tile.',
   ENEMY_PHASE: 'Enemy turn',
   COMBAT_RESOLVING: 'Resolving combat…',
@@ -1814,6 +1814,17 @@ export class MobileBattleHUD {
     return this.button('End turn…', () => this.requestEndTurn(), `mb-end-turn ${className}`.trim());
   }
 
+  /** Canto: end the rider's turn where it stands (what Back does, in words). */
+  finishCantoButton() {
+    const s = this.scene;
+    const rider = s.selectedUnit;
+    const finish = () => {
+      if (s.battleState !== 'CANTO_MOVING' || s.selectedUnit !== rider) return;
+      s.requestCancel({ allowPause: false, cancelAction: true });
+    };
+    return this.button('Finish here', finish, 'mb-pinned-command');
+  }
+
   /**
    * The fixed dock: Danger whenever a turn is being planned. In a unit's action menu
    * the pinned command (Wait) shares the row with a compact Danger, so the dock stays
@@ -1838,17 +1849,20 @@ export class MobileBattleHUD {
     const planning =
       (['PLAYER_IDLE', 'UNIT_SELECTED'].includes(state) || isUnitMenuState(state)) &&
       s.turnManager?.currentPhase !== 'enemy';
-    this.dock.hidden = !planning && !canUseDanger(s);
+    // A rider's extra move: its way out waits where Wait does.
+    const finishing = state === 'CANTO_MOVING' && !s.isStoryInputLocked?.();
+    this.dock.hidden = !planning && !finishing && !canUseDanger(s);
     const pin = planning && pinned && this.menu ? pinned : null;
     const dockEndTurn = planning && !pin && endTurn;
-    this.dock.classList.toggle('has-pinned', Boolean(pin || dockEndTurn));
-    if (!planning && !canUseDanger(s)) return;
+    this.dock.classList.toggle('has-pinned', Boolean(pin || dockEndTurn || finishing));
+    if (!planning && !finishing && !canUseDanger(s)) return;
+    if (finishing) this.dock.append(this.finishCantoButton());
     if (pin) this.dock.append(this.menuButton(this.menu, pin, 'mb-pinned-command'));
     else if (dockEndTurn) this.dock.append(this.endTurnButton('mb-pinned-command'));
     if (canUseDanger(s))
       this.dock.append(
         this.dangerToggle({
-          compact: Boolean(pin || dockEndTurn),
+          compact: Boolean(pin || dockEndTurn || finishing),
           viaEvent: !isUnitMenuState(state),
         }),
       );

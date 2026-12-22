@@ -26,6 +26,15 @@ export function canShowRunNote(scene, id) {
   return guidanceAllows(guidanceLevelOf(scene), noteTier(id));
 }
 
+/** The first shadow is on the route map's medal and nobody has said what it does. */
+export function eclipseNoteDue(scene) {
+  const run = scene?.runManager;
+  if (!run?.isEclipseActive?.() || !(run.eclipse?.shadow > 0)) return false;
+  // A fall seen first has already taught it.
+  if (scene.registry?.get?.('hints')?.hasSeen?.('eclipse_first_fall')) return false;
+  return canShowRunNote(scene, 'guide_first_shadow');
+}
+
 /** Mark a note read on this slot (it was shown, or the prologue taught its subject). */
 export function markNoteSeen(scene, id) {
   scene?.registry?.get?.('hints')?.markSeen?.(id);

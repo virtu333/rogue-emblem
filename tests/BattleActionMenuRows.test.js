@@ -132,8 +132,8 @@ describe('a unit’s action menu as rows', () => {
     const items = scene._mobileBattleHud.showMenu.mock.calls.at(-1)[0];
     expect(items.map((item) => [item.id, item.label])).toEqual([
       ['attack', 'Attack'],
-      ['equip', 'Equip'],
       ['item', 'Item'],
+      ['equip', 'Equip'],
       ['wait', 'Wait'],
     ]);
     expect(items).toBe(published(scene));
@@ -145,8 +145,8 @@ describe('a unit’s action menu as rows', () => {
     const rows = canvasRows(scene);
     expect(rows.map((row) => [row._rowId, row.text])).toEqual([
       ['attack', 'Attack'],
-      ['equip', 'Equip'],
       ['item', 'Item'],
+      ['equip', 'Equip'],
       ['wait', 'Wait'],
     ]);
     // Each published command is backed by its own canvas row.

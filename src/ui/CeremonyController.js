@@ -540,11 +540,12 @@ export class CeremonyController {
   }
 
   /** ACT n · region · grade · hairline — then the existing story lines. */
-  showActCard({ actId: givenActId, withLines = false }) {
+  showActCard({ actId: givenActId, withLines = false, content: given = null }) {
     if (!canRenderCeremony() || this.destroyed) return null;
     const actId = devActCardOverride() || givenActId;
     // The run's Eclipse phase rides the kicker ("Act III · Umbral").
-    const content = actCardContent(actId, { phase: actPhaseName(this.scene?.runManager) });
+    // `content`: a title that is not an act's (the prologue's first chapter).
+    const content = given || actCardContent(actId, { phase: actPhaseName(this.scene?.runManager) }); // prettier-ignore
     if (!content.title && !content.kicker) return null;
     // Edric's oath, voiced for the act (in that act's map key).
     void playCue(this.scene, `act_card_${actId}`, { waitMs: 800, duck: 0.15 });

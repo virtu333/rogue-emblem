@@ -168,8 +168,7 @@ async function enterBattle(page, errors) {
     }
     const state = await battleSnapshot(page);
     if (state.state === 'DEPLOY_POSITIONING') {
-      // Start has a longer accessible name until everyone is placed.
-      await battleRail(page).getByRole('button', { name: 'Auto-place', exact: true }).tap();
+      // The screen opens with everyone placed (SuggestedFormation), ready to start.
       await uprightStep(page, errors, start, { min: RAIL_MIN });
       await start.tap();
       continue;
