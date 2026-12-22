@@ -193,9 +193,6 @@ function setupBattleShortcutContext(scene, keyboard) {
   scene._onDangerClick = vi.fn();
   scene.forceEndTurn = vi.fn();
   scene.refreshEndTurnControl = vi.fn();
-  scene.hideLootRoster = vi.fn();
-  scene.showLootRoster = vi.fn();
-  scene._hideLootTooltip = vi.fn();
   scene._cycleForecastWeapon = vi.fn();
   scene.grid = { clearHighlights: vi.fn() };
   scene.turnManager = { unitActed: vi.fn() };

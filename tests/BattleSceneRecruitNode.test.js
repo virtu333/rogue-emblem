@@ -132,8 +132,6 @@ function makeScene({ runManager, deployed, npcSpawn }) {
     'requestVisionRewind',
     'refreshEndTurnControl',
     'openUnitDetailOverlay',
-    'showLootRoster',
-    'hideLootRoster',
     '_cycleForecastWeapon',
   ])
     scene[name] = vi.fn();

@@ -147,8 +147,6 @@ export class PortraitBattleController {
       s.unitDetailOverlay?.visible ||
       s.rosterOverlay?.visible ||
       s.visionDialog ||
-      s.lootSettingsOverlay ||
-      s.lootRosterVisible ||
       s._inputController?.isSelectionMenu?.() ||
       hud?.modal ||
       hud?.menu ||

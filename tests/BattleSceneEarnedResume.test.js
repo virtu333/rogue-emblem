@@ -133,8 +133,6 @@ function makeScene({ runManager, deployed, resumeCheckpoint = null }) {
     'requestVisionRewind',
     'refreshEndTurnControl',
     'openUnitDetailOverlay',
-    'showLootRoster',
-    'hideLootRoster',
     '_cycleForecastWeapon',
     '_persistBattleRunState',
   ])

@@ -183,7 +183,6 @@ const PATHS = {
     needs: 'classChangeItemBlock',
     why: '_executePromotion: a seal handed in directly',
   },
-  'src/ui/LootScreenController.js': { needs: null, why: "display only: a seal card's words" },
   'src/ui/rewardDisplay.js': { needs: null, why: "display only: the reward card's category" },
   'src/ui/classChangeDisplay.js': { needs: null, why: 'display only: Promote or Reclass labels' },
   'src/engine/LootSystem.js': { needs: null, why: "a loot card's category" },

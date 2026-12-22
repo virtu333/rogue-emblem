@@ -28,7 +28,7 @@ import {
   selectDialogueEntries,
 } from '../engine/NarrativeDirector.js';
 import { getRating, calculateBonusGold } from '../engine/TurnBonusCalculator.js';
-import { GOLD_BATTLE_BONUS, ELITE_MAX_PICKS } from '../utils/constants.js';
+import { GOLD_BATTLE_BONUS } from '../utils/constants.js';
 import { UI_DEPTHS } from '../utils/uiDepths.js';
 import {
   transitionToScene,
@@ -45,7 +45,6 @@ import { prepareBossRecruit, resolveBossRecruit } from '../engine/PendingBossRec
 import { prepareThirdLord, resolveThirdLordArrival } from '../engine/PendingThirdLord.js';
 import { pushRunSave } from '../cloud/CloudSync.js';
 import { LordArrivalOverlay } from './LordArrivalOverlay.js';
-import { LootScreenController } from './LootScreenController.js';
 import { projectedMeterShadow, projectedRelief, projectedShadow } from './EclipseHudController.js';
 import { presentQueuedProgress } from './BattlePresentationCheckpoint.js';
 import { UI_PALETTE } from '../utils/uiStyles.js';
@@ -587,21 +586,12 @@ export class PostCombatController {
   /**
    * The owed earned-blessing pick, over the won battle (EarnedBlessingPick). Its take or skip
    * is saved with the battle's own run save before the act advances; a save the device refuses
-   * says so (a minor hint), and the act advance's save tries again. While it is open the
-   * post-loot fallback holds (`scene._earnedPickActive`, LootFlowController), and its clock
-   * starts again when the pick closes. The flag is cleared when the pick closes and when the
-   * scene shuts down under it (the pick's promise never settles then; BattleScene.init clears
-   * it too, since Phaser reuses the scene).
+   * says so (a minor hint), and the act advance's save tries again.
    * @returns {Promise<{ outcome: string }>} 'unavailable' when it could not be shown
    */
   async _presentEarnedPick(session) {
     const scene = this.scene;
     if (!hasDOMHost()) return { outcome: 'unavailable' };
-    scene._earnedPickActive = true;
-    const clearOnShutdown = () => {
-      scene._earnedPickActive = false;
-    };
-    scene.events?.once?.('shutdown', clearOnShutdown);
     try {
       return await presentEarnedBlessingPick(scene, {
         run: scene.runManager,
@@ -620,12 +610,6 @@ export class PostCombatController {
     } catch (err) {
       console.warn('[BattleScene] earned pick failed:', err);
       return { outcome: 'unavailable' };
-    } finally {
-      scene.events?.off?.('shutdown', clearOnShutdown);
-      if (isCurrentBattleSession(scene, session)) {
-        scene._earnedPickActive = false;
-        if (scene._postLootTransitionStarted) scene._postLootTransitionStartedAt = Date.now();
-      }
     }
   }
 
@@ -647,8 +631,6 @@ export class PostCombatController {
     const session = battleSession(scene);
     if (session !== this.session) return false;
     if (!isCurrentBattleSession(scene, session)) return;
-    scene._postLootTransitionCompleted = true;
-    scene._clearPostLootTransitionFallback();
     resetTransitionLocks(scene);
     try {
       let ok;
@@ -918,38 +900,12 @@ export class PostCombatController {
     if (session !== this.session || !isCurrentBattleSession(scene, session)) return false;
     const audio = scene.registry.get('audio');
     if (audio) audio.playMusic(MUSIC.loot, scene, 300);
-    scene._elitePicksRemaining = scene.isElite ? ELITE_MAX_PICKS : 1;
-    scene._lootCleanedUp = false;
-    scene._lootResolving = false;
-    if (hasDOMHost()) {
-      prepareBattleRewards(scene.runManager, scene.gameData, this.rewardContext());
-      scene._persistBattleRunState?.(null, { session: session });
-      scene._lootController = new PendingRewardController(scene, {
-        onLeave: () => this.transitionAfterBattle(),
-        onComplete: () => this.transitionAfterBattle(),
-      });
-      scene.lootGroup = scene._lootController.lootGroup;
-      this._showMasteryNotice();
-      return;
-    }
-
-    // Legacy canvas rewards: unreachable in the game (index.html always has #game-wrapper, so
-    // hasDOMHost() is true above). It does not pay the reward rules prepareBattleRewards owns
-    // (Dawn Tithe, Lottery Loot, Branching Threads); route it through rewardContext() and
-    // prepareBattleRewards before it is ever used again.
-    scene._lootController = new LootScreenController(scene, scene.runManager, scene.gameData, {
-      isElite: scene.isElite,
-      isBoss: scene.isBoss,
-      goldEarned: scene.goldEarned,
-      turnPar: scene.turnPar,
-      turnBonusConfig: scene.turnBonusConfig,
-      turnNumber: scene.turnManager?.turnNumber,
-      victoryPressureState: scene._victoryPressureState,
-      completionGoldAward: scene._completionGoldAward,
-      battleCompletionAwardedGold: scene._battleCompletionAwardedGold,
-      metaEffects: scene.runManager?.metaEffects,
+    prepareBattleRewards(scene.runManager, scene.gameData, this.rewardContext());
+    scene._persistBattleRunState?.(null, { session: session });
+    scene._lootController = new PendingRewardController(scene, {
+      onLeave: () => this.transitionAfterBattle(),
+      onComplete: () => this.transitionAfterBattle(),
     });
-    scene._lootController.renderCards();
     scene.lootGroup = scene._lootController.lootGroup;
     this._showMasteryNotice();
   }
@@ -994,8 +950,7 @@ export class PostCombatController {
         padding: { x: 10, y: 6 },
       })
       .setOrigin(0.5, 0)
-      // Must render above LootScreenController's full-screen dim rect (depth
-      // UI_DEPTHS.LOOT_OVERLAY_DIM = 700) or the toast is invisible.
+      // Above the battle's own overlays.
       .setDepth(UI_DEPTHS.MASTERY_NOTICE);
     scene._pinToScreen?.(text);
     scene.tweens.add({

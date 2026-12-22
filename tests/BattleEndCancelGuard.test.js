@@ -34,13 +34,10 @@ function endScene(overrides = {}) {
     unitDetailOverlay: null,
     inspectionPanel: { visible: false, hide: vi.fn() },
     pauseOverlay: null,
-    lootRosterVisible: false,
-    lootSettingsOverlay: null,
     lootGroup: [],
     isTransitioningOut: false,
     debugOverlay: null,
     refreshEndTurnControl: vi.fn(),
-    _hideLootTooltip: vi.fn(),
     canRequestCancel(opts) {
       return BattleScene.prototype.canRequestCancel.call(this, opts);
     },
@@ -60,7 +57,6 @@ describe('BATTLE_END cancel with the DOM reward flow', () => {
     expect(scene.canRequestCancel()).toBe(false);
     expect(requestCancel(scene)).toBe(false);
     expect(SettingsOverlay).not.toHaveBeenCalled();
-    expect(scene.lootSettingsOverlay).toBeNull();
   });
 
   it('does not open Settings once lootGroup is cleared or the scene is leaving', () => {
@@ -68,14 +64,5 @@ describe('BATTLE_END cancel with the DOM reward flow', () => {
     expect(requestCancel(endScene({ lootGroup: null }))).toBe(false);
     expect(requestCancel(endScene({ lootGroup: [{}], isTransitioningOut: true }))).toBe(false);
     expect(SettingsOverlay).not.toHaveBeenCalled();
-  });
-
-  it('still opens Settings from the legacy canvas loot screen, then toggles it closed', () => {
-    SettingsOverlay.mockClear();
-    const scene = endScene({ lootGroup: [{}] });
-    expect(scene.canRequestCancel()).toBe(true);
-    expect(requestCancel(scene)).toBe(true);
-    expect(SettingsOverlay).toHaveBeenCalledOnce();
-    expect(scene.lootSettingsOverlay.show).toHaveBeenCalledOnce();
   });
 });

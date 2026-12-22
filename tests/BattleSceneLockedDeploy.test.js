@@ -127,8 +127,6 @@ function makeScene({ runManager, roster, lockedSpawns, act = 'act3' }) {
     'requestVisionRewind',
     'refreshEndTurnControl',
     'openUnitDetailOverlay',
-    'showLootRoster',
-    'hideLootRoster',
     '_cycleForecastWeapon',
     '_setupGamepadInput',
   ])

@@ -35,7 +35,6 @@ vi.mock('../src/utils/domUI.js', async () => {
 });
 
 import { TRANSITION_REASONS } from '../src/utils/SceneRouter.js';
-import { LootScreenController } from '../src/ui/LootScreenController.js';
 import { PostCombatController } from '../src/ui/PostCombatController.js';
 
 function makeTextObject() {
@@ -63,7 +62,6 @@ function makeScene() {
     _victoryPressureState: null,
     _completionGoldAward: 0,
     _battleCompletionAwardedGold: 0,
-    _postLootTransitionCompleted: false,
     isTransitioningOut: false,
     gameData: {},
     battleParams: { act: 'act1' },
@@ -122,7 +120,6 @@ function makeScene() {
     _pinToScreen: vi.fn(),
     _resolveBossDialogueName: vi.fn(() => 'boss_a'),
     _showStoryDialogueOnce: vi.fn(async () => {}),
-    _clearPostLootTransitionFallback: vi.fn(),
     _awardTurnBonusGold: vi.fn(() => 33),
     transitionAfterBattle: vi.fn(async () => true),
     showBossRecruitScreen: vi.fn(),
@@ -539,27 +536,6 @@ describe('PostCombatController', () => {
         expect.anything(),
       );
     }
-  });
-
-  it('showLootScreen initializes loot state and forwards lootGroup from LootScreenController', () => {
-    const scene = makeScene();
-    scene.isElite = true;
-
-    const renderSpy = vi
-      .spyOn(LootScreenController.prototype, 'renderCards')
-      .mockImplementation(function () {
-        this.lootGroup = ['loot-card'];
-      });
-
-    const controller = new PostCombatController(scene);
-    controller.showLootScreen();
-
-    expect(renderSpy).toHaveBeenCalledTimes(1);
-    expect(scene._elitePicksRemaining).toBeGreaterThan(1);
-    expect(scene._lootCleanedUp).toBe(false);
-    expect(scene._lootResolving).toBe(false);
-    expect(scene.lootGroup).toEqual(['loot-card']);
-    renderSpy.mockRestore();
   });
 
   it('transitionToRunCompleteWithRetry resolves false when every attempt hangs (watchdog)', async () => {

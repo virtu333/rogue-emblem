@@ -56,7 +56,6 @@ function makeScene() {
     textures: { exists: () => false },
     // Reduced motion: the draft's seal beat is skipped, so Recruit answers at once.
     registry: { get: (key) => (key === 'settings' ? { getReduceMotion: () => true } : null) },
-    hideLootRoster: vi.fn(),
   };
 }
 

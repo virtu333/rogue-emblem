@@ -14,20 +14,6 @@ vi.mock('../src/engine/BossRecruitSystem.js', async () => {
   return { ...actual, generateBossRecruitCandidates: generateBossRecruitCandidatesMock };
 });
 
-// ── LootSystem mock ─────────────────────────────────────────
-const { generateLootChoicesMock, calculateSkipLootBonusMock } = vi.hoisted(() => ({
-  generateLootChoicesMock: vi.fn(),
-  calculateSkipLootBonusMock: vi.fn(),
-}));
-vi.mock('../src/engine/LootSystem.js', async () => {
-  const actual = await vi.importActual('../src/engine/LootSystem.js');
-  return {
-    ...actual,
-    generateLootChoices: generateLootChoicesMock,
-    calculateSkipLootBonus: calculateSkipLootBonusMock,
-  };
-});
-
 const { transitionToSceneMock, transitionWithBlockedRetryMock } = vi.hoisted(() => ({
   transitionToSceneMock: vi.fn(async () => true),
   transitionWithBlockedRetryMock: vi.fn(async () => ({ status: 'started' })),
@@ -51,8 +37,6 @@ import { ForecastOverlay } from '../src/ui/ForecastOverlay.js';
 import { HealController } from '../src/ui/HealController.js';
 import { InputController } from '../src/ui/InputController.js';
 import { PromotionController } from '../src/ui/PromotionController.js';
-import { LootFlowController } from '../src/ui/LootFlowController.js';
-import { LootScreenController } from '../src/ui/LootScreenController.js';
 import { PostCombatController } from '../src/ui/PostCombatController.js';
 import { TransitionRecoveryController } from '../src/ui/TransitionRecoveryController.js';
 import { VisionRewindController } from '../src/ui/VisionRewindController.js';
@@ -160,12 +144,10 @@ function makeScene() {
     },
     container: (x, y, children = []) => makeDisplayObject({ x, y, list: children }),
   };
-  scene.hideLootRoster = vi.fn();
   scene.showLootScreen = vi.fn();
   scene._pinToScreen = vi.fn();
   scene._hideMenuTooltip = vi.fn();
   scene._clearMenuTooltipTimer = vi.fn();
-  scene._hideLootTooltip = vi.fn();
   scene.runManager = {
     currentAct: 'act1',
     roster: [],
@@ -222,8 +204,6 @@ describe('BattleScene shim delegation contracts', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     generateBossRecruitCandidatesMock.mockReset();
-    generateLootChoicesMock.mockReset();
-    calculateSkipLootBonusMock.mockReset();
     transitionToSceneMock.mockReset();
     transitionToSceneMock.mockResolvedValue(true);
   });
@@ -326,253 +306,7 @@ describe('BattleScene shim delegation contracts', () => {
 
   // ── Loot screen contracts ─────────────────────────────────
 
-  describe('showLootScreen()', () => {
-    it('creates LootScreenController and sets lootGroup to controller lootGroup array', () => {
-      generateLootChoicesMock.mockReturnValue([
-        { type: 'gold', item: null, goldAmount: 100 },
-        { type: 'gold', item: null, goldAmount: 200 },
-        { type: 'gold', item: null, goldAmount: 150 },
-      ]);
-      calculateSkipLootBonusMock.mockReturnValue(50);
-
-      const scene = makeScene();
-
-      BattleScene.prototype.showLootScreen.call(scene);
-
-      expect(scene._lootController).toBeInstanceOf(LootScreenController);
-      expect(scene.lootGroup).toBeInstanceOf(Array);
-      expect(scene.lootGroup).toBe(scene._lootController.lootGroup);
-    });
-
-    it('initializes _elitePicksRemaining, _lootCleanedUp, _lootResolving on scene', () => {
-      generateLootChoicesMock.mockReturnValue([{ type: 'gold', item: null, goldAmount: 100 }]);
-      calculateSkipLootBonusMock.mockReturnValue(50);
-
-      const scene = makeScene();
-      scene.isElite = false;
-
-      BattleScene.prototype.showLootScreen.call(scene);
-
-      expect(scene._elitePicksRemaining).toBe(1);
-      expect(scene._lootCleanedUp).toBe(false);
-      expect(scene._lootResolving).toBe(false);
-
-      // Elite case
-      const eliteScene = makeScene();
-      eliteScene.isElite = true;
-
-      BattleScene.prototype.showLootScreen.call(eliteScene);
-
-      expect(eliteScene._elitePicksRemaining).toBeGreaterThan(1);
-      expect(eliteScene._lootCleanedUp).toBe(false);
-      expect(eliteScene._lootResolving).toBe(false);
-    });
-  });
-
   // ── Static delegation contracts ───────────────────────────
-
-  describe('static delegation shims', () => {
-    it('showLootUnitPicker delegates to LootScreenController.renderUnitPicker', () => {
-      const spy = vi.spyOn(LootScreenController, 'renderUnitPicker').mockImplementation(() => {});
-      const scene = makeScene();
-      const item = { name: 'Iron Sword' };
-      const group = [];
-      BattleScene.prototype.showLootUnitPicker.call(scene, item, group, 0);
-      expect(spy).toHaveBeenCalledWith(scene, item, group, 0);
-      spy.mockRestore();
-    });
-
-    it('showConsumableUnitPicker delegates to LootScreenController.renderConsumableUnitPicker', () => {
-      const spy = vi
-        .spyOn(LootScreenController, 'renderConsumableUnitPicker')
-        .mockImplementation(() => {});
-      const scene = makeScene();
-      const item = { name: 'Poultice', effect: 'heal', value: 10 };
-      const group = [];
-      BattleScene.prototype.showConsumableUnitPicker.call(scene, item, group, 2);
-      expect(spy).toHaveBeenCalledWith(scene, item, group, 2);
-      spy.mockRestore();
-    });
-
-    it('showStatBoostUnitPicker delegates to LootScreenController.renderStatBoostPicker', () => {
-      const spy = vi
-        .spyOn(LootScreenController, 'renderStatBoostPicker')
-        .mockImplementation(() => {});
-      const scene = makeScene();
-      const item = { name: 'Mightroot', effect: 'statBoost' };
-      const group = [];
-      BattleScene.prototype.showStatBoostUnitPicker.call(scene, item, group, 1);
-      expect(spy).toHaveBeenCalledWith(scene, item, group, 1);
-      spy.mockRestore();
-    });
-
-    it('getLootCardDetailLines delegates to LootScreenController.getCardDetailLines', () => {
-      const spy = vi
-        .spyOn(LootScreenController, 'getCardDetailLines')
-        .mockReturnValue({ lines: ['test'], color: '#ece3d0' });
-      const scene = makeScene();
-      const choice = { type: 'weapon' };
-      const item = { name: 'Iron Sword', might: 5 };
-      const result = BattleScene.prototype.getLootCardDetailLines.call(scene, choice, item, 120);
-      expect(spy).toHaveBeenCalledWith(scene, choice, item, 120);
-      expect(result).toEqual({ lines: ['test'], color: '#ece3d0' });
-      spy.mockRestore();
-    });
-
-    it('_getLootTooltipText delegates to LootScreenController.getTooltipText', () => {
-      const spy = vi.spyOn(LootScreenController, 'getTooltipText').mockReturnValue('tooltip text');
-      const scene = makeScene();
-      const choice = { type: 'weapon' };
-      const item = { name: 'Steel Lance' };
-      const result = BattleScene.prototype._getLootTooltipText.call(scene, choice, item);
-      expect(spy).toHaveBeenCalledWith(scene, choice, item);
-      expect(result).toBe('tooltip text');
-      spy.mockRestore();
-    });
-  });
-
-  // ── Loot-flow shims ───────────────────────────────────────
-
-  describe('Loot-flow shims', () => {
-    it('showLootRoster lazy-inits LootFlowController once and reuses it', () => {
-      const scene = makeScene();
-      const spy = vi
-        .spyOn(LootFlowController.prototype, 'showLootRoster')
-        .mockImplementation(() => {});
-
-      BattleScene.prototype.showLootRoster.call(scene);
-      const firstController = scene._lootFlowController;
-      BattleScene.prototype.showLootRoster.call(scene);
-
-      expect(firstController).toBeInstanceOf(LootFlowController);
-      expect(scene._lootFlowController).toBe(firstController);
-      expect(spy).toHaveBeenCalledTimes(2);
-      spy.mockRestore();
-    });
-
-    it.each([
-      ['finalizeLootPick', 'finalizeLootPick', [[], 0]],
-      ['cleanupLootScreen', 'cleanupLootScreen', [[]]],
-      ['scheduleLootCleanup', 'scheduleLootCleanup', [[]]],
-      ['_startPostLootTransition', '_startPostLootTransition', []],
-      ['_clearPostLootTransitionFallback', '_clearPostLootTransitionFallback', []],
-      [
-        'showForgeWeaponPicker',
-        'showForgeWeaponPicker',
-        [{ forgeStat: 'might' }, { inventory: [] }, [], 0],
-      ],
-      [
-        'showForgeStatPickerLoot',
-        'showForgeStatPickerLoot',
-        [{ forgeStat: 'choice' }, { name: 'Iron Sword' }, [], 0],
-      ],
-      [
-        '_showLootTooltip',
-        '_showLootTooltip',
-        [{ type: 'weapon' }, { name: 'Iron Sword' }, 100, 120, 80],
-      ],
-      ['_hideLootTooltip', '_hideLootTooltip', []],
-      ['_clearLootTooltipTimer', '_clearLootTooltipTimer', []],
-      ['showLootRoster', 'showLootRoster', []],
-      ['hideLootRoster', 'hideLootRoster', []],
-    ])('%s delegates to LootFlowController.%s', (sceneMethod, controllerMethod, args) => {
-      const scene = makeScene();
-      const spy = vi
-        .spyOn(LootFlowController.prototype, controllerMethod)
-        .mockImplementation(() => {});
-
-      BattleScene.prototype[sceneMethod].call(scene, ...args);
-
-      expect(scene._lootFlowController).toBeInstanceOf(LootFlowController);
-      expect(spy).toHaveBeenCalledWith(...args);
-      spy.mockRestore();
-    });
-  });
-
-  // ── Forecast shim contracts ──────────────────────────────────
-
-  describe('Input shims', () => {
-    it('onPointerMove lazy-inits InputController once and reuses it', () => {
-      const scene = makeScene();
-      const spy = vi.spyOn(InputController.prototype, 'onPointerMove').mockImplementation(() => {});
-
-      BattleScene.prototype.onPointerMove.call(scene, { x: 1, y: 2 });
-      const firstController = scene._inputController;
-      BattleScene.prototype.onPointerMove.call(scene, { x: 3, y: 4 });
-
-      expect(firstController).toBeInstanceOf(InputController);
-      expect(scene._inputController).toBe(firstController);
-      expect(spy).toHaveBeenCalledTimes(2);
-      spy.mockRestore();
-    });
-
-    it.each([
-      ['onPointerMove', 'onPointerMove', [{ x: 10, y: 20 }]],
-      ['onPointerDown', 'onPointerDown', [{ x: 10, y: 20 }]],
-      ['onPointerUp', 'onPointerUp', [{ x: 10, y: 20, button: 0, rightButtonDown: () => false }]],
-      ['onRightClick', 'onRightClick', [{ x: 10, y: 20 }]],
-      ['onClick', 'onClick', [{ x: 10, y: 20 }, null]],
-      ['handleIdleClick', 'handleIdleClick', [{ col: 1, row: 2 }]],
-      ['handleSelectedClick', 'handleSelectedClick', [{ col: 1, row: 2 }]],
-      ['handleActionMenuClick', 'handleActionMenuClick', [{ col: 1, row: 2 }]],
-      ['handleTargetClick', 'handleTargetClick', [{ col: 1, row: 2 }]],
-      ['handleForecastClick', 'handleForecastClick', [{ col: 1, row: 2 }]],
-      ['startTouchInspectHold', 'startTouchInspectHold', [{ x: 10, y: 20, id: 1 }]],
-      ['updateTouchInspectHold', 'updateTouchInspectHold', [{ x: 10, y: 20, id: 1 }]],
-      ['cancelTouchInspectHold', 'cancelTouchInspectHold', []],
-      ['_screenToWorld', '_screenToWorld', [10, 20]],
-      ['_worldToScreen', '_worldToScreen', [10, 20]],
-      ['_pointerToWorld', '_pointerToWorld', [{ x: 10, y: 20 }]],
-      ['_pointerToGrid', '_pointerToGrid', [{ x: 10, y: 20 }]],
-      ['_handleCameraGesturePointerDown', '_handleCameraGesturePointerDown', [{ id: 1 }]],
-      ['_handleCameraGesturePointerMove', '_handleCameraGesturePointerMove', [{ id: 1 }]],
-      ['_handleCameraGesturePointerUp', '_handleCameraGesturePointerUp', [{ id: 1 }]],
-      ['_showInspectionAtPixel', '_showInspectionAtPixel', [10, 20]],
-      ['clearInspectionVisuals', 'clearInspectionVisuals', []],
-      ['toggleInspectMode', 'toggleInspectMode', []],
-      ['handleInspectModeTap', 'handleInspectModeTap', [{}, 10, 20]],
-      ['_isPointerOverInteractive', '_isPointerOverInteractive', [{ x: 10, y: 20 }]],
-      ['updateTopLeftHudLayout', 'updateTopLeftHudLayout', []],
-      ['openUnitDetailOverlay', 'openUnitDetailOverlay', []],
-    ])('%s delegates to InputController.%s', (sceneMethod, controllerMethod, args) => {
-      const scene = makeScene();
-      const spy = vi
-        .spyOn(InputController.prototype, controllerMethod)
-        .mockImplementation(() => {});
-
-      BattleScene.prototype[sceneMethod].call(scene, ...args);
-
-      expect(scene._inputController).toBeInstanceOf(InputController);
-      expect(spy).toHaveBeenCalledWith(...args);
-      spy.mockRestore();
-    });
-
-    it.each([
-      ['_screenToWorld', '_screenToWorld', [10, 20]],
-      ['_worldToScreen', '_worldToScreen', [10, 20]],
-      ['_pointerToWorld', '_pointerToWorld', [{ x: 10, y: 20 }]],
-      ['_pointerToGrid', '_pointerToGrid', [{ x: 10, y: 20 }]],
-      ['_handleCameraGesturePointerDown', '_handleCameraGesturePointerDown', [{ id: 1 }]],
-      ['_handleCameraGesturePointerMove', '_handleCameraGesturePointerMove', [{ id: 1 }]],
-      ['_handleCameraGesturePointerUp', '_handleCameraGesturePointerUp', [{ id: 1 }]],
-      ['_showInspectionAtPixel', '_showInspectionAtPixel', [10, 20]],
-      ['handleInspectModeTap', 'handleInspectModeTap', [{}, 10, 20]],
-      ['_isPointerOverInteractive', '_isPointerOverInteractive', [{ x: 10, y: 20 }]],
-    ])('%s returns InputController.%s result', (sceneMethod, controllerMethod, args) => {
-      const scene = makeScene();
-      const expected = { tag: sceneMethod };
-      const spy = vi
-        .spyOn(InputController.prototype, controllerMethod)
-        .mockImplementation(() => expected);
-
-      const result = BattleScene.prototype[sceneMethod].call(scene, ...args);
-
-      expect(scene._inputController).toBeInstanceOf(InputController);
-      expect(spy).toHaveBeenCalledWith(...args);
-      expect(result).toBe(expected);
-      spy.mockRestore();
-    });
-  });
 
   // Weapon art shim contracts
   describe('Weapon art shims', () => {

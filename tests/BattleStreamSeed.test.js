@@ -145,8 +145,6 @@ function makeScene({ runManager, nodeId, act = 'act1', deployed, resumeCheckpoin
     'requestVisionRewind',
     'refreshEndTurnControl',
     'openUnitDetailOverlay',
-    'showLootRoster',
-    'hideLootRoster',
     '_cycleForecastWeapon',
     '_persistBattleRunState',
   ])

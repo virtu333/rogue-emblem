@@ -791,37 +791,6 @@ describe('Scene wiring', () => {
       'The Lieutenant',
     );
   });
-
-  it('post-loot fallback does not preempt while story lock is active', async () => {
-    vi.useFakeTimers();
-
-    let storyLocked = true;
-    const scene = {
-      _battleSession: 1,
-      _postLootTransitionStarted: false,
-      _postLootTransitionCompleted: false,
-      _postLootTransitionStartedAt: 0,
-      _postLootTransitionTimer: null,
-      _transitionAfterBattlePromise: null,
-      isStoryInputLocked: vi.fn(() => storyLocked),
-      transitionAfterBattle: vi.fn(async () => {
-        await new Promise(() => {});
-      }),
-      forceTransitionAfterBattle: vi.fn(),
-      _clearPostLootTransitionFallback: BattleScene.prototype._clearPostLootTransitionFallback,
-    };
-    scene._startPostLootTransition = BattleScene.prototype._startPostLootTransition;
-
-    scene._startPostLootTransition.call(scene);
-    await vi.advanceTimersByTimeAsync(8100);
-    expect(scene.forceTransitionAfterBattle).not.toHaveBeenCalled();
-
-    storyLocked = false;
-    await vi.advanceTimersByTimeAsync(300);
-    expect(scene.forceTransitionAfterBattle).toHaveBeenCalledTimes(1);
-
-    scene._clearPostLootTransitionFallback.call(scene);
-  });
 });
 
 describe('Input gate', () => {
@@ -835,7 +804,6 @@ describe('Input gate', () => {
       dangerZone: { toggle: vi.fn(), show: vi.fn(), hide: vi.fn() },
       playerUnits: [{ currentHP: 10 }],
       pauseOverlay: null,
-      lootSettingsOverlay: null,
       unitDetailOverlay: { visible: false, hide: vi.fn() },
       inspectionPanel: { visible: false, _unit: null, hide: vi.fn() },
       grid: {

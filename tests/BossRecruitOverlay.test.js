@@ -24,7 +24,6 @@ function makeScene() {
     events: makeEmitter(),
     // Reduced motion: the seal's short beat is skipped, so Recruit answers at once.
     registry: { get: (key) => (key === 'settings' ? { getReduceMotion: () => true } : null) },
-    hideLootRoster: vi.fn(),
   };
 }
 
@@ -148,12 +147,11 @@ describe('BossRecruitOverlay', () => {
     expect(cb).toHaveBeenCalledWith(arin.unit);
   });
 
-  it('_cleanup() takes the menu off the page and hides the loot roster', () => {
+  it('_cleanup() takes the menu off the page', () => {
     const { root } = offer(makeCandidate('Arin', 'Myrmidon'));
     expect(root.isConnected).toBe(true);
     overlay._cleanup();
     expect(root.isConnected).toBe(false);
-    expect(scene.hideLootRoster).toHaveBeenCalled();
   });
 
   it('the answer cleans up first', () => {
@@ -163,7 +161,6 @@ describe('BossRecruitOverlay', () => {
     const { root } = overlay.domMenu;
     press(root, 'Recruit');
     expect(onPage).toEqual([false]);
-    expect(scene.hideLootRoster).toHaveBeenCalledTimes(1);
   });
 
   it('shows the offer already saved on the run and does not roll another', () => {

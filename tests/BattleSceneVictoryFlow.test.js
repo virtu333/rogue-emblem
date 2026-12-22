@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('phaser', () => ({
   default: {
@@ -232,9 +232,6 @@ function makeTransitionScene(overrides = {}) {
   scene.registry = { get: () => null };
   scene.showLootStatus = vi.fn();
   scene.reportLootError = vi.fn();
-  scene._postLootTransitionCompleted = false;
-  scene._postLootTransitionTimer = null;
-  scene._clearPostLootTransitionFallback = vi.fn();
   return scene;
 }
 
@@ -568,33 +565,5 @@ describe('showVictoryTransitionRecovery (integration)', () => {
       expect.objectContaining({ gameData: scene.gameData }),
       expect.objectContaining({ reason: TRANSITION_REASONS.RETURN_TITLE }),
     );
-  });
-});
-
-describe('_startPostLootTransition fallback', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.useFakeTimers();
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it('does not clear fallback timer when transitionAfterBattle returns false', async () => {
-    transitionToScene.mockResolvedValueOnce(false);
-    const scene = makeTransitionScene();
-    scene.forceTransitionAfterBattle = vi.fn();
-    scene.isStoryInputLocked = vi.fn(() => false);
-
-    scene._startPostLootTransition();
-
-    // Let the promise chain settle
-    await vi.advanceTimersByTimeAsync(0);
-
-    // Fallback timer should NOT have been cleared
-    expect(scene._postLootTransitionCompleted).toBe(false);
-    // The real _clearPostLootTransitionFallback was replaced by our mock,
-    // so check the timer field is still set (not cleared)
-    expect(scene._postLootTransitionTimer).not.toBeNull();
   });
 });

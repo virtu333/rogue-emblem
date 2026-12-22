@@ -1,5 +1,4 @@
 import { MobileRewards } from './MobileRewards.js';
-import { LootScreenController } from './LootScreenController.js';
 import {
   finishRewardClaim,
   rerollBattleReward,
@@ -21,11 +20,7 @@ export class PendingRewardController {
     this.onComplete = onComplete;
     const view = Object.create(scene);
     Object.assign(view, {
-      _lootCleanedUp: false,
-      _lootResolving: false,
       _elitePicksRemaining: this.record.picksRemaining,
-      _getLootTooltipText: (choice, item) =>
-        LootScreenController.getTooltipText(scene, choice, item),
       finalizeLootPick: () => this.finish(),
       showPauseMenu: (options) => scene.showPauseMenu(options),
     });
@@ -180,8 +175,7 @@ export class PendingRewardController {
   }
   destroy() {
     this.mobileRewards?.destroy();
-    // The scene's lootGroup marks the legacy canvas loot screen as open; this flow has no
-    // canvas objects, so a leftover [] must not keep Esc/Start routed to the loot settings.
+    // The scene's lootGroup marks a reward screen as open (SceneGuard).
     if (this.host.lootGroup === this.lootGroup) this.host.lootGroup = null;
   }
   _teardownInputFocus() {

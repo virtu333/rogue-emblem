@@ -33,7 +33,7 @@ describe('captureResourceSnapshot', () => {
       objects: 0,
       overlayOpen: 0,
       listeners: {
-        makeEmitter: 0,
+        sceneEvents: 0,
         input: 0,
         keyboard: 0,
         game: 0,
@@ -80,7 +80,7 @@ describe('captureResourceSnapshot', () => {
     expect(snap.timers).toBe(2);
     expect(snap.objects).toBe(4);
     expect(snap.overlayOpen).toBe(2);
-    expect(snap.listeners.makeEmitter).toBe(3);
+    expect(snap.listeners.sceneEvents).toBe(3);
     expect(snap.listeners.input).toBe(3);
     expect(snap.listeners.keyboard).toBe(5);
     expect(snap.listeners.game).toBe(4);

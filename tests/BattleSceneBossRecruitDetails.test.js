@@ -31,7 +31,6 @@ function makeScene() {
     get: (key) => (key === 'settings' ? { getReduceMotion: () => true } : null),
   };
   scene.events = makeEmitter();
-  scene.hideLootRoster = vi.fn();
   scene.showLootScreen = vi.fn();
   scene.runManager = {
     currentAct: 'act2',
@@ -128,7 +127,6 @@ describe('BattleScene boss recruit card details', () => {
 
     expect(scene.runManager.roster).toHaveLength(1);
     expect(scene.runManager.roster[0]?.name).toBe('Rhea');
-    expect(scene.hideLootRoster).toHaveBeenCalledTimes(1);
     expect(join).toHaveBeenCalledWith({ unit: scene.runManager.roster[0], kind: 'boss' });
     await vi.waitFor(() => expect(scene.showLootScreen).toHaveBeenCalled());
     expect(scene.showLootScreen).toHaveBeenCalledTimes(1);

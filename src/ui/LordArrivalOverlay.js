@@ -79,6 +79,5 @@ export class LordArrivalOverlay {
   _cleanup() {
     this.domMenu?.destroy();
     this.domMenu = null;
-    if (typeof this.scene.hideLootRoster === 'function') this.scene.hideLootRoster();
   }
 }

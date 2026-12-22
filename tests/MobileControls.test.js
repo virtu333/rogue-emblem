@@ -633,7 +633,6 @@ describe('BattleScene refreshEndTurnControl mobile guard', () => {
       inspectMode: false,
       pauseOverlay: null,
       unitDetailOverlay: null,
-      lootSettingsOverlay: null,
     };
 
     BattleScene.prototype.refreshEndTurnControl.call(scene);
@@ -807,7 +806,6 @@ describe('BattleScene shutdown mobile context reset (Fix 1)', () => {
       _mobileHandlers: mobileHandlers,
       game: { events },
       pauseOverlay: null,
-      lootSettingsOverlay: null,
       debugOverlay: null,
       dialogueOverlay: null,
       registry: { get: vi.fn(() => null) },
@@ -815,7 +813,6 @@ describe('BattleScene shutdown mobile context reset (Fix 1)', () => {
       cancelTouchInspectHold: vi.fn(),
       _hideMenuTooltip: vi.fn(),
       _restoreBattleRng: vi.fn(),
-      _clearPostLootTransitionFallback: vi.fn(),
       _unbindGameplayKeyboardHandlers: vi.fn(),
       _deployOverlay: null,
       hideForecast: vi.fn(),

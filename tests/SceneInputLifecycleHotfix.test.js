@@ -77,9 +77,6 @@ function setupBattleShortcutContext(scene, keyboard) {
   scene._onDangerClick = vi.fn();
   scene.forceEndTurn = vi.fn();
   scene.refreshEndTurnControl = vi.fn();
-  scene.hideLootRoster = vi.fn();
-  scene.showLootRoster = vi.fn();
-  scene._hideLootTooltip = vi.fn();
   scene._cycleForecastWeapon = vi.fn();
   scene.grid = { clearHighlights: vi.fn() };
   scene.turnManager = { unitActed: vi.fn() };
@@ -111,7 +108,6 @@ describe('BattleScene shutdown/input lifecycle hotfix', () => {
     scene.cancelTouchInspectHold = vi.fn();
     scene._hideMenuTooltip = vi.fn();
     scene._restoreBattleRng = vi.fn();
-    scene._clearPostLootTransitionFallback = vi.fn();
     scene._unbindGameplayKeyboardHandlers = vi.fn();
     scene._teardownBattleCameraSystem = vi.fn();
 
@@ -130,7 +126,7 @@ describe('BattleScene shutdown/input lifecycle hotfix', () => {
     expect(scene._teardownBattleCameraSystem).toHaveBeenCalledTimes(1);
   });
 
-  it('detaches keyboard handlers and clears native timers on shutdown so post-shutdown keypress is safe', async () => {
+  it('detaches keyboard handlers on shutdown so a later keypress is safe', () => {
     vi.useFakeTimers();
 
     const keyboard = createKeyboardEmitter();
@@ -144,15 +140,6 @@ describe('BattleScene shutdown/input lifecycle hotfix', () => {
     keyboard.emit('keydown-ESC', { key: 'Escape' });
     expect(scene.requestCancel).toHaveBeenCalledTimes(1);
 
-    let postLootFired = false;
-    let lootCleanupFired = false;
-    scene._postLootTransitionTimer = setTimeout(() => {
-      postLootFired = true;
-    }, 100);
-    scene._lootCleanupTimeout = setTimeout(() => {
-      lootCleanupFired = true;
-    }, 100);
-
     scene._runSceneShutdownCleanup();
     expect(scene._sceneShutdownCleanedUp).toBe(true);
     expect(keyboard.listenerCount('keydown-ESC')).toBe(0);
@@ -161,10 +148,6 @@ describe('BattleScene shutdown/input lifecycle hotfix', () => {
 
     keyboard.emit('keydown-ESC', { key: 'Escape' });
     expect(scene.requestCancel).toHaveBeenCalledTimes(1);
-
-    await vi.advanceTimersByTimeAsync(110);
-    expect(postLootFired).toBe(false);
-    expect(lootCleanupFired).toBe(false);
   });
 
   it('does not increase gameplay keyboard listener count across repeated enter/exit cycles', () => {
