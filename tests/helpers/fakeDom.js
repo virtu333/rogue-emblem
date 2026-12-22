@@ -1,7 +1,7 @@
 // Minimal DOM for unit-testing DOM presenters under Node (no jsdom in this
 // repo). Implements only what the ceremony/menu surfaces touch: elements with
 // classList/style/dataset/attributes, a tree with append/remove/replace,
-// simple selectors (tag, #id, .class, :not(:disabled), comma lists),
+// simple selectors (tag, #id, .class, [attr="value"], :not(:disabled), descendants, comma lists),
 // focus, and EventTarget-style listeners on window, document and elements.
 
 class FakeClassList {
@@ -103,6 +103,13 @@ export class FakeEvent {
   }
 }
 
+/** An attribute as a selector reads it: set by setAttribute, or a data-* one through dataset. */
+function attributeOf(el, name) {
+  if (['hidden', 'inert'].includes(name) && el[name]) return '';
+  if (el.hasAttribute(name) || !name.startsWith('data-')) return el.getAttribute(name);
+  return el.dataset[name.slice(5).replace(/-(\w)/g, (_, c) => c.toUpperCase())];
+}
+
 function matchesSimple(el, selector) {
   let rest = selector.trim();
   if (!rest) return false;
@@ -112,10 +119,34 @@ function matchesSimple(el, selector) {
     return '';
   });
   if (notDisabled && el.disabled) return false;
+  let excluded = false;
+  rest = rest.replace(/:not\(\[([\w-]+)\]\)/g, (_, name) => {
+    excluded ||= attributeOf(el, name) != null;
+    return '';
+  });
+  if (excluded) return false;
   const tag = /^[a-zA-Z][\w-]*/.exec(rest)?.[0];
   if (tag && el.tagName !== tag.toUpperCase()) return false;
   for (const [, id] of rest.matchAll(/#([\w-]+)/g)) if (el.id !== id) return false;
   for (const [, cls] of rest.matchAll(/\.([\w-]+)/g)) if (!el.classList.contains(cls)) return false;
+  for (const [, name, , value] of rest.matchAll(/\[([\w-]+)(="([^"]*)")?\]/g)) {
+    const held = attributeOf(el, name);
+    if (held == null || (value !== undefined && String(held) !== value)) return false;
+  }
+  return true;
+}
+
+/** `.a .b`: the last part matches the element, the others its ancestors in order. */
+function matchesPath(el, selector) {
+  const parts = selector.trim().split(/\s+(?![^[]*\])/);
+  if (!matchesSimple(el, parts.pop())) return false;
+  let node = el.parentNode;
+  while (parts.length) {
+    while (node?.tagName && !matchesSimple(node, parts.at(-1))) node = node.parentNode;
+    if (!node?.tagName) return false;
+    parts.pop();
+    node = node.parentNode;
+  }
   return true;
 }
 
@@ -246,7 +277,7 @@ export class FakeElement extends FakeEventTarget {
     return out;
   }
   matches(selector) {
-    return selector.split(',').some((s) => matchesSimple(this, s));
+    return selector.split(',').some((s) => matchesPath(this, s));
   }
   querySelectorAll(selector) {
     return this._descendants().filter((el) => el.tagName !== '#TEXT' && el.matches(selector));
