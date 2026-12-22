@@ -116,7 +116,7 @@ describe('summarizing a player activation', () => {
       'Before Sera’s village visit',
       [],
     ],
-    [[beat('recruited', 'u2', 'u6')], 'Before Sera’s talk on Silas', []],
+    [[beat('recruited', 'u2', 'u6')], 'Before Sera’s talk with Silas', []],
     [[beat('waited', 'u2')], 'Before Sera’s wait', []],
     [[{ type: 'moved', actorId: 'u2', path: [] }, beat('waited', 'u2')], 'Before Sera’s move', []],
     [

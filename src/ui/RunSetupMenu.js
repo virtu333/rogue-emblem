@@ -16,6 +16,7 @@ import {
   fitDraft,
   keepDraftScroll,
   softList,
+  watchClippedBoon,
 } from './choiceCards.js';
 
 export class RunSetupMenu {
@@ -225,29 +226,18 @@ export class RunSetupMenu {
   }
   /**
    * Show the chosen blessing's boon in the footer while its card's lines are clipped
-   * (`scrollHeight > clientHeight`), re-checked as the card settles (fonts, fitDraft, a turn of
-   * the phone). A gift's is always shown. Nothing to watch without a DOM.
+   * (`watchClippedBoon`). A gift's is always shown.
    */
   watchLeadBoon() {
-    this.leadBoonObserver?.disconnect();
-    this.leadBoonObserver = null;
+    this.leadBoonStop?.();
+    this.leadBoonStop = null;
     const lead = this.leadBoon;
     if (!lead || lead.always) return;
     const lines = this.surface.body.querySelector(
       `.ch-tarot[data-focus="choice-${lead.index}"] .ch-lines`,
     );
     if (!lines) return;
-    const sync = () => {
-      if (this.leadBoon !== lead) return;
-      lead.node.hidden = !(lines.scrollHeight > lines.clientHeight + 1);
-    };
-    sync();
-    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(sync);
-    if (typeof ResizeObserver === 'function') {
-      this.leadBoonObserver = new ResizeObserver(sync);
-      this.leadBoonObserver.observe(lines);
-      for (const child of lines.children) this.leadBoonObserver.observe(child);
-    }
+    this.leadBoonStop = watchClippedBoon(lines, lead.node);
   }
   /** Difficulty as hanging banners, the chosen mode's terms read beneath. */
   difficulties(footer) {
@@ -338,8 +328,8 @@ export class RunSetupMenu {
   destroy() {
     this.omensPicker?.destroy();
     this.omensPicker = null;
-    this.leadBoonObserver?.disconnect();
-    this.leadBoonObserver = null;
+    this.leadBoonStop?.();
+    this.leadBoonStop = null;
     this.fitStop?.();
     this.detailScroll?.destroy();
     this.detailScroll = null;

@@ -16,6 +16,7 @@ const id = achievementEntries()[0].id;
 let playSFX;
 let dom;
 let host;
+let battle;
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -24,7 +25,9 @@ beforeEach(() => {
   dom.doc.body.append(host);
   playSFX = vi.fn();
   const registry = { get: (key) => (key === 'audio' ? { playSFX } : null) };
-  installAchievementToasts({ gameGetter: () => ({ registry }), host: () => host });
+  battle = null;
+  const scene = { getScene: (key) => (key === 'Battle' ? battle : null) };
+  installAchievementToasts({ gameGetter: () => ({ registry, scene }), host: () => host });
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -46,6 +49,17 @@ describe('achievement cards', () => {
     vi.advanceTimersByTime(300);
     expect(toasts()).toBe(1);
     expect(playSFX).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits for the route map when a battle's end earned it", () => {
+    let active = true;
+    battle = { battleState: 'BATTLE_END', scene: { isActive: () => active } };
+    announce([id]);
+    vi.advanceTimersByTime(20_000);
+    expect(toasts()).toBe(0); // the victory band, last words and rewards are being read
+    active = false;
+    vi.advanceTimersByTime(300);
+    expect(toasts()).toBe(1);
   });
 
   it('shows at once anywhere else, three at a time, with one chime a notice', () => {
