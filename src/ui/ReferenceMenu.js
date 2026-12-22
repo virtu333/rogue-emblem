@@ -312,8 +312,8 @@ export class ReferenceMenu {
     body.append(split);
     if (showDetail || direct) {
       const footer = element('footer', null, 're-footer');
-      appendDetailScrollControls(footer, detail);
       body.append(footer);
+      this.edgeTrackers.push(appendDetailScrollControls(footer, detail));
     }
     this.list.scrollTop = previousScroll;
     if (showList) {

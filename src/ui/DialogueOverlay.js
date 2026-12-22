@@ -12,10 +12,19 @@ import {
   portraitIdFromKey,
   usePc98,
 } from './portraitArt.js';
+import { prefersStill } from './itemMoments.js';
 // DialogueOverlay.js - Lightweight dialogue box with portrait support.
 // Recruit dialogue auto-dismisses; story sequences are manual-advance.
 
 const DEPTH = 960;
+
+/** A plate colour for a speaker with no PC-98 portrait (portraitFaction's names). */
+function speakerPlate(unit) {
+  if (!unit) return null;
+  if (unit.faction === 'enemy') return 'blood';
+  if (unit.faction === 'npc') return 'verdigris';
+  return unit.isLord ? 'ember' : 'steel';
+}
 
 export class DialogueOverlay {
   /**
@@ -263,13 +272,18 @@ export class DialogueOverlay {
       this.surface.root.replaceChildren();
       const panel = element('div', null, 're-panel');
       const copy = element('div', null, 're-dialogue-copy');
+      const speaker = this._speakerUnit(name);
       const pc98Id = usePc98() ? portraitIdFromKey(portraitKey) : null;
+      // The nameplate takes the speaker's plate colour (cohesion.css data-plate).
+      const plate = pc98Id ? portraitFaction(speaker, pc98Id) : speakerPlate(speaker);
+      if (plate) panel.dataset.plate = plate;
+      if (prefersStill(this.scene)) this.surface.root.classList.add('is-still');
       if (pc98Id) {
         copy.append(
           pc98PortraitElement({
             id: pc98Id,
             size: 96,
-            faction: portraitFaction(this._speakerUnit(name), pc98Id),
+            faction: plate,
             alt: name || '',
           }),
         );
@@ -280,8 +294,13 @@ export class DialogueOverlay {
         copy.append(image);
       }
       const text = element('div');
-      if (name) text.append(element('h2', name));
-      text.append(element('p', String(line || '')));
+      if (name) text.append(element('h2', name, 're-nameplate'));
+      const words = element('p', String(line || ''));
+      // The advance mark: the line is whole, a tap moves on.
+      const mark = element('span', null, 're-dialogue-next');
+      mark.setAttribute('aria-hidden', 'true');
+      words.append(mark);
+      text.append(words);
       copy.append(text);
       const footer = element('footer');
       if (allowSkip)

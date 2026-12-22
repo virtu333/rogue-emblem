@@ -32,12 +32,18 @@ test('phone settings persist independently and cut-ins remain readable across qu
     window.testSettings.show();
   });
   await expect(page.getByRole('button', { name: 'Reduce motion · On', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Effects quality · High', exact: true }).click();
+  const quality = page.getByRole('group', { name: 'Effects quality', exact: true });
+  await expect(quality.getByRole('button', { name: 'High', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await quality.getByRole('button', { name: 'Low', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Reduce motion · On', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Reduce motion · On', exact: true }).click();
-  await expect(
-    page.getByRole('button', { name: 'Effects quality · Low', exact: true }),
-  ).toBeVisible();
+  await expect(quality.getByRole('button', { name: 'Low', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await page.getByText('Low simplifies visual effects.', { exact: false }).scrollIntoViewIfNeeded();
   await expect(page.getByText('Low simplifies visual effects.', { exact: false })).toBeVisible();
   await page.screenshot({ path: info.outputPath('effects-settings-small-phone.png') });

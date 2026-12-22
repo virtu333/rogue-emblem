@@ -347,9 +347,10 @@ async function expectTappable(page, control) {
   expect(onTop, 'nothing covers the control').toBe(true);
 }
 
-/** Footer: every control tappable, on at most two rows, the primary on the last. */
+/** Footer: every control shown tappable, on at most two rows, the primary on the last. (A
+ *  scroll control is hidden while its details fit: scrollEdgeCue's hideWhileFits.) */
 async function expectFooter(page, footer, primaryName) {
-  const buttons = footer.locator(':scope > button');
+  const buttons = footer.locator(':scope > button:not([hidden])');
   const n = await buttons.count();
   for (let i = 0; i < n; i++) await expectTappable(page, buttons.nth(i));
   const primary = footer.getByRole('button', { name: primaryName, exact: true });

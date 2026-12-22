@@ -1,6 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
 import { reflowLines } from '../src/ui/ReferenceMenu.js';
-import { portraitListLayout, watchPortraitListLayout } from '../src/ui/portraitListLayout.js';
+import {
+  compactDetailLayout,
+  portraitListLayout,
+  watchPortraitListLayout,
+} from '../src/ui/portraitListLayout.js';
 import { HOW_TO_PLAY_PAGES } from '../src/data/helpContent.js';
 
 describe('reflowLines (portrait reference detail)', () => {
@@ -97,5 +101,26 @@ describe('portraitListLayout', () => {
     stop();
     expect(env.listeners.size).toBe(0);
     expect(env.mediaListeners.size).toBe(0);
+  });
+});
+
+describe('compactDetailLayout', () => {
+  // Matches only the queries a test names, as a real matchMedia would.
+  const envFor = ({ cls = [], queries = [] } = {}) => ({
+    document: { documentElement: { classList: { contains: (c) => cls.includes(c) } } },
+    matchMedia: (q) => ({ matches: queries.includes(q) }),
+  });
+  const SHORT_LANDSCAPE = '(orientation: landscape) and (max-height: 500px)';
+
+  it('is compact upright and on a phone held sideways, not on a tall screen', () => {
+    // Upright: the detail sits under the list.
+    expect(
+      compactDetailLayout(envFor({ cls: ['portrait-ui'], queries: ['(orientation: portrait)'] })),
+    ).toBe(true);
+    // An 844x390 phone sideways: about 220 px of detail column (review finding 3.1).
+    expect(compactDetailLayout(envFor({ queries: [SHORT_LANDSCAPE] }))).toBe(true);
+    // A desktop or tablet: room for the big head.
+    expect(compactDetailLayout(envFor())).toBe(false);
+    expect(compactDetailLayout({})).toBe(false);
   });
 });

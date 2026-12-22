@@ -314,12 +314,12 @@ test("Settings → Guidance Off mid-chapter releases P1's guided step at once", 
   await page.getByRole('button', { name: 'Menu', exact: true }).tap();
   const pause = page.getByRole('dialog', { name: 'Paused', exact: true });
   await pause.getByRole('button', { name: 'Settings', exact: true }).tap();
-  const control = page.locator('[data-setting="guidance"]');
-  // A fresh slot's Auto is Full: Full -> Light -> Off.
-  await expect(control).toHaveText('Guidance · Full');
-  await control.tap();
-  await control.tap();
-  await expect(control).toHaveText('Guidance · Off');
+  const guidance = page.getByRole('group', { name: 'Guidance', exact: true });
+  const option = (name) => guidance.getByRole('button', { name, exact: true });
+  // A fresh slot's Auto is Full; Off is one tap away.
+  await expect(option('Full')).toHaveAttribute('aria-pressed', 'true');
+  await option('Off').tap();
+  await expect(option('Off')).toHaveAttribute('aria-pressed', 'true');
   // Released for good: no gate, no ring on Edric, and Full again brings neither back.
   const step = () =>
     page.evaluate(() => {
@@ -327,8 +327,8 @@ test("Settings → Guidance Off mid-chapter releases P1's guided step at once", 
       return { gated: p.isGateActive(), markers: p.markers.length, skipped: p.gatesSkipped };
     });
   expect(await step()).toEqual({ gated: false, markers: 0, skipped: true });
-  await control.tap();
-  await expect(control).toHaveText('Guidance · Full');
+  await option('Full').tap();
+  await expect(option('Full')).toHaveAttribute('aria-pressed', 'true');
   expect(await step()).toEqual({ gated: false, markers: 0, skipped: true });
   expect(errors).toEqual([]);
 });

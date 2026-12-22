@@ -852,6 +852,8 @@ for (const vp of PORTRAIT_PHONES) {
       expect(await list.evaluate((el) => getComputedStyle(el).maskImage)).toContain('gradient');
       const toggle = settings.getByRole('button', { name: /^Portrait mode · On$/ });
       await expectTappable(toggle);
+      // At the end of the list the fade is gone.
+      await list.evaluate((el) => (el.scrollTop = el.scrollHeight));
       await expect(list).not.toHaveClass(/is-more-below/);
       await expect(toggle.locator('xpath=following-sibling::p[1]')).toHaveText(PORTRAIT_MODE_NOTE);
       await expectNoSidewaysScroll(page, '.re-settings .re-scroll');
@@ -1237,17 +1239,30 @@ for (const [label, context] of [
     });
   });
 
-test.describe('landscape 844x390: upgrade detail as before', () => {
+test.describe('landscape 844x390: upgrade detail fits a phone held sideways', () => {
   test.use(upright({ width: 844, height: 390 }));
 
-  test('two effect lines, the 64px icon, and the stamp layout', async ({ page }) => {
+  test('the small head, effects on one line, all of it above Buy', async ({ page }) => {
     const menu = await openUpgrades(page);
     await expectPortraitUi(page, false);
-    await expect(menu.locator('.mu-effects')).toHaveText('Current: None\nNext: +3%', {
-      useInnerText: true,
-    });
+    // The 64px head used to push "Next: +3%" under the Buy bar (Nov 9 review, 3.1).
     const icon = await menu.locator('.mu-head .ia-icon').boundingBox();
-    expect(icon.width).toBe(80); // 64px art in its socket
+    expect(icon.width).toBe(40); // 32px art in its socket, as upright
+    const effects = menu.locator('.mu-effects > span');
+    await expect(effects).toHaveText(['Current: None', 'Next: +3%']);
+    const [current, next] = await effects.evaluateAll((spans) =>
+      spans.map((el) => el.getBoundingClientRect().top),
+    );
+    expect(next).toBe(current);
+    const fit = await menu.locator('.mu-copy').evaluate((copy) => {
+      const box = copy.getBoundingClientRect();
+      const last = copy.lastElementChild.getBoundingClientRect();
+      const buy = copy.closest('.mu-detail').querySelector('.mu-buy').getBoundingClientRect();
+      return { lastBottom: last.bottom, copyBottom: box.bottom, buyTop: buy.top };
+    });
+    expect(fit.lastBottom).toBeLessThanOrEqual(fit.copyBottom + 0.5);
+    expect(fit.copyBottom).toBeLessThanOrEqual(fit.buyTop + 0.5);
+    await expect(menu.locator('.mu-copy')).not.toHaveClass(/is-more-below/);
     await expectClassInert(page, [
       '.mu-header',
       '.mu-tabs button',

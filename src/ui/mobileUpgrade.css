@@ -337,6 +337,75 @@
   overscroll-behavior: contain;
   padding-right: 4px;
 }
+/* The copy scrolls above its pinned action: the edge with more to read fades
+   (trackScrollEdges sets the classes), so a cut line reads as "more this way". */
+.mu-copy.is-more-below {
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 18px), transparent);
+  mask-image: linear-gradient(180deg, #000 calc(100% - 18px), transparent);
+}
+.mu-copy.is-more-above {
+  -webkit-mask-image: linear-gradient(0deg, #000 calc(100% - 18px), transparent);
+  mask-image: linear-gradient(0deg, #000 calc(100% - 18px), transparent);
+}
+.mu-copy.is-more-above.is-more-below {
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    transparent,
+    #000 18px,
+    #000 calc(100% - 18px),
+    transparent
+  );
+  mask-image: linear-gradient(180deg, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+}
+
+/* Phones held sideways (844x390): the detail column has about 220 px. A small head
+   (MobileUpgradeMenu picks the 32 px icon through compactDetailLayout), the effects on
+   one line and the actions on one row leave the copy the room its last line needed. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :is(.mh-screen, .mu-upgrades) .mu-detail h2 {
+    font-size: 16px;
+    margin-bottom: 4px;
+  }
+  :is(.mh-screen, .mu-upgrades) .mu-detail p {
+    margin: 5px 0;
+  }
+  .mh-screen .mh-identity {
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+  .mh-screen .mh-identity .mh-portrait {
+    width: 48px;
+    height: 48px;
+  }
+  .mu-upgrades .mu-effects {
+    padding: 4px 0;
+    white-space: normal;
+  }
+  .mu-upgrades .mu-effects > span {
+    display: inline-block;
+  }
+  .mu-upgrades .mu-effects > span + span::before {
+    content: '→ ';
+    color: var(--re-muted);
+  }
+  :is(.mh-screen, .mu-upgrades) .mu-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+  }
+  :is(.mh-screen, .mu-upgrades) .mu-actions > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  :is(.mh-screen, .mu-upgrades) .mu-actions > p {
+    flex-basis: 100%;
+    margin: 0;
+  }
+  .mh-screen .mu-actions > span {
+    flex: 0 1 auto;
+  }
+}
 @media (max-width: 680px) {
   .mu-screen {
     gap: 5px;
@@ -635,9 +704,19 @@ html.mobile-preview .mu-screen {
     white-space: nowrap;
   }
 
-  /* Home base: loadout tabs on one row, the lord pair on the next. */
+  /* Home base: loadout tabs on one row (two, or three with NG+), the lord pair on the
+     next. Six columns: two tabs span three each, three tabs two each. */
   html.portrait-ui .mh-screen .mu-tabs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  html.portrait-ui .mh-screen .mu-tabs > button {
+    grid-column: span 3;
+  }
+  html.portrait-ui
+    .mh-screen
+    .mu-tabs:has(> [data-focus='ngplus'])
+    > :is([data-focus='lords'], [data-focus='skills'], [data-focus='ngplus']) {
+    grid-column: span 2;
   }
   /* Lords: two compact cards per row, so the whole court shows above the detail. */
   html.portrait-ui .mh-screen .mu-list:has(.mh-lord) {
@@ -764,8 +843,6 @@ html.mobile-preview .mu-screen {
     color: var(--re-muted);
   }
   html.portrait-ui .mu-upgrades .mu-copy {
-    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 12px), transparent);
-    mask-image: linear-gradient(180deg, #000 calc(100% - 12px), transparent);
     padding-bottom: 8px;
   }
   html.portrait-ui .mu-upgrades .mu-actions {

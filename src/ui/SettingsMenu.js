@@ -12,6 +12,140 @@ import {
 import { trackScrollEdges } from './scrollEdgeCue.js';
 import { haptic, hapticsSupported } from '../utils/haptics.js';
 import { buildInfoSection } from './BuildInfoSection.js';
+let settingIds = 0;
+const nextId = (name) => `re-setting-${name}-${++settingIds}`;
+
+// Settings is read as controls, not sentences: a switch shows its state where the
+// thumb rests, a three-way choice shows every option with the chosen one lit, and the
+// volume reads as a meter. Each control keeps the words a screen reader and the specs
+// read ("Reduce motion · On"); the visible separator is hidden, not removed.
+
+/** A heading that groups the rows below it. */
+function sectionHeading(text) {
+  const heading = element('h3', text, 're-sec');
+  return heading;
+}
+
+/** A row's help line, under its control. */
+function helpLine(text) {
+  return element('p', text, 're-setting-help');
+}
+
+/** Volume: − meter + with the percentage; the meter itself takes a tap. */
+function volumeRow(label, read, write) {
+  const row = element('div', null, 're-card re-setting-item re-volume');
+  row.dataset.setting = label.toLowerCase().replace(/\s+/g, '-');
+  const output = element('output');
+  output.setAttribute('aria-live', 'polite');
+  const meter = element('span', null, 're-meter');
+  meter.setAttribute('aria-hidden', 'true');
+  const pips = Array.from({ length: 10 }, () => element('i'));
+  meter.append(...pips);
+  const render = () => {
+    const value = read();
+    output.textContent = `${Math.round(value * 100)}%`;
+    const lit = Math.round(value * 10);
+    pips.forEach((pip, index) => pip.classList.toggle('is-lit', index < lit));
+  };
+  const set = (value) => {
+    write(Math.max(0, Math.min(1, Math.round(value * 10) / 10)));
+    render();
+  };
+  const down = button('−', () => set(read() - 0.1), 're-btn re-step');
+  down.setAttribute('aria-label', `Decrease ${label.toLowerCase()}`);
+  const up = button('+', () => set(read() + 0.1), 're-btn re-step');
+  up.setAttribute('aria-label', `Increase ${label.toLowerCase()}`);
+  // A tap on the meter sets the level it lands on (the buttons stay for every other
+  // input). Not focusable: − and + already reach every level.
+  meter.addEventListener('click', (event) => {
+    const box = meter.getBoundingClientRect();
+    if (!box.width) return;
+    set(Math.ceil(((event.clientX - box.left) / box.width) * 10) / 10);
+  });
+  const head = element('div', null, 're-setting-head');
+  output.className = 're-choice-value';
+  head.append(element('span', label, 're-setting-name'), output);
+  const controls = element('div', null, 're-volume-controls');
+  controls.append(down, meter, up);
+  row.append(head, controls);
+  render();
+  return row;
+}
+
+/** An on/off row: the whole row is the switch. Returns { item, render }. */
+function switchRow(label, read, write, help, values = ['Off', 'On'], key) {
+  const item = element('div', null, 're-card re-setting-item');
+  const state = element('span', '', 're-switch-state');
+  const control = button(
+    '',
+    () => {
+      write(!read());
+      render();
+    },
+    're-switch',
+  );
+  control.append(element('span', label, 're-setting-name'), element('span', ' · ', 're-vh'), state);
+  const track = element('span', null, 're-switch-track');
+  track.setAttribute('aria-hidden', 'true');
+  track.append(element('span', null, 're-switch-knob'));
+  control.append(track);
+  if (key) item.dataset.setting = key;
+  const render = () => {
+    const enabled = Boolean(read());
+    state.textContent = values[Number(enabled)];
+    control.setAttribute('aria-pressed', String(enabled));
+  };
+  render();
+  item.append(control);
+  if (help) item.append(helpLine(help));
+  return { item, control, render };
+}
+
+/**
+ * A choice of a few named options, all in sight: the chosen one is lit. `help(value)`
+ * says what the chosen option does. Returns { item, render }.
+ */
+function choiceRow(label, options, read, write, { key, help, note } = {}) {
+  const item = element('div', null, 're-card re-setting-item re-choice');
+  const id = nextId(key || 'choice');
+  const name = element('span', label, 're-setting-name');
+  name.id = id;
+  const chosen = element('span', '', 're-choice-value');
+  chosen.setAttribute('aria-hidden', 'true');
+  const head = element('div', null, 're-setting-head');
+  head.append(name, chosen);
+  const group = element('div', null, 're-seg');
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-labelledby', id);
+  if (key) group.dataset.setting = key;
+  const segments = options.map(([value, text]) => {
+    const segment = button(
+      text,
+      () => {
+        write(value);
+        render();
+      },
+      're-seg-option',
+    );
+    segment.dataset.value = value;
+    return segment;
+  });
+  group.append(...segments);
+  const helpText = help ? helpLine('') : null;
+  item.append(head, group);
+  if (helpText) item.append(helpText);
+  if (note) item.append(helpLine(note));
+  const render = () => {
+    const value = read();
+    for (const segment of segments)
+      segment.setAttribute('aria-pressed', String(segment.dataset.value === value));
+    chosen.textContent = options.find(([v]) => v === value)?.[1] || '';
+    if (helpText) helpText.textContent = help(value);
+  };
+  render();
+  return { item, group, render };
+}
+
 export class SettingsMenu {
   constructor(scene, onClose) {
     this.surface = new MenuSurface(scene, 'Settings', onClose, { modal: true });
@@ -19,194 +153,178 @@ export class SettingsMenu {
     this.surface.root.classList.add('re-settings');
     const settings = scene.registry.get('settings');
     const audio = scene.registry.get('audio');
-    const list = element('div', null, 're-scroll re-menu');
-    const volume = (label, read, write) => {
-      const row = element('div', null, 're-card re-setting');
-      const output = element('output');
-      output.setAttribute('aria-live', 'polite');
-      const render = () => {
-        output.textContent = `${Math.round(read() * 100)}%`;
-      };
-      const adjust = (delta) => {
-        write(Math.max(0, Math.min(1, Math.round((read() + delta) * 10) / 10)));
-        render();
-      };
-      const down = button('−', () => adjust(-0.1));
-      down.setAttribute('aria-label', `Decrease ${label.toLowerCase()}`);
-      const up = button('+', () => adjust(0.1));
-      up.setAttribute('aria-label', `Increase ${label.toLowerCase()}`);
-      row.append(element('span', label), down, output, up);
-      render();
-      list.append(row);
-    };
-    volume(
-      'Music',
-      () => settings.getMusicVolume(),
-      (value) => {
-        settings.setMusicVolume(value);
-        audio?.setMusicVolume(value);
-      },
-    );
-    volume(
-      'Sound effects',
-      () => settings.getSFXVolume(),
-      (value) => {
-        settings.setSFXVolume(value);
-        audio?.setSFXVolume(value);
-        audio?.playSFX('sfx_confirm');
-      },
-    );
-    const toggle = (label, read, write, help, values = ['Off', 'On']) => {
-      const control = button(
-        '',
-        () => {
-          write(!read());
-          render();
+    const list = element('div', null, 're-scroll re-menu re-settings-list');
+
+    // ── Sound ──
+    list.append(
+      sectionHeading('Sound'),
+      volumeRow(
+        'Music',
+        () => settings.getMusicVolume(),
+        (value) => {
+          settings.setMusicVolume(value);
+          audio?.setMusicVolume(value);
         },
-        're-btn re-setting',
-      );
-      const render = () => {
-        const enabled = read();
-        control.textContent = `${label} · ${values[Number(enabled)]}`;
-        control.setAttribute('aria-pressed', String(enabled));
-      };
-      render();
-      list.append(control, element('p', help, 're-muted'));
-      return render;
-    };
+      ),
+      volumeRow(
+        'Sound effects',
+        () => settings.getSFXVolume(),
+        (value) => {
+          settings.setSFXVolume(value);
+          audio?.setSFXVolume(value);
+          audio?.playSFX('sfx_confirm');
+        },
+      ),
+    );
+
+    // ── Play ──
+    list.append(sectionHeading('Play'));
     // Guidance: Full / Light / Off. Shows the effective level; while untouched it is
     // Full for a save slot that has not finished a run and Light afterwards.
-    const guidanceOrder = ['full', 'light', 'off'];
     const effectiveGuidance = () =>
       resolveGuidance(settings.getGuidance?.() || 'auto', {
         veteran: isVeteranMeta(scene.registry.get('meta')),
       });
-    const guidance = button(
-      '',
-      () => {
-        const index = guidanceOrder.indexOf(effectiveGuidance());
-        settings.setGuidance?.(guidanceOrder[(index + 1) % guidanceOrder.length]);
-        renderGuidance();
-      },
-      're-btn re-setting',
-    );
-    guidance.dataset.setting = 'guidance';
-    const renderGuidance = () => {
-      guidance.textContent = `Guidance · ${GUIDANCE_LABELS[effectiveGuidance()]}`;
+    const guidanceHelp = {
+      full: 'Field notes while you play (a fragile unit moved into reach, healing, your first turn) plus first-use explanations.',
+      light: 'First-use explanations only. In the prologue, Light hides its tips.',
+      off: 'No notes. In the prologue, Off also hides its field notes and guided steps (the story stays).',
     };
-    renderGuidance();
     list.append(
-      guidance,
-      element(
-        'p',
-        'Full: field notes while you play (a fragile unit moved into reach, healing, your first turn) plus first-use explanations. Light: first-use explanations only. Off: none. New saves start on Full, then Light after a finished run. In the prologue, Light hides its tips; Off also hides its field notes and guided steps (the story stays).',
-        're-muted',
-      ),
+      choiceRow(
+        'Guidance',
+        ['full', 'light', 'off'].map((value) => [value, GUIDANCE_LABELS[value]]),
+        effectiveGuidance,
+        (value) => settings.setGuidance?.(value),
+        {
+          key: 'guidance',
+          help: (value) => guidanceHelp[value] || '',
+          note: 'New saves start on Full, then Light after a finished run.',
+        },
+      ).item,
     );
-    toggle(
-      'Skip seen dialogue',
-      () => settings.getSkipSeenDialogue?.() === true,
-      (value) => settings.setSkipSeenDialogue(value),
-      'Automatically skip run openings and act transitions already read in this save slot. New story variants, bosses and recruitment still appear.',
+    list.append(
+      choiceRow(
+        'Battle speed',
+        BATTLE_SPEEDS.map((value) => [value, `${value[0].toUpperCase()}${value.slice(1)}`]),
+        () => settings.getBattleSpeed(),
+        (value) => settings.setBattleSpeed(value),
+        {
+          key: 'battle-speed',
+          help: () => 'Speeds up combat effects; dialogue and decisions stay at your pace.',
+        },
+      ).item,
     );
-    const hintStatus = element('p', '', 're-muted');
+    list.append(
+      switchRow(
+        'Skip seen dialogue',
+        () => settings.getSkipSeenDialogue?.() === true,
+        (value) => settings.setSkipSeenDialogue(value),
+        'Automatically skip run openings and act transitions already read in this save slot. New story variants, bosses and recruitment still appear.',
+        undefined,
+        'skip-seen-dialogue',
+      ).item,
+    );
+    const hints = element('div', null, 're-card re-setting-item');
+    const hintStatus = element('p', '', 're-setting-help');
     hintStatus.setAttribute('role', 'status');
-    list.append(
+    hints.append(
       button('Reset hints for this save slot', () => {
-        const hints = scene.registry.get('hints');
-        hints?.reset?.();
-        hintStatus.textContent = hints
+        const slotHints = scene.registry.get('hints');
+        slotHints?.reset?.();
+        hintStatus.textContent = slotHints
           ? 'Hints reset for this save slot.'
           : 'Start or select a save slot first.';
       }),
       hintStatus,
     );
-    toggle(
-      'Reduce motion',
-      () => settings.getReduceMotion(),
-      (value) => settings.setReduceMotion(value),
-      'Keep combat information still. Removes lunges, sliding banners and camera shake.',
+    list.append(hints);
+
+    // ── Display ──
+    list.append(sectionHeading('Display'));
+    list.append(
+      switchRow(
+        'Reduce motion',
+        () => settings.getReduceMotion(),
+        (value) => settings.setReduceMotion(value),
+        'Keep combat information still. Removes lunges, sliding banners and camera shake.',
+        undefined,
+        'reduce-motion',
+      ).item,
     );
-    toggle(
-      'Effects quality',
-      () => settings.getEffectsQuality() === 'high',
-      (value) => settings.setEffectsQuality(value ? 'high' : 'low'),
-      'Low simplifies visual effects. Dialogue and combat information remain visible.',
-      ['Low', 'High'],
-    );
-    // Only on a device that can vibrate (the Capacitor haptics plugin, or a touch browser
-    // with navigator.vibrate): elsewhere the switch would do nothing.
-    if (hapticsSupported()) {
-      toggle(
-        'Vibration',
-        () => settings.getVibration?.() !== false,
-        (value) => {
-          settings.setVibration?.(value);
-          if (value) haptic('medium');
+    list.append(
+      choiceRow(
+        'Effects quality',
+        [
+          ['low', 'Low'],
+          ['high', 'High'],
+        ],
+        () => (settings.getEffectsQuality() === 'high' ? 'high' : 'low'),
+        (value) => settings.setEffectsQuality(value),
+        {
+          key: 'effects-quality',
+          help: () =>
+            'Low simplifies visual effects. Dialogue and combat information remain visible.',
         },
-        'Short pulses for blows, kills, level-ups and cursor steps. Off silences them.',
-      );
-    }
+      ).item,
+    );
     // Atmosphere: the battlefield's act mood (grade, vignette, night darkness, weather). Shows the
     // effective mode; while untouched it follows the device default.
-    const atmosphereLabels = { full: 'Full', reduced: 'Reduced', off: 'Off' };
-    const atmosphereOrder = ['full', 'reduced', 'off'];
     const effectiveAtmosphere = () =>
       resolveAtmosphereMode(settings.getAtmosphere?.() || 'auto', {
         mobile: detectMobileRuntime(),
       }).mode;
-    const atmosphere = button(
-      '',
-      () => {
-        const index = atmosphereOrder.indexOf(effectiveAtmosphere());
-        settings.setAtmosphere?.(atmosphereOrder[(index + 1) % atmosphereOrder.length]);
-        renderAtmosphere();
-      },
-      're-btn re-setting',
-    );
-    const renderAtmosphere = () => {
-      atmosphere.textContent = `Atmosphere · ${atmosphereLabels[effectiveAtmosphere()]}`;
+    const atmosphereHelp = {
+      full: 'Light, color, night darkness and weather on the battlefield.',
+      reduced: 'Saves battery: no grain, lighter nights, light weather.',
+      off: 'A plain battlefield: no grade, night darkness or weather.',
     };
-    renderAtmosphere();
     list.append(
-      atmosphere,
-      element(
-        'p',
-        'Full / Reduced / Off. Light, color, night darkness and weather on the battlefield. Reduced saves battery: no grain, lighter nights, light weather. Default: Reduced on phones, Full on desktop; Low effects quality caps it at Reduced. Reduce motion stops the weather.',
-        're-muted',
-      ),
+      choiceRow(
+        'Atmosphere',
+        [
+          ['full', 'Full'],
+          ['reduced', 'Reduced'],
+          ['off', 'Off'],
+        ],
+        effectiveAtmosphere,
+        (value) => settings.setAtmosphere?.(value),
+        {
+          key: 'atmosphere',
+          help: (value) => atmosphereHelp[value] || '',
+          note: 'Default: Reduced on phones, Full on desktop. Low effects quality caps it at Reduced; Reduce motion stops the weather.',
+        },
+      ).item,
     );
-    const speed = button(
-      '',
-      () => {
-        const index = BATTLE_SPEEDS.indexOf(settings.getBattleSpeed());
-        settings.setBattleSpeed(BATTLE_SPEEDS[(index + 1) % BATTLE_SPEEDS.length]);
-        renderSpeed();
-      },
-      're-btn re-setting',
-    );
-    const renderSpeed = () => {
-      const value = settings.getBattleSpeed();
-      speed.textContent = `Battle speed · ${value[0].toUpperCase()}${value.slice(1)}`;
-    };
-    renderSpeed();
-    list.append(
-      speed,
-      element(
-        'p',
-        'Normal / Fast / Instant. Speeds up combat effects; dialogue and decisions stay at your pace.',
-        're-muted',
-      ),
-    );
+    // Only on a device that can vibrate (the Capacitor haptics plugin, or a touch browser
+    // with navigator.vibrate): elsewhere the switch would do nothing.
+    if (hapticsSupported()) {
+      list.append(
+        switchRow(
+          'Vibration',
+          () => settings.getVibration?.() !== false,
+          (value) => {
+            settings.setVibration?.(value);
+            if (value) haptic('medium');
+          },
+          'Short pulses for blows, kills, level-ups and cursor steps. Off silences them.',
+          undefined,
+          'vibration',
+        ).item,
+      );
+    }
     // Touch devices only: device-local, never synced (see utils/portraitBattle.js). On by
     // default on a phone. Not in the iPad app, which holds the screen in landscape.
     if (showPortraitBattleSetting({ mobile: detectMobileRuntime() })) {
-      const renderPortrait = toggle(
+      const { item, render: renderPortrait } = switchRow(
         'Portrait mode',
         () => getPortraitBattlePreference(),
         (value) => setPortraitBattlePreference(value),
         'Hold the phone upright to play. Off: the game stays sideways.',
+        undefined,
+        'portrait-mode',
       );
+      list.append(item);
       // The rotate prompt's "Play upright" can turn it on while this menu is open
       // behind the prompt: keep the label true to the setting.
       if (typeof window !== 'undefined') {
@@ -219,6 +337,7 @@ export class SettingsMenu {
       }
     }
     // Last: what a bug report needs (commit, platform, app build, where the run stands).
+    list.append(sectionHeading('About'));
     this.buildInfo = buildInfoSection(scene);
     list.append(this.buildInfo.element);
     this.surface.body.append(list);
