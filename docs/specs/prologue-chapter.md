@@ -299,6 +299,11 @@ prologue.
 
 Story: deserters loot a farmstead on the quarry road. Edric rides out alone.
 
+**Opening:** before the first turn, once a run, the chapter's `opening` (`{ dialogue, place }`)
+plays: a painted card (the act card with the `prologue` plate, where the sun is still whole) and
+Edric's three lines from `dialogue.json` `prologue.p1_opening` (`ui/PrologueOpening.js`). A
+resume or a restarted chapter does not repeat it.
+
 ```
 . . F . . . . .
 . . . . F . . .
@@ -664,13 +669,14 @@ spares (1,4), (1,6).)
   would first be acted on, and every Act 1 deploy screen after it inherits the answer. It
   adds no rule, so the note still carries one decision (who fights) and the facts that
   decide it.
-- **Formation, first time:** three deployed opens formation placement; the panel adds "Tap a
-  start tile to move a unit there. Who stands in front takes the first blow."
+- **Formation, first time:** three deployed opens formation placement; everyone already stands in
+  the suggested formation and the panel adds "Who stands in front takes the first blow. Tap a
+  unit, then the tile it should stand on."
   (`chapter.formation.tiles` gives the spares; `FormationController` opens for a chapter that
   names them.) The boss card and Varro's lines play over the empty field first, as in any
   formation battle. The deploy screen fields in roster order, so the commander takes the first
   spawn, the bottom one on the row the Fighter `a` walks in by, and the last unit picked (Sera
-  or Tamsin) the top one: the default formation is already a sane one, and Auto-place keeps it.
+  or Tamsin) the top one; the formation then opens on `SuggestedFormation`'s placing of them.
 - **Boss: Captain Varro.** A Fighter at **level 1** with `BOSS_STAT_BONUS` and an Iron Axe,
   his STR and SKL authored (`stats` on his spawn, applied after the boss bonus by
   `EnemySpawnGear.applySpawnLoadout`): HP 24, STR 7, SKL 3, SPD 7, DEF 6, RES 3, LCK 4. The
@@ -1513,7 +1519,7 @@ its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
   and checks Resume Battle brings the coach and the gate back as left.
   Phase 3 extends it: P3's win opens the watchtower (Sera's vision, Rest behind its
   confirmation), P4's preview names Varro, the deploy note and screen, Varro's lines over the
-  empty field, the formation (Auto-place, Start battle), the seize/par note, Varro's fall
+  empty field, the formation (Start battle as suggested), the seize/par note, Varro's fall
   (Edric's line, the note, the coach on the gate), a scripted seize, Varro's last words, the
   ending (its nine lines, the Hollow Sun's veil, THE THREAD IS CUT, the title card, nothing
   written before it is read), Home Base with the grant; a new case seeds a run before the gate

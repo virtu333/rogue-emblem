@@ -58,7 +58,8 @@ The victory band uses the same wording.
   battle's gain. Includes the final act's boss.
 - Church **Kindle** service: pay `eclipse.kindlePrice[act]` (400/700/1000/1300/1500)
   to remove `eclipse.kindleAmount` (8) shadow, once per church node (not at the pre-boss
-  Ruins). A real gold sink.
+  Ruins). A real gold sink. It is shown only once there is at least half a Kindle's worth
+  of shadow to lift (`EclipseSystem.kindleOffered`), or where this chapel was already kindled.
 - Floor 0, cap 100 (`eclipse.cap`, applied to the gain before relief). Shadow changes
   nowhere else, with three exceptions that all go through `EclipseSystem.commitShadow`:
   - a story **Event**'s `shadow` effect (`engine/EventEffects.js`; docs/specs/event-nodes.md

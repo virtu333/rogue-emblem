@@ -10,6 +10,7 @@ import { buildSlotCard, mountSlotPickerArt, slotPickerReducedMotion } from './Sl
 import { ngPlusResultNote } from './ngPlusModel.js';
 import { gradeRunOf } from '../engine/RunLedger.js';
 import { runCreditsModel } from './runCreditsModel.js';
+import { firstLossTopUpNote } from '../engine/FirstUpgrades.js';
 import { runCreditsSection } from './runCreditsView.js';
 
 /** Shown when a finished run's rewards could not be written (they retry on Continue). */
@@ -60,6 +61,8 @@ export function runResultMenu(scene, rewards, meta) {
     menu.body.append(
       runCreditsSection(credits, rm.difficultyModifiers?.label || rm.difficultyId || ''),
     );
+  const topUp = rewards.appliedToMeta !== false && firstLossTopUpNote(rewards);
+  if (topUp) menu.body.append(element('p', topUp, 're-run-note'));
   const deeds = deedsOfTheMarchSection(rm);
   if (deeds) menu.body.append(deeds);
   const ngPlusNote = rewards.appliedToMeta !== false && ngPlusResultNote(meta, rm);
