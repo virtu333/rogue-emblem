@@ -240,6 +240,9 @@ function fakeScene({ reduceMotion = false, failGraphics = false } = {}) {
         this.alpha = a;
         return this;
       },
+      clear() {
+        this.rects = [];
+      },
       fillStyle(color, alpha) {
         this.style = { color, alpha };
       },
@@ -313,11 +316,40 @@ describe('RangeDressing on a grid', () => {
     expect(grid.highlightTiles).toHaveLength(3); // not the unit's tile, not the pass-through one
     for (const h of grid.highlightTiles) expect(h.alpha).toBe(0);
     for (const h of plain.highlightTiles) expect(h.alpha).toBe(0.4);
-    // The region drawn covers the stoppable tiles in full and the two quiet ones thinly.
+    // Once spread, the region covers the stoppable tiles in full and the two quiet ones thinly.
+    scene.tweenLog[0].onComplete();
     const fill = scene.graphics[0];
     const washes = fill.rects.filter(([, , w, h]) => w === S && h === S);
     expect(washes.filter(([, , , , , a]) => a === RANGE_STYLE.fillAlpha)).toHaveLength(3);
     expect(washes.filter(([, , , , , a]) => a === RANGE_STYLE.quietAlpha)).toHaveLength(2);
+  });
+
+  it("spreads from the unit's tile: a near tile is lit before a far one, and none is left out", () => {
+    const scene = fakeScene();
+    const grid = makeGrid(scene);
+    attachRangeDressing(scene, grid);
+    const line = reach([0, 1, 2, 3, 4].map((col) => [col, 2]));
+    grid.showMovementRange(line, 0, 2);
+    const spread = scene.tweenLog[0];
+    const alphaAt = (col) => {
+      const { x, y } = grid.gridToPixel(col, 2);
+      const tile = scene.graphics[0].rects.find(
+        ([rx, ry, w, h]) => w === S && h === S && rx === x - S / 2 && ry === y - S / 2,
+      );
+      return tile?.[5] ?? 0;
+    };
+    spread.targets.front = 2.5;
+    spread.onUpdate();
+    expect(alphaAt(1)).toBeGreaterThan(alphaAt(2));
+    expect(alphaAt(2)).toBeGreaterThan(0);
+    expect(alphaAt(4)).toBe(0);
+    spread.onComplete();
+    for (const col of [1, 2, 3, 4]) expect(alphaAt(col)).toBe(RANGE_STYLE.fillAlpha);
+    // A range replaced mid-spread draws nothing more.
+    grid.clearHighlights();
+    const after = scene.graphics[0].rects.length;
+    spread.onUpdate();
+    expect(scene.graphics[0].rects).toHaveLength(after);
   });
 
   it('removes every drawing when the highlights are cleared, and on a second selection', () => {

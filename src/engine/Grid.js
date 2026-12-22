@@ -944,7 +944,11 @@ export class Grid {
       highlight.setDepth(5);
       this.highlightTiles.push(highlight);
     }
-    this.rangeDressing?.dress('move', this.highlightTiles, { color, quiet });
+    this.rangeDressing?.dress('move', this.highlightTiles, {
+      color,
+      quiet,
+      origin: this.gridToPixel(unitCol, unitRow),
+    });
   }
 
   // Display green heal range overlay (reuses attackHighlightTiles — never shown simultaneously)

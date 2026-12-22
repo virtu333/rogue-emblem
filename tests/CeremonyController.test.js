@@ -261,4 +261,17 @@ describe('CeremonyController — act title and run end', () => {
     );
     c.destroy();
   });
+
+  it('paints dawn behind a won run, the Hollow Sun behind a lost one, and nothing of its own behind the prologue’s', () => {
+    // The box has to be measurable for a plate to be mounted.
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    const c = new CeremonyController(makeScene());
+    const painted = vi.spyOn(c, '_paintBehind');
+    c.showRunEnd({ result: 'victory', commander: 'Edric', actId: 'finalBoss' });
+    c.showRunEnd({ result: 'defeat', commander: 'Edric', actId: 'act1' });
+    expect(painted.mock.calls.map(([, plate]) => plate)).toEqual(['threadHolds', 'threadCut']);
+    c.showRunEnd({}, { content: { tone: 'cut', word: 'THE THREAD BREAKS' } });
+    expect(painted).toHaveBeenCalledTimes(2);
+    c.destroy();
+  });
 });

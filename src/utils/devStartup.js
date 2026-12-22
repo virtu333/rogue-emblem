@@ -34,6 +34,8 @@ const DEV_VICTORY_ROUTES = {
   dusk: { difficultyId: 'dusk' },
   emperor: { difficultyId: 'dusk', acts: ['act1', 'act2', 'act3', 'act4'] },
   entity: { difficultyId: 'hard' },
+  // Not a win at all: a run cut short in Act III, for the lost run's card.
+  fallen: { difficultyId: 'dusk', lostInAct: 2 },
 };
 function cloneItem(item) {
   return item ? structuredClone(item) : null;
@@ -431,7 +433,7 @@ function addRosterReview(runManager, gameData) {
     });
 }
 
-/** A won run for the run-complete review: the ending follows `route`'s road. */
+/** A finished run for the run-complete review: the ending follows `route`'s road. */
 function createVictoryRun(gameData, meta, config) {
   const road = DEV_VICTORY_ROUTES[config.route] || DEV_VICTORY_ROUTES.lieutenant;
   const runManager = new RunManager(gameData, meta?.getActiveEffects?.() || null);
@@ -440,10 +442,11 @@ function createVictoryRun(gameData, meta, config) {
     difficultyId: road.difficultyId,
   });
   if (road.acts) runManager.actSequence = [...road.acts];
-  runManager.actIndex = runManager.actSequence.length - 1;
+  const lost = Number.isInteger(road.lostInAct);
+  runManager.actIndex = lost ? road.lostInAct : runManager.actSequence.length - 1;
   runManager.completedBattles = 20;
   runManager.metaBattlePoints = 20 * 20; // about what 20 wins across the acts bank
-  runManager.status = 'victory';
+  runManager.status = lost ? 'defeat' : 'victory';
   // A plausible ledger, so the review route shows the grade and credits (engine/RunLedger.js).
   const now = Date.now();
   runManager.runLedger = {
@@ -594,13 +597,10 @@ export function buildDevStartupRoute(sourceGameData, registry, config) {
   }
 
   if (config.sceneKey === 'RunComplete') {
+    const runManager = createVictoryRun(gameData, meta, config);
     return {
       key: 'RunComplete',
-      data: {
-        ...baseData,
-        runManager: createVictoryRun(gameData, meta, config),
-        result: 'victory',
-      },
+      data: { ...baseData, runManager, result: runManager.status },
     };
   }
 

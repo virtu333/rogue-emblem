@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   ACT_VISTA_IDS,
+  VISTA_IDS,
   VISTA_MAX,
   VISTA_MIN,
   actVistaId,
@@ -38,6 +39,11 @@ describe('act vistas', () => {
     expect(new Set(ACT_VISTA_IDS).size).toBe(ACT_VISTA_IDS.length);
   });
 
+  it('the end of a run has a plate for each way it can end', () => {
+    for (const tone of ['threadHolds', 'threadCut']) expect(actVistaId(tone)).toBe(tone);
+    expect(new Set(VISTA_IDS).size).toBe(ACT_VISTA_IDS.length + 2);
+  });
+
   it('an unknown act or the prologue shows the Border Marches', () => {
     for (const act of ['prologue', 'act9', '', null, undefined])
       expect(actVistaId(act)).toBe('act1');
@@ -45,7 +51,7 @@ describe('act vistas', () => {
   });
 
   it('is deterministic for an act, a size and a seed', () => {
-    for (const act of ACT_VISTA_IDS) {
+    for (const act of VISTA_IDS) {
       const a = paintActVista({ act, width: 211, height: 98, seed: 7 });
       const b = paintActVista({ act, width: 211, height: 98, seed: 7 });
       expect(Buffer.from(a.pixels.buffer).equals(Buffer.from(b.pixels.buffer)), act).toBe(true);
@@ -55,15 +61,15 @@ describe('act vistas', () => {
 
   it('paints a different plate for every act', () => {
     const seen = new Set();
-    for (const act of ACT_VISTA_IDS) {
+    for (const act of VISTA_IDS) {
       const { pixels } = paintActVista({ act, width: 160, height: 120 });
       seen.add(Buffer.from(pixels.buffer).toString('base64'));
     }
-    expect(seen.size).toBe(ACT_VISTA_IDS.length);
+    expect(seen.size).toBe(VISTA_IDS.length);
   });
 
   it('fills every pixel, and only with palette colours, in both orientations', () => {
-    for (const act of ACT_VISTA_IDS)
+    for (const act of VISTA_IDS)
       for (const [width, height] of SIZES) {
         const plate = paintActVista({ act, width, height });
         expect(plate.pixels.length).toBe(width * height);
@@ -74,7 +80,7 @@ describe('act vistas', () => {
   });
 
   it('moving things are palette-coloured, on the plate and few', () => {
-    for (const act of ACT_VISTA_IDS)
+    for (const act of VISTA_IDS)
       for (const [width, height] of SIZES) {
         const plate = paintActVista({ act, width, height });
         for (const t of [0, 1234, 5200, 9800, 98_765]) {
@@ -93,7 +99,7 @@ describe('act vistas', () => {
   });
 
   it('something moves in every vista', () => {
-    for (const act of ACT_VISTA_IDS) {
+    for (const act of VISTA_IDS) {
       const plate = paintActVista({ act, width: 211, height: 98 });
       expect(plate.rects(1000), act).not.toEqual(plate.rects(4000));
     }
@@ -103,7 +109,7 @@ describe('act vistas', () => {
     const spy = vi.spyOn(Math, 'random').mockImplementation(() => {
       throw new Error('Math.random in key art');
     });
-    for (const act of ACT_VISTA_IDS) {
+    for (const act of VISTA_IDS) {
       const plate = paintActVista({ act, width: 140, height: 110 });
       plate.rects(777);
     }
@@ -138,7 +144,7 @@ describe('act vistas', () => {
           return [pack(hex), 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)];
         }),
     );
-    for (const act of ACT_VISTA_IDS)
+    for (const act of VISTA_IDS)
       for (const [width, height] of SIZES.slice(0, 2)) {
         const plate = paintActVista({ act, width, height });
         const { x0, x1, y1 } = plate.layout.titleZone;

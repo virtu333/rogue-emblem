@@ -15,6 +15,7 @@ import {
   RANGE_STYLE,
   PATH_STYLE,
   planRange,
+  spreadOrder,
   planPath,
   dashSegments,
   lighten,
@@ -44,11 +45,13 @@ export class RangeDressing {
    * Take over the drawing of a layer's highlight rectangles.
    * @param {'move'|'attack'} layer
    * @param {object[]} rects the grid's rectangles (read for position, then hidden)
-   * @param {{ color:number, quiet?: {x:number,y:number}[] }} look `quiet`: tile centres that
-   *   belong to the region but cannot be stopped on (thin wash, no rim round them)
+   * @param {{ color:number, quiet?: {x:number,y:number}[],
+   *   origin?: {x:number,y:number} }} look `quiet`: tile centres that
+   *   belong to the region but cannot be stopped on (thin wash, no rim round them);
+   *   `origin`: the unit's tile centre, which the range spreads out from
    * @returns {boolean} false when nothing was drawn (the rectangles stay as they are)
    */
-  dress(layer, rects, { color, quiet = [] } = {}) {
+  dress(layer, rects, { color, quiet = [], origin = null } = {}) {
     this.clear(layer);
     const scene = this.scene;
     const tiles = (rects || []).filter((r) => r && !r._relocateAlly);
@@ -60,40 +63,76 @@ export class RangeDressing {
       const fill = scene.add.graphics().setDepth(FILL_DEPTH);
       const rim = scene.add.graphics().setDepth(RIM_DEPTH);
       const light = lighten(color, 0.5);
-      const draw = (g, list, c, alpha) => {
-        g.fillStyle(c, alpha);
-        for (const [x, y, w, h] of list) g.fillRect(x, y, w, h);
-      };
-      draw(fill, plan.fills, lighten(color, 0.22), RANGE_STYLE.fillAlpha);
-      draw(fill, plan.quiets, lighten(color, 0.22), RANGE_STYLE.quietAlpha);
-      draw(fill, plan.seams, light, RANGE_STYLE.seamAlpha);
-      draw(fill, plan.bands, light, RANGE_STYLE.bandAlpha);
-      draw(rim, plan.unders, plan.ink, RANGE_STYLE.underAlpha);
-      draw(rim, plan.rims, light, RANGE_STYLE.rimAlpha);
-      for (const r of tiles) r.setAlpha?.(0);
-      // The region washes in, then its rim breathes.
-      const entry = { fill, rim, tween: null };
-      if (!reducedMotion(scene) && typeof scene.tweens?.add === 'function') {
-        fill.setAlpha(0);
-        rim.setAlpha(0);
-        entry.tween = scene.tweens.add({
-          targets: [fill, rim],
-          alpha: 1,
-          duration: RANGE_STYLE.revealMs,
-          ease: 'Quad.easeOut',
-          onComplete: () => {
-            if (this.layers.get(layer) !== entry) return;
-            entry.tween = scene.tweens.add({
-              targets: rim,
-              alpha: RANGE_STYLE.breatheTo,
-              duration: RANGE_STYLE.breatheMs,
-              yoyo: true,
-              repeat: -1,
-              ease: 'Sine.easeInOut',
-            });
-          },
+      const parts = [
+        [fill, plan.fills, lighten(color, 0.22), RANGE_STYLE.fillAlpha],
+        [fill, plan.quiets, lighten(color, 0.22), RANGE_STYLE.quietAlpha],
+        [fill, plan.seams, light, RANGE_STYLE.seamAlpha],
+        [fill, plan.bands, light, RANGE_STYLE.bandAlpha],
+        [rim, plan.unders, plan.ink, RANGE_STYLE.underAlpha],
+        [rim, plan.rims, light, RANGE_STYLE.rimAlpha],
+      ];
+      // An attack fringe beside a move range spreads on from it.
+      const from = origin || (beside.length ? this.layers.get('move').origin : null);
+      const orders = from && parts.map(([, list]) => spreadOrder(list, from, TILE_SIZE));
+      const draw = (front) => {
+        fill.clear?.();
+        rim.clear?.();
+        parts.forEach(([g, list, c, alpha], part) => {
+          let drawn = -1;
+          list.forEach(([x, y, w, h], i) => {
+            const share = orders ? (front - orders[part][i]) / RANGE_STYLE.revealFade : 1;
+            const a = alpha * Math.max(0, Math.min(1, share));
+            if (a <= 0) return;
+            if (a !== drawn) g.fillStyle(c, a);
+            drawn = a;
+            g.fillRect(x, y, w, h);
+          });
         });
-      }
+      };
+      for (const r of tiles) r.setAlpha?.(0);
+      const entry = { fill, rim, tween: null, origin: from };
+      if (!reducedMotion(scene) && typeof scene.tweens?.add === 'function') {
+        const breathe = () => {
+          if (this.layers.get(layer) !== entry) return;
+          entry.tween = scene.tweens.add({
+            targets: rim,
+            alpha: RANGE_STYLE.breatheTo,
+            duration: RANGE_STYLE.breatheMs,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+          });
+        };
+        if (orders) {
+          // The range spreads from the unit's tile, then its rim breathes.
+          const end = Math.max(0, ...orders.flat()) + RANGE_STYLE.revealFade;
+          const spread = { front: 1 };
+          draw(spread.front);
+          entry.tween = scene.tweens.add({
+            targets: spread,
+            front: end,
+            duration: RANGE_STYLE.revealMs,
+            ease: 'Quad.easeOut',
+            onUpdate: () => this.layers.get(layer) === entry && draw(spread.front),
+            onComplete: () => {
+              if (this.layers.get(layer) !== entry) return;
+              draw(Infinity);
+              breathe();
+            },
+          });
+        } else {
+          draw(Infinity);
+          fill.setAlpha(0);
+          rim.setAlpha(0);
+          entry.tween = scene.tweens.add({
+            targets: [fill, rim],
+            alpha: 1,
+            duration: RANGE_STYLE.revealMs,
+            ease: 'Quad.easeOut',
+            onComplete: breathe,
+          });
+        }
+      } else draw(Infinity);
       const kept = [...tiles, ...quiet].map(({ x, y }) => ({ x, y }));
       entry.tiles = kept;
       this.layers.set(layer, entry);

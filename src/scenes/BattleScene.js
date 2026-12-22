@@ -3357,7 +3357,7 @@ export class BattleScene extends Phaser.Scene {
         bodyWidthTiles: body.width,
       });
       const barWidth = entitySize - 8;
-      const barHeight = 4;
+      const barHeight = 5;
       const barY = cPos.y + entitySize / 2 - 4;
       unit.hpBar = {
         bg: this.add
@@ -3424,7 +3424,7 @@ export class BattleScene extends Phaser.Scene {
 
     // HP bar
     const barWidth = TILE_SIZE - 6;
-    const barHeight = 3;
+    const barHeight = 4;
     const barX = pos.x - barWidth / 2;
     const barY = pos.y + TILE_SIZE / 2 - 4;
     unit.hpBar = {
@@ -3567,7 +3567,7 @@ export class BattleScene extends Phaser.Scene {
     const pos = this.grid.gridToPixel(center.col, center.row);
     const large = isLargeUnit(unit);
     const barWidth = large ? TILE_SIZE * body.width - 8 : TILE_SIZE - 6;
-    const barHeight = large ? 4 : 3;
+    const barHeight = large ? 5 : 4;
     const barY = pos.y + (TILE_SIZE * body.height) / 2 - 4;
     const ratio = shownRatio ?? Math.max(0, unit.currentHP / unit.stats.HP);
     const fillWidth = barWidth * ratio;
