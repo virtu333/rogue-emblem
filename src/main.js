@@ -48,6 +48,7 @@ import { installAndroidBackButton } from './utils/androidBackButton.js';
 import { nativeCapacitor, startNativeSaveMirror } from './utils/nativeSaveMirror.js';
 import { GAME_TITLE } from './utils/gameIdentity.js';
 import { setWornOutfitSource } from './ui/lordOutfitArt.js';
+import { setStillRoot } from './utils/motionRoot.js';
 
 // Module-level cloud state accessible by scenes via import
 export let cloudState = null;
@@ -62,6 +63,10 @@ const startupFlags = getStartupFlags();
 applyPortraitQuery();
 installPortraitUi();
 if (startupFlags.isMobile) document.documentElement.classList.add('touch-ui');
+// Reduce motion reaches the page's own stylesheets through one root class
+// (utils/motionRoot): set here from the saved setting (else the device's) for the sign-in
+// gate, then kept in step with the settings once Boot has them.
+setStillRoot(readAuthReducedMotion());
 // Desktop only (the Mac playtest report): Press Start 2P on whole device pixels
 // (Retina, browser zoom), and smooth downsampling for supersampled canvas text.
 // Touch builds keep the playtested phone sizes and sampling. Presentation only.

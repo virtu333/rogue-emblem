@@ -1025,91 +1025,133 @@ export function helpTabsFor(gameData) {
   }));
 }
 
+// Four short pages for a new player: whole paragraphs, each with a short bold lead
+// (`lead`) so a phone reader can skim, and `mobileText` where a touch player presses
+// something else. The Help pages (HELP_TABS) hold the detail.
 export const HOW_TO_PLAY_PAGES = [
   {
     title: 'The Run',
-    lines: [
-      { text: `${GAME_TITLE} is a tactical RPG with`, color: GOLD },
-      { text: 'roguelike structure. Each run is unique.' },
-      { text: '' },
-      { text: 'You lead a party through 3 acts plus', color: CYAN },
-      { text: 'a final boss. Choose your path on a' },
-      { text: 'branching node map: battles, villages,' },
-      { text: 'churches, ruins, and recruit missions.' },
-      { text: '' },
-      { text: 'If your commander falls in battle,', color: RED },
-      { text: 'the run ends. Other units can fall' },
-      { text: 'but you keep going.' },
-      { text: '' },
-      { text: 'Gold, loot, and HP carry between nodes.', color: GRAY },
-      { text: 'Visit Church or Ruins nodes to heal.', color: GRAY },
-      { text: 'Make smart choices about when to fight,', color: GRAY },
-      { text: 'when to shop, and when to rest.', color: GRAY },
+    summary: 'The road, the acts, your commander',
+    paragraphs: [
+      {
+        text: `${GAME_TITLE} is a tactical RPG played as a roguelike: every run is a new road, a new army and new rewards.`,
+      },
+      {
+        lead: 'The road.',
+        text: 'A run is a road of acts, each ending at a boss. On the route map you choose your way through battles, shops, churches, events and recruits. Harder difficulties add an act and a deadlier last foe.',
+      },
+      {
+        lead: 'What carries on.',
+        text: 'Wounds, gold and items carry from one stop to the next. Churches heal the army, and can bring back an ally who fell.',
+      },
+      {
+        lead: 'Your commander.',
+        text: 'If your commander falls, the run ends. Anyone else who falls is gone for the rest of the run unless a church raises them.',
+      },
+      {
+        lead: 'The Eclipse.',
+        text: "It is the run's clock. The longer your battles run against their par (the turn count each one shows), the darker the Hollow Sun grows, and the dark swallows places on the road ahead, turning them into harder fights with richer spoils.",
+      },
     ],
   },
   {
     title: 'Combat Basics',
-    lines: [
-      { text: 'Battles are fought on a grid. Your', color: GOLD },
-      { text: 'turn: move units, then attack or wait.' },
-      { text: '' },
-      { text: 'The Weapon Triangle matters:', color: CYAN },
-      { text: '  Sword > Axe > Lance > Sword' },
-      { text: '  (+10 Hit, +1 Damage advantage)' },
-      { text: '' },
-      { text: 'Terrain gives bonuses. Forests add', color: GREEN },
-      { text: 'avoid and defense. Forts heal over time.' },
-      { text: '' },
-      { text: 'Attack Speed (AS):', color: CYAN },
-      { text: '  SPD reduced by weapon weight.' },
-      { text: '  If AS >= foe AS + 5, you double.' },
-      { text: '' },
+    summary: 'Turns, the forecast, Danger',
+    paragraphs: [
       {
-        text: 'Press D: danger zone, outline, off',
-        mobileText: 'Tap Danger: zone, outline, off',
-        color: GRAY,
+        lead: 'Turns.',
+        text: 'Battles are fought on a grid. On your phase each unit moves, then attacks, uses an item or waits; then every enemy takes its move.',
       },
-      { text: '(enemy ranges. Purple edge: status staff)', color: GRAY },
+      {
+        lead: 'The forecast.',
+        text: "Before a blow lands, it shows both sides' damage and their chances to hit and to crit. Nothing happens until you confirm.",
+      },
+      {
+        lead: 'The weapon triangle.',
+        text: 'Swords beat axes, axes beat lances and lances beat swords: the winner gains +10 Hit and +1 damage. Bows and magic stand outside it.',
+      },
+      {
+        lead: 'Attack Speed.',
+        text: "SPD, less any weapon weight a unit's strength can't carry. With 5 more than your foe, you attack twice.",
+      },
+      {
+        lead: 'Terrain.',
+        text: 'Forests and forts add Avoid and Defense, and a fort or throne mends the unit standing on it each turn.',
+      },
+      {
+        lead: 'Danger.',
+        text: "Press D to see every tile an enemy can strike next. Press again for an outline, again to hide it. A purple edge marks a status staff's reach.",
+        mobileText:
+          "Tap Danger to see every tile an enemy can strike next. Tap again for an outline, again to hide it. A purple edge marks a status staff's reach.",
+      },
+      {
+        lead: 'Goals and par.',
+        text: 'Every map names its goal: rout the enemy, seize a throne, escape, or defeat a named foe. Win in fewer turns than par for bonus gold and XP.',
+      },
+      {
+        lead: 'Vision.',
+        text: 'Press R to take back a turn that went wrong. Each rewind spends a Vision charge, and charges last the whole run.',
+        mobileText:
+          'Tap Rewind to take back a turn that went wrong. Each rewind spends a Vision charge, and charges last the whole run.',
+      },
     ],
   },
   {
     title: 'Getting Stronger',
-    lines: [
-      { text: 'Units gain XP from combat. At 100 XP', color: GOLD },
-      { text: 'they level up with random stat gains' },
-      { text: 'based on their growth rates.' },
-      { text: '' },
-      { text: 'At level 10+, use a Sovereign Seal to', color: CYAN },
-      { text: 'promote. Promotion gives stat boosts,' },
-      { text: 'new weapon types, and a class skill.' },
-      { text: '' },
-      { text: 'Scrolls teach skills or weapon arts.', color: GOLD },
-      { text: 'Weapon-art scrolls bind to one weapon' },
-      { text: 'from Roster. Skill cap is still 5.' },
-      { text: 'Some advanced weapon arts need Mast rank.' },
-      { text: '' },
-      { text: 'After each battle, choose loot from', color: GRAY },
-      { text: '3 random cards: weapons, consumables,', color: GRAY },
-      { text: 'gold, scrolls, or whetstones.', color: GRAY },
+    summary: 'Levels, promotion, skills, loot',
+    paragraphs: [
+      {
+        lead: 'Levels.',
+        text: "Units earn XP in battle. Every 100 XP is a level, and each stat may rise by the unit's growth rates.",
+      },
+      {
+        lead: 'Promotion.',
+        text: 'From level 10 a Sovereign Seal, or a church for gold, promotes a unit: higher stats, new weapon types and a class skill.',
+      },
+      {
+        lead: 'Skills.',
+        text: 'A unit carries up to 5 skills and 3 abilities. Scrolls teach more; a skill learned with no room waits on the bench, in the Roster.',
+      },
+      {
+        lead: 'Weapon arts.',
+        text: 'Special strikes paid for in HP. An art scroll binds its art to one weapon, from the Roster, and the strongest arts ask for Mastery rank.',
+      },
+      {
+        lead: 'Rewards.',
+        text: 'After each battle, take one of three reward cards: a weapon, an item, gold, a scroll or a whetstone. Shops sell and forge; blessings, from the shrine and from bosses, bend the rules of a run.',
+      },
     ],
   },
   {
-    title: 'Meta-Progression',
-    lines: [
-      { text: 'Each run earns two currencies:', color: GOLD },
-      { text: '' },
-      { text: 'Valor (gold) — invest in your heroes.', color: GOLD },
-      { text: '  Lords, Equipment, Skills' },
-      { text: '' },
-      { text: 'Supply (cyan) — build your army.', color: CYAN },
-      { text: '  Recruits, Economy, Battalion' },
-      { text: '' },
-      { text: 'Both earn at the same rate.', color: GRAY },
-      { text: 'Finishing a run pays the most.' },
-      { text: 'Spend at Home Base before each run.' },
-      { text: '' },
-      { text: 'Upgrades persist across all runs.', color: GRAY },
-      { text: 'Invest wisely to tackle harder acts!', color: GRAY },
+    title: 'Between Runs',
+    summary: 'Valor, Supply, Home Base',
+    paragraphs: [
+      {
+        lead: 'Valor and Supply.',
+        text: 'Every run pays both when it ends: a share for each battle won and each act reached, and the most for a victory.',
+      },
+      {
+        lead: 'What they buy.',
+        text: 'Valor buys upgrades for your lords, their starting equipment and their skills. Supply buys stronger recruits, a better economy and a larger army.',
+      },
+      {
+        lead: 'Home Base.',
+        text: 'Spend them there before a run. Upgrades last for every run after.',
+      },
+      {
+        lead: 'Difficulty.',
+        text: 'Win on First Light to unlock Dusk, then Nightfall and Black Sun. Each is harder, goes deeper and pays more.',
+      },
+      {
+        lead: 'More to read.',
+        text: 'More Info explains every rule in detail, and the Compendium keeps everything you have found.',
+      },
     ],
   },
 ];
+
+/** A guide paragraph as one line of text (its lead first), for the input in use. */
+export function howToPlayParagraphText(paragraph, mobile = false) {
+  const text = mobile ? (paragraph.mobileText ?? paragraph.text) : paragraph.text;
+  return paragraph.lead ? `${paragraph.lead} ${text}` : text;
+}

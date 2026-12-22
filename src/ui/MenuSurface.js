@@ -4,6 +4,7 @@ import { DOM_UI_DEPTHS } from '../utils/uiDepths.js';
 import { pushOverlay, removeOverlay } from '../utils/overlayStack.js';
 import { pushInputScope, popInputScope } from '../utils/inputFocus.js';
 import { InputAction } from '../utils/InputActions.js';
+import { markMenuEntering } from './menuMotion.js';
 
 // What keyboard and controller focus steps through. A hidden button (a scroll button
 // while nothing scrolls) can't take focus, so a step onto it would stall.
@@ -109,6 +110,7 @@ export class MenuSurface {
           });
         host.append(this.shield);
       } else host.append(this.root);
+      this.endEntering = markMenuEntering(this.root, { also: [this.shield] });
       this.root.querySelector('button').focus();
       if (this.sounds) this.playSound('sfx_menu_open');
     } catch (error) {
@@ -148,6 +150,7 @@ export class MenuSurface {
   destroy() {
     if (this.destroyed) return;
     this.destroyed = true;
+    this.endEntering?.();
     removeOverlay(this.scene, this.token);
     popInputScope(this);
     this.scene.events.off('shutdown', this.shutdown);

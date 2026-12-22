@@ -309,3 +309,4 @@ Text overflow, clipping, and layout issues are a recurring problem. Follow these
 3. Check that overlay depth uses `uiDepths.js` constants
 4. Confirm ESC/close handlers don't leak (use `escPriority.js` for stacking)
 5. For scrollable lists: test empty state, 1 item, and overflow count
+6. Motion in CSS asks the game's Reduce motion, never the device: `:where(html.re-still) .x` for the still form, `:where(html:not(.re-still)) .x` for a motion (`utils/motionRoot.js` mirrors the setting onto `<html>`; `tests/StillRootCss.test.js` refuses `@media (prefers-reduced-motion)` in `src`). Menu entrances, row stagger and the press sink are `ui/menuMotion.css` (opacity and pseudo-elements only, never a box a test measures); a number that changes (gold, Valor, Supply) goes through `ui/countUp.js` `showCount`, which keeps the final text in the DOM

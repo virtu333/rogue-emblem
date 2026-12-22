@@ -14,6 +14,7 @@
 //   - the unit strip loses the selected card off its edge;
 //   - any of it leaks into landscape: boxes move at 844x390 or 640x480.
 import { test, expect, devices } from '@playwright/test';
+import { HOW_TO_PLAY_PAGES, howToPlayParagraphText } from '../../src/data/helpContent.js';
 import {
   waitForGame,
   waitForScene,
@@ -567,16 +568,11 @@ for (const viewport of PORTRAIT_VIEWPORTS) {
       await openTitleReference(page, 'howToPlay');
       const guide = page.getByRole('dialog', { name: 'How to play', exact: true });
       await guide.getByRole('button', { name: 'Combat Basics' }).tap();
-      // The canvas-era line breaks are rejoined: one sentence, one paragraph.
-      await expect(
-        guide.locator('.re-reference-detail p', {
-          hasText: /^Battles are fought on a grid\. Your turn: move units, then attack or wait\.$/,
-        }),
-      ).toHaveCount(1);
-      // List rows (indented) keep their own lines.
-      await expect(
-        guide.locator('.re-reference-detail p', { hasText: /^\s*Sword > Axe > Lance > Sword$/ }),
-      ).toHaveCount(1);
+      // The guide is written as paragraphs: each one whole, none joined to the next.
+      const basics = HOW_TO_PLAY_PAGES.find((p) => p.title === 'Combat Basics');
+      await expect(guide.locator('.re-reference-detail p')).toHaveText(
+        basics.paragraphs.map((p) => howToPlayParagraphText(p, true)),
+      );
       await expectReachable(guide.getByRole('button', { name: 'Back to list', exact: true }));
       await expectNoSidewaysScroll(page, '.re-reference');
       await page.screenshot({ path: test.info().outputPath(`how-to-play-${size}.png`) });

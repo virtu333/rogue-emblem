@@ -400,11 +400,9 @@ html.mobile-preview .re-title--phone {
   display: none;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .re-title-badge,
-  .re-title-sound {
-    animation: re-title-breathe 1.6s ease-in-out infinite alternate;
-  }
+:where(html:not(.re-still)) .re-title-badge,
+:where(html:not(.re-still)) .re-title-sound {
+  animation: re-title-breathe 1.6s ease-in-out infinite alternate;
 }
 .re-title.is-still .re-title-badge,
 .re-title.is-still .re-title-sound {
@@ -418,10 +416,8 @@ html.mobile-preview .re-title--phone {
     opacity: 0.45;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .re-keyart-canvas {
-    transition: none;
-  }
+:where(html.re-still) .re-keyart-canvas {
+  transition: none;
 }
 
 /* ───────── Upright phones (portrait mode) ─────────

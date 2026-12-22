@@ -789,16 +789,14 @@
 .sp-shrine.is-still .sp-embers {
   display: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  .sp-embers {
-    display: none;
-  }
-  .sp-flame,
-  .sp-candle::after,
-  .sp-knot,
-  .sp-card,
-  .sp-card::before {
-    animation: none;
-    transition: none;
-  }
+:where(html.re-still) .sp-embers {
+  display: none;
+}
+:where(html.re-still) .sp-flame,
+:where(html.re-still) .sp-candle::after,
+:where(html.re-still) .sp-knot,
+:where(html.re-still) .sp-card,
+:where(html.re-still) .sp-card::before {
+  animation: none;
+  transition: none;
 }

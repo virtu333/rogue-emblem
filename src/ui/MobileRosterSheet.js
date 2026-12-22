@@ -176,6 +176,7 @@ import { PrologueRosterCoach, rosterTradeEvents } from './PrologueRosterCoach.js
 import { unarmedConvoyLine } from '../data/prologueContent.js';
 import { canEquip } from '../engine/UnitManager.js';
 import { isPrologueRun } from '../engine/ScriptedBattle.js';
+import { markMenuEntering } from './menuMotion.js';
 
 // Movement between pointerdown and click that still counts as a tap, for touch
 // and pen. Mice hold a line far tighter, so they keep the original 10px.
@@ -279,6 +280,7 @@ export class MobileRosterSheet {
     this.view = overview && !startInDetail && units?.length ? 'overview' : 'detail';
     this.previousFocus = document.activeElement;
     this.root = el('section', null, 'mr-sheet');
+    this.endEntering = markMenuEntering(this.root);
     this.root.style.zIndex = DOM_UI_DEPTHS.MENU;
     this.root.setAttribute('role', 'dialog');
     this.root.setAttribute('aria-modal', 'true');
@@ -2122,6 +2124,7 @@ export class MobileRosterSheet {
     this.picker = null;
     if (this.destroyed) return;
     this.destroyed = true;
+    this.endEntering?.();
     popInputScope(this);
     this.scene.events.off('shutdown', this.shutdown);
     this.root.remove();

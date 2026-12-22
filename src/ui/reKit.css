@@ -605,12 +605,10 @@
     gap: var(--re-s1);
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .re-btn {
-    transition:
-      background 0.12s linear,
-      border-color 0.12s linear;
-  }
+:where(html:not(.re-still)) .re-btn {
+  transition:
+    background 0.12s linear,
+    border-color 0.12s linear;
 }
 
 .re-btn--primary {

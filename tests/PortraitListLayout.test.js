@@ -5,7 +5,6 @@ import {
   portraitListLayout,
   watchPortraitListLayout,
 } from '../src/ui/portraitListLayout.js';
-import { HOW_TO_PLAY_PAGES } from '../src/data/helpContent.js';
 
 describe('reflowLines (portrait reference detail)', () => {
   it('rejoins a sentence the canvas panel had broken across lines', () => {
@@ -33,15 +32,25 @@ describe('reflowLines (portrait reference detail)', () => {
     expect(reflowLines(lines)).toEqual(lines);
   });
 
-  it('never joins onto a blank line, and loses no words from the real guide', () => {
+  it('never joins onto a blank line, and loses no words from a canvas-era page', () => {
     expect(reflowLines(['', 'lowercase after a break'])).toEqual(['', 'lowercase after a break']);
-    for (const page of HOW_TO_PLAY_PAGES) {
-      const lines = page.lines.map((l) => l.text);
-      const words = (list) => list.join(' ').split(/\s+/).filter(Boolean);
-      expect(words(reflowLines(lines))).toEqual(words(lines));
-    }
-    const run = reflowLines(HOW_TO_PLAY_PAGES[0].lines.map((l) => l.text));
-    expect(run).toContain(
+    // The old How to Play's first page, as the canvas panel broke it.
+    const page = [
+      'Rogue Dawn is a tactical RPG with',
+      'roguelike structure. Each run is unique.',
+      '',
+      'You lead a party through 3 acts plus',
+      'a final boss. Choose your path on a',
+      'branching node map: battles, villages,',
+      'churches, ruins, and recruit missions.',
+      '',
+      'If your commander falls in battle,',
+      'the run ends. Other units can fall',
+      'but you keep going.',
+    ];
+    const words = (list) => list.join(' ').split(/\s+/).filter(Boolean);
+    expect(words(reflowLines(page))).toEqual(words(page));
+    expect(reflowLines(page)).toContain(
       'You lead a party through 3 acts plus a final boss. Choose your path on a branching node map: battles, villages, churches, ruins, and recruit missions.',
     );
   });

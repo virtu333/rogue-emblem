@@ -698,10 +698,8 @@
 .rs-summary.is-static :is(*, *::before, *::after) {
   animation: none !important;
 }
-@media (prefers-reduced-motion: reduce) {
-  .rs-summary :is(*, *::before, *::after) {
-    animation: none !important;
-  }
+:where(html.re-still) .rs-summary :is(*, *::before, *::after) {
+  animation: none !important;
 }
 
 /* The Deeds of the March inside the summary: the kit's heading. */

@@ -153,8 +153,20 @@ export function runSummaryModel(
     purse: {
       heading: ['Carried home', [multiplierText, rung].filter(Boolean).join(' ')].filter(Boolean),
       coins: [
-        { key: 'valor', label: 'Valor', value: `+${whole(rewards.valor)}`, tier: 'gold' },
-        { key: 'supply', label: 'Supply', value: `+${whole(rewards.supply)}`, tier: 'silver' },
+        {
+          key: 'valor',
+          label: 'Valor',
+          amount: whole(rewards.valor),
+          value: `+${whole(rewards.valor)}`,
+          tier: 'gold',
+        },
+        {
+          key: 'supply',
+          label: 'Supply',
+          amount: whole(rewards.supply),
+          value: `+${whole(rewards.supply)}`,
+          tier: 'silver',
+        },
       ],
       total:
         meta && paid && typeof meta.getTotalValor === 'function'

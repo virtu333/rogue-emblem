@@ -2,16 +2,28 @@ import { ReferenceMenu } from './ReferenceMenu.js';
 import { hasDOMHost } from '../utils/domUI.js';
 import { UI_PALETTE, UI_HEX, applyTextResolution } from '../utils/uiStyles.js';
 import { inputHint } from '../utils/inputHint.js';
-// HowToPlayOverlay — Linear paginated guide accessible from Title Screen
-// 4 sequential pages. Depth 500-502.
+// HowToPlayOverlay — the guide from the Title Screen: four pages of short paragraphs, read
+// as a reference menu (no search: four pages need none). Without a DOM host it falls back to
+// a canvas panel that pages through them. Depth 500-502.
 
-import { HOW_TO_PLAY_PAGES } from '../data/helpContent.js';
+import { HOW_TO_PLAY_PAGES, howToPlayParagraphText } from '../data/helpContent.js';
 import { consumeEscEvent } from '../utils/escPriority.js';
 import { pushOverlay, removeOverlay, isTopOverlay } from '../utils/overlayStack.js';
 
 const DEPTH_BG = 500;
 const DEPTH_PANEL = 501;
 const DEPTH_UI = 502;
+
+/** The guide's pages as reference entries: whole paragraphs, worded for the input in use. */
+export function howToPlayEntries(scene) {
+  return HOW_TO_PLAY_PAGES.map((page) => ({
+    name: inputHint(scene, page.title, page.mobileTitle ?? page.title),
+    summary: page.summary,
+    lines: page.paragraphs.map((p) => inputHint(scene, p.text, p.mobileText ?? p.text)),
+    leads: page.paragraphs.map((p) => p.lead ?? null),
+    prose: true,
+  }));
+}
 
 export class HowToPlayOverlay {
   constructor(scene, onClose) {
@@ -34,14 +46,9 @@ export class HowToPlayOverlay {
         this.scene,
         'How to play',
         [{ label: 'Guide' }],
-        () =>
-          HOW_TO_PLAY_PAGES.map((page) => ({
-            name: inputHint(this.scene, page.title, page.mobileTitle ?? page.title),
-            lines: page.lines.map((line) =>
-              inputHint(this.scene, line.text, line.mobileText ?? line.text),
-            ),
-          })),
+        () => howToPlayEntries(this.scene),
         () => this.hide(),
+        { search: false },
       );
       return;
     }
@@ -197,26 +204,29 @@ export class HowToPlayOverlay {
     ).setDepth(DEPTH_UI);
     this.objects.push(sectionTitle);
 
-    // Content lines
-    const lineStartY = contentY + 30;
-    const lineHeight = 19;
-
-    for (let i = 0; i < page.lines.length; i++) {
-      const line = page.lines[i];
-      if (!line.text && line.text !== '') continue;
-      const lineText = applyTextResolution(
+    // Content: whole paragraphs, wrapped to the panel.
+    let y = contentY + 30;
+    for (const paragraph of page.paragraphs) {
+      const text = applyTextResolution(
         this.scene.add.text(
           left + 25,
-          lineStartY + i * lineHeight,
-          inputHint(this.scene, line.text, line.mobileText ?? line.text),
+          y,
+          inputHint(
+            this.scene,
+            howToPlayParagraphText(paragraph),
+            howToPlayParagraphText(paragraph, true),
+          ),
           {
             fontFamily: 'Arial',
             fontSize: '11px',
-            color: line.color || UI_PALETTE.text,
+            color: UI_PALETTE.text,
+            lineSpacing: 3,
+            wordWrap: { width: panelW - 50 },
           },
         ),
       ).setDepth(DEPTH_UI);
-      this.objects.push(lineText);
+      this.objects.push(text);
+      y += text.height + 8;
     }
 
     // Bottom navigation
