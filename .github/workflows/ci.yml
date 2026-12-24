@@ -103,17 +103,15 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.e2e-lanes.outputs.matrix) }}
     steps:
-      # The browser lanes never read docs/ (about 380 MB of art sources and review shots),
-      # and a lane without a build never reads assets/ (the dev server serves public/, its
-      # synced copy): skipping them takes the checkout from ~866 MB to ~260 MB. A sparse
-      # checkout is a blobless partial clone, so the skipped files are never downloaded.
+      # The browser lanes never read docs/ (about 380 MB of art sources and review shots,
+      # 44% of the tree). A sparse checkout is a blobless partial clone, so its files are
+      # never downloaded. (assets/ stays: the dev server hashes assets/audio at start.)
       - uses: actions/checkout@v4
         with:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
             !/docs/
-            ${{ !matrix.build && '!/assets/' || '' }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
