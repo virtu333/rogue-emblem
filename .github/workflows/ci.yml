@@ -103,21 +103,52 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.e2e-lanes.outputs.matrix) }}
     steps:
+      # The browser lanes never read docs/ (about 380 MB of art sources and review shots),
+      # and a lane without a build never reads assets/ (the dev server serves public/, its
+      # synced copy): skipping them takes the checkout from ~866 MB to ~260 MB. A sparse
+      # checkout is a blobless partial clone, so the skipped files are never downloaded.
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/
+            ${{ !matrix.build && '!/assets/' || '' }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Usually 20-35 s, but a slow apt mirror can take many minutes and still finish, so an
-      # attempt is never cut short: killing npx leaves its sudo apt-get running and holding
-      # the dpkg lock, and every retry then fails at once. The step's own limit catches a
-      # real hang; a quick failure (a mirror error) is retried once.
+      # Chromium and the system packages it needs (fonts, mostly) come from the Actions
+      # cache: one download per Playwright version and month instead of one per job. The
+      # apt mirror is the slow part: a job's ~23 MB of packages has taken up to 9 minutes
+      # (44 kB/s), so apt is pointed at a cached archive directory and finds them there.
+      # A package the mirror has updated since is still fetched; next month's key renews
+      # the set (falling back to this month's meanwhile).
+      - id: pw-cache-key
+        run: |
+          pw=$(node -p "require('@playwright/test/package.json').version")
+          echo "key=pw-chromium-ubuntu-24.04-$pw-$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+          echo "prefix=pw-chromium-ubuntu-24.04-$pw-" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/apt-cache/*.deb
+          key: ${{ steps.pw-cache-key.outputs.key }}
+          restore-keys: ${{ steps.pw-cache-key.outputs.prefix }}
+      # Never cut short: killing npx leaves its sudo apt-get running and holding the dpkg
+      # lock, and every retry then fails at once. The step's own limit catches a real
+      # hang; a quick failure (a mirror error) is retried once. Only the headless shell:
+      # every config runs headless Chromium, which is the shell.
       - name: Install Chromium for Playwright
         timeout-minutes: 25
         run: |
+          mkdir -p ~/apt-cache/partial
+          printf 'Dir::Cache::Archives "%s/";\nAPT::Keep-Downloaded-Packages "true";\nBinary::apt::APT::Keep-Downloaded-Packages "true";\n' "$HOME/apt-cache" \
+            | sudo tee /etc/apt/apt.conf.d/99-ci-archive-cache > /dev/null
           for attempt in 1 2; do
-            npx playwright install --with-deps chromium && exit 0
+            npx playwright install --with-deps --only-shell chromium && exit 0
             echo "::warning::playwright install attempt $attempt failed; retrying"
             sleep 15
           done
