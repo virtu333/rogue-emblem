@@ -1288,7 +1288,6 @@ describe('MetaProgressionManager', () => {
   });
 
   it('getPrerequisiteInfo shows beatGame label', () => {
-    const meta = new MetaProgressionManager(upgradesData);
     // Manually create a fake upgrade with beatGame prerequisite to test the label
     const fakeUpgrades = [
       ...upgradesData,

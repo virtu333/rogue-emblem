@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'fs';
-import { computeEffectivePath, getEntryDirection, resolveIceSlide } from '../src/engine/Grid.js';
+import { computeEffectivePath, resolveIceSlide } from '../src/engine/Grid.js';
 import { pickTemplate } from '../src/engine/MapGenerator.js';
 import {
   computeAcidDamage,
@@ -234,15 +234,6 @@ describe('Terrain hazards', () => {
       );
       expect(result.col).toBe(1);
       expect(result.row).toBe(0);
-    });
-
-    it('getEntryDirection extracts direction from last two path points', () => {
-      const dir = getEntryDirection([
-        { col: 2, row: 3 },
-        { col: 3, row: 3 },
-        { col: 3, row: 4 },
-      ]);
-      expect(dir).toEqual({ dc: 0, dr: 1 });
     });
 
     it('computeEffectivePath triggers slide at first ice entry mid-path', () => {

@@ -6,14 +6,9 @@ import {
   usesMagic,
   calculateAttack,
   calculateDefense,
-  calculateDamage,
-  getCombatForecast,
-  resolveCombat,
   getPerBattleMaxUses,
   getPerBattleRemainingUses,
   spendPerBattleUse,
-  isPhysical,
-  isMagical,
 } from '../src/engine/Combat.js';
 import {
   getSkillCombatMods,
@@ -26,10 +21,9 @@ import {
   getClassInnateSkills,
   createLordUnit,
   checkLevelUpSkills,
-  learnSkill,
 } from '../src/engine/UnitManager.js';
 import { generateRandomLegendary, generateLootChoices } from '../src/engine/LootSystem.js';
-import { RunManager, serializeUnit } from '../src/engine/RunManager.js';
+import { RunManager } from '../src/engine/RunManager.js';
 
 let data;
 

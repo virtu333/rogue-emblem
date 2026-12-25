@@ -1,6 +1,6 @@
 // ScriptedAgent — Priority-based tactical policy (deterministic, no extra randomness).
 
-import { getCombatForecast, gridDistance, isWardedUnit } from '../../src/engine/Combat.js';
+import { gridDistance, isWardedUnit } from '../../src/engine/Combat.js';
 import { objectiveTargetUnits } from '../../src/engine/BattleObjectives.js';
 import { openWardCircles } from '../../src/engine/Vigil.js';
 

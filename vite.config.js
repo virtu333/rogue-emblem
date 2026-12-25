@@ -105,6 +105,13 @@ export default defineConfig((env) => ({
     // .claude/** holds per-session git worktrees — their duplicated test
     // trees must not run (or fail) as part of this repo's own suite.
     exclude: ['tests/e2e/**', 'node_modules/**', '.claude/**'],
+    // A worker runs its files one after another without a fresh module system for each:
+    // the setup file gives every file its own copy of the game's modules
+    // (vi.resetModules) and puts back whatever it changed on the global objects, so a
+    // file sees the same world in any order while node_modules load once per worker.
+    // About half the suite's time was that loading. tests/SharedWorkerIsolation.test.js.
+    isolate: false,
+    setupFiles: ['tests/setup/sharedModuleIsolation.js'],
     coverage: {
       thresholds: {
         lines: 70,

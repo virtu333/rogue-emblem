@@ -7,8 +7,6 @@ import {
   isMagical,
   isStaff,
   getWeaponTriangleBonus,
-  calculateAttack,
-  calculateDefense,
   calculateAvoid,
   calculateDamage,
   canDouble,

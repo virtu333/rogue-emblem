@@ -319,8 +319,6 @@ describe('Growth Bonuses on Promotion', () => {
     expect(unit.growths.HP).toBe(65);
 
     // Level up with forced growth rolls — mock before calling levelUp
-    const oldDEF = unit.stats.DEF;
-    const oldHP = unit.stats.HP;
     vi.spyOn(Math, 'random').mockReturnValue(0.01); // 0.01*100=1 < 60(DEF) → +1
     const gains = levelUp(unit);
     vi.restoreAllMocks();

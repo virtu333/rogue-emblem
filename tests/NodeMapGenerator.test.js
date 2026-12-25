@@ -1,11 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { generateNodeMap, pickNodeType } from '../src/engine/NodeMapGenerator.js';
-import {
-  ACT_CONFIG,
-  NODE_TYPES,
-  NODE_TYPE_WEIGHTS,
-  FOG_CHANCE_BY_ACT,
-} from '../src/utils/constants.js';
+import { generateNodeMap } from '../src/engine/NodeMapGenerator.js';
+import { ACT_CONFIG, NODE_TYPES, FOG_CHANCE_BY_ACT } from '../src/utils/constants.js';
 import { createSeededRng } from '../src/engine/BlessingEngine.js';
 import { loadGameData } from './testData.js';
 
@@ -590,7 +585,6 @@ describe('NodeMapGenerator', () => {
       for (let i = 0; i < 50; i++) {
         const map = generateNodeMap('act1', ACT_CONFIG.act1);
         const nodeById = new Map(map.nodes.map((n) => [n.id, n]));
-        const totalRows = Math.max(...map.nodes.map((n) => n.row)) + 1;
         for (const node of map.nodes) {
           const rowNodes = map.nodes.filter((n) => n.row === node.row);
           for (const edgeId of node.edges) {
@@ -908,6 +902,7 @@ describe('Template-driven fog', () => {
         }
       }
     }
+    expect(battleCount).toBeGreaterThan(0); // or "no fog" would prove nothing
     expect(fogCount).toBe(0);
   });
 

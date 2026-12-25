@@ -558,7 +558,7 @@ describe('paused current battle ownership', () => {
     },
   );
   it('rewind persists while the real history session still owns the Phaser pause', async () => {
-    const { scene, manager } = realPauseHost();
+    const { scene } = realPauseHost();
     const store = new Map();
     vi.stubGlobal('localStorage', {
       getItem: (k) => store.get(k) ?? null,

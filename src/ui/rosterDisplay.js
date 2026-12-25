@@ -51,7 +51,3 @@ export function rankRequirementText(type, rank) {
   const subject = type ? `${type} ` : '';
   return rank === 'Mast' ? `Needs ${subject}Master rank` : `Needs ${subject}proficiency`;
 }
-
-export function proficiencyLabel(proficiency) {
-  return `${proficiency.type}: ${{ Prof: 'Proficient', Mast: 'Master' }[proficiency.rank] || proficiency.rank || 'Proficient'}`;
-}

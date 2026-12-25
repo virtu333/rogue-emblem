@@ -6,9 +6,7 @@ import {
   getReclassTargets,
   reclassUnit,
   canEquip,
-  addToInventory,
   promoteUnit,
-  learnSkill,
   getClassInnateSkills,
 } from '../src/engine/UnitManager.js';
 import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js';

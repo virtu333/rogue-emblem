@@ -1,7 +1,7 @@
 // Warp/Rescue feedback (playtest 2026-09-28, phone test #1): once an ally is picked,
 // it wears a shimmering gold outline and every landing tile is a gold square, and the
 // phone rail says what to tap. Every way out of the step must take the marks with it.
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { Grid } from '../src/engine/Grid.js';
 import { relocatePrompt } from '../src/engine/StaffRelocation.js';
 import { UI_HEX } from '../src/utils/uiStyles.js';

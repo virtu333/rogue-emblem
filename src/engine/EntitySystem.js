@@ -277,12 +277,3 @@ export function entityHealth(units) {
   const current = Math.max(0, Math.min(max, Number(entity.currentHP) || 0));
   return { current, max, ratio: current / max };
 }
-
-/** Returns center tile of Entity (for camera targeting) */
-export function getEntityCenter(unit) {
-  if (!isEntity(unit)) return { col: unit.col, row: unit.row };
-  return {
-    col: unit.col + Math.floor(ENTITY_FOOTPRINT.width / 2),
-    row: unit.row + Math.floor(ENTITY_FOOTPRINT.height / 2),
-  };
-}

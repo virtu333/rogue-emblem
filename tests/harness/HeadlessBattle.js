@@ -580,7 +580,7 @@ export class HeadlessBattle {
       unit.row,
       unit.stats.MOV,
       unit.moveType,
-      this._buildUnitPositionMap(unit.faction),
+      this._buildUnitPositionMap(),
       unit.faction,
       0,
       movementOptionsFor(unit),
@@ -1422,7 +1422,7 @@ export class HeadlessBattle {
     this.grid.updateFogOfWar(this.playerUnits);
   }
 
-  _buildUnitPositionMap(moverFaction) {
+  _buildUnitPositionMap() {
     const map = new Map();
     for (const u of [...this.playerUnits, ...this.enemyUnits, ...this.npcUnits]) {
       for (const t of getFootprint(u)) map.set(`${t.col},${t.row}`, unitPositionEntry(u));

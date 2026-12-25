@@ -145,19 +145,6 @@ export function crestSpecForClass(className) {
     : null;
 }
 
-/**
- * The crest a unit shows: its own class; an unknown class falls back to its
- * base class (promotesFrom) and then to null (callers render nothing).
- */
-export function crestForUnit(unit, classesData = []) {
-  if (!unit?.className) return null;
-  const own = crestSpecForClass(unit.className);
-  if (own) return { id: crestId(unit.className), className: unit.className, ...own };
-  const base = classesData?.find?.((entry) => entry?.name === unit.className)?.promotesFrom;
-  const fallback = typeof base === 'string' ? crestSpecForClass(base) : null;
-  return fallback ? { id: crestId(base), className: base, ...fallback } : null;
-}
-
 /** Accessible label: "Swordmaster crest · promoted". */
 export function crestLabel(className, spec = crestSpecForClass(className)) {
   if (!spec) return '';

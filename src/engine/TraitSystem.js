@@ -284,13 +284,6 @@ export function getUnitTraits(unit, traitsData) {
   return unit.traits.map((id) => traitsData.find((t) => t?.id === id)).filter((t) => t != null);
 }
 
-/** Comma-joined trait display names for UI (empty string when none). */
-export function getTraitNames(unit, traitsData) {
-  return getUnitTraits(unit, traitsData)
-    .map((t) => t.name)
-    .join(', ');
-}
-
 // --- Reclass support ------------------------------------------------------------
 
 /**

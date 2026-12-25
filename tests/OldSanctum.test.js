@@ -602,7 +602,6 @@ describe('the church menu at the Old Sanctum', () => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
-  const labels = () => d.buttons().map((b) => b.textContent);
   // The sanctum's altar: its earned tarot cards, named by the blessing (blessingTarotCard).
   const earnedCards = () =>
     d.buttons().filter((b) => String(b.className).split(/\s+/).includes('church-earned'));

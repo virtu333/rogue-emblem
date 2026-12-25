@@ -511,7 +511,7 @@ describe('CompendiumOverlay', () => {
   });
 
   it('Escape closes it and goes no further', () => {
-    const { overlay, menu } = open();
+    const { overlay } = open();
     const event = dom.key('Escape');
     expect(event.defaultPrevented).toBe(true);
     expect(overlay.visible).toBe(false);

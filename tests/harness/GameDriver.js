@@ -2,8 +2,6 @@
 // Provides listLegalActions/step/snapshot for agents and test runners.
 
 import { HeadlessBattle, HEADLESS_STATES } from './HeadlessBattle.js';
-import { gridDistance } from '../../src/engine/Combat.js';
-import { getCombatWeapons } from '../../src/engine/UnitManager.js';
 
 export class GameDriver {
   constructor(gameData, battleParams, roster = null, options = {}) {

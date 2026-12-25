@@ -22,7 +22,6 @@ import {
   nodeFallThreshold,
   normalizeEclipseState,
   projectedMeterGain,
-  turnsBeforeShadow,
 } from '../src/engine/EclipseSystem.js';
 import { generateNodeMap } from '../src/engine/NodeMapGenerator.js';
 import { createSeededRng } from '../src/engine/BlessingEngine.js';
@@ -126,11 +125,6 @@ describe('shadow gain (victory commit and HUD projection)', () => {
     expect(computeShadowGain({ turnsTaken: 9, par: 9, difficultyId: 'lunatic' }, hot)).toBe(5);
     expect(computeShadowGain({ turnsTaken: 30, par: 9, difficultyId: 'lunatic' }, hot)).toBe(9);
     expect(computeShadowGain({ turnsTaken: 9, par: 9, difficultyId: 'normal' }, hot)).toBe(3);
-  });
-
-  it('counts the turns left before the projection rises', () => {
-    expect(turnsBeforeShadow({ turnsTaken: 2, par: 9 }, config)).toBe(4);
-    expect(turnsBeforeShadow({ turnsTaken: 6, par: 9 }, config)).toBe(0);
   });
 });
 

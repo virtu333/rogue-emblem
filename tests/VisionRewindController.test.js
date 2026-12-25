@@ -13,7 +13,7 @@ function makeDisplayObject(seed = {}) {
     visible: true,
     ...seed,
     handlers: {},
-    setOrigin(x = 0) {
+    setOrigin() {
       return this;
     },
     setDepth(d) {

@@ -3,7 +3,7 @@
 // whole roster, so a recruit who joined during the act (and never had it) lost 2 STR,
 // or gained 1 DEF, for the rest of the run.
 import { describe, expect, it } from 'vitest';
-import { RunManager, loadRun } from '../src/engine/RunManager.js';
+import { RunManager } from '../src/engine/RunManager.js';
 import { createUnit } from '../src/engine/UnitManager.js';
 import { loadGameData } from './testData.js';
 

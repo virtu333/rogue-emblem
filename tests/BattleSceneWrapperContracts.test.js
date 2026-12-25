@@ -35,7 +35,6 @@ import { BossRecruitOverlay } from '../src/ui/BossRecruitOverlay.js';
 import { DeployScreenOverlay } from '../src/ui/DeployScreenOverlay.js';
 import { ForecastOverlay } from '../src/ui/ForecastOverlay.js';
 import { HealController } from '../src/ui/HealController.js';
-import { InputController } from '../src/ui/InputController.js';
 import { PromotionController } from '../src/ui/PromotionController.js';
 import { PostCombatController } from '../src/ui/PostCombatController.js';
 import { TransitionRecoveryController } from '../src/ui/TransitionRecoveryController.js';
