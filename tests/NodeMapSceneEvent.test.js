@@ -17,10 +17,9 @@ import './harness/JourneyTestSetup.js';
 import { JourneyStorage } from './harness/RunDriver.js';
 import { nodeText } from './harness/EventDriver.js';
 import { NodeMapScene } from '../src/scenes/NodeMapScene.js';
-import { NODE_TYPES } from '../src/utils/constants.js';
 import { eventState, eventView } from '../src/engine/EventCommands.js';
 import { saveRun } from '../src/engine/RunManager.js';
-import { arriveAs, makeEvent, newRun } from './eventKit.js';
+import { arriveAs, newRun } from './eventKit.js';
 
 vi.mock('../src/ui/MobileRosterSheet.js', () => ({
   MobileRosterSheet: class {

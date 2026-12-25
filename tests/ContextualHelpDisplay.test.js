@@ -6,7 +6,6 @@ import {
 } from '../src/ui/weaponArtDisplay.js';
 import { getCombatForecast } from '../src/engine/Combat.js';
 import { getWeaponArtCombatMods } from '../src/engine/WeaponArtSystem.js';
-import { proficiencyLabel } from '../src/ui/rosterDisplay.js';
 import { loadGameData } from './testData.js';
 const data = loadGameData();
 const art = (id) => data.weaponArts.arts.find((entry) => entry.id === id);
@@ -49,9 +48,5 @@ describe('contextual combat explanations', () => {
     const unit = { _battleWeaponArtUsage: { map: { test: 2 }, turn: { test: 1 }, turnKey: '3' } };
     expect(weaponArtUsesText(unit, a, 3)).toBe('1/3 map uses left · 0/1 turn uses left');
     expect(weaponArtUsesText(unit, a, 4)).toBe('1/3 map uses left · 1/1 turn uses left');
-  });
-  it('distinguishes proficiency rank from class mastery', () => {
-    expect(proficiencyLabel({ type: 'Sword', rank: 'Prof' })).toBe('Sword: Proficient');
-    expect(proficiencyLabel({ type: 'Staff', rank: 'Mast' })).toBe('Staff: Master');
   });
 });

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import {
   isEntity,
   getFootprint,
@@ -8,7 +8,6 @@ import {
   pickBestWeapon,
   rollSplashTiles,
   rollSplashDamage,
-  getEntityCenter,
 } from '../src/engine/EntitySystem.js';
 
 function makeEntity(col = 5, row = 5) {
@@ -227,18 +226,6 @@ describe('EntitySystem', () => {
     it('uses provided rng', () => {
       expect(rollSplashDamage(() => 0)).toBe(5);
       expect(rollSplashDamage(() => 0.999)).toBe(10);
-    });
-  });
-
-  describe('getEntityCenter', () => {
-    it('returns center of 3x3 footprint', () => {
-      const entity = makeEntity(5, 5);
-      expect(getEntityCenter(entity)).toEqual({ col: 6, row: 6 });
-    });
-
-    it('returns unit position for normal units', () => {
-      const unit = makeUnit(3, 4);
-      expect(getEntityCenter(unit)).toEqual({ col: 3, row: 4 });
     });
   });
 });

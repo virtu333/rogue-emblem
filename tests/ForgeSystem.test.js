@@ -406,7 +406,7 @@ describe('ForgeSystem', () => {
     it('reverses last forge exactly using history', () => {
       const wpn = makeWeapon({ name: 'Iron Sword', might: 5, price: 500 });
       const first = applyForge(wpn, 'might', 0.2);
-      const second = applyForge(wpn, 'crit', 0.2);
+      applyForge(wpn, 'crit', 0.2);
       expect(wpn._forgeLevel).toBe(2);
       expect(wpn.name).toBe('Iron Sword +2');
 

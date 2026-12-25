@@ -38,13 +38,6 @@ export function unitBaseClassName(unit, classesData) {
   return entry?.promotesFrom || null;
 }
 
-/** Every base class that promotes into `promotedName`, in data order. */
-export function baseClassesFor(promotedName, classesData) {
-  return (Array.isArray(classesData) ? classesData : [])
-    .filter((c) => c?.tier === 'base' && promotesTo(c).includes(promotedName))
-    .map((c) => c.name);
-}
-
 /**
  * The base class a promoted unit came from, or null for a base (or unknown) class:
  * the drop-in for reading `promotesFrom` off the unit's class entry.

@@ -33,7 +33,7 @@ import {
   leaveEvent,
 } from '../src/engine/EventCommands.js';
 import { sanitizeEventStates } from '../src/engine/EventSystem.js';
-import { baseData, newRun } from './eventKit.js';
+import { baseData } from './eventKit.js';
 
 vi.mock('../src/ui/MobileRosterSheet.js', () => ({
   MobileRosterSheet: class {

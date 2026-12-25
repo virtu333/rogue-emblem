@@ -410,7 +410,6 @@ describe('ForecastOverlay', () => {
         validWeapons: [],
       });
 
-      const confirmBtn = overlay.displayObjects.find((o) => o.text === 'CONFIRM ATTACK');
       // The bg rectangle has the interactive handler, not the text
       const confirmBg = overlay.displayObjects.find(
         (o) =>

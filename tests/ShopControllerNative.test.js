@@ -142,7 +142,7 @@ it('leaving keeps shop stock and costs durable for re-entry without moving the r
   expect(saved.rerollCount).toBe(2);
   d.assertPersisted('shop leave with retained stock');
   d.shop.handleShop(node);
-  expect(d.scene.shopBuyItems.map(({ index, ...entry }) => entry)).toEqual(saved.items);
+  expect(d.scene.shopBuyItems.map(({ index: _index, ...entry }) => entry)).toEqual(saved.items);
   expect(d.scene.shopRerollCount).toBe(2);
   expect(d.scene.shopForgesUsed).toBe(1);
   d.shop.leaveShopNode();
@@ -175,7 +175,7 @@ it('ruins stock, prices and visit limits survive leave, reload and re-entry', ()
     restored.nodeMap.nodes.find((n) => n.id === node.id),
     { ruins: true },
   );
-  expect(d.scene.shopBuyItems.map(({ index, ...entry }) => entry)).toEqual(saved.items);
+  expect(d.scene.shopBuyItems.map(({ index: _index, ...entry }) => entry)).toEqual(saved.items);
   expect(d.scene.shopForgesUsed).toBe(1);
   expect(d.scene.shopRerollCount).toBe(2);
   expect(restored.gold).toBe(gold);

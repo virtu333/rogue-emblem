@@ -50,7 +50,7 @@ describe('Affix Combat Interactions', () => {
   const skillCtx = {
     atkMods: { hitBonus: 0, avoidBonus: 0, critBonus: 0, atkBonus: 0, defBonus: 0 },
     defMods: { hitBonus: 0, avoidBonus: 0, critBonus: 0, atkBonus: 0, defBonus: 0 },
-    rollStrikeSkills: (s, d, t, sd) => ({ modifiedDamage: d, activated: [] }),
+    rollStrikeSkills: (s, d) => ({ modifiedDamage: d, activated: [] }),
     rollDefenseAffixes: rollDefenseAffixes,
     affixData: mockAffixes,
     skillsData: mockSkills,
@@ -189,7 +189,7 @@ describe('B3 — Teleport affix: once per combat + full escape', () => {
     const skillCtx = {
       atkMods: {},
       defMods: {},
-      rollStrikeSkills: (s, d, t, sd) => ({ modifiedDamage: d, activated: [] }),
+      rollStrikeSkills: (s, d) => ({ modifiedDamage: d, activated: [] }),
       rollDefenseAffixes: rollDefenseAffixes,
       affixData: teleportAffixData,
       skillsData: [],
@@ -245,7 +245,7 @@ describe('B3 — Teleport affix: once per combat + full escape', () => {
     const skillCtx = {
       atkMods: {},
       defMods: {},
-      rollStrikeSkills: (s, d, t, sd) => ({ modifiedDamage: d, activated: [] }),
+      rollStrikeSkills: (s, d) => ({ modifiedDamage: d, activated: [] }),
       rollDefenseAffixes: rollDefenseAffixes,
       affixData: teleportAffixData,
       skillsData: [],
@@ -303,7 +303,7 @@ describe('B3 — Teleport affix: once per combat + full escape', () => {
     const skillCtx = {
       atkMods: {},
       defMods: {},
-      rollStrikeSkills: (s, d, t, sd) => ({ modifiedDamage: d, activated: [] }),
+      rollStrikeSkills: (s, d) => ({ modifiedDamage: d, activated: [] }),
       rollDefenseAffixes: rollDefenseAffixes,
       affixData: teleportAffixData,
       skillsData: [],

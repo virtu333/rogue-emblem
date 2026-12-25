@@ -133,14 +133,6 @@ export function computeShadowGain(
   return Math.max(0, Math.round(gain * (Number.isFinite(mult) ? mult : 1)));
 }
 
-/** Turns left before the projection first rises above zero (0 = already rising). */
-export function turnsBeforeShadow({ turnsTaken, par }, config) {
-  if (!config || !Number.isFinite(par)) return 0;
-  const grace = Math.max(0, int(config.graceUnderPar, 0));
-  const free = Math.max(1, Math.trunc(par) - grace);
-  return Math.max(0, free - Math.max(0, Math.trunc(Number(turnsTaken) || 0)));
-}
-
 // ── Phases ───────────────────────────────────────────────────────────────
 
 function sortedPhases(config) {

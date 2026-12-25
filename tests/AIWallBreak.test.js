@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { AIController } from '../src/engine/AIController.js';
 
 describe('AI Wall-Breaking', () => {
@@ -17,7 +17,7 @@ describe('AI Wall-Breaking', () => {
       },
       isTemporaryTerrainAt: (c, r) => wallTiles.some((w) => w.col === c && w.row === r),
       getMoveCost: () => 1,
-      getAttackRange: (col, row, weapon) => [{ col, row }],
+      getAttackRange: (col, row) => [{ col, row }],
       getMovementRange: () => {
         const map = new Map();
         for (const t of moveTiles) {
@@ -152,8 +152,7 @@ describe('AI Wall-Breaking', () => {
       weapon: { range: '1' },
     };
     const player = { col: 3, row: 1, stats: { HP: 20 }, currentHP: 20 };
-    // A temporary terrain that is NOT a Wall
-    const nonWall = { col: 2, row: 1 };
+    // getTerrainAt below is a temporary terrain that is NOT a Wall
 
     const grid = {
       cols: 10,

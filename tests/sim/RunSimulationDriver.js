@@ -426,7 +426,7 @@ export class RunSimulationDriver {
         continue;
       }
 
-      let added = false;
+      let added;
       if (entry.item.type === 'Consumable') {
         added = addToConsumables(recipient, entry.item);
       } else {
@@ -575,7 +575,7 @@ export class RunSimulationDriver {
     const lordDef = lords.find((l) => l.name === target.name);
 
     let promotedClassName = null;
-    let promotionBonuses = null;
+    let promotionBonuses;
 
     if (lordDef) {
       promotedClassName = lordDef.promotedClass;

@@ -25,7 +25,6 @@ import { journeyBattleScene } from './harness/JourneyBattleScene.js';
 import { VisionRewindController, hashRewindSeed } from '../src/ui/VisionRewindController.js';
 import { completeBattleAction } from '../src/ui/BattleActionCompletion.js';
 import { observeHistoryAction } from '../src/ui/BattleHistoryRecorder.js';
-import { persistFatalDecision } from '../src/ui/BattleFatalDecision.js';
 import { BattleSuspendController } from '../src/ui/BattleSuspendController.js';
 import { getEntryState } from '../src/engine/BattleTimeline.js';
 import { loadRun } from '../src/engine/RunManager.js';

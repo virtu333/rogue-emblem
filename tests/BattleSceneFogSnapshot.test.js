@@ -144,49 +144,6 @@ beforeEach(() => {
   transitionToSceneMock.mockResolvedValue(true);
 });
 
-function makeUiObject(seed = {}) {
-  const handlers = {};
-  return {
-    ...seed,
-    handlers,
-    destroyed: false,
-    setDepth() {
-      return this;
-    },
-    setInteractive() {
-      return this;
-    },
-    setOrigin() {
-      return this;
-    },
-    setStrokeStyle() {
-      return this;
-    },
-    setColor(color) {
-      this.color = color;
-      return this;
-    },
-    setText(text) {
-      this.text = text;
-      return this;
-    },
-    setFillStyle() {
-      return this;
-    },
-    on(event, cb) {
-      if (!handlers[event]) handlers[event] = [];
-      handlers[event].push(cb);
-      return this;
-    },
-    trigger(event, ...args) {
-      for (const cb of handlers[event] || []) cb(...args);
-    },
-    destroy: vi.fn(function destroy() {
-      this.destroyed = true;
-    }),
-  };
-}
-
 describe('BattleScene fog snapshot lifecycle', () => {
   it('undoMove restores fog state from snapshot', async () => {
     const { scene, unit, restoreSpy, updateFogSpy } = setupScene();
@@ -1198,9 +1155,7 @@ describe('scene-level silence enforcement (hybrid magic/physical)', () => {
 
   it('forecast valid weapons exclude magic when attacker is silenced', () => {
     const { scene, unit, enemy, sword } = setupSilenceScene();
-    // Stub showForecast to capture _forecastValidWeapons
-    const origShowForecast = BattleScene.prototype.showForecast;
-    // Minimal forecast stub that builds _forecastValidWeapons
+    // Build the valid-weapon list the way the forecast does
     const dist = Math.abs(unit.col - enemy.col) + Math.abs(unit.row - enemy.row);
     const validWeapons = getCombatWeaponsForTest(unit).filter((w) => {
       if (isSilenced(unit) && (w.type === 'Tome' || w.type === 'Light' || w.type === 'Staff'))

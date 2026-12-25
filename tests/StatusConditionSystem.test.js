@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import {
   applyCondition,
   removeCondition,
@@ -14,12 +14,7 @@ import {
   processConditionRecovery,
   parseStaffRange,
 } from '../src/engine/StatusConditionSystem.js';
-import {
-  STATUS_HIT_MIN,
-  STATUS_HIT_MAX,
-  STATUS_MAG_MULT,
-  STATUS_RES_MULT,
-} from '../src/utils/constants.js';
+import { STATUS_HIT_MIN, STATUS_HIT_MAX } from '../src/utils/constants.js';
 import { loadGameData } from './testData.js';
 
 // --- Helper factories ---
