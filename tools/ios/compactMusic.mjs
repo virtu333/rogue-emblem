@@ -4,17 +4,21 @@
 //   node tools/ios/compactMusic.mjs --in assets/audio/music --out <dir> [--quality 6]
 //
 // The app bundles every track, and Apple asks before a cellular download over 200 MB.
-// The web game streams and caches music as it plays, so it keeps the build's LAME V4;
-// the app gets each track re-encoded at LAME V6 (about a quarter smaller). The encoder
-// writes the same gapless header as the build, so the decoded audio keeps its exact
-// length and timeline: loop points, adaptive layers and the finale's hum stay
-// sample-aligned. Each copy is checked for that, and a track the re-encode wouldn't
-// shrink is copied as it is. Needs ffmpeg with libmp3lame on the PATH.
+// The music build now encodes loops at LAME V6 for the web game too (tools/music
+// engine, LOOP_MP3_QUALITY), so a track already that small is copied as it is: only an
+// older, heavier track (a V4 render) is re-encoded here, about a quarter smaller. A
+// second V6 pass would save a percent or two for another generation of loss, so a
+// re-encode that saves less than MIN_SAVING keeps the original. The encoder writes the
+// same gapless header as the build, so the decoded audio keeps its exact length and
+// timeline: loop points, adaptive layers and the finale's hum stay sample-aligned.
+// Each copy is checked for that. Needs ffmpeg with libmp3lame on the PATH.
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const SAMPLE_RATE = 44100;
+/** A re-encode must save at least this share of a track's bytes, else the original is kept. */
+export const MIN_SAVING = 0.1;
 
 function run(cmd, args, opts = {}) {
   const r = spawnSync(cmd, args, { maxBuffer: 1 << 30, ...opts });
@@ -84,7 +88,7 @@ export function compactMusic({ inDir, outDir, quality = 6, log = () => {} }) {
       throw new Error(`${file}: re-encode decodes to ${got} samples, the original to ${want}`);
     }
     const size = statSync(src).size;
-    if (statSync(dst).size >= size) {
+    if (statSync(dst).size > size * (1 - MIN_SAVING)) {
       copyFileSync(src, dst);
       kept.push(file);
     }

@@ -1,589 +1,589 @@
 {
-  "revision": "3766b430d5aea0a6eaf825f32f2380de12cce96c87a4fe30fa5d41c2500f658c",
+  "revision": "5bf9b60b9926e7e9a4176ad1ccae76b180fe62aacb128a69cd16a67074b6f31c",
   "entries": {
     "music_battle_act1": {
-      "url": "assets/audio/versioned/music/music_battle_act1-23150bcd27b5efe1e43dbfbd97cb631e96cf859162b45e3693170f2548a8f7c7.mp3",
-      "sha256": "23150bcd27b5efe1e43dbfbd97cb631e96cf859162b45e3693170f2548a8f7c7",
+      "url": "assets/audio/versioned/music/music_battle_act1-f9f91e86d64fdbc100e9534bc029ada011b5fbe657ff231c7bc44e6211724493.mp3",
+      "sha256": "f9f91e86d64fdbc100e9534bc029ada011b5fbe657ff231c7bc44e6211724493",
       "timeline": "8f3640170f2442166a225cd3696c681b58cd6fd728c2e0ae3e6593fa5b22d8a1"
     },
     "music_battle_act1_2": {
-      "url": "assets/audio/versioned/music/music_battle_act1_2-b1e21d453bee681d373f7c7392e16eab25498e38b1d4c863419b55e106e5333b.mp3",
-      "sha256": "b1e21d453bee681d373f7c7392e16eab25498e38b1d4c863419b55e106e5333b",
+      "url": "assets/audio/versioned/music/music_battle_act1_2-fafe31195847aa6da55ed4d7bfbff64f1d76376b299d195c38a45828fc51056b.mp3",
+      "sha256": "fafe31195847aa6da55ed4d7bfbff64f1d76376b299d195c38a45828fc51056b",
       "timeline": "c174f768e68f663dcf408f9917099b2c12f7e32cbc2406fd6e5de4f98759a96c"
     },
     "music_battle_act1_2_calm": {
-      "url": "assets/audio/versioned/music/music_battle_act1_2_calm-00c9d9b3f8bb7e5c434079f79b08ac1723b59da833eba090b905a2da5787eb8a.mp3",
-      "sha256": "00c9d9b3f8bb7e5c434079f79b08ac1723b59da833eba090b905a2da5787eb8a",
+      "url": "assets/audio/versioned/music/music_battle_act1_2_calm-cadf82b48adc3722939aca5fa1997deb3e4ed232f085f76974910013826024be.mp3",
+      "sha256": "cadf82b48adc3722939aca5fa1997deb3e4ed232f085f76974910013826024be",
       "timeline": "c174f768e68f663dcf408f9917099b2c12f7e32cbc2406fd6e5de4f98759a96c"
     },
     "music_battle_act1_3": {
-      "url": "assets/audio/versioned/music/music_battle_act1_3-ea76b7218ddc403fe6e2374bff1a642eb1b226efcd3b0fb2c86b751b7c00c25a.mp3",
-      "sha256": "ea76b7218ddc403fe6e2374bff1a642eb1b226efcd3b0fb2c86b751b7c00c25a",
+      "url": "assets/audio/versioned/music/music_battle_act1_3-acef1cdebbd67dd24de18faff1d06b7cc441be882199c163aba29f1867e83ee4.mp3",
+      "sha256": "acef1cdebbd67dd24de18faff1d06b7cc441be882199c163aba29f1867e83ee4",
       "timeline": "318b0d40e4f97ad46451942333198e2ed9e24c61ab5196008c5225ed8c3b2f43"
     },
     "music_battle_act1_3_calm": {
-      "url": "assets/audio/versioned/music/music_battle_act1_3_calm-6cee9f1bdc463f3043ad5871cf5d3442cb358c17379cb8751a172770a63e44ca.mp3",
-      "sha256": "6cee9f1bdc463f3043ad5871cf5d3442cb358c17379cb8751a172770a63e44ca",
+      "url": "assets/audio/versioned/music/music_battle_act1_3_calm-858badd996a50bd0514c7f78de8960687f0e61025e13c8b40d1979b4b7ba3b77.mp3",
+      "sha256": "858badd996a50bd0514c7f78de8960687f0e61025e13c8b40d1979b4b7ba3b77",
       "timeline": "318b0d40e4f97ad46451942333198e2ed9e24c61ab5196008c5225ed8c3b2f43"
     },
     "music_battle_act1_4": {
-      "url": "assets/audio/versioned/music/music_battle_act1_4-fcf2c95e45a3081b40f5d7904c3ea92930a2d2a33d74c19d9570e71f62d2c573.mp3",
-      "sha256": "fcf2c95e45a3081b40f5d7904c3ea92930a2d2a33d74c19d9570e71f62d2c573",
+      "url": "assets/audio/versioned/music/music_battle_act1_4-28ff144c9c797c543ca03c181048d9f93f52cf158e175e5cd56a4e2202f36326.mp3",
+      "sha256": "28ff144c9c797c543ca03c181048d9f93f52cf158e175e5cd56a4e2202f36326",
       "timeline": "070211a2bb5f8c7b92a2f7a8e9f2134002776deeec8d03903b1e86690d881ca2"
     },
     "music_battle_act1_4_calm": {
-      "url": "assets/audio/versioned/music/music_battle_act1_4_calm-220cfb4dfe06f24d6bc52315b1fe8e07ba5df466b14c131de7bf82db9eae07f7.mp3",
-      "sha256": "220cfb4dfe06f24d6bc52315b1fe8e07ba5df466b14c131de7bf82db9eae07f7",
+      "url": "assets/audio/versioned/music/music_battle_act1_4_calm-c19ca873163b4351133405915d01ebe87afa588063e158eda38c59d67d6ee7f5.mp3",
+      "sha256": "c19ca873163b4351133405915d01ebe87afa588063e158eda38c59d67d6ee7f5",
       "timeline": "070211a2bb5f8c7b92a2f7a8e9f2134002776deeec8d03903b1e86690d881ca2"
     },
     "music_battle_act1_5": {
-      "url": "assets/audio/versioned/music/music_battle_act1_5-e8b2de81aeab55f61338c4382b8707620fb5b9c2295f471b893b2814f97ab057.mp3",
-      "sha256": "e8b2de81aeab55f61338c4382b8707620fb5b9c2295f471b893b2814f97ab057",
+      "url": "assets/audio/versioned/music/music_battle_act1_5-4dca230ab05cbe534fa617631cc0bd7b6a9b52e4ae92b578babc4ee6957966ac.mp3",
+      "sha256": "4dca230ab05cbe534fa617631cc0bd7b6a9b52e4ae92b578babc4ee6957966ac",
       "timeline": "537a71121f286601f12836caf903a43578f4b32fe28a2f5550d974b573ae41f3"
     },
     "music_battle_act1_5_calm": {
-      "url": "assets/audio/versioned/music/music_battle_act1_5_calm-dc074a74d0c12b4bf3c775c8b8be1032454c4aa44bd5a3d4de13eb49134b9aab.mp3",
-      "sha256": "dc074a74d0c12b4bf3c775c8b8be1032454c4aa44bd5a3d4de13eb49134b9aab",
+      "url": "assets/audio/versioned/music/music_battle_act1_5_calm-e176e2b2c386753d79552b8fac4d168d288d8779ed61db74ba60d614a51655f8.mp3",
+      "sha256": "e176e2b2c386753d79552b8fac4d168d288d8779ed61db74ba60d614a51655f8",
       "timeline": "537a71121f286601f12836caf903a43578f4b32fe28a2f5550d974b573ae41f3"
     },
     "music_battle_act1_calm": {
-      "url": "assets/audio/versioned/music/music_battle_act1_calm-bd60618d3763a154199ac8380e2ad1f800d07e38e44c48b8d5d4344cc0b5945a.mp3",
-      "sha256": "bd60618d3763a154199ac8380e2ad1f800d07e38e44c48b8d5d4344cc0b5945a",
+      "url": "assets/audio/versioned/music/music_battle_act1_calm-52fd2f7af07ea19b920920a37242ef0ff2f0c5d40d9f14ed3251c95971e061e7.mp3",
+      "sha256": "52fd2f7af07ea19b920920a37242ef0ff2f0c5d40d9f14ed3251c95971e061e7",
       "timeline": "8f3640170f2442166a225cd3696c681b58cd6fd728c2e0ae3e6593fa5b22d8a1"
     },
     "music_battle_act2": {
-      "url": "assets/audio/versioned/music/music_battle_act2-8bd276ab3647399a60a1de0f64be2aee08aaed88450f4e4fca6604812fdfdbea.mp3",
-      "sha256": "8bd276ab3647399a60a1de0f64be2aee08aaed88450f4e4fca6604812fdfdbea",
+      "url": "assets/audio/versioned/music/music_battle_act2-ace6b3a7d73be53982c8e38484939aaf6e52e22d82087c34218b2b26148c3d35.mp3",
+      "sha256": "ace6b3a7d73be53982c8e38484939aaf6e52e22d82087c34218b2b26148c3d35",
       "timeline": "e23a1d4be1f77683893a828dd5fd3b978c870c5903cc432774ca86ffe210aea6"
     },
     "music_battle_act2_2": {
-      "url": "assets/audio/versioned/music/music_battle_act2_2-85c3acf31326ab67db291da0d6374af610b7121db6b568daddf6dce4e3052b99.mp3",
-      "sha256": "85c3acf31326ab67db291da0d6374af610b7121db6b568daddf6dce4e3052b99",
+      "url": "assets/audio/versioned/music/music_battle_act2_2-d4b006d62cd161f247494286cdb8d4cacc859a295df6e9237dc658d6cffb32b8.mp3",
+      "sha256": "d4b006d62cd161f247494286cdb8d4cacc859a295df6e9237dc658d6cffb32b8",
       "timeline": "d709d8cc1c7a9b5c9af5ebfdb4371fd4e76ab0f9641343feb2c90e7e8058ee59"
     },
     "music_battle_act2_2_calm": {
-      "url": "assets/audio/versioned/music/music_battle_act2_2_calm-c214cb406a8dadd4d5040518ef8f2a5392de8a8858fd1d62b2ab63eddd5aed9f.mp3",
-      "sha256": "c214cb406a8dadd4d5040518ef8f2a5392de8a8858fd1d62b2ab63eddd5aed9f",
+      "url": "assets/audio/versioned/music/music_battle_act2_2_calm-7d4b9bf70816e1e80e329bb99759c2d269f33113b73f4b1ddb3253cb5d2b2a63.mp3",
+      "sha256": "7d4b9bf70816e1e80e329bb99759c2d269f33113b73f4b1ddb3253cb5d2b2a63",
       "timeline": "d709d8cc1c7a9b5c9af5ebfdb4371fd4e76ab0f9641343feb2c90e7e8058ee59"
     },
     "music_battle_act2_3": {
-      "url": "assets/audio/versioned/music/music_battle_act2_3-0ab21b117e1be33c990b1a23c58f404bb85824282724eb9dd73183a39ac7ab5a.mp3",
-      "sha256": "0ab21b117e1be33c990b1a23c58f404bb85824282724eb9dd73183a39ac7ab5a",
+      "url": "assets/audio/versioned/music/music_battle_act2_3-612c49700a6cdb2b1fdba1f23096143ae58d54965c2118aed3c58efb4d0f490a.mp3",
+      "sha256": "612c49700a6cdb2b1fdba1f23096143ae58d54965c2118aed3c58efb4d0f490a",
       "timeline": "d9f2c403111bf782d17db7ee568d97341fcba40707982d5e5480d32c4383dd9c"
     },
     "music_battle_act2_3_calm": {
-      "url": "assets/audio/versioned/music/music_battle_act2_3_calm-f827c534b84689de2b714e7c1fd31da3085170f78a2f61d1bd7f9e3c3d3da851.mp3",
-      "sha256": "f827c534b84689de2b714e7c1fd31da3085170f78a2f61d1bd7f9e3c3d3da851",
+      "url": "assets/audio/versioned/music/music_battle_act2_3_calm-961d7c6debc4fc91ad0780360baa6f2ad68434b300156f26c4a6661a085daa88.mp3",
+      "sha256": "961d7c6debc4fc91ad0780360baa6f2ad68434b300156f26c4a6661a085daa88",
       "timeline": "d9f2c403111bf782d17db7ee568d97341fcba40707982d5e5480d32c4383dd9c"
     },
     "music_battle_act2_4": {
-      "url": "assets/audio/versioned/music/music_battle_act2_4-f90e88cd787cfa43847a1ce5f0adc7e39ce34dc07d4341728130de8a0f4e0e45.mp3",
-      "sha256": "f90e88cd787cfa43847a1ce5f0adc7e39ce34dc07d4341728130de8a0f4e0e45",
+      "url": "assets/audio/versioned/music/music_battle_act2_4-9469bbc4cc02b56d02ca6610460edaedcf86ce8c645d925833385a5fbb1ee5c5.mp3",
+      "sha256": "9469bbc4cc02b56d02ca6610460edaedcf86ce8c645d925833385a5fbb1ee5c5",
       "timeline": "30302215eb0432184cf082e42c0268aab7b4d63531a79605a491ebfbfe934701"
     },
     "music_battle_act2_4_calm": {
-      "url": "assets/audio/versioned/music/music_battle_act2_4_calm-4e241b57870b9ee05e87a3170ca19cfb831a994d392a748a69bc387cb48d2f2b.mp3",
-      "sha256": "4e241b57870b9ee05e87a3170ca19cfb831a994d392a748a69bc387cb48d2f2b",
+      "url": "assets/audio/versioned/music/music_battle_act2_4_calm-df56cf93dd76a37cb3043a138c4aaa33e2cac0d4cf2e6122d6ad767b3cb2c6a0.mp3",
+      "sha256": "df56cf93dd76a37cb3043a138c4aaa33e2cac0d4cf2e6122d6ad767b3cb2c6a0",
       "timeline": "30302215eb0432184cf082e42c0268aab7b4d63531a79605a491ebfbfe934701"
     },
     "music_battle_act2_calm": {
-      "url": "assets/audio/versioned/music/music_battle_act2_calm-88b913caf0bef38a6fe2d027aef02f524346912b1e72686a46d46234a744779e.mp3",
-      "sha256": "88b913caf0bef38a6fe2d027aef02f524346912b1e72686a46d46234a744779e",
+      "url": "assets/audio/versioned/music/music_battle_act2_calm-cc9723268a27243aa93cf6674f64582d6efb4061a46c5efba8be221bd3714c92.mp3",
+      "sha256": "cc9723268a27243aa93cf6674f64582d6efb4061a46c5efba8be221bd3714c92",
       "timeline": "e23a1d4be1f77683893a828dd5fd3b978c870c5903cc432774ca86ffe210aea6"
     },
     "music_battle_act3": {
-      "url": "assets/audio/versioned/music/music_battle_act3-234b24738e78e7aff42ebce90fb430aa159b0bdffff9eb3933946f44d5055fb3.mp3",
-      "sha256": "234b24738e78e7aff42ebce90fb430aa159b0bdffff9eb3933946f44d5055fb3",
+      "url": "assets/audio/versioned/music/music_battle_act3-8f09bddc01c17cc5cc41783b846ed09e0661662648c404b1c3f607297ecdd999.mp3",
+      "sha256": "8f09bddc01c17cc5cc41783b846ed09e0661662648c404b1c3f607297ecdd999",
       "timeline": "419a192602100eb05bd87c8cae4487ed7357a60f6c45c82e76660e302170aacf"
     },
     "music_battle_act3_2": {
-      "url": "assets/audio/versioned/music/music_battle_act3_2-3732f33336030fcf63ced22450b792c1f5f3d03186ab36b50407c881ebbe579a.mp3",
-      "sha256": "3732f33336030fcf63ced22450b792c1f5f3d03186ab36b50407c881ebbe579a",
+      "url": "assets/audio/versioned/music/music_battle_act3_2-a66df8671799bf1123757eab83c764f8b34e70c64cd8b12d4debbec1e10cbe1a.mp3",
+      "sha256": "a66df8671799bf1123757eab83c764f8b34e70c64cd8b12d4debbec1e10cbe1a",
       "timeline": "7d397e206cd0a4d32c83da99f286f49c444c0ea093032ee21c9803cc05dabeb7"
     },
     "music_battle_act3_2_calm": {
-      "url": "assets/audio/versioned/music/music_battle_act3_2_calm-eae31e681c9a154419bc4f77064e41ac1245b10727b34e4b41ebb64ae5d6da68.mp3",
-      "sha256": "eae31e681c9a154419bc4f77064e41ac1245b10727b34e4b41ebb64ae5d6da68",
+      "url": "assets/audio/versioned/music/music_battle_act3_2_calm-0234bd3e620fb3083de0873b63cbd4559924469293763339c936f5087367bbd0.mp3",
+      "sha256": "0234bd3e620fb3083de0873b63cbd4559924469293763339c936f5087367bbd0",
       "timeline": "7d397e206cd0a4d32c83da99f286f49c444c0ea093032ee21c9803cc05dabeb7"
     },
     "music_battle_act3_3": {
-      "url": "assets/audio/versioned/music/music_battle_act3_3-7938f7f37337347932eac78f231492a4087d9c96b314abe2cd0998cfc8878228.mp3",
-      "sha256": "7938f7f37337347932eac78f231492a4087d9c96b314abe2cd0998cfc8878228",
+      "url": "assets/audio/versioned/music/music_battle_act3_3-acc2170ed024a85e19c01e4e284c9122d144839b9c98e20711fa37a3dbc20640.mp3",
+      "sha256": "acc2170ed024a85e19c01e4e284c9122d144839b9c98e20711fa37a3dbc20640",
       "timeline": "b7b50ab0966aed8435b0335f23cb36c9f78f1ea3084748bb5de3c8e66dc37f95"
     },
     "music_battle_act3_3_calm": {
-      "url": "assets/audio/versioned/music/music_battle_act3_3_calm-75ed7df155b7f9591d6ddfc0ffb0d8b368131b05c8d53a5c72009f4ff993e90a.mp3",
-      "sha256": "75ed7df155b7f9591d6ddfc0ffb0d8b368131b05c8d53a5c72009f4ff993e90a",
+      "url": "assets/audio/versioned/music/music_battle_act3_3_calm-75d24dd87fc5597585ce3221fc8c060501e8d508f9db9594d40c1b648bf3ad55.mp3",
+      "sha256": "75d24dd87fc5597585ce3221fc8c060501e8d508f9db9594d40c1b648bf3ad55",
       "timeline": "b7b50ab0966aed8435b0335f23cb36c9f78f1ea3084748bb5de3c8e66dc37f95"
     },
     "music_battle_act3_4": {
-      "url": "assets/audio/versioned/music/music_battle_act3_4-034ffe2632de5467e98aa5268c5bf42a40f2ad4494e9afdf1ba90f7630b9740c.mp3",
-      "sha256": "034ffe2632de5467e98aa5268c5bf42a40f2ad4494e9afdf1ba90f7630b9740c",
+      "url": "assets/audio/versioned/music/music_battle_act3_4-94c41b646fb417d1a11bb5af68db3867b8944848de1498ec71a6a33ee6dc5c58.mp3",
+      "sha256": "94c41b646fb417d1a11bb5af68db3867b8944848de1498ec71a6a33ee6dc5c58",
       "timeline": "584dbb136044c43d1dc23ff46e7850b6d940d437820cab941f1f2d530b20676d"
     },
     "music_battle_act3_4_calm": {
-      "url": "assets/audio/versioned/music/music_battle_act3_4_calm-3f44e0de88edce112e642ccc2b24040c2e46d1f95f96f94b858bdf5ea64835d3.mp3",
-      "sha256": "3f44e0de88edce112e642ccc2b24040c2e46d1f95f96f94b858bdf5ea64835d3",
+      "url": "assets/audio/versioned/music/music_battle_act3_4_calm-c0b985112570b6c39255aafdaa45912ae78f488a24e80029406562ebce98d978.mp3",
+      "sha256": "c0b985112570b6c39255aafdaa45912ae78f488a24e80029406562ebce98d978",
       "timeline": "584dbb136044c43d1dc23ff46e7850b6d940d437820cab941f1f2d530b20676d"
     },
     "music_battle_act3_calm": {
-      "url": "assets/audio/versioned/music/music_battle_act3_calm-51a09ece3ac1d47107240bcebd65d81619ba2b2752a68e76796b6db04bb0ca56.mp3",
-      "sha256": "51a09ece3ac1d47107240bcebd65d81619ba2b2752a68e76796b6db04bb0ca56",
+      "url": "assets/audio/versioned/music/music_battle_act3_calm-7fc4e5d53455aed8d6872c38fdab2a45f17912c0f29c137a4833e5951feca4f2.mp3",
+      "sha256": "7fc4e5d53455aed8d6872c38fdab2a45f17912c0f29c137a4833e5951feca4f2",
       "timeline": "419a192602100eb05bd87c8cae4487ed7357a60f6c45c82e76660e302170aacf"
     },
     "music_battle_act4": {
-      "url": "assets/audio/versioned/music/music_battle_act4-3f30f8a0e3e90fa9429d417e3d0bd0e2602a2db9860f6fd475cf97f6a35d0f43.mp3",
-      "sha256": "3f30f8a0e3e90fa9429d417e3d0bd0e2602a2db9860f6fd475cf97f6a35d0f43",
+      "url": "assets/audio/versioned/music/music_battle_act4-241f99e4ba26481de9ab65f2a79e8687fa68db804bb2e3c38edf3965cfc47c48.mp3",
+      "sha256": "241f99e4ba26481de9ab65f2a79e8687fa68db804bb2e3c38edf3965cfc47c48",
       "timeline": "abe6ac1aa928496fa839b864fdb0616e700f5de310557e6847c6cbdf9deec07d"
     },
     "music_battle_act4_2": {
-      "url": "assets/audio/versioned/music/music_battle_act4_2-1166c09f94aeee56c22015f87550fce2c411924188cb4ce5b3cd990eede95023.mp3",
-      "sha256": "1166c09f94aeee56c22015f87550fce2c411924188cb4ce5b3cd990eede95023",
+      "url": "assets/audio/versioned/music/music_battle_act4_2-2bf20e136a2d734e050821582d1d1786526e33a349b3252a0215cfab044c3065.mp3",
+      "sha256": "2bf20e136a2d734e050821582d1d1786526e33a349b3252a0215cfab044c3065",
       "timeline": "d971c2397ccc33d4b58a812d6269dca10cfc7ede76727cb8c828dbd0cbb257d3"
     },
     "music_battle_act4_2_calm": {
-      "url": "assets/audio/versioned/music/music_battle_act4_2_calm-3269870b3882406906dab2d6f0942e47ecdf74e36b51ca2144cd60d229b7973f.mp3",
-      "sha256": "3269870b3882406906dab2d6f0942e47ecdf74e36b51ca2144cd60d229b7973f",
+      "url": "assets/audio/versioned/music/music_battle_act4_2_calm-c48492f9c28d97b211e9c2938f4b911d42f3ea0d26452ad96a8c15f2113a8c11.mp3",
+      "sha256": "c48492f9c28d97b211e9c2938f4b911d42f3ea0d26452ad96a8c15f2113a8c11",
       "timeline": "d971c2397ccc33d4b58a812d6269dca10cfc7ede76727cb8c828dbd0cbb257d3"
     },
     "music_battle_act4_3": {
-      "url": "assets/audio/versioned/music/music_battle_act4_3-874a936f92887f3302606136903151fd406e8207af2eb532514a74f68fda17cf.mp3",
-      "sha256": "874a936f92887f3302606136903151fd406e8207af2eb532514a74f68fda17cf",
+      "url": "assets/audio/versioned/music/music_battle_act4_3-0b7830f283bba5124df5545405a1f5b3c0d8a253eabfb9e4bf7fe9bffe848918.mp3",
+      "sha256": "0b7830f283bba5124df5545405a1f5b3c0d8a253eabfb9e4bf7fe9bffe848918",
       "timeline": "f19344e2af25ea36d539ab374ed71334aadc5ccf9c7f0a9530a9c4d90f2d9064"
     },
     "music_battle_act4_3_calm": {
-      "url": "assets/audio/versioned/music/music_battle_act4_3_calm-df6c21e5a244644f68723d0224a212021fd1f3194617a5f1f42f73797c7c78f1.mp3",
-      "sha256": "df6c21e5a244644f68723d0224a212021fd1f3194617a5f1f42f73797c7c78f1",
+      "url": "assets/audio/versioned/music/music_battle_act4_3_calm-01d378456b5362ef32019de8a7769d3e119c7b2eacd0dd2f8ba3ac3c799b9be7.mp3",
+      "sha256": "01d378456b5362ef32019de8a7769d3e119c7b2eacd0dd2f8ba3ac3c799b9be7",
       "timeline": "f19344e2af25ea36d539ab374ed71334aadc5ccf9c7f0a9530a9c4d90f2d9064"
     },
     "music_battle_act4_calm": {
-      "url": "assets/audio/versioned/music/music_battle_act4_calm-99e95a34b150dad932e57c4eab0be9e730507aeeb87307638994f1f4d25b621d.mp3",
-      "sha256": "99e95a34b150dad932e57c4eab0be9e730507aeeb87307638994f1f4d25b621d",
+      "url": "assets/audio/versioned/music/music_battle_act4_calm-b166399be62534893e0b51a583176b6cf6b773232bab3e465b1216bf5c45a4fa.mp3",
+      "sha256": "b166399be62534893e0b51a583176b6cf6b773232bab3e465b1216bf5c45a4fa",
       "timeline": "abe6ac1aa928496fa839b864fdb0616e700f5de310557e6847c6cbdf9deec07d"
     },
     "music_battle_broken_sun": {
-      "url": "assets/audio/versioned/music/music_battle_broken_sun-7ce8113bd2c3e80d66db60cb494a09ac66d9161ff0383a25222359c6976c8a37.mp3",
-      "sha256": "7ce8113bd2c3e80d66db60cb494a09ac66d9161ff0383a25222359c6976c8a37",
+      "url": "assets/audio/versioned/music/music_battle_broken_sun-5173e2e148707610ab1828ab97bc6ffeb057d1d62e3e188d2de73b42c773e441.mp3",
+      "sha256": "5173e2e148707610ab1828ab97bc6ffeb057d1d62e3e188d2de73b42c773e441",
       "timeline": "a83b3e9a26f053709829f710b71d7220afd2602b924707b50c978aba0287024f"
     },
     "music_battle_broken_sun_calm": {
-      "url": "assets/audio/versioned/music/music_battle_broken_sun_calm-ee536d90b13d22f1090078d2e109e3cf18cdd66bea87ec515f89b30680a50632.mp3",
-      "sha256": "ee536d90b13d22f1090078d2e109e3cf18cdd66bea87ec515f89b30680a50632",
+      "url": "assets/audio/versioned/music/music_battle_broken_sun_calm-cd9a2137e2146a7b31de560344e9a18c13ce0d5a45d06b7a9eb2a901b55b1f37.mp3",
+      "sha256": "cd9a2137e2146a7b31de560344e9a18c13ce0d5a45d06b7a9eb2a901b55b1f37",
       "timeline": "a83b3e9a26f053709829f710b71d7220afd2602b924707b50c978aba0287024f"
     },
     "music_battle_caravan": {
-      "url": "assets/audio/versioned/music/music_battle_caravan-58b65582626b263a6bf87065e345cb4bebd45d43f129372487ff66dfb96fdce9.mp3",
-      "sha256": "58b65582626b263a6bf87065e345cb4bebd45d43f129372487ff66dfb96fdce9",
+      "url": "assets/audio/versioned/music/music_battle_caravan-d7fd0abebdfeffde4da691739eb90ab5e934db8d328d069d163e929a82d57517.mp3",
+      "sha256": "d7fd0abebdfeffde4da691739eb90ab5e934db8d328d069d163e929a82d57517",
       "timeline": "9065f148824b2fb2ae2288804d46ded8ed42f30e4a460d05e4fa09f2cd83ba44"
     },
     "music_battle_caravan_calm": {
-      "url": "assets/audio/versioned/music/music_battle_caravan_calm-b44ba0c2ba4a5a10b438885d2b2544b4ae06eb2f689ce917efb26fba0f4643a1.mp3",
-      "sha256": "b44ba0c2ba4a5a10b438885d2b2544b4ae06eb2f689ce917efb26fba0f4643a1",
+      "url": "assets/audio/versioned/music/music_battle_caravan_calm-ffd05f16c434bd1229b8dc7aa2cf0dc011a648b1fd1cc4c89cdec621eec064de.mp3",
+      "sha256": "ffd05f16c434bd1229b8dc7aa2cf0dc011a648b1fd1cc4c89cdec621eec064de",
       "timeline": "9065f148824b2fb2ae2288804d46ded8ed42f30e4a460d05e4fa09f2cd83ba44"
     },
     "music_battle_castle": {
-      "url": "assets/audio/versioned/music/music_battle_castle-47c11c5fd4ad318d9c7ed218b9aec200119c60d2a76ef2fea48b7b90cae42b99.mp3",
-      "sha256": "47c11c5fd4ad318d9c7ed218b9aec200119c60d2a76ef2fea48b7b90cae42b99",
+      "url": "assets/audio/versioned/music/music_battle_castle-d0809ec3f167dc028623812e7c0caeb65b981be1dece341e73cdcf73504ac4a1.mp3",
+      "sha256": "d0809ec3f167dc028623812e7c0caeb65b981be1dece341e73cdcf73504ac4a1",
       "timeline": "6ad2fe018a82886622d6dc67d641b198b2d26b0557bf5c16908283a404e8d4da"
     },
     "music_battle_castle_2": {
-      "url": "assets/audio/versioned/music/music_battle_castle_2-eed705a596b12bffa9c5e3f342d0969b2213753219066c80977b4fe2c6842f3c.mp3",
-      "sha256": "eed705a596b12bffa9c5e3f342d0969b2213753219066c80977b4fe2c6842f3c",
+      "url": "assets/audio/versioned/music/music_battle_castle_2-89ebc82f88d1ce1198b4378b5e5516702180ec3b5755f4979d6bead4d11fea40.mp3",
+      "sha256": "89ebc82f88d1ce1198b4378b5e5516702180ec3b5755f4979d6bead4d11fea40",
       "timeline": "3a2e0641ec297f1a9e1ec2bd9b99e0b1f3a38c65f951df037e0235095e89e8f9"
     },
     "music_battle_castle_2_calm": {
-      "url": "assets/audio/versioned/music/music_battle_castle_2_calm-8dd4cdde7791c96f4f35592df13115b4b8bc002cf549c7eecc8150dda49564e1.mp3",
-      "sha256": "8dd4cdde7791c96f4f35592df13115b4b8bc002cf549c7eecc8150dda49564e1",
+      "url": "assets/audio/versioned/music/music_battle_castle_2_calm-e0e2b04f4f5823a7b44af5fe090979a98f522f8366ccaf1855bced71c6bcd765.mp3",
+      "sha256": "e0e2b04f4f5823a7b44af5fe090979a98f522f8366ccaf1855bced71c6bcd765",
       "timeline": "3a2e0641ec297f1a9e1ec2bd9b99e0b1f3a38c65f951df037e0235095e89e8f9"
     },
     "music_battle_castle_calm": {
-      "url": "assets/audio/versioned/music/music_battle_castle_calm-202beefc112c94dc98e3191e88371b21587655f983cd55a0643f22d4c1409a57.mp3",
-      "sha256": "202beefc112c94dc98e3191e88371b21587655f983cd55a0643f22d4c1409a57",
+      "url": "assets/audio/versioned/music/music_battle_castle_calm-6babc5a27a095cc1aae454c2bbb7bf13f8de89926607352ae22cbeab19db87de.mp3",
+      "sha256": "6babc5a27a095cc1aae454c2bbb7bf13f8de89926607352ae22cbeab19db87de",
       "timeline": "6ad2fe018a82886622d6dc67d641b198b2d26b0557bf5c16908283a404e8d4da"
     },
     "music_battle_descent": {
-      "url": "assets/audio/versioned/music/music_battle_descent-93c0d26444a474269b6c163922362a9d593259f5d8923ccdfcde0a92ec858794.mp3",
-      "sha256": "93c0d26444a474269b6c163922362a9d593259f5d8923ccdfcde0a92ec858794",
+      "url": "assets/audio/versioned/music/music_battle_descent-94016b027f931b143690a19ed89014f82950dc536da5bc48728a50f5f229448c.mp3",
+      "sha256": "94016b027f931b143690a19ed89014f82950dc536da5bc48728a50f5f229448c",
       "timeline": "32064e86db0bed8ba99ce4643c5a388c06c98217529a6b9277180f10bca245b3"
     },
     "music_battle_descent_calm": {
-      "url": "assets/audio/versioned/music/music_battle_descent_calm-1cc8c7107076fe77c7776eb8cb530405307855bd4aa37bcc1935c92012dfb122.mp3",
-      "sha256": "1cc8c7107076fe77c7776eb8cb530405307855bd4aa37bcc1935c92012dfb122",
+      "url": "assets/audio/versioned/music/music_battle_descent_calm-96a33f1a8b70bfa57a59bd1b04cebaae39e89b1a54772209a91f02b6359bf414.mp3",
+      "sha256": "96a33f1a8b70bfa57a59bd1b04cebaae39e89b1a54772209a91f02b6359bf414",
       "timeline": "32064e86db0bed8ba99ce4643c5a388c06c98217529a6b9277180f10bca245b3"
     },
     "music_battle_eclipsed": {
-      "url": "assets/audio/versioned/music/music_battle_eclipsed-19248dd4ba5e6ae27d9a54a9a55a5c4016c7dd06f37017728bc31023f809b7aa.mp3",
-      "sha256": "19248dd4ba5e6ae27d9a54a9a55a5c4016c7dd06f37017728bc31023f809b7aa",
+      "url": "assets/audio/versioned/music/music_battle_eclipsed-ed1d2e9bb5bbe790718e6616a2f4e4a94b054d4dd22e6d1aee1e9c66c2ea5a43.mp3",
+      "sha256": "ed1d2e9bb5bbe790718e6616a2f4e4a94b054d4dd22e6d1aee1e9c66c2ea5a43",
       "timeline": "af51c7b2b917201a110906286fea3dfb0578b68e7188acde097b1db47005e751"
     },
     "music_battle_eclipsed_2": {
-      "url": "assets/audio/versioned/music/music_battle_eclipsed_2-ad436a5381fd6297bb5d6ad6f35dccfdcef7812655342f5d541049287f664c35.mp3",
-      "sha256": "ad436a5381fd6297bb5d6ad6f35dccfdcef7812655342f5d541049287f664c35",
+      "url": "assets/audio/versioned/music/music_battle_eclipsed_2-1c4a0f963efe0ccf380feff82a436b508265cb750263c90e21149d54057f7726.mp3",
+      "sha256": "1c4a0f963efe0ccf380feff82a436b508265cb750263c90e21149d54057f7726",
       "timeline": "c802d53f82027d4951adfd246120f62f06573fff3889cc44873669b08ad923eb"
     },
     "music_battle_eclipsed_2_calm": {
-      "url": "assets/audio/versioned/music/music_battle_eclipsed_2_calm-6bac6c8b845ca732ff14566dc3d009a66f4c3abbad7a2d55199c76463c14cad3.mp3",
-      "sha256": "6bac6c8b845ca732ff14566dc3d009a66f4c3abbad7a2d55199c76463c14cad3",
+      "url": "assets/audio/versioned/music/music_battle_eclipsed_2_calm-284ead71af84293d761c5f26ee576961714a43165c8e13905d3a312319edf6fd.mp3",
+      "sha256": "284ead71af84293d761c5f26ee576961714a43165c8e13905d3a312319edf6fd",
       "timeline": "c802d53f82027d4951adfd246120f62f06573fff3889cc44873669b08ad923eb"
     },
     "music_battle_eclipsed_calm": {
-      "url": "assets/audio/versioned/music/music_battle_eclipsed_calm-080abbd51623bc76770ce59aed5044dbc46d58aecb4372e2cfcbb6a6b59d72ac.mp3",
-      "sha256": "080abbd51623bc76770ce59aed5044dbc46d58aecb4372e2cfcbb6a6b59d72ac",
+      "url": "assets/audio/versioned/music/music_battle_eclipsed_calm-1a1d864c46fb4079d82d3f82da2d558f1b95fa752cc8a589dec64341a6d3282d.mp3",
+      "sha256": "1a1d864c46fb4079d82d3f82da2d558f1b95fa752cc8a589dec64341a6d3282d",
       "timeline": "af51c7b2b917201a110906286fea3dfb0578b68e7188acde097b1db47005e751"
     },
     "music_battle_elite": {
-      "url": "assets/audio/versioned/music/music_battle_elite-fc8e0d47ddcc1d483a3485bb079b324b3275bbdf0c59d7170a3bd634c547f25f.mp3",
-      "sha256": "fc8e0d47ddcc1d483a3485bb079b324b3275bbdf0c59d7170a3bd634c547f25f",
+      "url": "assets/audio/versioned/music/music_battle_elite-fc246074d46a192c4ae39c03447926f269a3a42497583789bd09a100d8396afa.mp3",
+      "sha256": "fc246074d46a192c4ae39c03447926f269a3a42497583789bd09a100d8396afa",
       "timeline": "9c6d10af9340ee3a712e18fc6e52bc4ab6a47c741f1735c5b33106d353e3b0c6"
     },
     "music_battle_elite_act2": {
-      "url": "assets/audio/versioned/music/music_battle_elite_act2-8ee788fc98a48a460063ae0b0bad7f96000b087b434eb3d0c556ddd20d5470dd.mp3",
-      "sha256": "8ee788fc98a48a460063ae0b0bad7f96000b087b434eb3d0c556ddd20d5470dd",
+      "url": "assets/audio/versioned/music/music_battle_elite_act2-872db00cfe30ac17d42bcff6da2c49fb49ec191ee8079532792b4981ec62bfcd.mp3",
+      "sha256": "872db00cfe30ac17d42bcff6da2c49fb49ec191ee8079532792b4981ec62bfcd",
       "timeline": "c3db2ad9ab1de499856e7a2db4264fd3a87ab879f9e34fc61d01e56d810bc54f"
     },
     "music_battle_elite_act2_calm": {
-      "url": "assets/audio/versioned/music/music_battle_elite_act2_calm-6eef1609e4368988806b26bc029949da76dfce38e718869b541917ead2ed0878.mp3",
-      "sha256": "6eef1609e4368988806b26bc029949da76dfce38e718869b541917ead2ed0878",
+      "url": "assets/audio/versioned/music/music_battle_elite_act2_calm-7b292452c92601ff20dcdaf7f41227d8ceeae1994c94376c19378b633afbb8a2.mp3",
+      "sha256": "7b292452c92601ff20dcdaf7f41227d8ceeae1994c94376c19378b633afbb8a2",
       "timeline": "c3db2ad9ab1de499856e7a2db4264fd3a87ab879f9e34fc61d01e56d810bc54f"
     },
     "music_battle_elite_act3": {
-      "url": "assets/audio/versioned/music/music_battle_elite_act3-cb49bf7d7183ae42fa008cdd06cb935b90ff32b6dc8f71776e805474eaf3288e.mp3",
-      "sha256": "cb49bf7d7183ae42fa008cdd06cb935b90ff32b6dc8f71776e805474eaf3288e",
+      "url": "assets/audio/versioned/music/music_battle_elite_act3-53e82206af6b0160d7bed7180d1559aa762a3b975bb509adcad1fba3681a89e0.mp3",
+      "sha256": "53e82206af6b0160d7bed7180d1559aa762a3b975bb509adcad1fba3681a89e0",
       "timeline": "c9fca1e450a6762f62d5aa8d608842cc1a4af4bd16fe8bb3cf9fb95ab7081e6a"
     },
     "music_battle_elite_act3_calm": {
-      "url": "assets/audio/versioned/music/music_battle_elite_act3_calm-0210b4629e7d61abb17fd8ccbec9dd51a23ab4280f5af343a6679229ea8e2d07.mp3",
-      "sha256": "0210b4629e7d61abb17fd8ccbec9dd51a23ab4280f5af343a6679229ea8e2d07",
+      "url": "assets/audio/versioned/music/music_battle_elite_act3_calm-3a0830c603e886ef5ee548590f86d8f8269a06353ae736a25201ae258ef37b87.mp3",
+      "sha256": "3a0830c603e886ef5ee548590f86d8f8269a06353ae736a25201ae258ef37b87",
       "timeline": "c9fca1e450a6762f62d5aa8d608842cc1a4af4bd16fe8bb3cf9fb95ab7081e6a"
     },
     "music_battle_elite_act4": {
-      "url": "assets/audio/versioned/music/music_battle_elite_act4-2867bf16ca4d591ffa888a26884ffaf7a248d2e214b44d8a14e953ccbd0fdf03.mp3",
-      "sha256": "2867bf16ca4d591ffa888a26884ffaf7a248d2e214b44d8a14e953ccbd0fdf03",
+      "url": "assets/audio/versioned/music/music_battle_elite_act4-a962d3e0eecf7ca57a8757d6319a801d3a877d293fb8dbcf98a51be9b3567aae.mp3",
+      "sha256": "a962d3e0eecf7ca57a8757d6319a801d3a877d293fb8dbcf98a51be9b3567aae",
       "timeline": "a8cd36d1b79cc9fa0010fd7695b426f31a1604408156c9e3613e66b5ba4245ed"
     },
     "music_battle_elite_act4_calm": {
-      "url": "assets/audio/versioned/music/music_battle_elite_act4_calm-3856e2a8b472a299f80a44ead272c250090f822568ebaf9c21ab7a6448ebc2e5.mp3",
-      "sha256": "3856e2a8b472a299f80a44ead272c250090f822568ebaf9c21ab7a6448ebc2e5",
+      "url": "assets/audio/versioned/music/music_battle_elite_act4_calm-4e17e9d7527e651507328583d524d91e9cf3e99d5c404aba69093922f20d8093.mp3",
+      "sha256": "4e17e9d7527e651507328583d524d91e9cf3e99d5c404aba69093922f20d8093",
       "timeline": "a8cd36d1b79cc9fa0010fd7695b426f31a1604408156c9e3613e66b5ba4245ed"
     },
     "music_battle_elite_calm": {
-      "url": "assets/audio/versioned/music/music_battle_elite_calm-5b0218e76008c5489be3443982933f516c3ac92aed607fa1e9f277884f632510.mp3",
-      "sha256": "5b0218e76008c5489be3443982933f516c3ac92aed607fa1e9f277884f632510",
+      "url": "assets/audio/versioned/music/music_battle_elite_calm-830ba7736848fd37c4ec269fa6c3c7228d6db408d257a870bca1c07f535cdd9c.mp3",
+      "sha256": "830ba7736848fd37c4ec269fa6c3c7228d6db408d257a870bca1c07f535cdd9c",
       "timeline": "9c6d10af9340ee3a712e18fc6e52bc4ab6a47c741f1735c5b33106d353e3b0c6"
     },
     "music_battle_escape": {
-      "url": "assets/audio/versioned/music/music_battle_escape-1af869151b6218b2884d65038d514773f7db2beb2bbe78d3241e6f167b3d7d23.mp3",
-      "sha256": "1af869151b6218b2884d65038d514773f7db2beb2bbe78d3241e6f167b3d7d23",
+      "url": "assets/audio/versioned/music/music_battle_escape-11f5594cea32c915b52f1b675b223db59ff67283f576ed29605a7ec04fbbadda.mp3",
+      "sha256": "11f5594cea32c915b52f1b675b223db59ff67283f576ed29605a7ec04fbbadda",
       "timeline": "1fec16b66eee476d85a328295285ec4a195a6e5dff388939b3d1f53c944882cc"
     },
     "music_battle_escape_2": {
-      "url": "assets/audio/versioned/music/music_battle_escape_2-c442922c241bf6d930f16b51a32345a2158261ccdcb389959fe04c8c26ac5e71.mp3",
-      "sha256": "c442922c241bf6d930f16b51a32345a2158261ccdcb389959fe04c8c26ac5e71",
+      "url": "assets/audio/versioned/music/music_battle_escape_2-e988957479342e8ed742a177799107a5a811d879da9996365e15151caba78c95.mp3",
+      "sha256": "e988957479342e8ed742a177799107a5a811d879da9996365e15151caba78c95",
       "timeline": "3e3330e2056eabd37764b3ab4b6bd8ab2bdc5f14f5dd040417611ccdbacd6e49"
     },
     "music_battle_escape_2_calm": {
-      "url": "assets/audio/versioned/music/music_battle_escape_2_calm-c42ea6b9bf07aa9a75a000bdc0eb89f6fcf870d9c066a5727295c52639d67f6b.mp3",
-      "sha256": "c42ea6b9bf07aa9a75a000bdc0eb89f6fcf870d9c066a5727295c52639d67f6b",
+      "url": "assets/audio/versioned/music/music_battle_escape_2_calm-85eed6ba5b28499576079c0bc79bb8eaa409d8311bf1a6b31dfcbbdd536d7a12.mp3",
+      "sha256": "85eed6ba5b28499576079c0bc79bb8eaa409d8311bf1a6b31dfcbbdd536d7a12",
       "timeline": "3e3330e2056eabd37764b3ab4b6bd8ab2bdc5f14f5dd040417611ccdbacd6e49"
     },
     "music_battle_escape_calm": {
-      "url": "assets/audio/versioned/music/music_battle_escape_calm-df227a11181e61a8a1a25711723c77d670cfdb40f5a4d54b0a85ee534a75ef26.mp3",
-      "sha256": "df227a11181e61a8a1a25711723c77d670cfdb40f5a4d54b0a85ee534a75ef26",
+      "url": "assets/audio/versioned/music/music_battle_escape_calm-75885f48a15fcbc253bd77ae7463de14560edebe0ba19eae596cbd2d65d45fbd.mp3",
+      "sha256": "75885f48a15fcbc253bd77ae7463de14560edebe0ba19eae596cbd2d65d45fbd",
       "timeline": "1fec16b66eee476d85a328295285ec4a195a6e5dff388939b3d1f53c944882cc"
     },
     "music_battle_fog": {
-      "url": "assets/audio/versioned/music/music_battle_fog-bd7c4f64db7bc023480ccb2cdaed69547a8ce910ac8ddb4660401f3e939d2e60.mp3",
-      "sha256": "bd7c4f64db7bc023480ccb2cdaed69547a8ce910ac8ddb4660401f3e939d2e60",
+      "url": "assets/audio/versioned/music/music_battle_fog-5f1301269703d324bdf3706c9fce58befc4afbf39dc0501a8d6c10bbc32dd43c.mp3",
+      "sha256": "5f1301269703d324bdf3706c9fce58befc4afbf39dc0501a8d6c10bbc32dd43c",
       "timeline": "c5e4c5eadc6e29896254c0457db9d5273f27187ed56651282783a13c28657ba7"
     },
     "music_battle_fog_2": {
-      "url": "assets/audio/versioned/music/music_battle_fog_2-9febef562b6f98417b21d9983ca8f91990b27886d5150efbdf5978d3b32de424.mp3",
-      "sha256": "9febef562b6f98417b21d9983ca8f91990b27886d5150efbdf5978d3b32de424",
+      "url": "assets/audio/versioned/music/music_battle_fog_2-4287bb7c58cefd0b20fd3215553fe8e5200ad078839a5b4ea2f1977e66da2e2d.mp3",
+      "sha256": "4287bb7c58cefd0b20fd3215553fe8e5200ad078839a5b4ea2f1977e66da2e2d",
       "timeline": "3bc4d6f838e5d39c57ee1de9e3f9112876a18a5910d5240355bc2b5ea8bd9b14"
     },
     "music_battle_fog_2_calm": {
-      "url": "assets/audio/versioned/music/music_battle_fog_2_calm-c3da407225b31739fc3269645783dd16599f16d1e7ad6ec83f1a51283cc3f00d.mp3",
-      "sha256": "c3da407225b31739fc3269645783dd16599f16d1e7ad6ec83f1a51283cc3f00d",
+      "url": "assets/audio/versioned/music/music_battle_fog_2_calm-8f1cc5ad11a58c0a0b75381631e7f8a26c9ade5c37752919186aba8fecf002cb.mp3",
+      "sha256": "8f1cc5ad11a58c0a0b75381631e7f8a26c9ade5c37752919186aba8fecf002cb",
       "timeline": "3bc4d6f838e5d39c57ee1de9e3f9112876a18a5910d5240355bc2b5ea8bd9b14"
     },
     "music_battle_fog_calm": {
-      "url": "assets/audio/versioned/music/music_battle_fog_calm-392e384bd8fc9cb61131a0f8f6201d3be038df1e9ea272fe1f95ac2659e6336b.mp3",
-      "sha256": "392e384bd8fc9cb61131a0f8f6201d3be038df1e9ea272fe1f95ac2659e6336b",
+      "url": "assets/audio/versioned/music/music_battle_fog_calm-bf2c0fb40f3214e351245f75a448b2c2ce48b32756c75d1a468862508ee49f54.mp3",
+      "sha256": "bf2c0fb40f3214e351245f75a448b2c2ce48b32756c75d1a468862508ee49f54",
       "timeline": "c5e4c5eadc6e29896254c0457db9d5273f27187ed56651282783a13c28657ba7"
     },
     "music_battle_rescue": {
-      "url": "assets/audio/versioned/music/music_battle_rescue-b8830ba625be163d81f47196a5aa87b34cdfa5235901f0128c7ab15533c6a94d.mp3",
-      "sha256": "b8830ba625be163d81f47196a5aa87b34cdfa5235901f0128c7ab15533c6a94d",
+      "url": "assets/audio/versioned/music/music_battle_rescue-dc61049f3065406b63dedb0a244d3feb343981c8d4a98772b3414bbec1bb8044.mp3",
+      "sha256": "dc61049f3065406b63dedb0a244d3feb343981c8d4a98772b3414bbec1bb8044",
       "timeline": "1a0874699b50f14d543d4d1bae3e807cd52bf666ee15dc78a2284e7df813a981"
     },
     "music_battle_rescue_2": {
-      "url": "assets/audio/versioned/music/music_battle_rescue_2-6494d336ab9dc042998dbbae6a6567b959954bdfb5dd9f25d61dc11bdbfb7750.mp3",
-      "sha256": "6494d336ab9dc042998dbbae6a6567b959954bdfb5dd9f25d61dc11bdbfb7750",
+      "url": "assets/audio/versioned/music/music_battle_rescue_2-f1d59beccdfa341c214fb13cdf2fe0141c2bbb463d752b394f99cddfe9664b75.mp3",
+      "sha256": "f1d59beccdfa341c214fb13cdf2fe0141c2bbb463d752b394f99cddfe9664b75",
       "timeline": "b971b808de167ab3fe513a3cdb4dcd32d7bcf74f33366ac02d9b634c886c7b6e"
     },
     "music_battle_rescue_2_calm": {
-      "url": "assets/audio/versioned/music/music_battle_rescue_2_calm-517bd96ed4a2f6629ccb591d1a0bdd06bf0c5b6815d452c46f8260ad5a89ffc6.mp3",
-      "sha256": "517bd96ed4a2f6629ccb591d1a0bdd06bf0c5b6815d452c46f8260ad5a89ffc6",
+      "url": "assets/audio/versioned/music/music_battle_rescue_2_calm-af1de59f9ef53a1c1d791bc12741f0f8d65c8fcd5b6e6b547f1bdc1ff838be86.mp3",
+      "sha256": "af1de59f9ef53a1c1d791bc12741f0f8d65c8fcd5b6e6b547f1bdc1ff838be86",
       "timeline": "b971b808de167ab3fe513a3cdb4dcd32d7bcf74f33366ac02d9b634c886c7b6e"
     },
     "music_battle_rescue_calm": {
-      "url": "assets/audio/versioned/music/music_battle_rescue_calm-7415ae707d7f1398e2aabbf04d25d6968b54dc882dabe4ad34cbaaf61a0cb0ab.mp3",
-      "sha256": "7415ae707d7f1398e2aabbf04d25d6968b54dc882dabe4ad34cbaaf61a0cb0ab",
+      "url": "assets/audio/versioned/music/music_battle_rescue_calm-b63a069e6a065a72491c3492f98b3131022a89052766d6401270a5c122275fd2.mp3",
+      "sha256": "b63a069e6a065a72491c3492f98b3131022a89052766d6401270a5c122275fd2",
       "timeline": "1a0874699b50f14d543d4d1bae3e807cd52bf666ee15dc78a2284e7df813a981"
     },
     "music_battle_swamp": {
-      "url": "assets/audio/versioned/music/music_battle_swamp-ce6f1f29e2c81abc2c031db518db82aed5ddd2891c94b9d82bc8056b430c4499.mp3",
-      "sha256": "ce6f1f29e2c81abc2c031db518db82aed5ddd2891c94b9d82bc8056b430c4499",
+      "url": "assets/audio/versioned/music/music_battle_swamp-535ab77ea2ceee777313776f74510a83d1b2ae5f4bb2e975d7ccf0932351d94b.mp3",
+      "sha256": "535ab77ea2ceee777313776f74510a83d1b2ae5f4bb2e975d7ccf0932351d94b",
       "timeline": "7c5df240a191bc23b90c295aa2359eaabf95e4779a96e2eb4791f0c0e52c2839"
     },
     "music_battle_swamp_calm": {
-      "url": "assets/audio/versioned/music/music_battle_swamp_calm-08b123ed736ea6b14a608ebbf12da919b04c91f058bbec973d358a9a847cfc18.mp3",
-      "sha256": "08b123ed736ea6b14a608ebbf12da919b04c91f058bbec973d358a9a847cfc18",
+      "url": "assets/audio/versioned/music/music_battle_swamp_calm-5a7a56b69c3bc5579fb555c743263654fcd1608439812d73c295bdb7cfe6c639.mp3",
+      "sha256": "5a7a56b69c3bc5579fb555c743263654fcd1608439812d73c295bdb7cfe6c639",
       "timeline": "7c5df240a191bc23b90c295aa2359eaabf95e4779a96e2eb4791f0c0e52c2839"
     },
     "music_battle_tundra": {
-      "url": "assets/audio/versioned/music/music_battle_tundra-947522536d46188b6c1492748d398f34cba08ecef25a0593c207a10a3a988374.mp3",
-      "sha256": "947522536d46188b6c1492748d398f34cba08ecef25a0593c207a10a3a988374",
+      "url": "assets/audio/versioned/music/music_battle_tundra-2b1b957d69b423913833e15e96a718fa994b2c2a4898addf357e9caf81711d94.mp3",
+      "sha256": "2b1b957d69b423913833e15e96a718fa994b2c2a4898addf357e9caf81711d94",
       "timeline": "ac596352b66b6e20af95f82e39c57b1cb793c3a38085b27e898492c075334107"
     },
     "music_battle_tundra_calm": {
-      "url": "assets/audio/versioned/music/music_battle_tundra_calm-7a11f39fa011ae69225def4432e5154a79a689009b36614498902ce03daf90e4.mp3",
-      "sha256": "7a11f39fa011ae69225def4432e5154a79a689009b36614498902ce03daf90e4",
+      "url": "assets/audio/versioned/music/music_battle_tundra_calm-2ba14b81e963edca326836a52688bfcb3045d765eb53f0e641aa8792788a2a9a.mp3",
+      "sha256": "2ba14b81e963edca326836a52688bfcb3045d765eb53f0e641aa8792788a2a9a",
       "timeline": "ac596352b66b6e20af95f82e39c57b1cb793c3a38085b27e898492c075334107"
     },
     "music_battle_vigil": {
-      "url": "assets/audio/versioned/music/music_battle_vigil-67edaffe91a85567d1930130b9cf1c2c5fbb642384896666183bc0a629e1bbc9.mp3",
-      "sha256": "67edaffe91a85567d1930130b9cf1c2c5fbb642384896666183bc0a629e1bbc9",
+      "url": "assets/audio/versioned/music/music_battle_vigil-57277df89690df38c94024ce53a7562bd9cb87c2871bbbb06a0c8fc7b48d5025.mp3",
+      "sha256": "57277df89690df38c94024ce53a7562bd9cb87c2871bbbb06a0c8fc7b48d5025",
       "timeline": "7f89cfa97f215ae00888283dd51da86f617cbac2f090403eae013a04b203ade2"
     },
     "music_battle_vigil_calm": {
-      "url": "assets/audio/versioned/music/music_battle_vigil_calm-23102af709bd27f549906623c84106e5faa98cada46998b9d7302bbc9bbfe56a.mp3",
-      "sha256": "23102af709bd27f549906623c84106e5faa98cada46998b9d7302bbc9bbfe56a",
+      "url": "assets/audio/versioned/music/music_battle_vigil_calm-764077500554ffb34132dc8925b7617d913626ce290b637554ba8c149b1f3835.mp3",
+      "sha256": "764077500554ffb34132dc8925b7617d913626ce290b637554ba8c149b1f3835",
       "timeline": "7f89cfa97f215ae00888283dd51da86f617cbac2f090403eae013a04b203ade2"
     },
     "music_battle_village": {
-      "url": "assets/audio/versioned/music/music_battle_village-ae8245fa0790a9a4bcd4835d50147c33353401c0916e5a683952c18fb6e4fc62.mp3",
-      "sha256": "ae8245fa0790a9a4bcd4835d50147c33353401c0916e5a683952c18fb6e4fc62",
+      "url": "assets/audio/versioned/music/music_battle_village-330dd303a8d7b88e94576c6aa1bccf15c57fd350f33c8e95396f1e32e831e21d.mp3",
+      "sha256": "330dd303a8d7b88e94576c6aa1bccf15c57fd350f33c8e95396f1e32e831e21d",
       "timeline": "e7556ef3fce77620f881dd15e6b1009fc16d701f7f41ccc86cd166c17339ef8b"
     },
     "music_battle_village_calm": {
-      "url": "assets/audio/versioned/music/music_battle_village_calm-f84a19639c776dfb231f1ed9fdc94f5f92ad2e7f76904068501c5c24b79b7c70.mp3",
-      "sha256": "f84a19639c776dfb231f1ed9fdc94f5f92ad2e7f76904068501c5c24b79b7c70",
+      "url": "assets/audio/versioned/music/music_battle_village_calm-b9ccbb0ea14362cb404b2ccb3cedf1edec668f5ec29a614ca45012799c49026e.mp3",
+      "sha256": "b9ccbb0ea14362cb404b2ccb3cedf1edec668f5ec29a614ca45012799c49026e",
       "timeline": "e7556ef3fce77620f881dd15e6b1009fc16d701f7f41ccc86cd166c17339ef8b"
     },
     "music_battle_volcano": {
-      "url": "assets/audio/versioned/music/music_battle_volcano-31efe28e824bbd03a573a6ae03fe349832da6f62856a352daf206ab870675a67.mp3",
-      "sha256": "31efe28e824bbd03a573a6ae03fe349832da6f62856a352daf206ab870675a67",
+      "url": "assets/audio/versioned/music/music_battle_volcano-6331851d7c621c6edda08833c6743606326c5ebd37d26c5ba7ff6c45dbb9aaa0.mp3",
+      "sha256": "6331851d7c621c6edda08833c6743606326c5ebd37d26c5ba7ff6c45dbb9aaa0",
       "timeline": "6260f0446c6685c1cc8867804cdd51eef568a50a2603a903d4158812ca036e1d"
     },
     "music_battle_volcano_calm": {
-      "url": "assets/audio/versioned/music/music_battle_volcano_calm-4d1de7886f39c5c0c869f10fcb130ba918439b8be94e9a1624e746fc345175e7.mp3",
-      "sha256": "4d1de7886f39c5c0c869f10fcb130ba918439b8be94e9a1624e746fc345175e7",
+      "url": "assets/audio/versioned/music/music_battle_volcano_calm-e6e3924b7fa3b50644c03adcb1e57ae61dfefb0f24e0c9617bb322754e9d4c67.mp3",
+      "sha256": "e6e3924b7fa3b50644c03adcb1e57ae61dfefb0f24e0c9617bb322754e9d4c67",
       "timeline": "6260f0446c6685c1cc8867804cdd51eef568a50a2603a903d4158812ca036e1d"
     },
     "music_boss_act1": {
-      "url": "assets/audio/versioned/music/music_boss_act1-c717ede05c90f96a4b865bb281a44e3b0b2e3373ec1a8db3095691be5004fae5.mp3",
-      "sha256": "c717ede05c90f96a4b865bb281a44e3b0b2e3373ec1a8db3095691be5004fae5",
+      "url": "assets/audio/versioned/music/music_boss_act1-4f84e0b662db38bcdb8e70c1673b69409b6e7cab0c87b50081bb16a428c49c42.mp3",
+      "sha256": "4f84e0b662db38bcdb8e70c1673b69409b6e7cab0c87b50081bb16a428c49c42",
       "timeline": "81f24e60724eaf4b925662b0d74e5279a86d22e059caf4392779c90a9012c147"
     },
     "music_boss_act1_enrage_iron_captain": {
-      "url": "assets/audio/versioned/music/music_boss_act1_enrage_iron_captain-722ba8c40d7f8037801776dc81a0fd2ce2e44dc3c67d841d49b18b58f680b8f4.mp3",
-      "sha256": "722ba8c40d7f8037801776dc81a0fd2ce2e44dc3c67d841d49b18b58f680b8f4",
+      "url": "assets/audio/versioned/music/music_boss_act1_enrage_iron_captain-ffa6b8f3d41946b7d6b2c626222f99bde1a5847508907921dfdbd828a2c5420a.mp3",
+      "sha256": "ffa6b8f3d41946b7d6b2c626222f99bde1a5847508907921dfdbd828a2c5420a",
       "timeline": "81f24e60724eaf4b925662b0d74e5279a86d22e059caf4392779c90a9012c147"
     },
     "music_boss_act2": {
-      "url": "assets/audio/versioned/music/music_boss_act2-f94ba8a41bd3e07f1b563595e289545917c946a46cb0d6947b8a81e737e4f33d.mp3",
-      "sha256": "f94ba8a41bd3e07f1b563595e289545917c946a46cb0d6947b8a81e737e4f33d",
+      "url": "assets/audio/versioned/music/music_boss_act2-88cd0507f99dae94a9faa7c36053606fcb9c3d3d166963eaf9f9c4e33b81fb9c.mp3",
+      "sha256": "88cd0507f99dae94a9faa7c36053606fcb9c3d3d166963eaf9f9c4e33b81fb9c",
       "timeline": "cd856368331f1c89f407304ea7cbf3c553752ab3e3417a5c9bc482a50d37dc87"
     },
     "music_boss_act2_enrage_dark_rider": {
-      "url": "assets/audio/versioned/music/music_boss_act2_enrage_dark_rider-6426abfe33abd95b2ac4a3b71c1938bce90fe2b7f1dc5350f07ca2a724a0c896.mp3",
-      "sha256": "6426abfe33abd95b2ac4a3b71c1938bce90fe2b7f1dc5350f07ca2a724a0c896",
+      "url": "assets/audio/versioned/music/music_boss_act2_enrage_dark_rider-b3f2b7c7be56210de15241681d9a2e7df549c3a3ee6b1c29882204f507ffeeaa.mp3",
+      "sha256": "b3f2b7c7be56210de15241681d9a2e7df549c3a3ee6b1c29882204f507ffeeaa",
       "timeline": "cd856368331f1c89f407304ea7cbf3c553752ab3e3417a5c9bc482a50d37dc87"
     },
     "music_boss_act3": {
-      "url": "assets/audio/versioned/music/music_boss_act3-48c00d892b80e0686b803ddf48ac89ece0bd3cf4e66fb8ace1fc45b14ad0d21d.mp3",
-      "sha256": "48c00d892b80e0686b803ddf48ac89ece0bd3cf4e66fb8ace1fc45b14ad0d21d",
+      "url": "assets/audio/versioned/music/music_boss_act3-32a7d1f687104ed510a66895072696b394acecf22722762bc015c1d2fbdde3e5.mp3",
+      "sha256": "32a7d1f687104ed510a66895072696b394acecf22722762bc015c1d2fbdde3e5",
       "timeline": "03c75827d435ac55e5ba22d0573fb7746aafa4f6f53df0672cf3dd862feaa857"
     },
     "music_boss_act3_enrage_blade_lord": {
-      "url": "assets/audio/versioned/music/music_boss_act3_enrage_blade_lord-9e55bb626b76f04b9fd86c23ebd34d8f8c607fbc414cd2227bd061e414967e04.mp3",
-      "sha256": "9e55bb626b76f04b9fd86c23ebd34d8f8c607fbc414cd2227bd061e414967e04",
+      "url": "assets/audio/versioned/music/music_boss_act3_enrage_blade_lord-4a3039de381739a4bf10d10c38023e8241c493d9066cbe84150b603ad2dda436.mp3",
+      "sha256": "4a3039de381739a4bf10d10c38023e8241c493d9066cbe84150b603ad2dda436",
       "timeline": "03c75827d435ac55e5ba22d0573fb7746aafa4f6f53df0672cf3dd862feaa857"
     },
     "music_boss_archmage": {
-      "url": "assets/audio/versioned/music/music_boss_archmage-b202726fba707809f34aa3fe823ae754f58351ce1809c4dbb92a06cb06cf2396.mp3",
-      "sha256": "b202726fba707809f34aa3fe823ae754f58351ce1809c4dbb92a06cb06cf2396",
+      "url": "assets/audio/versioned/music/music_boss_archmage-52133847b1fc43985c74ecafa18c6d7b135f389bcacf52bb8cd748ffeb99452f.mp3",
+      "sha256": "52133847b1fc43985c74ecafa18c6d7b135f389bcacf52bb8cd748ffeb99452f",
       "timeline": "4554908c5d657a56bcc711a869f14fa7eb2c85b31bc07a4e8060ce02e8fe22e2"
     },
     "music_boss_archmage_enrage_archmage": {
-      "url": "assets/audio/versioned/music/music_boss_archmage_enrage_archmage-4118aca4a4ebfe3326a54779296a39929ca931de2ebd4afce17f4daa76fa3503.mp3",
-      "sha256": "4118aca4a4ebfe3326a54779296a39929ca931de2ebd4afce17f4daa76fa3503",
+      "url": "assets/audio/versioned/music/music_boss_archmage_enrage_archmage-a5c5e8ac3f83c27253584b7f93b7ec441ef89353c43fd69807e5339be1727dc2.mp3",
+      "sha256": "a5c5e8ac3f83c27253584b7f93b7ec441ef89353c43fd69807e5339be1727dc2",
       "timeline": "4554908c5d657a56bcc711a869f14fa7eb2c85b31bc07a4e8060ce02e8fe22e2"
     },
     "music_boss_berserker_king": {
-      "url": "assets/audio/versioned/music/music_boss_berserker_king-ab79151b8bfc663138c5720770659995588c59e85fc70a7bf8265cec7e331405.mp3",
-      "sha256": "ab79151b8bfc663138c5720770659995588c59e85fc70a7bf8265cec7e331405",
+      "url": "assets/audio/versioned/music/music_boss_berserker_king-d32f929e70c9ed40123a54bbd9c2581e9ad7400a183ee3352f3e23cdad7ebd62.mp3",
+      "sha256": "d32f929e70c9ed40123a54bbd9c2581e9ad7400a183ee3352f3e23cdad7ebd62",
       "timeline": "9d1132f52a43049171051cf2ba9ac6ff612d6f8f5d24850b02c74276849dd02e"
     },
     "music_boss_berserker_king_enrage_berserker_king": {
-      "url": "assets/audio/versioned/music/music_boss_berserker_king_enrage_berserker_king-f49edb76761be0207ab405e42a4a0b264921b010c328a8e16c3a2a02042db1dd.mp3",
-      "sha256": "f49edb76761be0207ab405e42a4a0b264921b010c328a8e16c3a2a02042db1dd",
+      "url": "assets/audio/versioned/music/music_boss_berserker_king_enrage_berserker_king-1bc00e253479f52f8da65addd1f6907e5f4c308bfa548d11c20ac3a021d51e00.mp3",
+      "sha256": "1bc00e253479f52f8da65addd1f6907e5f4c308bfa548d11c20ac3a021d51e00",
       "timeline": "9d1132f52a43049171051cf2ba9ac6ff612d6f8f5d24850b02c74276849dd02e"
     },
     "music_boss_emperor": {
-      "url": "assets/audio/versioned/music/music_boss_emperor-e91f7d2c6541ac27c675916f18bb6888eea9c8f4d58e6aa8083e17e1cfc37239.mp3",
-      "sha256": "e91f7d2c6541ac27c675916f18bb6888eea9c8f4d58e6aa8083e17e1cfc37239",
+      "url": "assets/audio/versioned/music/music_boss_emperor-1fb6200e68be7dac2dd8798331e65c25bb34b2152eff36c11ac4eea49f00899d.mp3",
+      "sha256": "1fb6200e68be7dac2dd8798331e65c25bb34b2152eff36c11ac4eea49f00899d",
       "timeline": "a2866cbe969e7f00492148501c6f7646c5682a8b58e17554c5b4adbd4b59960f"
     },
     "music_boss_emperor_enrage_emperor": {
-      "url": "assets/audio/versioned/music/music_boss_emperor_enrage_emperor-1493b6c2dc1484c56f77a1978458c357f976fd4d7d241aa12e77b39546df379b.mp3",
-      "sha256": "1493b6c2dc1484c56f77a1978458c357f976fd4d7d241aa12e77b39546df379b",
+      "url": "assets/audio/versioned/music/music_boss_emperor_enrage_emperor-90e071cd069ead7add1bf1b278c030ae7dba9592c1402890bbf583963b38b20b.mp3",
+      "sha256": "90e071cd069ead7add1bf1b278c030ae7dba9592c1402890bbf583963b38b20b",
       "timeline": "a2866cbe969e7f00492148501c6f7646c5682a8b58e17554c5b4adbd4b59960f"
     },
     "music_boss_entity": {
-      "url": "assets/audio/versioned/music/music_boss_entity-f92346d261b6012533b86bfd883f1eddf1072986fdec02141046f9db8b61ace3.mp3",
-      "sha256": "f92346d261b6012533b86bfd883f1eddf1072986fdec02141046f9db8b61ace3",
+      "url": "assets/audio/versioned/music/music_boss_entity-2cfbf5b894673c89dfea9cc68a2f333731a82579f5a9e599cbb1f117e15c51dd.mp3",
+      "sha256": "2cfbf5b894673c89dfea9cc68a2f333731a82579f5a9e599cbb1f117e15c51dd",
       "timeline": "7d38e805876c02025d8a919ce8e6a2b0f1825cc275a3da0bf1aef318f38db534"
     },
     "music_boss_entity_finale": {
-      "url": "assets/audio/versioned/music/music_boss_entity_finale-8a630a0d9bafc9f2af066d42f2539d3f3a283c9517e54f2d1f205f85a9fd0b40.mp3",
-      "sha256": "8a630a0d9bafc9f2af066d42f2539d3f3a283c9517e54f2d1f205f85a9fd0b40",
+      "url": "assets/audio/versioned/music/music_boss_entity_finale-5df144f66defccf9f24f1f9e446422bbb78accd68d0730211e436f28fff26494.mp3",
+      "sha256": "5df144f66defccf9f24f1f9e446422bbb78accd68d0730211e436f28fff26494",
       "timeline": "b8b1260b76f0a0691b00480f34bfcf699758e9e9e2b17cd8d150d3ec8d8f12d3"
     },
     "music_boss_entity_finale_hum": {
-      "url": "assets/audio/versioned/music/music_boss_entity_finale_hum-be4ff0759486aca1de7f4fb5108523199bc1282c7af367ce3fb2e05f063bc0f2.mp3",
-      "sha256": "be4ff0759486aca1de7f4fb5108523199bc1282c7af367ce3fb2e05f063bc0f2",
+      "url": "assets/audio/versioned/music/music_boss_entity_finale_hum-a846fa0b70bb146c83385ca320dfaa5bfaab9439da00922f84a9aa1a50e49bf8.mp3",
+      "sha256": "a846fa0b70bb146c83385ca320dfaa5bfaab9439da00922f84a9aa1a50e49bf8",
       "timeline": "b8b1260b76f0a0691b00480f34bfcf699758e9e9e2b17cd8d150d3ec8d8f12d3"
     },
     "music_boss_iron_guardian": {
-      "url": "assets/audio/versioned/music/music_boss_iron_guardian-cb73b99e5f97edaba9008bd12a6030e15bfad6f6b9c4f9a5340c0b8543e2600a.mp3",
-      "sha256": "cb73b99e5f97edaba9008bd12a6030e15bfad6f6b9c4f9a5340c0b8543e2600a",
+      "url": "assets/audio/versioned/music/music_boss_iron_guardian-2f8fad2c5b2165be81a75b3eb3e9759fa09a86927043966ae71141fe84894189.mp3",
+      "sha256": "2f8fad2c5b2165be81a75b3eb3e9759fa09a86927043966ae71141fe84894189",
       "timeline": "b5d4f3861cf9abac24b642ae8adaa0b7f5277271d11347dbb8decb4be0169638"
     },
     "music_boss_iron_guardian_enrage_iron_guardian": {
-      "url": "assets/audio/versioned/music/music_boss_iron_guardian_enrage_iron_guardian-836683c1b6109d8a0c474c25b0a605560cc00a2fe62da580806646fd0eb5b273.mp3",
-      "sha256": "836683c1b6109d8a0c474c25b0a605560cc00a2fe62da580806646fd0eb5b273",
+      "url": "assets/audio/versioned/music/music_boss_iron_guardian_enrage_iron_guardian-7cfc3411e877171025e2001fe2380518a8f4f414be009bd0eb7e5680cfeb92f3.mp3",
+      "sha256": "7cfc3411e877171025e2001fe2380518a8f4f414be009bd0eb7e5680cfeb92f3",
       "timeline": "b5d4f3861cf9abac24b642ae8adaa0b7f5277271d11347dbb8decb4be0169638"
     },
     "music_boss_iron_wall": {
-      "url": "assets/audio/versioned/music/music_boss_iron_wall-767ccd412edc7667a819dfb3d816e5ea962932c8a16d51e151139641787736cc.mp3",
-      "sha256": "767ccd412edc7667a819dfb3d816e5ea962932c8a16d51e151139641787736cc",
+      "url": "assets/audio/versioned/music/music_boss_iron_wall-5c38f078c428c33a232b9595e5fddaeaef9fae420083ce62e1e7250e78e6e800.mp3",
+      "sha256": "5c38f078c428c33a232b9595e5fddaeaef9fae420083ce62e1e7250e78e6e800",
       "timeline": "00ca5a244e7c174960fa234f75cbf818a0ad6f77feebaaa02b854904509c4cc0"
     },
     "music_boss_iron_wall_enrage_iron_wall": {
-      "url": "assets/audio/versioned/music/music_boss_iron_wall_enrage_iron_wall-bcf98c0991f94799418bbd4a6a11f53ee88c58e21d8d6c0756288ca75d1e1f69.mp3",
-      "sha256": "bcf98c0991f94799418bbd4a6a11f53ee88c58e21d8d6c0756288ca75d1e1f69",
+      "url": "assets/audio/versioned/music/music_boss_iron_wall_enrage_iron_wall-73636dc05d8522f4321f7d40656aa3eb186f01c113743d932f448b17b35177bc.mp3",
+      "sha256": "73636dc05d8522f4321f7d40656aa3eb186f01c113743d932f448b17b35177bc",
       "timeline": "00ca5a244e7c174960fa234f75cbf818a0ad6f77feebaaa02b854904509c4cc0"
     },
     "music_boss_knight_commander": {
-      "url": "assets/audio/versioned/music/music_boss_knight_commander-f6c76e38788503ca3201ac47ca62a54098ee79279fa7aef972b2fc36552ef303.mp3",
-      "sha256": "f6c76e38788503ca3201ac47ca62a54098ee79279fa7aef972b2fc36552ef303",
+      "url": "assets/audio/versioned/music/music_boss_knight_commander-193c302619202546f70b73c34cab3ad930af8d802d179ebbe1bf90bdfbe0d9dd.mp3",
+      "sha256": "193c302619202546f70b73c34cab3ad930af8d802d179ebbe1bf90bdfbe0d9dd",
       "timeline": "ae18500d778ca0cc967629ac826ed88aa4f187737b44f6a112b2210f34ceb53c"
     },
     "music_boss_knight_commander_enrage_knight_commander": {
-      "url": "assets/audio/versioned/music/music_boss_knight_commander_enrage_knight_commander-052f3c087b2afec598df73b083fd73994735f81691da2d43b40b561cc11ce2a9.mp3",
-      "sha256": "052f3c087b2afec598df73b083fd73994735f81691da2d43b40b561cc11ce2a9",
+      "url": "assets/audio/versioned/music/music_boss_knight_commander_enrage_knight_commander-6d6fdc5d2baf1b6ed013df5abe2f5bfbadbe6545f34e5d7493a2656cf652bdcd.mp3",
+      "sha256": "6d6fdc5d2baf1b6ed013df5abe2f5bfbadbe6545f34e5d7493a2656cf652bdcd",
       "timeline": "ae18500d778ca0cc967629ac826ed88aa4f187737b44f6a112b2210f34ceb53c"
     },
     "music_boss_lieutenant": {
-      "url": "assets/audio/versioned/music/music_boss_lieutenant-3909ec9cca8eef0bb3214d0922e3c206bd97b7440cd17141a9bc6ddedac8ca07.mp3",
-      "sha256": "3909ec9cca8eef0bb3214d0922e3c206bd97b7440cd17141a9bc6ddedac8ca07",
+      "url": "assets/audio/versioned/music/music_boss_lieutenant-7d0fcc79d98ff8d5e1a27af8f7f325408c93117ed3279c6207877db4b7546ebd.mp3",
+      "sha256": "7d0fcc79d98ff8d5e1a27af8f7f325408c93117ed3279c6207877db4b7546ebd",
       "timeline": "d735613b3a000771aa3c20a9342adc10cdd534089d48e5ebb25b7b1e32f502b5"
     },
     "music_boss_lieutenant_enrage_lieutenant": {
-      "url": "assets/audio/versioned/music/music_boss_lieutenant_enrage_lieutenant-45f9e49a661e407c93ef9f46749d8f0ce34f7409d02378f689918fa9f1293a19.mp3",
-      "sha256": "45f9e49a661e407c93ef9f46749d8f0ce34f7409d02378f689918fa9f1293a19",
+      "url": "assets/audio/versioned/music/music_boss_lieutenant_enrage_lieutenant-7ade1940a4331041c60b40d674e8849bfee07efacf1c8ad5aa8845b7f0a6730f.mp3",
+      "sha256": "7ade1940a4331041c60b40d674e8849bfee07efacf1c8ad5aa8845b7f0a6730f",
       "timeline": "d735613b3a000771aa3c20a9342adc10cdd534089d48e5ebb25b7b1e32f502b5"
     },
     "music_boss_warchief": {
-      "url": "assets/audio/versioned/music/music_boss_warchief-6026045865e1f77bfc62e51ff0ea38ebed7b9fd7888ebb95f2399bdde0bbf453.mp3",
-      "sha256": "6026045865e1f77bfc62e51ff0ea38ebed7b9fd7888ebb95f2399bdde0bbf453",
+      "url": "assets/audio/versioned/music/music_boss_warchief-08ea0f114c15b169f99d60206d3ea550a06104f6abc48f8d26c3c95d6c1bd2d1.mp3",
+      "sha256": "08ea0f114c15b169f99d60206d3ea550a06104f6abc48f8d26c3c95d6c1bd2d1",
       "timeline": "be0b2f4cfeecd55efaa42258172b5b742f60ed4b491308b22f585c80ec31861d"
     },
     "music_boss_warchief_enrage_warchief": {
-      "url": "assets/audio/versioned/music/music_boss_warchief_enrage_warchief-4f5c5e5356fa3a2860447a8089c4767bee73816df3905a4754c9915e0df721ed.mp3",
-      "sha256": "4f5c5e5356fa3a2860447a8089c4767bee73816df3905a4754c9915e0df721ed",
+      "url": "assets/audio/versioned/music/music_boss_warchief_enrage_warchief-68efbeb9fb756e2d51281f28866084748705675b971fe9bc69a35c930496aecc.mp3",
+      "sha256": "68efbeb9fb756e2d51281f28866084748705675b971fe9bc69a35c930496aecc",
       "timeline": "be0b2f4cfeecd55efaa42258172b5b742f60ed4b491308b22f585c80ec31861d"
     },
     "music_colosseum": {
-      "url": "assets/audio/versioned/music/music_colosseum-ecf42104b8b53f0c2d15b101828f00b91a333fa122f2c1f1be783c40c74d36bf.mp3",
-      "sha256": "ecf42104b8b53f0c2d15b101828f00b91a333fa122f2c1f1be783c40c74d36bf",
+      "url": "assets/audio/versioned/music/music_colosseum-cebe2aeedd63191d46e9300f583eea46fef2de7a9a2fd73a19ada47e524df3dc.mp3",
+      "sha256": "cebe2aeedd63191d46e9300f583eea46fef2de7a9a2fd73a19ada47e524df3dc",
       "timeline": "62fa6422fe503bcdd9e2b51c66cc5644c8385309f628a869dce0de8023745547"
     },
     "music_defeat": {
-      "url": "assets/audio/versioned/music/music_defeat-96b3706ebff905a4a8717c8ced6d1ec89c3b8474e32d78ac9dda07bf1abfe1ef.mp3",
-      "sha256": "96b3706ebff905a4a8717c8ced6d1ec89c3b8474e32d78ac9dda07bf1abfe1ef",
+      "url": "assets/audio/versioned/music/music_defeat-c3b78df8e5c3384aab11482fb677bc88d7921a17e78c65d4b3c23365f6b5cbbe.mp3",
+      "sha256": "c3b78df8e5c3384aab11482fb677bc88d7921a17e78c65d4b3c23365f6b5cbbe",
       "timeline": "feeb067d8c586a55945bd59189ad105c5ea3ada6062011859598f5f7a61abec4"
     },
     "music_explore_act1": {
-      "url": "assets/audio/versioned/music/music_explore_act1-525583821802fd2f12e382c090d09c4ac28a880f63291f47357860be2cc52705.mp3",
-      "sha256": "525583821802fd2f12e382c090d09c4ac28a880f63291f47357860be2cc52705",
+      "url": "assets/audio/versioned/music/music_explore_act1-78338b6ebbf1edb0b71037b1e1b84c94c85e9af974123909d3bf8bb64dc83639.mp3",
+      "sha256": "78338b6ebbf1edb0b71037b1e1b84c94c85e9af974123909d3bf8bb64dc83639",
       "timeline": "c62aa4459caf10365bb2482f429cc1e757138d75f31d6a528551eb015ccfc252"
     },
     "music_explore_act2": {
-      "url": "assets/audio/versioned/music/music_explore_act2-6a7b8f2c211ea5c977dcfb9726a8ac8ead53966c3e8fdfb87199558923e07704.mp3",
-      "sha256": "6a7b8f2c211ea5c977dcfb9726a8ac8ead53966c3e8fdfb87199558923e07704",
+      "url": "assets/audio/versioned/music/music_explore_act2-d29d77d3f8a7dd4de6744dac65b793bf13f2267257faff8d1854caa0c930ef64.mp3",
+      "sha256": "d29d77d3f8a7dd4de6744dac65b793bf13f2267257faff8d1854caa0c930ef64",
       "timeline": "f9635e9c44218e66cfad26e3fe1830f4ff70b7ddcc88b67c472626471f4ed790"
     },
     "music_explore_act3": {
-      "url": "assets/audio/versioned/music/music_explore_act3-4d471b1eaa6846b74e7abdc3272780b6d8d16d8c7dfccd95ebf24e8c02877428.mp3",
-      "sha256": "4d471b1eaa6846b74e7abdc3272780b6d8d16d8c7dfccd95ebf24e8c02877428",
+      "url": "assets/audio/versioned/music/music_explore_act3-1c42bff658e374b408257a330aa65de8cd442738a373701ba14c8a6fb770f34a.mp3",
+      "sha256": "1c42bff658e374b408257a330aa65de8cd442738a373701ba14c8a6fb770f34a",
       "timeline": "32ab51bf3fc4cac2c6262a40a93793b60173422fa6e71edcb24d790ede20122e"
     },
     "music_explore_act4": {
-      "url": "assets/audio/versioned/music/music_explore_act4-c9260b6e4e7b601dae2ab493cd4661f60adaa9a421d13c105f64fb939dfdcfad.mp3",
-      "sha256": "c9260b6e4e7b601dae2ab493cd4661f60adaa9a421d13c105f64fb939dfdcfad",
+      "url": "assets/audio/versioned/music/music_explore_act4-bd10e0251ed4084b810059baf34ecd2e3bffdfaf2fc8f3752369e198277f9efa.mp3",
+      "sha256": "bd10e0251ed4084b810059baf34ecd2e3bffdfaf2fc8f3752369e198277f9efa",
       "timeline": "14a22bfb0a831b9e52cdb63a607b99e72c72b2e716d0b5e3f860c9bbbde1b298"
     },
     "music_explore_deep": {
-      "url": "assets/audio/versioned/music/music_explore_deep-5ce697cc56233cd5cf842c10a03454918bfbd93de1b85b455981cc201a984f11.mp3",
-      "sha256": "5ce697cc56233cd5cf842c10a03454918bfbd93de1b85b455981cc201a984f11",
+      "url": "assets/audio/versioned/music/music_explore_deep-ba7ccb00e0a29a6773a59c22d32cff2e6777ddf04ded9a171608b42fea36dbe3.mp3",
+      "sha256": "ba7ccb00e0a29a6773a59c22d32cff2e6777ddf04ded9a171608b42fea36dbe3",
       "timeline": "d81a810096fe2b5177c9940073544dc6761bfca05f2313ddf166594666543ad6"
     },
     "music_home_base": {
-      "url": "assets/audio/versioned/music/music_home_base-166339f9d11a8e7583d9c7ab0a0a188174742586abae2c99a6eb7c4140e8fcd8.mp3",
-      "sha256": "166339f9d11a8e7583d9c7ab0a0a188174742586abae2c99a6eb7c4140e8fcd8",
+      "url": "assets/audio/versioned/music/music_home_base-e8eaf86dbeb660b0f9f82488217a91c51e163ad82e5b315e7560bfcd745cb9c7.mp3",
+      "sha256": "e8eaf86dbeb660b0f9f82488217a91c51e163ad82e5b315e7560bfcd745cb9c7",
       "timeline": "046f4ea5e1752bcc62e6635215636b1eee43a892ee4af945ce088db33d3c8570"
     },
     "music_login": {
-      "url": "assets/audio/versioned/music/music_login-cfdd64c25a4c4d96de688ac795e7a625509f4a1ce1459fff1f44c6b08c6dd868.mp3",
-      "sha256": "cfdd64c25a4c4d96de688ac795e7a625509f4a1ce1459fff1f44c6b08c6dd868",
+      "url": "assets/audio/versioned/music/music_login-98026766129a94627208118e4329e3bff60ed7e589cf04bd6d57eecbf47b7ef1.mp3",
+      "sha256": "98026766129a94627208118e4329e3bff60ed7e589cf04bd6d57eecbf47b7ef1",
       "timeline": "deacd0b7b592be164ab00d1e1a3d90aa7e286e05e3a5bee3a63884cd976e9e85"
     },
     "music_loot": {
-      "url": "assets/audio/versioned/music/music_loot-9975ac0d506b7822247dcd6779053e226774fec8b03fc3d841f67ccb071dc3d6.mp3",
-      "sha256": "9975ac0d506b7822247dcd6779053e226774fec8b03fc3d841f67ccb071dc3d6",
+      "url": "assets/audio/versioned/music/music_loot-eb053e01e3a41176811ca805f0ba948f373f3c7387b3fed74236c6748e06e075.mp3",
+      "sha256": "eb053e01e3a41176811ca805f0ba948f373f3c7387b3fed74236c6748e06e075",
       "timeline": "b7fa828c0795989f4c405c5cbcf1838f22bb45308a5236e0b2aeea1927b3209b"
     },
     "music_rest": {
-      "url": "assets/audio/versioned/music/music_rest-943267b1b72cb36619222dfdc90842f4185ed24bc2bd4fc0cd0abd7809143fce.mp3",
-      "sha256": "943267b1b72cb36619222dfdc90842f4185ed24bc2bd4fc0cd0abd7809143fce",
+      "url": "assets/audio/versioned/music/music_rest-cb4ffab11f3b18765a5c4327168085bb06bce83bf62f47f779456394bf46cda8.mp3",
+      "sha256": "cb4ffab11f3b18765a5c4327168085bb06bce83bf62f47f779456394bf46cda8",
       "timeline": "2d625a62789d76e849e04830300944f7e3e82edc81c2712ba2f8df3d9f1bdc2c"
     },
     "music_run_win": {
-      "url": "assets/audio/versioned/music/music_run_win-7e19aa11c2c0c17bbc500128168e68d863c1952c01b776dc04ee72d14fc8bb16.mp3",
-      "sha256": "7e19aa11c2c0c17bbc500128168e68d863c1952c01b776dc04ee72d14fc8bb16",
+      "url": "assets/audio/versioned/music/music_run_win-d78139aa7ed88e8d4cbbb4ac4980f84f5e83f69bea3637f21743860c9a10171f.mp3",
+      "sha256": "d78139aa7ed88e8d4cbbb4ac4980f84f5e83f69bea3637f21743860c9a10171f",
       "timeline": "7191404d40054890a621bf44b711b0faff72256ce807d68fff4e33f9a5fe10a3"
     },
     "music_shop": {
-      "url": "assets/audio/versioned/music/music_shop-9c7989e5a3568bc4fe4a53c13f1621985b3b9c53bcc9dfafa5168ca09d47a430.mp3",
-      "sha256": "9c7989e5a3568bc4fe4a53c13f1621985b3b9c53bcc9dfafa5168ca09d47a430",
+      "url": "assets/audio/versioned/music/music_shop-596a6942245053ac1d56644d2bb9510b93e5a8fa89ba50f775fbe017916932f9.mp3",
+      "sha256": "596a6942245053ac1d56644d2bb9510b93e5a8fa89ba50f775fbe017916932f9",
       "timeline": "7c6d2dfc4b47a27944264822f36e5cc14dfa23f23a5076562e113ed2ca163fe0"
     },
     "music_shrine": {
-      "url": "assets/audio/versioned/music/music_shrine-4bb98eb4c9eda69795380df0c590c15137cbc750a5bc1f9f585a4b8aeb30e6b3.mp3",
-      "sha256": "4bb98eb4c9eda69795380df0c590c15137cbc750a5bc1f9f585a4b8aeb30e6b3",
+      "url": "assets/audio/versioned/music/music_shrine-463aa03e0ca9d0de0911838bcd42a48252a446e72a8014c92530ed7c538db077.mp3",
+      "sha256": "463aa03e0ca9d0de0911838bcd42a48252a446e72a8014c92530ed7c538db077",
       "timeline": "760305e55f011681c60e0fb8648aeb1f978faded85e8155cb699ea11801e4962"
     },
     "music_title": {
-      "url": "assets/audio/versioned/music/music_title-202a03f3c5fb71885576a94d0779e622d9dbafa5a4d38727bc1bcd8292387c1c.mp3",
-      "sha256": "202a03f3c5fb71885576a94d0779e622d9dbafa5a4d38727bc1bcd8292387c1c",
+      "url": "assets/audio/versioned/music/music_title-5de93379d3683589ef3e823387d6478cb7bb7867dc6dcde7aa227cbacf2e0013.mp3",
+      "sha256": "5de93379d3683589ef3e823387d6478cb7bb7867dc6dcde7aa227cbacf2e0013",
       "timeline": "9d7d5c275fe55fcb5cbb3fcfbe1d0fefe7adc006f2f3233e49aa788fdb321373"
     },
     "music_victory": {
-      "url": "assets/audio/versioned/music/music_victory-36e7738b0e5813c6b9fbac1bfc3af3dba221e2ab640a5708fb0f2ae6bb27299e.mp3",
-      "sha256": "36e7738b0e5813c6b9fbac1bfc3af3dba221e2ab640a5708fb0f2ae6bb27299e",
+      "url": "assets/audio/versioned/music/music_victory-ff7ecf4599ec64687377f67dbb89be5286e0448681907da8212e1afcbc8a1ec0.mp3",
+      "sha256": "ff7ecf4599ec64687377f67dbb89be5286e0448681907da8212e1afcbc8a1ec0",
       "timeline": "8fbb6e6dff1ade9afbc7e25a879659431f3e97c854b3b97f15b34f2328c8c42f"
     },
     "sfx_axe": {
