@@ -728,8 +728,10 @@ class Renderer:
 
     # -------------------------------------------------------------- export
     def export(self, key: str, variants=None, out_dir=None, preview_dir=None, mp3=True,
-               quality=4):
+               quality=None):
         s = self.s
+        if quality is None:
+            quality = STINGER_MP3_QUALITY if self.one_shot else LOOP_MP3_QUALITY
         variants = variants or list(s.variants)
         stems = self.stems()
         meta = {}
@@ -860,6 +862,13 @@ def _ir(kind, rt60, predelay, damp, bright):
         _IR_CACHE[k] = dsp.make_ir(rt60=rt60, predelay_ms=predelay, damp_hi=damp,
                                    brightness=bright, seed=11 if kind == 'hall' else 5)
     return _IR_CACHE[k]
+
+
+# LAME VBR quality of the game's files. Loops ship at V6 (about a quarter smaller than
+# V4; side by side, no audible difference, 2026-12-25), the app bundles the same bytes
+# (tools/ios/compactMusic.mjs keeps them). Stingers are short and stay at V4.
+LOOP_MP3_QUALITY = 6
+STINGER_MP3_QUALITY = 4
 
 
 def seam_error_db(f, a, b, win=int(0.5 * SR)):
