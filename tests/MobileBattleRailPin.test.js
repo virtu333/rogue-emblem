@@ -119,6 +119,29 @@ describe('the dock', () => {
     expect(hud.dock.children[0].textContent).toBe('Wait');
   });
 
+  it("offers Finish while a rider's extra move is being chosen, and it ends the turn", () => {
+    const { hud, scene } = hudFor('CANTO_MOVING', null);
+    scene.requestCancel = vi.fn();
+    let action = null;
+    const make = hud.button;
+    hud.button = (label, run, cls) => {
+      if (label === 'Finish here') action = run;
+      return make.call(hud, label, run, cls);
+    };
+    hud.syncDock('CANTO_MOVING');
+    expect(hud.dock.hidden).toBe(false);
+    const finish = hud.dock.children[0];
+    expect(finish.textContent).toBe('Finish here');
+    const press = () => action();
+    press();
+    expect(scene.requestCancel).toHaveBeenCalledWith({ allowPause: false, cancelAction: true });
+    // A stale press, once the move has settled, does nothing.
+    scene.requestCancel.mockClear();
+    scene.battleState = 'PLAYER_IDLE';
+    press();
+    expect(scene.requestCancel).not.toHaveBeenCalled();
+  });
+
   it('holds Wait and a compact Danger in one row in a six-command menu', () => {
     const { hud, scene } = hudFor('UNIT_ACTION_MENU', SIX);
     const wait = hud.menu.items[5];
@@ -200,6 +223,22 @@ describe('End turn on the upright rail', () => {
     expect(uprightBattleRail(env(['portrait-battle-capable'], true))).toBe(false);
     expect(uprightBattleRail(env(['touch-ui'], true))).toBe(false);
     expect(uprightBattleRail({})).toBe(false);
+  });
+
+  it('follows the phone turning, from one query asked once (it runs every frame)', () => {
+    const query = { matches: true };
+    let asked = 0;
+    const classes = ['touch-ui', 'portrait-battle-capable'];
+    const env = {
+      document: { documentElement: { classList: { contains: (c) => classes.includes(c) } } },
+      matchMedia: () => (asked++, query),
+    };
+    expect(uprightBattleRail(env)).toBe(true);
+    query.matches = false; // turned sideways: the live list changes in place
+    expect(uprightBattleRail(env)).toBe(false);
+    query.matches = true;
+    expect(uprightBattleRail(env)).toBe(true);
+    expect(asked).toBe(1);
   });
 
   it('puts End turn beside a compact Danger in one dock row', () => {

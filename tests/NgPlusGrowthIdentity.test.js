@@ -4,17 +4,9 @@
 // come back exactly as they were. Real RunManager and MetaProgressionManager on shipped data.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const store = {};
+const store = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: (k) => (Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null),
-    setItem: (k, v) => {
-      store[k] = String(v);
-    },
-    removeItem: (k) => {
-      delete store[k];
-    },
-  },
+  value: store,
   writable: true,
 });
 
@@ -30,6 +22,7 @@ import {
   runStartOf,
 } from '../src/engine/NgPlusState.js';
 import { rideCandidates } from '../src/engine/NgPlusRun.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const data = loadGameData();
 const META_KEY = getMetaKey(1);
@@ -40,7 +33,7 @@ const META_GROWTHS = { HP: 5, SPD: 10 };
 const multOf = (id) => data.difficulty.modes?.[id]?.growthBonusMultiplier ?? null;
 
 beforeEach(() => {
-  for (const key of Object.keys(store)) delete store[key];
+  store.clear();
 });
 afterEach(() => vi.restoreAllMocks());
 

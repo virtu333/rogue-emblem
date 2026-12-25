@@ -6,7 +6,6 @@ import {
   rollAndApplyTraits,
   rollAndApplyLordTrait,
   applyTraitCreationMods,
-  getTraitNames,
   getTraitRoles,
   getTraitRollWeight,
   isTraitEligible,
@@ -950,15 +949,5 @@ describe('lord traits', () => {
     expect(sera.traits).toEqual(['gifted']);
     expect(sera.stats.MAG).toBe(3);
     expect(sera.traitAttackStat).toBe('MAG');
-  });
-});
-
-describe('getTraitNames', () => {
-  it('comma-joins names', () => {
-    expect(getTraitNames({ traits: ['hardy', 'reckless'] }, traits)).toBe('Hard to Kill, Reckless');
-  });
-  it('empty string when none', () => {
-    expect(getTraitNames({ traits: [] }, traits)).toBe('');
-    expect(getTraitNames({}, traits)).toBe('');
   });
 });

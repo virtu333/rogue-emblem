@@ -16,6 +16,13 @@ vi.mock('phaser', () => ({
 import { BattleScene } from '../src/scenes/BattleScene.js';
 import { NodeMapScene } from '../src/scenes/NodeMapScene.js';
 import { HomeBaseScene } from '../src/scenes/HomeBaseScene.js';
+import { HelpOverlay } from '../src/ui/HelpOverlay.js';
+import { HowToPlayOverlay } from '../src/ui/HowToPlayOverlay.js';
+import { CompendiumOverlay } from '../src/ui/CompendiumOverlay.js';
+import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js';
+import { loadGameData } from './testData.js';
+import { installMenuDom, menuScene } from './helpers/menuDom.js';
+import { newRun } from './eventKit.js';
 
 function createMockEvents() {
   const listeners = {};
@@ -205,62 +212,24 @@ function createMockMobileDom() {
   return { documentMock, leftPanel, rightPanel, rotatePrompt };
 }
 
-function createNodeMapDrawSceneStub(events) {
-  const textObj = createDisplayObject();
-  textObj.width = 120;
-  return {
-    children: { removeAll: vi.fn() },
-    add: {
-      text: vi.fn(() => createDisplayObject()),
-      rectangle: vi.fn(() => createDisplayObject()),
-      circle: vi.fn(() => createDisplayObject()),
-      line: vi.fn(() => createDisplayObject()),
-      image: vi.fn(() => textObj),
-      graphics: vi.fn(() => ({
-        ...createDisplayObject(),
-        lineStyle() {
-          return this;
-        },
-        beginPath() {
-          return this;
-        },
-        moveTo() {
-          return this;
-        },
-        lineTo() {
-          return this;
-        },
-        strokePath() {
-          return this;
-        },
-      })),
+/** The route map as a phone draws it: the real route menu on a fresh run. */
+function createNodeMapScene(events) {
+  const run = newRun();
+  return Object.assign(
+    Object.create(NodeMapScene.prototype),
+    menuScene({ registry: { startupFlags: { isMobile: true } } }),
+    {
+      game: { events },
+      cameras: { main: {} },
+      children: { removeAll: vi.fn() },
+      runManager: run,
+      gameData: run.gameData,
+      isSceneReady: true,
+      requestCancel: vi.fn(),
+      _openRoster: vi.fn(),
+      _unbindInputHandlers: vi.fn(),
     },
-    cameras: { main: { width: 640, height: 480, centerX: 320 } },
-    registry: {
-      get: vi.fn((key) => {
-        if (key === 'startupFlags') return { isMobile: true };
-        return null;
-      }),
-    },
-    game: { events },
-    runManager: {
-      nodeMap: { nodes: [], edges: [] },
-      getAvailableNodes: () => [],
-      roster: [],
-      actIndex: 0,
-      currentAct: 'act1',
-      gold: 0,
-      difficultyModifiers: null,
-    },
-    drawRoster: vi.fn(),
-    requestCancel: vi.fn(),
-    _openRoster: vi.fn(),
-    _unbindInputHandlers: vi.fn(),
-    onNodeClick: vi.fn(),
-    showNodeTooltip: vi.fn(),
-    hideNodeTooltip: vi.fn(),
-    tweens: { add: vi.fn() },
-  };
+  );
 }
 
 describe('MobileControls context stack', () => {
@@ -495,36 +464,6 @@ describe('Overlay show/hide idempotency', () => {
     scene = createMockScene({ events });
   });
 
-  it('HelpOverlay hide() without prior show() does not emit popContext', async () => {
-    const { HelpOverlay } = await import('../src/ui/HelpOverlay.js');
-    const overlay = new HelpOverlay(scene, vi.fn());
-    overlay.hide();
-    expect(popCount).toBe(0);
-  });
-
-  it('HelpOverlay show->hide emits exactly one popContext', async () => {
-    const { HelpOverlay } = await import('../src/ui/HelpOverlay.js');
-    const overlay = new HelpOverlay(scene, vi.fn());
-    overlay.show();
-    overlay.hide();
-    expect(popCount).toBe(1);
-  });
-
-  it('HowToPlayOverlay hide() without prior show() does not emit popContext', async () => {
-    const { HowToPlayOverlay } = await import('../src/ui/HowToPlayOverlay.js');
-    const overlay = new HowToPlayOverlay(scene, vi.fn());
-    overlay.hide();
-    expect(popCount).toBe(0);
-  });
-
-  it('HowToPlayOverlay show->hide emits exactly one popContext', async () => {
-    const { HowToPlayOverlay } = await import('../src/ui/HowToPlayOverlay.js');
-    const overlay = new HowToPlayOverlay(scene, vi.fn());
-    overlay.show();
-    overlay.hide();
-    expect(popCount).toBe(1);
-  });
-
   it('UnitDetailOverlay hide() without prior show() does not emit popContext', async () => {
     const { UnitDetailOverlay } = await import('../src/ui/UnitDetailOverlay.js');
     const overlay = new UnitDetailOverlay(scene, null);
@@ -587,6 +526,35 @@ describe('Overlay show/hide idempotency', () => {
     overlay.show(unitA, null);
     expect(pushed).toEqual(['overlay_unit_detail', 'overlay_tabs']);
     overlay.hide();
+  });
+});
+
+describe('The reading menus and the phone controls', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // They draw their own controls: the phone's buttons and their stack stay as they were.
+  it.each([
+    ['HelpOverlay', HelpOverlay],
+    ['HowToPlayOverlay', HowToPlayOverlay],
+    ['CompendiumOverlay', CompendiumOverlay],
+  ])('%s leaves the context stack and its listeners as it found them', (_name, Overlay) => {
+    installMenuDom(vi);
+    const scene = menuScene();
+    const contexts = [];
+    scene.game.events.on('mobile:pushContext', () => contexts.push('push'));
+    scene.game.events.on('mobile:popContext', () => contexts.push('pop'));
+    const overlay = Overlay === CompendiumOverlay ? new Overlay(scene, null) : new Overlay(scene);
+    const handlers = ['mobile:prevTab', 'mobile:nextTab', 'mobile:cancel', 'mobile:menu'];
+    const listening = () => handlers.map((name) => scene.game.events.count(name));
+    overlay.hide(); // never shown
+    overlay.show();
+    overlay.hide();
+    overlay.show();
+    scene.events.emit('shutdown'); // closed by the scene, not by hide()
+    expect(contexts.filter((c) => c === 'push')).toHaveLength(
+      contexts.filter((c) => c === 'pop').length,
+    );
+    expect(listening()).toEqual([0, 0, 0, 0]);
   });
 });
 
@@ -665,7 +633,6 @@ describe('BattleScene refreshEndTurnControl mobile guard', () => {
       inspectMode: false,
       pauseOverlay: null,
       unitDetailOverlay: null,
-      lootSettingsOverlay: null,
     };
 
     BattleScene.prototype.refreshEndTurnControl.call(scene);
@@ -678,59 +645,64 @@ describe('BattleScene refreshEndTurnControl mobile guard', () => {
 });
 
 describe('Cancel vs Menu semantic parity', () => {
-  it('NodeMap mobile handlers map cancel to allowPause:false and menu to default', () => {
-    const events = createMockEvents();
-    const scene = createNodeMapDrawSceneStub(events);
+  describe('NodeMap', () => {
+    beforeEach(() => installMenuDom(vi));
+    afterEach(() => vi.unstubAllGlobals());
 
-    NodeMapScene.prototype.drawMap.call(scene);
+    it('NodeMap mobile handlers map cancel to allowPause:false and menu to default', () => {
+      const events = createMockEvents();
+      const scene = createNodeMapScene(events);
 
-    events.emit('mobile:cancel');
-    events.emit('mobile:menu');
+      scene.drawMap();
 
-    expect(scene.requestCancel).toHaveBeenNthCalledWith(1, { allowPause: false });
-    expect(scene.requestCancel).toHaveBeenNthCalledWith(2);
-  });
+      events.emit('mobile:cancel');
+      events.emit('mobile:menu');
 
-  it('NodeMap redraw does not duplicate mobile handlers', () => {
-    const events = createMockEvents();
-    const scene = createNodeMapDrawSceneStub(events);
+      expect(scene.requestCancel).toHaveBeenNthCalledWith(1, { allowPause: false });
+      expect(scene.requestCancel).toHaveBeenNthCalledWith(2);
+    });
 
-    NodeMapScene.prototype.drawMap.call(scene);
-    NodeMapScene.prototype.drawMap.call(scene);
+    it('NodeMap redraw does not duplicate mobile handlers', () => {
+      const events = createMockEvents();
+      const scene = createNodeMapScene(events);
 
-    events.emit('mobile:cancel');
-    events.emit('mobile:menu');
+      scene.drawMap();
+      scene.drawMap();
 
-    expect(scene.requestCancel).toHaveBeenCalledTimes(2);
-    expect(scene.requestCancel).toHaveBeenNthCalledWith(1, { allowPause: false });
-    expect(scene.requestCancel).toHaveBeenNthCalledWith(2);
-  });
+      events.emit('mobile:cancel');
+      events.emit('mobile:menu');
 
-  it('NodeMap shutdown unregisters mobile handlers and resets context stack', () => {
-    const events = createMockEvents();
-    const contexts = [];
-    events.on('mobile:setContext', (payload) => contexts.push(payload));
-    const scene = createNodeMapDrawSceneStub(events);
+      expect(scene.requestCancel).toHaveBeenCalledTimes(2);
+      expect(scene.requestCancel).toHaveBeenNthCalledWith(1, { allowPause: false });
+      expect(scene.requestCancel).toHaveBeenNthCalledWith(2);
+    });
 
-    NodeMapScene.prototype.drawMap.call(scene);
-    expect(events._listeners['mobile:cancel']?.length ?? 0).toBe(1);
-    expect(events._listeners['mobile:menu']?.length ?? 0).toBe(1);
-    expect(events._listeners['mobile:roster']?.length ?? 0).toBe(1);
+    it('NodeMap shutdown unregisters mobile handlers and resets context stack', () => {
+      const events = createMockEvents();
+      const contexts = [];
+      events.on('mobile:setContext', (payload) => contexts.push(payload));
+      const scene = createNodeMapScene(events);
 
-    NodeMapScene.prototype._onSceneShutdown.call(scene);
+      scene.drawMap();
+      expect(events._listeners['mobile:cancel']?.length ?? 0).toBe(1);
+      expect(events._listeners['mobile:menu']?.length ?? 0).toBe(1);
+      expect(events._listeners['mobile:roster']?.length ?? 0).toBe(1);
 
-    expect(scene._unbindInputHandlers).toHaveBeenCalledTimes(1);
-    expect(scene._mobileHandlers).toBeNull();
-    expect(contexts.at(-1)).toEqual({ context: 'none', resetStack: true });
-    expect(events._listeners['mobile:cancel']?.length ?? 0).toBe(0);
-    expect(events._listeners['mobile:menu']?.length ?? 0).toBe(0);
-    expect(events._listeners['mobile:roster']?.length ?? 0).toBe(0);
+      NodeMapScene.prototype._onSceneShutdown.call(scene);
 
-    events.emit('mobile:cancel');
-    events.emit('mobile:menu');
-    events.emit('mobile:roster');
-    expect(scene.requestCancel).not.toHaveBeenCalled();
-    expect(scene._openRoster).not.toHaveBeenCalled();
+      expect(scene._unbindInputHandlers).toHaveBeenCalledTimes(1);
+      expect(scene._mobileHandlers).toBeNull();
+      expect(contexts.at(-1)).toEqual({ context: 'none', resetStack: true });
+      expect(events._listeners['mobile:cancel']?.length ?? 0).toBe(0);
+      expect(events._listeners['mobile:menu']?.length ?? 0).toBe(0);
+      expect(events._listeners['mobile:roster']?.length ?? 0).toBe(0);
+
+      events.emit('mobile:cancel');
+      events.emit('mobile:menu');
+      events.emit('mobile:roster');
+      expect(scene.requestCancel).not.toHaveBeenCalled();
+      expect(scene._openRoster).not.toHaveBeenCalled();
+    });
   });
 
   it('NodeMap requestCancel does not open pause when allowPause is false', () => {
@@ -740,7 +712,6 @@ describe('Cancel vs Menu semantic parity', () => {
       forgePicker: null,
       unitPicker: null,
       unitPickerState: null,
-      settingsOverlay: null,
       rosterOverlay: null,
       pauseOverlay: null,
       shopOverlay: null,
@@ -757,75 +728,38 @@ describe('Cancel vs Menu semantic parity', () => {
     expect(scene.showPauseMenu).not.toHaveBeenCalled();
   });
 
-  it('HomeBase create wires cancel/menu to allowExit false/true respectively', () => {
-    const events = createMockEvents();
-    const scene = {
-      registry: {
-        get: vi.fn((key) => {
-          if (key === 'startupFlags') return { isMobile: true };
-          return null;
-        }),
-      },
-      events: { once: vi.fn() },
-      game: { events },
-      input: {
-        keyboard: { on: vi.fn() },
-        on: vi.fn(),
-      },
-      requestCancel: vi.fn(),
-      drawUI: vi.fn(),
-      add: {
-        rectangle: vi.fn(() => createDisplayObject()),
-        text: vi.fn(() => createDisplayObject()),
-      },
-      cameras: { main: { width: 640, height: 480 } },
-    };
+  describe('Home Base', () => {
+    let events, contexts, scene;
+    beforeEach(() => {
+      installMenuDom(vi);
+      events = createMockEvents();
+      contexts = [];
+      events.on('mobile:setContext', (payload) => contexts.push(payload));
+      const gameData = loadGameData();
+      const meta = new MetaProgressionManager(gameData.metaUpgrades);
+      scene = Object.assign(
+        Object.create(HomeBaseScene.prototype),
+        menuScene({ registry: { meta, startupFlags: { isMobile: true } } }),
+        { gameData, game: { events }, input: { enabled: true }, requestCancel: vi.fn() },
+      );
+      scene.create();
+    });
+    afterEach(() => vi.unstubAllGlobals());
 
-    HomeBaseScene.prototype.create.call(scene);
-    events.emit('mobile:cancel');
-    events.emit('mobile:menu');
+    it('create wires cancel/menu to allowExit false/true respectively', () => {
+      events.emit('mobile:cancel');
+      events.emit('mobile:menu');
 
-    expect(scene.requestCancel).toHaveBeenNthCalledWith(1, { allowExit: false });
-    expect(scene.requestCancel).toHaveBeenNthCalledWith(2, { allowExit: true });
-  });
+      expect(scene.requestCancel).toHaveBeenNthCalledWith(1, { allowExit: false });
+      expect(scene.requestCancel).toHaveBeenNthCalledWith(2, { allowExit: true });
+      scene.events.emit('shutdown');
+    });
 
-  it('HomeBase shutdown resets mobile context with stack reset', () => {
-    const events = createMockEvents();
-    const contexts = [];
-    events.on('mobile:setContext', (payload) => contexts.push(payload));
-    const scene = {
-      registry: {
-        get: vi.fn((key) => {
-          if (key === 'startupFlags') return { isMobile: true };
-          return null;
-        }),
-      },
-      events: { once: vi.fn() },
-      game: { events },
-      input: {
-        keyboard: { on: vi.fn(), off: vi.fn() },
-        on: vi.fn(),
-        off: vi.fn(),
-      },
-      requestCancel: vi.fn(),
-      drawUI: vi.fn(),
-      _hideRefundConfirm: vi.fn(),
-      add: {
-        rectangle: vi.fn(() => createDisplayObject()),
-        text: vi.fn(() => createDisplayObject()),
-      },
-      cameras: { main: { width: 640, height: 480 } },
-    };
+    it('shutdown resets mobile context with stack reset', () => {
+      scene.events.emit('shutdown');
 
-    HomeBaseScene.prototype.create.call(scene);
-    const shutdownHandler = scene.events.once.mock.calls.find(
-      ([eventName]) => eventName === 'shutdown',
-    )?.[1];
-    expect(typeof shutdownHandler).toBe('function');
-
-    shutdownHandler();
-
-    expect(contexts.at(-1)).toEqual({ context: 'none', resetStack: true });
+      expect(contexts.at(-1)).toEqual({ context: 'none', resetStack: true });
+    });
   });
 });
 
@@ -872,7 +806,6 @@ describe('BattleScene shutdown mobile context reset (Fix 1)', () => {
       _mobileHandlers: mobileHandlers,
       game: { events },
       pauseOverlay: null,
-      lootSettingsOverlay: null,
       debugOverlay: null,
       dialogueOverlay: null,
       registry: { get: vi.fn(() => null) },
@@ -880,7 +813,6 @@ describe('BattleScene shutdown mobile context reset (Fix 1)', () => {
       cancelTouchInspectHold: vi.fn(),
       _hideMenuTooltip: vi.fn(),
       _restoreBattleRng: vi.fn(),
-      _clearPostLootTransitionFallback: vi.fn(),
       _unbindGameplayKeyboardHandlers: vi.fn(),
       _deployOverlay: null,
       hideForecast: vi.fn(),
@@ -926,55 +858,6 @@ describe('Overlay shutdown mobile cleanup (Fix 8)', () => {
     popCount = 0;
     events.on('mobile:popContext', () => popCount++);
     scene = createMockScene({ events });
-  });
-
-  it('HelpOverlay shutdown cleans up mobile listeners', async () => {
-    const { HelpOverlay } = await import('../src/ui/HelpOverlay.js');
-    const overlay = new HelpOverlay(scene, vi.fn());
-    overlay.show();
-    expect(overlay._mobileContextPushed).toBe(true);
-
-    // Simulate scene shutdown instead of normal hide
-    const shutdownCb = scene.events.on.mock.calls.find(([ev]) => ev === 'shutdown')?.[1];
-    expect(typeof shutdownCb).toBe('function');
-    shutdownCb();
-
-    expect(overlay._mobilePrev).toBeNull();
-    expect(overlay._mobileNext).toBeNull();
-    expect(overlay._mobileContextPushed).toBe(false);
-    expect(popCount).toBe(1);
-  });
-
-  it('HowToPlayOverlay shutdown cleans up mobile listeners', async () => {
-    const { HowToPlayOverlay } = await import('../src/ui/HowToPlayOverlay.js');
-    const overlay = new HowToPlayOverlay(scene, vi.fn());
-    overlay.show();
-    expect(overlay._mobileContextPushed).toBe(true);
-
-    const shutdownCb = scene.events.on.mock.calls.find(([ev]) => ev === 'shutdown')?.[1];
-    expect(typeof shutdownCb).toBe('function');
-    shutdownCb();
-
-    expect(overlay._mobilePrev).toBeNull();
-    expect(overlay._mobileNext).toBeNull();
-    expect(overlay._mobileContextPushed).toBe(false);
-    expect(popCount).toBe(1);
-  });
-
-  it('CompendiumOverlay shutdown cleans up mobile listeners', async () => {
-    const { CompendiumOverlay } = await import('../src/ui/CompendiumOverlay.js');
-    const overlay = new CompendiumOverlay(scene, null, vi.fn());
-    overlay.show();
-    expect(overlay._mobileContextPushed).toBe(true);
-
-    const shutdownCb = scene.events.on.mock.calls.find(([ev]) => ev === 'shutdown')?.[1];
-    expect(typeof shutdownCb).toBe('function');
-    shutdownCb();
-
-    expect(overlay._mobilePrev).toBeNull();
-    expect(overlay._mobileNext).toBeNull();
-    expect(overlay._mobileContextPushed).toBe(false);
-    expect(popCount).toBe(1);
   });
 
   it('UnitDetailOverlay shutdown cleans up mobile listeners', async () => {

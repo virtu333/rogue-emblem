@@ -1,4 +1,5 @@
 import { skipsClassProgression, normalizeSpecialCharacter } from './SpecialCharacterPolicy.js';
+import { payFirstLossTopUp } from './FirstUpgrades.js';
 import { createVeteranKnight } from './SpecialCharacters.js';
 import { validateBattleState } from './BattleStateSnapshot.js';
 import { epicVictoryTerms, settleEpicVictory } from './EpicWeapons.js';
@@ -5280,9 +5281,8 @@ export class RunManager {
     // One write carries the currencies, records and paid marker; only mark the
     // summary applied once it is on disk, so a failed meta write leaves the
     // payout to retry instead of recording it as paid.
-    // The receipt is checked again inside the payout's transaction, after it adopts the
-    // latest copy on disk: a stale session whose other copy already paid this run (and
-    // perhaps picked its NG+ ride) pays nothing and changes nothing.
+    // The receipt is checked again inside the payout's transaction, after it adopts the latest
+    // copy on disk: a stale session whose other copy already paid this run changes nothing.
     const pay = (m) => {
       if (runId && m.hasSettledRun?.(runId)) return;
       if (runId) m.markRunSettled?.(runId);
@@ -5305,6 +5305,7 @@ export class RunManager {
       m.recordNgPlusRunEnd?.(ngPlusRunEnd(this, summary));
       const heatMark = heatVictoryMilestone(this, summary); // a won run's Heat (Omens.js)
       if (heatMark) m.recordMilestone(heatMark);
+      if (this.defeatContext) payFirstLossTopUp(m, summary); // a fall, never an abandon
       m.recordRunEndAchievements?.(this, summary);
       m.recordRunEnd?.({
         result: summary.result,

@@ -12,6 +12,7 @@ import {
   _resetSaveLifecycleForTests,
 } from '../src/utils/saveLifecycle.js';
 import * as mirrorModule from '../src/utils/nativeSaveMirror.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 class FakeTarget {
   constructor() {
@@ -177,12 +178,8 @@ describe('NodeMap lifecycle flusher', () => {
   }, 120_000);
 
   function memoryStorage() {
-    const map = new Map();
-    return {
-      getItem: (key) => (map.has(key) ? map.get(key) : null),
-      setItem: (key, value) => map.set(key, String(value)),
-      removeItem: (key) => map.delete(key),
-    };
+    const map = createFakeStorage();
+    return map;
   }
 
   function makeScene(overrides = {}) {

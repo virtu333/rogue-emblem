@@ -3,10 +3,8 @@ import { loadGameData } from './testData.js';
 import {
   createEnemyUnit,
   promoteUnit,
-  canPromote,
   resolvePromotionTargets,
   resolvePromotionTargetClass,
-  getClassInnateSkills,
 } from '../src/engine/UnitManager.js';
 
 const data = loadGameData();

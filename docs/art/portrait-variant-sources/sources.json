@@ -8584,5 +8584,369 @@
     },
     "background": 0.453,
     "pockets": 0
+  },
+  "lord_astrid__storm_rider": {
+    "raw": "References/lord-outfits/raw/storm_rider-t1.jpg",
+    "rawSha256": "60669106863052ea",
+    "options": "{\"framing\":{\"minScale\":1.12}}",
+    "side": "player",
+    "className": "Astrid",
+    "mode": "outfit",
+    "native": 92,
+    "detected": {
+      "eye": 0.417,
+      "cx": 0.431,
+      "faceH": 0.415,
+      "eyes": 2
+    },
+    "transform": {
+      "scale": 1.12,
+      "dx": 0,
+      "dy": -0.107
+    },
+    "framing": {
+      "eye": 0.36,
+      "cx": 0.485
+    },
+    "background": 0.316,
+    "pockets": 6
+  },
+  "lord_astrid_promoted__storm_rider": {
+    "raw": "References/lord-outfits/raw/storm_rider_promoted-t2.png",
+    "rawSha256": "bf6498ef8f6cd1b1",
+    "options": "{\"framing\":{\"minScale\":1.12}}",
+    "side": "player",
+    "className": "Astrid",
+    "mode": "outfit",
+    "native": 90,
+    "detected": {
+      "eye": 0.411,
+      "cx": 0.433,
+      "faceH": 0.423,
+      "eyes": 2
+    },
+    "transform": {
+      "scale": 1.12,
+      "dx": 0,
+      "dy": -0.101
+    },
+    "framing": {
+      "eye": 0.36,
+      "cx": 0.485
+    },
+    "background": 0.297,
+    "pockets": 0
+  },
+  "lord_cael__old_guard": {
+    "raw": "References/lord-outfits/raw/old_guard-t1.jpg",
+    "rawSha256": "37cc1f699e62cbd1",
+    "options": "{}",
+    "side": "player",
+    "className": "Cael",
+    "mode": "outfit",
+    "native": 99,
+    "detected": {
+      "eye": 0.388,
+      "cx": 0.574,
+      "faceH": 0.316,
+      "eyes": 2
+    },
+    "transform": {
+      "scale": 1.203,
+      "dx": -0.17,
+      "dy": -0.107
+    },
+    "framing": {
+      "eye": 0.36,
+      "cx": 0.52
+    },
+    "background": 0.333,
+    "pockets": 0
+  },
+  "lord_cael_promoted__old_guard": {
+    "raw": "References/lord-outfits/raw/old_guard_promoted-t2.png",
+    "rawSha256": "172cb0da9b193345",
+    "options": "{}",
+    "side": "player",
+    "className": "Cael",
+    "mode": "outfit",
+    "native": 99,
+    "detected": {
+      "eye": 0.388,
+      "cx": 0.506,
+      "faceH": 0.322,
+      "eyes": 2
+    },
+    "transform": {
+      "scale": 1.18,
+      "dx": -0.077,
+      "dy": -0.098
+    },
+    "framing": {
+      "eye": 0.36,
+      "cx": 0.52
+    },
+    "background": 0.358,
+    "pockets": 0
+  },
+  "lord_edric__ashen_crown": {
+    "raw": "References/lord-outfits/raw/ashen_crown-t1.jpg",
+    "rawSha256": "bd202db2ef9f772d",
+    "options": "{}",
+    "side": "player",
+    "className": "Edric",
+    "mode": "outfit",
+    "native": 93,
+    "detected": {
+      "eye": 0.368,
+      "cx": 0.518,
+      "faceH": 0.285,
+      "eyes": 2
+    },
+    "transform": {
+      "scale": 1.3,
+      "dx": -0.153,
+      "dy": -0.119
+    },
+    "framing": {
+      "eye": 0.36,
+      "cx": 0.52
+    },
+    "background": 0.402,
+    "pockets": 1
+  },
+  "lord_edric_promoted__ashen_crown": {
+    "raw": "References/lord-outfits/raw/ashen_crown_promoted-t2.png",
+    "rawSha256": "0deac86b42e8dbd4",
+    "options": "{}",
+    "side": "player",
+    "className": "Edric",
+    "mode": "outfit",
+    "native": 82,
+    "detected": {
+      "eye": 0.343,
+      "cx": 0.521,
+      "faceH": 0.29,
+      "eyes": 2
+    },
+    "transform": {
+      "scale": 1.3,
+      "dx": -0.157,
+      "dy": -0.086
+    },
+    "framing": {
+      "eye": 0.36,
+      "cx": 0.52
+    },
+    "background": 0.412,
+    "pockets": 0
+  },
+  "lord_kira__field_marshal": {
+    "raw": "References/lord-outfits/raw/field_marshal-t1.jpg",
+    "rawSha256": "9c9961ac65a44564",
+    "options": "{}",
+    "side": "player",
+    "className": "Kira",
+    "mode": "outfit",
+    "native": 146,
+    "detected": {
+      "eye": 0.331,
+      "cx": 0.53,
+      "faceH": 0.346,
+      "eyes": 2
+    },
+    "transform": {
+      "scale": 1.098,
+      "dx": -0.062,
+      "dy": -0.004
+    },
+    "framing": {
+      "eye": 0.36,
+      "cx": 0.52
+    },
+    "background": 0.464,
+    "pockets": 0
+  },
+  "lord_kira_promoted__field_marshal": {
+    "raw": "References/lord-outfits/raw/field_marshal_promoted-t2.png",
+    "rawSha256": "f116a4fb8caccdf6",
+    "options": "{}",
+    "side": "player",
+    "className": "Kira",
+    "mode": "outfit",
+    "native": 154,
+    "detected": {
+      "eye": 0.335,
+      "cx": 0.536,
+      "faceH": 0.369,
+      "eyes": 2
+    },
+    "transform": {
+      "scale": 1.03,
+      "dx": -0.03,
+      "dy": 0.015
+    },
+    "framing": {
+      "eye": 0.36,
+      "cx": 0.52
+    },
+    "background": 0.455,
+    "pockets": 0
+  },
+  "lord_rowan__black_banner": {
+    "raw": "References/lord-outfits/raw/black_banner-t1.jpg",
+    "rawSha256": "1481634adb275f9d",
+    "options": "{}",
+    "side": "player",
+    "className": "Rowan",
+    "mode": "outfit",
+    "native": 157,
+    "detected": {
+      "eye": 0.322,
+      "cx": 0.518,
+      "faceH": 0.35,
+      "eyes": 2
+    },
+    "transform": {
+      "scale": 1.086,
+      "dx": -0.043,
+      "dy": 0.011
+    },
+    "framing": {
+      "eye": 0.36,
+      "cx": 0.52
+    },
+    "background": 0.333,
+    "pockets": 1
+  },
+  "lord_rowan_promoted__black_banner": {
+    "raw": "References/lord-outfits/raw/black_banner_promoted-t2.png",
+    "rawSha256": "471db1062d418806",
+    "options": "{}",
+    "side": "player",
+    "className": "Rowan",
+    "mode": "outfit",
+    "native": 131,
+    "detected": {
+      "eye": 0.261,
+      "cx": 0.559,
+      "faceH": 0.294,
+      "eyes": 2
+    },
+    "transform": {
+      "scale": 1.293,
+      "dx": -0.203,
+      "dy": 0.023
+    },
+    "framing": {
+      "eye": 0.36,
+      "cx": 0.52
+    },
+    "background": 0.315,
+    "pockets": 0
+  },
+  "lord_sera__hollow_sun_vestments": {
+    "raw": "References/lord-outfits/raw/hollow_sun_vestments-t1.jpg",
+    "rawSha256": "6b04bce213daf8eb",
+    "options": "{}",
+    "side": "player",
+    "className": "Sera",
+    "mode": "outfit",
+    "native": 81,
+    "detected": {
+      "eye": 0.371,
+      "cx": 0.546,
+      "faceH": 0.321,
+      "eyes": 2
+    },
+    "transform": {
+      "scale": 1.184,
+      "dx": -0.127,
+      "dy": -0.079
+    },
+    "framing": {
+      "eye": 0.36,
+      "cx": 0.52
+    },
+    "background": 0.414,
+    "pockets": 0
+  },
+  "lord_sera_promoted__hollow_sun_vestments": {
+    "raw": "References/lord-outfits/raw/hollow_sun_vestments_promoted-t3.png",
+    "rawSha256": "5916074851d94539",
+    "options": "{}",
+    "side": "player",
+    "className": "Sera",
+    "mode": "outfit",
+    "native": 88,
+    "detected": {
+      "eye": 0.333,
+      "cx": 0.549,
+      "faceH": 0.308,
+      "eyes": 2
+    },
+    "transform": {
+      "scale": 1.234,
+      "dx": -0.158,
+      "dy": -0.051
+    },
+    "framing": {
+      "eye": 0.36,
+      "cx": 0.52
+    },
+    "background": 0.468,
+    "pockets": 0
+  },
+  "lord_voss__winter_ranger": {
+    "raw": "References/lord-outfits/raw/winter_ranger-t1.jpg",
+    "rawSha256": "6f798ee5a7e64914",
+    "options": "{}",
+    "side": "player",
+    "className": "Voss",
+    "mode": "outfit",
+    "native": 208,
+    "detected": {
+      "eye": 0.347,
+      "cx": 0.525,
+      "faceH": 0.395,
+      "eyes": 2
+    },
+    "transform": {
+      "scale": 0.962,
+      "dx": 0.014,
+      "dy": 0.038
+    },
+    "framing": {
+      "eye": 0.37,
+      "cx": 0.52
+    },
+    "background": 0.305,
+    "pockets": 3
+  },
+  "lord_voss_promoted__winter_ranger": {
+    "raw": "References/lord-outfits/raw/winter_ranger_promoted-t3.png",
+    "rawSha256": "1d34ec9a17864664",
+    "options": "{\"framing\":{\"minScale\":1.12}}",
+    "side": "player",
+    "className": "Voss",
+    "mode": "outfit",
+    "native": 59,
+    "detected": {
+      "eye": 0.348,
+      "cx": 0.53,
+      "faceH": 0.446,
+      "eyes": 2
+    },
+    "transform": {
+      "scale": 1.12,
+      "dx": -0.074,
+      "dy": -0.029
+    },
+    "framing": {
+      "eye": 0.36,
+      "cx": 0.52
+    },
+    "background": 0.284,
+    "pockets": 0
   }
 }

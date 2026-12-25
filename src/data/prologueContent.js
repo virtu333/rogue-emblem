@@ -13,6 +13,8 @@ import { isWeaponUsesEnabled } from '../engine/WeaponUses.js';
 
 const tap = (ctx) => (ctx?.touch ? 'Tap' : 'Click');
 const lordOf = (ctx) => ctx?.lord || 'Edric';
+// The gate's tile: the coach docks on the side away from it, never over the throne.
+const throneAnchor = (ctx) => (ctx?.throneTile ? { kind: 'tile', ...ctx.throneTile } : null);
 const danger = (ctx) => (ctx?.touch ? 'Danger' : 'Danger [D]');
 
 /**
@@ -62,14 +64,14 @@ export const PROLOGUE_COACH = Object.freeze({
     chapter: 'seize',
     goal: `Defeat ${ctx?.boss || 'Varro'}, then Seize the gate`,
     detail: `${ctx?.boss || 'Varro'} holds the throne at the gate. When he falls, a lord steps onto it and chooses Seize.`,
-    anchor: null,
+    anchor: throneAnchor(ctx),
     canSkip: true,
   }),
   p4_seize: (ctx) => ({
     chapter: 'seize',
     goal: 'A lord: step onto the gate and Seize',
     detail: `${lordOf(ctx)} or another lord moves onto the throne, then chooses Seize.`,
-    anchor: null,
+    anchor: throneAnchor(ctx),
     canSkip: true,
   }),
 });
@@ -238,7 +240,7 @@ export const PROLOGUE_FORK_NOTE =
 
 /** P4's formation lesson: the line the placement panel adds (FormationController). */
 export const PROLOGUE_FORMATION_LINE =
-  'Tap a start tile to move a unit there. Who stands in front takes the first blow.';
+  'Who stands in front takes the first blow. Tap a unit, then the tile it should stand on.';
 
 /** A service node's opening line in the prologue (the shop / church / ruins status). */
 export const PROLOGUE_SERVICE_LINES = Object.freeze({
@@ -459,7 +461,7 @@ export const PROLOGUE_HOME_BASE_NOTE =
 
 /** The route-map note of a first run that followed the prologue (Home Base is known). */
 export const PROLOGUE_FIRST_RUN_ROUTE_NOTE =
-  'Your first run begins here, and now it counts: if Edric falls, the run ends. Tap a node to preview; Travel commits.';
+  'Your first run begins here, and now it counts: if Edric falls, the run ends.';
 
 /** Short corrections while a guided step is live (coach nudges). */
 export const PROLOGUE_NUDGES = Object.freeze({

@@ -232,7 +232,7 @@ export function describeBefore(fact, fallbackTitle = '') {
     !['wait', 'move', 'escape', 'visit', 'item', 'rally', 'promotion', 'reclass'].includes(
       fact.verb,
     )
-      ? ` ${['trade', 'swap'].includes(fact.verb) ? 'with' : 'on'} ${fact.target}`
+      ? ` ${['trade', 'swap', 'talk'].includes(fact.verb) ? 'with' : 'on'} ${fact.target}`
       : '';
   const detail =
     ['promotion', 'reclass'].includes(fact.verb) && fact.detail ? ` (${fact.detail})` : '';

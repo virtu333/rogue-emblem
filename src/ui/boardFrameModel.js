@@ -102,3 +102,35 @@ export function planBoardFrame(rect, style = FRAME_STYLE) {
   }
   return plan;
 }
+
+/** The smallest rectangle holding every entry of the given lists (null when empty). */
+export function planBounds(...lists) {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const list of lists) {
+    for (const [x, y, w, h] of list) {
+      if (w <= 0 || h <= 0) continue;
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x + w);
+      y1 = Math.max(y1, y + h);
+    }
+  }
+  if (!Number.isFinite(x0)) return null;
+  return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+}
+
+/**
+ * Paint entries onto a 2D context whose origin sits at world (ox, oy), in order, each
+ * blended over the last (source-over: what the frame's Graphics drew every frame).
+ */
+export function paintFramePlan(ctx, list, ox, oy) {
+  for (const [x, y, w, h, color, alpha] of list) {
+    if (w <= 0 || h <= 0) continue;
+    const c = FRAME_COLORS[color];
+    ctx.fillStyle = `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${alpha})`;
+    ctx.fillRect(x - ox, y - oy, w, h);
+  }
+}

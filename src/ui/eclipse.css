@@ -561,20 +561,7 @@
   color: var(--re-bad);
 }
 
-/* ───────── Church Kindle ───────── */
-.re-kindle-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.re-kindle-head canvas {
-  flex: none;
-  border-radius: 50%;
-  box-shadow: 0 0 10px var(--re-ember-haze);
-}
-.re-kindle-head h3 {
-  margin: 0;
-}
+/* ───────── Church Kindle: its card glows while the sun can be kindled ───────── */
 .re-btn.re-kindle:not(:disabled) {
   border-color: var(--re-gilt);
   box-shadow:
@@ -582,14 +569,12 @@
     0 0 10px var(--re-ember-haze);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .re-node.is-falling .re-eclipse-ink,
-  .re-node.is-falling .re-loom-medal,
-  .re-node.is-falling .re-loom-medal .re-node-art,
-  .re-node.is-falling .re-eclipse-cracks,
-  .re-eclipse-toast {
-    animation: none;
-  }
+:where(html.re-still) .re-node.is-falling .re-eclipse-ink,
+:where(html.re-still) .re-node.is-falling .re-loom-medal,
+:where(html.re-still) .re-node.is-falling .re-loom-medal .re-node-art,
+:where(html.re-still) .re-node.is-falling .re-eclipse-cracks,
+:where(html.re-still) .re-eclipse-toast {
+  animation: none;
 }
 
 /* ───────── Upright phones (portrait mode) ─────────

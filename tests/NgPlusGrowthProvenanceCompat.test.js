@@ -7,17 +7,9 @@
 // NgPlusState.js as they stood on main just before #437, only their import paths rewritten.
 import { beforeEach, describe, expect, it } from 'vitest';
 
-const store = {};
+const store = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: (k) => (Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null),
-    setItem: (k, v) => {
-      store[k] = String(v);
-    },
-    removeItem: (k) => {
-      delete store[k];
-    },
-  },
+  value: store,
   writable: true,
 });
 
@@ -32,6 +24,7 @@ import {
   innateGrowthsLedgerOf,
   restoreInnateGrowths,
 } from '../src/engine/NgPlusState.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const data = loadGameData();
 const META_KEY = getMetaKey(1);
@@ -39,10 +32,10 @@ const META_KEY = getMetaKey(1);
 const META_GROWTHS = { HP: 20, SPD: 20 };
 
 beforeEach(() => {
-  for (const key of Object.keys(store)) delete store[key];
+  store.clear();
 });
 
-const disk = () => JSON.parse(store[META_KEY]);
+const disk = () => JSON.parse(store.getItem(META_KEY));
 const diskRecruit = () => disk().ngPlus.barracks.find((r) => r.kind === 'recruit');
 
 const unlockedMeta = () => {
@@ -132,7 +125,7 @@ describe('an innate veteran survives a write by a build from before the marker',
   });
 
   it('a manager left open while the older build saves takes the marker back when it adopts', () => {
-    // Failure: the stale manager adopts the older build's newer copy whole (adoptNgPlusState)
+    // Failure: the stale manager adopts the older build's newer copy whole (MetaSaveFields.js)
     // and writes the record back as legacy.
     const meta = unlockedMeta();
     const recruit = winWithRecruit(meta, 53);

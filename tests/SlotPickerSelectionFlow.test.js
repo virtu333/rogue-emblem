@@ -17,7 +17,6 @@ const mocked = vi.hoisted(() => ({
   summary: vi.fn(() => null),
   showRecovery: vi.fn(),
   deleteSlot: vi.fn(),
-  domHost: vi.fn(() => false),
   dialogActions: [],
 }));
 
@@ -47,7 +46,6 @@ vi.mock('../src/engine/SlotManager.js', async (importActual) => ({
 }));
 
 vi.mock('../src/ui/SlotRecoveryDialog.js', () => ({ showSlotRecovery: mocked.showRecovery }));
-vi.mock('../src/utils/domUI.js', () => ({ hasDOMHost: mocked.domHost }));
 vi.mock('../src/ui/RunFlowMenus.js', async (importActual) => ({
   ...(await importActual()),
   slotDialog: (_scene, _title, _copy, actions) => {
@@ -89,6 +87,7 @@ vi.mock('../src/utils/audioUnlock.js', () => ({
 
 import { SlotPickerScene } from '../src/scenes/SlotPickerScene.js';
 import { TRANSITION_REASONS } from '../src/utils/SceneRouter.js';
+import { createFakeStorage, storageEntries } from './helpers/fakeStorage.js';
 
 function makeRegistry(initial = {}) {
   const store = new Map(Object.entries(initial));
@@ -120,13 +119,12 @@ describe('SlotPickerScene selectSlot transition safety', () => {
     mocked.startFirstRunFastPathMock.mockResolvedValue(true);
     mocked.loadRunMock.mockReturnValue(null);
     mocked.summary.mockReturnValue(null);
-    mocked.domHost.mockReturnValue(false);
   });
 
   it.each([null, 'account-a'])(
     'offers a preserved cloud choice with missing progression for owner %s',
     async (owner) => {
-      const values = new Map([
+      const storage = createFakeStorage([
         [
           'emblem_rogue_slot_1_cloud_conflict',
           JSON.stringify({
@@ -137,12 +135,11 @@ describe('SlotPickerScene selectSlot transition safety', () => {
         ],
       ]);
       if (owner)
-        values.set(
+        storage.setItem(
           'emblem_rogue_slot_1_recovery_owner',
           JSON.stringify({ version: 1, userId: owner }),
         );
-      vi.stubGlobal('localStorage', { getItem: (key) => values.get(key) ?? null });
-      mocked.domHost.mockReturnValue(true);
+      vi.stubGlobal('localStorage', storage);
       mocked.summary.mockReturnValue({
         recoveryRequired: true,
         slotStatus: owner ? 'recovery-required' : 'damaged',
@@ -159,7 +156,7 @@ describe('SlotPickerScene selectSlot transition safety', () => {
   it.each(['account-b', 'malformed'])(
     'refuses another or unknown recovery owner (%s)',
     async (owner) => {
-      const values = new Map([
+      const storage = createFakeStorage([
         [
           'emblem_rogue_slot_1_cloud_conflict',
           JSON.stringify({
@@ -173,16 +170,15 @@ describe('SlotPickerScene selectSlot transition safety', () => {
           owner === 'malformed' ? '{bad' : JSON.stringify({ version: 1, userId: owner }),
         ],
       ]);
-      vi.stubGlobal('localStorage', { getItem: (key) => values.get(key) ?? null });
-      mocked.domHost.mockReturnValue(true);
+      vi.stubGlobal('localStorage', storage);
       mocked.summary.mockReturnValue({ recoveryRequired: true, slotStatus: 'recovery-required' });
       const { scene } = makeScene({ cloud: { userId: 'account-a' } });
       scene._showCloudChoice = vi.fn();
-      const before = new Map(values);
+      const before = storageEntries(storage);
       await scene.selectSlot(1, { recoveryRequired: true });
       expect(scene._showCloudChoice).not.toHaveBeenCalled();
       expect(mocked.showRecovery).toHaveBeenCalledWith(scene, 1);
-      expect(values).toEqual(before);
+      expect(storageEntries(storage)).toEqual(before);
       vi.unstubAllGlobals();
     },
   );
@@ -198,7 +194,6 @@ describe('SlotPickerScene selectSlot transition safety', () => {
   });
 
   it('rechecks a formerly healthy slot before confirming deletion', () => {
-    mocked.domHost.mockReturnValue(true);
     const { scene } = makeScene();
     scene.confirmDelete(1);
     mocked.summary.mockReturnValue({ recoveryRequired: true });
@@ -207,8 +202,7 @@ describe('SlotPickerScene selectSlot transition safety', () => {
     expect(mocked.showRecovery).toHaveBeenCalledWith(scene, 1);
   });
 
-  it('ignores an old DOM delete callback after another dialog opens', () => {
-    mocked.domHost.mockReturnValue(true);
+  it('ignores an old delete callback after another dialog opens', () => {
     const { scene } = makeScene();
     scene.confirmDelete(1);
     const oldDelete = mocked.dialogActions.find(([label]) => label === 'Delete save')[1];
@@ -216,41 +210,6 @@ describe('SlotPickerScene selectSlot transition safety', () => {
     oldDelete();
     expect(mocked.deleteSlot).not.toHaveBeenCalled();
   });
-
-  it.each(['became damaged', 'another dialog opened'])(
-    'guards canvas deletion when %s',
-    (reason) => {
-      const { scene } = makeScene();
-      const display = (copy) => {
-        const object = { copy, handlers: {}, destroy: vi.fn() };
-        for (const method of [
-          'setDepth',
-          'setInteractive',
-          'setStrokeStyle',
-          'setOrigin',
-          'setColor',
-          'setResolution',
-        ])
-          object[method] = () => object;
-        object.on = (event, callback) => {
-          object.handlers[event] = callback;
-          return object;
-        };
-        return object;
-      };
-      scene.cameras = { main: { centerX: 320, centerY: 240 } };
-      scene.add = { rectangle: () => display(), text: (_x, _y, copy) => display(copy) };
-      scene._setDialogFocus = vi.fn();
-      scene.confirmDelete(1);
-      const oldDelete = scene.confirmDialog.find((object) => object.copy === '[ Delete ]').handlers
-        .pointerdown;
-      if (reason === 'became damaged') mocked.summary.mockReturnValue({ recoveryRequired: true });
-      else scene.confirmDelete(2);
-      oldDelete();
-      expect(mocked.deleteSlot).not.toHaveBeenCalled();
-      if (reason === 'became damaged') expect(mocked.showRecovery).toHaveBeenCalledWith(scene, 1);
-    },
-  );
 
   it('refuses stale healthy selection when the current slot needs recovery', async () => {
     mocked.summary.mockReturnValue({ recoveryRequired: true });
@@ -421,7 +380,6 @@ describe('SlotPickerScene selectSlot: the prologue offer (docs/specs/prologue-ch
     mocked.skipPrologueToFirstRunMock.mockResolvedValue(true);
     mocked.loadRunMock.mockReturnValue(null);
     mocked.summary.mockReturnValue(null);
-    mocked.domHost.mockReturnValue(true);
     vi.stubGlobal('localStorage', { getItem: () => null, setItem: vi.fn(), removeItem: vi.fn() });
   });
 
@@ -561,16 +519,6 @@ describe('SlotPickerScene selectSlot: the prologue offer (docs/specs/prologue-ch
       ['Skip to the first run', true],
       ['Play the Prologue · about 30 minutes', false],
     ]);
-  });
-
-  it('without a DOM the offer is the skip', async () => {
-    mocked.domHost.mockReturnValue(false);
-    const { scene } = makeScene();
-    withPrologue(scene);
-    await scene.selectSlot(1, null);
-    expect(mocked.skipPrologueToFirstRunMock).toHaveBeenCalledTimes(1);
-    expect(mocked.startFirstRunFastPathMock).not.toHaveBeenCalled();
-    expect(mocked.setActiveSlotMock).toHaveBeenCalledWith(1);
   });
 
   it("a skipped prologue takes today's fast path; a completed one opens Home Base", async () => {

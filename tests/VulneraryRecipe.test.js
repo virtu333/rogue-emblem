@@ -38,6 +38,7 @@ import {
 import { ShopController } from '../src/ui/ShopController.js';
 import { VillageController } from '../src/ui/VillageController.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const data = loadGameData();
 const WITH_RECIPE = { vulneraryUses: 3 };
@@ -46,12 +47,8 @@ const vulneraries = (unit) => (unit.consumables || []).filter((c) => c.name === 
 const usesOf = (items) => items.map((c) => c.uses);
 
 beforeEach(() => {
-  const storage = new Map();
-  vi.stubGlobal('localStorage', {
-    getItem: (k) => storage.get(k) ?? null,
-    setItem: (k, v) => storage.set(k, v),
-    removeItem: (k) => storage.delete(k),
-  });
+  const storage = createFakeStorage();
+  vi.stubGlobal('localStorage', storage);
 });
 afterEach(() => {
   vi.restoreAllMocks();

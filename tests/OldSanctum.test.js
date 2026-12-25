@@ -602,7 +602,9 @@ describe('the church menu at the Old Sanctum', () => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
-  const labels = () => d.buttons().map((b) => b.textContent);
+  // The sanctum's altar: its earned tarot cards, named by the blessing (blessingTarotCard).
+  const earnedCards = () =>
+    d.buttons().filter((b) => String(b.className).split(/\s+/).includes('church-earned'));
   const bodyText = () =>
     d.church.nativeMenu.surface.body
       .all()
@@ -623,12 +625,13 @@ describe('the church menu at the Old Sanctum', () => {
     expect(d.church.nativeMenu.surface.title).toBe('Old Sanctum');
     const entry = d.run.earnedBlessingPicks[sanctumLedgerKey(d.node('church').id)];
     expect(entry.status).toBe('open');
-    const rows = labels().filter((l) => / · Earned$/.test(l));
-    expect(rows).toHaveLength(2);
+    const cards = earnedCards();
+    expect(cards.map((card) => card.dataset.blessing)).toEqual(entry.offered);
     const names = entry.offered.map(
       (id) => d.data.blessings.blessings.find((b) => b.id === id).name,
     );
-    for (const name of names) expect(rows.some((r) => r.startsWith(`${name} · `))).toBe(true);
+    expect(cards.map((card) => card.textContent)).toEqual(names);
+    for (const card of cards) expect(card.attributes['aria-label']).toMatch(/ · Earned · /);
     expect(bodyText()).toContain('Earned blessing · Free');
     expect(bodyText()).not.toContain('Blessing · Free |');
     expect(loadRun(d.data, 1).earnedBlessingPicks[sanctumLedgerKey(d.node('church').id)]).toEqual(
@@ -641,7 +644,9 @@ describe('the church menu at the Old Sanctum', () => {
     enterSanctum();
     const entry = d.run.earnedBlessingPicks[sanctumLedgerKey(d.node('church').id)];
     const target = d.data.blessings.blessings.find((b) => b.id === entry.offered[1]);
-    d.press(new RegExp(`^${target.name} · `));
+    const card = earnedCards().find((b) => b.dataset.blessing === target.id);
+    expect(card.disabled).toBeFalsy();
+    card.onclick();
     expect(d.church.nativeMenu.child.options.confirmation).toBe(true);
     expect(d.confirm(0).ok).toBe(true);
     expect(d.run.getActiveBlessingIds()).toContain(target.id);
@@ -652,7 +657,7 @@ describe('the church menu at the Old Sanctum', () => {
     d.run.currentNodeId = d.node('church').id;
     d.church.handleChurch(d.node('church'));
     d.service = 'church';
-    expect(labels().filter((l) => / · Earned$/.test(l))).toEqual([]);
+    expect(earnedCards()).toEqual([]);
     expect(bodyText()).toContain('Your vow here was a Blessing');
   });
 

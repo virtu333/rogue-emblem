@@ -17,10 +17,9 @@ import './harness/JourneyTestSetup.js';
 import { JourneyStorage } from './harness/RunDriver.js';
 import { nodeText } from './harness/EventDriver.js';
 import { NodeMapScene } from '../src/scenes/NodeMapScene.js';
-import { NODE_TYPES } from '../src/utils/constants.js';
 import { eventState, eventView } from '../src/engine/EventCommands.js';
 import { saveRun } from '../src/engine/RunManager.js';
-import { arriveAs, makeEvent, newRun } from './eventKit.js';
+import { arriveAs, newRun } from './eventKit.js';
 
 vi.mock('../src/ui/MobileRosterSheet.js', () => ({
   MobileRosterSheet: class {
@@ -361,50 +360,5 @@ describe('overlay awareness', () => {
     scene.rosterOverlay = null;
     proto._openRoster.call(scene);
     expect(scene.rosterOverlay).toBeFalsy();
-  });
-});
-
-describe('what the route map says about an event', () => {
-  const tip = (node) => {
-    const texts = [];
-    const scene = mapScene(newRun(), {
-      hideNodeTooltip: vi.fn(),
-      add: {
-        text: (x, y, text) => {
-          texts.push(text);
-          const chain = { setOrigin: () => chain, setDepth: () => chain, width: 40, x };
-          return chain;
-        },
-      },
-      cameras: { main: { width: 640 } },
-    });
-    proto.showNodeTooltip.call(scene, node, { x: 100, y: 100 });
-    return texts[0];
-  };
-
-  it('the tooltip says Event, and Map set only once its fight is locked', () => {
-    const run = newRun();
-    const node = makeEvent(run.nodeMap.nodes.find((n) => n.row >= 2));
-    expect(tip(node)).toBe('Event — Something waits on the road');
-    node.eventBattle = true;
-    node.encounterLocked = true;
-    expect(tip(node)).toBe(
-      'Event — Something waits on the road\nMap set: same map and foes on return',
-    );
-    // A plain event is never "set" (it has no encounter).
-    node.eventBattle = false;
-    expect(tip(node)).not.toContain('Map set');
-  });
-
-  it('flavour: an event speaks from its own lines on the road, like a battle once it fights', () => {
-    const lines = (type) => ({ act1: [`${type} line`] });
-    const scene = mapScene(newRun(), {
-      gameData: { dialogue: { nodeFlavor: { event: lines('event'), battle: lines('battle') } } },
-    });
-    scene.runManager = { currentAct: 'act1', pickNarrativeLine: (l) => l[0] };
-    proto._showNodeFlavor.call(scene, { type: NODE_TYPES.EVENT });
-    expect(scene.showShopBanner).toHaveBeenLastCalledWith('event line', expect.any(String));
-    proto._showNodeFlavor.call(scene, { type: NODE_TYPES.EVENT, eventBattle: true });
-    expect(scene.showShopBanner).toHaveBeenLastCalledWith('battle line', expect.any(String));
   });
 });

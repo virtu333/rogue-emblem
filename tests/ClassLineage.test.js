@@ -11,7 +11,7 @@ import {
   checkLevelUpSkills,
   reclassUnit,
 } from '../src/engine/UnitManager.js';
-import { unitBaseClassName, promotedFromName, baseClassesFor } from '../src/engine/ClassLineage.js';
+import { unitBaseClassName, promotedFromName } from '../src/engine/ClassLineage.js';
 import {
   getBaseClassName,
   getMasteryPerk,
@@ -40,8 +40,10 @@ describe('the Soldier class', () => {
     expect(soldier.moveType).toBe('Infantry');
     expect(soldier.weaponProficiencies).toBe('Lances (P)');
     expect(soldier.promotesTo).toEqual(['Duelist', 'Paladin']);
-    expect(baseClassesFor('Duelist', classes)).toEqual(['Myrmidon', 'Soldier']);
-    expect(baseClassesFor('Paladin', classes)).toEqual(['Cavalier', 'Soldier']);
+    const promotesInto = (name) =>
+      classes.filter((c) => c.tier === 'base' && c.promotesTo?.includes(name)).map((c) => c.name);
+    expect(promotesInto('Duelist')).toEqual(['Myrmidon', 'Soldier']);
+    expect(promotesInto('Paladin')).toEqual(['Cavalier', 'Soldier']);
   });
 
   it('starts with a lance and a javelin to throw', () => {

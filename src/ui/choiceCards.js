@@ -173,7 +173,9 @@ export function itemArtSlot(choice, category, { count = 0 } = {}) {
  * opens, art loads) without the list itself changing size.
  */
 export function fadeScroll(node, { rows = false } = {}) {
-  if (!hasDocument() || !node?.addEventListener) return node;
+  // A page without frames (a test's bare DOM) keeps the node as it is: the fades are looks.
+  if (!hasDocument() || !node?.addEventListener || typeof requestAnimationFrame !== 'function')
+    return node;
   const update = () => {
     const more = node.scrollHeight - node.clientHeight > 1;
     node.classList.toggle('has-more', more);
@@ -244,7 +246,8 @@ function statCell(row) {
   return cell;
 }
 
-function weaponRow(marks) {
+/** Weapon ranks as glyph marks (the recruit card's row; the roster's hero card too). */
+export function weaponRow(marks) {
   const row = span(null, 'ch-weapons');
   for (const mark of marks) {
     const w = span(null, `ch-weapon is-${mark.rank === 'M' ? 'master' : 'prof'}`);
@@ -432,6 +435,34 @@ export function fitDraft(root, selector = '.ch-name', { min = 12 } = {}) {
   return () => {
     observer?.disconnect();
     if (frame) cancelAnimationFrame(frame);
+  };
+}
+
+/**
+ * Show `node` (the chosen blessing's boon, said again in the footer) while the card's `lines`
+ * are clipped (`scrollHeight > clientHeight`), re-checked as the card settles (fonts, fitDraft,
+ * a turn of the phone), so a boon is never unread. Returns the stop.
+ * @param {HTMLElement|null} lines - the card's `.ch-lines`
+ * @param {HTMLElement} node
+ * @returns {() => void}
+ */
+export function watchClippedBoon(lines, node) {
+  if (!lines) return () => {};
+  let stopped = false;
+  const sync = () => {
+    if (!stopped) node.hidden = !(lines.scrollHeight > lines.clientHeight + 1);
+  };
+  sync();
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(sync);
+  let observer = null;
+  if (typeof ResizeObserver === 'function') {
+    observer = new ResizeObserver(sync);
+    observer.observe(lines);
+    for (const child of lines.children) observer.observe(child);
+  }
+  return () => {
+    stopped = true;
+    observer?.disconnect();
   };
 }
 

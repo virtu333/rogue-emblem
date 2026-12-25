@@ -176,28 +176,7 @@ html.touch-ui .battlefield-lab .mobile-battle-hud {
   }
 }
 
-/* Chunky inset frames and restrained pixel accents for the lab's pause menu. */
-.battlefield-lab .mp-panel {
-  background: var(--re-panel);
-  border: 1px solid var(--re-line-soft);
-  border-radius: 0;
-  box-shadow:
-    0 0 0 3px var(--re-bg),
-    5px 5px 0 var(--re-sunken);
-}
-.battlefield-lab .mp-panel h2 {
-  color: var(--re-text);
-  letter-spacing: 2px;
-}
-.battlefield-lab .mp-actions button {
-  border-radius: 0;
-  border: 2px solid var(--re-line);
-  box-shadow: var(--re-bevel);
-}
-.battlefield-lab .mp-actions button:focus-visible {
-  outline: 2px solid var(--re-focus);
-  outline-offset: 1px;
-}
+/* The pause menu keeps the one plate every menu wears (reliquary.css, mobilePause.css). */
 
 .battlefield-lab .mb-terrain {
   display: grid;
@@ -368,7 +347,6 @@ html.touch-ui .battlefield-lab .mobile-battle-hud {
 .battlefield-lab .mb-summary .mb-hp {
   grid-column: 2;
   grid-row: 1;
-  color: var(--re-good);
 }
 .battlefield-lab .mb-summary .mb-detail {
   grid-column: 1 / -1;

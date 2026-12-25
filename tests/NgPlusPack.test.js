@@ -4,17 +4,9 @@
 // is worn. Real RunManager and MetaProgressionManager on the shipped data.
 import { beforeEach, describe, expect, it } from 'vitest';
 
-const store = {};
+const store = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: (k) => (Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null),
-    setItem: (k, v) => {
-      store[k] = String(v);
-    },
-    removeItem: (k) => {
-      delete store[k];
-    },
-  },
+  value: store,
   writable: true,
 });
 
@@ -34,13 +26,14 @@ import {
 import { ngPlusRunEnd, startNgPlusRun } from '../src/engine/NgPlusRun.js';
 import { packItemTap, packSkillTap, packView } from '../src/ui/ngPlusModel.js';
 import { MAX_SKILLS } from '../src/utils/constants.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const data = loadGameData();
 const META_KEY = getMetaKey(1);
 const freshMeta = () => new MetaProgressionManager(data.metaUpgrades, META_KEY);
 
 beforeEach(() => {
-  for (const key of Object.keys(store)) delete store[key];
+  store.clear();
 });
 
 const item = (list, name, uid) => ({
@@ -203,6 +196,7 @@ describe('the Pack is saved with the Barracks', () => {
       wield: 'itm_axe',
       convoy: [],
       equip: [],
+      home: [],
     });
   });
 
@@ -218,29 +212,30 @@ describe('the Pack is saved with the Barracks', () => {
     });
     const record = state.barracks.find((r) => r.id === id);
     // The accessory is always worn, never sent to the convoy.
-    expect(packOf(record)).toEqual({ wield: null, convoy: [], equip: ['sol'] });
+    expect(packOf(record)).toEqual({ wield: null, convoy: [], equip: ['sol'], home: [] });
     record.keptItems = record.keptItems.filter((i) => i.uid !== 'itm_axe');
     record.pack = { wield: 'itm_axe', convoy: [], equip: ['sol'] };
     expect(packOf(normalizeNgPlusState(state).barracks.find((r) => r.id === id))).toEqual({
       wield: null,
       convoy: [],
       equip: ['sol'],
+      home: [],
     });
   });
 });
 
 describe('the Barracks Pack view', () => {
-  it('a weapon tap goes bag, held, convoy, bag; a skill tap toggles equipped', () => {
+  it('a weapon tap goes bag, held, convoy, home, bag; a skill tap toggles equipped', () => {
     const { meta, id } = barracksMeta();
     const state = grownState(meta, id);
     const record = () => state.barracks.find((r) => r.id === id);
     const place = () => packView(record(), data).items.find((i) => i.uid === 'itm_iron_axe');
     expect(place().label).toBe('Iron Axe · In the bag');
-    for (const expected of ['Held', 'In the convoy', 'In the bag']) {
+    for (const expected of ['Held', 'In the convoy', 'Left home', 'In the bag']) {
       expect(setPack(state, id, packItemTap(record(), 'itm_iron_axe')).ok).toBe(true);
       expect(place().label).toBe(`Iron Axe · ${expected}`);
     }
-    expect(packView(record(), data).accessory).toBe('Worn: Power Ring');
+    expect(packView(record(), data).items.at(-1).label).toBe('Power Ring · Worn');
     setPack(state, id, packSkillTap(record(), 'astra'));
     const view = packView(record(), data);
     expect(view.skills.find((s) => s.id === 'astra').equip).toBe(true);

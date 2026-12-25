@@ -36,7 +36,7 @@ vi.mock('../src/ui/LevelUpPopup.js', () => ({
 }));
 
 import { BattleScene } from '../src/scenes/BattleScene.js';
-import { showImportantHint, showContextualHint } from '../src/ui/HintDisplay.js';
+import { showContextualHint } from '../src/ui/HintDisplay.js';
 import { TERRAIN } from '../src/utils/constants.js';
 
 afterEach(() => {

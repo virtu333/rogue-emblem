@@ -149,13 +149,21 @@ describe('the best night on this device', () => {
 });
 
 describe('where Home Base offers it', () => {
-  it('never in the iOS or Android app', () => {
-    expect(survivorsEntryShown({ native: {}, env: { DEV: true } })).toBe(false);
+  const site = { protocol: 'https:', hostname: 'emblem-rogue.netlify.app', port: '' };
+
+  it('never in the iOS or Android app: by its bridge, or by the shell’s origin', () => {
+    expect(survivorsEntryShown({ native: {}, location: site })).toBe(false);
+    const ios = { protocol: 'capacitor:', hostname: 'localhost', port: '' };
+    const android = { protocol: 'https:', hostname: 'localhost', port: '' };
+    expect(survivorsEntryShown({ native: null, location: ios })).toBe(false);
+    expect(survivorsEntryShown({ native: null, location: android })).toBe(false);
   });
 
-  it('on the web only where review routes run, never on the live site yet', () => {
-    expect(survivorsEntryShown({ native: null, env: { DEV: true } })).toBe(true);
-    expect(survivorsEntryShown({ native: null, env: { VITE_DEV_ROUTES: 'true' } })).toBe(true);
-    expect(survivorsEntryShown({ native: null, env: { PROD: true } })).toBe(false);
+  it('on the web: the live site, a deploy preview and the dev server', () => {
+    expect(survivorsEntryShown({ native: null, location: site })).toBe(true);
+    const preview = { ...site, hostname: 'deploy-preview-469--emblem-rogue.netlify.app' };
+    expect(survivorsEntryShown({ native: null, location: preview })).toBe(true);
+    const dev = { protocol: 'http:', hostname: 'localhost', port: '3000' };
+    expect(survivorsEntryShown({ native: null, location: dev })).toBe(true);
   });
 });

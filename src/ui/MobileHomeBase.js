@@ -1,6 +1,6 @@
 import { ignoreRepeatedActivation } from '../utils/domInputBoundary.js';
 import { DOM_INPUT_EVENTS } from '../utils/domUI.js';
-import { MobileUpgradeMenu } from './MobileUpgradeMenu.js';
+import { MobileUpgradeMenu, currencyBalances } from './MobileUpgradeMenu.js';
 import { pushInputScope, popInputScope } from '../utils/inputFocus.js';
 import { InputAction } from '../utils/InputActions.js';
 import {
@@ -9,15 +9,18 @@ import {
   TRANSITION_RESULTS,
 } from '../utils/SceneRouter.js';
 import portraitManifest from './RebuiltPortraitManifest.json';
-import { hasPc98, pc98PortraitElement, usePc98 } from './portraitArt.js';
+import { hasPc98, pc98PortraitElement, portraitIdForUnit, usePc98 } from './portraitArt.js';
 import { metLords } from '../engine/LordsMet.js';
 import { BEGIN_RUN_CANCELLED } from '../engine/PrologueRouting.js';
 import { NgPlusPanel } from './NgPlusPanel.js';
+import { WardrobePanel } from './WardrobePanel.js';
+import { WARDROBE_TAB_LABEL } from './wardrobeModel.js';
 import { showRunRecords } from './RunRecordsMenu.js';
 import { achievementChipText } from './achievementsModel.js';
 import { achievementMedal } from './AchievementsTab.js';
 import { NG_PLUS_TAB_LABEL, ngPlusTabVisible, openRideWarning } from './ngPlusModel.js';
 import { CampPlateHost } from './CampPlateHost.js';
+import { trackScrollEdges } from './scrollEdgeCue.js';
 import { survivorsEntryShown } from '../utils/survivorsEntry.js';
 const node = (tag, cls, text) => {
   const el = document.createElement(tag);
@@ -34,6 +37,7 @@ export class MobileHomeBase {
     this.role = 'commander';
     this.tab = 'lords';
     this.ngPlus = new NgPlusPanel(this);
+    this.wardrobe = new WardrobePanel(this);
     this.camp = new CampPlateHost(() => scene.registry.get('settings'));
     const hints = scene.registry.get('hints');
     this.onboarding = [];
@@ -58,7 +62,7 @@ export class MobileHomeBase {
     if (pressed != null) b.setAttribute('aria-pressed', String(pressed));
     return b;
   }
-  /** Darkest Before Dawn, the survivors mode (web only; utils/survivorsEntry.js). */
+  /** Darkest Before Dawn, the survivors mode (web only, never the apps; utils/survivorsEntry.js). */
   survivorsButton() {
     const b = this.button('Darkest Before Dawn', () => void this.transition('Survivors'));
     b.dataset.focus = 'survivors';
@@ -119,6 +123,8 @@ export class MobileHomeBase {
     this.visible = false;
     popInputScope(this);
     this.camp?.destroy();
+    this.copyEdges?.destroy();
+    this.copyEdges = null;
     this.root.remove();
     this.scene.input.enabled = this.previousInput;
   }
@@ -166,7 +172,9 @@ export class MobileHomeBase {
     }
   }
   portrait(lord, size = 48) {
-    const id = `lord_${lord.name.toLowerCase()}`;
+    // The lord as the army shows them: the outfit they wear (the Wardrobe) or their own look.
+    const own = `lord_${lord.name.toLowerCase()}`;
+    const id = portraitIdForUnit({ name: lord.name, isLord: true, faction: 'player' }) || own;
     if (usePc98() && hasPc98(id))
       return pc98PortraitElement({
         id,
@@ -177,7 +185,7 @@ export class MobileHomeBase {
       });
     const img = node('img', 'mh-portrait');
     img.alt = lord.name;
-    const file = portraitManifest[id]?.file;
+    const file = portraitManifest[own]?.file;
     if (file) img.src = `${import.meta.env.BASE_URL}assets/portraits/rebuilt/${file}`;
     return img;
   }
@@ -195,6 +203,7 @@ export class MobileHomeBase {
     const header = node('header', 'mu-header');
     header.append(
       node('h1', '', 'Home base'),
+      ...currencyBalances(this.meta),
       this.button('Upgrades', () => {
         this.hide();
         this.scene.mobileUpgrades.open();
@@ -210,6 +219,7 @@ export class MobileHomeBase {
       ['lords', 'Starting lords'],
       ['skills', 'Starting skills'],
       ...(ngPlusTab ? [['ngplus', NG_PLUS_TAB_LABEL]] : []),
+      ['wardrobe', WARDROBE_TAB_LABEL],
     ]) {
       const b = this.button(
         label,
@@ -223,7 +233,7 @@ export class MobileHomeBase {
       b.dataset.focus = key;
       tabs.append(b);
     }
-    for (const [key, label] of this.tab === 'ngplus'
+    for (const [key, label] of ['ngplus', 'wardrobe'].includes(this.tab)
       ? []
       : [
           ['commander', 'Commander'],
@@ -244,7 +254,7 @@ export class MobileHomeBase {
     const list = node('div', 'mu-list');
     const detail = node('section', 'mu-detail');
     const copy = node('div', 'mu-copy');
-    if (lord && this.tab !== 'ngplus') {
+    if (lord && !['ngplus', 'wardrobe'].includes(this.tab)) {
       const identity = node('div', 'mh-identity');
       identity.append(this.portrait(lord, 64), node('h2', '', `${lord.name} · ${lord.class}`));
       copy.append(
@@ -255,6 +265,7 @@ export class MobileHomeBase {
     }
     let ngAction = null;
     if (this.tab === 'ngplus') ngAction = this.ngPlus.render(list, copy);
+    else if (this.tab === 'wardrobe') this.wardrobe.render(list, copy);
     else if (this.tab === 'lords') {
       const unlocked = tier >= (this.role === 'commander' ? 1 : 2);
       copy.append(
@@ -399,6 +410,9 @@ export class MobileHomeBase {
     const status = node('div', 'mu-status', this.message || 'Progress stored on this device.');
     status.setAttribute('role', 'status');
     this.root.append(header, tabs, split);
+    // The copy scrolls above Begin Run: fade the edge that has more to read.
+    this.copyEdges?.destroy();
+    this.copyEdges = trackScrollEdges(copy);
     if (this.onboarding.length) {
       const hint = node('aside', 'mh-onboarding');
       hint.append(

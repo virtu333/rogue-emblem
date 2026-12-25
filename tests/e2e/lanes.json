@@ -41,6 +41,7 @@
         "battle-speed.spec.js",
         "combat-boundary.spec.js",
         "effects-settings.spec.js",
+        "menu-motion.spec.js",
         "forecast-parity.spec.js",
         "unbroken-banner-forecast.spec.js",
         "progression-reveal.spec.js",
@@ -76,6 +77,7 @@
         "contract-hud.spec.js",
         "mobile-home-base.spec.js",
         "ng-plus.spec.js",
+        "wardrobe.spec.js",
         "omens.spec.js",
         "mobile-run-loop.spec.js",
         "survivors.spec.js"

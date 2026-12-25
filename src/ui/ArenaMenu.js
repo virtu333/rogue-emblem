@@ -4,7 +4,8 @@ import { arenaMaxRounds } from '../engine/ArenaBout.js';
 import { getDisplayLevel } from '../engine/UnitManager.js';
 import { describeUnit } from './PartyMenus.js';
 import { applyServiceVignette, prefersStill } from './itemMoments.js';
-import { withUnitFace } from './unitPortrait.js';
+import { serviceCard, serviceFace, serviceIcon } from './serviceCards.js';
+import { achievementMedal } from './AchievementsTab.js';
 import { formatCritChance, formatHitChance, formatStrikes } from './forecastDisplay.js';
 import { candidateCards } from './choiceContent.js';
 import {
@@ -87,11 +88,20 @@ export class ArenaMenu {
     if (Number.isFinite(left))
       this.surface.body.append(el('p', `Bouts left here: ${left}`, 'arena-bouts-left'));
   }
-  action(label, action, reason = '', unit = null) {
-    const b = button(label, () => {
+  /**
+   * One choice as a service card (serviceCards.js): `face` is its picture, name, line and
+   * price; the label stays the button's name. Without a face it is a plain button.
+   */
+  action(label, action, reason = '', face = null) {
+    const run = () => {
       if (!this.surface.destroyed) action();
-    });
-    if (unit) withUnitFace(b, this.c.scene, this.c.gameData, unit);
+    };
+    if (face) {
+      const card = serviceCard(label, run, { ...face, warn: reason, disabled: !!reason });
+      this.surface.body.append(card);
+      return card;
+    }
+    const b = button(label, run);
     b.disabled = !!reason;
     this.surface.body.append(b);
     if (reason) this.text(reason);
@@ -137,8 +147,19 @@ export class ArenaMenu {
       'Arena',
       () => c._showUnitSelect(),
       c._visitBoutsLeft() > 0 ? '' : ARENA_VISIT_SPENT_REASON,
+      {
+        icon: serviceIcon('Iron Sword'),
+        name: 'Arena',
+        line: 'Send a fighter against a challenger for gold and XP.',
+        className: 'arena-enter',
+      },
     );
-    m.action('Mercenary board', () => c._showMercBrowse());
+    m.action('Mercenary board', () => c._showMercBrowse(), '', {
+      icon: serviceIcon('Gold Pouch'),
+      name: 'Mercenary board',
+      line: 'Hire a sellsword to join the army. One hire per visit.',
+      className: 'arena-board',
+    });
     m.tools(() => c._showMenu());
     return m.focus();
   }
@@ -154,7 +175,13 @@ export class ArenaMenu {
           c._showTierSelect();
         },
         c._entryBlock(u),
-        u,
+        {
+          icon: serviceFace(c.scene, c.gameData, u),
+          name: u.name,
+          sub: `${u.className} · Lv ${getDisplayLevel(u)}`,
+          line: `HP ${u.currentHP}/${u.stats.HP} · Fights ${used}/${c._maxFights}`,
+          className: 'arena-fighter',
+        },
       );
     }
     if (!c.runManager.roster.length) m.text('No fighters available.');
@@ -174,13 +201,23 @@ export class ArenaMenu {
       m.text('Mercenary Ledger: entry fees are halved.');
     for (const [name, tier] of getAvailableTiers(c._actId, c._colosseumData)) {
       const fee = c._entryFee(tier);
+      const title = name[0].toUpperCase() + name.slice(1);
       m.action(
-        `${name[0].toUpperCase() + name.slice(1)} · Win +${tier.goldReward} G · Loss −${fee} G · XP ×${tier.xpMultiplier}`,
+        `${title} · Win +${tier.goldReward} G · Loss −${fee} G · XP ×${tier.xpMultiplier}`,
         () => {
           c._selectedTier = { name, ...tier };
           c._generateAndShowForecast();
         },
         c._canAffordTier(tier) ? '' : `Requires ${fee} gold.`,
+        {
+          // The tier's medal: a disc in its metal (achievements.css; platinum: serviceCards.css).
+          icon: achievementMedal(name),
+          name: title,
+          sub: `XP ×${tier.xpMultiplier}`,
+          line: `Win +${tier.goldReward} G · a loss forfeits the fee`,
+          price: `${fee} G`,
+          className: 'arena-tier',
+        },
       );
     }
     return m.focus();

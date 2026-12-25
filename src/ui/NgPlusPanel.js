@@ -242,6 +242,7 @@ export class NgPlusPanel {
           { pressed: i.chosen, focus: `keep-item-${i.uid}` },
         ),
       );
+    if (view.itemNote) copy.append(node('p', 'mu-requirements', view.itemNote));
     if (view.itemReplace) {
       copy.append(node('p', 'mu-requirements', 'Kept items of that kind are full. Replace:'));
       for (const i of view.itemReplace)
@@ -316,9 +317,7 @@ export class NgPlusPanel {
     };
     const record = () => this.meta.getNgPlus().barracks.find((rec) => rec.id === r.id);
     copy.append(node('h3', 'ng-heading', 'Pack'), node('p', 'mu-help', pack.lead));
-    if (pack.accessory) copy.append(node('p', '', pack.accessory));
-    if (!pack.items.length && !pack.accessory)
-      copy.append(node('p', 'mu-help', 'Items: none kept yet.'));
+    if (!pack.items.length) copy.append(node('p', 'mu-help', 'Items: none kept yet.'));
     for (const item of pack.items)
       copy.append(
         this.button(
@@ -330,6 +329,7 @@ export class NgPlusPanel {
           },
         ),
       );
+    if (pack.legendNote) copy.append(node('p', 'mu-requirements', pack.legendNote));
     if (!pack.skills.length) copy.append(node('p', 'mu-help', 'Skills: none kept yet.'));
     else copy.append(node('p', 'mu-help', pack.equipLine));
     for (const skill of pack.skills)

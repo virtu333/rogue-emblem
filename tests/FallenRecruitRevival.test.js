@@ -8,7 +8,7 @@
 // items were lost with it. The battle now keeps an as-joined record of every
 // mid-battle recruit in its world state (checkpoint + Vision/rewind snapshots)
 // and hands the fallen ones to completeBattle.
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { RunManager, saveRun, loadRun } from '../src/engine/RunManager.js';
 import { createRecruitUnit } from '../src/engine/UnitManager.js';
 import {
@@ -23,22 +23,11 @@ import {
 import { validateBattleState } from '../src/engine/BattleStateSnapshot.js';
 import { reviveAtChurch } from '../src/engine/ChurchCommands.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
-const store = {};
+const store = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: vi.fn((key) => store[key] ?? null),
-    setItem: vi.fn((key, val) => {
-      store[key] = String(val);
-    }),
-    removeItem: vi.fn((key) => {
-      delete store[key];
-    }),
-    key: vi.fn((i) => Object.keys(store)[i] ?? null),
-    get length() {
-      return Object.keys(store).length;
-    },
-  },
+  value: store,
   configurable: true,
   writable: true,
 });
@@ -93,7 +82,7 @@ function startRun() {
 }
 
 beforeEach(() => {
-  for (const key of Object.keys(store)) delete store[key];
+  store.clear();
 });
 
 describe('BattleRecruits records', () => {

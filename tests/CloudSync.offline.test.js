@@ -1,15 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const store = {};
-const localStorageMock = {
-  getItem: vi.fn((key) => (Object.prototype.hasOwnProperty.call(store, key) ? store[key] : null)),
-  setItem: vi.fn((key, val) => {
-    store[key] = String(val);
-  }),
-  removeItem: vi.fn((key) => {
-    delete store[key];
-  }),
-};
+const localStorageMock = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', { value: localStorageMock, writable: true });
 
 // Mock supabase as null (offline mode)
@@ -28,10 +19,11 @@ import {
   deleteSlotCloud,
   __flushCloudSyncQueuesForTests,
 } from '../src/cloud/CloudSync.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 describe('CloudSync offline (supabase=null)', () => {
   beforeEach(() => {
-    for (const key of Object.keys(store)) delete store[key];
+    localStorageMock.clear();
   });
 
   it('fetchAllToLocalStorage returns without error when supabase is null', async () => {

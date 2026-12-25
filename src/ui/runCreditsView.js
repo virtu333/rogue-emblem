@@ -30,8 +30,12 @@ function helpNote(bar) {
   return note;
 }
 
-/** The section for `runCreditsModel`'s result, with the rung beside the letter. */
-export function runCreditsSection({ grade, details }, difficultyLabel = '') {
+/**
+ * The section for `runCreditsModel`'s result, with the rung beside the letter. `title` leads the
+ * score line instead of the rung (the run-end summary names the rung in its own head); the
+ * letter's name keeps the rung either way.
+ */
+export function runCreditsSection({ grade, details }, difficultyLabel = '', { title = '' } = {}) {
   const section = element('section', null, 're-credits');
   section.setAttribute('aria-label', 'Run credits');
   if (grade) {
@@ -41,9 +45,15 @@ export function runCreditsSection({ grade, details }, difficultyLabel = '') {
       'aria-label',
       `Grade ${grade.letter}, ${grade.score} of 100${difficultyLabel ? `, on ${difficultyLabel}` : ''}`,
     );
+    const score = `${grade.score} / 100`;
     head.append(
       letter,
-      element('span', `${grade.score} / 100${difficultyLabel ? ` · on ${difficultyLabel}` : ''}`),
+      element(
+        'span',
+        title
+          ? `${title} · ${score}`
+          : `${score}${difficultyLabel ? ` · on ${difficultyLabel}` : ''}`,
+      ),
     );
     section.append(head);
     const bars = element('ul', null, 're-credits-bars');

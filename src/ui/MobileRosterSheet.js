@@ -9,7 +9,7 @@ import { rosterDeploySlots } from '../engine/BattleDeployCount.js';
 import { saveServiceRun } from './serviceSave.js';
 import { skillScrollText, weaponArtScrollText } from './weaponArtDisplay.js';
 import { appendItemArtDetails } from './ItemArtDetails.js';
-import { itemUsageText } from '../engine/ItemUsage.js';
+import { itemUsageText, usedItemText } from '../engine/ItemUsage.js';
 import { goldPouchValue } from '../engine/GoldPouch.js';
 import {
   statusDescriptions,
@@ -27,7 +27,7 @@ import {
 import { bindCancelablePress } from '../utils/cancelablePress.js';
 import { ignoreRepeatedActivation } from '../utils/domInputBoundary.js';
 import { DOM_UI_DEPTHS } from '../utils/uiDepths.js';
-import { formatPerkMods, MASTERY_HELP, proficiencyLabel } from './rosterDisplay.js';
+import { formatPerkMods, MASTERY_HELP } from './rosterDisplay.js';
 import { ContextHelp, helpPreview } from './ContextHelp.js';
 import {
   attributesHelp,
@@ -119,7 +119,14 @@ import {
 } from '../engine/UnitManager.js';
 import { unitPortrait } from './unitPortrait.js';
 import { growthsCard } from './growthsCard.js';
-import { crestElement } from './crestArt.js';
+import {
+  masteryTrackElement,
+  numberTiles,
+  proficiencyChipsElement,
+  rosterHero,
+} from './rosterHero.js';
+import { combatTiles, masteryTrack, proficiencyChips } from './rosterHeroModel.js';
+import { choiceReducedMotion } from './choiceCards.js';
 import { PromotionPathChooser } from './PromotionPathChooser.js';
 import { promotionPathContent, projectUnit } from './growthContent.js';
 import { growthCeremonies } from './GrowthCeremonyController.js';
@@ -148,7 +155,6 @@ import { fitText } from './ceremonyDom.js';
 import { createHealthBar } from './healthBar.js';
 import { createXpBar, createXpRow, xpBarFacts } from './xpBar.js';
 import { rosterOverviewModel } from './rosterOverviewModel.js';
-import { STAT_COLORS, UI_PALETTE } from '../utils/uiStyles.js';
 import { getDisplayLevel } from '../engine/UnitManager.js';
 import {
   rosterItemAction,
@@ -165,12 +171,12 @@ import { hasDOMHost, DOM_INPUT_EVENTS } from '../utils/domUI.js';
 import { unitTemperament } from './unitVoiceDisplay.js';
 import { itemIcon, itemHero } from './itemIcons.js';
 import { LEVEL_UP_CUE_WAIT_MS, playCue } from './ceremonyMusic.js';
-import { portraitListLayout, watchPortraitListLayout } from './portraitListLayout.js';
-import { orderedStatKeys } from './statOrder.js';
+import { portraitListLayout } from './portraitListLayout.js';
 import { PrologueRosterCoach, rosterTradeEvents } from './PrologueRosterCoach.js';
 import { unarmedConvoyLine } from '../data/prologueContent.js';
 import { canEquip } from '../engine/UnitManager.js';
 import { isPrologueRun } from '../engine/ScriptedBattle.js';
+import { markMenuEntering } from './menuMotion.js';
 
 // Movement between pointerdown and click that still counts as a tap, for touch
 // and pen. Mice hold a line far tighter, so they keep the original 10px.
@@ -274,6 +280,7 @@ export class MobileRosterSheet {
     this.view = overview && !startInDetail && units?.length ? 'overview' : 'detail';
     this.previousFocus = document.activeElement;
     this.root = el('section', null, 'mr-sheet');
+    this.endEntering = markMenuEntering(this.root);
     this.root.style.zIndex = DOM_UI_DEPTHS.MENU;
     this.root.setAttribute('role', 'dialog');
     this.root.setAttribute('aria-modal', 'true');
@@ -426,6 +433,21 @@ export class MobileRosterSheet {
   portrait(unit, className) {
     return unitPortrait(this.scene, this.gameData, unit, className, this.portraitKey);
   }
+  /** Proficiencies as weapon chips ("None" when the unit has none). */
+  proficiencyCard(unit) {
+    const chips = proficiencyChips(unit);
+    const card = this.card('Proficiencies', chips.length ? '' : 'None');
+    if (chips.length) card.append(proficiencyChipsElement(chips));
+    return card;
+  }
+  /** The hero's face: the full figure on Stats, a small one on the other tabs. */
+  heroPortrait(unit, full) {
+    if (full) return this.portrait(unit, 'mr-portrait');
+    const face = this.portrait(unit, 'mr-portrait-compact');
+    const img = face?.tagName === 'PICTURE' ? face.querySelector('img') : face;
+    img?.classList.add('mr-portrait');
+    return face;
+  }
   render(message = '') {
     if (this.destroyed) return;
     this.root.classList.toggle('is-overview', this.view === 'overview');
@@ -545,33 +567,30 @@ export class MobileRosterSheet {
     this.body = body;
     const unit = this.units[this.index];
     if (unit) {
-      const summary = el('div', null, 'mr-summary');
-      const portrait = this.portrait(unit, 'mr-portrait');
-      if (portrait) summary.append(portrait);
-      const name = el('h3', unit.name);
-      const crest = crestElement(unit.className, { className: 'mr-crest', label: true });
-      if (crest) name.prepend(crest);
-      summary.append(name);
+      // The unit's header: the recruit card's look (rosterHero.js). Stats draws it whole,
+      // with the stat bars; the other tabs draw it compact, identity only.
+      const full = this.tab === 'stats';
       const epithet = epithetText(unit);
-      if (epithet) {
-        const line = el('p', epithet, 're-epithet mr-epithet');
-        line.setAttribute('aria-label', `Known as ${unitDisplayName(unit, { epithet: true })}`);
-        summary.append(line);
-        queueMicrotask(() => fitText(line, { min: 11 }));
-      }
-      const facts = el(
-        'p',
-        `Lv ${getDisplayLevel(unit)} ${unit.className} · ${unit.tier === 'promoted' ? 'Promoted' : 'Base'} · HP ${unit.currentHP}/${unit.stats.HP}`,
-      );
-      // A boss with Revival Stones: how many health bars it has left, beside its HP.
-      const barsBadge = healthBarsBadge(unit);
-      if (barsBadge) facts.append(' ', el('span', barsBadge, 'mb-hp-bars'));
-      summary.append(facts);
-      summary.append(createHealthBar(unit));
-      // EXP under the HP bar; enemies and NPCs have none (createXpRow returns null).
-      const xpRow = createXpRow(unit, this.xpOptions());
-      if (xpRow) summary.append(xpRow);
-      body.append(summary);
+      const hero = rosterHero({
+        scene: this.scene,
+        unit,
+        units: this.units,
+        level: getDisplayLevel(unit),
+        portrait: this.heroPortrait(unit, full),
+        healthBar: createHealthBar(unit),
+        // EXP under the HP bar; enemies and NPCs have none (createXpRow returns null).
+        xpRow: createXpRow(unit, this.xpOptions()),
+        // A boss with Revival Stones: how many health bars it has left, beside its HP.
+        badge: healthBarsBadge(unit),
+        epithet,
+        epithetLabel: epithet ? `Known as ${unitDisplayName(unit, { epithet: true })}` : '',
+        compact: !full,
+        stats: full,
+        still: choiceReducedMotion(this.scene),
+      });
+      const epithetLine = hero.querySelector('.mr-epithet');
+      if (epithetLine) queueMicrotask(() => fitText(epithetLine, { min: 11 }));
+      body.append(hero);
       for (const id of unit.affixes || []) {
         const affix = this.gameData.affixes?.affixes?.find((a) => a.id === id);
         this.card(affix?.name || id, affix?.description || '');
@@ -730,14 +749,6 @@ export class MobileRosterSheet {
     this.body.append(c);
     return c;
   }
-  /** Re-render the stats tab if the phone turns while it is open (its order follows the columns). */
-  watchStatOrder(twoColumn) {
-    this.statOrderTwoColumn = twoColumn;
-    this.stopStatOrderWatch ||= watchPortraitListLayout((now) => {
-      if (this.destroyed || this.tab !== 'stats' || now === this.statOrderTwoColumn) return;
-      this.render();
-    });
-  }
   stats(unit) {
     if (unit.specialCharId) {
       const def = this.gameData.specialChars?.find((entry) => entry.id === unit.specialCharId);
@@ -758,51 +769,21 @@ export class MobileRosterSheet {
     const carrying = carriedItemInfo(unit);
     if (carrying) this.card('Carrying', carrying.text);
     const terrain = this.terrainForUnit?.(unit);
-    const grid = el('dl', null, 'mr-stats');
-    // Two pairs per row upright (the portrait .mr-stats rule), three in landscape.
-    const twoColumn = portraitListLayout();
-    grid.dataset.statOrder = twoColumn ? 'two-column' : 'fe';
-    this.watchStatOrder(twoColumn);
-    for (const key of orderedStatKeys(unit.stats, { twoColumn })) {
-      const value = unit.stats[key];
-      const valueText = el('dd', String(value));
-      valueText.style.color = STAT_COLORS[key] || UI_PALETTE.text;
-      grid.append(
-        el(
-          'dt',
-          {
-            HP: 'HP',
-            STR: 'Strength',
-            MAG: 'Magic',
-            SKL: 'Skill',
-            SPD: 'Speed',
-            LCK: 'Luck',
-            DEF: 'Defense',
-            RES: 'Resistance',
-            MOV: 'Move',
-          }[key] || key,
-        ),
-        valueText,
+    // The attributes are the hero's stat bars; their ⓘ sits in that list's corner.
+    const grid = this.body.querySelector('.mr-hero-stats');
+    if (grid)
+      this.explain(
+        grid,
+        'attributes',
+        'Attributes',
+        attributesHelp(),
+        'What each attribute does in combat and on the map.',
       );
-    }
-    this.body.append(grid);
-    this.explain(
-      grid,
-      'attributes',
-      'Attributes',
-      attributesHelp(),
-      'What each attribute does in combat and on the map.',
-    );
-    this.card(
-      'Proficiencies',
-      (unit.proficiencies || []).map(proficiencyLabel).join(' · ') || 'None',
-    );
+    this.proficiencyCard(unit);
     const combat = getStaticCombatStats(unit, unit.weapon);
     const avoid = terrain ? calculateAvoid(unit, terrain) : unit.stats.SPD * 2 + unit.stats.LCK;
-    const combatCard = this.card(
-      'Combat baseline',
-      `Atk ${combat.atk} · AS ${combat.as} · Hit ${combat.hit} · Avo ${avoid} · Crit ${combat.crit} · Wt ${combat.weight}`,
-    );
+    const combatCard = this.card('Combat baseline');
+    combatCard.append(numberTiles(combatTiles(combat, avoid)));
     this.explain(
       combatCard,
       'combat numbers',
@@ -823,9 +804,12 @@ export class MobileRosterSheet {
       const progress = getMasteryProgress(unit, this.gameData.classes);
       const threshold = getMasteryThreshold(unit, this.gameData.traits);
       const reward = perk ? `${perk.name} · ${formatPerkMods(perk.mods)}` : 'No class perk';
-      const mastery = this.card(
-        mastered ? 'Class mastered ★' : 'Class mastery',
-        `${progress} / ${threshold} battles · ${mastered ? 'Active' : 'Unlock'}: ${reward}`,
+      const mastery = this.card(mastered ? 'Class mastered ★' : 'Class mastery');
+      mastery.classList.add('mr-mastery-card');
+      mastery.append(
+        masteryTrackElement(masteryTrack({ progress, threshold, mastered, perk }), {
+          perkText: `${mastered ? 'Active' : 'Unlock'}: ${reward}`,
+        }),
       );
       this.explain(
         mastery,
@@ -1775,6 +1759,7 @@ export class MobileRosterSheet {
           return;
         }
         const gold = action === 'use' ? goldPouchValue(item) : 0;
+        const hpBefore = unit.currentHP;
         const result = rosterItemAction(this.run, unit, item, action);
         if (!result && ['heal', 'healFull', 'cureHeal'].includes(item.effect))
           this.scene.registry.get('audio')?.playSFX('sfx_heal');
@@ -1784,7 +1769,9 @@ export class MobileRosterSheet {
           result ||
             (gold > 0
               ? `${item.name}: +${gold} G.${this.persistNow()}`
-              : `${label}: ${item.name}${warning ? `. ${warning}` : ''}${this.persistNow()}`),
+              : action === 'use'
+                ? `${usedItemText(unit, item, hpBefore)}${this.persistNow()}`
+                : `${label}: ${item.name}${warning ? `. ${warning}` : ''}${this.persistNow()}`),
         );
       },
       reason,
@@ -2131,14 +2118,13 @@ export class MobileRosterSheet {
   destroy() {
     this.lesson?.destroy();
     this.lesson = null;
-    this.stopStatOrderWatch?.();
-    this.stopStatOrderWatch = null;
     this.help?.destroy();
     this.help = null;
     this.picker?.destroy();
     this.picker = null;
     if (this.destroyed) return;
     this.destroyed = true;
+    this.endEntering?.();
     popInputScope(this);
     this.scene.events.off('shutdown', this.shutdown);
     this.root.remove();

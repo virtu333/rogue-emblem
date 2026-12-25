@@ -14,10 +14,9 @@ import {
 import { CampaignMapOverlay } from '../ui/CampaignMapOverlay.js';
 import { NodeMapMenu } from '../ui/NodeMapMenu.js';
 import { hasDOMHost } from '../utils/domUI.js';
-import { getHPBarColor, UI_PALETTE, UI_HEX, applyTextResolution } from '../utils/uiStyles.js';
+import { UI_PALETTE, applyTextResolution } from '../utils/uiStyles.js';
 import { routeMobileAction } from '../utils/overlayStack.js';
-import { inputHint } from '../utils/inputHint.js';
-// NodeMapScene — Visual node map with navigation + roster display
+// NodeMapScene — the route map's actions, services and saves; NodeMapMenu (src/ui) draws it.
 
 import Phaser from 'phaser';
 import {
@@ -28,16 +27,14 @@ import {
   endRunPayoutPending,
   isRunSaveCurrent,
 } from '../engine/RunManager.js';
-import { ACT_CONFIG, NODE_TYPES, SAFE_BOTTOM_Y } from '../utils/constants.js';
-import { getDisplayLevel } from '../engine/UnitManager.js';
+import { NODE_TYPES } from '../utils/constants.js';
 import { PauseOverlay } from '../ui/PauseOverlay.js';
 import { routeRedrawPauseEntry } from '../ui/RouteRedrawController.js';
-import { SettingsOverlay } from '../ui/SettingsOverlay.js';
 import { RosterOverlay } from '../ui/RosterOverlay.js';
 import { DialogueOverlay } from '../ui/DialogueOverlay.js';
-import { MUSIC, getMusicKey, pickTrack } from '../utils/musicConfig.js';
+import { MUSIC, getMusicKey } from '../utils/musicConfig.js';
 import { pushRunSave, deleteRunSave } from '../cloud/CloudSync.js';
-import { showImportantHint, showMinorHint } from '../ui/HintDisplay.js';
+import { showMinorHint } from '../ui/HintDisplay.js';
 import { describeActStartGrants } from '../engine/ActStartNotice.js';
 import { DEBUG_MODE } from '../utils/debugMode.js';
 import { DebugOverlay } from '../ui/DebugOverlay.js';
@@ -59,7 +56,6 @@ import { ChurchController } from '../ui/ChurchController.js';
 import { EventController, eventPageOwed } from '../ui/EventController.js';
 import { ContractSettlementController } from '../ui/ContractSettlementController.js';
 import { contractRewardOwedAt } from '../engine/Contracts.js';
-import { paramsObjectiveKind } from '../engine/ObjectivePreview.js';
 import { eventSpoilsOwed, getPendingEventSettlement } from '../engine/EventCommands.js';
 import { pauseBurdenEntries } from '../ui/eventMenuModel.js';
 import { heldBlessingEntries } from '../ui/heldBlessingsModel.js';
@@ -69,7 +65,6 @@ import { recordRunLordsMet } from '../engine/LordsMet.js';
 import { recordRunDiscoveries } from '../engine/CompendiumDiscovery.js';
 import { recordRunAchievements } from '../engine/AchievementFacts.js';
 import { buildNarrativeContext, selectDialogueEntries } from '../engine/NarrativeDirector.js';
-import { NodeMapCursorController } from '../ui/NodeMapCursorController.js';
 import { InputAction } from '../utils/InputActions.js';
 import { pushInputScope, popInputScope } from '../utils/inputFocus.js';
 import { registerSaveFlusher } from '../utils/saveLifecycle.js';
@@ -87,9 +82,8 @@ import { PROLOGUE_FIRST_RUN_ROUTE_NOTE, PROLOGUE_FORK_NOTE } from '../data/prolo
 import { arriveAtPrologueNode } from '../ui/PrologueArrival.js';
 import { unarmedDeparture } from '../engine/PrologueDeparture.js';
 import { confirmPrologueDeparture } from '../ui/PrologueDepartureWarning.js';
-import { canShowRunNote, markNoteSeen } from '../ui/guidanceGate.js';
+import { canShowRunNote, eclipseNoteDue, markNoteSeen } from '../ui/guidanceGate.js';
 import { guidanceText } from '../engine/Guidance.js';
-import { isFinaleBossNode } from '../engine/Descent.js';
 
 // Maps runManager.currentAct → the meta milestone recorded on node-map entry,
 // which the Compendium Foes tab reads to gate each act's boss.
@@ -100,42 +94,6 @@ const ACT_REACHED_MILESTONE = {
   act4: 'reachedAct4',
   finalBoss: 'reachedFinalBoss',
 };
-
-// Layout constants
-const MAP_TOP = 60;
-const MAP_BOTTOM = 382;
-const MAP_LEFT = 80;
-const MAP_RIGHT = 560;
-const ROSTER_Y = SAFE_BOTTOM_Y;
-const NODE_SIZE = 24;
-
-// Colors
-const COLOR_BATTLE = UI_HEX.dangerLine;
-const COLOR_BOSS = UI_HEX.dangerLine;
-const COLOR_SHOP = UI_HEX.accent;
-const COLOR_RUINS = UI_HEX.lineStrong;
-const COLOR_RECRUIT = UI_HEX.hpHigh;
-const COLOR_CHURCH = UI_HEX.lineStrong; // Light gray
-const COLOR_COLOSSEUM = 0x9966cc; // Purple
-const COLOR_EVENT = 0x66aacc; // Cool blue: a "?" room
-const COLOR_ELITE = 0xcc5500; // Dark orange for elite seize battles
-const COLOR_COMPLETED = UI_HEX.line;
-const COLOR_AVAILABLE = UI_HEX.accent;
-const COLOR_EDGE = UI_HEX.lineStrong;
-const COLOR_EDGE_ACTIVE = UI_HEX.accent;
-// Aura effects for special node types
-const AURA_ELITE_COLOR = 0xcc2222;
-const AURA_ELITE_RADIUS = 26;
-const AURA_ELITE_ALPHA = [0.26, 0.62]; // [min, max] breathing range
-const AURA_ELITE_DURATION = 900; // faster = menacing
-const AURA_CHURCH_COLOR = 0xfff2d0; // warm, slightly whiter gold
-const AURA_CHURCH_RADIUS = 28;
-const AURA_CHURCH_ALPHA = [0.2, 0.55];
-const AURA_CHURCH_DURATION = 1200; // slower = calming
-const AURA_LOCKED_ALPHA_SCALE = 0.85; // visible but dim for locked nodes
-const AURA_DEPTH = -1; // below nodes and edges
-const NODE_DEPTH = 1; // keep nodes above aura layer
-// (shared with the extracted overlay controllers).
 
 function beginSceneLifecycle(scene) {
   const nextGeneration =
@@ -164,28 +122,6 @@ function isSceneLifecycleActive(scene, generation = scene?._sceneLifecycleGenera
 
 // Scene timer tracking helpers now live in ../utils/sceneTimers.js (shared
 // with the extracted overlay controllers).
-
-const NODE_ICONS = {
-  [NODE_TYPES.BATTLE]: '\u2694', // ⚔
-  [NODE_TYPES.BOSS]: '\u2620', // ☠
-  [NODE_TYPES.SHOP]: '$',
-  [NODE_TYPES.RUINS]: '\u2302', // ⌂
-  [NODE_TYPES.RECRUIT]: '!',
-  [NODE_TYPES.CHURCH]: '\u271D', // ✝
-  [NODE_TYPES.COLOSSEUM]: '\u039B', // Λ
-  [NODE_TYPES.EVENT]: '?',
-};
-
-const NODE_COLORS = {
-  [NODE_TYPES.BATTLE]: COLOR_BATTLE,
-  [NODE_TYPES.BOSS]: COLOR_BOSS,
-  [NODE_TYPES.SHOP]: COLOR_SHOP,
-  [NODE_TYPES.RUINS]: COLOR_RUINS,
-  [NODE_TYPES.RECRUIT]: COLOR_RECRUIT,
-  [NODE_TYPES.CHURCH]: COLOR_CHURCH,
-  [NODE_TYPES.COLOSSEUM]: COLOR_COLOSSEUM,
-  [NODE_TYPES.EVENT]: COLOR_EVENT,
-};
 
 export class NodeMapScene extends Phaser.Scene {
   constructor() {
@@ -246,10 +182,9 @@ export class NodeMapScene extends Phaser.Scene {
     startDeferredAssetWarmup(this, { resumeOnly: true });
 
     this._bindInputHandlers();
-    // Gamepad: a cursor over the available nodes, registered on the input-focus
-    // stack. Refreshed by drawMap (which wipes children each redraw).
-    this._nodeCursor = new NodeMapCursorController(this);
-    this._onInputActionBound = (action, payload) => this._onInputAction(action, payload);
+    // Under the route menu's own input scope: what Cancel, Start and Roster do while
+    // the menu is hidden (a dialogue, a page with no scope of its own).
+    this._onInputActionBound = (action) => this._onInputAction(action);
     pushInputScope(this, this._onInputActionBound);
     this.events.once('shutdown', () => this._onSceneShutdown());
 
@@ -267,16 +202,13 @@ export class NodeMapScene extends Phaser.Scene {
     this._recordActReachedMilestone();
 
     this.pauseOverlay = null;
-    this.settingsOverlay = null;
     this.rosterOverlay = null;
     this.nodeMapTransitionRecovery = null;
     this.dialogueOverlay = new DialogueOverlay(this);
     this._storyDialogueActive = false;
     this._touchTapDown = null;
     this._pointerGesture = null;
-    this._touchTooltipPointer = null;
     this._tapMoveThreshold = 12;
-    this._touchScrollDrag = null;
     this._shopViewingMap = false;
     this._churchViewingMap = false;
     this._shopViewingRoster = false;
@@ -357,7 +289,6 @@ export class NodeMapScene extends Phaser.Scene {
       // Remember ownership until release instead of hit-testing replacement UI.
       this._pointerGesture = { pointer, owned: gameObjects.length > 0 };
       this._touchTapDown = { x: pointer.x, y: pointer.y };
-      this.onPointerDown(pointer);
     };
     this._onPointerUp = (pointer) => this.onPointerUp(pointer);
 
@@ -433,8 +364,6 @@ export class NodeMapScene extends Phaser.Scene {
 
     if (this.pauseOverlay?.visible) this.pauseOverlay.hide?.();
     this.pauseOverlay = null;
-    if (this.settingsOverlay?.visible) this.settingsOverlay.hide?.();
-    this.settingsOverlay = null;
     if (this.rosterOverlay?.visible) this.rosterOverlay.hide?.();
     this.rosterOverlay = null;
     if (this.debugOverlay?.visible) this.debugOverlay.hide?.();
@@ -461,10 +390,6 @@ export class NodeMapScene extends Phaser.Scene {
       this.churchMessage.destroy();
       this.churchMessage = null;
     }
-    if (this.nodeTooltip) {
-      this.nodeTooltip.destroy();
-      this.nodeTooltip = null;
-    }
 
     if (this.dialogueOverlay) {
       this.dialogueOverlay.destroy();
@@ -490,10 +415,6 @@ export class NodeMapScene extends Phaser.Scene {
     this._unbindInputHandlers();
     popInputScope(this);
     this._onInputActionBound = null;
-    if (this._nodeCursor) {
-      this._nodeCursor.destroy();
-      this._nodeCursor = null;
-    }
     if (this.isMobileInput && this._mobileHandlers) {
       const ge = this.game.events;
       for (const [action, handler] of Object.entries(this._mobileHandlers)) {
@@ -688,6 +609,9 @@ export class NodeMapScene extends Phaser.Scene {
     } else if (pending.prepareFor && canShowRunNote(this, 'guide_prepare')) {
       markNoteSeen(this, 'guide_prepare');
       void showMinorHint(this, guidanceText('guide_prepare', { hurt: pending.prepareFor }));
+    } else if (eclipseNoteDue(this)) {
+      markNoteSeen(this, 'guide_first_shadow');
+      void showMinorHint(this, guidanceText('guide_first_shadow'));
     }
   }
 
@@ -721,8 +645,7 @@ export class NodeMapScene extends Phaser.Scene {
       this._pendingRewards ||
       this._bossRecruitResume ||
       this.rosterOverlay?.visible ||
-      this.pauseOverlay?.visible ||
-      this.settingsOverlay?.visible
+      this.pauseOverlay?.visible
     ) {
       return false;
     }
@@ -763,8 +686,7 @@ export class NodeMapScene extends Phaser.Scene {
       this.churchOverlay ||
       this.eventOverlay ||
       this.rosterOverlay?.visible ||
-      this.pauseOverlay?.visible ||
-      this.settingsOverlay?.visible
+      this.pauseOverlay?.visible
     ) {
       return false;
     }
@@ -803,8 +725,7 @@ export class NodeMapScene extends Phaser.Scene {
       this.churchOverlay ||
       this.eventOverlay ||
       this.rosterOverlay?.visible ||
-      this.pauseOverlay?.visible ||
-      this.settingsOverlay?.visible
+      this.pauseOverlay?.visible
     ) {
       return false;
     }
@@ -840,8 +761,7 @@ export class NodeMapScene extends Phaser.Scene {
       this._pendingRewards ||
       this._bossRecruitResume ||
       this.rosterOverlay?.visible ||
-      this.pauseOverlay?.visible ||
-      this.settingsOverlay?.visible
+      this.pauseOverlay?.visible
     ) {
       return false;
     }
@@ -942,8 +862,7 @@ export class NodeMapScene extends Phaser.Scene {
       this._pendingRewards ||
       this._bossRecruitResume ||
       this.rosterOverlay?.visible ||
-      this.pauseOverlay?.visible ||
-      this.settingsOverlay?.visible
+      this.pauseOverlay?.visible
     ) {
       return false;
     }
@@ -1043,19 +962,13 @@ export class NodeMapScene extends Phaser.Scene {
     const gesture = this._pointerGesture;
     const owned = gesture?.pointer === pointer && gesture.owned;
     this._pointerGesture = null;
-    if (this._storyDialogueActive || this.dialogueOverlay?.visible) {
-      this._touchDownLatchKind = null;
-      return;
-    }
-    this._touchScrollDrag = null;
-    this._touchDownLatchKind = null;
+    if (this._storyDialogueActive || this.dialogueOverlay?.visible) return;
     if ((pointer.rightButtonDown && pointer.rightButtonDown()) || pointer.button === 2) return;
     if (isTouchPointer(pointer) && this._touchTapDown) {
       const dx = pointer.x - this._touchTapDown.x;
       const dy = pointer.y - this._touchTapDown.y;
       if (dx * dx + dy * dy > this._tapMoveThreshold * this._tapMoveThreshold) {
         this._touchTapDown = null;
-        this._clearTouchPreviewLatches();
         return;
       }
     }
@@ -1065,31 +978,13 @@ export class NodeMapScene extends Phaser.Scene {
       return;
     }
     if (owned || this._isPointerOverInteractive(pointer)) return;
-    this._clearTouchPreviewLatches();
     this.requestCancel({ allowPause: false });
   }
 
   onPointerUpOutside(_pointer) {
     this._pointerGesture = null;
-    this._touchTooltipPointer = null;
-    this._touchScrollDrag = null;
     this._touchTapDown = null;
-    this._touchDownLatchKind = null;
     this._churchMapViewSuppressCancel = false;
-    this._clearTouchPreviewLatches();
-  }
-
-  onPointerDown(pointer) {
-    if (this._storyDialogueActive || this.dialogueOverlay?.visible) return;
-    if (!isTouchPointer(pointer)) return;
-
-    // Kind-based latch clearing: game-object pointerdown fires BEFORE scene
-    // pointerdown, so _touchDownLatchKind is set by node/shop handlers.
-    // Clear only mismatched latches — preserve the one that matches this tap.
-    const kind = this._touchDownLatchKind;
-    this._touchDownLatchKind = null;
-    if (kind !== 'node') this._touchPreviewedNodeId = null;
-    if (kind !== 'shop') this._touchPreviewedShopEntry = null;
   }
 
   _isPointerOverInteractive(pointer) {
@@ -1106,15 +1001,9 @@ export class NodeMapScene extends Phaser.Scene {
     );
   }
 
-  _clearTouchPreviewLatches() {
-    this._touchPreviewedNodeId = null;
-    this._touchPreviewedShopEntry = null;
-  }
-
   canRequestCancel({ allowPause = true } = {}) {
     if (this._storyDialogueActive || this.dialogueOverlay?.visible) return false;
     if (this.isDevToolsEnabled() && this.debugOverlay?.visible) return true;
-    if (this.settingsOverlay?.visible) return true;
     if (this.rosterOverlay?.visible) return true;
     if (this.pauseOverlay?.visible) return true;
     if (this.shopOverlay) return true;
@@ -1125,38 +1014,12 @@ export class NodeMapScene extends Phaser.Scene {
     return false;
   }
 
-  _setOverlayVisibility(overlay, visible) {
-    if (!Array.isArray(overlay)) return;
-    for (const obj of overlay) {
-      if (!obj || obj._destroyed || obj.destroyed) continue;
-      try {
-        if (typeof obj.setVisible === 'function') {
-          obj.setVisible(visible);
-        } else {
-          obj.visible = visible;
-        }
-      } catch (_) {}
-      try {
-        if (obj.input && typeof obj.input === 'object') {
-          obj.input.enabled = visible;
-        }
-      } catch (_) {}
-    }
-  }
-
   _setShopOverlayVisibility(visible) {
     this._shopController?.nativeMenu?.setVisible(visible);
-    this._setOverlayVisibility(this.shopOverlay, visible);
-    this._setOverlayVisibility(this.shopContentGroup, visible);
-    this._setOverlayVisibility(this.shopTabObjects, visible);
-    this._setOverlayVisibility(this.unitPicker, visible);
-    this._setOverlayVisibility(this.forgePicker, visible);
   }
 
   _setChurchOverlayVisibility(visible) {
     this._churchController?.nativeMenu?.setVisible(visible);
-    this._setOverlayVisibility(this.churchOverlay, visible);
-    this._setOverlayVisibility(this.churchContentGroup, visible);
   }
 
   _showServiceMap(onClose) {
@@ -1174,19 +1037,16 @@ export class NodeMapScene extends Phaser.Scene {
 
   _enterShopMapView() {
     if (!this.shopOverlay || this._shopViewingMap) return;
-    this._touchScrollDrag = null;
     this._setShopOverlayVisibility(false);
     this._shopViewingMap = true;
-    if (hasDOMHost())
-      this._showServiceMap(() => {
-        this._shopViewingMap = false;
-        this._setShopOverlayVisibility(true);
-      });
+    this._showServiceMap(() => {
+      this._shopViewingMap = false;
+      this._setShopOverlayVisibility(true);
+    });
   }
 
   _enterChurchMapView() {
     if (!this.churchOverlay || this._churchViewingMap) return;
-    this._touchScrollDrag = null;
     this._setChurchOverlayVisibility(false);
     this._churchViewingMap = true;
     this._churchMapViewSuppressCancel = true;
@@ -1195,12 +1055,6 @@ export class NodeMapScene extends Phaser.Scene {
 
   _exitChurchMapView() {
     if (!this._churchViewingMap) return;
-    if (this._churchReturnBtn) {
-      this._churchReturnBtn.destroy();
-      this._churchReturnBtn = null;
-    }
-    // Clear the flag BEFORE restoring visibility so the visibility hook's ring
-    // render isn't self-suppressed (the ring guard checks _churchViewingMap).
     this._churchViewingMap = false;
     this._setChurchOverlayVisibility(true);
   }
@@ -1216,10 +1070,6 @@ export class NodeMapScene extends Phaser.Scene {
       this.debugOverlay.hide();
       return true;
     }
-    if (this.settingsOverlay?.visible) {
-      this.settingsOverlay.hide();
-      return true;
-    }
     if (this.pauseOverlay?.visible) {
       if (!this.pauseOverlay.closeActiveSubOverlay()) {
         this.pauseOverlay.hide();
@@ -1232,8 +1082,6 @@ export class NodeMapScene extends Phaser.Scene {
     }
     if (this.shopOverlay) {
       if (this._shopViewingMap) {
-        // Clear the flag BEFORE restoring visibility so the visibility hook's ring
-        // render isn't self-suppressed (the ring guard checks _shopViewingMap).
         this._shopViewingMap = false;
         this._setShopOverlayVisibility(true);
         return true;
@@ -1506,330 +1354,20 @@ export class NodeMapScene extends Phaser.Scene {
       ge.emit('mobile:setContext', { context: 'nodemap' });
     }
 
-    if (hasDOMHost()) {
-      if (!this.nodeView || this.nodeView.destroyed) this.nodeView = new NodeMapMenu(this);
-      this.nodeView.render();
-      return;
-    }
-    const rm = this.runManager;
-    const nodeMap = rm.nodeMap;
-    const actConfig = ACT_CONFIG[rm.currentAct];
-    const availableNodes = rm.getAvailableNodes();
-    const availableIds = new Set(availableNodes.map((n) => n.id));
-
-    // Title
-    applyTextResolution(
-      this.add.text(this.cameras.main.centerX, 20, `Act ${rm.actIndex + 1}: ${actConfig.name}`, {
-        fontFamily: 'Arial',
-        fontSize: '18px',
-        color: UI_PALETTE.accent,
-      }),
-    ).setOrigin(0.5);
-
-    // Gold display + info labels (dynamic stacking to stay above MAP_TOP=60)
-    let infoY = 14;
-    const infoX = this.cameras.main.width - 20;
-    applyTextResolution(
-      this.add.text(infoX, infoY, `${rm.gold}G`, {
-        fontFamily: 'Arial',
-        fontSize: '12px',
-        color: UI_PALETTE.accent,
-      }),
-    ).setOrigin(1, 0);
-    infoY += 12;
-
-    // Difficulty label (non-Normal only)
-    const diffLabel = rm.difficultyModifiers?.label || 'Normal';
-    const diffColor = rm.difficultyModifiers?.color || '#44cc44';
-    if (diffLabel !== 'Normal') {
-      applyTextResolution(
-        this.add.text(infoX, infoY, diffLabel, {
-          fontFamily: 'Arial',
-          fontSize: '10px',
-          color: diffColor,
-        }),
-      ).setOrigin(1, 0);
-      infoY += 11;
-    }
-
-    // No Meta indicator
-    if (rm.noMetaMode === true) {
-      applyTextResolution(
-        this.add.text(infoX, infoY, 'NO META', {
-          fontFamily: 'Arial',
-          fontSize: '10px',
-          color: UI_PALETTE.warn,
-        }),
-      ).setOrigin(1, 0);
-      infoY += 11;
-    }
-
-    // The Eclipse (phase · shadow) — the canvas fallback's one-line medallion.
-    const eclipseView = rm.getEclipseView?.();
-    if (eclipseView) {
-      applyTextResolution(
-        this.add.text(infoX, infoY, `${eclipseView.phase.name} · ${eclipseView.shadow}`, {
-          fontFamily: 'Arial',
-          fontSize: '10px',
-          color: UI_PALETTE.accentText,
-        }),
-      ).setOrigin(1, 0);
-      infoY += 11;
-    }
-
-    // Win streak display (only when >= 2)
-    if (rm.winStreak >= 2) {
-      applyTextResolution(
-        this.add.text(infoX, infoY, `Streak: ${rm.winStreak}`, {
-          fontFamily: 'Arial',
-          fontSize: '10px',
-          color: UI_PALETTE.info,
-        }),
-      ).setOrigin(1, 0);
-    }
-
-    // Gear icon — opens settings
-    const gear = applyTextResolution(
-      this.add.text(20, 16, '\u2699', {
-        fontFamily: 'Arial',
-        fontSize: '20px',
-        color: UI_PALETTE.muted,
-      }),
-    ).setInteractive({ useHandCursor: true });
-    gear.on('pointerover', () => gear.setColor(UI_PALETTE.accent));
-    gear.on('pointerout', () => gear.setColor(UI_PALETTE.muted));
-    gear.on('pointerdown', (pointer) => {
-      if (pointer?.button !== 0) return;
-      if (this.settingsOverlay?.visible) return;
-      this.settingsOverlay = new SettingsOverlay(this, () => {
-        this.settingsOverlay = null;
-        this._retryOwedEarnedPick?.();
-      });
-      this.settingsOverlay.show();
-    });
-
-    // Compute node positions — bottom-to-top (row 0 at bottom, boss at top)
-    // X position is determined by column lane (fixed grid 0-4), not even distribution
-    const totalRows = Math.max(...nodeMap.nodes.map((n) => n.row)) + 1;
-    const NUM_COLUMNS = 5; // Must match NodeMapGenerator.js
-    const nodePositions = new Map();
-
-    for (const node of nodeMap.nodes) {
-      const yFrac = 1 - node.row / Math.max(totalRows - 1, 1);
-      const y = MAP_TOP + yFrac * (MAP_BOTTOM - MAP_TOP);
-      // Use fixed column grid (0-4) to preserve column-lane spacing
-      const xFrac = node.col / (NUM_COLUMNS - 1);
-      const x = MAP_LEFT + xFrac * (MAP_RIGHT - MAP_LEFT);
-      nodePositions.set(node.id, { x, y });
-    }
-
-    // Draw edges
-    const graphics = this.add.graphics();
-    for (const node of nodeMap.nodes) {
-      const from = nodePositions.get(node.id);
-      for (const edgeId of node.edges) {
-        const to = nodePositions.get(edgeId);
-        if (!from || !to) continue;
-        const isActive =
-          (node.completed && availableIds.has(edgeId)) ||
-          (rm.currentNodeId === null && node.id === nodeMap.startNodeId);
-        graphics.lineStyle(2, isActive ? COLOR_EDGE_ACTIVE : COLOR_EDGE, isActive ? 1 : 0.7);
-        graphics.lineBetween(from.x, from.y, to.x, to.y);
-      }
-    }
-
-    // Draw nodes
-    for (const node of nodeMap.nodes) {
-      const pos = nodePositions.get(node.id);
-      if (!pos) continue;
-
-      const isAvailable = availableIds.has(node.id);
-      const isCompleted = node.completed;
-      const isLocked = !isAvailable && !isCompleted;
-      const isEliteNode = node.type === NODE_TYPES.BATTLE && node.battleParams?.isElite;
-      const isChurchNode = node.type === NODE_TYPES.CHURCH;
-
-      let color;
-      if (isCompleted) {
-        color = COLOR_COMPLETED;
-      } else if (isAvailable) {
-        color = COLOR_AVAILABLE;
-      } else if (isEliteNode) {
-        color = COLOR_ELITE;
-      } else {
-        color = NODE_COLORS[node.type] || COLOR_BATTLE;
-      }
-
-      // Special node aura (elite/church). Completed nodes intentionally hide aura.
-      if (!isCompleted && (isEliteNode || isChurchNode)) {
-        const auraColor = isEliteNode ? AURA_ELITE_COLOR : AURA_CHURCH_COLOR;
-        const auraRadius = isEliteNode ? AURA_ELITE_RADIUS : AURA_CHURCH_RADIUS;
-        const auraAlphaRange = isEliteNode ? AURA_ELITE_ALPHA : AURA_CHURCH_ALPHA;
-        const auraDuration = isEliteNode ? AURA_ELITE_DURATION : AURA_CHURCH_DURATION;
-        const aura = this.add
-          .circle(pos.x, pos.y, auraRadius, auraColor, auraAlphaRange[0])
-          .setDepth(AURA_DEPTH);
-        aura.setBlendMode(Phaser.BlendModes.NORMAL);
-
-        if (isAvailable) {
-          aura.setAlpha(auraAlphaRange[0]);
-          this.tweens.add({
-            targets: aura,
-            alpha: auraAlphaRange[1],
-            duration: auraDuration,
-            yoyo: true,
-            repeat: -1,
-            ease: 'Sine.easeInOut',
-          });
-        } else if (isLocked) {
-          // Static dim aura for locked nodes to reduce background motion noise.
-          const lockedAlpha = isChurchNode
-            ? Math.max(auraAlphaRange[0] * AURA_LOCKED_ALPHA_SCALE, 0.18)
-            : Math.max(auraAlphaRange[0] * AURA_LOCKED_ALPHA_SCALE, 0.24);
-          aura.setAlpha(lockedAlpha);
-        }
-      }
-
-      // Node icon — use sprite if loaded, fall back to colored rectangle + unicode
-      let spriteKey = node.type === NODE_TYPES.CHURCH ? 'node_rest' : `node_${node.type}`;
-      // Elite seize battles use dark fortress sprite
-      if (isEliteNode) {
-        spriteKey = 'node_elite';
-      }
-      // The run's last fight wears the final boss's sprite (the Descent's gate boss does not).
-      if (isFinaleBossNode(node, this.runManager.nodeMap.actId)) spriteKey = 'node_boss_final';
-      const weatheredFrames = {
-        node_battle: 0,
-        node_rest: 1,
-        node_boss: 2,
-        node_shop: 3,
-        node_ruins: 4,
-        node_recruit: 5,
-        node_colosseum: 6,
-        node_elite: 7,
-        node_boss_final: 8,
-      };
-      const weatheredFrame = weatheredFrames[spriteKey];
-      const hasWeathered = this.textures.get?.('weathered_nodes')?.has?.(weatheredFrame);
-      let nodeObj;
-      if (this.textures.exists(spriteKey)) {
-        nodeObj = this.add
-          .image(
-            pos.x,
-            pos.y,
-            hasWeathered ? 'weathered_nodes' : spriteKey,
-            hasWeathered ? weatheredFrame : undefined,
-          )
-          .setDisplaySize(NODE_SIZE + 18, NODE_SIZE + 18)
-          .setDepth(NODE_DEPTH);
-        if (isCompleted) nodeObj.setTint(UI_HEX.line);
-        else if (node.eclipse) nodeObj.setTint(UI_HEX.lineDim);
-        if (!isAvailable && !isCompleted) nodeObj.setAlpha(0.85);
-      } else {
-        nodeObj = this.add
-          .rectangle(pos.x, pos.y, NODE_SIZE, NODE_SIZE, color)
-          .setStrokeStyle(2, isAvailable ? 0xffffff : UI_HEX.line)
-          .setDepth(NODE_DEPTH);
-        const icon = NODE_ICONS[node.type] || '?';
-        applyTextResolution(
-          this.add.text(pos.x, pos.y, icon, {
-            fontFamily: 'Arial',
-            fontSize: '14px',
-            color: isCompleted ? UI_PALETTE.muted : UI_PALETTE.text,
-          }),
-        )
-          .setOrigin(0.5)
-          .setDepth(NODE_DEPTH + 1);
-      }
-
-      // Make available nodes interactive
-      if (isAvailable) {
-        nodeObj.setInteractive({ useHandCursor: true });
-
-        // Pulse animation
-        this.tweens.add({
-          targets: nodeObj,
-          scaleX: nodeObj.scaleX * 1.15,
-          scaleY: nodeObj.scaleY * 1.15,
-          duration: 600,
-          yoyo: true,
-          repeat: -1,
-          ease: 'Sine.easeInOut',
-        });
-
-        this._bindNodeTouchHandlers(nodeObj, node, pos, true);
-      } else if (!isCompleted) {
-        // Non-available, non-completed: hover tooltip for route planning (not clickable)
-        nodeObj.setInteractive();
-        this._bindNodeTouchHandlers(nodeObj, node, pos, false);
-      }
-    }
-
-    // Roster bar
-    this.drawRoster();
-
-    // Roster button (bottom-right, near gear icon area)
-    this._rosterBtn = applyTextResolution(
-      this.add.text(this.cameras.main.width - 20, MAP_BOTTOM + 14, '[ Roster ]', {
-        fontFamily: 'Arial',
-        fontSize: '12px',
-        color: UI_PALETTE.text,
-        backgroundColor: UI_PALETTE.raised,
-        padding: { x: 8, y: 4 },
-      }),
-    )
-      .setOrigin(1, 0)
-      .setInteractive({ useHandCursor: true });
-    this._rosterBtn.on('pointerover', () => this._rosterBtn.setColor(UI_PALETTE.accent));
-    this._rosterBtn.on('pointerout', () => this._rosterBtn.setColor(UI_PALETTE.text));
-    this._rosterBtn.on('pointerdown', (pointer) => {
-      if (pointer?.button !== 0) return;
-      this._openRoster();
-    });
-
-    if (this.isMobileInput) this._rosterBtn.setVisible(false);
-
-    // Instructions
-    applyTextResolution(
-      this.add.text(
-        this.cameras.main.centerX,
-        MAP_BOTTOM + 30,
-        inputHint(this, 'Click a node to proceed', 'Tap a node to proceed'),
-        {
-          fontFamily: 'Arial',
-          fontSize: '11px',
-          color: UI_PALETTE.muted,
-        },
-      ),
-    ).setOrigin(0.5);
-
-    // Refresh the gamepad cursor over this frame's available nodes (the marker was
-    // wiped by children.removeAll at the top of drawMap).
-    this._nodeCursor?.setNodes(availableNodes, nodePositions);
+    if (!this.nodeView || this.nodeView.destroyed) this.nodeView = new NodeMapMenu(this);
+    this.nodeView.render();
   }
 
-  // Device-independent input from the global reader (top of the input-focus stack).
-  // Overlays (shop/church/roster/pause) aren't gamepad-wired yet (Phase 2D); while
-  // one is open the map cursor stays inert, but CANCEL still cascades through
-  // requestCancel to close it.
-  _onInputAction(action, payload) {
+  // Device-independent input while no menu above holds the input focus. The route menu
+  // steps and picks its own nodes (NodeMapMenu).
+  _onInputAction(action) {
     if (action === InputAction.CANCEL || action === InputAction.PAUSE) {
       this.requestCancel();
       return;
     }
     if (!this.isSceneReady || this.isTransitioning || this.battleLaunchInFlight) return;
     if (this._nodeMapOverlayOpen()) return;
-    switch (action) {
-      case InputAction.NAVIGATE:
-        this._nodeCursor?.move(payload?.dx || 0, payload?.dy || 0);
-        break;
-      case InputAction.CONFIRM:
-        this._nodeCursor?.confirm();
-        break;
-      case InputAction.ROSTER:
-        this._openRoster();
-        break;
-    }
+    if (action === InputAction.ROSTER) this._openRoster();
   }
 
   _nodeMapOverlayOpen() {
@@ -1841,7 +1379,6 @@ export class NodeMapScene extends Phaser.Scene {
       this._colosseumLoading ||
       this.rosterOverlay?.visible ||
       this.pauseOverlay?.visible ||
-      this.settingsOverlay?.visible ||
       this._storyDialogueActive ||
       this.dialogueOverlay?.visible,
     );
@@ -1856,7 +1393,7 @@ export class NodeMapScene extends Phaser.Scene {
     if (this.shopOverlay && !this._shopViewingRoster) return;
     if (this.churchOverlay && !this._churchViewingMap && !this._churchViewingRoster) return;
     if (this.eventOverlay) return;
-    if (this.pauseOverlay?.visible || this.settingsOverlay?.visible) return;
+    if (this.pauseOverlay?.visible) return;
     this.rosterOverlay = new RosterOverlay(this, this.runManager, this.gameData, {
       initialUnit,
       onClose: () => {
@@ -1880,198 +1417,6 @@ export class NodeMapScene extends Phaser.Scene {
       },
     });
     this.rosterOverlay.show();
-  }
-
-  drawRoster() {
-    const roster = this.runManager.roster || [];
-    const lordNames = new Set(
-      (this.gameData?.lords || []).map((lord) => lord?.name).filter(Boolean),
-    );
-    const isLordUnit = (unit) => Boolean(unit?.isLord || (unit?.name && lordNames.has(unit.name)));
-    const lords = roster.filter((unit) => isLordUnit(unit));
-    const showingLords = lords.length > 0;
-    const shownUnits = showingLords ? lords : roster.slice(0, 4);
-    const hiddenCount = showingLords
-      ? Math.max(0, roster.length - lords.length)
-      : Math.max(0, roster.length - shownUnits.length);
-    const startX = 40;
-    const maxWidth = 560; // 640 - 40 margin on each side
-    const spacing = Math.min(300, Math.floor(maxWidth / Math.max(shownUnits.length, 1)));
-    const compact = spacing < 160;
-
-    for (let i = 0; i < shownUnits.length; i++) {
-      const unit = shownUnits[i];
-      if (!unit || !unit.stats) continue;
-      const x = startX + i * spacing;
-
-      // Name and class — truncate in compact mode
-      const label = compact
-        ? `${unit.name} Lv${getDisplayLevel(unit)}`
-        : `${unit.name} Lv${getDisplayLevel(unit)} ${unit.className}`;
-      applyTextResolution(
-        this.add.text(x, ROSTER_Y, label, {
-          fontFamily: 'Arial',
-          fontSize: '12px',
-          color: UI_PALETTE.text,
-        }),
-      );
-
-      // HP bar — scale width with spacing
-      const barWidth = Math.min(120, spacing - 20);
-      const barHeight = 8;
-      const barX = x;
-      const barY = ROSTER_Y + 18;
-      const maxHp = Math.max(1, Number(unit.stats.HP) || 1);
-      const ratio = Phaser.Math.Clamp((Number(unit.currentHP) || 0) / maxHp, 0, 1);
-
-      this.add.rectangle(
-        barX + barWidth / 2,
-        barY + barHeight / 2,
-        barWidth,
-        barHeight,
-        UI_HEX.raised,
-      );
-      const fillColor = getHPBarColor(ratio);
-      this.add.rectangle(
-        barX + (barWidth * ratio) / 2,
-        barY + barHeight / 2,
-        barWidth * ratio,
-        barHeight,
-        fillColor,
-      );
-
-      // HP text (only if enough space)
-      if (spacing >= 80) {
-        applyTextResolution(
-          this.add.text(barX + barWidth + 4, barY - 2, `${unit.currentHP}/${maxHp}`, {
-            fontFamily: 'Arial',
-            fontSize: '10px',
-            color: UI_PALETTE.muted,
-          }),
-        );
-      }
-    }
-
-    if (hiddenCount > 0) {
-      const anchorX = Phaser.Math.Clamp(startX + shownUnits.length * spacing, 120, 560);
-      applyTextResolution(
-        this.add.text(anchorX, ROSTER_Y + 2, `+${hiddenCount} more`, {
-          fontFamily: 'Arial',
-          fontSize: '11px',
-          color: UI_PALETTE.muted,
-        }),
-      );
-    }
-  }
-
-  showNodeTooltip(node, pos) {
-    this.hideNodeTooltip();
-    let label;
-    // A set piece's defeat map is not the rout its params' legacy string says (ObjectivePreview).
-    const kind = node.battleParams
-      ? paramsObjectiveKind(
-          node.battleParams,
-          this.gameData?.setPieces,
-          this.gameData?.mapTemplates,
-        )
-      : null;
-    if (node.type === NODE_TYPES.BOSS) {
-      label = `Boss Battle (${kind === 'defeat' ? 'Defeat' : 'Seize'})`;
-    } else if (node.type === NODE_TYPES.CHURCH) {
-      label = 'Church — Heal, revive fallen, promote';
-    } else if (node.type === NODE_TYPES.RUINS) {
-      label = 'Ruins — Rest (heal, revive) or scavenge (wares)';
-    } else if (node.type === NODE_TYPES.SHOP) {
-      label = 'Village — Buy, sell, and forge';
-    } else if (node.type === NODE_TYPES.RECRUIT) {
-      label = 'Recruit — Battle with potential ally';
-    } else if (node.type === NODE_TYPES.COLOSSEUM) {
-      label = 'Colosseum - Arena and Mercenary Board';
-    } else if (node.type === NODE_TYPES.EVENT) {
-      label = node.darkOmen
-        ? 'Dark Omen \u2014 The dark has twisted what waits here'
-        : 'Event \u2014 Something waits on the road';
-    } else if (node.battleParams?.isElite) {
-      const eliteObj = { escape: 'Escape', defeat: 'Defeat' }[kind] || 'Seize';
-      label = `Elite Battle (${eliteObj}) — Harder fight, better loot`;
-    } else {
-      const obj = kind || 'rout';
-      label = `Battle (${obj})`;
-    }
-    // An event whose choice started a fight shows as an event; it is locked when its
-    // battle is (a refresh or a revert reopens the same fight).
-    if (
-      (node.type === NODE_TYPES.BATTLE ||
-        node.type === NODE_TYPES.BOSS ||
-        node.type === NODE_TYPES.RECRUIT ||
-        (node.type === NODE_TYPES.EVENT && node.eventBattle === true)) &&
-      node.encounterLocked &&
-      !isPrologueRun(this.runManager)
-    ) {
-      label += '\nMap set: same map and foes on return';
-    }
-    this.nodeTooltip = applyTextResolution(
-      this.add.text(pos.x, pos.y - NODE_SIZE - 8, label, {
-        fontFamily: 'Arial',
-        fontSize: '10px',
-        color: UI_PALETTE.text,
-        backgroundColor: '#000000cc',
-        padding: { x: 4, y: 2 },
-      }),
-    )
-      .setOrigin(0.5, 1)
-      .setDepth(100);
-    const halfW = this.nodeTooltip.width * 0.5;
-    const margin = 6;
-    const minX = halfW + margin;
-    const maxX = this.cameras.main.width - halfW - margin;
-    this.nodeTooltip.x = Phaser.Math.Clamp(this.nodeTooltip.x, minX, maxX);
-  }
-
-  hideNodeTooltip() {
-    if (this.nodeTooltip) {
-      this.nodeTooltip.destroy();
-      this.nodeTooltip = null;
-    }
-  }
-
-  _bindNodeTouchHandlers(nodeObj, node, pos, isAvailable) {
-    if (isAvailable) {
-      nodeObj.on('pointerdown', (pointer) => {
-        if (pointer?.button !== 0) return;
-        if (isTouchPointer(pointer)) {
-          this._touchDownLatchKind = 'node';
-          // Two-tap: first tap = preview tooltip, second tap = navigate
-          const now = Date.now();
-          if (
-            this._touchPreviewedNodeId === node.id &&
-            now - (this._touchPreviewedAt || 0) < 3000
-          ) {
-            this._touchPreviewedNodeId = null;
-            this.onNodeClick(node);
-          } else {
-            this._touchPreviewedNodeId = node.id;
-            this._touchPreviewedAt = now;
-            this.showNodeTooltip(node, pos);
-          }
-          return;
-        }
-        this.onNodeClick(node);
-      });
-      nodeObj.on('pointerover', () => this.showNodeTooltip(node, pos));
-      nodeObj.on('pointerout', () => this.hideNodeTooltip());
-    } else {
-      nodeObj.on('pointerover', () => this.showNodeTooltip(node, pos));
-      nodeObj.on('pointerout', () => this.hideNodeTooltip());
-      // Explicit touch tooltip — pointerover may not fire reliably on all touch devices
-      nodeObj.on('pointerdown', (pointer) => {
-        if (isTouchPointer(pointer)) {
-          this._touchDownLatchKind = 'node';
-          this._touchPreviewedNodeId = null; // disarm navigation latch on locked-node tap
-          this.showNodeTooltip(node, pos);
-        }
-      });
-    }
   }
 
   openPendingRewards() {

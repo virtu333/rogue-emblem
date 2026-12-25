@@ -14,9 +14,13 @@ import {
   emptyAchievementState,
   mergeAchievementStates,
   normalizeAchievementState,
+  sameAchievementState,
 } from './Achievements.js';
 
 export const DEVICE_ACHIEVEMENTS_KEY = 'emblem_rogue_achievements';
+// What each account had earned here when it signed out: `{ <userId>: state }`. The cloud holds
+// achievements only inside a slot's meta, so an account with no slot left has them nowhere else.
+export const KEPT_ACHIEVEMENTS_KEY = 'emblem_rogue_achievements_kept';
 // The slot metas, as SlotManager.getMetaKey names them (spelled here so this module imports no
 // slot code); more than SlotManager.MAX_SLOTS are read, which costs nothing.
 const slotMetaKey = (slot) => `emblem_rogue_slot_${slot}_meta`;
@@ -66,6 +70,47 @@ export function achievementsOnDevice() {
   for (let slot = 1; slot <= MAX_SLOTS_READ; slot++)
     copies.push(readJSON(store, slotMetaKey(slot))?.achievements);
   return mergeAchievementStates(...copies);
+}
+
+const isRecord = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+
+/**
+ * Sign-out: keep `state` for the account that leaves. No other account reads it. Best effort:
+ * false when there was nothing to keep, no account, or storage refused.
+ */
+export function keepAccountAchievements(userId, state) {
+  const store = storage();
+  if (!store || typeof userId !== 'string' || !userId) return false;
+  if (sameAchievementState(state, emptyAchievementState())) return false;
+  try {
+    const saved = readJSON(store, KEPT_ACHIEVEMENTS_KEY);
+    const kept = isRecord(saved) ? saved : {};
+    kept[userId] = mergeAchievementStates(kept[userId], state);
+    store.setItem(KEPT_ACHIEVEMENTS_KEY, JSON.stringify(kept));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Sign-in: give the account back what it left here, before any slot loads. The kept copy
+ * goes only once the device's copy holds it.
+ */
+export function restoreAccountAchievements(userId) {
+  const store = storage();
+  if (!store || typeof userId !== 'string' || !userId) return false;
+  const kept = readJSON(store, KEPT_ACHIEVEMENTS_KEY);
+  if (!isRecord(kept) || !Object.hasOwn(kept, userId)) return false;
+  if (!writeDeviceAchievements(kept[userId])) return false;
+  delete kept[userId];
+  try {
+    if (Object.keys(kept).length) store.setItem(KEPT_ACHIEVEMENTS_KEY, JSON.stringify(kept));
+    else store.removeItem(KEPT_ACHIEVEMENTS_KEY);
+  } catch {
+    /* restored; folding the same copy in again next time changes nothing */
+  }
+  return true;
 }
 
 // ── Notices ──────────────────────────────────────────────────────────────

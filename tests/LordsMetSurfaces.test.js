@@ -1,6 +1,5 @@
-// Lords met (playtest 2026-09-29, row 15): the home base (phone Starting lords tab and
-// the canvas commander picker), the Compendium and the phone Reference menu list only
-// lords this save has met; an unmet lord's name and portrait never reach the page.
+// Lords met (playtest 2026-09-29, row 15): the home base's Starting lords tab, the
+// Compendium and the Reference menu list only lords this save has met; an unmet lord's name and portrait never reach the page.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('phaser', () => ({ default: { Scene: class {} } }));
@@ -13,18 +12,11 @@ import { MobileHomeBase } from '../src/ui/MobileHomeBase.js';
 import { HomeBaseScene } from '../src/scenes/HomeBaseScene.js';
 import { CompendiumOverlay } from '../src/ui/CompendiumOverlay.js';
 import { compendiumEntries } from '../src/ui/ReferenceMenu.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
-const store = {};
+const store = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: (k) => (Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null),
-    setItem: (k, v) => {
-      store[k] = String(v);
-    },
-    removeItem: (k) => {
-      delete store[k];
-    },
-  },
+  value: store,
   configurable: true,
   writable: true,
 });
@@ -34,7 +26,7 @@ const ALL = gameData.lords.map((l) => l.name);
 const UNMET_ON_A_NEW_SAVE = ALL.filter((n) => n !== 'Edric' && n !== 'Sera');
 
 beforeEach(() => {
-  for (const key of Object.keys(store)) delete store[key];
+  store.clear();
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -101,64 +93,6 @@ describe('phone home base: Starting lords', () => {
   });
 });
 
-describe('canvas home base: commander picker', () => {
-  function pickerTexts(meta, mode) {
-    const texts = [];
-    const obj = () => {
-      const o = {
-        setOrigin: () => o,
-        setDepth: () => o,
-        setStrokeStyle: () => o,
-        setInteractive: () => o,
-        setDisplaySize: () => o,
-        setColor: () => o,
-        setResolution: () => o,
-        on: () => o,
-        destroy() {},
-      };
-      return o;
-    };
-    const scene = Object.create(HomeBaseScene.prototype);
-    Object.assign(scene, {
-      meta,
-      gameData,
-      cameras: { main: { centerX: 320, centerY: 240 } },
-      registry: { get: () => null },
-      textures: { exists: () => false, get: () => ({ has: () => false }) },
-      add: {
-        rectangle: obj,
-        image: (_x, _y, key) => {
-          texts.push(String(key));
-          return obj();
-        },
-        text: (_x, _y, text) => {
-          texts.push(String(text));
-          return obj();
-        },
-      },
-      _destroyCommanderPicker: () => {},
-      _destroySkillPicker: () => {},
-      _hideMetaTooltips: () => {},
-    });
-    scene._showCommanderPicker(mode);
-    return texts.join('\n');
-  }
-
-  it('shows only met lords, and says more will come', () => {
-    const text = pickerTexts(metaWith([]), 'commander');
-    expect(text).toContain('Edric');
-    expect(text).toContain('Sera');
-    for (const name of UNMET_ON_A_NEW_SAVE) expect(text).not.toContain(name);
-    expect(text).toContain('More lords join as you meet them.');
-    const later = pickerTexts(metaWith(['Voss']), 'partner');
-    expect(later).toContain('Voss');
-    expect(later).not.toContain('Kira');
-    const all = pickerTexts(metaWith(ALL), 'commander');
-    for (const name of ALL) expect(all).toContain(name);
-    expect(all).not.toContain('More lords join');
-  });
-});
-
 describe('Compendium and Reference menu: Lords', () => {
   const scene = () => ({
     cameras: { main: { centerX: 320, centerY: 240 } },
@@ -178,7 +112,7 @@ describe('Compendium and Reference menu: Lords', () => {
       .join('\n');
     for (const name of UNMET_ON_A_NEW_SAVE) expect(lines).not.toContain(name);
 
-    store[getMetaKey(3)] = JSON.stringify({ lordsMet: ['Astrid'] });
+    store.setItem(getMetaKey(3), JSON.stringify({ lordsMet: ['Astrid'] }));
     overlay._lordsItems = null; // what show() does on every open
     expect(names()).toEqual(['Edric', 'Sera', 'Astrid']);
     expect(overlay._getItemsForTab(LORDS_TAB).map((l) => l.name)).toEqual([

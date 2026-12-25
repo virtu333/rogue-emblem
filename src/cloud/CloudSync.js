@@ -1,21 +1,7 @@
-import {
-  mergeAchievementStates,
-  normalizeAchievementState,
-  sameAchievementState,
-} from '../engine/Achievements.js';
-import { mergeRunRecords } from '../engine/RunRecords.js';
-import { lordsMetOfMetaSave, mergeLordNames } from '../engine/LordsMet.js';
-import {
-  discoveriesOfMetaSave,
-  mergeDiscoveries,
-  withDiscoveryKeys,
-  withoutDiscoveryKeys,
-} from '../engine/CompendiumDiscovery.js';
-import {
-  normalizePrologueState,
-  reconcilePickedPrologue,
-} from '../engine/MetaProgressionManager.js';
-import { grant as PROLOGUE_GRANT } from '../../data/prologue.json';
+import { sameAchievementState } from '../engine/Achievements.js';
+import { achievementsOnDevice } from '../engine/AchievementStore.js';
+import { withoutDiscoveryKeys } from '../engine/CompendiumDiscovery.js';
+import { settleMetaCopies } from '../engine/MetaSaveFields.js';
 import { normalizeSettings } from '../utils/SettingsManager.js';
 import { stampPendingCloudPair } from '../engine/CloudPendingRecovery.js';
 import { nativeCapacitor, getNativeSaveMirror } from '../utils/nativeSaveMirror.js';
@@ -359,60 +345,20 @@ function applyMetaSlots(metaData, skipped = new Set()) {
     const cloudSlot = metaSlots[String(i)];
     if (cloudSlot == null) continue;
     const localSlot = readLocalJSON(key);
-    const shouldKeepLocal = shouldPreferLocalMeta(localSlot, cloudSlot);
-    const records = mergeRunRecords(localSlot?.runRecords || [], cloudSlot?.runRecords || []);
-    // Lords met on either copy stay met (a union, like the run records).
-    const localLords = lordsMetOfMetaSave(localSlot);
-    const lordsMet = mergeLordNames(localLords, lordsMetOfMetaSave(cloudSlot));
-    // So do the items and skills the Compendium has filled in.
-    const localSeen = discoveriesOfMetaSave(localSlot);
-    const seen = mergeDiscoveries(localSeen, discoveriesOfMetaSave(cloudSlot));
-    const seenGrew =
-      seen.items.length > localSeen.items.length || seen.skills.length > localSeen.skills.length;
-    // And the achievements either copy earned (engine/Achievements.js: a grow-only union).
-    const achievements = mergeAchievementStates(localSlot?.achievements, cloudSlot?.achievements);
-    const achievementsGrew = !sameAchievementState(
-      achievements,
-      normalizeAchievementState(localSlot?.achievements),
-    );
-    // The prologue on either copy: the further state, the chapters and lessons unioned;
-    // the grant's receipt only from the payload whose economy is kept (a completion the
-    // other copy brought is paid into it once: reconcilePickedPrologue).
-    const winner = shouldKeepLocal ? localSlot : cloudSlot;
-    const hasPrologue = localSlot?.prologue != null || cloudSlot?.prologue != null;
-    const reconciled = hasPrologue
-      ? reconcilePickedPrologue(winner, shouldKeepLocal ? cloudSlot : localSlot, PROLOGUE_GRANT)
-      : null;
-    const prologue = reconciled?.prologue ?? null;
-    const prologueChanged =
-      hasPrologue &&
-      JSON.stringify(prologue) !== JSON.stringify(normalizePrologueState(localSlot?.prologue));
-    if (
-      !shouldKeepLocal ||
-      JSON.stringify(records) !== JSON.stringify(localSlot?.runRecords || []) ||
-      lordsMet.length > localLords.length ||
-      seenGrew ||
-      achievementsGrew ||
-      prologueChanged
-    ) {
+    // The newer copy's economy, and every fact either copy holds (MetaSaveFields.js).
+    const keepLocal = shouldPreferLocalMeta(localSlot, cloudSlot);
+    const kept = keepLocal ? localSlot : cloudSlot;
+    const { meta, granted } = settleMetaCopies(kept, keepLocal ? cloudSlot : localSlot);
+    // A local copy that learns nothing from the cloud's is left as it is.
+    const learnedNothing = () =>
+      !granted &&
+      JSON.stringify(meta) === JSON.stringify(settleMetaCopies(localSlot, localSlot).meta);
+    if (!keepLocal || !learnedNothing()) {
       try {
         // A repaired copy is a new write: newer than both, so the next fetch keeps it.
-        const selected =
-          shouldKeepLocal || reconciled?.economy
-            ? { ...winner, savedAt: Math.max(Date.now(), Number(winner.savedAt || 0) + 1) }
-            : cloudSlot;
-        const merged = records.length ? { ...selected, runRecords: records } : selected;
-        localStorage.setItem(
-          key,
-          JSON.stringify({
-            ...merged,
-            lordsMet,
-            achievements,
-            purchasedUpgrades: withDiscoveryKeys(merged.purchasedUpgrades, seen),
-            ...(prologue ? { prologue } : {}),
-            ...(reconciled?.economy ?? {}),
-          }),
-        );
+        if (keepLocal || granted)
+          meta.savedAt = Math.max(Date.now(), Number(kept.savedAt || 0) + 1);
+        localStorage.setItem(key, JSON.stringify(meta));
       } catch (e) {
         console.warn('[CloudSync] localStorage write failed:', key, e);
       }
@@ -972,6 +918,25 @@ export async function backupAllLocalSlots(userId, options = {}) {
   return { ok: ok === true, localOnly: listLocalOnlySaves() };
 }
 
+/**
+ * Logout clears the device's own copy of the achievements (SlotManager.clearAllSlotData), and
+ * the cloud keeps them only inside a slot's meta. What a deleted slot earned may be in no
+ * remaining meta, so it is folded into the first slot the backup will write.
+ */
+function foldDeviceAchievements() {
+  const all = achievementsOnDevice();
+  for (let slot = 1; slot <= MAX_SLOTS; slot++) {
+    if (protectedLocalSlot(slot)) continue;
+    const key = getMetaKey(slot);
+    const meta = readLocalJSON(key);
+    if (!isCloudSlotPayload(meta)) continue;
+    if (sameAchievementState(all, meta.achievements)) return;
+    const savedAt = Math.max(Date.now(), Number(meta.savedAt || 0) + 1);
+    localStorage.setItem(key, JSON.stringify({ ...meta, achievements: all, savedAt }));
+    return;
+  }
+}
+
 /** Confirm the exact captured local batch was durably written before logout.
  * Queue settlement and auth status alone do not imply successful network writes.
  * Capture all payloads before scheduling any writes so failure/timeout leaves the
@@ -984,6 +949,7 @@ async function backupLocalSlotBatch(
   if (!supabase || !userId) return false;
   const batch = [];
   try {
+    foldDeviceAchievements();
     for (let slot = 1; slot <= MAX_SLOTS; slot++) {
       const protectedSlot = protectedLocalSlot(slot);
       if (protectedSlot) {

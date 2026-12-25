@@ -16,19 +16,12 @@ import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js'
 import { RunManager } from '../src/engine/RunManager.js';
 import { getMetaKey } from '../src/engine/SlotManager.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
-const store = new Map();
+const store = createFakeStorage();
 beforeEach(() => {
   store.clear();
-  vi.stubGlobal('localStorage', {
-    getItem: (key) => (store.has(key) ? store.get(key) : null),
-    setItem: (key, value) => store.set(key, String(value)),
-    removeItem: (key) => store.delete(key),
-    key: (i) => [...store.keys()][i] ?? null,
-    get length() {
-      return store.size;
-    },
-  });
+  vi.stubGlobal('localStorage', store);
 });
 
 const gameData = loadGameData();

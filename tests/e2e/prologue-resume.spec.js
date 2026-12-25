@@ -153,7 +153,6 @@ test('refreshes mid-teaching: the reward, P3 notes, the Vision grant, P4 before 
       ![...document.querySelectorAll('[role="dialog"]')].some((e) => e.getClientRects().length),
   );
   const formation = page.getByRole('region', { name: 'Formation', exact: true });
-  await d.click(formation.getByRole('button', { name: 'Auto-place', exact: true }));
   await d.click(formation.getByRole('button', { name: 'Start battle', exact: true }));
   await d.drain(() => false, null, {
     stopAt: (top) => top.name === 'Field notes' && top.text.includes('Seize: defeat Captain Varro'),

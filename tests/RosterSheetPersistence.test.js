@@ -102,6 +102,22 @@ describe('roster sheet saves each change as it applies', () => {
     sheet.destroy();
   });
 
+  it('drinking a Poultice says what it healed, not only its name', () => {
+    const { sheet, archer } = setup();
+    archer.consumables = [structuredClone(gameData.consumables.find((c) => c.name === 'Poultice'))];
+    archer.currentHP = 2;
+    sheet.index = sheet.units.indexOf(archer);
+    sheet.tab = 'gear';
+    sheet.render();
+    const render = vi.spyOn(sheet, 'render');
+    sheet.root
+      .querySelectorAll('button')
+      .find((b) => b.textContent === 'Use' && !b.disabled)
+      .click();
+    expect(render).toHaveBeenLastCalledWith(`Daska healed 10 HP (12/${archer.stats.HP}).`);
+    sheet.destroy();
+  });
+
   it('a recipient who cannot wield the weapon is told the rank in plain words', () => {
     const { sheet, archer, fighter } = setup();
     const lance = structuredClone(

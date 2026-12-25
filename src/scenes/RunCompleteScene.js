@@ -1,7 +1,7 @@
 import { specialCharacterEntries } from '../engine/SpecialCharacterDialogue.js';
 import { hasDOMHost } from '../utils/domUI.js';
-import { PAYOUT_PENDING_NOTE, runResultMenu } from '../ui/RunFlowMenus.js';
-import { UI_PALETTE, applyTextResolution } from '../utils/uiStyles.js';
+import { runResultMenu } from '../ui/RunFlowMenus.js';
+import { UI_PALETTE } from '../utils/uiStyles.js';
 // RunCompleteScene — End-of-run screen (victory or defeat)
 
 import Phaser from 'phaser';
@@ -17,11 +17,8 @@ import {
   selectDialogueEntries,
   victoryEndingKey,
 } from '../engine/NarrativeDirector.js';
-import { MenuFocusController } from '../ui/MenuFocusController.js';
-import { InputAction } from '../utils/InputActions.js';
-import { pushInputScope, popInputScope } from '../utils/inputFocus.js';
 import { CeremonyController } from '../ui/CeremonyController.js';
-import { runEclipseSummary } from '../ui/eclipseContent.js';
+import { runEndContextOf } from '../ui/runSummaryModel.js';
 
 export class RunCompleteScene extends Phaser.Scene {
   constructor() {
@@ -74,11 +71,6 @@ export class RunCompleteScene extends Phaser.Scene {
       );
     }
 
-    const cx = this.cameras.main.centerX;
-    const cy = this.cameras.main.centerY;
-
-    const isVictory = this.result === 'victory';
-
     const audio = this.registry.get('audio');
     if (audio) {
       audio.playMusic(this._resultMusicKey, this, 500);
@@ -92,24 +84,7 @@ export class RunCompleteScene extends Phaser.Scene {
       this._ceremonies = null;
       const audio = this.registry.get('audio');
       if (audio) audio.releaseMusic(this, 0);
-      popInputScope(this);
-      this._onInputActionBound = null;
-      if (this._menuFocus) {
-        this._menuFocus.destroy();
-        this._menuFocus = null;
-      }
     });
-
-    // Canvas fallback only; live browsers use the shared result surface.
-    if (!hasDOMHost())
-      applyTextResolution(
-        this.add.text(cx, cy - 80, isVictory ? 'RUN COMPLETE!' : 'GAME OVER', {
-          fontFamily: 'Arial',
-          fontSize: '32px',
-          color: isVictory ? UI_PALETTE.accent : UI_PALETTE.bad,
-          fontStyle: 'bold',
-        }),
-      ).setOrigin(0.5);
 
     let overlay;
     let card = null;
@@ -140,167 +115,7 @@ export class RunCompleteScene extends Phaser.Scene {
     }
 
     if (this._runResultLifetime !== lifetime) return;
-    if (hasDOMHost()) {
-      this.runResultMenu = runResultMenu(this, rewards, meta);
-      return;
-    }
-
-    // Rewards were settled above, before the save was cleared.
-    const actReached = rm.actIndex + 1;
-    const { valor, supply, currencyMultiplier } = rewards;
-
-    // Stats
-    const statsLines = [
-      `Battles Won: ${rm.completedBattles}`,
-      `Act Reached: ${actReached} / ${rm.actSequence?.length || 4}`,
-    ];
-    const statsText = statsLines.join('\n');
-
-    applyTextResolution(
-      this.add.text(cx, cy - 20, statsText, {
-        fontFamily: 'Arial',
-        fontSize: '14px',
-        color: UI_PALETTE.text,
-        align: 'center',
-        lineSpacing: 6,
-      }),
-    ).setOrigin(0.5);
-
-    // Difficulty line (colored separately)
-    // Today's name for the rung (a run saved before the ladder stored 'Hard').
-    const mode = this.gameData?.difficulty?.modes?.[rm.difficultyId];
-    const diffLabel = mode?.label || rm.difficultyModifiers?.label || rm.difficultyId || 'normal';
-    const diffColor = mode?.color || rm.difficultyModifiers?.color || '#44cc44';
-    applyTextResolution(
-      this.add.text(cx, cy + 4, `${diffLabel} Mode  (x${currencyMultiplier.toFixed(2)} currency)`, {
-        fontFamily: 'Arial',
-        fontSize: '13px',
-        color: diffColor,
-        align: 'center',
-      }),
-    ).setOrigin(0.5);
-
-    // Currency earned display
-    let curY = cy + 14;
-    applyTextResolution(
-      this.add.text(cx, curY, `Valor Earned: +${valor}`, {
-        fontFamily: 'Arial',
-        fontSize: '13px',
-        color: UI_PALETTE.accentText,
-        align: 'center',
-      }),
-    ).setOrigin(0.5);
-    curY += 18;
-    applyTextResolution(
-      this.add.text(cx, curY, `Supply Earned: +${supply}`, {
-        fontFamily: 'Arial',
-        fontSize: '13px',
-        color: UI_PALETTE.info,
-        align: 'center',
-      }),
-    ).setOrigin(0.5);
-
-    if (endRunPayoutPending(rm, meta)) {
-      curY += 18;
-      applyTextResolution(
-        this.add.text(cx, curY, PAYOUT_PENDING_NOTE, {
-          fontFamily: 'Arial',
-          fontSize: '11px',
-          color: UI_PALETTE.warn,
-          align: 'center',
-          wordWrap: { width: 420 },
-        }),
-      ).setOrigin(0.5, 0);
-      curY += 16;
-    }
-
-    if (meta) {
-      curY += 20;
-      applyTextResolution(
-        this.add.text(
-          cx,
-          curY,
-          `Total: ${meta.getTotalValor()} Valor  |  ${meta.getTotalSupply()} Supply`,
-          {
-            fontFamily: 'Arial',
-            fontSize: '11px',
-            color: UI_PALETTE.muted,
-            align: 'center',
-          },
-        ),
-      ).setOrigin(0.5);
-    }
-
-    // Home Base button (primary)
-    const homeBtn = applyTextResolution(
-      this.add.text(cx - 110, cy + 80, '[ Home Base ]', {
-        fontFamily: 'Arial',
-        fontSize: '18px',
-        color: UI_PALETTE.info,
-        backgroundColor: '#000000aa',
-        padding: { x: 16, y: 8 },
-      }),
-    )
-      .setOrigin(0.5)
-      .setInteractive({ useHandCursor: true });
-
-    homeBtn.on('pointerover', () => homeBtn.setColor(UI_PALETTE.accent));
-    homeBtn.on('pointerout', () => homeBtn.setColor(UI_PALETTE.info));
-    homeBtn.on('pointerdown', () => {
-      void this._attemptSceneTransition('HomeBase', TRANSITION_REASONS.RETURN_HOME);
-    });
-
-    // Back to Title button (secondary)
-    const titleBtn = applyTextResolution(
-      this.add.text(cx + 110, cy + 80, '[ Title ]', {
-        fontFamily: 'Arial',
-        fontSize: '18px',
-        color: UI_PALETTE.text,
-        backgroundColor: '#000000aa',
-        padding: { x: 16, y: 8 },
-      }),
-    )
-      .setOrigin(0.5)
-      .setInteractive({ useHandCursor: true });
-
-    titleBtn.on('pointerover', () => titleBtn.setColor(UI_PALETTE.accent));
-    titleBtn.on('pointerout', () => titleBtn.setColor(UI_PALETTE.text));
-    titleBtn.on('pointerdown', () => {
-      void this._attemptSceneTransition('Title', TRANSITION_REASONS.RETURN_TITLE);
-    });
-
-    // Gamepad: drive a focus highlight over the two buttons (reusing their pointer
-    // onClick callbacks) and claim the input-focus scope. Built last, after the
-    // optional dialogue await, so the buttons exist.
-    this._menuFocus = new MenuFocusController(this);
-    this._menuFocus.setItems([
-      {
-        button: homeBtn,
-        color: UI_PALETTE.info,
-        onActivate: () => this._attemptSceneTransition('HomeBase', TRANSITION_REASONS.RETURN_HOME),
-      },
-      {
-        button: titleBtn,
-        color: UI_PALETTE.text,
-        onActivate: () => this._attemptSceneTransition('Title', TRANSITION_REASONS.RETURN_TITLE),
-      },
-    ]);
-    this._onInputActionBound = (action, payload) => this._onInputAction(action, payload);
-    pushInputScope(this, this._onInputActionBound);
-  }
-
-  _onInputAction(action, payload) {
-    switch (action) {
-      case InputAction.NAVIGATE: {
-        // Two buttons sit side by side; left/right or up/down both cycle focus.
-        const d = payload?.dx || payload?.dy;
-        if (d) this._menuFocus?.move(d);
-        break;
-      }
-      case InputAction.CONFIRM:
-        this._menuFocus?.activate();
-        break;
-    }
+    this.runResultMenu = runResultMenu(this, rewards, meta);
   }
 
   async _attemptSceneTransition(targetScene, reason) {
@@ -352,30 +167,7 @@ export class RunCompleteScene extends Phaser.Scene {
 
   /** Where and when the run ended, for the result card (presentation only). */
   _runEndContext() {
-    const rm = this.runManager;
-    let commander;
-    try {
-      commander = rm?.getStartingLordNames?.()?.[0] || null;
-    } catch {
-      commander = null;
-    }
-    const report = rm?.lastBattleReport;
-    const lastEntry = Array.isArray(report?.entries) ? report.entries.at(-1) : null;
-    const turn = Number.isFinite(lastEntry?.turnNumber)
-      ? lastEntry.turnNumber
-      : Number.isFinite(report?.currentTurn)
-        ? report.currentTurn
-        : null;
-    return {
-      result: this.result,
-      commander,
-      actId: rm?.currentAct,
-      // The report's last turn is where the run died; an abandoned run has none.
-      turn: this.result !== 'victory' && rm?.defeatContext ? turn : null,
-      defeatContext: rm?.defeatContext || null,
-      battlesWon: rm?.completedBattles,
-      eclipse: runEclipseSummary(rm),
-    };
+    return runEndContextOf(this.runManager, this.result);
   }
 
   _getRunCompleteDialogue() {

@@ -704,28 +704,38 @@ for (const viewport of PORTRAIT_PHONES) {
       const result = page.getByRole('dialog', { name: 'Game over', exact: true });
       await expect(result).toBeVisible({ timeout: 20_000 });
       await expectNoSidewaysScroll(page, '.re-run-flow .re-menu-body');
-      await expect(result.locator('.re-run-summary dt').first()).toHaveText('Battles won');
-      // One full-width list: each value on its label's row, against the right edge.
-      const list = await result.evaluate((el) => {
-        const dl = el.querySelector('.re-run-summary').getBoundingClientRect();
+      await expect(result.locator('.rs-word')).toHaveText('THE THREAD IS CUT');
+      await expectSingleLine(result.locator('.rs-word'));
+      await expect(result.locator('.rs-tile dt').first()).toHaveText('Battles won');
+      // The run in tiles, three to a row across the body: each label over its value, both
+      // whole inside their tile.
+      const tiles = await result.evaluate((el) => {
+        const dl = el.querySelector('.rs-tiles').getBoundingClientRect();
         const body = el.querySelector('.re-menu-body');
         const pad = parseFloat(getComputedStyle(body).paddingLeft) || 0;
         const inner = body.getBoundingClientRect().width - 2 * pad;
-        const rows = [...el.querySelectorAll('.re-run-summary dt')].map((dt) => {
-          const dd = dt.nextElementSibling;
+        const cells = [...el.querySelectorAll('.rs-tile')].map((tile) => {
+          const box = tile.getBoundingClientRect();
+          const [dt, dd] = [tile.querySelector('dt'), tile.querySelector('dd')];
           const a = dt.getBoundingClientRect();
           const b = dd.getBoundingClientRect();
-          const range = document.createRange();
-          range.selectNodeContents(dd);
-          const text = range.getBoundingClientRect();
-          return { sameRow: Math.abs(a.top - b.top) < 2, rightGap: dl.right - text.right };
+          const inside = (r) => r.left >= box.left - 0.5 && r.right <= box.right + 0.5;
+          return {
+            top: Math.round(box.top),
+            stacked: a.bottom <= b.top + 1,
+            inside: inside(a) && inside(b),
+            whole: dt.scrollWidth <= dt.clientWidth + 1 && dd.scrollWidth <= dd.clientWidth + 1,
+          };
         });
-        return { share: dl.width / inner, rows };
+        return { share: dl.width / inner, cells };
       });
-      expect(list.share).toBeGreaterThan(0.98);
-      for (const row of list.rows) {
-        expect(row.sameRow).toBe(true);
-        expect(row.rightGap).toBeLessThan(1.5);
+      expect(tiles.share).toBeGreaterThan(0.98);
+      expect(tiles.cells.length).toBeGreaterThanOrEqual(3);
+      expect(new Set(tiles.cells.slice(0, 3).map((c) => c.top)).size).toBe(1);
+      for (const cell of tiles.cells) {
+        expect(cell.stacked).toBe(true);
+        expect(cell.inside).toBe(true);
+        expect(cell.whole).toBe(true);
       }
       await expectTappable(result.getByRole('button', { name: 'Title', exact: true }));
       await expectInsideSafeArea(page, '.re-run-flow .re-flow-actions .re-btn', NOTCH_PORTRAIT);
@@ -767,7 +777,8 @@ for (const viewport of PORTRAIT_PHONES) {
       await expect(page.locator('.re-node-map')).toBeVisible();
 
       // The longest story line (Act III to IV) through the overlay the act transitions use:
-      // the name and first lines beside the face, the rest under it at the panel's width.
+      // the name on its plate over the face, the first lines beside the face, the rest under
+      // it at the panel's width.
       await page.evaluate(async () => {
         const s = window.__emblemRogueGame.scene.getScene('NodeMap');
         const { DialogueOverlay } = await import('/src/ui/DialogueOverlay.js');
@@ -781,15 +792,21 @@ for (const viewport of PORTRAIT_PHONES) {
         const face = el.querySelector('.re-dialogue-copy > img').getBoundingClientRect();
         const copy = el.querySelector('.re-dialogue-copy');
         const pad = copy.getBoundingClientRect();
-        const range = document.createRange();
-        range.selectNodeContents(el.querySelector('.re-dialogue-copy p'));
+        // The words only: the advance mark after the last word sits on that word's line
+        // (vertical-align: middle), never a line of its own.
+        const words = el.querySelector('.re-dialogue-copy p');
+        const rects = [];
+        const walker = document.createTreeWalker(words, NodeFilter.SHOW_TEXT);
+        for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+          const range = document.createRange();
+          range.selectNodeContents(text);
+          rects.push(...range.getClientRects());
+        }
         // One entry per line box (its top: the glyph box less the half-leading), with
         // where its first glyph starts.
-        const lineHeight = parseFloat(
-          getComputedStyle(el.querySelector('.re-dialogue-copy p')).lineHeight,
-        );
+        const lineHeight = parseFloat(getComputedStyle(words).lineHeight);
         const starts = new Map();
-        for (const r of range.getClientRects()) {
+        for (const r of rects) {
           if (!(r.width > 1)) continue;
           const top = r.top - (lineHeight - r.height) / 2;
           const line = starts.get(Math.round(top)) || { top, left: Infinity };
@@ -804,14 +821,26 @@ for (const viewport of PORTRAIT_PHONES) {
           under: under.length,
           underLeft: Math.max(...under.map(([, left]) => left - pad.left)),
           scrolls: copy.scrollHeight > copy.clientHeight + 1,
-          name: (() => {
-            const r = document.createRange();
-            r.selectNodeContents(el.querySelector('h2'));
-            return r.getBoundingClientRect().left > face.right;
+          plate: (() => {
+            const h2 = el.querySelector('h2');
+            const plate = h2.getBoundingClientRect();
+            const panel = el.querySelector('.re-panel').getBoundingClientRect();
+            return {
+              // The tab stands on the panel's top edge, over the face's column.
+              onEdge: plate.top < panel.top && plate.bottom > panel.top,
+              overFace: plate.left >= face.left - 1 && plate.left < face.right,
+              clearOfLine: plate.bottom <= face.top + 8,
+              whole: h2.scrollWidth <= h2.clientWidth,
+            };
           })(),
         };
       });
-      expect(wrap.name, 'the name sits beside the face').toBe(true);
+      expect(wrap.plate, 'the name stands on its plate over the face, whole').toEqual({
+        onEdge: true,
+        overFace: true,
+        clearOfLine: true,
+        whole: true,
+      });
       // Below the face's foot every line starts at the panel's edge. On the two
       // narrower phones this line runs past the face (at 430 px it just fits beside it).
       if (viewport.width < 400)
@@ -1316,7 +1345,9 @@ const MAIN = {
     level: ['.gr-level-layer l47 t0 w252 h299', '.gr-level l57 w232'],
     rite: ['.gr-rite-layer l47 t0 w252 h299', '.gr-rite > .gr-continue l183 t253'],
     dialogue: ['.re-dialogue .re-panel l47 w474', '.re-dialogue-copy > img l58 w96 h96'],
-    eclipse: ['.re-eclipse-card l54 t12 w460 h296'],
+    // A compact card keeps the home bar outside its box (inset, not padding): 8 px from the
+    // top, its foot above the bar.
+    eclipse: ['.re-eclipse-card l54 t8 w460 h291'],
   },
   '667x375': {
     boss: [
@@ -1340,7 +1371,7 @@ const MAIN = {
     level: ['.gr-level-layer l47 t0 w351 h354', '.gr-level l57 w331'],
     rite: ['.gr-rite-layer l47 t0 w351 h354', '.gr-rite > .gr-continue l282 t308'],
     dialogue: ['.re-dialogue .re-panel l47 w573', '.re-dialogue-copy > img l58 w96 h96'],
-    eclipse: ['.re-eclipse-card l104 t12 w460 h351'],
+    eclipse: ['.re-eclipse-card l104 t8 w460 h346'],
   },
   // 844x390's boss and join cards frame the board as drawn: battles open on the whole
   // board (overview), so their bands keep 520 px here, as at 640x480.
@@ -1366,7 +1397,7 @@ const MAIN = {
     level: ['.gr-level-layer l47 t0 w528 h369', '.gr-level l57 w508'],
     rite: ['.gr-rite-layer l47 t0 w528 h369', '.gr-rite > .gr-continue l459 t323'],
     dialogue: ['.re-dialogue .re-panel l47 w750', '.re-dialogue-copy > img l58 w96 h96'],
-    eclipse: ['.re-eclipse-card l192 t12 w460 h366'],
+    eclipse: ['.re-eclipse-card l192 t8 w460 h361'],
   },
   '640x480': {
     boss: [

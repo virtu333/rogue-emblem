@@ -4,7 +4,6 @@ import {
   CLASS_CREST_SPECS,
   CREST_LINE_IDS,
   WEAPON_GLYPH,
-  crestForUnit,
   crestId,
   crestLabel,
   crestSpecForClass,
@@ -80,11 +79,7 @@ describe('class crests — mapping', () => {
     expect(CREST_LINE_IDS.length).toBeGreaterThanOrEqual(20);
   });
 
-  it('crestForUnit falls back to the base class and labels are readable', () => {
-    expect(crestForUnit({ className: 'Paladin' }).id).toBe('paladin');
-    expect(crestForUnit({ className: 'Mystery' }, [{ name: 'Mystery', promotesFrom: 'Knight' }]).className).toBe('Knight'); // prettier-ignore
-    expect(crestForUnit({ className: 'Mystery' })).toBeNull();
-    expect(crestForUnit(null)).toBeNull();
+  it('labels are readable', () => {
     expect(crestId('Great Knight')).toBe('great_knight');
     expect(crestLabel('Great Knight')).toBe('Great Knight crest · promoted');
     expect(crestLabel('Knight')).toBe('Knight crest · base');

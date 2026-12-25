@@ -75,8 +75,11 @@ export const GUIDANCE_NOTES = Object.freeze({
   guide_first_church: { tier: 'essential' },
   guide_prepare: { tier: 'essential' },
   guide_objective_changed: { tier: 'essential' },
+  // The Eclipse, once the first shadow is on the medal (a fall teaches the rest later).
+  guide_first_shadow: { tier: 'essential' },
   guide_specialist_dance: { tier: 'essential', scope: 'unit' },
   guide_specialist_flyer: { tier: 'essential', scope: 'unit' },
+  guide_canto: { tier: 'essential', scope: 'unit' },
   guide_armor: { tier: 'essential' },
   // Events (docs/specs/event-nodes.md §10): the first one on a real run's route map, in the
   // event menu's status line. Never the prologue (its map has no events; canShowRunNote).
@@ -143,6 +146,17 @@ export function specialistJob(unit) {
   return null;
 }
 
+/**
+ * The first real battle's Rewind note. A rung that only rewinds to turn starts says that
+ * instead of offering each action; no other rung hears about it.
+ */
+export function rewindScopeNote(turnStartsOnly = false) {
+  const moments = turnStartsOnly
+    ? 'the start of this turn and earlier turns'
+    : 'before each unit acted this turn, and earlier turns';
+  return `Rewind lists every moment you can return to: ${moments}. Tap one to preview it for free; Rewind here spends 1 charge. Repeating the same actions keeps the same outcomes. Charges last the run, with +1 after each act boss.`;
+}
+
 /** Copy for each note. `touch` picks the tap / key wording. */
 export function guidanceText(id, context = {}) {
   const { unit, commander, count = 0, touch = true, npc } = context;
@@ -181,7 +195,9 @@ export function guidanceText(id, context = {}) {
     case 'guide_first_church':
       return 'A church: Heal all is free, and the fallen revive for gold. Each church takes one vow: a promotion or a blessing, not both.';
     case 'guide_prepare':
-      return `${context.hurt?.name || 'A unit'} ended that battle badly hurt. HP carries between battles: staves refill, consumables don't. Roster › Item heals now, or a church or ruins Rest heals everyone.`;
+      return `${context.hurt?.name || 'A unit'} ended that battle badly hurt. HP carries between battles: staves refill, consumables don't. Roster › Equipment heals now, or a church or ruins Rest heals everyone.`;
+    case 'guide_first_shadow':
+      return 'Long battles darken the Hollow Sun: finish well under par and it holds. As shadow gathers, places on the road fall to the dark and become harder fights. Tap the sun to see what falls next.';
     case 'guide_objective_changed':
       return context.objective === 'seize'
         ? `${context.boss || 'The boss'} has fallen. The objective is the throne now: move a Lord onto it (the SEIZE tile) and choose Seize.`
@@ -190,6 +206,8 @@ export function guidanceText(id, context = {}) {
       return `${name} dances: move next to an ally who has already acted and choose Dance. That ally can move and act again this turn.`;
     case 'guide_specialist_flyer':
       return `${name} flies: water, mountains and forest cost one step, so cross where the others can't. Bows strike flyers hard, and terrain gives them no cover.`;
+    case 'guide_canto':
+      return `${name} can still ride after acting. ${touch ? 'Tap' : 'Click'} a blue tile to spend the movement left and pull back out of reach, or finish where ${name} stands.`;
     case 'guide_armor':
       return context.knight
         ? 'Knights shrug off swords. Magic hits RES.'

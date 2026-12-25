@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { RunManager } from '../src/engine/RunManager.js';
 import { loadGameData } from './testData.js';
 import {
@@ -7,17 +7,9 @@ import {
   createSeededRng,
 } from '../src/engine/BlessingEngine.js';
 import { getForgeCost } from '../src/engine/ForgeSystem.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
-const store = {};
-const localStorageMock = {
-  getItem: vi.fn((key) => store[key] ?? null),
-  setItem: vi.fn((key, val) => {
-    store[key] = val;
-  }),
-  removeItem: vi.fn((key) => {
-    delete store[key];
-  }),
-};
+const localStorageMock = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', { value: localStorageMock, writable: true });
 
 function activeBlessing(id, rolledCost = null) {

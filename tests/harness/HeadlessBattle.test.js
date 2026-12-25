@@ -7,8 +7,7 @@ import { ScenarioRunner } from '../agents/ScenarioRunner.js';
 import { loadFixture } from '../fixtures/battles/index.js';
 import { loadGameData } from '../testData.js';
 import { installSeed, restoreMathRandom } from '../../sim/lib/SeededRNG.js';
-import { gridDistance } from '../../src/engine/Combat.js';
-import { hasStaff, createPromotedEnemyUnit } from '../../src/engine/UnitManager.js';
+import { createPromotedEnemyUnit } from '../../src/engine/UnitManager.js';
 import { RECRUIT_SKILL_POOL } from '../../src/utils/constants.js';
 import { createCaravanUnit } from '../../src/engine/CaravanSystem.js';
 

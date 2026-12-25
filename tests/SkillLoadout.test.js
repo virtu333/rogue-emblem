@@ -313,7 +313,7 @@ describe('the bench in the roster', () => {
   });
 
   it('Skills lists equipped and benched skills; Swap in… trades places and saves', async () => {
-    const { sheet, unit, buttons, press } = open({ tab: 'skills' });
+    const { sheet, unit, buttons } = open({ tab: 'skills' });
     expect(sheet.root.textContent).toContain(`Skills · ${MAX_SKILLS}/${MAX_SKILLS}`);
     expect(sheet.root.textContent).toContain(`Abilities · 0/${MAX_ABILITIES}`);
     expect(sheet.root.textContent).toContain('Oath · 1/1');

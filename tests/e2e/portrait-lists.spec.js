@@ -14,6 +14,7 @@
 //   - the unit strip loses the selected card off its edge;
 //   - any of it leaks into landscape: boxes move at 844x390 or 640x480.
 import { test, expect, devices } from '@playwright/test';
+import { HOW_TO_PLAY_PAGES, howToPlayParagraphText } from '../../src/data/helpContent.js';
 import {
   waitForGame,
   waitForScene,
@@ -177,25 +178,38 @@ async function expectStacked(page, listSel, detailSel) {
 }
 
 /**
- * The attribute grid: no label or value text runs into another's, and each label's
- * text stays left of its own value.
+ * The unit page's stat bars (the hero card, rosterHero.js): no label or value text runs into
+ * another's, each label stays left of its value and each bar right of it, all inside the list.
+ * Two columns filled top to bottom: the body down the left (Strength, Skill, Speed, Defense:
+ * the owner's playtest read the left column as the body stats), Magic, Resistance and Luck
+ * down the right. HP and Move are the card's facts line and its MOV mark.
  */
 async function expectStatGridReadable(page) {
   const grid = await measure(page, () => {
-    const g = document.querySelector('.mr-stats');
+    const g = document.querySelector('.mr-summary .mr-stats');
     const text = (el) => {
       const range = document.createRange();
       range.selectNodeContents(el);
       const r = range.getBoundingClientRect();
       return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, label: el.textContent };
     };
-    const dts = [...g.querySelectorAll('dt')].map(text);
-    const dds = [...g.querySelectorAll('dd')].map(text);
+    const rows = [...g.querySelectorAll('.mr-stat')];
+    const dts = rows.map((row) => text(row.querySelector('dt')));
+    const dds = rows.map((row) => text(row.querySelector('dd')));
+    const bars = rows.map((row) => row.querySelector('.mr-stat-bar').getBoundingClientRect());
     const box = g.getBoundingClientRect();
-    return { dts, dds, box: { left: box.left, right: box.right } };
+    const hero = document.querySelector('.mr-summary');
+    return {
+      dts,
+      dds,
+      bars: bars.map((b) => ({ left: b.left, right: b.right, width: b.width })),
+      box: { left: box.left, right: box.right },
+      facts: hero.querySelector('.mr-hero-facts')?.textContent || '',
+      mov: hero.querySelector('.mr-hero-mov')?.textContent || '',
+    };
   });
-  expect(grid.dts.length).toBe(9);
-  expect(grid.dds.length).toBe(9);
+  expect(grid.dts.length).toBe(7);
+  expect(grid.dds.length).toBe(7);
   const all = [...grid.dts, ...grid.dds];
   for (let i = 0; i < all.length; i++)
     for (let j = i + 1; j < all.length; j++) {
@@ -209,45 +223,42 @@ async function expectStatGridReadable(page) {
   grid.dts.forEach((dt, i) => {
     expect(dt.right, `${dt.label} runs into its value`).toBeLessThanOrEqual(grid.dds[i].left);
     expect(dt.left).toBeGreaterThanOrEqual(grid.box.left);
-    expect(grid.dds[i].right).toBeLessThanOrEqual(grid.box.right);
+    expect(grid.bars[i].left, `${dt.label}'s bar starts after its value`).toBeGreaterThanOrEqual(
+      grid.dds[i].right,
+    );
+    expect(grid.bars[i].width, `${dt.label}'s bar is drawn`).toBeGreaterThanOrEqual(12);
+    expect(grid.bars[i].right).toBeLessThanOrEqual(grid.box.right + 0.5);
   });
-  // Two label/value pairs per row: the first and third labels share a left edge.
-  expect(Math.abs(grid.dts[0].left - grid.dts[2].left)).toBeLessThanOrEqual(1);
-  expect(grid.dts[2].top).toBeGreaterThan(grid.dts[0].top);
-  // Upright the left column reads HP, Strength, Speed, Resistance, Move and the right
-  // Magic, Skill, Defense, Luck (the owner's playtest: Strength under HP, not Magic).
   expect(grid.dts.map((dt) => dt.label)).toEqual([
-    'HP',
-    'Magic',
     'Strength',
     'Skill',
     'Speed',
     'Defense',
+    'Magic',
     'Resistance',
     'Luck',
-    'Move',
   ]);
   const at = (label) => grid.dts.find((dt) => dt.label === label);
+  for (const column of [
+    ['Strength', 'Skill', 'Speed', 'Defense'],
+    ['Magic', 'Resistance', 'Luck'],
+  ])
+    for (let i = 1; i < column.length; i++) {
+      const upper = at(column[i - 1]);
+      const lower = at(column[i]);
+      expect(
+        Math.abs(upper.left - lower.left),
+        `${lower.label} under ${upper.label}`,
+      ).toBeLessThanOrEqual(1);
+      expect(lower.top).toBeGreaterThan(upper.top);
+    }
   expect(
-    Math.abs(at('Strength').left - at('HP').left),
-    'Strength sits under HP',
+    Math.abs(at('Magic').top - at('Strength').top),
+    'Magic shares the Strength row',
   ).toBeLessThanOrEqual(1);
-  expect(at('Strength').top).toBeGreaterThan(at('HP').top);
-  expect(Math.abs(at('Magic').top - at('HP').top), 'Magic shares the HP row').toBeLessThanOrEqual(
-    1,
-  );
-  expect(at('Magic').left).toBeGreaterThan(grid.dds[0].right);
-  for (const [upper, lower] of [
-    ['Strength', 'Speed'],
-    ['Speed', 'Resistance'],
-    ['Resistance', 'Move'],
-  ]) {
-    expect(
-      Math.abs(at(upper).left - at(lower).left),
-      `${lower} under ${upper}`,
-    ).toBeLessThanOrEqual(1);
-    expect(at(lower).top).toBeGreaterThan(at(upper).top);
-  }
+  expect(at('Magic').left).toBeGreaterThan(grid.bars[0].right);
+  expect(grid.facts).toMatch(/HP \d+\/\d+$/);
+  expect(grid.mov).toMatch(/^MOV \d+$/);
 }
 
 /**
@@ -263,7 +274,7 @@ async function expectExpRows(page) {
     return {
       width: innerWidth,
       pane: { left: pane.left, right: pane.right },
-      hp: box(summary.querySelector(':scope > .re-health')),
+      hp: box(summary.querySelector('.mr-hero-id > .re-health')),
       row: box(summary.querySelector('.re-xp-row')),
       meter: box(summary.querySelector('.re-xp-row .re-xp')),
       value: summary.querySelector('.re-xp-value')?.textContent,
@@ -336,7 +347,7 @@ for (const viewport of PORTRAIT_VIEWPORTS) {
     test('home base: stacked lords over a detail with Begin Run in reach', async ({ page }) => {
       await openHome(page);
       await expectNoSidewaysScroll(page, '.mh-screen');
-      await expectTabsOnOneLineAndVisible(page, '.mh-screen .mu-tabs button', 4);
+      await expectTabsOnOneLineAndVisible(page, '.mh-screen .mu-tabs button', 5);
       await expectStacked(page, '.mh-screen .mu-list', '.mh-screen .mu-detail');
       // A new save shows Edric and Sera, and a line saying more lords come.
       const lords = page.locator('.mh-lord');
@@ -523,7 +534,11 @@ for (const viewport of PORTRAIT_VIEWPORTS) {
       const back = dialog.getByRole('button', { name: 'Back to list', exact: true });
       await expectReachable(back);
       await expect(back).toBeFocused();
-      await expectReachable(dialog.getByRole('button', { name: 'Scroll details down' }));
+      // The scroll buttons stand only while the entry has more to read than fits.
+      const scrollDown = dialog.getByRole('button', { name: 'Scroll details down' });
+      const overflows = await detail.evaluate((el) => el.scrollHeight > el.clientHeight + 1);
+      if (overflows) await expectReachable(scrollDown);
+      else await expect(scrollDown).toBeHidden();
       await expectNoSidewaysScroll(page, '.re-reference');
       await page.screenshot({ path: test.info().outputPath(`compendium-entry-${size}.png`) });
 
@@ -553,16 +568,11 @@ for (const viewport of PORTRAIT_VIEWPORTS) {
       await openTitleReference(page, 'howToPlay');
       const guide = page.getByRole('dialog', { name: 'How to play', exact: true });
       await guide.getByRole('button', { name: 'Combat Basics' }).tap();
-      // The canvas-era line breaks are rejoined: one sentence, one paragraph.
-      await expect(
-        guide.locator('.re-reference-detail p', {
-          hasText: /^Battles are fought on a grid\. Your turn: move units, then attack or wait\.$/,
-        }),
-      ).toHaveCount(1);
-      // List rows (indented) keep their own lines.
-      await expect(
-        guide.locator('.re-reference-detail p', { hasText: /^\s*Sword > Axe > Lance > Sword$/ }),
-      ).toHaveCount(1);
+      // The guide is written as paragraphs: each one whole, none joined to the next.
+      const basics = HOW_TO_PLAY_PAGES.find((p) => p.title === 'Combat Basics');
+      await expect(guide.locator('.re-reference-detail p')).toHaveText(
+        basics.paragraphs.map((p) => howToPlayParagraphText(p, true)),
+      );
       await expectReachable(guide.getByRole('button', { name: 'Back to list', exact: true }));
       await expectNoSidewaysScroll(page, '.re-reference');
       await page.screenshot({ path: test.info().outputPath(`how-to-play-${size}.png`) });
@@ -793,18 +803,17 @@ for (const [width, height] of [
       await openRosterUnit(sheet, null, { tap: true });
       await expectPins(page, size, 'roster');
       await expectClassInert(page, 'roster');
-      // Three pairs per row keep Fire Emblem order (only the upright grid swaps).
+      // Sideways the stat bars keep the upright order: the body down the left column.
       await expect(page.locator('.mr-stats dt')).toHaveText([
-        'HP',
         'Strength',
-        'Magic',
         'Skill',
         'Speed',
         'Defense',
+        'Magic',
         'Resistance',
         'Luck',
-        'Move',
       ]);
+      await expectStatGridReadable(page);
     });
 
     test('compendium keeps list and detail side by side', async ({ page, browserName }) => {

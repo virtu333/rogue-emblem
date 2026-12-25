@@ -17,11 +17,15 @@ test('battle speed cycles and persists without changing accessibility or quality
     const { SettingsOverlay } = await import('/src/ui/SettingsOverlay.js');
     new SettingsOverlay(window.__emblemRogueGame.scene.getScene('Battle')).show();
   });
-  await page.getByRole('button', { name: 'Battle speed · Normal', exact: true }).click();
-  await page.getByRole('button', { name: 'Battle speed · Fast', exact: true }).click();
-  await expect(
-    page.getByRole('button', { name: 'Battle speed · Instant', exact: true }),
-  ).toBeVisible();
+  // Every speed is in sight; the chosen one is pressed.
+  const speed = page.getByRole('group', { name: 'Battle speed', exact: true });
+  const option = (name) => speed.getByRole('button', { name, exact: true });
+  await expect(option('Normal')).toHaveAttribute('aria-pressed', 'true');
+  await option('Fast').click();
+  await expect(option('Fast')).toHaveAttribute('aria-pressed', 'true');
+  await option('Instant').click();
+  await expect(option('Instant')).toHaveAttribute('aria-pressed', 'true');
+  await expect(option('Normal')).toHaveAttribute('aria-pressed', 'false');
   await page.screenshot({ path: info.outputPath('battle-speed-settings.png') });
   await page.keyboard.press('Escape');
   await page.reload();

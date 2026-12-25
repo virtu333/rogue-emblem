@@ -5,24 +5,14 @@ import {
   recordBlessingRunOutcome,
   recordBlessingSelection,
 } from '../src/utils/blessingAnalytics.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 function installMemoryStorage() {
-  const store = new Map();
+  const store = createFakeStorage();
   Object.defineProperty(globalThis, 'localStorage', {
     configurable: true,
     writable: true,
-    value: {
-      getItem: (key) => (store.has(key) ? store.get(key) : null),
-      setItem: (key, value) => {
-        store.set(key, String(value));
-      },
-      removeItem: (key) => {
-        store.delete(key);
-      },
-      clear: () => {
-        store.clear();
-      },
-    },
+    value: store,
   });
 }
 

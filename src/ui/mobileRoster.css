@@ -243,19 +243,6 @@
 .mr-compare-rows .mr-down {
   color: var(--re-bad);
 }
-.mr-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr) auto);
-  gap: 10px;
-  padding: 14px;
-  border: 1px solid var(--re-line);
-  border-radius: 2px;
-}
-.mr-stats dd {
-  margin: 0;
-  color: var(--re-gold-hi);
-  font-weight: 600;
-}
 .mr-sheet footer {
   color: var(--re-muted);
   font-size: 12px;
@@ -278,10 +265,6 @@
     font-size: 11px;
   }
 }
-.mr-summary {
-  display: flow-root;
-}
-
 .mr-sheet header {
   border-bottom: 1px solid var(--re-line-soft);
   padding-bottom: 8px;
@@ -329,38 +312,6 @@
   color: var(--re-gold-hi);
   border-bottom: 3px solid var(--re-gold);
 }
-.mr-summary {
-  border-bottom: 1px solid var(--re-line);
-  margin-bottom: 12px;
-}
-.mr-summary h3 {
-  color: var(--re-gold-hi);
-}
-.mr-stats {
-  position: relative;
-  background: var(--re-panel-raised);
-  font-variant-numeric: tabular-nums;
-}
-.mr-stats::before,
-.mr-stats::after {
-  content: '';
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  pointer-events: none;
-}
-.mr-stats::before {
-  top: -1px;
-  left: -1px;
-  border-left: 2px solid var(--re-gold);
-  border-top: 2px solid var(--re-gold);
-}
-.mr-stats::after {
-  bottom: -1px;
-  right: -1px;
-  border-right: 2px solid var(--re-gold);
-  border-bottom: 1px solid var(--re-line-soft);
-}
 .mr-card h4 {
   color: var(--re-gold-hi);
 }
@@ -399,10 +350,6 @@
 }
 .mr-card .mr-equipped::before {
   content: '◆ ';
-}
-
-.mr-summary h3 {
-  font: var(--re-pf-11, 11px)/1.65 var(--re-pixel);
 }
 
 /* Faces identify roster members; battlefield sprites keep their own tile scale. */
@@ -449,25 +396,9 @@
   font-style: normal;
   color: var(--re-gold);
 }
-.mr-portrait {
-  float: right;
-  image-rendering: pixelated;
-  border: 1px solid var(--re-line);
-  border-radius: 2px;
-  margin: 0 0 8px 10px;
-  border-color: var(--re-gold);
-  width: 76px;
-  height: 88px;
-  object-fit: contain;
-  background: var(--re-panel);
-}
 @media (max-width: 700px) {
   .mr-layout {
     grid-template-columns: 170px minmax(0, 1fr);
-  }
-  .mr-portrait {
-    width: 64px;
-    height: 76px;
   }
 }
 
@@ -523,40 +454,12 @@
   }
 }
 
-/* Keep identity visible without repeating a large character card in each tab. */
-.mr-summary {
-  min-height: 52px;
-  margin-bottom: 8px;
-  padding-bottom: 4px;
-}
-.mr-summary .mr-portrait {
-  width: 40px;
-  height: 46px;
-  margin: 0 0 4px 8px;
-}
-.mr-summary h3 {
-  font: var(--re-pf-10, 10px)/1.5 var(--re-pixel);
-  margin-bottom: 4px;
-}
-.mr-summary p {
-  font: var(--re-t-small);
-  margin-bottom: 4px;
-}
-.mr-summary > .re-health {
-  max-width: 160px;
-  margin: 4px 0;
-}
-
 @media (min-width: 1000px) and (min-height: 600px) {
   .mr-sheet > header,
   .mr-sheet > .mr-layout {
     width: 100%;
     max-width: 960px;
     margin-inline: auto;
-  }
-  .mr-summary .mr-portrait {
-    width: 64px;
-    height: 74px;
   }
 }
 
@@ -776,17 +679,6 @@
     padding-bottom: 14px;
     -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 14px), transparent);
     mask-image: linear-gradient(180deg, #000 calc(100% - 14px), transparent);
-  }
-
-  /* Two label/value pairs per row: "Strength 6 · Magic 2", never "Stre6gMa2c". */
-  html.portrait-ui .mr-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr) auto);
-    column-gap: 12px;
-  }
-  html.portrait-ui .mr-stats dt {
-    min-width: 0;
-    overflow-wrap: normal;
-    white-space: nowrap;
   }
 }
 /* The prologue's roster lesson (PrologueRosterCoach): a goal strip, never a gate. */

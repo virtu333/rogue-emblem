@@ -822,9 +822,13 @@ test.describe('upright 375x667: the Eclipse, the Campaign Map and the ruins', ()
       rm.ruinsChoiceByNodeId = { ...(rm.ruinsChoiceByNodeId || {}), [ruins.id]: 'scavenge' };
       ruins.completed = true;
       rm.currentNodeId = ruins.id;
-      s.nodeView.selected = ruins.id;
       s.nodeView.render();
     });
+    // Leaving a stop selects the next one: tap the ruins to read them again.
+    await route
+      .getByRole('button', { name: /^Ruins ·/ })
+      .first()
+      .tap();
     const card = route.locator('.re-loom-card');
     const chosen = card.locator('.re-loom-text');
     // 9. The chosen path reads whole without scrolling, the way back is a thumb away.

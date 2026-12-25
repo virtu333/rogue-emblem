@@ -5,7 +5,15 @@
 // (Browser-level proof: tests/e2e/offline-atlas.spec.js against the production build.)
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+  mkdirSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -158,11 +166,37 @@ describe('revisioning', () => {
       expect({ url, revision }).toEqual({ url, revision: md5(join(PUBLIC, url)) });
   });
 
+  // CI's test job builds before the unit tests, so this reads the shipped worker's list.
+  it.runIf(existsSync(join(ROOT, 'dist/index.html')))(
+    'precaches every font as woff2 once, never its .woff twin',
+    async () => {
+      const { manifestEntries } = await getManifest({
+        globDirectory: join(ROOT, 'dist'),
+        globPatterns: [...PRECACHE_GLOB_PATTERNS],
+        maximumFileSizeToCacheInBytes: pwaWorkboxOptions.maximumFileSizeToCacheInBytes,
+      });
+      const urls = manifestEntries.map((e) => e.url);
+      expect(urls.filter((u) => u.endsWith('.woff'))).toEqual([]);
+      const css = readdirSync(join(ROOT, 'dist/assets')).filter((f) => f.endsWith('.css'));
+      const fonts = new Set(
+        css.flatMap((f) =>
+          [
+            ...readFileSync(join(ROOT, 'dist/assets', f), 'utf8').matchAll(
+              /url\(\.?\/?([^)]+\.woff2)\)/g,
+            ),
+          ].map((m) => m[1].replace(/^\.\//, '')),
+        ),
+      );
+      expect(fonts.size).toBeGreaterThan(0);
+      for (const font of fonts) expect(urls).toContain(`assets/${font}`);
+    },
+  );
+
   it('precaching stays small: atlases only, no broad media globs', async () => {
     const { warnings } = await precacheFor(PUBLIC);
     // public/ holds no JS (Vite emits it at build), so only that glob may come up empty.
     // Any other warning is an atlas glob matching nothing or a file over the size cap.
-    expect(warnings.filter((w) => !w.includes('"**/*.{js,css,html,woff,woff2}"'))).toEqual([]);
+    expect(warnings.filter((w) => !w.includes('"**/*.{js,css,html,woff2}"'))).toEqual([]);
     const bytes = [...precache.keys()].reduce(
       (sum, url) => sum + readFileSync(join(PUBLIC, url)).length,
       0,

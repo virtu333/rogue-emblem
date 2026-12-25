@@ -1,85 +1,20 @@
-import { describe, it, expect, vi } from 'vitest';
-import { classifyNodes, CampaignMapOverlay } from '../src/ui/CampaignMapOverlay.js';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import { CampaignMapOverlay } from '../src/ui/CampaignMapOverlay.js';
 import { partyKnotLabels } from '../src/ui/CampaignMapMenu.js';
+import { PauseOverlay } from '../src/ui/PauseOverlay.js';
 import { describeLoomNode } from '../src/ui/loomModel.js';
+import { _resetInputFocus } from '../src/utils/inputFocus.js';
+import { buttonNames, installMenuDom, menuScene, press } from './helpers/menuDom.js';
 
-// --- Phaser scene mock ---
-
-function makeDisplayObject(seed = {}) {
-  return {
-    ...seed,
-    handlers: {},
-    setDepth() {
-      return this;
-    },
-    setStrokeStyle() {
-      return this;
-    },
-    setInteractive() {
-      return this;
-    },
-    setOrigin() {
-      return this;
-    },
-    setColor() {
-      return this;
-    },
-    setAlpha() {
-      return this;
-    },
-    on(event, cb) {
-      this.handlers[event] = cb;
-      return this;
-    },
-    destroy: vi.fn(),
-  };
-}
-
-function makeScene() {
-  const created = { circles: [], texts: [], rectangles: [], graphics: [] };
-  return {
-    cameras: { main: { centerX: 320, centerY: 240, width: 640, height: 480 } },
-    add: {
-      rectangle: (x, y, w, h, color, alpha) => {
-        const obj = makeDisplayObject({ kind: 'rect', x, y, w, h, color, alpha });
-        created.rectangles.push(obj);
-        return obj;
-      },
-      text: (x, y, text, style) => {
-        const obj = makeDisplayObject({ kind: 'text', x, y, text, style });
-        created.texts.push(obj);
-        return obj;
-      },
-      circle: (x, y, radius, color, alpha) => {
-        const obj = makeDisplayObject({ kind: 'circle', x, y, radius, color, alpha });
-        created.circles.push(obj);
-        return obj;
-      },
-      graphics: () => {
-        const g = makeDisplayObject({
-          kind: 'graphics',
-          lineStyle() {
-            return this;
-          },
-          lineBetween() {
-            return this;
-          },
-        });
-        created.graphics.push(g);
-        return g;
-      },
-    },
-    input: {
-      keyboard: {
-        addKey: () => ({ on: vi.fn(), off: vi.fn() }),
-      },
-    },
-    tweens: { add: vi.fn() },
-    created,
-  };
-}
-
-// --- Test node map factory ---
+let dom;
+beforeEach(() => {
+  _resetInputFocus();
+  dom = installMenuDom(vi);
+});
+afterEach(() => {
+  _resetInputFocus();
+  vi.unstubAllGlobals();
+});
 
 function makeNodeMap() {
   // 3-row map: start (row 0) → mid (row 1) → boss (row 2)
@@ -103,263 +38,124 @@ function makeNodeMap() {
   };
 }
 
-// --- classifyNodes ---
-
-describe('classifyNodes', () => {
-  it('classifies active, completed, next, and locked nodes', () => {
-    const nodeMap = makeNodeMap();
-    // Player is currently battling the shop node (act1_1_1)
-    const states = classifyNodes(nodeMap.nodes, 'act1_1_1');
-
-    expect(states.get('act1_0_2')).toBe('completed'); // completed=true
-    expect(states.get('act1_1_1')).toBe('active'); // activeNodeId match
-    expect(states.get('act1_2_2')).toBe('next'); // edge from active
-    expect(states.get('act1_1_3')).toBe('locked'); // not completed, not active, not next
+/** The map over a battle on the shop knot, unless told otherwise. */
+function open(options = {}) {
+  const onClose = vi.fn();
+  const overlay = new CampaignMapOverlay(menuScene(), {
+    nodeMap: makeNodeMap(),
+    currentNodeId: 'act1_0_2',
+    actId: 'act1',
+    activeNodeId: 'act1_1_1',
+    onClose,
+    ...options,
   });
-
-  it('marks active node even if it is also completed', () => {
-    const nodes = [
-      { id: 'n1', row: 0, col: 0, type: 'battle', edges: ['n2'], completed: true },
-      { id: 'n2', row: 1, col: 0, type: 'boss', edges: [], completed: false },
-    ];
-    // active overrides completed
-    const states = classifyNodes(nodes, 'n1');
-    expect(states.get('n1')).toBe('active');
-    expect(states.get('n2')).toBe('next');
-  });
-
-  it('handles null activeNodeId (all completed or locked)', () => {
-    const nodes = [
-      { id: 'n1', row: 0, col: 0, type: 'battle', edges: ['n2'], completed: true },
-      { id: 'n2', row: 1, col: 0, type: 'boss', edges: [], completed: false },
-    ];
-    const states = classifyNodes(nodes, null);
-    expect(states.get('n1')).toBe('completed');
-    expect(states.get('n2')).toBe('locked'); // no active → no next
-  });
-
-  it('handles empty nodes array', () => {
-    const states = classifyNodes([], 'nonexistent');
-    expect(states.size).toBe(0);
-  });
-
-  it('returns empty Map for null input', () => {
-    const states = classifyNodes(null, 'x');
-    expect(states).toBeInstanceOf(Map);
-    expect(states.size).toBe(0);
-  });
-
-  it('returns empty Map for undefined input', () => {
-    const states = classifyNodes(undefined, 'x');
-    expect(states).toBeInstanceOf(Map);
-    expect(states.size).toBe(0);
-  });
-});
-
-// --- CampaignMapOverlay ---
+  overlay.show();
+  const root = overlay.domMenu.surface.root;
+  const knots = () => root.querySelectorAll('.re-node');
+  return {
+    overlay,
+    onClose,
+    root,
+    knots,
+    knot: (id) => knots().find((b) => b.dataset.node === id),
+    heading: () => root.querySelector('.re-loom-title').getAttribute('aria-label'),
+  };
+}
 
 describe('CampaignMapOverlay', () => {
-  it('show() creates objects and sets visible', () => {
-    const scene = makeScene();
-    const nodeMap = makeNodeMap();
-    const overlay = new CampaignMapOverlay(scene, {
-      nodeMap,
-      currentNodeId: 'act1_0_2',
-      actId: 'act1',
-      activeNodeId: 'act1_1_1',
-      onClose: vi.fn(),
-    });
-
-    overlay.show();
-    expect(overlay.visible).toBe(true);
-    expect(overlay.objects.length).toBeGreaterThan(0);
-    // Should have circles for nodes + legend dots
-    expect(scene.created.circles.length).toBeGreaterThanOrEqual(4); // 4 nodes
+  it('draws every knot in its state: where the party fights, walked, next and closed', () => {
+    const { knots, knot } = open();
+    expect(knots()).toHaveLength(4);
+    expect(knot('act1_0_2').getAttribute('aria-label')).toContain('Completed');
+    const party = knot('act1_1_1');
+    expect(party.getAttribute('aria-label')).toContain('Current battle');
+    expect(party.querySelectorAll('.re-loom-here')).toHaveLength(1);
+    expect(knots().filter((b) => b.classList.contains('is-current'))).toEqual([party]);
+    // The next choice is a thread ahead; the road not taken is not.
+    expect(knots().filter((b) => b.classList.contains('is-available'))).toEqual([knot('act1_2_2')]);
+    expect(knot('act1_1_3').classList.contains('is-completed')).toBe(false);
+    expect(knot('act1_1_3').classList.contains('is-cut')).toBe(true);
   });
 
-  it('hide() destroys objects, calls onClose, sets visible=false', () => {
-    const scene = makeScene();
+  it("the party's knot reads as current even once it is completed", () => {
     const nodeMap = makeNodeMap();
-    const onClose = vi.fn();
-    const overlay = new CampaignMapOverlay(scene, {
-      nodeMap,
-      currentNodeId: 'act1_0_2',
-      actId: 'act1',
-      activeNodeId: 'act1_1_1',
-      onClose,
-    });
+    const { knot, knots } = open({ nodeMap, activeNodeId: 'act1_0_2' });
+    expect(knot('act1_0_2').classList.contains('is-current')).toBe(true);
+    expect(knots().filter((b) => b.classList.contains('is-available'))).toHaveLength(2);
+  });
 
-    overlay.show();
-    const objectCount = overlay.objects.length;
-    expect(objectCount).toBeGreaterThan(0);
+  it('with no party on the map, only the start is ahead', () => {
+    const nodeMap = makeNodeMap();
+    nodeMap.nodes[0].completed = false;
+    const { knots, knot } = open({ nodeMap, currentNodeId: null, activeNodeId: null });
+    expect(knots().filter((b) => b.classList.contains('is-current'))).toHaveLength(0);
+    expect(knots().filter((b) => b.classList.contains('is-available'))).toEqual([knot('act1_0_2')]);
+  });
 
+  it('hide() takes the map away and calls onClose once', () => {
+    const { overlay, onClose } = open();
+    expect(overlay.visible).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
     overlay.hide();
     expect(overlay.visible).toBe(false);
-    expect(overlay.objects).toHaveLength(0);
+    expect(dom.host.querySelector('.re-live-menu')).toBeNull();
+    expect(onClose).toHaveBeenCalledOnce();
+    overlay.hide();
     expect(onClose).toHaveBeenCalledOnce();
   });
 
   it('does not call onClose if not previously visible', () => {
-    const scene = makeScene();
     const onClose = vi.fn();
-    const overlay = new CampaignMapOverlay(scene, {
-      nodeMap: makeNodeMap(),
-      currentNodeId: null,
-      actId: 'act1',
-      activeNodeId: null,
-      onClose,
-    });
-
-    overlay.hide(); // never shown
+    new CampaignMapOverlay(menuScene(), { nodeMap: makeNodeMap(), actId: 'act1', onClose }).hide();
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('handles empty nodes array without throwing', () => {
-    const scene = makeScene();
-    const overlay = new CampaignMapOverlay(scene, {
-      nodeMap: { actId: 'act1', nodes: [], startNodeId: null, bossNodeId: null },
-      currentNodeId: null,
-      actId: 'act1',
-      activeNodeId: null,
-      onClose: vi.fn(),
-    });
-
-    expect(() => overlay.show()).not.toThrow();
-    expect(overlay.visible).toBe(true);
+  it('opens on a map with no nodes, and on no map at all', () => {
+    for (const nodeMap of [
+      { actId: 'act1', nodes: [], startNodeId: null, bossNodeId: null },
+      null,
+    ]) {
+      const { overlay, knots } = open({ nodeMap, currentNodeId: null, activeNodeId: null });
+      expect(overlay.visible).toBe(true);
+      expect(knots()).toHaveLength(0);
+      overlay.hide();
+    }
   });
 
-  it('handles null nodeMap without throwing', () => {
-    const scene = makeScene();
-    const overlay = new CampaignMapOverlay(scene, {
-      nodeMap: null,
-      currentNodeId: null,
-      actId: 'act1',
-      activeNodeId: null,
-      onClose: vi.fn(),
-    });
-
-    expect(() => overlay.show()).not.toThrow();
-  });
-
-  it('active node gets a pulsing tween', () => {
-    const scene = makeScene();
-    const nodeMap = makeNodeMap();
-    const overlay = new CampaignMapOverlay(scene, {
-      nodeMap,
-      currentNodeId: 'act1_0_2',
-      actId: 'act1',
-      activeNodeId: 'act1_1_1',
-      onClose: vi.fn(),
-    });
-
-    overlay.show();
-    expect(scene.tweens.add).toHaveBeenCalled();
-  });
-
-  it('"YOU" marker text is created for active node', () => {
-    const scene = makeScene();
-    const nodeMap = makeNodeMap();
-    const overlay = new CampaignMapOverlay(scene, {
-      nodeMap,
-      currentNodeId: 'act1_0_2',
-      actId: 'act1',
-      activeNodeId: 'act1_1_1',
-      onClose: vi.fn(),
-    });
-
-    overlay.show();
-    const youTexts = scene.created.texts.filter(
-      (t) => typeof t.text === 'string' && t.text.includes('YOU'),
-    );
-    expect(youTexts.length).toBe(1);
-  });
-
-  it('renders title fallback when actId is undefined', () => {
-    const scene = makeScene();
-    const overlay = new CampaignMapOverlay(scene, {
-      nodeMap: { actId: 'act1', nodes: [], startNodeId: null, bossNodeId: null },
-      currentNodeId: null,
-      actId: undefined,
-      activeNodeId: null,
-      onClose: vi.fn(),
-    });
-
-    expect(() => overlay.show()).not.toThrow();
-    const titleTexts = scene.created.texts.filter(
-      (t) => typeof t.text === 'string' && t.text === 'Campaign Map',
-    );
-    expect(titleTexts.length).toBe(1);
-  });
-
-  it('title shows act name from ACT_CONFIG', () => {
-    const scene = makeScene();
-    const overlay = new CampaignMapOverlay(scene, {
-      nodeMap: makeNodeMap(),
-      currentNodeId: null,
-      actId: 'act2',
-      activeNodeId: null,
-      onClose: vi.fn(),
-    });
-
-    overlay.show();
-    const titleTexts = scene.created.texts.filter(
-      (t) => typeof t.text === 'string' && t.text.includes('Act 2'),
-    );
-    expect(titleTexts.length).toBe(1);
-    expect(titleTexts[0].text).toContain('Occupied Territory');
+  it('is headed by its act, and opens without one', () => {
+    expect(open({ actId: 'act2' }).heading()).toBe('Act II · Old Kingdom Roads');
+    expect(() => open({ actId: undefined })).not.toThrow();
   });
 });
 
-// --- PauseOverlay button count ---
-
 describe('PauseOverlay campaign map button', () => {
-  // We need a minimal Phaser mock for PauseOverlay too
-  it('adds Campaign Map button when campaignMapData is provided', async () => {
-    // Dynamically import to avoid Phaser import issues at module level
-    vi.mock('phaser', () => ({ default: { Scene: class {} } }));
-
-    const { PauseOverlay } = await import('../src/ui/PauseOverlay.js');
-
-    const scene = makeScene();
-    const campaignMapData = {
-      nodeMap: makeNodeMap(),
-      currentNodeId: 'act1_0_2',
-      actId: 'act1',
-      activeNodeId: 'act1_1_1',
-    };
-
-    // With campaign map data: Resume + Settings + More Info + Campaign Map + Save + Abandon = 6
-    const overlay = new PauseOverlay(scene, {
+  const pauseRoot = (extra) => {
+    const overlay = new PauseOverlay(menuScene(), {
       onResume: vi.fn(),
       onSaveAndExit: vi.fn(),
       onAbandon: vi.fn(),
-      campaignMapData,
+      ...extra,
     });
     overlay.show();
+    return { overlay, root: dom.host.querySelector('.mp-backdrop') };
+  };
 
-    const buttonTexts = scene.created.texts
-      .filter((t) => typeof t.text === 'string')
-      .map((t) => t.text);
-    expect(buttonTexts).toContain('View Campaign Map');
+  it('opens the map when campaignMapData is provided', () => {
+    const { overlay, root } = pauseRoot({
+      campaignMapData: {
+        nodeMap: makeNodeMap(),
+        currentNodeId: 'act1_0_2',
+        actId: 'act1',
+        activeNodeId: 'act1_1_1',
+      },
+    });
+    press(root, 'View Campaign Map');
+    expect(overlay.campaignMapOverlay.visible).toBe(true);
+    expect(dom.host.querySelectorAll('.re-node')).toHaveLength(4);
   });
 
-  it('does not add Campaign Map button when campaignMapData is null', async () => {
-    vi.mock('phaser', () => ({ default: { Scene: class {} } }));
-
-    const { PauseOverlay } = await import('../src/ui/PauseOverlay.js');
-
-    const scene = makeScene();
-    const overlay = new PauseOverlay(scene, {
-      onResume: vi.fn(),
-      onSaveAndExit: vi.fn(),
-      onAbandon: vi.fn(),
-    });
-    overlay.show();
-
-    const buttonTexts = scene.created.texts
-      .filter((t) => typeof t.text === 'string')
-      .map((t) => t.text);
-    expect(buttonTexts).not.toContain('View Campaign Map');
+  it('is not offered when there is no campaignMapData', () => {
+    expect(buttonNames(pauseRoot().root)).not.toContain('View Campaign Map');
   });
 });
 
@@ -400,7 +196,7 @@ describe('CampaignMapOverlay service flag', () => {
   const opts = { nodeMap: { nodes: [] }, currentNodeId: null, activeNodeId: null, actId: 'act1' };
 
   it('defaults to a battle map and keeps a service flag it is given', () => {
-    expect(new CampaignMapOverlay(makeScene(), opts).service).toBe(false);
-    expect(new CampaignMapOverlay(makeScene(), { ...opts, service: true }).service).toBe(true);
+    expect(new CampaignMapOverlay(menuScene(), opts).service).toBe(false);
+    expect(new CampaignMapOverlay(menuScene(), { ...opts, service: true }).service).toBe(true);
   });
 });

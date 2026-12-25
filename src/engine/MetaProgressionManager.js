@@ -1,4 +1,3 @@
-import prologueData from '../../data/prologue.json' with { type: 'json' };
 import { isDifficultyId } from './DifficultyEngine.js';
 import {
   NG_PLUS_COST,
@@ -8,7 +7,6 @@ import {
   applyRunEnd,
   defaultNgPlusState,
   isNgPlusRung,
-  adoptNgPlusState,
   innateGrowthsLedgerOf,
   normalizeNgPlusState,
   restoreInnateGrowths,
@@ -17,6 +15,7 @@ import {
   runStartOf,
   setBring,
   setPack,
+  setKeptItemHome,
   NG_PLUS_UPGRADES,
   bringLimitFor,
   ngPlusUpgradeNextCost,
@@ -25,10 +24,36 @@ import {
 } from './NgPlusState.js';
 import { DEFAULT_MARK_CHANCE } from './MarkSystem.js';
 import {
+  hasWonWithLord,
+  LORD_OUTFIT_PRICE,
+  lordOutfit,
+  normalizeWornOutfits,
+  ownedOutfitIds,
+  ownedOutfitKey,
+  wonWithMilestonesFor,
+} from './LordOutfits.js';
+import {
   settledBalanceRevision,
   withBalanceRevisionMarker,
   withoutBalanceRevisionMarker,
 } from './BalanceRevisionMarker.js';
+import {
+  META_SAVE_FIELDS,
+  PROLOGUE_STATES,
+  defaultPrologueState,
+  defaultStoryFlags,
+  idList,
+  mergeDeedIds,
+  mergeLinesPlayed,
+  mergePrologueState,
+  mergeSettledRunIds,
+  normalizeNarrativeSeen,
+  normalizePrologueState,
+  normalizeStoryFlags,
+  prologueGrantAmounts,
+  settleMetaCopies,
+  unknownMetaFields,
+} from './MetaSaveFields.js';
 import { mergeSeenDialogueKeys } from '../utils/seenDialogue.js';
 import { mergeRunRecords, runRecordsUnderPressure } from './RunRecords.js';
 import {
@@ -45,6 +70,7 @@ import {
 } from './AchievementStore.js';
 import {
   achievementTotals,
+  recordOwedVictories,
   runAchievementFacts,
   runEndAchievementFacts,
 } from './AchievementFacts.js';
@@ -103,212 +129,6 @@ function normalizeLordSelection(raw) {
       : defaultPartnerFor(commander);
   if (partner === commander) partner = defaultPartnerFor(commander);
   return { commander, partner };
-}
-
-function defaultStoryFlags() {
-  return {
-    bossSlain: {},
-    defeatedBy: {},
-    lordFalls: {},
-    lastRun: null,
-    linesPlayed: [],
-    narrativeSeen: {},
-    lossStreak: 0,
-  };
-}
-
-// Barks and flavour pools carried between runs (utils/pickFresh.js bags, compact: line
-// keys, not lines), so a lord's quips or a node's flavour walk the whole pool across runs
-// before any line repeats. Bounded: one bag per pool key, each no longer than its pool.
-const MAX_NARRATIVE_BAGS = 512;
-const MAX_BAG_SEEN = 64;
-const LINE_KEY_PATTERN = /^l[0-9a-z]+$/;
-
-function normalizeNarrativeSeen(raw) {
-  const out = {};
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
-  for (const [key, bag] of Object.entries(raw).slice(-MAX_NARRATIVE_BAGS)) {
-    if (!key || !bag || typeof bag !== 'object' || !Array.isArray(bag.seen)) continue;
-    const seen = [
-      ...new Set(bag.seen.filter((k) => typeof k === 'string' && LINE_KEY_PATTERN.test(k))),
-    ].slice(-MAX_BAG_SEEN);
-    out[key] = { cycle: Math.max(0, Math.floor(Number(bag.cycle) || 0)), seen };
-  }
-  return out;
-}
-
-// Room for the commander's run-start pool and the bosses' rematch exchanges
-// (several a run), so neither pushes the other's history out within a few runs.
-const MAX_LINES_PLAYED = 256;
-
-/**
- * Pool lines already played on this save (NarrativeDirector line keys), least
- * recent first; later lists are more recent. Bounded, one entry per key.
- */
-function mergeLinesPlayed(...lists) {
-  const keys = [];
-  for (const list of lists) {
-    if (!Array.isArray(list)) continue;
-    for (const key of list) {
-      if (typeof key !== 'string' || !key) continue;
-      const existing = keys.indexOf(key);
-      if (existing !== -1) keys.splice(existing, 1);
-      keys.push(key);
-    }
-  }
-  return keys.slice(-MAX_LINES_PLAYED);
-}
-
-function normalizeStoryCountMap(raw) {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
-  const out = {};
-  for (const [name, value] of Object.entries(raw)) {
-    const count = Math.max(0, Math.floor(Number(value) || 0));
-    if (count > 0) out[name] = count;
-  }
-  return out;
-}
-
-function normalizeLastRun(raw) {
-  if (!raw || typeof raw !== 'object') return null;
-  const result = raw.result === 'victory' || raw.result === 'defeat' ? raw.result : null;
-  if (!result) return null;
-  return {
-    result,
-    act: typeof raw.act === 'string' ? raw.act : null,
-    difficultyId: typeof raw.difficultyId === 'string' ? raw.difficultyId : 'normal',
-    defeatedBy: typeof raw.defeatedBy === 'string' ? raw.defeatedBy : null,
-    endedAt: Number.isFinite(raw.endedAt) ? raw.endedAt : 0,
-    lordsFell: Array.isArray(raw.lordsFell)
-      ? [...new Set(raw.lordsFell.filter((name) => typeof name === 'string' && name))]
-      : [],
-  };
-}
-
-function normalizeStoryFlags(raw) {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return defaultStoryFlags();
-  return {
-    bossSlain: normalizeStoryCountMap(raw.bossSlain),
-    defeatedBy: normalizeStoryCountMap(raw.defeatedBy),
-    lordFalls: normalizeStoryCountMap(raw.lordFalls),
-    lastRun: normalizeLastRun(raw.lastRun),
-    linesPlayed: mergeLinesPlayed(raw.linesPlayed),
-    narrativeSeen: normalizeNarrativeSeen(raw.narrativeSeen),
-    lossStreak: Math.max(0, Math.floor(Number(raw.lossStreak) || 0)),
-  };
-}
-
-// The prologue on this save (docs/specs/prologue-chapter.md §9): where it stands, whether
-// its Home Base grant was paid (the idempotence ledger: paid once across refreshes and
-// cloud merges), the chapters won and the lessons practised (§8).
-export const PROLOGUE_STATES = Object.freeze(['none', 'in_progress', 'skipped', 'complete']);
-const PROLOGUE_STATE_RANK = Object.freeze({ none: 0, in_progress: 1, skipped: 2, complete: 3 });
-
-function defaultPrologueState() {
-  return { state: 'none', grantPaid: false, chaptersCompleted: [], practised: [] };
-}
-
-const idList = (list) =>
-  Array.isArray(list) ? [...new Set(list.filter((id) => typeof id === 'string' && id))] : [];
-
-export function normalizePrologueState(raw) {
-  const base = defaultPrologueState();
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
-  return {
-    state: PROLOGUE_STATES.includes(raw.state) ? raw.state : base.state,
-    grantPaid: raw.grantPaid === true,
-    chaptersCompleted: idList(raw.chaptersCompleted),
-    practised: idList(raw.practised),
-  };
-}
-
-/**
- * The union of two prologue records: the further state, a paid grant stays paid, the
- * lists unioned. Right only where both records' economies are kept too (the local
- * adopt-merge, `_adoptForeignDiskStateIfNewer`, takes each currency and upgrade at
- * its max, so a paid copy's grant is still in the result and paying again would pay
- * twice). A merge that keeps one payload's economy whole reads
- * `reconcilePickedPrologue` instead.
- */
-export function mergePrologueState(a, b) {
-  const x = normalizePrologueState(a);
-  const y = normalizePrologueState(b);
-  return {
-    state: PROLOGUE_STATE_RANK[y.state] > PROLOGUE_STATE_RANK[x.state] ? y.state : x.state,
-    grantPaid: x.grantPaid || y.grantPaid,
-    chaptersCompleted: idList([...x.chaptersCompleted, ...y.chaptersCompleted]),
-    practised: idList([...x.practised, ...y.practised]),
-  };
-}
-
-/** The prologue's Home Base grant (prologue.json `grant`) as whole, non-negative amounts. */
-export function prologueGrantAmounts(grant) {
-  return {
-    valor: Math.max(0, Math.floor(Number(grant?.valor) || 0)),
-    supply: Math.max(0, Math.floor(Number(grant?.supply) || 0)),
-  };
-}
-
-const currencyOf = (payload, key) =>
-  Math.max(0, Math.floor(Number(payload?.[key] ?? payload?.totalRenown) || 0));
-
-/**
- * The prologue record of a meta payload picked whole by `savedAt` (the cloud fetch's
- * merge, CloudSync.applyMetaSlots), where the picked payload (`winner`) keeps its
- * currencies and upgrades and the other copy's are dropped.
- *
- * The grant's receipt (`grantPaid`) travels with the economy that holds its effect, so
- * it comes from the winner alone; the state, the chapters and the lessons union freely.
- * A union that reaches 'complete' while the winner never paid (the other copy finished
- * the prologue; its grant was dropped with its economy) is repaired once: the grant is
- * added to the winner's currencies and the receipt set, because that grant was never in
- * the winner's snapshot. Never by taking the larger balance (that restores spent
- * currency). The result is idempotent: merged again with either copy, the winner is
- * paid and nothing is added.
- *
- * Only a winner that has taken part in the prologue (state past 'none') vouches for its
- * receipt. A payload with no record, or 'none', may have been saved by a client from
- * before the prologue, which drops the record and keeps the currencies (a grant it
- * fetched included), so its receipt is unknown: the other copy's is kept, as a union,
- * and nothing is added.
- * @param {object|null} winner - the meta payload whose economy is kept
- * @param {object|null} loser - the other copy
- * @param {{ valor?: number, supply?: number }} grant - prologue.json `grant`
- * @returns {{ prologue: object, economy: { totalValor: number, totalSupply: number } | null }}
- *   `economy`: the winner's repaired currencies, or null when nothing was added
- */
-export function reconcilePickedPrologue(winner, loser, grant) {
-  const merged = mergePrologueState(winner?.prologue, loser?.prologue);
-  const own = normalizePrologueState(winner?.prologue);
-  if (own.state === 'none') return { prologue: merged, economy: null };
-  const paid = own.grantPaid;
-  if (merged.state !== 'complete' || paid)
-    return { prologue: { ...merged, grantPaid: paid }, economy: null };
-  const amounts = prologueGrantAmounts(grant);
-  return {
-    prologue: { ...merged, grantPaid: true },
-    economy: {
-      totalValor: currencyOf(winner, 'totalValor') + amounts.valor,
-      totalSupply: currencyOf(winner, 'totalSupply') + amounts.supply,
-    },
-  };
-}
-
-const MAX_SETTLED_RUN_IDS = 50;
-
-/** Union of settled run ids, newest last, bounded so meta cannot grow forever. */
-function mergeSettledRunIds(...lists) {
-  const ids = [];
-  for (const list of lists) {
-    if (!Array.isArray(list)) continue;
-    for (const id of list) {
-      if (typeof id !== 'string' || !id) continue;
-      const existing = ids.indexOf(id);
-      if (existing !== -1) ids.splice(existing, 1);
-      ids.push(id);
-    }
-  }
-  return ids.slice(-MAX_SETTLED_RUN_IDS);
 }
 
 /**
@@ -528,52 +348,14 @@ function normalizeLegacyTierCosts(raw) {
 
 const DEFAULT_STORAGE_KEY = 'emblem_rogue_meta_save';
 
-/**
- * Every top-level key this build writes in a meta save (`_save`), plus `totalRenown`, the
- * pre-split currency it reads once and no longer writes. Any other key on disk came from a
- * newer build: it is kept as found and written back unchanged, so an older client playing
- * the slot (an app build behind the web, a rollback) never strips it, and the cloud copy it
- * pushes carries it to the device that wrote it. `tests/MetaUnknownFields.test.js` holds
- * this list to the payload.
- */
-export const META_SAVE_FIELDS = Object.freeze([
-  'balanceRevision',
-  'solRefundBasis',
-  'totalValor',
-  'totalSupply',
-  'purchasedUpgrades',
-  'retiredUpgradeRefunds',
-  'legacyTierCosts',
-  'runsCompleted',
-  'runsStarted',
-  'lastDifficulty',
-  'skillAssignments',
-  'lordSelection',
-  'milestones',
-  'storyFlags',
-  'runRecords',
-  'settledRunIds',
-  'seenDialogueKeys',
-  'deedsEarned',
-  'lordsMet',
-  'hintState',
-  'prologue',
-  'ngPlus',
-  'achievements',
-  'ngPlusInnateGrowths',
-  'savedAt',
+// What a change to the save can touch in memory (`_captureState`): the saved keys, with the
+// parts one key packs together held apart.
+const STATE_FIELDS = Object.freeze([
+  ...META_SAVE_FIELDS.filter((key) => key !== 'ngPlusInnateGrowths'), // read off `ngPlus`
+  'itemsSeen',
+  'skillsSeen',
+  'unknownFields',
 ]);
-const META_READ_ONLY_FIELDS = Object.freeze(['totalRenown']);
-const KNOWN_META_KEYS = new Set([...META_SAVE_FIELDS, ...META_READ_ONLY_FIELDS]);
-
-/** The keys of a meta payload this build does not know (a newer build's), as found. */
-export function unknownMetaFields(saved) {
-  const unknown = {};
-  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return unknown;
-  for (const [key, value] of Object.entries(saved))
-    if (!KNOWN_META_KEYS.has(key)) unknown[key] = value;
-  return unknown;
-}
 const DEADLY_ARSENAL_SPLIT_MIGRATION_CUTOFF = Date.UTC(2026, 1, 14);
 const LOOT_CATEGORY_WEIGHT_BONUS_KEYS = new Set([
   'weapon',
@@ -624,15 +406,6 @@ export function exclusiveSkillAssignments(assignments) {
   return out;
 }
 
-/** Deed ids as a sorted, de-duplicated list (unions any number of lists). */
-export function mergeDeedIds(...lists) {
-  const ids = new Set();
-  for (const list of lists)
-    for (const id of Array.isArray(list) ? list : [])
-      if (typeof id === 'string' && /^[a-z][a-z0-9_]{0,63}$/.test(id)) ids.add(id);
-  return [...ids].sort();
-}
-
 export class MetaProgressionManager {
   /**
    * @param {Array} upgradesData - metaUpgrades.json array
@@ -642,49 +415,25 @@ export class MetaProgressionManager {
     this.onSave = null;
     this.upgradesData = upgradesData;
     this.storageKey = storageKey;
-    this.balanceRevision = CURRENT_BALANCE_REVISION;
-    this.solRefundBasis = 600;
-    this.totalValor = 0;
-    this.totalSupply = 0;
     this.savedAt = 0;
-    this.purchasedUpgrades = {};
-    this.retiredUpgradeRefunds = {}; // { roster_cap: 1 }: retired levels already refunded
-    // { branching_threads: { 3: 250 } }: what a tier bought before a price rise was paid, so
-    // its refund returns that (BALANCE_REVISIONS revision 4). Old clients ignore the field.
-    this.legacyTierCosts = {};
-    this.runsCompleted = 0;
-    this.runsStarted = 0;
-    this.lastDifficulty = null;
-    this.runRecords = [];
-    this.settledRunIds = []; // recent runs whose end rewards were paid (idempotency)
-    this.seenDialogueKeys = [];
-    this.deedsEarned = []; // deed ids any unit of this save has earned (the Compendium's)
-    // Lords who have joined an army on this save; the home base and Compendium show only
-    // these (Edric and Sera always).
-    this.lordsMet = [...ALWAYS_MET_LORD_NAMES];
-    // Items (catalog names) and skills (ids) this save has met: the Compendium fills in
-    // these and shows the rest as "???" (engine/CompendiumDiscovery.js).
-    this.itemsSeen = [];
-    this.skillsSeen = [];
-    this.hintState = null;
-    this.skillAssignments = {}; // { "Edric": ["sol", "vantage"], "Sera": ["miracle"] }
-    this.lordSelection = { ...DEFAULT_LORD_SELECTION }; // commander-choice picks, persisted
-    this.milestones = new Set(); // e.g. "beatAct1", "beatAct2", "beatAct3"
-    this.storyFlags = defaultStoryFlags(); // run-aware narrative memory
-    this.prologue = defaultPrologueState();
-    this.ngPlus = defaultNgPlusState(); // NG+: the Barracks and the ride (NgPlusState.js)
-    // The player's achievements (engine/Achievements.js): grow-only, the same on every slot.
-    this.achievements = emptyAchievementState();
     // Earned in a write not yet landed; announced (the unlock card) once it has.
     this._achievementNotices = [];
-    // A newer build's keys, kept as found and written back by `_save` (META_SAVE_FIELDS).
-    this.unknownFields = {};
+    let saved = null;
+    try {
+      saved = JSON.parse(localStorage.getItem(this.storageKey) || 'null');
+    } catch (_) {
+      /* unreadable, or no storage (incognito) */
+    }
+    this._readPayload(saved);
+  }
 
+  /** Take on a saved payload (or a fresh save's defaults) as this build reads it. */
+  _readPayload(payload) {
+    this._resetFields();
     let savedMeta = null;
     try {
-      const raw = localStorage.getItem(this.storageKey);
-      if (raw) {
-        const saved = JSON.parse(raw);
+      if (payload) {
+        const saved = payload;
         savedMeta = saved;
         this.unknownFields = unknownMetaFields(saved);
         this.lastDifficulty = isDifficultyId(saved.lastDifficulty) ? saved.lastDifficulty : null;
@@ -733,8 +482,11 @@ export class MetaProgressionManager {
         this.deedsEarned = mergeDeedIds(saved.deedsEarned);
         if (saved.storyFlags) this.storyFlags = normalizeStoryFlags(saved.storyFlags);
         this.prologue = normalizePrologueState(saved.prologue);
-        this.ngPlus = normalizeNgPlusState(saved.ngPlus);
         this.achievements = normalizeAchievementState(saved.achievements);
+        this.lordOutfitsWorn = normalizeWornOutfits(
+          saved.lordOutfitsWorn,
+          ownedOutfitIds(this.purchasedUpgrades),
+        );
         // The innate markers an older build's write dropped come back from the ledger it kept.
         this.ngPlus = restoreInnateGrowths(
           normalizeNgPlusState(saved.ngPlus),
@@ -756,7 +508,7 @@ export class MetaProgressionManager {
         // a read-only load appear newer than a pending cloud merge.
       }
     } catch (_) {
-      /* incognito / quota exceeded */
+      /* a payload this build cannot read past here keeps what it has read */
     }
     // Saves from before the list backfill it from their records; lords in the slot's
     // in-progress run have joined, so they always count.
@@ -1257,10 +1009,82 @@ export class MetaProgressionManager {
     return this._commitNgPlus((state) => setPack(state, id, patch));
   }
 
+  /** Leave a veteran's kept item home, or bring it again (NgPlusState.setKeptItemHome). */
+  setNgPlusItemHome(id, uid, home) {
+    return this._commitNgPlus((state) => setKeptItemHome(state, id, uid, home));
+  }
+
   /** A run's end (NgPlusRun.ngPlusRunEnd), applied inside the run's payout write. */
   recordNgPlusRunEnd(end) {
     if (!end) return { ok: true };
     return this._commitNgPlus((state) => ({ ok: true, ...applyRunEnd(state, end) }));
+  }
+
+  // --- The Wardrobe (docs/specs/lord-outfits.md; the rules are LordOutfits.js) ---
+
+  /** `{ owned: [ids], worn: { <lord>: id } }` (copies). */
+  getLordOutfits() {
+    return { owned: ownedOutfitIds(this.purchasedUpgrades), worn: { ...this.lordOutfitsWorn } };
+  }
+
+  /** The outfit id a lord wears, or null (portraits and sprites read this). */
+  wornLordOutfit(lordName) {
+    return this.lordOutfitsWorn[lordName] || null;
+  }
+
+  ownsLordOutfit(id) {
+    return ownedOutfitIds(this.purchasedUpgrades).includes(id);
+  }
+
+  /** Has this save won a run with the lord alive (Edric: any win)? */
+  hasWonWithLord(lordName) {
+    return hasWonWithLord(lordName, { milestones: this.milestones, runRecords: this.runRecords });
+  }
+
+  /** Why an outfit cannot be bought ('unknown' | 'owned' | 'locked' | 'valor'), or null. */
+  lordOutfitBlock(id) {
+    const outfit = lordOutfit(id);
+    if (!outfit) return 'unknown';
+    if (this.ownsLordOutfit(id)) return 'owned';
+    if (!this.hasWonWithLord(outfit.lord)) return 'locked';
+    if (this.totalValor < LORD_OUTFIT_PRICE) return 'valor';
+    return null;
+  }
+
+  /**
+   * Buy an outfit: the Valor, the outfit and wearing it in one write, never refunded.
+   * Checked inside the commit after a newer copy on disk is adopted, so a stale copy never
+   * pays twice for an outfit the other copy already bought.
+   */
+  buyLordOutfit(id) {
+    return this._commit(() => {
+      const reason = this.lordOutfitBlock(id);
+      if (reason) return { ok: false, reason };
+      this.totalValor -= LORD_OUTFIT_PRICE;
+      this.purchasedUpgrades[ownedOutfitKey(id)] = 1;
+      this.lordOutfitsWorn = { ...this.lordOutfitsWorn, [lordOutfit(id).lord]: id };
+      return { ok: true };
+    });
+  }
+
+  /** Wear an owned outfit (`id`), or the lord's own look (`null`). */
+  setLordOutfit(lordName, id) {
+    return this._commit(() => {
+      const current = this.lordOutfitsWorn[lordName] || null;
+      if (id == null) {
+        if (!current) return { ok: true, unchanged: true };
+        const worn = { ...this.lordOutfitsWorn };
+        delete worn[lordName];
+        this.lordOutfitsWorn = worn;
+        return { ok: true };
+      }
+      const outfit = lordOutfit(id);
+      if (!outfit || outfit.lord !== lordName) return { ok: false, reason: 'unknown' };
+      if (!this.ownsLordOutfit(id)) return { ok: false, reason: 'not_owned' };
+      if (current === id) return { ok: true, unchanged: true };
+      this.lordOutfitsWorn = { ...this.lordOutfitsWorn, [lordName]: id };
+      return { ok: true };
+    });
   }
 
   /** An NG+ change (`change` gets the NG+ state) as one transaction (`_commit`). */
@@ -1398,9 +1222,11 @@ export class MetaProgressionManager {
    * Apply what a durable point knows (a won battle, the route map's run, a run's end, the
    * prologue's end). One write, only when something changed; the ids newly earned are
    * announced once it has landed. Inside a payout transaction it rides that write.
+   * @param {{ quiet?: boolean, onSaved?: () => void }} [options]  onSaved: called once the
+   *   save holds these facts (never after a failed write)
    * @returns {string[]} the ids newly earned (empty when nothing was, or the write failed)
    */
-  recordAchievementFacts(facts = {}, { quiet = false } = {}) {
+  recordAchievementFacts(facts = {}, { quiet = false, onSaved = null } = {}) {
     let unlocked = [];
     const slot = /^emblem_rogue_slot_(\d+)_meta$/.exec(this.storageKey)?.[1] ?? 'local';
     const result = this._commit(() => {
@@ -1419,7 +1245,9 @@ export class MetaProgressionManager {
       if (!quiet) this._achievementNotices.push(...ids);
       return { ok: true };
     });
-    return result?.ok ? unlocked : [];
+    if (!result?.ok) return [];
+    onSaved?.();
+    return unlocked;
   }
 
   /**
@@ -1431,6 +1259,7 @@ export class MetaProgressionManager {
       const facts = runEndAchievementFacts(run, summary);
       if (!facts) return [];
       const gameData = run.gameData;
+      recordOwedVictories(this, run, gameData, { keep: true }); // this write may still fail
       return this.recordAchievementFacts({
         runEnd: facts,
         run: runAchievementFacts(run, gameData),
@@ -1553,8 +1382,11 @@ export class MetaProgressionManager {
   } = {}) {
     if (result !== 'victory' && result !== 'defeat') return;
     return this._commit(() => {
-      if (result === 'victory' && victoryRecord)
+      if (result === 'victory' && victoryRecord) {
         this.runRecords = mergeRunRecords(this.runRecords, [victoryRecord]);
+        // The Wardrobe's unlocks (LordOutfits.js): kept apart from the records, which age out.
+        for (const m of wonWithMilestonesFor(victoryRecord)) this.milestones.add(m);
+      }
       const foe = typeof defeatedBy === 'string' && defeatedBy ? defeatedBy : null;
       this.storyFlags.lastRun = {
         result,
@@ -2226,32 +2058,55 @@ export class MetaProgressionManager {
     return { success: true, refundAmount, refundFee: REFUND_FEE };
   }
 
+  /** Start this save over. What the player has achieved and been taught stays. */
   reset() {
     return this._commit(() => {
+      const { achievements, deedsEarned, hintState, unknownFields } = this;
       this._resetFields();
+      Object.assign(this, { achievements, deedsEarned, hintState, unknownFields });
       return { ok: true };
     });
   }
 
+  /** A fresh save's fields: every key of META_SAVE_FIELDS but `savedAt`, as held in memory. */
   _resetFields() {
+    this.balanceRevision = CURRENT_BALANCE_REVISION;
+    this.solRefundBasis = 600;
     this.totalValor = 0;
     this.totalSupply = 0;
     this.purchasedUpgrades = {};
+    this.retiredUpgradeRefunds = {}; // { roster_cap: 1 }: retired levels already refunded
+    // { branching_threads: { 3: 250 } }: what a tier bought before a price rise was paid, so
+    // its refund returns that (BALANCE_REVISIONS revision 4). Old clients ignore the field.
     this.legacyTierCosts = {};
     this.runsCompleted = 0;
     this.runsStarted = 0;
-    this.skillAssignments = {};
-    this.lordSelection = { ...DEFAULT_LORD_SELECTION };
+    this.lastDifficulty = null;
+    this.runRecords = [];
+    this.settledRunIds = []; // recent runs whose end rewards were paid (idempotency)
+    this.seenDialogueKeys = [];
+    this.deedsEarned = []; // deed ids any unit of this save has earned (the Compendium's)
+    // Lords who have joined an army on this save; the home base and Compendium show only
+    // these (Edric and Sera always).
     this.lordsMet = [...ALWAYS_MET_LORD_NAMES];
+    // Items (catalog names) and skills (ids) this save has met: the Compendium fills in
+    // these and shows the rest as "???" (engine/CompendiumDiscovery.js).
     this.itemsSeen = [];
     this.skillsSeen = [];
-    this.milestones = new Set();
-    this.storyFlags = defaultStoryFlags();
+    this.hintState = null;
+    this.skillAssignments = {}; // { "Edric": ["sol", "vantage"], "Sera": ["miracle"] }
+    this.lordSelection = { ...DEFAULT_LORD_SELECTION }; // commander-choice picks, persisted
+    this.milestones = new Set(); // e.g. "beatAct1", "beatAct2", "beatAct3"
+    this.storyFlags = defaultStoryFlags(); // run-aware narrative memory
     this.prologue = defaultPrologueState();
-    this.ngPlus = defaultNgPlusState();
-    this.runRecords = [];
-    this.settledRunIds = [];
-    this.seenDialogueKeys = [];
+    this.ngPlus = defaultNgPlusState(); // NG+: the Barracks and the ride (NgPlusState.js)
+    // What each lord wears ({ Edric: 'ashen_crown' }; engine/LordOutfits.js). Ownership is
+    // `purchasedUpgrades` keys; this is the choice.
+    this.lordOutfitsWorn = {};
+    // The player's achievements (engine/Achievements.js): grow-only, the same on every slot.
+    this.achievements = emptyAchievementState();
+    // A newer build's keys, kept as found and written back by `_save` (unknownMetaFields).
+    this.unknownFields = {};
   }
 
   /**
@@ -2276,16 +2131,11 @@ export class MetaProgressionManager {
    * put a newer payload on disk since this manager last read or wrote it, this copy is a
    * stale lineage: adopt the disk copy before anything is checked or written.
    *
-   * The economy is adopted WHOLE from disk, read as a fresh load reads it (migrations and
-   * balance credits included): the currencies, the upgrades and what they were paid, the
-   * skill assignments and lord picks, NG+, and the receipts that travel with them (the
-   * paid-run ids, the prologue grant's). Every change to these goes through `_commit`,
-   * which adopts first and rolls back a failed write, so this copy never holds an economic
-   * change the disk lacks, and a max of two balances would only bring back currency one copy
-   * spent (or a tier one copy refunded).
-   *
-   * Facts that only grow (milestones, run counters, records, discoveries, lords met, deeds,
-   * dialogue and story memory) are unioned, so a stale copy can never erase what it learned.
+   * The disk copy's economy is adopted whole and what only grows is joined
+   * (MetaSaveFields.settleMetaCopies, the rule a login uses too), then the result is read as
+   * a fresh load reads it, migrations and balance credits included. Every change goes through
+   * `_commit`, which adopts first and rolls back a failed write, so this copy never holds an
+   * economic change the disk lacks.
    */
   _adoptForeignDiskStateIfNewer() {
     let disk = null;
@@ -2297,85 +2147,16 @@ export class MetaProgressionManager {
     }
     const diskSavedAt = Number(disk?.savedAt);
     if (!Number.isFinite(diskSavedAt) || diskSavedAt <= this.savedAt) return;
-    // The disk copy as a fresh load of this slot reads it.
-    const fresh = new MetaProgressionManager(this.upgradesData, this.storageKey);
-
-    // The economy and its receipts: the disk copy's, whole.
-    this.totalValor = fresh.totalValor;
-    this.totalSupply = fresh.totalSupply;
-    this.purchasedUpgrades = fresh.purchasedUpgrades;
-    this.legacyTierCosts = fresh.legacyTierCosts;
-    this.retiredUpgradeRefunds = fresh.retiredUpgradeRefunds;
-    this.solRefundBasis = fresh.solRefundBasis;
-    this.balanceRevision = Math.max(this.balanceRevision, fresh.balanceRevision);
-    this.skillAssignments = fresh.skillAssignments;
-    this.lordSelection = fresh.lordSelection;
-    this.settledRunIds = fresh.settledRunIds;
-    // NG+: the newer write wins whole (NgPlusState.adoptNgPlusState).
-    this.ngPlus = restoreInnateGrowths(
-      adoptNgPlusState(this.ngPlus, disk.ngPlus),
-      disk.ngPlusInnateGrowths,
-    );
-    // The prologue: the further state and the lists union; the grant's receipt travels with
-    // the economy kept (the disk copy's), and a completion only this copy saw is paid into
-    // it once, as the cloud fetch's whole-payload pick does (reconcilePickedPrologue).
-    const reconciled = reconcilePickedPrologue(
-      { prologue: fresh.prologue, totalValor: fresh.totalValor, totalSupply: fresh.totalSupply },
-      { prologue: this.prologue },
-      prologueData.grant,
-    );
-    this.prologue = reconciled.prologue;
-    if (reconciled.economy) {
-      this.totalValor = reconciled.economy.totalValor;
-      this.totalSupply = reconciled.economy.totalSupply;
-    }
-
-    // Facts that only grow: unioned.
-    this.runsCompleted = Math.max(this.runsCompleted, fresh.runsCompleted);
-    this.runsStarted = Math.max(this.runsStarted, fresh.runsStarted, this.runsCompleted);
-    for (const m of fresh.milestones) this.milestones.add(m);
-    if (Number(disk.hintState?.updatedAt) > Number(this.hintState?.updatedAt || 0))
-      this.hintState = disk.hintState;
-    this.runRecords = mergeRunRecords(this.runRecords, fresh.runRecords);
-    this.seenDialogueKeys = mergeSeenDialogueKeys(this.seenDialogueKeys, fresh.seenDialogueKeys);
-    this.deedsEarned = mergeDeedIds(this.deedsEarned, fresh.deedsEarned);
-    this.achievements = mergeAchievementStates(this.achievements, fresh.achievements);
-    this.lordsMet = mergeLordNames(this.lordsMet, fresh.lordsMet);
-    const seen = mergeDiscoveries(
-      { items: this.itemsSeen, skills: this.skillsSeen },
-      { items: fresh.itemsSeen, skills: fresh.skillsSeen },
-    );
-    this.itemsSeen = seen.items;
-    this.skillsSeen = seen.skills;
-    const diskFlags = fresh.storyFlags;
-    // Counters are monotonic, so per-name max can only over-remember —
-    // it can never resurrect a reverted event.
-    for (const mapKey of ['bossSlain', 'defeatedBy', 'lordFalls']) {
-      for (const [name, count] of Object.entries(diskFlags[mapKey])) {
-        const local = Math.max(0, Math.floor(Number(this.storyFlags[mapKey][name]) || 0));
-        this.storyFlags[mapKey][name] = Math.max(local, count);
-      }
-    }
-    // Either copy may hold lines the other has not played yet; local is the newer.
-    this.storyFlags.linesPlayed = mergeLinesPlayed(
-      diskFlags.linesPlayed,
-      this.storyFlags.linesPlayed,
-    );
-    const diskEndedAt = Number(diskFlags.lastRun?.endedAt) || 0;
-    const localEndedAt = Number(this.storyFlags.lastRun?.endedAt) || 0;
-    if (diskFlags.lastRun && diskEndedAt > localEndedAt) {
-      this.storyFlags.lastRun = diskFlags.lastRun;
-      this.storyFlags.lossStreak = diskFlags.lossStreak;
-    }
-    // A bag only the other copy has walked is kept; where both have one, local is newer.
-    this.storyFlags.narrativeSeen = normalizeNarrativeSeen({
-      ...diskFlags.narrativeSeen,
-      ...this.storyFlags.narrativeSeen,
+    const { balanceRevision, storyFlags } = this;
+    this._readPayload(settleMetaCopies(disk, this._payload()).meta);
+    // This tab is the one being played: the lines it holds were heard last.
+    const flags = this.storyFlags;
+    flags.linesPlayed = mergeLinesPlayed(flags.linesPlayed, storyFlags.linesPlayed);
+    flags.narrativeSeen = normalizeNarrativeSeen({
+      ...flags.narrativeSeen,
+      ...storyFlags.narrativeSeen,
     });
-    if (isDifficultyId(disk.lastDifficulty)) this.lastDifficulty = disk.lastDifficulty;
-    // A newer build's keys: the newer disk copy's values win, ours stay where it has none.
-    this.unknownFields = { ...this.unknownFields, ...unknownMetaFields(disk) };
-    this.savedAt = diskSavedAt;
+    this.balanceRevision = Math.max(this.balanceRevision, balanceRevision);
   }
 
   rememberDifficulty(id) {
@@ -2424,39 +2205,32 @@ export class MetaProgressionManager {
   }
 
   _captureState() {
-    return structuredClone({
-      balanceRevision: this.balanceRevision,
-      solRefundBasis: this.solRefundBasis,
-      unknownFields: this.unknownFields,
-      totalValor: this.totalValor,
-      totalSupply: this.totalSupply,
-      purchasedUpgrades: this.purchasedUpgrades,
-      retiredUpgradeRefunds: this.retiredUpgradeRefunds,
-      legacyTierCosts: this.legacyTierCosts,
-      runsCompleted: this.runsCompleted,
-      runsStarted: this.runsStarted,
-      lastDifficulty: this.lastDifficulty,
-      skillAssignments: this.skillAssignments,
-      lordSelection: this.lordSelection,
-      milestones: [...this.milestones],
-      storyFlags: this.storyFlags,
-      runRecords: this.runRecords,
-      settledRunIds: this.settledRunIds,
-      seenDialogueKeys: this.seenDialogueKeys,
-      deedsEarned: this.deedsEarned,
-      lordsMet: this.lordsMet,
-      itemsSeen: this.itemsSeen,
-      skillsSeen: this.skillsSeen,
-      hintState: this.hintState,
-      prologue: this.prologue,
-      ngPlus: this.ngPlus,
-      achievements: this.achievements,
-      savedAt: this.savedAt,
-    });
+    return structuredClone(Object.fromEntries(STATE_FIELDS.map((key) => [key, this[key]])));
   }
 
   _restoreState(state) {
-    Object.assign(this, { ...state, milestones: new Set(state.milestones) });
+    Object.assign(this, state);
+  }
+
+  /** This save as written to disk: META_SAVE_FIELDS, and a newer build's keys as found. */
+  _payload() {
+    return {
+      // First, so a key this build writes always wins over a stale copy of it.
+      ...this.unknownFields,
+      ...Object.fromEntries(META_SAVE_FIELDS.map((key) => [key, this[key]])),
+      purchasedUpgrades: withBalanceRevisionMarker(
+        withDiscoveryKeys(this.purchasedUpgrades, {
+          items: this.itemsSeen,
+          skills: this.skillsSeen,
+        }),
+        this.balanceRevision,
+      ),
+      milestones: [...this.milestones],
+      prologue: normalizePrologueState(this.prologue),
+      // A second copy of each veteran's innate marker, where an older build keeps it
+      // (NgPlusState.innateGrowthsLedgerOf).
+      ngPlusInnateGrowths: innateGrowthsLedgerOf(this.ngPlus),
+    };
   }
 
   /** @param {{ adopt?: boolean }} [options] - `adopt: false` from `_commit`, which adopted before its change. */
@@ -2466,43 +2240,7 @@ export class MetaProgressionManager {
     if (adopt) this._adoptForeignDiskStateIfNewer();
     const floor = this._readClockFloorSavedAt();
     this.savedAt = Math.max(Date.now(), this.savedAt + 1, Number.isFinite(floor) ? floor + 1 : 0);
-    const payload = {
-      // First, so a key this build writes always wins over a stale copy of it.
-      ...this.unknownFields,
-      balanceRevision: this.balanceRevision,
-      solRefundBasis: this.solRefundBasis,
-      totalValor: this.totalValor,
-      totalSupply: this.totalSupply,
-      purchasedUpgrades: withBalanceRevisionMarker(
-        withDiscoveryKeys(this.purchasedUpgrades, {
-          items: this.itemsSeen,
-          skills: this.skillsSeen,
-        }),
-        this.balanceRevision,
-      ),
-      retiredUpgradeRefunds: this.retiredUpgradeRefunds,
-      legacyTierCosts: this.legacyTierCosts,
-      runsCompleted: this.runsCompleted,
-      runsStarted: this.runsStarted,
-      lastDifficulty: this.lastDifficulty,
-      skillAssignments: this.skillAssignments,
-      lordSelection: this.lordSelection,
-      milestones: [...this.milestones],
-      storyFlags: this.storyFlags,
-      runRecords: this.runRecords,
-      settledRunIds: this.settledRunIds,
-      seenDialogueKeys: this.seenDialogueKeys,
-      deedsEarned: this.deedsEarned,
-      lordsMet: this.lordsMet,
-      hintState: this.hintState,
-      prologue: normalizePrologueState(this.prologue),
-      ngPlus: this.ngPlus,
-      achievements: this.achievements,
-      // A second copy of each veteran's innate marker, where an older build keeps it
-      // (NgPlusState.innateGrowthsLedgerOf).
-      ngPlusInnateGrowths: innateGrowthsLedgerOf(this.ngPlus),
-      savedAt: this.savedAt,
-    };
+    const payload = this._payload();
     let localOk = false;
     // On a full store, other slots' optional battle history makes room first.
     const slot = Number(/^emblem_rogue_slot_(\d+)_meta$/.exec(this.storageKey)?.[1]) || null;

@@ -65,6 +65,9 @@ function devActCardOverride() {
   }
 }
 
+// The plate behind the end of a run, by the card's tone (runEndContent).
+const RUN_END_PLATES = { holds: 'threadHolds', cut: 'threadCut' };
+
 export class CeremonyController {
   constructor(scene) {
     this.scene = scene;
@@ -523,12 +526,27 @@ export class CeremonyController {
     };
   }
 
+  /** A code-drawn plate (art/keyart/actVista.js) behind a story card, `.ce-vista`. */
+  _paintBehind(layer, plateId) {
+    const vista = el('div', 'ce-vista');
+    vista.setAttribute('aria-hidden', 'true');
+    layer.root.prepend(vista);
+    const backdrop = mountActVista(vista, {
+      actId: plateId,
+      reducedMotion: () => this.prefs().reducedMotion || systemReducedMotion(),
+    });
+    if (backdrop) layer.onDestroy(() => backdrop.destroy());
+    else vista.remove();
+  }
+
   /** ACT n · region · grade · hairline — then the existing story lines. */
-  showActCard({ actId: givenActId, withLines = false }) {
+  showActCard({ actId: givenActId, withLines = false, content: given = null }) {
     if (!canRenderCeremony() || this.destroyed) return null;
     const actId = devActCardOverride() || givenActId;
     // The run's Eclipse phase rides the kicker ("Act III · Umbral").
-    const content = actCardContent(actId, { phase: actPhaseName(this.scene?.runManager) });
+    // `content`: a title that is not an act's (the prologue's first chapter), over
+    // its own `plate`.
+    const content = given || actCardContent(actId, { phase: actPhaseName(this.scene?.runManager) }); // prettier-ignore
     if (!content.title && !content.kicker) return null;
     // Edric's oath, voiced for the act (in that act's map key).
     void playCue(this.scene, `act_card_${actId}`, { waitMs: 800, duck: 0.15 });
@@ -538,16 +556,7 @@ export class CeremonyController {
       label: [content.kicker, content.title, content.grade].filter(Boolean).join(' · '),
       withLines,
       build: (layer) => {
-        // The road ahead, painted behind the title (art/keyart/actVista.js).
-        const vista = el('div', 'ce-vista');
-        vista.setAttribute('aria-hidden', 'true');
-        layer.root.prepend(vista);
-        const backdrop = mountActVista(vista, {
-          actId,
-          reducedMotion: () => this.prefs().reducedMotion || systemReducedMotion(),
-        });
-        if (backdrop) layer.onDestroy(() => backdrop.destroy());
-        else vista.remove();
+        this._paintBehind(layer, content.plate || actId); // the road ahead
         const card = el('div', 'ce-act');
         if (content.kicker) card.append(el('div', 'ce-act-kicker', content.kicker));
         const title = el('div', 'ce-act-title', content.title);
@@ -571,6 +580,9 @@ export class CeremonyController {
       label: [content.word, content.sub, content.meta].filter(Boolean).join('. '),
       withLines,
       build: (layer) => {
+        // Dawn over the marches, or the Hollow Sun over the field. The prologue's card has
+        // its own veil behind it.
+        if (!given) this._paintBehind(layer, RUN_END_PLATES[content.tone]);
         const card = el('div', `ce-runend ce-runend--${content.tone}`);
         const word = el('div', 'ce-runend-word', content.word);
         const thread = el('div', 'ce-thread');

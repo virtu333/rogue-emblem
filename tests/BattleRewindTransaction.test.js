@@ -4,6 +4,7 @@ import { createBattleRng } from '../src/engine/BattleRng.js';
 import { RunManager, saveRun, clearBattleInProgressInSave } from '../src/engine/RunManager.js';
 import { getRunKey } from '../src/engine/SlotManager.js';
 import { captureBattleState } from '../src/ui/BattleCheckpointAdapter.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 afterEach(() => vi.unstubAllGlobals());
 function fixture() {
   const rm = new RunManager({});
@@ -27,11 +28,8 @@ function fixture() {
 }
 describe('durable rewind candidate', () => {
   it('writes target + debit + run domain + branch in one real slot record', () => {
-    const store = new Map();
-    vi.stubGlobal('localStorage', {
-      getItem: (k) => store.get(k) ?? null,
-      setItem: (k, v) => store.set(k, v),
-    });
+    const store = createFakeStorage();
+    vi.stubGlobal('localStorage', store);
     const { rm, state } = fixture();
     state.runBattleState.convoy.consumables = [{ name: 'Poultice', uses: 3 }];
     const current = structuredClone(rm.toJSON());
@@ -40,7 +38,7 @@ describe('durable rewind candidate', () => {
       saveRun({ toJSON: () => candidate }, null, 1),
     );
     expect(result.ok).toBe(true);
-    const durable = JSON.parse(store.get(getRunKey(1)));
+    const durable = JSON.parse(store.getItem(getRunKey(1)));
     expect(durable.visionChargesRemaining).toBe(1);
     expect(durable.battleInProgress.checkpoint.rngState).toEqual(state.rngState);
     expect(durable.convoy).toEqual(state.runBattleState.convoy);
@@ -75,21 +73,18 @@ describe('durable rewind candidate', () => {
       expect(prepareBattleRewind(r, s, opts).ok).toBe(false);
   });
   it('full-map reset restores entry supplies and blocks a resolved fatal state', () => {
-    const store = new Map();
-    vi.stubGlobal('localStorage', {
-      getItem: (k) => store.get(k) ?? null,
-      setItem: (k, v) => store.set(k, v),
-    });
+    const store = createFakeStorage();
+    vi.stubGlobal('localStorage', store);
     const { rm } = fixture();
     const entry = structuredClone(rm.convoy);
     rm.convoy.consumables.push({ name: 'Village prize' });
     saveRun(rm, null, 1);
     expect(clearBattleInProgressInSave(null, 1).ok).toBe(true);
-    expect(JSON.parse(store.get(getRunKey(1))).convoy).toEqual(entry);
+    expect(JSON.parse(store.getItem(getRunKey(1))).convoy).toEqual(entry);
     rm.battleInProgress.checkpoint = { recoveryKind: 'fatal_pending' };
     saveRun(rm, null, 1);
-    const before = store.get(getRunKey(1));
+    const before = store.getItem(getRunKey(1));
     expect(clearBattleInProgressInSave(null, 1)).toEqual({ ok: false, reason: 'fatal_pending' });
-    expect(store.get(getRunKey(1))).toBe(before);
+    expect(store.getItem(getRunKey(1))).toBe(before);
   });
 });

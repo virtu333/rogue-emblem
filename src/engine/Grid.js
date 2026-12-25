@@ -126,13 +126,6 @@ export function walksThrough(occupant, moverFaction, pass = false) {
   return pass && passesThrough(occupant, moverFaction);
 }
 
-export function getEntryDirection(path) {
-  if (!Array.isArray(path) || path.length < 2) return null;
-  const prev = path[path.length - 2];
-  const curr = path[path.length - 1];
-  return { dc: curr.col - prev.col, dr: curr.row - prev.row };
-}
-
 export { resolveIceSlide };
 
 export function computeEffectivePath(
@@ -944,7 +937,11 @@ export class Grid {
       highlight.setDepth(5);
       this.highlightTiles.push(highlight);
     }
-    this.rangeDressing?.dress('move', this.highlightTiles, { color, quiet });
+    this.rangeDressing?.dress('move', this.highlightTiles, {
+      color,
+      quiet,
+      origin: this.gridToPixel(unitCol, unitRow),
+    });
   }
 
   // Display green heal range overlay (reuses attackHighlightTiles — never shown simultaneously)

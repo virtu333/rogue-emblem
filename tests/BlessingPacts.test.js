@@ -1,6 +1,6 @@
 // Blessing pacts, the deforge rule and the new price effects
 // (docs/specs/strategy-layer.md, "Blessing rebalance").
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { RunManager } from '../src/engine/RunManager.js';
 import { applyForge } from '../src/engine/ForgeSystem.js';
 import {
@@ -12,18 +12,11 @@ import {
 } from '../src/engine/BlessingEngine.js';
 import { getWeaponArtAllowedTypes } from '../src/engine/WeaponArtSystem.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
-const store = {};
+const store = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: vi.fn((key) => store[key] ?? null),
-    setItem: vi.fn((key, val) => {
-      store[key] = val;
-    }),
-    removeItem: vi.fn((key) => {
-      delete store[key];
-    }),
-  },
+  value: store,
   writable: true,
 });
 

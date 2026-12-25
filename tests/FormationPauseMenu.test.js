@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 vi.mock('phaser', () => ({ default: { Scene: class {} } }));
 
 // The route map transition is recorded, never started.
@@ -19,57 +19,14 @@ import { FormationController, FORMATION_STATE } from '../src/ui/FormationControl
 import { PauseOverlay } from '../src/ui/PauseOverlay.js';
 import { RunManager } from '../src/engine/RunManager.js';
 import { TRANSITION_REASONS } from '../src/utils/SceneRouter.js';
+import { _resetInputFocus } from '../src/utils/inputFocus.js';
 import { loadGameData } from './testData.js';
+import { installMenuDom, menuScene as domScene, press as pressIn } from './helpers/menuDom.js';
 
 const gameData = loadGameData();
 
-function displayObject(extra = {}) {
-  const obj = {
-    handlers: {},
-    on(event, handler) {
-      this.handlers[event] = handler;
-      return this;
-    },
-    destroy: vi.fn(),
-    ...extra,
-  };
-  for (const name of [
-    'setDepth',
-    'setInteractive',
-    'setStrokeStyle',
-    'setOrigin',
-    'setColor',
-    'setVisible',
-  ])
-    obj[name] = () => obj;
-  return obj;
-}
-
-function overlayScene() {
-  return {
-    cameras: { main: { centerX: 320, centerY: 240 } },
-    add: {
-      rectangle: () => displayObject(),
-      text: (_x, _y, label) => displayObject({ text: label }),
-      graphics: () => {
-        const g = displayObject();
-        for (const name of ['lineStyle', 'beginPath', 'moveTo', 'lineTo', 'strokePath'])
-          g[name] = () => g;
-        return g;
-      },
-    },
-    input: {
-      keyboard: { addKey: () => ({ on: vi.fn(), off: vi.fn() }), on: vi.fn(), off: vi.fn() },
-    },
-    game: { events: { emit: vi.fn(), on: vi.fn(), off: vi.fn() } },
-  };
-}
-
-const press = (overlay, label) => {
-  const button = [...overlay.objects, ...overlay.confirmObjects].find((o) => o.text === label);
-  expect(button, label).toBeTruthy();
-  button.handlers.pointerdown();
-};
+const press = (label) => pressIn(dom.host.querySelector('.mp-backdrop'), label);
+const offered = (pause) => pause.menuActions.map((action) => action.text);
 
 /** A run that has just entered its first battle, as BattleScene records it. */
 function enteredRun() {
@@ -102,8 +59,15 @@ function formationScene({ rm, nodeId }) {
   return { scene, formation };
 }
 
+let dom;
 beforeEach(() => {
   transitions.length = 0;
+  _resetInputFocus();
+  dom = installMenuDom(vi);
+});
+afterEach(() => {
+  _resetInputFocus();
+  vi.unstubAllGlobals();
 });
 
 describe('Formation: the rail Menu opens the pause menu', () => {
@@ -141,7 +105,7 @@ describe('Formation: the rail Menu opens the pause menu', () => {
 
 describe('Formation: the pause menu offers Back to Map', () => {
   function pausedFrom(state, canReturn = true) {
-    const base = overlayScene();
+    const base = domScene();
     const scene = Object.assign(Object.create(BattleScene.prototype), base, {
       _battleSession: 1,
       battleState: state,
@@ -159,11 +123,11 @@ describe('Formation: the pause menu offers Back to Map', () => {
   it('while placing: Back to Map asks first, then leaves without resuming', async () => {
     const scene = pausedFrom(FORMATION_STATE);
     const pause = scene.pauseOverlay;
-    expect(pause.objects.map((o) => o.text)).toContain('Back to Map');
+    expect(offered(pause)).toContain('Back to Map');
     expect(pause.onSaveAndExitWarning).toMatch(/has not started/);
-    press(pause, 'Back to Map');
+    press('Back to Map');
     expect(scene._formation.returnToMap).not.toHaveBeenCalled();
-    press(pause, 'Back to map'); // the confirm
+    press('Back to map'); // the confirm
     await Promise.resolve();
     await Promise.resolve();
     expect(scene._formation.returnToMap).toHaveBeenCalledTimes(1);
@@ -174,8 +138,8 @@ describe('Formation: the pause menu offers Back to Map', () => {
 
   it('Cancel on the confirm keeps the pause menu and placement', () => {
     const scene = pausedFrom(FORMATION_STATE);
-    press(scene.pauseOverlay, 'Back to Map');
-    press(scene.pauseOverlay, 'Cancel');
+    press('Back to Map');
+    press('Cancel');
     expect(scene._formation.returnToMap).not.toHaveBeenCalled();
     scene.pauseOverlay.hide(); // Resume
     expect(scene.battleState).toBe(FORMATION_STATE);
@@ -183,15 +147,15 @@ describe('Formation: the pause menu offers Back to Map', () => {
 
   it('not once the battle has begun, nor when the run cannot go back', () => {
     for (const scene of [pausedFrom('PLAYER_IDLE'), pausedFrom(FORMATION_STATE, false)]) {
-      expect(scene.pauseOverlay.objects.map((o) => o.text)).not.toContain('Back to Map');
+      expect(offered(scene.pauseOverlay)).not.toContain('Back to Map');
       expect(scene.pauseOverlay.onSaveAndExitWarning).toMatch(/Battle suspended/);
     }
   });
 
   it('a pause menu built without it has no Back to Map', () => {
-    const pause = new PauseOverlay(overlayScene(), { onResume: vi.fn() });
+    const pause = new PauseOverlay(domScene(), { onResume: vi.fn() });
     pause.show();
-    expect(pause.objects.map((o) => o.text)).not.toContain('Back to Map');
+    expect(offered(pause)).not.toContain('Back to Map');
     expect(pause.requestBackToMap()).toBe(false);
   });
 });

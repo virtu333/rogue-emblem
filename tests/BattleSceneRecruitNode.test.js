@@ -2,7 +2,7 @@
 // growths, traits, meta outfitting) is covered in RecruitNodeSystem.test.js; this file
 // checks the scene spawns exactly the unit the run previews, where the map put it,
 // and seats a lord on the spawn nearest the recruit.
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 
 vi.mock('phaser', () => ({
   default: {
@@ -36,7 +36,9 @@ vi.mock('../src/engine/AIController.js', () => ({
 import { BattleScene } from '../src/scenes/BattleScene.js';
 import { RunManager } from '../src/engine/RunManager.js';
 import { createLordUnit } from '../src/engine/UnitManager.js';
+import { installMenuDom } from './helpers/menuDom.js';
 import { loadGameData } from './testData.js';
+import { _resetInputFocus } from '../src/utils/inputFocus.js';
 
 // A permissive Phaser display object: every method exists and chains, so the HUD
 // controllers beginBattle builds (Eclipse, beacon, objective) run to completion.
@@ -130,8 +132,6 @@ function makeScene({ runManager, deployed, npcSpawn }) {
     'requestVisionRewind',
     'refreshEndTurnControl',
     'openUnitDetailOverlay',
-    'showLootRoster',
-    'hideLootRoster',
     '_cycleForecastWeapon',
   ])
     scene[name] = vi.fn();
@@ -154,6 +154,11 @@ function realRun() {
   node.recruitPreview = { v: 1, className: 'Archer', name: 'Wren' };
   return rm;
 }
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  _resetInputFocus();
+});
 
 describe('BattleScene · recruit battles', () => {
   it('spawns exactly the unit the run previews for the node, on the npc tile', () => {
@@ -337,6 +342,7 @@ describe('BattleScene · recruit battles', () => {
   });
 
   it('a caravan battle is not a recruit battle: the phone camera lesson still queues', () => {
+    installMenuDom(vi); // the lesson is a note on the page
     // A recruit battle skips it (the recruit's field note owns the opening); the
     // merchant caravan is an NPC but never a recruit (engine/RecruitNpc.js).
     const queued = (battle) => {

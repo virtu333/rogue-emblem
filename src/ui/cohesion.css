@@ -80,14 +80,9 @@
 }
 .mu-detail,
 .mr-card,
-.mr-stats,
 .mp-panel,
 .mb-forecast {
   box-shadow: var(--re-bevel);
-}
-.mr-stats::before,
-.mr-stats::after {
-  display: none;
 }
 :is(.mr-sheet, .mu-screen) button[aria-pressed='true'] {
   background: var(--re-select);
@@ -131,18 +126,242 @@
 .re-reference-detail p {
   margin: 0 0 10px;
 }
+/* A guide paragraph's lead (How to Play): bronze, the kit's ornament ink, never gold. */
+.re-reference-detail .re-lead {
+  color: var(--re-tier-bronze);
+  font-weight: 700;
+}
+/* ───────── Settings: grouped controls (SettingsMenu.js) ─────────
+   A switch shows its state where the thumb rests; a choice of two or three shows every
+   option with the chosen one lit; volume is a ten-pip meter between − and +. */
+.re-settings-list {
+  gap: 6px;
+}
+/* The list scrolls; its cards keep their height rather than shrink to fit. */
+.re-settings-list > * {
+  flex-shrink: 0;
+}
+.re-settings-list > .re-sec:first-child {
+  margin-top: 2px;
+}
 .re-setting {
   display: flex;
   gap: 12px;
   align-items: center;
   justify-content: space-between;
 }
-.re-setting > span {
+.re-setting-name {
+  font-weight: 600;
+  color: var(--re-text);
+}
+.re-setting-help {
+  margin: 0;
+  font: var(--re-t-small);
+  font-family: var(--re-body);
+  color: var(--re-muted);
+}
+.re-setting-help:empty {
+  display: none;
+}
+.re-setting-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px 10px;
+}
+.re-setting-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.re-choice-value {
+  margin-left: auto;
+  font: var(--re-t-small);
+  color: var(--re-accent-text);
+}
+/* Volume: the name and level over a full-width row of −, the ten-pip meter and +. */
+.re-volume-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.re-volume .re-choice-value {
+  font-variant-numeric: tabular-nums;
+}
+.re-volume .re-step {
+  flex: none;
+  justify-content: center;
+  width: 44px;
+  min-width: 44px;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1;
+  text-align: center;
+}
+.re-meter {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 4px;
+  min-width: 0;
+  height: 44px;
+  align-items: center;
+  cursor: pointer;
+}
+.re-meter i {
+  display: block;
+  height: 14px;
+  background: var(--re-sunken);
+  border: 1px solid var(--re-line-soft);
+}
+.re-meter i.is-lit {
+  background: var(--re-ember-fill-deep);
+  background-color: var(--re-accent);
+  border-color: var(--re-gilt);
+  box-shadow: inset 0 1px 0 var(--re-ember-pale-haze);
+}
+/* Switch: the whole row is one button; the track shows the state. */
+.re-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--re-tap);
+  margin: -8px -10px 0;
+  padding: 8px 10px;
+  width: calc(100% + 20px);
+  background: none;
+  border: 0;
+  color: var(--re-text);
+  font: var(--re-t-body);
+  font-family: var(--re-body);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.re-switch .re-setting-name {
   margin-right: auto;
 }
-.re-setting output {
-  min-width: 44px;
-  text-align: center;
+.re-switch:focus-visible {
+  outline: 3px solid var(--re-gold);
+  outline-offset: -3px;
+}
+.re-switch-state {
+  font: var(--re-t-small);
+  color: var(--re-muted);
+  min-width: 2.5em;
+  text-align: right;
+}
+.re-switch[aria-pressed='true'] .re-switch-state {
+  color: var(--re-accent-text);
+}
+.re-switch-track {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 24px;
+  background: var(--re-sunken);
+  border: 1px solid var(--re-line);
+  box-shadow: inset 0 2px 0 var(--re-void);
+}
+.re-switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  background: var(--re-line-strong);
+  box-shadow:
+    inset 0 1px 0 var(--re-parchment-dim),
+    inset 0 -2px 0 var(--re-line);
+  transition: transform 140ms ease-out;
+}
+.re-switch[aria-pressed='true'] .re-switch-track {
+  background: var(--re-ember-deep);
+  border-color: var(--re-gilt);
+}
+.re-switch[aria-pressed='true'] .re-switch-knob {
+  transform: translateX(20px);
+  background: var(--re-ember-fill-deep);
+  background-color: var(--re-accent);
+  box-shadow:
+    inset 0 1px 0 var(--re-ember-pale),
+    inset 0 -2px 0 var(--re-gilt-lo);
+}
+/* Text a screen reader keeps and the eye does not need (the " · " in "Reduce motion · On"). */
+.re-vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+/* A choice of two or three: one strip, the chosen option lit. */
+.re-seg {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  padding: 2px;
+  gap: 2px;
+  background: var(--re-sunken);
+  border: 1px solid var(--re-line-soft);
+}
+.re-seg-option {
+  min-height: var(--re-tap);
+  padding: 4px 6px;
+  background: transparent;
+  border: 0;
+  color: var(--re-muted);
+  font: var(--re-t-body);
+  font-family: var(--re-body);
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.re-seg-option:focus-visible {
+  outline: 3px solid var(--re-gold);
+  outline-offset: -3px;
+}
+.re-seg-option[aria-pressed='true'] {
+  background: var(--re-selected);
+  color: var(--re-accent-text);
+  box-shadow:
+    inset 0 -2px 0 var(--re-accent),
+    inset 0 1px 0 var(--re-gilt-haze);
+}
+@media (hover: hover) {
+  .re-seg-option:not([aria-pressed='true']):hover,
+  .re-switch:hover {
+    color: var(--re-text);
+    background-color: var(--re-raised-haze);
+  }
+}
+/* Wide enough (a sideways phone's dialog, desktop): each control sits beside its name,
+   so the sound and play rows read in half the height. The chosen option is lit in
+   the strip, so the head's echo of it is not repeated. */
+@media (min-width: 560px) {
+  .re-volume,
+  .re-setting-item:has(> .re-seg) {
+    display: grid;
+    grid-template-columns: 9.5em minmax(0, 1fr);
+    align-items: center;
+    column-gap: 12px;
+  }
+  .re-volume > .re-setting-head,
+  .re-setting-item:has(> .re-seg) > .re-setting-head {
+    grid-column: 1;
+  }
+  .re-setting-item:has(> .re-seg) > :not(.re-setting-head, .re-seg) {
+    grid-column: 1 / -1;
+  }
+  .re-setting-item:has(> .re-seg) .re-choice-value {
+    display: none;
+  }
+}
+:where(html.re-still) .re-switch-knob {
+  transition: none;
 }
 /* Settings' "This build" card: copyable text for a bug report. */
 .re-build-info {
@@ -160,10 +379,16 @@
   user-select: text;
   -webkit-user-select: text;
 }
+/* A centred dialog keeps clear of the notch and the home bar by where it sits (the
+   inset), not by padding inside its box: a dialog in the middle of the screen has no
+   blank band above its title. */
 .re-compact-menu {
+  inset: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
   max-width: 600px;
   max-height: 410px;
   margin: auto;
+  padding: 12px;
   border: 1px solid var(--re-line);
 }
 .re-dialogue {
@@ -201,6 +426,81 @@
   color: var(--re-text);
   margin: 0;
 }
+/* The speaker's nameplate: a tab standing on the panel's top edge over the line, its
+   rim the speaker's plate colour (lords bronze, allies steel, foes blood, green allies
+   verdigris, the corrupted unlight). The panel keeps room above it for the tab. */
+.re-dialogue .re-panel {
+  --re-plate-rim: var(--re-gilt);
+  margin-top: 18px;
+}
+.re-dialogue .re-panel[data-plate='steel'] {
+  --re-plate-rim: var(--re-line-strong);
+}
+.re-dialogue .re-panel[data-plate='blood'] {
+  --re-plate-rim: var(--re-danger-line);
+}
+.re-dialogue .re-panel[data-plate='verdigris'] {
+  --re-plate-rim: var(--re-verdigris-deep);
+}
+.re-dialogue .re-panel[data-plate='unlight'] {
+  --re-plate-rim: var(--re-mark);
+}
+.re-dialogue h2.re-nameplate {
+  position: absolute;
+  top: -15px;
+  left: 122px;
+  max-width: calc(100% - 140px);
+  padding: 5px 12px 4px;
+  background: var(--re-sunken);
+  background-image: linear-gradient(180deg, var(--re-raised), var(--re-panel));
+  border: 1px solid var(--re-plate-rim);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 230, 190, 0.08),
+    0 3px 0 var(--re-void);
+  color: var(--re-parchment);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* With no face beside the line, the tab sits over the start of the text. */
+.re-dialogue-copy:not(:has(> :is(img, picture))) h2.re-nameplate {
+  left: 10px;
+}
+/* The face in a bronze frame, lit from the upper left. */
+.re-dialogue-copy > :is(img, picture) {
+  box-shadow:
+    0 0 0 1px var(--re-void),
+    0 0 0 2px var(--re-plate-rim),
+    3px 3px 0 2px var(--re-void);
+}
+/* The line's first words clear the tab. */
+.re-dialogue-copy p {
+  margin-top: 14px;
+}
+/* Advance mark: the line is whole; a tap moves on. A slow pulse, still under reduce motion. */
+.re-dialogue-next {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin-left: 8px;
+  vertical-align: middle;
+  border-inline: 5px solid transparent;
+  border-top: 6px solid var(--re-accent-text);
+  animation: re-dialogue-next 1.1s steps(1, end) infinite;
+}
+@keyframes re-dialogue-next {
+  50% {
+    transform: translateY(3px);
+    opacity: 0.55;
+  }
+}
+.re-dialogue.is-still .re-dialogue-next {
+  animation: none;
+}
+:where(html.re-still) .re-dialogue-next {
+  animation: none;
+}
 .re-dialogue footer {
   display: flex;
   justify-content: flex-end;
@@ -233,6 +533,13 @@ html.mobile-preview .re-screen {
   width: min(844px, 100vw);
   height: min(390px, 100dvh);
   margin: auto;
+}
+/* A compact dialog sits inside its inset (the notch and the home bar, 8px at least), as on a
+   device: its size comes from the inset and its own caps, never the frame's full width,
+   which would push it past the screen's edge by the inset. */
+html.mobile-preview .re-screen.re-compact-menu {
+  width: auto;
+  height: auto;
 }
 
 /* Covered rails should not remain in the tab or accessibility order. */
@@ -411,6 +718,11 @@ html.mobile-preview .re-screen {
   html.portrait-ui .re-dialogue p {
     margin: 6px 0 0;
   }
+  /* Upright the face floats at the copy's start: the tab stands over the face. */
+  html.portrait-ui .re-dialogue h2.re-nameplate {
+    left: 10px;
+    max-width: calc(100% - 20px);
+  }
   html.portrait-ui .re-dialogue footer {
     margin-top: 12px;
   }
@@ -494,10 +806,17 @@ html.mobile-preview .re-screen {
 
   /* Settings: the whole screen, the list fading the edge with more below/above. */
   html.portrait-ui .re-settings.re-compact-menu {
+    inset: 0;
     max-width: none;
     max-height: none;
     margin: 0;
+    padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+      max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
     border: 0;
+    outline: 0;
+  }
+  html.portrait-ui .re-settings.re-compact-menu::after {
+    display: none;
   }
   html.portrait-ui .re-settings .re-scroll.is-more-below {
     -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent);

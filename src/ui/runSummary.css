@@ -1,0 +1,732 @@
+/* ───────── The run-end summary (runSummaryView.js, runSummaryModel.js) ─────────
+   The ceremony's last page. The card's word leads in Cinzel over the run's place, with the
+   thread under it (whole when it holds, broken when it is cut); then who walked it, the grade
+   as a medal, the run in tiles and what was carried home, the way out, and the full ledger
+   folded under the seed. The run-end plate (art/keyart/runEndVista.js) lies behind it all
+   where this build paints one; else a glow of the card's tone. One column upright; from 700px
+   the people take the left column and the numbers the right. */
+
+.re-run-flow.rs-summary {
+  --rs-glow: rgba(220, 160, 68, 0.14);
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse 120% 42% at 50% 0%, var(--rs-glow), transparent 72%), var(--re-bg);
+}
+.re-run-flow.rs-summary.is-cut {
+  --rs-glow: rgba(110, 26, 40, 0.42);
+}
+/* The summary's own word leads: the menu header (its title and its Home Base) steps aside.
+   The dialog keeps its name; Escape and Cancel still go home. */
+.rs-summary > .re-header {
+  display: none;
+}
+.rs-summary .re-menu-body {
+  position: relative;
+  gap: 16px;
+  padding-bottom: 16px;
+}
+
+/* The plate: composed for the whole screen, under a wash that darkens as the page goes down,
+   so the word sits in the plate's sky and the numbers on the dark. */
+.rs-vista {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.rs-vista::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(7, 6, 11, 0.3) 0%,
+    rgba(7, 6, 11, 0.5) 16%,
+    rgba(7, 6, 11, 0.74) 28%,
+    rgba(7, 6, 11, 0.86) 50%,
+    rgba(7, 6, 11, 0.9) 100%
+  );
+}
+
+/* ── The word ── */
+.rs-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 0 0;
+  text-align: center;
+}
+.rs-word {
+  max-width: 100%;
+  margin: 0 -0.12em 0 0;
+  font: 700 clamp(18px, 5.6vw, 34px) / 1.1 var(--re-display);
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  color: var(--re-parchment);
+  text-shadow: 0 2px 0 var(--re-void);
+}
+.is-holds .rs-word {
+  color: var(--re-accent-text);
+  text-shadow:
+    0 0 22px rgba(243, 203, 108, 0.42),
+    0 2px 0 var(--re-void);
+}
+.rs-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.7em;
+  margin: 8px 0 0;
+  font: var(--re-pf-8, 8px) / 1.7 var(--re-pixel);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--re-parchment-dim);
+}
+/* Each part stays whole, with the dot before it, when the line wraps. */
+.rs-kicker span {
+  white-space: nowrap;
+}
+.rs-kicker span + span::before {
+  content: '·';
+  margin-right: 0.7em;
+}
+.rs-thread {
+  position: relative;
+  width: min(300px, 78%);
+  height: 10px;
+  margin: 8px 0 2px;
+}
+.rs-thread span {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  width: 47%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--re-accent));
+  box-shadow: 0 0 8px rgba(220, 160, 68, 0.5);
+  transform-origin: left;
+}
+/* Cut: the far end hangs, frayed. */
+.rs-thread span + span {
+  top: 6px;
+  left: auto;
+  right: 0;
+  transform: rotate(4deg);
+  background: linear-gradient(90deg, var(--re-gilt), transparent);
+  box-shadow: none;
+  opacity: 0.55;
+}
+/* Holds: one unbroken line. */
+.is-holds .rs-thread span:first-child {
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--re-accent) 20%,
+    var(--re-accent-text) 50%,
+    var(--re-accent) 80%,
+    transparent
+  );
+}
+.is-holds .rs-thread span + span {
+  display: none;
+}
+.rs-sub {
+  max-width: 100%;
+  margin: 2px 0 0;
+  font: 500 14px / 1.35 var(--re-display);
+  letter-spacing: 0.08em;
+  color: var(--re-parchment-dim);
+  text-shadow: 0 1px 0 var(--re-void);
+}
+.rs-summary .rs-badge {
+  margin: 10px 0 0;
+  padding: 4px 10px;
+  border: 1px solid var(--re-gilt-lo);
+  background: var(--re-gilt-haze);
+  font: var(--re-pf-8, 8px) / 1.6 var(--re-pixel);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--re-accent-text);
+}
+
+/* ── The columns ── */
+.rs-cols,
+.rs-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.rs-col > section {
+  margin: 0;
+}
+.rs-summary .rs-sec {
+  margin: 0 0 8px;
+  padding: 0;
+}
+.rs-sec span + span::before {
+  content: '·';
+  margin: 0 0.6em;
+}
+
+/* ── Who walked it ── */
+.rs-faces {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rs-faces + .rs-sec {
+  margin-top: 12px;
+}
+.rs-member {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 74px;
+  min-width: 0;
+  text-align: center;
+}
+.rs-face,
+.rs-face-small {
+  display: block;
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  background-color: var(--re-bg);
+  /* An outline, never a border: the figure keeps its whole 64px. */
+  outline: 1px solid var(--re-gilt-lo);
+  box-shadow:
+    0 0 0 2px var(--re-void),
+    0 6px 12px rgba(7, 6, 11, 0.55);
+}
+.rs-face-small {
+  width: 48px;
+  height: 48px;
+}
+.rs-party.is-crowded .rs-member {
+  width: 58px;
+}
+.rs-face-initial {
+  display: grid;
+  place-items: center;
+  font: var(--re-pf-12, 12px) / 1 var(--re-pixel);
+  color: var(--re-parchment-dim);
+}
+.rs-name {
+  max-width: 100%;
+  margin-top: 6px;
+  font: 700 12px / 1.2 var(--re-body);
+  color: var(--re-parchment);
+  /* A name stays whole on its line: one too long for the face's width ends in an ellipsis
+     (the full name is still the text). */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rs-class {
+  max-width: 100%;
+  font: 11px / 1.25 var(--re-body);
+  color: var(--re-muted);
+}
+/* Over the plate the captions keep a dark edge below them (the key light is above). */
+.rs-name,
+.rs-class,
+.rs-total,
+.rs-kicker {
+  text-shadow: 0 1px 0 var(--re-void);
+}
+/* A crowded army's captions keep to one line each. */
+.rs-party.is-crowded .rs-class {
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rs-member.is-fallen {
+  opacity: 0.7;
+}
+.rs-member.is-fallen :is(.rs-face, .rs-face-small) {
+  filter: grayscale(1) brightness(0.75);
+  outline-color: var(--re-line);
+}
+.rs-member.is-fallen .rs-name {
+  color: var(--re-parchment-dim);
+}
+
+/* ── The grade: a medal for the letter, the four bars beside it ── */
+.rs-grade.re-credits {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'medal score'
+    'medal bars';
+  align-items: center;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 14px 16px;
+  background:
+    var(--re-key-light), linear-gradient(180deg, rgba(32, 28, 41, 0.92), rgba(14, 12, 20, 0.94));
+  border: 1px solid var(--re-gilt-lo);
+  box-shadow: var(--re-plate-bevel), var(--re-plate-drop);
+}
+.rs-grade.re-credits::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  background: var(--re-corners);
+  pointer-events: none;
+}
+.rs-grade .re-credits-grade {
+  display: contents;
+}
+.rs-grade .re-credits-letter {
+  grid-area: medal;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  font: 700 42px / 1 var(--re-display);
+  color: var(--re-accent-text);
+  text-shadow: 0 2px 0 var(--re-void);
+  background: radial-gradient(circle at 40% 32%, var(--re-raised), var(--re-void) 72%);
+  box-shadow:
+    inset 0 2px 8px rgba(7, 6, 11, 0.85),
+    0 0 0 2px var(--re-void),
+    0 0 0 4px var(--re-gilt),
+    0 0 0 5px var(--re-gilt-lo),
+    0 0 20px rgba(220, 160, 68, 0.3);
+}
+.rs-grade .re-credits-letter.is-S {
+  color: var(--re-ember-pale);
+}
+.rs-grade .re-credits-letter.is-D {
+  color: var(--re-bad);
+}
+.rs-grade .re-credits-grade > span {
+  grid-area: score;
+  align-self: end;
+  font: var(--re-pf-8, 8px) / 1.6 var(--re-pixel);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--re-parchment-dim);
+}
+.rs-grade .re-credits-bars {
+  grid-area: bars;
+  align-self: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 16px;
+  margin: 0;
+}
+/* An open tip takes the whole width under its bar. */
+.rs-grade .re-credits-bars li:has(.re-credits-tip:not([hidden])) {
+  grid-column: 1 / -1;
+}
+.rs-grade .re-credits-bars small {
+  font: 700 12px / 1 var(--re-body);
+  white-space: nowrap;
+  color: var(--re-parchment);
+}
+.rs-grade .re-credits-why {
+  min-width: 0;
+  white-space: nowrap;
+}
+.rs-grade .re-credits-bars i {
+  height: 5px;
+  background: var(--re-void);
+  box-shadow: inset 0 0 0 1px var(--re-line-soft);
+}
+.rs-grade .re-credits-bars i::after {
+  background: var(--re-ember-fill);
+}
+
+/* ── The run, in tiles ── */
+.rs-summary .rs-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+.rs-tile {
+  min-width: 0;
+  padding: 8px 4px 7px;
+  text-align: center;
+  background: rgba(8, 7, 12, 0.78);
+  border: 1px solid var(--re-line-soft);
+  box-shadow:
+    inset 0 1px 0 rgba(7, 6, 11, 0.45),
+    inset 0 -1px 0 rgba(255, 230, 190, 0.04);
+}
+.rs-tile dt {
+  font: var(--re-pf-8, 8px) / 1.5 var(--re-pixel);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--re-parchment-dim);
+}
+.rs-summary .rs-tile dd {
+  margin: 4px 0 0;
+  font: 700 20px / 1.1 var(--re-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--re-parchment);
+  overflow-wrap: anywhere;
+}
+
+/* ── Carried home ── */
+.rs-coins {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.rs-coin {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'face value'
+    'face label';
+  align-items: center;
+  gap: 0 10px;
+  margin: 0;
+  padding: 10px 12px;
+  background: linear-gradient(180deg, rgba(79, 44, 22, 0.34), rgba(8, 7, 12, 0.82));
+  border: 1px solid var(--re-gilt-lo);
+  box-shadow: inset 0 1px 0 rgba(255, 230, 190, 0.06);
+}
+.rs-coin-face {
+  grid-area: face;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 32%,
+    var(--re-ember-pale),
+    var(--re-accent) 45%,
+    var(--re-gilt-lo) 100%
+  );
+  box-shadow:
+    0 0 0 1px rgba(7, 6, 11, 0.6),
+    0 0 12px rgba(220, 160, 68, 0.35);
+}
+.rs-coin[data-currency='supply'] .rs-coin-face {
+  background: radial-gradient(
+    circle at 35% 32%,
+    var(--re-parchment),
+    var(--re-tier-silver) 45%,
+    var(--re-line) 100%
+  );
+  box-shadow:
+    0 0 0 1px rgba(7, 6, 11, 0.6),
+    0 0 12px rgba(201, 204, 214, 0.28);
+}
+.rs-coin b {
+  grid-area: value;
+  font: 700 22px / 1.1 var(--re-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--re-parchment);
+}
+.rs-coin span {
+  grid-area: label;
+  font: 12px / 1.3 var(--re-body);
+  color: var(--re-muted);
+}
+.rs-total {
+  margin: 8px 0 0;
+  font: 12px / 1.4 var(--re-body);
+  text-align: center;
+  color: var(--re-muted);
+}
+.rs-purse .re-run-note {
+  margin: 8px 0 0;
+  font: 12px / 1.45 var(--re-body);
+  color: var(--re-parchment-dim);
+}
+.rs-summary .rs-actions {
+  margin: 0;
+}
+
+/* ── The full ledger, folded under the seed ── */
+.rs-ledger {
+  width: 100%;
+  text-align: center;
+}
+.rs-ledger > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  list-style: none;
+  cursor: pointer;
+  font: 13px / 1.3 var(--re-body);
+  color: var(--re-info);
+}
+.rs-ledger > summary::-webkit-details-marker {
+  display: none;
+}
+.rs-ledger > summary::after {
+  content: '›';
+  font-size: 16px;
+  line-height: 1;
+}
+.rs-ledger[open] > summary::after {
+  transform: rotate(90deg);
+}
+.rs-ledger > summary:focus-visible {
+  outline: 2px solid var(--re-focus, var(--re-accent));
+  outline-offset: 2px;
+}
+.rs-ledger .re-credits-details {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 10px 12px;
+  text-align: left;
+  background: rgba(8, 7, 12, 0.82);
+  border: 1px solid var(--re-line-soft);
+}
+
+/* ── Two columns: from 700px, the people on the left, the numbers and the way out right ── */
+@media (min-width: 700px) {
+  .rs-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 16px 22px;
+  }
+  .rs-cols.is-single {
+    grid-template-columns: minmax(0, 560px);
+    justify-content: center;
+  }
+  .rs-party .rs-faces {
+    justify-content: flex-start;
+  }
+}
+/* A narrow phone upright: the bars take the card's width under the medal and its score. */
+@media (max-width: 459px) {
+  .rs-grade.re-credits {
+    grid-template-areas:
+      'medal score'
+      'bars bars';
+    gap: 10px 14px;
+    padding: 12px 14px;
+  }
+  .rs-grade .re-credits-letter {
+    width: 60px;
+    height: 60px;
+    font-size: 34px;
+  }
+  .rs-grade .re-credits-grade > span {
+    align-self: center;
+  }
+}
+/* A phone held sideways (PAUSE_SIDEWAYS_QUERY, unitPortrait.js): the word heads the left
+   column over the people, so the numbers and the way out have the right column's whole height
+   and the page fits a phone's short side; the faces are 48px (40px crowded) on their own
+   plates. */
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 700px) {
+  .rs-summary .re-menu-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+      'hero run'
+      'people run'
+      'ledger ledger';
+    align-content: start;
+    align-items: start;
+    gap: 12px 22px;
+  }
+  .rs-summary .rs-cols {
+    display: contents;
+  }
+  .rs-summary .rs-hero {
+    grid-area: hero;
+  }
+  .rs-summary .rs-col-people {
+    grid-area: people;
+  }
+  .rs-summary .rs-col-run {
+    grid-area: run;
+    gap: 12px;
+  }
+  .rs-summary .rs-cols.is-single .rs-col-run {
+    grid-area: people;
+  }
+  .rs-summary .rs-ledger {
+    grid-area: ledger;
+  }
+  .rs-summary .rs-tile {
+    padding: 6px 4px 5px;
+  }
+  .rs-summary .rs-tile dd {
+    margin-top: 2px;
+    font-size: 18px;
+  }
+  .rs-coin {
+    padding: 7px 12px;
+  }
+  .rs-coin b {
+    font-size: 20px;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .rs-hero {
+    padding-top: 0;
+  }
+  .rs-word {
+    font-size: 22px;
+  }
+  .rs-kicker {
+    margin-top: 4px;
+  }
+  .rs-thread {
+    margin: 4px 0 0;
+  }
+  .rs-sub {
+    font-size: 13px;
+  }
+  .rs-grade.re-credits {
+    gap: 6px 12px;
+    padding: 12px;
+  }
+  .rs-grade .re-credits-letter {
+    width: 58px;
+    height: 58px;
+    font-size: 32px;
+  }
+  .rs-grade .re-credits-bars {
+    column-gap: 12px;
+  }
+  .rs-face {
+    width: 48px;
+    height: 48px;
+  }
+  .rs-face-small {
+    width: 40px;
+    height: 40px;
+  }
+  .rs-member {
+    width: 62px;
+  }
+  .rs-party.is-crowded .rs-member {
+    width: 60px;
+  }
+  .rs-party.is-crowded .rs-name {
+    font-size: 11px;
+  }
+  :is(.rs-face, .rs-face-small).pc98-portrait.has-plate.has-media {
+    background-image: var(--pc98-plate-1, var(--pc98-plate));
+  }
+}
+
+/* ── The page arrives in order: the word, the people, the grade, the numbers, the way out ── */
+@keyframes rs-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes rs-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rs-draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes rs-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+@keyframes rs-fill {
+  from {
+    width: 0;
+  }
+}
+.rs-summary .rs-word {
+  animation: rs-fade 900ms 80ms both;
+}
+.rs-summary .rs-kicker {
+  animation: rs-fade 600ms 320ms both;
+}
+.rs-summary .rs-thread span:first-child {
+  animation: rs-draw 1100ms 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.rs-summary .rs-thread span + span {
+  animation: rs-fade 900ms 900ms both;
+}
+.rs-summary :is(.rs-sub, .rs-badge) {
+  animation: rs-fade 600ms 620ms both;
+}
+.rs-summary .rs-party {
+  animation: rs-rise 520ms 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.rs-summary .rs-grade {
+  animation: rs-rise 520ms 860ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.rs-summary .rs-grade .re-credits-letter {
+  animation: rs-stamp 420ms 1000ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+.rs-summary .rs-grade .re-credits-bars i::after {
+  animation: rs-fill 900ms 1080ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.rs-summary .rs-col-people .re-deeds-march {
+  animation: rs-rise 520ms 1000ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.rs-summary .rs-run {
+  animation: rs-rise 520ms 940ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.rs-summary .rs-purse {
+  animation: rs-rise 520ms 1080ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+/* The way out only fades: it never moves under a finger. */
+.rs-summary :is(.rs-actions, .rs-ledger) {
+  animation: rs-fade 400ms 1200ms both;
+}
+.rs-summary.is-static :is(*, *::before, *::after) {
+  animation: none !important;
+}
+:where(html.re-still) .rs-summary :is(*, *::before, *::after) {
+  animation: none !important;
+}
+
+/* The Deeds of the March inside the summary: the kit's heading. */
+.rs-summary .re-deeds-march {
+  margin: 0;
+}
+.rs-summary .re-deeds-march h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font: var(--re-pf-8, 8px) / 1.6 var(--re-pixel);
+  letter-spacing: 0.14em;
+  color: var(--re-parchment-dim);
+}
+.rs-summary .re-deeds-march h3::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background: var(--re-gilt);
+  box-shadow: 0 0 0 1px var(--re-gilt-lo);
+}
+.rs-summary .re-deeds-march h3::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--re-gilt-lo), transparent);
+}

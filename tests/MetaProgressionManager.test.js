@@ -6,26 +6,18 @@ import {
   battleMetaReward,
 } from '../src/engine/MetaProgressionManager.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const gameData = loadGameData();
 const upgradesData = gameData.metaUpgrades;
 const getUpgrade = (id) => upgradesData.find((u) => u.id === id);
 
 // Mock localStorage
-const store = {};
-const localStorageMock = {
-  getItem: vi.fn((key) => store[key] || null),
-  setItem: vi.fn((key, val) => {
-    store[key] = val;
-  }),
-  removeItem: vi.fn((key) => {
-    delete store[key];
-  }),
-};
+const localStorageMock = createFakeStorage();
 vi.stubGlobal('localStorage', localStorageMock);
 
 function clearStore() {
-  for (const key of Object.keys(store)) delete store[key];
+  localStorageMock.clear();
   localStorageMock.getItem.mockClear();
   localStorageMock.setItem.mockClear();
 }
@@ -43,12 +35,15 @@ describe('MetaProgressionManager', () => {
   });
 
   it('loads saved dual-currency state from localStorage', () => {
-    store['emblem_rogue_meta_save'] = JSON.stringify({
-      balanceRevision: CURRENT_BALANCE_REVISION,
-      totalValor: 300,
-      totalSupply: 500,
-      purchasedUpgrades: { recruit_hp_growth: 3 },
-    });
+    localStorageMock.setItem(
+      'emblem_rogue_meta_save',
+      JSON.stringify({
+        balanceRevision: CURRENT_BALANCE_REVISION,
+        totalValor: 300,
+        totalSupply: 500,
+        purchasedUpgrades: { recruit_hp_growth: 3 },
+      }),
+    );
     const meta = new MetaProgressionManager(upgradesData);
     expect(meta.getTotalValor()).toBe(300);
     expect(meta.getTotalSupply()).toBe(500);
@@ -56,11 +51,14 @@ describe('MetaProgressionManager', () => {
   });
 
   it('migrates old totalRenown to both currencies', () => {
-    store['emblem_rogue_meta_save'] = JSON.stringify({
-      balanceRevision: CURRENT_BALANCE_REVISION,
-      totalRenown: 500,
-      purchasedUpgrades: { recruit_hp_growth: 2 },
-    });
+    localStorageMock.setItem(
+      'emblem_rogue_meta_save',
+      JSON.stringify({
+        balanceRevision: CURRENT_BALANCE_REVISION,
+        totalRenown: 500,
+        purchasedUpgrades: { recruit_hp_growth: 2 },
+      }),
+    );
     const meta = new MetaProgressionManager(upgradesData);
     expect(meta.getTotalValor()).toBe(500);
     expect(meta.getTotalSupply()).toBe(500);
@@ -68,12 +66,15 @@ describe('MetaProgressionManager', () => {
   });
 
   it('does not migrate if totalValor already present', () => {
-    store['emblem_rogue_meta_save'] = JSON.stringify({
-      totalValor: 100,
-      totalSupply: 200,
-      totalRenown: 999, // stale field should be ignored
-      purchasedUpgrades: {},
-    });
+    localStorageMock.setItem(
+      'emblem_rogue_meta_save',
+      JSON.stringify({
+        totalValor: 100,
+        totalSupply: 200,
+        totalRenown: 999, // stale field should be ignored
+        purchasedUpgrades: {},
+      }),
+    );
     const meta = new MetaProgressionManager(upgradesData);
     expect(meta.getTotalValor()).toBe(100);
     expect(meta.getTotalSupply()).toBe(200);
@@ -421,27 +422,33 @@ describe('MetaProgressionManager', () => {
     expect(meta.getRunsCompleted()).toBe(1);
     meta.incrementRunsCompleted();
     expect(meta.getRunsCompleted()).toBe(2);
-    const saved = JSON.parse(store['emblem_rogue_meta_save']);
+    const saved = JSON.parse(localStorageMock.getItem('emblem_rogue_meta_save'));
     expect(saved.runsCompleted).toBe(2);
   });
 
   it('loads runsCompleted from localStorage', () => {
-    store['emblem_rogue_meta_save'] = JSON.stringify({
-      totalValor: 100,
-      totalSupply: 100,
-      purchasedUpgrades: {},
-      runsCompleted: 5,
-    });
+    localStorageMock.setItem(
+      'emblem_rogue_meta_save',
+      JSON.stringify({
+        totalValor: 100,
+        totalSupply: 100,
+        purchasedUpgrades: {},
+        runsCompleted: 5,
+      }),
+    );
     const meta = new MetaProgressionManager(upgradesData);
     expect(meta.getRunsCompleted()).toBe(5);
   });
 
   it('defaults runsCompleted to 0 for old saves without it', () => {
-    store['emblem_rogue_meta_save'] = JSON.stringify({
-      totalValor: 100,
-      totalSupply: 100,
-      purchasedUpgrades: {},
-    });
+    localStorageMock.setItem(
+      'emblem_rogue_meta_save',
+      JSON.stringify({
+        totalValor: 100,
+        totalSupply: 100,
+        purchasedUpgrades: {},
+      }),
+    );
     const meta = new MetaProgressionManager(upgradesData);
     expect(meta.getRunsCompleted()).toBe(0);
   });
@@ -454,18 +461,21 @@ describe('MetaProgressionManager', () => {
     meta.incrementRunsCompleted();
     expect(meta.getRunsStarted()).toBe(2);
     expect(meta.getRunsCompleted()).toBe(1);
-    const saved = JSON.parse(store['emblem_rogue_meta_save']);
+    const saved = JSON.parse(localStorageMock.getItem('emblem_rogue_meta_save'));
     expect(saved.runsStarted).toBe(2);
     expect(saved.runsCompleted).toBe(1);
   });
 
   it('migrates pre-tracking saves: runsCompleted floors runsStarted', () => {
-    store['emblem_rogue_meta_save'] = JSON.stringify({
-      totalValor: 100,
-      totalSupply: 100,
-      purchasedUpgrades: {},
-      runsCompleted: 5,
-    });
+    localStorageMock.setItem(
+      'emblem_rogue_meta_save',
+      JSON.stringify({
+        totalValor: 100,
+        totalSupply: 100,
+        purchasedUpgrades: {},
+        runsCompleted: 5,
+      }),
+    );
     const meta = new MetaProgressionManager(upgradesData);
     expect(meta.getRunsStarted()).toBe(5);
   });
@@ -477,13 +487,16 @@ describe('MetaProgressionManager', () => {
   });
 
   it('loads runsStarted when present and keeps it above runsCompleted', () => {
-    store['emblem_rogue_meta_save'] = JSON.stringify({
-      totalValor: 0,
-      totalSupply: 0,
-      purchasedUpgrades: {},
-      runsCompleted: 3,
-      runsStarted: 8,
-    });
+    localStorageMock.setItem(
+      'emblem_rogue_meta_save',
+      JSON.stringify({
+        totalValor: 0,
+        totalSupply: 0,
+        purchasedUpgrades: {},
+        runsCompleted: 3,
+        runsStarted: 8,
+      }),
+    );
     const meta = new MetaProgressionManager(upgradesData);
     expect(meta.getRunsStarted()).toBe(8);
     expect(meta.getRunsCompleted()).toBe(3);
@@ -499,14 +512,17 @@ describe('MetaProgressionManager', () => {
   it('adopts a newer foreign disk runsStarted before counting the next start', () => {
     const meta = new MetaProgressionManager(upgradesData);
     meta.incrementRunsStarted(); // local: 1, persists savedAt
-    store['emblem_rogue_meta_save'] = JSON.stringify({
-      totalValor: 0,
-      totalSupply: 0,
-      purchasedUpgrades: {},
-      runsCompleted: 4,
-      runsStarted: 6,
-      savedAt: meta.savedAt + 1000,
-    });
+    localStorageMock.setItem(
+      'emblem_rogue_meta_save',
+      JSON.stringify({
+        totalValor: 0,
+        totalSupply: 0,
+        purchasedUpgrades: {},
+        runsCompleted: 4,
+        runsStarted: 6,
+        savedAt: meta.savedAt + 1000,
+      }),
+    );
     // The next start adopts the newer disk state first, then counts itself on top.
     meta.incrementRunsStarted();
     expect(meta.getRunsStarted()).toBe(7);
@@ -528,18 +544,21 @@ describe('MetaProgressionManager', () => {
   });
 
   it('handles corrupted localStorage gracefully', () => {
-    store['emblem_rogue_meta_save'] = 'not valid json{{{';
+    localStorageMock.setItem('emblem_rogue_meta_save', 'not valid json{{{');
     const meta = new MetaProgressionManager(upgradesData);
     expect(meta.getTotalValor()).toBe(0);
     expect(meta.getTotalSupply()).toBe(0);
   });
 
   it('silently ignores old upgrade IDs in saved state', () => {
-    store['emblem_rogue_meta_save'] = JSON.stringify({
-      totalValor: 500,
-      totalSupply: 500,
-      purchasedUpgrades: { recruit_hp: 2, lord_hp: 1 },
-    });
+    localStorageMock.setItem(
+      'emblem_rogue_meta_save',
+      JSON.stringify({
+        totalValor: 500,
+        totalSupply: 500,
+        purchasedUpgrades: { recruit_hp: 2, lord_hp: 1 },
+      }),
+    );
     const meta = new MetaProgressionManager(upgradesData);
     expect(meta.getTotalValor()).toBe(500);
     // Old IDs load into purchasedUpgrades but getActiveEffects ignores them
@@ -553,7 +572,7 @@ describe('MetaProgressionManager', () => {
     const meta = new MetaProgressionManager(upgradesData);
     meta.addValor(100);
     meta.addSupply(200);
-    const saved = JSON.parse(store['emblem_rogue_meta_save']);
+    const saved = JSON.parse(localStorageMock.getItem('emblem_rogue_meta_save'));
     expect(saved.totalValor).toBe(100);
     expect(saved.totalSupply).toBe(200);
     expect(saved.totalRenown).toBeUndefined();
@@ -789,10 +808,13 @@ describe('MetaProgressionManager', () => {
   it('a save from before the rule keeps a shared skill on its first lord only', () => {
     clearStore();
     const key = 'meta_exclusive_skills';
-    store[key] = JSON.stringify({
-      purchasedUpgrades: { unlock_sol: 1, unlock_luna: 1, extra_skill_slot: 1 },
-      skillAssignments: { Edric: ['sol', 'luna'], Sera: ['sol'], Kira: ['luna', 'sol'] },
-    });
+    localStorageMock.setItem(
+      key,
+      JSON.stringify({
+        purchasedUpgrades: { unlock_sol: 1, unlock_luna: 1, extra_skill_slot: 1 },
+        skillAssignments: { Edric: ['sol', 'luna'], Sera: ['sol'], Kira: ['luna', 'sol'] },
+      }),
+    );
     const meta = new MetaProgressionManager(upgradesData, key);
     expect(meta.getSkillAssignments()).toEqual({ Edric: ['sol', 'luna'] });
     expect(meta.getActiveEffects().startingSkills).toEqual({ Edric: ['sol', 'luna'] });
@@ -816,17 +838,20 @@ describe('MetaProgressionManager', () => {
     const meta = new MetaProgressionManager(upgradesData);
     meta.purchasedUpgrades.unlock_sol = 1;
     meta.assignSkill('Edric', 'sol');
-    const saved = JSON.parse(store['emblem_rogue_meta_save']);
+    const saved = JSON.parse(localStorageMock.getItem('emblem_rogue_meta_save'));
     expect(saved.skillAssignments.Edric).toEqual(['sol']);
   });
 
   it('skillAssignments loads from localStorage', () => {
-    store['emblem_rogue_meta_save'] = JSON.stringify({
-      totalValor: 100,
-      totalSupply: 100,
-      purchasedUpgrades: { unlock_sol: 1 },
-      skillAssignments: { Edric: ['sol'] },
-    });
+    localStorageMock.setItem(
+      'emblem_rogue_meta_save',
+      JSON.stringify({
+        totalValor: 100,
+        totalSupply: 100,
+        purchasedUpgrades: { unlock_sol: 1 },
+        skillAssignments: { Edric: ['sol'] },
+      }),
+    );
     const meta = new MetaProgressionManager(upgradesData);
     expect(meta.getSkillAssignments().Edric).toEqual(['sol']);
   });
@@ -931,12 +956,15 @@ describe('MetaProgressionManager', () => {
   });
 
   it('migrates pre-split deadly arsenal buyers to include silver tier', () => {
-    store.emblem_rogue_meta_save = JSON.stringify({
-      totalValor: 1000,
-      totalSupply: 1000,
-      purchasedUpgrades: { weapon_tier: 1 },
-      savedAt: Date.UTC(2026, 1, 1),
-    });
+    localStorageMock.setItem(
+      'emblem_rogue_meta_save',
+      JSON.stringify({
+        totalValor: 1000,
+        totalSupply: 1000,
+        purchasedUpgrades: { weapon_tier: 1 },
+        savedAt: Date.UTC(2026, 1, 1),
+      }),
+    );
     const meta = new MetaProgressionManager(upgradesData);
     expect(meta.getUpgradeLevel('weapon_tier')).toBe(1);
     expect(meta.getUpgradeLevel('weapon_tier_silver')).toBe(1);
@@ -944,12 +972,15 @@ describe('MetaProgressionManager', () => {
   });
 
   it('does not auto-grant silver tier for post-split tier-1 purchases', () => {
-    store.emblem_rogue_meta_save = JSON.stringify({
-      totalValor: 1000,
-      totalSupply: 1000,
-      purchasedUpgrades: { weapon_tier: 1 },
-      savedAt: Date.UTC(2026, 1, 20),
-    });
+    localStorageMock.setItem(
+      'emblem_rogue_meta_save',
+      JSON.stringify({
+        totalValor: 1000,
+        totalSupply: 1000,
+        purchasedUpgrades: { weapon_tier: 1 },
+        savedAt: Date.UTC(2026, 1, 20),
+      }),
+    );
     const meta = new MetaProgressionManager(upgradesData);
     expect(meta.getUpgradeLevel('weapon_tier')).toBe(1);
     expect(meta.getUpgradeLevel('weapon_tier_silver')).toBe(0);
@@ -977,7 +1008,7 @@ describe('MetaProgressionManager', () => {
     meta.recordMilestone('beatAct1');
     expect(meta.hasMilestone('beatAct1')).toBe(true);
     expect(meta.getMilestones()).toEqual(['beatAct1']);
-    const saved = JSON.parse(store['emblem_rogue_meta_save']);
+    const saved = JSON.parse(localStorageMock.getItem('emblem_rogue_meta_save'));
     expect(saved.milestones).toEqual(['beatAct1']);
   });
 
@@ -989,12 +1020,15 @@ describe('MetaProgressionManager', () => {
   });
 
   it('loads milestones from localStorage', () => {
-    store['emblem_rogue_meta_save'] = JSON.stringify({
-      totalValor: 100,
-      totalSupply: 100,
-      purchasedUpgrades: {},
-      milestones: ['beatAct1', 'beatAct2'],
-    });
+    localStorageMock.setItem(
+      'emblem_rogue_meta_save',
+      JSON.stringify({
+        totalValor: 100,
+        totalSupply: 100,
+        purchasedUpgrades: {},
+        milestones: ['beatAct1', 'beatAct2'],
+      }),
+    );
     const meta = new MetaProgressionManager(upgradesData);
     expect(meta.hasMilestone('beatAct1')).toBe(true);
     expect(meta.hasMilestone('beatAct2')).toBe(true);
@@ -1002,11 +1036,14 @@ describe('MetaProgressionManager', () => {
   });
 
   it('defaults milestones to empty for old saves without milestones field', () => {
-    store['emblem_rogue_meta_save'] = JSON.stringify({
-      totalValor: 100,
-      totalSupply: 100,
-      purchasedUpgrades: {},
-    });
+    localStorageMock.setItem(
+      'emblem_rogue_meta_save',
+      JSON.stringify({
+        totalValor: 100,
+        totalSupply: 100,
+        purchasedUpgrades: {},
+      }),
+    );
     const meta = new MetaProgressionManager(upgradesData);
     expect(meta.getMilestones()).toEqual([]);
     expect(meta.hasMilestone('beatAct1')).toBe(false);
@@ -1026,7 +1063,7 @@ describe('MetaProgressionManager', () => {
     meta.recordMilestone('reachedAct2');
     meta.recordMilestone('reachedFinalBoss');
     // Persisted as a plain array (cloud sync carries the blob unchanged).
-    const saved = JSON.parse(store['emblem_rogue_meta_save']);
+    const saved = JSON.parse(localStorageMock.getItem('emblem_rogue_meta_save'));
     expect(saved.milestones).toEqual(['reachedAct1', 'reachedAct2', 'reachedFinalBoss']);
     // Reload from disk → the same set is restored.
     const reloaded = new MetaProgressionManager(upgradesData);
@@ -1288,7 +1325,6 @@ describe('MetaProgressionManager', () => {
   });
 
   it('getPrerequisiteInfo shows beatGame label', () => {
-    const meta = new MetaProgressionManager(upgradesData);
     // Manually create a fake upgrade with beatGame prerequisite to test the label
     const fakeUpgrades = [
       ...upgradesData,
@@ -1472,7 +1508,7 @@ describe('MetaProgressionManager', () => {
       meta.totalSupply = 500;
       meta.purchasedUpgrades.recruit_hp_growth = 2;
       meta.refundUpgrade('recruit_hp_growth');
-      const saved = JSON.parse(store['emblem_rogue_meta_save']);
+      const saved = JSON.parse(localStorageMock.getItem('emblem_rogue_meta_save'));
       expect(saved.purchasedUpgrades.recruit_hp_growth).toBe(1);
     });
 
@@ -1596,12 +1632,15 @@ describe('storyFlags (run-aware narrative memory)', () => {
   });
 
   it('legacy payload without storyFlags migrates to defaults', () => {
-    store['emblem_rogue_meta_save'] = JSON.stringify({
-      totalValor: 100,
-      totalSupply: 100,
-      purchasedUpgrades: {},
-      milestones: ['beatGame'],
-    });
+    localStorageMock.setItem(
+      'emblem_rogue_meta_save',
+      JSON.stringify({
+        totalValor: 100,
+        totalSupply: 100,
+        purchasedUpgrades: {},
+        milestones: ['beatGame'],
+      }),
+    );
     const meta = new MetaProgressionManager(upgradesData);
     expect(meta.getStoryFlags()).toEqual({
       bossSlain: {},
@@ -1621,7 +1660,7 @@ describe('storyFlags (run-aware narrative memory)', () => {
     meta.recordBossSlain('  ');
     meta.recordBossSlain(null);
     expect(meta.getBossSlainCount('Iron Captain')).toBe(2);
-    const saved = JSON.parse(store['emblem_rogue_meta_save']);
+    const saved = JSON.parse(localStorageMock.getItem('emblem_rogue_meta_save'));
     expect(saved.storyFlags.bossSlain['Iron Captain']).toBe(2);
   });
 
@@ -1677,14 +1716,17 @@ describe('storyFlags (run-aware narrative memory)', () => {
   });
 
   it('sanitizes malformed persisted storyFlags on load', () => {
-    store['emblem_rogue_meta_save'] = JSON.stringify({
-      storyFlags: {
-        bossSlain: { Warchief: -3, Archmage: 'two', 'Iron Wall': 2.9 },
-        defeatedBy: 'nope',
-        lordFalls: null,
-        lastRun: { result: 'weird' },
-      },
-    });
+    localStorageMock.setItem(
+      'emblem_rogue_meta_save',
+      JSON.stringify({
+        storyFlags: {
+          bossSlain: { Warchief: -3, Archmage: 'two', 'Iron Wall': 2.9 },
+          defeatedBy: 'nope',
+          lordFalls: null,
+          lastRun: { result: 'weird' },
+        },
+      }),
+    );
     const meta = new MetaProgressionManager(upgradesData);
     expect(meta.getStoryFlags()).toEqual({
       bossSlain: { 'Iron Wall': 2 },
@@ -1718,14 +1760,17 @@ describe('storyFlags (run-aware narrative memory)', () => {
   it('adopt-merge keeps lines played on either copy, local most recent', () => {
     const meta = new MetaProgressionManager(upgradesData);
     meta.recordLinesPlayed(['local1', 'shared']);
-    store['emblem_rogue_meta_save'] = JSON.stringify({
-      totalValor: 0,
-      totalSupply: 0,
-      purchasedUpgrades: {},
-      milestones: [],
-      storyFlags: { linesPlayed: ['disk1', 'shared'] },
-      savedAt: meta.savedAt + 100000,
-    });
+    localStorageMock.setItem(
+      'emblem_rogue_meta_save',
+      JSON.stringify({
+        totalValor: 0,
+        totalSupply: 0,
+        purchasedUpgrades: {},
+        milestones: [],
+        storyFlags: { linesPlayed: ['disk1', 'shared'] },
+        savedAt: meta.savedAt + 100000,
+      }),
+    );
     meta.addValor(10);
     expect(meta.getStoryFlags().linesPlayed).toEqual(['disk1', 'local1', 'shared']);
   });
@@ -1742,25 +1787,28 @@ describe('storyFlags (run-aware narrative memory)', () => {
       endedAt: 1000,
     };
     // Simulate a newer foreign payload on disk (cloud fetch from another device)
-    store['emblem_rogue_meta_save'] = JSON.stringify({
-      totalValor: 0,
-      totalSupply: 0,
-      purchasedUpgrades: {},
-      milestones: [],
-      storyFlags: {
-        bossSlain: { Warchief: 3 },
-        defeatedBy: { 'Iron Captain': 2 },
-        lordFalls: { Rowan: 1 },
-        lastRun: {
-          result: 'victory',
-          act: 'finalBoss',
-          difficultyId: 'normal',
-          defeatedBy: null,
-          endedAt: 2000,
+    localStorageMock.setItem(
+      'emblem_rogue_meta_save',
+      JSON.stringify({
+        totalValor: 0,
+        totalSupply: 0,
+        purchasedUpgrades: {},
+        milestones: [],
+        storyFlags: {
+          bossSlain: { Warchief: 3 },
+          defeatedBy: { 'Iron Captain': 2 },
+          lordFalls: { Rowan: 1 },
+          lastRun: {
+            result: 'victory',
+            act: 'finalBoss',
+            difficultyId: 'normal',
+            defeatedBy: null,
+            endedAt: 2000,
+          },
         },
-      },
-      savedAt: meta.savedAt + 100000,
-    });
+        savedAt: meta.savedAt + 100000,
+      }),
+    );
     meta.addValor(10); // triggers _save → _adoptForeignDiskStateIfNewer
     expect(meta.getBossSlainCount('Warchief')).toBe(3); // disk higher wins
     expect(meta.getDefeatedByCount('Iron Captain')).toBe(5); // local higher wins
@@ -1777,12 +1825,15 @@ describe('storyFlags (run-aware narrative memory)', () => {
       defeatedBy: 'Blade Lord',
       endedAt: 9000,
     };
-    store['emblem_rogue_meta_save'] = JSON.stringify({
-      storyFlags: {
-        lastRun: { result: 'victory', endedAt: 100 },
-      },
-      savedAt: meta.savedAt + 100000,
-    });
+    localStorageMock.setItem(
+      'emblem_rogue_meta_save',
+      JSON.stringify({
+        storyFlags: {
+          lastRun: { result: 'victory', endedAt: 100 },
+        },
+        savedAt: meta.savedAt + 100000,
+      }),
+    );
     meta.addValor(10);
     expect(meta.getStoryFlags().lastRun.defeatedBy).toBe('Blade Lord');
   });

@@ -1,4 +1,11 @@
-import { getHPBarColor } from '../utils/uiStyles.js';
+import { HP_BAR_COLORS, getHPBarColor } from '../utils/uiStyles.js';
+
+/** The theme colour for HP written as text, at the bars' own cutoffs. */
+export function hpTextColor(ratio) {
+  const color = getHPBarColor(ratio);
+  if (color === HP_BAR_COLORS.high) return 'var(--re-good)';
+  return color === HP_BAR_COLORS.medium ? 'var(--re-warn)' : 'var(--re-bad)';
+}
 
 export function createHealthBar(unit, projectedHP = null) {
   const max = Math.max(1, Number(unit.stats?.HP) || 1);

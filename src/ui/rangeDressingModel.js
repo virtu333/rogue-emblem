@@ -20,7 +20,8 @@ export const RANGE_STYLE = Object.freeze({
   seamAlpha: 0.2,
   breatheTo: 0.62,
   breatheMs: 900,
-  revealMs: 110,
+  revealMs: 170,
+  revealFade: 1.6, // tiles behind the front over which a tile comes up to full
 });
 
 /**
@@ -125,6 +126,19 @@ export function planRange(centres, size, style = RANGE_STYLE, { quiet = [], besi
     if (cells.has(key(x, y + size))) plan.seams.push([x + 3, y + size - 1, size - 6, 1]);
   }
   return plan;
+}
+
+/**
+ * How far each rectangle of a plan's list lies from the origin tile, in tiles walked: the
+ * order a range spreads in. A rectangle belongs to the tile its centre is on (a rim's
+ * under-stroke, a pixel outside, to the nearest).
+ */
+export function spreadOrder(rects, origin, size) {
+  return rects.map(([x, y, w, h]) => {
+    const dc = Math.abs(x + w / 2 - origin.x) / size;
+    const dr = Math.abs(y + h / 2 - origin.y) / size;
+    return Math.max(0, Math.floor(dc + 0.45) + Math.floor(dr + 0.45));
+  });
 }
 
 /** The axis step (-1, 0 or 1 each way) from a to b; a diagonal takes its longer side. */

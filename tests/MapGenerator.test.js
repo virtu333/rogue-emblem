@@ -2528,7 +2528,7 @@ describe('guard AI assignment', () => {
 
 describe('anchor templates', () => {
   it('all templates have anchors array', () => {
-    for (const [objective, templates] of Object.entries(data.mapTemplates)) {
+    for (const templates of Object.values(data.mapTemplates)) {
       for (const t of templates) {
         expect(t.anchors).toBeDefined();
         expect(Array.isArray(t.anchors)).toBe(true);

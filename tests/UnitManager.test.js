@@ -20,7 +20,6 @@ import {
   removeFromInventory,
   learnSkill,
   checkLevelUpSkills,
-  getClassInnateSkills,
   applyStatBoost,
   calculateCombatXP,
   hasStaff,
@@ -172,7 +171,6 @@ describe('createEnemyUnit', () => {
   it('assigns skills to level 5+ enemies when skillsData provided', () => {
     const fighter = data.classes.find((c) => c.name === 'Fighter');
     // finalBoss has 65% skill chance for level 5+ enemies
-    const enemy = createEnemyUnit(fighter, 6, data.weapons, 1.0, data.skills, 'finalBoss');
     // Level 5+ in finalBoss should get 65% chance for combat skill
     // Test probabilistically: run 100 times, expect ~50-80 with skills (binomial)
     // Seeded so the binomial check cannot flake (unseeded it failed ~1% of runs).

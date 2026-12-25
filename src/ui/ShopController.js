@@ -176,7 +176,6 @@ export class ShopController {
   showShopOverlay(node, shopItems, options = {}) {
     const scene = this.scene;
     scene.shopOverlay = [];
-    scene.shopContentGroup = [];
     scene.activeShopTab = 'buy';
     const cachedShop = options?.cachedShop;
     scene.shopForgesUsed = cachedShop?.forgesUsed || 0;
@@ -425,18 +424,9 @@ export class ShopController {
     this.nativeMenu = null;
     const scene = this.scene;
     scene._shopViewingRoster = false;
-    scene._touchPreviewedShopEntry = null;
     if (scene.shopOverlay) {
       scene.shopOverlay.forEach((o) => o.destroy());
       scene.shopOverlay = null;
-    }
-    if (scene.shopContentGroup) {
-      scene.shopContentGroup.forEach((o) => o.destroy());
-      scene.shopContentGroup = null;
-    }
-    if (scene.shopTabObjects) {
-      scene.shopTabObjects.forEach((o) => o.destroy());
-      scene.shopTabObjects = null;
     }
     scene._shopViewingMap = false;
     scene._shopOriginalSlotCount = 0;

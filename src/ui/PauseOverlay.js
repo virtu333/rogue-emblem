@@ -1,18 +1,17 @@
-import { UI_PALETTE, UI_HEX, applyTextResolution } from '../utils/uiStyles.js';
-import { hasDOMHost } from '../utils/domUI.js';
 import { MobilePauseMenu } from './MobilePauseMenu.js';
 // PauseOverlay — In-game pause menu (Resume / Settings / Save & Exit / Abandon Run;
 // a standalone prologue chapter has Leave Prologue instead, the prologue run has
-// "Skip the rest of the prologue" and no Abandon Run)
-// Follows StatPanel show()/hide() pattern with this.objects[].
+// "Skip the rest of the prologue" and no Abandon Run). It owns the actions, the confirm
+// step and the screens opened from it; MobilePauseMenu draws them.
 
 import { SettingsOverlay } from './SettingsOverlay.js';
 import { HelpOverlay } from './HelpOverlay.js';
 import { CampaignMapOverlay } from './CampaignMapOverlay.js';
 import { CompendiumOverlay } from './CompendiumOverlay.js';
-import { BoundingFocusController } from './BoundingFocusController.js';
 import { pushInputScope, popInputScope } from '../utils/inputFocus.js';
 import { InputAction } from '../utils/InputActions.js';
+
+/** @typedef {{ text: string, activate: Function, detail?: string, disabled?: boolean, lead?: boolean }} PauseAction */
 
 export class PauseOverlay {
   /**
@@ -56,20 +55,16 @@ export class PauseOverlay {
     // The route map's Redraw road (RouteRedrawController.routeRedrawPauseEntry):
     // { label, detail, disabled, onSelect }, or null where the map offers none.
     this.routeRedraw = routeRedraw?.onSelect ? routeRedraw : null;
-    this.objects = [];
     this.visible = false;
     this.settingsOverlay = null;
     this.helpOverlay = null;
     this.campaignMapOverlay = null;
     this.compendiumOverlay = null;
-    this.confirmObjects = [];
-    // Gamepad/keyboard focus: a gold ring over the menu buttons (or the active
-    // confirm modal). _menuButtons/_confirmButtons are the live focus targets.
-    this._menuButtons = [];
-    this._confirmButtons = [];
-    this._focus = null;
-    this._onInputActionBound = null;
-    this._onTopChangeBound = null;
+    /** @type {PauseAction[]} The menu's actions, in order. */
+    this.menuActions = [];
+    /** @type {PauseAction[]} The open confirm step's actions (empty when none is open). */
+    this.confirmActions = [];
+    this.confirmMessage = '';
   }
 
   /** Returns true if any child overlay (Help, Settings, Compendium, CampaignMap) is open. */
@@ -106,97 +101,47 @@ export class PauseOverlay {
   show() {
     this._mobileMenu?.destroy();
     this._mobileMenu = null;
-    // Clean up stale objects without triggering onResume callback
+    // Close any screen left open, without triggering onResume
     if (this.helpOverlay?.visible) this.helpOverlay.hide();
     if (this.settingsOverlay?.visible) this.settingsOverlay.hide();
     if (this.campaignMapOverlay?.visible) this.campaignMapOverlay.hide();
     if (this.compendiumOverlay?.visible) this.compendiumOverlay.hide();
     this._hideConfirm();
-    for (const obj of this.objects) obj.destroy();
-    this.objects = [];
-    this._menuButtons = [];
     this.visible = true;
+    this.menuActions = this._buildActions();
+    pushInputScope(this, (action, payload) => this._onInputAction(action, payload));
+    this._mobileMenu = new MobilePauseMenu(this);
+  }
 
-    const cx = this.scene.cameras.main.centerX;
-    const cy = this.scene.cameras.main.centerY;
+  /** The actions this menu offers, in order. */
+  _buildActions() {
+    const actions = [];
+    const add = (text, activate, extra = {}) => actions.push({ text, activate, ...extra });
 
-    // Count buttons to size panel
-    let buttonCount = 3; // Resume + Settings + Help always
-    if (this.gameData) buttonCount++; // Compendium
-    if (this.campaignMapData) buttonCount++;
-    if (this.onBackToMap) buttonCount++;
-    if (this.onSaveAndExit) buttonCount++;
-    if (this.onAbandon) buttonCount++;
-    if (this.prologue) buttonCount++;
-    if (this.routeRedraw) buttonCount++;
-    const panelHeight = 100 + buttonCount * 40;
-
-    // Dark background
-    const bg = this.scene.add
-      .rectangle(cx, cy, 640, 480, 0x000000, 0.8)
-      .setDepth(800)
-      .setInteractive();
-    this.objects.push(bg);
-
-    // Panel
-    const panel = this.scene.add
-      .rectangle(cx, cy, 260, panelHeight, UI_HEX.panel, 1)
-      .setDepth(801)
-      .setStrokeStyle(2, UI_HEX.line);
-    this.objects.push(panel);
-
-    // Title
-    const title = applyTextResolution(
-      this.scene.add.text(cx, cy - panelHeight / 2 + 25, 'Paused', {
-        fontFamily: 'Arial',
-        fontSize: '20px',
-        color: UI_PALETTE.accent,
-      }),
-    )
-      .setOrigin(0.5)
-      .setDepth(802);
-    this.objects.push(title);
-
-    // Buttons
-    let btnY = cy - panelHeight / 2 + 65;
-
-    // Resume
-    this._addButton(cx, btnY, 'Resume', () => this.hide());
-    btnY += 40;
+    add('Resume', () => this.hide());
 
     // Redraw road: pause closes, then the redraw asks first. Greyed, its line says why.
-    if (this.routeRedraw) {
-      const redraw = this.routeRedraw;
-      this._addButton(
-        cx,
-        btnY,
+    // It leads the menu, beside the run's burdens and blessings.
+    const redraw = this.routeRedraw;
+    if (redraw)
+      add(
         redraw.label,
         () => {
           if (redraw.disabled) return;
           this.hide();
           redraw.onSelect();
         },
-        redraw.disabled ? UI_PALETTE.muted : UI_PALETTE.text,
+        { detail: redraw.detail || '', disabled: Boolean(redraw.disabled), lead: true },
       );
-      const btn = this._menuButtons[this._menuButtons.length - 1];
-      btn.detail = redraw.detail || '';
-      btn.disabled = Boolean(redraw.disabled);
-      // The phone menu shows it at the top, beside the run's burdens and blessings.
-      btn.lead = true;
-      btnY += 40;
-    }
 
-    // Settings
-    this._addButton(cx, btnY, 'Settings', () => {
+    add('Settings', () => {
       if (this.settingsOverlay?.visible) return;
       this._hideConfirm();
       this.settingsOverlay = new SettingsOverlay(this.scene, null);
       this.settingsOverlay.show();
     });
-    btnY += 40;
 
-    // More Info
-    this._addButton(cx, btnY, 'More Info', () => {
+    add('More Info', () => {
       if (this.helpOverlay?.visible) return;
       this._hideConfirm();
       this.helpOverlay = new HelpOverlay(
@@ -209,11 +154,10 @@ export class PauseOverlay {
       );
       this.helpOverlay.show();
     });
-    btnY += 40;
 
     // Compendium (only when gameData available)
-    if (this.gameData) {
-      this._addButton(cx, btnY, 'Compendium', () => {
+    if (this.gameData)
+      add('Compendium', () => {
         if (this.compendiumOverlay?.visible) return;
         this._hideConfirm(); // auto-dismiss any active confirm modal
         this.compendiumOverlay = new CompendiumOverlay(this.scene, this.gameData, () => {
@@ -221,12 +165,10 @@ export class PauseOverlay {
         });
         this.compendiumOverlay.show();
       });
-      btnY += 40;
-    }
 
     // Campaign Map (only when run data available)
-    if (this.campaignMapData) {
-      this._addButton(cx, btnY, 'View Campaign Map', () => {
+    if (this.campaignMapData)
+      add('View Campaign Map', () => {
         if (this.campaignMapOverlay?.visible) return;
         this._hideConfirm();
         this.campaignMapOverlay = new CampaignMapOverlay(this.scene, {
@@ -237,89 +179,47 @@ export class PauseOverlay {
         });
         this.campaignMapOverlay.show();
       });
-      btnY += 40;
-    }
 
     // Prologue: a clear way out. Standalone: leave for the title (nothing to save).
     // The run: skip the rest of the prologue (the ending, then Home Base).
-    if (this.prologue) {
-      this._addButton(cx, btnY, this.prologue.onSkipRest ? 'Skip Prologue' : 'Leave Prologue', () =>
+    if (this.prologue)
+      add(this.prologue.onSkipRest ? 'Skip Prologue' : 'Leave Prologue', () =>
         this.requestLeavePrologue(),
       );
-      btnY += 40;
-    }
 
     // Back to Map (placement before turn 1)
-    if (this.onBackToMap) {
-      this._addButton(cx, btnY, 'Back to Map', () => this.requestBackToMap(), UI_PALETTE.info);
-      btnY += 40;
-    }
+    if (this.onBackToMap) add('Back to Map', () => this.requestBackToMap());
 
-    // Save & Return to Title
-    if (this.onSaveAndExit) {
-      this._addButton(
-        cx,
-        btnY,
-        'Save & Return to Title',
-        () => {
-          if (this.onSaveAndExitWarning) {
-            this._showConfirm(
-              `Save and return to Title?\n${this.onSaveAndExitWarning}`,
-              () => {
-                this.hideForTransition();
-                Promise.resolve()
-                  .then(() => this.onSaveAndExit())
-                  .catch((err) => {
-                    console.error('[PauseOverlay] onSaveAndExit rejected:', err);
-                  });
-              },
-              UI_PALETTE.info,
-              'Save & return',
-            );
-            return;
-          }
-          this.hideForTransition();
-          Promise.resolve()
-            .then(() => this.onSaveAndExit())
-            .catch((err) => {
-              console.error('[PauseOverlay] onSaveAndExit rejected:', err);
-            });
-        },
-        UI_PALETTE.info,
-      );
-      btnY += 40;
-    }
-
-    // Abandon Run (only if callback provided)
-    if (this.onAbandon) {
-      this._addButton(
-        cx,
-        btnY,
-        'Abandon Run',
-        () => {
+    if (this.onSaveAndExit)
+      add('Save & Return to Title', () => {
+        if (this.onSaveAndExitWarning)
           this._showConfirm(
-            this.onAbandonWarning ||
-              'Abandon this run?\nRun progress ends. Earned Valor and Supply are kept.',
-            () => {
-              this.hideForTransition();
-              if (this.onAbandon) {
-                Promise.resolve()
-                  .then(() => this.onAbandon())
-                  .catch((err) => {
-                    console.error('[PauseOverlay] onAbandon rejected:', err);
-                  });
-              }
-            },
-            UI_PALETTE.bad,
-            'Abandon run',
+            `Save and return to Title?\n${this.onSaveAndExitWarning}`,
+            () => this._leave(this.onSaveAndExit, 'onSaveAndExit'),
+            'Save & return',
           );
-        },
-        UI_PALETTE.bad,
-      );
-    }
+        else this._leave(this.onSaveAndExit, 'onSaveAndExit');
+      });
 
-    this._setupFocus();
-    if (hasDOMHost()) this._mobileMenu = new MobilePauseMenu(this);
+    if (this.onAbandon)
+      add('Abandon Run', () => {
+        this._showConfirm(
+          this.onAbandonWarning ||
+            'Abandon this run?\nRun progress ends. Earned Valor and Supply are kept.',
+          () => this._leave(this.onAbandon, 'onAbandon'),
+          'Abandon run',
+        );
+      });
+
+    return actions;
+  }
+
+  /** Close without resuming, then run the exit; a rejected exit is logged, never thrown. */
+  _leave(exit, name) {
+    this.hideForTransition();
+    Promise.resolve()
+      .then(() => exit())
+      .catch((err) => console.error(`[PauseOverlay] ${name} rejected:`, err));
   }
 
   /** Confirm leaving placement for the route map (Cancel stays the default). */
@@ -327,13 +227,7 @@ export class PauseOverlay {
     if (!this.onBackToMap || !this.visible) return false;
     this._showConfirm(
       'Back to the map?\nThe battle has not started. It waits on the map,\nthe same fight; your placement is not kept.',
-      () => {
-        this.hideForTransition();
-        Promise.resolve()
-          .then(() => this.onBackToMap())
-          .catch((err) => console.error('[PauseOverlay] onBackToMap rejected:', err));
-      },
-      UI_PALETTE.info,
+      () => this._leave(this.onBackToMap, 'onBackToMap'),
       'Back to map',
     );
     return true;
@@ -350,40 +244,17 @@ export class PauseOverlay {
       skipRest
         ? 'Skip the rest of the prologue?\nThe story moves on to Home Base. What the first\nthread earned is yours to spend there.'
         : 'Leave the prologue?\nNothing from this chapter is kept.\nReplay it any time from the title.',
-      () => {
-        this.hideForTransition();
-        const exit = skipRest ? this.prologue.onSkipRest : this.prologue.onLeave;
-        Promise.resolve()
-          .then(() => exit())
-          .catch((err) => console.error('[PauseOverlay] prologue exit rejected:', err));
-      },
-      UI_PALETTE.text,
+      () =>
+        this._leave(skipRest ? this.prologue.onSkipRest : this.prologue.onLeave, 'prologue exit'),
       skipRest ? 'Skip prologue' : 'Leave prologue',
     );
     return true;
   }
 
-  // Build the focus ring over the menu buttons and claim the input-focus stack so
-  // the pad drives the pause menu instead of the scene behind it. Popped in hide().
-  _setupFocus() {
-    if (!this._focus) this._focus = new BoundingFocusController(this.scene, 860);
-    this._focus.setObjects(this._menuButtons, true);
-    if (!this._onInputActionBound) {
-      this._onInputActionBound = (action, payload) => this._onInputAction(action, payload);
-    }
-    // When a sub-overlay (Settings/Help/Compendium/Campaign Map) pushes its own scope
-    // on top, hide the pause ring so it doesn't float over the sub-overlay (the
-    // Campaign Map panel sits BELOW the ring's depth); restore it when re-exposed.
-    if (!this._onTopChangeBound) {
-      this._onTopChangeBound = (isTop) => this._focus?.setRingVisible(isTop);
-    }
-    pushInputScope(this, this._onInputActionBound, this._onTopChangeBound);
-  }
-
   // Route device-independent input actions while the pause menu owns the stack.
   _onInputAction(action, payload) {
     if (!this.visible) return;
-    // Each sub-overlay (Settings / More Info / Compendium / Campaign Map) now pushes
+    // Each sub-overlay (Settings / More Info / Compendium / Campaign Map) pushes
     // its own input-focus scope, so while one is open the LIFO bus routes actions to
     // it directly and this handler isn't reached. This block is a defensive fallback
     // (e.g. mid-transition) that confines the pad to backing out of the sub-overlay.
@@ -393,150 +264,33 @@ export class PauseOverlay {
       }
       return;
     }
-    if (this._mobileMenu) {
-      this._mobileMenu.handleInput(action, payload);
-      return;
-    }
-    const onConfirm = this._confirmButtons.length > 0;
-    switch (action) {
-      case InputAction.NAVIGATE:
-        // Main menu is a vertical list (dy); the confirm modal is Yes/Cancel side
-        // by side (dx).
-        this._focus?.move(onConfirm ? payload?.dx || 0 : payload?.dy || 0);
-        break;
-      case InputAction.CONFIRM:
-        this._focus?.activate();
-        break;
-      case InputAction.CANCEL:
-      case InputAction.PAUSE:
-        // Back out of a confirm; otherwise Resume (Start un-pauses too).
-        if (onConfirm) this._hideConfirm();
-        else this.hide();
-        break;
-    }
+    this._mobileMenu?.handleInput(action, payload);
   }
 
-  _addButton(x, y, label, onClick, color = UI_PALETTE.text) {
-    const btn = applyTextResolution(
-      this.scene.add.text(x, y, label, {
-        fontFamily: 'Arial',
-        fontSize: '14px',
-        color,
-        backgroundColor: UI_PALETTE.raised,
-        padding: { x: 16, y: 6 },
-      }),
-    )
-      .setOrigin(0.5)
-      .setDepth(802)
-      .setInteractive({ useHandCursor: true });
-    btn.on('pointerover', () => btn.setColor(UI_PALETTE.accent));
-    btn.on('pointerout', () => btn.setColor(color));
-    btn.on('pointerdown', onClick);
-    this.objects.push(btn);
-    this._menuButtons.push(btn);
-  }
-
-  _showConfirm(message, onConfirm, confirmColor = UI_PALETTE.bad, confirmLabel = 'Confirm') {
+  _showConfirm(message, onConfirm, confirmLabel = 'Confirm') {
     this._hideConfirm();
-    const cx = this.scene.cameras.main.centerX;
-    const cy = this.scene.cameras.main.centerY;
-
-    const bg = this.scene.add
-      .rectangle(cx, cy, 320, 120, UI_HEX.panel, 1)
-      .setDepth(850)
-      .setStrokeStyle(2, UI_HEX.dangerLine)
-      .setInteractive();
-    this.confirmObjects.push(bg);
-
-    const msg = applyTextResolution(
-      this.scene.add.text(cx, cy - 30, message, {
-        fontFamily: 'Arial',
-        fontSize: '12px',
-        color: UI_PALETTE.text,
-        align: 'center',
-      }),
-    )
-      .setOrigin(0.5)
-      .setDepth(851);
-    this.confirmObjects.push(msg);
-
-    const yesBtn = applyTextResolution(
-      this.scene.add.text(cx + 65, cy + 25, confirmLabel, {
-        fontFamily: 'Arial',
-        fontSize: '14px',
-        color: confirmColor,
-        backgroundColor: UI_PALETTE.raised,
-        padding: { x: 12, y: 4 },
-      }),
-    )
-      .setOrigin(0.5)
-      .setDepth(851)
-      .setInteractive({ useHandCursor: true });
-    yesBtn.on('pointerover', () => yesBtn.setColor(UI_PALETTE.accent));
-    yesBtn.on('pointerout', () => yesBtn.setColor(confirmColor));
-    yesBtn.on('pointerdown', () => onConfirm());
-    this.confirmObjects.push(yesBtn);
-
-    const cancelBtn = applyTextResolution(
-      this.scene.add.text(cx - 95, cy + 25, 'Cancel', {
-        fontFamily: 'Arial',
-        fontSize: '14px',
-        color: UI_PALETTE.text,
-        backgroundColor: UI_PALETTE.raised,
-        padding: { x: 12, y: 4 },
-      }),
-    )
-      .setOrigin(0.5)
-      .setDepth(851)
-      .setInteractive({ useHandCursor: true });
-    cancelBtn.on('pointerover', () => cancelBtn.setColor(UI_PALETTE.accent));
-    cancelBtn.on('pointerout', () => cancelBtn.setColor(UI_PALETTE.text));
-    cancelBtn.on('pointerdown', () => this._hideConfirm());
-    this.confirmObjects.push(cancelBtn);
-
+    this.confirmMessage = message;
     // Cancel is the first action and default focus for every confirmation.
-    this._confirmButtons = [cancelBtn, yesBtn];
-    this._focus?.setObjects(this._confirmButtons, true);
+    this.confirmActions = [
+      { text: 'Cancel', activate: () => this._hideConfirm() },
+      { text: confirmLabel, activate: () => onConfirm() },
+    ];
   }
 
   _hideConfirm() {
-    const hadConfirm = this._confirmButtons.length > 0;
-    this._confirmButtons = [];
-    // Drop the ring's reference to the modal buttons BEFORE destroying them.
-    if (hadConfirm && this._focus) this._focus.clear();
-    for (const obj of this.confirmObjects) obj.destroy();
-    this.confirmObjects = [];
-    // Return focus to the main menu (unless we're tearing the whole overlay down).
-    if (hadConfirm && this.visible) this._focus?.setObjects(this._menuButtons, true);
+    this.confirmActions = [];
+    this.confirmMessage = '';
   }
 
   hide() {
-    this._mobileMenu?.destroy();
-    this._mobileMenu = null;
-    if (this.compendiumOverlay?.visible) this.compendiumOverlay.hide();
-    if (this.helpOverlay?.visible) this.helpOverlay.hide();
-    if (this.settingsOverlay?.visible) this.settingsOverlay.hide();
-    if (this.campaignMapOverlay?.visible) this.campaignMapOverlay.hide();
-    this._hideConfirm();
-    this._teardownFocus();
-    for (const obj of this.objects) obj.destroy();
-    this.objects = [];
-    this._menuButtons = [];
-    this.visible = false;
+    this.hideForTransition();
     if (this.onResume) this.onResume();
   }
 
-  _teardownFocus() {
-    if (this._onInputActionBound) {
-      popInputScope(this);
-      this._onInputActionBound = null;
-    }
-    this._onTopChangeBound = null;
-    if (this._focus) {
-      this._focus.destroy();
-      this._focus = null;
-    }
-    this._confirmButtons = [];
+  /** Give the pad back to whatever the menu opened over (idempotent). */
+  _releaseInput() {
+    popInputScope(this);
+    this._hideConfirm();
   }
 
   /** Like hide(), but skips onResume — used before destructive transitions (Save & Exit, Abandon). */
@@ -547,11 +301,8 @@ export class PauseOverlay {
     if (this.helpOverlay?.visible) this.helpOverlay.hide();
     if (this.settingsOverlay?.visible) this.settingsOverlay.hide();
     if (this.campaignMapOverlay?.visible) this.campaignMapOverlay.hide();
-    this._hideConfirm();
-    this._teardownFocus();
-    for (const obj of this.objects) obj.destroy();
-    this.objects = [];
-    this._menuButtons = [];
+    this._releaseInput();
+    this.menuActions = [];
     this.visible = false;
   }
 }

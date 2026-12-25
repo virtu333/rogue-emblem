@@ -144,8 +144,8 @@ test('a recruit who joins and falls in the same battle can be revived at the chu
   await expect(church).toBeVisible();
   const revive = church.getByRole('button', { name: /^Daska · Archer · Revive/ });
   await expect(revive).toBeEnabled();
-  // A clear sun has nothing to lift: the Kindle button never reads "−0 shadow".
-  await expect(church.getByRole('button', { name: /^Kindle/ })).not.toContainText('−0');
+  // A clear sun has nothing to lift: no Kindle is offered.
+  await expect(church.getByRole('button', { name: /^Kindle/ })).toHaveCount(0);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/church-revive-recruit-1280x800.png` });
   await revive.click();
   const confirm = page.getByRole('dialog', { name: 'Revive Daska?' });

@@ -1,6 +1,7 @@
 import './utils/storageGuard.js';
 import { showUpdateToast } from './ui/UpdateToast.js';
 import { installAchievementToasts } from './ui/AchievementToast.js';
+import { restoreAccountAchievements } from './engine/AchievementStore.js';
 import { ownRecoveryInput, installDOMDragRelease } from './utils/domInputBoundary.js';
 import { UI_PALETTE } from './utils/uiStyles.js';
 import { installAudioRecovery } from './utils/audioRecovery.js';
@@ -47,6 +48,8 @@ import { installSaveLifecycle } from './utils/saveLifecycle.js';
 import { installAndroidBackButton } from './utils/androidBackButton.js';
 import { nativeCapacitor, startNativeSaveMirror } from './utils/nativeSaveMirror.js';
 import { GAME_TITLE } from './utils/gameIdentity.js';
+import { setWornOutfitSource } from './ui/lordOutfitArt.js';
+import { setStillRoot } from './utils/motionRoot.js';
 
 // Module-level cloud state accessible by scenes via import
 export let cloudState = null;
@@ -61,6 +64,10 @@ const startupFlags = getStartupFlags();
 applyPortraitQuery();
 installPortraitUi();
 if (startupFlags.isMobile) document.documentElement.classList.add('touch-ui');
+// Reduce motion reaches the page's own stylesheets through one root class
+// (utils/motionRoot): set here from the saved setting (else the device's) for the sign-in
+// gate, then kept in step with the settings once Boot has them.
+setStillRoot(readAuthReducedMotion());
 // Desktop only (the Mac playtest report): Press Start 2P on whole device pixels
 // (Retina, browser zoom), and smooth downsampling for supersampled canvas text.
 // Touch builds keep the playtested phone sizes and sampling. Presentation only.
@@ -495,6 +502,7 @@ function bootGame(user) {
   installBootWatchdog();
 
   if (user) {
+    restoreAccountAchievements(user.id); // what it left here at sign-out, before a slot loads
     cloudState = {
       userId: user.id,
       displayName: user.user_metadata?.display_name || 'Player',
@@ -540,6 +548,9 @@ function bootGame(user) {
   };
 
   window[GAME_INSTANCE_KEY] = new Phaser.Game(config);
+  // The Wardrobe: portraits and map sprites read what the open slot's lords wear.
+  const game = window[GAME_INSTANCE_KEY];
+  setWornOutfitSource((lordName) => game.registry?.get?.('meta')?.wornLordOutfit?.(lordName));
   enableSceneVeil();
   installDOMDragRelease(window[GAME_INSTANCE_KEY]);
   startupViewportGuard.reconcileNow('phaser_boot_complete');

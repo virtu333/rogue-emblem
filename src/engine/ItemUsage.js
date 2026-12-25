@@ -57,3 +57,12 @@ export function itemUsageShort(item) {
   if (item?.type === 'Staff') return casts > 0 ? plural(casts, 'cast', 'casts') : '';
   return strikes > 0 ? plural(strikes, 'strike', 'strikes') : '';
 }
+
+/** What a consumable used from the Roster just did: "Edric healed 10 HP (17/21)." */
+export function usedItemText(unit, item, hpBefore) {
+  const healed = Math.max(0, (unit?.currentHP || 0) - (hpBefore || 0));
+  if (healed > 0) return `${unit.name} healed ${healed} HP (${unit.currentHP}/${unit.stats.HP}).`;
+  if (['cure', 'cureHeal'].includes(item?.effect))
+    return `${unit.name} is cured of every condition.`;
+  return `${unit?.name || 'The unit'} used ${item?.name || 'the item'}.`;
+}

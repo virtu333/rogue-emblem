@@ -205,7 +205,12 @@ for (const view of VIEWS) {
       await dialog.locator('.mu-tabs button', { hasText: 'Economy' }).click();
       const chest = dialog.locator('[data-upgrade="starting_gold"]');
       await chest.click();
-      await expect(dialog.locator('.mu-head .ia-icon')).toHaveAttribute('data-size', '64');
+      // A phone held sideways keeps the detail's head small (compactDetailLayout), so the
+      // upgrade's words have the room; a desktop shows the large icon.
+      await expect(dialog.locator('.mu-head .ia-icon')).toHaveAttribute(
+        'data-size',
+        view.desktop ? '64' : '32',
+      );
       await dialog.locator('.mu-buy').click();
       await expect(dialog.locator('.mu-stamp')).toHaveText(/Tier I/i);
       await expect(chest.locator('.ia-icon')).toHaveAttribute('data-rim', 'fine');
@@ -294,7 +299,7 @@ for (const view of VIEWS) {
       await expect(cards.nth(0).locator('.re-item-tag')).toHaveText(['Crit 30']);
       await expect(cards.nth(0).locator('.ch-lines')).not.toContainText('Critical specialist');
       await expect(cards.nth(2).locator('.re-item-base')).toHaveText('Legend Sword');
-      await expect(cards.nth(2).locator('.re-item-tag')).toHaveText(['+5 DEF']);
+      await expect(cards.nth(2).locator('.re-item-tag')).toHaveText(['+5 DEF', 'One per run']);
       await expect(cards.nth(1).locator('.re-item-keys')).toHaveCount(0);
       await cards.nth(2).click();
       await expect(cards.nth(2)).toHaveAttribute('aria-pressed', 'true');

@@ -13,6 +13,7 @@ import {
   PROLOGUE_ROUTES,
 } from '../src/engine/PrologueRouting.js';
 import { getSlotSummary } from '../src/engine/SlotManager.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const fresh = (prologue = 'none') => ({
   slot: 1,
@@ -98,20 +99,15 @@ describe('routeForBeginRun', () => {
 });
 
 describe('the slot summary carries the prologue state', () => {
-  const store = new Map();
-  const ls = {
-    getItem: (k) => store.get(k) ?? null,
-    setItem: (k, v) => store.set(k, String(v)),
-    removeItem: (k) => store.delete(k),
-  };
+  const ls = createFakeStorage();
 
   it('reads meta.prologue.state, and none for an old save', () => {
     const prev = globalThis.localStorage;
     Object.defineProperty(globalThis, 'localStorage', { value: ls, writable: true });
     try {
-      store.set('emblem_rogue_slot_2_meta', JSON.stringify({ totalValor: 0 }));
+      ls.setItem('emblem_rogue_slot_2_meta', JSON.stringify({ totalValor: 0 }));
       expect(getSlotSummary(2)?.prologue).toBe('none');
-      store.set(
+      ls.setItem(
         'emblem_rogue_slot_2_meta',
         JSON.stringify({ totalValor: 0, prologue: { state: 'complete', grantPaid: true } }),
       );

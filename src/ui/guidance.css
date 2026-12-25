@@ -93,8 +93,6 @@
     transform: none;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .re-guide {
-    animation: none;
-  }
+:where(html.re-still) .re-guide {
+  animation: none;
 }

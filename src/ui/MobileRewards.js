@@ -1,3 +1,4 @@
+import { rewardDetailText } from './rewardDetailText.js';
 import { forgeChangeSections, forgeImpactSegments } from './itemDecisionText.js';
 import {
   changeLine,
@@ -52,8 +53,12 @@ import { playRewardReveal, rewardRevealPending } from './rewardReveal.js';
 import { rewardRerollButtonState } from './rewardRerollButton.js';
 import { itemIcon, itemHero } from './itemIcons.js';
 import { itemKeywordRow } from './itemKeywordChips.js';
+import { isOnePerRunWeapon } from '../engine/LegendaryOwnership.js';
+
 import { itemKeywords, itemBaseLineFor } from '../engine/ItemKeywords.js';
 import { lotteryCardLine } from '../engine/LotteryLoot.js';
+
+const ONE_PER_RUN_NOTE = 'One per run: once you hold it, no other copy turns up this run.';
 const node = (tag, text, cls = '') => {
   const el = document.createElement(tag);
   el.className = cls;
@@ -114,7 +119,7 @@ export class MobileRewards {
     return b;
   }
   open() {
-    if (this.visible || this.scene._lootResolving || this.scene._lootCleanedUp) return;
+    if (this.visible) return;
     this.visible = true;
     this.previousFocus = document.activeElement;
     this.overlayToken = pushOverlay(this.overlayScene, {
@@ -144,7 +149,6 @@ export class MobileRewards {
       }
     });
     document.getElementById('game-wrapper').append(this.root);
-    for (const obj of this.controller.lootGroup) obj.setVisible(false);
     pushInputScope(this, (action, payload) => {
       if (action === InputAction.PAUSE) this.openReference('Menu');
       // L2 reads the card under the cursor in full (the pad's long press).
@@ -272,7 +276,7 @@ export class MobileRewards {
           ? 'The gold reward pays more.'
           : 'Pass on the remaining rewards and add this gold to your vault.'
         : c.item
-          ? scene._getLootTooltipText(c, c.item)
+          ? rewardDetailText(scene.gameData, c, c.item)
           : 'Gold is added to your vault. Team XP is shared with your roster.';
     // The spoils as cards: art, rarity frame, what it does, and for whom. Upright
     // they are a list that scrolls, its edges fading while there is more.
@@ -365,6 +369,9 @@ export class MobileRewards {
     notes.setAttribute('aria-label', 'Notes');
     // The chosen item's story, as the shop and roster tell it.
     if (c?.item?.lore) notes.append(node('p', c.item.lore, 'ch-reward-lore'));
+    // A phone's card can clip its tag row: the one-per-run rule is said here in full.
+    if (c?.type === 'weapon' && isOnePerRunWeapon(c.item))
+      notes.append(node('p', ONE_PER_RUN_NOTE, 'ch-reward-rule'));
     appendItemArtDetails(notes, c?.item, scene.gameData.weaponArts?.arts || [], {
       openHelp: (title, blocks) => {
         if (this.child || this.busy) return;

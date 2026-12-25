@@ -34,6 +34,7 @@ import {
 import { contractChipModel, owedContractChipModel } from './eventMenuModel.js';
 import { riteChipModel } from './riteModel.js';
 import { riteNoteContent } from './RiteView.js';
+import { showRunGold } from './countUp.js';
 
 const ECLIPSE_TOAST_MS = 4200;
 // How long an event's change to the route (a new road, a redrawn place) stays ringed.
@@ -84,7 +85,6 @@ export class NodeMapMenu {
         s._colosseumLoading ||
         s.rosterOverlay?.visible ||
         s.pauseOverlay?.visible ||
-        s.settingsOverlay?.visible ||
         // The Eclipse card is read over the loom it explains.
         (hasOpenOverlay(s) && !isTopOverlay(s, this._eclipseCard?.surface?.token)) ||
         s.isTransitioning ||
@@ -147,6 +147,27 @@ export class NodeMapMenu {
     return available;
   }
 
+  /**
+   * Keep the selection on the road ahead. Nothing selected yet, or the stop the party has just
+   * finished (a shop, church or ruins it may still re-enter): the next stop is selected, so the
+   * gold button travels on. Once per stop: a player who taps the finished stop keeps it.
+   */
+  _selectOnward(nodes, available) {
+    const rm = this.scene.runManager;
+    const onward = new Set(rm.getAvailableNodes().map((n) => n.id));
+    const first = nodes.find((n) => onward.has(n.id))?.id;
+    if (!nodes.some((n) => n.id === this.selected))
+      this.selected = first || nodes.find((n) => available.has(n.id))?.id || nodes[0]?.id;
+    if (
+      this.selected === rm.currentNodeId &&
+      this._leftStop !== this.selected &&
+      rm.canReenterService?.(this.selected)
+    ) {
+      this._leftStop = this.selected;
+      if (first) this.selected = first;
+    }
+  }
+
   render() {
     const s = this.scene,
       rm = s.runManager,
@@ -159,8 +180,7 @@ export class NodeMapMenu {
     const pendingFalls = new Set(
       (eclipse?.unseen || []).map((n) => n.id).filter((id) => !this._playedFalls.has(id)),
     );
-    if (!nodes.some((n) => n.id === this.selected))
-      this.selected = nodes.find((n) => available.has(n.id))?.id || nodes[0]?.id;
+    this._selectOnward(nodes, available);
     const focus = this.root.contains(document.activeElement)
       ? document.activeElement.dataset.node
       : null;
@@ -191,9 +211,12 @@ export class NodeMapMenu {
     const header = element('header', null, 're-header re-loom-header');
     const meta = element('div', null, 're-loom-meta');
     if (eclipse) meta.append(createEclipseMedallion(eclipse, () => this._openEclipse()));
-    meta.append(
-      element('span', `${Number(rm.gold || 0).toLocaleString('en-US')} G`, 're-loom-gold'),
-    );
+    // The coin is the chip's own ::before; the number counts in a span of its own.
+    const gold = element('span', null, 're-loom-gold');
+    const goldValue = element('span');
+    gold.append(goldValue);
+    showRunGold(goldValue, rm, (n) => `${n.toLocaleString('en-US')} G`);
+    meta.append(gold);
     meta.append(
       element(
         'span',
@@ -533,6 +556,8 @@ export class NodeMapMenu {
               : `Re-enter ${selected?.type === 'church' ? 'church' : 'shop'}`
             : 'Travel';
     this.travel.replaceChildren(element('span', label));
+    // Going back into a finished stop is never the way on: the gold is for Travel.
+    this.travel.classList.toggle('re-btn--primary', !(shopOpen && !eventReturn && !contractHold));
     // A long label ("Return to the event") steps down a size rather than wrapping.
     this.travel.classList.toggle('is-long', label.length > 16);
     const enabled = !!rm.pendingBattleReward || available.has(this.selected);

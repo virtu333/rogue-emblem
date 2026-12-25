@@ -31,6 +31,7 @@ import { HeadlessBattle } from './harness/HeadlessBattle.js';
 import { loadFixture } from './fixtures/battles/index.js';
 import { installSeed, restoreMathRandom } from '../sim/lib/SeededRNG.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const data = loadGameData();
 const ROOT = join(import.meta.dirname, '..');
@@ -39,12 +40,8 @@ const harnessSource = readFileSync(join(ROOT, 'tests/harness/HeadlessBattle.js')
 
 let store;
 beforeEach(() => {
-  store = new Map();
-  vi.stubGlobal('localStorage', {
-    getItem: (k) => store.get(k) ?? null,
-    setItem: (k, v) => store.set(k, String(v)),
-    removeItem: (k) => store.delete(k),
-  });
+  store = createFakeStorage();
+  vi.stubGlobal('localStorage', store);
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -306,11 +303,13 @@ describe("Watcher's Grace: +1 Vision on every boss map, unspent it fades", () =>
     const rm = hold(startRun(), 'watchers_grace');
     const charges = rm.visionChargesRemaining;
     rm.beginBattleInProgress(bossOf(rm).id, { isBoss: true });
-    store.set('emblem_rogue_slot_1_run', JSON.stringify(rm.toJSON()));
+    store.setItem('emblem_rogue_slot_1_run', JSON.stringify(rm.toJSON()));
     expect(rm.revertBattleInProgressToEntry()).toBe(true);
     expect(rm.visionChargesRemaining).toBe(charges);
     expect(clearBattleInProgressInSave(null, 1).ok).toBe(true);
-    expect(JSON.parse(store.get('emblem_rogue_slot_1_run')).visionChargesRemaining).toBe(charges);
+    expect(JSON.parse(store.getItem('emblem_rogue_slot_1_run')).visionChargesRemaining).toBe(
+      charges,
+    );
   });
 
   it('a resume never grants twice: the flag rides the save, the scene begins only fresh', () => {

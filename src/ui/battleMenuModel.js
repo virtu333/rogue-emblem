@@ -28,6 +28,26 @@ export function isObjectiveCommand(row) {
   return Boolean(row) && !row.disabled && OBJECTIVE_COMMAND_IDS.includes(row.id);
 }
 
+/**
+ * A unit's commands in the order they matter: what wins the battle or can be done only
+ * here, then what the unit does to a foe or for an ally, then its gear and small moves,
+ * Wait last. An id not named here keeps its place among the middle ones.
+ */
+const FIRST_COMMANDS = ['seize', 'escape', 'talk', 'unweave'];
+const DEED_COMMANDS = ['attack', 'weaponArt', 'staff', 'dance', 'ability', 'smash', 'capture'];
+const LAST_COMMANDS = ['item', 'equip', 'trade', 'swap', 'shove', 'pull', 'break', 'promote', 'reclass', 'wait']; // prettier-ignore
+
+/** `commands` ([{ id }]) in that order; a greyed deed follows the ones that can be done. */
+export function inCommandOrder(commands, isBlocked = () => false) {
+  const rank = ({ id }) => {
+    if (FIRST_COMMANDS.includes(id)) return FIRST_COMMANDS.indexOf(id);
+    if (DEED_COMMANDS.includes(id)) return (isBlocked(id) ? 200 : 100) + DEED_COMMANDS.indexOf(id);
+    if (LAST_COMMANDS.includes(id)) return 400 + LAST_COMMANDS.indexOf(id);
+    return 300;
+  };
+  return [...commands].sort((a, b) => rank(a) - rank(b));
+}
+
 /** Normalise one row (every field present, so renderers never guess). */
 export function menuRow({
   id,

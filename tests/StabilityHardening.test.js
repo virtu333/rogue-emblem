@@ -2,16 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // --- localStorage mock ---
-const store = {};
-const localStorageMock = {
-  getItem: vi.fn((key) => (Object.prototype.hasOwnProperty.call(store, key) ? store[key] : null)),
-  setItem: vi.fn((key, val) => {
-    store[key] = String(val);
-  }),
-  removeItem: vi.fn((key) => {
-    delete store[key];
-  }),
-};
+const localStorageMock = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', { value: localStorageMock, writable: true });
 
 // --- Mocks ---
@@ -46,6 +37,7 @@ vi.mock('../src/utils/startupTelemetry.js', () => ({ markStartup: mocked.markSta
 
 import { fetchAllToLocalStorage, __resetCloudSyncStatusForTests } from '../src/cloud/CloudSync.js';
 import { BattleScene } from '../src/scenes/BattleScene.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 // --- Helpers ---
 
@@ -292,7 +284,7 @@ describe('Fix 2: handleSelectedClick null guard', () => {
 
 describe('Fix 3: CloudSync localStorage guards', () => {
   beforeEach(() => {
-    for (const key of Object.keys(store)) delete store[key];
+    localStorageMock.clear();
     localStorageMock.getItem.mockClear();
     localStorageMock.setItem.mockClear();
     localStorageMock.removeItem.mockClear();
@@ -356,7 +348,7 @@ describe('Fix 3: CloudSync localStorage guards', () => {
 
 describe('Fix 4: fetchAllToLocalStorage returns rejectedCount', () => {
   beforeEach(() => {
-    for (const key of Object.keys(store)) delete store[key];
+    localStorageMock.clear();
     localStorageMock.getItem.mockClear();
     localStorageMock.setItem.mockClear();
     localStorageMock.removeItem.mockClear();

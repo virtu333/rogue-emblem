@@ -141,7 +141,6 @@ export class PromotionController {
     // One path and no Oath to pick: nothing to choose. With two or more Oaths open,
     // the chooser opens anyway so the player picks the deed the unit swears on.
     const oathChoice =
-      hasDOMHost() &&
       promotionOathCandidates(unit, scene.gameData.deeds, scene.gameData.skills).length > 1;
     if (targets.length === 1 && !oathChoice) {
       promotedClassData = targets[0];
@@ -251,7 +250,8 @@ export class PromotionController {
         if (!isCurrentBattleSession(scene, session)) return true;
       }
       if (!riteShown) {
-        // Canvas fallback: banner, then the gains as a level-up style popup.
+        // No rite (its preview or its card failed): a banner over the map, then the gains
+        // on the plain result sheet.
         await scene.showPromotionBanner(unit, promotedClassData.name);
         if (!isCurrentBattleSession(scene, session)) return true;
         const gains = { gains: { ...promotionBonuses }, newLevel: 1 };

@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
+  cpuBusy,
+  cpuTimes,
   nearTimeoutLines,
   summarizeDurations,
   summaryMarkdown,
@@ -97,5 +99,26 @@ describe('e2e duration report', () => {
     expect(report.nearTimeout).toEqual([]);
     expect(nearTimeoutLines(report)).toEqual([]);
     expect(summaryMarkdown(report)).not.toContain('Near their timeout');
+  });
+
+  it("reads the CPUs' busy share between two snapshots, over every core", () => {
+    const core = (user, sys, idle) => ({ times: { user, nice: 0, sys, idle, irq: 0 } });
+    const before = cpuTimes([core(1_000, 500, 8_500), core(2_000, 0, 8_000)]);
+    // Core one: 3,000 busy of 4,000 more; core two: 500 busy of 4,000 more.
+    const after = cpuTimes([core(3_500, 1_000, 9_500), core(2_400, 100, 11_500)]);
+    expect(before).toEqual({ cores: 2, busy: 3_500, total: 20_000 });
+    expect(cpuBusy(before, after)).toEqual({ cores: 2, busy: 0.44 });
+    expect(cpuBusy(after, after)).toBeNull();
+  });
+
+  it('names the busy share in the job summary when it was measured', () => {
+    const report = summarizeDurations([result('a.spec.js', 'one', 60_000)], {
+      lane: 'smoke',
+      wallMs: 60_000,
+      cpu: { cores: 4, busy: 0.72 },
+    });
+    expect(summaryMarkdown(report)).toContain('CPUs 72% busy (4 cores)');
+    const unmeasured = summarizeDurations([result('a.spec.js', 'one', 60_000)], { lane: 'smoke' });
+    expect(summaryMarkdown(unmeasured)).not.toContain('CPUs');
   });
 });

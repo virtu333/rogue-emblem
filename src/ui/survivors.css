@@ -156,10 +156,9 @@
     opacity: 0.9;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .dbd-vignette.is-low:not(.is-hurt) {
-    animation: dbd-low-pulse 1.1s ease-in-out infinite alternate;
-  }
+/* Reduce motion is the game's one switch, mirrored onto the root as html.re-still */
+:where(html:not(.re-still)) .dbd-vignette.is-low:not(.is-hurt) {
+  animation: dbd-low-pulse 1.1s ease-in-out infinite alternate;
 }
 @keyframes dbd-low-pulse {
   to {
@@ -322,11 +321,9 @@
   font: var(--re-t-label);
   color: var(--re-muted);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .dbd-xp-fill,
-  .dbd-boss-fill {
-    transition: width 0.15s linear;
-  }
+:where(html:not(.re-still)) .dbd-xp-fill,
+:where(html:not(.re-still)) .dbd-boss-fill {
+  transition: width 0.15s linear;
 }
 .dbd-result-head .dbd-face {
   display: block;

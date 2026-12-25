@@ -14,6 +14,7 @@ import {
   fallToastText,
   isEclipseActive,
   kindleBlock,
+  kindleOffered,
   kindlePrice,
   kindleResult,
   laneKind,
@@ -21,7 +22,6 @@ import {
   nodeFallThreshold,
   normalizeEclipseState,
   projectedMeterGain,
-  turnsBeforeShadow,
 } from '../src/engine/EclipseSystem.js';
 import { generateNodeMap } from '../src/engine/NodeMapGenerator.js';
 import { createSeededRng } from '../src/engine/BlessingEngine.js';
@@ -125,11 +125,6 @@ describe('shadow gain (victory commit and HUD projection)', () => {
     expect(computeShadowGain({ turnsTaken: 9, par: 9, difficultyId: 'lunatic' }, hot)).toBe(5);
     expect(computeShadowGain({ turnsTaken: 30, par: 9, difficultyId: 'lunatic' }, hot)).toBe(9);
     expect(computeShadowGain({ turnsTaken: 9, par: 9, difficultyId: 'normal' }, hot)).toBe(3);
-  });
-
-  it('counts the turns left before the projection rises', () => {
-    expect(turnsBeforeShadow({ turnsTaken: 2, par: 9 }, config)).toBe(4);
-    expect(turnsBeforeShadow({ turnsTaken: 6, par: 9 }, config)).toBe(0);
   });
 });
 
@@ -611,6 +606,15 @@ describe('Kindle', () => {
     const low = kindleResult({ ...base, state: state(5), gold: 5000 });
     expect(low.state.shadow).toBe(0);
     expect(low.removed).toBe(5);
+  });
+
+  it('is offered only once half of what it lifts is there to lift, or where it was bought', () => {
+    const offered = (st) => kindleOffered({ state: st, config, nodeId: base.nodeId });
+    expect(offered(state(0))).toBe(false);
+    expect(offered(state(3))).toBe(false); // the first battle's shadow
+    expect(offered(state(4))).toBe(true); // kindleAmount is 8
+    expect(offered(state(0, 0, { kindledNodeIds: [base.nodeId] }))).toBe(true);
+    expect(offered(state(0, 0, { kindledNodeIds: ['elsewhere'] }))).toBe(false);
   });
 
   it('refuses a clear sun, a poor purse or a disabled clock', () => {

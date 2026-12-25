@@ -86,3 +86,123 @@
 .mr-sheet button[aria-selected='true'] {
   box-shadow: inset 2px 0 0 var(--re-accent);
 }
+
+/* ───────── Plates (kit v2): a lit face, a pixel dither, a gilt inner frame ─────────
+   Every floating plate (compact menus, the pause plate, the story dialogue) shares one
+   face: light from the upper left, the lower edge in shade, a 2px dither like the
+   painted plates, and a bronze frame set 4px inside the border with reinforced corners.
+   Bronze, never bright gold: gold means the player's own choices. Visual-only: no
+   metric, tap target or layout changes. */
+:root {
+  --re-key-light: radial-gradient(130% 90% at 0% 0%, rgba(255, 230, 190, 0.075), transparent 60%);
+  --re-plate-shade: linear-gradient(
+    180deg,
+    rgba(255, 230, 190, 0.035),
+    transparent 38%,
+    rgba(7, 6, 11, 0.3)
+  );
+  --re-dither: conic-gradient(
+    rgba(255, 240, 210, 0.024) 25%,
+    transparent 0 50%,
+    rgba(255, 240, 210, 0.024) 0 75%,
+    transparent 0
+  );
+  --re-frame-line: rgba(179, 112, 44, 0.45);
+  --re-plate-bevel:
+    inset 1px 1px 0 rgba(255, 230, 190, 0.08), inset -1px -1px 0 rgba(7, 6, 11, 0.45);
+  --re-plate-drop: 0 14px 34px rgba(7, 6, 11, 0.6);
+  /* Four L brackets, 2px thick, at the frame's corners. */
+  --re-corner-len: 10px;
+  --re-corners:
+    linear-gradient(var(--re-gilt), var(--re-gilt)) left top / var(--re-corner-len) 2px no-repeat,
+    linear-gradient(var(--re-gilt), var(--re-gilt)) left top / 2px var(--re-corner-len) no-repeat,
+    linear-gradient(var(--re-gilt), var(--re-gilt)) right top / var(--re-corner-len) 2px no-repeat,
+    linear-gradient(var(--re-gilt), var(--re-gilt)) right top / 2px var(--re-corner-len) no-repeat,
+    linear-gradient(var(--re-gilt), var(--re-gilt)) left bottom / var(--re-corner-len) 2px no-repeat,
+    linear-gradient(var(--re-gilt), var(--re-gilt)) left bottom / 2px var(--re-corner-len) no-repeat,
+    linear-gradient(var(--re-gilt), var(--re-gilt)) right bottom / var(--re-corner-len) 2px
+      no-repeat,
+    linear-gradient(var(--re-gilt), var(--re-gilt)) right bottom / 2px var(--re-corner-len)
+      no-repeat;
+}
+.re-compact-menu,
+.mp-panel,
+.re-dialogue .re-panel {
+  background-image: var(--re-key-light), var(--re-plate-shade), var(--re-dither);
+  background-size:
+    auto,
+    auto,
+    2px 2px;
+  box-shadow: var(--re-plate-bevel), var(--re-plate-drop);
+  outline: 1px solid var(--re-frame-line);
+  outline-offset: -4px;
+}
+.mp-panel,
+.re-dialogue .re-panel {
+  position: relative;
+}
+.re-compact-menu::after,
+.mp-panel::after,
+.re-dialogue .re-panel::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  background: var(--re-corners);
+  pointer-events: none;
+}
+/* A full-screen menu: the same light falls across the screen, and the dither. */
+.re-live-menu:not(.re-compact-menu, .re-dialogue) {
+  background-image:
+    radial-gradient(90% 55% at 0% 0%, rgba(255, 230, 190, 0.05), transparent 70%),
+    linear-gradient(180deg, transparent 55%, rgba(7, 6, 11, 0.45)), var(--re-dither);
+  background-size:
+    auto,
+    auto,
+    2px 2px;
+}
+/* Cards and plain buttons: a raised face, lit on top, shaded below; pressed sinks. */
+.re-card,
+.re-btn:not(.re-btn--primary, .re-btn--quiet, [aria-pressed='true'], .is-active) {
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 230, 190, 0.045),
+    transparent 45%,
+    rgba(7, 6, 11, 0.2)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 230, 190, 0.06),
+    inset 0 -1px 0 rgba(7, 6, 11, 0.4);
+}
+.re-btn:not(.re-btn--primary, :disabled):active {
+  box-shadow:
+    inset 0 2px 0 rgba(7, 6, 11, 0.55),
+    inset 0 -1px 0 rgba(255, 230, 190, 0.05);
+}
+
+/* A section heading inside a menu: a bronze lozenge, the label, a rule fading right. */
+.re-sec {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0 2px;
+  font: var(--re-pf-8, 8px) / 1.6 var(--re-pixel);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--re-parchment-dim);
+}
+.re-sec::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background: var(--re-gilt);
+  box-shadow: 0 0 0 1px var(--re-gilt-lo);
+}
+.re-sec::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--re-gilt-lo), transparent);
+}

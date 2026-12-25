@@ -75,6 +75,8 @@ const FOLLOW_THROUGH = [
   'guide_objective_changed',
   'guide_specialist_dance',
   'guide_specialist_flyer',
+  'guide_canto',
+  'guide_first_shadow',
   'guide_armor',
 ];
 
@@ -116,7 +118,7 @@ describe('the notes', () => {
       'Knights shrug off swords. Magic hits RES.',
     );
     expect(guidanceText('guide_prepare', { hurt: { name: 'Bram' } })).toBe(
-      "Bram ended that battle badly hurt. HP carries between battles: staves refill, consumables don't. Roster › Item heals now, or a church or ruins Rest heals everyone.",
+      "Bram ended that battle badly hurt. HP carries between battles: staves refill, consumables don't. Roster › Equipment heals now, or a church or ruins Rest heals everyone.",
     );
     expect(guidanceText('guide_specialist_dance', { unit: { name: 'Lyre' } })).toMatch(
       /^Lyre dances: move next to an ally who has already acted and choose Dance/,
@@ -251,6 +253,36 @@ describe('guide_prepare: the route map after a battle that left someone below ha
   });
 });
 
+describe('guide_first_shadow: the first shadow on the medal', () => {
+  const scene = ({ shadow = 3, active = true, mode = 'standard' } = {}) => ({
+    ...slot(),
+    runManager: { mode, eclipse: { shadow }, isEclipseActive: () => active },
+  });
+  const show = async (s, pending = {}) => {
+    vi.mocked(showMinorHint).mockClear();
+    s._pendingNodeMapHints = pending;
+    s.sys = { isActive: () => true };
+    s._sceneLifecycleGeneration = 1;
+    await NodeMapScene.prototype._showPendingNodeMapHints.call(s, 1);
+    return vi.mocked(showMinorHint).mock.calls.map((call) => call[1]);
+  };
+
+  it('is said once, on the first map with shadow', async () => {
+    const s = scene();
+    expect(await show(s)).toEqual([guidanceText('guide_first_shadow')]);
+    expect(await show(s)).toEqual([]);
+  });
+
+  it('not under a clear sun, with the clock off, in the prologue, or after a fall taught it', async () => {
+    expect(await show(scene({ shadow: 0 }))).toEqual([]);
+    expect(await show(scene({ active: false }))).toEqual([]);
+    expect(await show(scene({ mode: 'prologue' }))).toEqual([]);
+    const fell = scene();
+    fell.hints.markSeen('eclipse_first_fall');
+    expect(await show(fell)).toEqual([]);
+  });
+});
+
 function battleScene({ guidance = 'full', ...overrides } = {}) {
   const s = slot({ guidance });
   const edric = { name: 'Edric', faction: 'player', isCommander: true, isLord: true, col: 1, row: 1, currentHP: 20, stats: { HP: 20, DEF: 5 }, proficiencies: [{ type: 'Sword' }], inventory: [] }; // prettier-ignore
@@ -378,5 +410,24 @@ describe('guide_armor: the first blade forecast on armour, on the forecast itsel
     const off = battleScene({ guidance: 'off' });
     off.scene._guidance = off.g;
     expect(lesson(off.scene, knight, sword)).toBeNull();
+  });
+});
+
+describe("guide_canto: a rider's extra move is offered for the first time", () => {
+  const rider = () => ({ name: 'Rowan', faction: 'player', hasActed: true, col: 4, row: 2, currentHP: 18, stats: { HP: 18, DEF: 6 }, proficiencies: [{ type: 'Lance' }], inventory: [] }); // prettier-ignore
+
+  it('shows on the choice of tile, holds though the rider has acted, once per slot', () => {
+    const unit = rider();
+    const { g, scene } = battleScene({ battleState: 'CANTO_MOVING', selectedUnit: unit });
+    const note = g.pick();
+    expect(note).toMatchObject({ id: 'guide_canto', anchor: unit });
+    expect(guidanceText(note.id, note.context)).toMatch(/^Rowan can still ride after acting/);
+    g.scope = { unit, kind: 'unit', turn: 3 };
+    expect(g.scopeHolds()).toBe(true);
+    scene.battleState = 'PLAYER_IDLE';
+    expect(g.scopeHolds()).toBe(false);
+    scene.battleState = 'CANTO_MOVING';
+    scene.hints.markSeen('guide_canto');
+    expect(g.pick()).toBeNull();
   });
 });

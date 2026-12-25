@@ -55,7 +55,7 @@ import { ignoreRepeatedActivation } from '../utils/domInputBoundary.js';
 import { DOM_INPUT_EVENTS } from '../utils/domUI.js';
 import { battleItemBrief, battleItemSummary, ITEM_ACTION_NOTE } from './battleItemSummary.js';
 import { BattlefieldLab, battlefieldLabEnabled } from './BattlefieldLab.js';
-import { createHealthBar } from './healthBar.js';
+import { createHealthBar, hpTextColor } from './healthBar.js';
 import { healthBarsBadge } from '../engine/RevivalStones.js';
 import { textureImageSource } from './textureImageSource.js';
 import { hasInputFocus, pushInputScope, popInputScope } from '../utils/inputFocus.js';
@@ -66,6 +66,7 @@ import { relocatePrompt } from '../engine/StaffRelocation.js';
 import { pc98PortraitElement, portraitFaction, portraitIdForUnit, usePc98 } from './portraitArt.js';
 import { equippedBadgeElement, EQUIPPED_MARKER } from './equippedBadge.js';
 import { itemIcon } from './itemIcons.js';
+import { hideWhileFits } from './scrollEdgeCue.js';
 import { plannedWeaponUsesNote, weaponUsesShort } from '../engine/ItemKeywords.js';
 
 // A horizontal swipe this long (and clearly more horizontal than vertical)
@@ -94,7 +95,7 @@ const HINTS = {
   UNIT_MOVING: 'Moving…',
   UNIT_SELECTED: 'Tap a highlighted tile to move.',
   UNIT_ACTION_MENU: 'Choose an action for this unit.',
-  CANTO_MOVING: 'Tap a tile to reposition, or choose Menu to finish.',
+  CANTO_MOVING: 'Tap a blue tile to ride on, or finish here.',
   CANTO_CONFIRM: 'Wait to end the turn here, or Back to choose another tile.',
   ENEMY_PHASE: 'Enemy turn',
   COMBAT_RESOLVING: 'Resolving combat…',
@@ -262,11 +263,19 @@ export function uprightBattleRail(env = globalThis) {
   if (!root?.classList.contains('portrait-battle-capable') || !root.classList.contains('touch-ui'))
     return false;
   try {
-    return env.matchMedia?.('(orientation: portrait)')?.matches === true;
+    // One live MediaQueryList per window: the rail asks every frame, and matchMedia
+    // parses its query and allocates on each call.
+    let query = portraitQueries.get(env);
+    if (query === undefined) {
+      query = env.matchMedia?.('(orientation: portrait)') || null;
+      portraitQueries.set(env, query);
+    }
+    return query?.matches === true;
   } catch {
     return false;
   }
 }
+const portraitQueries = new WeakMap();
 
 // A unit is being moved or acted with: the upright rail gives its header to that unit
 // (portraitBattle.css hides the turn and objective row) so its commands, lists and
@@ -353,6 +362,10 @@ export class MobileBattleHUD {
     );
     this.body.addEventListener('scroll', () => this.syncScrollCues(), { passive: true });
     this.wrapper.append(this.root);
+    this._onTouchInput = (event) => this.setTouchDriven(event.pointerType === 'touch');
+    this._onKeyInput = () => this.setTouchDriven(false);
+    document.addEventListener('pointerdown', this._onTouchInput, true);
+    document.addEventListener('keydown', this._onKeyInput, true);
     for (const type of DOM_INPUT_EVENTS)
       this.root.addEventListener(type, (event) => event.stopPropagation());
     this.root.addEventListener('keyup', (event) => event.stopPropagation());
@@ -393,8 +406,7 @@ export class MobileBattleHUD {
       !s.pauseOverlay?.visible &&
       !s.unitDetailOverlay?.visible &&
       !s.visionDialog &&
-      !s.rosterOverlay?.visible &&
-      !s.lootSettingsOverlay
+      !s.rosterOverlay?.visible
     );
   }
 
@@ -511,6 +523,14 @@ export class MobileBattleHUD {
     this.sync();
   }
 
+  /**
+   * Whether the player's last input was a touch. The keyboard and pad cursor (the gold ring
+   * on the focused command) is not drawn then: on a phone it read as advice to press it.
+   */
+  setTouchDriven(touch) {
+    this.root?.classList.toggle('is-touch-driven', Boolean(touch));
+  }
+
   /** Focus a menu row's rail button: `source` is the row's item, or (older menus) its canvas row. */
   focusMenuItem(source) {
     if (!source) return;
@@ -547,6 +567,7 @@ export class MobileBattleHUD {
     const scroll = (direction) => {
       sides.scrollTop += direction * Math.max(48, sides.clientHeight * 0.75);
     };
+    const scrollControls = [];
     for (const [label, direction] of [
       ['Read above', -1],
       ['Read below', 1],
@@ -557,7 +578,11 @@ export class MobileBattleHUD {
         direction < 0 ? 'Scroll forecast up' : 'Scroll forecast down',
       );
       heading.append(control);
+      scrollControls.push(control);
     }
+    // Shown only while the forecast has more to read than fits.
+    this.forecastScroll?.destroy();
+    this.forecastScroll = hideWhileFits(sides, scrollControls);
     const forecastNote = el('ul', 'mb-detail mb-reading');
     for (const point of forecastReadingPoints(config.forecast))
       forecastNote.append(el('li', '', point));
@@ -596,7 +621,8 @@ export class MobileBattleHUD {
     for (const type of DOM_INPUT_EVENTS)
       modal.addEventListener(type, (event) => event.stopPropagation());
     const moveFocus = (delta) => {
-      const buttons = [...panel.querySelectorAll('button:not(:disabled)')];
+      // A hidden scroll button can't take focus: a step onto it would stall.
+      const buttons = [...panel.querySelectorAll('button:not(:disabled):not([hidden])')];
       const index = buttons.indexOf(document.activeElement);
       buttons[(index + delta + buttons.length) % buttons.length]?.focus({ preventScroll: true });
     };
@@ -937,6 +963,8 @@ export class MobileBattleHUD {
     popInputScope(this);
     this._stopForecastHint?.();
     this._stopForecastHint = null;
+    this.forecastScroll?.destroy();
+    this.forecastScroll = null;
     this.modal?.remove();
     this.modal = null;
     this.forecast = null;
@@ -963,8 +991,11 @@ export class MobileBattleHUD {
     const ceremony = Boolean(s._ceremonies?.isBlocking?.());
     const show =
       tutorialHint || (supported && (ceremony || this.available({ allowTurnStart: true })));
-    this.root.inert = !show || tutorialHint || turnStarting || ceremony || Boolean(this.modal);
-    this.root.setAttribute('aria-hidden', String(!show));
+    // Written only on change: this runs every frame.
+    const inert = !show || tutorialHint || turnStarting || ceremony || Boolean(this.modal);
+    if (this.root.inert !== inert) this.root.inert = inert;
+    if (this.root.getAttribute('aria-hidden') !== String(!show))
+      this.root.setAttribute('aria-hidden', String(!show));
     // The lab reserves its viewport for the entire battle, including modal/animation states.
     if (this.lab) {
       this.root.classList.toggle('bl-inactive', !show);
@@ -1141,6 +1172,7 @@ export class MobileBattleHUD {
         ),
       );
       const hpLine = el('span', 'mb-hp', `${unit.currentHP}/${unit.stats.HP} HP`);
+      hpLine.style.color = hpTextColor(unit.currentHP / Math.max(1, unit.stats.HP));
       appendHealthBarsBadge(hpLine, unit);
       this.summary.append(hpLine);
       // The Entity's two reaches: its blows stop short of where its weapons answer.
@@ -1781,6 +1813,17 @@ export class MobileBattleHUD {
     return this.button('End turn…', () => this.requestEndTurn(), `mb-end-turn ${className}`.trim());
   }
 
+  /** Canto: end the rider's turn where it stands (what Back does, in words). */
+  finishCantoButton() {
+    const s = this.scene;
+    const rider = s.selectedUnit;
+    const finish = () => {
+      if (s.battleState !== 'CANTO_MOVING' || s.selectedUnit !== rider) return;
+      s.requestCancel({ allowPause: false, cancelAction: true });
+    };
+    return this.button('Finish here', finish, 'mb-pinned-command');
+  }
+
   /**
    * The fixed dock: Danger whenever a turn is being planned. In a unit's action menu
    * the pinned command (Wait) shares the row with a compact Danger, so the dock stays
@@ -1805,17 +1848,20 @@ export class MobileBattleHUD {
     const planning =
       (['PLAYER_IDLE', 'UNIT_SELECTED'].includes(state) || isUnitMenuState(state)) &&
       s.turnManager?.currentPhase !== 'enemy';
-    this.dock.hidden = !planning && !canUseDanger(s);
+    // A rider's extra move: its way out waits where Wait does.
+    const finishing = state === 'CANTO_MOVING' && !s.isStoryInputLocked?.();
+    this.dock.hidden = !planning && !finishing && !canUseDanger(s);
     const pin = planning && pinned && this.menu ? pinned : null;
     const dockEndTurn = planning && !pin && endTurn;
-    this.dock.classList.toggle('has-pinned', Boolean(pin || dockEndTurn));
-    if (!planning && !canUseDanger(s)) return;
+    this.dock.classList.toggle('has-pinned', Boolean(pin || dockEndTurn || finishing));
+    if (!planning && !finishing && !canUseDanger(s)) return;
+    if (finishing) this.dock.append(this.finishCantoButton());
     if (pin) this.dock.append(this.menuButton(this.menu, pin, 'mb-pinned-command'));
     else if (dockEndTurn) this.dock.append(this.endTurnButton('mb-pinned-command'));
     if (canUseDanger(s))
       this.dock.append(
         this.dangerToggle({
-          compact: Boolean(pin || dockEndTurn),
+          compact: Boolean(pin || dockEndTurn || finishing),
           viaEvent: !isUnitMenuState(state),
         }),
       );
@@ -1894,6 +1940,8 @@ export class MobileBattleHUD {
   destroy() {
     this.help?.destroy();
     this.disposeSpeedHold?.();
+    document.removeEventListener('pointerdown', this._onTouchInput, true);
+    document.removeEventListener('keydown', this._onKeyInput, true);
     this.lab?.destroy();
     this.restoreLabels();
     this.hideForecast();

@@ -62,7 +62,6 @@ test.describe('phone', () => {
     page.on('pageerror', (e) => errors.push(e.message));
     await ready(page, PHONE);
     const rail = page.getByRole('complementary', { name: 'Battle commands' });
-    await rail.getByRole('button', { name: 'Auto-place', exact: true }).tap();
     // One unit waits, so waiting is kept as well as placement.
     await battle(page, 's._formation.unplace(4);');
     const before = await snapshot(page);
@@ -104,7 +103,6 @@ test.describe('phone', () => {
   test("a placed unit's menu opens the Roster on that unit", async ({ page }) => {
     await ready(page, PHONE);
     const rail = page.getByRole('complementary', { name: 'Battle commands' });
-    await rail.getByRole('button', { name: 'Auto-place', exact: true }).tap();
     await battle(page, 's._formation.holdUnit(s._formation.units[1]);');
     await rail.getByRole('button', { name: 'Options', exact: true }).tap();
     const menu = page.getByRole('dialog', { name: 'Sera', exact: true });
@@ -126,7 +124,6 @@ test('desktop: the dock offers Roster; O opens it, Escape comes back to placemen
   await page.setViewportSize({ width: 1280, height: 720 });
   await ready(page, DESKTOP);
   const dock = page.getByRole('region', { name: 'Formation' });
-  await dock.getByRole('button', { name: 'Auto-place', exact: true }).click();
   await expect(dock.getByRole('button', { name: /^Roster/ })).toBeVisible();
   const before = await snapshot(page);
 
@@ -172,7 +169,6 @@ test('desktop: a refused save keeps the Roster shut, Retry opens it, the return 
      };`,
   );
   const dock = page.getByRole('region', { name: 'Formation' });
-  await dock.getByRole('button', { name: 'Auto-place', exact: true }).click();
   const before = await snapshot(page);
   await refuse(true);
 

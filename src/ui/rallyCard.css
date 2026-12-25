@@ -184,10 +184,8 @@
     transform: none;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .rc-card.is-in,
-  .rc-card.is-leaving {
-    animation: none;
-    transition: none;
-  }
+:where(html.re-still) .rc-card.is-in,
+:where(html.re-still) .rc-card.is-leaving {
+  animation: none;
+  transition: none;
 }

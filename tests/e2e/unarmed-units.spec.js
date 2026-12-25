@@ -76,10 +76,14 @@ for (const mobile of [true, false]) {
          s.registry.get('settings')?.setGuidance?.('full');
          s._formation.touch();`,
       );
-      // The bench marks it before it is placed.
+      // It opens in place, and the panel names it.
       const bench = mobile
         ? page.getByRole('complementary', { name: 'Battle commands' })
         : page.locator('.fm-dock');
+      await expect(bench.locator('.fm-notice')).toHaveText('Unarmed: Patient.');
+      // Sent back to wait, the bench marks it instead.
+      await battle(page, 's._formation.clearAll();');
+      await expect(bench.locator('.fm-notice')).toHaveCount(0);
       await expect(
         bench.getByRole('button', { name: /^Patient, Lv \d+ Fighter · Unarmed$/ }),
       ).toBeVisible();
@@ -87,7 +91,11 @@ for (const mobile of [true, false]) {
         'Fighter · Unarmed',
       );
       // The waiting card reads left-aligned (a .re-btn centres its content by default).
-      await expect(bench.locator('.fm-chip').first()).toHaveCSS('justify-content', 'flex-start');
+      // Newer Chrome reports flex-start as flow-start.
+      await expect(bench.locator('.fm-chip').first()).toHaveCSS(
+        'justify-content',
+        /^(flex|flow)-start$/,
+      );
       await finishFormation(page);
       await waitState(page, 'PLAYER_IDLE');
       const at = await battle(

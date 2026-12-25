@@ -23,6 +23,7 @@
 //   guide_specialist_dance  the first Dancer (or anyone who can Dance) is selected: Dance
 //   guide_specialist_flyer  the first flyer is selected: water and mountains
 //                           (docs/specs/prologue-chapter.md §7: the Act 1 follow-through)
+//   guide_canto             a rider's extra move (Canto) is offered for the first time
 //
 // A note about one unit's moment (fragile / no attack / healer / veteran: Guidance.noteScope)
 // steps aside when that moment ends — Wait, another unit, Back to another tile, the
@@ -59,10 +60,21 @@ import {
 import { hasDOMHost } from '../utils/domUI.js';
 import { TILE_SIZE } from '../utils/constants.js';
 import { showGuidanceNote } from './GuidanceNote.js';
+import { availableMenuLabels } from './prologueCoachModel.js';
+
+// Commands that are a reason to be on this tile: with one open, "no enemy is in reach" is
+// beside the point (it covered the first Talk of a run).
+const OTHER_JOBS = /^(Talk|Seize|Escape|Staff|Dance|Smash|Unweave)\b/;
+const hasOtherJob = (labels) => labels.some((label) => OTHER_JOBS.test(label));
 
 const COACH_NOTES_PER_BATTLE = 2;
 // The unit's own planning: selected, walking to a tile, choosing an action.
-const UNIT_TURN_STATES = new Set(['UNIT_SELECTED', 'UNIT_MOVING', 'UNIT_ACTION_MENU']);
+const UNIT_TURN_STATES = new Set([
+  'UNIT_SELECTED',
+  'UNIT_MOVING',
+  'UNIT_ACTION_MENU',
+  'CANTO_MOVING',
+]);
 
 export class GuidanceController {
   constructor(scene) {
@@ -195,7 +207,9 @@ export class GuidanceController {
     if (!scope) return true;
     const s = this.scene;
     const unit = scope.unit;
-    if (s.selectedUnit !== unit || !unit || unit.hasActed || unit.currentHP <= 0) return false;
+    // A rider has acted by the time its extra move (Canto) is offered.
+    const spent = unit?.hasActed && s.battleState !== 'CANTO_MOVING';
+    if (s.selectedUnit !== unit || !unit || spent || unit.currentHP <= 0) return false;
     if (!UNIT_TURN_STATES.has(s.battleState)) return false;
     if ((s.turnManager?.currentPhase ?? 'player') !== 'player') return false;
     if ((s.turnManager?.turnNumber ?? null) !== scope.turn) return false;
@@ -240,6 +254,7 @@ export class GuidanceController {
         return { id: 'guide_fragile_in_reach', context: { unit, count, touch }, anchor: unit };
       if (
         moved &&
+        !hasOtherJob(availableMenuLabels(s)) &&
         coach('guide_no_attack') &&
         this.noTargetAttackReason(unit, s.findAttackTargets?.(unit) || [])
       )
@@ -275,6 +290,9 @@ export class GuidanceController {
     const job = state === 'UNIT_SELECTED' && unit && !unit.hasActed ? specialistJob(unit) : null;
     if (job && this.allows(`guide_specialist_${job}`))
       return { id: `guide_specialist_${job}`, context: { unit, touch }, anchor: unit };
+    // The rider's extra move (Canto), the first time it is offered.
+    if (state === 'CANTO_MOVING' && unit && this.allows('guide_canto'))
+      return { id: 'guide_canto', context: { unit, touch }, anchor: unit };
     if (state !== 'PLAYER_IDLE') return null;
     // The objective changed mid-battle (the boss fell: the throne now): said the moment
     // the player can act, pointing at the new goal.

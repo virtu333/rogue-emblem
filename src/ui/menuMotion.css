@@ -1,0 +1,129 @@
+/* ───────── Menu motion ─────────
+   Every motion here sits under :where(html:not(.re-still)), so the game's Reduce motion
+   (utils/motionRoot.js) leaves each menu exactly as it was. The motions touch opacity and
+   pseudo-elements only, never the box a player taps or a test measures: a panel fades in
+   where it will rest, so a tap never meets it mid-move. Each selector is wrapped in :where()
+   (no weight at all), so a screen's own animation or transition always wins over these. */
+
+@keyframes re-menu-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes re-corners-in {
+  /* From inside the frame, never past its edge: a corner outside the panel would widen
+     what the panel can scroll while it settles. */
+  from {
+    inset: 9px;
+    opacity: 0;
+  }
+}
+@keyframes re-row-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A menu fades in over 140 ms: a full-screen sheet, a dialog's shield (its panel rides it),
+   the roster, the pause card, the upgrades. A ceremony keeps its own entrance, and a menu
+   that replaces another at once (`.is-swapping`, ui/menuMotion.js) appears without one. */
+:where(html:not(.re-still))
+  :where(
+    .re-live-menu:not(.re-compact-menu, .ce-fate),
+    .re-modal-shield:not(.ce-fate-shield),
+    .mr-sheet,
+    .mp-backdrop,
+    .mu-screen:not(.mh-screen)
+  ):where(:not(.is-swapping)) {
+  animation: re-menu-in 140ms ease-out;
+}
+
+/* The gilt corners open out onto a framed panel's edge as it opens. */
+:where(html:not(.re-still)) :where(.re-compact-menu, .mp-panel)::after {
+  animation: re-corners-in 220ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/* While a menu first opens (`.is-entering`), its rows arrive one after another, 25 ms apart
+   from the second, the tenth and on together. A row drawn again later (a tap that
+   re-renders the list) appears at once. */
+:where(html:not(.re-still))
+  :where(.is-entering)
+  :where(.re-row, .re-setting-item, .svc-card, .mp-tile, .mu-row, .mr-unit-card) {
+  animation: re-row-in 160ms ease-out backwards;
+  animation-delay: calc(60ms + var(--re-i, 0) * 25ms);
+}
+:where(.is-entering)
+  :where(.re-row, .re-setting-item, .svc-card, .mp-tile, .mu-row, .mr-unit-card):nth-child(n + 2) {
+  --re-i: 1;
+}
+:where(.is-entering)
+  :where(.re-row, .re-setting-item, .svc-card, .mp-tile, .mu-row, .mr-unit-card):nth-child(n + 3) {
+  --re-i: 2;
+}
+:where(.is-entering)
+  :where(.re-row, .re-setting-item, .svc-card, .mp-tile, .mu-row, .mr-unit-card):nth-child(n + 4) {
+  --re-i: 3;
+}
+:where(.is-entering)
+  :where(.re-row, .re-setting-item, .svc-card, .mp-tile, .mu-row, .mr-unit-card):nth-child(n + 5) {
+  --re-i: 4;
+}
+:where(.is-entering)
+  :where(.re-row, .re-setting-item, .svc-card, .mp-tile, .mu-row, .mr-unit-card):nth-child(n + 6) {
+  --re-i: 5;
+}
+:where(.is-entering)
+  :where(.re-row, .re-setting-item, .svc-card, .mp-tile, .mu-row, .mr-unit-card):nth-child(n + 7) {
+  --re-i: 6;
+}
+:where(.is-entering)
+  :where(.re-row, .re-setting-item, .svc-card, .mp-tile, .mu-row, .mr-unit-card):nth-child(n + 8) {
+  --re-i: 7;
+}
+:where(.is-entering)
+  :where(.re-row, .re-setting-item, .svc-card, .mp-tile, .mu-row, .mr-unit-card):nth-child(n + 9) {
+  --re-i: 8;
+}
+:where(.is-entering)
+  :where(.re-row, .re-setting-item, .svc-card, .mp-tile, .mu-row, .mr-unit-card):nth-child(n + 10) {
+  --re-i: 9;
+}
+
+/* A press sinks the button 1px (the bevel already darkens). `translate` adds to any
+   transform the control already wears. */
+:where(html:not(.re-still))
+  :where(.re-btn, .svc-card, .mp-tile, .mu-row, .re-seg-option, .re-switch):where(
+    :not(:disabled):active
+  ) {
+  translate: 0 1px;
+}
+
+/* A segmented choice changes its lit option with a short fade (the switch's knob already
+   slides, cohesion.css). */
+:where(html:not(.re-still)) :where(.re-seg-option) {
+  transition:
+    background-color 120ms linear,
+    color 120ms linear,
+    box-shadow 120ms linear;
+}
+
+/* A counting number (ui/countUp.js): the element keeps its final text for readers and tests,
+   hidden while the count is drawn over it in the colour it had (`--re-count-ink`). Count an
+   element that holds only its number (no ::before of its own), so the two line up. */
+.re-count.is-counting {
+  color: transparent !important;
+  text-shadow: none !important;
+}
+.re-count.is-counting::after {
+  content: attr(data-shown);
+  content: attr(data-shown) / '';
+  position: absolute;
+  inset: 0;
+  /* The number's own padding, so the count sits exactly where its text does. */
+  padding: inherit;
+  color: var(--re-count-ink);
+  text-shadow: var(--re-count-shadow, none);
+  text-align: inherit;
+  white-space: nowrap;
+  pointer-events: none;
+}

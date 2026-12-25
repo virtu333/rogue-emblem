@@ -7,7 +7,7 @@
 // recording only the lessons read. The Guidance setting thins it: Light drops the tips,
 // Off the notes and guided steps too.
 import { test, expect, devices } from '@playwright/test';
-import { waitForScene } from './helpers.js';
+import { skipPrologueOpening, waitForScene } from './helpers.js';
 test.use({ ...devices['iPhone SE'], viewport: { width: 667, height: 375 } });
 test.setTimeout(120000);
 async function tapTile(page, col, row) {
@@ -53,6 +53,7 @@ test('a fresh prologue teaches the forecast as a note, the Fort, the triangle an
   if (!fits) throw new Error('Prologue recommendation must fit its tap target');
   await prologue.tap();
   await waitForScene(page, 'Battle');
+  await skipPrologueOpening(page);
   const note = page.getByRole('dialog', { name: 'Field notes', exact: true });
   // Teach by doing: no welcome wall. The coach states one goal at a time over the map
   // and always offers a way out.
@@ -121,6 +122,8 @@ test('a fresh prologue teaches the forecast as a note, the Fort, the triangle an
     await expect.poll(() => forecast.locator('..').evaluate((e) => e.inert)).toBe(true);
     expect(await note.getByRole('button', { name: 'Continue', exact: true }).count()).toBe(1);
     await expect(page.locator('.mb-tutorial-forecast')).toBeVisible();
+    // The note takes half the short screen, so the forecast above it keeps only its numbers.
+    await expect(page.locator('.mb-tutorial-forecast .mb-eyebrow').first()).toBeHidden();
     await expect
       .poll(
         async () => {
@@ -220,6 +223,7 @@ async function openPrologueWithGuidance(page, guidance) {
   await waitForScene(page, 'Title');
   await page.getByRole('button', { name: /^Prologue/ }).tap();
   await waitForScene(page, 'Battle');
+  await skipPrologueOpening(page);
   const coach = page.getByRole('region', { name: 'Prologue guide', exact: true });
   await expect(coach).toBeVisible({ timeout: 15000 });
   await page.waitForFunction(() => {
@@ -314,12 +318,12 @@ test("Settings → Guidance Off mid-chapter releases P1's guided step at once", 
   await page.getByRole('button', { name: 'Menu', exact: true }).tap();
   const pause = page.getByRole('dialog', { name: 'Paused', exact: true });
   await pause.getByRole('button', { name: 'Settings', exact: true }).tap();
-  const control = page.locator('[data-setting="guidance"]');
-  // A fresh slot's Auto is Full: Full -> Light -> Off.
-  await expect(control).toHaveText('Guidance · Full');
-  await control.tap();
-  await control.tap();
-  await expect(control).toHaveText('Guidance · Off');
+  const guidance = page.getByRole('group', { name: 'Guidance', exact: true });
+  const option = (name) => guidance.getByRole('button', { name, exact: true });
+  // A fresh slot's Auto is Full; Off is one tap away.
+  await expect(option('Full')).toHaveAttribute('aria-pressed', 'true');
+  await option('Off').tap();
+  await expect(option('Off')).toHaveAttribute('aria-pressed', 'true');
   // Released for good: no gate, no ring on Edric, and Full again brings neither back.
   const step = () =>
     page.evaluate(() => {
@@ -327,8 +331,8 @@ test("Settings → Guidance Off mid-chapter releases P1's guided step at once", 
       return { gated: p.isGateActive(), markers: p.markers.length, skipped: p.gatesSkipped };
     });
   expect(await step()).toEqual({ gated: false, markers: 0, skipped: true });
-  await control.tap();
-  await expect(control).toHaveText('Guidance · Full');
+  await option('Full').tap();
+  await expect(option('Full')).toHaveAttribute('aria-pressed', 'true');
   expect(await step()).toEqual({ gated: false, markers: 0, skipped: true });
   expect(errors).toEqual([]);
 });

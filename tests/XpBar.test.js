@@ -139,7 +139,9 @@ describe('the roster sheet’s EXP', () => {
     const line = summary.querySelectorAll('p').map((p) => p.textContent);
     expect(line.some((t) => /HP \d+\/\d+$/.test(t))).toBe(true);
     expect(line.some((t) => /XP/.test(t))).toBe(false);
-    const kids = summary.children.map((c) => c.className);
+    // The HP bar and the EXP row sit together in the header's identity column.
+    const kids = summary.querySelector('.mr-hero-id').children.map((c) => c.className);
+    expect(kids.indexOf('re-health')).toBeGreaterThan(-1);
     expect(kids.indexOf('re-xp-row')).toBe(kids.indexOf('re-health') + 1);
     const meter = summary.querySelector('.re-xp');
     expect(meter.getAttribute('aria-valuenow')).toBe('63');
@@ -195,7 +197,7 @@ describe('the roster sheet’s EXP', () => {
   });
 });
 
-// The headless fallbacks (RosterOverlay / UnitDetailOverlay) draw the same row on the
+// The headless fallback (UnitDetailOverlay) draws the same row on the
 // canvas with the 180×8 HP-bar code: the fill must match the DOM meter's ratio and MAX.
 describe('drawCanvasXpRow', () => {
   function canvas() {

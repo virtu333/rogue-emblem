@@ -529,6 +529,7 @@ export class PrologueController {
       npcClass: this.chapter?.npc?.className || null,
       ally: this.mostHurtAlly()?.name || null,
       gateTile: this.gate?.kind === 'move' ? { col: this.gate.col, row: this.gate.row } : null,
+      throneTile: scene.battleConfig?.thronePos || null,
       // P4: the boss the chapter names, and the par its note explains.
       boss: (this.chapter?.enemies || []).find((e) => e?.isBoss)?.name || null,
       par: Number.isFinite(scene.turnPar) ? scene.turnPar : null,

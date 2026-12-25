@@ -17462,6 +17462,20 @@
     }
   },
   "prologue": {
+    "p1_opening": [
+      {
+        "speaker": "Edric",
+        "line": "Deserters at first light. Two of them, stripping a farmstead on the quarry road."
+      },
+      {
+        "speaker": "Edric",
+        "line": "The watch is a morning behind me, and the family is still inside."
+      },
+      {
+        "speaker": "Edric",
+        "line": "So I raise the banner here, and hold until someone answers it."
+      }
+    ],
     "p1_gaspar_arrives": [
       {
         "speaker": "Edric",

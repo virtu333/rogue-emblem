@@ -115,7 +115,8 @@ describe('PC-98 portraits', () => {
       }
     };
     walk(dir);
-    expect(bytes / 1e6).toBeLessThan(6);
+    // 6 MB before the Wardrobe's 14 lazily loaded outfit figures (~0.2 MB, 2026-12-21)
+    expect(bytes / 1e6).toBeLessThan(6.5);
     const provenance = JSON.parse(
       fs.readFileSync(path.join(ROOT, 'tools/art/pc98/provenance.json'), 'utf8'),
     );

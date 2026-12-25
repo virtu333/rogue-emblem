@@ -100,7 +100,6 @@ describe('ColosseumEngine', () => {
     });
 
     it('challenger level is within tier bounds', () => {
-      const rng = makeRng(42);
       for (let i = 0; i < 20; i++) {
         const result = generateChallenger(
           10,
@@ -929,14 +928,12 @@ describe('ColosseumEngine', () => {
     });
 
     it('promoted units cost more', () => {
-      const rng = makeRng(42);
       const base = getMercenaryPrice('act2', false, null, colosseumData, makeRng(42));
       const promoted = getMercenaryPrice('act2', true, null, colosseumData, makeRng(42));
       expect(promoted).toBeGreaterThan(base);
     });
 
     it('difficulty multiplier increases price', () => {
-      const rng = makeRng(42);
       const normal = getMercenaryPrice('act1', false, null, colosseumData, makeRng(42));
       const hard = getMercenaryPrice('act1', false, 'hard', colosseumData, makeRng(42));
       const lunatic = getMercenaryPrice('act1', false, 'lunatic', colosseumData, makeRng(42));

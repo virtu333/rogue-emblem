@@ -10,6 +10,7 @@ import { BattleSuspendController } from '../src/ui/BattleSuspendController.js';
 import { journeyBattleScene } from './harness/JourneyBattleScene.js';
 import { _resetUidCounter } from '../src/utils/itemUid.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const gameData = loadGameData();
 const cls = (name) => gameData.classes.find((c) => c.name === name);
@@ -164,12 +165,8 @@ for (const kind of ['reclass', 'promote'])
 
 for (const kind of ['reclass', 'promote'])
   it(`${kind}: reload in the first redraw resumes only the committed action`, async () => {
-    const values = new Map();
-    vi.stubGlobal('localStorage', {
-      getItem: (key) => values.get(key) ?? null,
-      setItem: (key, value) => values.set(key, String(value)),
-      removeItem: (key) => values.delete(key),
-    });
+    const values = createFakeStorage();
+    vi.stubGlobal('localStorage', values);
     const { unit, seal } = fixture(kind);
     const run = new RunManager(gameData);
     run.startRun({ runSeed: 42 });

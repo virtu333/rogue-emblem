@@ -11,13 +11,9 @@
 // whole and reconciles the receipt the same way, so an unpaid newer copy never pays twice.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const store = new Map();
+const store = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: (k) => (store.has(k) ? store.get(k) : null),
-    setItem: (k, v) => store.set(k, String(v)),
-    removeItem: (k) => store.delete(k),
-  },
+  value: store,
   writable: true,
 });
 
@@ -34,12 +30,13 @@ import {
 import {
   CURRENT_BALANCE_REVISION,
   MetaProgressionManager,
-  reconcilePickedPrologue,
 } from '../src/engine/MetaProgressionManager.js';
+import { reconcilePickedPrologue } from '../src/engine/MetaSaveFields.js';
 import { getMetaKey, getRunKey, getSlotSummary } from '../src/engine/SlotManager.js';
 import { routeForSlot, PROLOGUE_ROUTES } from '../src/engine/PrologueRouting.js';
 import upgradesData from '../data/metaUpgrades.json';
 import prologueData from '../data/prologue.json';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 // Derived from the data, not from the code under test.
 const GRANT = { valor: prologueData.grant.valor, supply: prologueData.grant.supply };
@@ -80,7 +77,7 @@ function cloud(meta, run = null) {
 async function fetchWith(cloudMeta, cloudRun = null) {
   cloud(cloudMeta, cloudRun);
   await fetchAllToLocalStorage('u', { timeoutMs: 100 });
-  return JSON.parse(store.get(KEY));
+  return JSON.parse(store.getItem(KEY));
 }
 
 /** The kept economy, as a live manager loads it, after the prologue's end is committed. */
@@ -105,7 +102,7 @@ beforeEach(() => {
 
 describe('the cloud merge keeps the grant with the economy it picked', () => {
   it('the review repro: a newer local copy that only began, an older cloud copy that finished and was paid', async () => {
-    store.set(KEY, JSON.stringify(payload({ savedAt: 200, state: 'in_progress' })));
+    store.setItem(KEY, JSON.stringify(payload({ savedAt: 200, state: 'in_progress' })));
     const merged = await fetchWith(payload({ savedAt: 100, state: 'complete' }));
     expect(merged.prologue).toMatchObject({ state: 'complete', grantPaid: true });
     // The local economy (0/0) kept, plus the grant it never held: not 0/0.
@@ -119,7 +116,7 @@ describe('the cloud merge keeps the grant with the economy it picked', () => {
   });
 
   it('the other ordering: the newer cloud copy only began, the older local one finished', async () => {
-    store.set(KEY, JSON.stringify(payload({ savedAt: 100, state: 'complete', own: [7, 3] })));
+    store.setItem(KEY, JSON.stringify(payload({ savedAt: 100, state: 'complete', own: [7, 3] })));
     const merged = await fetchWith(payload({ savedAt: 200, state: 'in_progress', own: [5, 2] }));
     // The cloud's economy is kept (local's 7/3 goes with it, as for any picked payload),
     // and the grant local had is paid into it once.
@@ -136,7 +133,7 @@ describe('the cloud merge keeps the grant with the economy it picked', () => {
       [200, 100],
     ]) {
       store.clear();
-      store.set(KEY, JSON.stringify(payload({ savedAt: localAt, state: 'complete' })));
+      store.setItem(KEY, JSON.stringify(payload({ savedAt: localAt, state: 'complete' })));
       const merged = await fetchWith(payload({ savedAt: cloudAt, state: 'complete' }));
       expect([merged.totalValor, merged.totalSupply]).toEqual([GRANT.valor, GRANT.supply]);
       expect(economyAfterCompleting().paidAgain).toBe(false);
@@ -145,7 +142,7 @@ describe('the cloud merge keeps the grant with the economy it picked', () => {
 
   it('a grant spent on upgrades in the kept copy stays spent: no balance comes back', async () => {
     // The newer copy finished, was paid and bought a tier; the older one only began.
-    store.set(KEY, JSON.stringify(payload({ savedAt: 100, state: 'in_progress' })));
+    store.setItem(KEY, JSON.stringify(payload({ savedAt: 100, state: 'in_progress' })));
     const merged = await fetchWith(payload({ savedAt: 200, state: 'complete', spent: true }));
     expect(merged.totalSupply).toBe(GRANT.supply - HP_TIER_1);
     expect(merged.purchasedUpgrades).toEqual({ recruit_hp_growth: 1 });
@@ -157,13 +154,13 @@ describe('the cloud merge keeps the grant with the economy it picked', () => {
     });
     // The same, kept locally: a newer local copy that spent it, an older paid cloud copy.
     store.clear();
-    store.set(KEY, JSON.stringify(payload({ savedAt: 200, state: 'complete', spent: true })));
+    store.setItem(KEY, JSON.stringify(payload({ savedAt: 200, state: 'complete', spent: true })));
     const kept = await fetchWith(payload({ savedAt: 100, state: 'complete' }));
     expect([kept.totalValor, kept.totalSupply]).toEqual([GRANT.valor, GRANT.supply - HP_TIER_1]);
   });
 
   it('a grant the dropped copy spent is paid once into the kept one (its upgrades went with it)', async () => {
-    store.set(KEY, JSON.stringify(payload({ savedAt: 100, state: 'complete', spent: true })));
+    store.setItem(KEY, JSON.stringify(payload({ savedAt: 100, state: 'complete', spent: true })));
     const merged = await fetchWith(payload({ savedAt: 200, state: 'in_progress' }));
     expect([merged.totalValor, merged.totalSupply]).toEqual([GRANT.valor, GRANT.supply]);
     expect(merged.purchasedUpgrades).toEqual({});
@@ -180,11 +177,11 @@ describe('the cloud merge keeps the grant with the economy it picked', () => {
       currentNodeId: 'prologue_3',
       savedAt: 210,
     };
-    store.set(KEY, JSON.stringify(payload({ savedAt: 200, state: 'in_progress' })));
-    store.set(getRunKey(1), JSON.stringify(run));
+    store.setItem(KEY, JSON.stringify(payload({ savedAt: 200, state: 'in_progress' })));
+    store.setItem(getRunKey(1), JSON.stringify(run));
     const merged = await fetchWith(payload({ savedAt: 100, state: 'complete' }));
     expect(merged.prologue.state).toBe('complete');
-    expect(JSON.parse(store.get(getRunKey(1)))).toEqual(run);
+    expect(JSON.parse(store.getItem(getRunKey(1)))).toEqual(run);
     expect(routeForSlot(getSlotSummary(1))).toBe(PROLOGUE_ROUTES.RESUME);
     // Finishing the run here commits the ending: the grant is already in the economy.
     expect(economyAfterCompleting()).toMatchObject({
@@ -195,7 +192,7 @@ describe('the cloud merge keeps the grant with the economy it picked', () => {
   });
 
   it('repeated merges are idempotent: never a second grant', async () => {
-    store.set(KEY, JSON.stringify(payload({ savedAt: 200, state: 'in_progress' })));
+    store.setItem(KEY, JSON.stringify(payload({ savedAt: 200, state: 'in_progress' })));
     const cloudCopy = payload({ savedAt: 100, state: 'complete' });
     const first = await fetchWith(cloudCopy);
     const second = await fetchWith(cloudCopy);
@@ -223,7 +220,7 @@ describe('the cloud merge keeps the grant with the economy it picked', () => {
           store.clear();
           const local = payload({ savedAt: localAt, state: localState, own: [11, 13] });
           const remote = payload({ savedAt: cloudAt, state: cloudState, own: [17, 19] });
-          store.set(KEY, JSON.stringify(local));
+          store.setItem(KEY, JSON.stringify(local));
           const merged = await fetchWith(remote);
           const kept = localAt > cloudAt ? local : remote;
           const own = kept === local ? [11, 13] : [17, 19];
@@ -240,7 +237,7 @@ describe('the cloud merge keeps the grant with the economy it picked', () => {
 
   it("a kept copy with no prologue record (a client from before it) can't vouch: the other receipt stays, nothing added", async () => {
     // An older client drops the record but keeps the currencies, a fetched grant included.
-    store.set(KEY, JSON.stringify(payload({ savedAt: 100, state: 'complete' })));
+    store.setItem(KEY, JSON.stringify(payload({ savedAt: 100, state: 'complete' })));
     const stripped = { savedAt: 200, totalValor: GRANT.valor, totalSupply: GRANT.supply };
     const merged = await fetchWith(stripped);
     expect([merged.totalValor, merged.totalSupply]).toEqual([GRANT.valor, GRANT.supply]);
@@ -267,18 +264,21 @@ describe('reconcilePickedPrologue (pure)', () => {
 
 describe('the local adopt keeps the disk economy whole and reconciles the receipt', () => {
   it('a paid live copy and a newer unpaid copy on disk: one grant, never two', () => {
-    store.set(KEY, JSON.stringify(payload({ savedAt: 100, state: 'complete' })));
+    store.setItem(KEY, JSON.stringify(payload({ savedAt: 100, state: 'complete' })));
     const meta = new MetaProgressionManager(upgradesData, KEY);
     // Another writer (a fetch, a tab) puts a newer copy that only began on disk.
-    store.set(KEY, JSON.stringify(payload({ savedAt: Date.now() + 1e6, state: 'in_progress' })));
+    store.setItem(
+      KEY,
+      JSON.stringify(payload({ savedAt: Date.now() + 1e6, state: 'in_progress' })),
+    );
     expect(meta.completePrologue({ grant: GRANT })).toMatchObject({ ok: true, paid: false });
     expect([meta.totalValor, meta.totalSupply]).toEqual([GRANT.valor, GRANT.supply]);
   });
 
   it('an unpaid live copy and a newer paid copy on disk: adopted, never paid again', () => {
-    store.set(KEY, JSON.stringify(payload({ savedAt: 100, state: 'in_progress' })));
+    store.setItem(KEY, JSON.stringify(payload({ savedAt: 100, state: 'in_progress' })));
     const meta = new MetaProgressionManager(upgradesData, KEY);
-    store.set(
+    store.setItem(
       KEY,
       JSON.stringify(payload({ savedAt: Date.now() + 1e6, state: 'complete', spent: true })),
     );

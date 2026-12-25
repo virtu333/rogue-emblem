@@ -54,7 +54,8 @@ async function twoVows(page, { preview }) {
   // First vow: a blessing. Its confirmation says a second vow stays open.
   const blessing = church.locator('.church-blessing').first();
   await blessing.scrollIntoViewIfNeeded();
-  const blessingName = (await blessing.textContent()).split(' · ')[0];
+  // The altar's tarot card names its blessing on the card itself.
+  const blessingName = await blessing.locator('.ch-tarot-name').textContent();
   await blessing.click();
   const take = page.getByRole('dialog', { name: `Take ${blessingName}?`, exact: true });
   await expect(take).toContainText(

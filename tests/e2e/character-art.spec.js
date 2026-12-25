@@ -60,7 +60,7 @@ test('named boss art, promoted lord portraits and roster use the same identity',
   const sheet = page.getByRole('dialog', { name: 'Inspect roster' });
   await expect(sheet.locator('.mr-portrait')).toBeVisible();
   // The roster shows the same identity as the texture: the PC-98 render of
-  // the promoted lord (40px summary variant on a phone).
+  // the promoted lord (the unit page's 96px header portrait on a sideways phone).
   const shown = await page.evaluate(() => {
     const img = document.querySelector('.mr-portrait');
     return {
@@ -70,14 +70,14 @@ test('named boss art, promoted lord portraits and roster use the same identity',
     };
   });
   expect(shown.id).toBe('lord_edric_promoted');
-  expect(shown.src).toMatch(/assets\/portraits\/pc98\/40\/lord_edric_promoted\.png$/);
-  expect(shown.size).toBe('40');
+  expect(shown.src).toMatch(/assets\/portraits\/pc98\/96\/lord_edric_promoted\.png$/);
+  expect(shown.size).toBe('96');
   // shipped at its display size (docs/mobile-memory-budget.md: never above 3x)
   const natural = await sheet.locator('.mr-portrait').evaluate(async (img) => {
     await img.decode();
     return img.naturalWidth;
   });
-  expect(natural).toBeLessThanOrEqual(40 * 3);
+  expect(natural).toBeLessThanOrEqual(96 * 3);
   await sheet.getByRole('button', { name: 'Close', exact: true }).tap();
   await expect(sheet).toHaveCount(0);
 });

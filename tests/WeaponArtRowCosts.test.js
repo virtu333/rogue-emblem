@@ -1,13 +1,11 @@
 // A weapon art's HP cost on the roster surfaces must be what THIS unit pays now.
 // Bloodless Art (the run's playerArtHpCostDelta) takes 1 HP off a player unit's art; before this
-// fix the roster's "bind a scroll" preview and the Weapon Arts rows of the unit sheet and the
-// canvas roster printed the catalog figure while the battle menu charged the discounted one.
+// fix the roster's "bind a scroll" preview and the unit sheet's Weapon Arts rows printed the catalog figure while the battle menu charged the discounted one.
 //
 // Ways this can fail, a test each:
 //   1. the bind-art preview (MobileRosterSheet) shows the base cost (no run options passed);
 //   2. the unit sheet's art row (UnitDetailOverlay) prints art.hpCost;
-//   3. the canvas roster's art row (RosterOverlay) prints art.hpCost;
-//   4. the shared suffix helper ignores the unit's own reductions or hides a free art wrongly.
+//   3. the shared suffix helper ignores the unit's own reductions or hides a free art wrongly.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('phaser', () => ({
@@ -31,10 +29,8 @@ const cls = (name) => gameData.classes.find((c) => c.name === name);
 const ART = gameData.weaponArts.arts.find((a) => a.id === 'sword_windsweep'); // HP cost 6
 const SCROLL = gameData.weapons.find((w) => w.teachesWeaponArtId === ART.id);
 
-let RosterOverlay;
 let UnitDetailOverlay;
 beforeAll(async () => {
-  ({ RosterOverlay } = await import('../src/ui/RosterOverlay.js'));
   ({ UnitDetailOverlay } = await import('../src/ui/UnitDetailOverlay.js'));
 });
 beforeEach(() => {
@@ -165,23 +161,6 @@ describe('roster surfaces show the discounted art cost under Bloodless Art', () 
     const overlay = new UnitDetailOverlay(sceneStub(run, texts), gameData);
     overlay._unit = unit;
     overlay._drawGearTab(20, 20);
-    const row = texts.find((t) => t.startsWith(ART.name));
-    expect(row, texts.join('|')).toBeTruthy();
-    expect(row).toContain(discounted);
-    expect(row).not.toContain(catalog);
-  });
-
-  it('the canvas roster’s Weapon Arts row prints the discounted cost', () => {
-    const { run, unit } = setup();
-    const texts = [];
-    const overlay = new RosterOverlay(sceneStub(run, texts), run, {
-      lords: gameData.lords || [],
-      classes: gameData.classes || [],
-      skills: gameData.skills || [],
-      accessories: gameData.accessories || [],
-      weaponArts: gameData.weaponArts,
-    });
-    overlay._drawGearTab(20, 20, unit);
     const row = texts.find((t) => t.startsWith(ART.name));
     expect(row, texts.join('|')).toBeTruthy();
     expect(row).toContain(discounted);

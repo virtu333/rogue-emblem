@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { waitForScene } from './helpers.js';
+import { skipPrologueOpening, waitForScene } from './helpers.js';
 import {
   DESKTOPS,
   LANDSCAPE_PHONES,
@@ -510,6 +510,19 @@ for (const viewport of PORTRAIT_PHONES) {
         );
       expect(await clippedText(page, '.mb-forecast')).toEqual([]);
       await expectNoSidewaysScroll(page);
+      // Read above / Read below stand only while the sheet has more to read: hidden when it
+      // all fits (Nov 9 review, 3.4), back as soon as the text outgrows the box.
+      const sides = dialog.locator('.mb-forecast-sides');
+      // By marker, not role: a hidden button leaves the accessibility tree.
+      const scrollControls = dialog.locator('button[data-scroll-control]');
+      const overflowing = () => sides.evaluate((el) => el.scrollHeight > el.clientHeight + 1);
+      await expect(scrollControls).toHaveCount(2);
+      for (const control of await scrollControls.all())
+        await expect(control).toBeVisible({ visible: await overflowing() });
+      await sides.evaluate((el) => (el.style.maxHeight = '120px'));
+      await expect.poll(overflowing).toBe(true);
+      for (const control of await scrollControls.all()) await expect(control).toBeVisible();
+      await sides.evaluate((el) => (el.style.maxHeight = ''));
 
       // The longest names, a planned weapon switch ("Confirming equips …") and skills that
       // change the numbers (details.mb-modifier): whole, and each modifier a 44px row.
@@ -712,6 +725,9 @@ test.describe('Formation upright', () => {
       null,
       { timeout: 30_000 },
     );
+    // It opens with everyone placed; these tests place by hand, from an empty field.
+    await expect(rail(page)).toContainText('5 / 5 placed');
+    await rail(page).getByRole('button', { name: 'Clear', exact: true }).tap();
   }
   const formationTile = (page, i) =>
     battle(page, `const t = s._formation.tiles[a]; return { col: t.col, row: t.row };`, i).then(
@@ -963,6 +979,7 @@ test.describe('prologue note upright', () => {
         await waitForScene(page, 'Title');
         await page.getByRole('button', { name: /^Prologue/ }).tap();
         await waitForScene(page, 'Battle');
+        await skipPrologueOpening(page);
         await expect(page.getByRole('region', { name: 'Prologue guide', exact: true })).toBeVisible(
           {
             timeout: 20_000,
@@ -1016,6 +1033,7 @@ test.describe('prologue forecast lessons upright', () => {
     await waitForScene(page, 'Title');
     await page.getByRole('button', { name: /^Prologue/ }).tap();
     await waitForScene(page, 'Battle');
+    await skipPrologueOpening(page);
     // Wait until the battle takes taps: a press while input is locked is not a tap.
     await page.waitForFunction(
       () => {
@@ -1512,7 +1530,8 @@ for (const viewport of DESKTOPS) {
         ),
       })),
     ).toEqual({ rail: 0, classes: [] });
-    // The desktop dock keeps each unit's class line.
+    // The desktop dock keeps each unit's class line on its bench (Clear fills it).
+    await page.locator('.fm-dock .fm-clearall').click();
     await expect(page.locator('.fm-dock .fm-chip-text small').first()).toBeVisible();
   });
 }

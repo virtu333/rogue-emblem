@@ -32,7 +32,7 @@ import { ScriptedAgent } from '../agents/ScriptedAgent.js';
 import { TacticianAgent } from '../../sim/lib/TacticianAgent.js';
 import { checkInvariants, createInvariantContext, updateContext } from './Invariants.js';
 import { GameDriver } from './GameDriver.js';
-import { HEADLESS_STATES, HeadlessBattle } from './HeadlessBattle.js';
+import { HEADLESS_STATES } from './HeadlessBattle.js';
 import { arriveAs, makeEvent, soloEvent } from '../eventKit.js';
 import { generateSeededBattle } from '../../src/engine/BattleScout.js';
 import { eventState } from '../../src/engine/EventCommands.js';

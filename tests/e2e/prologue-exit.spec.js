@@ -5,7 +5,7 @@
 // entry. A standalone replay (the title's Replay a chapter once saves exist) leaves for
 // the title and never touches the slot.
 import { test, expect } from '@playwright/test';
-import { waitForScene as waitForSceneQuick } from './helpers.js';
+import { skipPrologueOpening, waitForScene as waitForSceneQuick } from './helpers.js';
 
 test.setTimeout(150000);
 
@@ -73,6 +73,8 @@ async function openPrologueRun(browser, { phone }) {
   const prologue = page.getByRole('button', { name: /^Prologue/ });
   if (phone) await prologue.tap();
   else await prologue.click();
+  await waitForScene(page, 'Battle');
+  await skipPrologueOpening(page);
   const coach = await prologueReady(page);
   await page.waitForFunction(
     () =>
@@ -130,7 +132,7 @@ test('phone: the coach Skip confirms, then the ending plays and Home Base holds 
   await expect(pause.getByRole('button', { name: 'Abandon Run', exact: true })).toHaveCount(0);
   await expect(pause.getByRole('button', { name: 'Leave Prologue', exact: true })).toHaveCount(0);
   await expect(pause).toContainText('Banner at Dawn');
-  await expect(pause).toContainText('progress saves automatically');
+  await expect(pause).toContainText(/progress saves automatically/i);
   await pause.getByRole('button', { name: 'Skip Prologue', exact: true }).tap();
   await pause.getByRole('button', { name: 'Skip prologue', exact: true }).tap();
   await readEnding(page, (button) => button.tap());
@@ -384,7 +386,7 @@ test('desktop: with saves, Prologue offers a new save first and a chapter replay
   );
   await page.keyboard.press('Escape');
   const pause = page.getByRole('dialog', { name: 'Paused', exact: true });
-  await expect(pause).toContainText('nothing here is saved');
+  await expect(pause).toContainText(/nothing here is saved/i);
   await pause.getByRole('button', { name: 'Leave Prologue', exact: true }).click();
   await expect(pause).toContainText('Leave the prologue?');
   await pause.getByRole('button', { name: 'Leave prologue', exact: true }).click();
@@ -431,7 +433,7 @@ test('desktop: the Quarry Gate replays from the chapter select: its deploy scree
   await deploy.getByRole('button', { name: 'Deploy', exact: true }).click();
   const formation = page.getByRole('region', { name: 'Formation', exact: true });
   await expect(formation).toContainText('Who stands in front takes the first blow.');
-  await formation.getByRole('button', { name: 'Auto-place', exact: true }).click();
+  await expect(formation).toContainText('3 / 3 placed'); // ready to start as suggested
   await formation.getByRole('button', { name: 'Start battle', exact: true }).click();
   await expect(note).toContainText('Seize: defeat Captain Varro');
   await expect(note).toContainText('Par: win in 10 turns or fewer');

@@ -16,6 +16,7 @@ import {
   fitDraft,
   keepDraftScroll,
   softList,
+  watchClippedBoon,
 } from './choiceCards.js';
 
 export class RunSetupMenu {
@@ -44,17 +45,6 @@ export class RunSetupMenu {
       return false;
     };
   }
-  navigate(delta) {
-    if (this.scene.isTransitioning) return;
-    // The shrine: its blessings, the gift (when one is offered), then No blessing, last.
-    const count = this.kind === 'blessing' ? this.scene._skipIndex() + 1 : this.scene.modes.length;
-    this.scene.selectedIndex = (this.scene.selectedIndex + delta + count) % count;
-    this.render();
-    (
-      this.surface.body.querySelector('[data-focus="confirm"]:not(:disabled)') ||
-      this.surface.body.querySelector(`[data-focus="choice-${this.scene.selectedIndex}"]`)
-    )?.focus();
-  }
   render() {
     const s = this.scene,
       blessing = this.kind === 'blessing';
@@ -77,6 +67,7 @@ export class RunSetupMenu {
       blank.setAttribute('aria-pressed', String(s.selectedIndex === none));
       footer.append(blank);
     } else {
+      footer.classList.add('ch-run-footer');
       const meta = button(`Army upgrades: ${s._noMetaUpgrades ? 'Off' : 'On'}`, () =>
         s._toggleMetaMode(),
       );
@@ -225,29 +216,18 @@ export class RunSetupMenu {
   }
   /**
    * Show the chosen blessing's boon in the footer while its card's lines are clipped
-   * (`scrollHeight > clientHeight`), re-checked as the card settles (fonts, fitDraft, a turn of
-   * the phone). A gift's is always shown. Nothing to watch without a DOM.
+   * (`watchClippedBoon`). A gift's is always shown.
    */
   watchLeadBoon() {
-    this.leadBoonObserver?.disconnect();
-    this.leadBoonObserver = null;
+    this.leadBoonStop?.();
+    this.leadBoonStop = null;
     const lead = this.leadBoon;
     if (!lead || lead.always) return;
     const lines = this.surface.body.querySelector(
       `.ch-tarot[data-focus="choice-${lead.index}"] .ch-lines`,
     );
     if (!lines) return;
-    const sync = () => {
-      if (this.leadBoon !== lead) return;
-      lead.node.hidden = !(lines.scrollHeight > lines.clientHeight + 1);
-    };
-    sync();
-    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(sync);
-    if (typeof ResizeObserver === 'function') {
-      this.leadBoonObserver = new ResizeObserver(sync);
-      this.leadBoonObserver.observe(lines);
-      for (const child of lines.children) this.leadBoonObserver.observe(child);
-    }
+    this.leadBoonStop = watchClippedBoon(lines, lead.node);
   }
   /** Difficulty as hanging banners, the chosen mode's terms read beneath. */
   difficulties(footer) {
@@ -313,7 +293,8 @@ export class RunSetupMenu {
       detail.append(element('p', ngPlusRunNote(s.meta, s.gameData), 're-note'));
     const omensLine = s._omensAvailable?.() ? omensNote(s.gameData, s._omenRanks()) : '';
     if (omensLine) detail.append(element('p', omensLine, 're-note'));
-    appendDetailScrollControls(footer, detail);
+    this.detailScroll?.destroy();
+    this.detailScroll = appendDetailScrollControls(footer, detail);
     return [row, detail];
   }
   /** The Omens picker over this menu; closing it redraws the menu with the choice kept. */
@@ -337,9 +318,11 @@ export class RunSetupMenu {
   destroy() {
     this.omensPicker?.destroy();
     this.omensPicker = null;
-    this.leadBoonObserver?.disconnect();
-    this.leadBoonObserver = null;
+    this.leadBoonStop?.();
+    this.leadBoonStop = null;
     this.fitStop?.();
+    this.detailScroll?.destroy();
+    this.detailScroll = null;
     this.help?.destroy();
     this.help = null;
     this.surface.destroy();

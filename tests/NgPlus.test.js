@@ -4,17 +4,9 @@
 // failure it catches.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const store = {};
+const store = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: (k) => (Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null),
-    setItem: (k, v) => {
-      store[k] = String(v);
-    },
-    removeItem: (k) => {
-      delete store[k];
-    },
-  },
+  value: store,
   writable: true,
 });
 
@@ -37,7 +29,6 @@ import {
   MAX_BRING_LIMIT,
   NG_PLUS_UPGRADES,
   KEPT_ITEM_CAPS,
-  adoptNgPlusState,
   NG_PLUS_COST,
   applyRidePicks,
   applyRunEnd,
@@ -49,7 +40,9 @@ import {
   setBring,
   undoLastRide,
 } from '../src/engine/NgPlusState.js';
+import { settleMetaCopies } from '../src/engine/MetaSaveFields.js';
 import { isNgPlusRun, ngPlusRunEnd, rideCandidates } from '../src/engine/NgPlusRun.js';
+import { victoryFacts } from '../src/ui/AchievementBattleController.js';
 import { resolveBossRecruit } from '../src/engine/PendingBossRecruit.js';
 import {
   barracksView,
@@ -61,13 +54,14 @@ import {
   unlockView,
   upgradesView,
 } from '../src/ui/ngPlusModel.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const data = loadGameData();
 const META_KEY = getMetaKey(1);
 const freshMeta = () => new MetaProgressionManager(data.metaUpgrades, META_KEY);
 
 beforeEach(() => {
-  for (const key of Object.keys(store)) delete store[key];
+  store.clear();
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -837,10 +831,10 @@ describe('the run’s end settles the Barracks', () => {
     const fighter = addRecruit(rm);
     winRun(rm, meta);
     // The save as the build before wrote it: the same ride, from a Nightfall win.
-    const payload = JSON.parse(store[META_KEY]);
+    const payload = JSON.parse(store.getItem(META_KEY));
     expect(payload.ngPlus.pendingRide.runId).toBe(rm.runRecordId);
     payload.ngPlus.pendingRide.difficultyId = 'hard';
-    store[META_KEY] = JSON.stringify(payload);
+    store.setItem(META_KEY, JSON.stringify(payload));
     const later = freshMeta();
     expect(later.getNgPlus().pendingRide.difficultyId).toBe('hard');
     expect(later.chooseNgPlusRide([{ ref: fighter.unitUid }]).ok).toBe(true);
@@ -1041,8 +1035,9 @@ describe('the Barracks state', () => {
     const b = defaultNgPlusState();
     b.rev = 1;
     // A lower count does not outvote the newer write.
-    expect(adoptNgPlusState(a, b).barracks).toEqual([]);
-    expect(adoptNgPlusState(a, undefined).barracks).toHaveLength(1);
+    const settled = (kept) => settleMetaCopies(kept, { ngPlus: a }).meta.ngPlus;
+    expect(settled({ ngPlus: b }).barracks).toEqual([]);
+    expect(settled({}).barracks).toHaveLength(1);
   });
 
   it('one kept item has one owner: a later record’s copy of the same uid is dropped', () => {
@@ -1128,12 +1123,12 @@ describe('a kept item renamed since it was kept (the naming pass)', () => {
   // a Vulnerary kept before the pass must come back a Poultice, with the Poultice's words.
   function metaKeepingAnOldName() {
     metaWithBarracks();
-    const saved = JSON.parse(store[META_KEY]);
+    const saved = JSON.parse(store.getItem(META_KEY));
     const edric = saved.ngPlus.barracks.find((r) => r.id === lordRecordId('Edric'));
     edric.keptItems = [
       { ...consumable('Poultice'), name: 'Vulnerary', lore: 'old words', uid: 'itm_kept_elixir' },
     ];
-    store[META_KEY] = JSON.stringify(saved);
+    store.setItem(META_KEY, JSON.stringify(saved));
     return freshMeta();
   }
 
@@ -1568,5 +1563,32 @@ describe('a full Barracks Wing: six recruit veterans ride', () => {
       (c) => c.recordId && kept.includes(c.recordId),
     );
     expect(survivors).toHaveLength(5);
+  });
+});
+
+describe('Who Rides Again (the achievement)', () => {
+  // Fails when the check reads a field no unit carries, or counts anyone who is no veteran.
+  it('a won NG+ battle counts for a veteran or a kitted lord left standing, and nobody else', () => {
+    const { meta, vet } = metaWithBarracks();
+    const rm = wonRun({ seed: 21, ngPlus: meta.ngPlusRunStart('lunatic') });
+    const counts = (survivors) =>
+      victoryFacts(
+        {
+          runManager: rm,
+          battleParams: { act: 'act1' },
+          battleConfig: { objective: 'rout' },
+          nodeId: 'n',
+          playerUnits: survivors,
+          registry: { get: () => meta },
+        },
+        survivors,
+      ).ngPlusVeteran;
+    const veteran = rm.roster.find((u) => u.name === vet.name);
+    const edric = rm.roster.find((u) => u.name === 'Edric');
+    const newcomer = addRecruit(rm, 'Archer');
+    expect(counts([veteran, newcomer])).toBe(true);
+    expect(counts([edric])).toBe(true); // his kit is on him, so he rides again too
+    expect(counts([newcomer])).toBe(false);
+    expect(counts([])).toBe(false);
   });
 });

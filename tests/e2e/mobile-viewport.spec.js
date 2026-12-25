@@ -115,7 +115,7 @@ async function scanInteractiveViolations(
   );
 }
 
-// Known non-critical elements that intentionally live below SAFE_BOTTOM_Y.
+// Known non-critical elements that intentionally live below y=425 (clear of a phone's home bar).
 // These are decorative/informational, not primary action buttons.
 const KNOWN_ANCHOR_EXCEPTIONS = [
   'GITHUB', // Title scene footer link (y≈464)

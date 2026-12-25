@@ -12,21 +12,9 @@
 // (deliverContractSettlement), saveRun with the scenes' own onSave (pushRunSave).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const store = {};
+const store = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: (key) => (Object.prototype.hasOwnProperty.call(store, key) ? store[key] : null),
-    setItem: (key, val) => {
-      store[key] = String(val);
-    },
-    removeItem: (key) => {
-      delete store[key];
-    },
-    key: (i) => Object.keys(store)[i] ?? null,
-    get length() {
-      return Object.keys(store).length;
-    },
-  },
+  value: store,
   writable: true,
 });
 
@@ -55,6 +43,7 @@ import { contractRewardOwed } from '../src/engine/Contracts.js';
 import { rosterItemAction } from '../src/engine/RosterInventory.js';
 import { eventNode, runWithEvents } from './eventKit.js';
 import { contractEvent } from './eventPhase2Kit.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 /**
  * One cloud table. Its first remote read waits on `release`, as a slow network does, so
@@ -139,9 +128,9 @@ const cloudSave = (run) => saveRun(run, (d) => pushRunSave('user-1', SLOT, d), S
 
 describe('a queued cloud write sends the run as it was saved', () => {
   beforeEach(() => {
-    for (const key of Object.keys(store)) delete store[key];
+    store.clear();
     // A slot with readable progression: a slot without it is held back for recovery.
-    store[getMetaKey(SLOT)] = JSON.stringify({ purchasedUpgrades: {}, savedAt: 1 });
+    store.setItem(getMetaKey(SLOT), JSON.stringify({ purchasedUpgrades: {}, savedAt: 1 }));
     mocked.fromMock.mockReset();
     __resetCloudSyncQueuesForTests();
     __resetCloudSyncStatusForTests();
@@ -158,12 +147,12 @@ describe('a queued cloud write sends the run as it was saved', () => {
     // Save A: a convoy weapon discarded, the reward still owed. Its cloud write is held.
     expect(rosterItemAction(run, run.roster[0], run.convoy.weapons[0], 'discard')).toBe('');
     expect(cloudSave(run)).toMatchObject({ ok: true, cloud: { queued: true } });
-    const savedA = JSON.parse(store[getRunKey(SLOT)]);
+    const savedA = JSON.parse(store.getItem(getRunKey(SLOT)));
 
     // Save B: Claim pays the lance and clears what is owed, before A has gone up.
     expect(deliverContractSettlement(run).ok).toBe(true);
     expect(cloudSave(run).ok).toBe(true);
-    const savedB = JSON.parse(store[getRunKey(SLOT)]);
+    const savedB = JSON.parse(store.getItem(getRunKey(SLOT)));
 
     runTable.release();
     await __flushCloudSyncQueuesForTests();

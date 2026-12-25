@@ -53,6 +53,10 @@
 //                                   weapon a replay's unit holds (what the roster lesson
 //                                   and the deploy note have it equip by then: Gaspar's
 //                                   sword against P4's axes)
+//                     opening       optional { dialogue, place? }: the prologue run opens the
+//                                   chapter on its title card (`place` under the title) with
+//                                   this dialogue.json `prologue` line set, once a run
+//                                   (ui/PrologueOpening.js)
 //                     showPar       optional, default true: false hides the HUD par and
 //                                   turns the par's rules off (no late pressure, no
 //                                   rating); P1-P3 teach without it, P4 teaches it
@@ -336,6 +340,7 @@ const CHAPTER_KEYS = new Set([
   'roster',
   'rosterLevels',
   'showPar',
+  'opening',
   'map',
   'playerSpawns',
   'enemies',
@@ -1611,6 +1616,16 @@ function validateChapter(chapter, index, prologue, gameData, errors, seen) {
             errors.push(`${where}.rosterEquip.${key}: "${name}" is not in its kit`);
         }
       }
+    }
+  }
+  if (chapter.opening !== undefined) {
+    if (!isPlainObject(chapter.opening))
+      errors.push(`${where}.opening must be { dialogue, place? }`);
+    else {
+      validateLineKey(`${where}.opening.dialogue`, chapter.opening.dialogue, gameData, errors);
+      const { place } = chapter.opening;
+      if (place !== undefined && (typeof place !== 'string' || !place))
+        errors.push(`${where}.opening.place must be a name`);
     }
   }
   if (chapter.showPar !== undefined && typeof chapter.showPar !== 'boolean') {

@@ -199,6 +199,7 @@ export function driver(page, { touch = false } = {}) {
             b?.battleState === 'PLAYER_IDLE' &&
             b.turnManager?.currentPhase === 'player' &&
             !b.selectedUnit &&
+            !b._storyDialogueActive &&
             !b._prologue?.isPresenting?.()
           );
         },

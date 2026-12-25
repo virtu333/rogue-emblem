@@ -4,9 +4,13 @@ import { pushInputScope, popInputScope } from '../utils/inputFocus.js';
 import { InputAction } from '../utils/InputActions.js';
 import { itemIcon } from './itemIcons.js';
 import { prefersStill } from './itemMoments.js';
-import { portraitListLayout, watchPortraitListLayout } from './portraitListLayout.js';
+import { compactDetailLayout, watchPortraitListLayout } from './portraitListLayout.js';
+import { trackScrollEdges } from './scrollEdgeCue.js';
 import { CATEGORY_CURRENCY } from '../utils/constants.js';
 import { isRepeatableUpgrade } from '../engine/RepeatableUpgrades.js';
+import { firstUpgradePicks } from '../engine/FirstUpgrades.js';
+import { markMenuEntering } from './menuMotion.js';
+import { showCount } from './countUp.js';
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const roman = (n) => ROMAN[n] || String(n);
 const categories = [
@@ -23,6 +27,20 @@ export const CURRENCY_TAB_GROUPS = ['valor', 'supply'].map((currency) => ({
   categories: categories.filter(([id]) => CATEGORY_CURRENCY[id] === currency),
 }));
 export const currencyName = (currency) => (currency === 'valor' ? 'Valor' : 'Supply');
+/** "Valor 50" and "Supply 35", as Home Base and this menu show them; `active` is lit. */
+export function currencyBalances(meta, active = null) {
+  return ['valor', 'supply'].map((cur) => {
+    const amount = cur === 'valor' ? meta.totalValor : meta.totalSupply;
+    const balance = node('span', 'mu-currency' + (cur === active ? ' active' : ''));
+    // A purchase counts the balance down from what either header showed before.
+    showCount(balance, amount, {
+      key: `${cur}:${meta.storageKey || ''}`,
+      format: (n) => `${currencyName(cur)} ${n}`,
+    });
+    balance.dataset.currency = cur;
+    return balance;
+  });
+}
 const node = (tag, cls, text) => {
   const n = document.createElement(tag);
   n.className = cls;
@@ -59,6 +77,7 @@ export class MobileUpgradeMenu {
     this.previousInput = this.scene.input.enabled;
     this.scene.input.enabled = false;
     this.root = node('section', 'mu-screen mu-upgrades');
+    this.endEntering = markMenuEntering(this.root);
     this.root.setAttribute('role', 'dialog');
     this.root.setAttribute('aria-modal', 'true');
     this.root.setAttribute('aria-label', 'Army upgrades');
@@ -116,7 +135,10 @@ export class MobileUpgradeMenu {
     this.visible = false;
     this.refundPending = false;
     this.unwatchPortrait?.();
+    this.copyEdges?.destroy();
+    this.copyEdges = null;
     popInputScope(this);
+    this.endEntering?.();
     this.root.remove();
     this.scene.input.enabled = this.previousInput;
     this.scene.drawUI();
@@ -148,16 +170,10 @@ export class MobileUpgradeMenu {
       ? m.getCurrencyForUpgrade(u.id)
       : CATEGORY_CURRENCY[this.category] || 'supply';
     const currency = currencyName(currencyId);
+    // A save that has bought nothing yet is pointed at a few good first buys.
+    const picks = firstUpgradePicks(m);
     this.header.replaceChildren(node('h1', '', 'Army upgrades'));
-    for (const cur of ['valor', 'supply']) {
-      const balance = node(
-        'span',
-        'mu-currency' + (cur === currencyId ? ' active' : ''),
-        `${currencyName(cur)} ${cur === 'valor' ? m.totalValor : m.totalSupply}`,
-      );
-      balance.dataset.currency = cur;
-      this.header.append(balance);
-    }
+    this.header.append(...currencyBalances(m, currencyId));
     const close = this.button('Home base', () => this.close());
     close.dataset.focus = 'close';
     this.header.append(close);
@@ -171,6 +187,8 @@ export class MobileUpgradeMenu {
       for (const [id, label] of group.categories) {
         const b = this.button(label, () => this.selectCategory(id));
         b.setAttribute('aria-pressed', String(id === this.category));
+        if (picks.some((pick) => m.upgradesData.find((item) => item.id === pick)?.category === id))
+          b.classList.add('has-first-pick');
         b.dataset.focus = 'cat-' + id;
         box.append(b);
       }
@@ -239,14 +257,16 @@ export class MobileUpgradeMenu {
       }
       const note = node(
         'small',
-        needs.length ? 'mu-row-needs' : '',
+        needs.length ? 'mu-row-needs' : picks.includes(item.id) ? 'mu-row-first' : '',
         hidden
           ? 'Tap for requirements'
           : needs.length
             ? `Needs ${needs.join(', ')}`
-            : repeatable
-              ? `Tier ${level}`
-              : `Tier ${level} / ${item.maxLevel}`,
+            : picks.includes(item.id)
+              ? 'Good first buy'
+              : repeatable
+                ? `Tier ${level}`
+                : `Tier ${level} / ${item.maxLevel}`,
       );
       if (needs.length) note.title = note.textContent;
       b.append(pips, note);
@@ -265,7 +285,7 @@ export class MobileUpgradeMenu {
     const copy = node('div', 'mu-copy');
     const head = node('div', 'mu-head');
     head.append(
-      this.upgradeIcon(u, { level, hidden, maxed, size: portraitListLayout() ? 32 : 64 }),
+      this.upgradeIcon(u, { level, hidden, maxed, size: compactDetailLayout() ? 32 : 64 }),
       node('h2', '', hidden ? 'Unknown upgrade' : u.name),
     );
     if (this.justBought?.id === u.id && !hidden) {
@@ -345,6 +365,9 @@ export class MobileUpgradeMenu {
       }
     }
     this.detail.append(copy, actions);
+    // The copy scrolls above the pinned action: fade the edge that has more to read.
+    this.copyEdges?.destroy();
+    this.copyEdges = trackScrollEdges(copy);
     if (focus) this.root.querySelector(`[data-focus="${focus}"]`)?.focus({ preventScroll: true });
   }
   /**
@@ -388,6 +411,8 @@ export class MobileUpgradeMenu {
         : 'Refund unavailable. Your upgrades are unchanged.';
   }
   destroy() {
+    this.copyEdges?.destroy();
+    this.copyEdges = null;
     if (this.visible) {
       this.unwatchPortrait?.();
       popInputScope(this);

@@ -125,6 +125,11 @@
   overflow-wrap: anywhere;
   -webkit-tap-highlight-color: transparent;
 }
+/* A scroll button hidden while its box has nothing to scroll (scrollEdgeCue.js
+   hideWhileFits): [hidden] must beat every button's display. */
+[data-scroll-control][hidden] {
+  display: none !important;
+}
 .re-btn:disabled,
 .re-btn[aria-disabled='true'] {
   opacity: 0.45;
@@ -600,12 +605,10 @@
     gap: var(--re-s1);
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .re-btn {
-    transition:
-      background 0.12s linear,
-      border-color 0.12s linear;
-  }
+:where(html:not(.re-still)) .re-btn {
+  transition:
+    background 0.12s linear,
+    border-color 0.12s linear;
 }
 
 .re-btn--primary {

@@ -19,8 +19,19 @@ import { LOCKED_LINE, LOCKED_NAME, lockedSummary } from './compendiumLocked.js';
 // list keeps most of the screen; a menu with one category shows no strip, and a
 // category holding a single entry opens that entry in place. Elsewhere the list and
 // detail sit side by side as before; `view` is then always 'list'.
+//
+// Options: `searchAllTabs` searches every category at once; `search: false` leaves the
+// search field out (a short guide). An entry with `prose: true` holds whole paragraphs, so
+// upright reading never rejoins its lines, and may give each a bold lead (`leads`).
 export class ReferenceMenu {
-  constructor(scene, title, tabs, provider, onClose, { searchAllTabs = false } = {}) {
+  constructor(
+    scene,
+    title,
+    tabs,
+    provider,
+    onClose,
+    { searchAllTabs = false, search: searchable = true } = {},
+  ) {
     Object.assign(this, { scene, tabs, provider, searchAllTabs });
     this.tab = 0;
     this.filter = 0;
@@ -44,23 +55,26 @@ export class ReferenceMenu {
       for (const tracker of this.edgeTrackers.splice(0)) tracker.destroy();
       destroySurface();
     };
-    const search = element('label', null, 're-search');
-    this.input = element('input');
-    this.input.type = 'search';
-    this.input.placeholder = searchAllTabs ? 'Search all help' : 'Search this category';
-    this.input.setAttribute('aria-label', `Search ${title.toLowerCase()}`);
-    this.input.addEventListener('input', () => {
-      this.setQuery(this.input.value);
-    });
-    search.append(this.input);
-    this.surface.header.insertBefore(search, this.surface.header.lastChild);
+    this.input = null;
+    if (searchable) {
+      const search = element('label', null, 're-search');
+      this.input = element('input');
+      this.input.type = 'search';
+      this.input.placeholder = searchAllTabs ? 'Search all help' : 'Search this category';
+      this.input.setAttribute('aria-label', `Search ${title.toLowerCase()}`);
+      this.input.addEventListener('input', () => {
+        this.setQuery(this.input.value);
+      });
+      search.append(this.input);
+      this.surface.header.insertBefore(search, this.surface.header.lastChild);
+    }
     this.surface.onKey = (event) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return false;
       if (event.key === 'Escape' && this.view === 'detail') {
         this.showList();
         return true;
       }
-      if (event.key === '/' && event.target !== this.input) {
+      if (event.key === '/' && this.input && event.target !== this.input) {
         this.input.focus();
         return true;
       }
@@ -91,7 +105,7 @@ export class ReferenceMenu {
         detailScroll: this.detail?.scrollTop || 0,
       };
     this.query = query;
-    this.input.value = query;
+    if (this.input) this.input.value = query;
     this.selected = 0;
     // Results are a list: a search typed over an open entry shows them.
     this.view = 'list';
@@ -108,7 +122,7 @@ export class ReferenceMenu {
   }
   selectTab(index) {
     this.query = '';
-    this.input.value = '';
+    if (this.input) this.input.value = '';
     this.searchContext = null;
     this.tab = index;
     this.filter = 0;
@@ -194,8 +208,8 @@ export class ReferenceMenu {
       b.setAttribute('aria-pressed', String(i === this.tab));
       tabs.append(b);
     });
-    // Upright, a menu with a single category (How to play) needs no category strip.
-    if (showList && !(portrait && this.tabs.length === 1)) body.append(tabs);
+    // A menu with a single category (How to play) needs no category strip.
+    if (showList && this.tabs.length > 1) body.append(tabs);
     const filters = this.tabs[this.tab].filters || [];
     let filterRow = null;
     if (filters.length && showList) {
@@ -279,9 +293,16 @@ export class ReferenceMenu {
       const keys = selected.item ? itemKeywordRow(selected.item) : null;
       if (keys) detail.append(keys);
       // Upright, the full-width detail reads as paragraphs, not the canvas-era
-      // 40-character line breaks (landscape keeps the lines as authored).
-      const lines = portrait ? reflowLines(selected.lines) : selected.lines;
-      for (const line of lines) detail.append(element('p', line));
+      // 40-character line breaks (landscape keeps the lines as authored). Prose is
+      // already whole paragraphs.
+      const lines = portrait && !selected.prose ? reflowLines(selected.lines) : selected.lines;
+      lines.forEach((line, i) => {
+        // A prose paragraph may open on a short bold lead, so a page can be skimmed.
+        const lead = selected.prose ? selected.leads?.[i] : null;
+        const p = element('p', lead ? null : line);
+        if (lead) p.append(element('strong', lead, 're-lead'), ` ${line}`);
+        detail.append(p);
+      });
     } else
       detail.append(
         element(
@@ -312,8 +333,8 @@ export class ReferenceMenu {
     body.append(split);
     if (showDetail || direct) {
       const footer = element('footer', null, 're-footer');
-      appendDetailScrollControls(footer, detail);
       body.append(footer);
+      this.edgeTrackers.push(appendDetailScrollControls(footer, detail));
     }
     this.list.scrollTop = previousScroll;
     if (showList) {
@@ -363,8 +384,6 @@ export function reflowLines(lines) {
   return out;
 }
 
-// Reuse existing compendium formatting without building hidden Phaser text.
-// The receiver inherits the formatter methods and data, and owns only _text.
 // Tabs whose entries are things the game draws as items (their icon and picture).
 const ART_TABS = { weapons: 'item', items: 'item', blessings: 'blessing' };
 
@@ -392,6 +411,10 @@ function artCarrierLines(controller, view, art, arts) {
   return [`Carried by: ${names.join(', ')}`];
 }
 
+/**
+ * One Compendium tab's entries for the menu. The view inherits the controller's data and
+ * rules, and holds only which tab and filter is being read.
+ */
 export function compendiumEntries(controller, tab, filter, tabKey = null) {
   const artKind = ART_TABS[tabKey] || null;
   const view = Object.create(controller);
@@ -414,15 +437,7 @@ export function compendiumEntries(controller, tab, filter, tabKey = null) {
     const art = artKind ? { subject: item, kind: artKind } : null;
     if (item.referenceLines)
       return { name: item.name, summary: item.type, lines: item.referenceLines, art };
-    const lines = [];
-    view._text = (_x, _y, text) => {
-      if (text != null && text !== '') lines.push(String(text));
-    };
-    view._renderLoreLine = (entry) => {
-      if (entry.lore) lines.push(entry.lore);
-    };
-    view._wrapLore = (text) => (text ? [text] : []);
-    view._renderItems([item], 0, 0, 560);
+    const lines = view._entryLines(key, item).filter(Boolean).map(String);
     // A weapon's own arts (the legendaries'), read as the shop and rewards read them.
     if (key === 'weapons')
       for (const id of resolveWeaponArtIds(item, arts)) {

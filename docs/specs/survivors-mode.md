@@ -19,9 +19,12 @@ draft and the reasoning behind it are in the project's review notes (`survivors-
 ## Tier 0 as built
 
 **Where.** Home Base shows a "Darkest Before Dawn" button under Begin Run when
-`utils/survivorsEntry.js` `survivorsEntryShown()` says so: never in a native app
-(`nativeCapacitor()`), and on the web only where review routes run (the dev server, Netlify
-previews with `VITE_DEV_ROUTES`), so the live site does not show it yet. Review route:
+`utils/survivorsEntry.js` `survivorsEntryShown()` says so: on the web (the live site since
+Dave's go of 2026-12-25, deploy previews, the dev server), never in the iOS or Android app.
+The apps build from the same main, so the test is at run time: the Capacitor bridge
+(`nativeCapacitor()`) or the app shell's origin (`capacitor://localhost`, `https://localhost`).
+How the mode should come to mobile is still Dave's open question. Review route (dev server and
+previews only):
 `?devScene=survivors[&seed=N][&lord=Name][&autoplay=1]` (`autoplay`: the balance bot plays the
 night, for looking and timing). The scene is lazily loaded (`utils/sceneLoader.js`), so the
 mode costs a run nothing to download, and it reuses the game's art and music, so it adds no

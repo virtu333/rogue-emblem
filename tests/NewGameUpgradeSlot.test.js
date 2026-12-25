@@ -7,18 +7,11 @@ import { MAX_SLOTS, getMetaKey, getRunKey, getSlotSummary } from '../src/engine/
 import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js';
 import { hasMetaProgression, pickUpgradeSlot } from '../src/ui/titleMenuModel.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
-const store = {};
+const store = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: (key) => store[key] ?? null,
-    setItem: (key, value) => {
-      store[key] = String(value);
-    },
-    removeItem: (key) => {
-      delete store[key];
-    },
-  },
+  value: store,
   writable: true,
   configurable: true,
 });
@@ -27,24 +20,27 @@ const { metaUpgrades } = loadGameData();
 
 // A slot's meta as MetaProgressionManager saves it (the fields the summary reads).
 function meta(slot, fields = {}) {
-  store[getMetaKey(slot)] = JSON.stringify({
-    totalValor: 0,
-    totalSupply: 0,
-    purchasedUpgrades: {},
-    runsCompleted: 0,
-    runsStarted: 0,
-    milestones: [],
-    savedAt: 1000,
-    ...fields,
-  });
+  store.setItem(
+    getMetaKey(slot),
+    JSON.stringify({
+      totalValor: 0,
+      totalSupply: 0,
+      purchasedUpgrades: {},
+      runsCompleted: 0,
+      runsStarted: 0,
+      milestones: [],
+      savedAt: 1000,
+      ...fields,
+    }),
+  );
 }
 const runInProgress = (slot) =>
-  (store[getRunKey(slot)] = JSON.stringify({ actIndex: 0, savedAt: 5, roster: [] }));
+  store.setItem(getRunKey(slot), JSON.stringify({ actIndex: 0, savedAt: 5, roster: [] }));
 const summaries = () => Array.from({ length: MAX_SLOTS }, (_, i) => getSlotSummary(i + 1));
 const picked = () => pickUpgradeSlot(summaries())?.slot ?? null;
 
 beforeEach(() => {
-  for (const key of Object.keys(store)) delete store[key];
+  store.clear();
   vi.restoreAllMocks();
 });
 
@@ -91,7 +87,7 @@ describe('the slot New Game offers to keep upgrades', () => {
     expect(picked()).toBeNull();
     // An unreadable run is still a run: never offered for a new one.
     meta(3, { purchasedUpgrades: { lord_hp: 1 }, runsCompleted: 1, savedAt: 50 });
-    store[getRunKey(3)] = '{not json';
+    store.setItem(getRunKey(3), '{not json');
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(picked()).toBeNull();
   });

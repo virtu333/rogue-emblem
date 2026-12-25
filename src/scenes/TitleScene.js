@@ -42,6 +42,7 @@ import {
 import { PROLOGUE_OFFER, PROLOGUE_TITLE_MENU } from '../data/prologueContent.js';
 import { logStartupSummary, markStartup } from '../utils/startupTelemetry.js';
 import { startDeferredAssetWarmup } from '../utils/assetWarmup.js';
+import { warmSceneModules } from '../utils/sceneLoader.js';
 import { transitionToScene, TRANSITION_REASONS } from '../utils/SceneRouter.js';
 import { MenuFocusController } from '../ui/MenuFocusController.js';
 import { InputAction } from '../utils/InputActions.js';
@@ -129,6 +130,7 @@ export class TitleScene extends Phaser.Scene {
       markStartup('first_interactive_frame');
       logStartupSummary({ reason: 'title_first_interactive' });
       startDeferredAssetWarmup(this);
+      warmSceneModules();
     });
 
     // --- Music ---
@@ -260,7 +262,7 @@ export class TitleScene extends Phaser.Scene {
           return this.runMenuTransition(() =>
             this.handleNewGame({ confirmed: true, start: 'prologue' }),
           );
-        if (hasDOMHost()) this._showPrologueMenu();
+        this._showPrologueMenu();
         return undefined;
       }
       case 'howToPlay':
@@ -567,7 +569,7 @@ export class TitleScene extends Phaser.Scene {
     }
     // Sign-out clears backed-up playable cache, preserving damaged/conflicting
     // slots and recovery copies. Those stay blocked from play and cloud upload.
-    clearAllSlotData();
+    clearAllSlotData(this._logoutUserId || this.registry?.get?.('cloud')?.userId);
     try {
       localStorage.removeItem('emblem_rogue_settings');
     } catch {
@@ -634,7 +636,7 @@ export class TitleScene extends Phaser.Scene {
   /**
    * New Game into a fresh slot. `start`: 'prologue' plays the prologue run, 'skip'
    * records the skip and takes the first-run fast path; neither, with prologue data
-   * and a DOM, asks first (the offer, §4), and without a DOM the offer is the skip.
+   * asks first (the offer, §4).
    */
   async handleNewGame({ confirmed = false, start = null } = {}) {
     const nextSlot = getNextAvailableSlot();
@@ -646,17 +648,13 @@ export class TitleScene extends Phaser.Scene {
     }
 
     if (!confirmed && getSlotCount() > 0) {
-      if (hasDOMHost()) this._showNewRunChoice(nextSlot, keepSlot?.slot ?? null);
-      else this.showMessage(`Existing saves are preserved. Choose Save Slots to return to them.`);
+      this._showNewRunChoice(nextSlot, keepSlot?.slot ?? null);
       return false;
     }
     const hasPrologue = this.prologueChapters().length > 0;
     if (hasPrologue && !start) {
-      if (hasDOMHost()) {
-        this._showPrologueChoice(nextSlot);
-        return false;
-      }
-      start = 'skip';
+      this._showPrologueChoice(nextSlot);
+      return false;
     }
 
     const prevMeta = this.registry.get('meta');

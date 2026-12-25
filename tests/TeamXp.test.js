@@ -25,6 +25,7 @@ import { RunManager } from '../src/engine/RunManager.js';
 import { prepareBattleRewards } from '../src/engine/PendingBattleRewards.js';
 import { PendingRewardController } from '../src/ui/PendingRewardController.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const data = loadGameData();
 const cls = (name) => data.classes.find((c) => c.name === name);
@@ -85,12 +86,8 @@ describe('awardTeamXp', () => {
 
 describe('claiming a team XP reward from the route map', () => {
   function setup() {
-    const localStore = new Map();
-    vi.stubGlobal('localStorage', {
-      getItem: (k) => localStore.get(k) ?? null,
-      setItem: (k, v) => localStore.set(k, v),
-      removeItem: (k) => localStore.delete(k),
-    });
+    const localStore = createFakeStorage();
+    vi.stubGlobal('localStorage', localStore);
     const runManager = new RunManager(data);
     runManager.startRun();
     const scene = {

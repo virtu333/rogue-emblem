@@ -31,6 +31,7 @@ import {
   playerSpawnBoundsList,
   unitOnTile,
 } from '../engine/FormationPlacement.js';
+import { suggestFormation } from '../engine/SuggestedFormation.js';
 import { FormationPicker } from './FormationPicker.js';
 import { unitIdentityKey } from '../engine/UnitIdentity.js';
 import { findCommander } from '../engine/Commander.js';
@@ -201,15 +202,17 @@ export class FormationController {
     // Back from the Roster (FormationRoster.js): everyone stands where they stood, if
     // they still may (a reclassed unit can lose its tile and waits).
     const memory = s._formationReturn;
-    const restored = memory
-      ? restorePlacement(this, memory, (u, t) => {
-          if (this.issue(u, t)) return false;
-          this.formation = placeUnit(this.formation, u, t);
-          return true;
-        })
-      : 0;
-    if (restored) this.syncField();
-    else this.drawMarkers();
+    this.suggestion = this.suggest();
+    if (memory)
+      restorePlacement(this, memory, (u, t) => {
+        if (this.issue(u, t)) return false;
+        this.formation = placeUnit(this.formation, u, t);
+        return true;
+      });
+    // The first look opens ready to start, everyone where advice would put them; the player
+    // moves whoever they like, or Clears it.
+    else this.formation = this.filled();
+    this.syncField();
     // A unit the Roster changed so it may no longer stand on its tile waits, and is named.
     const waiting = (memory?.placed || [])
       .map((entry) => this.units.findIndex((unit) => unitIdentityKey(unit) === entry.key))
@@ -588,16 +591,37 @@ export class FormationController {
   }
 
   /**
-   * Place everyone still benched. Each unit's default tile (the one the battle
-   * would have given it) is a preference, not a lock: the fill places as many
-   * units as any assignment could and keeps the most of them on their defaults,
-   * moving a default only when a fuller formation needs its tile. Units the player
+   * Where the army is advised to stand (engine/SuggestedFormation.js), facing the foes the
+   * player can see; under fog, facing the middle of the map, so the advice never tells where a
+   * hidden foe is.
+   */
+  suggest() {
+    const s = this.scene;
+    const grid = s.grid;
+    const foes = grid.fogEnabled
+      ? [{ col: (grid.cols - 1) / 2, row: (grid.rows - 1) / 2 }]
+      : (s.enemyUnits || []).map(({ col, row }) => ({ col, row }));
+    return suggestFormation(this.units, this.tiles, foes);
+  }
+
+  /**
+   * The formation with everyone still benched placed. Each unit's suggested tile (else the one
+   * the battle would have given it) is a preference, not a lock: the fill places as many
+   * units as any assignment could and keeps the most of them on their preferences,
+   * moving one only when a fuller formation needs its tile. Units the player
    * placed never move.
    */
+  filled() {
+    const options = this.suggestion || {
+      seeds: this.defaultTiles.map((tile) => this.tileIndexAt(tile.col, tile.row)),
+    };
+    return autoFill(this.formation, (u, t) => !this.issue(u, t), options);
+  }
+
+  /** Place everyone still benched. */
   autoPlace() {
     if (!this.ready) return;
-    const seeds = this.defaultTiles.map((tile) => this.tileIndexAt(tile.col, tile.row));
-    this.formation = autoFill(this.formation, (u, t) => !this.issue(u, t), { seeds });
+    this.formation = this.filled();
     this.heldUnit = null;
     this.syncField();
   }

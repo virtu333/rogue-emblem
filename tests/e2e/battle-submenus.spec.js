@@ -22,6 +22,29 @@ async function boot(page) {
   return { hud: page.getByRole('complementary', { name: 'Battle commands' }), errors };
 }
 
+test('low HP is not green, and after a touch no command wears the pad cursor', async ({ page }) => {
+  const { hud, errors } = await boot(page);
+  const hp = hud.locator('.mb-summary .mb-hp');
+  const color = () => hp.evaluate((el) => getComputedStyle(el).color);
+  const low = await color();
+  await page.evaluate(() => {
+    window.testUnit.currentHP = window.testUnit.stats.HP;
+  });
+  await expect.poll(color).not.toBe(low);
+  const ring = () =>
+    hud.locator('.mb-menu-focused').evaluate((el) => getComputedStyle(el).outlineStyle);
+  // Opening the list by touch still focuses its first row, without the ring.
+  await hud.getByRole('button', { name: 'Equip', exact: true }).tap();
+  await expect(hud.locator('.mb-menu-focused')).toBeFocused();
+  await expect.poll(ring).toBe('none');
+  // The pad (the scene's own input route) brings the cursor back.
+  await page.evaluate(() =>
+    window.__emblemRogueGame.scene.getScene('Battle')._onInputAction('input:navigate', { dy: 1 }),
+  );
+  await expect.poll(ring).toBe('solid');
+  expect(errors).toEqual([]);
+});
+
 test('Poultice heals once; resolution rejects repeat activation and cancel', async ({ page }) => {
   const { hud, errors } = await boot(page);
   await hud.getByRole('button', { name: 'Item', exact: true }).tap();

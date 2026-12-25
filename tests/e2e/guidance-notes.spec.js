@@ -331,16 +331,18 @@ test('Settings cycles Guidance Full -> Light -> Off', async ({ page }) => {
   await page.goto('/');
   await waitForScene(page, 'Title');
   await page.getByRole('button', { name: /^Settings$/ }).tap();
-  const control = page.locator('[data-setting="guidance"]');
-  await expect(control).toHaveText('Guidance · Full');
-  await control.tap();
-  await expect(control).toHaveText('Guidance · Light');
-  await control.tap();
-  await expect(control).toHaveText('Guidance · Off');
+  // Full, Light and Off all in sight; the chosen one is pressed.
+  const guidance = page.getByRole('group', { name: 'Guidance', exact: true });
+  const option = (name) => guidance.getByRole('button', { name, exact: true });
+  await expect(option('Full')).toHaveAttribute('aria-pressed', 'true');
+  await option('Light').tap();
+  await expect(option('Light')).toHaveAttribute('aria-pressed', 'true');
+  await option('Off').tap();
+  await expect(option('Off')).toHaveAttribute('aria-pressed', 'true');
   const saved = await page.evaluate(() =>
     JSON.parse(localStorage.getItem('emblem_rogue_settings')),
   );
   expect(saved).toMatchObject({ guidance: 'off', hints: false });
-  await control.tap();
-  await expect(control).toHaveText('Guidance · Full');
+  await option('Full').tap();
+  await expect(option('Full')).toHaveAttribute('aria-pressed', 'true');
 });

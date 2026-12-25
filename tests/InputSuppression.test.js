@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 
 // We mock a minimal BattleScene context to test the pointer suppression logic.
 // In a real scenario, this logic is in src/scenes/BattleScene.js.
@@ -30,7 +30,7 @@ class MockBattleScene {
     this.cancelTouchInspectHoldCalled = true;
   }
 
-  onClick(pointer) {
+  onClick() {
     this.onClickCalled = true;
   }
 

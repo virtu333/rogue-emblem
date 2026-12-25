@@ -10,17 +10,16 @@ const require = createRequire(import.meta.url);
 const PhaserSceneManager = require('phaser/src/scene/SceneManager.js');
 const PhaserSystems = require('phaser/src/scene/Systems.js');
 const EventEmitter = require('eventemitter3');
+import { installMenuDom } from './helpers/menuDom.js';
 vi.mock('phaser', () => ({ default: { Scene: class {} } }));
 vi.mock('../src/utils/errorReporter.js', () => ({ reportAsyncError: vi.fn() }));
 import { DialogueOverlay } from '../src/ui/DialogueOverlay.js';
-import { LootFlowController } from '../src/ui/LootFlowController.js';
 import { AbilityController } from '../src/ui/AbilityController.js';
 import { PostCombatController } from '../src/ui/PostCombatController.js';
 import { HealController } from '../src/ui/HealController.js';
 import { BattleScene } from '../src/scenes/BattleScene.js';
 import { reportAsyncError } from '../src/utils/errorReporter.js';
 import { isCurrentBattleSession } from '../src/ui/BattleSession.js';
-import { LootScreenController } from '../src/ui/LootScreenController.js';
 import { BossRecruitOverlay } from '../src/ui/BossRecruitOverlay.js';
 import { BattleSuspendController } from '../src/ui/BattleSuspendController.js';
 import { completeBattleAction } from '../src/ui/BattleActionCompletion.js';
@@ -29,6 +28,7 @@ import {
   presentQueuedLevelUps,
   completeResolvedAction,
 } from '../src/ui/BattlePresentationCheckpoint.js';
+import { createFakeStorage, storageEntries } from './helpers/fakeStorage.js';
 
 function sceneWithPendingTween() {
   const scene = new BattleScene();
@@ -53,17 +53,10 @@ function restart(scene) {
   scene._combatSpeedSnapshot = 3;
 }
 function attachDialogue(scene) {
-  const display = () => {
-    let item;
-    item = new Proxy({ destroy: vi.fn() }, { get: (target, key) => target[key] || (() => item) });
-    return item;
-  };
-  scene.cameras = { main: { centerX: 320, centerY: 240, width: 640, height: 480 } };
-  scene.add = { rectangle: display, text: display };
+  installMenuDom(vi);
   scene.registry = { get: () => null };
   scene.events = { once() {}, off() {} };
   scene.textures = { exists: () => false };
-  scene.input = { keyboard: { addKey: () => ({ once() {}, off() {} }) } };
   scene.time = { delayedCall: () => ({ remove() {} }) };
   scene.dialogueOverlay = new DialogueOverlay(scene);
   return scene.dialogueOverlay;
@@ -412,21 +405,6 @@ describe('originating battle session ownership', () => {
     expect(scene.battleState).toBe('PLAYER_IDLE');
     expect(scene._battleSession).toBe(2);
   });
-  it('queued old loot cleanup cannot clear replacement flags or destroy its screen', async () => {
-    const { scene } = sceneWithPendingTween();
-    const controller = new LootFlowController(scene);
-    const cleanup = vi.spyOn(controller, 'cleanupLootScreen');
-    controller.scheduleLootCleanup([]);
-    const timeout = scene._lootCleanupTimeout;
-    restart(scene);
-    scene._lootCleanupScheduled = true;
-    scene._lootCleanupTimeout = 'new timer';
-    await drain();
-    clearTimeout(timeout);
-    expect(scene._lootCleanupScheduled).toBe(true);
-    expect(scene._lootCleanupTimeout).toBe('new timer');
-    expect(cleanup).not.toHaveBeenCalled();
-  });
   it('the current creating scene can persist before Phaser reaches RUNNING, while old owners remain rejected', () => {
     const { scene } = sceneWithPendingTween();
     const oldSession = scene._battleSession;
@@ -581,13 +559,9 @@ describe('paused current battle ownership', () => {
     },
   );
   it('rewind persists while the real history session still owns the Phaser pause', async () => {
-    const { scene, manager } = realPauseHost();
-    const store = new Map();
-    vi.stubGlobal('localStorage', {
-      getItem: (k) => store.get(k) ?? null,
-      setItem: (k, v) => store.set(k, v),
-      removeItem: (k) => store.delete(k),
-    });
+    const { scene } = realPauseHost();
+    const store = createFakeStorage();
+    vi.stubGlobal('localStorage', store);
     const rm = new RunManager({});
     rm.visionChargesRemaining = 2;
     rm.visionCount = 0;
@@ -614,7 +588,7 @@ describe('paused current battle ownership', () => {
       return original(...args);
     });
     expect(controller.executeRewind(state)).toBe(true);
-    const saved = JSON.parse(store.get(getRunKey(1)));
+    const saved = JSON.parse(store.getItem(getRunKey(1)));
     expect(saved.visionChargesRemaining).toBe(1);
     expect(saved.battleInProgress.checkpoint.rngState).toEqual(state.rngState);
     expect(history.destroyed).toBe(true);
@@ -659,18 +633,6 @@ describe('checkpoint retry uses the live save owner', () => {
     expect(rm.battleInProgress.checkpoint).toEqual(before);
     expect(scene.reseedBattleRng).toHaveBeenCalledTimes(reseeds);
   });
-  it('init resets parked loot cleanup flags for the replacement battle', () => {
-    const { scene } = sceneWithPendingTween();
-    scene._lootCleanupScheduled = true;
-    scene._lootResolving = true;
-    scene._lootCleanedUp = true;
-    restart(scene);
-    expect([scene._lootCleanupScheduled, scene._lootResolving, scene._lootCleanedUp]).toEqual([
-      false,
-      false,
-      false,
-    ]);
-  });
 });
 
 it('missing origin tokens never grant mutation permission, including an uninitialized scene', () => {
@@ -690,12 +652,8 @@ it('missing origin tokens never grant mutation permission, including an uninitia
 // token must protect both the replacement battle and its durable checkpoint.
 function liveCheckpointHost() {
   const { scene } = sceneWithPendingTween();
-  const store = new Map();
-  vi.stubGlobal('localStorage', {
-    getItem: (key) => store.get(key) ?? null,
-    setItem: (key, value) => store.set(key, value),
-    removeItem: (key) => store.delete(key),
-  });
+  const store = createFakeStorage();
+  vi.stubGlobal('localStorage', store);
   scene.runManager = new RunManager({});
   scene.runManager.beginBattleInProgress('replacement', {});
   scene.registry = { get: (key) => (key === 'activeSlot' ? 1 : null) };
@@ -717,7 +675,7 @@ function liveCheckpointHost() {
 }
 function protectedState(scene, store, unit) {
   return {
-    storage: [...store.entries()],
+    storage: storageEntries(store),
     run: scene.runManager.toJSON(),
     action: structuredClone(scene._pendingActionCompletion),
     popups: structuredClone(scene._pendingLevelUpPopups),
@@ -769,36 +727,13 @@ describe('required operation origins protect a live replacement save', () => {
     scene._pendingActionCompletion = null;
     scene._pendingLevelUpPopups = [];
     expect(scene._captureSuspendCheckpoint({ session: scene._battleSession })).toBe(true);
-    expect(JSON.parse(store.get(getRunKey(1))).battleInProgress.checkpoint.checkpointIndex).toBe(1);
+    expect(
+      JSON.parse(store.getItem(getRunKey(1))).battleInProgress.checkpoint.checkpointIndex,
+    ).toBe(1);
   });
 });
 
 describe('previous-session continuations leave replacement state intact', () => {
-  it('a previous post-combat controller cannot initialize a replacement loot screen', () => {
-    const { scene } = liveCheckpointHost();
-    const controller = new PostCombatController(scene);
-    restart(scene);
-    scene._elitePicksRemaining = 7;
-    scene._lootCleanedUp = true;
-    scene._lootResolving = true;
-    const render = vi.spyOn(controller, '_showMasteryNotice').mockImplementation(() => {});
-    const cards = vi
-      .spyOn(LootScreenController.prototype, 'renderCards')
-      .mockImplementation(() => {});
-    try {
-      controller.showLootScreen();
-      expect([scene._elitePicksRemaining, scene._lootCleanedUp, scene._lootResolving]).toEqual([
-        7,
-        true,
-        true,
-      ]);
-      expect(scene._lootController).toBeUndefined();
-      expect(render).not.toHaveBeenCalled();
-    } finally {
-      render.mockRestore();
-      cards.mockRestore();
-    }
-  });
   it('a stale boss-recruit pick cannot clear the new offer or add a recruit', () => {
     const { scene, store } = liveCheckpointHost();
     const controller = new PostCombatController(scene);
@@ -814,13 +749,13 @@ describe('previous-session continuations leave replacement state intact', () => 
       scene.runManager.pendingBossRecruit = offer;
       scene.lootGroup = ['new overlay'];
       scene._bossRecruitOverlay = 'new recruit screen';
-      const before = [...store.entries()];
+      const before = storageEntries(store);
       pick({ name: 'Old choice' });
       expect(scene.runManager.roster).toEqual([]);
       expect(scene.runManager.pendingBossRecruit).toBe(offer);
       expect(scene.lootGroup).toEqual(['new overlay']);
       expect(scene._bossRecruitOverlay).toBe('new recruit screen');
-      expect([...store.entries()]).toEqual(before);
+      expect(storageEntries(store)).toEqual(before);
     } finally {
       overlay.mockRestore();
     }
@@ -1005,16 +940,16 @@ describe('checkpoint omissions are observable without granting access', () => {
     await drain();
     await callbacks.onUnitDone(enemy);
     expect(capture).toHaveBeenCalledWith({ session: origin });
-    const checkpoint = JSON.parse(store.get(getRunKey(1))).battleInProgress.checkpoint;
+    const checkpoint = JSON.parse(store.getItem(getRunKey(1))).battleInProgress.checkpoint;
     expect(checkpoint.phase).toBe('enemy');
     expect(checkpoint.checkpointIndex).toBe(1);
     expect(checkpoint.enemyUnits[0]).toMatchObject({ battleEntityId: 'enemy-1', hasActed: true });
     expect(scene._enemyActionCheckpoint).toBe(false);
     restart(scene);
-    const replacementSave = [...store.entries()];
+    const replacementSave = storageEntries(store);
     release();
     await pending;
-    expect([...store.entries()]).toEqual(replacementSave);
+    expect(storageEntries(store)).toEqual(replacementSave);
   });
 });
 
@@ -1035,13 +970,13 @@ describe('checkpoint retry cannot replace a terminal decision', () => {
       expect(controller._retryCandidate).toBeTruthy();
       scene._persistBattleRunState = vi.fn(persisted);
       scene[field] = value;
-      const before = { storage: [...store.entries()], run: scene.runManager.toJSON() };
+      const before = { storage: storageEntries(store), run: scene.runManager.toJSON() };
       expect(controller.retryCheckpoint({ session })).toEqual({
         ok: false,
         reason: 'unstable_boundary',
       });
       expect(scene._persistBattleRunState).not.toHaveBeenCalled();
-      expect({ storage: [...store.entries()], run: scene.runManager.toJSON() }).toEqual(before);
+      expect({ storage: storageEntries(store), run: scene.runManager.toJSON() }).toEqual(before);
       expect(controller._retryCandidate).toBeTruthy();
     });
   }

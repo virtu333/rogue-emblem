@@ -234,6 +234,9 @@ describe('AIController', () => {
       const player = makePlayer({ col: 5, row: 3 }); // distance = 2, within 3
 
       const decision = ai._decideAction(guard, [guard], [player], []);
+      // (5,4) is the only move tile next to the player at (5,3).
+      expect(decision.target).toBe(player);
+      expect(decision.path.at(-1)).toEqual({ col: 5, row: 4 });
       expect(guard.aiMode).toBe('guard'); // guard identity remains
     });
 
@@ -250,7 +253,10 @@ describe('AIController', () => {
       const guard = makeEnemy({ col: 5, row: 5, aiMode: 'guard' });
       const player = makePlayer({ col: 5, row: 2 }); // distance = 3
 
-      ai._decideAction(guard, [guard], [player], []);
+      const d3 = ai._decideAction(guard, [guard], [player], []);
+      // Woken: it closes in on the player, one step to (5,4); not the hold at 4 tiles.
+      expect(d3.reason).not.toBe('guard_hold');
+      expect(d3.path?.at(-1)).toEqual({ col: 5, row: 4 });
       expect(guard.aiMode).toBe('guard');
     });
 
@@ -265,7 +271,9 @@ describe('AIController', () => {
       const guard = makeEnemy({ col: 5, row: 5, aiMode: 'guard' });
       const player = makePlayer({ col: 5, row: 1 }); // distance = 4
 
-      ai._decideAction(guard, [guard], [player], []);
+      const d4 = ai._decideAction(guard, [guard], [player], []);
+      expect(d4.reason).toBe('guard_hold');
+      expect(d4.path).toBeNull();
       expect(guard.aiMode).toBe('guard'); // still guarding
     });
 
@@ -575,9 +583,8 @@ describe('AIController', () => {
           [0, 0, 0, 0, 0, 0], // row 1: all plain
           [0, 0, 0, 0, 0, 0], // row 2: all plain
         ],
-        getMoveCost: (col, row, moveType) => {
-          const idx = terrainData[0]; // Everything costs 1
-          return 1;
+        getMoveCost: () => {
+          return 1; // Everything costs 1
         },
         getAttackRange: (col, row, weapon) => {
           const range = weapon?.range || '1';

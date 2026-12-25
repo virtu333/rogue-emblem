@@ -9,7 +9,7 @@ import {
 } from '../src/engine/StatusConditionSystem.js';
 import { applyGrievousStatus, getAttackAffixes } from '../src/engine/AffixSystem.js';
 import { statusDescriptions } from '../src/engine/BattleInformation.js';
-import { postCombatEffects, runPostCombatEffectsSync } from '../src/engine/PostCombatEffects.js';
+import { postCombatEffects } from '../src/engine/PostCombatEffects.js';
 import { RunManager } from '../src/engine/RunManager.js';
 import { loadGameData } from './testData.js';
 

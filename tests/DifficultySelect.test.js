@@ -3,7 +3,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 vi.mock('phaser', () => ({
   default: {
     Scene: class {},
-    Math: { Clamp: (val, min, max) => Math.min(max, Math.max(min, val)) },
   },
 }));
 
@@ -21,6 +20,7 @@ import {
 import { hasAnySlotMilestone, getMetaKey } from '../src/engine/SlotManager.js';
 import { DifficultySelectScene } from '../src/scenes/DifficultySelectScene.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const gameData = loadGameData();
 
@@ -186,7 +186,7 @@ describe('Lunatic unlock gate', () => {
 });
 
 describe('Cross-slot Lunatic unlock', () => {
-  const store = new Map();
+  const store = createFakeStorage();
   let origLS;
 
   beforeEach(() => {
@@ -195,12 +195,7 @@ describe('Cross-slot Lunatic unlock', () => {
     Object.defineProperty(globalThis, 'localStorage', {
       configurable: true,
       writable: true,
-      value: {
-        getItem: (key) => (store.has(key) ? store.get(key) : null),
-        setItem: (key, val) => store.set(key, String(val)),
-        removeItem: (key) => store.delete(key),
-        clear: () => store.clear(),
-      },
+      value: store,
     });
   });
 
@@ -218,14 +213,14 @@ describe('Cross-slot Lunatic unlock', () => {
   }
 
   it('Lunatic unlocks via beatHard on a different slot', () => {
-    store.set(getMetaKey(2), JSON.stringify({ milestones: ['beatGame', 'beatHard'] }));
+    store.setItem(getMetaKey(2), JSON.stringify({ milestones: ['beatGame', 'beatHard'] }));
     const modes = buildModes(gameData, makeMeta(['beatGame']));
     const lunatic = modes.find((m) => m.id === 'lunatic');
     expect(lunatic.locked).toBe(false);
   });
 
   it('Lunatic unlocks via beatLunatic on a different slot', () => {
-    store.set(getMetaKey(3), JSON.stringify({ milestones: ['beatGame', 'beatLunatic'] }));
+    store.setItem(getMetaKey(3), JSON.stringify({ milestones: ['beatGame', 'beatLunatic'] }));
     const modes = buildModes(gameData, makeMeta(['beatGame']));
     const lunatic = modes.find((m) => m.id === 'lunatic');
     expect(lunatic.locked).toBe(false);
@@ -249,18 +244,8 @@ describe('DifficultySelectScene No Meta toggle', () => {
     const scene = Object.create(DifficultySelectScene.prototype);
     scene.init({ gameData, ...initData });
     scene.registry = { get: vi.fn(() => null) };
-    scene.children = { removeAll: vi.fn() };
-    scene._maskGraphics = [];
-    scene.cameras = { main: { width: 480, height: 320 } };
-    scene.add = {
-      text: vi.fn(() => ({
-        setOrigin: vi.fn(() => ({ setInteractive: vi.fn(() => ({ on: vi.fn() })) })),
-      })),
-      rectangle: vi.fn(() => ({ setOrigin: vi.fn() })),
-    };
     scene.modes = [{ id: 'normal', label: 'Normal', locked: false }];
     scene.selectedIndex = 0;
-    scene._cardScrollMaxes = {};
     scene._draw = vi.fn();
     return scene;
   }
@@ -296,51 +281,6 @@ describe('DifficultySelectScene No Meta toggle', () => {
     expect(transitionToScene).toHaveBeenCalledTimes(1);
     const callArgs = transitionToScene.mock.calls[0];
     expect(callArgs[2].noMetaUpgrades).toBe(true);
-  });
-});
-
-describe('DifficultySelectScene wheel handler', () => {
-  function makeWheelScene() {
-    const scene = Object.create(DifficultySelectScene.prototype);
-    scene.selectedIndex = 0;
-    scene._cardScrollMaxes = { 0: 100 };
-    scene._cardScrollOffsets = { 0: 30 };
-    scene._draw = vi.fn();
-    // Run the create-time closure setup for _onWheel
-    scene.input = { keyboard: { on: vi.fn(), off: vi.fn() }, on: vi.fn(), off: vi.fn() };
-    scene.events = { once: vi.fn() };
-    scene.registry = { get: vi.fn(() => null) };
-    // Manually build the _onWheel closure matching source
-    const Phaser = { Math: { Clamp: (v, min, max) => Math.min(max, Math.max(min, v)) } };
-    scene._onWheel = (_pointer, _gameObjects, _dx, dy) => {
-      if (!scene._cardScrollMaxes) return;
-      if (dy === 0) return;
-      const idx = scene.selectedIndex;
-      const max = scene._cardScrollMaxes[idx] || 0;
-      if (max <= 0) return;
-      if (!scene._cardScrollOffsets) scene._cardScrollOffsets = {};
-      const cur = scene._cardScrollOffsets[idx] || 0;
-      const next = Phaser.Math.Clamp(cur + (dy > 0 ? 30 : -30), 0, max);
-      if (next !== cur) {
-        scene._cardScrollOffsets[idx] = next;
-        scene._draw();
-      }
-    };
-    return scene;
-  }
-
-  it('ignores horizontal-only wheel events (dy === 0)', () => {
-    const scene = makeWheelScene();
-    scene._onWheel(null, null, 5, 0);
-    expect(scene._cardScrollOffsets[0]).toBe(30);
-    expect(scene._draw).not.toHaveBeenCalled();
-  });
-
-  it('scrolls normally for nonzero dy', () => {
-    const scene = makeWheelScene();
-    scene._onWheel(null, null, 0, 10);
-    expect(scene._cardScrollOffsets[0]).toBe(60);
-    expect(scene._draw).toHaveBeenCalledTimes(1);
   });
 });
 

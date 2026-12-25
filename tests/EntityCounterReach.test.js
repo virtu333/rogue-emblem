@@ -14,7 +14,6 @@ import {
 } from '../src/engine/ThreatForecast.js';
 import {
   entityCounterOnlyDistances,
-  entityCounterOnlyTiles,
   entityCounterNote,
   entityReachInfo,
 } from '../src/engine/EntityReach.js';

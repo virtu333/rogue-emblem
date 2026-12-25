@@ -55,6 +55,11 @@ vi.mock('../src/ui/DialogueOverlay.js', () => ({
   }),
 }));
 
+vi.mock('../src/ui/RunFlowMenus.js', async (importActual) => ({
+  ...(await importActual()),
+  runResultMenu: vi.fn(),
+}));
+
 vi.mock('../src/ui/PauseOverlay.js', () => ({
   PauseOverlay: vi.fn(function (_scene, options = {}) {
     this.onResume = options.onResume ?? null;
@@ -92,18 +97,11 @@ import { clearSavedRun, RunManager, saveRun } from '../src/engine/RunManager.js'
 import { HomeBaseScene } from '../src/scenes/HomeBaseScene.js';
 import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js';
 import { loadGameData } from './testData.js';
+import { installMenuDom, menuScene, press } from './helpers/menuDom.js';
 import { deleteRunSave } from '../src/cloud/CloudSync.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
-const store = {};
-const localStorageMock = {
-  getItem: vi.fn((key) => store[key] ?? null),
-  setItem: vi.fn((key, value) => {
-    store[key] = String(value);
-  }),
-  removeItem: vi.fn((key) => {
-    delete store[key];
-  }),
-};
+const localStorageMock = createFakeStorage();
 
 Object.defineProperty(globalThis, 'localStorage', { value: localStorageMock, writable: true });
 
@@ -177,7 +175,7 @@ function makeBattleSceneForRecoveryTests() {
 
 describe('Run clear callback forwarding across scenes', () => {
   beforeEach(() => {
-    for (const key of Object.keys(store)) delete store[key];
+    localStorageMock.clear();
     localStorageMock.getItem.mockClear();
     localStorageMock.setItem.mockClear();
     localStorageMock.removeItem.mockClear();
@@ -210,7 +208,6 @@ describe('Run clear callback forwarding across scenes', () => {
     };
     scene.cameras = { main: { centerX: 320, centerY: 240, setBackgroundColor: vi.fn() } };
     scene.events = { once: vi.fn() };
-    scene.add = { text: vi.fn(() => makeUiObject()) };
 
     await RunCompleteScene.prototype.create.call(scene);
 
@@ -247,7 +244,7 @@ describe('Run clear callback forwarding across scenes', () => {
     expect(clearSavedRun).toHaveBeenCalledWith(expect.any(Function), undefined);
     expect(deleteRunSave).toHaveBeenCalledTimes(1);
     expect(deleteRunSave).toHaveBeenCalledWith('user-1', 2, abandoned);
-    expect(store.emblem_rogue_slot_2_run).toBeUndefined();
+    expect(localStorageMock.getItem('emblem_rogue_slot_2_run')).toBeNull();
   });
 
   it('Battle scene abandon callback uses resolved clear slot when registry activeSlot is missing', async () => {
@@ -286,7 +283,7 @@ describe('Run clear callback forwarding across scenes', () => {
     expect(clearSavedRun).toHaveBeenCalledWith(expect.any(Function), undefined);
     expect(deleteRunSave).toHaveBeenCalledTimes(1);
     expect(deleteRunSave).toHaveBeenCalledWith('user-1', 2, abandoned);
-    expect(store.emblem_rogue_slot_2_run).toBeUndefined();
+    expect(localStorageMock.getItem('emblem_rogue_slot_2_run')).toBeNull();
   });
 
   it('HomeBase payout retry forwards the complete cleared run identity to cloud deletion', () => {
@@ -304,21 +301,23 @@ describe('Run clear callback forwarding across scenes', () => {
     };
     const meta = new MetaProgressionManager(gd.metaUpgrades, 'emblem_rogue_slot_2_meta');
     expect(saveRun(rm, null, 2).ok).toBe(true);
-    const abandoned = JSON.parse(store.emblem_rogue_slot_2_run);
-    const scene = Object.create(HomeBaseScene.prototype);
-    scene.gameData = gd;
-    scene.registry = {
-      get: (key) => ({ cloud: { userId: 'user-1' }, activeSlot: 2, meta })[key] ?? null,
-    };
-    scene.events = { once: vi.fn() };
-    scene.input = { on: vi.fn(), keyboard: { on: vi.fn() } };
-    scene.drawUI = vi.fn();
-    HomeBaseScene.prototype.create.call(scene);
+    const abandoned = JSON.parse(localStorageMock.getItem('emblem_rogue_slot_2_run'));
+    const dom = installMenuDom(vi);
+    const scene = Object.assign(
+      Object.create(HomeBaseScene.prototype),
+      menuScene({ registry: { cloud: { userId: 'user-1' }, activeSlot: 2, meta } }),
+      { gameData: gd, input: { enabled: true } },
+    );
+    scene.create();
+    // The Home Base the player sees already counts it.
+    press(dom.host.querySelector('.mh-screen'), 'Upgrades');
+    expect(dom.host.querySelector('.mu-upgrades').textContent).toContain('Valor 37');
     expect(meta.totalValor).toBe(37);
     expect(meta.totalSupply).toBe(11);
-    expect(store.emblem_rogue_slot_2_run).toBeUndefined();
+    expect(localStorageMock.getItem('emblem_rogue_slot_2_run')).toBeNull();
     expect(deleteRunSave).toHaveBeenCalledWith('user-1', 2, abandoned);
-    scene._onSceneShutdown();
+    scene.events.emit('shutdown');
+    vi.unstubAllGlobals();
   });
 
   it('Battle defeat recovery title callback uses resolved clear slot when registry activeSlot is missing', async () => {

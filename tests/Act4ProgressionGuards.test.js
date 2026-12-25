@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach, vi } from 'vitest';
+import { describe, expect, it, beforeEach } from 'vitest';
 import {
   ACT_CONFIG,
   DEPLOY_LIMITS,
@@ -11,20 +11,11 @@ import { MUSIC, getMusicKey } from '../src/utils/musicConfig.js';
 import { pickTemplate } from '../src/engine/MapGenerator.js';
 import { RunManager } from '../src/engine/RunManager.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 // Mock localStorage for RunManager tests — reset per test to avoid coupling
-let store;
 beforeEach(() => {
-  store = {};
-  const localStorageMock = {
-    getItem: vi.fn((key) => store[key] ?? null),
-    setItem: vi.fn((key, val) => {
-      store[key] = val;
-    }),
-    removeItem: vi.fn((key) => {
-      delete store[key];
-    }),
-  };
+  const localStorageMock = createFakeStorage();
   Object.defineProperty(globalThis, 'localStorage', { value: localStorageMock, writable: true });
 });
 

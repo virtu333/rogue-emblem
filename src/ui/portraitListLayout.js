@@ -21,6 +21,22 @@ export function portraitListLayout(env = globalThis) {
   }
 }
 
+const SHORT_LANDSCAPE_QUERY = '(orientation: landscape) and (max-height: 500px)';
+
+/**
+ * True where a list-and-detail screen's detail column is short: upright (the detail
+ * sits under the list) or a phone held sideways (about 220 px of column). The detail's
+ * head then uses a small icon so its copy keeps the room.
+ */
+export function compactDetailLayout(env = globalThis) {
+  if (portraitListLayout(env)) return true;
+  try {
+    return env.matchMedia?.(SHORT_LANDSCAPE_QUERY)?.matches === true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Call `onChange(active)` whenever portraitListLayout() flips (the shell's event or a
  * rotation). Returns an unsubscribe function.

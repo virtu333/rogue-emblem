@@ -6,6 +6,7 @@ import {
 import { RunManager } from '../src/engine/RunManager.js';
 import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 const roster = [{ name: 'Edric', isCommander: true }, { name: 'Sera' }, { name: 'Fighter' }];
 it('retains commander and remembered order while dropping missing units and trimming the cap', () => {
   expect(
@@ -32,11 +33,8 @@ it('deployment memory round-trips and old saves remain valid', () => {
   expect(run.lastDeployment).toEqual([]);
 });
 it('last difficulty survives a new meta instance and rejects invalid IDs', () => {
-  const store = new Map();
-  vi.stubGlobal('localStorage', {
-    getItem: (k) => store.get(k) ?? null,
-    setItem: (k, v) => store.set(k, v),
-  });
+  const store = createFakeStorage();
+  vi.stubGlobal('localStorage', store);
   try {
     const meta = new MetaProgressionManager([], 'test');
     expect(meta.lastDifficulty).toBeNull();

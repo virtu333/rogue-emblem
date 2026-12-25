@@ -67,7 +67,7 @@ test('the Old Sanctum offers an earned pair as its vow; the take survives a relo
   expect(box.x + box.width).toBeLessThanOrEqual(667 + 1);
 
   // Take the first: a confirmation names it and the vow, then the take is saved.
-  const name = (await rows.first().textContent()).split(' · ')[0];
+  const name = await rows.first().locator('.ch-tarot-name').textContent();
   await rows.first().scrollIntoViewIfNeeded();
   await rows.first().tap();
   const confirm = page.getByRole('dialog', { name: `Take ${name}?`, exact: true });

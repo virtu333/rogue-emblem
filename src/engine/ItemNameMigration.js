@@ -23,8 +23,11 @@
 import { ITEM_NAME_SUFFIX_RE, itemNameSuffix } from '../utils/itemNames.js';
 import { renameGrantedSkillSpecial } from './SkillNames.js';
 
-/** Bump when a new rename table is added below. */
-export const ITEM_NAMES_REVISION = 2;
+/**
+ * Bump when a new rename table is added below, or when the walk learns of another place that
+ * holds names (3: the prologue's authored loot and shop stock, which revision 2 passed over).
+ */
+export const ITEM_NAMES_REVISION = 3;
 
 /** Revision 1 (2026-09-26): the Armoury Grammar. Old name -> new name. */
 const REVISION_1 = {
@@ -214,7 +217,8 @@ const IMBUE_ADJECTIVES = new Set([
 ]);
 
 // Keys whose string values are item names wherever they appear: item and art
-// names, siege weapon names, battle-history weapon names.
+// names, siege weapon names, battle-history weapon names, a prologue chapter's authored loot
+// (`loot[].item`).
 const NAME_KEYS = new Set([
   'name',
   '_baseName',
@@ -222,6 +226,7 @@ const NAME_KEYS = new Set([
   'siegeWeapon',
   'carries',
   'itemName',
+  'item',
   'weapon',
 ]);
 const ITEM_TYPES = new Set([
@@ -342,6 +347,13 @@ export function renameItemsDeep(root, gameData = null) {
           const next =
             at < 0 ? grant : grant.slice(0, at + 1) + renameItemName(grant.slice(at + 1));
           if (next !== grant) changed += 1;
+          return next;
+        });
+      } else if (key === 'prologueStock' && Array.isArray(value)) {
+        // The prologue's shops keep their authored stock on the node as bare names.
+        node[key] = value.map((name) => {
+          const next = renameItemName(name);
+          if (next !== name) changed += 1;
           return next;
         });
       } else if (value && typeof value === 'object') visit(value, depth + 1);

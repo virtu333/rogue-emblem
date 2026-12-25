@@ -44,6 +44,9 @@ vi.mock('../../src/ui/itemMoments.js', async (original) => {
     vignetteMotes: () => null,
     motes: () => element('span', '', 'ia-motes'),
     prefersStill: () => true,
+    // The altar's tarot cards (ChurchMenu): their painting and wax seal as inert nodes.
+    blessingCardArt: () => null,
+    costSeal: () => element('span', '', 'ia-seal'),
   };
 });
 // Weapon-art sheets and the "How scrolls work" link are native <details>/help-dialog

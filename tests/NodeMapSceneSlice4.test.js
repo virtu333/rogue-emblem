@@ -122,12 +122,9 @@ function makeCancelableScene(overrides = {}) {
     forgePicker: null,
     unitPicker: null,
     unitPickerState: null,
-    settingsOverlay: null,
     rosterOverlay: null,
     pauseOverlay: null,
     shopOverlay: null,
-    shopContentGroup: null,
-    shopTabObjects: null,
     churchOverlay: null,
     colosseumOverlay: null,
     _shopViewingMap: false,
@@ -135,11 +132,9 @@ function makeCancelableScene(overrides = {}) {
     showPauseMenu: vi.fn(),
     leaveShopNode: vi.fn(),
     leaveChurchNode: vi.fn(),
-    _setOverlayVisibility: NodeMapScene.prototype._setOverlayVisibility,
     _setShopOverlayVisibility: NodeMapScene.prototype._setShopOverlayVisibility,
     _setChurchOverlayVisibility: NodeMapScene.prototype._setChurchOverlayVisibility,
     _exitChurchMapView: NodeMapScene.prototype._exitChurchMapView,
-    _churchReturnBtn: null,
     canRequestCancel(opts) {
       return NodeMapScene.prototype.canRequestCancel.call(this, opts);
     },
@@ -176,7 +171,6 @@ function makeRerollScene({ shopBuyItems, originalCount, gold = 9999 }) {
     _shopOriginalSlotCount: originalCount,
     shopRerollCount: 0,
     shopOverlay: [],
-    shopContentGroup: [],
     registry: { get: vi.fn(() => null) },
     refreshShop: vi.fn(),
     showShopBanner: vi.fn(),
@@ -189,17 +183,6 @@ function makeRerollScene({ shopBuyItems, originalCount, gold = 9999 }) {
     },
   };
   return { scene, createdTexts };
-}
-
-function makeRosterUnit(name, { isLord = false, level = 1 } = {}) {
-  return {
-    name,
-    isLord,
-    level,
-    className: isLord ? 'Lord' : 'Mercenary',
-    currentHP: 18,
-    stats: { HP: 20 },
-  };
 }
 
 describe('NodeMapScene Slice 4', () => {
@@ -398,14 +381,12 @@ describe('NodeMapScene Slice 4', () => {
       shopOverlay: [makeDisplayObject()],
       churchOverlay: null,
       pauseOverlay: null,
-      settingsOverlay: null,
     };
     const withChurchOverlay = {
       rosterOverlay: null,
       shopOverlay: null,
       churchOverlay: [makeDisplayObject()],
       pauseOverlay: null,
-      settingsOverlay: null,
     };
 
     expect(() => NodeMapScene.prototype._openRoster.call(withShopOverlay)).not.toThrow();
@@ -423,7 +404,6 @@ describe('NodeMapScene Slice 4', () => {
       shopOverlay: [makeDisplayObject()],
       churchOverlay: null,
       pauseOverlay: null,
-      settingsOverlay: null,
       _shopViewingRoster: true,
       runManager: {},
       gameData: {},
@@ -441,7 +421,6 @@ describe('NodeMapScene Slice 4', () => {
       shopOverlay: null,
       churchOverlay: [makeDisplayObject()],
       pauseOverlay: null,
-      settingsOverlay: null,
       _churchViewingRoster: true,
       runManager: {},
       gameData: {},
@@ -452,26 +431,16 @@ describe('NodeMapScene Slice 4', () => {
     expect(RosterOverlayMock).toHaveBeenCalledTimes(1);
   });
 
-  it('blocks opening roster while pause or settings overlay is visible', () => {
+  it('blocks opening roster while the pause menu is visible', () => {
     const withPause = {
       rosterOverlay: null,
       shopOverlay: null,
       churchOverlay: null,
       pauseOverlay: { visible: true },
-      settingsOverlay: null,
-    };
-    const withSettings = {
-      rosterOverlay: null,
-      shopOverlay: null,
-      churchOverlay: null,
-      pauseOverlay: null,
-      settingsOverlay: { visible: true },
     };
 
     expect(() => NodeMapScene.prototype._openRoster.call(withPause)).not.toThrow();
-    expect(() => NodeMapScene.prototype._openRoster.call(withSettings)).not.toThrow();
     expect(withPause.rosterOverlay).toBeNull();
-    expect(withSettings.rosterOverlay).toBeNull();
   });
 
   it.each(['isTransitioning', 'battleLaunchInFlight', '_sceneShuttingDown'])(
@@ -483,7 +452,6 @@ describe('NodeMapScene Slice 4', () => {
         shopOverlay: null,
         churchOverlay: null,
         pauseOverlay: null,
-        settingsOverlay: null,
         runManager: {},
         gameData: {},
         registry: { get: () => null },
@@ -502,7 +470,6 @@ describe('NodeMapScene Slice 4', () => {
       shopOverlay: null,
       churchOverlay: null,
       pauseOverlay: null,
-      settingsOverlay: null,
       runManager: { toJSON: () => ({}) },
       gameData: {},
       registry: { get: () => null },
@@ -531,7 +498,6 @@ describe('NodeMapScene Slice 4', () => {
       shopOverlay: null,
       churchOverlay: null,
       pauseOverlay: null,
-      settingsOverlay: null,
       runManager: { status: 'active', toJSON },
       gameData: {},
       registry: { get: (key) => (key === 'activeSlot' ? 1 : null) },
@@ -556,11 +522,10 @@ describe('NodeMapScene Slice 4', () => {
   });
 
   it('requestCancel restores hidden shop overlay before leaving', () => {
-    const shopObj = makeDisplayObject().setInteractive({ useHandCursor: true });
-    shopObj.visible = false;
-    shopObj.input.enabled = false;
+    const nativeMenu = { setVisible: vi.fn() };
     const scene = makeCancelableScene({
-      shopOverlay: [shopObj],
+      shopOverlay: { visible: true },
+      _shopController: { nativeMenu },
       _shopViewingMap: true,
     });
 
@@ -568,17 +533,15 @@ describe('NodeMapScene Slice 4', () => {
 
     expect(handled).toBe(true);
     expect(scene._shopViewingMap).toBe(false);
-    expect(shopObj.visible).toBe(true);
-    expect(shopObj.input.enabled).toBe(true);
+    expect(nativeMenu.setVisible.mock.calls).toEqual([[true]]);
     expect(scene.leaveShopNode).not.toHaveBeenCalled();
   });
 
   it('requestCancel restores hidden church overlay before leaving', () => {
-    const churchObj = makeDisplayObject().setInteractive({ useHandCursor: true });
-    churchObj.visible = false;
-    churchObj.input.enabled = false;
+    const nativeMenu = { setVisible: vi.fn() };
     const scene = makeCancelableScene({
-      churchOverlay: [churchObj],
+      churchOverlay: { visible: true },
+      _churchController: { nativeMenu },
       _churchViewingMap: true,
     });
 
@@ -586,8 +549,7 @@ describe('NodeMapScene Slice 4', () => {
 
     expect(handled).toBe(true);
     expect(scene._churchViewingMap).toBe(false);
-    expect(churchObj.visible).toBe(true);
-    expect(churchObj.input.enabled).toBe(true);
+    expect(nativeMenu.setVisible.mock.calls).toEqual([[true]]);
     expect(scene.leaveChurchNode).not.toHaveBeenCalled();
   });
 
@@ -756,25 +718,6 @@ describe('NodeMapScene Slice 4', () => {
     expect(canCancel).toBe(true);
   });
 
-  it('showNodeTooltip labels colosseum nodes explicitly', () => {
-    const scene = {
-      hideNodeTooltip: vi.fn(),
-      cameras: { main: { width: 640 } },
-      add: {
-        text: (x, y, text, style) => makeDisplayObject({ x, y, text, style, width: 200 }),
-      },
-    };
-
-    NodeMapScene.prototype.showNodeTooltip.call(
-      scene,
-      { type: NODE_TYPES.COLOSSEUM },
-      { x: 120, y: 160 },
-    );
-
-    expect(scene.hideNodeTooltip).toHaveBeenCalledTimes(1);
-    expect(scene.nodeTooltip.text).toBe('Colosseum - Arena and Mercenary Board');
-  });
-
   it('reroll with purchases preserves remaining items and refills to original slot count', () => {
     const keepA = makeShopEntry('Keep A');
     const keepB = makeShopEntry('Keep B');
@@ -859,71 +802,6 @@ describe('NodeMapScene Slice 4', () => {
     expect(scene.shopBuyItems[0].price).toBe(125);
   });
 
-  it('drawRoster shows lords only and +N more for omitted non-lords', () => {
-    const texts = [];
-    const scene = {
-      runManager: {
-        roster: [
-          makeRosterUnit('Edric', { isLord: true }),
-          makeRosterUnit('Sera', { isLord: true }),
-          makeRosterUnit('Axehand'),
-          makeRosterUnit('Cleric'),
-          makeRosterUnit('Rogue'),
-        ],
-      },
-      gameData: { lords: [] },
-      add: {
-        text: (x, y, text, style) => {
-          const obj = makeDisplayObject({ x, y, text, style });
-          texts.push(obj);
-          return obj;
-        },
-        rectangle: () => makeDisplayObject(),
-      },
-    };
-
-    NodeMapScene.prototype.drawRoster.call(scene);
-
-    const values = texts.map((entry) => entry.text);
-    expect(values.some((label) => label.includes('Edric Lv'))).toBe(true);
-    expect(values.some((label) => label.includes('Sera Lv'))).toBe(true);
-    expect(values.some((label) => label.includes('Axehand Lv'))).toBe(false);
-    expect(values).toContain('+3 more');
-  });
-
-  it('drawRoster shows first four units when no lords exist and appends +N more', () => {
-    const texts = [];
-    const scene = {
-      runManager: {
-        roster: [
-          makeRosterUnit('Unit1'),
-          makeRosterUnit('Unit2'),
-          makeRosterUnit('Unit3'),
-          makeRosterUnit('Unit4'),
-          makeRosterUnit('Unit5'),
-          makeRosterUnit('Unit6'),
-        ],
-      },
-      gameData: { lords: [] },
-      add: {
-        text: (x, y, text, style) => {
-          const obj = makeDisplayObject({ x, y, text, style });
-          texts.push(obj);
-          return obj;
-        },
-        rectangle: () => makeDisplayObject(),
-      },
-    };
-
-    NodeMapScene.prototype.drawRoster.call(scene);
-
-    const values = texts.map((entry) => entry.text);
-    expect(values.some((label) => label.includes('Unit1 Lv'))).toBe(true);
-    expect(values.some((label) => label.includes('Unit4 Lv'))).toBe(true);
-    expect(values.some((label) => label.includes('Unit5 Lv'))).toBe(false);
-    expect(values).toContain('+2 more');
-  });
-
   it('keeps node click blocked while overlay exists in view-map mode, then exits normally after restore', () => {
     const shopObj = makeDisplayObject().setInteractive({ useHandCursor: true });
     shopObj.visible = false;
@@ -967,21 +845,17 @@ describe('NodeMapScene Slice 4', () => {
       _hideForgeTooltip: vi.fn(),
       _hideShopItemTooltip: vi.fn(),
       shopOverlay: [makeDisplayObject()],
-      shopContentGroup: [makeDisplayObject()],
-      shopTabObjects: [makeDisplayObject()],
       unitPicker: null,
       _shopViewingMap: true,
       _shopOriginalSlotCount: 5,
       _shopNode: { id: 's1' },
       churchOverlay: [makeDisplayObject()],
-      churchContentGroup: [makeDisplayObject()],
       churchMessage: null,
       churchGoldText: makeDisplayObject(),
       _churchNode: { id: 'c1' },
       _churchViewingMap: true,
       _sceneTimers: new Set(),
       _churchMessageTimer: null,
-      _touchScrollDrag: { type: 'church', startY: 200, startOffset: 0 },
       churchScrollOffset: 50,
       churchScrollMax: 100,
       _churchScrollItems: [{ type: 'label', text: 'test', y: 0 }],
@@ -996,98 +870,24 @@ describe('NodeMapScene Slice 4', () => {
     expect(scene.churchScrollOffset).toBe(0);
     expect(scene.churchScrollMax).toBe(0);
     expect(scene._churchScrollItems).toBeNull();
-    expect(scene._touchScrollDrag).toBeNull();
   });
 
-  it('church map-view hide/show includes scroll group', () => {
-    const churchObj = makeDisplayObject().setInteractive({ useHandCursor: true });
-    const scrollObj = makeDisplayObject().setInteractive({ useHandCursor: true });
+  it('the church page goes away for the map and comes back when the map closes', () => {
+    const nativeMenu = { setVisible: vi.fn() };
     const scene = makeCancelableScene({
-      churchOverlay: [churchObj],
-      churchContentGroup: [scrollObj],
-    });
-
-    scene._setChurchOverlayVisibility(false);
-    expect(churchObj.visible).toBe(false);
-    expect(scrollObj.visible).toBe(false);
-
-    scene._setChurchOverlayVisibility(true);
-    expect(churchObj.visible).toBe(true);
-    expect(scrollObj.visible).toBe(true);
-  });
-
-  it('no stale drag after church close', () => {
-    const scene = {
-      _touchScrollDrag: { type: 'church', startY: 200, startOffset: 0 },
-      churchOverlay: [makeDisplayObject()],
-      churchContentGroup: [makeDisplayObject()],
-      churchMessage: null,
-      churchGoldText: null,
-      _churchNode: { id: 'c1' },
-      _churchViewingMap: false,
-      _sceneTimers: new Set(),
-      _churchMessageTimer: null,
-      churchScrollOffset: 30,
-      churchScrollMax: 60,
-      _churchScrollItems: [],
-    };
-
-    NodeMapScene.prototype.closeChurchOverlay.call(scene);
-    expect(scene._touchScrollDrag).toBeNull();
-  });
-
-  it('no stale drag after church map-view entry', () => {
-    const btnObj = makeDisplayObject().setInteractive({ useHandCursor: true });
-    btnObj.on = vi.fn().mockReturnThis();
-    const scene = {
-      churchOverlay: [makeDisplayObject()],
-      churchContentGroup: [makeDisplayObject()],
-      _churchViewingMap: false,
-      _churchReturnBtn: null,
+      churchOverlay: { visible: true },
+      _churchController: { nativeMenu },
+      _enterChurchMapView: NodeMapScene.prototype._enterChurchMapView,
       _showServiceMap: vi.fn(),
-      _touchScrollDrag: { type: 'church', startY: 200, startOffset: 0 },
-      _setOverlayVisibility: NodeMapScene.prototype._setOverlayVisibility,
-      _setChurchOverlayVisibility: NodeMapScene.prototype._setChurchOverlayVisibility,
-      add: {
-        text: vi.fn().mockReturnValue({
-          ...btnObj,
-          setOrigin: vi.fn().mockReturnThis(),
-          setDepth: vi.fn().mockReturnThis(),
-          setInteractive: vi.fn().mockReturnThis(),
-          on: vi.fn().mockReturnThis(),
-        }),
-      },
-    };
-
-    NodeMapScene.prototype._enterChurchMapView.call(scene);
-    expect(scene._touchScrollDrag).toBeNull();
-    expect(scene._churchViewingMap).toBe(true);
-    expect(scene._showServiceMap).toHaveBeenCalledWith(expect.any(Function));
-    expect(scene._churchReturnBtn).toBeNull();
-  });
-
-  it('requestCancel restores both churchOverlay and churchContentGroup from map-view', () => {
-    const churchObj = makeDisplayObject().setInteractive({ useHandCursor: true });
-    const scrollObj = makeDisplayObject().setInteractive({ useHandCursor: true });
-    churchObj.visible = false;
-    churchObj.input.enabled = false;
-    scrollObj.visible = false;
-    scrollObj.input.enabled = false;
-    const scene = makeCancelableScene({
-      churchOverlay: [churchObj],
-      churchContentGroup: [scrollObj],
-      _churchViewingMap: true,
     });
 
-    const handled = NodeMapScene.prototype.requestCancel.call(scene);
+    scene._enterChurchMapView();
+    expect(nativeMenu.setVisible.mock.calls).toEqual([[false]]);
+    expect(scene._churchViewingMap).toBe(true);
 
-    expect(handled).toBe(true);
+    scene._showServiceMap.mock.calls[0][0]();
+    expect(nativeMenu.setVisible.mock.calls).toEqual([[false], [true]]);
     expect(scene._churchViewingMap).toBe(false);
-    expect(churchObj.visible).toBe(true);
-    expect(churchObj.input.enabled).toBe(true);
-    expect(scrollObj.visible).toBe(true);
-    expect(scrollObj.input.enabled).toBe(true);
-    expect(scene.leaveChurchNode).not.toHaveBeenCalled();
   });
 
   it('onNodeClick commits currentNodeId for shop before opening overlay', () => {

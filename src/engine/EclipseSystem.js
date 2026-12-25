@@ -133,14 +133,6 @@ export function computeShadowGain(
   return Math.max(0, Math.round(gain * (Number.isFinite(mult) ? mult : 1)));
 }
 
-/** Turns left before the projection first rises above zero (0 = already rising). */
-export function turnsBeforeShadow({ turnsTaken, par }, config) {
-  if (!config || !Number.isFinite(par)) return 0;
-  const grace = Math.max(0, int(config.graceUnderPar, 0));
-  const free = Math.max(1, Math.trunc(par) - grace);
-  return Math.max(0, free - Math.max(0, Math.trunc(Number(turnsTaken) || 0)));
-}
-
 // ── Phases ───────────────────────────────────────────────────────────────
 
 function sortedPhases(config) {
@@ -479,6 +471,17 @@ export function eclipseBattleMods({ state, config, difficultyId = 'normal', isEc
 export function kindlePrice(actId, config) {
   const price = Number(config?.kindlePrice?.[actId]);
   return Number.isFinite(price) && price >= 0 ? Math.trunc(price) : null;
+}
+
+/**
+ * Whether a church offers Kindle at all: only once there is enough shadow for the price to be
+ * worth reading (half of what it can lift), so a first church never sells a newcomer the lift
+ * of 2 shadow at full price. A chapel already kindled keeps its row, which says so. Presentation
+ * only: the rule for buying it is `kindleBlock`.
+ */
+export function kindleOffered({ state, config, nodeId }) {
+  if ((state?.kindledNodeIds || []).includes(nodeId)) return true;
+  return int(state?.shadow, 0) >= Math.ceil(Math.max(0, int(config?.kindleAmount, 0)) / 2);
 }
 
 /** Why Kindle can't be bought here ('' when it can). */

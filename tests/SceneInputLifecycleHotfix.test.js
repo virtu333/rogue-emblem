@@ -23,6 +23,8 @@ import { BattleScene } from '../src/scenes/BattleScene.js';
 import { BlessingSelectScene } from '../src/scenes/BlessingSelectScene.js';
 import { DifficultySelectScene } from '../src/scenes/DifficultySelectScene.js';
 import { SlotPickerScene } from '../src/scenes/SlotPickerScene.js';
+import { activeInputOwner, _resetInputFocus } from '../src/utils/inputFocus.js';
+import { installMenuDom, menuScene } from './helpers/menuDom.js';
 
 function createEmitter() {
   const listeners = new Map();
@@ -75,9 +77,6 @@ function setupBattleShortcutContext(scene, keyboard) {
   scene._onDangerClick = vi.fn();
   scene.forceEndTurn = vi.fn();
   scene.refreshEndTurnControl = vi.fn();
-  scene.hideLootRoster = vi.fn();
-  scene.showLootRoster = vi.fn();
-  scene._hideLootTooltip = vi.fn();
   scene._cycleForecastWeapon = vi.fn();
   scene.grid = { clearHighlights: vi.fn() };
   scene.turnManager = { unitActed: vi.fn() };
@@ -86,23 +85,6 @@ function setupBattleShortcutContext(scene, keyboard) {
   scene.lootGroup = null;
   scene.runManager = {};
   scene.battleState = 'PLAYER_IDLE';
-}
-
-function createDisplayObject() {
-  return {
-    setOrigin() {
-      return this;
-    },
-    setInteractive() {
-      return this;
-    },
-    setColor() {
-      return this;
-    },
-    on() {
-      return this;
-    },
-  };
 }
 
 afterEach(() => {
@@ -126,7 +108,6 @@ describe('BattleScene shutdown/input lifecycle hotfix', () => {
     scene.cancelTouchInspectHold = vi.fn();
     scene._hideMenuTooltip = vi.fn();
     scene._restoreBattleRng = vi.fn();
-    scene._clearPostLootTransitionFallback = vi.fn();
     scene._unbindGameplayKeyboardHandlers = vi.fn();
     scene._teardownBattleCameraSystem = vi.fn();
 
@@ -145,7 +126,7 @@ describe('BattleScene shutdown/input lifecycle hotfix', () => {
     expect(scene._teardownBattleCameraSystem).toHaveBeenCalledTimes(1);
   });
 
-  it('detaches keyboard handlers and clears native timers on shutdown so post-shutdown keypress is safe', async () => {
+  it('detaches keyboard handlers on shutdown so a later keypress is safe', () => {
     vi.useFakeTimers();
 
     const keyboard = createKeyboardEmitter();
@@ -159,15 +140,6 @@ describe('BattleScene shutdown/input lifecycle hotfix', () => {
     keyboard.emit('keydown-ESC', { key: 'Escape' });
     expect(scene.requestCancel).toHaveBeenCalledTimes(1);
 
-    let postLootFired = false;
-    let lootCleanupFired = false;
-    scene._postLootTransitionTimer = setTimeout(() => {
-      postLootFired = true;
-    }, 100);
-    scene._lootCleanupTimeout = setTimeout(() => {
-      lootCleanupFired = true;
-    }, 100);
-
     scene._runSceneShutdownCleanup();
     expect(scene._sceneShutdownCleanedUp).toBe(true);
     expect(keyboard.listenerCount('keydown-ESC')).toBe(0);
@@ -176,10 +148,6 @@ describe('BattleScene shutdown/input lifecycle hotfix', () => {
 
     keyboard.emit('keydown-ESC', { key: 'Escape' });
     expect(scene.requestCancel).toHaveBeenCalledTimes(1);
-
-    await vi.advanceTimersByTimeAsync(110);
-    expect(postLootFired).toBe(false);
-    expect(lootCleanupFired).toBe(false);
   });
 
   it('does not increase gameplay keyboard listener count across repeated enter/exit cycles', () => {
@@ -268,47 +236,23 @@ describe('Menu scene keyboard listener lifecycle', () => {
     expect(keyboard.listenerCount('keydown-ESC')).toBe(1);
   });
 
-  it('SlotPickerScene detaches keyboard and pointer listeners on shutdown and re-entry does not leak listeners', () => {
-    const keyboard = createKeyboardEmitter();
-    const inputEmitter = createEmitter();
-    let shutdownHandler = null;
-    // Real instance so create() can call prototype methods (e.g. gamepad focus
-    // setup via _refreshSlotFocus); drawSlots stays mocked to skip card rendering.
-    const scene = Object.assign(new SlotPickerScene(), {
-      cameras: { main: { centerX: 320 } },
-      add: {
-        text: vi.fn(() => createDisplayObject()),
-      },
-      events: {
-        once: vi.fn((eventName, handler) => {
-          if (eventName === 'shutdown') shutdownHandler = handler;
-        }),
-      },
-      input: {
-        keyboard,
-        on: inputEmitter.on.bind(inputEmitter),
-        off: inputEmitter.off.bind(inputEmitter),
-      },
-      registry: { get: vi.fn(() => null) },
-      requestCancel: vi.fn(),
-      drawSlots: vi.fn(),
-      runTransition: vi.fn(),
-      gameData: {},
-    });
+  it('SlotPickerScene takes its menu down on shutdown and re-entry leaves one', () => {
+    _resetInputFocus();
+    const dom = installMenuDom(vi);
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem() {}, removeItem() {} });
+    const menus = () => dom.host.querySelectorAll('.re-live-menu').length;
+    const scene = Object.assign(new SlotPickerScene(), menuScene(), { gameData: {} });
 
-    SlotPickerScene.prototype.create.call(scene);
-    expect(keyboard.listenerCount('keydown-ESC')).toBe(1);
-    expect(inputEmitter.listenerCount('pointerdown')).toBe(1);
-    expect(inputEmitter.listenerCount('pointerup')).toBe(1);
+    scene.create();
+    expect(menus()).toBe(1);
+    expect(activeInputOwner()).toBe(scene.slotMenu);
+    scene.events.emit('shutdown');
+    expect(menus()).toBe(0);
+    expect(activeInputOwner()).toBeNull();
 
-    shutdownHandler();
-    expect(keyboard.listenerCount('keydown-ESC')).toBe(0);
-    expect(inputEmitter.listenerCount('pointerdown')).toBe(0);
-    expect(inputEmitter.listenerCount('pointerup')).toBe(0);
-
-    SlotPickerScene.prototype.create.call(scene);
-    expect(keyboard.listenerCount('keydown-ESC')).toBe(1);
-    expect(inputEmitter.listenerCount('pointerdown')).toBe(1);
-    expect(inputEmitter.listenerCount('pointerup')).toBe(1);
+    scene.create();
+    expect(menus()).toBe(1);
+    scene.events.emit('shutdown');
+    vi.unstubAllGlobals();
   });
 });

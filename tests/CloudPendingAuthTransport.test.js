@@ -54,16 +54,13 @@ vi.mock('../src/cloud/supabaseClient.js', async () => {
   return { supabase };
 });
 import { fetchAllToLocalStorage, __resetCloudSyncQueuesForTests } from '../src/cloud/CloudSync.js';
+import { createFakeStorage, storageEntries } from './helpers/fakeStorage.js';
 let local;
 const pendingKey = 'emblem_rogue_slot_1_cloud_pending';
 const raw = '{"version":1,"userId":"account-a"}';
 beforeEach(() => {
-  local = new Map([[pendingKey, raw]]);
-  vi.stubGlobal('localStorage', {
-    getItem: (key) => local.get(key) ?? null,
-    setItem: (key, value) => local.set(key, String(value)),
-    removeItem: (key) => local.delete(key),
-  });
+  local = createFakeStorage([[pendingKey, raw]]);
+  vi.stubGlobal('localStorage', local);
   __resetCloudSyncQueuesForTests();
   state.reads = 0;
   state.headers.length = 0;
@@ -75,25 +72,25 @@ describe('pending recovery binds actual Supabase requests to the account', () =>
   it('does not silently substitute anonymous credentials while auth temporarily disappears', async () => {
     await fetchAllToLocalStorage('account-a', { timeoutMs: 100 });
     expect(state.headers).toEqual(Array(3).fill('Bearer account-a-token'));
-    expect(JSON.parse(local.get('emblem_rogue_slot_1_run'))).toEqual({
+    expect(JSON.parse(local.getItem('emblem_rogue_slot_1_run'))).toEqual({
       runRecordId: 'cloud-run',
       gold: 731,
     });
-    expect(JSON.parse(local.get('emblem_rogue_slot_1_meta'))).toEqual({ totalValor: 347 });
-    expect(local.has(pendingKey)).toBe(false);
+    expect(JSON.parse(local.getItem('emblem_rogue_slot_1_meta'))).toEqual({ totalValor: 347 });
+    expect(local.getItem(pendingKey)).toBeNull();
   });
   it('a reservation created during an ordinary anonymous bootstrap fetch waits for authenticated recovery', async () => {
-    local.delete(pendingKey);
+    local.removeItem(pendingKey);
     state.lateReservation = true;
     await fetchAllToLocalStorage('account-a', { timeoutMs: 100 });
     expect(state.headers).toEqual(Array(3).fill('Bearer anonymous-public-key'));
-    expect(local).toEqual(new Map([[pendingKey, raw]]));
+    expect(storageEntries(local)).toEqual({ [pendingKey]: raw });
   });
 
   it('expired account credentials retain the reservation rather than proving absence', async () => {
     state.expired = true;
     await fetchAllToLocalStorage('account-a', { timeoutMs: 100 });
     expect(state.headers).toEqual(Array(3).fill('Bearer account-a-token'));
-    expect(local).toEqual(new Map([[pendingKey, raw]]));
+    expect(storageEntries(local)).toEqual({ [pendingKey]: raw });
   });
 });

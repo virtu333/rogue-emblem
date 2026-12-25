@@ -1,9 +1,8 @@
 // BattleSceneFogSnapshot.test.js - Integration tests for fog snapshot lifecycle in BattleScene
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { transitionToSceneMock, rosterOverlayInstances } = vi.hoisted(() => ({
+const { transitionToSceneMock } = vi.hoisted(() => ({
   transitionToSceneMock: vi.fn(async () => true),
-  rosterOverlayInstances: [],
 }));
 
 vi.mock('phaser', () => ({
@@ -20,26 +19,10 @@ vi.mock('../src/utils/SceneRouter.js', async () => {
   };
 });
 
-vi.mock('../src/ui/RosterOverlay.js', () => ({
-  RosterOverlay: class {
-    constructor(scene, runManager, gameData, options = {}) {
-      this.scene = scene;
-      this.runManager = runManager;
-      this.gameData = gameData;
-      this.options = options;
-      this.visible = false;
-      rosterOverlayInstances.push(this);
-    }
-
-    show() {
-      this.visible = true;
-    }
-  },
-}));
-
+import { buttonNamed, installMenuDom, press, makeEmitter } from './helpers/menuDom.js';
+import { _resetInputFocus } from '../src/utils/inputFocus.js';
 import { BattleScene, resetUnitForBattle } from '../src/scenes/BattleScene.js';
 import { TRANSITION_REASONS } from '../src/utils/SceneRouter.js';
-import { CONSUMABLE_MAX, INVENTORY_MAX } from '../src/utils/constants.js';
 import { getAttackWeapons, pickDefaultAttackWeapon } from '../src/engine/AttackOptions.js';
 import {
   applyCondition,
@@ -159,84 +142,7 @@ function setupScene() {
 beforeEach(() => {
   transitionToSceneMock.mockReset();
   transitionToSceneMock.mockResolvedValue(true);
-  rosterOverlayInstances.length = 0;
 });
-
-function makeUiObject(seed = {}) {
-  const handlers = {};
-  return {
-    ...seed,
-    handlers,
-    destroyed: false,
-    setDepth() {
-      return this;
-    },
-    setInteractive() {
-      return this;
-    },
-    setOrigin() {
-      return this;
-    },
-    setStrokeStyle() {
-      return this;
-    },
-    setColor(color) {
-      this.color = color;
-      return this;
-    },
-    setText(text) {
-      this.text = text;
-      return this;
-    },
-    setFillStyle() {
-      return this;
-    },
-    on(event, cb) {
-      if (!handlers[event]) handlers[event] = [];
-      handlers[event].push(cb);
-      return this;
-    },
-    trigger(event, ...args) {
-      for (const cb of handlers[event] || []) cb(...args);
-    },
-    destroy: vi.fn(function destroy() {
-      this.destroyed = true;
-    }),
-  };
-}
-
-// The canvas trade commits through BattleTradeController, whose guards want a
-// real session: both units fielded and adjacent, the left one selected.
-function fieldTradePair(scene, unitA, unitB) {
-  Object.assign(unitA, { col: 1, row: 1 });
-  Object.assign(unitB, { col: 2, row: 1 });
-  scene.playerUnits = [unitA, unitB];
-  scene.selectedUnit = unitA;
-}
-
-function attachUiHarness(scene) {
-  const rectangles = [];
-  const texts = [];
-
-  scene.cameras = {
-    main: { centerX: 320, centerY: 240, width: 640, height: 480 },
-  };
-  scene.scene = { isActive: vi.fn(() => true) };
-  scene.add = {
-    rectangle: vi.fn((x, y, width, height, color, alpha) => {
-      const obj = makeUiObject({ kind: 'rectangle', x, y, width, height, color, alpha });
-      rectangles.push(obj);
-      return obj;
-    }),
-    text: vi.fn((x, y, text, style) => {
-      const obj = makeUiObject({ kind: 'text', x, y, text, style });
-      texts.push(obj);
-      return obj;
-    }),
-  };
-
-  return { rectangles, texts };
-}
 
 describe('BattleScene fog snapshot lifecycle', () => {
   it('undoMove restores fog state from snapshot', async () => {
@@ -404,35 +310,6 @@ describe('BattleScene deferred vision snapshot commit', () => {
 
     expect(scene.visionSnapshot).toBe(pending);
     expect(scene.pendingVisionSnapshot).toBeNull();
-  });
-
-  it('promotes pending snapshot on first trade mutation', () => {
-    const { scene } = setupScene();
-    const { texts } = attachUiHarness(scene);
-    const { pending } = primeVisionSnapshots(scene);
-    const unitA = makeUnit({
-      name: 'Edric',
-      proficiencies: [{ type: 'Sword', rank: 'Prof' }],
-      inventory: [{ name: 'Iron Sword', type: 'Sword', rank: 'Prof', range: '1' }],
-      consumables: [],
-    });
-    const unitB = makeUnit({
-      name: 'Sera',
-      proficiencies: [{ type: 'Sword', rank: 'Prof' }],
-      inventory: [],
-      consumables: [],
-    });
-    fieldTradePair(scene, unitA, unitB);
-
-    BattleScene.prototype.showBattleTradeUI.call(scene, unitA, unitB);
-    const swordRow = texts.find((obj) => obj.text === 'Iron Sword');
-    expect(swordRow).toBeTruthy();
-
-    swordRow.trigger('pointerdown', { button: 0 });
-
-    expect(scene.visionSnapshot).toBe(pending);
-    expect(scene.pendingVisionSnapshot).toBeNull();
-    expect(scene.tradeMutatedThisSession).toBe(true);
   });
 
   it('promotes pending snapshot on useConsumable entry (heal path)', async () => {
@@ -726,277 +603,45 @@ describe('BattleScene trade cancel flow', () => {
     expect(scene.finishUnitAction).not.toHaveBeenCalled();
     expect(scene.showActionMenu).not.toHaveBeenCalled();
   });
-
-  it('trade Done returns to action menu and preserves mutation lock', () => {
-    const { scene } = setupScene();
-    const { texts } = attachUiHarness(scene);
-    const unitA = makeUnit({
-      name: 'Edric',
-      proficiencies: [{ type: 'Sword', rank: 'Prof' }],
-      inventory: [{ name: 'Iron Sword', type: 'Sword', rank: 'Prof', range: '1' }],
-      consumables: [],
-    });
-    const unitB = makeUnit({
-      name: 'Sera',
-      proficiencies: [{ type: 'Axe', rank: 'Prof' }],
-      inventory: [{ name: 'Iron Axe', type: 'Axe', rank: 'Prof', range: '1' }],
-      consumables: [],
-    });
-    scene.selectedUnit = unitA;
-    scene.tradeMutatedThisSession = true;
-    scene.showActionMenu = vi.fn(() => {
-      scene.tradeMutatedThisSession = false;
-    });
-    scene.finishUnitAction = vi.fn();
-
-    BattleScene.prototype.showBattleTradeUI.call(scene, unitA, unitB);
-    const doneBtn = texts.find((obj) => obj.text === '[ Done ]');
-    expect(doneBtn).toBeTruthy();
-
-    doneBtn.trigger('pointerdown', { button: 0 });
-
-    expect(scene.showActionMenu).toHaveBeenCalledWith(unitA);
-    expect(scene.finishUnitAction).not.toHaveBeenCalled();
-    expect(scene.tradeMutatedThisSession).toBe(true);
-  });
-});
-
-describe('BattleScene trade weapon gating', () => {
-  it('allows trading an equipped last weapon between one-weapon units', () => {
-    const { scene } = setupScene();
-    const { texts } = attachUiHarness(scene);
-    const elfire = {
-      name: 'Wildfire',
-      type: 'Tome',
-      rankRequired: 'Prof',
-      range: '1-2',
-      might: 8,
-      hit: 85,
-      crit: 0,
-      weight: 6,
-    };
-    const fire = {
-      name: 'Fire',
-      type: 'Tome',
-      rankRequired: 'Prof',
-      range: '1-2',
-      might: 5,
-      hit: 90,
-      crit: 0,
-      weight: 4,
-    };
-    const unitA = makeUnit({
-      name: 'Iris',
-      proficiencies: [{ type: 'Tome', rank: 'Prof' }],
-      inventory: [elfire],
-      weapon: elfire,
-      consumables: [],
-    });
-    const unitB = makeUnit({
-      name: 'Mora',
-      proficiencies: [{ type: 'Tome', rank: 'Prof' }],
-      inventory: [fire],
-      weapon: fire,
-      consumables: [],
-    });
-
-    scene.preMoveLoc = { col: 2, row: 2 };
-    fieldTradePair(scene, unitA, unitB);
-
-    BattleScene.prototype.showBattleTradeUI.call(scene, unitA, unitB);
-    // Equipped weapons carry the shared E marker.
-    const elfireRow = texts.find((obj) => obj.text === 'E Wildfire');
-    expect(elfireRow).toBeTruthy();
-    expect(elfireRow.handlers.pointerdown).toBeTruthy();
-
-    elfireRow.trigger('pointerdown', { button: 0 });
-
-    expect(unitA.inventory).toHaveLength(0);
-    expect(unitA.weapon).toBeNull();
-    expect(unitB.inventory.map((item) => item.name)).toEqual(
-      expect.arrayContaining(['Fire', 'Wildfire']),
-    );
-    expect(scene.tradeMutatedThisSession).toBe(true);
-    expect(scene.preMoveLoc).toBeNull();
-  });
-
-  it('keeps weapon rows disabled when recipient inventory is full', () => {
-    const { scene } = setupScene();
-    const { texts } = attachUiHarness(scene);
-    const sword = {
-      name: 'Iron Sword',
-      type: 'Sword',
-      rankRequired: 'Prof',
-      range: '1',
-      might: 5,
-      hit: 90,
-      crit: 0,
-      weight: 5,
-    };
-    const filler = Array.from({ length: INVENTORY_MAX }, (_v, idx) => ({
-      name: `Filler ${idx + 1}`,
-      type: 'Axe',
-      rankRequired: 'Prof',
-      range: '1',
-      might: 5,
-      hit: 80,
-      crit: 0,
-      weight: 8,
-    }));
-    const unitA = makeUnit({
-      name: 'Edric',
-      proficiencies: [{ type: 'Sword', rank: 'Prof' }],
-      inventory: [sword],
-      weapon: sword,
-      consumables: [],
-    });
-    const unitB = makeUnit({
-      name: 'Bran',
-      proficiencies: [{ type: 'Axe', rank: 'Prof' }],
-      inventory: filler,
-      weapon: filler[0],
-      consumables: [],
-    });
-
-    BattleScene.prototype.showBattleTradeUI.call(scene, unitA, unitB);
-    const swordRow = texts.find(
-      (obj) => typeof obj.text === 'string' && obj.text.startsWith('E Iron Sword'),
-    );
-    expect(swordRow).toBeTruthy();
-    expect(swordRow.style?.color).toBe('#8a7f86');
-    expect(swordRow.handlers.pointerdown).toBeUndefined();
-
-    swordRow.trigger('pointerdown', { button: 0 });
-    expect(unitA.inventory).toHaveLength(1);
-    expect(unitB.inventory).toHaveLength(INVENTORY_MAX);
-  });
-
-  it('shows labeled capacities and disables consumable rows when recipient consumables are full', () => {
-    const { scene } = setupScene();
-    const { texts } = attachUiHarness(scene);
-    const vulnerary = { name: 'Poultice', type: 'Consumable', uses: 3, price: 300 };
-    const unitA = makeUnit({
-      name: 'Iris',
-      proficiencies: [{ type: 'Tome', rank: 'Prof' }],
-      inventory: [],
-      consumables: [vulnerary],
-      weapon: null,
-    });
-    const unitB = makeUnit({
-      name: 'Mora',
-      proficiencies: [{ type: 'Tome', rank: 'Prof' }],
-      inventory: [],
-      consumables: Array.from({ length: CONSUMABLE_MAX }, (_v, idx) => ({
-        name: `Item ${idx + 1}`,
-        type: 'Consumable',
-        uses: 1,
-      })),
-      weapon: null,
-    });
-
-    BattleScene.prototype.showBattleTradeUI.call(scene, unitA, unitB);
-
-    expect(
-      texts.some(
-        (obj) => obj.text === `Inventory 0/${INVENTORY_MAX} | Consumables 1/${CONSUMABLE_MAX}`,
-      ),
-    ).toBe(true);
-    expect(
-      texts.some(
-        (obj) =>
-          obj.text ===
-          `Inventory 0/${INVENTORY_MAX} | Consumables ${CONSUMABLE_MAX}/${CONSUMABLE_MAX}`,
-      ),
-    ).toBe(true);
-
-    const consumableRow = texts.find((obj) => obj.text === 'Poultice (consumables full)');
-    expect(consumableRow).toBeTruthy();
-    expect(consumableRow.style?.color).toBe('#8a7f86');
-    expect(consumableRow.handlers.pointerdown).toBeUndefined();
-  });
-
-  it("a supply given from the partner's column commits the acting unit, never the partner", () => {
-    const { scene } = setupScene();
-    const { texts } = attachUiHarness(scene);
-    const vulnerary = { name: 'Poultice', type: 'Consumable', uses: 3 };
-    const unitA = makeUnit({ name: 'Iris', consumables: [], weapon: null });
-    const unitB = makeUnit({ name: 'Mora', consumables: [vulnerary], weapon: null });
-    fieldTradePair(scene, unitA, unitB);
-    scene.preMoveLoc = { col: 0, row: 1 };
-    scene.commitVisionSnapshotIfPending = vi.fn();
-    scene._captureSuspendCheckpoint = vi.fn();
-
-    BattleScene.prototype.showBattleTradeUI.call(scene, unitA, unitB);
-    texts.find((obj) => obj.text === 'Poultice').trigger('pointerdown', { button: 0 });
-
-    // The same instance moved from Mora's supplies to Iris's.
-    expect(unitB.consumables).toEqual([]);
-    expect(unitA.consumables[0]).toBe(vulnerary);
-    expect(unitA._movementCommitted).toBe(true);
-    expect(unitB._movementCommitted).toBeUndefined();
-    expect(unitB).toMatchObject({ hasMoved: false, hasActed: false });
-    expect(scene.preMoveLoc).toBeNull();
-    expect(scene.commitVisionSnapshotIfPending).toHaveBeenCalledOnce();
-    expect(scene._captureSuspendCheckpoint).toHaveBeenCalledOnce();
-    // Redrawn from the new bags: the item now sits in the left column.
-    const redrawn = texts.filter((obj) => obj.text === 'Poultice' && !obj.destroyed);
-    expect(redrawn.at(-1).x).toBe(160);
-  });
-
-  it('a stale canvas row (the unit is no longer selected) changes nothing', () => {
-    const { scene } = setupScene();
-    const { texts } = attachUiHarness(scene);
-    const sword = { name: 'Iron Sword', type: 'Sword', rankRequired: 'Prof', range: '1' };
-    const unitA = makeUnit({
-      name: 'Edric',
-      proficiencies: [{ type: 'Sword', rank: 'Prof' }],
-      inventory: [sword],
-      weapon: sword,
-    });
-    const unitB = makeUnit({ name: 'Sera', proficiencies: [{ type: 'Sword', rank: 'Prof' }] });
-    fieldTradePair(scene, unitA, unitB);
-    scene.preMoveLoc = { col: 0, row: 1 };
-    scene.commitVisionSnapshotIfPending = vi.fn();
-
-    BattleScene.prototype.showBattleTradeUI.call(scene, unitA, unitB);
-    const drawn = texts.length;
-    scene.selectedUnit = null;
-    texts.find((obj) => obj.text === 'E Iron Sword').trigger('pointerdown', { button: 0 });
-
-    expect(unitA.inventory).toEqual([sword]);
-    expect(unitB.inventory).toEqual([]);
-    expect(unitA._movementCommitted).toBeUndefined();
-    expect(scene.tradeMutatedThisSession).toBe(false);
-    expect(scene.preMoveLoc).toEqual({ col: 0, row: 1 });
-    expect(scene.commitVisionSnapshotIfPending).not.toHaveBeenCalled();
-    expect(texts).toHaveLength(drawn); // not redrawn
-  });
 });
 
 describe('BattleScene deploy controls', () => {
-  function makeRosterUnit(name) {
-    return {
-      name,
-      level: 1,
-      className: 'Fighter',
-      currentHP: 18,
-      stats: { HP: 18 },
-    };
+  beforeEach(() => {
+    installMenuDom(vi);
+    _resetInputFocus();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    _resetInputFocus();
+  });
+
+  const makeRosterUnit = (name) => ({
+    name,
+    level: 1,
+    className: 'Fighter',
+    currentHP: 18,
+    stats: { HP: 18 },
+  });
+
+  /** The battle's deploy screen, as `showDeployScreen` opens it. */
+  function open(roster, limits, runManager = { roster, getRoster: vi.fn(() => []) }) {
+    const { scene } = setupScene();
+    scene.events = makeEmitter();
+    scene.runManager = runManager;
+    scene.gameData = { classes: [], lords: [] };
+    const onConfirm = vi.fn();
+    BattleScene.prototype.showDeployScreen.call(scene, roster, limits, onConfirm);
+    return { scene, onConfirm, root: scene._deployOverlay.domMenu.root };
   }
+  const pair = () => [makeRosterUnit('Edric'), makeRosterUnit('Sera')];
+  const rowOf = (root, name) =>
+    root
+      .querySelectorAll('.re-party-row')
+      .find((r) => r.querySelector('strong').textContent === name);
 
   it('deploy BACK transitions to NodeMap with BACK reason', () => {
-    const { scene } = setupScene();
-    const { texts } = attachUiHarness(scene);
-    scene.runManager = { getRoster: vi.fn(() => []) };
-    scene.gameData = { classes: [], lords: [] };
-    const roster = [makeRosterUnit('Edric'), makeRosterUnit('Sera')];
-
-    BattleScene.prototype.showDeployScreen.call(scene, roster, { min: 1, max: 2 }, vi.fn());
-
-    const backText = texts.find((obj) => obj.text === 'BACK');
-    expect(backText).toBeTruthy();
-    backText.trigger('pointerdown', { button: 0 });
-
+    const { scene, root } = open(pair(), { min: 1, max: 2 });
+    press(root, 'Back');
     expect(transitionToSceneMock).toHaveBeenCalledWith(
       scene,
       'NodeMap',
@@ -1009,150 +654,64 @@ describe('BattleScene deploy controls', () => {
   });
 
   it('deploy BACK is a safe no-op when runManager is missing', () => {
-    const { scene } = setupScene();
-    const { texts } = attachUiHarness(scene);
-    scene.runManager = null;
-    scene.gameData = { classes: [], lords: [] };
-    const roster = [makeRosterUnit('Edric'), makeRosterUnit('Sera')];
-
-    BattleScene.prototype.showDeployScreen.call(scene, roster, { min: 1, max: 2 }, vi.fn());
-
-    const backText = texts.find((obj) => obj.text === 'BACK');
-    expect(backText).toBeTruthy();
-    expect(() => backText.trigger('pointerdown', { button: 0 })).not.toThrow();
+    const { root } = open(pair(), { min: 1, max: 2 }, null);
+    expect(() => press(root, 'Back')).not.toThrow();
     expect(transitionToSceneMock).not.toHaveBeenCalled();
-    expect(backText.destroyed).toBe(false);
+    expect(root.isConnected).toBe(true);
   });
 
   it('deploy BACK keeps overlay open when transition fails and closes on retry success', async () => {
-    const { scene } = setupScene();
-    const { texts } = attachUiHarness(scene);
-    scene.runManager = { getRoster: vi.fn(() => []) };
-    scene.gameData = { classes: [], lords: [] };
-    const roster = [makeRosterUnit('Edric'), makeRosterUnit('Sera')];
     transitionToSceneMock.mockResolvedValueOnce(false);
+    const { root } = open(pair(), { min: 1, max: 2 });
 
-    BattleScene.prototype.showDeployScreen.call(scene, roster, { min: 1, max: 2 }, vi.fn());
-
-    const backText = texts.find((obj) => obj.text === 'BACK');
-    expect(backText).toBeTruthy();
-
-    backText.trigger('pointerdown', { button: 0 });
-    await Promise.resolve();
-
+    press(root, 'Back');
+    await vi.waitFor(() =>
+      expect(root.textContent).toContain('Could not return to map. Try again.'),
+    );
     expect(transitionToSceneMock).toHaveBeenCalledTimes(1);
-    expect(backText.destroyed).toBe(false);
+    expect(root.isConnected).toBe(true);
 
-    backText.trigger('pointerdown', { button: 0 });
-    await Promise.resolve();
-
+    press(root, 'Back');
+    await vi.waitFor(() => expect(root.isConnected).toBe(false));
     expect(transitionToSceneMock).toHaveBeenCalledTimes(2);
-    expect(backText.destroyed).toBe(true);
   });
 
-  it('deploy ROSTER close reopens deploy and restores selected names', () => {
-    const { scene } = setupScene();
-    const { rectangles, texts } = attachUiHarness(scene);
-    const initialRoster = [makeRosterUnit('Edric'), makeRosterUnit('Sera'), makeRosterUnit('Brom')];
-    const refreshedRoster = [
-      makeRosterUnit('Edric'),
-      makeRosterUnit('Brom'),
-      makeRosterUnit('Sera'),
-    ];
-    scene.runManager = { getRoster: vi.fn(() => refreshedRoster) };
-    scene.gameData = { classes: [], lords: [] };
-    const onConfirm = vi.fn();
+  it('closing the ROSTER returns to deploy with the selected names restored', () => {
+    const roster = [makeRosterUnit('Edric'), makeRosterUnit('Sera'), makeRosterUnit('Brom')];
+    const refreshed = [makeRosterUnit('Edric'), makeRosterUnit('Brom'), makeRosterUnit('Sera')];
+    const runManager = { roster, getRoster: vi.fn(() => refreshed) };
+    const { scene, root, onConfirm } = open(roster, { min: 1, max: 3 }, runManager);
+    rowOf(root, 'Sera').click();
+    press(root, 'Roster');
+    const sheet = scene._deployOverlay.inspector;
+    expect(sheet.root.isConnected).toBe(true);
 
-    BattleScene.prototype.showDeployScreen.call(
-      scene,
-      initialRoster,
-      { min: 1, max: 3 },
-      onConfirm,
-    );
+    sheet.onClose();
 
-    // Select "Sera" on the first deploy overlay.
-    const seraRowBg = rectangles.find(
-      (obj) => obj.kind === 'rectangle' && obj.width === 400 && obj.y === 134,
-    );
-    expect(seraRowBg).toBeTruthy();
-    seraRowBg.trigger('pointerdown', { button: 0 });
-
-    const rosterText = texts.find((obj) => obj.text === 'ROSTER');
-    expect(rosterText).toBeTruthy();
-    rosterText.trigger('pointerdown', { button: 0 });
-    expect(rosterOverlayInstances).toHaveLength(1);
-
-    // Simulate closing RosterOverlay to trigger deploy reopen with refreshed roster.
-    rosterOverlayInstances[0].options.onClose();
-
-    // Confirm the reopened deploy list; selection should still include Sera by name.
-    const activeConfirm = rectangles
-      .filter((obj) => obj.kind === 'rectangle' && obj.width === 120 && !obj.destroyed)
-      .at(-1);
-    expect(activeConfirm).toBeTruthy();
-    activeConfirm.trigger('pointerdown', { button: 0 });
-
-    expect(scene.runManager.getRoster).toHaveBeenCalled();
+    expect(sheet.root.isConnected).toBe(false);
+    expect(runManager.getRoster).toHaveBeenCalled();
+    press(root, 'Deploy');
     expect(onConfirm).toHaveBeenCalledTimes(1);
-    const selectedNames = onConfirm.mock.calls[0][0].map((unit) => unit.name);
-    expect(selectedNames).toContain('Edric');
-    expect(selectedNames).toContain('Sera');
+    expect(onConfirm.mock.calls[0][0]).toEqual([refreshed[0], refreshed[2]]);
   });
 
-  it('keeps deploy controls visible and allows scrolling when roster exceeds viewport', () => {
-    const { scene } = setupScene();
-    const { rectangles, texts } = attachUiHarness(scene);
+  it('a roster longer than the screen keeps Deploy outside the scrolling list', () => {
     const roster = [
       makeRosterUnit('Edric'),
       ...Array.from({ length: 12 }, (_v, idx) => makeRosterUnit(`Unit${idx + 1}`)),
     ];
-
-    BattleScene.prototype.showDeployScreen.call(scene, roster, { min: 6, max: 6 }, vi.fn());
-
-    const confirmBg = rectangles.find(
-      (obj) => obj.kind === 'rectangle' && obj.width === 120 && obj.height === 32,
-    );
-    expect(confirmBg).toBeTruthy();
-    expect(confirmBg.y).toBe(426);
-    expect(confirmBg.y).toBeLessThan(scene.cameras.main.height);
-
-    const lastRow = texts.find((obj) => obj.text.includes('Unit12'));
-    expect(lastRow).toBeTruthy();
-    expect(lastRow.visible).toBe(false);
-    const ninthVisibleRow = texts.find((obj) => obj.text.includes('Unit8'));
-    expect(ninthVisibleRow).toBeTruthy();
-    expect(ninthVisibleRow.visible).toBe(true);
-
-    const scrollDown = texts.find((obj) => obj.text === 'v');
-    expect(scrollDown).toBeTruthy();
-    for (let i = 0; i < 12; i++) scrollDown.trigger('pointerdown', { button: 0 });
-
-    expect(lastRow.visible).toBe(true);
+    const { root } = open(roster, { min: 6, max: 6 });
+    const list = root.querySelector('.re-scroll');
+    expect(list.contains(rowOf(root, 'Unit12'))).toBe(true);
+    expect(list.contains(buttonNamed(root, 'Deploy'))).toBe(false);
   });
 
-  it('detaches deploy wheel listener when overlay closes', () => {
-    const { scene } = setupScene();
-    const { rectangles } = attachUiHarness(scene);
-    scene.input = { on: vi.fn(), off: vi.fn() };
-    const roster = [
-      makeRosterUnit('Edric'),
-      ...Array.from({ length: 12 }, (_v, idx) => makeRosterUnit(`Unit${idx + 1}`)),
-    ];
-
-    BattleScene.prototype.showDeployScreen.call(scene, roster, { min: 1, max: 6 }, vi.fn());
-
-    expect(scene.input.on).toHaveBeenCalledTimes(1);
-    const [eventName, wheelHandler] = scene.input.on.mock.calls[0];
-    expect(eventName).toBe('wheel');
-    expect(typeof wheelHandler).toBe('function');
-
-    const confirmBg = rectangles.find(
-      (obj) => obj.kind === 'rectangle' && obj.width === 120 && obj.height === 32,
-    );
-    expect(confirmBg).toBeTruthy();
-    confirmBg.trigger('pointerdown', { button: 0 });
-
-    expect(scene.input.off).toHaveBeenCalledWith('wheel', wheelHandler);
+  it('leaves no menu listener on the scene once deployed', () => {
+    const { scene, root } = open(pair(), { min: 1, max: 2 });
+    const held = scene.events.count('shutdown');
+    press(root, 'Deploy');
+    // The menu's own listener is gone (the overlay stack keeps its one per scene).
+    expect(scene.events.count('shutdown')).toBe(held - 1);
   });
 });
 
@@ -1596,9 +1155,7 @@ describe('scene-level silence enforcement (hybrid magic/physical)', () => {
 
   it('forecast valid weapons exclude magic when attacker is silenced', () => {
     const { scene, unit, enemy, sword } = setupSilenceScene();
-    // Stub showForecast to capture _forecastValidWeapons
-    const origShowForecast = BattleScene.prototype.showForecast;
-    // Minimal forecast stub that builds _forecastValidWeapons
+    // Build the valid-weapon list the way the forecast does
     const dist = Math.abs(unit.col - enemy.col) + Math.abs(unit.row - enemy.row);
     const validWeapons = getCombatWeaponsForTest(unit).filter((w) => {
       if (isSilenced(unit) && (w.type === 'Tome' || w.type === 'Light' || w.type === 'Staff'))

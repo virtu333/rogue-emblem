@@ -23,7 +23,7 @@ test('mastery help preserves roster focus, scroll and data through keyboard/cont
   await openRosterUnit(roster);
   await expect(roster).toContainText('0 / 8 battles');
   await expect(roster).toContainText('Unlock:');
-  await expect(roster).toContainText('Sword: Proficient');
+  await expect(roster.locator('.mr-prof[data-weapon="Sword"]')).toHaveText('Sword Proficient');
   const before = await page.evaluate(() =>
     JSON.stringify(window.__emblemRogueGame.scene.getScene('NodeMap').runManager.roster),
   );
@@ -103,12 +103,13 @@ test('help leads with the answer, shows numbers as tiles and sizes to its text',
   await openRosterUnit(roster);
   const trigger = roster.getByRole('button', { name: 'About combat numbers', exact: true });
   await trigger.scrollIntoViewIfNeeded();
-  // The card's one-line numbers are the tiles' numbers.
-  const card = await trigger
-    .locator('xpath=ancestor::*[contains(@class,"mr-card")][1]')
-    .innerText();
-  const atk = card.match(/Atk (\d+)/)[1];
-  const hit = card.match(/Hit (\d+)/)[1];
+  // The card's number tiles are the help's tiles.
+  const card = trigger.locator('xpath=ancestor::*[contains(@class,"mr-card")][1]');
+  await expect(card.locator('.mr-tile dt')).toHaveText(['Atk', 'AS', 'Hit', 'Avo', 'Crit', 'Wt']);
+  const atk = await card.locator('.mr-tile[data-tile="atk"] dd').innerText();
+  const hit = await card.locator('.mr-tile[data-tile="hit"] dd').innerText();
+  expect(atk).toMatch(/^\d+$/);
+  expect(hit).toMatch(/^\d+$/);
   await trigger.click();
   const help = page.getByRole('dialog', { name: 'Combat baseline', exact: true });
   await expect(help.locator('.ch-lead')).toContainText(/^Edric with the /);

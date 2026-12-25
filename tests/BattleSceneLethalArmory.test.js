@@ -126,8 +126,6 @@ function makeBattleSceneWithRecruit({ lethalArmoryTier = 0, recruitStartingVulne
   scene.requestVisionRewind = vi.fn();
   scene.refreshEndTurnControl = vi.fn();
   scene.openUnitDetailOverlay = vi.fn();
-  scene.showLootRoster = vi.fn();
-  scene.hideLootRoster = vi.fn();
   scene._cycleForecastWeapon = vi.fn();
 
   return scene;

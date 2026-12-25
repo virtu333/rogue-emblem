@@ -23,6 +23,7 @@ import { InputAction } from '../src/utils/InputActions.js';
 import { _resetInputFocus, dispatchInputAction } from '../src/utils/inputFocus.js';
 import { installFakeDom } from './helpers/fakeDom.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const gameData = loadGameData();
 // tests/StartGifts.test.js pins these seed -> gift pairs (First Light, no army upgrades).
@@ -30,7 +31,7 @@ const RELIQUARY_SEED = 3;
 const WAGER_SEED = 4;
 const HOARD_SEED = 6;
 
-const store = {};
+const store = createFakeStorage();
 const flush = async () => {
   for (let i = 0; i < 6; i++) await Promise.resolve();
 };
@@ -72,7 +73,7 @@ function meta(runsStarted = 1) {
 /** Open the shrine as the game does (init, then the offer) on a pinned seed. */
 function openShrine(seed) {
   const reg = registry({ activeSlot: 1, meta: meta(1) });
-  store['emblem_rogue_slot_1_pendingSeed'] = JSON.stringify({ seed, runsStarted: 1 });
+  store.setItem('emblem_rogue_slot_1_pendingSeed', JSON.stringify({ seed, runsStarted: 1 }));
   const scene = Object.create(BlessingSelectScene.prototype);
   scene.registry = reg;
   scene.events = events();
@@ -151,17 +152,9 @@ describe('giftRevealModel', () => {
 describe("the shrine's reveal", () => {
   let dom;
   beforeEach(() => {
-    for (const key of Object.keys(store)) delete store[key];
+    store.clear();
     dom = installFakeDom(vi);
-    vi.stubGlobal('localStorage', {
-      getItem: (key) => store[key] ?? null,
-      setItem: (key, value) => {
-        store[key] = String(value);
-      },
-      removeItem: (key) => {
-        delete store[key];
-      },
-    });
+    vi.stubGlobal('localStorage', store);
     vi.stubGlobal('requestAnimationFrame', () => 0);
     vi.stubGlobal('cancelAnimationFrame', () => {});
     vi.mocked(transitionToScene).mockClear();
@@ -190,7 +183,6 @@ describe("the shrine's reveal", () => {
     expect(textOf(root)).toContain('-1 Vision charge now');
     expect(transitionToScene).not.toHaveBeenCalled();
     scene._confirm();
-    scene._onInputAction(InputAction.CONFIRM);
     await flush();
     expect(transitionToScene).not.toHaveBeenCalled();
     const begin = [...root.querySelectorAll('button')].find(
