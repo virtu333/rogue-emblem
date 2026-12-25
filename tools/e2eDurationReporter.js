@@ -9,8 +9,12 @@
 // It also lists the tests that ran close to their timeout (NEAR_TIMEOUT_SHARE of it, or
 // timed out): CI's runners are about twice as slow as a laptop and vary from run to run,
 // so a test that passes with little to spare is the next flaky timeout.
+//
+// And how busy the machine's CPUs were over the run: the browsers, the dev server and
+// Playwright share them, so whether a job can take another worker is read from here.
 
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpus } from 'node:os';
 import { join, relative, sep } from 'node:path';
 import { LANE_ENV, SHARD_ENV, REPO_ROOT, E2E_DIR } from './e2eLanes.js';
 
@@ -28,7 +32,10 @@ export const NEAR_TIMEOUT_SHARE = 0.6;
  * share first). Pure, for tests.
  * @param {{ file: string, title: string, durationMs: number, status: string, retry: number, timeoutMs?: number }[]} results
  */
-export function summarizeDurations(results, { lane = '', shard = '', wallMs = 0 } = {}) {
+export function summarizeDurations(
+  results,
+  { lane = '', shard = '', wallMs = 0, cpu = null } = {},
+) {
   const files = {};
   for (const r of results) {
     const entry = (files[r.file] ??= { seconds: 0, tests: 0, retried: 0, ms: 0, titles: {} });
@@ -71,9 +78,32 @@ export function summarizeDurations(results, { lane = '', shard = '', wallMs = 0 
     shard,
     wallSeconds: seconds(wallMs),
     workSeconds: seconds(workMs),
+    cpu,
     files: out,
     nearTimeout,
   };
+}
+
+/** A snapshot of the CPUs' cumulative times (os.cpus()), for cpuBusy. */
+export function cpuTimes(list = cpus()) {
+  let busy = 0;
+  let total = 0;
+  for (const { times } of list) {
+    const all = times.user + times.nice + times.sys + times.idle + times.irq;
+    total += all;
+    busy += all - times.idle;
+  }
+  return { cores: list.length, busy, total };
+}
+
+/**
+ * How busy the CPUs were between two snapshots: the share of all cores' time not idle,
+ * 0 to 1 (null when no time passed). Pure.
+ */
+export function cpuBusy(before, after) {
+  const total = after.total - before.total;
+  if (!(total > 0)) return null;
+  return { cores: after.cores, busy: Math.round(((after.busy - before.busy) / total) * 100) / 100 };
 }
 
 /** Log lines for the attempts that came near their timeout (none: no lines). */
@@ -88,13 +118,19 @@ export function nearTimeoutLines(report) {
   ];
 }
 
+/** ", CPUs 72% busy (4 cores)" for a report that measured them, else "". */
+function cpuText(report) {
+  if (!report.cpu) return '';
+  return `, CPUs ${Math.round(report.cpu.busy * 100)}% busy (${report.cpu.cores} cores)`;
+}
+
 /** Markdown for the job summary. */
 export function summaryMarkdown(report, limit = 15) {
   const name = report.lane ? `${report.lane}${report.shard ? ` ${report.shard}` : ''}` : 'e2e';
   const lines = [
     `### e2e durations: ${name}`,
     '',
-    `Wall ${(report.wallSeconds / 60).toFixed(1)} min, test work ${(report.workSeconds / 60).toFixed(1)} min.`,
+    `Wall ${(report.wallSeconds / 60).toFixed(1)} min, test work ${(report.workSeconds / 60).toFixed(1)} min${cpuText(report)}.`,
     '',
     '| Spec | Minutes | Tests | Retried |',
     '| --- | ---: | ---: | ---: |',
@@ -118,6 +154,7 @@ export default class E2eDurationReporter {
   constructor() {
     this.results = [];
     this.start = Date.now();
+    this.cpuStart = cpuTimes();
   }
 
   printsToStdio() {
@@ -126,6 +163,7 @@ export default class E2eDurationReporter {
 
   onBegin() {
     this.start = Date.now();
+    this.cpuStart = cpuTimes();
   }
 
   onTestEnd(test, result) {
@@ -147,6 +185,7 @@ export default class E2eDurationReporter {
       lane,
       shard,
       wallMs: Date.now() - this.start,
+      cpu: cpuBusy(this.cpuStart, cpuTimes()),
     });
     const dir = join(REPO_ROOT, DURATIONS_DIR);
     mkdirSync(dir, { recursive: true });
@@ -157,7 +196,7 @@ export default class E2eDurationReporter {
       ([file, entry]) => `  ${String(entry.seconds).padStart(6)} s  ${file}`,
     );
     console.log(
-      `\n[e2e durations] work ${(report.workSeconds / 60).toFixed(1)} min:\n${lines.join('\n')}`,
+      `\n[e2e durations] work ${(report.workSeconds / 60).toFixed(1)} min${cpuText(report)}:\n${lines.join('\n')}`,
     );
     const near = nearTimeoutLines(report);
     if (near.length) console.log(`\n${near.join('\n')}`);
