@@ -45,21 +45,9 @@ import { PostCombatController } from '../src/ui/PostCombatController.js';
 import { resumeBossRecruit } from '../src/ui/BossRecruitResume.js';
 import { resolveBossRecruit } from '../src/engine/PendingBossRecruit.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
-const store = {};
-const localStorageMock = {
-  getItem: vi.fn((key) => (Object.prototype.hasOwnProperty.call(store, key) ? store[key] : null)),
-  setItem: vi.fn((key, val) => {
-    store[key] = String(val);
-  }),
-  removeItem: vi.fn((key) => {
-    delete store[key];
-  }),
-  key: vi.fn((i) => Object.keys(store)[i] ?? null),
-  get length() {
-    return Object.keys(store).length;
-  },
-};
+const localStorageMock = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
   value: localStorageMock,
   configurable: true,
@@ -71,7 +59,7 @@ const upgradesData = gameData.metaUpgrades;
 const META_1 = getMetaKey(1);
 
 beforeEach(() => {
-  for (const key of Object.keys(store)) delete store[key];
+  localStorageMock.clear();
   localStorageMock.setItem.mockClear();
   delete globalThis.__joiningUnit;
 });
@@ -158,7 +146,12 @@ describe('MetaProgressionManager.lordsMet', () => {
   it('saves the list and a reload keeps it', () => {
     const meta = new MetaProgressionManager(upgradesData, META_1);
     meta.recordLordsMet(['Cael', 'Astrid']);
-    expect(JSON.parse(store[META_1]).lordsMet).toEqual(['Astrid', 'Cael', 'Edric', 'Sera']);
+    expect(JSON.parse(localStorageMock.getItem(META_1)).lordsMet).toEqual([
+      'Astrid',
+      'Cael',
+      'Edric',
+      'Sera',
+    ]);
     const reloaded = new MetaProgressionManager(upgradesData, META_1);
     expect(reloaded.getLordsMet()).toEqual(['Astrid', 'Cael', 'Edric', 'Sera']);
     expect(reloaded.hasMetLord('Cael')).toBe(true);
@@ -171,7 +164,7 @@ describe('MetaProgressionManager.lordsMet', () => {
     const other = new MetaProgressionManager(upgradesData, META_1);
     other.recordLordsMet(['Kira']); // newer on disk, without Rowan
     stale.recordLordsMet(['Rowan']);
-    const onDisk = JSON.parse(store[META_1]).lordsMet;
+    const onDisk = JSON.parse(localStorageMock.getItem(META_1)).lordsMet;
     expect(onDisk).toEqual(['Edric', 'Kira', 'Rowan', 'Sera', 'Voss']);
   });
 
@@ -184,8 +177,8 @@ describe('MetaProgressionManager.lordsMet', () => {
 
   describe('backfill for saves from before the list', () => {
     const load = (saved, run = null) => {
-      store[META_1] = JSON.stringify({ totalValor: 0, savedAt: 5, ...saved });
-      if (run) store[getRunKey(1)] = JSON.stringify(run);
+      localStorageMock.setItem(META_1, JSON.stringify({ totalValor: 0, savedAt: 5, ...saved }));
+      if (run) localStorageMock.setItem(getRunKey(1), JSON.stringify(run));
       return new MetaProgressionManager(upgradesData, META_1).getLordsMet();
     };
 
@@ -235,12 +228,15 @@ describe('MetaProgressionManager.lordsMet', () => {
       ]);
     });
     it('keeps an existing Banner of Command pick valid', () => {
-      store[META_1] = JSON.stringify({
-        savedAt: 5,
-        milestones: ['beatHard'],
-        purchasedUpgrades: { legendary_heir: 1, commander_choice: 1, partner_choice: 1 },
-        lordSelection: { commander: 'Astrid', partner: 'Rowan' },
-      });
+      localStorageMock.setItem(
+        META_1,
+        JSON.stringify({
+          savedAt: 5,
+          milestones: ['beatHard'],
+          purchasedUpgrades: { legendary_heir: 1, commander_choice: 1, partner_choice: 1 },
+          lordSelection: { commander: 'Astrid', partner: 'Rowan' },
+        }),
+      );
       const meta = new MetaProgressionManager(upgradesData, META_1);
       expect(meta.getLordSelection()).toEqual({ commander: 'Astrid', partner: 'Rowan' });
     });
@@ -250,13 +246,16 @@ describe('MetaProgressionManager.lordsMet', () => {
 describe('metLordNamesAcrossSlots (the Compendium)', () => {
   it('unions every slot: its list or backfill, and its run', () => {
     expect([...metLordNamesAcrossSlots()].sort()).toEqual(['Edric', 'Sera']);
-    store[getMetaKey(1)] = JSON.stringify({ lordsMet: ['Kira'] });
-    store[getMetaKey(2)] = JSON.stringify({ skillAssignments: { Voss: [] } });
-    store[getRunKey(3)] = JSON.stringify({
-      roster: [{ name: 'Rowan', isLord: true }],
-      fallenUnits: [{ name: 'Cael', isLord: true }],
-    });
-    store[getRunKey(2)] = '{not json';
+    localStorageMock.setItem(getMetaKey(1), JSON.stringify({ lordsMet: ['Kira'] }));
+    localStorageMock.setItem(getMetaKey(2), JSON.stringify({ skillAssignments: { Voss: [] } }));
+    localStorageMock.setItem(
+      getRunKey(3),
+      JSON.stringify({
+        roster: [{ name: 'Rowan', isLord: true }],
+        fallenUnits: [{ name: 'Cael', isLord: true }],
+      }),
+    );
+    localStorageMock.setItem(getRunKey(2), '{not json');
     expect([...metLordNamesAcrossSlots()].sort()).toEqual([
       'Cael',
       'Edric',
@@ -304,7 +303,7 @@ describe('every lord join path records the lord at the join', () => {
 
   it('a recruit-node lord who joined by Talk and survived, or fell', () => {
     for (const falls of [false, true]) {
-      for (const key of Object.keys(store)) delete store[key];
+      localStorageMock.clear();
       const meta = new MetaProgressionManager(upgradesData, META_1);
       const rm = startedRun();
       const node = rm.nodeMap.nodes.find((n) => n.id === rm.nodeMap.startNodeId);

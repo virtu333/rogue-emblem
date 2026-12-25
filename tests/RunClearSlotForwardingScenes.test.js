@@ -99,17 +99,9 @@ import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js'
 import { loadGameData } from './testData.js';
 import { installMenuDom, menuScene, press } from './helpers/menuDom.js';
 import { deleteRunSave } from '../src/cloud/CloudSync.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
-const store = {};
-const localStorageMock = {
-  getItem: vi.fn((key) => store[key] ?? null),
-  setItem: vi.fn((key, value) => {
-    store[key] = String(value);
-  }),
-  removeItem: vi.fn((key) => {
-    delete store[key];
-  }),
-};
+const localStorageMock = createFakeStorage();
 
 Object.defineProperty(globalThis, 'localStorage', { value: localStorageMock, writable: true });
 
@@ -183,7 +175,7 @@ function makeBattleSceneForRecoveryTests() {
 
 describe('Run clear callback forwarding across scenes', () => {
   beforeEach(() => {
-    for (const key of Object.keys(store)) delete store[key];
+    localStorageMock.clear();
     localStorageMock.getItem.mockClear();
     localStorageMock.setItem.mockClear();
     localStorageMock.removeItem.mockClear();
@@ -252,7 +244,7 @@ describe('Run clear callback forwarding across scenes', () => {
     expect(clearSavedRun).toHaveBeenCalledWith(expect.any(Function), undefined);
     expect(deleteRunSave).toHaveBeenCalledTimes(1);
     expect(deleteRunSave).toHaveBeenCalledWith('user-1', 2, abandoned);
-    expect(store.emblem_rogue_slot_2_run).toBeUndefined();
+    expect(localStorageMock.getItem('emblem_rogue_slot_2_run')).toBeNull();
   });
 
   it('Battle scene abandon callback uses resolved clear slot when registry activeSlot is missing', async () => {
@@ -291,7 +283,7 @@ describe('Run clear callback forwarding across scenes', () => {
     expect(clearSavedRun).toHaveBeenCalledWith(expect.any(Function), undefined);
     expect(deleteRunSave).toHaveBeenCalledTimes(1);
     expect(deleteRunSave).toHaveBeenCalledWith('user-1', 2, abandoned);
-    expect(store.emblem_rogue_slot_2_run).toBeUndefined();
+    expect(localStorageMock.getItem('emblem_rogue_slot_2_run')).toBeNull();
   });
 
   it('HomeBase payout retry forwards the complete cleared run identity to cloud deletion', () => {
@@ -309,7 +301,7 @@ describe('Run clear callback forwarding across scenes', () => {
     };
     const meta = new MetaProgressionManager(gd.metaUpgrades, 'emblem_rogue_slot_2_meta');
     expect(saveRun(rm, null, 2).ok).toBe(true);
-    const abandoned = JSON.parse(store.emblem_rogue_slot_2_run);
+    const abandoned = JSON.parse(localStorageMock.getItem('emblem_rogue_slot_2_run'));
     const dom = installMenuDom(vi);
     const scene = Object.assign(
       Object.create(HomeBaseScene.prototype),
@@ -322,7 +314,7 @@ describe('Run clear callback forwarding across scenes', () => {
     expect(dom.host.querySelector('.mu-upgrades').textContent).toContain('Valor 37');
     expect(meta.totalValor).toBe(37);
     expect(meta.totalSupply).toBe(11);
-    expect(store.emblem_rogue_slot_2_run).toBeUndefined();
+    expect(localStorageMock.getItem('emblem_rogue_slot_2_run')).toBeNull();
     expect(deleteRunSave).toHaveBeenCalledWith('user-1', 2, abandoned);
     scene.events.emit('shutdown');
     vi.unstubAllGlobals();

@@ -4,15 +4,12 @@ import { rollAndApplyLordTrait } from '../src/engine/TraitSystem.js';
 import { RunManager } from '../src/engine/RunManager.js';
 import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js';
 import { createSeededRng } from '../src/engine/BlessingEngine.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 const data = loadGameData();
 let storage;
 beforeEach(() => {
-  storage = new Map();
-  vi.stubGlobal('localStorage', {
-    getItem: (k) => storage.get(k) ?? null,
-    setItem: (k, v) => storage.set(k, v),
-    removeItem: (k) => storage.delete(k),
-  });
+  storage = createFakeStorage();
+  vi.stubGlobal('localStorage', storage);
 });
 function lord() {
   return {

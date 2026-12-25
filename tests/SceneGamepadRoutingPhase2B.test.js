@@ -15,6 +15,7 @@ import {
 } from '../src/utils/inputFocus.js';
 import { loadGameData } from './testData.js';
 import { installMenuDom, menuScene, nameOf } from './helpers/menuDom.js';
+import { installFakeStorage } from './helpers/fakeStorage.js';
 
 function menuFocusMock() {
   return { move: vi.fn(), activate: vi.fn(), isActive: true, items: [], index: 0 };
@@ -109,13 +110,7 @@ describe('SlotPickerScene gamepad routing', () => {
   beforeEach(() => {
     _resetInputFocus();
     dom = installMenuDom(vi);
-    const store = { emblem_rogue_slot_2_meta: JSON.stringify({ runsStarted: 3 }) };
-    vi.stubGlobal('localStorage', {
-      getItem: (key) => store[key] ?? null,
-      setItem: (key, value) => (store[key] = String(value)),
-      removeItem: (key) => delete store[key],
-      store,
-    });
+    installFakeStorage({ emblem_rogue_slot_2_meta: JSON.stringify({ runsStarted: 3 }) });
     scene = Object.assign(new SlotPickerScene(), menuScene(), { gameData: {} });
     scene.create();
   });
@@ -144,14 +139,14 @@ describe('SlotPickerScene gamepad routing', () => {
     dispatchInputAction(InputAction.CANCEL);
     expect(dialog()).toBeNull();
     expect(scene.requestCancel).toHaveBeenLastCalledWith({ allowExit: false });
-    expect(localStorage.store.emblem_rogue_slot_2_meta).toBeTruthy();
+    expect(localStorage.getItem('emblem_rogue_slot_2_meta')).toBeTruthy();
     expect(activeInputOwner()).toBe(scene.slotMenu);
 
     scene.confirmDelete(2);
     step('Delete save');
     dispatchInputAction(InputAction.CONFIRM);
     expect(dialog()).toBeNull();
-    expect(localStorage.store.emblem_rogue_slot_2_meta).toBeUndefined();
+    expect(localStorage.getItem('emblem_rogue_slot_2_meta')).toBeNull();
   });
 
   it('B with no dialog goes back to the title', () => {

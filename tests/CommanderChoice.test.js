@@ -6,25 +6,17 @@ import { generateThirdLordCandidates } from '../src/engine/BossRecruitSystem.js'
 import { resolveStartingLordNames, defaultPartnerFor } from '../src/engine/Commander.js';
 import { DEADLY_ARSENAL_SIGNATURE_WEAPONS } from '../src/utils/constants.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const gameData = loadGameData();
 const upgradesData = gameData.metaUpgrades;
 
 // Mock localStorage (same pattern as MetaProgressionManager.test.js)
-const store = {};
-const localStorageMock = {
-  getItem: vi.fn((key) => store[key] || null),
-  setItem: vi.fn((key, val) => {
-    store[key] = val;
-  }),
-  removeItem: vi.fn((key) => {
-    delete store[key];
-  }),
-};
+const localStorageMock = createFakeStorage();
 vi.stubGlobal('localStorage', localStorageMock);
 
 function clearStore() {
-  for (const key of Object.keys(store)) delete store[key];
+  localStorageMock.clear();
 }
 
 const ALL_LORD_NAMES = gameData.lords.map((l) => l.name);
@@ -136,7 +128,7 @@ describe('MetaProgressionManager lord selection', () => {
     meta.setCommander('Astrid');
     meta.setPartner('Rowan');
 
-    const saved = JSON.parse(store['emblem_rogue_meta_save']);
+    const saved = JSON.parse(localStorageMock.getItem('emblem_rogue_meta_save'));
     expect(saved.lordSelection).toEqual({ commander: 'Astrid', partner: 'Rowan' });
 
     const reloaded = new MetaProgressionManager(upgradesData);
@@ -148,12 +140,15 @@ describe('MetaProgressionManager lord selection', () => {
   });
 
   it('normalizes malformed saved selections', () => {
-    store['emblem_rogue_meta_save'] = JSON.stringify({
-      totalValor: 0,
-      totalSupply: 0,
-      purchasedUpgrades: {},
-      lordSelection: { commander: 42, partner: 'Edric' },
-    });
+    localStorageMock.setItem(
+      'emblem_rogue_meta_save',
+      JSON.stringify({
+        totalValor: 0,
+        totalSupply: 0,
+        purchasedUpgrades: {},
+        lordSelection: { commander: 42, partner: 'Edric' },
+      }),
+    );
     const meta = new MetaProgressionManager(upgradesData);
     expect(meta.lordSelection).toEqual({ commander: 'Edric', partner: 'Sera' });
   });

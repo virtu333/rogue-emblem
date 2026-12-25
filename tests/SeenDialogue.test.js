@@ -4,15 +4,13 @@ import { DialogueOverlay } from '../src/ui/DialogueOverlay.js';
 import { SettingsManager, normalizeSettings } from '../src/utils/SettingsManager.js';
 import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js';
 import { seenDialogueKey, mergeSeenDialogueKeys } from '../src/utils/seenDialogue.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 const entries = [{ speaker: 'Sera', line: 'The road bends north.' }];
 const options = { category: 'actTransition', key: 'act1_to_act2' };
 let store;
 beforeEach(() => {
-  store = new Map();
-  vi.stubGlobal('localStorage', {
-    getItem: (key) => store.get(key) ?? null,
-    setItem: (key, value) => store.set(key, value),
-  });
+  store = createFakeStorage();
+  vi.stubGlobal('localStorage', store);
 });
 function fixture(enabled = false) {
   const meta = new MetaProgressionManager([], 'test_meta');

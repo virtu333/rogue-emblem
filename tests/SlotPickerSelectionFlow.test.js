@@ -87,6 +87,7 @@ vi.mock('../src/utils/audioUnlock.js', () => ({
 
 import { SlotPickerScene } from '../src/scenes/SlotPickerScene.js';
 import { TRANSITION_REASONS } from '../src/utils/SceneRouter.js';
+import { createFakeStorage, storageEntries } from './helpers/fakeStorage.js';
 
 function makeRegistry(initial = {}) {
   const store = new Map(Object.entries(initial));
@@ -123,7 +124,7 @@ describe('SlotPickerScene selectSlot transition safety', () => {
   it.each([null, 'account-a'])(
     'offers a preserved cloud choice with missing progression for owner %s',
     async (owner) => {
-      const values = new Map([
+      const storage = createFakeStorage([
         [
           'emblem_rogue_slot_1_cloud_conflict',
           JSON.stringify({
@@ -134,11 +135,11 @@ describe('SlotPickerScene selectSlot transition safety', () => {
         ],
       ]);
       if (owner)
-        values.set(
+        storage.setItem(
           'emblem_rogue_slot_1_recovery_owner',
           JSON.stringify({ version: 1, userId: owner }),
         );
-      vi.stubGlobal('localStorage', { getItem: (key) => values.get(key) ?? null });
+      vi.stubGlobal('localStorage', storage);
       mocked.summary.mockReturnValue({
         recoveryRequired: true,
         slotStatus: owner ? 'recovery-required' : 'damaged',
@@ -155,7 +156,7 @@ describe('SlotPickerScene selectSlot transition safety', () => {
   it.each(['account-b', 'malformed'])(
     'refuses another or unknown recovery owner (%s)',
     async (owner) => {
-      const values = new Map([
+      const storage = createFakeStorage([
         [
           'emblem_rogue_slot_1_cloud_conflict',
           JSON.stringify({
@@ -169,15 +170,15 @@ describe('SlotPickerScene selectSlot transition safety', () => {
           owner === 'malformed' ? '{bad' : JSON.stringify({ version: 1, userId: owner }),
         ],
       ]);
-      vi.stubGlobal('localStorage', { getItem: (key) => values.get(key) ?? null });
+      vi.stubGlobal('localStorage', storage);
       mocked.summary.mockReturnValue({ recoveryRequired: true, slotStatus: 'recovery-required' });
       const { scene } = makeScene({ cloud: { userId: 'account-a' } });
       scene._showCloudChoice = vi.fn();
-      const before = new Map(values);
+      const before = storageEntries(storage);
       await scene.selectSlot(1, { recoveryRequired: true });
       expect(scene._showCloudChoice).not.toHaveBeenCalled();
       expect(mocked.showRecovery).toHaveBeenCalledWith(scene, 1);
-      expect(values).toEqual(before);
+      expect(storageEntries(storage)).toEqual(before);
       vi.unstubAllGlobals();
     },
   );

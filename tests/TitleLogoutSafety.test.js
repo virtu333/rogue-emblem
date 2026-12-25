@@ -26,15 +26,12 @@ vi.mock('../src/engine/SlotManager.js', () => ({
 }));
 vi.mock('../src/utils/domUI.js', () => ({ hasDOMHost: () => false }));
 import { TitleScene } from '../src/scenes/TitleScene.js';
-let scene, values, reload;
+import { installFakeStorage } from './helpers/fakeStorage.js';
+let scene, storage, reload;
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.prepare.mockReturnValue({ ok: true, markers: [] });
-  values = new Map([['save', 'precious progress']]);
-  vi.stubGlobal('localStorage', {
-    getItem: (k) => values.get(k) ?? null,
-    removeItem: (k) => values.delete(k),
-  });
+  storage = installFakeStorage({ save: 'precious progress' });
   reload = vi.fn();
   vi.stubGlobal('location', { reload });
   scene = new TitleScene();
@@ -42,7 +39,7 @@ beforeEach(() => {
   scene._setLogoutNotice = vi.fn();
   scene._showLogoutProgress = vi.fn();
   scene._closeTitleMenu = vi.fn();
-  mocks.clear.mockImplementation(() => values.clear());
+  mocks.clear.mockImplementation(() => storage.clear());
 });
 afterEach(() => vi.unstubAllGlobals());
 describe('logout preserves local progress unless backup and signout succeed', () => {
@@ -71,12 +68,12 @@ describe('logout preserves local progress unless backup and signout succeed', ()
       expect(mocks.signOut).toHaveBeenCalledOnce();
       // Whose achievements this device keeps (SlotManager.clearAllSlotData).
       expect(mocks.clear).toHaveBeenCalledWith('tester');
-      expect(values.get('save')).toBe('precious progress');
+      expect(storage.getItem('save')).toBe('precious progress');
       expect(reload).toHaveBeenCalledOnce();
     },
   );
   it('signs out without deleting unchosen device/cloud conflict evidence', async () => {
-    values.set(
+    storage.setItem(
       'emblem_rogue_slot_1_cloud_conflict',
       JSON.stringify({ localRun: { gold: 213 }, cloudRun: { gold: 987 } }),
     );
@@ -84,7 +81,7 @@ describe('logout preserves local progress unless backup and signout succeed', ()
     mocks.clear.mockReturnValue(false);
     await scene._handleLogout({ userId: 'tester' });
     expect(mocks.signOut).toHaveBeenCalledOnce();
-    expect(values.has('emblem_rogue_slot_1_cloud_conflict')).toBe(true);
+    expect(storage.getItem('emblem_rogue_slot_1_cloud_conflict')).not.toBeNull();
     expect(reload).toHaveBeenCalledOnce();
   });
   it('retries the backup after each failure, never treating an earlier failure as consent', async () => {
@@ -92,7 +89,7 @@ describe('logout preserves local progress unless backup and signout succeed', ()
     await scene._handleLogout({ userId: 'tester' });
     await scene._handleLogout({ userId: 'tester' });
     expect(mocks.flush).toHaveBeenCalledTimes(2);
-    expect(values.get('save')).toBe('precious progress');
+    expect(storage.getItem('save')).toBe('precious progress');
     expect(mocks.signOut).not.toHaveBeenCalled();
     expect(reload).not.toHaveBeenCalled();
   });
@@ -100,7 +97,7 @@ describe('logout preserves local progress unless backup and signout succeed', ()
     mocks.flush.mockResolvedValue({ ok: true, localOnly: [] });
     mocks.signOut.mockRejectedValue(new Error('offline'));
     await scene._handleLogout({ userId: 'tester' });
-    expect(values.get('save')).toBe('precious progress');
+    expect(storage.getItem('save')).toBe('precious progress');
     expect(mocks.clear).not.toHaveBeenCalled();
     expect(scene._logoutInProgress).toBe(false);
     expect(scene._closeTitleMenu).toHaveBeenCalledTimes(2);
@@ -115,11 +112,11 @@ describe('logout preserves local progress unless backup and signout succeed', ()
     );
     const first = scene._handleLogout({ userId: 'tester' });
     await scene._handleLogout({ userId: 'tester' });
-    expect(values.has('save')).toBe(true);
+    expect(storage.getItem('save')).not.toBeNull();
     expect(mocks.flush).toHaveBeenCalledTimes(1);
     finish({ ok: true, localOnly: [] });
     await first;
-    expect(values.size).toBe(0);
+    expect(storage.length).toBe(0);
     expect(mocks.signOut).toHaveBeenCalledTimes(1);
     expect(reload).toHaveBeenCalledTimes(1);
   });

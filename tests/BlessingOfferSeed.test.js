@@ -25,23 +25,16 @@ vi.mock('../src/utils/SceneRouter.js', () => ({
 vi.mock('../src/cloud/CloudSync.js', () => ({ deleteRunSave: vi.fn() }));
 vi.mock('../src/utils/blessingAnalytics.js', () => ({ recordBlessingSelection: vi.fn() }));
 
-const store = {};
+const store = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: (key) => store[key] ?? null,
-    setItem: (key, value) => {
-      store[key] = String(value);
-    },
-    removeItem: (key) => {
-      delete store[key];
-    },
-  },
+  value: store,
   writable: true,
 });
 
 import { BlessingSelectScene, devRunSeedParam } from '../src/scenes/BlessingSelectScene.js';
 import { deleteSlot } from '../src/engine/SlotManager.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const gameData = loadGameData();
 
@@ -76,7 +69,7 @@ const offerOf = (scene) => scene.options.map((o) => [o.id, o.rolledCost?.label |
 
 describe('the shrine keeps its offer until the run begins', () => {
   beforeEach(() => {
-    for (const key of Object.keys(store)) delete store[key];
+    store.clear();
   });
   afterEach(() => vi.restoreAllMocks());
 
@@ -160,7 +153,7 @@ describe('the shrine keeps its offer until the run begins', () => {
     const m = meta(1);
     const now = vi.spyOn(Date, 'now').mockReturnValue(6);
     const first = openShrine(registry({ activeSlot: 1, meta: m }));
-    expect(JSON.parse(store[KEY])).toEqual({ seed: 6, runsStarted: 1 });
+    expect(JSON.parse(store.getItem(KEY))).toEqual({ seed: 6, runsStarted: 1 });
     // The reload: a new registry (a new session), a new clock.
     now.mockReturnValue(999_999);
     const reloaded = openShrine(registry({ activeSlot: 1, meta: m }));
@@ -174,9 +167,9 @@ describe('the shrine keeps its offer until the run begins', () => {
     const m = meta(1);
     const now = vi.spyOn(Date, 'now').mockReturnValue(1000);
     const scene = openShrine(registry({ activeSlot: 1, meta: m }));
-    expect(store[KEY]).toBeDefined();
+    expect(store.getItem(KEY)).not.toBeNull();
     await beginRun(scene);
-    expect(store[KEY]).toBeUndefined();
+    expect(store.getItem(KEY)).toBeNull();
     expect(m.runsStarted).toBe(2);
     now.mockReturnValue(2000);
     const next = openShrine(registry({ activeSlot: 1, meta: m }));
@@ -186,19 +179,22 @@ describe('the shrine keeps its offer until the run begins', () => {
   it('a seed kept before a run began since is stale: the new run still draws afresh', () => {
     // The clear at the run's start never reached the device (a crash, a refused write).
     const m = meta(3);
-    store[KEY] = JSON.stringify({ seed: 1000, runsStarted: 2 });
+    store.setItem(KEY, JSON.stringify({ seed: 1000, runsStarted: 2 }));
     vi.spyOn(Date, 'now').mockReturnValue(4000);
     const scene = openShrine(registry({ activeSlot: 1, meta: m }));
     expect(scene.runManager.runSeed).toBe(4000);
-    expect(JSON.parse(store[KEY])).toEqual({ seed: 4000, runsStarted: 3 });
+    expect(JSON.parse(store.getItem(KEY))).toEqual({ seed: 4000, runsStarted: 3 });
   });
 
   it("deleting the slot clears its stored seed, and no other slot's", () => {
-    store[KEY] = JSON.stringify({ seed: 1000, runsStarted: 0 });
-    store.emblem_rogue_slot_2_pendingSeed = JSON.stringify({ seed: 2000, runsStarted: 0 });
+    store.setItem(KEY, JSON.stringify({ seed: 1000, runsStarted: 0 }));
+    store.setItem(
+      'emblem_rogue_slot_2_pendingSeed',
+      JSON.stringify({ seed: 2000, runsStarted: 0 }),
+    );
     deleteSlot(1);
-    expect(store[KEY]).toBeUndefined();
-    expect(store.emblem_rogue_slot_2_pendingSeed).toBeDefined();
+    expect(store.getItem(KEY)).toBeNull();
+    expect(store.getItem('emblem_rogue_slot_2_pendingSeed')).not.toBeNull();
   });
 
   it('when storage refuses, the registry keeps the offer for the session', () => {

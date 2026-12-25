@@ -25,6 +25,7 @@ import {
   saveRun,
 } from '../src/engine/RunManager.js';
 import { newRun } from './eventKit.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const BATTLE_GOLD = 234; // First Light, kill gold 100, no elite
 
@@ -189,18 +190,10 @@ describe('a reverted battle leaves both burdens exactly as they were', () => {
   });
 
   it('a suspended battle saved to the slot and sent back to the map (the raw-save revert) keeps them', () => {
-    const store = {};
+    const store = createFakeStorage();
     const original = globalThis.localStorage;
     Object.defineProperty(globalThis, 'localStorage', {
-      value: {
-        getItem: (key) => store[key] ?? null,
-        setItem: (key, value) => {
-          store[key] = value;
-        },
-        removeItem: (key) => {
-          delete store[key];
-        },
-      },
+      value: store,
       writable: true,
       configurable: true,
     });

@@ -4,17 +4,9 @@
 // is worn. Real RunManager and MetaProgressionManager on the shipped data.
 import { beforeEach, describe, expect, it } from 'vitest';
 
-const store = {};
+const store = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: (k) => (Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null),
-    setItem: (k, v) => {
-      store[k] = String(v);
-    },
-    removeItem: (k) => {
-      delete store[k];
-    },
-  },
+  value: store,
   writable: true,
 });
 
@@ -34,13 +26,14 @@ import {
 import { ngPlusRunEnd, startNgPlusRun } from '../src/engine/NgPlusRun.js';
 import { packItemTap, packSkillTap, packView } from '../src/ui/ngPlusModel.js';
 import { MAX_SKILLS } from '../src/utils/constants.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const data = loadGameData();
 const META_KEY = getMetaKey(1);
 const freshMeta = () => new MetaProgressionManager(data.metaUpgrades, META_KEY);
 
 beforeEach(() => {
-  for (const key of Object.keys(store)) delete store[key];
+  store.clear();
 });
 
 const item = (list, name, uid) => ({

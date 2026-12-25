@@ -19,6 +19,7 @@ import {
   writeOmenChoice,
 } from '../src/utils/omenChoice.js';
 import { getSlotOmensKey } from '../src/engine/SlotManager.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const data = loadGameData();
 const list = data.difficulty.omens.list;
@@ -130,15 +131,6 @@ describe('pause list entry', () => {
 });
 
 describe('remembered choice', () => {
-  const memory = () => {
-    const map = new Map();
-    return {
-      getItem: (k) => (map.has(k) ? map.get(k) : null),
-      setItem: (k, v) => map.set(k, String(v)),
-      removeItem: (k) => map.delete(k),
-      map,
-    };
-  };
   const registry = (slot = 2) => {
     const map = new Map([['activeSlot', slot]]);
     return { get: (k) => map.get(k), set: (k, v) => map.set(k, v) };
@@ -151,19 +143,19 @@ describe('remembered choice', () => {
 
   it('round-trips per slot and an empty choice clears the key', () => {
     // Failure: slot 1's Omens leak into slot 2, or a cleared choice comes back.
-    const storage = memory();
+    const storage = createFakeStorage();
     writeOmenChoice(registry(1), { [first.id]: 2 }, { storage });
-    expect(storage.map.has(getSlotOmensKey(1))).toBe(true);
+    expect(storage.getItem(getSlotOmensKey(1))).not.toBeNull();
     expect(readOmenChoice(registry(1), { storage })).toEqual({ [first.id]: 2 });
     expect(readOmenChoice(registry(2), { storage })).toEqual({});
     writeOmenChoice(registry(1), {}, { storage });
-    expect(storage.map.size).toBe(0);
+    expect(storage.length).toBe(0);
     expect(readOmenChoice(registry(1), { storage })).toEqual({});
   });
 
   it('garbage in storage reads as no choice', () => {
     // Failure: a corrupt value throws on the difficulty screen.
-    const storage = memory();
+    const storage = createFakeStorage();
     storage.setItem(getSlotOmensKey(2), '{nope');
     expect(readOmenChoice(registry(), { storage })).toEqual({});
     storage.setItem(getSlotOmensKey(2), JSON.stringify({ a: 0, b: 'x', c: 2 }));
@@ -196,7 +188,7 @@ describe('remembered choice', () => {
     };
     writeOmenChoice(reg, { [first.id]: 1 }, { storage: refusing });
     expect(readOmenChoice(reg, { storage: refusing })).toEqual({ [first.id]: 1 });
-    const storage = memory();
+    const storage = createFakeStorage();
     writeOmenChoice(reg, {}, { storage });
     expect(readOmenChoice(reg, { storage })).toEqual({});
   });

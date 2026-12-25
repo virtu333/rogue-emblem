@@ -4,17 +4,9 @@
 // failure it catches.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const store = {};
+const store = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: (k) => (Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null),
-    setItem: (k, v) => {
-      store[k] = String(v);
-    },
-    removeItem: (k) => {
-      delete store[k];
-    },
-  },
+  value: store,
   writable: true,
 });
 
@@ -62,13 +54,14 @@ import {
   unlockView,
   upgradesView,
 } from '../src/ui/ngPlusModel.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const data = loadGameData();
 const META_KEY = getMetaKey(1);
 const freshMeta = () => new MetaProgressionManager(data.metaUpgrades, META_KEY);
 
 beforeEach(() => {
-  for (const key of Object.keys(store)) delete store[key];
+  store.clear();
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -838,10 +831,10 @@ describe('the run’s end settles the Barracks', () => {
     const fighter = addRecruit(rm);
     winRun(rm, meta);
     // The save as the build before wrote it: the same ride, from a Nightfall win.
-    const payload = JSON.parse(store[META_KEY]);
+    const payload = JSON.parse(store.getItem(META_KEY));
     expect(payload.ngPlus.pendingRide.runId).toBe(rm.runRecordId);
     payload.ngPlus.pendingRide.difficultyId = 'hard';
-    store[META_KEY] = JSON.stringify(payload);
+    store.setItem(META_KEY, JSON.stringify(payload));
     const later = freshMeta();
     expect(later.getNgPlus().pendingRide.difficultyId).toBe('hard');
     expect(later.chooseNgPlusRide([{ ref: fighter.unitUid }]).ok).toBe(true);
@@ -1130,12 +1123,12 @@ describe('a kept item renamed since it was kept (the naming pass)', () => {
   // a Vulnerary kept before the pass must come back a Poultice, with the Poultice's words.
   function metaKeepingAnOldName() {
     metaWithBarracks();
-    const saved = JSON.parse(store[META_KEY]);
+    const saved = JSON.parse(store.getItem(META_KEY));
     const edric = saved.ngPlus.barracks.find((r) => r.id === lordRecordId('Edric'));
     edric.keptItems = [
       { ...consumable('Poultice'), name: 'Vulnerary', lore: 'old words', uid: 'itm_kept_elixir' },
     ];
-    store[META_KEY] = JSON.stringify(saved);
+    store.setItem(META_KEY, JSON.stringify(saved));
     return freshMeta();
   }
 

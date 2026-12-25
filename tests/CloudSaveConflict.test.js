@@ -8,14 +8,10 @@ import {
   cloudConflictKey,
 } from '../src/engine/CloudSaveConflict.js';
 import { getRunKey, getMetaKey, getSlotSummary, deleteSlot } from '../src/engine/SlotManager.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 let storage;
 beforeEach(() => {
-  const values = new Map();
-  storage = {
-    getItem: (key) => values.get(key) ?? null,
-    setItem: vi.fn((key, value) => values.set(key, value)),
-    removeItem: (key) => values.delete(key),
-  };
+  storage = createFakeStorage();
   vi.stubGlobal('localStorage', storage);
 });
 afterEach(() => vi.unstubAllGlobals());

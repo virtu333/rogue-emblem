@@ -4,30 +4,22 @@
 // write) is adopted, never paid again, the state never steps back from complete, and
 // runsStarted / runsCompleted never move. The cloud fetch's merge of the record
 // (CloudSync.applyMetaSlots) is covered in CloudSync.test.js.
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js';
 import { normalizePrologueState, mergePrologueState } from '../src/engine/MetaSaveFields.js';
 import upgradesData from '../data/metaUpgrades.json';
 import prologueData from '../data/prologue.json';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
-const store = {};
-const localStorageMock = {
-  getItem: vi.fn((key) => (Object.prototype.hasOwnProperty.call(store, key) ? store[key] : null)),
-  setItem: vi.fn((key, val) => {
-    store[key] = String(val);
-  }),
-  removeItem: vi.fn((key) => {
-    delete store[key];
-  }),
-};
+const localStorageMock = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', { value: localStorageMock, writable: true });
 
 const KEY = 'emblem_rogue_slot_1_meta';
 const GRANT = { valor: 60, supply: 40 };
-const saved = () => JSON.parse(store[KEY]);
+const saved = () => JSON.parse(localStorageMock.getItem(KEY));
 
 beforeEach(() => {
-  for (const key of Object.keys(store)) delete store[key];
+  localStorageMock.clear();
   localStorageMock.setItem.mockClear();
 });
 
@@ -64,7 +56,10 @@ describe('the record', () => {
   });
 
   it('an old save without the field loads as none', () => {
-    store[KEY] = JSON.stringify({ totalValor: 10, totalSupply: 5, runsStarted: 2 });
+    localStorageMock.setItem(
+      KEY,
+      JSON.stringify({ totalValor: 10, totalSupply: 5, runsStarted: 2 }),
+    );
     const meta = new MetaProgressionManager(upgradesData, KEY);
     expect(meta.getPrologueState()).toBe('none');
     expect(meta.runsStarted).toBe(2);
@@ -172,7 +167,7 @@ describe('the grant is paid once', () => {
       prologue: { state: 'complete', grantPaid: true, chaptersCompleted: [], practised: [] },
       savedAt: saved().savedAt + 10_000,
     };
-    store[KEY] = JSON.stringify(foreign);
+    localStorageMock.setItem(KEY, JSON.stringify(foreign));
     expect(meta.completePrologue({ grant: GRANT })).toEqual({ ok: true, paid: false });
     expect(meta.totalValor).toBe(65);
     expect(meta.totalSupply).toBe(40);
@@ -215,12 +210,12 @@ describe('merging two records', () => {
       prologue: { state: 'skipped', grantPaid: false, chaptersCompleted: [], practised: [] },
       savedAt: saved().savedAt + 10_000,
     };
-    store[KEY] = JSON.stringify(foreign);
+    localStorageMock.setItem(KEY, JSON.stringify(foreign));
     meta.addValor(1); // any change adopts the newer disk copy (its economy whole) first
     expect(meta.getPrologue()).toMatchObject({ state: 'complete', grantPaid: true });
     // The disk economy never held the grant, so it is paid into it once (as the cloud pick
     // does, at the shipped grant).
     expect(meta.totalValor).toBe(500 + prologueData.grant.valor + 1);
-    expect(JSON.parse(store[KEY]).prologue.grantPaid).toBe(true);
+    expect(JSON.parse(localStorageMock.getItem(KEY)).prologue.grantPaid).toBe(true);
   });
 });

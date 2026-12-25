@@ -8,6 +8,7 @@ import {
   readPendingRunSeed,
   writePendingRunSeed,
 } from '../src/utils/pendingRunSeed.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const fakeRegistry = (slot = 2) => {
   const map = new Map([['activeSlot', slot]]);
@@ -59,18 +60,13 @@ describe('a localStorage getter that throws', () => {
 describe('injected storage still wins', () => {
   it('uses the injected storage over the browser getter, even a throwing one', () => {
     denyStorage();
-    const data = new Map();
-    const storage = {
-      getItem: (k) => (data.has(k) ? data.get(k) : null),
-      setItem: (k, v) => data.set(k, String(v)),
-      removeItem: (k) => data.delete(k),
-    };
+    const storage = createFakeStorage();
     const registry = fakeRegistry();
     writePendingRunSeed(registry, 5, { runsStarted: 1, storage });
-    expect(data.size).toBe(1);
+    expect(storage.length).toBe(1);
     expect(registry.get(PENDING_RUN_SEED_KEY)).toEqual({});
     expect(readPendingRunSeed(registry, { runsStarted: 1, storage })).toBe(5);
     clearPendingRunSeed(registry, { runsStarted: 1, storage });
-    expect(data.size).toBe(0);
+    expect(storage.length).toBe(0);
   });
 });

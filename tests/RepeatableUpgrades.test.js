@@ -19,17 +19,14 @@ import {
 } from '../src/engine/RepeatableUpgrades.js';
 import { REFUND_FEE } from '../src/utils/constants.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const data = loadGameData();
 const KEY = 'repeatable-test';
 let store;
 beforeEach(() => {
-  store = new Map();
-  vi.stubGlobal('localStorage', {
-    getItem: (k) => store.get(k) ?? null,
-    setItem: (k, v) => store.set(k, String(v)),
-    removeItem: (k) => store.delete(k),
-  });
+  store = createFakeStorage();
+  vi.stubGlobal('localStorage', store);
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -112,8 +109,8 @@ describe('the save', () => {
     m._save();
     expect(new MetaProgressionManager(data.metaUpgrades, KEY).getUpgradeLevel('branching_threads')).toBe(6); // prettier-ignore
     // Another writer puts a newer copy with more tiers on disk: the next save adopts it.
-    const disk = JSON.parse(store.get(KEY));
-    store.set(
+    const disk = JSON.parse(store.getItem(KEY));
+    store.setItem(
       KEY,
       JSON.stringify({
         ...disk,
@@ -123,7 +120,7 @@ describe('the save', () => {
     );
     m.addSupply(1);
     expect(m.getUpgradeLevel('branching_threads')).toBe(9);
-    expect(JSON.parse(store.get(KEY)).purchasedUpgrades.branching_threads).toBe(9);
+    expect(JSON.parse(store.getItem(KEY)).purchasedUpgrades.branching_threads).toBe(9);
   });
 });
 

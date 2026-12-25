@@ -9,21 +9,10 @@ import {
   clearAllSlotData,
   getRunClockFloorKey,
 } from '../src/engine/SlotManager.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 // Mock localStorage
-const store = {};
-const localStorageMock = {
-  getItem: vi.fn((key) => store[key] ?? null),
-  setItem: vi.fn((key, val) => {
-    store[key] = val;
-  }),
-  removeItem: vi.fn((key) => {
-    delete store[key];
-  }),
-  clear: vi.fn(() => {
-    for (const k of Object.keys(store)) delete store[k];
-  }),
-};
+const localStorageMock = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', { value: localStorageMock, writable: true });
 
 // Minimal RunManager-like object for saveRun
@@ -44,13 +33,9 @@ describe('H2+H3 — Save error separation', () => {
     localStorageMock.getItem.mockClear();
     localStorageMock.removeItem.mockClear();
     // Reset to default implementations
-    localStorageMock.setItem.mockImplementation((key, val) => {
-      store[key] = val;
-    });
-    localStorageMock.removeItem.mockImplementation((key) => {
-      delete store[key];
-    });
-    localStorageMock.getItem.mockImplementation((key) => store[key] ?? null);
+    localStorageMock.setItem.mockReset();
+    localStorageMock.removeItem.mockReset();
+    localStorageMock.getItem.mockReset();
     warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
 
@@ -203,27 +188,27 @@ describe('H2+H3 — Save error separation', () => {
     });
 
     it('deleteSlot removes run clock floor metadata for the slot', () => {
-      store[getRunClockFloorKey(1)] = '700';
+      localStorageMock.setItem(getRunClockFloorKey(1), '700');
       deleteSlot(1);
-      expect(store[getRunClockFloorKey(1)]).toBeUndefined();
+      expect(localStorageMock.getItem(getRunClockFloorKey(1))).toBeNull();
     });
 
     it('migrateOldSaves skips occupied slot 1 and does not call setActiveSlot', () => {
       // Pre-occupy slot 1
-      store['emblem_rogue_slot_1_meta'] = '{"existing":"meta"}';
-      store['emblem_rogue_slot_1_run'] = '{"existing":"run"}';
+      localStorageMock.setItem('emblem_rogue_slot_1_meta', '{"existing":"meta"}');
+      localStorageMock.setItem('emblem_rogue_slot_1_run', '{"existing":"run"}');
       // Seed old-format keys
-      store['emblem_rogue_meta_save'] = '{"old":"meta"}';
-      store['emblem_rogue_run_save'] = '{"old":"run"}';
+      localStorageMock.setItem('emblem_rogue_meta_save', '{"old":"meta"}');
+      localStorageMock.setItem('emblem_rogue_run_save', '{"old":"run"}');
 
       localStorageMock.setItem.mockClear();
       migrateOldSaves();
 
       // Slot 1 data preserved — old keys cleaned up
-      expect(store['emblem_rogue_slot_1_meta']).toBe('{"existing":"meta"}');
-      expect(store['emblem_rogue_slot_1_run']).toBe('{"existing":"run"}');
-      expect(store['emblem_rogue_meta_save']).toBeUndefined();
-      expect(store['emblem_rogue_run_save']).toBeUndefined();
+      expect(localStorageMock.getItem('emblem_rogue_slot_1_meta')).toBe('{"existing":"meta"}');
+      expect(localStorageMock.getItem('emblem_rogue_slot_1_run')).toBe('{"existing":"run"}');
+      expect(localStorageMock.getItem('emblem_rogue_meta_save')).toBeNull();
+      expect(localStorageMock.getItem('emblem_rogue_run_save')).toBeNull();
       // setActiveSlot should NOT have been called (migratedAny = false)
       const setItemCalls = localStorageMock.setItem.mock.calls;
       const activeSlotWrites = setItemCalls.filter(([k]) => k === 'emblem_rogue_active_slot');
@@ -232,7 +217,7 @@ describe('H2+H3 — Save error separation', () => {
 
     it('migrateOldSaves logs warning on failure', () => {
       // Seed an old key so migration attempts a write
-      store['emblem_rogue_meta_save'] = '{}';
+      localStorageMock.setItem('emblem_rogue_meta_save', '{}');
       localStorageMock.setItem.mockImplementation(() => {
         throw new Error('QuotaExceeded');
       });
@@ -255,24 +240,27 @@ describe('H2+H3 — Save error separation', () => {
     });
 
     it("clearAllSlotData removes the device's achievements, so the next account never takes them in", () => {
-      store.emblem_rogue_achievements = JSON.stringify({
-        v: 1,
-        earned: { first_blood: { at: 1 } },
-      });
+      localStorageMock.setItem(
+        'emblem_rogue_achievements',
+        JSON.stringify({
+          v: 1,
+          earned: { first_blood: { at: 1 } },
+        }),
+      );
       clearAllSlotData();
-      expect(store.emblem_rogue_achievements).toBeUndefined();
+      expect(localStorageMock.getItem('emblem_rogue_achievements')).toBeNull();
     });
 
     it('clearAllSlotData removes run clock floor metadata for all slots', () => {
-      store[getRunClockFloorKey(1)] = '100';
-      store[getRunClockFloorKey(2)] = '200';
-      store[getRunClockFloorKey(3)] = '300';
+      localStorageMock.setItem(getRunClockFloorKey(1), '100');
+      localStorageMock.setItem(getRunClockFloorKey(2), '200');
+      localStorageMock.setItem(getRunClockFloorKey(3), '300');
 
       clearAllSlotData();
 
-      expect(store[getRunClockFloorKey(1)]).toBeUndefined();
-      expect(store[getRunClockFloorKey(2)]).toBeUndefined();
-      expect(store[getRunClockFloorKey(3)]).toBeUndefined();
+      expect(localStorageMock.getItem(getRunClockFloorKey(1))).toBeNull();
+      expect(localStorageMock.getItem(getRunClockFloorKey(2))).toBeNull();
+      expect(localStorageMock.getItem(getRunClockFloorKey(3))).toBeNull();
     });
   });
 });

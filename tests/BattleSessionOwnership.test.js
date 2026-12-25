@@ -28,6 +28,7 @@ import {
   presentQueuedLevelUps,
   completeResolvedAction,
 } from '../src/ui/BattlePresentationCheckpoint.js';
+import { createFakeStorage, storageEntries } from './helpers/fakeStorage.js';
 
 function sceneWithPendingTween() {
   const scene = new BattleScene();
@@ -559,12 +560,8 @@ describe('paused current battle ownership', () => {
   );
   it('rewind persists while the real history session still owns the Phaser pause', async () => {
     const { scene } = realPauseHost();
-    const store = new Map();
-    vi.stubGlobal('localStorage', {
-      getItem: (k) => store.get(k) ?? null,
-      setItem: (k, v) => store.set(k, v),
-      removeItem: (k) => store.delete(k),
-    });
+    const store = createFakeStorage();
+    vi.stubGlobal('localStorage', store);
     const rm = new RunManager({});
     rm.visionChargesRemaining = 2;
     rm.visionCount = 0;
@@ -591,7 +588,7 @@ describe('paused current battle ownership', () => {
       return original(...args);
     });
     expect(controller.executeRewind(state)).toBe(true);
-    const saved = JSON.parse(store.get(getRunKey(1)));
+    const saved = JSON.parse(store.getItem(getRunKey(1)));
     expect(saved.visionChargesRemaining).toBe(1);
     expect(saved.battleInProgress.checkpoint.rngState).toEqual(state.rngState);
     expect(history.destroyed).toBe(true);
@@ -655,12 +652,8 @@ it('missing origin tokens never grant mutation permission, including an uninitia
 // token must protect both the replacement battle and its durable checkpoint.
 function liveCheckpointHost() {
   const { scene } = sceneWithPendingTween();
-  const store = new Map();
-  vi.stubGlobal('localStorage', {
-    getItem: (key) => store.get(key) ?? null,
-    setItem: (key, value) => store.set(key, value),
-    removeItem: (key) => store.delete(key),
-  });
+  const store = createFakeStorage();
+  vi.stubGlobal('localStorage', store);
   scene.runManager = new RunManager({});
   scene.runManager.beginBattleInProgress('replacement', {});
   scene.registry = { get: (key) => (key === 'activeSlot' ? 1 : null) };
@@ -682,7 +675,7 @@ function liveCheckpointHost() {
 }
 function protectedState(scene, store, unit) {
   return {
-    storage: [...store.entries()],
+    storage: storageEntries(store),
     run: scene.runManager.toJSON(),
     action: structuredClone(scene._pendingActionCompletion),
     popups: structuredClone(scene._pendingLevelUpPopups),
@@ -734,7 +727,9 @@ describe('required operation origins protect a live replacement save', () => {
     scene._pendingActionCompletion = null;
     scene._pendingLevelUpPopups = [];
     expect(scene._captureSuspendCheckpoint({ session: scene._battleSession })).toBe(true);
-    expect(JSON.parse(store.get(getRunKey(1))).battleInProgress.checkpoint.checkpointIndex).toBe(1);
+    expect(
+      JSON.parse(store.getItem(getRunKey(1))).battleInProgress.checkpoint.checkpointIndex,
+    ).toBe(1);
   });
 });
 
@@ -754,13 +749,13 @@ describe('previous-session continuations leave replacement state intact', () => 
       scene.runManager.pendingBossRecruit = offer;
       scene.lootGroup = ['new overlay'];
       scene._bossRecruitOverlay = 'new recruit screen';
-      const before = [...store.entries()];
+      const before = storageEntries(store);
       pick({ name: 'Old choice' });
       expect(scene.runManager.roster).toEqual([]);
       expect(scene.runManager.pendingBossRecruit).toBe(offer);
       expect(scene.lootGroup).toEqual(['new overlay']);
       expect(scene._bossRecruitOverlay).toBe('new recruit screen');
-      expect([...store.entries()]).toEqual(before);
+      expect(storageEntries(store)).toEqual(before);
     } finally {
       overlay.mockRestore();
     }
@@ -945,16 +940,16 @@ describe('checkpoint omissions are observable without granting access', () => {
     await drain();
     await callbacks.onUnitDone(enemy);
     expect(capture).toHaveBeenCalledWith({ session: origin });
-    const checkpoint = JSON.parse(store.get(getRunKey(1))).battleInProgress.checkpoint;
+    const checkpoint = JSON.parse(store.getItem(getRunKey(1))).battleInProgress.checkpoint;
     expect(checkpoint.phase).toBe('enemy');
     expect(checkpoint.checkpointIndex).toBe(1);
     expect(checkpoint.enemyUnits[0]).toMatchObject({ battleEntityId: 'enemy-1', hasActed: true });
     expect(scene._enemyActionCheckpoint).toBe(false);
     restart(scene);
-    const replacementSave = [...store.entries()];
+    const replacementSave = storageEntries(store);
     release();
     await pending;
-    expect([...store.entries()]).toEqual(replacementSave);
+    expect(storageEntries(store)).toEqual(replacementSave);
   });
 });
 
@@ -975,13 +970,13 @@ describe('checkpoint retry cannot replace a terminal decision', () => {
       expect(controller._retryCandidate).toBeTruthy();
       scene._persistBattleRunState = vi.fn(persisted);
       scene[field] = value;
-      const before = { storage: [...store.entries()], run: scene.runManager.toJSON() };
+      const before = { storage: storageEntries(store), run: scene.runManager.toJSON() };
       expect(controller.retryCheckpoint({ session })).toEqual({
         ok: false,
         reason: 'unstable_boundary',
       });
       expect(scene._persistBattleRunState).not.toHaveBeenCalled();
-      expect({ storage: [...store.entries()], run: scene.runManager.toJSON() }).toEqual(before);
+      expect({ storage: storageEntries(store), run: scene.runManager.toJSON() }).toEqual(before);
       expect(controller._retryCandidate).toBeTruthy();
     });
   }

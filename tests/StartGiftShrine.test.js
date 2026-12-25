@@ -14,17 +14,9 @@ vi.mock('../src/utils/SceneRouter.js', () => ({
 vi.mock('../src/cloud/CloudSync.js', () => ({ deleteRunSave: vi.fn() }));
 vi.mock('../src/utils/blessingAnalytics.js', () => ({ recordBlessingSelection: vi.fn() }));
 
-const store = {};
+const store = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: (key) => store[key] ?? null,
-    setItem: (key, value) => {
-      store[key] = String(value);
-    },
-    removeItem: (key) => {
-      delete store[key];
-    },
-  },
+  value: store,
   writable: true,
 });
 
@@ -35,6 +27,7 @@ import { InputAction } from '../src/utils/InputActions.js';
 import { dispatchInputAction, _resetInputFocus } from '../src/utils/inputFocus.js';
 import { loadGameData } from './testData.js';
 import { installMenuDom, makeEmitter } from './helpers/menuDom.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const gameData = loadGameData();
 // tests/StartGifts.test.js pins these: seed 6 offers the Fallen Hoard, seed 3 the Sealed
@@ -69,10 +62,13 @@ function registry(initial = {}) {
 /** Open the shrine as the game does (init, then the offer) on a pinned seed. */
 function openShrine(reg, seed) {
   if (seed !== undefined)
-    store[`emblem_rogue_slot_${reg.get('activeSlot')}_pendingSeed`] = JSON.stringify({
-      seed,
-      runsStarted: reg.get('meta')?.getRunsStarted?.() ?? 0,
-    });
+    store.setItem(
+      `emblem_rogue_slot_${reg.get('activeSlot')}_pendingSeed`,
+      JSON.stringify({
+        seed,
+        runsStarted: reg.get('meta')?.getRunsStarted?.() ?? 0,
+      }),
+    );
   const scene = Object.create(BlessingSelectScene.prototype);
   scene.registry = reg;
   scene.init({ gameData, difficultyId: 'normal' });
@@ -87,7 +83,7 @@ const flush = async () => {
 
 describe("the shrine's gift card", () => {
   beforeEach(() => {
-    for (const key of Object.keys(store)) delete store[key];
+    store.clear();
     vi.mocked(transitionToScene).mockReset();
     vi.mocked(transitionToScene).mockImplementation(() => Promise.resolve(true));
   });

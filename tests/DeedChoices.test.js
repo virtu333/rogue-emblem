@@ -22,6 +22,7 @@ import { earnedDeedIdsAcrossSlots, getMetaKey, getRunKey } from '../src/engine/S
 import { deedReferenceEntries } from '../src/ui/deedReference.js';
 import { installFakeDom } from './helpers/fakeDom.js';
 import { PromotionPathChooser } from '../src/ui/PromotionPathChooser.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const data = loadGameData();
 const fighterClass = data.classes.find((c) => c.name === 'Fighter');
@@ -215,16 +216,8 @@ describe('the promotion chooser asks which Oath', () => {
 describe('the Compendium lists only deeds earned', () => {
   let store;
   beforeEach(() => {
-    store = new Map();
-    vi.stubGlobal('localStorage', {
-      getItem: (k) => (store.has(k) ? store.get(k) : null),
-      setItem: (k, v) => store.set(k, String(v)),
-      removeItem: (k) => store.delete(k),
-      key: (i) => [...store.keys()][i] ?? null,
-      get length() {
-        return store.size;
-      },
-    });
+    store = createFakeStorage();
+    vi.stubGlobal('localStorage', store);
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -237,9 +230,9 @@ describe('the Compendium lists only deeds earned', () => {
   });
 
   it('reads every slot, and the deeds on a run from before the record', () => {
-    store.set(getMetaKey(1), JSON.stringify({ deedsEarned: ['mender'] }));
+    store.setItem(getMetaKey(1), JSON.stringify({ deedsEarned: ['mender'] }));
     const unit = veteran();
-    store.set(
+    store.setItem(
       getRunKey(3),
       JSON.stringify({ roster: [serializeUnit(unit)], fallenUnits: [{ deeds: { earned: [{ id: 'avenger' }] } }] }), // prettier-ignore
     );

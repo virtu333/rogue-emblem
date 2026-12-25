@@ -2,21 +2,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { loadRun } from '../src/engine/RunManager.js';
 import { loadGameData } from './testData.js';
 import { getRunKey } from '../src/engine/SlotManager.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 // Mock localStorage
-const store = {};
-const localStorageMock = {
-  getItem: vi.fn((key) => store[key] ?? null),
-  setItem: vi.fn((key, val) => {
-    store[key] = val;
-  }),
-  removeItem: vi.fn((key) => {
-    delete store[key];
-  }),
-  clear: vi.fn(() => {
-    for (const k of Object.keys(store)) delete store[k];
-  }),
-};
+const localStorageMock = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', { value: localStorageMock, writable: true });
 
 describe('loadRun corruption logging', () => {
@@ -25,10 +14,8 @@ describe('loadRun corruption logging', () => {
 
   beforeEach(() => {
     localStorageMock.clear();
-    localStorageMock.getItem.mockImplementation((key) => store[key] ?? null);
-    localStorageMock.setItem.mockImplementation((key, val) => {
-      store[key] = val;
-    });
+    localStorageMock.getItem.mockReset();
+    localStorageMock.setItem.mockReset();
     gameData = loadGameData();
     errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
   });
@@ -39,7 +26,7 @@ describe('loadRun corruption logging', () => {
 
   it('logs console.error with slot number on corrupted JSON', () => {
     const slot = 2;
-    store[getRunKey(slot)] = '{{{bad json';
+    localStorageMock.setItem(getRunKey(slot), '{{{bad json');
 
     const result = loadRun(gameData, slot);
 
@@ -76,7 +63,7 @@ describe('loadRun corruption logging', () => {
       convoy: { weapons: [], consumables: [] },
       metaEffects: null,
     };
-    store[getRunKey(slot)] = JSON.stringify(fakeRun);
+    localStorageMock.setItem(getRunKey(slot), JSON.stringify(fakeRun));
 
     const result = loadRun(gameData, slot);
 

@@ -10,25 +10,25 @@ import {
   TUTORIAL_LESSONS_KEY,
 } from '../src/ui/prologueLessons.js';
 import { NOTE_HINT_IDS } from '../src/data/prologueContent.js';
+import { createFakeStorage, storageEntries } from './helpers/fakeStorage.js';
 
 let store;
 beforeEach(() => {
-  store = new Map();
-  vi.stubGlobal('localStorage', {
-    getItem: (k) => store.get(k) ?? null,
-    setItem: (k, v) => store.set(k, String(v)),
-    removeItem: (k) => store.delete(k),
-  });
+  store = createFakeStorage();
+  vi.stubGlobal('localStorage', store);
 });
 
 describe('recordTaughtLessons', () => {
   it('writes the completion flag and only known lesson ids, merged with earlier ones', () => {
-    store.set(TUTORIAL_LESSONS_KEY, JSON.stringify(['battle_terrain', 'arbitrary']));
+    store.setItem(TUTORIAL_LESSONS_KEY, JSON.stringify(['battle_terrain', 'arbitrary']));
     const all = recordTaughtLessons(['battle_forecast', 'battle_first_turn', 'made_up']);
-    expect(store.get(TUTORIAL_COMPLETED_KEY)).toBe('1');
+    expect(store.getItem(TUTORIAL_COMPLETED_KEY)).toBe('1');
     expect(all.sort()).toEqual(['battle_first_turn', 'battle_forecast', 'battle_terrain']);
-    expect(JSON.parse(store.get(TUTORIAL_LESSONS_KEY)).sort()).toEqual(all.sort());
-    expect([...store.keys()].sort()).toEqual([TUTORIAL_COMPLETED_KEY, TUTORIAL_LESSONS_KEY]);
+    expect(JSON.parse(store.getItem(TUTORIAL_LESSONS_KEY)).sort()).toEqual(all.sort());
+    expect(Object.keys(storageEntries(store)).sort()).toEqual([
+      TUTORIAL_COMPLETED_KEY,
+      TUTORIAL_LESSONS_KEY,
+    ]);
   });
 
   it('survives a storage that refuses writes', () => {
@@ -44,18 +44,18 @@ describe('recordTaughtLessons', () => {
 
 describe('applyCompletedTutorialHints', () => {
   it('does not suppress lessons after a skipped prologue or trust unknown persisted ids', () => {
-    store.set(TUTORIAL_LESSONS_KEY, JSON.stringify(['battle_triangle', 'arbitrary']));
+    store.setItem(TUTORIAL_LESSONS_KEY, JSON.stringify(['battle_triangle', 'arbitrary']));
     const hints = { markSeen: vi.fn() };
     applyCompletedTutorialHints(hints);
     expect(hints.markSeen).not.toHaveBeenCalled();
-    store.set(TUTORIAL_COMPLETED_KEY, '1');
+    store.setItem(TUTORIAL_COMPLETED_KEY, '1');
     applyCompletedTutorialHints(hints);
     expect(hints.markSeen.mock.calls).toEqual([['battle_triangle']]);
   });
 
   it('imports only into new slots, preserving a reset across reconstructed managers', () => {
-    store.set(TUTORIAL_COMPLETED_KEY, '1');
-    store.set(TUTORIAL_LESSONS_KEY, JSON.stringify(['battle_forecast', 'battle_triangle']));
+    store.setItem(TUTORIAL_COMPLETED_KEY, '1');
+    store.setItem(TUTORIAL_LESSONS_KEY, JSON.stringify(['battle_forecast', 'battle_triangle']));
     const first = new HintManager(1);
     expect(first.isNew).toBe(true);
     applyCompletedTutorialHints(first);

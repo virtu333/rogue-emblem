@@ -34,6 +34,7 @@ import { BEGIN_RUN_CANCELLED, PROLOGUE_ROUTES, routeForBeginRun, routeForSlot } 
 import { getSlotSummary } from '../src/engine/SlotManager.js';
 import { PROLOGUE_LOST } from '../src/data/prologueContent.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const data = loadGameData();
 
@@ -116,17 +117,10 @@ describe('Begin Run with the prologue run save lost', () => {
 
 describe('the whole path from an unreadable prologue run save', () => {
   it('the slot opens on Home Base (damaged run), and Begin Run offers the prologue', () => {
-    const store = new Map([
+    const storage = createFakeStorage([
       ['emblem_rogue_slot_2_meta', JSON.stringify({ savedAt: 5, prologue: { state: 'in_progress' } })], // prettier-ignore
       ['emblem_rogue_slot_2_run', '{"mode":"prologue", truncated'],
     ]);
-    const storage = {
-      getItem: (k) => (store.has(k) ? store.get(k) : null),
-      get length() {
-        return store.size;
-      },
-      key: (i) => [...store.keys()][i] ?? null,
-    };
     const summary = getSlotSummary(2, storage);
     expect(summary).toMatchObject({ runCorrupt: true, prologue: 'in_progress' });
     expect(routeForSlot(summary)).toBe(PROLOGUE_ROUTES.HOME_BASE);

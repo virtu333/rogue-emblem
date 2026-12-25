@@ -58,17 +58,10 @@ import { prologueCompleteCard, prologueThreadCard } from '../src/data/prologueCo
 import { TUTORIAL_COMPLETED_KEY, TUTORIAL_LESSONS_KEY } from '../src/ui/prologueLessons.js';
 import { loadGameData } from './testData.js';
 import { readFileSync } from 'fs';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
-const store = {};
-const localStorageMock = {
-  getItem: vi.fn((key) => (Object.prototype.hasOwnProperty.call(store, key) ? store[key] : null)),
-  setItem: vi.fn((key, val) => {
-    store[key] = String(val);
-  }),
-  removeItem: vi.fn((key) => {
-    delete store[key];
-  }),
-};
+const localStorageMock = createFakeStorage();
+const realSetItem = localStorageMock.setItem.getMockImplementation();
 Object.defineProperty(globalThis, 'localStorage', { value: localStorageMock, writable: true });
 
 const data = {
@@ -120,7 +113,7 @@ function makeScene({ cloud = null, won = true, reduceMotion = false } = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   ceremonyCalls.length = 0;
-  for (const key of Object.keys(store)) delete store[key];
+  localStorageMock.clear();
 });
 
 describe('commitPrologueEnd', () => {
@@ -151,15 +144,15 @@ describe('commitPrologueEnd', () => {
     expect(meta.totalValor).toBe(data.prologue.grant.valor);
     expect(meta.totalSupply).toBe(data.prologue.grant.supply);
     expect(meta.runsStarted).toBe(0);
-    expect(store[TUTORIAL_COMPLETED_KEY]).toBe('1');
-    expect(JSON.parse(store[TUTORIAL_LESSONS_KEY])).toEqual(['battle_terrain']);
+    expect(localStorageMock.getItem(TUTORIAL_COMPLETED_KEY)).toBe('1');
+    expect(JSON.parse(localStorageMock.getItem(TUTORIAL_LESSONS_KEY))).toEqual(['battle_terrain']);
     expect(loadRun(data, 1)).toBeNull();
   });
 
   it('a refresh after the meta write (the save still there) pays nothing and clears the save', () => {
     const { scene } = makeScene();
     commitPrologueEnd(scene);
-    const saved = JSON.parse(store[META_KEY]);
+    const saved = JSON.parse(localStorageMock.getItem(META_KEY));
     expect(saved.prologue.grantPaid).toBe(true);
     // The reload: a fresh meta reads the paid ledger; the run save is back on disk.
     const { scene: again, meta } = makeScene();
@@ -174,14 +167,14 @@ describe('commitPrologueEnd', () => {
     const { scene, meta } = makeScene();
     localStorageMock.setItem.mockImplementation((key, val) => {
       if (key === META_KEY) throw new Error('storage refused the write');
-      store[key] = String(val);
+      realSetItem(key, String(val));
     });
     expect(commitPrologueEnd(scene)).toEqual({ ok: false, reason: 'meta_write_failed' });
     expect(meta.getPrologueState()).toBe('none');
     expect(meta.totalValor).toBe(0);
     expect(loadRun(data, 1)).not.toBeNull();
     localStorageMock.setItem.mockImplementation((key, val) => {
-      store[key] = String(val);
+      realSetItem(key, String(val));
     });
   });
 
@@ -261,7 +254,7 @@ describe('finishPrologue', () => {
     });
     expect(showImportantHint).not.toHaveBeenCalled();
     expect(meta.getPrologueState()).toBe('complete');
-    expect(JSON.parse(store[TUTORIAL_LESSONS_KEY])).toEqual(['battle_loot']);
+    expect(JSON.parse(localStorageMock.getItem(TUTORIAL_LESSONS_KEY))).toEqual(['battle_loot']);
     expect(audio.stopMusic).toHaveBeenCalled();
     expect(transitionToScene).toHaveBeenCalledWith(
       scene,
@@ -319,14 +312,14 @@ describe('finishPrologue', () => {
     const { scene } = makeScene();
     localStorageMock.setItem.mockImplementation((key, val) => {
       if (key === META_KEY) throw new Error('storage refused the write');
-      store[key] = String(val);
+      realSetItem(key, String(val));
     });
     expect(await finishPrologue(scene)).toBe(false);
     expect(showMinorHint).toHaveBeenCalledWith(scene, expect.stringContaining('Save failed'));
     expect(transitionToScene).not.toHaveBeenCalled();
     expect(loadRun(data, 1)).not.toBeNull();
     localStorageMock.setItem.mockImplementation((key, val) => {
-      store[key] = String(val);
+      realSetItem(key, String(val));
     });
   });
 
@@ -335,13 +328,13 @@ describe('finishPrologue', () => {
     // First attempt: the meta write fails after the lines and the card.
     localStorageMock.setItem.mockImplementation((key, val) => {
       if (key === META_KEY) throw new Error('storage refused the write');
-      store[key] = String(val);
+      realSetItem(key, String(val));
     });
     expect(await finishPrologue(scene)).toBe(false);
     expect(scene.dialogueOverlay.showSequence).toHaveBeenCalledTimes(4);
     expect(showPrologueHandoff).toHaveBeenCalledTimes(1);
     localStorageMock.setItem.mockImplementation((key, val) => {
-      store[key] = String(val);
+      realSetItem(key, String(val));
     });
     // Second attempt: the write lands but the transition doesn't start.
     vi.mocked(transitionToScene).mockResolvedValueOnce(false);
@@ -396,7 +389,7 @@ describe('the grant under faults (one grant, a recoverable continuation, Home Ba
     localStorageMock.setItem.mockImplementation((key, val) => {
       if (key === TUTORIAL_COMPLETED_KEY || key === TUTORIAL_LESSONS_KEY)
         throw new Error('storage refused the write');
-      store[key] = String(val);
+      realSetItem(key, String(val));
     });
     expect(await finishPrologue(scene, { taught: new Set(['battle_loot']) })).toBe(true);
     expect(meta.getPrologueState()).toBe('complete');
@@ -404,7 +397,7 @@ describe('the grant under faults (one grant, a recoverable continuation, Home Ba
     expect(transitionToScene).toHaveBeenCalledTimes(1);
     expect(loadRun(data, 1)).toBeNull();
     localStorageMock.setItem.mockImplementation((key, val) => {
-      store[key] = String(val);
+      realSetItem(key, String(val));
     });
   });
 

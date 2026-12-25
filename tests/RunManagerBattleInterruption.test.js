@@ -8,18 +8,10 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { RunManager, saveRun, clearBattleInProgressInSave } from '../src/engine/RunManager.js';
 import { getRunKey } from '../src/engine/SlotManager.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 // Mock localStorage
-const store = {};
-const localStorageMock = {
-  getItem: vi.fn((key) => store[key] ?? null),
-  setItem: vi.fn((key, val) => {
-    store[key] = val;
-  }),
-  removeItem: vi.fn((key) => {
-    delete store[key];
-  }),
-};
+const localStorageMock = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', { value: localStorageMock, writable: true });
 
 function makeCheckpoint(overrides = {}) {
@@ -41,7 +33,7 @@ describe('RunManager suspended battle (anti-refresh)', () => {
   let rm;
 
   beforeEach(() => {
-    for (const key of Object.keys(store)) delete store[key];
+    localStorageMock.clear();
     vi.clearAllMocks();
     gameData = loadGameData();
     rm = new RunManager(gameData);
@@ -157,14 +149,14 @@ describe('RunManager suspended battle (anti-refresh)', () => {
       rm.rngSeed = 999999;
       rm.setBattleCheckpoint(makeCheckpoint());
       expect(saveRun(rm, null, 1).ok).toBe(true);
-      const before = JSON.parse(store[getRunKey(1)]);
+      const before = JSON.parse(localStorageMock.getItem(getRunKey(1)));
       expect(before.battleInProgress).not.toBeNull();
       expect(before.visionChargesRemaining).toBe(1);
 
       const result = clearBattleInProgressInSave(null, 1);
 
       expect(result.ok).toBe(true);
-      const after = JSON.parse(store[getRunKey(1)]);
+      const after = JSON.parse(localStorageMock.getItem(getRunKey(1)));
       expect(after.battleInProgress).toBeNull();
       expect(after.visionChargesRemaining).toBe(2);
       expect(after.visionCount).toBe(0);
@@ -230,7 +222,10 @@ describe('RunManager suspended battle (anti-refresh)', () => {
 
     it('loads as recoverable-by-revert instead of a dead end', () => {
       writeLegacySuspendedSave();
-      const loaded = RunManager.fromJSON(JSON.parse(store[getRunKey(1)]), gameData);
+      const loaded = RunManager.fromJSON(
+        JSON.parse(localStorageMock.getItem(getRunKey(1))),
+        gameData,
+      );
       expect(loaded.battleInProgress).toBeTruthy();
       expect(loaded._battleRecoveryInvalid).toBe(true);
       expect(loaded._battleRecoveryLegacy).toBe(true);
@@ -263,13 +258,13 @@ describe('RunManager suspended battle (anti-refresh)', () => {
 
     it('the raw-save revert refunds entry values and scrubs the legacy village reward', () => {
       writeLegacySuspendedSave({ villageUid: 'village-item-1' });
-      expect(JSON.parse(store[getRunKey(1)]).convoy.consumables.map((i) => i.uid)).toContain(
-        'village-item-1',
-      );
+      expect(
+        JSON.parse(localStorageMock.getItem(getRunKey(1))).convoy.consumables.map((i) => i.uid),
+      ).toContain('village-item-1');
 
       expect(clearBattleInProgressInSave(null, 1).ok).toBe(true);
 
-      const after = JSON.parse(store[getRunKey(1)]);
+      const after = JSON.parse(localStorageMock.getItem(getRunKey(1)));
       expect(after.battleInProgress).toBeNull();
       expect(after.visionChargesRemaining).toBe(2);
       expect(after.visionCount).toBe(0);
@@ -280,7 +275,10 @@ describe('RunManager suspended battle (anti-refresh)', () => {
 
     it('the in-memory revert matches the raw-save revert', () => {
       writeLegacySuspendedSave({ villageUid: 'village-item-2' });
-      const loaded = RunManager.fromJSON(JSON.parse(store[getRunKey(1)]), gameData);
+      const loaded = RunManager.fromJSON(
+        JSON.parse(localStorageMock.getItem(getRunKey(1))),
+        gameData,
+      );
 
       expect(loaded.revertBattleInProgressToEntry()).toBe(true);
 

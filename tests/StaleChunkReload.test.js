@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { isLikelyStaleChunkError, tryStaleChunkReload } from '../src/utils/sceneLoader.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 describe('isLikelyStaleChunkError', () => {
   it('returns true for TypeError with dynamic import message', () => {
@@ -66,20 +67,12 @@ describe('tryStaleChunkReload', () => {
   let mockStorage;
 
   beforeEach(() => {
-    mockStorage = {};
+    mockStorage = createFakeStorage();
     originalSessionStorage = globalThis.sessionStorage;
     originalLocation = globalThis.location;
 
     Object.defineProperty(globalThis, 'sessionStorage', {
-      value: {
-        getItem: vi.fn((key) => mockStorage[key] ?? null),
-        setItem: vi.fn((key, val) => {
-          mockStorage[key] = val;
-        }),
-        removeItem: vi.fn((key) => {
-          delete mockStorage[key];
-        }),
-      },
+      value: mockStorage,
       configurable: true,
       writable: true,
     });
@@ -132,7 +125,7 @@ describe('tryStaleChunkReload', () => {
   });
 
   it('does not reload if already reloaded once this session', () => {
-    mockStorage['__er_chunk_reload'] = '1';
+    mockStorage.setItem('__er_chunk_reload', '1');
 
     const result = tryStaleChunkReload(
       new TypeError('Failed to fetch dynamically imported module'),
@@ -143,7 +136,7 @@ describe('tryStaleChunkReload', () => {
 
   it('does not reload on second stale error even after delay', () => {
     // First reload happened
-    mockStorage['__er_chunk_reload'] = '1';
+    mockStorage.setItem('__er_chunk_reload', '1');
 
     // Even with time passing, count-based guard prevents reload
     const result = tryStaleChunkReload(new Error('Loading chunk 42 failed'));

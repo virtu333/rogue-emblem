@@ -10,27 +10,20 @@ import { compactNarrativeSeen, pickFresh } from '../src/utils/pickFresh.js';
 import { narrativeLineKey } from '../src/utils/lineKey.js';
 import { readFileSync } from 'node:fs';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const gameData = loadGameData();
 const dialogue = JSON.parse(
   readFileSync(new URL('../data/dialogue.json', import.meta.url), 'utf8'),
 );
-const store = {};
-vi.stubGlobal('localStorage', {
-  getItem: (key) => store[key] ?? null,
-  setItem: (key, value) => {
-    store[key] = value;
-  },
-  removeItem: (key) => {
-    delete store[key];
-  },
-});
+const store = createFakeStorage();
+vi.stubGlobal('localStorage', store);
 
 const KEY = 'narrative_history_test_meta';
 const freshMeta = () => new MetaProgressionManager(gameData.metaUpgrades, KEY);
 
 beforeEach(() => {
-  for (const key of Object.keys(store)) delete store[key];
+  store.clear();
 });
 
 describe('the save remembers run history for lines', () => {
@@ -68,7 +61,7 @@ describe('the save remembers run history for lines', () => {
       },
     });
     // A save carrying junk loads as no memory, never throws.
-    store[KEY] = JSON.stringify({ storyFlags: { narrativeSeen: [1], lossStreak: 'x' } });
+    store.setItem(KEY, JSON.stringify({ storyFlags: { narrativeSeen: [1], lossStreak: 'x' } }));
     expect(freshMeta().getNarrativeSeen()).toEqual({});
     expect(freshMeta().getStoryFlags().lossStreak).toBe(0);
   });

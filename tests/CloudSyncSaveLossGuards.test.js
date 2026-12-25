@@ -7,16 +7,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMetaClockFloorKey, getMetaKey, getRunKey } from '../src/engine/SlotManager.js';
 
-const store = {};
-const localStorageMock = {
-  getItem: vi.fn((key) => (Object.prototype.hasOwnProperty.call(store, key) ? store[key] : null)),
-  setItem: vi.fn((key, val) => {
-    store[key] = String(val);
-  }),
-  removeItem: vi.fn((key) => {
-    delete store[key];
-  }),
-};
+const localStorageMock = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', { value: localStorageMock, writable: true });
 
 const mocked = vi.hoisted(() => ({
@@ -43,6 +34,7 @@ import {
   pushMeta,
   shouldPreferLocalMeta,
 } from '../src/cloud/CloudSync.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 function makeFilterChain(handler) {
   const filters = [];
@@ -107,7 +99,7 @@ const MEANINGFUL_META = {
 
 describe('fresh local meta overwrite guard', () => {
   beforeEach(() => {
-    for (const key of Object.keys(store)) delete store[key];
+    localStorageMock.clear();
     localStorageMock.getItem.mockClear();
     localStorageMock.setItem.mockClear();
     localStorageMock.removeItem.mockClear();
@@ -140,8 +132,8 @@ describe('fresh local meta overwrite guard', () => {
     expect(metaApi.state.updateCalls).toBe(0);
     expect(metaApi.state.row?.data?.['1']).toEqual(MEANINGFUL_META);
     // Local was healed from the remote copy and the clock floor was recorded.
-    expect(JSON.parse(store[getMetaKey(1)])).toEqual(MEANINGFUL_META);
-    expect(store[getMetaClockFloorKey(1)]).toBe('1000');
+    expect(JSON.parse(localStorageMock.getItem(getMetaKey(1)))).toEqual(MEANINGFUL_META);
+    expect(localStorageMock.getItem(getMetaClockFloorKey(1))).toBe('1000');
     expect(mocked.reportAsyncError).toHaveBeenCalledWith(
       'cloud_update_slot_fresh_local_blocked',
       expect.objectContaining({ code: 'CLOUD_FRESH_LOCAL_BLOCKED' }),
@@ -208,20 +200,20 @@ describe('fresh local meta overwrite guard', () => {
     pushMeta('user-1', 1, { ...MEANINGFUL_META, savedAt: 100 });
     await __flushCloudSyncQueuesForTests();
     expect(metaApi.state.updateCalls).toBe(0);
-    expect(store[floorKey]).toBe('5000');
+    expect(localStorageMock.getItem(floorKey)).toBe('5000');
 
     // After the floor is consumed (savedAt stamped above remote), the write
     // succeeds and the floor is cleared.
     pushMeta('user-1', 1, { ...MEANINGFUL_META, savedAt: 5001 });
     await __flushCloudSyncQueuesForTests();
     expect(metaApi.state.row?.data?.['1']).toEqual({ ...MEANINGFUL_META, savedAt: 5001 });
-    expect(store[floorKey]).toBeUndefined();
+    expect(localStorageMock.getItem(floorKey)).toBeNull();
   });
 });
 
 describe('logout backup helpers', () => {
   beforeEach(() => {
-    for (const key of Object.keys(store)) delete store[key];
+    localStorageMock.clear();
     mocked.reportAsyncError.mockReset();
     mocked.fromMock.mockReset();
     __resetCloudSyncQueuesForTests();

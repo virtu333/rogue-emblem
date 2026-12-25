@@ -30,20 +30,17 @@ import {
 import { createUnit } from '../src/engine/UnitManager.js';
 import { installFakeDom } from './helpers/fakeDom.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const data = loadGameData();
-const storage = new Map();
+const storage = createFakeStorage();
 beforeEach(() => {
   // The pick's tarot card draws a little real DOM (its art); the menus are the journey's.
   installFakeDom(vi);
   vi.stubGlobal('requestAnimationFrame', () => 0);
   vi.stubGlobal('cancelAnimationFrame', () => {});
   storage.clear();
-  vi.stubGlobal('localStorage', {
-    getItem: (k) => storage.get(k) ?? null,
-    setItem: (k, v) => storage.set(k, String(v)),
-    removeItem: (k) => storage.delete(k),
-  });
+  vi.stubGlobal('localStorage', storage);
 });
 
 afterEach(() => vi.unstubAllGlobals());

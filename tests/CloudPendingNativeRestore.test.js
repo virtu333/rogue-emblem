@@ -54,7 +54,8 @@ import {
   __resetCloudSyncStatusForTests,
   __resetCloudSyncQueuesForTests,
 } from '../src/cloud/CloudSync.js';
-let local, storage, files, mirror;
+import { createFakeStorage, storageEntries } from './helpers/fakeStorage.js';
+let storage, files, mirror;
 const META = getMetaKey(1),
   RUN = getRunKey(1),
   PENDING = getSlotCloudPendingKey(1);
@@ -69,13 +70,8 @@ function diskRecords() {
   return records;
 }
 beforeEach(() => {
-  local = new Map([[PENDING, reservation]]);
   files = new Map();
-  storage = {
-    getItem: (key) => local.get(key) ?? null,
-    setItem: (key, value) => local.set(key, String(value)),
-    removeItem: (key) => local.delete(key),
-  };
+  storage = createFakeStorage([[PENDING, reservation]]);
   vi.stubGlobal('localStorage', storage);
   __resetCloudSyncStatusForTests();
   __resetCloudSyncQueuesForTests();
@@ -133,13 +129,13 @@ describe('native cloud Free recovery across process kill', () => {
       );
       const run = '{"runRecordId":"new-local","gold":4242,"savedAt":9999999999999}';
       const meta = '{"totalValor":999,"savedAt":9999999999999}';
-      local.set(RUN, run);
-      local.set(META, meta);
+      storage.setItem(RUN, run);
+      storage.setItem(META, meta);
       release();
       await fetch;
-      expect(local.get(RUN)).toBe(run);
-      expect(local.get(META)).toBe(meta);
-      expect(local.get(PENDING)).toBe(reservation);
+      expect(storage.getItem(RUN)).toBe(run);
+      expect(storage.getItem(META)).toBe(meta);
+      expect(storage.getItem(PENDING)).toBe(reservation);
       clearTimeout(mirror.timer);
       clearTimeout(mirror.maxTimer);
     },
@@ -162,13 +158,13 @@ describe('native cloud Free recovery across process kill', () => {
     const second = fetchAllToLocalStorage('account-a', { timeoutMs: 50 });
     release();
     await Promise.all([first, second]);
-    expect(local.has(PENDING)).toBe(false);
+    expect(storage.getItem(PENDING)).toBeNull();
     expect(
       mirror.ensureDurable.mock.calls.filter(([key, value]) => key === PENDING && value !== null),
     ).toHaveLength(1);
     expect(mirror.ensureDurable.mock.calls.filter(([key]) => key === RUN)).toHaveLength(1);
-    expect(JSON.parse(local.get(RUN)).gold).toBe(731);
-    expect(JSON.parse(local.get(META)).totalValor).toBe(347);
+    expect(JSON.parse(storage.getItem(RUN)).gold).toBe(731);
+    expect(JSON.parse(storage.getItem(META)).totalValor).toBe(347);
     expect(diskRecords().get(PENDING).value).toBeNull();
     clearTimeout(mirror.timer);
     clearTimeout(mirror.maxTimer);
@@ -177,13 +173,13 @@ describe('native cloud Free recovery across process kill', () => {
   it('after process restart, nonempty recovery bytes without an owned-write proof are kept for explicit release', async () => {
     const run = '{"runRecordId":"recovered-or-live","gold":4242}';
     const meta = '{"totalValor":999}';
-    local.set(RUN, run);
-    local.set(META, meta);
+    storage.setItem(RUN, run);
+    storage.setItem(META, meta);
     __resetCloudSyncQueuesForTests();
     await fetchAllToLocalStorage('account-a', { timeoutMs: 50 });
-    expect(local.get(PENDING)).toBe(reservation);
-    expect(local.get(RUN)).toBe(run);
-    expect(local.get(META)).toBe(meta);
+    expect(storage.getItem(PENDING)).toBe(reservation);
+    expect(storage.getItem(RUN)).toBe(run);
+    expect(storage.getItem(META)).toBe(meta);
   });
 
   it('a device-only release during native acknowledgement is not undone by the stale fetch', async () => {
@@ -196,12 +192,12 @@ describe('native cloud Free recovery across process kill', () => {
     );
     const fetch = fetchAllToLocalStorage('account-a', { timeoutMs: 50 });
     await vi.waitFor(() => expect(mirror.ensureDurable).toHaveBeenCalled());
-    local.delete(PENDING);
+    storage.removeItem(PENDING);
     release(false);
     await fetch;
-    expect(local.has(PENDING)).toBe(false);
-    expect(local.has(RUN)).toBe(false);
-    expect(local.has(META)).toBe(false);
+    expect(storage.getItem(PENDING)).toBeNull();
+    expect(storage.getItem(RUN)).toBeNull();
+    expect(storage.getItem(META)).toBeNull();
   });
 
   it.each(['reservation', 'meta', 'run', 'retirement', 'success'])(
@@ -220,32 +216,36 @@ describe('native cloud Free recovery across process kill', () => {
       });
       await fetchAllToLocalStorage('account-a', { timeoutMs: 50 });
       const native = diskRecords();
-      const intact = planRestore({ local: new Map(local), sentinelPresent: true, records: native });
+      const intact = planRestore({
+        local: new Map(Object.entries(storageEntries(storage))),
+        sentinelPresent: true,
+        records: native,
+      });
       expect(intact.remove).not.toContain(RUN);
       expect(intact.remove).not.toContain(META);
       const evicted = planRestore({ local: new Map(), sentinelPresent: false, records: native });
       const restored = new Map(evicted.restore);
       if (failure === 'success') {
-        expect(local.has(PENDING)).toBe(false);
+        expect(storage.getItem(PENDING)).toBeNull();
         expect(restored.has(PENDING)).toBe(false);
         expect(JSON.parse(restored.get(RUN))).toMatchObject({
           runRecordId: 'cloud-healthy',
           gold: 731,
         });
         expect(JSON.parse(restored.get(META)).totalValor).toBe(347);
-        expect(JSON.parse(local.get(RUN)).savedAt).toBeGreaterThan(1000);
+        expect(JSON.parse(storage.getItem(RUN)).savedAt).toBeGreaterThan(1000);
       } else {
-        expect(local.get(PENDING)).toBe(reservation);
+        expect(storage.getItem(PENDING)).toBe(reservation);
         expect(restored.get(PENDING)).toBe(reservation);
         expect(inspectSlot(1).status).toBe('recovery-required');
         mirror.ensureDurable = durable;
         await fetchAllToLocalStorage('account-a', { timeoutMs: 50 });
-        expect(local.has(PENDING)).toBe(false);
-        expect(JSON.parse(local.get(RUN))).toMatchObject({
+        expect(storage.getItem(PENDING)).toBeNull();
+        expect(JSON.parse(storage.getItem(RUN))).toMatchObject({
           runRecordId: 'cloud-healthy',
           gold: 731,
         });
-        expect(JSON.parse(local.get(META)).totalValor).toBe(347);
+        expect(JSON.parse(storage.getItem(META)).totalValor).toBe(347);
       }
       clearTimeout(mirror.timer);
       clearTimeout(mirror.maxTimer);

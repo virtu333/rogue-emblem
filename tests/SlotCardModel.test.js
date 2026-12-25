@@ -5,6 +5,7 @@ import { loadGameData } from './testData.js';
 import { RunManager } from '../src/engine/RunManager.js';
 import { getMetaKey, getRunKey, getSlotSummary } from '../src/engine/SlotManager.js';
 import { friendlySavedTime, slotCardModel, templateName } from '../src/ui/slotCardModel.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const gameData = loadGameData();
 const NOW = Date.UTC(2026, 8, 25, 12, 0, 0);
@@ -138,11 +139,10 @@ describe('slotCardModel', () => {
 
   it("the slot summary marks a saved prologue run (and only the prologue's)", () => {
     const storageOf = (rm) => {
-      const items = new Map([
+      return createFakeStorage([
         [getMetaKey(1), JSON.stringify({ savedAt: 1 })],
         [getRunKey(1), JSON.stringify(rm.toJSON())],
       ]);
-      return { getItem: (k) => (items.has(k) ? items.get(k) : null), get length() { return items.size; }, key: (i) => [...items.keys()][i] ?? null }; // prettier-ignore
     };
     const prologueRun = new RunManager(gameData, null);
     prologueRun.startPrologue(gameData, gameData.prologue);

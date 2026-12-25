@@ -7,16 +7,13 @@ import { prepareBattleRewards } from '../src/engine/PendingBattleRewards.js';
 import { prepareBossRecruit, resolveBossRecruit } from '../src/engine/PendingBossRecruit.js';
 import { saveServiceRun } from '../src/ui/serviceSave.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const gameData = loadGameData();
 
 beforeEach(() => {
-  const storage = new Map();
-  vi.stubGlobal('localStorage', {
-    getItem: (k) => storage.get(k) ?? null,
-    setItem: (k, v) => storage.set(k, v),
-    removeItem: (k) => storage.delete(k),
-  });
+  const storage = createFakeStorage();
+  vi.stubGlobal('localStorage', storage);
 });
 afterEach(() => vi.unstubAllGlobals());
 

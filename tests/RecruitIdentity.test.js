@@ -13,7 +13,7 @@
 // 2. Identity — casualties, fallen-recruit records and church revival match units by
 //    `unitUid` (UnitIdentity.js), never by name, so a save that already holds a
 //    collision (a merc hired under a promised name before the fix) is still correct.
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { RunManager, saveRun, loadRun } from '../src/engine/RunManager.js';
 import { generateMercenaryCandidates } from '../src/engine/ColosseumEngine.js';
 import { generateBossRecruitCandidates } from '../src/engine/BossRecruitSystem.js';
@@ -28,22 +28,11 @@ import {
 } from '../src/engine/UnitIdentity.js';
 import { installSeed, restoreMathRandom } from '../sim/lib/SeededRNG.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
-const store = {};
+const store = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: vi.fn((key) => store[key] ?? null),
-    setItem: vi.fn((key, val) => {
-      store[key] = String(val);
-    }),
-    removeItem: vi.fn((key) => {
-      delete store[key];
-    }),
-    key: vi.fn((i) => Object.keys(store)[i] ?? null),
-    get length() {
-      return Object.keys(store).length;
-    },
-  },
+  value: store,
   configurable: true,
   writable: true,
 });
@@ -51,7 +40,7 @@ Object.defineProperty(globalThis, 'localStorage', {
 const data = loadGameData();
 
 beforeEach(() => {
-  for (const key of Object.keys(store)) delete store[key];
+  store.clear();
 });
 
 function freshRun(seed) {

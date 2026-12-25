@@ -6,16 +6,7 @@ vi.mock('phaser', () => ({
 
 // Mock SceneRouter — return controllable promises
 let transitionPromiseResolve;
-const store = {};
-const localStorageMock = {
-  getItem: vi.fn((key) => store[key] ?? null),
-  setItem: vi.fn((key, value) => {
-    store[key] = String(value);
-  }),
-  removeItem: vi.fn((key) => {
-    delete store[key];
-  }),
-};
+const localStorageMock = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', { value: localStorageMock, writable: true });
 
 vi.mock('../src/utils/SceneRouter.js', () => ({
@@ -51,6 +42,7 @@ import { transitionToScene } from '../src/utils/SceneRouter.js';
 import { recordBlessingSelection } from '../src/utils/blessingAnalytics.js';
 import { clearSavedRun } from '../src/engine/RunManager.js';
 import { deleteRunSave } from '../src/cloud/CloudSync.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 function makeScene() {
   const scene = Object.create(BlessingSelectScene.prototype);
@@ -69,7 +61,7 @@ function makeScene() {
 
 describe('BlessingSelectScene No Meta back-navigation', () => {
   beforeEach(() => {
-    for (const key of Object.keys(store)) delete store[key];
+    localStorageMock.clear();
     localStorageMock.getItem.mockClear();
     localStorageMock.setItem.mockClear();
     localStorageMock.removeItem.mockClear();
@@ -119,7 +111,7 @@ describe('BlessingSelectScene No Meta back-navigation', () => {
 
 describe('BlessingSelectScene transition guards', () => {
   beforeEach(() => {
-    for (const key of Object.keys(store)) delete store[key];
+    localStorageMock.clear();
     localStorageMock.getItem.mockClear();
     localStorageMock.setItem.mockClear();
     localStorageMock.removeItem.mockClear();

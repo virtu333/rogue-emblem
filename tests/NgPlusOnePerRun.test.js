@@ -4,17 +4,9 @@
 // MetaProgressionManager on the shipped data; each test names the realistic failure it catches.
 import { beforeEach, describe, expect, it } from 'vitest';
 
-const store = {};
+const store = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: (k) => (Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null),
-    setItem: (k, v) => {
-      store[k] = String(v);
-    },
-    removeItem: (k) => {
-      delete store[k];
-    },
-  },
+  value: store,
   writable: true,
 });
 
@@ -42,13 +34,14 @@ import {
   packItemTap,
   packView,
 } from '../src/ui/ngPlusModel.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const data = loadGameData();
 const META_KEY = getMetaKey(1);
 const freshMeta = () => new MetaProgressionManager(data.metaUpgrades, META_KEY);
 
 beforeEach(() => {
-  for (const key of Object.keys(store)) delete store[key];
+  store.clear();
 });
 
 const weapon = (name, uid) => ({
@@ -296,7 +289,7 @@ describe('the NG+ screens name the kept legends', () => {
     );
     expect(note).not.toContain('Ragnarok');
     expect(note).not.toContain('Firstwind');
-    for (const key of Object.keys(store)) delete store[key];
+    store.clear();
     const plain = metaWith([lordRecord('Edric', [weapon('Steel Sword', 'itm_ss')])]);
     expect(ngPlusRunNote(plain)).not.toMatch(/another copy/);
   });
