@@ -25,6 +25,7 @@
 
 import { attachRangeDressing } from './RangeDressing.js';
 import { attachHpBarDressing } from './HpBarDressing.js';
+import { attachUnitShadows } from './UnitShadows.js';
 import { attachBoardFrame, boardRect } from './BoardFrame.js';
 import { collectShimmer, shimmerFrame } from '../art/terrain/shimmer.js';
 import {
@@ -519,6 +520,7 @@ export function paintBattlefieldTerrain(scene, grid, options = {}) {
     attachRangeDressing(scene, grid);
     attachBoardFrame(scene, grid);
     attachHpBarDressing(scene);
+    attachUnitShadows(scene);
   }
   if (!battlefieldTerrainArtEnabled()) return null;
   if (typeof document === 'undefined' || !grid?.tiles?.length || !scene?.textures?.addCanvas)
