@@ -32,7 +32,7 @@ export const PROLOGUE_COACH = Object.freeze({
   p1_move_to_fort: (ctx) => ({
     chapter: 'move',
     goal: 'Move onto the Fort',
-    detail: `Blue tiles show his reach. ${tap(ctx)} the gold-framed Fort: cover lowers the damage he takes and raises his avoid.`,
+    detail: `Blue tiles show his reach. ${tap(ctx)} the gold-framed Fort${ctx?.touch ? ', or drag him to it' : ''}: cover lowers the damage he takes and raises his avoid.`,
     anchor: { kind: 'tile', ...(ctx?.gateTile || {}) },
     canSkip: true,
   }),

@@ -20,6 +20,8 @@ export const UI_DEPTHS = {
   AREA_PREVIEW_CHIP: 79, // Area preview numbers, just under floating damage numbers.
   DAMAGE_NUMBERS: 80,
   FOG_OVERLAY: 90,
+  DROP_MARK: 94, // The tile a dragged unit would land on (UnitDragController), over the fog.
+  CARRIED_UNIT: 95, // The unit under a dragging finger: over the whole board, under the HUD.
   FOG_LABEL: 100,
   // Screen UI floor for the battle scene: objects at or above this depth are HUD,
   // menus, banners and overlays; below it is the world (terrain, fog, light, ranges,

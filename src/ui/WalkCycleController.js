@@ -151,6 +151,13 @@ export default class WalkCycleController {
     this._safe('landing puff', () => this._landingPuff(unit, col, row, gait));
   }
 
+  /** A unit was set down on a tile by hand (UnitDragController): the landing's puff alone. */
+  setDown(unit, { col, row }) {
+    this._safe('landing puff', () =>
+      this._landingPuff(unit, col, row, walkProfile(unit.moveType).gait),
+    );
+  }
+
   /** A graphic is going away or being replaced (death, rewind): let go of it. */
   releaseUnit(unit) {
     const walk = this._walkers.get(unit);
