@@ -6,13 +6,9 @@
 // nothing new rewrites the save.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const store = new Map();
+const store = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: (k) => (store.has(k) ? store.get(k) : null),
-    setItem: (k, v) => store.set(k, String(v)),
-    removeItem: (k) => store.delete(k),
-  },
+  value: store,
   writable: true,
 });
 const mocked = vi.hoisted(() => ({ from: vi.fn() }));
@@ -26,11 +22,12 @@ import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js'
 import { bestHeatOn } from '../src/engine/Omens.js';
 import { getMetaKey } from '../src/engine/SlotManager.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const data = loadGameData();
 const KEY = getMetaKey(1);
 const open = () => new MetaProgressionManager(data.metaUpgrades, KEY);
-const saved = () => JSON.parse(store.get(KEY));
+const saved = () => JSON.parse(store.getItem(KEY));
 
 /** Log in while the cloud holds `cloud` in slot 1. */
 async function login(cloud) {
@@ -73,7 +70,7 @@ describe('milestones and deeds at a login', () => {
 
   it('a newer local copy takes in the win only the cloud holds, and not its currency', async () => {
     const { before, after } = beforeAndAfterTheWin();
-    store.set(KEY, JSON.stringify({ ...before, totalValor: 130, savedAt: Date.now() + 5000 }));
+    store.setItem(KEY, JSON.stringify({ ...before, totalValor: 130, savedAt: Date.now() + 5000 }));
     await login(after);
     const meta = open();
     expect(meta.totalValor).toBe(130);
@@ -83,9 +80,9 @@ describe('milestones and deeds at a login', () => {
 
   it('two copies that agree: the save is not rewritten', async () => {
     const { after } = beforeAndAfterTheWin();
-    const raw = store.get(KEY);
+    const raw = store.getItem(KEY);
     await login(after);
-    expect(store.get(KEY)).toBe(raw);
+    expect(store.getItem(KEY)).toBe(raw);
   });
 });
 
@@ -159,14 +156,14 @@ describe('two copies of a save, wherever they meet', () => {
 
   it('a login keeping the cloud copy', async () => {
     const { kept, other } = twoCopies();
-    store.set(KEY, JSON.stringify(other));
+    store.setItem(KEY, JSON.stringify(other));
     await login({ ...kept, savedAt: Date.now() });
     expectSettled(open());
   });
 
   it('a login keeping this device', async () => {
     const { kept, other } = twoCopies();
-    store.set(KEY, JSON.stringify({ ...kept, savedAt: Date.now() }));
+    store.setItem(KEY, JSON.stringify({ ...kept, savedAt: Date.now() }));
     await login(other);
     expectSettled(open());
   });
@@ -174,7 +171,7 @@ describe('two copies of a save, wherever they meet', () => {
   it.each(['local', 'cloud'])('"Choose save version", keeping the %s copy', (choice) => {
     const { kept, other } = twoCopies();
     const run = (name) => ({ roster: [{ name }], savedAt: 1 });
-    store.set(
+    store.setItem(
       cloudConflictKey(1),
       JSON.stringify({
         localRun: run('Edric'),
@@ -189,9 +186,9 @@ describe('two copies of a save, wherever they meet', () => {
 
   it('two tabs: the older one takes in the newer write before it saves', () => {
     const { kept, other } = twoCopies();
-    store.set(KEY, JSON.stringify(other));
+    store.setItem(KEY, JSON.stringify(other));
     const stale = open();
-    store.set(KEY, JSON.stringify({ ...kept, savedAt: Date.now() + 5000 }));
+    store.setItem(KEY, JSON.stringify({ ...kept, savedAt: Date.now() + 5000 }));
     stale.rememberDifficulty('hard');
     expectSettled(open());
   });

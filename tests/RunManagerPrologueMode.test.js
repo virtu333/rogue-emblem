@@ -16,17 +16,9 @@ import {
 import { isPrologueRun, PROLOGUE_RUN_MODE } from '../src/engine/ScriptedBattle.js';
 import { buildPrologueBattleConfig } from '../src/engine/Prologue.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
-const store = {};
-const localStorageMock = {
-  getItem: vi.fn((key) => (Object.prototype.hasOwnProperty.call(store, key) ? store[key] : null)),
-  setItem: vi.fn((key, val) => {
-    store[key] = String(val);
-  }),
-  removeItem: vi.fn((key) => {
-    delete store[key];
-  }),
-};
+const localStorageMock = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', { value: localStorageMock, writable: true });
 
 const data = loadGameData();
@@ -38,7 +30,7 @@ const prologue = () => {
 const nodeOf = (rm, id) => rm.nodeMap.nodes.find((n) => n.id === id);
 
 beforeEach(() => {
-  for (const key of Object.keys(store)) delete store[key];
+  localStorageMock.clear();
 });
 
 describe('startPrologue', () => {

@@ -6,6 +6,7 @@ import { getImbueStoneItems } from '../src/engine/ImbueSystem.js';
 import { _resetInputFocus } from '../src/utils/inputFocus.js';
 import { loadGameData } from './testData.js';
 import { buttonNames, installMenuDom, menuScene, press } from './helpers/menuDom.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 // These tests count every catalog entry, so they read the Descent as on (a dark build lists
 // fewer: tests/DescentReferenceGating.test.js).
@@ -13,19 +14,7 @@ const gameData = { ...loadGameData(), descent: { enabled: true } };
 
 // Foes-tab boss gating reads act-reached milestones across all save slots via
 // hasAnySlotMilestone → localStorage. Mock it so tests can seed unlock state.
-const lsStore = {};
-const localStorageMock = {
-  getItem: (k) => (k in lsStore ? lsStore[k] : null),
-  setItem: (k, v) => {
-    lsStore[k] = String(v);
-  },
-  removeItem: (k) => {
-    delete lsStore[k];
-  },
-  clear: () => {
-    for (const k of Object.keys(lsStore)) delete lsStore[k];
-  },
-};
+const localStorageMock = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', { value: localStorageMock, writable: true });
 
 const ALL_ACT_MILESTONES = [
@@ -37,7 +26,7 @@ const ALL_ACT_MILESTONES = [
 ];
 
 function seedSlotMilestones(slot, milestones) {
-  lsStore[`emblem_rogue_slot_${slot}_meta`] = JSON.stringify({ milestones });
+  localStorageMock.setItem(`emblem_rogue_slot_${slot}_meta`, JSON.stringify({ milestones }));
 }
 
 /** A save that has met these items / skills (the Compendium fills them in). */
@@ -46,7 +35,7 @@ function seedSeen({ itemsSeen = [], skillsSeen = [] }, slot = 2) {
   const purchasedUpgrades = {};
   for (const name of itemsSeen) purchasedUpgrades[`__seen_item:${name}`] = 0;
   for (const id of skillsSeen) purchasedUpgrades[`__seen_skill:${id}`] = 0;
-  lsStore[`emblem_rogue_slot_${slot}_meta`] = JSON.stringify({ purchasedUpgrades });
+  localStorageMock.setItem(`emblem_rogue_slot_${slot}_meta`, JSON.stringify({ purchasedUpgrades }));
 }
 
 function unlockAllActs(slot = 1) {
@@ -148,9 +137,12 @@ describe('CompendiumOverlay', () => {
   it('Lords tab lists Edric and Sera until other lords are met, then every met lord', () => {
     const overlay = new CompendiumOverlay(makeScene(), gameData, vi.fn());
     expect(overlay._getItemsForTab(5).map((l) => l.name)).toEqual(['Edric', 'Sera']);
-    lsStore.emblem_rogue_slot_2_meta = JSON.stringify({
-      lordsMet: gameData.lords.map((l) => l.name),
-    });
+    localStorageMock.setItem(
+      'emblem_rogue_slot_2_meta',
+      JSON.stringify({
+        lordsMet: gameData.lords.map((l) => l.name),
+      }),
+    );
     const later = new CompendiumOverlay(makeScene(), gameData, vi.fn());
     expect(later._getItemsForTab(5).length).toBe(gameData.lords.length);
   });

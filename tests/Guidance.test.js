@@ -47,6 +47,7 @@ import { SettingsManager, normalizeSettings } from '../src/utils/SettingsManager
 import { GuidanceController } from '../src/ui/GuidanceController.js';
 import { createCaravanUnit } from '../src/engine/CaravanSystem.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 describe('Guidance levels', () => {
   it('Auto is Full for a new save and Light once a run has finished', () => {
@@ -116,16 +117,8 @@ describe('Guidance levels', () => {
 });
 
 describe('Guidance setting', () => {
-  let store;
   beforeEach(() => {
-    store = {};
-    globalThis.localStorage = {
-      getItem: (k) => (k in store ? store[k] : null),
-      setItem: (k, v) => {
-        store[k] = String(v);
-      },
-      removeItem: (k) => delete store[k],
-    };
+    globalThis.localStorage = createFakeStorage();
   });
 
   it('maps legacy hints to guidance and keeps both in step', () => {
@@ -144,7 +137,7 @@ describe('Guidance setting', () => {
     settings.setHints(false);
     expect(settings.getGuidance()).toBe('off');
     expect(settings.setGuidance('max')).toMatchObject({ ok: false });
-    expect(JSON.parse(store.emblem_rogue_settings)).toMatchObject({
+    expect(JSON.parse(localStorage.getItem('emblem_rogue_settings'))).toMatchObject({
       hints: false,
       guidance: 'off',
     });

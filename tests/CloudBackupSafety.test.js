@@ -9,20 +9,17 @@ import {
   getCloudSyncStatus,
   __resetCloudSyncStatusForTests,
 } from '../src/cloud/CloudSync.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 let store, writes;
 beforeEach(() => {
-  store = new Map();
+  store = createFakeStorage();
   writes = [];
-  vi.stubGlobal('localStorage', {
-    getItem: (k) => store.get(k) ?? null,
-    setItem: (k, v) => store.set(k, v),
-    removeItem: (k) => store.delete(k),
-  });
+  vi.stubGlobal('localStorage', store);
   mocks.from.mockReset();
   mocks.report.mockReset();
   __resetCloudSyncStatusForTests();
-  store.set(getRunKey(1), JSON.stringify({ gold: 91, savedAt: 20 }));
-  store.set(getMetaKey(1), JSON.stringify({ totalValor: 7, savedAt: 20 }));
+  store.setItem(getRunKey(1), JSON.stringify({ gold: 91, savedAt: 20 }));
+  store.setItem(getMetaKey(1), JSON.stringify({ totalValor: 7, savedAt: 20 }));
 });
 afterEach(() => vi.unstubAllGlobals());
 function api(table, { fail = false, remote = null, wait = null } = {}) {
@@ -45,7 +42,7 @@ describe('the achievements of a deleted slot', () => {
   // The device's own copy is all that holds them once their slot is gone, and logout clears it.
   const earned = { v: 1, earned: { first_blood: { at: 5 } } };
   it('are backed up in a remaining slot before logout clears the device copy', async () => {
-    store.set('emblem_rogue_achievements', JSON.stringify(earned));
+    store.setItem('emblem_rogue_achievements', JSON.stringify(earned));
     mocks.from.mockImplementation((t) => api(t));
     expect((await backupAllLocalSlots('u')).ok).toBe(true);
     const pushed = writes.find((w) => w.table === 'meta_progression').payload.data['1'];
@@ -55,11 +52,11 @@ describe('the achievements of a deleted slot', () => {
   });
   it('already in the slot: the slot is backed up exactly as it is', async () => {
     const meta = { totalValor: 7, savedAt: 20, achievements: earned };
-    store.set(getMetaKey(1), JSON.stringify(meta));
-    store.set('emblem_rogue_achievements', JSON.stringify(earned));
+    store.setItem(getMetaKey(1), JSON.stringify(meta));
+    store.setItem('emblem_rogue_achievements', JSON.stringify(earned));
     mocks.from.mockImplementation((t) => api(t));
     expect((await backupAllLocalSlots('u')).ok).toBe(true);
-    expect(JSON.parse(store.get(getMetaKey(1)))).toEqual(meta);
+    expect(JSON.parse(store.getItem(getMetaKey(1)))).toEqual(meta);
   });
 });
 describe('durable local-save backup batch', () => {
@@ -68,13 +65,13 @@ describe('durable local-save backup batch', () => {
     expect((await backupAllLocalSlots('u')).ok).toBe(true);
     expect(writes).toHaveLength(2);
     expect(writes.find((w) => w.table === 'run_saves').payload.data['1'].gold).toBe(91);
-    expect(store.has(getRunKey(1))).toBe(true);
+    expect(store.getItem(getRunKey(1))).not.toBeNull();
   });
   it('does not mistake an ordinary write failure for success when auth status stays ok', async () => {
     mocks.from.mockImplementation((t) => api(t, { fail: t === 'run_saves' }));
     expect((await backupAllLocalSlots('u')).ok).toBe(false);
     expect(getCloudSyncStatus().mode).toBe('ok');
-    expect(JSON.parse(store.get(getRunKey(1))).gold).toBe(91);
+    expect(JSON.parse(store.getItem(getRunKey(1))).gold).toBe(91);
   });
   it('rejects remote-newer conflicts instead of claiming a backup exists', async () => {
     mocks.from.mockImplementation((t) =>
@@ -88,7 +85,7 @@ describe('durable local-save backup batch', () => {
     const wait = new Promise((r) => (release = r));
     mocks.from.mockImplementation((t) => api(t, { wait }));
     expect((await backupAllLocalSlots('u', { timeoutMs: 5 })).ok).toBe(false);
-    expect(store.has(getRunKey(1))).toBe(true);
+    expect(store.getItem(getRunKey(1))).not.toBeNull();
     release();
     mocks.from.mockImplementation((t) => api(t));
     expect((await backupAllLocalSlots('u')).ok).toBe(true);
@@ -100,13 +97,13 @@ describe('durable local-save backup batch', () => {
     });
     mocks.from.mockImplementation((table) => api(table, { wait }));
     const backup = backupAllLocalSlots('u');
-    store.set(getRunKey(1), JSON.stringify({ gold: 111, savedAt: 21 }));
+    store.setItem(getRunKey(1), JSON.stringify({ gold: 111, savedAt: 21 }));
     release();
     expect((await backup).ok).toBe(false);
-    expect(JSON.parse(store.get(getRunKey(1))).gold).toBe(111);
+    expect(JSON.parse(store.getItem(getRunKey(1))).gold).toBe(111);
   });
   it('does not schedule a partial batch when any local JSON is unreadable', async () => {
-    store.set(getRunKey(2), '{broken');
+    store.setItem(getRunKey(2), '{broken');
     expect((await backupAllLocalSlots('u')).ok).toBe(false);
     expect(mocks.from).not.toHaveBeenCalled();
   });

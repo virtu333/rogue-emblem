@@ -53,18 +53,11 @@ vi.mock('../src/cloud/CloudSync.js', async () => {
 import { RunCompleteScene } from '../src/scenes/RunCompleteScene.js';
 import { clearSavedRun } from '../src/engine/RunManager.js';
 import { recordBlessingRunOutcome } from '../src/utils/blessingAnalytics.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
-const store = {};
+const store = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: vi.fn((key) => store[key] ?? null),
-    setItem: vi.fn((key, value) => {
-      store[key] = String(value);
-    }),
-    removeItem: vi.fn((key) => {
-      delete store[key];
-    }),
-  },
+  value: store,
   writable: true,
 });
 

@@ -49,8 +49,9 @@ import {
   flushCloudSyncQueues,
   __resetCloudSyncStatusForTests,
 } from '../src/cloud/CloudSync.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
-let store, storage, scene, reload;
+let storage, scene, reload;
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.writes.length = 0;
@@ -58,12 +59,7 @@ beforeEach(() => {
   mocks.mirror = null;
   mocks.dom = false;
   __resetCloudSyncStatusForTests();
-  store = new Map();
-  storage = {
-    getItem: (key) => store.get(key) ?? null,
-    setItem: (key, value) => store.set(key, String(value)),
-    removeItem: (key) => store.delete(key),
-  };
+  storage = createFakeStorage();
   vi.stubGlobal('localStorage', storage);
   reload = vi.fn();
   vi.stubGlobal('location', { reload });

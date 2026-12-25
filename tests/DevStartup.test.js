@@ -5,6 +5,7 @@ import {
   buildDevStartupRoute,
   devRoutesEnabled,
 } from '../src/utils/devStartup.js';
+import { installFakeStorage } from './helpers/fakeStorage.js';
 
 function createRegistry() {
   const store = new Map();
@@ -580,12 +581,7 @@ describe('the NG+ review route (?devScene=homebase&preset=ngplus)', () => {
   });
 
   it('a ride already chosen (in part or whole) is not offered again when the route reloads', () => {
-    const store = new Map();
-    vi.stubGlobal('localStorage', {
-      getItem: (k) => (store.has(k) ? store.get(k) : null),
-      setItem: (k, v) => void store.set(k, String(v)),
-      removeItem: (k) => void store.delete(k),
-    });
+    installFakeStorage();
     const gameData = loadGameData();
     const registry = createRegistry();
     buildDevStartupRoute(gameData, registry, config());

@@ -7,6 +7,7 @@ import {
 import { computeBackdropFrame, plateToView } from '../src/art/keyart/keyArtBackdrop.js';
 import { PLATE_W, PLATE_H, HOLLOW_SUN_VARIANTS } from '../src/art/keyart/hollowSun.js';
 import { buildTitleMenu, latestSlot, pickResumeSlot } from '../src/ui/titleMenuModel.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 describe('title key art variant', () => {
   it('is dusk by default, rising after a Normal victory, ashfall after a Hard victory', () => {
@@ -27,12 +28,11 @@ describe('title key art variant', () => {
   });
 
   it('reads milestones from every save slot and ignores broken ones', () => {
-    const store = new Map([
+    const storage = createFakeStorage([
       ['emblem_rogue_slot_1_meta', JSON.stringify({ milestones: ['reachedAct1'] })],
       ['emblem_rogue_slot_2_meta', '{not json'],
       ['emblem_rogue_slot_3_meta', JSON.stringify({ milestones: ['beatGame', 7, null] })],
     ]);
-    const storage = { getItem: (k) => store.get(k) ?? null };
     expect([...readSlotMilestones(storage)].sort()).toEqual(['beatGame', 'reachedAct1']);
     expect(selectTitleVariant(readSlotMilestones(storage))).toBe('rising');
     expect(readSlotMilestones({ getItem: () => null }).size).toBe(0);

@@ -3,17 +3,9 @@
 // Real MetaProgressionManager on the shipped data; each test names the failure it catches.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-const store = {};
+const store = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: (k) => (Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null),
-    setItem: (k, v) => {
-      store[k] = String(v);
-    },
-    removeItem: (k) => {
-      delete store[k];
-    },
-  },
+  value: store,
   writable: true,
 });
 
@@ -29,6 +21,7 @@ import { portraitIdForUnit } from '../src/ui/portraitArt.js';
 import { tracedKeyFor } from '../src/ui/TracedSprites.js';
 import { setWornOutfitSource } from '../src/ui/lordOutfitArt.js';
 import { wardrobeRows } from '../src/ui/wardrobeModel.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const upgrades = JSON.parse(readFileSync('data/metaUpgrades.json', 'utf8'));
 const lords = JSON.parse(readFileSync('data/lords.json', 'utf8'));
@@ -52,7 +45,7 @@ function freshMeta(valor = 20000) {
 }
 
 beforeEach(() => {
-  for (const k of Object.keys(store)) delete store[k];
+  store.clear();
 });
 afterEach(() => setWornOutfitSource(null));
 
@@ -193,9 +186,9 @@ describe('buying and wearing', () => {
       worn: { Kira: 'field_marshal' },
     });
     // A hand-edited or corrupted save wearing an outfit it never bought.
-    const saved = JSON.parse(store[KEY]);
+    const saved = JSON.parse(store.getItem(KEY));
     saved.lordOutfitsWorn = { Kira: 'field_marshal', Edric: 'ashen_crown', Voss: 'nonsense' };
-    store[KEY] = JSON.stringify(saved);
+    store.setItem(KEY, JSON.stringify(saved));
     expect(new MetaProgressionManager(upgrades, KEY).getLordOutfits().worn).toEqual({
       Kira: 'field_marshal',
     });
@@ -204,7 +197,7 @@ describe('buying and wearing', () => {
   it('ownership rides inside purchasedUpgrades, which an older build copies whole', () => {
     const meta = unlocked(7000);
     meta.buyLordOutfit('field_marshal');
-    const saved = JSON.parse(store[KEY]);
+    const saved = JSON.parse(store.getItem(KEY));
     expect(saved.purchasedUpgrades.lord_outfit_field_marshal).toBe(1);
   });
 

@@ -2,29 +2,22 @@
 // web, a rollback) loads the slot and saves it again; before this it wrote only the fields
 // it knew, and its cloud push then carried the loss to every device on the account.
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js';
 import { META_SAVE_FIELDS, unknownMetaFields } from '../src/engine/MetaSaveFields.js';
 import upgradesData from '../data/metaUpgrades.json';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
-const store = {};
+const store = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: vi.fn((key) => (Object.prototype.hasOwnProperty.call(store, key) ? store[key] : null)),
-    setItem: vi.fn((key, val) => {
-      store[key] = String(val);
-    }),
-    removeItem: vi.fn((key) => {
-      delete store[key];
-    }),
-  },
+  value: store,
   writable: true,
 });
 
 const KEY = 'emblem_rogue_slot_1_meta';
-const read = () => JSON.parse(store[KEY]);
+const read = () => JSON.parse(store.getItem(KEY));
 const write = (payload) => {
-  store[KEY] = JSON.stringify(payload);
+  store.setItem(KEY, JSON.stringify(payload));
 };
 
 // Keys no build writes today, standing in for a newer build's.
@@ -37,7 +30,7 @@ const FUTURE = {
 
 describe('meta saves keep keys they do not recognise', () => {
   beforeEach(() => {
-    for (const key of Object.keys(store)) delete store[key];
+    store.clear();
   });
 
   it('writes a newer build’s keys back unchanged on the next save', () => {

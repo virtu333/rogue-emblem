@@ -9,15 +9,12 @@ import { getSkillCombatMods } from '../src/engine/SkillSystem.js';
 import { serializeBattleUnit } from '../src/engine/BattleUnitState.js';
 import { RunManager, serializeUnit } from '../src/engine/RunManager.js';
 import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const data = loadGameData();
 beforeEach(() => {
-  const store = new Map();
-  vi.stubGlobal('localStorage', {
-    getItem: (k) => store.get(k) ?? null,
-    setItem: (k, v) => store.set(k, v),
-    removeItem: (k) => store.delete(k),
-  });
+  const store = createFakeStorage();
+  vi.stubGlobal('localStorage', store);
 });
 afterEach(() => vi.unstubAllGlobals());
 function unit(name = 'Edric') {

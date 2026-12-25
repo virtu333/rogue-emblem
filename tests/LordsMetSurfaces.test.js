@@ -12,18 +12,11 @@ import { MobileHomeBase } from '../src/ui/MobileHomeBase.js';
 import { HomeBaseScene } from '../src/scenes/HomeBaseScene.js';
 import { CompendiumOverlay } from '../src/ui/CompendiumOverlay.js';
 import { compendiumEntries } from '../src/ui/ReferenceMenu.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
-const store = {};
+const store = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: (k) => (Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null),
-    setItem: (k, v) => {
-      store[k] = String(v);
-    },
-    removeItem: (k) => {
-      delete store[k];
-    },
-  },
+  value: store,
   configurable: true,
   writable: true,
 });
@@ -33,7 +26,7 @@ const ALL = gameData.lords.map((l) => l.name);
 const UNMET_ON_A_NEW_SAVE = ALL.filter((n) => n !== 'Edric' && n !== 'Sera');
 
 beforeEach(() => {
-  for (const key of Object.keys(store)) delete store[key];
+  store.clear();
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -119,7 +112,7 @@ describe('Compendium and Reference menu: Lords', () => {
       .join('\n');
     for (const name of UNMET_ON_A_NEW_SAVE) expect(lines).not.toContain(name);
 
-    store[getMetaKey(3)] = JSON.stringify({ lordsMet: ['Astrid'] });
+    store.setItem(getMetaKey(3), JSON.stringify({ lordsMet: ['Astrid'] }));
     overlay._lordsItems = null; // what show() does on every open
     expect(names()).toEqual(['Edric', 'Sera', 'Astrid']);
     expect(overlay._getItemsForTab(LORDS_TAB).map((l) => l.name)).toEqual([

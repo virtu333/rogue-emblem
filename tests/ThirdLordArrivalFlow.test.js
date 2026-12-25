@@ -46,6 +46,7 @@ import { saveServiceRun } from '../src/ui/serviceSave.js';
 import { GrowthCeremonyController } from '../src/ui/GrowthCeremonyController.js';
 import { showArrivalMenu } from '../src/ui/PartyMenus.js';
 import { _resetInputFocus } from '../src/utils/inputFocus.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const gameData = loadGameData();
 const names = (draft) => draft.candidates.map((c) => c.unit.name);
@@ -55,12 +56,8 @@ beforeEach(() => {
   vi.useFakeTimers();
   installFakeDom(vi);
   _resetInputFocus();
-  const storage = new Map();
-  vi.stubGlobal('localStorage', {
-    getItem: (k) => storage.get(k) ?? null,
-    setItem: (k, v) => storage.set(k, v),
-    removeItem: (k) => storage.delete(k),
-  });
+  const storage = createFakeStorage();
+  vi.stubGlobal('localStorage', storage);
   vi.spyOn(GrowthCeremonyController, 'available').mockReturnValue(false);
   delete globalThis.__menu;
   delete globalThis.__noBossRecruit;

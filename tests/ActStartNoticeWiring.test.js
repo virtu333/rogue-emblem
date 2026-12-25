@@ -30,18 +30,11 @@ import { PostCombatController } from '../src/ui/PostCombatController.js';
 import { RunManager } from '../src/engine/RunManager.js';
 import { earnedPickOwed, skipEarnedBlessing } from '../src/engine/EarnedBlessings.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
-const store = {};
+const store = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: (key) => store[key] ?? null,
-    setItem: (key, val) => {
-      store[key] = String(val);
-    },
-    removeItem: (key) => {
-      delete store[key];
-    },
-  },
+  value: store,
   configurable: true,
   writable: true,
 });

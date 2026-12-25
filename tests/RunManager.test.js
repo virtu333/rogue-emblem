@@ -16,18 +16,10 @@ import { createCaravanUnit } from '../src/engine/CaravanSystem.js';
 import { NODE_TYPES, ELITE_GOLD_MULTIPLIER } from '../src/utils/constants.js';
 import { calculateBattleGold } from '../src/engine/LootSystem.js';
 import { getStartupTelemetry } from '../src/utils/startupTelemetry.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 // Mock localStorage
-const store = {};
-const localStorageMock = {
-  getItem: vi.fn((key) => store[key] ?? null),
-  setItem: vi.fn((key, val) => {
-    store[key] = val;
-  }),
-  removeItem: vi.fn((key) => {
-    delete store[key];
-  }),
-};
+const localStorageMock = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', { value: localStorageMock, writable: true });
 
 describe('RunManager', () => {
@@ -2069,7 +2061,7 @@ describe('RunManager', () => {
 
   describe('saveRun / loadRun / hasSavedRun / clearSavedRun', () => {
     beforeEach(() => {
-      for (const key of Object.keys(store)) delete store[key];
+      localStorageMock.clear();
       vi.clearAllMocks();
       delete globalThis.__emblemRogueStartupTelemetry;
     });
@@ -2080,19 +2072,23 @@ describe('RunManager', () => {
         ok: true,
         cloud: { queued: false, reason: 'protected_slot' },
       });
-      expect(JSON.parse(store['emblem_rogue_slot_1_run']).runRecordId).toBe(rm.runRecordId);
+      expect(JSON.parse(localStorageMock.getItem('emblem_rogue_slot_1_run')).runRecordId).toBe(
+        rm.runRecordId,
+      );
     });
     it('retries an explicit candidate through the raised clock floor and stamps the live manager', () => {
       rm.startRun();
       const candidate = structuredClone(rm.toJSON());
       candidate.gold = 731;
       rm.gold = 12;
-      store['emblem_rogue_slot_1_run_clock_floor'] = String(Date.now() + 100000);
+      localStorageMock.setItem('emblem_rogue_slot_1_run_clock_floor', String(Date.now() + 100000));
       const result = saveRun(rm, null, 1, { candidate });
-      const saved = JSON.parse(store['emblem_rogue_slot_1_run']);
+      const saved = JSON.parse(localStorageMock.getItem('emblem_rogue_slot_1_run'));
       expect(result.ok).toBe(true);
       expect(saved.gold).toBe(731);
-      expect(saved.savedAt).toBeGreaterThan(Number(store['emblem_rogue_slot_1_run_clock_floor']));
+      expect(saved.savedAt).toBeGreaterThan(
+        Number(localStorageMock.getItem('emblem_rogue_slot_1_run_clock_floor')),
+      );
       expect(isRunSaveCurrent(rm, 1)).toBe(true);
     });
     it('captures the abandoned run identity before local deletion', () => {
@@ -2111,7 +2107,7 @@ describe('RunManager', () => {
       rm.startRun();
       saveRun(rm, null, 1);
       expect(localStorageMock.setItem).toHaveBeenCalled();
-      expect(store['emblem_rogue_slot_1_run']).toBeTruthy();
+      expect(localStorageMock.getItem('emblem_rogue_slot_1_run')).toBeTruthy();
     });
 
     it('saveRun writes a numeric savedAt timestamp', () => {
@@ -2123,14 +2119,14 @@ describe('RunManager', () => {
         nowSpy.mockRestore();
       }
 
-      const saved = JSON.parse(store['emblem_rogue_slot_1_run']);
+      const saved = JSON.parse(localStorageMock.getItem('emblem_rogue_slot_1_run'));
       expect(saved.savedAt).toBe(1234567890);
       expect(Number.isFinite(saved.savedAt)).toBe(true);
     });
 
     it('saveRun keeps savedAt monotonic when system clock goes backward', () => {
       rm.startRun();
-      store['emblem_rogue_slot_1_run'] = JSON.stringify({ savedAt: 500 });
+      localStorageMock.setItem('emblem_rogue_slot_1_run', JSON.stringify({ savedAt: 500 }));
       const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(100);
       try {
         saveRun(rm, null, 1);
@@ -2138,14 +2134,14 @@ describe('RunManager', () => {
         nowSpy.mockRestore();
       }
 
-      const saved = JSON.parse(store['emblem_rogue_slot_1_run']);
+      const saved = JSON.parse(localStorageMock.getItem('emblem_rogue_slot_1_run'));
       expect(saved.savedAt).toBe(501);
     });
 
     it('saveRun respects remote conflict clock floor for monotonic savedAt', () => {
       rm.startRun();
-      store['emblem_rogue_slot_1_run'] = JSON.stringify({ savedAt: 300 });
-      store['emblem_rogue_slot_1_run_clock_floor'] = '800';
+      localStorageMock.setItem('emblem_rogue_slot_1_run', JSON.stringify({ savedAt: 300 }));
+      localStorageMock.setItem('emblem_rogue_slot_1_run_clock_floor', '800');
       const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(400);
       try {
         saveRun(rm, null, 1);
@@ -2153,7 +2149,7 @@ describe('RunManager', () => {
         nowSpy.mockRestore();
       }
 
-      const saved = JSON.parse(store['emblem_rogue_slot_1_run']);
+      const saved = JSON.parse(localStorageMock.getItem('emblem_rogue_slot_1_run'));
       expect(saved.savedAt).toBe(801);
     });
 
@@ -2185,7 +2181,7 @@ describe('RunManager', () => {
       rm.startRun();
       const legacy = rm.toJSON();
       delete legacy.savedAt;
-      store['emblem_rogue_slot_1_run'] = JSON.stringify(legacy);
+      localStorageMock.setItem('emblem_rogue_slot_1_run', JSON.stringify(legacy));
 
       const restored = loadRun(gameData, 1);
       expect(restored).not.toBeNull();
@@ -2197,7 +2193,7 @@ describe('RunManager', () => {
       const legacy = rm.toJSON();
       delete legacy.runSeed;
       delete legacy.rngSeed;
-      store['emblem_rogue_slot_1_run'] = JSON.stringify(legacy);
+      localStorageMock.setItem('emblem_rogue_slot_1_run', JSON.stringify(legacy));
 
       const restored = loadRun(gameData, 1);
       expect(restored).not.toBeNull();
@@ -2216,11 +2212,11 @@ describe('RunManager', () => {
 
     it('clearSavedRun removes run clock floor metadata for the slot', () => {
       rm.startRun();
-      store['emblem_rogue_slot_1_run_clock_floor'] = '999';
+      localStorageMock.setItem('emblem_rogue_slot_1_run_clock_floor', '999');
 
       clearSavedRun(null, 1);
 
-      expect(store['emblem_rogue_slot_1_run_clock_floor']).toBeUndefined();
+      expect(localStorageMock.getItem('emblem_rogue_slot_1_run_clock_floor')).toBeNull();
     });
 
     it('saveRun returns { ok: false } when slotNumber is missing', () => {
@@ -2240,7 +2236,7 @@ describe('RunManager', () => {
     it('clearSavedRun resolves missing slotNumber from persisted active slot', () => {
       rm.startRun();
       saveRun(rm, null, 2);
-      store['emblem_rogue_active_slot'] = '2';
+      localStorageMock.setItem('emblem_rogue_active_slot', '2');
       const cb = vi.fn();
 
       clearSavedRun(cb);

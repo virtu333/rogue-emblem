@@ -38,21 +38,14 @@ import { TRANSITION_REASONS } from '../src/utils/SceneRouter.js';
 import { _resetInputFocus } from '../src/utils/inputFocus.js';
 import { loadGameData } from './testData.js';
 import { buttonNames, installMenuDom, makeEmitter, press } from './helpers/menuDom.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const prologueData = loadGameData();
 
 // Mock localStorage (MetaProgressionManager / HintManager / setActiveSlot)
-const store = {};
+const store = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: (key) => store[key] ?? null,
-    setItem: (key, val) => {
-      store[key] = val;
-    },
-    removeItem: (key) => {
-      delete store[key];
-    },
-  },
+  value: store,
   writable: true,
 });
 
@@ -74,7 +67,7 @@ function makeScene() {
 describe('SlotPickerScene continue routing', () => {
   let dom;
   beforeEach(() => {
-    for (const key of Object.keys(store)) delete store[key];
+    store.clear();
     vi.clearAllMocks();
     transitionToSceneMock.mockResolvedValue(true);
     _resetInputFocus();

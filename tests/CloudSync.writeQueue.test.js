@@ -1,16 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMetaKey, getRunClockFloorKey } from '../src/engine/SlotManager.js';
 
-const store = {};
-const localStorageMock = {
-  getItem: vi.fn((key) => (Object.prototype.hasOwnProperty.call(store, key) ? store[key] : null)),
-  setItem: vi.fn((key, val) => {
-    store[key] = String(val);
-  }),
-  removeItem: vi.fn((key) => {
-    delete store[key];
-  }),
-};
+const localStorageMock = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', { value: localStorageMock, writable: true });
 
 const mocked = vi.hoisted(() => ({
@@ -44,6 +35,7 @@ import {
   pushMeta,
   pushRunSave,
 } from '../src/cloud/CloudSync.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 function getRevisionExpectation(filters) {
   for (const filter of filters) {
@@ -176,7 +168,7 @@ function matchesRevisionFilter(row, expected) {
 
 describe('CloudSync write queue hardening', () => {
   beforeEach(() => {
-    for (const key of Object.keys(store)) delete store[key];
+    localStorageMock.clear();
     localStorageMock.getItem.mockClear();
     localStorageMock.setItem.mockClear();
     localStorageMock.removeItem.mockClear();
@@ -609,7 +601,7 @@ describe('CloudSync write queue hardening', () => {
 
     expect(runApi.state.updateCalls).toBe(0);
     expect(runApi.state.row?.data?.['1']).toEqual({ version: 'cloud', savedAt: 500 });
-    expect(store[floorKey]).toBe('500');
+    expect(localStorageMock.getItem(floorKey)).toBe('500');
     const updateFailures = mocked.reportAsyncError.mock.calls.filter(
       ([context, err]) =>
         context === 'cloud_update_slot_conflict_remote_newer' &&
@@ -621,7 +613,7 @@ describe('CloudSync write queue hardening', () => {
 
   it('clears run clock floor after a later successful run write', async () => {
     const floorKey = getRunClockFloorKey(1);
-    store[floorKey] = '500';
+    localStorageMock.setItem(floorKey, '500');
     const runApi = makeSlotTableApi({
       slotMap: { 1: { version: 'cloud-old', savedAt: 100 } },
     });
@@ -634,7 +626,7 @@ describe('CloudSync write queue hardening', () => {
     await __flushCloudSyncQueuesForTests();
 
     expect(runApi.state.row?.data?.['1']).toEqual({ version: 'local-new', savedAt: 700 });
-    expect(store[floorKey]).toBeUndefined();
+    expect(localStorageMock.getItem(floorKey)).toBeNull();
   });
 
   it('dedupes repeated identical remote-newer conflict warnings in one session', async () => {

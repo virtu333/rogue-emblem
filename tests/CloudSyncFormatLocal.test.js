@@ -9,13 +9,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMetaKey, getRunKey } from '../src/engine/SlotManager.js';
 
-const store = new Map();
+const store = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: (k) => (store.has(k) ? store.get(k) : null),
-    setItem: (k, v) => store.set(k, String(v)),
-    removeItem: (k) => store.delete(k),
-  },
+  value: store,
   writable: true,
 });
 
@@ -39,6 +35,7 @@ import {
   shouldPreferLocalRun,
 } from '../src/cloud/CloudSync.js';
 import { cloudConflictKey } from '../src/engine/CloudSaveConflict.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 /** One user's row of a slot table, held in memory with its revision. */
 function table(initial = null) {
@@ -192,7 +189,7 @@ describe('a run newer than the cloud may hold stays on the device', () => {
   it('"Use this device save" deletes the cloud run it was chosen over instead of pushing', async () => {
     const replaced = standardRun({ savedAt: 900 });
     cloud({ run: { 1: replaced } });
-    store.set(getMetaKey(1), JSON.stringify(meta));
+    store.setItem(getMetaKey(1), JSON.stringify(meta));
     pushChosenLocalRun('u', 1, kitRun({ savedAt: 901 }), replaced);
     await __flushCloudSyncQueuesForTests();
     expect(runs.row).toBeNull();
@@ -204,10 +201,10 @@ describe('a run newer than the cloud may hold stays on the device', () => {
 
   it("logout's backup leaves it out, backs up the meta, and names it newFormat", async () => {
     cloud();
-    store.set(getRunKey(1), JSON.stringify(kitRun()));
-    store.set(getMetaKey(1), JSON.stringify(meta));
-    store.set(getRunKey(2), JSON.stringify(prologueRun()));
-    store.set(getMetaKey(2), JSON.stringify(meta));
+    store.setItem(getRunKey(1), JSON.stringify(kitRun()));
+    store.setItem(getMetaKey(1), JSON.stringify(meta));
+    store.setItem(getRunKey(2), JSON.stringify(prologueRun()));
+    store.setItem(getMetaKey(2), JSON.stringify(meta));
     expect(listLocalOnlySaves()).toEqual([
       { slot: 1, kind: 'newFormat' },
       { slot: 2, kind: 'prologue' },
@@ -322,11 +319,11 @@ describe('a run that turns local-only takes its own older cloud copy with it', (
     expect(shouldPreferLocalRun(descent(), legacy)).toBe(false);
 
     cloud({ run: { 1: stale }, meta: { 1: meta } });
-    store.set(getRunKey(1), JSON.stringify(descent()));
-    store.set(getMetaKey(1), JSON.stringify(meta));
+    store.setItem(getRunKey(1), JSON.stringify(descent()));
+    store.setItem(getMetaKey(1), JSON.stringify(meta));
     await fetchAllToLocalStorage('u', { timeoutMs: 50 });
-    expect(JSON.parse(store.get(getRunKey(1)))).toEqual(descent());
-    expect(store.has(cloudConflictKey(1))).toBe(false);
+    expect(JSON.parse(store.getItem(getRunKey(1)))).toEqual(descent());
+    expect(store.getItem(cloudConflictKey(1))).toBeNull();
     await __flushCloudSyncQueuesForTests();
     expect(runs.row).toBeNull();
   });
@@ -334,8 +331,8 @@ describe('a run that turns local-only takes its own older cloud copy with it', (
   // Device A retired the copy; device B, holding an earlier save of the run, pushes it back.
   // A's next fetch sees the copy again: that observation must reach the cloud, not the cache.
   const loginWith = async () => {
-    store.set(getRunKey(1), JSON.stringify(descent()));
-    store.set(getMetaKey(1), JSON.stringify(meta));
+    store.setItem(getRunKey(1), JSON.stringify(descent()));
+    store.setItem(getMetaKey(1), JSON.stringify(meta));
     await fetchAllToLocalStorage('u', { timeoutMs: 50 });
     await __flushCloudSyncQueuesForTests();
   };
@@ -347,7 +344,7 @@ describe('a run that turns local-only takes its own older cloud copy with it', (
     expect(runs.row).toBeNull();
     runs.row = { data: { 1: actFour({ savedAt: 650 }) }, updated_at: 'rev-b' };
     await loginWith();
-    expect(JSON.parse(store.get(getRunKey(1)))).toEqual(descent());
+    expect(JSON.parse(store.getItem(getRunKey(1)))).toEqual(descent());
     expect(runs.row).toBeNull();
     // Routine saves after it stay off the network.
     const { reads, writes } = runs;
@@ -365,7 +362,7 @@ describe('a run that turns local-only takes its own older cloud copy with it', (
     const other = standardRun({ runRecordId: 'other-run', savedAt: 500 });
     runs.row = { data: { 1: other }, updated_at: 'rev-b' };
     await loginWith();
-    expect(JSON.parse(store.get(getRunKey(1)))).toEqual(descent());
+    expect(JSON.parse(store.getItem(getRunKey(1)))).toEqual(descent());
     expect(runs.row.data).toEqual({ 1: other });
 
     const { runRecordId: _id, ...legacy } = actFour({ savedAt: 500 });
@@ -377,11 +374,11 @@ describe('a run that turns local-only takes its own older cloud copy with it', (
   it('a later login with another, newer run still offers the cloud one as before', async () => {
     const other = standardRun({ runRecordId: 'other-run', savedAt: 900 });
     cloud({ run: { 1: other }, meta: { 1: meta } });
-    store.set(getRunKey(1), JSON.stringify(descent()));
-    store.set(getMetaKey(1), JSON.stringify(meta));
+    store.setItem(getRunKey(1), JSON.stringify(descent()));
+    store.setItem(getMetaKey(1), JSON.stringify(meta));
     await fetchAllToLocalStorage('u', { timeoutMs: 50 });
-    expect(JSON.parse(store.get(getRunKey(1)))).toEqual(other);
-    expect(JSON.parse(store.get(cloudConflictKey(1))).localRun).toEqual(descent());
+    expect(JSON.parse(store.getItem(getRunKey(1)))).toEqual(other);
+    expect(JSON.parse(store.getItem(cloudConflictKey(1))).localRun).toEqual(descent());
     await __flushCloudSyncQueuesForTests();
     expect(runs.row.data).toEqual({ 1: other });
   });

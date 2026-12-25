@@ -89,17 +89,14 @@ import { chooseEventOption } from '../src/engine/EventCommands.js';
 import { addUnit, arriveAs, runWithEvents, soloEvent } from './eventKit.js';
 import { installSeed, restoreMathRandom } from '../sim/lib/SeededRNG.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const data = loadGameData();
 const realRandom = Math.random;
 let store;
 beforeEach(() => {
-  store = new Map();
-  vi.stubGlobal('localStorage', {
-    getItem: (k) => store.get(k) ?? null,
-    setItem: (k, v) => store.set(k, String(v)),
-    removeItem: (k) => store.delete(k),
-  });
+  store = createFakeStorage();
+  vi.stubGlobal('localStorage', store);
 });
 afterEach(() => {
   Math.random = realRandom;

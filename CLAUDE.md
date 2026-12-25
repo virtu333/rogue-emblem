@@ -255,7 +255,7 @@ See `ROADMAP.md` for all planned features. Key architectural constraints:
   - Prove a new test can fail by planting the bug once.
   - Every `tests/e2e` spec must belong to a CI lane or have a stated exclusion (`tests/e2e/lanes.json`, enforced by `npm run check:e2e-lanes`).
   - In browser specs, wait on state, never on time: a sleep that "usually" suffices rots under load (see `padTap` in `tests/e2e/helpers.js` for driving the gamepad reader).
-- **Pattern:** Tests import pure engine modules directly + load JSON from `data/` via `tests/testData.js`. No Phaser needed.
+- **Pattern:** Tests import pure engine modules directly + load JSON from `data/` via `tests/testData.js`. No Phaser needed. A test that needs localStorage takes `tests/helpers/fakeStorage.js` (`createFakeStorage` / `installFakeStorage`: browser rules, spied methods); only a store that must refuse, fill up or count writes keeps a fake of its own.
 - **Shared workers:** Vitest runs with `isolate: false` (about half the unit suite's time was re-loading node_modules for each file). `tests/setup/sharedModuleIsolation.js` still gives each file fresh game modules (`vi.resetModules`) and puts back every global it changed (globalThis, Math, Date, prototypes, `process.env`, fake timers, spies), so files pass in any order. A file that leaks some other way (a node_modules singleton, a non-configurable global outside the setup's list) can fail only in another file: look there first when a test fails in the full run but passes alone.
 
 ## Balance Simulations

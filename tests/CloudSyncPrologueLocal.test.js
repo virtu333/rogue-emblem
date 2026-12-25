@@ -15,13 +15,9 @@ import {
 } from '../src/engine/SlotManager.js';
 import { routeForSlot, PROLOGUE_ROUTES } from '../src/engine/PrologueRouting.js';
 
-const store = new Map();
+const store = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: (k) => (store.has(k) ? store.get(k) : null),
-    setItem: (k, v) => store.set(k, String(v)),
-    removeItem: (k) => store.delete(k),
-  },
+  value: store,
   writable: true,
 });
 
@@ -41,6 +37,7 @@ import {
   pushChosenLocalRun,
   pushRunSave,
 } from '../src/cloud/CloudSync.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 /** One user's row of a slot table, held in memory with its revision. */
 function table(initial = null) {
@@ -208,8 +205,8 @@ describe('the prologue run save stays on the device', () => {
 
   it("logout's backup leaves the prologue run out, backs up the slot's meta, and names it as local-only", async () => {
     cloud();
-    store.set(getRunKey(1), JSON.stringify(prologueRun()));
-    store.set(getMetaKey(1), JSON.stringify(inProgressMeta));
+    store.setItem(getRunKey(1), JSON.stringify(prologueRun()));
+    store.setItem(getMetaKey(1), JSON.stringify(inProgressMeta));
     // The batch it could carry is confirmed; the prologue it could not is named, so
     // sign-out asks before discarding it (TitleScene._handleLogout).
     expect(await backupAllLocalSlots('u')).toEqual({
@@ -229,8 +226,8 @@ describe('the prologue run save stays on the device', () => {
     // slot's meta, no run.
     cloud({ meta: { 1: inProgressMeta } });
     await fetchAllToLocalStorage('u', { timeoutMs: 50 });
-    expect(store.has(getRunKey(1))).toBe(false);
-    expect(store.has(getSlotCloudPendingKey(1))).toBe(false);
+    expect(store.getItem(getRunKey(1))).toBeNull();
+    expect(store.getItem(getSlotCloudPendingKey(1))).toBeNull();
     const summary = getSlotSummary(1);
     expect(summary.prologue).toBe('in_progress');
     expect(routeForSlot(summary, { hasPrologue: true })).toBe(PROLOGUE_ROUTES.OFFER);
@@ -240,7 +237,7 @@ describe('the prologue run save stays on the device', () => {
     it('deletes the cloud run it was chosen over, and pushes no prologue', async () => {
       const replaced = standardRun({ savedAt: 900 });
       cloud({ run: { 1: replaced } });
-      store.set(getMetaKey(1), JSON.stringify(inProgressMeta));
+      store.setItem(getMetaKey(1), JSON.stringify(inProgressMeta));
       pushChosenLocalRun('u', 1, prologueRun({ savedAt: 901 }), replaced);
       await __flushCloudSyncQueuesForTests();
       expect(runs.row).toBeNull();
@@ -250,7 +247,7 @@ describe('the prologue run save stays on the device', () => {
       const replaced = standardRun({ savedAt: 900 });
       const newer = standardRun({ runRecordId: 'another-run', savedAt: 950 });
       cloud({ run: { 1: newer } });
-      store.set(getMetaKey(1), JSON.stringify(inProgressMeta));
+      store.setItem(getMetaKey(1), JSON.stringify(inProgressMeta));
       pushChosenLocalRun('u', 1, prologueRun({ savedAt: 901 }), replaced);
       await __flushCloudSyncQueuesForTests();
       expect(runs.row.data).toEqual({ 1: newer });

@@ -37,21 +37,9 @@ import { compendiumEntries } from '../src/ui/ReferenceMenu.js';
 import { LOCKED_NAME } from '../src/ui/compendiumLocked.js';
 import { saveServiceRun } from '../src/ui/serviceSave.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
-const store = {};
-const localStorageMock = {
-  getItem: vi.fn((key) => (Object.prototype.hasOwnProperty.call(store, key) ? store[key] : null)),
-  setItem: vi.fn((key, val) => {
-    store[key] = String(val);
-  }),
-  removeItem: vi.fn((key) => {
-    delete store[key];
-  }),
-  key: vi.fn((i) => Object.keys(store)[i] ?? null),
-  get length() {
-    return Object.keys(store).length;
-  },
-};
+const localStorageMock = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
   value: localStorageMock,
   configurable: true,
@@ -71,7 +59,7 @@ const seenSave = (found, extra = {}) => ({
 });
 
 beforeEach(() => {
-  for (const key of Object.keys(store)) delete store[key];
+  localStorageMock.clear();
   localStorageMock.setItem.mockClear();
 });
 
@@ -192,18 +180,27 @@ describe('MetaProgressionManager discoveries', () => {
   });
 
   it('an old save backfills from its records and its slot run on load', () => {
-    store[META_1] = JSON.stringify({
-      savedAt: 10,
-      runRecords: [{ roster: [{ name: 'Edric', weapon: 'Rapier' }] }],
-    });
-    store[getRunKey(1)] = JSON.stringify({ roster: [{ name: 'Sera', weapon: weapon('Heal') }] });
+    localStorageMock.setItem(
+      META_1,
+      JSON.stringify({
+        savedAt: 10,
+        runRecords: [{ roster: [{ name: 'Edric', weapon: 'Rapier' }] }],
+      }),
+    );
+    localStorageMock.setItem(
+      getRunKey(1),
+      JSON.stringify({ roster: [{ name: 'Sera', weapon: weapon('Heal') }] }),
+    );
     const meta = new MetaProgressionManager(gameData.metaUpgrades, META_1);
     expect(meta.itemsSeen).toEqual(['Heal', 'Rapier']);
   });
 
   it('an older build (fixed field list, max-merged upgrades) carries the discoveries through', () => {
     const level = 2;
-    store[META_1] = JSON.stringify({ savedAt: 5, purchasedUpgrades: { recruit_hp_growth: level } });
+    localStorageMock.setItem(
+      META_1,
+      JSON.stringify({ savedAt: 5, purchasedUpgrades: { recruit_hp_growth: level } }),
+    );
     const meta = new MetaProgressionManager(gameData.metaUpgrades, META_1);
     meta.recordDiscoveries({ items: ['Starfall'], skills: ['sol'] });
     // What a build from before the lists does to a save: copy `purchasedUpgrades` whole,
@@ -233,14 +230,14 @@ describe('MetaProgressionManager discoveries', () => {
       'prologue',
       'savedAt',
     ];
-    const loaded = JSON.parse(store[META_1]);
+    const loaded = JSON.parse(localStorageMock.getItem(META_1));
     const upgrades = { ...loaded.purchasedUpgrades };
     for (const [id, value] of Object.entries(loaded.purchasedUpgrades))
       upgrades[id] = Math.max(Number(upgrades[id]) || 0, Number(value) || 0);
     const olderSave = Object.fromEntries(
       OLDER_BUILD_FIELDS.map((key) => [key, key === 'purchasedUpgrades' ? upgrades : loaded[key]]),
     );
-    store[META_1] = JSON.stringify(olderSave);
+    localStorageMock.setItem(META_1, JSON.stringify(olderSave));
     const reloaded = new MetaProgressionManager(gameData.metaUpgrades, META_1);
     expect(reloaded.hasSeenItem('Starfall')).toBe(true);
     expect(reloaded.hasSeenSkill('sol')).toBe(true);
@@ -252,21 +249,29 @@ describe('MetaProgressionManager discoveries', () => {
   });
 
   it('an old save backfills renamed and imbued items under their catalog names', () => {
-    store[META_1] = JSON.stringify({
-      runRecords: [{ roster: [{ name: 'Edric', weapon: 'Killing Edge +2', items: ['Bolting'] }] }],
-    });
-    store[getRunKey(1)] = JSON.stringify({
-      roster: [
-        {
-          name: 'Sera',
-          weapon: {
-            name: 'Vampiric Wo Dao +1',
-            _baseName: 'Vampiric Wo Dao',
-            _imbueId: 'vampiric',
+    localStorageMock.setItem(
+      META_1,
+      JSON.stringify({
+        runRecords: [
+          { roster: [{ name: 'Edric', weapon: 'Killing Edge +2', items: ['Bolting'] }] },
+        ],
+      }),
+    );
+    localStorageMock.setItem(
+      getRunKey(1),
+      JSON.stringify({
+        roster: [
+          {
+            name: 'Sera',
+            weapon: {
+              name: 'Vampiric Wo Dao +1',
+              _baseName: 'Vampiric Wo Dao',
+              _imbueId: 'vampiric',
+            },
           },
-        },
-      ],
-    });
+        ],
+      }),
+    );
     const meta = new MetaProgressionManager(gameData.metaUpgrades, META_1);
     expect(meta.itemsSeen).toEqual(['Breachbolt', 'Jian', 'Keen Sword']);
     expect(itemCatalogNames({ name: 'Cruel Iron Sword', _imbueId: 'keen' })).toEqual([
@@ -277,13 +282,16 @@ describe('MetaProgressionManager discoveries', () => {
   it('a saved discovery under an old name still shows the renamed item as met', () => {
     // A save written before the naming pass keeps "__seen_item:Vulnerary": the Compendium
     // lists the Poultice, so its entry must not read "???".
-    store[META_1] = JSON.stringify({
-      purchasedUpgrades: {
-        '__seen_item:Vulnerary': 0,
-        '__seen_item:Master Seal': 0,
-        '__seen_item:Rapier': 0,
-      },
-    });
+    localStorageMock.setItem(
+      META_1,
+      JSON.stringify({
+        purchasedUpgrades: {
+          '__seen_item:Vulnerary': 0,
+          '__seen_item:Master Seal': 0,
+          '__seen_item:Rapier': 0,
+        },
+      }),
+    );
     const meta = new MetaProgressionManager(gameData.metaUpgrades, META_1);
     expect(meta.itemsSeen).toEqual(['Poultice', 'Rapier', 'Sovereign Seal']);
     expect(
@@ -297,7 +305,7 @@ describe('MetaProgressionManager discoveries', () => {
     const other = new MetaProgressionManager(gameData.metaUpgrades, META_1);
     other.recordDiscoveries({ items: ['Starfall'] });
     stale.recordDiscoveries({ skills: ['luna'] });
-    const disk = JSON.parse(store[META_1]);
+    const disk = JSON.parse(localStorageMock.getItem(META_1));
     expect(discoveriesInUpgrades(disk.purchasedUpgrades)).toEqual({
       items: ['Rapier', 'Starfall'],
       skills: ['luna'],
@@ -331,9 +339,15 @@ describe('MetaProgressionManager discoveries', () => {
 
 describe('discoveriesAcrossSlots', () => {
   it('unions every slot: its lists or backfill, and its run', () => {
-    store[getMetaKey(1)] = JSON.stringify(seenSave({ items: ['Starfall'], skills: ['sol'] }));
-    store[getMetaKey(2)] = JSON.stringify({ runRecords: [{ roster: [{ weapon: 'Rapier' }] }] });
-    store[getRunKey(3)] = JSON.stringify({ roster: [{ skills: ['luna'] }] });
+    localStorageMock.setItem(
+      getMetaKey(1),
+      JSON.stringify(seenSave({ items: ['Starfall'], skills: ['sol'] })),
+    );
+    localStorageMock.setItem(
+      getMetaKey(2),
+      JSON.stringify({ runRecords: [{ roster: [{ weapon: 'Rapier' }] }] }),
+    );
+    localStorageMock.setItem(getRunKey(3), JSON.stringify({ roster: [{ skills: ['luna'] }] }));
     expect(discoveriesAcrossSlots()).toEqual({
       items: ['Rapier', 'Starfall'],
       skills: ['luna', 'sol'],
@@ -437,10 +451,10 @@ describe('the Compendium', () => {
       return found;
     };
     expect(searchFor('Starfall')).toBe(0);
-    store[getMetaKey(1)] = JSON.stringify(seenSave({ items: ['Starfall'] }));
+    localStorageMock.setItem(getMetaKey(1), JSON.stringify(seenSave({ items: ['Starfall'] })));
     expect(searchFor('Starfall')).toBeGreaterThan(0);
     // The open save's lists and the run in play count before anything is written.
-    delete store[getMetaKey(1)];
+    localStorageMock.removeItem(getMetaKey(1));
     registry.set('meta', { itemsSeen: ['Starfall'], skillsSeen: [] });
     expect(searchFor('Starfall')).toBeGreaterThan(0);
     registry.delete('meta');

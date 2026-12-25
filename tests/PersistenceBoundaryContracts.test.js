@@ -28,15 +28,12 @@ import {
 import { saveServiceRun } from '../src/ui/serviceSave.js';
 import { purchaseShopItem, shopOwnedItems, sellShopItem } from '../src/engine/ShopCommands.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 const data = loadGameData();
-const storage = new Map();
+const storage = createFakeStorage();
 beforeEach(() => {
   storage.clear();
-  vi.stubGlobal('localStorage', {
-    getItem: (k) => storage.get(k) ?? null,
-    setItem: (k, v) => storage.set(k, String(v)),
-    removeItem: (k) => storage.delete(k),
-  });
+  vi.stubGlobal('localStorage', storage);
   popupShow.mockReset().mockResolvedValue(undefined);
 });
 function runFixture() {

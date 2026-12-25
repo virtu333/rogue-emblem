@@ -12,13 +12,10 @@ import {
 import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js';
 import { RunManager } from '../src/engine/RunManager.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
-const store = new Map();
-vi.stubGlobal('localStorage', {
-  getItem: (key) => store.get(key) ?? null,
-  setItem: (key, value) => store.set(key, String(value)),
-  removeItem: (key) => store.delete(key),
-});
+const store = createFakeStorage();
+vi.stubGlobal('localStorage', store);
 const fresh = () => new MetaProgressionManager(upgrades, 'first_upgrades_test');
 
 describe('firstUpgradePicks', () => {

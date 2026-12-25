@@ -11,6 +11,7 @@ import {
 import { RunManager } from '../src/engine/RunManager.js';
 import { mulberry32 } from '../src/engine/CasterGear.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const data = loadGameData();
 const legendNames = data.weapons.filter((w) => w.tier === 'Legend').map((w) => w.name);
@@ -212,12 +213,8 @@ describe('the ledger', () => {
 describe('save and resume', () => {
   let storage;
   beforeEach(() => {
-    storage = new Map();
-    vi.stubGlobal('localStorage', {
-      getItem: (k) => storage.get(k) ?? null,
-      setItem: (k, v) => storage.set(k, v),
-      removeItem: (k) => storage.delete(k),
-    });
+    storage = createFakeStorage();
+    vi.stubGlobal('localStorage', storage);
   });
   afterEach(() => vi.unstubAllGlobals());
 

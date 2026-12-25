@@ -20,6 +20,7 @@ import {
 import { hasAnySlotMilestone, getMetaKey } from '../src/engine/SlotManager.js';
 import { DifficultySelectScene } from '../src/scenes/DifficultySelectScene.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const gameData = loadGameData();
 
@@ -185,7 +186,7 @@ describe('Lunatic unlock gate', () => {
 });
 
 describe('Cross-slot Lunatic unlock', () => {
-  const store = new Map();
+  const store = createFakeStorage();
   let origLS;
 
   beforeEach(() => {
@@ -194,12 +195,7 @@ describe('Cross-slot Lunatic unlock', () => {
     Object.defineProperty(globalThis, 'localStorage', {
       configurable: true,
       writable: true,
-      value: {
-        getItem: (key) => (store.has(key) ? store.get(key) : null),
-        setItem: (key, val) => store.set(key, String(val)),
-        removeItem: (key) => store.delete(key),
-        clear: () => store.clear(),
-      },
+      value: store,
     });
   });
 
@@ -217,14 +213,14 @@ describe('Cross-slot Lunatic unlock', () => {
   }
 
   it('Lunatic unlocks via beatHard on a different slot', () => {
-    store.set(getMetaKey(2), JSON.stringify({ milestones: ['beatGame', 'beatHard'] }));
+    store.setItem(getMetaKey(2), JSON.stringify({ milestones: ['beatGame', 'beatHard'] }));
     const modes = buildModes(gameData, makeMeta(['beatGame']));
     const lunatic = modes.find((m) => m.id === 'lunatic');
     expect(lunatic.locked).toBe(false);
   });
 
   it('Lunatic unlocks via beatLunatic on a different slot', () => {
-    store.set(getMetaKey(3), JSON.stringify({ milestones: ['beatGame', 'beatLunatic'] }));
+    store.setItem(getMetaKey(3), JSON.stringify({ milestones: ['beatGame', 'beatLunatic'] }));
     const modes = buildModes(gameData, makeMeta(['beatGame']));
     const lunatic = modes.find((m) => m.id === 'lunatic');
     expect(lunatic.locked).toBe(false);

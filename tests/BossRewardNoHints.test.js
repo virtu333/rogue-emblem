@@ -13,9 +13,10 @@ import { showArrivalMenu } from '../src/ui/PartyMenus.js';
 import { candidateCards } from '../src/ui/choiceContent.js';
 import { unitCardLabel } from '../src/ui/choiceCards.js';
 import { _resetInputFocus } from '../src/utils/inputFocus.js';
+import { createFakeStorage, storageEntries } from './helpers/fakeStorage.js';
 
 const gameData = loadGameData();
-const store = {};
+const store = createFakeStorage();
 
 function recruit(className, name) {
   const cls = gameData.classes.find((c) => c.name === className);
@@ -43,17 +44,9 @@ function eventsFor() {
 }
 
 beforeEach(() => {
-  for (const key of Object.keys(store)) delete store[key];
+  store.clear();
   installFakeDom(vi);
-  vi.stubGlobal('localStorage', {
-    getItem: (k) => (k in store ? store[k] : null),
-    setItem: (k, v) => {
-      store[k] = String(v);
-    },
-    removeItem: (k) => {
-      delete store[k];
-    },
-  });
+  vi.stubGlobal('localStorage', store);
   vi.stubGlobal('requestAnimationFrame', () => 0);
   vi.stubGlobal('cancelAnimationFrame', () => {});
   // A phone: the one-time hold tip would show on a touch screen.
@@ -107,7 +100,7 @@ describe('arrival menus', () => {
       .find((b) => b.textContent === 'Full unit details');
     inspect.click();
     expect(owner.inspector.root.querySelectorAll('.re-hold-tip')).toHaveLength(0);
-    expect(Object.keys(store)).toEqual([]);
+    expect(Object.keys(storageEntries(store))).toEqual([]);
     owner.inspector.destroy();
   });
 

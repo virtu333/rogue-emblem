@@ -1,22 +1,15 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { SettingsManager, normalizeSettings } from '../src/utils/SettingsManager.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
-const store = {};
+const store = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: vi.fn((key) => store[key] ?? null),
-    setItem: vi.fn((key, val) => {
-      store[key] = val;
-    }),
-    removeItem: vi.fn((key) => {
-      delete store[key];
-    }),
-  },
+  value: store,
   writable: true,
 });
 
 beforeEach(() => {
-  for (const key of Object.keys(store)) delete store[key];
+  store.clear();
 });
 
 describe('Atmosphere setting', () => {
@@ -30,20 +23,23 @@ describe('Atmosphere setting', () => {
   });
 
   it('migrates an existing save once, keeping every earlier choice', () => {
-    store.emblem_rogue_settings = JSON.stringify({
-      savedAt: 5,
-      hints: false,
-      skipSeenDialogue: true,
-      battleSpeed: 'fast',
-      musicVolume: 0.1,
-      sfxVolume: 0.2,
-      reduceMotion: true,
-      effectsQuality: 'low',
-    });
+    store.setItem(
+      'emblem_rogue_settings',
+      JSON.stringify({
+        savedAt: 5,
+        hints: false,
+        skipSeenDialogue: true,
+        battleSpeed: 'fast',
+        musicVolume: 0.1,
+        sfxVolume: 0.2,
+        reduceMotion: true,
+        effectsQuality: 'low',
+      }),
+    );
     const settings = new SettingsManager();
     expect(settings.migrationResult).toEqual({ ok: true });
     expect(settings.getAtmosphere()).toBe('auto');
-    const saved = JSON.parse(store.emblem_rogue_settings);
+    const saved = JSON.parse(store.getItem('emblem_rogue_settings'));
     expect(saved).toMatchObject({
       hints: false,
       skipSeenDialogue: true,
@@ -95,11 +91,14 @@ describe('Atmosphere setting', () => {
     const settings = new SettingsManager();
     const seen = [];
     settings.onChange((data) => seen.push(data.atmosphere));
-    store.emblem_rogue_settings = JSON.stringify({
-      ...settings.data,
-      atmosphere: 'off',
-      savedAt: Number(settings.data.savedAt || 0) + 1000,
-    });
+    store.setItem(
+      'emblem_rogue_settings',
+      JSON.stringify({
+        ...settings.data,
+        atmosphere: 'off',
+        savedAt: Number(settings.data.savedAt || 0) + 1000,
+      }),
+    );
     expect(settings.getAtmosphere()).toBe('off');
     expect(seen).toEqual(['off']);
   });

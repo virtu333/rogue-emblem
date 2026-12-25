@@ -13,18 +13,11 @@ import { describeActStartGrants } from '../src/engine/ActStartNotice.js';
 import { isSafeEventBlessing } from '../src/engine/EventSystem.js';
 import { installSeed, restoreMathRandom } from '../sim/lib/SeededRNG.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
-const store = {};
+const store = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: (key) => store[key] ?? null,
-    setItem: (key, val) => {
-      store[key] = String(val);
-    },
-    removeItem: (key) => {
-      delete store[key];
-    },
-  },
+  value: store,
   configurable: true,
   writable: true,
 });

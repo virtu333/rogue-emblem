@@ -38,6 +38,7 @@ import {
 } from '../src/cloud/CloudSync.js';
 import { getMetaKey, getRunKey, getSlotSummary } from '../src/engine/SlotManager.js';
 import { routeForSlot, PROLOGUE_ROUTES } from '../src/engine/PrologueRouting.js';
+import { createFakeStorage, storageEntries } from './helpers/fakeStorage.js';
 
 /** One user's row of a slot table, held in memory with its revision. */
 function table({ failWrites = false } = {}) {
@@ -90,7 +91,7 @@ function table({ failWrites = false } = {}) {
   return t;
 }
 
-const store = new Map();
+const store = createFakeStorage();
 let runs, metas, settings, scene, menus, reload;
 
 function cloud({ failRunWrites = false } = {}) {
@@ -128,18 +129,14 @@ const veteranMeta = { savedAt: 310, totalValor: 90, totalSupply: 70, runsStarted
 const completeMeta = { savedAt: 320, totalValor: 60, totalSupply: 40, prologue: { state: 'complete', grantPaid: true } }; // prettier-ignore
 
 function put(slot, meta, run = null) {
-  store.set(getMetaKey(slot), JSON.stringify(meta));
-  if (run) store.set(getRunKey(slot), JSON.stringify(run));
+  store.setItem(getMetaKey(slot), JSON.stringify(meta));
+  if (run) store.setItem(getRunKey(slot), JSON.stringify(run));
 }
-const local = (key) => (store.has(key) ? JSON.parse(store.get(key)) : null);
+const local = (key) => (store.getItem(key) !== null ? JSON.parse(store.getItem(key)) : null);
 
 beforeEach(() => {
   store.clear();
-  vi.stubGlobal('localStorage', {
-    getItem: (k) => (store.has(k) ? store.get(k) : null),
-    setItem: (k, v) => store.set(k, String(v)),
-    removeItem: (k) => store.delete(k),
-  });
+  vi.stubGlobal('localStorage', store);
   reload = vi.fn();
   vi.stubGlobal('location', { reload });
   mocks.from.mockReset();
@@ -190,7 +187,7 @@ describe('signing out with an unfinished prologue', () => {
   it('(a) asks before discarding it; Keep playing keeps everything; Sign out anyway discards it and the slot is offered the prologue again', async () => {
     cloud();
     put(1, prologueMeta, prologueRun);
-    const before = new Map(store);
+    const before = storageEntries(store);
 
     await scene._handleLogout({ userId: 'u' });
     // The backup carried the meta, and could not carry the run: nothing is cleared,
@@ -198,7 +195,7 @@ describe('signing out with an unfinished prologue', () => {
     expect(metas.row.data[1].prologue.state).toBe('in_progress');
     expect(runs.row).toBeNull();
     expect(mocks.signOut).not.toHaveBeenCalled();
-    expect(store).toEqual(before);
+    expect(storageEntries(store)).toEqual(before);
     expect(lastMenu().title).toBe('Sign out?');
     expect(text(lastMenu())).toContain('unfinished prologue on Slot 1');
     expect(text(lastMenu())).toContain("can't be backed up");
@@ -208,15 +205,15 @@ describe('signing out with an unfinished prologue', () => {
     expect(scene.nativeMenu).toBeNull();
     expect(mocks.signOut).not.toHaveBeenCalled();
     expect(reload).not.toHaveBeenCalled();
-    expect(store).toEqual(before);
+    expect(storageEntries(store)).toEqual(before);
 
     await scene._handleLogout({ userId: 'u' });
     await press(lastMenu(), 'Sign out anyway');
     expect(mocks.signOut).toHaveBeenCalledOnce();
     expect(reload).toHaveBeenCalledOnce();
     // No unscoped save is left in the slot cache for the next account.
-    expect(store.has(getRunKey(1))).toBe(false);
-    expect(store.has(getMetaKey(1))).toBe(false);
+    expect(store.getItem(getRunKey(1))).toBeNull();
+    expect(store.getItem(getMetaKey(1))).toBeNull();
 
     await signInAgain();
     const summary = getSlotSummary(1);
@@ -237,12 +234,12 @@ describe('signing out with an unfinished prologue', () => {
     expect(Object.keys(metas.row.data).sort()).toEqual(['1', '2']);
     expect(text(lastMenu())).toContain('Slot 1');
     expect(text(lastMenu())).not.toContain('Slot 2');
-    expect(store.has(getRunKey(1))).toBe(true);
+    expect(store.getItem(getRunKey(1))).not.toBeNull();
 
     await press(lastMenu(), 'Sign out anyway');
     expect(mocks.signOut).toHaveBeenCalledOnce();
-    expect(store.has(getRunKey(1))).toBe(false);
-    expect(store.has(getRunKey(2))).toBe(false);
+    expect(store.getItem(getRunKey(1))).toBeNull();
+    expect(store.getItem(getRunKey(2))).toBeNull();
 
     await signInAgain();
     expect(local(getRunKey(2))).toEqual(standardRun);
@@ -259,7 +256,7 @@ describe('signing out with an unfinished prologue', () => {
     await scene._handleLogout({ userId: 'u' });
     expect(menus).toEqual([]);
     expect(mocks.signOut).toHaveBeenCalledOnce();
-    expect(store.has(getMetaKey(1))).toBe(false);
+    expect(store.getItem(getMetaKey(1))).toBeNull();
 
     await signInAgain();
     expect(local(getMetaKey(1)).prologue).toMatchObject({ state: 'complete', grantPaid: true });
@@ -272,15 +269,15 @@ describe('signing out with an unfinished prologue', () => {
     cloud({ failRunWrites: true });
     put(1, prologueMeta, prologueRun);
     put(2, veteranMeta, standardRun);
-    const before = new Map(store);
+    const before = storageEntries(store);
 
     await scene._handleLogout({ userId: 'u' });
     expect(lastMenu().title).toBe('Cloud backup failed');
     expect(mocks.signOut).not.toHaveBeenCalled();
-    expect(store).toEqual(before);
+    expect(storageEntries(store)).toEqual(before);
 
     await press(lastMenu(), 'Stay signed in');
-    expect(store).toEqual(before);
+    expect(storageEntries(store)).toEqual(before);
     expect(mocks.signOut).not.toHaveBeenCalled();
 
     await scene._handleLogout({ userId: 'u' });
@@ -288,7 +285,7 @@ describe('signing out with an unfinished prologue', () => {
     expect(lastMenu().title).toBe('Discard local saves?');
     expect(text(lastMenu())).toContain('unfinished prologue on Slot 1');
     await press(lastMenu(), 'Keep local saves');
-    expect(store).toEqual(before);
+    expect(storageEntries(store)).toEqual(before);
     expect(mocks.signOut).not.toHaveBeenCalled();
 
     // A retry once the network is back uploads the run; the prologue is still asked about.
@@ -313,8 +310,8 @@ describe('signing out with an unfinished prologue', () => {
     await press(lastMenu(), 'Discard local saves and log out');
     await press(lastMenu(), 'Delete local saves and log out');
     expect(mocks.signOut).toHaveBeenCalledOnce();
-    expect(store.has(getRunKey(1))).toBe(false);
-    expect(store.has(getRunKey(2))).toBe(false);
+    expect(store.getItem(getRunKey(1))).toBeNull();
+    expect(store.getItem(getRunKey(2))).toBeNull();
 
     runs.failWrites = false;
     await signInAgain();
@@ -331,20 +328,20 @@ describe('signing out with an unfinished prologue', () => {
     put(3, prologueMeta, prologueRun);
     await scene._finishLogout({ discardLocalOnly: [{ slot: 1, kind: 'prologue' }] });
     expect(mocks.signOut).not.toHaveBeenCalled();
-    expect(store.has(getRunKey(1))).toBe(true);
-    expect(store.has(getRunKey(3))).toBe(true);
+    expect(store.getItem(getRunKey(1))).not.toBeNull();
+    expect(store.getItem(getRunKey(3))).not.toBeNull();
     expect(lastMenu().title).toBe('Sign out?');
     expect(text(lastMenu())).toContain('Slots 1 and 3');
     await press(lastMenu(), 'Sign out anyway');
     expect(mocks.signOut).toHaveBeenCalledOnce();
-    expect(store.has(getRunKey(1))).toBe(false);
-    expect(store.has(getRunKey(3))).toBe(false);
+    expect(store.getItem(getRunKey(1))).toBeNull();
+    expect(store.getItem(getRunKey(3))).toBeNull();
   });
 
   it('a slot logout keeps (an unchosen cloud conflict) is not named: its prologue stays', async () => {
     cloud();
     put(1, prologueMeta, prologueRun);
-    store.set('emblem_rogue_slot_1_cloud_conflict', JSON.stringify({ localRun: prologueRun }));
+    store.setItem('emblem_rogue_slot_1_cloud_conflict', JSON.stringify({ localRun: prologueRun }));
     expect(listLocalOnlySaves()).toEqual([]);
   });
 });

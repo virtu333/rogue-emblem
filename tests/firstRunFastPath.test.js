@@ -28,18 +28,10 @@ import { isPrologueRun } from '../src/engine/ScriptedBattle.js';
 import { RunManager } from '../src/engine/RunManager.js';
 import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 // Minimal localStorage so RunManager.clearSavedRun / MetaProgressionManager work.
-const store = {};
-const localStorageMock = {
-  getItem: vi.fn((key) => store[key] ?? null),
-  setItem: vi.fn((key, val) => {
-    store[key] = val;
-  }),
-  removeItem: vi.fn((key) => {
-    delete store[key];
-  }),
-};
+const localStorageMock = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', { value: localStorageMock, writable: true });
 
 function makeScene({ meta, cloud } = {}) {
@@ -87,7 +79,7 @@ describe('startFirstRunFastPath', () => {
   let meta;
 
   beforeEach(() => {
-    for (const k of Object.keys(store)) delete store[k];
+    localStorageMock.clear();
     vi.clearAllMocks();
     transitionToSceneMock.mockResolvedValue(true);
     gameData = loadGameData();
@@ -180,7 +172,7 @@ describe('the prologue starts (docs/specs/prologue-chapter.md §4, §9)', () => 
   let meta;
 
   beforeEach(() => {
-    for (const k of Object.keys(store)) delete store[k];
+    localStorageMock.clear();
     vi.clearAllMocks();
     transitionToSceneMock.mockResolvedValue(true);
     gameData = loadGameData();
@@ -188,7 +180,7 @@ describe('the prologue starts (docs/specs/prologue-chapter.md §4, §9)', () => 
   });
 
   it('startPrologueRun opens the first chapter at once, clears the stale save and records in_progress', async () => {
-    store.emblem_rogue_slot_1_run = '{"stale":true}';
+    localStorageMock.setItem('emblem_rogue_slot_1_run', '{"stale":true}');
     const scene = makeScene({ meta });
     const ok = await startPrologueRun(scene, { gameData, slot: 1 });
     expect(ok).toBe(true);
@@ -202,7 +194,7 @@ describe('the prologue starts (docs/specs/prologue-chapter.md §4, §9)', () => 
     expect(payload.isElite).toBe(false);
     expect(payload.battleParams).toMatchObject({ prologueChapter: 'p1_banner_at_dawn' });
     expect(payload.roster.map((u) => u.name)).toEqual(['Edric']);
-    expect(store.emblem_rogue_slot_1_run).toBeUndefined();
+    expect(localStorageMock.getItem('emblem_rogue_slot_1_run')).toBeNull();
     expect(meta.getPrologueState()).toBe('in_progress');
     // Nothing counts: the prologue is not a run started.
     expect(meta.runsStarted).toBe(0);

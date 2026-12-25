@@ -1,22 +1,14 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { SettingsManager, normalizeSettings } from '../src/utils/SettingsManager.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 // Mock localStorage
-const store = {};
-const localStorageMock = {
-  getItem: vi.fn((key) => store[key] ?? null),
-  setItem: vi.fn((key, val) => {
-    store[key] = val;
-  }),
-  removeItem: vi.fn((key) => {
-    delete store[key];
-  }),
-};
+const localStorageMock = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', { value: localStorageMock, writable: true });
 
 describe('SettingsManager', () => {
   beforeEach(() => {
-    for (const key of Object.keys(store)) delete store[key];
+    localStorageMock.clear();
     vi.clearAllMocks();
     vi.unstubAllGlobals();
   });
@@ -29,11 +21,14 @@ describe('SettingsManager', () => {
   });
 
   it('loads saved values from localStorage', () => {
-    store['emblem_rogue_settings'] = JSON.stringify({
-      musicVolume: 0.3,
-      sfxVolume: 0.8,
-      reducedEffects: true,
-    });
+    localStorageMock.setItem(
+      'emblem_rogue_settings',
+      JSON.stringify({
+        musicVolume: 0.3,
+        sfxVolume: 0.8,
+        reducedEffects: true,
+      }),
+    );
     const sm = new SettingsManager();
     expect(sm.getMusicVolume()).toBe(0.3);
     expect(sm.getSFXVolume()).toBe(0.8);
@@ -41,7 +36,10 @@ describe('SettingsManager', () => {
   });
 
   it('ignores unknown keys in saved data', () => {
-    store['emblem_rogue_settings'] = JSON.stringify({ musicVolume: 0.3, unknownKey: 42 });
+    localStorageMock.setItem(
+      'emblem_rogue_settings',
+      JSON.stringify({ musicVolume: 0.3, unknownKey: 42 }),
+    );
     const sm = new SettingsManager();
     expect(sm.getMusicVolume()).toBe(0.3);
     expect(sm.get('unknownKey')).toBeUndefined();
@@ -51,7 +49,7 @@ describe('SettingsManager', () => {
     const sm = new SettingsManager();
     sm.setMusicVolume(0.2);
     expect(localStorageMock.setItem).toHaveBeenCalled();
-    const saved = JSON.parse(store['emblem_rogue_settings']);
+    const saved = JSON.parse(localStorageMock.getItem('emblem_rogue_settings'));
     expect(saved.musicVolume).toBeCloseTo(0.2);
   });
 
@@ -74,7 +72,7 @@ describe('SettingsManager', () => {
     sm.setReduceMotion(true);
     sm.setEffectsQuality('low');
     expect(sm.getEffectsQuality()).toBe('low');
-    const saved = JSON.parse(store['emblem_rogue_settings']);
+    const saved = JSON.parse(localStorageMock.getItem('emblem_rogue_settings'));
     expect(saved.reduceMotion).toBe(true);
     expect(saved.effectsQuality).toBe('low');
     expect(saved.reducedEffects).toBeUndefined();
@@ -118,7 +116,7 @@ describe('effects settings migration', () => {
     vi.unstubAllGlobals();
   });
   it('persists migration once and keeps quality independent from motion', () => {
-    store.emblem_rogue_settings = JSON.stringify({ reducedEffects: true });
+    localStorageMock.setItem('emblem_rogue_settings', JSON.stringify({ reducedEffects: true }));
     const settings = new SettingsManager();
     expect(settings.migrationResult).toEqual({ ok: true });
     expect(settings.getReduceMotion()).toBe(false);
@@ -131,12 +129,14 @@ describe('effects settings migration', () => {
     expect(settings.setEffectsQuality('invalid').ok).toBe(false);
   });
   it('does not claim durability when migration write fails; retries on next startup', () => {
-    store.emblem_rogue_settings = JSON.stringify({ reducedEffects: true });
+    localStorageMock.setItem('emblem_rogue_settings', JSON.stringify({ reducedEffects: true }));
     localStorageMock.setItem.mockImplementationOnce(() => {
       throw new Error('quota');
     });
     expect(new SettingsManager().migrationResult).toEqual({ ok: false });
-    expect(JSON.parse(store.emblem_rogue_settings)).toEqual({ reducedEffects: true });
+    expect(JSON.parse(localStorageMock.getItem('emblem_rogue_settings'))).toEqual({
+      reducedEffects: true,
+    });
     expect(new SettingsManager().migrationResult).toEqual({ ok: true });
   });
 });

@@ -23,15 +23,7 @@ import {
 import { battleCanvasSize, uiBand } from '../src/ui/BattlefieldLab.js';
 import { PortraitBattleController } from '../src/ui/PortraitBattleController.js';
 import { pushInputScope, _resetInputFocus } from '../src/utils/inputFocus.js';
-
-function memoryStorage() {
-  const map = new Map();
-  return {
-    getItem: (k) => (map.has(k) ? map.get(k) : null),
-    setItem: (k, v) => map.set(k, String(v)),
-    removeItem: (k) => map.delete(k),
-  };
-}
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const coarse = (on) => (query) => ({ matches: query === '(pointer: coarse)' ? on : false });
 
@@ -46,7 +38,7 @@ describe('portrait battle preference', () => {
   });
 
   it('is off by default without a touch phone, device-local, and set by a link', () => {
-    const env = { localStorage: memoryStorage(), location: { search: '' } };
+    const env = { localStorage: createFakeStorage(), location: { search: '' } };
     expect(getPortraitBattlePreference(env)).toBe(false);
     env.location.search = '?portrait=1';
     expect(applyPortraitQuery(env)).toBe(true);
@@ -59,7 +51,7 @@ describe('portrait battle preference', () => {
 
   it('is on by default on a touch phone, and ?portrait=0 turns it off for good', () => {
     const env = {
-      localStorage: memoryStorage(),
+      localStorage: createFakeStorage(),
       location: { search: '' },
       screen: { width: 390, height: 844 },
       matchMedia: coarse(true),
@@ -79,10 +71,10 @@ describe('portrait battle preference', () => {
   });
 
   it('defaults off on tablets and desktops, which can still opt in', () => {
-    const tablet = { localStorage: memoryStorage(), screen: { width: 820, height: 1180 } };
+    const tablet = { localStorage: createFakeStorage(), screen: { width: 820, height: 1180 } };
     tablet.matchMedia = coarse(true);
     expect(getPortraitBattlePreference(tablet)).toBe(false);
-    const desktop = { localStorage: memoryStorage(), screen: { width: 390, height: 844 } };
+    const desktop = { localStorage: createFakeStorage(), screen: { width: 390, height: 844 } };
     desktop.matchMedia = coarse(false);
     expect(getPortraitBattlePreference(desktop)).toBe(false);
     setPortraitBattlePreference(true, tablet);
@@ -101,7 +93,7 @@ describe('portrait battle preference', () => {
   });
 
   it('ignores a stored value it does not know (falls back to the default)', () => {
-    const env = { localStorage: memoryStorage(), screen: { width: 390, height: 844 } };
+    const env = { localStorage: createFakeStorage(), screen: { width: 390, height: 844 } };
     env.matchMedia = coarse(true);
     env.localStorage.setItem(PORTRAIT_BATTLE_STORAGE_KEY, 'maybe');
     expect(storedPortraitChoice(env)).toBeNull();
@@ -120,7 +112,7 @@ describe('portrait battle preference', () => {
 
   it('turning it on releases a landscape lock from the rotate prompt', () => {
     const unlock = vi.fn();
-    const env = { localStorage: memoryStorage(), screen: { orientation: { unlock } } };
+    const env = { localStorage: createFakeStorage(), screen: { orientation: { unlock } } };
     setPortraitBattlePreference(false, env);
     expect(unlock).not.toHaveBeenCalled();
     setPortraitBattlePreference(true, env);
@@ -128,7 +120,7 @@ describe('portrait battle preference', () => {
   });
 
   it('announces a change so a live battle can follow it', () => {
-    const env = { localStorage: memoryStorage(), dispatchEvent: vi.fn() };
+    const env = { localStorage: createFakeStorage(), dispatchEvent: vi.fn() };
     setPortraitBattlePreference(true, env);
     expect(env.dispatchEvent).toHaveBeenCalledTimes(1);
   });
@@ -197,7 +189,7 @@ describe('landscape-locked shells', () => {
   });
 
   it('shows the Settings toggle on every touch device that can turn upright', () => {
-    const fresh = () => ({ localStorage: memoryStorage(), screen: PHONE });
+    const fresh = () => ({ localStorage: createFakeStorage(), screen: PHONE });
     expect(showPortraitBattleSetting({ mobile: true, env: fresh() })).toBe(true);
     expect(showPortraitBattleSetting({ mobile: false, env: fresh() })).toBe(false); // desktop
     expect(
@@ -212,19 +204,19 @@ describe('landscape-locked shells', () => {
     expect(
       showPortraitBattleSetting({
         mobile: true,
-        env: { localStorage: memoryStorage(), screen: IPAD, Capacitor: nativeApp() },
+        env: { localStorage: createFakeStorage(), screen: IPAD, Capacitor: nativeApp() },
       }),
     ).toBe(false); // the iPad app
     expect(
       showPortraitBattleSetting({
         mobile: true,
-        env: { localStorage: memoryStorage(), screen: IPAD },
+        env: { localStorage: createFakeStorage(), screen: IPAD },
       }),
     ).toBe(true); // an iPad browser tab
   });
 
   it('ignores a stored opt-in in the iPad app and keeps it', () => {
-    const localStorage = memoryStorage();
+    const localStorage = createFakeStorage();
     localStorage.setItem(PORTRAIT_BATTLE_STORAGE_KEY, 'on');
     const app = { localStorage, Capacitor: nativeApp(), screen: IPAD };
     expect(portraitBattlesAvailable(app)).toBe(false);
@@ -246,7 +238,7 @@ function portraitPage({
   app = false,
 } = {}) {
   const env = new EventTarget();
-  const localStorage = memoryStorage();
+  const localStorage = createFakeStorage();
   // true / false: the player's choice; null: never chosen (the device default).
   if (optedIn !== null) localStorage.setItem(PORTRAIT_BATTLE_STORAGE_KEY, optedIn ? 'on' : 'off');
   const classes = new Set();
@@ -333,7 +325,7 @@ describe('PortraitBattleController', () => {
       innerWidth: globalThis.innerWidth,
       innerHeight: globalThis.innerHeight,
     };
-    globalThis.localStorage = memoryStorage();
+    globalThis.localStorage = createFakeStorage();
     globalThis.localStorage.setItem(PORTRAIT_BATTLE_STORAGE_KEY, 'on');
     _resetInputFocus();
   });
@@ -703,7 +695,7 @@ describe('PortraitBattleController', () => {
 describe('portrait mode preference: links, defaults and the Settings toggle', () => {
   // A storage that records every write and removal.
   function recordingStorage() {
-    const store = memoryStorage();
+    const store = createFakeStorage();
     const log = [];
     return {
       log,

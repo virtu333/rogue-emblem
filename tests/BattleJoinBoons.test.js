@@ -26,6 +26,7 @@ import { HeadlessBattle } from './harness/HeadlessBattle.js';
 import { loadFixture } from './fixtures/battles/index.js';
 import { installSeed, restoreMathRandom } from '../sim/lib/SeededRNG.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const data = loadGameData();
 const ROOT = join(import.meta.dirname, '..');
@@ -34,12 +35,8 @@ const harnessSource = readFileSync(join(ROOT, 'tests/harness/HeadlessBattle.js')
 
 let store;
 beforeEach(() => {
-  store = new Map();
-  vi.stubGlobal('localStorage', {
-    getItem: (k) => store.get(k) ?? null,
-    setItem: (k, v) => store.set(k, String(v)),
-    removeItem: (k) => store.delete(k),
-  });
+  store = createFakeStorage();
+  vi.stubGlobal('localStorage', store);
 });
 afterEach(() => {
   vi.unstubAllGlobals();

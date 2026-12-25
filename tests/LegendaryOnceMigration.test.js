@@ -9,14 +9,11 @@ import { rosterItemAction } from '../src/engine/RosterInventory.js';
 import { isDuplicateLegendary, ownedLegendaryNames } from '../src/engine/LegendaryOwnership.js';
 import { generateLootChoices } from '../src/engine/LootSystem.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 beforeEach(() => {
-  const storage = new Map();
-  vi.stubGlobal('localStorage', {
-    getItem: (k) => storage.get(k) ?? null,
-    setItem: (k, v) => storage.set(k, v),
-    removeItem: (k) => storage.delete(k),
-  });
+  const storage = createFakeStorage();
+  vi.stubGlobal('localStorage', storage);
 });
 afterEach(() => vi.unstubAllGlobals());
 

@@ -3,25 +3,17 @@ import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js'
 import { RunManager } from '../src/engine/RunManager.js';
 import { generateThirdLordCandidates, getAvailableLords } from '../src/engine/BossRecruitSystem.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const gameData = loadGameData();
 const upgradesData = gameData.metaUpgrades;
 
 // Mock localStorage
-const store = {};
-const localStorageMock = {
-  getItem: vi.fn((key) => store[key] || null),
-  setItem: vi.fn((key, val) => {
-    store[key] = val;
-  }),
-  removeItem: vi.fn((key) => {
-    delete store[key];
-  }),
-};
+const localStorageMock = createFakeStorage();
 vi.stubGlobal('localStorage', localStorageMock);
 
 function clearStore() {
-  for (const key of Object.keys(store)) delete store[key];
+  localStorageMock.clear();
 }
 
 const STARTING_LORDS = new Set(['Edric', 'Sera']);

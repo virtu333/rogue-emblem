@@ -44,6 +44,7 @@ import { SettingsManager, normalizeSettings } from '../src/utils/SettingsManager
 import { strikeFeedback } from '../src/ui/impactFeedback.js';
 import RevivalStoneController from '../src/ui/RevivalStoneController.js';
 import { GridCursorController } from '../src/ui/GridCursorController.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 // A plugin fake that behaves as the device does: impact and notification are felt at once,
 // a selection tick only between selectionStart() and selectionEnd().
@@ -270,16 +271,8 @@ describe('haptic()', () => {
 describe('the Vibration setting', () => {
   let store;
   beforeEach(() => {
-    store = {};
-    vi.stubGlobal('localStorage', {
-      getItem: (k) => store[k] ?? null,
-      setItem: (k, v) => {
-        store[k] = v;
-      },
-      removeItem: (k) => {
-        delete store[k];
-      },
-    });
+    store = createFakeStorage();
+    vi.stubGlobal('localStorage', store);
   });
 
   it('defaults on, validates to a boolean, and round-trips through normalizeSettings', () => {
@@ -290,7 +283,7 @@ describe('the Vibration setting', () => {
     const sm = new SettingsManager();
     expect(sm.getVibration()).toBe(true);
     sm.setVibration(false);
-    expect(JSON.parse(store.emblem_rogue_settings).vibration).toBe(false);
+    expect(JSON.parse(store.getItem('emblem_rogue_settings')).vibration).toBe(false);
     expect(new SettingsManager().getVibration()).toBe(false);
   });
 
@@ -307,7 +300,10 @@ describe('the Vibration setting', () => {
     haptic('heavy');
     expect(plugin.impact).toHaveBeenCalledTimes(2);
     // A saved Off is honoured from the first call after binding.
-    store.emblem_rogue_settings = JSON.stringify({ vibration: false, savedAt: Date.now() + 10 });
+    store.setItem(
+      'emblem_rogue_settings',
+      JSON.stringify({ vibration: false, savedAt: Date.now() + 10 }),
+    );
     bindHapticSettings(new SettingsManager());
     haptic('heavy');
     expect(plugin.impact).toHaveBeenCalledTimes(2);

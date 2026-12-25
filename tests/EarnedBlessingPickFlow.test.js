@@ -88,20 +88,13 @@ import { EARNED_PICK_SAVE_FAILED } from '../src/ui/earnedBlessingPickModel.js';
 import { InputAction } from '../src/utils/InputActions.js';
 import { _resetInputFocus, dispatchInputAction } from '../src/utils/inputFocus.js';
 import { DIFFICULTY_IDS } from '../src/engine/DifficultyEngine.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const data = loadGameData();
 
-const store = {};
+const store = createFakeStorage();
 beforeEach(() => {
-  vi.stubGlobal('localStorage', {
-    getItem: (key) => store[key] ?? null,
-    setItem: (key, val) => {
-      store[key] = String(val);
-    },
-    removeItem: (key) => {
-      delete store[key];
-    },
-  });
+  vi.stubGlobal('localStorage', store);
   vi.mocked(transitionToScene).mockClear();
   vi.mocked(saveServiceRun).mockClear();
   vi.mocked(saveServiceRun).mockImplementation(() => '');

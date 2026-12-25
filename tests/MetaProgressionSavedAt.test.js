@@ -10,29 +10,21 @@ import {
   MetaProgressionManager,
 } from '../src/engine/MetaProgressionManager.js';
 import upgradesData from '../data/metaUpgrades.json';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
-const store = {};
-const localStorageMock = {
-  getItem: vi.fn((key) => (Object.prototype.hasOwnProperty.call(store, key) ? store[key] : null)),
-  setItem: vi.fn((key, val) => {
-    store[key] = String(val);
-  }),
-  removeItem: vi.fn((key) => {
-    delete store[key];
-  }),
-};
+const localStorageMock = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', { value: localStorageMock, writable: true });
 
 const KEY = 'emblem_rogue_slot_1_meta';
 const FLOOR_KEY = 'emblem_rogue_slot_1_meta_clock_floor';
 
 function readSaved() {
-  return JSON.parse(store[KEY]);
+  return JSON.parse(localStorageMock.getItem(KEY));
 }
 
 describe('MetaProgressionManager savedAt hardening', () => {
   beforeEach(() => {
-    for (const key of Object.keys(store)) delete store[key];
+    localStorageMock.clear();
   });
 
   afterEach(() => {
@@ -55,7 +47,7 @@ describe('MetaProgressionManager savedAt hardening', () => {
   });
 
   it('stamps above the CloudSync clock floor when one is recorded', () => {
-    store[FLOOR_KEY] = '900000';
+    localStorageMock.setItem(FLOOR_KEY, '900000');
     const meta = new MetaProgressionManager(upgradesData, KEY);
     vi.useFakeTimers();
     vi.setSystemTime(10_000); // device clock far behind the cloud row
@@ -78,7 +70,7 @@ describe('MetaProgressionManager savedAt hardening', () => {
       milestones: ['beatAct1', 'beatAct2', 'beatAct3'],
       savedAt: Date.now() + 1_000_000,
     };
-    store[KEY] = JSON.stringify(healed);
+    localStorageMock.setItem(KEY, JSON.stringify(healed));
 
     meta.addSupply(20);
     const saved = readSaved();

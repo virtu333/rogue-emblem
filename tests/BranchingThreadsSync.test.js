@@ -12,17 +12,14 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js';
 import { REFUND_FEE } from '../src/utils/constants.js';
 import { loadGameData } from './testData.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const data = loadGameData();
 const KEY = 'bt-sync-test';
 let store;
 beforeEach(() => {
-  store = new Map();
-  vi.stubGlobal('localStorage', {
-    getItem: (k) => store.get(k) ?? null,
-    setItem: (k, v) => store.set(k, String(v)),
-    removeItem: (k) => store.delete(k),
-  });
+  store = createFakeStorage();
+  vi.stubGlobal('localStorage', store);
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -36,7 +33,7 @@ function oldData() {
     return old;
   });
 }
-const disk = () => JSON.parse(store.get(KEY));
+const disk = () => JSON.parse(store.getItem(KEY));
 const reload = (upgrades = data.metaUpgrades) => new MetaProgressionManager(upgrades, KEY);
 
 describe('what an old client sees', () => {
@@ -81,7 +78,7 @@ describe('what an old client sees', () => {
 
 describe('the price rise (balance revision 4)', () => {
   const seedAt3 = (level) =>
-    store.set(
+    store.setItem(
       KEY,
       JSON.stringify({
         balanceRevision: 3,
@@ -117,7 +114,7 @@ describe('the price rise (balance revision 4)', () => {
   });
 
   it('a save already at revision 4 records nothing', () => {
-    store.set(
+    store.setItem(
       KEY,
       JSON.stringify({
         balanceRevision: 4,
@@ -134,7 +131,7 @@ describe('the price rise (balance revision 4)', () => {
 describe('a disk or cloud payload adopted live (balance revision 4)', () => {
   /** A rev-4 session at `localLevel`, then a newer foreign payload lands and the next save adopts it. */
   function adopt({ localLevel, diskRevision, diskLevel }) {
-    store.set(
+    store.setItem(
       KEY,
       JSON.stringify({
         balanceRevision: 4,
@@ -151,7 +148,7 @@ describe('a disk or cloud payload adopted live (balance revision 4)', () => {
       savedAt: Date.now() + 1_000_000,
       purchasedUpgrades: { branching_threads: diskLevel },
     };
-    store.set(KEY, JSON.stringify(foreign));
+    store.setItem(KEY, JSON.stringify(foreign));
     m.addSupply(1); // adopts the newer payload
     return m;
   }

@@ -21,6 +21,7 @@ import {
 } from '../src/utils/inputFocus.js';
 import { loadGameData } from './testData.js';
 import { buttonNamed, installMenuDom, makeEmitter, menuScene, nameOf } from './helpers/menuDom.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const gameData = loadGameData();
 let dom, scene, meta, gameEvents;
@@ -42,12 +43,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   _resetInputFocus();
   dom = installMenuDom(vi);
-  const store = {};
-  vi.stubGlobal('localStorage', {
-    getItem: (key) => store[key] ?? null,
-    setItem: (key, value) => (store[key] = String(value)),
-    removeItem: (key) => delete store[key],
-  });
+  const store = createFakeStorage();
+  vi.stubGlobal('localStorage', store);
   meta = new MetaProgressionManager(gameData.metaUpgrades, 'emblem_rogue_slot_1_meta');
   meta.totalSupply = 1000;
   gameEvents = makeEmitter();

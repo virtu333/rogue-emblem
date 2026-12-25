@@ -15,28 +15,17 @@ import { descentEntryShown, isDescentEnabled, isDescentOnly } from '../src/engin
 import { _resetInputFocus } from '../src/utils/inputFocus.js';
 import { loadGameData } from './testData.js';
 import { installMenuDom, menuScene, press } from './helpers/menuDom.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
-const store = {};
+const store = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: (k) => (Object.hasOwn(store, k) ? store[k] : null),
-    setItem: (k, v) => {
-      store[k] = String(v);
-    },
-    removeItem: (k) => {
-      delete store[k];
-    },
-    key: (i) => Object.keys(store)[i] ?? null,
-    get length() {
-      return Object.keys(store).length;
-    },
-  },
+  value: store,
   configurable: true,
   writable: true,
 });
 let dom;
 beforeEach(() => {
-  for (const k of Object.keys(store)) delete store[k];
+  store.clear();
   _resetInputFocus();
   dom = installMenuDom(vi);
 });

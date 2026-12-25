@@ -1,22 +1,14 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { HintManager } from '../src/engine/HintManager.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 // Mock localStorage
-const store = {};
-const localStorageMock = {
-  getItem: vi.fn((key) => store[key] ?? null),
-  setItem: vi.fn((key, val) => {
-    store[key] = val;
-  }),
-  removeItem: vi.fn((key) => {
-    delete store[key];
-  }),
-};
+const localStorageMock = createFakeStorage();
 Object.defineProperty(globalThis, 'localStorage', { value: localStorageMock, writable: true });
 
 describe('HintManager', () => {
   beforeEach(() => {
-    for (const key of Object.keys(store)) delete store[key];
+    localStorageMock.clear();
     vi.clearAllMocks();
   });
 
@@ -71,7 +63,7 @@ describe('HintManager', () => {
     expect(hm.hasSeen('homebase_intro')).toBe(true);
 
     HintManager.deleteForSlot(1);
-    expect(store['emblem_rogue_slot_1_hints']).toBeUndefined();
+    expect(localStorageMock.getItem('emblem_rogue_slot_1_hints')).toBeNull();
 
     // New instance should have clean state
     const hm2 = new HintManager(1);
@@ -99,13 +91,13 @@ describe('HintManager', () => {
   });
 
   it('handles corrupt JSON in localStorage', () => {
-    store['emblem_rogue_slot_1_hints'] = 'not valid json{{{';
+    localStorageMock.setItem('emblem_rogue_slot_1_hints', 'not valid json{{{');
     const hm = new HintManager(1);
     expect(hm.hasSeen('anything')).toBe(false);
   });
 
   it('handles non-array JSON in localStorage', () => {
-    store['emblem_rogue_slot_1_hints'] = JSON.stringify({ not: 'array' });
+    localStorageMock.setItem('emblem_rogue_slot_1_hints', JSON.stringify({ not: 'array' }));
     const hm = new HintManager(1);
     expect(hm.hasSeen('anything')).toBe(false);
   });
