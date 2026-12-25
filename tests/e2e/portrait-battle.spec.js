@@ -9,6 +9,7 @@ import {
   saveProfile,
   turnPhone,
 } from './portraitHelpers.js';
+import { phoneSizes } from './sizes.js';
 
 // Portrait battles (beta): an upright phone draws the board turned a quarter with the
 // player's side at the bottom; taps, commands and the rotate prompt follow.
@@ -230,11 +231,11 @@ function expectWholeRow(row, names) {
 // each whole, labelled, unbroken and tappable, from a small phone to a large one. End turn
 // takes Wait's place there while no unit menu is open: in the scrolling stack, a tile's
 // terrain pushed it under the fold at 375x667 (playtest 2026-09-26).
-for (const viewport of [
+for (const viewport of phoneSizes([
   { width: 375, height: 667 },
   { width: 390, height: 844 },
   { width: 430, height: 932 },
-]) {
+])) {
   test(`upright rail keeps End turn, Wait, Danger and the tools whole at ${viewport.width}x${viewport.height}`, async ({
     page,
   }) => {

@@ -32,6 +32,7 @@ import {
   safeAreaInsets,
 } from './portraitHelpers.js';
 import { waitForScene, fightArenaBout, openRosterUnit } from './helpers.js';
+import { phoneSizes } from './sizes.js';
 
 const [SE, IPHONE_13] = PORTRAIT_PHONES;
 
@@ -178,7 +179,7 @@ async function expectShopLayout(page, shop, insets) {
     );
 }
 
-for (const viewport of [SE, IPHONE_13]) {
+for (const viewport of phoneSizes([SE, IPHONE_13])) {
   const size = `${viewport.width}x${viewport.height}`;
   const insets = viewport === SE ? null : NOTCH_PORTRAIT;
 
@@ -538,7 +539,7 @@ async function enterRuins(page) {
 const REST = 'Rest — heal everyone, revive one fallen';
 const SCAVENGE = "Scavenge — the ruins' wares (+25%)";
 
-for (const viewport of [SE, IPHONE_13]) {
+for (const viewport of phoneSizes([SE, IPHONE_13])) {
   const size = `${viewport.width}x${viewport.height}`;
   const insets = viewport === SE ? null : NOTCH_PORTRAIT;
 
@@ -668,7 +669,7 @@ for (const viewport of [SE, IPHONE_13]) {
 
 // ── The roster sheet ──
 
-for (const viewport of [SE, IPHONE_13]) {
+for (const viewport of phoneSizes([SE, IPHONE_13])) {
   const size = `${viewport.width}x${viewport.height}`;
 
   test.describe(`upright roster sheet ${size}`, () => {

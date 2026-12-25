@@ -102,6 +102,11 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.e2e-lanes.outputs.matrix) }}
+    # Pull requests test each browser test at one phone size per shape (upright,
+    # sideways; tests/e2e/sizes.js); main tests every size, and an upload's release gate
+    # takes only a main run (tools/releaseGate.js).
+    env:
+      E2E_ONE_SIZE: ${{ github.event_name == 'pull_request' && '1' || '' }}
     steps:
       # The browser lanes never read docs/ (about 380 MB of art sources and review shots,
       # 44% of the tree). A sparse checkout is a blobless partial clone, so its files are

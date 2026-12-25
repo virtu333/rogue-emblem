@@ -36,6 +36,7 @@ import {
   safeAreaInsets,
 } from './portraitHelpers.js';
 import { waitForScene, installSimPad, padTap, openRosterUnit } from './helpers.js';
+import { phoneSizes } from './sizes.js';
 
 const BTN = { A: 0, B: 1, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
 const [SE, IPHONE_13, PRO_MAX] = PORTRAIT_PHONES;
@@ -298,7 +299,7 @@ async function expectHeaderAndBody(page, menu, insets) {
     );
 }
 
-for (const viewport of PORTRAIT_PHONES) {
+for (const viewport of phoneSizes(PORTRAIT_PHONES)) {
   const size = `${viewport.width}x${viewport.height}`;
   // iPhone SE has no notch; the taller phones get the notch and home bar.
   const insets = viewport === SE ? null : NOTCH_PORTRAIT;

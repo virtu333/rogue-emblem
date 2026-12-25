@@ -3,6 +3,7 @@
 // a small confirmed delete, and an empty slot begins a new run.
 import { test, expect } from '@playwright/test';
 import { waitForScene as waitForSceneQuick } from './helpers.js';
+import { phoneSizes } from './sizes.js';
 
 // Asset loading can be slow on a busy machine: allow a full minute per scene.
 async function waitForScene(page, key) {
@@ -286,7 +287,7 @@ async function openPicker(page, { phone, reduceMotion = false }) {
   return errors;
 }
 
-for (const vp of VIEWPORTS) {
+for (const vp of phoneSizes(VIEWPORTS)) {
   test(`all three candles fit without scrolling at ${vp.width}x${vp.height}`, async ({
     browser,
   }) => {

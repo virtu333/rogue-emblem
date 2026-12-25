@@ -29,6 +29,7 @@ import {
   pageErrors,
 } from './portraitHelpers.js';
 import { waitForScene } from './helpers.js';
+import { phoneSizes } from './sizes.js';
 
 const STRESS = {
   id: 'stress',
@@ -115,7 +116,7 @@ const saved = (page) =>
     return { choiceId: state.choiceId ?? null, completed: node.completed, gold: run.gold };
   });
 
-for (const viewport of PORTRAIT_PHONES.slice(0, 2)) {
+for (const viewport of phoneSizes(PORTRAIT_PHONES.slice(0, 2))) {
   const size = `${viewport.width}x${viewport.height}`;
   test.describe(`upright event ${size}`, () => {
     // eslint-disable-next-line no-unused-vars

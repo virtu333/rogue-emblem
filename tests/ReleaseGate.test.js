@@ -95,6 +95,23 @@ describe('release gate', () => {
     }
   });
 
+  it("refuses an upload on a pull request's run, which tests one phone size per spec", () => {
+    const prRun = {
+      ...run(1, '2026-12-25T06:00:00Z', 'completed', 'success'),
+      event: 'pull_request',
+    };
+    const verdict = judgeCommit({ runs: [prRun], jobs: fullJobs, requireBrowserLanes: true });
+    expect(verdict.state).toBe('fail');
+    expect(verdict.message).toMatch(/one phone size/);
+    // The pull request's own validate check (no upload) still accepts it.
+    expect(judgeCommit({ runs: [prRun], jobs: fullJobs }).state).toBe('pass');
+    // A push run on main with every lane passed is what an upload builds.
+    const pushRun = { ...prRun, event: 'push' };
+    expect(judgeCommit({ runs: [pushRun], jobs: fullJobs, requireBrowserLanes: true }).state).toBe(
+      'pass',
+    );
+  });
+
   it('refuses a run whose lane job passed but no browser lane ran', () => {
     const verdict = judgeCommit({
       runs: [run(1, '2026-10-13T06:00:00Z', 'completed', 'success')],

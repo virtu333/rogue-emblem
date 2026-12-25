@@ -34,6 +34,7 @@ import {
   refreshFromSlot,
   savedEvent,
 } from './eventHelpers.js';
+import { phoneSizes } from './sizes.js';
 
 const SIZES = [
   { name: 'desktop 640x480', viewport: { width: 640, height: 480 }, mobile: false },
@@ -41,7 +42,7 @@ const SIZES = [
   { name: 'phone 667x375', viewport: { width: 667, height: 375 }, mobile: true },
 ];
 
-for (const size of SIZES) {
+for (const size of phoneSizes(SIZES)) {
   test.describe(`event pages ${size.name}`, () => {
     test.use({ viewport: size.viewport, hasTouch: size.mobile, isMobile: size.mobile });
     test.describe.configure({ timeout: 150_000 });

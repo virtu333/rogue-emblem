@@ -6,6 +6,7 @@
 // reduced motion and the hand-off to the join ceremony.
 import { test, expect } from '@playwright/test';
 import { waitForBattleState } from './helpers.js';
+import { phoneSizes } from './sizes.js';
 
 // Boot can be slow on a busy machine: wait for the scene generously (this is
 // a readiness wait, not an assertion about the screens).
@@ -449,11 +450,11 @@ test('difficulty banners: locked modes say why, the terms read beneath', async (
   await snap(page, info, 'difficulty-hard');
 });
 
-for (const { width, height, touch, preview } of [
+for (const { width, height, touch, preview } of phoneSizes([
   { width: 667, height: 375, touch: true, preview: true },
   { width: 1000, height: 460, touch: true, preview: false },
   { width: 1280, height: 800, touch: false, preview: false },
-])
+]))
   test.describe(`at ${width}x${height}`, () => {
     test.use({
       viewport: { width, height },

@@ -12,10 +12,11 @@ import {
   phone,
 } from './portraitHelpers.js';
 import { loomCard, routeWithTheEye, scoutPanel } from './seersEyeHelpers.js';
+import { phoneSizes } from './sizes.js';
 
 test.setTimeout(150_000);
 
-for (const viewport of [PORTRAIT_PHONES[0], PORTRAIT_PHONES[1]]) {
+for (const viewport of phoneSizes([PORTRAIT_PHONES[0], PORTRAIT_PHONES[1]])) {
   test.describe(`${viewport.width}x${viewport.height}`, () => {
     const { defaultBrowserType: _browser, ...use } = phone(viewport);
     test.use(use);

@@ -16,6 +16,7 @@ import {
   quietSettings,
   safeAreaInsets,
 } from './portraitHelpers.js';
+import { phoneSizes } from './sizes.js';
 
 // The upright Loom (html.portrait-ui on an upright phone): the act climbs from the
 // party's first knot at the bottom to the Hollow Sun at the top, scrolls vertically,
@@ -116,11 +117,11 @@ function expectVertical(g) {
 // between either is right as long as the loom says which it is doing. Since acts 2-4
 // grew to 10 rows (docs/specs/event-nodes.md §1) a whole act no longer fits even at
 // 430x932 (rows keep a medal and a label's height), so the tallest phone scrolls a little.
-for (const { fit, ...viewport } of [
+for (const { fit, ...viewport } of phoneSizes([
   { width: 430, height: 932, fit: 'either' },
   { width: 390, height: 844, fit: 'either' },
   { width: 375, height: 667, fit: 'scrolls' },
-]) {
+])) {
   test(`${viewport.width}x${viewport.height}: the upright loom and its bottom sheet`, async ({
     page,
   }) => {
@@ -432,7 +433,7 @@ const intersects = (a, b) =>
   Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 &&
   Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
 
-for (const viewport of PORTRAIT_PHONES) {
+for (const viewport of phoneSizes(PORTRAIT_PHONES)) {
   const size = `${viewport.width}x${viewport.height}`;
   test.describe(`upright ${size}, notch and home bar`, () => {
     test.use(uprightPhone(viewport));
@@ -937,7 +938,7 @@ async function expectPinned(page, size, keys) {
   }
 }
 
-for (const viewport of [...LANDSCAPE_PHONES, ...DESKTOPS]) {
+for (const viewport of phoneSizes([...LANDSCAPE_PHONES, ...DESKTOPS])) {
   const size = `${viewport.width}x${viewport.height}`;
   const touch = LANDSCAPE_PHONES.includes(viewport);
   test.describe(`sideways ${size} unchanged`, () => {

@@ -1,5 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { waitForScene } from './helpers.js';
+import { phoneSizes } from './sizes.js';
 test.use({ ...devices['iPhone 13'], viewport: { width: 844, height: 390 } });
 async function boot(page) {
   await page.goto('/?devScene=homebase&mobilePreview=1');
@@ -62,7 +63,9 @@ test('lord unlocks, distinct pair, skill limits and persisted loadout', async ({
   await waitForScene(page, 'DifficultySelect');
   await expect(page.locator('.mu-screen,.mu-launch')).toHaveCount(0);
 });
-for (const width of [640, 667, 844])
+for (const width of phoneSizes([640, 667, 844], {
+  shapeOf: (width) => (width === 640 ? 'desktop' : 'sideways'),
+}))
   test(`home loadout fits ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 640 ? 480 : 375 });
     await boot(page);

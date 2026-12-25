@@ -22,6 +22,7 @@ import {
   openRosterUnit,
   closeRoster,
 } from './helpers.js';
+import { phoneSizes } from './sizes.js';
 
 // A phone: touch, coarse pointer, mobile layout. Each group sets its own viewport.
 test.use({ ...devices['iPhone 13'] });
@@ -338,7 +339,7 @@ async function openTitleReference(page, action) {
   );
 }
 
-for (const viewport of PORTRAIT_VIEWPORTS) {
+for (const viewport of phoneSizes(PORTRAIT_VIEWPORTS)) {
   const size = `${viewport.width}x${viewport.height}`;
   test.describe(`portrait ${size}`, () => {
     test.use({ viewport });

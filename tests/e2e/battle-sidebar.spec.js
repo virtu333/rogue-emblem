@@ -1,10 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { waitForScene } from './helpers.js';
-for (const viewport of [
+import { phoneSizes } from './sizes.js';
+for (const viewport of phoneSizes([
   { width: 844, height: 390 },
   { width: 667, height: 375 },
   { width: 640, height: 480 },
-]) {
+])) {
   test(`compact sidebar preserves commands and terrain at ${viewport.width}x${viewport.height}`, async ({
     page,
   }, info) => {

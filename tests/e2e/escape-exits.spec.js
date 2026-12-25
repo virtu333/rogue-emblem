@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { waitForScene } from './helpers.js';
+import { phoneSizes } from './sizes.js';
 
 test.use({ hasTouch: true, isMobile: true });
 // Every test here loads the game, starts the smoke battle and restarts the scene into the
@@ -62,7 +63,7 @@ const markersInView = (page) =>
 
 // Each width runs as two tests (a fresh battle, then a resumed one), so neither carries
 // both halves' checks after three battle starts.
-for (const width of [667, 844]) {
+for (const width of phoneSizes([667, 844], { shapeOf: () => 'sideways' })) {
   test(`escape exits remain discoverable at ${width}px in a fresh battle`, async ({
     page,
   }, info) => {

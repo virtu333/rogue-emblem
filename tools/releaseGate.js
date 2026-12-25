@@ -5,7 +5,8 @@
 // and still ends green. Such a run is development CI, not release validation, so an
 // upload asks for more than "CI passed": the newest CI run on the exact commit passed
 // AND its browser lanes ran and passed. A pull request's own validate check (no upload)
-// accepts a draft's run.
+// accepts a draft's run. A pull request's run tests one phone size per browser test
+// (E2E_ONE_SIZE, ci.yml); only a push run tests every size, so an upload needs one.
 //
 // Usage (in a workflow, with GH_TOKEN, GITHUB_REPOSITORY and COMMIT set):
 //   node tools/releaseGate.js [--require-browser-lanes]
@@ -74,6 +75,14 @@ export function judgeCommit({ runs, jobs, requireBrowserLanes = false }) {
       url,
     };
   }
+  if (requireBrowserLanes && run.event === 'pull_request') {
+    return {
+      state: 'fail',
+      message:
+        "CI passed on a pull request's run, which tests each browser test at one phone size. An upload needs every size: build a main commit once its run is green.",
+      url,
+    };
+  }
   return { state: 'pass', message: 'CI passed.', url };
 }
 
@@ -124,7 +133,7 @@ async function main(argv) {
     }
     if (verdict.noRun && elapsed >= noRunSeconds) {
       console.log(
-        `::error::No CI run exists for ${commit}. Build a commit CI has run on (main, or a branch with an open pull request).`,
+        `::error::No CI run exists for ${commit}. Build a commit CI has run on (main for an upload, or a branch with an open pull request).`,
       );
       return 1;
     }

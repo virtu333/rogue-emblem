@@ -36,6 +36,7 @@ import {
   pageErrors,
   safeAreaInsets,
 } from './portraitHelpers.js';
+import { phoneSizes } from './sizes.js';
 
 const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148';
@@ -396,7 +397,7 @@ const PHONES = [
   { width: 375, height: 667 },
 ];
 
-for (const phone of PHONES)
+for (const phone of phoneSizes(PHONES))
   test.describe(`upright phone ${phone.width}x${phone.height}`, () => {
     test.use({ viewport: phone, hasTouch: true, userAgent: IPHONE_UA });
 
@@ -744,7 +745,7 @@ async function expectFrameInSafeArea(page, scope, primary) {
   await tappable(primary);
 }
 
-for (const viewport of PORTRAIT_PHONES)
+for (const viewport of phoneSizes(PORTRAIT_PHONES))
   test.describe(`upright shell ${viewport.width}x${viewport.height}`, () => {
     test.use(uprightPhone(viewport));
     // A short phone (375x667) scrolls every long list; taller ones may fit it.

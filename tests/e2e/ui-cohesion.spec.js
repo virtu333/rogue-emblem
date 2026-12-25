@@ -1,5 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { waitForScene, collectErrors } from './helpers.js';
+import { phoneSizes } from './sizes.js';
 test.use({ ...devices['iPhone 13'], viewport: { width: 844, height: 390 } });
 test('route art, dialogue portraits, reference search and settings use touch UI', async ({
   page,
@@ -44,7 +45,7 @@ test('route art, dialogue portraits, reference search and settings use touch UI'
   expect(errors).toEqual([]);
 });
 
-for (const width of [640, 667])
+for (const width of phoneSizes([640, 667], { shapeOf: () => 'sideways' }))
   test(`reference menus and route fit ${width}px landscape`, async ({ page }) => {
     await page.setViewportSize({ width, height: 390 });
     await page.goto('/?devScene=nodemap&preset=battle_smoke&seed=42&mobilePreview=1');
