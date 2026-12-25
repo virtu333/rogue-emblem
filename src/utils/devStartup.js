@@ -598,6 +598,19 @@ export function buildDevStartupRoute(sourceGameData, registry, config) {
 
   const meta = ensureMetaRegistry(registry, gameData, config.preset);
 
+  if (config.sceneKey === 'Survivors') {
+    return {
+      key: 'Survivors',
+      data: {
+        ...baseData,
+        devRoute: true,
+        ...(config.seed != null ? { seed: config.seed } : {}),
+        ...(config.lord ? { lordName: config.lord } : {}),
+        ...(config.autoplay ? { autoplay: true } : {}),
+      },
+    };
+  }
+
   if (
     config.sceneKey === 'HomeBase' ||
     config.sceneKey === 'DifficultySelect' ||

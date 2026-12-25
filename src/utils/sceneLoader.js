@@ -41,6 +41,8 @@ const SCENE_LOADERS = {
   NodeMap: () => import('../scenes/NodeMapScene.js').then((m) => m.NodeMapScene),
   Battle: () => import('../scenes/BattleScene.js').then((m) => m.BattleScene),
   RunComplete: () => import('../scenes/RunCompleteScene.js').then((m) => m.RunCompleteScene),
+  // Darkest Before Dawn, the survivors mode (docs/specs/survivors-mode.md): web only.
+  Survivors: () => import('../scenes/SurvivorsScene.js').then((m) => m.SurvivorsScene),
 };
 // The scenes a player reaches from the title, fetched in the background once the title
 // is up. They are lazy chunks, kept out of the startup bundle so the title shows sooner;

@@ -18,6 +18,9 @@ const DEV_SCENE_ALIASES = {
   lootui: 'Battle',
   // Review route: the run-complete screen for a won run (`&route=` picks the ending).
   victory: 'RunComplete',
+  // Darkest Before Dawn, the survivors mode: every lord open, `&seed=` pins the night,
+  // `&lord=Name` skips the picker, `&autoplay=1` lets the balance bot play it.
+  survivors: 'Survivors',
 };
 const DEV_PRESETS = new Set([
   'fresh',
@@ -178,6 +181,8 @@ export function parseDevStartupConfig(search, options = {}) {
     devTools: parseBool(params.get('devTools')),
     ...(params.get('route') ? { route: params.get('route') } : {}),
     ...(params.get('event') ? { event: params.get('event') } : {}),
+    ...(params.get('lord') ? { lord: params.get('lord') } : {}),
+    ...(parseBool(params.get('autoplay')) ? { autoplay: true } : {}),
     // Event review extras (applyEventPreset): the node's kind, the burdens and contract the run
     // carries, a Dark Omen, and roster additions.
     ...(parsePositiveInt(params.get('act'))
