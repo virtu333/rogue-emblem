@@ -37,5 +37,8 @@ export default defineConfig({
     port: PORT,
     reuseExistingServer: true,
     timeout: 15_000,
+    // Atmosphere off unless a spec opts out (tools/e2eAtmosphere.mjs). A dev server
+    // you started yourself and reuse here has it on: tests pass either way, slower.
+    env: { E2E_ATMOSPHERE: 'off' },
   },
 });

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { buildAudioAssets } from './tools/buildAudioAssets.mjs';
 import { resolveBuildStamp } from './tools/build/buildStamp.mjs';
 import { VitePWA } from 'vite-plugin-pwa';
+import { e2eAtmospherePlugin } from './tools/e2eAtmosphere.mjs';
 import {
   HASHED_BUILD_OUTPUT,
   PRECACHE_GLOB_PATTERNS,
@@ -66,6 +67,8 @@ export default defineConfig((env) => ({
     : undefined,
   publicDir: 'public',
   plugins: [
+    // Browser tests only: Atmosphere off unless a spec opts out (tools/e2eAtmosphere.mjs).
+    e2eAtmospherePlugin(),
     {
       name: 'versioned-audio-dev',
       configResolved(config) {
