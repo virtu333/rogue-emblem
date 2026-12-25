@@ -30,6 +30,7 @@ import {
   quietSettings,
 } from './portraitHelpers.js';
 import { IN_ANSWERED, IN_SPOKEN, openRoute, selectNode } from './riteHelpers.js';
+import { phoneSizes } from './sizes.js';
 
 test.setTimeout(150_000);
 
@@ -133,7 +134,7 @@ const floatingLines = (page) =>
 const overlaps = (a, b) =>
   a && b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
-for (const vp of PORTRAIT_PHONES.slice(0, 2)) {
+for (const vp of phoneSizes(PORTRAIT_PHONES.slice(0, 2))) {
   const size = `${vp.width}x${vp.height}`;
   test.describe(`upright ${size}`, () => {
     // eslint-disable-next-line no-unused-vars

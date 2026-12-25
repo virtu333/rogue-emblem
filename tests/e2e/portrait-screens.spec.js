@@ -47,6 +47,7 @@ import {
   expectInsideSafeArea,
   pageErrors,
 } from './portraitHelpers.js';
+import { phoneSizes } from './sizes.js';
 
 /** phone() for a describe group (a group cannot switch the browser type). */
 function upright(viewport) {
@@ -139,7 +140,7 @@ function titleArt(page) {
 }
 
 // ── 1-3. Title ──────────────────────────────────────────────────────────────
-for (const vp of PORTRAIT_PHONES) {
+for (const vp of phoneSizes(PORTRAIT_PHONES)) {
   test.describe(`title upright ${sizeOf(vp)}`, () => {
     test.use(upright(vp));
 
@@ -334,7 +335,7 @@ async function openSlots(page, kinds) {
   return menu;
 }
 
-for (const vp of PORTRAIT_PHONES) {
+for (const vp of phoneSizes(PORTRAIT_PHONES)) {
   test.describe(`save slots upright ${sizeOf(vp)}`, () => {
     test.use(upright(vp));
 
@@ -433,7 +434,7 @@ function authLayout(page) {
   });
 }
 
-for (const vp of PORTRAIT_PHONES) {
+for (const vp of phoneSizes(PORTRAIT_PHONES)) {
   test.describe(`auth gate upright ${sizeOf(vp)}`, () => {
     test.use(upright(vp));
 
@@ -519,7 +520,7 @@ function wholeRows(page) {
   });
 }
 
-for (const vp of PORTRAIT_PHONES) {
+for (const vp of phoneSizes(PORTRAIT_PHONES)) {
   test.describe(`army upgrades upright ${sizeOf(vp)}`, () => {
     test.use(upright(vp));
 
@@ -658,7 +659,7 @@ async function openReference(page, action) {
   await page.evaluate(() => document.fonts.ready);
 }
 
-for (const vp of PORTRAIT_PHONES.slice(0, 2)) {
+for (const vp of phoneSizes(PORTRAIT_PHONES.slice(0, 2))) {
   test.describe(`compendium upright ${sizeOf(vp)}`, () => {
     test.use(upright(vp));
     // A save that has met the Rapier and Iron Sword: the Compendium shows unmet entries as "???".
@@ -831,7 +832,7 @@ test.describe('help and how to play upright', () => {
 });
 
 // ── 13-15. Settings, Pause, Run records ─────────────────────────────────────
-for (const vp of PORTRAIT_PHONES) {
+for (const vp of phoneSizes(PORTRAIT_PHONES)) {
   test.describe(`settings upright ${sizeOf(vp)}`, () => {
     test.use(upright(vp));
 
@@ -872,7 +873,7 @@ async function openBattle(page) {
   await page.waitForFunction(() => window.__sceneState?.battle?.state === 'PLAYER_IDLE');
 }
 
-for (const vp of PORTRAIT_PHONES.slice(0, 2)) {
+for (const vp of phoneSizes(PORTRAIT_PHONES.slice(0, 2))) {
   test.describe(`pause upright ${sizeOf(vp)}`, () => {
     test.use(upright(vp));
 

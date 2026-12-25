@@ -1,9 +1,10 @@
 import { test, expect, devices } from '@playwright/test';
 import { waitForScene } from './helpers.js';
+import { phoneSizes } from './sizes.js';
 
 test.use({ ...devices['iPhone 13'] });
 
-for (const width of [667, 844]) {
+for (const width of phoneSizes([667, 844], { shapeOf: () => 'sideways' })) {
   for (const input of ['touch', 'mouse']) {
     test(`Compendium isolates ${input} from the title at ${width}px and restores controls`, async ({
       page,

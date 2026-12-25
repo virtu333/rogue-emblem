@@ -3,6 +3,7 @@
 // (no ellipsis) and the band spans the battlefield rather than the letterbox.
 import { test, expect } from '@playwright/test';
 import { waitForScene as waitForSceneQuick } from './helpers.js';
+import { phoneSizes } from './sizes.js';
 
 // Asset loading can be slow on a busy machine: allow a full minute per scene.
 async function waitForScene(page, key) {
@@ -109,7 +110,7 @@ function measureCards(kinds) {
   };
 }
 
-for (const vp of VIEWPORTS) {
+for (const vp of phoneSizes(VIEWPORTS)) {
   test(`band cards frame busts and kickers at ${vp.width}x${vp.height}`, async ({ browser }) => {
     const context = await browser.newContext({
       viewport: { width: vp.width, height: vp.height },
@@ -332,7 +333,7 @@ function auditFullestCards() {
     return out;
   };
 }
-for (const vp of VIEWPORTS.filter((v) => v.phone)) {
+for (const vp of phoneSizes(VIEWPORTS.filter((v) => v.phone))) {
   test(`fullest level, rite and join cards read in full at ${vp.width}x${vp.height}`, async ({
     browser,
   }) => {

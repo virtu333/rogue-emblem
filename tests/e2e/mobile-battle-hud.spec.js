@@ -1,6 +1,7 @@
 import { test, expect, devices } from '@playwright/test';
 import { waitForGame, waitForScene } from './helpers.js';
 import { placeInLine } from './boardSetup.js';
+import { phoneSizes } from './sizes.js';
 
 test.use({ ...devices['iPhone 13'], viewport: { width: 844, height: 390 } });
 
@@ -373,11 +374,11 @@ test('end-turn prompt locates a ready unit without spending its action, then the
 // (Guidance Full keeps a greyed Attack row). It is pinned in the fixed dock beside a
 // compact Danger; the list keeps the canvas order, primary first, and scrolls the rest.
 // 667x375 (iPhone SE 2nd gen) is the smallest supported landscape; 568x320 is a margin.
-for (const viewport of [
+for (const viewport of phoneSizes([
   { width: 844, height: 390 },
   { width: 667, height: 375 },
   { width: 568, height: 320 },
-]) {
+])) {
   test(`Wait is pinned in view in a six-command menu at ${viewport.width}x${viewport.height}`, async ({
     page,
   }) => {
@@ -515,11 +516,11 @@ for (const viewport of [
 // Playtest 2026-09-26: Edric stood on an intact village and the rail offered
 // Attack/Equip/Wait with no Visit; only Waiting revealed that ending the action visits.
 // The pinned Wait now says so in one quiet line, sized so the dock keeps its row.
-for (const viewport of [
+for (const viewport of phoneSizes([
   { width: 844, height: 390 },
   { width: 667, height: 375 },
   { width: 568, height: 320 },
-]) {
+])) {
   test(`Wait notes the village visit at ${viewport.width}x${viewport.height}`, async ({ page }) => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -619,11 +620,11 @@ for (const viewport of [
 // Battle details opens as a panel over the map, left of the side rail (the upright rail
 // pushed it off screen, playtest 2026-09-26). In landscape it stays on screen, beside
 // the rail and clear of it, and the rail's controls stay reachable.
-for (const viewport of [
+for (const viewport of phoneSizes([
   { width: 844, height: 390 },
   { width: 667, height: 375 },
   { width: 568, height: 320 },
-]) {
+])) {
   test(`Battle details stays on screen beside the rail at ${viewport.width}x${viewport.height}`, async ({
     page,
   }) => {

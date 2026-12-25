@@ -5,6 +5,7 @@
 // landscape phones.
 import { test, expect } from '@playwright/test';
 import { waitForGame, waitForScene, collectErrors } from './helpers.js';
+import { phoneSizes } from './sizes.js';
 
 const SIZES = [
   { name: 'desktop 640x480', viewport: { width: 640, height: 480 }, mobile: false },
@@ -79,7 +80,7 @@ async function reenterFromRoute(page, chosenLine) {
   await page.getByRole('button', { name: 'Return to ruins', exact: true }).click();
 }
 
-for (const size of SIZES) {
+for (const size of phoneSizes(SIZES)) {
   test.describe(`ruins choice ${size.name}`, () => {
     test.use({ viewport: size.viewport, hasTouch: size.mobile, isMobile: size.mobile });
 

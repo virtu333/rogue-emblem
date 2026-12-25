@@ -1,5 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { waitForGame, waitForScene } from './helpers.js';
+import { phoneSizes } from './sizes.js';
 
 test.use({ ...devices['iPhone 13'], viewport: { width: 844, height: 390 } });
 async function boot(page, query = '') {
@@ -292,7 +293,7 @@ test('terrain advantages update on touch without persistent tutorial copy', asyn
     await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
 });
 
-for (const width of [844, 667])
+for (const width of phoneSizes([844, 667], { shapeOf: () => 'sideways' }))
   test(`ice effect stays readable at ${width}px without pushing idle commands out of view`, async ({
     page,
   }) => {

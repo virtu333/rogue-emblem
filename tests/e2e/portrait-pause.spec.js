@@ -30,6 +30,7 @@ import {
   pageErrors,
 } from './portraitHelpers.js';
 import { waitForScene } from './helpers.js';
+import { phoneSizes } from './sizes.js';
 
 const sizeOf = (vp) => `${vp.width}x${vp.height}`;
 
@@ -194,7 +195,7 @@ async function expectWholePause(page, { blessings, safeArea = true }) {
   return pause;
 }
 
-for (const vp of PORTRAIT_PHONES.slice(0, 2)) {
+for (const vp of phoneSizes(PORTRAIT_PHONES.slice(0, 2))) {
   test.describe(`pause at its fullest upright ${sizeOf(vp)}`, () => {
     test.use(phone(vp));
 

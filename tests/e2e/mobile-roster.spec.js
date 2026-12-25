@@ -6,6 +6,7 @@ import {
   openRosterUnit,
   closeRoster,
 } from './helpers.js';
+import { phoneSizes } from './sizes.js';
 test.use({ ...devices['iPhone 13'], viewport: { width: 667, height: 375 } });
 async function roster(page) {
   await page.goto('/?devScene=nodemap&preset=battle_smoke&seed=42');
@@ -297,10 +298,10 @@ test('a heal in the convoy is used on the chosen unit without withdrawing it', a
   expect(after).toEqual({ hp: 11, carried: false, stored: false });
 });
 
-for (const viewport of [
+for (const viewport of phoneSizes([
   { width: 640, height: 480 },
   { width: 390, height: 844 },
-])
+]))
   test(`Gaspar’s wry personality, traits and Measured Step fit at ${viewport.width}x${viewport.height}`, async ({
     page,
   }) => {

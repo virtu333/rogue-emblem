@@ -3,6 +3,7 @@
 import { test, expect, devices } from '@playwright/test';
 import { waitForScene } from './helpers.js';
 import { emulateSafeArea, expectWholeInViewport, NOTCH_LANDSCAPE } from './portraitHelpers.js';
+import { phoneSizes } from './sizes.js';
 
 async function openDifficulty(page, { won = true } = {}) {
   await page.goto('/?devScene=homebase&mobilePreview=1');
@@ -130,11 +131,11 @@ test.describe('phone', () => {
 // pair, Army upgrades, New Game+, Knots, Confirm). Failure: on a phone held sideways the row
 // ran past the screen's edge, Confirm cut on an iPhone 13 (its notch's safe areas) and gone
 // altogether at 568x320, where the player could not start the run.
-for (const [width, height, insets] of [
+for (const [width, height, insets] of phoneSizes([
   [844, 390, NOTCH_LANDSCAPE],
   [667, 375, null],
   [568, 320, null],
-])
+]))
   test(`every difficulty control stays on a ${width}x${height} phone held sideways, NG+ and Knots open`, async ({
     browser,
   }) => {
@@ -169,10 +170,10 @@ for (const [width, height, insets] of [
     await context.close();
   });
 
-for (const [width, height, label] of [
+for (const [width, height, label] of phoneSizes([
   [640, 480, 'desktop 640x480'],
   [390, 844, 'upright phone'],
-])
+]))
   test(`the picker fits the ${label}`, async ({ browser }) => {
     const context = await browser.newContext(
       width < height

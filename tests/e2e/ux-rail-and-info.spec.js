@@ -6,6 +6,7 @@
 // - ⓘ + press-and-hold explain roster cards; the hold gesture is taught once.
 import { test, expect } from '@playwright/test';
 import { waitForScene as waitForSceneQuick, openRosterUnit } from './helpers.js';
+import { phoneSizes } from './sizes.js';
 
 test.setTimeout(150000);
 
@@ -53,7 +54,7 @@ async function bootBattle(page, { phone = true } = {}) {
   return errors;
 }
 
-for (const viewport of PHONES) {
+for (const viewport of phoneSizes(PHONES)) {
   test(`rail: Danger is docked and the largest menu reads first-action-first at ${viewport.width}x${viewport.height}`, async ({
     browser,
   }) => {

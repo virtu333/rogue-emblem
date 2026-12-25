@@ -17,6 +17,7 @@ import {
   openRosterUnit,
   closeRoster,
 } from './helpers.js';
+import { phoneSizes } from './sizes.js';
 
 const VIEWPORTS = [
   { name: 'desktop-1280x800', width: 1280, height: 800, phone: false },
@@ -220,7 +221,7 @@ async function checkLayout(page, vp, menu) {
 
 test.describe.configure({ timeout: 90_000 });
 
-for (const vp of VIEWPORTS) {
+for (const vp of phoneSizes(VIEWPORTS)) {
   test.describe(vp.name, () => {
     test.use({
       viewport: { width: vp.width, height: vp.height },

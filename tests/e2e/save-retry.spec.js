@@ -1,5 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { openDevBattle, quietSettings } from './portraitHelpers.js';
+import { phoneSizes } from './sizes.js';
 
 async function fixture(page) {
   await quietSettings(page);
@@ -111,10 +112,10 @@ test('Save & Exit flushes then offers Stay or an explicit unsaved exit', async (
   ).toBe(true);
 });
 
-for (const viewport of [
+for (const viewport of phoneSizes([
   { width: 844, height: 390 },
   { width: 390, height: 844 },
-]) {
+])) {
   test(`phone ${viewport.width}x${viewport.height} dialog and pill fit and hide the HUD`, async ({
     browser,
   }) => {

@@ -5,6 +5,7 @@
 // picker) and fit at the design size and on landscape phones.
 import { test, expect } from '@playwright/test';
 import { waitForGame, waitForScene, collectErrors } from './helpers.js';
+import { phoneSizes } from './sizes.js';
 
 const SIZES = [
   { name: 'desktop 640x480', viewport: { width: 640, height: 480 }, mobile: false },
@@ -14,7 +15,7 @@ const SIZES = [
 
 const fits = (locator) => locator.evaluate((e) => e.scrollWidth <= e.clientWidth + 1);
 
-for (const size of SIZES) {
+for (const size of phoneSizes(SIZES)) {
   test.describe(`shop comparison ${size.name}`, () => {
     test.use({ viewport: size.viewport, hasTouch: size.mobile, isMobile: size.mobile });
 

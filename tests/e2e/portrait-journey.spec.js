@@ -38,6 +38,7 @@ import {
   tapTile,
   turnPhone,
 } from './portraitHelpers.js';
+import { phoneSizes } from './sizes.js';
 
 // Compact battle-rail commands at >= 38 px are accepted by the owner
 // (mobile-battle-hud.spec.js); everything else is held to 44.
@@ -305,7 +306,7 @@ function savedRunHolds(page, name) {
   }, name);
 }
 
-for (const viewport of [PORTRAIT_PHONES[0], PORTRAIT_PHONES[1]]) {
+for (const viewport of phoneSizes([PORTRAIT_PHONES[0], PORTRAIT_PHONES[1]])) {
   test.describe(`${viewport.width}x${viewport.height}`, () => {
     test.use(phone(viewport));
 

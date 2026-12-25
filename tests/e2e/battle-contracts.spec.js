@@ -1,4 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
+import { phoneSizes } from './sizes.js';
 const phone = { ...devices['iPhone SE'], viewport: { width: 667, height: 375 } };
 delete phone.defaultBrowserType;
 
@@ -408,7 +409,7 @@ const TRADE_LAYOUTS = [
   { name: 'desktop 640×480', width: 640, height: 480, mobile: false },
   { name: 'desktop 1280×800', width: 1280, height: 800, mobile: false },
 ];
-for (const layout of TRADE_LAYOUTS) {
+for (const layout of phoneSizes(TRADE_LAYOUTS)) {
   test.describe(`battle trade layout ${layout.name}`, () => {
     test.use(
       layout.mobile

@@ -24,6 +24,7 @@ import {
   quietSettings,
   tileOnScreen,
 } from './portraitHelpers.js';
+import { phoneSizes } from './sizes.js';
 
 test.setTimeout(90_000);
 
@@ -120,7 +121,7 @@ const rallyState = (page) =>
     paused: Boolean(window.__rallyScene.pauseOverlay?.visible),
   }));
 
-for (const [name, use, touch] of VIEWPORTS) {
+for (const [name, use, touch] of phoneSizes(VIEWPORTS)) {
   test.describe(name, () => {
     test.use(use);
 

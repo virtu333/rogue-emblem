@@ -44,6 +44,7 @@ import {
   quietSettings,
   safeAreaInsets,
 } from './portraitHelpers.js';
+import { phoneSizes } from './sizes.js';
 
 test.setTimeout(150_000);
 
@@ -195,7 +196,7 @@ function expectStacked(b, label, insets) {
 
 // ── Upright phones ──────────────────────────────────────────────────────
 
-for (const viewport of PORTRAIT_PHONES) {
+for (const viewport of phoneSizes(PORTRAIT_PHONES)) {
   const size = `${viewport.width}x${viewport.height}`;
   test.describe(`upright ${size}`, () => {
     test.use(device(viewport));
@@ -1449,7 +1450,7 @@ const MAIN = {
   },
 };
 
-for (const vp of LANDSCAPE) {
+for (const vp of phoneSizes(LANDSCAPE)) {
   const size = `${vp.width}x${vp.height}`;
   test.describe(`landscape ${size} unchanged`, () => {
     test.use(

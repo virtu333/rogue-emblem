@@ -25,8 +25,9 @@ import {
   pageErrors,
 } from './portraitHelpers.js';
 import { bootEvent, chooseThrough, enterNode, savedEvent } from './eventHelpers.js';
+import { phoneSizes } from './sizes.js';
 
-for (const viewport of PORTRAIT_PHONES.slice(0, 2)) {
+for (const viewport of phoneSizes(PORTRAIT_PHONES.slice(0, 2))) {
   const size = `${viewport.width}x${viewport.height}`;
   test.describe(`upright event pages ${size}`, () => {
     // eslint-disable-next-line no-unused-vars

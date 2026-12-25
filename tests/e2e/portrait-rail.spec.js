@@ -16,6 +16,7 @@ import {
   phone as phoneContext,
   quietSettings,
 } from './portraitHelpers.js';
+import { phoneSizes } from './sizes.js';
 
 // phone() spreads a device descriptor whose defaultBrowserType would force a new worker
 // inside a describe group; the lane runs Chromium either way.
@@ -270,7 +271,7 @@ function railSettled(page, quietMs = 400) {
   );
 }
 
-for (const viewport of PORTRAIT_PHONES) {
+for (const viewport of phoneSizes(PORTRAIT_PHONES)) {
   const size = `${viewport.width}x${viewport.height}`;
 
   test.describe(`upright ${size}`, () => {
@@ -969,7 +970,7 @@ test.describe('deployment upright', () => {
 });
 
 test.describe('prologue note upright', () => {
-  for (const viewport of PORTRAIT_PHONES.slice(0, 2)) {
+  for (const viewport of phoneSizes(PORTRAIT_PHONES.slice(0, 2))) {
     test.describe(`${viewport.width}x${viewport.height}`, () => {
       test.use(phone(viewport));
       test('the note spans the map above the rail, never over it', async ({ page }) => {
@@ -1391,7 +1392,7 @@ test.describe('input lifecycle', () => {
 });
 
 // Landscape phones and desktops: every rule added for the upright rail stays inert.
-for (const viewport of LANDSCAPE_PHONES) {
+for (const viewport of phoneSizes(LANDSCAPE_PHONES)) {
   test.describe(`landscape ${viewport.width}x${viewport.height}`, () => {
     test.use(phone(viewport));
 

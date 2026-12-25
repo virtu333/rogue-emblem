@@ -3,6 +3,7 @@
 // landscape and desktop. Captures feed docs/art-direction/gameplay/traits-v2/.
 import { test, expect } from '@playwright/test';
 import { waitForScene } from './helpers.js';
+import { phoneSizes } from './sizes.js';
 
 const SHOTS = process.env.TRAITS_V2_SHOTS || null;
 const VIEWPORTS = [
@@ -30,7 +31,7 @@ async function bootNodeMap(page) {
   }
 }
 
-for (const vp of VIEWPORTS) {
+for (const vp of phoneSizes(VIEWPORTS)) {
   test.describe(`traits v2 at ${vp.label}`, () => {
     test.use({ viewport: { width: vp.width, height: vp.height } });
 

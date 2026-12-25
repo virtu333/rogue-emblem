@@ -9,6 +9,7 @@ import {
   phone as phoneContext,
   quietSettings,
 } from './portraitHelpers.js';
+import { phoneSizes } from './sizes.js';
 
 // phone() spreads a device descriptor whose defaultBrowserType would force a new worker
 // inside a describe group; the lane runs Chromium either way.
@@ -108,7 +109,7 @@ async function formation(page) {
   await expectPortraitUi(page);
 }
 
-for (const size of [PORTRAIT_PHONES[0], PORTRAIT_PHONES[1]]) {
+for (const size of phoneSizes([PORTRAIT_PHONES[0], PORTRAIT_PHONES[1]])) {
   test.describe(`Formation inspection upright ${size.width}x${size.height}`, () => {
     test.use(phone(size));
 

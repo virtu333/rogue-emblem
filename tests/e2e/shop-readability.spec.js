@@ -6,9 +6,10 @@ import {
   openRosterUnit,
   closeRoster,
 } from './helpers.js';
+import { phoneSizes } from './sizes.js';
 
 test.use({ ...devices['iPhone 13'] });
-for (const width of [667, 844]) {
+for (const width of phoneSizes([667, 844], { shapeOf: () => 'sideways' })) {
   test.describe(`shop ${width}`, () => {
     test.use({ viewport: { width, height: 390 } });
     test('read details, buy, sell, forge, return from roster/map, and rotate', async ({ page }) => {
