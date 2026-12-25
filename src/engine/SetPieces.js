@@ -9,7 +9,7 @@
 //                   parBonus?, variants[] }
 //   variant       { id, mirror?, map (AuthoredMap grammar), playerSpawns[], enemies[], waves?,
 //                   vigil? }
-//   enemy slot    { col, row, classes, level?, captain?: { name }, aiMode?, hold?, weapon?,
+//   enemy slot    { col, row, classes, level?, captain?: { name, epithet? }, aiMode?, hold?, weapon?,
 //                   minRung?, minAct?, id?, name?, target? }
 //   boss slot     { col, row, boss: true, aiMode?, weapon? }
 //   wave          { turn, spawns[]: { col, row, classes, level?, aiMode?, minRung?, minAct? } }
@@ -77,6 +77,8 @@ export const SET_PIECE_FINAL_MAP_BOUNDS = Object.freeze({ ...SET_PIECE_MAP_BOUND
 export const SET_PIECE_TEXT_LIMITS = Object.freeze({ title: 30, lore: 140 });
 /** A named unit's name (a captain's, a slot's `name`). */
 const UNIT_NAME_MAX = 24;
+/** A captain's epithet: the line under its name on its encounter card. */
+export const CAPTAIN_EPITHET_MAX = 32;
 /** Move types a player spawn must suit (fliers stand anywhere). */
 const PLAYER_SPAWN_MOVE_TYPES = ['Infantry', 'Armored', 'Cavalry'];
 /** Acts a set piece may be fought in (and its class tables and `minAct` gates may name). */
@@ -130,6 +132,25 @@ export function hasBossSlot(piece) {
   return (Array.isArray(piece?.variants) ? piece.variants : []).some(
     (variant) => Array.isArray(variant?.enemies) && variant.enemies.some((s) => s?.boss === true),
   );
+}
+
+/**
+ * Captains that open their fight on an encounter card: every captain a set piece gives an
+ * `epithet`, once per name, as `{ name, epithet }` (the shape of a boss definition, so a
+ * card reads it as one). A captain with no epithet has no card.
+ */
+export function setPieceCaptainDefinitions(data) {
+  const byName = new Map();
+  for (const piece of setPieceList(data))
+    for (const variant of Array.isArray(piece?.variants) ? piece.variants : [])
+      for (const slot of Array.isArray(variant?.enemies) ? variant.enemies : []) {
+        const name = slot?.captain?.name;
+        const epithet = slot?.captain?.epithet;
+        if (typeof name !== 'string' || !name.trim()) continue;
+        if (typeof epithet !== 'string' || !epithet.trim()) continue;
+        if (!byName.has(name)) byName.set(name, { name, epithet: epithet.trim() });
+      }
+  return [...byName.values()];
 }
 
 /** The set piece id a battle config was built from, or null for any other map. */
@@ -522,6 +543,8 @@ export function validateSetPiecesConfig(config, data = {}) {
   const classByName = new Map(classes.map((c) => [c?.name, c]));
   const weaponNames = new Set((data.weapons || []).map((w) => w?.name));
   const ids = new Set();
+  // One captain, one epithet: a name met in two halls reads the same on both cards.
+  const captainEpithets = new Map();
 
   const checkClasses = (where, classesField) => {
     const lists = Array.isArray(classesField)
@@ -787,8 +810,23 @@ export function validateSetPiecesConfig(config, data = {}) {
             !slot.captain.name.trim()
           )
             err(ew, 'captain must be { name }');
-          else if (slot.captain.name.length > UNIT_NAME_MAX)
-            err(ew, `captain.name is over ${UNIT_NAME_MAX} characters`);
+          else {
+            if (slot.captain.name.length > UNIT_NAME_MAX)
+              err(ew, `captain.name is over ${UNIT_NAME_MAX} characters`);
+            for (const key of Object.keys(slot.captain))
+              if (key !== 'name' && key !== 'epithet')
+                err(ew, `captain has an unknown key "${key}"`);
+            const epithet = slot.captain.epithet;
+            if (epithet !== undefined && (typeof epithet !== 'string' || !epithet.trim()))
+              err(ew, 'captain.epithet must be a non-empty string');
+            else if (epithet !== undefined && epithet.length > CAPTAIN_EPITHET_MAX)
+              err(ew, `captain.epithet is over ${CAPTAIN_EPITHET_MAX} characters`);
+            const seen = captainEpithets.get(slot.captain.name);
+            if (seen !== undefined && seen.epithet !== epithet)
+              err(ew, `captain "${slot.captain.name}" has another epithet at ${seen.where}`);
+            else if (seen === undefined)
+              captainEpithets.set(slot.captain.name, { epithet, where: ew });
+          }
           if (slot.minRung !== undefined || slot.minAct !== undefined)
             err(ew, 'a captain is always in play (no minRung or minAct)');
           if (slot.hold !== undefined) err(ew, 'a captain never holds in a pack');

@@ -9,6 +9,7 @@
 import regions from '../../data/regions.json';
 import framing from './ceremonyPortraitFraming.json';
 import { sentenceTitle } from '../engine/DeedTitles.js';
+import { setPieceCaptainDefinitions } from '../engine/SetPieces.js';
 import { victoryShadowText } from './eclipseContent.js';
 import { actLabel, romanNumeral } from '../utils/actNames.js';
 
@@ -73,6 +74,26 @@ export function findBossDefinition(enemiesData, name, extra = []) {
 export function bossEpithet(enemiesData, name, extra = []) {
   const epithet = findBossDefinition(enemiesData, name, extra)?.epithet;
   return typeof epithet === 'string' && epithet.trim() ? epithet.trim() : '';
+}
+
+/**
+ * Whether a fresh battle opens on its boss's encounter card: a boss or elite node's
+ * boss always, and anywhere else only a boss that has a card of its own (a set piece's
+ * captain with an epithet, `cardBosses`: the Iron Guardian in its event battle).
+ */
+export function opensOnBossCard({ isBossBattle, bossName, cardBosses = [] }) {
+  if (typeof bossName !== 'string' || !bossName) return false;
+  if (isBossBattle) return true;
+  return (Array.isArray(cardBosses) ? cardBosses : []).some((def) => def?.name === bossName);
+}
+
+/** The same question for a battle scene, read from its boss and the game's set pieces. */
+export function battleOpensOnBossCard(scene) {
+  return opensOnBossCard({
+    isBossBattle: Boolean(scene?.isBoss),
+    bossName: scene?._bossName,
+    cardBosses: setPieceCaptainDefinitions(scene?.gameData?.setPieces),
+  });
 }
 
 /** The Entity has no words: no name card, no name on the bar. */

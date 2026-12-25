@@ -55,6 +55,23 @@ const pointer = (node) =>
 describe('CeremonyController — boss encounter card', () => {
   const rider = { name: 'Dark Rider', className: 'Dark Knight', isBoss: true, faction: 'enemy' };
 
+  it('a set piece captain with a card reads its epithet from the set pieces (the Iron Guardian)', () => {
+    const c = new CeremonyController(makeScene());
+    void c.showBossIntro({
+      unit: {
+        name: 'The Iron Guardian',
+        className: 'Iron Guardian',
+        isBoss: true,
+        faction: 'enemy',
+      },
+      actId: 'act2',
+    });
+    const card = layers()[0];
+    expect(card.querySelector('.ce-boss-name').textContent).toBe('The Iron Guardian');
+    expect(card.querySelector('.ce-boss-epithet').textContent).toBe('Keeper of the Buried Hall');
+    expect(card.querySelector('.ce-kicker').textContent).toBe('Act II · Iron Guardian');
+  });
+
   it('shows NAME, epithet and act·class over the map frame, blocking until it times out', async () => {
     const scene = makeScene();
     const c = new CeremonyController(scene);

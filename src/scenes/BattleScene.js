@@ -451,7 +451,7 @@ import { CeremonyController } from '../ui/CeremonyController.js';
 import { ReinforcementPresenter } from '../ui/ReinforcementPresenter.js';
 import { createStatusBadge, STATUS_BADGE_SPACING } from '../ui/StatusBadges.js';
 import { BossPresenceController } from '../ui/BossPresenceController.js';
-import { noticeTone, shouldShowFelled } from '../ui/ceremonyContent.js';
+import { battleOpensOnBossCard, noticeTone, shouldShowFelled } from '../ui/ceremonyContent.js';
 import { ProcBannerController } from '../ui/ProcBannerController.js';
 import {
   splitStrikeActivations,
@@ -2519,7 +2519,7 @@ export class BattleScene extends Phaser.Scene {
     if (this._resumeCheckpoint) return;
     // Back from the formation's Roster: the card was shown when the battle was entered.
     if (this._formationReturn) return;
-    if (!this.isBoss || !this._bossName || !this.runManager) return;
+    if (!this.runManager || !battleOpensOnBossCard(this)) return;
     try {
       await this._getCeremonies().showBossIntro({
         unit: (this.enemyUnits || []).find((unit) => unit.isBoss),
