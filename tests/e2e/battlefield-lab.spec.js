@@ -1,6 +1,9 @@
 import { test, expect, devices } from '@playwright/test';
-import { waitForGame, waitForScene } from './helpers.js';
+import { keepAtmosphere, waitForGame, waitForScene } from './helpers.js';
 import { phoneSizes } from './sizes.js';
+
+// About the lighting, weather and colour grade: keep the game's Atmosphere setting.
+test.beforeEach(({ page }) => keepAtmosphere(page));
 
 test.use({ ...devices['iPhone 13'], viewport: { width: 844, height: 390 } });
 async function boot(page, query = '') {

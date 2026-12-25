@@ -1,5 +1,8 @@
 import { test, expect } from '@playwright/test';
-import { waitForGame, waitForScene } from './helpers.js';
+import { keepAtmosphere, waitForGame, waitForScene } from './helpers.js';
+
+// About the lighting, weather and colour grade: keep the game's Atmosphere setting.
+test.beforeEach(({ page }) => keepAtmosphere(page));
 
 // Desktop battlefield parity, act moods (Atmosphere setting) and the restyled HUD.
 test.use({ viewport: { width: 960, height: 720 } });

@@ -3,7 +3,10 @@
 // leak effect objects, or leave a unit off its tile, tinted, scaled or mid-pose, even
 // when a strike is cut short by a rewind or a scene shutdown.
 import { test, expect, devices } from '@playwright/test';
-import { waitForScene } from './helpers.js';
+import { keepAtmosphere, waitForScene } from './helpers.js';
+
+// About the lighting, weather and colour grade: keep the game's Atmosphere setting.
+test.beforeEach(({ page }) => keepAtmosphere(page));
 
 test.use({ ...devices['iPhone 13'], viewport: { width: 844, height: 390 } });
 

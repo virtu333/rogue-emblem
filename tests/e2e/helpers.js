@@ -392,3 +392,14 @@ export async function skipPrologueOpening(page) {
     () => window.__emblemRogueGame.scene.getScene('Battle')._storyDialogueActive === false,
   );
 }
+
+/**
+ * Keep the Atmosphere setting as the game has it. Browser tests read saved settings
+ * that name no Atmosphere as Off (tools/e2eAtmosphere.mjs, for speed); a spec about
+ * the lighting, weather or colour grade calls this before its page loads.
+ */
+export async function keepAtmosphere(page) {
+  await page.addInitScript(() => {
+    window.__e2eKeepAtmosphere = true;
+  });
+}
