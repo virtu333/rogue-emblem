@@ -177,8 +177,8 @@ const CASES = {
   perfect_year: [{ battle: battle({ perfectLevelUps: 1 }) }, { battle: battle() }],
   living_legend: [{ run: { maxDeeds: 5 } }, { run: { maxDeeds: 4 } }],
   full_banner: [
-    { run: { lordCount: 7 }, totals: { lords: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] } },
     { run: { lordCount: 6 }, totals: { lords: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] } },
+    { run: { lordCount: 5 }, totals: { lords: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] } },
   ],
   lone_lord: [
     { battle: battle({ loneCommander: true, actId: 'act3' }) },

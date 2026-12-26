@@ -95,6 +95,10 @@ function setComplete(state, facts, key) {
   return want.every((id) => have.has(id));
 }
 
+// Six of the seven: since lord recruit odds v2 a sixth lord is exceptional and a seventh so rare
+// that asking for all of them read as impossible (docs/specs/lord-recruit-odds.md).
+const FULL_BANNER_LORDS = 6;
+
 export const ACHIEVEMENT_RULES = Object.freeze({
   // The March
   banner_at_dawn: (f) => f.prologueComplete === true,
@@ -146,8 +150,7 @@ export const ACHIEVEMENT_RULES = Object.freeze({
   five_marks: (f, s) => setComplete(s, f, 'marks'),
   perfect_year: (f) => n(battle(f)?.perfectLevelUps) > 0,
   living_legend: (f) => n(f.run?.maxDeeds) >= 5,
-  full_banner: (f) =>
-    list(f.totals?.lords).length > 0 && n(f.run?.lordCount) >= list(f.totals.lords).length,
+  full_banner: (f) => n(f.run?.lordCount) >= FULL_BANNER_LORDS,
   lone_lord: (f) => battle(f)?.loneCommander === true && actOrderOf(battle(f).actId) >= 2,
   nobody_left_behind: (f) => wonCounted(f) && atLeast(f, 'hard') && n(f.runEnd.allyFalls) === 0,
   every_deed: (f, s) => setComplete(s, f, 'deeds'),

@@ -322,7 +322,7 @@
     {
       "id": "full_banner",
       "name": "Full Banner",
-      "rule": "Have all seven lords in one army.",
+      "rule": "Have six lords in one army.",
       "tier": "gold",
       "section": "company"
     },
