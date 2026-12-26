@@ -25,6 +25,7 @@ export class UnitShadows {
   constructor(scene) {
     this.scene = scene;
     this.shadows = new Map(); // unit -> Image
+    this.signatures = new Map(); // unit -> what its shadow last showed
     this.failed = false;
     this._update = () => this.update();
     scene.events.on('postupdate', this._update);
@@ -76,6 +77,10 @@ export class UnitShadows {
             if (shadow) shadow.setVisible(false);
             continue;
           }
+          // Most frames nothing moved: skip the texture lookup and every setter.
+          const f = g.frame;
+          const sig = `${f.texture.key}|${f.name}|${g.flipX ? 1 : 0}|${g.x}|${g.y}|${g.displayWidth}|${g.displayHeight}|${g.alpha}`;
+          if (shadow?.scene && shadow.visible && this.signatures.get(unit) === sig) continue;
           const key = this._textureFor(g);
           if (!key) continue;
           if (!shadow?.scene) {
@@ -84,21 +89,29 @@ export class UnitShadows {
           } else if (shadow.texture.key !== key) shadow.setTexture(key);
           // The sprite's frame drawn at its display size: same pixel grid, same top-left
           // (an atlas frame is trimmed: its cut sits inside the full frame).
-          const f = g.frame;
-          const sx = g.displayWidth / (f.realWidth || f.cutWidth);
-          const sy = g.displayHeight / (f.realHeight || f.cutHeight);
+          const fullW = f.realWidth || f.cutWidth;
+          const fullH = f.realHeight || f.cutHeight;
+          const sx = g.displayWidth / fullW;
+          const sy = g.displayHeight / fullH;
           const trimX = f.trimmed ? f.data.spriteSourceSize.x : 0;
           const trimY = f.trimmed ? f.data.spriteSourceSize.y : 0;
-          const offX = g.flipX ? (f.realWidth || f.cutWidth) - trimX - f.cutWidth : trimX;
-          const left = g.x - g.displayWidth * g.originX + offX * sx;
-          const top = g.y - g.displayHeight * g.originY + trimY * sy;
-          shadow.setScale(sx, sy).setPosition(left, top).setAlpha(g.alpha).setVisible(true);
+          const offX = g.flipX ? fullW - trimX - f.cutWidth : trimX;
+          shadow
+            .setScale(sx, sy)
+            .setPosition(
+              g.x - g.displayWidth * g.originX + offX * sx,
+              g.y - g.displayHeight * g.originY + trimY * sy,
+            )
+            .setAlpha(g.alpha)
+            .setVisible(true);
+          this.signatures.set(unit, sig);
         }
       }
       for (const [unit, shadow] of this.shadows)
         if (!seen.has(unit)) {
           shadow.destroy();
           this.shadows.delete(unit);
+          this.signatures.delete(unit);
         }
     } catch (error) {
       this.failed = true;
@@ -110,6 +123,7 @@ export class UnitShadows {
   _clear() {
     for (const s of this.shadows.values()) if (s?.scene) s.destroy();
     this.shadows.clear();
+    this.signatures.clear();
   }
 
   destroy() {
