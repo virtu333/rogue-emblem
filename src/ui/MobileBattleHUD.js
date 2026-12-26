@@ -88,7 +88,7 @@ const PLAY_STATES = new Set([
   'CANTO_CONFIRM',
 ]);
 const HINTS = {
-  PLAYER_IDLE: 'Tap a unit to begin. Pinch to zoom the map.',
+  PLAYER_IDLE: 'Tap or drag a unit to begin. Pinch to zoom the map.',
   SELECTING_HEAL_TARGET: 'Choose an ally here or on the map. Back returns without using the staff.',
   SELECTING_REMAINS_TARGET: 'Choose remains here or on the map. Back to go back.',
   SELECTING_AREA_CENTER: 'Tap a lit tile to aim; tap it again or Fire to cast. Back to go back.',

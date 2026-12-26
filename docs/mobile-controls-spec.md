@@ -17,6 +17,7 @@ Rogue Dawn is playable on mobile browsers but two issues make the experience poo
 
 ### What already works on mobile
 - Tap-to-select with 12px drag threshold (pointerup commit)
+- Drag a unit to a tile with one finger, beside tap-then-tap (`src/ui/UnitDragController.js`); a drag from anywhere else pans
 - Long-press (420ms) for unit inspection panel
 - Touch scroll in NodeMapScene/HomeBaseScene
 - Mobile UA detection → `isMobileInput` flag, `reducedEffects` auto-enabled

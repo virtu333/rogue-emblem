@@ -90,7 +90,8 @@ export const MOVE_SLIDE_STEP_MS = 60;
  * recovery from a fault) is the same at every speed: Instant resolves, never skips.
  */
 export function playerMoveStepDuration(scene, { slide = false } = {}) {
-  if (battleSpeed(scene) === 'instant') return 1;
+  // A unit dropped on its tile was carried there by the player's finger: no second walk.
+  if (battleSpeed(scene) === 'instant' || scene?._carriedMove) return 1;
   return slide ? MOVE_SLIDE_STEP_MS : MOVE_STEP_MS;
 }
 export function combatTween(scene, config) {

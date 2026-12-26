@@ -1357,13 +1357,18 @@ test.describe('input lifecycle', () => {
   }) => {
     // The other way the same gesture can play out: the finger stayed down for a long
     // press before the phone turned. Unit Details is then a real modal, so the board
-    // keeps its orientation, says why, and follows the phone the moment it closes.
+    // keeps its orientation, says why, and follows the phone the moment it closes. A foe:
+    // its details open under the finger (a unit that could be dragged waits for the lift).
     test.skip(browserName !== 'chromium', 'raw touch events need CDP (Chromium only)');
     test.setTimeout(120_000);
     await boot(page);
     await attachSlot(page);
     const cdp = await page.context().newCDPSession(page);
-    const at = await unitCss(page, 'Sera');
+    const foe = await battle(
+      page,
+      'const u = s.enemyUnits.find((x) => s.grid.isVisible(x.col, x.row)); return { col: u.col, row: u.row };',
+    );
+    const at = await tileCss(page, foe.col, foe.row);
     await cdp.send('Input.dispatchTouchEvent', {
       type: 'touchStart',
       touchPoints: [{ x: at.x, y: at.y, id: 1 }],

@@ -31,9 +31,11 @@ import { UI_HEX } from '../utils/uiStyles.js';
 import { combatDistance, getFootprintKeys } from '../engine/EntitySystem.js';
 import { entityReachInfo } from '../engine/EntityReach.js';
 import { guardianCardLines } from '../engine/IronGuardian.js';
-import { chooseAttackTile } from '../engine/AttackOptions.js';
+import { chooseAttackTile, getAttackWeapons, weaponsForDistance } from '../engine/AttackOptions.js';
 import { openMenuCommand } from './battleMenuModel.js';
 import { restUnitTint } from './UnitRestAppearance.js';
+import { UnitDragController } from './UnitDragController.js';
+import { approachFromTrail } from './unitDragModel.js';
 
 /** Battle states where a long press on a unit opens its detail sheet (planning only). */
 const HOLD_DETAIL_STATES = new Set([
@@ -63,6 +65,9 @@ export class InputController {
   constructor(scene) {
     this.scene = scene;
     this._ballistaRangeShown = false;
+    // One finger from a unit to a tile: the drag beside tap-then-tap (UnitDragController.js).
+    this.unitDrag = new UnitDragController(scene, this);
+    this.heldDetails = null; // a long press on such a unit: its details open as it lifts
   }
 
   // A ballista's reach is "shown" only while the very overlay it drew is still on the grid:
@@ -82,6 +87,11 @@ export class InputController {
   onPointerMove(pointer) {
     const scene = this.scene;
     if (scene.isStoryInputLocked()) return;
+    if (scene._isTouchPointer(pointer) && this.unitDrag.move(pointer)) {
+      // The finger is carrying a unit: the camera keeps its place, not the gesture.
+      scene._battleCamera?.handlePointerMove?.(pointer, false);
+      return;
+    }
     if (scene._isTouchPointer(pointer) && this._handleCameraGesturePointerMove(pointer)) {
       scene._cameraGestureTapSuppressed = true;
       this.cancelTouchInspectHold();
@@ -292,6 +302,7 @@ export class InputController {
    */
   invalidatePointerGestures() {
     const scene = this.scene;
+    this.unitDrag.cancel();
     this.cancelTouchInspectHold();
     scene._touchTapDown = null;
     scene._touchHoldTriggered = false;
@@ -321,6 +332,8 @@ export class InputController {
       if (!scene._battleCamera?.hasActiveTouches?.()) {
         scene._cameraGestureTapSuppressed = false;
       }
+      // A second finger is never part of a unit's drag: the unit goes back and they pinch.
+      this.unitDrag.cancel();
       if (this._handleCameraGesturePointerDown(pointer)) {
         scene._cameraGestureTapSuppressed = true;
         this.cancelTouchInspectHold();
@@ -330,6 +343,7 @@ export class InputController {
     }
     scene._touchTapDown = { x: pointer.x, y: pointer.y };
     this.startTouchInspectHold(pointer);
+    if (scene._isTouchPointer(pointer)) this.unitDrag.down(pointer);
     if (pointer?.rightButtonDown && pointer.rightButtonDown()) this.onRightClick(pointer);
   }
 
@@ -352,11 +366,19 @@ export class InputController {
         pointer.wasCanceled || pointer?.event?.type === 'touchcancel',
       );
       if (wasTouchCanceled) {
+        this.unitDrag.cancel();
         const hadTouches = Boolean(scene._battleCamera?.clearTouches?.());
         scene._cameraGestureTapSuppressed = true;
         this.cancelTouchInspectHold();
         scene._touchTapDown = null;
         if (hadTouches) scene._syncMobileResetViewButton();
+        return;
+      }
+      if (this.unitDrag.up(pointer)) {
+        scene._battleCamera?.handlePointerUp?.(pointer, false);
+        this.cancelTouchInspectHold();
+        scene._touchTapDown = null;
+        scene._touchHoldTriggered = false;
         return;
       }
       if (this._handleCameraGesturePointerUp(pointer)) {
@@ -385,6 +407,7 @@ export class InputController {
       return;
     }
 
+    const heldDetails = this.heldDetails;
     this.cancelTouchInspectHold();
     let clickPos = null;
     if (scene._isTouchPointer(pointer) && !scene._touchTapDown) {
@@ -399,6 +422,7 @@ export class InputController {
       if (scene._touchHoldTriggered) {
         scene._touchHoldTriggered = false;
         scene._touchTapDown = null;
+        if (heldDetails) this._openHeldDetails(heldDetails);
         return;
       }
       // The same slop the camera's pan starts past (utils/touchSlop.js): a finger that
@@ -425,6 +449,7 @@ export class InputController {
     this._hoverTile = null;
     const scene = this.scene;
     if (scene._isTouchPointer(pointer)) {
+      this.unitDrag.cancel(); // let go off the map: back where it was picked up
       const hadTouches = Boolean(scene._battleCamera?.clearTouches?.());
       scene._cameraGestureTapSuppressed = true;
       if (hadTouches) scene._syncMobileResetViewButton();
@@ -837,11 +862,15 @@ export class InputController {
   /**
    * Desktop pre-move selection: the enemy on `gp` and the tile the selected unit would
    * attack it from (its own tile when it already reaches), or null. Touch keeps
-   * tap-to-inspect for enemies (docs/specs/attack-flow.md), so this is pointer/pad only.
+   * tap-to-inspect for enemies (docs/specs/attack-flow.md), so a tap there finds none.
+   *
+   * A finger dragging the unit onto the enemy (UnitDragController) passes its `trail`, the
+   * tiles it crossed: the last of them that reaches the enemy is the one it fights from,
+   * so the player's own path picks the side; with none, the desktop's choice stands.
    */
-  attackApproach(gp) {
+  attackApproach(gp, { trail = null } = {}) {
     const s = this.scene;
-    if (!gp || s.isMobileInput || !this.isPlanningSelection()) return null;
+    if (!gp || (s.isMobileInput && !trail) || !this.isPlanningSelection()) return null;
     const unit = s.selectedUnit;
     const target = s.getUnitAt(gp.col, gp.row);
     if (
@@ -851,8 +880,19 @@ export class InputController {
       !canInspectUnit(s.grid, target)
     )
       return null;
+    const skillsData = s.gameData?.skills || null;
+    const distanceFrom = (col, row) => combatDistance({ col, row }, target);
+    if (trail) {
+      const weapons = getAttackWeapons(unit);
+      const tile = approachFromTrail(
+        trail,
+        ({ col, row }) =>
+          weaponsForDistance(unit, weapons, distanceFrom(col, row), { skillsData }).length > 0,
+      );
+      if (tile) return { unit, target, tile };
+    }
     const tile = chooseAttackTile(unit, target, s.movementRange, {
-      distanceFrom: (col, row) => combatDistance({ col, row }, target),
+      distanceFrom,
       // A tile only the fog hides a unit on looks free (the move is then ambushed).
       isFree: (col, row) => {
         const there = s.getUnitAt(col, row);
@@ -862,7 +902,7 @@ export class InputController {
         const terrain = s.grid.getTerrainAt(col, row);
         return (parseInt(terrain?.defBonus, 10) || 0) + (parseInt(terrain?.avoidBonus, 10) || 0);
       },
-      skillsData: s.gameData?.skills || null,
+      skillsData,
     });
     return tile ? { unit, target, tile } : null;
   }
@@ -875,10 +915,21 @@ export class InputController {
    * reach this turn keep the old behaviour.
    */
   tryAttackFromSelection(gp) {
-    const s = this.scene;
     const approach = this.attackApproach(gp);
     if (!approach) return false;
-    const { unit, target, tile } = approach;
+    this._attackFrom(approach);
+    return true;
+  }
+
+  /** A unit dragged onto a foe: to `tile`, then the foe's forecast, as a desktop click. */
+  attackByDrag(unit, target, tile) {
+    this._pendingMoveAttack = null;
+    this.clearPlanningInspection();
+    this._attackFrom({ unit, target, tile });
+  }
+
+  _attackFrom({ unit, target, tile }) {
+    const s = this.scene;
     if (tile.col === unit.col && tile.row === unit.row) {
       // Same as clicking the unit's own tile, then tapping the enemy in its menu.
       s.grid.clearHighlights();
@@ -886,12 +937,13 @@ export class InputController {
       s.preMoveLoc = { col: unit.col, row: unit.row };
       s._preFogSnapshot = s.grid.snapshotFogState();
       s.showActionMenu(unit);
+      // On a phone that is the selection menu (a tap there inspects): it is spent now.
+      if (this.isSelectionMenu()) this.commitSelectionMenu(s.actionMenu);
       this.tryDirectAttack({ col: target.col, row: target.row });
-      return true;
+      return;
     }
     this._pendingMoveAttack = { unit, target };
     s.moveUnit(unit, tile.col, tile.row);
-    return true;
   }
 
   /**
@@ -946,6 +998,13 @@ export class InputController {
       !menu.unit.hasActed &&
       !s.tradeMutatedThisSession,
     );
+  }
+
+  /** The selection menu goes and its unit is choosing a tile again (it is being dragged). */
+  dropSelectionMenu() {
+    if (!this.isSelectionMenu()) return;
+    this._selectionMenu = null;
+    this.scene.hideActionMenu();
   }
 
   commitSelectionMenu(objects) {
@@ -1040,11 +1099,25 @@ export class InputController {
       const world = this._screenToWorld(start.x, start.y);
       if (world && this._showInspectionAtPixel(world.x, world.y)) {
         scene._touchHoldTriggered = true;
-        // A long press on a unit (yours or an enemy's) opens its full details while
-        // you plan; a tap keeps its meaning (select an ally, glance at a foe).
-        if (HOLD_DETAIL_STATES.has(scene.battleState)) this.openHeldUnitDetails(world);
+        // A finger resting on a unit it could carry may be about to drag it: its range is
+        // lit now and its details wait for the lift (onPointerUp), so a slow start is
+        // never answered with a sheet over the whole map.
+        if (this.unitDrag.armed) {
+          this.heldDetails = world;
+          haptic('tick');
+        } else {
+          this._openHeldDetails(world);
+        }
       }
     });
+  }
+
+  /**
+   * A long press on a unit (yours or an enemy's) opens its full details while you plan;
+   * a tap keeps its meaning (select an ally, glance at a foe).
+   */
+  _openHeldDetails(world) {
+    if (HOLD_DETAIL_STATES.has(this.scene.battleState)) this.openHeldUnitDetails(world);
   }
 
   /** The unit under a long press: its detail sheet (roster paging within its side). */
@@ -1073,6 +1146,7 @@ export class InputController {
 
   cancelTouchInspectHold() {
     const scene = this.scene;
+    this.heldDetails = null;
     if (scene._touchHoldTimer) {
       scene._touchHoldTimer.remove(false);
       scene._touchHoldTimer = null;
@@ -1362,6 +1436,7 @@ export class InputController {
   }
 
   destroy() {
+    this.unitDrag.destroy();
     this._planningThreat?.hide();
     this._idleThreat?.hide();
     if (this._idleThreatTick) this.scene?.events?.off?.('update', this._idleThreatTick);
