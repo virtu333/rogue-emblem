@@ -178,7 +178,7 @@ function expectClean(out, where) {
   expect(out.settled, where).toEqual(out.home);
   expect(out.tinted, where).toEqual(out.tinted.map(() => false));
   expect(out.alpha, where).toEqual(out.alpha.map(() => 1));
-  for (const f of out.frames) expect(['windup', 'strike'], where).not.toContain(f);
+  for (const f of out.frames) expect(String(f), where).not.toMatch(/^pose-/);
   expect(out.homes, where).toEqual(out.homes.map(() => null));
   expect(out.live, where).toMatchObject({
     strike: 0,
@@ -193,8 +193,8 @@ function expectClean(out, where) {
   expect(out.pooledFx, where).toBeLessThanOrEqual(120);
 }
 
-// traced map sprites are the default (they carry the windup / strike pose frames); the
-// rebuilt set is the dev comparison without pose frames
+// traced map sprites are the default (attack poses are cut from them); the rebuilt set is
+// the dev comparison, which has none
 for (const [spriteLabel, extra] of [
   ['traced sprites', ''],
   ['rebuilt sprites', '&spriteArt=rebuilt'],
@@ -416,7 +416,7 @@ test('a strike cut short by a rewind or a shutdown stops cleanly', async ({ page
     );
     const where = `${weapon} rewound mid-strike`;
     // It really was mid-strike, and nothing more was drawn after the reset. A held pose
-    // counts: with the traced default the striker holds windup / strike from the start of
+    // counts: with the traced default the striker holds an attack pose from the start of
     // its lunge (whose own tween is the scene's, not a reaction tween) until finishStrike,
     // the same signal `striking()` waits for above.
     expect(out.mid.live.strike + out.mid.live.tweens + out.mid.live.poses, where).toBeGreaterThan(
