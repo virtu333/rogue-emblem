@@ -1,22 +1,19 @@
-// PrologueCoach — the prologue's persistent, non-modal objective line.
+// PrologueCoach — the prologue's one voice: a small, non-modal strip over the map
+// (docs/specs/prologue-chapter.md §2 "One voice").
 //
-// One goal at a time (prologueCoachModel), docked over the map area on the side
-// away from what it points at, with chapter pips, a "Skip step" for the guided
-// steps and an always-visible "Leave". Gate nudges replace blocking "finish this
-// step first" notes. Presentation only: it reads scene state each frame and calls
-// back into PrologueController for actions and for the guided step's goal.
+// It says one thing at a time, docked on the side away from what it points at: a tip
+// (`showTip`) until it is read or closed, else the goal the model gives
+// (prologueCoachModel), else nothing at all: the strip hides. Its one button, Hide, folds
+// it to a Guide chip and frees the guided steps; the ways out of the prologue are the
+// pause menu's. A gate's correction takes the detail line for a moment. Presentation
+// only: it reads scene state each frame and calls back into PrologueController.
 
-import { getAttackRange } from '../engine/AttackOptions.js';
 import { isHolding } from '../engine/HoldActivation.js';
 import { isRooted } from '../engine/StatusConditionSystem.js';
 import { unitReach } from '../engine/ThreatForecast.js';
 import { DOM_INPUT_EVENTS } from '../utils/domUI.js';
-import {
-  COACH_CHAPTERS,
-  availableMenuLabels,
-  coachChapterIndex,
-  prologueCoachState,
-} from './prologueCoachModel.js';
+import { hintReadingPolicy } from './HintDisplay.js';
+import { availableMenuLabels, prologueCoachState } from './prologueCoachModel.js';
 
 const COVERING_STATES = new Set([
   'TUTORIAL_HINT',
@@ -27,7 +24,7 @@ const COVERING_STATES = new Set([
   'CONFIRMING_ATTACK',
 ]);
 
-/** Device-wide: the player folded the coach to its Guide chip (kept across chapters). */
+/** Device-wide: the player folded the strip to its Guide chip (kept across chapters). */
 export const COACH_FOLDED_KEY = 'emblem_rogue_prologue_coach_folded';
 
 function readFolded() {
@@ -57,32 +54,21 @@ function el(tag, className, text) {
 export class PrologueCoach {
   /**
    * @param {Phaser.Scene} scene  BattleScene playing a prologue chapter
-   * @param {{ onLeave: Function, onSkipStep: Function, scripted: () => object|null,
-   *   gated: () => boolean, onAnchor?: (anchor: object|null) => void, kicker?: string,
-   *   leaveLabel?: string, leaveAria?: string }} opts
-   *   scripted: the live guided step's coach goal (prologueContent) or null;
-   *   gated: a guided step still blocks free play; onAnchor: the goal's unit/tile
-   *   anchor each frame, for the ring the controller draws; leaveLabel / leaveAria:
-   *   the exit button ("Leave" for a standalone replay, "Skip" in the prologue run).
+   * @param {{ onFold?: (folded: boolean) => void, scripted: () => object|null,
+   *   gated: () => boolean, basics?: () => boolean,
+   *   onAnchor?: (anchor: object|null) => void }} opts
+   *   onFold: the player hid the strip or opened it again; scripted: the live beat's goal
+   *   (prologueContent) or null; gated: a guided step still blocks free play; basics: the
+   *   first turn of a chapter with guided steps; onAnchor: the goal's unit/tile anchor
+   *   each frame, for the ring the controller draws.
    */
-  constructor(
-    scene,
-    {
-      onLeave,
-      onSkipStep,
-      scripted,
-      gated,
-      onAnchor = null,
-      kicker = null,
-      leaveLabel = 'Leave',
-      leaveAria = 'Leave prologue',
-    },
-  ) {
+  constructor(scene, { onFold = null, scripted, gated, basics = null, onAnchor = null }) {
     this.scene = scene;
-    this.onLeave = onLeave;
-    this.onSkipStep = onSkipStep;
+    this.onFold = onFold;
     this.scripted = scripted;
     this.gated = gated;
+    this.basics = basics;
+    this.tip = null; // the tip on screen, in place of the goal (showTip)
     this.onAnchor = onAnchor;
     this.wrapper = document.getElementById('game-wrapper');
     this.root = el('section', 're-coach');
@@ -94,43 +80,23 @@ export class PrologueCoach {
     this.root.addEventListener('keydown', (event) => event.stopPropagation());
     this.root.addEventListener('keyup', (event) => event.stopPropagation());
 
-    const top = el('div', 're-coach-top');
-    const kickerEl = el('span', 're-coach-kicker', kicker || 'Prologue');
-    this.pips = el('ol', 're-coach-pips');
-    this.pips.setAttribute('aria-label', 'Prologue progress');
-    for (const chapter of COACH_CHAPTERS) {
-      const pip = el('li');
-      pip.dataset.chapter = chapter.id;
-      pip.append(el('span', 're-visually-hidden', chapter.label));
-      this.pips.append(pip);
-    }
-    const actions = el('div', 're-coach-actions');
-    this.skip = el('button', 're-coach-btn', 'Skip step');
-    this.skip.type = 'button';
-    this.skip.addEventListener('click', () => this.onSkipStep?.());
-    this.leave = el('button', 're-coach-btn re-coach-leave', leaveLabel);
-    this.leave.type = 'button';
-    this.leave.setAttribute('aria-label', leaveAria);
-    this.leave.addEventListener('click', () => this.onLeave?.());
-    // Hide folds the plate to a small Guide chip in its corner so it covers almost
-    // none of the map; the chip opens it again. Corrections still show while folded.
-    this.fold = el('button', 're-coach-btn re-coach-fold');
-    this.fold.type = 'button';
-    this.fold.addEventListener('click', () => this.setFolded(!this.folded));
-    actions.append(this.fold, this.skip, this.leave);
     this.goal = el('p', 're-coach-goal');
     this.goal.setAttribute('aria-live', 'polite');
-    const lead = el('div', 're-coach-lead');
-    const meta = el('div', 're-coach-meta');
-    meta.append(kickerEl, this.pips);
-    lead.append(meta, this.goal);
-    top.append(lead, actions);
-
     this.detail = el('p', 're-coach-detail');
     this.nudgeLine = el('p', 're-coach-nudge');
     this.nudgeLine.setAttribute('role', 'alert');
     this.nudgeLine.hidden = true;
-    this.root.append(top, this.detail, this.nudgeLine);
+    const lead = el('div', 're-coach-lead');
+    lead.append(this.goal, this.detail, this.nudgeLine);
+    this.actions = el('div', 're-coach-actions');
+    this.fold = el('button', 're-coach-btn re-coach-fold');
+    this.fold.type = 'button';
+    this.fold.addEventListener('click', () => {
+      this.setFolded(!this.folded);
+      this.onFold?.(this.folded);
+    });
+    this.actions.append(this.fold);
+    this.root.append(lead, this.actions);
     this.applyFolded(readFolded());
     this.wrapper?.append(this.root);
 
@@ -144,9 +110,10 @@ export class PrologueCoach {
     this.sync();
   }
 
-  /** Fold the coach to its Guide chip (or open it), remembered on this device. */
+  /** Fold the strip to its Guide chip (or open it), remembered on this device. */
   setFolded(folded) {
     if (this.destroyed) return;
+    if (folded) this.tip?.close(false);
     this.applyFolded(Boolean(folded));
     writeFolded(this.folded);
     this.lastKey = '';
@@ -158,11 +125,7 @@ export class PrologueCoach {
     this.root.classList.toggle('is-folded', folded);
     this.fold.textContent = folded ? 'Guide' : 'Hide';
     this.fold.setAttribute('aria-expanded', String(!folded));
-    this.fold.setAttribute(
-      'aria-label',
-      folded ? 'Show the goal details' : 'Hide the goal details',
-    );
-    this.detail.hidden = folded;
+    this.fold.setAttribute('aria-label', folded ? 'Show the guide' : 'Hide the guide');
   }
 
   reveal() {
@@ -180,10 +143,6 @@ export class PrologueCoach {
       acted: Boolean(u.hasActed),
       hp: Number(u.currentHP) || 0,
       maxHp: Number(u.stats?.HP) || 1,
-      attackRange:
-        u.weapon && u.weapon.type !== 'Staff'
-          ? getAttackRange(u, u.weapon, { skillsData: s.gameData?.skills })
-          : null,
       healer: (u.inventory || []).some((item) => item?.type === 'Staff' && !item.relocate),
       // The first item that restores HP it carries (Item → it), or null.
       healItem:
@@ -195,13 +154,13 @@ export class PrologueCoach {
     return {
       scripted: this.scripted?.() || null,
       gated: Boolean(this.gated?.()),
+      basics: Boolean(this.basics?.()),
       phase: s.turnManager?.currentPhase || 'player',
       state: s.battleState || '',
       touch: Boolean(s.isMobileInput),
       commanderName: commander?.name || 'Edric',
       units,
       enemies: (s.enemyUnits || []).filter((u) => u.currentHP > 0).length,
-      turn: s.turnManager?.turnNumber || 1,
       ...this.reachSnapshot(),
       menu,
       selected: s.selectedUnit?.name || null,
@@ -247,7 +206,7 @@ export class PrologueCoach {
         })
         .map((u) => u.name);
     } catch {
-      strikers = undefined; // the model falls back to its general advice
+      strikers = undefined; // the model then never says nobody can strike
     }
     this.reachKey = key;
     this.reach = {
@@ -310,10 +269,18 @@ export class PrologueCoach {
     return null;
   }
 
+  /** What the strip shows: the open tip, else the goal; folded, its chip alone. */
+  current() {
+    if (this.tip) return this.tip.state;
+    const state = prologueCoachState(this.snapshot());
+    return state || (this.folded ? { id: 'folded', goal: '', detail: '', anchor: null } : null);
+  }
+
   sync() {
     if (this.destroyed) return;
     const hidden = !this.revealed || this.covered();
-    const state = hidden ? null : prologueCoachState(this.snapshot());
+    this.tip?.tick(!hidden);
+    const state = hidden ? null : this.current();
     // The rail's matching command glows while the coach points at it.
     const hud = this.scene._mobileBattleHud?.root;
     if (hud) {
@@ -332,7 +299,7 @@ export class PrologueCoach {
     }
     // A correction belongs to the step it corrected.
     if (state.id !== this.stepId) {
-      if (this.stepId && this.message?.tone === 'warn') {
+      if (this.stepId && this.message) {
         clearTimeout(this.nudgeTimer);
         this.message = null;
         this.root.classList.remove('is-nudged');
@@ -363,15 +330,10 @@ export class PrologueCoach {
     this.lastKey = key;
     this.goal.textContent = state.goal;
     this.detail.textContent = state.detail;
-    // Folded, the plate is only the Guide chip: Skip step and Leave wait until it opens.
-    this.skip.hidden = !state.canSkip || this.folded;
-    this.leave.hidden = this.folded;
-    const current = coachChapterIndex(state.chapter);
-    [...this.pips.children].forEach((pip, index) => {
-      pip.classList.toggle('is-done', index < current);
-      if (index === current) pip.setAttribute('aria-current', 'step');
-      else pip.removeAttribute('aria-current');
-    });
+    this.goal.hidden = !state.goal;
+    // A correction stands in for the detail; folded, neither the goal nor it shows.
+    this.detail.hidden = this.folded || !state.detail || !this.nudgeLine.hidden;
+    this.fold.hidden = Boolean(this.tip);
     this.root.dataset.step = state.id;
     this.root.classList.toggle('is-bottom', bottom);
     if (map) {
@@ -382,7 +344,7 @@ export class PrologueCoach {
       const width = Math.min(pane ? 500 : 480, Math.max(220, map.width - 16));
       const left = pane ? map.left + 8 : map.left + (map.width - width) / 2;
       this.root.style.left = `${Math.round(left)}px`;
-      // Folded, it takes only the width the chip (and a correction) needs.
+      // Folded, it takes only the width the chip needs.
       this.root.style.width = this.folded ? '' : `${Math.round(width)}px`;
       this.root.style.maxWidth = `${Math.round(width)}px`;
       if (bottom) {
@@ -396,15 +358,85 @@ export class PrologueCoach {
   }
 
   /**
-   * A short line under the goal: 'warn' corrects an input the step does not allow,
-   * 'info' explains something in passing. Queued until the coach is next on
-   * screen, then shown for a few seconds. Returns false only when destroyed.
+   * Show a tip in place of the goal: one line, read once it was on screen long enough
+   * (hintReadingPolicy; time under a cover does not count) or closed by its ×, gone on its
+   * own at twice that. `actions` ([{ label, onClick }]) come before the ×; each reads the
+   * tip and closes it. One at a time: a new one closes the last, unread. Returns
+   * { id, close(read), isRead(), onClose }, or null when destroyed or folded.
    */
-  nudge(text, tone = 'warn') {
+  showTip({ id, text, unit = null, actions = [], onRead = null }) {
+    if (this.destroyed || this.folded || !text) return null;
+    this.tip?.close(false);
+    const { duration } = hintReadingPolicy(text);
+    let read = false;
+    let shownMs = 0;
+    let last = null;
+    const markRead = () => {
+      if (read) return;
+      read = true;
+      onRead?.();
+    };
+    const buttons = [
+      ...actions.map((a) => ({ ...a, className: 're-coach-btn re-coach-tip-action' })),
+      { label: '×', aria: 'Close tip', className: 're-coach-btn re-coach-tip-close' },
+    ].map(({ label, aria, className, onClick }) => {
+      const button = el('button', className, label);
+      button.type = 'button';
+      if (aria) button.setAttribute('aria-label', aria);
+      button.addEventListener('click', () => {
+        tip.close(true);
+        onClick?.();
+      });
+      return button;
+    });
+    const tip = {
+      id,
+      onClose: null,
+      state: {
+        id: `tip:${id}`,
+        goal: '',
+        detail: text,
+        anchor: unit ? { kind: 'unit', name: unit.name } : null,
+        scriptedStep: true, // no ring: the tip is about where the unit stands
+      },
+      isRead: () => read,
+      tick: (visible) => {
+        const now = Date.now();
+        if (visible && last !== null) shownMs += now - last;
+        last = visible ? now : null;
+        if (shownMs >= duration) markRead();
+        if (shownMs >= duration * 2) tip.close(true);
+      },
+      close: (acknowledged = false) => {
+        if (this.tip !== tip) return;
+        this.tip = null;
+        for (const button of buttons) button.remove();
+        this.root.classList.remove('is-tip');
+        if (acknowledged) markRead();
+        this.lastKey = '';
+        tip.onClose?.(read);
+        this.sync();
+      },
+    };
+    this.tip = tip;
+    this.actions.append(...buttons);
+    this.root.classList.add('is-tip');
+    this.revealed = true;
+    this.lastKey = '';
+    this.sync();
+    return tip;
+  }
+
+  /**
+   * A correction: the input the player tried is not this guided step's. It takes the
+   * detail line for a few seconds, once the strip is next on screen. Returns false only
+   * when destroyed.
+   */
+  nudge(text) {
     if (this.destroyed) return false;
     clearTimeout(this.nudgeTimer);
     this.nudgeTimer = null;
-    this.message = { text, tone, shown: false };
+    this.message = { text, shown: false };
     this.revealed = true;
     this.lastKey = '';
     this.sync();
@@ -418,30 +450,24 @@ export class PrologueCoach {
       return;
     }
     this.nudgeLine.textContent = message.text;
-    this.nudgeLine.dataset.tone = message.tone;
-    this.nudgeLine.setAttribute('role', message.tone === 'warn' ? 'alert' : 'status');
     this.nudgeLine.hidden = false;
     if (message.shown) return;
     message.shown = true;
-    if (message.tone === 'warn') {
+    this.root.classList.remove('is-nudged');
+    void this.root.offsetWidth; // restart the shake
+    this.root.classList.add('is-nudged');
+    this.nudgeTimer = setTimeout(() => {
+      if (this.message !== message) return;
+      this.message = null;
+      this.nudgeLine.hidden = true;
       this.root.classList.remove('is-nudged');
-      void this.root.offsetWidth; // restart the shake
-      this.root.classList.add('is-nudged');
-    }
-    this.nudgeTimer = setTimeout(
-      () => {
-        if (this.message !== message) return;
-        this.message = null;
-        this.nudgeLine.hidden = true;
-        this.root.classList.remove('is-nudged');
-        this.lastKey = '';
-      },
-      message.tone === 'warn' ? 3600 : 5200,
-    );
+      this.lastKey = '';
+    }, 3600);
   }
 
   destroy() {
     if (this.destroyed) return;
+    this.tip?.close(false);
     this.destroyed = true;
     clearTimeout(this.nudgeTimer);
     this.scene.game?.events?.off?.('poststep', this.tick);

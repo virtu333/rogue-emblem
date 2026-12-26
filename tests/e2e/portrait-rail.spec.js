@@ -1017,15 +1017,12 @@ test.describe('prologue note upright', () => {
 test.describe('prologue forecast lessons upright', () => {
   test.use(phone(PORTRAIT_PHONES[0]));
 
-  // P1's lessons, upright (see prologue-lessons.spec.js for the design): "Reading a
-  // forecast" is the one blocking note, and it shows only the numbers it teaches between
-  // the top and the note (stacked sides pushed the enemy's numbers under the note at
-  // 375x667). The Fort and the triangle are tips and never take the screen: the Fort a
-  // GuidanceNote beside the map, the triangle one more line in the forecast's own notes.
-  // A line in the notes is not a note over the forecast, so the "numbers above the note"
-  // geometry does not apply to it; what must hold upright is that the line is whole, the
-  // sheet still shows both sides' numbers and Cancel / Confirm stay reachable.
-  test('the Fort and triangle tips never cover the map or forecast; the forecast note keeps both sides above it', async ({
+  // P1's lessons, upright (see prologue-lessons.spec.js for the design): the guide strip is
+  // the one voice on the map, and what a forecast teaches is a line in its own notes. What
+  // must hold upright is that the strip stays clear of the rail, that the forecast's line is
+  // whole, that the sheet still shows both sides' numbers, and that Cancel / Confirm stay
+  // reachable.
+  test('the guide strip stays clear of the rail; each forecast lesson is one whole line in the sheet', async ({
     page,
   }) => {
     test.setTimeout(120_000);
@@ -1053,7 +1050,7 @@ test.describe('prologue forecast lessons upright', () => {
       const p = await tileCss(page, col, row);
       await page.touchscreen.tap(p.x, p.y);
     };
-    const note = page.getByRole('dialog', { name: 'Field notes', exact: true });
+    const notes = page.locator('.re-tutorial-note, .re-guide');
     const hintSeen = (id) =>
       page.evaluate((hint) => window.__emblemRogueGame.registry.get('hints').hasSeen(hint), id);
     // The coach is revealed once the opening banner clears: until then it is hidden.
@@ -1062,17 +1059,13 @@ test.describe('prologue forecast lessons upright', () => {
     await expect(coach.locator('.re-coach-goal')).toHaveText('Move onto the Fort');
     await tapTile(3, 2);
 
-    // The Fort: a tip beside the map (no note, no shield), whole and clear of the rail.
-    const fortTip = page.locator('.re-guide[data-guide="prologue:battle_terrain"]');
-    await expect(fortTip).toContainText('Fort tile reached');
-    await expect(fortTip.locator('.re-guide-kicker')).toHaveText('Tip');
-    await expect(note).toHaveCount(0);
+    // On the Fort: the next step in the strip, whole and clear of the rail, nothing else said.
+    await expect(coach.locator('.re-coach-goal')).toHaveText('Choose Attack');
+    await expect(notes).toHaveCount(0);
     await expect
       .poll(() =>
         page.evaluate(() => {
-          const t = document
-            .querySelector('.re-guide[data-guide="prologue:battle_terrain"]')
-            .getBoundingClientRect();
+          const t = document.querySelector('.re-coach').getBoundingClientRect();
           const rail = document.querySelector('.mobile-battle-hud').getBoundingClientRect();
           return (
             t.width > 0 &&
@@ -1084,17 +1077,8 @@ test.describe('prologue forecast lessons upright', () => {
         }),
       )
       .toBe(true);
-    expect(await clippedText(page, '.re-guide')).toEqual([]);
+    expect(await clippedText(page, '.re-coach')).toEqual([]);
     expect(await page.locator('.mobile-battle-hud').evaluate((e) => e.inert)).toBe(false);
-    await page.waitForFunction(
-      () => !window.__emblemRogueGame.scene.getScene('Battle')._prologue.isGateActive(),
-    );
-    // Shown is not read: the slot's terrain hint waits for "Got it".
-    expect(await hintSeen('battle_terrain')).toBe(false);
-    await expectTappable(fortTip.getByRole('button', { name: 'Got it', exact: true }), { min: 32 });
-    await fortTip.getByRole('button', { name: 'Got it', exact: true }).tap();
-    await expect(fortTip).toHaveCount(0);
-    expect(await hintSeen('battle_terrain')).toBe(true);
 
     // The matchup of the landscape lesson spec: one concept each.
     const openForecast = (target) =>
@@ -1107,29 +1091,14 @@ test.describe('prologue forecast lessons upright', () => {
       );
     const forecast = page.getByRole('dialog', { name: 'Combat forecast', exact: true });
 
-    // "Reading a forecast", the core note: both sides' numbers sit above it.
+    const lessonLine = (text) =>
+      forecast.locator('.mb-forecast-side .mb-notice').filter({ hasText: text });
+
+    // The first forecast: what this game does differently, and nothing held for reading.
     await openForecast('a');
-    await expect(note).toContainText('Reading a forecast');
-    await expect(page.locator('.mb-tutorial-forecast')).toBeVisible();
-    await expect
-      .poll(
-        () =>
-          page.evaluate(() => {
-            const top = document.querySelector('.re-tutorial-note').getBoundingClientRect().top;
-            const subjects = [...document.querySelectorAll('.mb-tutorial-subject')];
-            return (
-              subjects.length > 0 &&
-              subjects.every((el) => {
-                const r = el.getBoundingClientRect();
-                return r.height > 0 && r.top >= 0 && r.bottom <= top - 1;
-              })
-            );
-          }),
-        { timeout: 15_000 },
-      )
-      .toBe(true);
-    await note.getByRole('button', { name: 'Continue', exact: true }).tap();
-    await expect(note).toHaveCount(0);
+    await expect(lessonLine('Weapon uses refill after every battle.')).toBeVisible();
+    await expect(notes).toHaveCount(0);
+    expect(await forecast.locator('..').evaluate((e) => e.inert)).toBe(false);
     await forecast.getByRole('button', { name: 'Cancel', exact: true }).tap();
     await expect(forecast).toHaveCount(0);
 
@@ -1138,12 +1107,10 @@ test.describe('prologue forecast lessons upright', () => {
     // not clipped, and the buttons stay reachable.
     await openForecast('b');
     await expect(forecast).toBeVisible();
-    const line = forecast
-      .locator('.mb-forecast-side .mb-notice')
-      .filter({ hasText: 'Swords beat axes, axes beat lances, lances beat swords.' });
+    const line = lessonLine('Swords beat axes, axes beat lances, lances beat swords.');
     await expect(line).toHaveCount(1);
     await expect(line).toBeVisible();
-    await expect(note).toHaveCount(0);
+    await expect(notes).toHaveCount(0);
     expect(await forecast.locator('..').evaluate((e) => e.inert)).toBe(false);
     const sides = await page.evaluate(() => {
       const sheet = document.querySelector('.mb-forecast');

@@ -213,38 +213,12 @@
           ]
         },
         {
-          "id": "p1_holding_enemy",
-          "on": "afterMove",
-          "unit": "Edric",
-          "dangerFrom": "b",
-          "once": true,
-          "do": [
-            {
-              "tip": "p1_holding_enemy"
-            },
-            {
-              "highlight": {
-                "reachOf": "b"
-              }
-            },
-            {
-              "markLesson": {
-                "id": "hold_reach",
-                "kind": "shown"
-              }
-            }
-          ]
-        },
-        {
           "id": "p1_on_the_fort",
           "on": "afterMove",
           "unit": "Edric",
           "terrain": "Fort",
           "once": true,
           "do": [
-            {
-              "tip": "battle_terrain"
-            },
             {
               "markLesson": {
                 "id": "terrain",
@@ -261,7 +235,7 @@
           "once": true,
           "do": [
             {
-              "note": "battle_forecast"
+              "tip": "p1_weapon_uses"
             },
             {
               "gateConfirm": true
@@ -289,53 +263,6 @@
           ]
         },
         {
-          "id": "p1_wait_or_end_turn",
-          "on": "unitActed",
-          "unit": "Edric",
-          "turn": 1,
-          "once": true,
-          "do": [
-            {
-              "note": "p1_wait_or_end_turn"
-            },
-            {
-              "highlight": {
-                "reachOf": "a"
-              }
-            }
-          ]
-        },
-        {
-          "id": "p1_enemy_phase",
-          "on": "turnStart",
-          "phase": "enemy",
-          "turn": 1,
-          "once": true,
-          "do": [
-            {
-              "tip": "p1_enemy_phase"
-            }
-          ]
-        },
-        {
-          "id": "p1_exp",
-          "on": "turnStart",
-          "phase": "player",
-          "turn": 2,
-          "once": true,
-          "do": [
-            {
-              "tip": "p1_exp"
-            },
-            {
-              "markLesson": {
-                "id": "growth",
-                "kind": "shown"
-              }
-            }
-          ]
-        },
-        {
           "id": "p1_triangle",
           "on": "forecastOpened",
           "unit": "Edric",
@@ -349,24 +276,6 @@
             {
               "markLesson": {
                 "id": "triangle",
-                "kind": "shown"
-              }
-            }
-          ]
-        },
-        {
-          "id": "p1_vulnerary",
-          "on": "hpBelow",
-          "unit": "Edric",
-          "pct": 60,
-          "once": true,
-          "do": [
-            {
-              "tip": "battle_consumable_supply"
-            },
-            {
-              "markLesson": {
-                "id": "consumables",
                 "kind": "shown"
               }
             }
@@ -494,7 +403,7 @@
           "once": true,
           "do": [
             {
-              "note": "p2_veteran_kills"
+              "tip": "p2_veteran_kills"
             },
             {
               "markLesson": {
@@ -512,7 +421,7 @@
           "once": true,
           "do": [
             {
-              "note": "battle_doubling"
+              "tip": "battle_doubling"
             },
             {
               "markLesson": {
@@ -576,18 +485,6 @@
                 "id": "village",
                 "kind": "shown"
               }
-            }
-          ]
-        },
-        {
-          "id": "p2_trade_vulnerary",
-          "on": "hpBelow",
-          "unit": "Gaspar",
-          "pct": 60,
-          "once": true,
-          "do": [
-            {
-              "tip": "p2_trade_vulnerary"
             }
           ]
         },
@@ -712,9 +609,6 @@
               }
             },
             {
-              "note": "p3_recruit"
-            },
-            {
               "markLesson": {
                 "id": "recruit",
                 "kind": "shown"
@@ -760,7 +654,7 @@
           "hurt": true,
           "do": [
             {
-              "note": "p3_heal"
+              "tip": "p3_heal"
             },
             {
               "markLesson": {
@@ -846,27 +740,13 @@
           "foeDistance": 2,
           "do": [
             {
-              "note": "p3_range"
-            },
-            {
-              "coach": "p3_look_is_free"
+              "tip": "p3_range"
             },
             {
               "markLesson": {
                 "id": "range_two",
                 "kind": "shown"
               }
-            }
-          ]
-        },
-        {
-          "id": "p3_looked",
-          "on": "forecastCancelled",
-          "once": true,
-          "unit": "Sera",
-          "do": [
-            {
-              "clearCoach": true
             }
           ]
         },
@@ -931,9 +811,6 @@
           "afterRewind": true,
           "safe": true,
           "do": [
-            {
-              "tip": "p3_better_plan"
-            },
             {
               "markLesson": {
                 "id": "rewind",
@@ -1082,9 +959,6 @@
               }
             },
             {
-              "note": "p4_seize_par"
-            },
-            {
               "markLesson": {
                 "id": "seize",
                 "kind": "shown"
@@ -1151,9 +1025,6 @@
             },
             {
               "dialogue": "p4_gate_open"
-            },
-            {
-              "tip": "p4_seize_now"
             }
           ]
         },

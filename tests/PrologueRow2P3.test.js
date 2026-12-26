@@ -210,7 +210,6 @@ describe('P3 as authored', () => {
       { dialogue: 'p3_intro' },
       { coach: 'p3_reach_sera' },
       { highlight: { unit: 'Sera' } },
-      { note: 'p3_recruit' },
       { markLesson: { id: 'recruit', kind: 'shown' } },
     ]);
     expect(step({ type: 'talk', unit: 'Edric', target: 'Sera' })).toEqual([
@@ -221,10 +220,10 @@ describe('P3 as authored', () => {
     // Talking again (impossible in play) never re-coaches.
     expect(step({ type: 'talk', unit: 'Edric', target: 'Sera' })).toEqual([]);
     expect(step({ type: 'unitActed', unit: 'Sera' })).toEqual([{ clearCoach: true }]);
-    // The heal note waits for someone hurt.
+    // The heal tip waits for someone hurt.
     expect(step({ type: 'unitSelected', unit: 'Sera', hurt: false })).toEqual([]);
     expect(step({ type: 'unitSelected', unit: 'Sera', hurt: true })).toEqual([
-      { note: 'p3_heal' },
+      { tip: 'p3_heal' },
       { markLesson: { id: 'heal', kind: 'shown' } },
     ]);
     // Turn 2 with nobody hurt grants nothing; the beat stays armed.
@@ -240,13 +239,13 @@ describe('P3 as authored', () => {
     ).toEqual([]);
     expect(
       step({ type: 'afterMove', unit: 'Edric', dangerFrom: [], afterRewind: true }, { oneNote: true }), // prettier-ignore
-    ).toEqual([{ tip: 'p3_better_plan' }, { markLesson: { id: 'rewind', kind: 'practised' } }]);
+    ).toEqual([{ markLesson: { id: 'rewind', kind: 'practised' } }]);
   });
 
-  it('one move says one thing: the first matching note or tip wins, the rest stay armed', () => {
+  it('one move says one thing: the first matching tip wins, the rest stay armed', () => {
     state = {};
     // Sera steps into reach two tiles from a foe and beside Edric: the fragile tip
-    // speaks; range (a note) and aura (a tip) wait for a later move.
+    // speaks; range and aura wait for a later move.
     const first = step(
       {
         type: 'afterMove',
@@ -258,19 +257,16 @@ describe('P3 as authored', () => {
       },
       { oneNote: true },
     );
-    expect(first.filter((a) => a.note || a.tip)).toEqual([{ tip: 'p3_fragile' }]);
+    expect(first.filter((a) => a.tip)).toEqual([{ tip: 'p3_fragile' }]);
     const second = step(
       { type: 'afterMove', unit: 'Sera', dangerFrom: [], inRange: true, foeDistances: [2], besideAlly: true }, // prettier-ignore
       { oneNote: true },
     );
-    expect(second.filter((a) => a.note || a.tip || a.coach)).toEqual([
-      { note: 'p3_range' },
-      { coach: 'p3_look_is_free' },
-    ]);
+    expect(second.filter((a) => a.tip || a.coach)).toEqual([{ tip: 'p3_range' }]);
     const third = step(
       { type: 'afterMove', unit: 'Sera', dangerFrom: [], inRange: true, foeDistances: [3], besideAlly: true }, // prettier-ignore
       { oneNote: true },
     );
-    expect(third.filter((a) => a.note || a.tip)).toEqual([{ tip: 'p3_aura' }]);
+    expect(third.filter((a) => a.tip)).toEqual([{ tip: 'p3_aura' }]);
   });
 });

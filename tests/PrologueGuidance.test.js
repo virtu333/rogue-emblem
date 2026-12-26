@@ -1,6 +1,6 @@
 // The Guidance setting in the prologue (engine/Guidance.js prologueGuidanceAllows): Full
-// shows everything, Light drops the tips, Off drops the field notes (the deploy screen's
-// included) and the guided steps too. The controller's side is in
+// shows everything, Light drops the tips, Off drops the guided steps and the deploy
+// screen's note too. The controller's side is in
 // PrologueController.test.js ("the Guidance setting").
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -75,11 +75,11 @@ describe("the deploy screen's note follows the setting", () => {
   });
 });
 
-describe("prologueBeatsFor's one-note slot and what will be heard", () => {
+describe("prologueBeatsFor's one-line slot and what will be heard", () => {
   const chapter = {
     beats: [
       { id: 't', on: 'afterMove', once: true, do: [{ tip: 'x' }, { markLesson: { id: 'a' } }] },
-      { id: 'n', on: 'afterMove', once: true, do: [{ note: 'y' }] },
+      { id: 'n', on: 'afterMove', once: true, do: [{ dialogue: 'y' }] },
     ],
   };
   const event = { type: 'afterMove' };
@@ -93,6 +93,6 @@ describe("prologueBeatsFor's one-note slot and what will be heard", () => {
     const heard = (a) => !('tip' in a);
     const { fired, actions } = prologueBeatsFor(chapter, event, {}, { oneNote: true, heard });
     expect(fired).toEqual(['t', 'n']);
-    expect(actions.map((a) => Object.keys(a)[0])).toEqual(['tip', 'markLesson', 'note']);
+    expect(actions.map((a) => Object.keys(a)[0])).toEqual(['tip', 'markLesson', 'dialogue']);
   });
 });

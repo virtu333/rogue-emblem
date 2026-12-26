@@ -156,17 +156,17 @@ describe('validatePrologueConfig', () => {
 
     it('use known actions, with valid arguments', () => {
       expect(errorsAfter((p) => (p1(p).beats[0].do = [{ shout: 'x' }]))).toEqual([
-        `${P1}.beats[0].do[0] must have exactly one of: coach, note, tip, dialogue, gateSelect, gateMove, gateConfirm, highlight, markLesson, grantVision, clearCoach`,
+        `${P1}.beats[0].do[0] must have exactly one of: coach, tip, dialogue, gateSelect, gateMove, gateConfirm, highlight, markLesson, grantVision, clearCoach`,
       ]);
       expect(errorsAfter((p) => (p1(p).beats[1].do[1] = { gateMove: { col: 9, row: 2 } }))).toEqual(
         [`${P1}.beats[1].do[1].gateMove is not a tile on the map`],
       );
       expect(
         errorsAfter(
-          (p) => (p1(p).beats[2].do[1] = { markLesson: { id: 'terrain', kind: 'mastered' } }),
+          (p) => (p1(p).beats[2].do[0] = { markLesson: { id: 'terrain', kind: 'mastered' } }),
         ),
-      ).toEqual([`${P1}.beats[2].do[1].markLesson.kind must be "shown" or "practised"`]);
-      // A tip names its copy as a note does (an id the content resolves).
+      ).toEqual([`${P1}.beats[2].do[0].markLesson.kind must be "shown" or "practised"`]);
+      // A tip names its copy by id (the content resolves it).
       expect(errorsAfter((p) => (p1(p).beats[2].do[0] = { tip: 'Not An Id' }))).toEqual([
         `${P1}.beats[2].do[0].tip must be a snake_case id`,
       ]);
@@ -295,7 +295,7 @@ describe('validatePrologueConfig', () => {
         errorsAfter((p) => {
           const beat = beatOf(p2(p), 'p2_village');
           delete beat.terrain;
-          beat.do = [{ note: 'battle_loot' }];
+          beat.do = [{ tip: 'battle_triangle' }];
           beat.tile = { col: 5, row: 0 };
         }),
       ).toEqual([`${V}.tile (5,0) is impassable`]);
@@ -326,9 +326,9 @@ describe('validatePrologueConfig', () => {
         `${P1}.beats[1].do[2].highlight.tile (2,2) is Plain, but the beat is about Fort`,
       ]);
       // Copy about two places at once can't point anywhere.
-      expect(
-        errorsAfter((p) => beatOf(p2(p), 'p2_village').do.push({ note: 'p4_throne' })),
-      ).toEqual([`${V} is about Village and Throne at once`]);
+      expect(errorsAfter((p) => beatOf(p2(p), 'p2_village').do.push({ tip: 'p4_throne' }))).toEqual(
+        [`${V} is about Village and Throne at once`],
+      );
     });
   });
 

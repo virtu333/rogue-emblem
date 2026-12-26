@@ -13,7 +13,6 @@ import {
 } from './battleSidebarDisplay.js';
 import { battlePlace } from './placeDisplay.js';
 import { bindHoldBattleSpeed, canHoldBattleSpeed } from './HoldBattleSpeed.js';
-import { syncPrologueForecastLayout } from './prologueForecastLayout.js';
 import { isScriptedBattle } from '../engine/ScriptedBattle.js';
 import { objectiveKindOf } from '../engine/BattleObjectives.js';
 import { hasEffectiveSkill } from '../engine/EffectiveSkills.js';
@@ -1010,7 +1009,6 @@ export class MobileBattleHUD {
     if (this.modal) {
       this.modal.hidden = !show || (state !== 'SHOWING_FORECAST' && !tutorialHint);
       this.modal.inert = Boolean(tutorialHint);
-      syncPrologueForecastLayout(this.modal, s, tutorialHint);
     }
     this.speedHold.hidden = !show || Boolean(this.modal) || !canHoldBattleSpeed(s);
     if (this.speedHold.hidden) {

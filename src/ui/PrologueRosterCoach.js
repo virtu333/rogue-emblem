@@ -6,8 +6,9 @@
 // mounts the strip on each render and reports each action it applied.
 //
 // The strip is a goal, never a gate: every button of the sheet keeps working, Skip
-// step and Skip lesson are always there, and Close leaves the lesson where it was
-// (it resumes on the next Roster open at the same node; travel ends it). The core is
+// lesson is always there (Next too, on a step the army can't do now), and Close leaves
+// the lesson where it was (it resumes on the next Roster open at the same node; travel
+// ends it). The core is
 // Withdraw and Equip; then Trade and Store are offered as more ("Show me" / "Done"),
 // never as steps the lesson waits on.
 
@@ -26,7 +27,6 @@ import {
   rosterLessonCopy,
   rosterLessonSkipText,
 } from '../data/prologueContent.js';
-import { guidanceText } from '../engine/Guidance.js';
 import { CONVOY_HOLDER } from '../engine/ItemTrade.js';
 
 const el = (tag, text, cls) => {
@@ -159,21 +159,23 @@ export class PrologueRosterCoach {
     box.append(el('p', `${kicker} · ${view.index} of ${view.total} · ${copy.title}`, 'mr-lesson-kicker')); // prettier-ignore
     if (this.message) box.append(el('p', this.message, 'mr-lesson-done'));
     box.append(el('h4', copy.goal, 'mr-lesson-goal'));
-    const text = view.step === 'withdraw' ? `${guidanceText('guide_convoy')} ${copy.text}` : copy.text; // prettier-ignore
-    box.append(el('p', text, 'mr-lesson-text'));
+    box.append(el('p', copy.text, 'mr-lesson-text'));
     if (!view.target.available && view.target.reason)
       box.append(el('p', rosterLessonSkipText(view.target.reason, ctx), 'mr-lesson-text'));
     const actions = el('div', null, 'mr-lesson-actions');
-    const skip = this.sheet.button('Skip step', () => this.skipStep());
-    skip.dataset.lessonAction = 'skip-step';
-    // The optional part ends with Done (the lesson is over either way); the core with
-    // Skip lesson.
+    // One way out: the optional part ends with Done (the lesson is over either way), the
+    // core with Skip lesson. A step the army can't do now can also be passed over.
+    if (!view.target.available) {
+      const skip = this.sheet.button('Next', () => this.skipStep());
+      skip.dataset.lessonAction = 'skip-step';
+      actions.append(skip);
+    }
     const leave =
       view.phase === 'more'
         ? this.sheet.button(PROLOGUE_ROSTER_LESSON_MORE.stop, () => this.chooseStop())
         : this.sheet.button('Skip lesson', () => this.skipLesson());
     leave.dataset.lessonAction = view.phase === 'more' ? 'done' : 'skip-lesson';
-    actions.append(skip, leave);
+    actions.append(leave);
     box.append(actions);
     container.prepend(box);
     this.root = box;

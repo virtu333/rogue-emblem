@@ -471,19 +471,6 @@
   html.portrait-battle-capable .mb-forecast .mb-stats dt {
     white-space: nowrap;
   }
-  /* A tutorial lesson over the forecast (tutorialForecastLayout.js) shows only the numbers
-     it teaches, in the strip between the top and the lesson note: there the two sides
-     stay side by side, so both sides' lesson numbers fit above the note. */
-  html.portrait-battle-capable .mb-tutorial-forecast .mb-forecast .mb-forecast-sides {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  html.portrait-battle-capable .mb-tutorial-forecast .mb-forecast .mb-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  html.portrait-battle-capable .mb-tutorial-forecast .mb-forecast .mb-stats dt {
-    white-space: normal;
-  }
-
   /* A skill that changes the numbers (details.mb-modifier, "Reclaim", "Umbra"…): a 44px row
      naming it; opening it explains what it does here. */
   html.portrait-battle-capable .mb-forecast details.mb-modifier {

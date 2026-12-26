@@ -270,7 +270,7 @@ describe('Prologue delayed callback isActive guards', () => {
     const scene = makePrologueScene({ isActive: true, turn: 1 });
     scene.registry = { get: vi.fn(() => ({ hasSeen: () => false, shouldShow: () => true })) };
     BattleScene.prototype.onPhaseChange.call(scene, 'player', 1);
-    scene._prologue.skipStep();
+    scene._prologue.onCoachFolded(true); // Hide frees the guided steps
     scene._capturedCallbacks.length = 0;
     scene.turnManager.turnNumber = 3;
 

@@ -1,19 +1,13 @@
 // Unfinished teaching survives a suspend as data (review, 2026-10-04; docs/specs/
-// prologue-chapter.md §9 "What survives suspend"). A checkpoint used to record a beat as
-// fired and its hints as taught the moment it matched, while its line was still open or
-// its note still waiting for a playable turn: a reload then resumed a chapter whose
-// lesson was never seen, and the taught hint ids suppressed the in-run explanation for
-// good. Now the controller keeps every unread note and line set as a pending record
-// (scheduled or displayed), the snapshot carries them, a resume shows them again in
-// order, and a hint is marked read only when its note is acknowledged. Cancelled deferred
-// tasks settle (false) instead of hanging, and never run against a replacement session.
+// prologue-chapter.md §9 "What survives suspend"). The controller keeps every unread line
+// set as a pending record (scheduled or displayed), the snapshot carries them, and a
+// resume shows them again in order. A tip is never pending, and marks its hint only once
+// read. Cancelled deferred tasks settle (false) instead of hanging, and never run against
+// a replacement session. Checkpoints saved when chapters had blocking notes still resume.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { hintCalls } = vi.hoisted(() => ({ hintCalls: [] }));
 vi.mock('../src/ui/HintDisplay.js', () => ({
-  showImportantHint: vi.fn(
-    (_scene, text) => new Promise((resolve) => hintCalls.push({ text, resolve })),
-  ),
+  showImportantHint: vi.fn(async () => true),
   showMinorHint: vi.fn(),
 }));
 vi.mock('../src/utils/SceneRouter.js', async () => {
@@ -149,7 +143,6 @@ const flush = async (prologue, n = 12) => {
 };
 
 beforeEach(() => {
-  hintCalls.length = 0;
   vi.clearAllMocks();
   vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
 });
@@ -159,7 +152,7 @@ afterEach(() => {
 });
 
 describe('P3: a reload during the opening conversation', () => {
-  it('the checkpoint carries the open lines and the waiting note, and nothing is taught yet', async () => {
+  it('the checkpoint carries the open lines; the resume replays them whole, once', async () => {
     const { scene, hints, lines } = makeScene('p3_seer_on_the_road');
     scene.battleState = 'TURN_START_RESOLVING';
     const first = new PrologueController(scene).create();
@@ -174,26 +167,14 @@ describe('P3: a reload during the opening conversation', () => {
     expect(state.fired).toContain('p3_intro');
     expect(state.coachGoal).toBe('p3_reach_sera');
     expect(state.pending).toEqual([
-      { beat: 'p3_intro', kind: 'dialogue', id: 'p3_intro', text: null, event: null, status: 'displayed' }, // prettier-ignore
-      {
-        beat: 'p3_intro',
-        kind: 'note',
-        id: 'p3_recruit',
-        text: expect.stringContaining('Sera (Light Sage) under the gold banner can join you.'),
-        event: { type: 'battleStart', phase: null, turn: null },
-        status: 'scheduled',
-      },
+      { beat: 'p3_intro', kind: 'dialogue', id: 'p3_intro', status: 'displayed' },
     ]);
     expect(state.taught).toEqual([]);
-    expect(hints.markSeen).not.toHaveBeenCalled();
-    // The reload tears the scene down mid-line: still nothing taught.
+    // The reload tears the scene down mid-line.
     lines[0].finish(false);
     first.destroy();
     await tick();
-    expect(hints.markSeen).not.toHaveBeenCalled();
 
-    // Resume Battle: the lines replay whole, then the note shows, and only an
-    // acknowledged note marks the slot's hint read. The opening never fires twice.
     const { scene: again, hints: hints2, lines: lines2 } = makeScene('p3_seer_on_the_road');
     const resumed = new PrologueController(again).create();
     resumed.onResume(state, { turn: 1, phase: 'player' });
@@ -203,74 +184,51 @@ describe('P3: a reload during the opening conversation', () => {
     expect(lines2[0].entries.map((e) => e.speaker)).toEqual(
       data.dialogue.prologue.p3_intro.map((e) => e.speaker),
     );
-    expect(hintCalls).toHaveLength(0);
     lines2[0].finish(true);
     await flush(resumed, 3);
-    expect(hintCalls.map((h) => h.text)).toEqual([state.pending[1].text]);
-    expect(resumed.snapshot().pending).toEqual([{ ...state.pending[1], status: 'displayed' }]);
-    expect(hints2.markSeen).not.toHaveBeenCalled();
-    hintCalls[0].resolve(true);
-    await tick();
-    expect(hints2.markSeen).toHaveBeenCalledWith('guide_recruit_on_map');
-    expect([...resumed.taught]).toEqual(['guide_recruit_on_map']);
     expect(resumed.snapshot().pending).toEqual([]);
     expect(resumed.beatState.fired.filter((id) => id === 'p3_intro')).toHaveLength(1);
     expect(again.dialogueOverlay.showSequence).toHaveBeenCalledTimes(1);
+    expect(hints.markSeen).not.toHaveBeenCalled();
+    expect(hints2.markSeen).not.toHaveBeenCalled();
   });
 });
 
-describe('P4: the seize note scheduled before the first checkpoint', () => {
-  it('a checkpoint before the note shows carries it scheduled; the resume shows it once and marks it then', async () => {
-    const { scene, hints } = makeScene('p4_quarry_gate', { deploy: ['Edric', 'Gaspar', 'Sera'] });
-    scene.battleState = 'TURN_START_RESOLVING';
-    const first = new PrologueController(scene).create();
-    first.onPhaseStart('player', 1);
-    await tick();
-    // The note waits for a playable turn; the checkpoint lands first.
-    const state = structuredClone(first.snapshot());
-    expect(state.fired).toEqual(expect.arrayContaining(['p4_start']));
-    expect(state.pending).toEqual([
-      expect.objectContaining({ beat: 'p4_start', kind: 'note', id: 'p4_seize_par', status: 'scheduled' }), // prettier-ignore
-    ]);
-    expect(state.pending[0].text).toContain('Par: win in 10 turns or fewer');
-    expect(state.taught).toEqual([]);
-    expect(state.shown).toEqual(expect.arrayContaining(['seize', 'par']));
-    expect(hints.markSeen).not.toHaveBeenCalled();
-    expect(hintCalls).toHaveLength(0);
-    first.destroy();
-
-    const { scene: again, hints: hints2 } = makeScene('p4_quarry_gate', { deploy: ['Edric', 'Gaspar', 'Sera'] }); // prettier-ignore
-    const resumed = new PrologueController(again).create();
-    resumed.onResume(state, { turn: 1, phase: 'player' });
-    expect(resumed.scripted()).toMatchObject({ goal: 'Defeat Captain Varro, then Seize the gate' });
-    await flush(resumed, 3);
-    expect(hintCalls.map((h) => h.text)).toEqual([state.pending[0].text]);
-    hintCalls[0].resolve(true);
-    await tick();
-    expect(hints2.markSeen).toHaveBeenCalledWith('battle_seize');
-    expect(hints2.markSeen).toHaveBeenCalledWith('battle_par');
-    expect(resumed.snapshot().pending).toEqual([]);
-    // Shown once: the beat is spent, and the resume added no second note.
-    await flush(resumed, 3);
-    expect(showImportantHint).toHaveBeenCalledTimes(1);
-  });
-
-  it('a note torn down unread stays pending as displayed; acknowledged, it leaves', async () => {
-    const { scene, hints } = makeScene('p4_quarry_gate', { deploy: ['Edric', 'Gaspar', 'Sera'] });
+describe('checkpoints from earlier builds', () => {
+  it('an unread note of the old chapters is dropped: nothing shows, nothing is marked', async () => {
+    const { scene, hints, lines } = makeScene('p3_seer_on_the_road');
     const prologue = new PrologueController(scene).create();
-    prologue.onPhaseStart('player', 1);
-    await flush(prologue, 2);
-    expect(hintCalls).toHaveLength(1);
-    expect(prologue.snapshot().pending[0]).toMatchObject({ id: 'p4_seize_par', status: 'displayed' }); // prettier-ignore
-    // The scene shuts down under the note (showImportantHint resolves false).
-    hintCalls[0].resolve(false);
-    await tick();
-    expect(prologue.snapshot().pending[0]).toMatchObject({ id: 'p4_seize_par', status: 'displayed' }); // prettier-ignore
+    const old = {
+      version: 2,
+      started: true,
+      fired: ['p3_intro'],
+      coachGoal: 'p3_reach_sera',
+      pending: [
+        { beat: 'p3_intro', kind: 'dialogue', id: 'p3_intro', text: null, event: null, status: 'displayed' }, // prettier-ignore
+        { beat: 'p3_intro', kind: 'note', id: 'p3_recruit', text: 'Sera can join you.', event: { type: 'battleStart' }, status: 'scheduled' }, // prettier-ignore
+      ],
+    };
+    prologue.onResume(old, { turn: 1, phase: 'player' });
+    await flush(prologue, 3);
+    lines[0].finish(true);
+    await flush(prologue, 3);
+    expect(lines).toHaveLength(1);
+    expect(showImportantHint).not.toHaveBeenCalled();
+    expect(showPrologueTip).not.toHaveBeenCalled();
     expect(hints.markSeen).not.toHaveBeenCalled();
-    expect([...prologue.taught]).toEqual([]);
+    expect(prologue.snapshot().pending).toEqual([]);
+    expect(prologue.scripted()).toMatchObject({ id: 'p3_reach_sera' });
   });
 
-  it('a version-1 checkpoint (no pending list) still resumes as before', () => {
+  it('a goal this build no longer has shows nothing and holds nothing', () => {
+    const { scene } = makeScene('p3_seer_on_the_road');
+    const prologue = new PrologueController(scene).create();
+    prologue.onResume({ version: 2, started: true, fired: [], coachGoal: 'p3_look_is_free' }, { turn: 2, phase: 'player' }); // prettier-ignore
+    expect(prologue.scripted()).toBeNull();
+    expect(prologue.isGateActive()).toBe(false);
+  });
+
+  it('a version-1 checkpoint (no pending list) still resumes', () => {
     const { scene } = makeScene('p4_quarry_gate', { deploy: ['Edric', 'Gaspar', 'Sera'] });
     const prologue = new PrologueController(scene).create();
     prologue.onResume({ version: 1, started: true, fired: ['p4_start'], taught: ['battle_seize'], coachGoal: 'p4_objective' }, { turn: 1, phase: 'player' }); // prettier-ignore
@@ -281,45 +239,36 @@ describe('P4: the seize note scheduled before the first checkpoint', () => {
 });
 
 describe('cancelled teaching settles', () => {
-  it('destroy settles every deferred task as cancelled, and the task never runs', async () => {
-    const { scene, hints } = makeScene('p4_quarry_gate', { deploy: ['Edric', 'Gaspar', 'Sera'] });
-    scene.battleState = 'TURN_START_RESOLVING';
-    const prologue = new PrologueController(scene).create();
-    const opening = prologue.emit({ type: 'battleStart' });
+  // The coach's strip waits for the turn: a tip raised at a turn start, deferred.
+  const waiting = async () => {
+    const made = makeScene('p3_seer_on_the_road');
+    made.scene.battleState = 'TURN_START_RESOLVING';
+    const prologue = new PrologueController(made.scene).create();
+    const ran = vi.fn(async () => true);
+    const task = prologue.defer(ran);
     await tick();
-    expect(await settled(opening)).toBe(false);
+    expect(await settled(task)).toBe(false);
+    return { ...made, prologue, ran, task };
+  };
+
+  it('destroy settles every deferred task as cancelled, and the task never runs', async () => {
+    const { scene, prologue, ran, task } = await waiting();
     prologue.destroy();
-    expect(await opening).toBe(false);
-    // A replacement session's frames never run the cancelled note.
+    expect(await task).toBe(false);
+    // A replacement session's frames never run it.
     scene.battleState = 'PLAYER_IDLE';
     prologue.flushDeferred();
     await tick();
-    expect(showImportantHint).not.toHaveBeenCalled();
-    expect(hints.markSeen).not.toHaveBeenCalled();
-    expect(prologue.snapshot().pending).toEqual([]);
+    expect(ran).not.toHaveBeenCalled();
   });
 
-  it('a rewind and a restart drop the waiting notes the same way, settled', async () => {
-    const { scene } = makeScene('p3_seer_on_the_road');
-    scene.battleState = 'TURN_START_RESOLVING';
-    const prologue = new PrologueController(scene).create();
-    // A turn-start note (P3's own turn-2 moment is a tip now: the mechanism is the
-    // note's), waiting for a playable turn.
-    prologue.chapter = {
-      ...prologue.chapter,
-      beats: [{ id: 'x', on: 'turnStart', turn: 2, do: [{ note: 'p3_heal' }] }],
-    };
-    scene.playerUnits[0].currentHP -= 8;
-    const turnStart = prologue.emit({ type: 'turnStart', turn: 2, phase: 'player', hurt: true });
-    await tick();
-    expect(prologue.snapshot().pending).toEqual([expect.objectContaining({ id: 'p3_heal', status: 'scheduled' })]); // prettier-ignore
-    expect(await settled(turnStart)).toBe(false);
+  it('a rewind drops the waiting tasks the same way, settled', async () => {
+    const { scene, prologue, ran, task } = await waiting();
     await prologue.onRewound();
-    expect(await turnStart).toBe(false);
-    expect(prologue.snapshot().pending).toEqual([]);
+    expect(await task).toBe(false);
     scene.battleState = 'PLAYER_IDLE';
     await flush(prologue, 2);
-    expect(showImportantHint).not.toHaveBeenCalled();
+    expect(ran).not.toHaveBeenCalled();
   });
 
   it('a tip is never pending: the checkpoint carries no tip, and a rewind drops one waiting for the turn', async () => {

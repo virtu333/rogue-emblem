@@ -164,26 +164,22 @@ afterEach(() => {
 });
 
 describe('P4: the quarry gate, beat by beat', () => {
-  it('the opening: the coach names only the objective; the note explains seize and this par', async () => {
-    const { scene, hints, varro } = makeP4({ run: true });
+  it('the opening: the coach names the objective and this par, and nothing else is said', async () => {
+    const { scene, varro } = makeP4({ run: true });
     expect(scene.turnPar).toBe(10);
     const prologue = new PrologueController(scene).create();
     prologue.onPhaseStart('player', 1);
     await flushNotes(prologue);
     expect(prologue.scripted()).toMatchObject({
       goal: 'Defeat Captain Varro, then Seize the gate',
+      detail: 'Bonus gold if you win by turn 10.',
       // The coach docks away from its anchor, so it never covers Varro on the throne.
       anchor: { kind: 'tile', col: varro.col, row: varro.row },
     });
-    expect(notes()).toEqual([
-      'Seize: defeat Captain Varro, then a lord steps onto the gate and chooses Seize.\n' +
-        'Par: win in 10 turns or fewer for bonus gold. Safety first; speed pays.',
-    ]);
+    expect(notes()).toEqual([]);
+    expect(showPrologueTip).not.toHaveBeenCalled();
     expect([...prologue.lessons.shown]).toEqual(expect.arrayContaining(['seize', 'par']));
-    expect([...prologue.lessons.practised]).toContain('deploy');
-    // In the run, the in-run seize and par notes it stands in for are read on this slot.
-    expect(hints.markSeen).toHaveBeenCalledWith('battle_seize');
-    expect(hints.markSeen).toHaveBeenCalledWith('battle_par');
+    expect([...prologue.lessons.practised]).toEqual(['deploy']);
   });
 
   it('the throne lesson: the first forecast on Varro while he holds the throne, never another', async () => {
@@ -197,12 +193,12 @@ describe('P4: the quarry gate, beat by beat', () => {
     // Another target: nothing about the throne.
     await prologue.onForecastOpened(edric, soldier, { attacker: {}, defender: {} });
     expect(notes()).toEqual([]);
-    // Varro on the throne: a tip in the forecast's own notes (P4 fades: no modal), once.
+    // Varro on the throne: a tip in the forecast's own notes, once.
     expect(battle.grid.getTerrainAt(varro.col, varro.row).name).toBe('Throne');
     await prologue.onForecastOpened(edric, varro, { attacker: {}, defender: {} });
     expect(notes()).toEqual([]);
     expect(prologue.forecastTipText()).toBe(
-      'The throne guards Captain Varro: harder to hurt, and he heals. Strike from 2.',
+      'The throne guards Captain Varro and heals him. Strike from 2 tiles.',
     );
     expect([...prologue.lessons.shown]).toContain('boss_throne');
     prologue.onForecastClosed({ acknowledge: true });
@@ -210,7 +206,7 @@ describe('P4: the quarry gate, beat by beat', () => {
     expect(prologue.forecastTipText()).toBeNull();
   });
 
-  it('Varro off the throne draws no throne note', async () => {
+  it('Varro off the throne draws no throne tip', async () => {
     const { scene, battle, varro } = makeP4();
     const prologue = new PrologueController(scene).create();
     prologue.onPhaseStart('player', 1);
@@ -234,11 +230,11 @@ describe('P4: the quarry gate, beat by beat', () => {
     prologue.onUnitDefeated(varro);
     await flushNotes(prologue);
     expect(prologue.scripted()).toMatchObject({
-      goal: 'A lord: step onto the gate and Seize',
+      goal: 'Seize the gate',
+      detail: 'Move Edric or another lord onto it, then Seize.',
       anchor: { kind: 'tile', col: varro.col, row: varro.row },
     });
-    // Edric says so first (he is always on the field), then the tip: the coach already
-    // names the goal and the gate is ringed, so the chapter adds no modal (P4 fades).
+    // Edric says so; the goal and the ringed gate say the rest.
     expect(scene.dialogueOverlay.showSequence).toHaveBeenCalledWith(
       [
         expect.objectContaining({
@@ -249,17 +245,18 @@ describe('P4: the quarry gate, beat by beat', () => {
       { category: 'prologue', key: 'p4_gate_open' },
     );
     expect(notes()).toEqual([]);
-    expect(showPrologueTip.mock.calls.map((c) => c[1].text)).toEqual([
-      'Captain Varro has fallen. Now a lord: step onto the gate and Seize.',
-    ]);
-    // It stands in for the real run's objective-change note on this slot, once read.
-    expect(hints.markSeen).not.toHaveBeenCalledWith('guide_objective_changed');
-    showPrologueTip.mock.results.at(-1).value.read();
-    expect(hints.markSeen).toHaveBeenCalledWith('guide_objective_changed');
+    expect(showPrologueTip).not.toHaveBeenCalled();
+    expect(hints.markSeen).not.toHaveBeenCalled();
     expect([...prologue.lessons.practised]).not.toContain('seize');
     const edric = scene.playerUnits.find((u) => u.name === 'Edric');
     await prologue.onSeize(edric);
     expect([...prologue.lessons.practised]).toContain('seize');
+    // Done, so Act 1's seize, par and objective-change notes have nothing to add.
+    expect(hints.markSeen.mock.calls.flat()).toEqual([
+      'battle_seize',
+      'battle_par',
+      'guide_objective_changed',
+    ]);
   });
 
   it('every fielded unit is protected; a fall restarts the chapter with the whole army (the deploy screen again)', async () => {

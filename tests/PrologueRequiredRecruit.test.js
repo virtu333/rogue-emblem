@@ -102,7 +102,7 @@ describe('P3 requires Sera', () => {
     expect(prologueCoachState({ ...snapshot, recruitsPending: ['Sera'] })).toMatchObject({
       id: 'recruit-required',
       goal: 'Reach Sera and Talk',
-      detail: expect.stringContaining('Sera must join before this chapter ends'),
+      detail: 'Sera must join Edric first.',
       anchor: { kind: 'unit', name: 'Edric' },
     });
     // The goal stands whatever is open: the action menu, a selection.

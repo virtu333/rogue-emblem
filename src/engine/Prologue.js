@@ -167,7 +167,6 @@
 //   unitActed       unit, turn          a player unit's action is over (attack, wait...)
 //   unitDefeated    unit                a unit fell
 //   levelUp         unit                a unit gained a level
-//   hpBelow         unit, pct           a unit's HP changed; matches at or below pct %
 //   holdWoken       unit                a holding enemy woke
 //   talk            unit, target        a Talk resolved (the recruit has joined)
 //   healed          unit, target        a staff heal resolved
@@ -179,7 +178,7 @@
 //   victory                             the battle is won
 // Condition values: unit/target are unit keys or enemy ids; tile is { col, row };
 // dangerFrom is an enemy id or '*' (any); concept is one of FORECAST_CONCEPTS; turn, nth,
-// pct, foeDistance and distance are integers; hurt, safe, inRange, besideAlly and
+// foeDistance and distance are integers; hurt, safe, inRange, besideAlly and
 // afterRewind are booleans; terrain and targetTerrain are terrain names; damagedBy is a
 // player unit key.
 // The validator holds beats to their chapter: unit/target name this chapter's roster, NPC
@@ -190,22 +189,19 @@
 //
 // Actions (PROLOGUE_ACTIONS), each an object with exactly one key:
 //   coach: <goal id>                    show a coach goal
-//   note: <hint id>                     a blocking field note: the chapter's core
-//                                       lesson at its decision point (marks the
-//                                       HintManager ids once acknowledged)
-//   tip: <hint id>                      a non-blocking note (reinforcement): docked
-//                                       beside the map, or a line in the open
-//                                       forecast's notes on forecastOpened; it never
-//                                       holds input or the simulation, and marks the
-//                                       HintManager ids only once read (Got it, read
-//                                       long enough, or the forecast confirmed or
-//                                       cancelled), so an unread tip is taught again
-//                                       at its point of use in Act 1
+//   tip: <tip id>                       one short line in the coach's strip, or in the
+//                                       open forecast's notes on forecastOpened; it
+//                                       never holds input or the simulation, and marks
+//                                       its HintManager ids only once read (dismissed,
+//                                       on screen long enough, or the forecast
+//                                       confirmed or cancelled), so an unread tip is
+//                                       taught again at its point of use in Act 1.
+//                                       A chapter has no blocking notes.
 //   dialogue: <dialogue key>            play a dialogue.json prologue line set
 //   gateSelect: { unit }                only this unit may be selected
 //   gateMove: { col, row }              the selected unit may only move here
 //   gateConfirm: true                   only Confirm / Cancel on the open forecast
-//   highlight: { tile } | { unit } | { reachOf: <enemy id> }
+//   highlight: { tile } | { unit }
 //   markLesson: { id, kind: 'shown' | 'practised' }
 //   grantVision: true                   the prologue's one Vision charge (P3's exercise:
 //                                       RunManager.grantPrologueVision, once per run)
@@ -267,7 +263,6 @@ export const PROLOGUE_TRIGGERS = Object.freeze({
   unitActed: ['unit', 'turn'],
   unitDefeated: ['unit'],
   levelUp: ['unit'],
-  hpBelow: ['unit', 'pct'],
   holdWoken: ['unit'],
   talk: ['unit', 'target'],
   healed: ['unit', 'target'],
@@ -279,7 +274,6 @@ export const PROLOGUE_TRIGGERS = Object.freeze({
 
 export const PROLOGUE_ACTIONS = Object.freeze([
   'coach',
-  'note',
   'tip',
   'dialogue',
   'gateSelect',
@@ -303,7 +297,6 @@ const BEAT_UNIT_SIDES = Object.freeze({
   combatResolved: { unit: 'player', target: 'enemy', damagedBy: 'player' },
   unitActed: { unit: 'player' },
   levelUp: { unit: 'player' },
-  hpBelow: { unit: 'player' },
   holdWoken: { unit: 'enemy' },
   talk: { unit: 'player', target: 'player' },
   healed: { unit: 'player', target: 'player' },
@@ -312,7 +305,7 @@ const BEAT_UNIT_SIDES = Object.freeze({
 });
 
 /**
- * The terrain a beat is about, read from its copy (coach and note ids) and its lessons.
+ * The terrain a beat is about, read from its copy (coach and tip ids) and its lessons.
  * A beat about a terrain may point (tile condition, gateMove, highlight.tile) only at
  * that terrain, and a village beat only at the chapter's villageTile (validateBeatPlace).
  * A new copy id or lesson about a place belongs here.
@@ -323,8 +316,6 @@ export const PROLOGUE_TERRAIN_INTENT = Object.freeze({
     p2_village_visit: 'Village',
     p4_objective: 'Throne',
     p4_seize: 'Throne',
-    p4_seize_par: 'Throne',
-    p4_seize_now: 'Throne',
     p4_throne: 'Throne',
   }),
   lessons: Object.freeze({ village: 'Village', seize: 'Throne', boss_throne: 'Throne' }),
@@ -803,7 +794,6 @@ const CONDITION_MATCHERS = {
     (want === '*' ? e.dangerFrom.length > 0 : e.dangerFrom.includes(want)),
   nth: (want, e) => e.nth === want,
   concept: (want, e) => Array.isArray(e.concepts) && e.concepts.includes(want),
-  pct: (want, e) => Number.isFinite(e.hpPct) && e.hpPct <= want,
   kill: (want, e) => Boolean(e.kill) === want,
   hurt: (want, e) => Boolean(e.hurt) === want,
   safe: (want, e) => Array.isArray(e.dangerFrom) && (e.dangerFrom.length === 0) === want,
@@ -829,12 +819,11 @@ function beatMatches(beat, event) {
   return conditions.every((key) => CONDITION_MATCHERS[key]?.(beat[key], event) === true);
 }
 
-// A beat that says something: a blocking note, a line, or a non-blocking tip. One
-// concept per decision (oneNote) counts all three, but only those `heard` lets through
-// (the Guidance setting hides some).
+// A beat that says something: a spoken line or a tip. One concept per decision (oneNote)
+// counts both, but only those `heard` lets through (the Guidance setting hides tips).
 const readsAloud = (beat, heard) =>
   (Array.isArray(beat?.do) ? beat.do : []).some(
-    (a) => a && ('note' in a || 'tip' in a || 'dialogue' in a) && heard(a),
+    (a) => a && ('tip' in a || 'dialogue' in a) && heard(a),
   );
 
 /**
@@ -842,9 +831,9 @@ const readsAloud = (beat, heard) =>
  * Beats match in authored order and their actions come out in that order, each tagged
  * with its beat id. A `once` beat fires at most once: the returned state records it.
  * With `oneNote` (every forecastOpened event: one concept per forecast), only the first
- * matching beat that shows a note or a line fires; later note beats are neither run
- * nor spent, so they wait for a later event they match. `heard(action)` says whether a
- * note, line or tip will show (default: all do); a beat whose speech nobody will hear
+ * matching beat that shows a tip or a line fires; later ones are neither run nor
+ * spent, so they wait for a later event they match. `heard(action)` says whether a line
+ * or tip will show (default: all do); a beat whose speech nobody will hear
  * still fires but never takes the one slot.
  * @param {object} chapter
  * @param {{ type: string }} event - see the module header for each trigger's fields
@@ -880,11 +869,10 @@ export function prologueBeatsFor(
 }
 
 /**
- * What a chapter can put in front of the player, by weight: `blocking` counts the
- * modal field notes (each beat's `note` actions, and the deploy screen's note),
- * `tips` the non-blocking ones. Lines (`dialogue`) are story, counted apart. The
- * prologue's density rule (docs/specs/prologue-chapter.md §2): a chapter's blocking
- * notes are its small core; everything else is a tip or a conditional moment.
+ * What a chapter can put in front of the player, by weight: `blocking` is the deploy
+ * screen's note (P4's, the only one that stops play), `tips` the strip's and the
+ * forecast's lines. Lines (`dialogue`) are story, counted apart. The prologue's density
+ * rule: docs/specs/prologue-chapter.md §2 "One voice".
  * @returns {{ blocking: string[], tips: string[], dialogue: string[] }} copy ids, in order
  */
 export function prologueNoteBudget(chapter) {
@@ -893,7 +881,6 @@ export function prologueNoteBudget(chapter) {
   for (const beat of Array.isArray(chapter?.beats) ? chapter.beats : []) {
     for (const action of Array.isArray(beat?.do) ? beat.do : []) {
       if (!action || typeof action !== 'object') continue;
-      if (typeof action.note === 'string') out.blocking.push(action.note);
       if (typeof action.tip === 'string') out.tips.push(action.tip);
       if (typeof action.dialogue === 'string') out.dialogue.push(action.dialogue);
     }
@@ -1267,11 +1254,6 @@ function validateCondition(where, key, value, ctx, errors, trigger = null) {
     case 'nth':
       if (!isInt(value) || value < 1) errors.push(`${where}.${key} must be an integer >= 1`);
       break;
-    case 'pct':
-      if (!isInt(value) || value < 1 || value > 100) {
-        errors.push(`${where}.pct must be an integer from 1 to 100`);
-      }
-      break;
     case 'phase':
       if (value !== 'player' && value !== 'enemy') {
         errors.push(`${where}.phase must be "player" or "enemy"`);
@@ -1330,7 +1312,6 @@ function validateAction(where, action, ctx, errors) {
   const value = action[kind];
   switch (kind) {
     case 'coach':
-    case 'note':
     case 'tip':
     case 'dialogue':
       if (!isId(value)) errors.push(`${where}.${kind} must be a snake_case id`);
@@ -1355,14 +1336,12 @@ function validateAction(where, action, ctx, errors) {
       break;
     case 'highlight': {
       const hk = value && typeof value === 'object' ? Object.keys(value) : [];
-      if (hk.length !== 1 || !['tile', 'unit', 'reachOf'].includes(hk[0])) {
-        errors.push(`${where}.highlight needs exactly one of tile, unit, reachOf`);
+      if (hk.length !== 1 || !['tile', 'unit'].includes(hk[0])) {
+        errors.push(`${where}.highlight needs exactly one of tile, unit`);
       } else if (hk[0] === 'tile' && !ctx.inBounds(value.tile)) {
         errors.push(`${where}.highlight.tile is not a tile on the map`);
       } else if (hk[0] === 'unit') {
         validateCondition(`${where}.highlight`, 'unit', value.unit, ctx, errors);
-      } else if (hk[0] === 'reachOf' && !ctx.enemyIds.has(value.reachOf)) {
-        errors.push(`${where}.highlight.reachOf "${value.reachOf}" is not an enemy id`);
       }
       break;
     }
@@ -1423,7 +1402,7 @@ function beatTerrainIntents(beat) {
   const intents = new Set();
   for (const action of beat.do) {
     if (!isPlainObject(action)) continue;
-    for (const id of [action.coach, action.note, action.tip]) {
+    for (const id of [action.coach, action.tip]) {
       if (typeof id === 'string' && Object.hasOwn(copy, id)) intents.add(copy[id]);
     }
     const lesson = action.markLesson?.id;

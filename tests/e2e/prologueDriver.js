@@ -131,8 +131,8 @@ export function driver(page, { touch = false } = {}) {
 
     /**
      * A real click (or tap) on a board tile. The canvas must be what is under the
-     * pointer: a docked tip over the tile is read first ("Got it", as a player would
-     * clear it); anything else covering the board is a failure.
+     * pointer: a tip in the guide strip over the tile is closed first (its ×, as a
+     * player would clear it); anything else covering the board is a failure.
      */
     async tile(col, row) {
       for (let attempt = 0; ; attempt++) {
@@ -140,9 +140,9 @@ export function driver(page, { touch = false } = {}) {
         const cover = await page.evaluate(({ x, y }) => {
           const el = document.elementFromPoint(x, y);
           if (!el || el.tagName === 'CANVAS') return null;
-          const tip = el.closest('.re-guide');
+          const tip = el.closest('.re-coach.is-tip');
           return {
-            tip: tip ? tip.getAttribute('data-guide') : null,
+            tip: tip ? tip.getAttribute('data-step') : null,
             what: `${el.tagName}.${el.className}`,
           };
         }, p);
@@ -159,12 +159,12 @@ export function driver(page, { touch = false } = {}) {
       }
     },
 
-    /** Read (dismiss) a docked tip by its data-guide id. */
+    /** Read (close) the tip in the guide strip, by its step id (`tip:<id>`). */
     async readTip(id) {
-      const tip = page.locator(`.re-guide[data-guide="${id}"]`);
+      const tip = page.locator(`.re-coach[data-step="${id}"]`);
       if (!(await tip.count())) return false;
       log.push({ kind: 'tip', name: id, text: (await tip.innerText()).replace(/\s+/g, ' ') });
-      await d.click(tip.getByRole('button', { name: 'Got it', exact: true }));
+      await d.click(tip.getByRole('button', { name: 'Close tip', exact: true }));
       await expect(tip).toHaveCount(0);
       return true;
     },

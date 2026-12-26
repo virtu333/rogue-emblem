@@ -4,13 +4,18 @@ import { describe, expect, it } from 'vitest';
 import { loadGameData } from './testData.js';
 import {
   NOTE_HINT_IDS,
+  PRACTISED_HINT_IDS,
+  PROLOGUE_FORK_NOTE,
   PROLOGUE_COACH,
   PROLOGUE_NOTES,
+  prologueCoachGoal,
   prologueHandoff,
   prologueNoteText,
   prologueNudgeText,
 } from '../src/data/prologueContent.js';
+import { hintReadingPolicy } from '../src/ui/HintDisplay.js';
 
+import { TUTORIAL_HINT_IDS } from '../src/ui/prologueLessons.js';
 import { readFileSync } from 'fs';
 
 const data = {
@@ -21,13 +26,11 @@ const chapters = data.prologue.chapters;
 const actionsOf = (chapter) => chapter.beats.flatMap((beat) => beat.do);
 
 describe('prologue copy', () => {
-  it('every coach, note, tip and dialogue id a beat names has copy', () => {
+  it('every coach, tip and dialogue id a beat names has copy', () => {
     for (const chapter of chapters) {
       for (const action of actionsOf(chapter)) {
         if ('coach' in action)
           expect(PROLOGUE_COACH[action.coach], action.coach).toBeTypeOf('function');
-        if ('note' in action)
-          expect(PROLOGUE_NOTES[action.note], action.note).toBeTypeOf('function');
         if ('tip' in action) expect(PROLOGUE_NOTES[action.tip], action.tip).toBeTypeOf('function');
         if ('dialogue' in action)
           expect(data.dialogue.prologue[action.dialogue], action.dialogue).toBeInstanceOf(Array);
@@ -79,47 +82,72 @@ describe('prologue copy', () => {
     expect(varro.defeat.base[0].speaker).toBe('Captain Varro');
   });
 
-  it('phrases taps on touch and clicks on desktop', () => {
-    expect(PROLOGUE_COACH.p1_select_edric({ touch: true }).detail).toContain('Tap Edric');
-    expect(PROLOGUE_COACH.p1_select_edric({ touch: false }).detail).toContain('Click Edric');
-    expect(prologueNoteText('battle_terrain', { touch: true })).toContain('tile you tap');
-    expect(prologueNoteText('battle_terrain', { touch: false })).toContain('tile you point at');
-    expect(prologueNoteText('p1_wait_or_end_turn', { touch: false })).toContain('Danger [D]');
-    expect(prologueNoteText('p1_wait_or_end_turn', { touch: true })).not.toContain('[D]');
+  // Dave, Dec 2026: "too much text, too much reading". One voice, one short line at a time.
+  const ctx = {
+    touch: true,
+    lord: 'Edric',
+    veteran: 'Gaspar',
+    npc: 'Sera',
+    unit: 'Tamsin',
+    ally: 'Gaspar',
+    boss: 'Captain Varro',
+    par: 10,
+    slots: 3,
+    count: 3,
+  };
+
+  it('a goal is a few words, with at most one short sentence under it', () => {
+    for (const id of Object.keys(PROLOGUE_COACH)) {
+      const { goal, detail } = prologueCoachGoal(id, ctx);
+      expect(goal.length, goal).toBeGreaterThan(0);
+      expect(goal.length, goal).toBeLessThanOrEqual(45);
+      expect(detail.length, detail).toBeLessThanOrEqual(60);
+      expect(`${goal}${detail}`, id).not.toMatch(/\n/);
+    }
   });
 
-  it('notes read real numbers, never a hardcoded example', () => {
-    const fort = prologueNoteText('battle_terrain', {
-      terrain: { name: 'Fort', defBonus: 2, avoidBonus: 20 },
-    });
-    expect(fort).toContain('Fort tile reached — Defense +2, Avoid +20.');
-    const vulnerary = data.consumables.find((c) => c.name === 'Poultice');
-    expect(prologueNoteText('battle_consumable_supply', { consumable: vulnerary })).toContain(
-      `Poultice heals ${vulnerary.value} HP`,
+  it('a tip is one line of at most 90 characters; only the deploy screen has two', () => {
+    for (const id of Object.keys(PROLOGUE_NOTES)) {
+      for (const touch of [true, false]) {
+        const lines = prologueNoteText(id, { ...ctx, touch }).split('\n');
+        expect(lines, id).toHaveLength(id === 'p4_deploy' ? 2 : 1);
+        for (const line of lines) expect(line.length, `${id}: ${line}`).toBeLessThanOrEqual(90);
+      }
+    }
+  });
+
+  it("the route map's fork note is short enough never to stop play", () => {
+    expect(hintReadingPolicy(PROLOGUE_FORK_NOTE).requiresDismissal).toBe(false);
+  });
+
+  it('phrases taps on touch and clicks on desktop', () => {
+    expect(PROLOGUE_COACH.p1_select_edric({ touch: true }).goal).toBe('Tap Edric');
+    expect(PROLOGUE_COACH.p1_select_edric({ touch: false }).goal).toBe('Click Edric');
+    expect(prologueNoteText('battle_danger_zone', { touch: false })).toMatch(/^Danger \[D\] /);
+    expect(prologueNoteText('battle_danger_zone', { touch: true })).toMatch(/^Danger shows/);
+    expect(prologueNoteText('p3_plan_cancel', { touch: true })).toContain('Back undoes');
+    expect(prologueNoteText('p3_plan_cancel', { touch: false })).toContain('Esc or right-click');
+  });
+
+  it('copy reads the names and numbers it is given', () => {
+    expect(prologueNoteText('p3_fragile', { unit: 'Tamsin', count: 1 })).toBe(
+      'Tamsin is fragile, and 1 enemy can reach this tile.',
     );
+    expect(prologueNoteText('p3_fragile', { unit: 'Sera', count: 3 })).toContain('3 enemies');
+    expect(prologueCoachGoal('p4_objective', { boss: 'Captain Varro', par: 10 })).toMatchObject({
+      goal: 'Defeat Captain Varro, then Seize the gate',
+      detail: 'Bonus gold if you win by turn 10.',
+    });
+    expect(prologueCoachGoal('p4_objective', {}).detail).toBe('');
     expect(prologueNoteText('nope')).toBe('');
     expect(prologueNudgeText('gate_select', { lord: 'Kira' })).toBe('Select Kira first.');
   });
 
-  it("P4's deploy note: who fights, the axes, the reach, and Gaspar's lesson as it was meant", () => {
-    const run = prologueNoteText('p4_deploy', { slots: 3, boss: 'Captain Varro', equip: true });
-    const lines = run.split('\n');
-    expect(lines).toEqual([
-      'Your commander always deploys. Choose who fights: 3 slots.',
-      'Captain Varro and his men carry axes, and swords beat axes: Roster equips before you deploy.',
-      "Captain Varro's axe reaches 1 tile: who can hit from 2?",
-      'Gaspar still fights well: let him weaken foes, and let the others finish them.',
+  it("P4's deploy note: how many to choose, what the gate's men carry, how to face their captain", () => {
+    expect(prologueNoteText('p4_deploy', { slots: 3, boss: 'Captain Varro' }).split('\n')).toEqual([
+      'Edric always fights. Choose 2 more.',
+      "Swords beat the gate men's axes, and Captain Varro can't hit back from 2 tiles.",
     ]);
-    // P2's veteran note was about kills, never about leaving him out: the deploy note
-    // says he fights, and repeats the kill rule rather than a new one.
-    expect(prologueNoteText('p2_veteran_kills')).toContain('Weaken enemies with Gaspar');
-    // A replay's deploy screen has no Roster button: no equip clause.
-    expect(prologueNoteText('p4_deploy', { boss: 'Captain Varro' })).toContain(
-      'carry axes, and swords beat axes.\n',
-    );
-    expect(prologueNoteText('p4_deploy', { veteran: 'Brann' })).toContain(
-      'Brann still fights well',
-    );
   });
 
   it('the handoff names the chapter and sends the player back to the title', () => {
@@ -128,9 +156,21 @@ describe('prologue copy', () => {
     );
   });
 
-  it('a note that stands in for an in-run hint only does so for a hint it teaches', () => {
-    expect(NOTE_HINT_IDS.p1_wait_or_end_turn).toEqual(['battle_danger_zone']);
-    expect(prologueNoteText('p1_wait_or_end_turn', {})).toMatch(/Danger/);
-    expect(NOTE_HINT_IDS.p1_exp).toBeUndefined();
+  it('a tip or a practised lesson stands in only for in-run hints that exist', () => {
+    for (const table of [NOTE_HINT_IDS, PRACTISED_HINT_IDS])
+      for (const [id, hints] of Object.entries(table))
+        for (const hint of hints) expect(TUTORIAL_HINT_IDS.has(hint), `${id}: ${hint}`).toBe(true);
+    for (const id of Object.keys(NOTE_HINT_IDS)) expect(PROLOGUE_NOTES[id], id).toBeDefined();
+    // Every practised key is a lesson some beat marks practised.
+    const practised = new Set(
+      chapters.flatMap((c) =>
+        actionsOf(c)
+          .filter((a) => a.markLesson?.kind === 'practised')
+          .map((a) => a.markLesson.id),
+      ),
+    );
+    for (const id of Object.keys(PRACTISED_HINT_IDS)) expect(practised, id).toContain(id);
+    // Weapon uses coming back says nothing of a Poultice's, which are gone for good.
+    expect(NOTE_HINT_IDS.p1_weapon_uses).toBeUndefined();
   });
 });

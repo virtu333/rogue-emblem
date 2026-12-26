@@ -302,9 +302,9 @@ describe('where the rule is taught', () => {
     expect(page.lines.length).toBeLessThanOrEqual(15);
   });
 
-  it("the prologue's first forecast note teaches the uses while the rule is on", () => {
-    expect(PROLOGUE_NOTES.battle_forecast()).toMatch(/each fight spends one, and they refill/);
+  it("the prologue's first forecast says uses come back, and nothing with the rule off", () => {
+    expect(PROLOGUE_NOTES.p1_weapon_uses()).toBe('Weapon uses refill after every battle.');
     setWeaponUsesConfigForTesting({ ...weaponUsesData, enabled: false });
-    expect(PROLOGUE_NOTES.battle_forecast()).not.toMatch(/uses/);
+    expect(PROLOGUE_NOTES.p1_weapon_uses()).toBe('');
   });
 });
