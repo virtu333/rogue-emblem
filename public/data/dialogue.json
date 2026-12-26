@@ -17901,5 +17901,1165 @@
       "Here, sir.",
       "Present. As ordered."
     ]
+  },
+  "lordBanter": {
+    "Edric+Kira": {
+      "kill": {
+        "Edric": [
+          [
+            "That was the square I wanted.",
+            "I know. You pointed at it."
+          ],
+          [
+            "You moved before I finished the sentence.",
+            "You were going to say 'forward.' You always do."
+          ]
+        ],
+        "Kira": [
+          [
+            "Was that the plan?",
+            "It is now."
+          ],
+          [
+            "Remind me never to play you for money.",
+            "You already owe me nine silver."
+          ]
+        ]
+      },
+      "hurt": {
+        "Edric": [
+          [
+            "Fall back. You're the one piece I can't replace.",
+            "I'm not a piece, Kira. But all right."
+          ]
+        ],
+        "Kira": [
+          [
+            "Get behind the banner. Please.",
+            "Since you said please."
+          ]
+        ]
+      }
+    },
+    "Edric+Voss": {
+      "kill": {
+        "Edric": [
+          [
+            "Don't look at the face after. Keep moving.",
+            "I always look. Somebody should."
+          ],
+          [
+            "You drop your guard after.",
+            "You cover it. I've noticed."
+          ]
+        ],
+        "Voss": [
+          [
+            "Thank you. That one was headed for us.",
+            "Thank me when we're home."
+          ],
+          [
+            "Do you ever miss?",
+            "People, yes. That, no."
+          ]
+        ]
+      },
+      "hurt": {
+        "Edric": [
+          [
+            "You're bleeding on the banner.",
+            "It's had worse. So have I."
+          ]
+        ],
+        "Voss": [
+          [
+            "Voss, that's enough. Step back.",
+            "Knees won't let me run anyway. I'm fine."
+          ]
+        ]
+      }
+    },
+    "Edric+Sera": {
+      "kill": {
+        "Edric": [
+          [
+            "You always drop your left shoulder.",
+            "Always? How often have you watched this?"
+          ],
+          [
+            "That one gets up, in most of the roads I've seen.",
+            "Not in this one."
+          ],
+          [
+            "You say a few words for each of them.",
+            "You weren't supposed to hear that."
+          ],
+          [
+            "I closed my eyes for that one.",
+            "Keep them closed. I'll tell you when."
+          ]
+        ],
+        "Sera": [
+          [
+            "Did you see that coming?",
+            "Twice. It was quicker this time."
+          ],
+          [
+            "Are you all right?",
+            "Ask me when it stops feeling familiar."
+          ],
+          [
+            "I didn't know the light could do that.",
+            "It would rather not. I asked nicely."
+          ],
+          [
+            "That was for me, wasn't it?",
+            "You were about to be standing there."
+          ]
+        ]
+      },
+      "hurt": {
+        "Edric": [
+          [
+            "Not here. I've never lost you here.",
+            "Then let's not start."
+          ],
+          [
+            "Hold on. I'm coming to you.",
+            "Stay back. I can hold on from here."
+          ]
+        ],
+        "Sera": [
+          [
+            "Sera! Behind me, now.",
+            "I know. I was already on my way."
+          ],
+          [
+            "You should have said you were hurt.",
+            "You looked busy."
+          ]
+        ]
+      }
+    },
+    "Edric+Rowan": {
+      "kill": {
+        "Edric": [
+          [
+            "Not bad for a man on foot!",
+            "I'd fall off the horse, Rowan."
+          ],
+          [
+            "I loosened that one up for you.",
+            "You were looking the other way."
+          ]
+        ],
+        "Rowan": [
+          [
+            "That was reckless.",
+            "It was stylish. There's overlap."
+          ],
+          [
+            "Well ridden.",
+            "Tell the horse. I just held on."
+          ]
+        ]
+      },
+      "hurt": {
+        "Edric": [
+          [
+            "Want a ride out of here?",
+            "With you steering? I'll walk."
+          ]
+        ],
+        "Rowan": [
+          [
+            "Rowan, you're hurt.",
+            "Only my pride. And my ribs. Mostly ribs."
+          ]
+        ]
+      }
+    },
+    "Astrid+Edric": {
+      "kill": {
+        "Edric": [
+          [
+            "Loud. But it worked.",
+            "I'll try to win quieter."
+          ],
+          [
+            "I was about to warn you about that one.",
+            "Warn me anyway. I like hearing from you."
+          ]
+        ],
+        "Astrid": [
+          [
+            "I didn't even see you land.",
+            "I didn't."
+          ],
+          [
+            "There's always a place for you at the fire.",
+            "I know. I can see it from up here."
+          ]
+        ]
+      },
+      "hurt": {
+        "Edric": [
+          [
+            "You're slowing down. I can tell from here.",
+            "Then keep an eye on me."
+          ]
+        ],
+        "Astrid": [
+          [
+            "Come down, Astrid. Rest a moment.",
+            "If I land, I'll feel it."
+          ]
+        ]
+      }
+    },
+    "Cael+Edric": {
+      "kill": {
+        "Edric": [
+          [
+            "I had that one.",
+            "You have all of them. Share."
+          ],
+          [
+            "You were supposed to be behind me.",
+            "You were supposed to be resting."
+          ]
+        ],
+        "Cael": [
+          [
+            "Did you even move?",
+            "A little. I didn't care for it."
+          ],
+          [
+            "Thank you for standing there.",
+            "It's a good spot."
+          ]
+        ]
+      },
+      "hurt": {
+        "Edric": [
+          [
+            "That hit was mine to take.",
+            "You can have the next one."
+          ]
+        ],
+        "Cael": [
+          [
+            "You can step back, you know. I'm asking.",
+            "Ask me when it's quiet."
+          ]
+        ]
+      }
+    },
+    "Kira+Voss": {
+      "kill": {
+        "Kira": [
+          [
+            "Could've just shot it.",
+            "And waste all that suspense?"
+          ],
+          [
+            "You smiled.",
+            "I solved it. That's my solving face."
+          ]
+        ],
+        "Voss": [
+          [
+            "I had four moves planned for that one.",
+            "Took one."
+          ],
+          [
+            "Efficient. I'd almost call it elegant.",
+            "Don't."
+          ]
+        ]
+      },
+      "hurt": {
+        "Kira": [
+          [
+            "Books don't stop blades. Get back.",
+            "This one did. Look at the cover."
+          ]
+        ],
+        "Voss": [
+          [
+            "Your odds are getting worse, you know.",
+            "They've been getting worse for twenty years."
+          ]
+        ]
+      }
+    },
+    "Kira+Sera": {
+      "kill": {
+        "Kira": [
+          [
+            "I saw you do that yesterday.",
+            "Don't tell me how the rest goes."
+          ],
+          [
+            "You'd won before you opened the book.",
+            "Finally, somebody noticed."
+          ]
+        ],
+        "Sera": [
+          [
+            "You knew it would step there.",
+            "So did you. You call it something else."
+          ],
+          [
+            "If you can see the ending, keep it to yourself.",
+            "I usually do."
+          ]
+        ]
+      },
+      "hurt": {
+        "Kira": [
+          [
+            "There's a road where you rest now. I like that one.",
+            "Fine. One turn. I'm counting."
+          ]
+        ],
+        "Sera": [
+          [
+            "You didn't see that coming?",
+            "I did. The other way was worse."
+          ]
+        ]
+      }
+    },
+    "Kira+Rowan": {
+      "kill": {
+        "Kira": [
+          [
+            "I distracted it for you!",
+            "You waved at it."
+          ],
+          [
+            "Explain that one to me?",
+            "It stood in the wrong place. I noticed. The end."
+          ]
+        ],
+        "Rowan": [
+          [
+            "That was my plan, you know.",
+            "Your plan was 'Rowan, wait.'"
+          ],
+          [
+            "Do that again, exactly like that.",
+            "I have no idea what I did."
+          ]
+        ]
+      },
+      "hurt": {
+        "Kira": [
+          [
+            "You're hit! Do something clever!",
+            "This is me doing something clever. Shh."
+          ]
+        ],
+        "Rowan": [
+          [
+            "I need you alive on the left side.",
+            "Only the left? What about the rest of me?"
+          ]
+        ]
+      }
+    },
+    "Astrid+Kira": {
+      "kill": {
+        "Kira": [
+          [
+            "Quicker than I expected.",
+            "From you, that's a love letter."
+          ],
+          [
+            "The rest of them saw that.",
+            "Good. I did it for the audience."
+          ]
+        ],
+        "Astrid": [
+          [
+            "What does the board look like from there?",
+            "Small. One fewer piece."
+          ],
+          [
+            "You were supposed to wait for my signal.",
+            "The wind didn't."
+          ]
+        ]
+      },
+      "hurt": {
+        "Kira": [
+          [
+            "You're out of position.",
+            "I'm never out of position. I'm being creative."
+          ]
+        ],
+        "Astrid": [
+          [
+            "You're hurt. Give me the numbers.",
+            "One bad arm. One good one."
+          ]
+        ]
+      }
+    },
+    "Cael+Kira": {
+      "kill": {
+        "Kira": [
+          [
+            "Was I bait just now?",
+            "You were excellent bait."
+          ],
+          [
+            "I was about to hit that.",
+            "You'd been about to for a while."
+          ]
+        ],
+        "Cael": [
+          [
+            "I love a piece that stays where I put it.",
+            "I was here before you put me here."
+          ],
+          [
+            "You could have dodged, you know.",
+            "Then who'd be standing here?"
+          ]
+        ]
+      },
+      "hurt": {
+        "Kira": [
+          [
+            "That's beside me. I said behind me.",
+            "It had a better view."
+          ]
+        ],
+        "Cael": [
+          [
+            "I didn't plan on you getting hurt.",
+            "I did. It's fine."
+          ]
+        ]
+      }
+    },
+    "Sera+Voss": {
+      "kill": {
+        "Voss": [
+          [
+            "That one had a name. Do you want it?",
+            "Not today."
+          ],
+          [
+            "You're counting again.",
+            "Habit. Keeps the hands steady."
+          ]
+        ],
+        "Sera": [
+          [
+            "Gentle, for a killing blow.",
+            "It deserved gentle. Most of them do."
+          ],
+          [
+            "You all right?",
+            "You ask me that every time. I like that you do."
+          ]
+        ]
+      },
+      "hurt": {
+        "Voss": [
+          [
+            "Sit down before you fall down.",
+            "If I sit, I stay sat."
+          ]
+        ],
+        "Sera": [
+          [
+            "You've gone pale.",
+            "I'm always pale. You've never said so before."
+          ]
+        ]
+      }
+    },
+    "Rowan+Voss": {
+      "kill": {
+        "Voss": [
+          [
+            "Show-off.",
+            "Learned it from you. Did it quietly."
+          ],
+          [
+            "Go on, admit you enjoyed that.",
+            "No."
+          ]
+        ],
+        "Rowan": [
+          [
+            "Luck.",
+            "Skill. Put that in your ledger."
+          ],
+          [
+            "You closed your eyes.",
+            "For dramatic effect!"
+          ]
+        ]
+      },
+      "hurt": {
+        "Voss": [
+          [
+            "Old man! You still with me?",
+            "Still here. Stop shouting."
+          ]
+        ],
+        "Rowan": [
+          [
+            "You're not going in the ledger, boy. Move.",
+            "Wait. Did you just worry about me?"
+          ]
+        ]
+      }
+    },
+    "Astrid+Voss": {
+      "kill": {
+        "Voss": [
+          [
+            "Clean. Even with the wind up.",
+            "Wondered if anyone noticed."
+          ],
+          [
+            "Quiet. I like working with you.",
+            "Same."
+          ]
+        ],
+        "Astrid": [
+          [
+            "Wardens could've used you on the border.",
+            "I was there. You never looked up."
+          ],
+          [
+            "Anything else out there?",
+            "Always. Nothing close."
+          ]
+        ]
+      },
+      "hurt": {
+        "Voss": [
+          [
+            "You're limping.",
+            "I limped before. That's the good leg."
+          ]
+        ],
+        "Astrid": [
+          [
+            "That mount can't carry you if you pass out.",
+            "It has before."
+          ]
+        ]
+      }
+    },
+    "Cael+Voss": {
+      "kill": {
+        "Voss": [
+          [
+            "Enjoying the shade back there?",
+            "Very much."
+          ],
+          [
+            "That was coming for me.",
+            "Took too long."
+          ]
+        ],
+        "Cael": [
+          [
+            "About time you swung.",
+            "I was giving it a chance to leave."
+          ],
+          [
+            "How long did you stand at that gate?",
+            "Still am, as far as anyone's told me."
+          ]
+        ]
+      },
+      "hurt": {
+        "Voss": [
+          [
+            "Stop standing in front of me.",
+            "Force of habit."
+          ]
+        ],
+        "Cael": [
+          [
+            "Even walls get mended. Go.",
+            "After."
+          ]
+        ]
+      }
+    },
+    "Rowan+Sera": {
+      "kill": {
+        "Sera": [
+          [
+            "Remind me never to make you angry.",
+            "I wasn't angry. I was early."
+          ],
+          [
+            "Did you know I'd be here to see that?",
+            "You're always here to see it."
+          ]
+        ],
+        "Rowan": [
+          [
+            "Do you know how rarely that works?",
+            "Don't tell me. You'll spoil it."
+          ],
+          [
+            "You looked back to see if we were watching.",
+            "And were you?"
+          ]
+        ]
+      },
+      "hurt": {
+        "Sera": [
+          [
+            "Lean on the horse. Everyone does, sooner or later.",
+            "It's warm. Thank you."
+          ]
+        ],
+        "Rowan": [
+          [
+            "This is where you usually make a joke.",
+            "Give me a moment. It's a good one."
+          ]
+        ]
+      }
+    },
+    "Astrid+Sera": {
+      "kill": {
+        "Sera": [
+          [
+            "Bright. I felt it through my eyelids.",
+            "Sorry. I'll warn you next time."
+          ],
+          [
+            "You could have told me it was there.",
+            "You'd have flown into the other one."
+          ]
+        ],
+        "Astrid": [
+          [
+            "I never know where you'll land.",
+            "Neither do I."
+          ],
+          [
+            "The sky is the one part I can't read.",
+            "That's why I like it there."
+          ]
+        ]
+      },
+      "hurt": {
+        "Sera": [
+          [
+            "You're swaying.",
+            "It's the ground that's swaying. I think."
+          ]
+        ],
+        "Astrid": [
+          [
+            "I've seen you fall. Please come down first.",
+            "Then I'll come down. This once."
+          ]
+        ]
+      }
+    },
+    "Cael+Sera": {
+      "kill": {
+        "Sera": [
+          [
+            "I didn't need saving from that.",
+            "I know. I wanted to."
+          ],
+          [
+            "You look tired.",
+            "I've been awake for several of these."
+          ]
+        ],
+        "Cael": [
+          [
+            "You never ask me how it ends.",
+            "I'll be there. I'll find out."
+          ],
+          [
+            "It broke on you, just as I saw.",
+            "You could've told me to brace."
+          ]
+        ]
+      },
+      "hurt": {
+        "Sera": [
+          [
+            "Stand where I can hear you breathing.",
+            "What a strange, comforting thing to say."
+          ]
+        ],
+        "Cael": [
+          [
+            "You're allowed to say it hurts.",
+            "It hurts. Noted. Carrying on."
+          ]
+        ]
+      }
+    },
+    "Astrid+Rowan": {
+      "kill": {
+        "Rowan": [
+          [
+            "You shouted the whole way in.",
+            "That's how they know it's me!"
+          ],
+          [
+            "That one was mine.",
+            "You had the sky. I had the glory."
+          ]
+        ],
+        "Astrid": [
+          [
+            "No fair! I was nearly there!",
+            "You weren't."
+          ],
+          [
+            "Teach me to do that.",
+            "Step one. Get off the horse."
+          ]
+        ]
+      },
+      "hurt": {
+        "Rowan": [
+          [
+            "Your left side's open. It's always open.",
+            "You could have said!"
+          ]
+        ],
+        "Astrid": [
+          [
+            "Come down here, I'll cover you!",
+            "That's what worries me."
+          ]
+        ]
+      }
+    },
+    "Cael+Rowan": {
+      "kill": {
+        "Rowan": [
+          [
+            "Did you have to jump over me?",
+            "You were in the way! You're always in the way!"
+          ],
+          [
+            "Very brave. Come back now.",
+            "One more. Just one more."
+          ]
+        ],
+        "Cael": [
+          [
+            "You can hit things? Since when?",
+            "It came to me. Seemed rude not to."
+          ],
+          [
+            "That was slow and beautiful.",
+            "Thank you. The slow part's on purpose."
+          ]
+        ]
+      },
+      "hurt": {
+        "Rowan": [
+          [
+            "Get behind me.",
+            "What, and miss everything?"
+          ]
+        ],
+        "Cael": [
+          [
+            "You're bleeding, you stubborn rock.",
+            "Rocks don't bleed. Must be yours."
+          ]
+        ]
+      }
+    },
+    "Astrid+Cael": {
+      "kill": {
+        "Astrid": [
+          [
+            "I felt a breeze.",
+            "That was me."
+          ],
+          [
+            "You make that look easy.",
+            "You make standing look hard."
+          ]
+        ],
+        "Cael": [
+          [
+            "You haven't moved since morning.",
+            "Nobody's given me a reason."
+          ],
+          [
+            "You're easy to land near. You don't flinch.",
+            "Land on me if you like. I'll hold."
+          ]
+        ]
+      },
+      "hurt": {
+        "Astrid": [
+          [
+            "Land. Behind me. Now.",
+            "Only because you asked so sweetly."
+          ]
+        ],
+        "Cael": [
+          [
+            "There's a gap on your right. I'll sit on it.",
+            "Much obliged."
+          ]
+        ]
+      }
+    }
+  },
+  "bossBarks": {
+    "Iron Captain": {
+      "clash": {
+        "Voss": [
+          "A warden. I thought I'd buried the last of you.",
+          "You missed one."
+        ],
+        "Edric": [
+          "You're young to be carrying that.",
+          "So were you, when they left you here."
+        ],
+        "Cael": [
+          "You hold ground well. Who posted you?",
+          "Someone who forgot about it. Same as you."
+        ],
+        "Astrid": [
+          "I used to watch you fly the far pickets.",
+          "I used to wave."
+        ]
+      },
+      "fells": [
+        "Another for the cairn.",
+        "I'm sorry. The order says nobody crosses.",
+        "Leave them where they fell. I'll see to it tonight."
+      ],
+      "stone": [
+        "Twenty years. You think one wound moves me?",
+        "Still in the saddle. Still at my post."
+      ],
+      "enrage": [
+        "Enough waiting. I've done twenty years of it!",
+        "No relief is coming. Then I'll end this myself!"
+      ]
+    },
+    "Warchief": {
+      "clash": {
+        "Edric": [
+          "You're the lord? You're standing in front!",
+          "Somebody has to."
+        ],
+        "Cael": [
+          "Hah! Something that doesn't run!",
+          "Never learned how."
+        ],
+        "Astrid": [
+          "Come down, little bird! Fight on your feet!",
+          "No, thank you."
+        ],
+        "Voss": [
+          "Warden! Your border's a grave. I dug it!",
+          "I know. I read the names."
+        ],
+        "Rowan": [
+          "That horse will feed my clan for a week!",
+          "Say that again. Say it to the horse."
+        ]
+      },
+      "fells": [
+        "Hah! Now that was a good death!",
+        "Who's next? Don't be shy!",
+        "Somebody sing for that one. I won't."
+      ],
+      "stone": [
+        "HAH! Is that all my blood? There's more!",
+        "You cut me down! I got up! HAH!"
+      ],
+      "enrage": [
+        "You dance like rabbits! I'm coming to YOU!",
+        "My axe is bored! BORED!"
+      ]
+    },
+    "Knight Commander": {
+      "clash": {
+        "Kira": [
+          "You hold the middle like a college student.",
+          "You closed my college. I kept the homework."
+        ],
+        "Rowan": [
+          "Who taught you to couch a lance like that?",
+          "Someone who read your book and disagreed."
+        ],
+        "Voss": [
+          "The border fell in nine days. I have the table.",
+          "I have the names."
+        ],
+        "Edric": [
+          "A lord in the front rank. That is an error.",
+          "It's where my people are."
+        ]
+      },
+      "fells": [
+        "One. As the table predicted.",
+        "A brave soldier, badly placed.",
+        "Record the loss. They will not."
+      ],
+      "stone": [
+        "The saddle holds. The doctrine holds.",
+        "Unhorsed and mounted again. Chapter nine."
+      ],
+      "enrage": [
+        "Chapter one. CHARGE!",
+        "You refuse battle? Then I bring it to you!"
+      ]
+    },
+    "Archmage": {
+      "clash": {
+        "Kira": [
+          "At last, a colleague. Your footnotes were sloppy.",
+          "My footnotes didn't end the world."
+        ],
+        "Sera": [
+          "The seer! Sit still. I have so many questions.",
+          "You wrote the answer down already. You crossed it out."
+        ],
+        "Cael": [
+          "You are standing in my calculation.",
+          "Work around me."
+        ],
+        "Rowan": [
+          "How are you not dead? The odds are absurd.",
+          "I know! I keep telling people it's skill!"
+        ]
+      },
+      "fells": [
+        "Remove that one from the table.",
+        "As projected. A little early.",
+        "How quick it is. I should have timed that."
+      ],
+      "stone": [
+        "Fascinating. That should have ended me.",
+        "An unplanned variable. Me, apparently."
+      ],
+      "enrage": [
+        "You are wasting my time. I have very little!",
+        "No more observation. On to the experiment!"
+      ]
+    },
+    "Dark Rider": {
+      "clash": {
+        "Astrid": [
+          "Even the sky casts a shadow. I ride in yours.",
+          "Then keep up."
+        ],
+        "Rowan": [
+          "Your horse is afraid of me.",
+          "My horse is afraid of geese. Don't flatter yourself."
+        ],
+        "Sera": [
+          "The one below asks after you, little seer.",
+          "Tell it I'm coming."
+        ],
+        "Voss": [
+          "I have carried your death in my satchel for years.",
+          "Should've delivered it."
+        ]
+      },
+      "fells": [
+        "Another letter delivered.",
+        "The road is quieter now.",
+        "The dark will see them home."
+      ],
+      "stone": [
+        "The dark pays my toll again.",
+        "It will not let me fall. Not yet."
+      ],
+      "enrage": [
+        "I am late. Out of my road, all of you!",
+        "The dark is done waiting for you."
+      ]
+    },
+    "Blade Lord": {
+      "clash": {
+        "Edric": [
+          "Your stance is full of holes.",
+          "My friends are standing in them."
+        ],
+        "Kira": [
+          "You fight with a book. How quaint.",
+          "You fight with a routine. I've read it."
+        ],
+        "Rowan": [
+          "No form at all. Who trained you?",
+          "Nobody admits to it."
+        ],
+        "Astrid": [
+          "There is no form for fighting birds.",
+          "I noticed."
+        ]
+      },
+      "fells": [
+        "Three steps. It needed only two.",
+        "Clean. They felt nothing.",
+        "The lesson is over."
+      ],
+      "stone": [
+        "Touched. I have never been touched.",
+        "Again, from the first form."
+      ],
+      "enrage": [
+        "Enough courtesy. No forms now.",
+        "You will not come to the blade. So be it."
+      ]
+    },
+    "Iron Wall": {
+      "clash": {
+        "Cael": [
+          "You stand like a man with a gate behind him.",
+          "It fell down. I didn't."
+        ],
+        "Edric": [
+          "I have never taken one step back, boy.",
+          "Did nobody tell you that you could?"
+        ],
+        "Kira": [
+          "There is no way through me.",
+          "There's a way around. There's always a way around."
+        ],
+        "Voss": [
+          "How long can you keep standing, old man?",
+          "Longer than you'd think. You?"
+        ]
+      },
+      "fells": [
+        "Rubble.",
+        "They came to a wall. That is what happens.",
+        "One more for the foundations."
+      ],
+      "stone": [
+        "Cracked. Not breached.",
+        "Send more. That was not enough."
+      ],
+      "enrage": [
+        "The wall is coming to YOU!",
+        "I have stood here long enough!"
+      ]
+    },
+    "Berserker King": {
+      "clash": {
+        "Cael": [
+          "A WALL! I LOVE walls! They make such a NOISE!",
+          "This one mostly sighs."
+        ],
+        "Sera": [
+          "The little light one! Why aren't you AFRAID?",
+          "I was, the first few times."
+        ],
+        "Rowan": [
+          "YOU! Loud one! I LIKE you! I'll kill you LAST!",
+          "Nicest thing anyone's said all week."
+        ],
+        "Kira": [
+          "No tricks! FIGHT me!",
+          "This is how I fight. Keep watching."
+        ]
+      },
+      "fells": [
+        "HAH! WHO ELSE?",
+        "GOOD! That one swung BACK!",
+        "Don't cry! ANGRY is better!"
+      ],
+      "stone": [
+        "I DIED! Did you see? I DIED and I'm HUNGRY!",
+        "AGAIN! Kill me AGAIN!"
+      ],
+      "enrage": [
+        "STOP HIDING! I'm COMING!",
+        "TOO SLOW! TOO QUIET! RAAAGH!"
+      ]
+    },
+    "The Emperor": {
+      "clash": {
+        "Edric": [
+          "The lord of a quarry. I have spent cities.",
+          "I know. I walked through what was left."
+        ],
+        "Sera": [
+          "My seer said you would kneel.",
+          "He says that to make you happy."
+        ],
+        "Voss": [
+          "You people. I signed the order for the border.",
+          "I know. I kept the receipt."
+        ],
+        "Kira": [
+          "I closed your schools. What could you know?",
+          "Why you closed them."
+        ]
+      },
+      "fells": [
+        "Paid.",
+        "One life. I have written off provinces.",
+        "Put it on the account."
+      ],
+      "stone": [
+        "I have years to spare. You do not.",
+        "I have paid for this body many times over."
+      ],
+      "enrage": [
+        "I have spent cities on less than this. Come here.",
+        "You are costing me TIME!"
+      ]
+    },
+    "The Lieutenant": {
+      "clash": {
+        "Sera": [
+          "You're tired, Sera. How many mornings now?",
+          "One more than you counted on."
+        ],
+        "Edric": [
+          "You're the one she always comes back for.",
+          "Then I'd better be worth it."
+        ],
+        "Cael": [
+          "I have never seen you step aside. Not once.",
+          "Save yourself the looking."
+        ],
+        "Astrid": [
+          "I have watched you fall from that sky.",
+          "Watch closer."
+        ]
+      },
+      "fells": [
+        "I told them. No one listens to a warning.",
+        "There. That was always going to happen.",
+        "I saw that before you ever met."
+      ],
+      "stone": [
+        "You saw me fall. I saw what came next.",
+        "That future is closed. Here is another."
+      ],
+      "enrage": [
+        "No more futures. Only this one.",
+        "I have waited at the end of every road. No longer."
+      ]
+    }
   }
 }

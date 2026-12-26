@@ -39,6 +39,7 @@
       "description": "Battle presentation and teaching: speed, effects, forecast parity, reveals, planning, hints, rewards, ceremonies",
       "specs": [
         "battle-speed.spec.js",
+        "battle-banter.spec.js",
         "combat-boundary.spec.js",
         "effects-settings.spec.js",
         "menu-motion.spec.js",

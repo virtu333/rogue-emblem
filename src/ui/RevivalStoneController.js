@@ -15,6 +15,7 @@
 
 import { UI_PALETTE } from '../utils/uiStyles.js';
 import { playCue } from './ceremonyMusic.js';
+import { battleBeatsOf } from './BattleBeatsController.js';
 import { haptic } from '../utils/haptics.js';
 
 export const STONE_REFILL_MS = 400;
@@ -51,6 +52,7 @@ export default class RevivalStoneController {
       // heavy haptic. Neither reads or changes the battle.
       scene.shakeScreen?.('stone');
       haptic('heavy');
+      if (unit.isBoss) battleBeatsOf(scene).onStoneBreak(unit); // its words, once the combat is settled
     } catch (err) {
       console.warn('[RevivalStoneController] break presentation failed:', err);
     }

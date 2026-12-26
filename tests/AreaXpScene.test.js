@@ -186,7 +186,7 @@ async function sceneFight(options) {
   scene._getSelectedWeaponArtForUnit = () => options.art || art;
   scene.animateStrike = async () => {};
   scene.animateSkillActivation = async () => {};
-  scene._battleBeats.checkBossHalfHealth = async () => {};
+  scene._battleBeats.onCombatSettled = async () => {};
   scene._battleBeats.onChipLance = () => {};
   scene._battleBeats.onLowHealth = () => {};
   scene.sys = { isActive: () => true };

@@ -440,7 +440,7 @@ describe('executeCombat and executeEnemyCombat shared path', () => {
     scene.playerUnits = [target, beside];
     const lowHealth = [];
     scene._battleBeats = {
-      checkBossHalfHealth: async () => {},
+      onCombatSettled: async () => {},
       onLowHealth: (unit) => lowHealth.push(unit?.name),
     };
     scene._applyResolvedCombatPostEffects = vi.fn(async ({ attacker, result }) => {

@@ -24,6 +24,16 @@
         },
         "required": ["skillId", "level"],
         "additionalProperties": false
+      },
+      "bio": { "type": "string", "minLength": 1, "maxLength": 210 },
+      "remark": {
+        "type": "object",
+        "properties": {
+          "by": { "type": "string", "minLength": 1 },
+          "line": { "type": "string", "minLength": 1, "maxLength": 90 }
+        },
+        "required": ["by", "line"],
+        "additionalProperties": false
       }
     },
     "required": [
@@ -37,7 +47,9 @@
       "promotedClass",
       "promotionBonuses",
       "promotionWeapons",
-      "personalSkillL20"
+      "personalSkillL20",
+      "bio",
+      "remark"
     ],
     "additionalProperties": false
   },

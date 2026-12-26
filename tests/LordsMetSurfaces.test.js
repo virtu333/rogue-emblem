@@ -91,6 +91,23 @@ describe('phone home base: Starting lords', () => {
     expect(cardNames(root)).toEqual(ALL);
     expect(root.querySelector('.mh-more-lords')).toBe(null);
   });
+
+  it('shows who the chosen lord is, and what a friend the save has met says of them', () => {
+    const [edric, voss] = ['Edric', 'Voss'].map((n) => gameData.lords.find((l) => l.name === n));
+    const fresh = allText(render(metaWith([])));
+    expect(fresh).toContain(edric.bio);
+    expect(fresh).toContain(edric.remark.line);
+    for (const [met, says] of [
+      [['Voss'], false], // Rowan speaks of Voss, and this save has not met Rowan
+      [['Voss', 'Rowan'], true],
+    ]) {
+      const meta = metaWith(met);
+      expect(meta.setCommander('Voss')).toBe(true);
+      const text = allText(render(meta));
+      expect(text).toContain(voss.bio);
+      expect(text.includes(voss.remark.line)).toBe(says);
+    }
+  });
 });
 
 describe('Compendium and Reference menu: Lords', () => {
@@ -111,6 +128,11 @@ describe('Compendium and Reference menu: Lords', () => {
       .flatMap((e) => e.lines)
       .join('\n');
     for (const name of UNMET_ON_A_NEW_SAVE) expect(lines).not.toContain(name);
+    // Who they are closes the entry, after what they can do.
+    const [edric] = compendiumEntries(overlay, LORDS_TAB, 0, 'lords');
+    const lord = gameData.lords.find((l) => l.name === 'Edric');
+    expect(edric.lines.at(-2)).toBe(lord.bio);
+    expect(edric.lines.at(-1)).toContain(lord.remark.line);
 
     store.setItem(getMetaKey(3), JSON.stringify({ lordsMet: ['Astrid'] }));
     overlay._lordsItems = null; // what show() does on every open

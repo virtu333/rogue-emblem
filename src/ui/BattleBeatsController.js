@@ -1,4 +1,3 @@
-import { presentationText } from '../utils/presentationText.js';
 import { isScriptedBattle } from '../engine/ScriptedBattle.js';
 import { safeBattlePresentation } from './safeBattlePresentation.js';
 import { createSeededRng } from '../engine/BlessingEngine.js';
@@ -15,6 +14,12 @@ import { createSeededRng } from '../engine/BlessingEngine.js';
  *    (all lords, both phases). 20% chance on crit or regular kill under a
  *    shared 10s cooldown; a lord's killing blow on a boss always quips.
  *    Preserved at every effects quality with isolated presentation randomness.
+ *  - lord banter (engine/BattleBanter.js, dialogue.json lordBanter): when a lord fells a foe or
+ *    comes out of a combat badly hurt, a lord beside it says something and it answers. Two
+ *    floating lines, one after the other; once a pair a battle, BANTER_PER_BATTLE in all.
+ *  - boss barks (dialogue.json bossBarks): a boss answers a lord it knows after their first
+ *    blows (once a run), speaks over a unit it fells, when a health bar breaks and when it
+ *    enrages. Floating lines too: only the half-health line stops play. The Entity is silent.
  *  - getBossPreBattleEntries: composes the boss's preBattle entries with
  *    the commander's reply (preBattleReply, variant-gated per commander).
  *    A rematch may instead play one exchange from preBattleExchange (a pool
@@ -35,15 +40,33 @@ import {
 } from '../engine/NarrativeDirector.js';
 import { adaptDialogueEntries } from '../engine/DialogueCast.js';
 import { composeFinaleRally, heraldHeard } from '../engine/FinaleRally.js';
+import { showSpeechBubble } from './speechBubble.js';
 import { isEntity } from '../engine/EntitySystem.js';
+import { isUnitSeenAt } from '../engine/BattleInformation.js';
+import {
+  bossBarkPool,
+  bossClashExchange,
+  isBadlyHurt,
+  lineHoldMs,
+  planLordBanter,
+} from '../engine/BattleBanter.js';
 import EntityRallyController from './EntityRallyController.js';
 
 const QUIP_DEPTH = 501; // Screen-pinned above battlefield effects.
-const QUIP_OFFSET_Y = -58; // clear of proc chips (-26/-44) and damage numbers (-16 -> -32)
+const QUIP_FADE_MS = 400;
 const QUIP_COOLDOWN_MS = 10000; // shared across ALL quips so exchanges never chain
 const QUIP_CHANCE = 0.2;
 const RALLY_HOLD_MS = 2600; // the no-DOM fallback's floating line
 const RALLY_FADE_MS = 600;
+const SPEECH_FADE_MS = 220; // between two lines of an exchange: the second waits for the first to go
+const BANTER_CHANCE = 0.4;
+const BANTER_PER_BATTLE = 3;
+const CLASH_REPEAT_CHANCE = 0.5; // a clash this save has already heard
+
+/** The scene's one beats controller, made on first use. */
+export function battleBeatsOf(scene) {
+  return (scene._battleBeats ||= new BattleBeatsController(scene));
+}
 
 export class BattleBeatsController {
   constructor(scene, random = createSeededRng(Date.now() >>> 0)) {
@@ -55,9 +78,19 @@ export class BattleBeatsController {
     this._live = new Set(); // quip texts still on screen (for destroy())
     this._rally = null; // EntityRallyController: the cards (and the no-DOM floating lines)
     this._rallied = false;
+    this._banterPairs = new Set(); // pairs that have spoken this battle
+    this._speech = null; // the timer that brings an exchange's second line
+    this._speechEndsAt = -Infinity;
+    this._quipEndsAt = -Infinity;
+    this._halfHealthLines = 0;
+    this._brokenStone = null; // a boss whose bar broke in the combat being resolved
   }
 
   destroy() {
+    this._speech?.remove?.(false);
+    this._speech = null;
+    this._speechEndsAt = -Infinity;
+    this._quipEndsAt = -Infinity;
     for (const obj of this._live) {
       if (obj?.scene) obj.destroy();
     }
@@ -161,6 +194,7 @@ export class BattleBeatsController {
     // Mark before showing (matches _showStoryDialogueOnce): a refresh
     // mid-dialogue loses the line, never replays it.
     scene.runManager.markDialogueShown?.(dialogueKey);
+    this._halfHealthLines += 1;
     const adapted = adaptDialogueEntries(entries, scene.runManager.getStartingLordNames?.());
     for (const entry of adapted) {
       if (!entry || typeof entry.line !== 'string') continue;
@@ -172,6 +206,155 @@ export class BattleBeatsController {
         { scene },
       );
     }
+  }
+
+  /**
+   * A combat (or an area blast) is settled and its dead removed: the boss's half-health line if
+   * it is due, else at most one floating exchange. The two units are the combat's sides.
+   */
+  async onCombatSettled(attacker = null, defender = null) {
+    const scene = this.scene;
+    const stone = this._brokenStone;
+    this._brokenStone = null;
+    const halfHealthLines = this._halfHealthLines;
+    await this.checkBossHalfHealth();
+    if (this._halfHealthLines !== halfHealthLines) return; // it has just had its say
+    if (!scene.runManager || isScriptedBattle(scene.battleParams)) return;
+    if (scene.battleState === 'BATTLE_END' || this._speaking()) return;
+    if (stone && this._bossSays(stone, 'stone')) return;
+    if (this._bossClash(attacker, defender)) return;
+    if ((scene.time?.now ?? 0) < this._quipEndsAt) return;
+    for (const lord of [defender, attacker])
+      if (lord?.faction === 'player' && isBadlyHurt(lord) && this._lordBanter('hurt', lord)) return;
+  }
+
+  /** A boss's Revival Stone broke: it says so once the combat is settled (onCombatSettled). */
+  onStoneBreak(unit) {
+    if (unit?.isBoss) this._brokenStone = unit;
+  }
+
+  /** Turn pressure enraged the boss (the banner and the aura are BattleScene's). */
+  onBossEnrage(boss) {
+    const scene = this.scene;
+    if (!scene.runManager || isScriptedBattle(scene.battleParams)) return;
+    this._bossSays(boss, 'enrage');
+  }
+
+  _speaking() {
+    return (this.scene.time?.now ?? 0) < this._speechEndsAt;
+  }
+
+  /** The dialogue name of a boss that can be heard: standing, in sight, with barks. */
+  _barkName(boss) {
+    const scene = this.scene;
+    if (!boss?.isBoss || boss.faction === 'player' || !(boss.currentHP > 0) || isEntity(boss))
+      return null;
+    if (!isUnitSeenAt(scene.grid, boss)) return null;
+    const name = scene._resolveBossDialogueName?.(boss.name) || boss.name;
+    return scene.gameData?.dialogue?.bossBarks?.[name] ? name : null;
+  }
+
+  _bossLine(boss, moment) {
+    const name = this._barkName(boss);
+    if (!name) return null;
+    const pool = bossBarkPool(this.scene.gameData.dialogue.bossBarks, name, moment);
+    return this._pickLine(pool, `bark:${moment}:${name}`);
+  }
+
+  _bossSays(boss, moment) {
+    const line = this._bossLine(boss, moment);
+    if (!line) return false;
+    this._say([{ unit: boss, line, foe: true }]);
+    return true;
+  }
+
+  /** A lord and a boss that knows them have traded blows: once a run, rarer once heard. */
+  _bossClash(a, b) {
+    const boss = [a, b].find((u) => u?.isBoss && u.faction !== 'player');
+    const lord = [a, b].find((u) => u?.isLord && u.faction === 'player');
+    if (!boss || !(lord?.currentHP > 0)) return false;
+    const name = this._barkName(boss);
+    if (!name) return false;
+    const { runManager, gameData } = this.scene;
+    const lines = bossClashExchange(gameData.dialogue.bossBarks, name, lord.name);
+    const key = `boss_clash_${name}_${lord.name}`;
+    if (!lines || runManager.hasShownDialogue?.(key)) return false;
+    runManager.markDialogueShown?.(key);
+    const heard = Boolean(runManager.narrativeSeen?.[key]);
+    if (heard && this._random() >= CLASH_REPEAT_CHANCE) return false;
+    runManager.pickNarrativeLine?.([lines[0]], key);
+    this._say([
+      { unit: boss, line: lines[0], foe: true },
+      { unit: lord, line: lines[1] },
+    ]);
+    return true;
+  }
+
+  /** A lord beside `lord` says something about it, and it answers. */
+  _lordBanter(kind, lord) {
+    const scene = this.scene;
+    if (this._banterPairs.size >= BANTER_PER_BATTLE) return false;
+    const plan = planLordBanter(
+      kind,
+      lord,
+      scene.playerUnits,
+      scene.gameData?.dialogue?.lordBanter,
+      this._banterPairs,
+    );
+    if (!plan) return false;
+    const openers = plan.exchanges.map(([opener]) => opener);
+    const first = this._pickLine(openers, `banter:${kind}:${lord.name}:${plan.opener.name}`);
+    const lines = plan.exchanges.find(([opener]) => opener === first);
+    if (!lines) return false;
+    this._banterPairs.add(plan.pair);
+    this._say([
+      { unit: plan.opener, line: lines[0] },
+      { unit: lord, line: lines[1] },
+    ]);
+    return true;
+  }
+
+  _pickLine(pool, key) {
+    if (!pool.length) return null;
+    return (
+      this.scene.runManager?.pickNarrativeLine?.(pool, key) ||
+      pool[Math.floor(this._random() * pool.length)]
+    );
+  }
+
+  /**
+   * Lines said one after another, each over its speaker, each gone before the next (two bubbles
+   * over neighbours would cover each other). A speaker that has fallen by its turn, or a battle
+   * that has ended, drops the rest. A quip already up is let finish. Never awaited.
+   */
+  _say(lines) {
+    const scene = this.scene;
+    this._speech?.remove?.(false);
+    this._speech = null;
+    const now = scene.time?.now ?? 0;
+    const total = lines.reduce((ms, { line }) => ms + lineHoldMs(line) + SPEECH_FADE_MS, 0);
+    const wait = Math.max(0, this._quipEndsAt - now) || 0;
+    this._speechEndsAt = now + wait + total;
+    this._lastQuipAt = this._speechEndsAt; // the quips' cooldown starts when the talk ends
+    let clear = null;
+    const speak = (index) => {
+      this._speech = null;
+      clear?.(); // on a slow device the fade can lag behind the clock that brings the answer
+      clear = null;
+      const entry = lines[index];
+      if (!entry || !(entry.unit?.currentHP > 0)) return;
+      if ((index > 0 || wait) && scene.battleState === 'BATTLE_END') return;
+      const holdMs = lineHoldMs(entry.line);
+      clear = this.speakOver(entry.unit, entry.line, {
+        foe: entry.foe === true,
+        holdMs,
+        fadeMs: SPEECH_FADE_MS,
+      });
+      if (index + 1 < lines.length)
+        this._speech = scene.time?.delayedCall?.(holdMs + SPEECH_FADE_MS, () => speak(index + 1));
+    };
+    if (wait) this._speech = scene.time?.delayedCall?.(wait, () => speak(0));
+    else speak(0);
   }
 
   /**
@@ -241,77 +424,36 @@ export class BattleBeatsController {
    * blocks; a line that cannot be drawn is simply not shown.
    * @param {object} unit the speaker (its `name` heads the line)
    * @param {string} line
-   * @param {{ tile?: { col: number, row: number }, foe?: boolean, holdMs?: number }} [options]
+   * @param {{ tile?: { col: number, row: number }, foe?: boolean, holdMs?: number,
+   *   fadeMs?: number }} [options]
    *   `foe`: an enemy's words (the threat-red tab and ink, not the army's gold)
+   * @returns {(() => void) | null} takes the line down early; null when none was drawn
    */
   speakOver(unit, line, options = {}) {
-    if (!unit || typeof line !== 'string' || !line.trim()) return;
-    this._showRallyText(unit, line, options);
+    if (!unit || typeof line !== 'string' || !line.trim()) return null;
+    return this._showRallyText(unit, line, options);
   }
 
   /** The line as floating text over its speaker: speakOver's, and the rally's no-DOM fallback. */
-  _showRallyText(unit, line, { tile = null, foe = false, holdMs = RALLY_HOLD_MS } = {}) {
-    const scene = this.scene;
+  _showRallyText(
+    unit,
+    line,
+    { tile = null, foe = false, holdMs = RALLY_HOLD_MS, fadeMs = RALLY_FADE_MS } = {},
+  ) {
     try {
-      const at = tile || unit;
-      const pos = scene.grid?.gridToPixel?.(at.col, at.row);
-      if (!pos) return;
-      const screen = scene._worldToScreen?.(pos.x, pos.y) || pos;
-      const cam = scene.cameras?.main;
-      const width = cam?.width || 640;
-      const height = cam?.height || 480;
-      const text = presentationText(scene, screen.x, screen.y + QUIP_OFFSET_Y, line, {
-        fontFamily: 'monospace',
-        fontSize: '14px',
-        align: 'center',
-        wordWrap: { width: Math.max(96, Math.min(250, width - 24)) },
-        color: foe ? '#ffe0dc' : '#fff4d6',
-        fontStyle: 'bold',
-        backgroundColor: foe ? '#1a0808e6' : '#140f08e6',
-        padding: { x: 8, y: 5 },
-      })
-        .setOrigin(0.5)
-        .setDepth(QUIP_DEPTH + 1)
-        .setAlpha(0);
-      // the speaker, on a gold tab over the line
-      const name = presentationText(scene, 0, 0, unit.name, {
-        fontFamily: "'Press Start 2P', monospace",
-        fontSize: '8px',
-        color: foe ? '#fff4f2' : '#1a1206',
-        backgroundColor: foe ? '#a8322a' : '#e8b64c',
-        padding: { x: 5, y: 3 },
-      })
-        .setOrigin(0.5, 1)
-        .setDepth(QUIP_DEPTH + 2)
-        .setAlpha(0);
-      // The wider of the line and its name tab stays on the board: a short line under a long
-      // name ("Voice of the Feeding") beside the board's edge would push the tab off it.
-      const halfW = Math.max(text.width || 0, name.width || 0) / 2;
-      const halfH = (text.height || 0) / 2;
-      const tab = name.height || 14;
-      text.x = Math.max(8 + halfW, Math.min(width - 8 - halfW, screen.x));
-      text.y = Math.max(8 + tab + halfH, Math.min(height - 8 - halfH, screen.y + QUIP_OFFSET_Y));
-      name.x = text.x;
-      name.y = text.y - halfH;
-      for (const obj of [text, name]) {
-        scene._pinToScreen?.(obj);
-        this._live.add(obj);
-      }
-      scene.tweens.add({ targets: [text, name], alpha: 1, duration: 150 });
-      scene.tweens.add({
-        targets: [text, name],
-        alpha: 0,
-        delay: holdMs,
-        duration: RALLY_FADE_MS,
-        onComplete: () => {
-          for (const obj of [text, name]) {
-            this._live.delete(obj);
-            if (obj?.scene) obj.destroy();
-          }
-        },
+      return showSpeechBubble(this.scene, {
+        unit,
+        line,
+        tile,
+        name: unit.name,
+        foe,
+        holdMs,
+        fadeMs,
+        depth: QUIP_DEPTH + 1,
+        live: this._live,
       });
     } catch (_) {
-      /* a line of dialogue must never break combat */
+      return null; // a line of dialogue must never break combat
     }
   }
 
@@ -341,9 +483,18 @@ export class BattleBeatsController {
     const key = killer.specialCharId && killer.weapon?.type === 'Sword' ? 'onKillSword' : 'onKill';
     if (victim?.isBoss) {
       this._maybeQuip(killer, key, { guaranteed: true });
-    } else {
+    } else if (!this._killBanter(killer)) {
       this._maybeQuip(killer, key, { chance: QUIP_CHANCE });
     }
+  }
+
+  /** A lord beside the killer remarks on it, in place of the killer's own quip. */
+  _killBanter(killer) {
+    const scene = this.scene;
+    if (!killer.isLord || !scene.runManager || isScriptedBattle(scene.battleParams)) return false;
+    if ((scene.time?.now ?? 0) - this._lastQuipAt < QUIP_COOLDOWN_MS) return false;
+    if (!scene.gameData?.dialogue?.lordBanter || this._random() >= BANTER_CHANCE) return false;
+    return this._lordBanter('kill', killer);
   }
 
   onChipLance(unit, foe) {
@@ -361,16 +512,20 @@ export class BattleBeatsController {
    * An ally fell: a lord on the field says so (playtest 2026-09-28: nobody reacted).
    * The commander speaks if it stands, else the lord nearest the fallen (ties by
    * name). Always shown, as a quip over the speaker; never for the commander's own
-   * fall (that ends the run) or in a prologue chapter.
+   * fall (that ends the run) or in a prologue chapter. A boss that felled it speaks first.
    */
-  onAllyFall(fallen) {
+  onAllyFall(fallen, killer = null) {
     const scene = this.scene;
     if (!fallen || fallen.faction !== 'player' || fallen.isCommander) return null;
     if (isScriptedBattle(scene.battleParams)) return null;
+    const taunt = this._bossLine(killer, 'fells');
     const lords = (scene.playerUnits || []).filter(
       (u) => u && u !== fallen && u.isLord && u.currentHP > 0,
     );
-    if (!lords.length) return null;
+    if (!lords.length) {
+      if (taunt) this._say([{ unit: killer, line: taunt, foe: true }]);
+      return null;
+    }
     const dist = (u) => Math.abs(u.col - fallen.col) + Math.abs(u.row - fallen.row);
     const speaker =
       lords.find((u) => u.isCommander) ||
@@ -378,13 +533,20 @@ export class BattleBeatsController {
     return this._maybeQuip(speaker, 'onAllyFall', {
       guaranteed: true,
       tokens: { '{fallen}': fallen.name },
+      after: taunt ? { unit: killer, line: taunt, foe: true } : null,
     });
   }
 
   _maybeQuip(
     lord,
     poolKey,
-    { chance = 1, guaranteed = false, tokens = null, specialCooldown = false } = {},
+    {
+      chance = 1,
+      guaranteed = false,
+      tokens = null,
+      specialCooldown = false,
+      after = null, // a line said first: this one answers it
+    } = {},
   ) {
     const scene = this.scene;
     const now = scene.time?.now ?? 0;
@@ -411,61 +573,25 @@ export class BattleBeatsController {
     }
     if (specialCooldown) this._lastSpecialQuipAt = now;
     else this._lastQuipAt = now;
-    this._showQuipText(lord, line);
+    if (after) this._say([after, { unit: lord, line }]);
+    else this._showQuipText(lord, line);
     return { speaker: lord.name, line };
   }
 
   _showQuipText(lord, line) {
     const scene = this.scene;
+    this._quipEndsAt = (scene.time?.now ?? 0) + lineHoldMs(line) + QUIP_FADE_MS;
     safeBattlePresentation(
       'battle quip',
-      () => {
-        const pos = scene.grid?.gridToPixel?.(lord.col, lord.row);
-        if (!pos) return;
-        const screen = scene._worldToScreen?.(pos.x, pos.y) || pos;
-        const cam = scene.cameras?.main;
-        const width = cam?.width || 640;
-        const height = cam?.height || 480;
-        const travel = scene._reduceMotion?.() ? 0 : 20;
-        const quip = presentationText(scene, screen.x, screen.y + QUIP_OFFSET_Y, line, {
-          fontFamily: 'monospace',
-          fontSize: '13px',
-          wordWrap: { width: Math.max(80, Math.min(280, width - 24)) },
-          color: '#ffe9a8',
-          fontStyle: 'italic',
-          backgroundColor: '#000000cc',
-          padding: { x: 5, y: 2 },
-        })
-          .setOrigin(0.5)
-          .setDepth(QUIP_DEPTH)
-          .setAlpha(0);
-        // Clamp the entire bubble and its upward animation, not just its anchor.
-        const halfW = (quip.width || 0) / 2;
-        const halfH = (quip.height || 0) / 2;
-        quip.x = Math.max(8 + halfW, Math.min(width - 8 - halfW, screen.x));
-        quip.y = Math.max(
-          8 + halfH + travel,
-          Math.min(height - 8 - halfH, screen.y + QUIP_OFFSET_Y),
-        );
-        scene._pinToScreen?.(quip);
-        this._live.add(quip);
-        scene.tweens.add({
-          targets: quip,
-          alpha: 1,
-          duration: 120,
-        });
-        scene.tweens.add({
-          targets: quip,
-          y: quip.y - travel,
-          alpha: 0,
-          delay: 900,
-          duration: 1400,
-          onComplete: () => {
-            this._live.delete(quip);
-            if (quip?.scene) quip.destroy();
-          },
-        });
-      },
+      () =>
+        showSpeechBubble(scene, {
+          unit: lord,
+          line,
+          holdMs: lineHoldMs(line),
+          fadeMs: QUIP_FADE_MS,
+          depth: QUIP_DEPTH,
+          live: this._live,
+        }),
       { scene },
     );
   }

@@ -11,6 +11,7 @@ import {
   metLordNamesAcrossSlots,
 } from '../engine/SlotManager.js';
 import { metLords } from '../engine/LordsMet.js';
+import { lordRemarkText } from './lordBio.js';
 import {
   discoveriesInRun,
   discoveryView,
@@ -371,6 +372,11 @@ export class CompendiumOverlay {
     return [`${item.type || ''}  ${item.price || 0}g`, desc, item.lore];
   }
 
+  /** Has any save on the device met this lord? (The Lords tab lists only those.) */
+  _isLordListed(name) {
+    return (this._lordsItems || []).some((lord) => lord.name === name);
+  }
+
   _lordLines(item) {
     const weapon = item.weapon || item.promotionWeapons || '';
     return [
@@ -378,6 +384,8 @@ export class CompendiumOverlay {
       statLine(item, ['HP', 'STR', 'MAG', 'SKL', 'SPD', 'DEF', 'RES', 'LCK', 'MOV']),
       `Skill: ${item.personalSkill || '-'}  Weapon: ${weapon}`,
       'One random trait per run. See Roster for the current trait.',
+      item.bio,
+      lordRemarkText(item, this.gameData?.lords, (name) => this._isLordListed(name)),
     ];
   }
 
