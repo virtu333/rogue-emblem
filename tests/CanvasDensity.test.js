@@ -10,6 +10,7 @@ import {
   followCanvasDensity,
   pinnedDensity,
   setCanvasDensity,
+  sharpBattlesOn,
 } from '../src/utils/canvasDensity.js';
 import { gamePxPerCssPx } from '../src/utils/touchSlop.js';
 import { SettingsManager } from '../src/utils/SettingsManager.js';
@@ -83,6 +84,8 @@ function fakeGame({ width = 640, height = 480, gpu = GPU, webgl = true } = {}) {
       emit: (event, ...args) => (sceneEvents.get(event) || []).forEach((fn) => fn(...args)),
     },
     children: { list: [] },
+    // a player who turned Sharp battles on
+    registry: { get: (key) => (key === 'settings' ? { getSharpBattles: () => true } : null) },
   };
   return { game, gl, canvas, renderer, scale, scene, placed };
 }
@@ -108,10 +111,15 @@ describe('how many pixels a battle draws', () => {
     expect(densityFor({ width: 640, height: 480, cssWidth: undefined, dpr: 2 })).toBe(1);
   });
 
-  it('stops at a few megapixels on a large screen', () => {
-    const k = densityFor({ width: 640, height: 480, cssWidth: 1900, dpr: 2 });
-    expect(640 * k * 480 * k).toBeLessThanOrEqual(MAX_CANVAS_PIXELS + 1);
-    expect(k).toBeGreaterThan(2.5);
+  it('stops at one canvas pixel for each of a sprite’s, however large the screen', () => {
+    expect(densityFor({ width: 640, height: 480, cssWidth: 1900, dpr: 2 })).toBe(2);
+    expect(densityFor({ width: 640, height: 480, cssWidth: 1440, dpr: 1 })).toBe(2);
+  });
+
+  it('stops at a few megapixels for a tall layout on a large screen', () => {
+    const k = densityFor({ width: 640, height: 1263, cssWidth: 598, dpr: 2 });
+    expect(640 * k * 1263 * k).toBeLessThanOrEqual(MAX_CANVAS_PIXELS + 1);
+    expect(k).toBeGreaterThan(1.7);
   });
 
   it('is pinned by ?renderScale only in dev', () => {
@@ -248,21 +256,33 @@ describe('a battle at the screen’s resolution', () => {
     expect(canvas.width).toBe(640);
   });
 
-  it('is on for a save from before the switch, and stays off once turned off', () => {
+  it('is off on a phone and on elsewhere until the player picks, for old saves too', () => {
     vi.stubGlobal('localStorage', createFakeStorage());
+    const phone = { screen: { width: 844, height: 390 } };
+    const tablet = { screen: { width: 1180, height: 820 } };
+    const computer = { screen: { width: 1440, height: 900 } };
+    const here = (env) => sharpBattlesOn(new SettingsManager(), env);
+    expect([phone, tablet, computer].map(here)).toEqual([false, true, true]);
+    // Saving some other setting on a computer never settles the choice for a phone.
     localStorage.setItem('emblem_rogue_settings', JSON.stringify({ musicVolume: 0.2 }));
-    expect(new SettingsManager().getSharpBattles()).toBe(true);
+    new SettingsManager().setMusicVolume(0.4);
+    expect([phone, tablet, computer].map(here)).toEqual([false, true, true]);
+    new SettingsManager().setSharpBattles(true);
+    expect([phone, computer].map(here)).toEqual([true, true]);
     new SettingsManager().setSharpBattles(false);
-    expect(new SettingsManager().getSharpBattles()).toBe(false);
+    expect([phone, computer].map(here)).toEqual([false, false]);
   });
 
-  it('is the player’s to turn off, at once, by its own switch or by low effects', () => {
+  it('is the player’s to turn on and off, at once, and low effects keep it off', () => {
     vi.stubGlobal('devicePixelRatio', 3);
     vi.stubGlobal('localStorage', createFakeStorage());
+    vi.stubGlobal('screen', { width: 390, height: 844 });
     const { scene, canvas } = fakeGame();
     const settings = new SettingsManager();
     scene.registry = { get: (key) => (key === 'settings' ? settings : null) };
     const battle = followCanvasDensity(scene);
+    expect(canvas.width).toBe(640);
+    settings.setSharpBattles(true);
     expect(canvas.width).toBe(1280);
     settings.setSharpBattles(false);
     expect(canvas.width).toBe(640);

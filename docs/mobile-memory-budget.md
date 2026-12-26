@@ -68,10 +68,11 @@ portraits are the **PC-98 set**, so neither rebuilt set is loaded in normal play
   an NPC person shown in a battle: its verdigris frames are recoloured from the player
   sprite into a small canvas (`TracedSprites.npcTexture`, about 0.2 MB decoded each) rather than baked. The tracer reads its references from `docs/` (class sheets, candidates,
   `docs/art/rebuilt-sprite-sources/`), never from `assets/`.
-- **The battle canvas** holds the screen's pixels, up to 2 per CSS px and 2.4 Mpx
-  (`src/utils/canvasDensity.js`): 780×1131 on an upright 390×844 phone, about 3.5 MB a
-  buffer where 640×928 took 2.4 MB, and as much again for the atmosphere pass's buffer.
-  Settings → Sharp battles turns it off.
+- **The battle canvas** keeps the layout's 640×928 on an upright 390×844 phone (2.4 MB a
+  buffer, and as much again for the atmosphere pass's). With Settings → Sharp battles on (off
+  on phones until the player picks, on elsewhere; `src/utils/canvasDensity.js`) it holds the
+  screen's pixels, at most twice the layout's each way: 780×1131 there, about 3.5 MB, and
+  1280×960 on a computer, 4.9 MB.
 - **Rebuilt sprites** load only with the dev switch `?spriteArt=rebuilt` (baked 64/128 px
   files, as above).
 - **PC-98 portraits** (`assets/portraits/pc98/`, 2.8 MB) are rendered at their display

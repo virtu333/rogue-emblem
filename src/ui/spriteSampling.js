@@ -2,10 +2,10 @@
 //
 // The sprites are pixel art, two of their pixels to one of the board's. While the canvas has
 // at least a pixel for each of them they are read pixel by pixel, so every one keeps its hard
-// edge (a phone held upright with Sharp battles on, a full-screen desktop). Where there are
-// fewer (Sharp battles off, the map zoomed out) reading them that way would skip whole rows
-// of a blade or a face, so they are averaged instead. The choice follows the camera's zoom
-// and the canvas's density while a battle runs; every other screen averages.
+// edge (Sharp battles on, or the map zoomed in). Where there are fewer (a phone with Sharp
+// battles off, the map zoomed out) reading them that way would skip whole rows of a blade or a
+// face, so they are averaged instead. The choice follows the camera's zoom and the canvas's
+// density while a battle runs; every other screen averages.
 import { TRACED_PREFIX } from './battlefieldArtFlags.js';
 import { canvasDensity } from '../utils/canvasDensity.js';
 

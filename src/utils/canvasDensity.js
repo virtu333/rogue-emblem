@@ -14,12 +14,21 @@
 // screen has about three for every two of the canvas's, and a soft scale over that last step
 // takes the edge off every pixel of the art.
 //
-// Settings -> Sharp battles turns it off. So does Effects quality "Low", and the canvas
-// renderer and software WebGL never use it.
+// Settings -> Sharp battles is the player's switch. Until they touch it, a phone leaves it off
+// (the map is shown so close there that the gain is slight, and the battery pays) and any
+// larger screen has it on (the whole map fits, so the layout has one pixel for every two of a
+// sprite's and faces blur away). Effects quality "Low", the canvas renderer and software WebGL
+// never use it.
+import { isPhoneSized } from './portraitBattle.js';
 
 /** Device pixels per CSS pixel worth drawing: past two the eye gains little, the GPU pays. */
 export const MAX_DEVICE_RATIO = 2;
-/** The most pixels a battle draws (about 1792 x 1344). */
+/**
+ * The most canvas pixels per layout pixel: a map sprite has two of its own to each of the
+ * board's, so on the whole map this gives each exactly one, and more would show nothing new.
+ */
+export const MAX_DENSITY = 2;
+/** The most pixels a battle draws, for a tall layout on a large screen (a tablet upright). */
 export const MAX_CANVAS_PIXELS = 2_400_000;
 /** A gain smaller than this is not worth a resampled canvas. */
 const MIN_GAIN = 1.05;
@@ -33,7 +42,7 @@ export function densityFor({ width, height, cssWidth, dpr = 1 }) {
   const ratio = Math.min(MAX_DEVICE_RATIO, Math.max(1, Number(dpr) || 1));
   const screen = Math.round(cssWidth * ratio) / width;
   const room = Math.sqrt(MAX_CANVAS_PIXELS / (width * height));
-  const density = Math.min(screen, room);
+  const density = Math.min(screen, room, MAX_DENSITY);
   return density >= MIN_GAIN ? density : 1;
 }
 
@@ -49,6 +58,12 @@ export function pinnedDensity(
   const asked = new URLSearchParams(search || '').get('renderScale');
   if (asked === 'device') return asked;
   return Number(asked) >= 1 ? Math.min(4, Number(asked)) : null;
+}
+
+/** Whether Sharp battles is on here: the player's choice, else off on a phone. */
+export function sharpBattlesOn(settings, env = globalThis) {
+  const choice = settings?.getSharpBattles?.();
+  return typeof choice === 'boolean' ? choice : !isPhoneSized(env);
 }
 
 /** A renderer drawing on the CPU (tests, a machine with no usable GPU) can't spare pixels. */
@@ -164,9 +179,7 @@ export function followCanvasDensity(scene) {
   const software = drawsInSoftware(game.renderer.gl);
   const settings = scene.registry?.get?.('settings');
   const allowed = () =>
-    !software &&
-    settings?.getSharpBattles?.() !== false &&
-    settings?.getEffectsQuality?.() !== 'low';
+    !software && sharpBattlesOn(settings) && settings?.getEffectsQuality?.() !== 'low';
   let density = 1;
   const sharpen = (object) => {
     if (object?.type === 'Text' && object.style?.resolution !== density)

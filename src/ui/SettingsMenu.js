@@ -1,6 +1,7 @@
 import { BATTLE_SPEEDS } from '../utils/combatTiming.js';
 import { resolveAtmosphereMode } from '../art/atmosphereConfig.js';
 import { detectMobileRuntime } from '../utils/runtimeFlags.js';
+import { sharpBattlesOn } from '../utils/canvasDensity.js';
 import { MenuSurface, element, button } from './MenuSurface.js';
 import { GUIDANCE_LABELS, isVeteranMeta, resolveGuidance } from '../engine/Guidance.js';
 import {
@@ -271,9 +272,9 @@ export class SettingsMenu {
     list.append(
       switchRow(
         'Sharp battles',
-        () => settings.getSharpBattles?.() !== false,
+        () => sharpBattlesOn(settings),
         (value) => settings.setSharpBattles?.(value),
-        'Draws battles at your screen’s full detail. Turn it off to save battery. Low effects quality also turns it off.',
+        'Draws battles at your screen’s full detail. Uses more battery. Needs High effects quality.',
         undefined,
         'sharp-battles',
       ).item,
