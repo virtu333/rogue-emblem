@@ -353,11 +353,13 @@ export class UnitDragController {
   _isCovered(d) {
     const canvas = this.scene.game?.canvas;
     const rect = canvas?.getBoundingClientRect?.();
-    if (!rect?.width || !canvas.width || typeof document === 'undefined') return false;
+    // The finger is measured in the game's pixels; a sharper canvas may hold more of its own.
+    const size = this.scene.scale;
+    if (!rect?.width || !size?.width || typeof document === 'undefined') return false;
     if (typeof document.elementFromPoint !== 'function') return false;
     const el = document.elementFromPoint(
-      rect.left + (d.x * rect.width) / canvas.width,
-      rect.top + (d.y * rect.height) / canvas.height,
+      rect.left + (d.x * rect.width) / size.width,
+      rect.top + (d.y * rect.height) / size.height,
     );
     return Boolean(el) && el !== canvas && !el.contains(canvas);
   }

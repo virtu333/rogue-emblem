@@ -150,6 +150,7 @@ function battle({ units, fogged = () => false, mobile = true } = {}) {
   const made = [];
   const scene = {
     game: { canvas },
+    scale: { width: 640, height: 480 },
     grid,
     camera,
     made,
@@ -290,6 +291,20 @@ describe('a drag that starts on a ready unit carries it', () => {
     document.elementFromPoint = (x) => (x > at(3, 0).x ? { contains: () => false } : canvas);
     b.drag([at(2, 2), at(4, 2)]);
     expect(b.scene.moveUnit).not.toHaveBeenCalled();
+  });
+
+  it('looks for that button under the finger on a canvas sharper than the game', () => {
+    const edric = makeUnit('Edric', 2, 2);
+    const b = battle({ units: [edric] });
+    const sharp = { ...canvas, width: 1920, height: 1440 };
+    b.scene.game = { canvas: sharp };
+    const button = { contains: () => false };
+    document.elementFromPoint = (x, y) =>
+      x > at(3, 0).x && y > at(0, 1).y && y < at(0, 3).y ? button : sharp;
+    b.drag([at(2, 2), at(4, 2)]);
+    expect(b.scene.moveUnit).not.toHaveBeenCalled();
+    b.drag([at(2, 2), at(2, 4)]);
+    expect(b.scene.moveUnit.mock.calls).toEqual([[edric, 2, 4]]);
   });
 
   it('another unit takes over from the one selected', () => {
