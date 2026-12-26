@@ -313,7 +313,6 @@ describe('phone battle canvas', () => {
   it('centers the 640x480 pinned layout on a tall canvas', () => {
     expect(uiBand(640, 928)).toEqual({ y: 224, height: 480 });
     expect(uiBand(640, 480)).toEqual({ y: 0, height: 480 });
-    expect(uiBand(1280, 1856, 2)).toEqual({ y: 448, height: 960 });
   });
 });
 

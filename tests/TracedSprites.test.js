@@ -9,7 +9,6 @@ import {
   prepareTracedSprites,
   startTracedIdle,
 } from '../src/ui/TracedSprites.js';
-import { battleRenderScale } from '../src/ui/BattlefieldLab.js';
 import { loadGameData } from './testData.js';
 import { displayedPerson } from '../src/engine/PortraitVariants.js';
 
@@ -334,21 +333,5 @@ describe('registering the sprites', () => {
     };
     expect(prepareTracedSprites({ textures })).toBe(Object.keys(sprites).length);
     for (const page of pages.values()) expect(page.filter).toBe(0);
-  });
-});
-
-describe('phone canvas backing scale (?renderScale)', () => {
-  it('is 1 in production and without the flag', () => {
-    expect(battleRenderScale(390, 3, '?renderScale=device', false)).toBe(1);
-    expect(battleRenderScale(390, 3, '', true)).toBe(1);
-  });
-
-  it('matches device pixels with renderScale=device (DPR capped at 3)', () => {
-    expect(battleRenderScale(390, 3, '?renderScale=device', true)).toBeCloseTo(2.4375, 4);
-    expect(battleRenderScale(375, 2, '?renderScale=device', true)).toBeCloseTo(1.5625, 4);
-    expect(battleRenderScale(390, 4, '?renderScale=device', true)).toBeCloseTo(2.4375, 4);
-    // never below 1 (a DPR 1 phone keeps the 480 px canvas)
-    expect(battleRenderScale(390, 1, '?renderScale=device', true)).toBe(1);
-    expect(battleRenderScale(390, 3, '?renderScale=2', true)).toBe(2);
   });
 });

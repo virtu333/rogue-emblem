@@ -36,6 +36,7 @@ import {
 import { loadWeatheredArt, drawWeatheredTile, WEATHERED_TILE_SIZE } from './WeatheredTerrain.js';
 import { softenGrassTexture } from './BattleContrast.js';
 import { TILE_SIZE } from '../utils/constants.js';
+import { canvasDensity } from '../utils/canvasDensity.js';
 import { displayLayout } from '../utils/boardOrientation.js';
 import { proceduralTerrainRenderer } from './proceduralTerrainRenderer.js';
 import {
@@ -175,9 +176,10 @@ registerBattlefieldTerrainRenderer(proceduralTerrainRenderer);
 let paintingSeq = 0;
 
 /**
- * Texel density for the displayed texture. A fixed 1:1 desktop camera reads best from
- * terrain pre-filtered to exactly one texel per world pixel; zoomable phone cameras
- * keep the renderer's full density.
+ * Texel density for the displayed texture. A fixed 1:1 desktop camera on the layout's own
+ * canvas reads best from terrain pre-filtered to exactly one texel per world pixel; a
+ * zoomable phone camera, or a canvas drawn at the screen's resolution
+ * (utils/canvasDensity.js), keeps the renderer's full density.
  */
 export function displayCellSize(rendererCellSize, { zoomable }) {
   return zoomable ? rendererCellSize : TILE_SIZE;
@@ -526,7 +528,8 @@ export function paintBattlefieldTerrain(scene, grid, options = {}) {
   const renderer = getBattlefieldTerrainRenderer(options.rendererId || requestedTerrainRenderer());
   if (!renderer) return null;
   return new BattlefieldTerrainPainting(scene, grid, renderer, {
-    zoomable: options.zoomable ?? Boolean(scene.mobileCameraEnabled),
+    zoomable:
+      options.zoomable ?? Boolean(scene.mobileCameraEnabled || canvasDensity(scene.game) > 1),
     softenGrass: options.softenGrass ?? battlefieldContrastEnabled(),
   }).start();
 }

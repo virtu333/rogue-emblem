@@ -1,3 +1,5 @@
+import { canvasDensity } from './canvasDensity.js';
+
 // touchSlop — how far a finger may wander and still be a tap, in one unit for every reader.
 //
 // Phaser pointer coordinates are game pixels (the 640x480 canvas), but the canvas is
@@ -17,9 +19,12 @@ export const TOUCH_SLOP_CSS_PX = 10;
 /** Game pixels per CSS pixel for this pointer's canvas (1 when it can't be measured). */
 export function gamePxPerCssPx(pointer, canvas = null) {
   try {
-    const el = canvas || pointer?.manager?.game?.canvas;
+    const game = pointer?.manager?.game;
+    const el = canvas || game?.canvas;
     const rect = el?.getBoundingClientRect?.();
-    const ratio = rect?.width && el.width ? el.width / rect.width : 1;
+    // A sharper canvas holds more pixels than the game counts (utils/canvasDensity.js).
+    const width = el?.width / canvasDensity(game);
+    const ratio = rect?.width && width ? width / rect.width : 1;
     return Number.isFinite(ratio) && ratio > 0 ? ratio : 1;
   } catch {
     return 1;
