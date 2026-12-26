@@ -1,29 +1,26 @@
 // PrologueController — extracted from BattleScene (CLAUDE.md: create(scene) / destroy()).
 //
 // Owns a prologue chapter's teaching while the battle runs (docs/specs/prologue-chapter.md
-// §9): the coach (PrologueCoach), the guided-step gates, the highlights, the field notes
-// and the spoken lines, all driven by the chapter's authored beats through
+// §9): the coach (PrologueCoach: goals and tips in one strip), the guided-step
+// gates, the highlights and the spoken lines, all driven by the chapter's authored beats through
 // `prologueBeatsFor` (engine/Prologue.js). The scene feeds it events from small hooks
 // (unit selected, moved, forecast opened, combat resolved, action ending, phase start,
 // level-up, holders woke, unit defeated, victory) and asks it two things: whether an
 // input is allowed right now, and what to do when the commander falls.
 //
 // A beat's actions apply in two passes: gates, the coach goal, highlights and the lesson
-// ledger at once, then its notes and lines one at a time, so what a note points at is on
-// screen while it shows. Notes are modal "Field notes" (battleState TUTORIAL_HINT, the
-// rail inert): a chapter's few core lessons, at their decision points. Tips are the
-// reinforcement (docs/specs/prologue-chapter.md §2): non-blocking, docked beside the map
-// (PrologueTip) or, raised by a forecast, a line in its notes; they mark the hints they
-// stand in for only once read. On the enemy phase a note or a tip is a coach nudge, and
-// one raised at a phase start waits until the player can act.
+// ledger at once, then its lines one at a time. Nothing but a spoken line blocks: a tip is
+// one line in the coach's strip (PrologueTip) or, raised by a forecast, in its notes; it
+// marks the hints it stands in for only once read. One raised at a phase start waits until
+// the player can act.
 //
 // The Guidance setting (engine/Guidance.js prologueGuidanceAllows, read live, so a change
 // in Settings mid-chapter applies to what comes next): Full shows everything, Light no
-// tips, Off no tips, no field notes and no guided steps (as Skip step). The spoken lines,
-// the coach's goal line and the exits always stay.
+// tips, Off no tips and no guided steps. The coach's own Hide does the same as Off while
+// it is folded. The spoken lines and the exits (the pause menu's) always stay.
 //
 // Two modes (engine/ScriptedBattle.js). In the prologue run (scene.runManager, mode
-// 'prologue') the chapter is a node of a real run: notes mark the slot's hints, a won
+// 'prologue') the chapter is a node of a real run: tips mark the slot's hints, a won
 // chapter records its practised lessons on the slot's meta, and a named unit's fall
 // restarts the chapter from its entry (RunManager.restartPrologueBattle) after an
 // unspent Vision charge, if any, was offered. Standalone (the title's replay, no
@@ -39,15 +36,11 @@ import {
 import { isStandaloneScriptedBattle, prologueChapterOf } from '../engine/ScriptedBattle.js';
 import { finishPrologue, offerSkipRetry } from './PrologueEnding.js';
 import { prologueBattleLaunchData } from '../utils/firstRunFastPath.js';
-import {
-  computeDangerTiles,
-  enemyThreatTiles,
-  isThreatSourceVisible,
-} from '../engine/ThreatForecast.js';
-import { DangerZoneOverlay } from './DangerZoneOverlay.js';
+import { enemyThreatTiles, isThreatSourceVisible } from '../engine/ThreatForecast.js';
 import { PrologueCoach } from './PrologueCoach.js';
 import {
   NOTE_HINT_IDS,
+  PRACTISED_HINT_IDS,
   PROLOGUE_NOTE_ACTIONS,
   prologueCoachGoal,
   prologueHandoff,
@@ -68,7 +61,7 @@ import { battleSession, isCurrentBattleSession } from './BattleSession.js';
 
 // States where the pause menu (and so the chapter's exits) can open safely.
 const PAUSABLE_STATES = new Set(['PLAYER_IDLE', 'UNIT_SELECTED', 'UNIT_ACTION_MENU']);
-// The battle state a modal note holds (input and the rail wait on it).
+// The battle state a blocking instruction holds (canvas builds: no DOM, no coach).
 export const PROLOGUE_NOTE_STATE = 'TUTORIAL_HINT';
 const UNIT_RING = 0x4aa3ff;
 const SYNC_ACTIONS = [
@@ -81,7 +74,7 @@ const SYNC_ACTIONS = [
   'grantVision',
   'clearCoach',
 ];
-// Notes raised here wait for a playable player turn (the phase banner, turn-start effects).
+// Tips raised here wait for a playable player turn (the phase banner, turn-start effects).
 const DEFERRED_EVENTS = new Set(['battleStart', 'turnStart', 'deployed']);
 // A tip raised by these is about one unit's moment: it steps aside (unread, unless it
 // was already read) when that unit moves again or acts, another unit is selected, or
@@ -90,14 +83,6 @@ const SCOPED_TIP_EVENTS = new Set(['afterMove', 'unitSelected']);
 // The unit's own planning (GuidanceController's UNIT_TURN_STATES): a scoped tip holds
 // only while its unit is selected in one of these, on the player phase.
 const TIP_SCOPE_STATES = new Set(['UNIT_SELECTED', 'UNIT_MOVING', 'UNIT_ACTION_MENU']);
-
-/** The unit's first consumable that restores HP (a Poultice, an Elixir), or null. */
-function healingItem(unit) {
-  return (
-    (unit?.consumables || []).find((c) => c && (c.effect === 'heal' || c.effect === 'healFull')) ||
-    null
-  );
-}
 
 export class PrologueController {
   constructor(scene) {
@@ -114,30 +99,25 @@ export class PrologueController {
     this.gate = null;
     this.gatesSkipped = false;
     this.coachGoal = null; // the live guided step's coach id (prologueContent)
-    this.taught = new Set(); // HintManager ids whose notes were shown
+    this.taught = new Set(); // HintManager ids whose tip was read or lesson practised
     this.lessons = { shown: new Set(), practised: new Set() }; // the markLesson ledger
     this.forecastCount = 0;
-    this.hpSeen = new Map(); // unit name -> HP % last seen; hpBelow fires on a change
     // Who damaged which foe this battle: foe key -> Set of player unit names
     // (combatResolved's damagedBy: P2's chip-then-finish needs Gaspar's chip first).
     // Saved with the snapshot. foeHpSeen backs it when a caller gives no hpBefore.
     this.damaged = new Map();
     this.foeHpSeen = new Map();
     this.markers = [];
-    this.reach = null;
     this.anchorMarker = null;
     this.anchorKey = '';
-    this.lessonOpen = false;
-    this.activeLessonId = null;
-    this.notes = Promise.resolve(); // notes show one at a time, in order
-    // Notes and line sets not yet read, in order: { seq, beat, kind, id, text, event,
-    // status: 'scheduled' | 'displayed' }. Data, so a suspend checkpoint carries
-    // them (snapshot) and a resume shows them again (onResume) instead of counting
-    // them as taught; a record leaves the list when the player acknowledges it.
+    // Line sets not yet read, in order: { seq, beat, kind: 'dialogue', id, status:
+    // 'scheduled' | 'displayed' }. Data, so a suspend checkpoint carries them (snapshot)
+    // and a resume shows them again (onResume); a record leaves the list when the player
+    // has read it.
     this.pending = [];
     this.pendingSeq = 0;
     this.deferred = []; // { run, resolve, cancelled, ready }: tasks waiting for a playable turn
-    // Presentation on screen now (a note, a line set, a nudge note): the scene's
+    // Presentation on screen now (a line set, a blocking instruction): the scene's
     // turn-start pipeline waits for idle() before it reads the battle state.
     this.presenting = 0;
     this.idleWaiters = [];
@@ -157,8 +137,6 @@ export class PrologueController {
     this.offeredRewind = false;
     this.rewound = false; // a Vision rewind was spent this battle (afterRewind beats)
     this.leaving = null;
-    // An exit asked for where the confirmation can't open yet (flushLeave opens it).
-    this.leaveQueued = false;
     this.coach = null;
     this.created = false;
     this.destroyed = false;
@@ -168,27 +146,22 @@ export class PrologueController {
     if (this.created || this.destroyed) return this;
     this.created = true;
     const scene = this.scene;
-    for (const unit of scene.playerUnits || []) this.hpSeen.set(unit.name, this.hpPct(unit));
     this.seedFoeHp();
     // The deploy screen's note (P4) was read before this controller existed.
     for (const id of scene._prologueDeployTaught || []) this.taught.add(id);
     if (hasDOMHost()) {
       this.coach = new PrologueCoach(scene, {
-        onLeave: () => this.requestLeave(),
-        onSkipStep: () => this.skipStep(),
+        onFold: (folded) => this.onCoachFolded(folded),
         scripted: () => this.scripted(),
         gated: () => this.isGateActive(),
+        basics: () => this.basics(),
         onAnchor: (anchor) => this.markAnchor(anchor),
-        leaveLabel: this.run ? 'Skip' : 'Leave',
-        leaveAria: this.run ? 'Skip the rest of the prologue' : 'Leave prologue',
       });
     }
     this._tick = () => {
       // Guidance set Off mid-step (Settings): the live guided step goes now.
       this.guided();
       this.syncTip();
-      // A queued exit first: the player asked to leave; a deferred note can wait.
-      this.flushLeave();
       this.flushDeferred();
     };
     scene.events?.on?.('update', this._tick);
@@ -222,8 +195,6 @@ export class PrologueController {
     this.prepared = null;
     this.openForecast = null;
     this.clearHighlights();
-    this.reach?.destroy?.();
-    this.reach = null;
     this.coach?.destroy();
     this.coach = null;
   }
@@ -233,10 +204,9 @@ export class PrologueController {
   /** The chapter's actions for an event (the beat state advances; `once` beats spend). */
   match(event, options = {}) {
     if (this.destroyed || !this.chapter) return [];
-    // What the Guidance setting hides says nothing: a hidden tip or note never takes the
-    // decision's one-note slot (oneNote) from a beat that will show.
-    const heard = (a) =>
-      !(('tip' in a && !this.allows('tip')) || ('note' in a && !this.allows('note')));
+    // What the Guidance setting hides says nothing: a hidden tip never takes the
+    // decision's one slot (oneNote) from a beat that will show.
+    const heard = (a) => !('tip' in a && !this.allows('tip'));
     const { actions, state } = prologueBeatsFor(this.chapter, event, this.beatState, {
       ...options,
       heard,
@@ -245,7 +215,7 @@ export class PrologueController {
     return actions;
   }
 
-  /** Match and run. Resolves true when a note or a line held the screen. */
+  /** Match and run. Resolves true when a line held the screen. */
   emit(event, extra = {}, options = {}) {
     const actions = this.match(event, options);
     return actions.length ? this.runActions(actions, event, extra) : Promise.resolve(false);
@@ -253,27 +223,19 @@ export class PrologueController {
 
   async runActions(actions, event = {}, extra = {}) {
     let held = false;
-    // A highlight goes with what it was drawn for: a Danger reach (reachOf) with its
-    // beat's note or tip, once the Guidance setting hides that teaching; a guided step's
-    // ring (a beat with a gate) with its gate, once the steps are skipped or Guidance is
-    // Off (no gate would release it, so the ring would outlive its step).
-    const teaches = (a) => 'note' in a || 'tip' in a;
-    const shows = (a) => ('note' in a && this.allows('note')) || ('tip' in a && this.allows('tip'));
-    const teachingBeats = new Set(actions.filter(teaches).map((a) => a.beat));
-    const shownBeats = new Set(actions.filter(shows).map((a) => a.beat));
+    // A guided step's ring (a beat with a gate) goes with its gate, once the steps are
+    // skipped or Guidance is Off (no gate would release it, so the ring would outlive its
+    // step).
     const gatedBeats = new Set(
       actions
         .filter((a) => 'gateSelect' in a || 'gateMove' in a || 'gateConfirm' in a)
         .map((a) => a.beat),
     );
     const stepsReleased = gatedBeats.size > 0 && (this.gatesSkipped || !this.guided());
-    const highlightHidden = (a) =>
-      'highlight' in a &&
-      ((Boolean(a.highlight?.reachOf) && teachingBeats.has(a.beat) && !shownBeats.has(a.beat)) ||
-        (stepsReleased && gatedBeats.has(a.beat)));
+    const highlightHidden = (a) => 'highlight' in a && stepsReleased && gatedBeats.has(a.beat);
     const sync = actions.filter((a) => SYNC_ACTIONS.some((key) => key in a) && !highlightHidden(a));
-    const blocking = actions.filter((a) => 'note' in a || 'dialogue' in a);
-    // Tips never hold anything: after the beat's notes and lines (a tip that follows
+    const blocking = actions.filter((a) => 'dialogue' in a);
+    // Tips never hold anything: after the beat's lines (a tip that follows
     // a line shows once the line is read), and never awaited.
     const tips = actions.filter((a) => 'tip' in a);
     for (const action of sync) this.applySync(action);
@@ -284,28 +246,20 @@ export class PrologueController {
       showTips();
       return false;
     }
-    // A sequence raised now (not one whose notes wait for a playable turn) owns the
-    // screen from its first line to its last note: between them nothing of the
-    // scene's reads the battle state (idle()).
-    const owns = !DEFERRED_EVENTS.has(event.type);
-    // The whole sequence is pending from the start (a checkpoint taken under its
-    // first line carries the notes behind it), then each piece shows in order.
-    const records = blocking.map(
-      (action) =>
-      'note' in action
-        ? this.scheduleNote(action.note, event, extra, action.beat || null)
-        : this.schedule({ kind: 'dialogue', id: action.dialogue, text: null, beat: action.beat || null, event: null }), // prettier-ignore
+    // The whole sequence is pending from the start (a checkpoint taken under its first
+    // line carries those behind it), and it owns the screen from its first line to its
+    // last: between them nothing of the scene's reads the battle state (idle()).
+    const records = blocking.map((action) =>
+      this.schedule({ kind: 'dialogue', id: action.dialogue, beat: action.beat || null }),
     );
-    if (owns) this.beginPresentation();
+    this.beginPresentation();
     try {
       for (const record of records) {
         if (this.destroyed) break;
-        if (!record) continue;
-        if (record.kind === 'note') held = (await this.presentNote(record)) || held;
-        else held = (await this.dialogue(record.id, record.beat, record)) || held;
+        held = (await this.dialogue(record.id, record.beat, record)) || held;
       }
     } finally {
-      if (owns) this.endPresentation();
+      this.endPresentation();
     }
     if (!this.destroyed) showTips();
     return held;
@@ -313,14 +267,14 @@ export class PrologueController {
 
   // --- Presentation ownership ----------------------------------------------------
   //
-  // Every hook the scene calls returns a promise that settles once the beat's notes
-  // and lines are read (or at once when nothing shows). The scene awaits it through
+  // Every hook the scene calls returns a promise that settles once the beat's lines
+  // are read (or at once when nothing shows). The scene awaits it through
   // safeBattlePresentation at the point the beat belongs to (a fall before the death's
   // side effects, a move before its action menu, a combat before its casualties leave),
   // so a blocking sequence owns that interval of the simulation. What is on screen
   // right now is counted here, so a pipeline that must read the battle state (the
-  // player turn start) can wait for idle() instead of mistaking a note's TUTORIAL_HINT
-  // state for a superseded turn.
+  // player turn start) can wait for idle() instead of taking a busy board for a
+  // superseded turn.
 
   beginPresentation() {
     this.presenting += 1;
@@ -343,7 +297,7 @@ export class PrologueController {
     return new Promise((resolve) => this.idleWaiters.push(resolve));
   }
 
-  /** True while a note or a line set is on screen. */
+  /** True while a line set is on screen. */
   isPresenting() {
     return !this.destroyed && this.presenting > 0;
   }
@@ -358,6 +312,8 @@ export class PrologueController {
     else if ('markLesson' in action) {
       const { id, kind } = action.markLesson;
       (kind === 'practised' ? this.lessons.practised : this.lessons.shown).add(id);
+      // Doing it teaches what Act 1's note would say.
+      if (kind === 'practised') this.markHints(PRACTISED_HINT_IDS[id]);
     } else if ('grantVision' in action) this.grantVision();
     else if ('clearCoach' in action) {
       if (!this.gate) this.coachGoal = null;
@@ -389,14 +345,27 @@ export class PrologueController {
     return granted;
   }
 
-  /** The Guidance setting lets this kind ('tip' | 'note' | 'guided') show now. */
+  /** The Guidance setting (and the strip, unless it is folded) lets a 'tip' | 'guided' show. */
   allows(kind) {
+    if (this.coach?.folded) return false;
     return prologueGuidanceAllows(guidanceLevelOf(this.scene), kind);
   }
 
   /**
+   * The first turn of a chapter with guided steps: the coach names each next tap. It
+   * holds nothing, so it speaks again once a hidden strip is opened (the steps don't).
+   */
+  basics() {
+    return Boolean(
+      this.turn() === 1 &&
+      this.guided() &&
+      (this.chapter?.beats || []).some((b) => (b.do || []).some((a) => 'gateSelect' in a)),
+    );
+  }
+
+  /**
    * Guided steps show (Guidance Full or Light). Seen under Off, a live guided step is
-   * released for good, as Skip step does (gatesSkipped rides the checkpoint): its gate,
+   * released for good, as Hide does (gatesSkipped rides the checkpoint): its gate,
    * goal and ring go, and turning Guidance back on never brings back a step the player
    * has already played past.
    */
@@ -414,7 +383,7 @@ export class PrologueController {
   setGate(gate) {
     // Skipped steps stay skipped: a later step's goal (set by its beat just before its
     // gate) goes with the gate, so no goal is left that nothing can complete or clear.
-    // Guidance Off plays the chapter as if every guided step were skipped.
+    // Guidance Off, or a folded coach, plays the chapter as if every step were skipped.
     if (this.gatesSkipped || !this.guided()) {
       this.coachGoal = null;
       return;
@@ -457,18 +426,15 @@ export class PrologueController {
   }
 
   /**
-   * Release the guided steps (Skip step) and play freely. It always dismisses the goal
-   * on screen, also one set after an earlier skip (a gateless goal such as P3's).
+   * Hide on the coach: the guided steps go with it, for the rest of the chapter (the
+   * strip that explained them is gone, so they must not hold the board). A goal without
+   * a gate comes back when the strip does.
    */
-  skipStep() {
-    if (this.destroyed) return false;
-    if (this.scene.battleState === PROLOGUE_NOTE_STATE) return false;
-    if (this.gatesSkipped && !this.gate && !this.coachGoal) return false;
+  onCoachFolded(folded) {
+    if (this.destroyed || !folded) return;
+    if (this.gate) this.releaseGate();
     this.gatesSkipped = true;
-    this.releaseGate();
     this.scene._mobileBattleHud?.sync?.();
-    this.coach?.reveal();
-    return true;
   }
 
   /** The live guided step's coach goal (prologueContent), or null. */
@@ -490,7 +456,7 @@ export class PrologueController {
     return this.nudge('gate_step');
   }
 
-  /** A correction: a coach nudge, or (canvas builds) a blocking note. */
+  /** A correction: the coach's nudge, or (canvas builds) a blocking instruction. */
   nudge(id) {
     const text = prologueNudgeText(id, this.ctx());
     if (!text) return false;
@@ -530,94 +496,47 @@ export class PrologueController {
       ally: this.mostHurtAlly()?.name || null,
       gateTile: this.gate?.kind === 'move' ? { col: this.gate.col, row: this.gate.row } : null,
       throneTile: scene.battleConfig?.thronePos || null,
-      // P4: the boss the chapter names, and the par its note explains.
+      // P4: the boss the chapter names, and the par its goal gives.
       boss: (this.chapter?.enemies || []).find((e) => e?.isBoss)?.name || null,
       par: Number.isFinite(scene.turnPar) ? scene.turnPar : null,
       ...extra,
     };
   }
 
-  // --- Notes and lines -------------------------------------------------------------
-
   /**
-   * A field note by id (prologueContent). Marks the in-run hints it stands in for as
-   * taught. On the enemy phase it is a coach nudge; raised at a phase start it waits for
-   * a playable turn; otherwise it shows now and resolves when read (false on shutdown).
-   */
-  note(id, event = {}, extra = {}, beat = null) {
-    const record = this.scheduleNote(id, event, extra, beat);
-    return record ? this.presentNote(record) : Promise.resolve(false);
-  }
-
-  /**
-   * Schedule a note: its text is fixed now (the context it points at is on screen
-   * now). On the enemy phase it is a coach nudge, shown at once and never pending.
-   * Returns the pending record, or null when nothing is left to show.
-   */
-  scheduleNote(id, event = {}, extra = {}, beat = null) {
-    if (!this.allows('note')) return null;
-    const text = prologueNoteText(id, this.ctx(extra.ctx));
-    if (!text) return null;
-    if (event.type === 'turnStart' && event.phase === 'enemy') {
-      // A nudge is never acknowledged: shown is read.
-      this.markTaught(id);
-      const line = text.replace(/\s*\n\s*/g, ' ');
-      if (!this.coach?.nudge(line, 'info')) void this.scene.showBriefBanner?.(line);
-      return null;
-    }
-    return this.schedule({
-      kind: 'note',
-      id,
-      text,
-      beat,
-      event: { type: event.type || null, phase: event.phase ?? null, turn: event.turn ?? null },
-    });
-  }
-
-  /** Show a scheduled note: now, or (raised at a phase start) once the player can act. */
-  presentNote(record) {
-    const run = () => this.showNote(record);
-    return DEFERRED_EVENTS.has(record.event?.type) ? this.defer(run) : run();
-  }
-
-  /**
-   * The in-run hints a note stands in for are read (NOTE_HINT_IDS): on the device's
-   * record at the chapter's end, and in the run on the slot now. Only an acknowledged
-   * note (Continue pressed) or a nudge marks them: a note the checkpoint caught
-   * scheduled or on screen is shown again on resume, and marks them then.
+   * The in-run hints a read tip stands in for (NOTE_HINT_IDS): on the device's record at
+   * the chapter's end, and in the run on the slot now.
    */
   markTaught(id) {
-    for (const hint of NOTE_HINT_IDS[id] || []) {
+    this.markHints(NOTE_HINT_IDS[id]);
+  }
+
+  markHints(hints) {
+    for (const hint of hints || []) {
       this.taught.add(hint);
       if (this.run) this.scene.registry?.get?.('hints')?.markSeen?.(hint);
     }
   }
 
-  // --- Tips (non-blocking reinforcement) ------------------------------------------
+  // --- Tips ------------------------------------------------------------------------
 
   /**
-   * A tip by id (prologueContent). Never holds input or the simulation. On the enemy
-   * phase it is a coach nudge (shown is read); raised by a forecast it is a line in
-   * that forecast's notes; raised at a phase start it waits for a playable turn;
-   * otherwise it docks beside the map now. Returns true when something will show.
+   * A tip by id (prologueContent). Never holds input or the simulation. Raised by
+   * a forecast it is a line in that forecast's notes; raised at a phase start it waits
+   * for a playable turn; otherwise it takes the coach's strip now. Returns true when
+   * something will show.
    */
   tip(id, event = {}, extra = {}, beat = null) {
     if (this.destroyed || !this.allows('tip')) return false;
     const text = prologueNoteText(id, this.ctx(extra.ctx));
     if (!text) return false;
-    if (event.type === 'turnStart' && event.phase === 'enemy') {
-      this.markTaught(id);
-      const line = tipText(text);
-      if (!this.coach?.nudge(line, 'info')) void this.scene.showBriefBanner?.(line);
-      return true;
-    }
     if (event.type === 'forecastOpened') {
       this.forecastTip = { id, text: tipText(text), beat };
       return true;
     }
     if (DEFERRED_EVENTS.has(event.type)) {
-      // It waits for a playable turn, and for an unread tip already up (one raised in
-      // the enemy phase, the Poultice's) to be read or to step aside: never replaces it.
+      // It waits for a playable turn, and for an unread tip already up to be read or to
+      // step aside: never replaces it.
       void this.defer(
         async () => {
           this.openTip(id, text, event);
@@ -630,7 +549,7 @@ export class PrologueController {
     return Boolean(this.openTip(id, text, event));
   }
 
-  /** Dock a tip beside the map (one at a time: a new one replaces the last, unread). */
+  /** A tip in the coach's strip (one at a time: a new one replaces the last, unread). */
   openTip(id, text, event = {}) {
     if (!this.sceneLive() || !this.allows('tip')) return null;
     this.closeTip();
@@ -644,7 +563,7 @@ export class PrologueController {
       label: a.label,
       onClick: () => this.tipAction(a.value),
     }));
-    const handle = showPrologueTip(this.scene, {
+    const handle = showPrologueTip(this.coach, {
       id,
       text,
       unit,
@@ -664,7 +583,7 @@ export class PrologueController {
     return handle;
   }
 
-  /** A tip's extra button (the rewind exercise's Open Rewind). */
+  /** A tip's extra button (the rewind exercise's Rewind). */
   tipAction(value) {
     if (value === 'rewind') return this.openRewind();
     return false;
@@ -715,7 +634,7 @@ export class PrologueController {
 
   // --- Pending presentation (what a checkpoint carries) ----------------------------
 
-  /** A note or a line set the player has not read yet, in order. */
+  /** A line set the player has not read yet, in order. */
   schedule(record) {
     const entry = { ...record, seq: ++this.pendingSeq, status: 'scheduled' };
     this.pending.push(entry);
@@ -734,30 +653,26 @@ export class PrologueController {
       beat: r.beat ?? null,
       kind: r.kind,
       id: r.id,
-      text: r.kind === 'note' ? r.text : null,
-      event: r.event ? { ...r.event } : null,
       status: r.status,
     }));
   }
 
   /**
-   * A resume: the checkpoint's unread notes and lines show again, in order, once the
-   * player can act, as one sequence. A line set replays whole (its lines are
-   * presentation; the dialogue's seen-key is marked only when it completes); a note
-   * shows with the text it had. Settled gameplay (the beats spent, the coach, the
-   * gate, the lesson ledger, the Vision grant) is never replayed: it came back with
-   * the snapshot.
+   * A resume: the checkpoint's unread line sets show again, in order, once the player can
+   * act, as one sequence. A set replays whole (its lines are presentation; the dialogue's
+   * seen-key is marked only when it completes). Settled gameplay (the beats spent, the
+   * coach, the gate, the lesson ledger, the Vision grant) is never replayed: it came back
+   * with the snapshot. A `note` record is a checkpoint from when chapters had blocking
+   * notes: dropped, its lesson left to Act 1.
    */
   resumePending(entries) {
     const records = entries
-      .filter((e) => e && (e.kind === 'note' || e.kind === 'dialogue') && typeof e.id === 'string')
+      .filter((e) => e && e.kind === 'dialogue' && typeof e.id === 'string')
       .map((e) =>
         this.schedule({
-          kind: e.kind,
+          kind: 'dialogue',
           id: e.id,
-          text: e.kind === 'note' ? (typeof e.text === 'string' && e.text) || null : null,
           beat: typeof e.beat === 'string' ? e.beat : null,
-          event: e.event && typeof e.event === 'object' ? { ...e.event } : null,
         }),
       );
     if (!records.length) return;
@@ -766,8 +681,7 @@ export class PrologueController {
       try {
         for (const record of records) {
           if (this.destroyed) break;
-          if (record.kind === 'dialogue') await this.dialogue(record.id, record.beat, record);
-          else await this.showNote(record);
+          await this.dialogue(record.id, record.beat, record);
         }
       } finally {
         this.endPresentation();
@@ -790,76 +704,6 @@ export class PrologueController {
   /** True while any living player unit is below full HP. */
   anyHurt() {
     return Boolean(this.mostHurtAlly());
-  }
-
-  /**
-   * Show a pending note (one at a time, in order). Resolves true once the player
-   * acknowledged it: only then are the hints it stands in for marked read and the
-   * record settled. A note torn down unread (a shutdown mid-note resolves false)
-   * stays pending, 'displayed', for the next checkpoint and resume.
-   */
-  async showNote(record) {
-    const scene = this.scene;
-    if (!this.sceneLive()) return false;
-    // Guidance set Off after it was scheduled (or a resume's pending note): dropped
-    // unread, so the lessons it stands in for stay unmarked.
-    if (!this.allows('note')) {
-      this.settlePending(record);
-      return false;
-    }
-    const previous = this.notes;
-    let release;
-    this.notes = new Promise((resolve) => (release = resolve));
-    await previous;
-    try {
-      if (!this.sceneLive()) return false;
-      const id = record.id;
-      const text = record.text || prologueNoteText(id, this.ctx());
-      if (!text) {
-        this.settlePending(record);
-        return false;
-      }
-      record.text = text;
-      record.status = 'displayed';
-      // One thing on screen: a tip under a modal note is not being read.
-      this.closeTip();
-      this.lessonOpen = true;
-      this.activeLessonId = id;
-      this.beginPresentation();
-      const result = await this.withHintState(() => this.fieldNote(text, id));
-      const acknowledged = result !== false && this.sceneLive();
-      if (acknowledged) {
-        this.markTaught(id);
-        this.settlePending(record);
-      }
-      return acknowledged;
-    } finally {
-      this.lessonOpen = false;
-      this.activeLessonId = null;
-      this.endPresentation();
-      release();
-      scene.refreshEndTurnControl?.();
-    }
-  }
-
-  /** A Field note with Continue, plus a way out (choosing it opens the confirmation). */
-  async fieldNote(message, id = null) {
-    const scene = this.scene;
-    const extra = (id && PROLOGUE_NOTE_ACTIONS[id]) || [];
-    const actions = hasDOMHost()
-      ? [
-          ...extra.map((a) => ({ ...a, primary: true })),
-          { label: 'Continue', value: true, primary: !extra.length },
-          { label: this.run ? 'Skip prologue' : 'Leave prologue', value: 'leave' },
-        ]
-      : null;
-    const result = actions
-      ? await showImportantHint(scene, message, { actions })
-      : await showImportantHint(scene, message);
-    if (result === 'leave') setTimeout(() => this.requestLeave(), 0);
-    // The rewind exercise: the note opens Rewind once its battle state is back.
-    if (result === 'rewind') setTimeout(() => this.openRewind(), 0);
-    return result;
   }
 
   /** Open the Rewind surface (the exercise's button); false when it can't open now. */
@@ -923,9 +767,9 @@ export class PrologueController {
     }
   }
 
-  /** Each frame: a deferred note shows once the player can act. */
+  /** Each frame: a deferred task runs once the player can act. */
   flushDeferred() {
-    if (!this.deferred.length || this.lessonOpen || this.presenting > 0 || this.destroyed) return;
+    if (!this.deferred.length || this.presenting > 0 || this.destroyed) return;
     const scene = this.scene;
     if (
       scene.battleState !== 'PLAYER_IDLE' ||
@@ -964,7 +808,7 @@ export class PrologueController {
       line: entry?.line || '',
       portrait: this.portraitFor(entry?.speaker),
     }));
-    const pending = record || this.schedule({ kind: 'dialogue', id: key, text: null, beat, event: null }); // prettier-ignore
+    const pending = record || this.schedule({ kind: 'dialogue', id: key, beat });
     pending.status = 'displayed';
     this.closeTip();
     this.beginPresentation();
@@ -1032,7 +876,7 @@ export class PrologueController {
       const reveal = async () => this.coach?.reveal();
       if (schedule) schedule(1500, 'prologue_coach_reveal', reveal);
       else void reveal();
-      // An opening that holds the turn (lines, a note: P2, P3) outlasts the banner,
+      // An opening that holds the turn (its lines: P2, P3) outlasts the banner,
       // and the scheduled reveal, finding the battle busy, never runs: the coach
       // comes up when the opening ends instead.
       if (opening)
@@ -1106,7 +950,6 @@ export class PrologueController {
     } else {
       this.started = true;
     }
-    for (const unit of this.scene.playerUnits || []) this.hpSeen.set(unit.name, this.hpPct(unit));
     this.seedFoeHp();
     if (!this.started && phase === 'player' && turn === 1) {
       this.started = true;
@@ -1118,7 +961,7 @@ export class PrologueController {
     // The guided step's tile ring comes back with its gate.
     if (this.gate?.kind === 'move') this.markTile(this.gate.col, this.gate.row, UI_HEX.accent);
     if (this.gate?.kind === 'select') this.highlight({ unit: this.gate.unit });
-    // The checkpoint's unread notes and lines (version 2) show again, in order.
+    // The checkpoint's unread lines (version 2) show again, in order.
     if (valid && Array.isArray(state.pending)) this.resumePending(state.pending);
     this.scene.refreshEndTurnControl?.();
     this.coach?.reveal();
@@ -1128,7 +971,6 @@ export class PrologueController {
     if (this.destroyed || unit?.faction !== 'player') return;
     if (this.tipScope && this.tipScope.unit !== unit.name) this.closeTip();
     if (this.gate?.kind === 'select' && unit.name === this.gate.unit) this.releaseGate();
-    this.clearReach();
     const ally = this.mostHurtAlly(unit);
     void this.emit(
       { type: 'unitSelected', unit: unit.name, turn: this.turn(), hurt: Boolean(ally) },
@@ -1136,7 +978,7 @@ export class PrologueController {
     );
   }
 
-  /** A player unit finished moving (before its action). Resolves once its notes are read. */
+  /** A player unit finished moving (before its action). Resolves once its lines are read. */
   onAfterMove(unit) {
     if (this.destroyed || unit?.faction !== 'player') return Promise.resolve(false);
     const scene = this.scene;
@@ -1158,11 +1000,11 @@ export class PrologueController {
       besideAlly: this.besideAlly(unit),
       afterRewind: this.rewound,
     };
-    // One concept per decision: the first note that matches shows, the rest wait.
+    // One concept per decision: the first tip that matches shows, the rest wait.
     const actions = this.match(event, { oneNote: true });
     if (!actions.length) return Promise.resolve(false);
-    if (actions.some((a) => a.note === 'battle_terrain' || a.tip === 'battle_terrain')) {
-      // The preview shows the arrived tile before the note points at it.
+    if (actions.some((a) => a.markLesson?.id === 'terrain')) {
+      // The preview shows the arrived tile, whose cover the step was about.
       scene._mobileTerrainFocus = { col: unit.col, row: unit.row };
       scene._inputController?.refreshTileInfo?.(unit.col, unit.row);
       scene._mobileBattleHud?.sync?.();
@@ -1214,8 +1056,8 @@ export class PrologueController {
   }
 
   /**
-   * An attack forecast opened (not a re-render). Resolves once its notes are read.
-   * One concept per forecast: only the first note beat that matches fires here, the
+   * An attack forecast opened (not a re-render). Resolves once its lines are read.
+   * One concept per forecast: only the first speaking beat that matches fires here, the
    * others wait for a later forecast (prologueBeatsFor's oneNote).
    */
   onForecastOpened(attacker, defender, forecast, weapon = null) {
@@ -1236,7 +1078,7 @@ export class PrologueController {
    * A forecast is about to render (its first open, not a re-render): match its beats
    * now, so a beat's tip is drawn into the forecast's notes. One concept per forecast:
    * only the first beat that says something fires (oneNote). Returns the tip's line or
-   * null; onForecastOpened then runs the beats' notes and the rest.
+   * null; onForecastOpened then runs the rest of the beats.
    */
   prepareForecast(attacker, defender, forecast, weapon = null) {
     this.prepared = null;
@@ -1288,11 +1130,10 @@ export class PrologueController {
 
   /**
    * A combat resolved (HP applied, before deaths are removed). A player-started combat
-   * raises `combatResolved`; a player unit whose HP changed raises `hpBelow`.
+   * raises `combatResolved`.
    */
   async onCombatResolved(attacker, defender, { initiator = 'player', hpBefore = null } = {}) {
     if (this.destroyed) return false;
-    let held = false;
     // The committed facts of this exchange, read before the ledger takes it in: the
     // distance the strike was made from, and who had damaged the foe before now.
     const foe = [attacker, defender].find((u) => u?.faction === 'enemy') || null;
@@ -1303,7 +1144,7 @@ export class PrologueController {
       attacker && defender ? gridDistance(attacker.col, attacker.row, defender.col, defender.row) : null; // prettier-ignore
     if (foe && striker) this.recordDamage(foe, striker, attacker === foe ? hpBefore?.attacker : hpBefore?.defender); // prettier-ignore
     if (initiator === 'player' && attacker?.faction === 'player') {
-      held = await this.emit({
+      return this.emit({
         type: 'combatResolved',
         unit: attacker.name,
         target: this.unitKey(defender),
@@ -1313,11 +1154,7 @@ export class PrologueController {
         damagedBy,
       });
     }
-    for (const unit of [attacker, defender]) {
-      if (unit?.faction !== 'player' || !(unit.currentHP > 0)) continue;
-      held = (await this.checkHp(unit)) || held;
-    }
-    return held;
+    return false;
   }
 
   /**
@@ -1343,38 +1180,9 @@ export class PrologueController {
     return Math.round((100 * (Number(unit.currentHP) || 0)) / max);
   }
 
-  checkHp(unit) {
-    const pct = this.hpPct(unit);
-    const last = this.hpSeen.get(unit.name);
-    this.hpSeen.set(unit.name, pct);
-    if (last === pct) return Promise.resolve(false);
-    const donor = this.healDonor(unit);
-    return this.emit(
-      { type: 'hpBelow', unit: unit.name, hpPct: pct },
-      {
-        ctx: {
-          unit: unit.name,
-          consumable: (unit.consumables || [])[0] || null,
-          healing: healingItem(unit),
-          donor: donor ? { name: donor.unit.name, item: donor.item.name } : null,
-        },
-      },
-    );
-  }
-
-  /** Another fielded player unit carrying a healing item the hurt unit could Trade for. */
-  healDonor(unit) {
-    for (const ally of this.scene.playerUnits || []) {
-      if (!ally || ally === unit || !(ally.currentHP > 0)) continue;
-      const item = healingItem(ally);
-      if (item) return { unit: ally, item };
-    }
-    return null;
-  }
-
   /**
    * A player unit's action is about to complete (Wait, an attack...). Returns a promise
-   * when a note holds the completion until it is read, else null.
+   * when a line holds the completion until it is read, else null.
    */
   beforeUnitActionCompletes(unit) {
     if (this.destroyed || unit?.faction !== 'player') return null;
@@ -1383,13 +1191,12 @@ export class PrologueController {
     const actions = this.match(event);
     if (!actions.length) return null;
     const promise = this.runActions(actions, event);
-    return actions.some((a) => 'note' in a || 'dialogue' in a) ? promise : null;
+    return actions.some((a) => 'dialogue' in a) ? promise : null;
   }
 
-  /** A Talk resolved (the recruit joined and its card closed). Resolves once its notes are read. */
+  /** A Talk resolved (the recruit joined and its card closed). Resolves once its lines are read. */
   onTalk(lord, npc) {
     if (this.destroyed || !lord || !npc) return Promise.resolve(false);
-    for (const unit of this.scene.playerUnits || []) this.hpSeen.set(unit.name, this.hpPct(unit));
     return this.emit({ type: 'talk', unit: lord.name, target: this.unitKey(npc) });
   }
 
@@ -1399,7 +1206,7 @@ export class PrologueController {
     return this.emit({ type: 'seize', unit: unit.name });
   }
 
-  /** A staff heal resolved. Resolves once its notes are read. */
+  /** A staff heal resolved. Resolves once its lines are read. */
   onHealed(healer, target) {
     if (this.destroyed || !healer) return Promise.resolve(false);
     return this.emit({ type: 'healed', unit: healer.name, target: this.unitKey(target) });
@@ -1431,7 +1238,7 @@ export class PrologueController {
     return this.emit({ type: 'rewound' });
   }
 
-  /** A level-up card closed. Resolves once its note is read. */
+  /** A level-up card closed. Resolves once its lines are read. */
   onLevelUp(unit) {
     if (this.destroyed || unit?.faction !== 'player') return Promise.resolve(false);
     return this.emit({ type: 'levelUp', unit: unit.name });
@@ -1569,7 +1376,7 @@ export class PrologueController {
   }
 
   /**
-   * The chapter is won (after the victory band): its last lines and notes. In the run
+   * The chapter is won (after the victory band): its last lines. In the run
    * the records land on the slot (the practised lessons, the chapter) and the device
    * (the lessons shown), and the run's own victory flow goes on (loot, the route map,
    * the ending). Standalone: the record, then the handoff to the title.
@@ -1696,63 +1503,6 @@ export class PrologueController {
     return this.leaving;
   }
 
-  /**
-   * Open the pause menu straight onto the exit confirmation (leave, or skip the rest).
-   * An explicit exit is a request to honour, never a best effort: an uncommitted
-   * forecast or target choice (a note read over the forecast) steps back to the action
-   * menu, nothing committed, and the confirmation opens; mid-action (the note before
-   * the turn passes to the enemy, the enemy phase) the request waits and opens the
-   * confirmation at the next point the player can act. Nothing is committed or advanced
-   * to make room for it.
-   */
-  requestLeave() {
-    const scene = this.scene;
-    if (this.destroyed || this.leaving) return false;
-    if (!scene.pauseOverlay?.visible) {
-      this.backOutOfPlanning();
-      if (!this.canPause()) {
-        if (!this.leaveQueued) this.coach?.nudge(prologueNudgeText('gate_pause', this.ctx()));
-        this.leaveQueued = true;
-        return false;
-      }
-      this.leaveQueued = false;
-      scene.showPauseMenu();
-    }
-    this.leaveQueued = false;
-    return Boolean(scene.pauseOverlay?.requestLeavePrologue?.());
-  }
-
-  /**
-   * The player's own plan, still uncommitted (an open forecast, a target choice), backs
-   * out to the action menu the way Cancel would: the forecast closes unread, no attack
-   * is made, the unit keeps its turn.
-   */
-  backOutOfPlanning() {
-    const scene = this.scene;
-    if (scene.turnManager?.currentPhase === 'enemy') return;
-    try {
-      if (scene.battleState === 'SHOWING_FORECAST') {
-        scene.hideForecast?.({ acknowledge: false });
-        scene._clearCombatRollSession?.();
-        scene.battleState = 'SELECTING_TARGET';
-      }
-      if (scene.battleState === 'SELECTING_TARGET') {
-        scene._attackFlow?.().cancelTargetSelection();
-        scene._mobileBattleHud?.sync?.();
-      }
-    } catch {
-      /* the exit still opens if it can; a failed back-out leaves the request queued */
-    }
-  }
-
-  /** Each frame: a queued exit opens once the player can act and nothing is on screen. */
-  flushLeave() {
-    if (!this.leaveQueued || this.destroyed || this.leaving) return;
-    if (this.lessonOpen || this.presenting > 0 || this.scene.pauseOverlay?.visible) return;
-    if (this.scene.battleState !== 'PLAYER_IDLE' || !this.canPause()) return;
-    this.requestLeave();
-  }
-
   /** Leave a standalone chapter for the title. Nothing is saved. */
   leave() {
     if (this.leaving) return this.leaving;
@@ -1784,7 +1534,7 @@ export class PrologueController {
         (u) => u?.name === spec.unit,
       );
       if (unit) this.markTile(unit.col, unit.row, UNIT_RING);
-    } else if ('reachOf' in spec) this.showReach(spec.reachOf);
+    }
   }
 
   drawRing(col, row, color) {
@@ -1812,16 +1562,6 @@ export class PrologueController {
     if (marker) this.markers.push(marker);
   }
 
-  /** An enemy's Danger tiles (what the player knows), as a focus overlay. */
-  showReach(enemyId) {
-    const scene = this.scene;
-    const enemy = (scene.enemyUnits || []).find((u) => this.unitKey(u) === enemyId);
-    if (!enemy || !scene.grid || !scene.threatContext) return;
-    const tiles = computeDangerTiles(scene.threatContext(), { onlyEnemy: enemy });
-    this.reach ||= new DangerZoneOverlay(scene, scene.grid, { variant: 'focus', depth: 4.5 });
-    this.reach.show(tiles);
-  }
-
   /** The coach's unit anchor outside the guided steps: a gold ring on that unit's tile. */
   markAnchor(anchor) {
     const scene = this.scene;
@@ -1841,13 +1581,8 @@ export class PrologueController {
     this.markers = [];
   }
 
-  clearReach() {
-    this.reach?.hide?.();
-  }
-
   clearHighlights() {
     this.clearMarkers();
-    this.clearReach();
     this.markAnchor(null);
   }
 }

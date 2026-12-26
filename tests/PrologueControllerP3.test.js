@@ -208,8 +208,8 @@ describe('P3: Sera, the green unit', () => {
     expect(harness).toMatch(/bc\.npcSpawn\?\.prologueUnit[\s\S]{0,200}buildPrologueNpcUnit\(bc\.npcSpawn, this\.gameData\)/); // prettier-ignore
   });
 
-  it('the opening: the lines, the goal to reach her, then the recruit note (its in-run note read in the run)', async () => {
-    const { scene, hints } = makeP3({ run: true });
+  it('the opening: the lines and the goal to reach her, nothing more', async () => {
+    const { scene } = makeP3({ run: true });
     const prologue = new PrologueController(scene).create();
     prologue.onPhaseStart('player', 1);
     await Promise.resolve();
@@ -217,19 +217,20 @@ describe('P3: Sera, the green unit', () => {
       expect.arrayContaining([expect.objectContaining({ speaker: 'Gaspar' })]),
       { category: 'prologue', key: 'p3_intro' },
     );
-    expect(prologue.scripted()).toMatchObject({ id: 'p3_reach_sera', goal: 'Reach Sera and Talk' });
-    // By name and the banner: her robe reads blue, so "the green unit" misled (QA, Oct 2026).
-    expect(prologue.scripted().detail).toBe(
-      'Move Edric next to Sera under the gold RECRUIT banner, then choose Talk. Only a lord can.',
-    );
+    expect(prologue.scripted()).toMatchObject({
+      id: 'p3_reach_sera',
+      goal: 'Reach Sera and Talk',
+      // By name: her robe reads blue, so "the green unit" misled (QA, Oct 2026).
+      detail: 'Stop Edric next to Sera. Only a lord can Talk.',
+    });
     await flushNotes(prologue);
-    expect(notes().at(-1)).toContain('Sera (Light Sage) under the gold banner can join you.');
-    expect(hints.markSeen).toHaveBeenCalledWith('guide_recruit_on_map');
+    expect(notes()).toEqual([]);
+    expect(tips()).toEqual([]);
   });
 
   it('an opening that outlasts the banner still brings the coach up when it ends', async () => {
     // The banner-timed reveal is guarded (it runs only on an idle battle); with the
-    // opening's lines and note on screen it is skipped, so the opening's end reveals.
+    // opening's lines on screen it is skipped, so the opening's end reveals.
     const { scene } = makeP3({ run: true });
     const prologue = new PrologueController(scene).create();
     prologue.coach = { reveal: vi.fn(), destroy: vi.fn(), nudge: vi.fn(() => false) };
@@ -256,6 +257,8 @@ describe('P3: Sera, the green unit', () => {
     expect(sera.hasActed).toBe(false);
     expect(prologue.scripted()).toMatchObject({ id: 'p3_sera_acts' });
     expect([...prologue.lessons.practised]).toContain('recruit');
+    // She was recruited: Act 1 need not explain Talk.
+    expect(prologue.taught.has('guide_recruit_on_map')).toBe(true);
     // Her action clears the goal.
     prologue.beforeUnitActionCompletes(sera);
     expect(prologue.scripted()).toBeNull();
@@ -297,56 +300,49 @@ describe('P3: Sera, the green unit', () => {
 });
 
 describe('P3: her lessons', () => {
-  it('the heal note names the hurt ally, and waits for someone to be hurt', async () => {
+  it('the heal tip names the hurt ally, and waits for someone to be hurt', async () => {
     const { scene, battle, unit } = makeP3();
     const prologue = new PrologueController(scene).create();
     await talk(battle, prologue, unit);
     const sera = unit('Sera');
     prologue.onUnitSelected(sera);
     await Promise.resolve();
-    expect(notes().some((n) => n.includes('heals with her staff'))).toBe(false);
+    expect(tips()).toEqual([]);
     unit('Gaspar').currentHP = 9;
     prologue.onUnitSelected(sera);
     await Promise.resolve();
-    expect(notes().at(-1)).toContain(
-      'Sera heals with her staff: move next to Gaspar, choose Staff.',
-    );
+    expect(tips()).toEqual(['Her Staff heals Gaspar from the next tile. It refills every battle.']);
     await prologue.onHealed(sera, unit('Gaspar'));
     expect([...prologue.lessons.practised]).toContain('heal');
   });
 
-  it('one thing per move: in two reaches the threat-count tip shows, the range note waits its turn', async () => {
+  it('one thing per move: in two reaches the threat-count tip shows, the range tip waits its turn', async () => {
     const { scene, battle, unit } = makeP3();
     const prologue = new PrologueController(scene).create();
     await talk(battle, prologue, unit);
     const sera = unit('Sera');
-    showImportantHint.mockClear();
     // The forest at the front: the Soldier beside her start and the two far ones reach it.
-    // Reinforcement: a tip beside the map, never holding the move or its menu.
     Object.assign(sera, { col: 6, row: 1 });
     expect(await prologue.onAfterMove(sera)).toBe(false);
-    expect(notes()).toHaveLength(0);
-    expect(tips()).toHaveLength(1);
-    expect(tips()[0]).toMatch(/^Cover isn't safety\. 3 enemies can reach Sera here/);
+    expect(tips()).toEqual(['Sera is fragile, and 3 enemies can reach this tile.']);
     const fragile = tipHandle();
-    // Two tiles from the Soldier, out of the far ones' reach: the range note (core), now.
-    // The threat tip was about her last tile: it stepped aside, unread.
+    // Two tiles from the Soldier, out of the far ones' reach: the range tip, now. The
+    // threat tip was about her last tile: it stepped aside, unread.
     Object.assign(sera, { col: 4, row: 3 });
-    expect(await prologue.onAfterMove(sera)).toBe(true);
+    expect(await prologue.onAfterMove(sera)).toBe(false);
     expect(fragile.closed).toBe(false);
     expect(prologue.taught.has('guide_fragile_in_reach')).toBe(false);
-    expect(notes()).toHaveLength(1);
-    expect(notes()[0]).toContain('Glimmer reaches 2 tiles.');
-    expect(prologue.scripted()).toMatchObject({ id: 'p3_look_is_free' });
+    expect(tips()).toHaveLength(2);
+    expect(tips()[1]).toBe("From 2 tiles away, a lance or an axe can't hit back.");
+    expect(notes()).toEqual([]);
   });
 
-  it('a Glimmer forecast says nothing new: magic against RES is left to Act 1 (the armor note)', async () => {
+  it('a Glimmer forecast says nothing: magic against RES is left to Act 1 (the armor note)', async () => {
     const { scene, battle, unit } = makeP3();
     const prologue = new PrologueController(scene).create();
     await talk(battle, prologue, unit);
     const sera = unit('Sera');
     const soldier = scene.enemyUnits.find((e) => e.authoredId === 's');
-    showImportantHint.mockClear();
     await prologue.onForecastOpened(sera, soldier, { attacker: { hit: 100 }, defender: { canCounter: false } }, sera.weapon); // prettier-ignore
     expect(notes()).toEqual([]);
     expect(prologue.forecastTipText()).toBeNull();
@@ -362,14 +358,11 @@ describe('P3: her lessons', () => {
     // move, so the plan-and-cancel tip speaks first and the aura waits for the next.
     Object.assign(edric, { col: 0, row: 4 });
     Object.assign(sera, { col: 1, row: 4 });
-    showImportantHint.mockClear();
     expect(await prologue.onAfterMove(sera)).toBe(false);
-    expect(tips().at(-1)).toMatch(/^Nothing is in reach from here/);
+    expect(tips().at(-1)).toMatch(/^No foe in reach from here/);
     Object.assign(sera, { col: 0, row: 3 });
     expect(await prologue.onAfterMove(sera)).toBe(false);
-    expect(tips().at(-1)).toBe(
-      'Renewal Aura: allies next to Sera heal 3 HP at the start of your turn.',
-    );
+    expect(tips().at(-1)).toBe('Allies next to Sera heal 3 HP each turn.');
     expect(notes()).toEqual([]);
     expect(hints.markSeen).not.toHaveBeenCalledWith('guide_no_attack'); // shown, never read
   });
@@ -387,7 +380,9 @@ describe('P3: the rewind exercise', () => {
     expect(scene.updateVisionHud).toHaveBeenCalled();
     // A tip (the exercise is optional): never a modal over the turn.
     expect(notes()).toEqual([]);
-    expect(tips().at(-1)).toContain('Edric is hurt. Sera grants one Vision.');
+    expect(tips().at(-1)).toBe(
+      "Edric got hurt. Sera's Vision can rewind to an earlier move, once.",
+    );
     // A new controller (a resume) replaying the beat grants nothing.
     const again = new PrologueController(scene).create();
     again.grantVision();
@@ -395,7 +390,7 @@ describe('P3: the rewind exercise', () => {
     expect(RunManager.fromJSON(rm.toJSON(), data).visionChargesRemaining).toBe(1);
   });
 
-  it('nobody hurt at turn 2: no charge, no note (the exercise is optional)', async () => {
+  it('nobody hurt at turn 2: no charge, no tip (the exercise is optional)', async () => {
     const { scene, rm } = makeP3({ run: true });
     const prologue = new PrologueController(scene).create();
     prologue.onPhaseStart('player', 2);
@@ -414,14 +409,14 @@ describe('P3: the rewind exercise', () => {
     expect(scene._standaloneVisionState.visionChargesRemaining).toBe(1);
   });
 
-  it('the tip opens Rewind; after it, a move out of reach is "Same turn, better plan"', async () => {
+  it('the tip opens Rewind; after it, a move out of reach practises the lesson', async () => {
     const { scene, unit, hints } = makeP3({ run: true });
     const prologue = new PrologueController(scene).create();
     unit('Edric').currentHP -= 8;
     prologue.onPhaseStart('player', 2);
     await flushNotes(prologue);
-    const rewindTip = showPrologueTip.mock.calls.find((c) => c[1].text.includes('one Vision'));
-    expect(rewindTip[1].actions.map((a) => a.label)).toEqual(['Open Rewind']);
+    const rewindTip = showPrologueTip.mock.calls.find((c) => c[1].id === 'p3_rewind');
+    expect(rewindTip[1].actions.map((a) => a.label)).toEqual(['Rewind']);
     rewindTip[1].actions[0].onClick();
     expect(scene.requestVisionRewind).toHaveBeenCalledTimes(1);
     // The rewind lands: the replayed move to a tile no enemy reaches.
@@ -429,8 +424,8 @@ describe('P3: the rewind exercise', () => {
     const gaspar = unit('Gaspar');
     Object.assign(gaspar, { col: 0, row: 0 });
     await prologue.onAfterMove(gaspar);
-    expect(tips().at(-1)).toMatch(/^Same turn, better plan\./);
     expect([...prologue.lessons.practised]).toContain('rewind');
+    expect(tips()).toHaveLength(1);
     expect(notes()).toEqual([]);
     // Reading the rewind tip (its button) marks nothing: it stands in for no in-run note.
     expect(hints.markSeen).not.toHaveBeenCalledWith('battle_no_counter');

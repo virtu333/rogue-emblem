@@ -5,7 +5,8 @@ P1, the route map, P2, the row-2 fork (Tamsin), P3 (Sera), the Old Watchtower, P
 Gate: deploy, formation, seize, the boss, par), the ritual ending, then Home Base with the
 grant; every chapter replays from the title. The Act 1 follow-through notes (§7) are built.
 Phase 4 (polish) is open. Loop ending approved by the user, 2026-10-04. A design review the
-same day thinned the teaching (§2 "Core and reinforcement": blocking notes 29 → 9), made the
+same day thinned the teaching (blocking notes 29 → 9; one voice and none in the chapters since
+2026-12-26, §2 "One voice"), made the
 roster lesson's core Withdraw and Equip, asked before leaving the fork with Tamsin unarmed,
 said the win before the world breaks and added the handoff (§9), and re-estimated the length
 (§9 "How long it takes").
@@ -91,72 +92,68 @@ tutorial with two units can't give each unit's role its own moment. A chapter st
   disclosed in the fiction and on screen.
 - **The veteran supports, never solves.** Gaspar makes the player's plan safer, but no chapter can
   be routed by Gaspar alone without him falling (the Sacred Stones Seth risk).
-- **Exposure is not mastery.** Record "shown" and "practised" separately (§8): a note seen is
+- **Exposure is not mastery.** Record "shown" and "practised" separately (§8): a tip seen is
   not a skill used.
 
-### Core and reinforcement (design review, 2026-10-04)
+### One voice (user, 2026-12-26)
 
-An external review found the chapters too dense: P2 explained veteran roles, weapon
-switching, doubling, counters, hit chance, villages and loot; P3 recruitment, acting at once,
-healing, staff refills, safe range, magic against RES, fragile positioning, aura and rewind.
-Nearly every one of them was a modal note. Each chapter now has a small **core**, and only the core
-blocks:
+The user, playing P1 on a phone: "It does feel like we have a lot of notes in the opening here
+between the top area, the little tips thing, then these field notes … a lot of it's redundant
+or self-explanatory." The reader to write for is someone new to this game who has probably
+played something like it. P1's first turn used to say about 230 words in three places; it now
+says about 20 in one.
 
-| Chapter | Core (blocking notes at their decision points, gates, coach goals) |
-|---|---|
-| P1 | Move (the gated select and Fort), inspect a forecast, commit an action, understand the enemy turn |
-| P2 | Use the veteran to support another unit; compare weapon choices |
-| P3 | Recruit Sera, heal someone, attack safely from range |
-| P4 | Make a deployment choice, and complete the seize with less guidance |
+**The guide strip is the only voice** (`ui/PrologueCoach.js`, what it says in the pure
+`ui/prologueCoachModel.js`, the copy in `src/data/prologueContent.js`):
 
-Everything else is one of three things:
-- **Reinforcement (a `tip`):** a non-blocking note, shown only when its situation arises. On
-  the map it docks in a corner of the battlefield away from the units, as the in-run Guidance
-  note does (`GuidanceNote`, kicker "Tip", Got it); raised by a forecast it is one line in
-  the forecast's own notes, never over it; on the enemy phase it is a coach nudge. It never
-  holds input or the simulation, and is never carried by a suspend checkpoint.
-- **Cut, left to Act 1:** P2's loot note (the reward screen explains itself: each card says
-  what it is and who can use it, the skip card what it pays; the `battle_loot` hint stays
-  unread for the canvas loot screen's own note), P2's no-counter and "forecasts are
-  possibilities" notes (the
-  forecast prints "Cannot counter · reason" and its "How to read" points, a real run's
-  forecast teaches `battle_no_counter` and `battle_counter_risk` inline, and P3's range note
-  teaches the rule where it is the lesson), and P3's magic note (the forecast's numbers, then
-  Act 1's armor note, "Magic hits RES").
+- One goal of a few words (at most 45 characters) and at most one short line under it (60).
+  `tests/PrologueContent.test.js` holds the lengths.
+- It speaks when a beat has a goal, in P1's first turn (it names the next tap), and later only
+  for a moment a new player could miss: someone badly hurt, a turn left to end, foes that hold
+  their posts, a recruit the rout waits on. With nothing to say it hides.
+- A **tip** (a beat's `tip`) takes the goal's place in the strip for one line (at most 90),
+  with a × and, for P3's Vision, *Rewind*. A tip raised by a forecast is one line in that
+  forecast's own notes instead.
+- One button, **Hide**, folds it to a *Guide* chip and frees the guided steps. The ways out of
+  the prologue are the pause menu's (§9).
 
-Blocking modal notes per chapter (the authored maximum, `prologueNoteBudget`; the deploy
-screen's note counts for P4; the enemy-phase nudge never did):
+**Nothing stops play in a chapter.** The one note that does is the deploy screen's (`p4_deploy`:
+who fights, and what decides it). `validatePrologueConfig` knows no `note` action, and
+`tests/PrologueDensity.test.js` pins what P1's first turn says.
 
-| Chapter | Before | After | The blocking notes now |
-|---|---|---|---|
-| P1 | 7 | 2 | `battle_forecast`, `p1_wait_or_end_turn` |
-| P2 | 8 | 2 | `p2_veteran_kills`, `battle_doubling` |
-| P3 | 10 (9 beats; the threat count twice) | 3 | `p3_recruit`, `p3_heal`, `p3_range` |
-| P4 | 4 | 2 | `p4_deploy`, `p4_seize_par` |
+**What to say:** what is unusual about this game (weapon uses refill after every battle, only a
+lord Talks, Gaspar should chip and not kill, one strike or two by weapon weight), never what
+the screen already shows (the rail's terrain line, the forecast's own labels, the objective) or
+a tap makes plain (Wait, End Turn, that enemies move next). Details live in How to Play.
 
-**The slot's hints stay truthful.** A blocking note marks the in-run hints it stands in for
-(`NOTE_HINT_IDS`) when the player acknowledges it; a tip only once it is read (Got it, its
-extra button, or on screen long enough to read: `hintReadingPolicy`); a forecast tip when
-the player confirms or cancels that forecast (a forecast closed by End Turn or a rewind
-leaves it unread). A tip that stepped aside unread, or a cut note, marks nothing, so the run's
-own point-of-use note still teaches it in Act 1 (`tests/PrologueDensity.test.js` names each
-teacher; terrain has none: P1's gated Fort step already says what cover does).
+| Chapter | Goals | Tips, each at its moment |
+|---|---|---|
+| P1 | Tap Edric; Move onto the Fort; then the next tap, turn 1 only | weapon uses (first forecast), the triangle (forecast against `b`) |
+| P2 | none | Gaspar's kills (selected), strike twice (his forecast on the Archer), lances beat swords (Edric's on the Soldier), Danger (turn 2), the village (standing on it) |
+| P3 | Reach Sera and Talk; Sera can act right away | heal, fragile here, no foe in reach, range two, aura (Sera's moves, one a move), the rewind (turn 2, someone hurt) |
+| P4 | Defeat Captain Varro, then Seize the gate (with the par); Seize the gate | the throne (forecast against Varro) |
 
-The rules above still hold: one concept per decision (a tip counts: `oneNote` lets one note,
-line or tip speak per move or forecast), the reuse beats (P2's Soldier, P4's unprompted
-heal and 2-tile strikes) and the fading in P4 (its only blocking notes are its own new rules:
-deploy, then seize and par; the throne and the gate's change are tips).
+**The slot's hints stay truthful.** A tip marks the in-run hints it stands in for
+(`NOTE_HINT_IDS`) only once read: its × or its button, or on screen long enough to read
+(`hintReadingPolicy`); a forecast's line when the player confirms or cancels that forecast. A
+lesson the player practised marks its own (`PRACTISED_HINT_IDS`: a forecast committed, a Talk, a
+heal, a strike from two tiles, the Seize). Anything else marks nothing, so the run's own
+point-of-use note still teaches it in Act 1 (`tests/PrologueDensity.test.js` names each teacher).
+
+The rules above still hold: one concept per decision (`oneNote` lets one tip or line speak per
+move or forecast), the reuse beats (P2's Soldier, P4's unprompted heal and 2-tile strikes) and
+the fading in P4.
 
 **For a player who knows the genre (playtest, 2026-10-10).** The Settings → Guidance level
-thins the prologue without skipping its story (`engine/Guidance.js`
-`prologueGuidanceAllows`, read live by `PrologueController` and the deploy note, so a change
-mid-chapter applies to what comes next): **Full** shows everything; **Light** drops the
-tips; **Off** drops the blocking notes (the deploy note too) and the guided steps as well
-(P1 plays as after Skip step; a pending note is dropped unread; a `reachOf` highlight goes
-with the note or tip it was drawn for). The spoken lines, joins, the coach's goal line
-(foldable to its Guide chip) and the exits stay. Auto resolves as everywhere (Full until the
-slot finishes a run). Nothing hidden is marked read, so Act 1 still teaches it where its
-own level allows.
+thins the prologue without skipping its story (`engine/Guidance.js` `prologueGuidanceAllows`,
+read live, so a change mid-chapter applies to what comes next): **Full** shows everything;
+**Light** drops the tips; **Off** drops the deploy note and the guided steps as well (P1 plays as
+after Hide). The spoken lines, joins and the chapters' goals stay. Auto resolves as everywhere
+(Full until the slot finishes a run). Nothing hidden is marked read.
+
+**Before** (the density review, 2026-10-04): 29 blocking notes became 9, the rest tips in a corner
+of the map; the strip then had a kicker, Skip step, Hide and Skip, and a line for every state of
+the board.
 
 ### Why a chapter run, not only a longer practice battle
 
@@ -338,25 +335,25 @@ counter kills it. That shows a counter is not just something enemies do. Turn 2:
 the second Fort, inside `b`'s red reach; `b` wakes and attacks, Edric's counters leave it on 6, and
 turn 3 finishes it.
 
-**Core:** move, inspect a forecast, commit an action, understand the enemy turn (§2 "Core and
-reinforcement"). Weight: *core* is a gate, a coach goal or a blocking note at its decision
-point; *tip* is non-blocking reinforcement, shown only when its situation arises.
+**Core:** move, inspect a forecast, commit an action, understand the enemy turn. Weight: *goal* is
+the guide strip's (§2 "One voice"), *gate* a goal that holds the board, *tip* one line in the
+strip or the open forecast, only when its situation arises.
 
-| # | Trigger | Lesson (coach goal / note) | Weight |
+| # | Trigger | What is said | Weight |
 |---|---|---|---|
-| 1 | Battle start | Coach "Select Edric". Blue units are yours, red are the empire's. | core (gate) |
-| 2 | Edric selected | "Move onto the Fort." Cover lowers damage and raises avoid. *Gate* (as today). | core (gate) |
-| 3 | On the Fort | Terrain (existing `battle_terrain`, after the panel refreshes). | tip |
-| 4 | First forecast (against `a`) | **One concept: reading a forecast** (`battle_forecast`). Damage per hit, Hit chance, and whether the enemy strikes back. Confirm commits; Cancel goes back. *Gate:* the first confirm. | core (note) |
-| 5 | Edric has acted, turn 1 | **Wait vs End Turn:** "Wait ends Edric's move. End Turn hands every enemy its move. Check who can reach Edric first." `a`'s red reach is shown; `b`'s doesn't reach the Fort. | core (note) |
-| 6 | First enemy phase | "Red units move now. Edric strikes back when attacked, too." | core (enemy-phase nudge, never modal) |
-| 7 | Level-up | After the level-up card: "Levels raise stats at random. Growth rates decide the odds." Edric's XP runs 22, 72, 94, then 144 on `b`'s kill, so this comes last, on the final blow. | tip |
-| 8 | Edric walks into `b`'s reach | "Some enemies hold until you come close. Their red reach shows where." `b` wakes. | tip |
-| 9 | Second forecast (against `b`) | **The triangle** (`battle_triangle`, conditional as today): one line in the forecast's own notes, "Swords beat axes, axes beat lances, lances beat swords. These numbers include it." | tip (forecast) |
-| 10 | Edric ≤ 60% HP | "Item → Vulnerary heals 10. You carry few, and they never come back." (existing consumable copy) | tip |
-| 11 | Victory | Gaspar rides in (dialogue). | story |
+| 1 | Battle start | "Tap Edric" (Click on a desktop). | gate |
+| 2 | Edric selected | "Move onto the Fort" / "Cover: less damage, harder to hit." | gate |
+| 3 | On the Fort, turn 1 | "Choose Attack" / "You see the odds before you commit."; then "Tap the enemy". | goal |
+| 4 | First forecast (against `a`) | "Weapon uses refill after every battle." The forecast labels its own numbers. The first Confirm is a gate: no weapon or target cycling. | tip (forecast) |
+| 5 | First enemy phase | "Enemy turn" / "Edric strikes back when attacked." | goal |
+| 6 | Forecast against `b` | **The triangle** (`battle_triangle`): "Swords beat axes, axes beat lances, lances beat swords." | tip (forecast) |
+| 7 | Turn 2 on | Nothing, unless Edric is badly hurt or `b` has to be walked to (the strip's own goals). | goal |
+| 8 | Victory | Gaspar rides in (dialogue). | story |
 
-**Reuse:** the fight with `b` is unprompted beyond its two notes. The player picks the tile and
+Cut (2026-12-26): the terrain, forecast, Wait or End Turn, level-up, holding-foe and Poultice
+notes. The screen shows each, or Act 1 teaches it at its point of use.
+
+**Reuse:** the fight with `b` is unprompted beyond its one line. The player picks the tile and
 reads the forecast unaided. Doubling (the ×2 on Edric's forecasts) is explained in P2, where a
 weapon choice changes it, so no P1 forecast carries two concepts (the shipped one-concept rule,
 `tutorialLessons.js`).
@@ -403,10 +400,8 @@ Soldier `d` (L1, Iron Lance) `guard`s at (9, 0) on Plain. The village is (3, 4).
 - Edric finishes it from an adjacent tile: 8 at 100 Hit, no counter.
 - Gaspar's Iron Sword against the same Archer: 12 ×2 at 100 Hit, a kill. So the forecast shows
   the choice: **the lance chips, the sword kills.**
-- The note is the in-run `guide_veteran_kills` (`p2_veteran_kills`): "Gaspar is strong now but
-  barely grows and earns little XP. Weaken enemies with Gaspar, then leave the final blow to
-  Edric and your recruits: they grow from it." In the prologue run, showing it marks the slot's
-  hint as read.
+- The tip (`p2_veteran_kills`): "Gaspar barely grows. Let him weaken foes and Edric finish them."
+  Read, it marks the in-run `guide_veteran_kills`.
 - The Fighter hits Gaspar (lance) for 10 at 75%; Gaspar's sword takes the Fighter at 13 ×2.
   The Soldier hits Edric for 8 and Edric's sword is at a triangle disadvantage against it;
   Gaspar's lance opens the Soldier for 13. No enemy can crit Edric (LCK 6).
@@ -417,22 +412,22 @@ Soldier `d` (L1, Iron Lance) `guard`s at (9, 0) on Plain. The village is (3, 4).
 | # | Trigger | Lesson | Weight |
 |---|---|---|---|
 | 1 | Battle start | Gaspar's intro lines (`p2_gaspar_intro`). | story |
-| 2 | Gaspar selected | The Jagen note (above), the veteran lesson alone (the Measured Step clause is cut: his skill text says it). | core (note) |
-| 3 | Gaspar targets the Archer | **Weapon choice and doubling** (`battle_doubling`, one concept: strike count). The lance reads 16 ×1, the sword 12 ×2. | core (note) |
-| 4 | A forecast with no counter | `battle_no_counter`: bows reach two tiles only. | **cut**: the forecast already prints "Cannot counter · reason"; P3's range note teaches the rule where it is the lesson, and a real run's forecast teaches it inline (`forecastTeachingHints`) |
+| 2 | Gaspar selected | The Jagen tip (above). | tip |
+| 3 | Gaspar targets the Archer | **Weapon choice and doubling** (`battle_doubling`): "Try the sword: it is lighter than the lance, so it strikes twice." The lance reads 16 ×1, the sword 12 ×2. | tip (forecast) |
+| 4 | A forecast with no counter | `battle_no_counter`: bows reach two tiles only. | **cut**: the forecast already prints "Cannot counter · reason"; P3's range tip teaches the rule where it is the lesson, and a real run's forecast teaches it inline (`forecastTeachingHints`) |
 | 5 | A forecast under 100 Hit | Forecasts are possibilities (`p2_forecast_chances`). | **cut**: the forecast's own "How to read this forecast" points, and a real run's inline counter-risk note (`battle_counter_risk`) |
-| 6 | Edric's forecast against the Soldier | The triangle against Edric (`p2_lances_beat_swords`): "Lances beat swords. Let Gaspar open the Soldier; Edric finishes it." One line in the forecast's notes. | tip (forecast) |
+| 6 | Edric's forecast against the Soldier | The triangle against Edric (`p2_lances_beat_swords`): "Lances beat swords: let Gaspar open, then Edric finish." One line in the forecast's notes. | tip (forecast) |
 | 7 | Edric's kill of a foe Gaspar already damaged | Marks `veteran_kills` practised (`p2_chip_then_finish`: `kill` and `damagedBy: "Gaspar"`; review, 2026-10-04). The controller keeps who damaged which foe from each exchange's HP before and after, the attack or the counter alike, and `combatResolved` carries it (`damagedBy`) with the committed `distance`; a kill on an untouched foe leaves the beat unspent. The ledger rides the suspend snapshot. | ledger |
-| 8 | Turn 2 | Danger (`battle_danger_zone`; P1's turn note already named it). | tip |
+| 8 | Turn 2 | Danger (`battle_danger_zone`): "Danger shows every tile the enemy can strike next." | tip |
 | 9 | A unit moves onto the village (`terrain: Village`; the tip shows before the Wait that visits) | Visit (`p2_village_visit`): gold, and an Iron Bow sent to the convoy. Optional discovery: nothing points at the village; Tamsin's bow comes at row 2 either way. | tip |
 | 10 | Victory | The victory lines (`p2_victory`), then the authored rewards. | story; the **loot** note is **cut**: the reward screen explains itself (each card says what it is and who can use it) |
 
 Forecast notes fire one concept per forecast (`prologueBeatsFor`'s `oneNote`): the first
-matching note beat shows, the rest wait for a later forecast.
+matching beat shows, the rest wait for a later forecast.
 
 **Reuse:** the guarded Soldier is the unprompted check. Edric's sword is at a disadvantage, so
 the player has to apply the P2 pattern unaided: Gaspar softens, Edric finishes, and no Jagen
-note fires again.
+tip fires again.
 
 **Gaspar doesn't solve the map.** The harness proofs (300 seeds unless noted):
 - the intended script (lance chip so Edric finishes, sword kills only when Edric can't reach,
@@ -461,8 +456,8 @@ the lesson.
 - **The fork.** `prologue_1` (P2) leads to `prologue_2a` *Harrow's Market* (Shop, row 2, col 1)
   and `prologue_2b` *Harrow's Chapel* (Church, col 3); both lead to `prologue_3` (P3). The first
   route map with two live nodes in the prologue run shows the fork note once per slot (hint
-  `prologue_fork`, `PROLOGUE_FORK_NOTE`): "Tap a node to see what it holds. Travel commits; you
-  can't come back." Each node's card reads its authored `preview` (≤ 160 characters) in place of
+  `prologue_fork`, `PROLOGUE_FORK_NOTE`): "Tap a node to see what it holds. Travel is one-way."
+  (never a stop; the first route map after P1 has one node to tap and no note). Each node's card reads its authored `preview` (≤ 160 characters) in place of
   the generic service line (`describeLoomNode`): the Market's "Spend your gold on fixed stock: no
   restock here. The crossing's watch archer waits at either stop.", the Chapel's "Heal the whole
   army for free; revive the fallen for gold. …". The other service is taught at its first Act 1
@@ -512,8 +507,8 @@ the lesson.
   4. *Store* (more): a spare weapon (one its holder isn't fighting with), else a consumable. "Store puts
      a carried item in the convoy. Withdraw hands it back." (threat-and-onboarding §2: a
      playtester understood neither word.)
-  "Skip step" and "Skip lesson" are always there (in the optional part, "Done" ends it);
-  Close leaves the lesson where it was. The ledger (`RunManager.prologueRosterLesson`:
+  "Skip lesson" is always there (in the optional part, "Done" ends it), with "Next" beside
+  it only on a step the army can no longer do; Close leaves the lesson where it was. The ledger (`RunManager.prologueRosterLesson`:
   completed, skipped, dismissed, `more`: null | accepted | declined; a save from before the
   offer reads null) is saved with the run. Nothing blocks travel: the lesson is live only while
   the party stands on that node. An unarmed unit in P3 gets the greyed Attack reason
@@ -587,21 +582,21 @@ E . . . . . . . . F . .
 - The threat exercise: the Forest pair at the front, (6, 1) and (6, 2), is reached by exactly
   the two far Soldiers; the plain tile (4, 3) behind the line by none.
 
-**Sera's lessons** (each a beat; one note per move, `oneNote`, the first matching note speaks):
+**Sera's lessons** (each a beat; one tip per move, `oneNote`, the first matching one speaks):
 
 **Core:** recruit Sera, heal someone, attack safely from range.
 
 | # | Trigger | Lesson | Weight |
 |---|---|---|---|
-| 1 | Battle start | Gaspar's and Edric's lines (`p3_intro`), the coach "Reach Sera and Talk" (Sera highlighted), then the recruit note (`guide_recruit_on_map`): "Sera (Light Sage) under the gold banner can join you. … Only the Soldier beside her can reach her this turn. Lords alone can Talk." | core (note) |
-| 2 | Talk with Sera | Her line on the recruit card, then the coach "Sera acts right away"; it clears when she acts. With the Soldiers already down, her join is the win. | core (coach) |
-| 3 | Sera selected while an ally is hurt | **Heal** (`guide_healer_heals`): "Sera heals with her staff: move next to {ally}, choose Heal. Staff uses refill after every battle; a Vulnerary is spent for good." {ally} is the most hurt. | core (note) |
-| 4 | Sera moved where nothing is in reach | **Planning and cancelling** (`guide_no_attack`): her menu shows "Attack · No target in range 1–2"; "Nothing is in reach from here, so Attack is greyed out. Esc or right-click (Back) undoes the move… Try a tile 2 away from a foe." | tip |
-| 5 | Sera 2 tiles from a foe | **Range** (`battle_no_counter`): "Glimmer reaches 2 tiles. From 2 tiles away, a lance or an axe can't hit back." Coach: "Open the forecast, then Cancel. Looking is free." Practised (`p3_glimmer`) only by a strike she commits from 2 tiles (`distance: 2`; review, 2026-10-04): an adjacent strike is not the lesson. | core (note) |
-| 6 | A forecast showing magic | Magic against RES. | **cut**: the forecast's numbers show it (9 against the blade's 4); Act 1's armor note (`guide_armor`, "Magic hits RES") teaches it where it decides a fight. Not folded into the range note: that note stays one concept |
-| 7 | Sera or Tamsin moved into reach | **Count every enemy that reaches you** (`guide_fragile_in_reach`): "Cover isn't safety. {n} enemies can reach {unit} here… Count the red eyes, not the trees." The action menu stays live: Back is the advice. | tip |
-| 8 | Sera ends next to an ally | **Aura:** "Renewal Aura: allies next to Sera heal 3 HP at the start of your turn." | tip |
-| 9 | Player turn 2 begins with someone hurt | **Recover by changing the plan**, optional. The run's one Vision charge is granted (`grantVision`; `RunManager.grantPrologueVision`, once per run, reverted with the battle), then the tip: "{ally} is hurt. Sera grants one Vision. Rewind takes back moves…", with an *Open Rewind* button. After a rewind, the first move that ends out of every enemy's reach: "Same turn, better plan." (tip). Declining is fine; the charge stays for P4. | tip |
+| 1 | Battle start | Gaspar's and Edric's lines (`p3_intro`), then "Reach Sera and Talk" / "Stop Edric next to Sera. Only a lord can Talk." (Sera highlighted). | goal |
+| 2 | Talk with Sera | Her line on the recruit card, then "Sera can act right away" / "Keep her out of enemy reach."; it clears when she acts. With the Soldiers already down, her join is the win. | goal |
+| 3 | Sera selected while an ally is hurt | **Heal**: "Her Staff heals {ally} from the next tile. It refills every battle." {ally} is the most hurt. | tip |
+| 4 | Sera moved where nothing is in reach | **Planning and cancelling**: "No foe in reach from here. Esc or right-click (Back) undoes the move." | tip |
+| 5 | Sera 2 tiles from a foe | **Range**: "From 2 tiles away, a lance or an axe can't hit back." Practised (`p3_glimmer`) only by a strike she commits from 2 tiles (`distance: 2`; review, 2026-10-04): an adjacent strike is not the lesson. | tip |
+| 6 | A forecast showing magic | Magic against RES. | **cut**: the forecast's numbers show it (9 against the blade's 4); Act 1's armor note (`guide_armor`, "Magic hits RES") teaches it where it decides a fight |
+| 7 | Sera or Tamsin moved into reach | **Count every enemy that reaches you**: "{unit} is fragile, and {n} enemies can reach this tile." The action menu stays live: Back is the advice. | tip |
+| 8 | Sera ends next to an ally | **Aura:** "Allies next to Sera heal 3 HP each turn." | tip |
+| 9 | Player turn 2 begins with someone hurt | **Recover by changing the plan**, optional. The run's one Vision charge is granted (`grantVision`; `RunManager.grantPrologueVision`, once per run, reverted with the battle), then: "{ally} got hurt. Sera's Vision can rewind to an earlier move, once.", with a *Rewind* button. Declining is fine; the charge stays for P4. | tip |
 | 10 | Victory | Sera: "I don't stand at the front. I stand where they can't reach me." Edric: "Then stand behind us. We hold the road, you hold us together." (`p3_victory`). | story |
 
 **The harness proofs** (300 seeds unless noted):
@@ -623,7 +618,7 @@ Deviations from the first draft (each a proof result): Soldiers instead of Fight
 reached Sera and Edric on enemy phase 1, and axe pairs killed a naive Gaspar: an axe hits his
 lance for 10, a Soldier's lance for 6); two far enemies, one chasing and one holding, instead
 of three Fighters; a 12 × 5 map; the rewind exercise starts on player turn 2 (the same moment
-as "after enemy phase 1"); the magic note names armour (Soldiers) rather than axes; the replay
+as "after enemy phase 1"); the replay
 enters with Edric at level 3 (P1 always ends him at level 2 at least, so P2's "Edric at P1
 stats" floor has no P3 counterpart).
 
@@ -660,18 +655,11 @@ spares (1,4), (1,6).)
   plays after deploy, so the route preview is where the deploy choice gets its information.
 - **Deploy screen, first time:** four units (Edric, Gaspar, Tamsin, Sera), three slots, Edric
   locked, at least two. Its note (`p4_deploy`, once per slot; it marks `battle_deploy` read):
-  "Your commander always deploys. Choose who fights: 3 slots. / Varro and his men carry axes,
-  and swords beat axes: Roster equips before you deploy. / Varro's axe reaches 1 tile: who can
-  hit from 2? / Gaspar still fights well: let him weaken foes, and let the others finish them."
-  (A replay has no Roster button, so its note leaves that clause out.) The last line is P2's
-  veteran lesson as it was meant: it was about his kills, never about leaving him out. This
-  is the first deploy screen, where the misreading ("Gaspar barely grows, so bench him")
-  would first be acted on, and every Act 1 deploy screen after it inherits the answer. It
-  adds no rule, so the note still carries one decision (who fights) and the facts that
-  decide it.
+  "Edric always fights. Choose 2 more. / Swords beat the gate men's axes, and Captain Varro
+  can't hit back from 2 tiles." It is the prologue's only note that stops play: one decision
+  (who fights) and the two facts that decide it.
 - **Formation, first time:** three deployed opens formation placement; everyone already stands in
-  the suggested formation and the panel adds "Who stands in front takes the first blow. Tap a
-  unit, then the tile it should stand on."
+  the suggested formation and the panel adds "Whoever stands in front takes the first blow."
   (`chapter.formation.tiles` gives the spares; `FormationController` opens for a chapter that
   names them.) The boss card and Varro's lines play over the empty field first, as in any
   formation battle. The deploy screen fields in roster order, so the commander takes the first
@@ -714,11 +702,11 @@ spares (1,4), (1,6).)
 
 | # | Trigger | Lesson | Weight |
 |---|---|---|---|
-| 1 | Deploy screen | Choose who fights, the axes, the reach, Gaspar's lesson as meant (above). | core (note) |
-| 2 | Battle start | Seize and par, with this battle's par: "Seize: defeat Captain Varro, then a lord steps onto the gate and chooses Seize. / Par: win in 10 turns or fewer for bonus gold. Safety first; speed pays." (marks `battle_seize`, `battle_par` read) | core (note) |
-| 3 | First forecast against Varro on the throne (`forecastOpened` with `targetTerrain: "Throne"`) | One line in the forecast's notes: "The throne guards Captain Varro: harder to hurt, and he heals. Strike from 2." | tip (forecast) |
+| 1 | Deploy screen | Choose who fights, the axes, the reach (above). | note |
+| 2 | Battle start | "Defeat Captain Varro, then Seize the gate" / "Bonus gold if you win by turn 10." (this battle's par) | goal |
+| 3 | First forecast against Varro on the throne (`forecastOpened` with `targetTerrain: "Throne"`) | One line in the forecast's notes: "The throne guards Captain Varro and heals him. Strike from 2 tiles." | tip (forecast) |
 | 4 | Varro below half | His half-health line (existing boss beat). | story |
-| 5 | Varro falls | Edric: "Varro is down. The gate is ours to take, before the column regroups." The coach turns to "A lord: step onto the gate and Seize", the gate is highlighted, and then the tip "Captain Varro has fallen. Now a lord: step onto the gate and Seize." (marks `guide_objective_changed` read once read; unread, Act 1's first seize teaches it) | coach (core) + tip |
+| 5 | Varro falls | Edric: "Varro is down. The gate is ours to take, before the column regroups." The strip turns to "Seize the gate" / "Move Edric or another lord onto it, then Seize." and the gate is highlighted. | goal |
 | 6 | Seize | Varro's defeat lines (a boss's defeat lines play at victory), then the ending (§5 beat 7). | story |
 
 **Prompts fade here.** The coach shows only the objective ("Defeat Captain Varro, then Seize
@@ -729,7 +717,7 @@ weapon, striking from 2 tiles and healing are the unprompted reuse of P2 and P3.
 `tests/harness/PrologueP4Scavenge.test.js` after its Scavenge; 100 seeds a cell, the entering
 army cycling over 60 P3 end states; a win = seized with nobody falling, before the enrage
 turn). The policies (`tests/harness/prologueP4Policies.js`):
-- **naive:** §8's habits plus what the notes say: the deploy note's sword against axes, P2's
+- **naive:** §8's habits plus what the chapters say: the deploy note's sword against axes, P2's
   "watch the ×2" weapon switch and "let Gaspar open the Soldier", heal at 60%, drink at 60%,
   no strike into a killing counter, Edric pulls back at half HP, Sera and Tamsin keep out of
   reach where they can, strike the throne from 2 where you can, a lord walks to the gate.
@@ -820,35 +808,35 @@ meets (§7).
 
 ## 7. What the prologue teaches, and what it leaves to Act 1
 
-| Mechanic | Where (core = a blocking note, gate or coach goal; tip = non-blocking, when it arises) |
+| Mechanic | Where (goal = the guide strip's, a gate's included; tip = one line, when it arises) |
 |---|---|
-| Select, move, attack, forecast, end turn, enemy phase, counters | P1 (core) |
-| Terrain, weapon triangle | P1 (tips; the triangle again as a forecast tip in P2, and the deploy note's "swords beat axes" in P4) |
-| Consumables are permanent | P1 (tip, at ≤ 60% HP); P3's heal note says it again |
-| Holding enemies and reach | P1 (tip) |
-| Level-ups and growths | P1 (a tip at turn 2, once Edric has fought: the EXP bar, then what a level does) |
-| Doubling and attack speed, weapon choice | P2 (core) |
-| No counter (bows), forecasts are chances | cut from P2: the forecast's own lines; P3's range note (core); a real run's inline forecast notes |
-| Danger | P1's turn note (core); P2 turn 2 (tip) |
-| Gaspar: chip, don't kill | P2 (core), plus the in-run note |
+| Select, move, attack, forecast, end turn, enemy phase, counters | P1 (goals) |
+| Terrain, weapon triangle | P1 (the Fort goal; the triangle a forecast tip there and in P2, and the deploy note's "Swords beat the gate men's axes" in P4) |
+| Weapon uses refill | P1 (forecast tip); staves: P3's heal tip |
+| Consumables are permanent | Act 1 (`battle_consumable_supply`) |
+| Holding enemies and reach | the strip, when the foes left will not come |
+| Level-ups and growths | the EXP bar and the card show them; How to Play |
+| Doubling and attack speed, weapon choice | P2 (tip) |
+| No counter (bows), forecasts are chances | cut from P2: the forecast's own lines; P3's range tip; a real run's inline forecast notes |
+| Danger | P2 turn 2 (tip) |
+| Gaspar: chip, don't kill | P2 (tip), plus the in-run note if it went unread |
 | Villages (visit) | P2 (tip, optional discovery; uncontested) |
 | Loot screen | P2's rewards (the screen explains itself; the loot note is cut) |
 | Route map, preview, path choice | after P1; the fork at row 2 |
 | Shop or Church | row 2 (the other in Act 1) |
 | Roster: withdraw, equip | row 2 (core of the roster lesson) |
 | Roster: trade, store | row 2 (offered as more); in-run `guide_convoy` |
-| Recruiting by Talk | P3 (core) |
-| Sera: heal, 2-tile strike | P3 (core) |
+| Recruiting by Talk | P3 (goal) |
+| Sera: heal, 2-tile strike | P3 (tips) |
 | Sera: fragility (counting threats), aura | P3 (tips) |
 | Magic vs RES | cut from P3: Act 1's armor note (`guide_armor`) |
 | Planning and cancelling | P3 (tip) |
 | HP carries between battles | P3 (whatever P2 left), and Act 1 |
-| Staves refill | P3 (the heal note, core) |
-| Vision and rewind | P3 (tip with Open Rewind); the handoff ("charges last the whole run") |
+| Vision and rewind | P3 (tip with Rewind); the handoff ("charges last the whole run") |
 | Ruins: Rest or Scavenge | row 4 |
-| Deploy and formation | P4 (core) |
-| Seize, bosses, par | P4 (core); thrones and the objective's change: tips |
-| Commander rule (taught, never enforced) | P1 coach, P3 and P4 notes, the handoff, the first run's route note |
+| Deploy and formation | P4 (the deploy note, the panel's line) |
+| Seize, bosses, par | P4 (goals); the throne: a forecast tip |
+| Commander rule (taught, never enforced) | P3's goal, P4's deploy note and goal, the handoff, the first run's route note |
 | The loop: the run resets, Home Base persists | ending and the handoff |
 | Home Base and meta upgrades | the handoff, then Home Base |
 
@@ -1023,10 +1011,9 @@ its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
   defeat lines). Coach goals, field notes and gate nudges live in `src/data/prologueContent.js`,
   each a function of a plain context (touch or desktop verbs, the lord's name, the arrived
   terrain's bonuses, the consumable's real numbers). Beat actions name copy by id (`coach`,
-  `note`, `dialogue`); `tests/PrologueContent.test.js` checks every id a beat names has copy and
-  every line keeps to the voice sheet. `NOTE_HINT_IDS` maps a note to the in-run field notes it
-  stands in for (`battle_terrain`, `battle_forecast`, `battle_triangle`,
-  `battle_consumable_supply`; P1's turn note mentions Danger, so `battle_danger_zone`).
+  `tip`, `dialogue`); `tests/PrologueContent.test.js` checks every id a beat names has copy,
+  every line's length and that it keeps to the voice sheet. `NOTE_HINT_IDS` (read) and
+  `PRACTISED_HINT_IDS` (done) map a tip or a lesson to the in-run field notes it stands in for.
 - **A chapter names its `roster`** (unit keys, at most one per spawn; validated). The title
   builds it with `buildPrologueUnits` and the defeat restart builds it again.
 - **Varro** is in a prologue-owned boss list. Boss-card epithets read `enemies.bosses`, and
@@ -1089,7 +1076,7 @@ its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
     `unitSelected`, and `safe` (no enemy reaches the tile), `inRange` (a foe is in attack reach
     from here), `foeDistance` (one visible foe is that many tiles away), `besideAlly` and
     `afterRewind` to `afterMove`
-  - actions: `coach`, `note` (blocking), `tip` (non-blocking), `dialogue` (ids),
+  - actions: `coach` (a goal), `tip` (one line), `dialogue` (ids),
     `gateSelect {unit}`, `gateMove {col, row}`, `gateConfirm`, `highlight {tile | unit | reachOf}`, `markLesson {id, kind: shown|practised}`,
     `grantVision` (the prologue's one Vision charge, once), `clearCoach` (drop a goal no gate
     holds)
@@ -1215,33 +1202,29 @@ its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
 
 - Owns the coach (`PrologueCoach`, the former `TutorialCoach`, now fed the live guided step's
   goal by the controller; `prologueCoachModel` derives the free-play goals), the gates, the
-  highlights, the field notes and the spoken lines, all driven by `prologueBeatsFor`.
+  highlights, the tips and the spoken lines, all driven by `prologueBeatsFor`.
   `TutorialController`, `TutorialHelpers`, `tutorialLessons`, `tutorialCoachModel` and
-  `tutorialForecastLayout` are deleted, not kept beside it (`prologueLessons.js`,
-  `prologueForecastLayout.js`).
+  `tutorialForecastLayout` are deleted, not kept beside it (`prologueLessons.js`).
 - A beat's actions apply in two passes: gates, the coach goal, highlights and the lesson ledger
-  at once, then its notes and lines one at a time, so what a note points at (the Fort's ring,
-  a Fighter's red reach) is on screen while it shows. A note is a modal Field note (battle state
-  `TUTORIAL_HINT`, the rail inert); on the enemy phase it is a coach nudge (a notice band without
-  a coach); raised at a phase start it waits until the player can act.
-- **Tips** (a beat's `tip`, review 2026-10-04: §2 "Core and reinforcement") run after the
-  beat's notes and lines and are never awaited, never pending and never in a checkpoint. On
-  the map: `ui/PrologueTip.js` docks a `GuidanceNote` (kicker "Tip", Got it, an extra button
-  from `PROLOGUE_NOTE_ACTIONS`: P3's Open Rewind) away from the units, one at a time (a new
-  one replaces the last). One raised by `afterMove` or `unitSelected` is about that unit's
-  moment and steps aside unread when that moment ends (`syncTip` each frame: the unit acts,
-  is deselected or moves Back to another tile, a forecast opens, the phase changes); the
-  others stay until read, dismissed or replaced. A blocking note or a line set closes any
-  open tip first: a tip is never counted as read under a modal. Raised by a
+  at once, then its lines one at a time, then its tip. Only spoken lines block.
+- **Tips** (a beat's `tip`, §2 "One voice") are never awaited, never pending and never in a
+  checkpoint. On the map: `ui/PrologueTip.js` hands one line to the strip
+  (`PrologueCoach.showTip`: a ×, an extra button from `PROLOGUE_NOTE_ACTIONS`, P3's Rewind), in
+  the goal's place, one at a time (a new one replaces the last). One raised by `afterMove` or
+  `unitSelected` is about that unit's moment and leaves unread when that moment ends (`syncTip`
+  each frame: the unit acts, is deselected or moves Back to another tile, a forecast opens, the
+  phase changes); the others stay until closed or replaced, or go on their own at twice their
+  reading time. Raised at a phase start it waits until the player can act. A line set closes any
+  open tip first. Raised by a
   forecast: `AttackFlowController.showForecast` asks `prepareForecast` before the first
   render, so the beats are matched (one concept per forecast) and the tip is drawn into the
   attacker's notes (`forecast.attacker.lessonNote`, the armor note's slot) on every render
   until the forecast closes; `hideForecast({ acknowledge })` hands `onForecastClosed` the
-  player's Confirm or Cancel, the only close that reads it. On the enemy phase: a coach nudge.
-  A tip marks its `NOTE_HINT_IDS` only once read; with no DOM it shows and marks nothing.
+  player's Confirm or Cancel, the only close that reads it. With the strip hidden, or no DOM, a
+  tip neither shows nor marks anything.
 - Gates: `gateSelect` and `gateMove` block free play (the scene asks `allowsSelect` /
   `allowsMoveTo`, and refuses with a nudge); `gateConfirm` only blocks weapon and target cycling
-  on the open forecast and lifts when it closes. Skip step releases the gates for the chapter.
+  on the open forecast and lifts when it closes. Hide releases the gates for the chapter.
 - The hooks, each a line or two at an existing site (`scene._prologue?.…`):
   - `onPhaseStart` from `onPhaseChange` (both phases); the first player phase raises
     `battleStart` at once and reveals the coach through the phase's guarded runner after the
@@ -1252,9 +1235,8 @@ its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
   - `onCombatResolved` at both combat sites (the player's attack and the enemy's), awaited; it
     raises `combatResolved` for a player-started exchange and `hpBelow` when a player unit's HP
     changed
-  - `beforeUnitActionCompletes` at the end of `finishUnitAction`: a `unitActed` note holds the
-    action's completion (and so the turn's end) until it is read. With Edric alone the player
-    phase ends as soon as he has acted, so P1's "Wait vs End Turn" note reads there.
+  - `beforeUnitActionCompletes` at the end of `finishUnitAction`: a `unitActed` line holds
+    the action's completion (and so the turn's end) until it is read.
   - `onLevelUp` after each card in `presentQueuedLevelUps`, `onHoldersWoke` from the AI's
     callback, `onUnitDefeated` from `removeUnit`
   - `onDefeatIntercept` in `checkBattleEnd`, before the lord-death prompt and `onDefeat`
@@ -1269,17 +1251,17 @@ its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
     unread teaching) and `finalizeResume` hands it to `onResume`, so Resume Battle (and a
     rotation's re-open) keeps the chapter where it was. `battleStart` belongs to turn 1 of a
     fresh battle only; a checkpoint without teaching state (older saves) resumes as a started
-    chapter. An opening that holds the turn (lines, a note) outlasts the banner-timed coach
+    chapter. An opening that holds the turn (lines) outlasts the banner-timed coach
     reveal, which is guarded to an idle battle, so the opening's end reveals the coach.
 
   **Who owns the screen (the hook contract; review, 2026-10-04).** Every hook returns a
-  task that settles once the beat's notes and lines are read (at once when nothing shows),
+  task that settles once the beat's lines are read (at once when nothing shows),
   and the scene awaits it through `safeBattlePresentation` at the site the beat belongs
   to, so a blocking sequence owns that interval of the simulation instead of racing it
   (Varro's fall used to launch his line and the seize note while combat and the enemy
   phase went on underneath; the overlay blocked input, not the simulation). The controller
   counts what it has on screen: a whole immediate sequence, from its first line to its
-  last note, never a note waiting for a playable turn (those would deadlock the pipeline
+  last, never one waiting for a playable turn (those would deadlock the pipeline
   that makes the turn playable). The player turn-start pipeline awaits `idle()` before it
   reads the battle state, so a sequence that spans the turn start (a fall on the enemy
   phase, the line still open) delays the pipeline instead of defeating it (it used to
@@ -1287,10 +1269,10 @@ its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
   `TURN_START_RESOLVING` with nothing left to hand the turn over: a soft-lock).
   `tests/PrologueBeatOwnership.test.js` drives each case.
 
-  | Hook | Awaited at | A note or line raised here |
+  | Hook | Awaited at | A line raised here (a tip never holds anything) |
   |---|---|---|
-  | `onPhaseStart` (player) | `onPhaseChange`, before the banner | lines: block input only, the pipeline waits for `idle()`; notes wait for a playable turn (deferred), then block input |
-  | `onPhaseStart` (enemy) | `onPhaseChange` | decorative: a coach nudge or band, never awaited, never pending |
+  | `onPhaseStart` (player) | `onPhaseChange`, before the banner | blocks input only, the pipeline waits for `idle()`; a tip waits for a playable turn |
+  | `onPhaseStart` (enemy) | `onPhaseChange` | never awaited |
   | `onUnitSelected` | end of `selectUnit` | blocks input only (nothing of the scene's runs until the player acts) |
   | `onAfterMove` | `afterMove`, before the action menu | blocks simulation |
   | `onForecastOpened` | `AttackFlowController.showForecast` | blocks simulation |
@@ -1301,7 +1283,7 @@ its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
   | `onHoldersWoke` | the AI's callback | blocks simulation (the enemy phase waits) |
   | `onTalk`, `onHealed` | the Talk and Heal presentations, before the action completes | blocks simulation |
   | `onSeize` | the Seize command, before `onVictory` | blocks simulation |
-  | `deployed` (raised by the controller's `create` from the deploy screen's confirmation, `scene._deployConfirmation`: reset in `BattleScene.init`, since Phaser reuses the scene object, and cleared once read) | `beginBattle`, before the first phase | its lesson mark is sync; a note here would wait for a playable turn. Never raised by an auto-deploy or a resume: P4's `deploy` is practised by the choice, not by `battleStart` |
+  | `deployed` (raised by the controller's `create` from the deploy screen's confirmation, `scene._deployConfirmation`: reset in `BattleScene.init`, since Phaser reuses the scene object, and cleared once read) | `beginBattle`, before the first phase | its lesson mark is sync. Never raised by an auto-deploy or a resume: P4's `deploy` is practised by the choice, not by `battleStart` |
   | `onRewound` | `VisionRewindController`, after the board is restored | blocks input only |
   | `onVictory` | `PostCombatController`, after the band | blocks simulation (the victory flow waits) |
   | gate nudges (`rejectSelect`, `rejectMove`, `rejectStep`) | input | decorative |
@@ -1312,25 +1294,27 @@ its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
   under the turn-start pipeline's checkpoint; P4's seize/par note scheduled before the
   first checkpoint): a reload resumed a chapter whose lesson was never seen, and the
   taught hint ids then suppressed the in-run explanation for good. Unread teaching is
-  now data (`pending`: beat id, kind, note id and text, the event, status `scheduled`
-  or `displayed`), and the replay semantics are decided per kind:
+  now data (`pending`: beat id, kind, dialogue id, status `scheduled` or `displayed`),
+  and the replay semantics are decided per kind (since 2026-12-26 only spoken lines block, so
+  only they are pending; an older checkpoint's `note` records are dropped and Act 1 teaches
+  them):
 
   | State | In the checkpoint | On resume |
   |---|---|---|
   | beats spent (`once`) | yes | never replayed |
   | the gate, the coach goal, gates skipped, the forecast count | yes | restored; the gate's ring redrawn |
-  | the lesson ledger (`markLesson` shown / practised) | yes, marked when the beat matches | restored (a beat that fired counts as exposure; its note comes back below) |
-  | taught hint ids (`NOTE_HINT_IDS`, the slot's `markSeen`) | only notes the player acknowledged (Continue, Leave, Open Rewind) and enemy-phase nudges | restored; a resumed note marks them when acknowledged |
+  | the lesson ledger (`markLesson` shown / practised) | yes, marked when the beat matches | restored (a beat that fired counts as exposure) |
+  | taught hint ids (`NOTE_HINT_IDS`, the slot's `markSeen`) | only tips the player read and lessons practised | restored |
   | the Vision grant | the run (`prologueVisionGranted`) or the standalone flag | idempotent, never twice |
   | the damage ledger (`damaged`: who damaged which foe, for `combatResolved.damagedBy`) | yes | restored; a version-1 checkpoint resumes with nobody damaged |
-  | pending notes and line sets | yes, in order, with status | shown again as one sequence once the player can act: a line set replays whole (its seen-key is marked only when it completes), a note keeps the text it had; a note torn down unread (shutdown resolves it `false`) stays `displayed` |
+  | pending line sets | yes, in order, with status | shown again as one sequence once the player can act; a set replays whole (its seen-key is marked only when it completes) |
+  | an open tip | no | nothing: unread, its lesson is Act 1's |
   | highlights (a unit's ring, an enemy's reach) | no | the gate's ring only |
-  | enemy-phase nudges | no (shown is read) | nothing |
 
   A deferred task (`defer`) settles with its result or, when cancelled by a restart, a
   rewind, a skip or destroy, with `false`; a cancelled task never runs, so it can never
   touch a replacement session, and the pending records it carried are dropped with it
-  (a rewind forgets the notes of the turn it undid, as before).
+  (a rewind forgets the lines of the turn it undid, as before).
   `tests/PrologueSuspendTeaching.test.js` covers the two reloads, acknowledgement and
   cancellation.
 - **Prologue defeat (built for the standalone chapter).** The existing "Continue from Map"
@@ -1433,18 +1417,13 @@ its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
 - **The fast path's route-map note** has a prologue-player version
   (`PROLOGUE_FIRST_RUN_ROUTE_NOTE`): Home Base is already known, and it says the one rule the
   run now enforces: "Your first run begins here, and now it counts: if Edric falls, the run
-  ends. Tap a node to preview; Travel commits."
-- **Skip mid-way:** "Skip Prologue" in the pause menu (battle and route map; the coach's Skip
-  and a field note's "Skip prologue" open the same confirmation) jumps to the ending
+  ends."
+- **Exits (skip mid-way):** "Skip Prologue" in the pause menu (battle and route map), the one
+  way out since 2026-12-26 (the strip and the notes each had their own Skip, and three words
+  for skipping confused more than they helped), asks first, then jumps to the ending
   (`src/ui/PrologueEnding.js`: the `prologue.ending` scenes, the title card, one meta write,
-  the run save cleared), then Home Base with the grant. The prologue run has no Abandon Run.
-  An exit asked for is honoured, never dropped (`PrologueController.requestLeave`): over an
-  uncommitted forecast or target choice (the first forecast's note) the plan backs out to the
-  action menu, the forecast closed unread and no attack made, and the confirmation opens;
-  where it cannot open yet (the note before the turn passes to the enemy, the enemy phase)
-  the coach says so and the request waits, opening the confirmation at the next point the
-  player can act (`flushLeave`, before any deferred note). Nothing is committed or advanced
-  to make room for it.
+  the run save cleared), then Home Base with the grant. A replay's is "Leave Prologue". The
+  prologue run has no Abandon Run.
 - **The ending** is reached from the last chapter's victory (after its authored loot) in
   `PostCombatController.transitionAfterBattle`, or from the route map after a reload
   (`NodeMapScene.checkActComplete`), and never RunComplete or a settlement.
@@ -1510,8 +1489,8 @@ its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
   under "Ordinary play" below): `prologue-run.spec.js` (the offer,
   P1 as a run, the route, P2, the ending, Home Base, Begin Run's fast path; Skip; a refresh
   mid-P1 with Resume Battle and Continue from Map), `prologue-exit.spec.js` (Skip from the
-  coach, the pause and a note; the restart in the run; the chapter select and a replay that
-  never touches the slot), `prologue-lessons.spec.js` (P1's notes on a phone, in the run).
+  pause; Hide and the Guide chip; the restart in the run; the chapter select and a replay that
+  never touches the slot), `prologue-lessons.spec.js` (P1's strip and forecast lines on a phone, in the run).
   Phase 2B extends `prologue-run.spec.js`: P2's win opens the fork (its note), Harrow's Market
   brings Tamsin in (the card, the bow-rack line, the join saved first), the roster lesson's
   Withdraw done with the real button, then P3 (Sera green, Edric moves beside her and Talks,
@@ -1519,8 +1498,8 @@ its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
   and checks Resume Battle brings the coach and the gate back as left.
   Phase 3 extends it: P3's win opens the watchtower (Sera's vision, Rest behind its
   confirmation), P4's preview names Varro, the deploy note and screen, Varro's lines over the
-  empty field, the formation (Start battle as suggested), the seize/par note, Varro's fall
-  (Edric's line, the note, the coach on the gate), a scripted seize, Varro's last words, the
+  empty field, the formation (Start battle as suggested), the objective and par in the strip,
+  Varro's fall (Edric's line, the strip on the gate), a scripted seize, Varro's last words, the
   ending (its nine lines, the Hollow Sun's veil, THE THREAD IS CUT, the title card, nothing
   written before it is read), Home Base with the grant; a new case seeds a run before the gate
   and refreshes at the deploy screen and mid-battle. `prologue-exit.spec.js` reads the new
@@ -1539,7 +1518,7 @@ refresh and a cloud merge, the counters), `PrologueRouting`, `PrologueEnding`,
 replay roster and Sera, the new conditions, P3's beats in order), `PrologueValidator` (the new
 rules), `PrologueRosterLesson` (the ledger: every step, any order, auto-complete and auto-skip,
 the robust trade, persistence), `PrologueRosterCoach` (the strip in the roster sheet: each step
-on the real button, Skip step / Skip lesson, once, the desktop entry), `PrologueArrival`,
+on the real button, Skip lesson, once, the desktop entry), `PrologueArrival`,
 `ShopControllerPrologue`, `ChurchVow` (the greyed altar, no Kindle, revival), `LoomModel` (the
 preview), `Guidance` (the reasons in a chapter), `PrologueControllerP3` (Talk, protection, the
 notes, the Vision grant, the rewind exercise, resume, failed skips),
@@ -1555,7 +1534,7 @@ so P3 starts from P2's real end states).
 field by field, the ruins stock and lines, the ending's scenes, `targetTerrain`),
 `RunManagerPrologueMode` (the route through the gate, P4's victory ends the prologue, the
 watchtower and the gate across a refresh), `PrologueArrival` (the vision once, saved first),
-`PrologueControllerP4` (the opening's coach and par note, the throne note once and only on the
+`PrologueControllerP4` (the opening's goal and par, the throne line once and only on the
 throne, Varro's fall, the seize ledger, protection and the restart to the deploy screen, the
 boss line, the epithet fallback, the music fallback), `PrologueEnding` (the scenes in order,
 the cues, the shake and Reduce motion, the veils, the army-aware lines after a skip, a scene
@@ -1567,9 +1546,8 @@ scripted, Guidance Off). Harness: `tests/harness/PrologueP4.test.js` and
 `PrologueP4Scavenge.test.js` (P3's policies moved to `tests/harness/prologueP3Policies.js`;
 P4's are `prologueP4Policies.js`).
 
-**Design review, 2026-10-04** (unit): `PrologueDensity` (the core notes per chapter, at their
-decision points; the tips conditional; the cut copy gone; each demoted hint's Act 1 teacher;
-forecast tips one line), `PrologueController` / `PrologueControllerP3` / `PrologueControllerP4`
+**Design review, 2026-10-04, and one voice, 2026-12-26** (unit): `PrologueDensity` (nothing
+blocks in a chapter; what P1's first turn says; each chapter's tips; each hint's Act 1 teacher), `PrologueController` / `PrologueControllerP3` / `PrologueControllerP4`
 (a tip never holds the move, the forecast or the fall; marks its hint only once read; a
 forecast tip read only on Confirm or Cancel; a scoped tip steps aside unread),
 `PrologueBeatOwnership` (the hook contract pinned on a blocking fixture; the shipped fall
@@ -1579,7 +1557,7 @@ offer), `PrologueDeparture` (asks when unarmed, not when armed, both route paths
 attempt, never blocks), `PrologueEnding` (PROLOGUE COMPLETE only after a win, THE THREAD
 BREAKS, the handoff once), `PrologueHandoff` (the five rules, plain and short), `PrologueValidator`
 (`tip`, the ending's `card` and `won`). Browser: the `prologue` lane reads the tips, the forecast's
-triangle line, the departure's choice, the roster lesson's "1 of 2", the seize tip, PROLOGUE
+triangle line, the departure's choice, the roster lesson's "1 of 2", PROLOGUE
 COMPLETE, THE THREAD BREAKS and the handoff.
 
 **Review fixes, 2026-10-04** (each with a test that fails before it): `RoutObjective` and
@@ -1602,7 +1580,7 @@ board up; through ordinary play since the review below).
 (it calls `onVictory()` and sets Varro's HP to reach each screen). Beside it, the lane
 plays the thread the way a player does: nothing calls `onVictory`, `removeUnit`,
 `completeBattle` or a setter. `tests/e2e/prologueDriver.js` clicks or taps board tiles
-(after the camera brings them into view; a docked tip over a tile is read first, anything
+(after the camera brings them into view; a tip in the strip over a tile is closed first, anything
 else covering the board fails), works the desktop's canvas action menu by keyboard and the
 phone's rail by taps, confirms or cancels the forecast (the tile, Esc, or the phone's
 buttons; ◀ ▶ choose its weapon), and reads past notes, lines, cards and level-ups while it
@@ -1623,17 +1601,14 @@ the Seize, Home Base); `prologue-falls.spec.js` (Gaspar falls on P2's enemy phas
 thread", P2 from its entry; in P3 the chapter's Vision charge offers the rewind first,
 Rewind spends it, the next fall restarts P3 with the grant reverted);
 `prologue-resume.spec.js` (refreshes at P2's reward screen (Return to rewards, paid once),
-on P3's opening note, after Sera's join, on the turn the Vision charge is granted, and on
-P4's seize/par note: each unread note back once, nothing taught or paid twice);
-`prologue-skip.spec.js` (Skip on P1's first forecast note backs out with no attack made and
-opens the confirmation; Skip on the note before the enemy-phase handoff opens it at the next
-player turn; P2's pause and the fork's route-map pause skip to the ending and Home Base with
-the grant once; a replay's Leave on the same note). `portrait-prologue.spec.js` (the
+as P3's first turn opens, after Sera's join, on the turn the Vision charge is granted, and as
+P4's first turn opens: no line replayed, the goal back each time, nothing taught or
+paid twice);
+`prologue-skip.spec.js` (P1's Skip Prologue asks first and Cancel gives the turn back with nothing
+committed; P2's pause and the fork's route-map pause skip to the ending and Home Base with
+the grant once; a replay's Leave Prologue). `portrait-prologue.spec.js` (the
 `portrait` lane, with every upright spec): P1 by taps on the turned board, P2, the fork and
-its roster lesson on a phone. Found and fixed on the way: Skip on a note over a forecast or
-before the handoff was dropped with "You can leave once your turn is back"
-(`PrologueController.requestLeave` now backs out of the uncommitted forecast, or queues the
-exit until the player can act); a fall's offer read "A vision fractures!" with Sera on the
+its roster lesson on a phone. Found and fixed on the way: a fall's offer read "A vision fractures!" with Sera on the
 field before the roster took her in (`VisionRewindController`); on an upright phone the coach
 docked over the board hid a whole row that no pan could bring out (the battle camera now
 takes the coach's strip as covered: `BattleCameraController` `getInsets`,
@@ -1655,10 +1630,10 @@ time is secondary.
 
 **The metrics to collect** (review, 2026-10-04), per player and per chapter:
 - time to the first meaningful action (P1's first committed attack, from Play the Prologue)
-- time spent in mandatory explanations (blocking notes, lines, the handoff: open to dismissed)
+- time spent in mandatory explanations (lines, the deploy note, the handoff: open to dismissed)
 - chapter retries ("Not this thread" restarts) and Vision rewinds
 - mistaken cancellations (a forecast or move backed out of, then the same order given again)
-- tips read (Got it, or on screen long enough) against tips shown
+- tips read (closed, or on screen long enough) against tips shown
 - total time, and time per chapter
 - comprehension after Home Base, asked in the player's words: what ends a run, what happens
   to a fallen ally, what starts over, what stays, how long Vision lasts (the handoff's five)
@@ -1676,7 +1651,7 @@ estimate (2026-10-04) is built from the harness's own counts, not from people:
 
 At 25–40 seconds an action for a player new to the genre (select, read the blue range, move,
 open and read a forecast, confirm, watch the exchange): 13–21 minutes; the enemy phases 3; about
-37 spoken lines at 4 seconds: 2.5; the 9 blocking notes, the fork's note and the deploy note:
+37 spoken lines at 4 seconds: 2.5; the notes (then 9 that blocked, now the deploy note alone):
 2–3; the route map, the service, the roster lesson, the watchtower, deploy and formation: 5–6;
 level-up cards, recruit cards, the boss card and rewards: 2.5; the ending and the handoff: 2.
 That is 30–38 minutes for a first-timer (20–25 for a player who knows the genre, at 10–15

@@ -1,24 +1,17 @@
 // A blocking tutorial sequence owns its interval of the simulation (review, 2026-10-04;
-// docs/specs/prologue-chapter.md §9 "Who owns the screen"). Varro's fall launches a
-// manual-advance line and then the seize tip; the contract is pinned on a blocking
-// sequence (the line, then a note: `blockingFall` makes the seize message a note again,
-// as it shipped before the density pass), and the shipped one is checked to settle on
-// the line alone with its tip never holding anything. The controller's hook returns a task
-// that settles once both are read, BattleScene.removeUnit awaits it before the death's
-// side effects and before combat or the enemy phase go on, and the player turn-start
-// pipeline waits for the chapter's presentation instead of mistaking a note's
-// TUTORIAL_HINT state for a superseded turn (the soft-lock: the pipeline returned, the
-// note then restored TURN_START_RESOLVING, and nothing ever handed the turn over).
+// docs/specs/prologue-chapter.md §9 "Who owns the screen"). Varro's fall speaks a
+// manual-advance line; the contract is pinned on that one and on a longer sequence of two
+// line sets (`longFall`). The controller's hook returns a task that settles once every set
+// is read, BattleScene.removeUnit awaits it before the death's side effects and before
+// combat or the enemy phase go on, and the player turn-start pipeline waits for the
+// chapter's presentation instead of mistaking a busy board for a superseded turn (the
+// soft-lock: the pipeline returned, and nothing ever handed the turn over).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'fs';
 
-const { hintCalls } = vi.hoisted(() => ({ hintCalls: [] }));
 vi.mock('phaser', () => ({ default: { Scene: class {} } }));
 vi.mock('../src/ui/HintDisplay.js', () => ({
-  // Every note waits for the test to dismiss it.
-  showImportantHint: vi.fn(
-    (_scene, text) => new Promise((resolve) => hintCalls.push({ text, resolve })),
-  ),
+  showImportantHint: vi.fn(async () => true),
   showMinorHint: vi.fn(),
   showContextualHint: vi.fn(),
 }));
@@ -32,6 +25,7 @@ vi.mock('../src/ui/PrologueTip.js', async () => {
 import { BattleScene } from '../src/scenes/BattleScene.js';
 import { PrologueController } from '../src/ui/PrologueController.js';
 import { showPrologueTip } from '../src/ui/PrologueTip.js';
+import { showImportantHint } from '../src/ui/HintDisplay.js';
 import { prologueBattleParams } from '../src/engine/ScriptedBattle.js';
 import { loadGameData } from './testData.js';
 
@@ -55,18 +49,20 @@ async function settled(promise) {
   return result !== token;
 }
 
-/** The fixture: Varro's fall as a blocking sequence (his line, then a modal note). */
-function blockingFall(prologue) {
+/** The fixture: Varro's fall as two line sets, one after the other. */
+function longFall(prologue) {
   prologue.chapter = {
     ...prologue.chapter,
     beats: prologue.chapter.beats.map((beat) =>
       beat.id === 'p4_varro_falls'
-        ? { ...beat, do: beat.do.map((a) => ('tip' in a ? { note: a.tip } : a)) }
+        ? { ...beat, do: [...beat.do, { dialogue: 'p3_victory' }] }
         : beat,
     ),
   };
   return prologue;
 }
+
+const SEIZE = { goal: 'Seize the gate' };
 
 const tick = async (n = 6) => {
   for (let i = 0; i < n; i++) await Promise.resolve();
@@ -155,7 +151,6 @@ const varro = () => ({
 });
 
 beforeEach(() => {
-  hintCalls.length = 0;
   vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
 });
 afterEach(() => {
@@ -164,9 +159,9 @@ afterEach(() => {
 });
 
 describe("the controller's fall hook is a task", () => {
-  it("Varro's fall settles only once his line and the seize note are read, and idle() with it", async () => {
+  it('a fall settles only once every line set is read, and idle() with it', async () => {
     const { scene, lines } = makeScene();
-    const prologue = blockingFall(new PrologueController(scene).create());
+    const prologue = longFall(new PrologueController(scene).create());
     const task = prologue.onUnitDefeated(varro());
     await tick();
     expect(lines.map((l) => l.key)).toEqual(['p4_gate_open']);
@@ -174,16 +169,15 @@ describe("the controller's fall hook is a task", () => {
     const idle = prologue.idle();
     expect(await settled(task)).toBe(false);
     expect(await settled(idle)).toBe(false);
-    // The coach and the gate's ring were set at once (sync actions), the note not yet.
-    expect(prologue.scripted()).toMatchObject({ goal: 'A lord: step onto the gate and Seize' });
-    expect(hintCalls).toHaveLength(0);
+    // The goal and the gate's ring were set at once (sync actions).
+    expect(prologue.scripted()).toMatchObject(SEIZE);
     lines[0].resolve();
     await tick();
-    expect(hintCalls.map((h) => h.text)).toEqual(['Captain Varro has fallen. Now a lord: step onto the gate and Seize.']); // prettier-ignore
-    expect(scene.battleState).toBe('TUTORIAL_HINT');
+    // Between the two the chapter still owns the screen.
+    expect(lines.map((l) => l.key)).toEqual(['p4_gate_open', 'p3_victory']);
     expect(await settled(task)).toBe(false);
     expect(await settled(idle)).toBe(false);
-    hintCalls[0].resolve(true);
+    lines[1].resolve();
     await tick();
     expect(await task).toBe(true);
     expect(await settled(idle)).toBe(true);
@@ -196,7 +190,7 @@ describe("the controller's fall hook is a task", () => {
 
   it('a destroyed controller releases whoever waits on idle()', async () => {
     const { scene } = makeScene();
-    const prologue = blockingFall(new PrologueController(scene).create());
+    const prologue = longFall(new PrologueController(scene).create());
     void prologue.onUnitDefeated(varro());
     await tick();
     const idle = prologue.idle();
@@ -206,32 +200,29 @@ describe("the controller's fall hook is a task", () => {
   });
 });
 
-describe('the shipped fall: his line holds, the seize tip never does', () => {
-  it('the task settles once the line is read; the tip follows it, beside the map', async () => {
+describe('the shipped fall: his line, then the board', () => {
+  it('the task settles once the line is read; the goal turned to the gate, no note, no tip', async () => {
     const { scene, lines } = makeScene();
     const prologue = new PrologueController(scene).create();
     const task = prologue.onUnitDefeated(varro());
     await tick();
     expect(lines.map((l) => l.key)).toEqual(['p4_gate_open']);
-    expect(showPrologueTip).not.toHaveBeenCalled(); // after the line, not over it
     expect(await settled(task)).toBe(false);
     lines[0].resolve();
     await tick();
     expect(await settled(task)).toBe(true);
     expect(await settled(prologue.idle())).toBe(true);
-    expect(hintCalls).toHaveLength(0);
     expect(scene.battleState).toBe('PLAYER_IDLE');
-    expect(showPrologueTip.mock.calls.map((c) => c[1].text)).toEqual([
-      'Captain Varro has fallen. Now a lord: step onto the gate and Seize.',
-    ]);
-    expect(prologue.scripted()).toMatchObject({ goal: 'A lord: step onto the gate and Seize' });
+    expect(showImportantHint).not.toHaveBeenCalled();
+    expect(showPrologueTip).not.toHaveBeenCalled();
+    expect(prologue.scripted()).toMatchObject(SEIZE);
   });
 });
 
 describe('BattleScene.removeUnit awaits the fall beats', () => {
   it("the death's side effects, and so the combat that caused it, wait for the sequence", async () => {
     const { scene, lines } = makeScene();
-    const prologue = blockingFall(new PrologueController(scene).create());
+    const prologue = longFall(new PrologueController(scene).create());
     scene._prologue = prologue;
     const boss = varro();
     scene.enemyUnits = [boss];
@@ -248,9 +239,9 @@ describe('BattleScene.removeUnit awaits the fall beats', () => {
     expect(after).toBe(false);
     lines[0].resolve();
     await tick(20);
-    expect(hintCalls).toHaveLength(1);
+    expect(lines).toHaveLength(2);
     expect(after).toBe(false);
-    hintCalls[0].resolve(true);
+    lines[1].resolve();
     await removal;
     expect(after).toBe(true);
     expect(scene.battleState).toBe('ENEMY_PHASE');
@@ -258,9 +249,9 @@ describe('BattleScene.removeUnit awaits the fall beats', () => {
 });
 
 describe("Varro falls to the player's own attack (the turn's final action)", () => {
-  it('the combat waits for his line and the note, and the combat state comes back for the action to complete', async () => {
+  it('the combat waits for his lines, and the combat state comes back for the action to complete', async () => {
     const { scene, lines } = makeScene();
-    const prologue = blockingFall(new PrologueController(scene).create());
+    const prologue = longFall(new PrologueController(scene).create());
     scene._prologue = prologue;
     const boss = varro();
     scene.enemyUnits = [boss];
@@ -277,67 +268,64 @@ describe("Varro falls to the player's own attack (the turn's final action)", () 
     expect(after).toBe(false);
     lines[0].resolve();
     await tick(20);
-    expect(hintCalls.map((h) => h.text)).toEqual(['Captain Varro has fallen. Now a lord: step onto the gate and Seize.']); // prettier-ignore
-    // The note holds the rail; the combat is not over underneath it.
-    expect(scene.battleState).toBe('TUTORIAL_HINT');
+    expect(lines).toHaveLength(2);
     expect(after).toBe(false);
-    hintCalls[0].resolve(true);
+    lines[1].resolve();
     await removal;
     expect(after).toBe(true);
     // The action's own completion (finishUnitAction, then the phase's end) runs next,
     // from the state it left: nothing of the sequence turned it into a playable turn.
     expect(scene.battleState).toBe('COMBAT_RESOLVING');
     expect(prologue.isPresenting()).toBe(false);
-    expect(prologue.scripted()).toMatchObject({ goal: 'A lord: step onto the gate and Seize' });
+    expect(prologue.scripted()).toMatchObject(SEIZE);
   });
 });
 
 describe('the player turn-start pipeline and a sequence that spans the turn start', () => {
   /**
    * Varro falls on the enemy phase; his line is still open when the player phase
-   * begins. The pipeline must reach PLAYER_IDLE whether the player dismisses the
-   * line and the note before the pipeline fires, with the line open, or with the
-   * note open (the soft-lock case), and run the turn's effects exactly once.
+   * begins. The pipeline must reach PLAYER_IDLE whether the player reads both line sets
+   * before the pipeline fires, with the first open, or with the second open, and run the
+   * turn's effects exactly once.
    */
   async function play(dismissAt) {
     const { scene, lines, delayedCallbacks } = makeScene();
-    const prologue = blockingFall(new PrologueController(scene).create());
+    const prologue = longFall(new PrologueController(scene).create());
     scene._prologue = prologue;
     scene.turnManager = { currentPhase: 'enemy', turnNumber: 1, endPlayerPhase: vi.fn() };
     scene.battleState = 'ENEMY_PHASE';
     const fall = prologue.onUnitDefeated(varro());
     await tick();
     expect(lines).toHaveLength(1);
-    const readLine = async () => {
+    const readFirst = async () => {
       lines[0].resolve();
       await tick(10);
-      expect(hintCalls).toHaveLength(1);
+      expect(lines).toHaveLength(2);
     };
-    const readNote = async () => {
-      hintCalls[0].resolve(true);
+    const readSecond = async () => {
+      lines[1].resolve();
       await tick(10);
     };
     if (dismissAt === 'before') {
-      await readLine();
-      await readNote();
+      await readFirst();
+      await readSecond();
     }
     // The enemy phase ends under the open sequence; the player phase begins.
     scene.turnManager = { currentPhase: 'player', turnNumber: 2, endPlayerPhase: vi.fn() };
     scene.onPhaseChange('player', 2);
-    expect(scene.battleState).toBe(dismissAt === 'before' ? 'TURN_START_RESOLVING' : 'TURN_START_RESOLVING'); // prettier-ignore
-    if (dismissAt === 'line') await readLine();
-    expect(scene.battleState).toBe(dismissAt === 'line' ? 'TUTORIAL_HINT' : 'TURN_START_RESOLVING'); // prettier-ignore
+    expect(scene.battleState).toBe('TURN_START_RESOLVING');
+    if (dismissAt === 'second') await readFirst();
     const pipeline = delayedCallbacks.find((entry) => entry.ms === 1200);
     const run = pipeline.cb();
     await tick(10);
-    if (dismissAt === 'line') {
+    if (dismissAt === 'second') {
       expect(scene.processTurnStartEffects).not.toHaveBeenCalled();
-      await readNote();
-    } else if (dismissAt === 'open') {
+      await readSecond();
+    } else if (dismissAt === 'first') {
       expect(scene.processTurnStartEffects).not.toHaveBeenCalled();
-      await readLine();
+      await readFirst();
       expect(scene.processTurnStartEffects).not.toHaveBeenCalled();
-      await readNote();
+      await readSecond();
     }
     await run;
     await fall;
@@ -345,12 +333,12 @@ describe('the player turn-start pipeline and a sequence that spans the turn star
     expect(scene.processBallistaFire).toHaveBeenCalledTimes(1);
     expect(scene.battleState).toBe('PLAYER_IDLE');
     expect(scene.turnManager.endPlayerPhase).not.toHaveBeenCalled();
-    expect(prologue.scripted()).toMatchObject({ goal: 'A lord: step onto the gate and Seize' });
+    expect(prologue.scripted()).toMatchObject(SEIZE);
   }
 
-  it('the line and the note read before the pipeline fires', () => play('before'));
-  it('the line still open when the pipeline fires', () => play('open'));
-  it('the note open when the pipeline fires (the soft-lock)', () => play('line'));
+  it('both read before the pipeline fires', () => play('before'));
+  it('the first still open when the pipeline fires', () => play('first'));
+  it('the second open when the pipeline fires (the soft-lock)', () => play('second'));
 });
 
 describe('Seize', () => {

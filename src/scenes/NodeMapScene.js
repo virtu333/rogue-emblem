@@ -259,7 +259,9 @@ export class NodeMapScene extends Phaser.Scene {
       showPrologueFork: prologueFork,
       // First-run onboarding: only when the fast path routed here, told once.
       showFirstRun: Boolean(this._isFirstRunFastPath && hints?.shouldShow('firstrun_onboarding')),
-      showIntro: Boolean(hints?.shouldShow('nodemap_intro')),
+      // The prologue's first route map has one node to tap and its fork note comes next, so
+      // there it is only marked: playing on teaches it.
+      showIntro: Boolean(hints?.shouldShow('nodemap_intro') && !isPrologueRun(this.runManager)),
       // Between-battle preparation (§7): the first route map after a battle that left
       // someone below half HP, in a real run.
       prepareFor: this._preparationNoteUnit(),

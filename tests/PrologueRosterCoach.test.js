@@ -4,7 +4,7 @@
 // to MobileRosterSheet) and on a phone, the Market's and the Chapel's Roster buttons —
 // so the lesson attaches there. Each step completes on the button the player presses,
 // the core is Withdraw and Equip and Trade and Store are offered as more (Show me /
-// Done), Skip step / Skip lesson work, nothing is ever blocked, it runs once, and the
+// Done), Skip lesson works, nothing is ever blocked, it runs once, and the
 // in-run convoy note is read on the slot.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -97,7 +97,7 @@ afterEach(() => {
 });
 
 describe('the roster lesson in the sheet', () => {
-  it('opens on Withdraw with the convoy note, and marks the in-run convoy note read', () => {
+  it('opens on Withdraw and says what the convoy is, and marks the in-run convoy note read', () => {
     const run = forkRun();
     const hints = { markSeen: vi.fn() };
     const { sheet } = open(run, sceneFor(run, hints));
@@ -107,7 +107,7 @@ describe('the roster lesson in the sheet', () => {
     expect(box.dataset.step).toBe('withdraw');
     expect(box.textContent).toContain('Roster lesson · 1 of 2 · Withdraw');
     expect(box.textContent).toContain('Give Tamsin the Iron Bow from the convoy');
-    expect(box.textContent).toContain('shared storage between battles');
+    expect(box.textContent).toContain('The convoy is shared storage.');
     expect(hints.markSeen).toHaveBeenCalledWith('guide_convoy');
     // The lesson started is saved with the run (a refresh keeps its place).
     expect(run.prologueRosterLesson).toEqual({ completed: [], skipped: [], dismissed: false, more: null }); // prettier-ignore
@@ -143,7 +143,6 @@ describe('the roster lesson in the sheet', () => {
     expect(strip(sheet).dataset.phase).toBe('offer');
     expect(strip(sheet).textContent).toContain('Equip: done.');
     expect(strip(sheet).textContent).toContain('More, if you like: Trade and Store');
-    expect(strip(sheet).textContent).toContain('Optional: the road waits either way.');
     press(sheet, 'Show me', { within: strip(sheet) });
     expect(strip(sheet).dataset.step).toBe('trade');
     expect(strip(sheet).textContent).toContain('More · 1 of 2 · Trade');
@@ -178,16 +177,28 @@ describe('the roster lesson in the sheet', () => {
     again.destroy();
   });
 
-  it('Skip step moves on, Skip lesson ends it, and every other button keeps working', () => {
+  it('one way out of a step that can be done; Next passes over one that cannot', () => {
     const run = forkRun();
     const { sheet } = open(run);
-    press(sheet, 'Skip step', { within: strip(sheet) });
+    const buttons = () =>
+      strip(sheet)
+        .querySelectorAll('button')
+        .map((b) => b.textContent);
+    expect(buttons()).toEqual(['Skip lesson']);
+    // The bow leaves the convoy another way (sold, thrown away) with the lesson open.
+    const bow = run.getConvoyItems().weapons.find((w) => w.name === 'Iron Bow');
+    run.removeFromConvoyByUid(bow.uid);
+    sheet.render();
+    expect(strip(sheet).textContent).toContain('No weapon Tamsin can use is in the convoy.');
+    expect(buttons()).toEqual(['Next', 'Skip lesson']);
+    press(sheet, 'Next', { within: strip(sheet) });
     expect(strip(sheet).dataset.step).toBe('equip');
     expect(run.prologueRosterLesson.skipped).toEqual(['withdraw']);
-    // Not a gate: the bow can still be withdrawn with the lesson on Equip.
-    show(sheet, 'Tamsin', 'convoy');
-    press(sheet, 'Withdraw', { within: cardFor(sheet, 'Iron Bow') });
-    expect(run.roster.find((u) => u.name === 'Tamsin').weapon?.name).toBe('Iron Bow');
+    // Not a gate: anything else can be done with the lesson on Equip.
+    show(sheet, 'Edric', 'gear');
+    press(sheet, 'Store', { within: cardFor(sheet, 'Poultice') });
+    expect(run.getConvoyItems().consumables.map((c) => c.name)).toEqual(['Poultice']);
+    expect(strip(sheet).dataset.step).toBe('equip');
     press(sheet, 'Skip lesson', { within: strip(sheet) });
     expect(strip(sheet)).toBeNull();
     expect(run.prologueRosterLesson.dismissed).toBe(true);
@@ -214,7 +225,8 @@ describe('the roster lesson in the sheet', () => {
   it('Close leaves the lesson where it was; the next open picks it up', () => {
     const run = forkRun();
     const { sheet } = open(run);
-    press(sheet, 'Skip step', { within: strip(sheet) });
+    show(sheet, 'Tamsin', 'convoy');
+    press(sheet, 'Withdraw', { within: cardFor(sheet, 'Iron Bow') });
     sheet.destroy();
     const { sheet: again } = open(run);
     expect(strip(again).dataset.step).toBe('equip');

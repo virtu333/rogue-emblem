@@ -1,15 +1,16 @@
-// Refreshes in the middle of the prologue's teaching, reached through ordinary play
+// Refreshes in the middle of the prologue, reached through ordinary play
 // (docs/specs/prologue-chapter.md §9, "Persistence"): P2's reward screen (the reward is
-// offered again and paid once), P3's opening note while it is on screen, the action
-// after Sera's join, the turn the Vision charge is granted, and P4's seize/par note
-// before it is read. Each time Resume Battle brings back the unfinished teaching, once, and nothing
-// is paid or taught twice (hint ids, the Vision grant, the gold).
+// offered again and paid once), P3 as its first turn opens, the action after Sera's join,
+// the turn the Vision charge is granted, and P4 as its first turn opens. Each time Resume
+// Battle brings the guide's goal back, no line replays, and nothing is paid or taught
+// twice (hint ids, the Vision grant, the gold).
 import { test, expect } from '@playwright/test';
 import { bootDesktop, driver, activeScene, slotMeta, slotRun } from './prologueDriver.js';
 import {
   startPrologue,
   playP1,
   toRoute,
+  coach,
   forkStop,
   enterP3,
   fightOut,
@@ -33,21 +34,9 @@ async function refreshAndResume(d, { battle = true } = {}) {
   }
 }
 
-/** The run's saved checkpoint holds this unread note as pending teaching. */
-async function pendingSaved(page, text) {
-  await page.waitForFunction((text) => {
-    const run = JSON.parse(localStorage.getItem('emblem_rogue_slot_1_run') || 'null');
-    const pending = run?.battleInProgress?.checkpoint?.prologueState?.pending || [];
-    return pending.some((p) => String(p.text || '').includes(text));
-  }, text);
-}
-
-const noteShown = (page, text) =>
-  page.getByRole('dialog', { name: 'Field notes', exact: true }).filter({ hasText: text });
-
 const seenHints = async (page) => (await slotMeta(page))?.hintState?.seen || [];
 
-test('refreshes mid-teaching: the reward, P3 notes, the Vision grant, P4 before its first note', async ({
+test('refreshes mid-teaching: the reward, P3 as it opens, the Vision grant, P4 as it opens', async ({
   browser,
 }) => {
   const { context, page, errors } = await bootDesktop(browser);
@@ -84,18 +73,15 @@ test('refreshes mid-teaching: the reward, P3 notes, the Vision grant, P4 before 
   await forkStop(d, 'market');
   await enterP3(d, { idle: false });
 
-  // P3's opening note on screen, unread: a refresh brings it back, once.
-  await d.drain(() => false, null, {
-    stopAt: (top) => top.name === 'Field notes' && top.text.includes('can join you'),
-  });
-  await pendingSaved(page, 'can join you');
-  await refreshAndResume(d);
-  await expect(noteShown(page, 'can join you')).toBeVisible();
+  // P3's opening read, its first turn open: a refresh brings the goal back, not the lines.
+  const opening = 'A robed woman on the road';
   await d.idle();
-  // The opening lines were read before the refresh: they never replay.
-  expect(d.lines().filter((l) => l.includes('A robed woman on the road'))).toHaveLength(1);
-  expect(d.notes().filter((n) => n.includes('can join you'))).toHaveLength(1);
-  expect((await seenHints(page)).filter((h) => h === 'guide_recruit_on_map')).toHaveLength(1);
+  expect(d.lines().filter((l) => l.includes(opening))).toHaveLength(1);
+  await expect(coach(page)).toContainText('Reach Sera and Talk');
+  await refreshAndResume(d);
+  await d.idle();
+  expect(d.lines().filter((l) => l.includes(opening))).toHaveLength(1);
+  await expect(coach(page)).toContainText('Reach Sera and Talk');
 
   // Edric Talks: Sera joins. A refresh right after keeps her in the army, her card
   // and her lines never replay, and her join is not offered again.
@@ -141,7 +127,7 @@ test('refreshes mid-teaching: the reward, P3 notes, the Vision grant, P4 before 
   const hints = await seenHints(page);
   expect(new Set(hints).size).toBe(hints.length);
 
-  // P4: deployed and formed, its seize/par note up and unread: a refresh brings it back.
+  // P4: deployed and formed, its first turn just open: a refresh brings its goal back.
   await watchtower(d);
   await travel(d, 'prologue_5');
   await activeScene(page, 'Battle');
@@ -154,15 +140,14 @@ test('refreshes mid-teaching: the reward, P3 notes, the Vision grant, P4 before 
   );
   const formation = page.getByRole('region', { name: 'Formation', exact: true });
   await d.click(formation.getByRole('button', { name: 'Start battle', exact: true }));
-  await d.drain(() => false, null, {
-    stopAt: (top) => top.name === 'Field notes' && top.text.includes('Seize: defeat Captain Varro'),
-  });
-  await pendingSaved(page, 'Seize: defeat Captain Varro');
-  await refreshAndResume(d);
-  await expect(noteShown(page, 'Seize: defeat Captain Varro')).toBeVisible();
   await d.idle();
-  expect(d.notes().filter((n) => n.includes('Seize: defeat Captain Varro'))).toHaveLength(1);
-  expect(d.notes().filter((n) => n.includes('Your commander always deploys'))).toHaveLength(1);
+  await expect(coach(page)).toContainText('Defeat Captain Varro, then Seize the gate');
+  await refreshAndResume(d);
+  await d.idle();
+  await expect(coach(page)).toContainText('Defeat Captain Varro, then Seize the gate');
+  // The deploy screen's note is the only one that stopped play, and it was read once.
+  expect(d.notes()).toHaveLength(1);
+  expect(d.notes()[0]).toContain('Edric always fights.');
   expect(d.lines().filter((l) => l.includes('There is no border.'))).toHaveLength(1);
   expect(await page.locator('[aria-label="Formation"]').count()).toBe(0);
   const p4 = await page.evaluate(() => {

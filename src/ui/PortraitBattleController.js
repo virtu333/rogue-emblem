@@ -355,7 +355,7 @@ export class PortraitBattleController {
   // landscape rail stands beside it) and no wider than it. The prologue guide docks
   // over the map too (top or bottom, and it re-docks as the layout turns): where the
   // note's own place would cover it, the note sits just below the guide instead,
-  // never over its Skip step / Leave buttons. Checked every frame while the note
+  // never over its button. Checked every frame while the note
   // shows (a few seconds).
   _placeNotice() {
     const notice = this.notice;

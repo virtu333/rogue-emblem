@@ -38,8 +38,8 @@ test('the Chapel road the wrong way round: nudges, cancelled forecasts, Gaspar t
   // P1: the wrong tiles before each guided step, the forecast cancelled three times.
   await playP1(d, { wrongWay: true, cancels: 3 });
   await toRoute(d);
-  // The forecast note once, however often the forecast opened.
-  expect(d.notes().filter((n) => n.includes('Reading a forecast'))).toHaveLength(1);
+  // No note over any of it, however often the forecast opened.
+  expect(d.notes()).toEqual([]);
   expect((await slotMeta(page)).prologue.practised).toEqual(['forecast']);
 
   // P2: Gaspar takes every kill. The chapter completes; the lesson is not practised.
@@ -174,7 +174,7 @@ test('the Chapel road the wrong way round: nudges, cancelled forecasts, Gaspar t
   // His line plays once, the phase goes on, and the next player turn is playable.
   await d.idle();
   expect(d.lines().filter((l) => l.includes('Varro is down. The gate is ours to take'))).toHaveLength(1); // prettier-ignore
-  await expect(coach(page)).toContainText('A lord: step onto the gate and Seize');
+  await expect(coach(page)).toContainText('Seize the gate');
 
   await seizeWithEdric(d);
   const handoff = await d.dialog('From here, it counts');

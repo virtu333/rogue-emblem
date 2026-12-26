@@ -74,21 +74,22 @@ export async function fightOut(d, order, optsFor = () => ({}), { maxTurns = 20 }
 
 /**
  * P1, "Banner at Dawn": the guided select and the move onto the Fort, the first
- * forecast (its note) confirmed against the near Fighter, then Edric fights it out.
+ * forecast confirmed against the near Fighter, then Edric fights it out.
  * `wrongWay`: the wrong tile before each guided step (each is a nudge, nothing moves).
  * `cancels`: the forecast is cancelled and reopened that many times before Confirm.
  */
 export async function playP1(d, { wrongWay = false, cancels = 0 } = {}) {
   const { page } = d;
   const goal = coach(page).locator('.re-coach-goal');
-  await expect(goal).toHaveText('Select Edric');
+  const first = `${d.touch ? 'Tap' : 'Click'} Edric`;
+  await expect(goal).toHaveText(first);
   if (wrongWay) {
     // The Fort first, before anyone is selected: nothing is selected, nobody moves, the
     // step still asks for Edric.
     await d.tile(3, 2);
     expect(await d.battleState()).toMatchObject({ state: 'PLAYER_IDLE', selected: null });
     expect(await d.unit('Edric')).toMatchObject({ col: 0, row: 2 });
-    await expect(goal).toHaveText('Select Edric');
+    await expect(goal).toHaveText(first);
   }
   await d.select('Edric');
   await expect(goal).toHaveText('Move onto the Fort');
@@ -156,8 +157,8 @@ export async function playP2(d, { gasparKills = false } = {}) {
  * The row-2 fork. `node`: 'market' (Harrow's Market) or 'chapel' (Harrow's Chapel).
  * Tamsin joins on arrival; the roster lesson runs from the service's Roster button:
  * `lesson` 'core' (Withdraw, then Equip, then Done on the offer) or 'skip-withdraw'
- * (Skip step on Withdraw, then Skip lesson: Tamsin stays unarmed). Leaves the service
- * on the route map.
+ * (Skip lesson at Withdraw: Tamsin stays unarmed). Leaves the service on the route
+ * map.
  */
 export async function forkStop(d, node, { lesson = 'core', healAll = true } = {}) {
   const { page } = d;
@@ -196,8 +197,6 @@ export async function forkStop(d, node, { lesson = 'core', healAll = true } = {}
     await expect(strip).toContainText('More, if you like: Trade and Store');
     await d.click(strip.getByRole('button', { name: 'Done', exact: true }));
   } else {
-    await d.click(strip.getByRole('button', { name: 'Skip step', exact: true }));
-    await expect(strip).toContainText('2 of 2 · Equip');
     await d.click(strip.getByRole('button', { name: 'Skip lesson', exact: true }));
     await expect(strip).toHaveCount(0);
   }

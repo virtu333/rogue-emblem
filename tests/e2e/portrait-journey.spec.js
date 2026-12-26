@@ -732,7 +732,8 @@ test.describe('battles without a run save, upright start', () => {
     page,
   }) => {
     const errors = pageErrors(page);
-    await quietSettings(page);
+    // The guide on (hints off hides it in P1): the turned layout has it to place.
+    await quietSettings(page, { hints: true });
     await openPrologue(page, errors);
     expect((await battleSnapshot(page)).rotation).toBe('ccw');
     await markScene(page);
@@ -800,7 +801,8 @@ test.describe('battles without a run save, landscape start', () => {
     page,
   }) => {
     const errors = pageErrors(page);
-    await quietSettings(page);
+    // The guide on (hints off hides it in P1): the turned layout has it to place.
+    await quietSettings(page, { hints: true });
     await openPrologue(page, errors);
     expect((await battleSnapshot(page)).rotation).toBe('none');
     await markScene(page);
@@ -810,7 +812,7 @@ test.describe('battles without a run save, landscape start', () => {
     expect(await sameScene(page)).toBe(true);
     expect(await battleSnapshot(page)).toMatchObject({ rotation: 'none', state: 'PLAYER_IDLE' });
     await expectNoSidewaysScroll(page);
-    await expectTappable(page.getByRole('button', { name: 'Leave prologue', exact: true }));
+    await expectTappable(page.getByRole('button', { name: 'Hide the guide', exact: true }));
     expect(errors).toEqual([]);
   });
 });

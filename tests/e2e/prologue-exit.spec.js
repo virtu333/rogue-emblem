@@ -1,7 +1,8 @@
-// The prologue always has a way out. In the prologue run (a fresh device's Prologue
-// item): the coach's Skip and the pause menu's Skip Prologue (phone and desktop) end
-// the prologue early, with its ending and the Home Base grant; the pause never offers
-// Abandon Run. A fallen commander never ends anything: the chapter restarts from its
+// The prologue always has a way out, in one place: the pause menu's (docs/specs/
+// prologue-chapter.md §9 "Exits"). In the prologue run (a fresh device's Prologue item)
+// Skip Prologue, on phone and desktop, ends the prologue early, with its ending and the
+// Home Base grant; the pause never offers Abandon Run. The guide strip's one button only
+// folds it. A fallen commander never ends anything: the chapter restarts from its
 // entry. A standalone replay (the title's Replay a chapter once saves exist) leaves for
 // the title and never touches the slot.
 import { test, expect } from '@playwright/test';
@@ -51,11 +52,15 @@ async function openTitle(browser, { phone, seedSlot = false }) {
   return { context, page, errors };
 }
 
+/** P1's first goal. */
+const tapEdric = (phone) => (phone ? 'Tap Edric' : 'Click Edric');
+
 /** The chapter is playable; P1 opens on its first guided step (`gated`). */
 async function prologueReady(page, { gated = true } = {}) {
   await waitForScene(page, 'Battle');
   const coach = page.getByRole('region', { name: 'Prologue guide', exact: true });
-  await expect(coach).toBeVisible({ timeout: 20000 });
+  // It speaks only when it has something to say: P1's first step always does.
+  if (gated) await expect(coach).toBeVisible({ timeout: 20000 });
   await page.waitForFunction((gated) => {
     const s = window.__emblemRogueGame.scene.getScene('Battle');
     return (
@@ -114,16 +119,15 @@ async function readEnding(page, click) {
   await waitForScene(page, 'HomeBase');
 }
 
-test('phone: the coach Skip confirms, then the ending plays and Home Base holds the grant', async ({
+test('phone: Skip Prologue in the pause menu confirms, then the ending plays and Home Base holds the grant', async ({
   browser,
 }) => {
   const { context, page, errors, coach } = await openPrologueRun(browser, { phone: true });
-  const skip = coach.getByRole('button', { name: 'Skip the rest of the prologue', exact: true });
-  await expect(skip).toHaveText('Skip');
-  const box = await skip.boundingBox();
-  expect(box.height).toBeGreaterThanOrEqual(44);
-  await skip.tap();
+  // The strip carries no exit: Menu does, a tap away on the rail.
+  await expect(coach.getByRole('button')).toHaveText(['Hide']);
+  await page.getByRole('button', { name: 'Menu', exact: true }).tap();
   const pause = page.getByRole('dialog', { name: 'Paused', exact: true });
+  await pause.getByRole('button', { name: 'Skip Prologue', exact: true }).tap();
   await expect(pause).toContainText('Skip the rest of the prologue?');
   // Cancel is the safe default and backs out to the battle.
   await expect(pause.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
@@ -155,20 +159,16 @@ test('phone: Hide folds the coach to a Guide chip, the chip opens it; the fold i
   const { context, page, errors, coach } = await openPrologueRun(browser, { phone: true });
   const goal = coach.locator('.re-coach-goal');
   const detail = coach.locator('.re-coach-detail');
-  await expect(goal).toHaveText('Select Edric');
+  await expect(goal).toHaveText(tapEdric(true));
   const open = await coach.boundingBox();
-  const hide = coach.getByRole('button', { name: 'Hide the goal details', exact: true });
+  const hide = coach.getByRole('button', { name: 'Hide the guide', exact: true });
   await expect(hide).toHaveText('Hide');
   await expect(hide).toHaveAttribute('aria-expanded', 'true');
   await hide.tap();
   // Folded: the Guide chip only, a small corner of the map.
   await expect(detail).toBeHidden();
   await expect(goal).toBeHidden();
-  await expect(coach.getByRole('button', { name: 'Skip step', exact: true })).toBeHidden();
-  await expect(
-    coach.getByRole('button', { name: 'Skip the rest of the prologue', exact: true }),
-  ).toBeHidden();
-  const show = coach.getByRole('button', { name: 'Show the goal details', exact: true });
+  const show = coach.getByRole('button', { name: 'Show the guide', exact: true });
   await expect(show).toHaveAttribute('aria-expanded', 'false');
   await expect(show).toHaveText('Guide');
   const folded = await coach.boundingBox();
@@ -180,13 +180,12 @@ test('phone: Hide folds the coach to a Guide chip, the chip opens it; the fold i
   const tap = await show.boundingBox();
   expect(tap.height).toBeGreaterThanOrEqual(44);
   expect(tap.width).toBeGreaterThanOrEqual(44);
-  // The goal still follows play while folded: opening shows the current step.
-  await page.evaluate(() => {
-    const s = window.__emblemRogueGame.scene.getScene('Battle');
-    s.selectUnit(s.playerUnits[0]);
-  });
-  await expect(goal).toHaveText('Move onto the Fort');
-  await expect(goal).toBeHidden();
+  // The guided steps go with the strip that explained them: any unit, any tile.
+  expect(
+    await page.evaluate(() =>
+      window.__emblemRogueGame.scene.getScene('Battle')._prologue.isGateActive(),
+    ),
+  ).toBe(false);
   // Kept on this device: the next coach (a reload's resumed battle, the next chapter)
   // opens folded.
   expect(
@@ -202,21 +201,21 @@ test('phone: Hide folds the coach to a Guide chip, the chip opens it; the fold i
   const again = page.getByRole('region', { name: 'Prologue guide', exact: true });
   await expect(again).toBeVisible({ timeout: 20000 });
   await expect(again.locator('.re-coach-detail')).toBeHidden();
-  await expect(
-    again.getByRole('button', { name: 'Show the goal details', exact: true }),
-  ).toBeVisible();
+  await expect(again.getByRole('button', { name: 'Show the guide', exact: true })).toBeVisible();
   expect(errors).toEqual([]);
   await context.close();
 });
 
-test('phone: a tap on the Guide chip opens the coach', async ({ browser }) => {
+test('phone: a tap on the Guide chip opens the coach on the next tap to make', async ({
+  browser,
+}) => {
   const { context, page, errors, coach } = await openPrologueRun(browser, { phone: true });
-  await coach.getByRole('button', { name: 'Hide the goal details', exact: true }).tap();
-  await expect(coach.locator('.re-coach-detail')).toBeHidden();
-  await coach.getByRole('button', { name: 'Show the goal details', exact: true }).tap();
-  await expect(coach.locator('.re-coach-goal')).toBeVisible();
-  await expect(coach.locator('.re-coach-detail')).toBeVisible();
-  await expect(coach.getByRole('button', { name: 'Skip step', exact: true })).toBeVisible();
+  await coach.getByRole('button', { name: 'Hide the guide', exact: true }).tap();
+  await expect(coach.locator('.re-coach-goal')).toBeHidden();
+  await coach.getByRole('button', { name: 'Show the guide', exact: true }).tap();
+  // Failure this holds against: a strip opened on nothing to say, so the chip just vanished.
+  await expect(coach.locator('.re-coach-goal')).toHaveText(tapEdric(true));
+  await expect(coach.getByRole('button', { name: 'Hide the guide', exact: true })).toBeVisible();
   expect(
     await page.evaluate(() => localStorage.getItem('emblem_rogue_prologue_coach_folded')),
   ).toBeNull();
@@ -227,10 +226,7 @@ test('phone: a tap on the Guide chip opens the coach', async ({ browser }) => {
 test('desktop: Esc pauses the prologue run; Skip Prologue ends it from the pause menu', async ({
   browser,
 }) => {
-  const { context, page, errors, coach } = await openPrologueRun(browser, { phone: false });
-  await expect(
-    coach.getByRole('button', { name: 'Skip the rest of the prologue', exact: true }),
-  ).toBeVisible();
+  const { context, page, errors } = await openPrologueRun(browser, { phone: false });
   await page.keyboard.press('Escape');
   const pause = page.getByRole('dialog', { name: 'Paused', exact: true });
   await expect(pause).toBeVisible();
@@ -305,7 +301,7 @@ test("desktop: the commander's fall plays the unnamed line and restarts the chap
   });
   expect(after.status).not.toBe('defeat');
   expect(after.transitions).not.toContain('RunComplete');
-  await expect(coach.locator('.re-coach-goal')).toHaveText('Select Edric');
+  await expect(coach.locator('.re-coach-goal')).toHaveText(tapEdric(false));
   // The run save is the chapter re-entered, never a settled defeat.
   await page.waitForFunction(
     () =>
@@ -318,24 +314,6 @@ test("desktop: the commander's fall plays the unnamed line and restarts the chap
   expect(saved.mode).toBe('prologue');
   expect(saved.status).not.toBe('defeat');
   expect(saved.battleInProgress.checkpoint?.recoveryKind).not.toBe('fatal_pending');
-  expect(errors).toEqual([]);
-  await context.close();
-});
-
-test('desktop: Skip prologue from a field note opens the pause confirmation', async ({
-  browser,
-}) => {
-  const { context, page, errors } = await openPrologueRun(browser, { phone: false });
-  await page.evaluate(() => {
-    void window.__emblemRogueGame.scene.getScene('Battle')._prologue.fieldNote('A note.');
-  });
-  const note = page.getByRole('dialog', { name: 'Field notes', exact: true });
-  await expect(note).toContainText('A note.');
-  await note.getByRole('button', { name: 'Skip prologue', exact: true }).click();
-  const pause = page.getByRole('dialog', { name: 'Paused', exact: true });
-  await expect(pause).toContainText('Skip the rest of the prologue?');
-  await pause.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await expect(pause.getByRole('button', { name: 'Resume', exact: true })).toBeVisible();
   expect(errors).toEqual([]);
   await context.close();
 });
@@ -363,7 +341,7 @@ test('desktop: with saves, Prologue offers a new save first and a chapter replay
     await expect(line).toContainText(text);
     await line.getByRole('button', { name: 'Continue', exact: true }).click();
   }
-  const coach = await prologueReady(page, { gated: false }); // P2 has no guided steps
+  await prologueReady(page, { gated: false }); // P2 has no guided steps
   const replay = await page.evaluate(() => {
     const s = window.__emblemRogueGame.scene.getScene('Battle');
     return {
@@ -381,9 +359,6 @@ test('desktop: with saves, Prologue offers a new save first and a chapter replay
     edricLevel: 2,
     activeSlot: null,
   });
-  await expect(coach.getByRole('button', { name: 'Leave prologue', exact: true })).toHaveText(
-    'Leave',
-  );
   await page.keyboard.press('Escape');
   const pause = page.getByRole('dialog', { name: 'Paused', exact: true });
   await expect(pause).toContainText(/nothing here is saved/i);
@@ -410,8 +385,8 @@ test('desktop: the Quarry Gate replays from the chapter select: its deploy scree
   await waitForScene(page, 'Battle');
   // The deploy note, without the Roster advice (a replay has no roster to open).
   const note = page.getByRole('dialog', { name: 'Field notes', exact: true });
-  await expect(note).toContainText('Your commander always deploys. Choose who fights: 3 slots.');
-  await expect(note).toContainText('swords beat axes.');
+  await expect(note).toContainText('Edric always fights. Choose 2 more.');
+  await expect(note).toContainText("Swords beat the gate men's axes");
   await expect(note).not.toContainText('Roster');
   await expect(async () => {
     if (await note.count())
@@ -432,17 +407,14 @@ test('desktop: the Quarry Gate replays from the chapter select: its deploy scree
   await expect(deploy).toContainText('3 / 3 selected');
   await deploy.getByRole('button', { name: 'Deploy', exact: true }).click();
   const formation = page.getByRole('region', { name: 'Formation', exact: true });
-  await expect(formation).toContainText('Who stands in front takes the first blow.');
+  await expect(formation).toContainText('Whoever stands in front takes the first blow.');
   await expect(formation).toContainText('3 / 3 placed'); // ready to start as suggested
   await formation.getByRole('button', { name: 'Start battle', exact: true }).click();
-  await expect(note).toContainText('Seize: defeat Captain Varro');
-  await expect(note).toContainText('Par: win in 10 turns or fewer');
-  await expect(async () => {
-    if (await note.count())
-      await note.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 1000 }).catch(() => {}); // prettier-ignore
-    await expect(note).toHaveCount(0, { timeout: 1000 });
-  }).toPass();
   await prologueReady(page, { gated: false });
+  await expect(note).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Prologue guide', exact: true })).toContainText(
+    'Bonus gold if you win by turn 10.',
+  );
   const replay = await page.evaluate(() => {
     const s = window.__emblemRogueGame.scene.getScene('Battle');
     return {

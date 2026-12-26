@@ -40,10 +40,10 @@ export function guidanceAllows(level, tier) {
 }
 
 /**
- * What a prologue chapter shows at a Guidance level. kind: 'tip' (the non-blocking
- * reinforcement: Full only), 'note' (the chapter's few blocking field notes, the deploy
- * screen's included) and 'guided' (P1's guided steps: the select/move/confirm gates and
- * their goals; as Skip step does). Light and Off are for a player who knows the genre:
+ * What a prologue chapter shows at a Guidance level. kind: 'tip' (one line in the
+ * guide strip or a forecast: Full only), 'note' (the deploy screen's, the one that stops
+ * play) and 'guided' (P1's guided steps: the select/move/confirm gates and their goals; as
+ * the strip's Hide does). Light and Off are for a player who knows the genre:
  * the lessons a hidden tip or note stood in for are never marked read, so Act 1 teaches
  * them at their point of use where the level allows it.
  */

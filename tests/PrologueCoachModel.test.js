@@ -1,6 +1,7 @@
-// The prologue coach reads the live guided step first, then the open action menu to say
-// "Attack" or "Wait". Desktop rows are Phaser Text objects (label in `.text`, no `.label`);
-// the phone rail's items carry `label` and `disabled`. A greyed row is not an option.
+// What the prologue's guide strip says (prologueCoachModel, pure): the live guided step,
+// in the first turn the next tap, and after that nothing unless a new player could miss
+// it. Desktop menu rows are Phaser Text objects (label in `.text`, no `.label`); the phone
+// rail's items carry `label` and `disabled`. A greyed row is not an option.
 import { describe, it, expect } from 'vitest';
 import { availableMenuLabels, prologueCoachState } from '../src/ui/prologueCoachModel.js';
 import { prologueCoachGoal } from '../src/data/prologueContent.js';
@@ -29,138 +30,170 @@ const free = (overrides = {}) =>
   });
 
 describe('Prologue coach: the guided step', () => {
-  it('shows the beat goal while its step is live, with its anchor and Skip step', () => {
+  it('shows the beat goal while its step is live, with its anchor', () => {
     const scripted = prologueCoachGoal('p1_move_to_fort', {
       touch: true,
       lord: 'Edric',
       gateTile: { col: 3, row: 2 },
     });
-    const state = free({ scripted, state: 'UNIT_SELECTED' });
-    expect(state).toMatchObject({
+    expect(free({ scripted, state: 'UNIT_SELECTED' })).toEqual({
       id: 'p1_move_to_fort',
-      chapter: 'move',
       goal: 'Move onto the Fort',
+      detail: 'Cover: less damage, harder to hit.',
       anchor: { kind: 'tile', col: 3, row: 2 },
-      canSkip: true,
       scriptedStep: true,
     });
-    expect(state.detail).toContain('Tap the gold-framed Fort');
-    expect(prologueCoachGoal('p1_select_edric', { touch: false }).detail).toContain('Click Edric');
+    expect(prologueCoachGoal('p1_select_edric', { touch: false }).goal).toBe('Click Edric');
+    expect(prologueCoachGoal('p1_select_edric', { touch: true }).goal).toBe('Tap Edric');
   });
 
-  it('hides while a gate holds with no goal (its note is showing), then plays free', () => {
+  it('says nothing between two guided steps', () => {
     expect(free({ gated: true })).toBeNull();
-    expect(free({ state: 'PLAYER_IDLE', enemies: 0 })).toBeNull();
-    const fight = free({
-      state: 'PLAYER_IDLE',
-      enemies: 2,
-      units: [{ name: 'Edric', acted: false, hp: 20, maxHp: 20 }],
-    });
-    expect(fight).toMatchObject({ id: 'fight', chapter: 'fight', goal: 'Defeat all 2 enemies' });
-    expect(fight.detail).toContain('this chapter starts over');
-  });
-
-  it('teaches a ranged unit its actual range', () => {
-    const info = free({
-      state: 'PLAYER_IDLE',
-      enemies: 2,
-      units: [{ name: 'Sera', hp: 20, maxHp: 20, attackRange: { min: 1, max: 2 } }],
-      selected: null,
-    });
-    expect(info.detail).toContain('1–2 tiles');
-    expect(info.detail).not.toContain('next to');
+    expect(free({ gated: true, basics: true, menu: ['Attack', 'Wait'] })).toBeNull();
   });
 });
 
-describe('Prologue coach: the free goal follows the board', () => {
-  const idle = (overrides) =>
-    free({
-      state: 'PLAYER_IDLE',
-      selected: null,
-      units: [
-        { name: 'Edric', col: 2, row: 6, acted: false, hp: 20, maxHp: 20 },
-        { name: 'Gaspar', col: 4, row: 6, acted: false, hp: 30, maxHp: 30 },
-      ],
-      ...overrides,
-    });
+describe('Prologue coach: the first turn names the next tap (basics), later turns do not', () => {
+  const edric = { name: 'Edric', col: 0, row: 2, acted: false, hp: 20, maxHp: 20 };
+  const steps = [
+    [{ state: 'PLAYER_IDLE', units: [edric] }, 'select', 'Click Edric'],
+    [{ menu: ['Attack', 'Item', 'Wait'] }, 'act-attack', 'Choose Attack'],
+    [{ state: 'SELECTING_TARGET' }, 'target', 'Click the enemy'],
+    [{ phase: 'enemy', state: 'ENEMY_PHASE' }, 'enemy', 'Enemy turn'],
+  ];
+  it.each(steps)('%o', (moment, id, goal) => {
+    expect(free({ ...moment, basics: true })).toMatchObject({ id, goal });
+    expect(free({ ...moment, basics: false })).toBeNull();
+  });
 
-  it('nobody reaches the last foe, a guard: advance on it, pointing at its tile', () => {
-    const state = idle({
-      turn: 3,
-      strikers: [],
-      foes: [{ name: 'Soldier', col: 9, row: 0, waits: true }],
-    });
-    expect(state).toMatchObject({
+  it('taps on touch', () => {
+    expect(free({ state: 'SELECTING_TARGET', basics: true, touch: true }).goal).toBe(
+      'Tap the enemy',
+    );
+  });
+
+  it('a menu with nothing in reach is left to its own rows', () => {
+    expect(free({ menu: ['Item', 'Wait'], basics: true })).toBeNull();
+  });
+});
+
+describe('Prologue coach: quiet in ordinary play', () => {
+  const edric = { name: 'Edric', col: 2, row: 6, acted: false, hp: 20, maxHp: 20 };
+  const gaspar = { name: 'Gaspar', col: 4, row: 6, acted: false, hp: 30, maxHp: 30 };
+  const coming = [{ name: 'Fighter', col: 5, row: 5, waits: false }];
+  const idle = (overrides) =>
+    free({ state: 'PLAYER_IDLE', selected: null, units: [edric, gaspar], ...overrides });
+
+  it('a foe in reach, or one that will come: the objective line on screen is enough', () => {
+    expect(idle({ strikers: ['Gaspar'], foes: coming })).toBeNull();
+    expect(idle({ strikers: [], foes: coming })).toBeNull();
+    expect(free({ state: 'UNIT_SELECTED', units: [edric] })).toBeNull();
+    expect(idle({ enemies: 0 })).toBeNull(); // the victory flow owns the screen
+  });
+
+  it('one foe that comes among those that wait: nothing to go and find', () => {
+    const foes = [...coming, { name: 'Soldier', col: 9, row: 0, waits: true }];
+    expect(idle({ enemies: 2, strikers: [], foes })).toBeNull();
+  });
+
+  it('only foes that hold their posts, none in reach: go to them, the nearest pointed at', () => {
+    expect(
+      idle({ strikers: [], foes: [{ name: 'Soldier', col: 9, row: 0, waits: true }] }),
+    ).toEqual({
       id: 'advance',
-      chapter: 'win',
       goal: 'Advance on the last enemy',
+      // Never "won't come": it wakes once someone enters its reach or strikes it.
+      detail: 'It holds its post until you come close.',
       anchor: { kind: 'tile', col: 9, row: 0 },
     });
-    // It holds only until someone enters its reach or hits it (HoldActivation): never "won't come".
-    expect(state.detail).toContain(
-      'The Soldier holds its post until someone steps into its red reach or strikes it; then it comes for you.',
-    );
-    expect(state.detail).not.toContain("won't come");
-    expect(state.detail).not.toContain('Attack');
-    expect(state.detail).not.toContain('starts over');
-  });
-
-  it('foes that will come: close in or take cover; the nearest is pointed at', () => {
-    const state = idle({
-      enemies: 2,
-      strikers: [],
-      foes: [
-        { name: 'Fighter', col: 9, row: 9, waits: false },
-        { name: 'Archer', col: 3, row: 1, waits: false },
-      ],
+    const two = [
+      { name: 'Soldier', col: 9, row: 0, waits: true },
+      { name: 'Archer', col: 3, row: 1, waits: true },
+    ];
+    expect(idle({ enemies: 2, strikers: [], foes: two })).toMatchObject({
+      goal: 'Advance on the enemy',
+      anchor: { kind: 'tile', col: 3, row: 1 },
     });
-    expect(state).toMatchObject({ id: 'advance', goal: 'Advance on the enemy' });
-    expect(state.anchor).toEqual({ kind: 'tile', col: 3, row: 1 });
-    expect(state.detail).toContain('take cover and let them come');
+    // Someone can strike one: no need to say it. Reach unknown: it never guesses.
+    expect(idle({ enemies: 2, strikers: ['Edric'], foes: two })).toBeNull();
+    expect(idle({ enemies: 2, strikers: undefined, foes: two })).toBeNull();
   });
 
-  it('names a unit that can strike this turn, not just the first in the roster', () => {
-    const state = idle({
-      turn: 2,
-      strikers: ['Gaspar'],
-      foes: [{ name: 'Fighter', col: 5, row: 5, waits: false }],
+  it('everyone has acted: End your turn, pointing at the button', () => {
+    const units = [edric, gaspar].map((u) => ({ ...u, acted: true }));
+    expect(idle({ units, foes: coming, strikers: [] })).toEqual({
+      id: 'end-turn',
+      goal: 'End your turn',
+      detail: '',
+      anchor: { kind: 'hud', hud: 'end-turn' },
     });
-    expect(state).toMatchObject({ id: 'fight', goal: 'Defeat the last enemy' });
-    expect(state.detail).toMatch(/^Gaspar can reach an enemy this turn/);
-    expect(state.detail).not.toContain('starts over');
   });
 
-  it('the fall warning is turn 1 advice only', () => {
-    const foes = [{ name: 'Fighter', col: 5, row: 5, waits: false }];
-    expect(idle({ turn: 1, strikers: ['Edric'], foes }).detail).toContain('starts over');
-    expect(idle({ turn: 2, strikers: ['Edric'], foes }).detail).not.toContain('starts over');
+  it('a clear field that still waits on a recruit names them, whatever is open', () => {
+    for (const state of ['PLAYER_IDLE', 'UNIT_SELECTED', 'UNIT_ACTION_MENU'])
+      expect(idle({ enemies: 0, recruitsPending: ['Sera'], state })).toMatchObject({
+        id: 'recruit-required',
+        goal: 'Reach Sera and Talk',
+        detail: 'Sera must join Edric first.',
+      });
   });
 });
 
 describe('Prologue coach: protecting a hurt unit names what it can heal with', () => {
-  const hurt = (units) =>
-    free({ state: 'PLAYER_IDLE', selected: null, enemies: 1, turn: 2, units });
+  const hurt = (units) => free({ state: 'PLAYER_IDLE', selected: null, enemies: 1, units });
   const gaspar = (healItem) => ({ name: 'Gaspar', acted: false, hp: 9, maxHp: 30, healItem });
   const edric = (healItem) => ({ name: 'Edric', acted: false, hp: 20, maxHp: 20, healItem });
 
-  it('its own Poultice: Item', () => {
-    const state = hurt([edric(null), gaspar('Poultice')]);
-    expect(state).toMatchObject({ id: 'protect', goal: 'Protect Gaspar' });
-    expect(state.detail).toContain('Select Gaspar, then Item → Poultice');
+  it("its own Poultice, an ally's by Trade (never an Item it lacks), or only distance", () => {
+    expect(hurt([edric(null), gaspar('Poultice')])).toMatchObject({
+      id: 'protect',
+      goal: 'Protect Gaspar',
+      detail: 'Item → Poultice, or pull back.',
+    });
+    expect(hurt([edric('Poultice'), gaspar(null)]).detail).toBe(
+      "Trade for Edric's Poultice, or pull back.",
+    );
+    expect(hurt([edric(null), gaspar(null)]).detail).toBe('Pull back out of reach.');
   });
 
-  it("none of its own but an ally's: Trade for it, then Item (never 'Item' it lacks)", () => {
-    const state = hurt([edric('Poultice'), gaspar(null)]);
-    expect(state.detail).toBe(
-      'Gaspar is badly hurt and carries no Poultice, but Edric does. Move Gaspar next to Edric, choose Trade and take it, then Item → Poultice. Or pull back out of reach.',
-    );
+  it('a unit that has already acted can do none of it: nothing is said', () => {
+    expect(hurt([edric('Poultice'), { ...gaspar(null), acted: true }])).toBeNull();
+  });
+});
+
+describe('Prologue coach: a hurt ally and a healer', () => {
+  const sera = { name: 'Sera', hp: 18, maxHp: 18, healer: true };
+  const tamsin = { name: 'Tamsin', hp: 6, maxHp: 17 };
+  const edric = { name: 'Edric', hp: 20, maxHp: 20 };
+  const rows = ['Attack', 'Staff', 'Wait'];
+
+  it('the goal holds from the idle board through the move to the menu', () => {
+    const units = [sera, tamsin];
+    expect(free({ state: 'PLAYER_IDLE', selected: null, units })).toMatchObject({
+      id: 'heal',
+      goal: 'Heal Tamsin',
+      anchor: { kind: 'unit', name: 'Sera' },
+    });
+    expect(free({ state: 'UNIT_SELECTED', selected: 'Sera', units })).toMatchObject({
+      id: 'heal',
+      goal: 'Heal Tamsin',
+      anchor: { kind: 'unit', name: 'Tamsin' },
+    });
+    // Ahead of the first turn's Attack advice, and by the row's own name.
+    expect(free({ selected: 'Sera', units, menu: rows, basics: true })).toMatchObject({
+      id: 'act-heal',
+      goal: 'Heal Tamsin',
+      detail: 'Choose Staff.',
+    });
   });
 
-  it('nothing anywhere: pull back', () => {
-    const state = hurt([edric(null), gaspar(null)]);
-    expect(state.detail).toBe(
-      'Gaspar is badly hurt and has nothing to heal with. Pull back out of the red reach.',
-    );
+  it('a non-healer selected, nobody hurt, or only the healer hurt: nothing', () => {
+    expect(
+      free({ state: 'UNIT_SELECTED', selected: 'Edric', units: [edric, sera, tamsin] }),
+    ).toBeNull();
+    const well = { ...tamsin, hp: 17 };
+    expect(free({ selected: 'Sera', units: [sera, well], menu: rows })).toBeNull();
+    expect(free({ selected: 'Sera', units: [{ ...sera, hp: 5 }, edric], menu: rows })).toBeNull();
   });
 });
 
@@ -168,69 +201,11 @@ describe('Prologue coach: which actions the open menu offers', () => {
   it('reads desktop canvas rows by their text', () => {
     const scene = { actionMenu: [panel, row('Attack'), row('Item'), row('Wait')] };
     expect(availableMenuLabels(scene)).toEqual(['Attack', 'Item', 'Wait']);
-    expect(free({ menu: availableMenuLabels(scene) }).id).toBe('act-attack');
-  });
-
-  describe('a hurt ally and a selected healer: the heal goal holds through move and menu', () => {
-    const sera = { name: 'Sera', hp: 18, maxHp: 18, healer: true };
-    const tamsin = { name: 'Tamsin', hp: 6, maxHp: 17 };
-    const edric = { name: 'Edric', hp: 20, maxHp: 20 };
-
-    it('menu offers Attack and Heal: Heal the hurt ally, not the forecast advice', () => {
-      const state = free({
-        selected: 'Sera',
-        units: [sera, tamsin],
-        menu: ['Attack', 'Heal', 'Wait'],
-      });
-      expect(state).toMatchObject({ id: 'act-heal', goal: 'Heal Tamsin' });
-      expect(state.detail).toContain('Choose Staff'); // the row's own name
-      expect(state.detail).not.toContain('forecast');
-    });
-
-    it('the healer selected, before the move: walk next to the hurt ally', () => {
-      const state = free({ state: 'UNIT_SELECTED', selected: 'Sera', units: [sera, tamsin] });
-      expect(state).toMatchObject({
-        id: 'heal',
-        goal: 'Heal Tamsin',
-        anchor: { kind: 'unit', name: 'Tamsin' },
-      });
-    });
-
-    it('a non-healer selected, or nobody hurt: the ordinary advice', () => {
-      expect(
-        free({ selected: 'Edric', units: [edric, sera, tamsin], menu: ['Attack', 'Wait'] }).id,
-      ).toBe('act-attack');
-      expect(
-        free({ state: 'UNIT_SELECTED', selected: 'Edric', units: [edric, sera, tamsin] }).id,
-      ).toBe('move-free');
-      const healthy = { ...tamsin, hp: 17 };
-      expect(
-        free({ selected: 'Sera', units: [sera, healthy], menu: ['Attack', 'Heal', 'Wait'] }).id,
-      ).toBe('act-attack');
-    });
-
-    it('the hurt healer herself is not told to heal herself', () => {
-      const hurtSera = { ...sera, hp: 5 };
-      expect(
-        free({ selected: 'Sera', units: [hurtSera, edric], menu: ['Attack', 'Heal', 'Wait'] }).id,
-      ).toBe('act-attack');
-    });
-  });
-
-  it('names Item only when the menu offers it (a unit with nothing to use has no Item row)', () => {
-    const without = free({ menu: ['Trade', 'Wait'] });
-    expect(without.id).toBe('act-wait');
-    expect(without.detail).toBe('No enemy in reach. Wait ends this move.');
-    expect(free({ menu: ['Item', 'Wait'] }).detail).toBe(
-      'No enemy in reach. Wait ends this move; Item uses what it carries.',
-    );
   });
 
   it('leaves out a greyed row on desktop and on the phone rail', () => {
     const desktop = { actionMenu: [row('Attack', { disabled: true }), row('Wait')] };
     expect(availableMenuLabels(desktop)).toEqual(['Wait']);
-    expect(free({ menu: availableMenuLabels(desktop) }).id).toBe('act-wait');
-
     const phone = {
       actionMenu: [row('Attack'), row('Wait')],
       _mobileBattleHud: {

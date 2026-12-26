@@ -39,9 +39,11 @@ for (const [width, height] of [
     await waitForScene(page, 'Title');
     await page.getByRole('button', { name: /^Prologue/ }).click();
     await page.waitForFunction(() => window.__emblemRogueGame.scene.getScene('Battle')?._prologue);
-    await page.evaluate(() => {
+    await page.evaluate(async () => {
       const s = window.__emblemRogueGame.scene.getScene('Battle');
-      void s._prologue.fieldNote(
+      const { showImportantHint } = await import('/src/ui/HintDisplay.js');
+      window.__note = showImportantHint(
+        s,
         'Fort tile reached. Fight from cover to take less damage and dodge more.',
       );
     });

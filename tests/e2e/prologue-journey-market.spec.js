@@ -34,19 +34,16 @@ test('the Market road: New Game to Home Base through ordinary play, Varro to the
   await startPrologue(d, { via: 'new-game' });
   expect((await slotMeta(page)).prologue.state).toBe('in_progress');
 
-  // P1: the guided steps, the forecast's note, then the fight.
+  // P1: the guided steps, then the fight.
   await playP1(d);
-  expect(d.notes().filter((n) => n.includes('Reading a forecast'))).toHaveLength(1);
   await toRoute(d);
   expect(d.lines()).toContain('Gaspar: Gaspar The saddle was not consulted. Continue');
   expect((await slotMeta(page)).prologue.chaptersCompleted).toEqual(['p1_banner_at_dawn']);
 
-  // P2: Gaspar's note on his first selection, the doubling note on his forecast, the
-  // chip-then-finish practised for real.
+  // P2: the chip-then-finish practised for real.
   await playP2(d);
   await toRoute(d);
-  expect(d.notes().some((n) => n.includes('Gaspar is strong now but barely grows'))).toBe(true);
-  expect(d.notes().some((n) => n.includes("Tap a node to see what it holds. Travel commits; you can't come back."))).toBe(true); // prettier-ignore
+  expect(d.notes(), 'nothing stopped play on the way').toEqual([]);
   const afterP2 = await slotMeta(page);
   expect(afterP2.prologue.chaptersCompleted).toEqual(['p1_banner_at_dawn', 'p2_old_hands']);
   expect(afterP2.prologue.practised).toEqual(expect.arrayContaining(['forecast', 'veteran_kills'])); // prettier-ignore
@@ -74,11 +71,16 @@ test('the Market road: New Game to Home Base through ordinary play, Varro to the
   await watchtower(d, { choice: 'rest' });
   expect(d.lines().filter((l) => l.includes('From up here I can see it.'))).toHaveLength(1);
 
-  // P4: the deploy note, the screen, Varro's lines, the formation, the seize/par note.
+  // P4: the deploy note, the screen, Varro's lines, the formation, the coach's goal.
   // Edric, Gaspar and Sera: swords for the axes, and a healer.
   await enterP4(d, { deploy: ['Gaspar', 'Sera'] });
-  expect(d.notes().filter((n) => n.includes('Your commander always deploys.'))).toHaveLength(1);
-  expect(d.notes().filter((n) => n.includes('Seize: defeat Captain Varro'))).toHaveLength(1);
+  // The chapters say everything in the guide strip or the forecast: the only field note
+  // that stops play is the deploy screen's.
+  expect(d.notes()).toHaveLength(1);
+  expect(d.notes()[0]).toContain('Edric always fights. Choose 2 more.');
+  await expect(page.getByRole('region', { name: 'Prologue guide', exact: true })).toContainText(
+    'Defeat Captain Varro, then Seize the gate',
+  );
   // Fight until Varro falls, every unit choosing its own strike: the boss falls to a
   // strike the player chose (the turn's own attack), never to a script.
   let killer = null;
@@ -134,7 +136,7 @@ test('the Market road: New Game to Home Base through ordinary play, Varro to the
   });
   expect(d.lines().filter((l) => l.includes('Varro is down. The gate is ours to take'))).toHaveLength(1); // prettier-ignore
   await expect(page.getByRole('region', { name: 'Prologue guide', exact: true })).toContainText(
-    'A lord: step onto the gate and Seize',
+    'Seize the gate',
   );
   expect(await page.evaluate(() => window.__emblemRogueGame.scene.getScene('Battle').objectiveText?.text)).toBe('Seize: Capture throne with a Lord!'); // prettier-ignore
 

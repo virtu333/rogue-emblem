@@ -285,7 +285,7 @@ describe('prologueBeatsFor', () => {
 
   it('returns matching beats in authored order, each action tagged with its beat', () => {
     const ch = beats([
-      { id: 'first', on: 'battleStart', do: [{ coach: 'one' }, { note: 'two' }] },
+      { id: 'first', on: 'battleStart', do: [{ coach: 'one' }, { tip: 'two' }] },
       { id: 'other', on: 'victory', do: [{ dialogue: 'never' }] },
       { id: 'second', on: 'battleStart', do: [{ gateSelect: { unit: 'Edric' } }] },
     ]);
@@ -293,7 +293,7 @@ describe('prologueBeatsFor', () => {
     expect(out.fired).toEqual(['first', 'second']);
     expect(out.actions).toEqual([
       { coach: 'one', beat: 'first' },
-      { note: 'two', beat: 'first' },
+      { tip: 'two', beat: 'first' },
       { gateSelect: { unit: 'Edric' }, beat: 'second' },
     ]);
   });
@@ -301,7 +301,7 @@ describe('prologueBeatsFor', () => {
   it('a once beat fires once; the state carries it and is never mutated', () => {
     const ch = beats([
       { id: 'once', on: 'unitSelected', unit: 'Edric', once: true, do: [{ coach: 'move' }] },
-      { id: 'always', on: 'unitSelected', unit: 'Edric', do: [{ note: 'again' }] },
+      { id: 'always', on: 'unitSelected', unit: 'Edric', do: [{ tip: 'again' }] },
     ]);
     const start = { fired: [], other: 'kept' };
     const first = prologueBeatsFor(ch, { type: 'unitSelected', unit: 'Edric' }, start);
@@ -310,7 +310,7 @@ describe('prologueBeatsFor', () => {
     expect(first.state).toEqual({ fired: ['once'], other: 'kept' });
     const second = prologueBeatsFor(ch, { type: 'unitSelected', unit: 'Edric' }, first.state);
     expect(second.fired).toEqual(['always']);
-    expect(second.actions).toEqual([{ note: 'again', beat: 'always' }]);
+    expect(second.actions).toEqual([{ tip: 'again', beat: 'always' }]);
     expect(second.state.fired).toEqual(['once']);
     // A once beat that did not match stays armed.
     const miss = prologueBeatsFor(ch, { type: 'unitSelected', unit: 'Sera' }, start);
@@ -320,10 +320,10 @@ describe('prologueBeatsFor', () => {
 
   it('every condition must hold', () => {
     const ch = beats([
-      { id: 'fort', on: 'afterMove', unit: 'Edric', terrain: 'Fort', do: [{ note: 'terrain' }] },
-      { id: 'tile', on: 'afterMove', tile: { col: 3, row: 2 }, do: [{ note: 'tile' }] },
-      { id: 'reach_b', on: 'afterMove', dangerFrom: 'b', do: [{ note: 'hold' }] },
-      { id: 'reach_any', on: 'afterMove', dangerFrom: '*', do: [{ note: 'any' }] },
+      { id: 'fort', on: 'afterMove', unit: 'Edric', terrain: 'Fort', do: [{ tip: 'terrain' }] },
+      { id: 'tile', on: 'afterMove', tile: { col: 3, row: 2 }, do: [{ tip: 'tile' }] },
+      { id: 'reach_b', on: 'afterMove', dangerFrom: 'b', do: [{ tip: 'hold' }] },
+      { id: 'reach_any', on: 'afterMove', dangerFrom: '*', do: [{ tip: 'any' }] },
     ]);
     const ids = (event) => prologueBeatsFor(ch, { type: 'afterMove', ...event }).fired;
     expect(
@@ -337,19 +337,18 @@ describe('prologueBeatsFor', () => {
     ).toEqual(['reach_b', 'reach_any']);
   });
 
-  it('forecast, HP and turn triggers read their own fields', () => {
+  it('forecast and turn triggers read their own fields', () => {
     const ch = beats([
-      { id: 'nth1', on: 'forecastOpened', nth: 1, do: [{ note: 'forecast' }] },
+      { id: 'nth1', on: 'forecastOpened', nth: 1, do: [{ tip: 'forecast' }] },
       {
         id: 'tri_b',
         on: 'forecastOpened',
         target: 'b',
         concept: 'triangle',
-        do: [{ note: 'tri' }],
+        do: [{ tip: 'tri' }],
       },
-      { id: 'low', on: 'hpBelow', unit: 'Edric', pct: 60, do: [{ note: 'vuln' }] },
-      { id: 'ep1', on: 'turnStart', phase: 'enemy', turn: 1, do: [{ note: 'ep' }] },
-      { id: 'pp2', on: 'turnStart', turn: 2, do: [{ note: 'pp' }] },
+      { id: 'ep1', on: 'turnStart', phase: 'enemy', turn: 1, do: [{ tip: 'ep' }] },
+      { id: 'pp2', on: 'turnStart', turn: 2, do: [{ tip: 'pp' }] },
     ]);
     const ids = (event) => prologueBeatsFor(ch, event).fired;
     expect(ids({ type: 'forecastOpened', nth: 1, target: 'a', concepts: ['triangle'] })).toEqual([
@@ -361,8 +360,6 @@ describe('prologueBeatsFor', () => {
     expect(ids({ type: 'forecastOpened', nth: 3, target: 'b', concepts: ['triangle'] })).toEqual([
       'tri_b',
     ]);
-    expect(ids({ type: 'hpBelow', unit: 'Edric', hpPct: 61 })).toEqual([]);
-    expect(ids({ type: 'hpBelow', unit: 'Edric', hpPct: 60 })).toEqual(['low']);
     expect(ids({ type: 'turnStart', phase: 'enemy', turn: 1 })).toEqual(['ep1']);
     expect(ids({ type: 'turnStart', phase: 'player', turn: 1 })).toEqual([]);
     // A turnStart beat without a phase is the player's.
