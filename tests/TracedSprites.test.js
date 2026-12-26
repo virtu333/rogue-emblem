@@ -314,8 +314,27 @@ describe('map idle loop vs the combat choreography', () => {
   });
 });
 
+describe('the pixels of a sprite in battle', () => {
+  it('keep hard edges from the start of a battle to its end, and no longer', () => {
+    const page = { filter: 0, setFilter: (mode) => (page.filter = mode) };
+    const ends = [];
+    const scene = {
+      game: {},
+      cameras: { main: { zoom: TRACED_MANIFEST.density } }, // one canvas pixel for each
+      textures: { getTextureKeys: () => ['traced-page-0'], get: () => ({ source: [page] }) },
+      time: { now: 0, addEvent: () => ({ remove() {} }) },
+      events: { on() {}, off() {}, once: (name, end) => ends.push([name, end]) },
+      playerUnits: [],
+    };
+    startTracedIdle(scene);
+    expect(page.filter).toBe(1); // Phaser.Textures.FilterMode.NEAREST
+    ends.find(([name]) => name === 'shutdown')[1]();
+    expect(page.filter).toBe(0);
+  });
+});
+
 describe('registering the sprites', () => {
-  it('draws the atlas pages smoothly, whatever the zoom (the game is nearest otherwise)', () => {
+  it('averages the atlas pages until a battle has room for their pixels (the game is nearest otherwise)', () => {
     const made = new Map();
     const pages = new Map(
       TRACED_MANIFEST.pages.map((_, i) => {

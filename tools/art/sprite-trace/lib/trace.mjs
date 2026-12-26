@@ -5,13 +5,28 @@
 import { recoverGrid } from './grid.mjs';
 import { largestComponent } from './figures.mjs';
 import { segment } from './segment.mjs';
-import { prepareNative, copyNative, reduce, absorbTextureLines, thinLines } from './reduce.mjs';
+import {
+  prepareNative,
+  copyNative,
+  reduce,
+  sharpen,
+  absorbTextureLines,
+  thinLines,
+} from './reduce.mjs';
 import { quantize, remapSlot, fillPinholes, removeSpurs, removeDust } from './cleanup.mjs';
 import { rampFromSamples, rampLab, shadeAtL, INK } from './ramps.mjs';
 import { SLOT, SLOTS, BODY_EXCLUDE } from './slots.mjs';
 import { fewColours } from './fewColours.mjs';
 import { DENSITY, KINDS, fitScale, placement } from './place.mjs';
 import { abstractNative, conditionRamp } from './simplify.mjs';
+
+/**
+ * How far a pixel is pushed away from its neighbours' light: each one shows as a step of its
+ * own at map size, as in hand-set pixel art (owner review 2026-12-26: "almost too smooth").
+ */
+export const CRISP = 0.7;
+/** ...but not on a face, where a stronger step reads as a skull. */
+const FACE = new Set([SLOT.skin, SLOT.eye]);
 
 /** Trace scales treated as 1:1 (the sprite may stand this much taller or shorter). */
 export const EXACT = [0.88, 1.15];
@@ -181,8 +196,9 @@ export function traceNative(native, recipe = {}, { density = DENSITY, aspect = 1
     { ...seg, lab: abst.lab },
     { fill: abst.fill, dark: abst.dark },
     sxy,
-    { head: seg.head, share: 0.3, inkShare: 0.7, sharpen: 0.6, ...(recipe.reduce || {}) },
+    { head: seg.head, share: 0.3, inkShare: 0.7, ...(recipe.reduce || {}) },
   );
+  sharpen(red, recipe.sharpen ?? CRISP, { except: FACE });
   const sp = quantize(red, rampLabs);
   // trace thin trims, thread and weapon lines as continuous one-pixel lines
   if (recipe.lines !== false && !exact) {

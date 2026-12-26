@@ -10,6 +10,7 @@ import {
   releaseUnitPoses,
   warmUnitPoses,
 } from '../src/ui/unitPoses.js';
+import { followSpriteSampling } from '../src/ui/spriteSampling.js';
 import { rigFor, rigSprite } from '../src/art/spriteRig/index.js';
 import { installPixelDocument } from './helpers/pixelCanvas.js';
 import { restPicture, tracedTexture as texture } from './helpers/tracedAtlas.js';
@@ -71,11 +72,19 @@ describe('unit poses', () => {
     expect(poseFrame(graphic, 'side', 'hit', { ready: true })).toBe('pose-side-hit');
   });
 
-  it('is drawn as smoothly as the rest of the sprite', async () => {
+  it('is read as the rest of the sprite is, hard-edged or averaged', async () => {
     await loadUnitPoses();
-    const tex = await texture('lord_edric');
-    poseFrame(unitOf(tex).graphic, 'side', 'hit');
-    expect(tex.source[1].filter).toBe(0); // Phaser.Textures.FilterMode.LINEAR
+    // Phaser.Textures.FilterMode: NEAREST 1 at the opening zoom of 2, LINEAR 0 zoomed out
+    for (const [zoom, filter] of [
+      [2, 1],
+      [1, 0],
+    ]) {
+      const stop = followSpriteSampling({ game: {}, cameras: { main: { zoom } } }, 2);
+      const tex = await texture('lord_edric');
+      poseFrame(unitOf(tex).graphic, 'side', 'hit');
+      expect(tex.source[1].filter).toBe(filter);
+      stop();
+    }
   });
 
   it('gives a kind with one way to strike the same poses in every direction', async () => {

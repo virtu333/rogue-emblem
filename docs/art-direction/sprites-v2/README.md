@@ -41,8 +41,8 @@ Details and captures are in [PIXEL_BUDGET.md](PIXEL_BUDGET.md).
   sprite pixel is exactly one texel of the painted terrain (48 per cell), so the grids share
   a lattice and there are no fractional mixels. It maps 1:1 on a 720p desktop and is ~2.3
   device px on a Retina phone.
-- **Superseded 2026-12-26 by D = 2** with smooth sampling and a canvas at the screen's
-  resolution, phones and desktop (PIXEL_BUDGET, "Update"). As written then:
+- **Superseded 2026-12-26 by D = 2** and a canvas at the screen's resolution, phones and
+  desktop (PIXEL_BUDGET, "Update"). As written then:
 - **Also raise the phone canvas to device resolution** (`?renderScale=device`, dev-only
   at the time): the backing becomes CSS × DPR, the browser stops stretching the canvas, and each
   sprite pixel is sampled once. Desktop needs the same change in its own path (not done

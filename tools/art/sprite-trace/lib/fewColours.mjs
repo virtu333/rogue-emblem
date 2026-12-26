@@ -33,7 +33,7 @@ function medianCut(points, k) {
 const mean = (box) => [0, 1, 2].map((c) => box.reduce((a, p) => a + p[c], 0) / box.length);
 
 /** Move every pixel's own colour (`sp.lab`) to the nearest of at most `k` colours. */
-export function fewColours(sp, k = 64, passes = 4) {
+export function fewColours(sp, k = 28, passes = 4) {
   const at = [];
   for (let i = 0; i < sp.w * sp.h; i++)
     if (sp.slot[i] && Number.isFinite(sp.lab[i * 3])) at.push(i);

@@ -164,12 +164,12 @@ export function absorbTextureLines(prep, w, h, passes = 2) {
  * Give back the crispness averaging takes: a pixel moves away from the mean lightness of the
  * filled pixels around it. Empty pixels take no part, so the silhouette gets no halo.
  */
-function sharpen(lab, slot, W, H, amount) {
+export function sharpen({ lab, slot, w: W, h: H }, amount, { except = new Set() } = {}) {
   const L = Float32Array.from({ length: W * H }, (_, i) => lab[i * 3]);
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const i = y * W + x;
-      if (!slot[i]) continue;
+      if (!slot[i] || except.has(slot[i])) continue;
       let sum = 0,
         n = 0;
       for (let dy = -1; dy <= 1; dy++)
@@ -321,7 +321,6 @@ export function reduce(seg, prep, s, opts = {}) {
       }
     }
   const out = sample(bestPhase[0], bestPhase[1], true);
-  if (opts.sharpen) sharpen(out.lab, out.slot, W, H, opts.sharpen);
   return {
     w: W,
     h: H,

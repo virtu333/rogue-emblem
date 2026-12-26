@@ -211,7 +211,8 @@ describe('a battle at the screen’s resolution', () => {
     scale.displaySize.width = 390;
     const battle = followCanvasDensity(scene);
     expect(canvas.width).toBe(780);
-    expect(canvas.style.imageRendering).toBe('auto');
+    // the page's own scaling of the canvas stays as it is: by whole pixels
+    expect(canvas.style.imageRendering).toBe('pixelated');
     scale.setGameSize(766, 480, 622);
     expect([canvas.width, canvas.height]).toEqual([1244, 780]);
     expect(placed.viewport).toEqual([0, 0, 1244, 780]);
@@ -219,7 +220,6 @@ describe('a battle at the screen’s resolution', () => {
 
     battle.destroy();
     expect([canvas.width, canvas.height, canvasDensity(game)]).toEqual([766, 480, 1]);
-    expect(canvas.style.imageRendering).toBe('pixelated');
     expect(placed.viewport).toEqual([0, 0, 766, 480]);
     scale.setGameSize(640, 480, 390);
     expect(canvas.width).toBe(640);
@@ -265,7 +265,7 @@ describe('a battle at the screen’s resolution', () => {
     const battle = followCanvasDensity(scene);
     expect(canvas.width).toBe(1280);
     settings.setSharpBattles(false);
-    expect([canvas.width, canvas.style.imageRendering]).toEqual([640, 'pixelated']);
+    expect(canvas.width).toBe(640);
     settings.setSharpBattles(true);
     expect(canvas.width).toBe(1280);
     settings.setEffectsQuality('low');

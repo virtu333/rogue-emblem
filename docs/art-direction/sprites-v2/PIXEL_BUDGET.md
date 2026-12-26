@@ -67,7 +67,7 @@ Evidence: [`density_dpr3.webp`](density_dpr3.webp) shows the same traced figures
   enough for faces with eyes, hands, gold thread and weapon lines, coarse enough to stay
   pixel art. The references reduce by ~0.6, which the tracer can do well.
 
-## Update (2026-12-26): D = 2, sampled smoothly, on a canvas with the screen's pixels
+## Update (2026-12-26): D = 2, on a canvas with the screen's pixels
 
 Sprites are now 128×128 textures (**D = 2**), still shown at 64×64 world px, and both
 canvases carry the screen's pixels. What was wrong with D = 1.5 on the old canvas: most of
@@ -76,9 +76,22 @@ material, a blade cut to 80 %), and the screen then dropped rows of what was lef
 the result as "a little splotchy from downsizing".
 
 - Drawings within 0.88–1.15 of map size are copied pixel for pixel; the rest are averaged
-  down once. Both keep the drawing's own colours (up to 64 a drawing).
-- The atlas pages and everything cut from them (NPC people, attack poses) are sampled
-  linearly. Terrain keeps nearest sampling.
+  down once. Both keep the drawing's own colours, gathered to 28 a drawing.
+- The first version of this was sampled linearly on a canvas the browser then stretched
+  smoothly, and Dave found it "almost too smooth". The drawings were crisp pixel art; the
+  display blurred them twice. So now (`src/ui/spriteSampling.js`) the atlas pages and
+  everything cut from them (NPC people, attack poses) are read pixel by pixel while the
+  canvas has at least one pixel for each of theirs, which the opening camera gives with Sharp
+  battles on (1.07 upright, 1.14 sideways, 1.13 on a 1080p desktop), and averaged below that
+  (Sharp battles off, the map zoomed out), where nearest sampling drops rows of a blade or a
+  face. The page scales the canvas by whole pixels (`image-rendering: pixelated`), as it
+  always did.
+- The bake also steps the light and shade up a little (`CRISP` in `lib/trace.mjs`), never on
+  a face: a stronger step there reads as a skull.
+- **Tried and left**: D = 1.5 with 24 colours and stronger steps ("Bold pixels", closest to
+  the old look). It holds with Sharp battles off on an upright phone, but simplifies faces and
+  needs its own sharp upscale to land between canvas pixels. Pictures of both beside the old
+  and the first new version: `reviews/sprite-polish/round-2/` in the project's files.
 - Steps 2 and 3 below are built, without moving the interface: `src/utils/canvasDensity.js`
   gives the drawing buffer up to 2 device px per CSS px (about 2.4 Mpx at most) and scales
   the viewport and scissor at the WebGL call, so the layout, cameras and pointers still count

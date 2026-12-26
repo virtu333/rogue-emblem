@@ -10,6 +10,10 @@
 // Phaser 3 dropped its own setting for this, so it is done at the last step, where the
 // renderer talks to WebGL: the viewport and the scissor it asks for are scaled when it
 // draws to the screen (or to a buffer that stands in for the screen: the atmosphere pass).
+// The page keeps scaling the canvas by whole pixels (index.html `pixelated`): a phone's
+// screen has about three for every two of the canvas's, and a soft scale over that last step
+// takes the edge off every pixel of the art.
+//
 // Settings -> Sharp battles turns it off. So does Effects quality "Low", and the canvas
 // renderer and software WebGL never use it.
 
@@ -163,7 +167,6 @@ export function followCanvasDensity(scene) {
     !software &&
     settings?.getSharpBattles?.() !== false &&
     settings?.getEffectsQuality?.() !== 'low';
-  const smoothing = game.canvas.style.imageRendering;
   let density = 1;
   const sharpen = (object) => {
     if (object?.type === 'Text' && object.style?.resolution !== density)
@@ -183,7 +186,6 @@ export function followCanvasDensity(scene) {
       });
     const before = density;
     density = setCanvasDensity(game, wanted);
-    game.canvas.style.imageRendering = density === 1 ? smoothing : 'auto';
     if (density !== before) scene.children?.list?.forEach(sharpen);
   };
   const added = (object) => {
@@ -201,7 +203,6 @@ export function followCanvasDensity(scene) {
       scene.events?.off?.('addedtoscene', added);
       if (!game.renderer?.gl || !game.canvas) return;
       setCanvasDensity(game, 1);
-      game.canvas.style.imageRendering = smoothing;
     },
   };
 }

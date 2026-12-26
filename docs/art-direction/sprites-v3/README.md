@@ -21,10 +21,12 @@ previous rebuilt set and `?spriteArt=classic` the classic class sprites.
   promoted lord → base lord, then the classic class sprite, so no class or state ever
   draws a missing texture.
 - **128 px textures** (2 texels per world px since 2026-12-26; 96 before), feet on row 88,
-  sampled linearly. A drawing within 0.88–1.15 of map size is copied pixel for pixel; a
-  larger one is averaged down once. Each keeps its own colours (up to 64), so shading runs
-  smoothly where five flat shades used to break into blotches. Why: PIXEL_BUDGET "Update".
-- **Two atlas pages** (`assets/sprites/traced/`, 0.72 MB of lossless WebP, **26.9 MB
+  each pixel hard-edged while the canvas has one for it and averaged below that
+  (`src/ui/spriteSampling.js`). A drawing within 0.88–1.15 of map size is copied pixel for
+  pixel; a larger one is averaged down once. Each keeps its own colours, gathered to 28, where
+  five flat shades a material used to break into blotches; the light and shade are stepped up
+  a little, faces excepted. Why: PIXEL_BUDGET "Update".
+- **Two atlas pages** (`assets/sprites/traced/`, 0.61 MB of lossless WebP, **26.9 MB
   decoded**). Each sprite is a texture whose frames borrow its page's `TextureSource`: no
   per-sprite canvases (budget in `docs/mobile-memory-budget.md`); the only canvases are the
   NPC people shown in a battle (below) and the attack poses.

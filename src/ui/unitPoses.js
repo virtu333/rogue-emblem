@@ -16,7 +16,8 @@
 // Everything is dropped when the battle's scene stops. A sprite without a rig, a page not
 // loaded yet or a browser without a canvas lunges in its idle frame: nothing here is needed
 // for a battle to play. Never draws Math.random.
-import { SMOOTH, TRACED_PREFIX } from './battlefieldArtFlags.js';
+import { TRACED_PREFIX } from './battlefieldArtFlags.js';
+import { sampleSprite } from './spriteSampling.js';
 
 const ATLAS_WIDTH = 512;
 /** How long a background step may work, in ms (a whole set takes several steps). */
@@ -114,7 +115,7 @@ function addFrames(record, pictures) {
   for (const p of pictures) paint(ctx, p);
   const TextureSource = texture.source[0].constructor;
   const source = new TextureSource(texture, canvas, canvas.width, canvas.height);
-  source.setFilter?.(SMOOTH);
+  sampleSprite(source);
   const index = texture.source.push(source) - 1;
   record.sources.push(source);
   for (const { name, img, box, at } of pictures) {

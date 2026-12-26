@@ -12,6 +12,7 @@ import { traceNative } from '../tools/art/sprite-trace/lib/trace.mjs';
 import { render } from '../tools/art/sprite-trace/lib/render.mjs';
 import { paletteFor, unlightGrade } from '../tools/art/sprite-trace/lib/treat.mjs';
 import { BIBLE_RAMPS, rampFromSamples } from '../tools/art/sprite-trace/lib/ramps.mjs';
+import { rgbToLab } from '../tools/art/sprite-trace/lib/color.mjs';
 import { SLOT } from '../tools/art/sprite-trace/lib/slots.mjs';
 import { KINDS, footRow, textureSize, fitScale } from '../tools/art/sprite-trace/lib/place.mjs';
 import { idleFrames, weaponOf } from '../tools/art/sprite-trace/lib/motion.mjs';
@@ -295,12 +296,27 @@ describe('trace', () => {
     const a = render(t.sprite, player).alphaBounds(0);
     const b = render(t.sprite, enemy).alphaBounds(0);
     expect(a).toEqual(b);
-    // every faction-cloth pixel of the player render is a steel ramp colour
+    // every faction-cloth pixel of the player render is on the steel ramp: one of its five
+    // colours, or a tone between two neighbours
     const img = render(t.sprite, player);
-    const steel = new Set(BIBLE_RAMPS.steelCloth.map((c) => c.join(',')));
-    for (let i = 0; i < t.sprite.w * t.sprite.h; i++)
-      if (t.sprite.slot[i] === SLOT.main)
-        expect(steel.has(Array.from(img.d.slice(i * 4, i * 4 + 3)).join(','))).toBe(true);
+    const steel = BIBLE_RAMPS.steelCloth.map(rgbToLab);
+    const offRamp = (lab) =>
+      Math.min(
+        ...steel.slice(1).map((to, k) => {
+          const from = steel[k];
+          const step = to.map((v, c) => v - from[c]);
+          const along = step.reduce((a, v, c) => a + v * (lab[c] - from[c]), 0);
+          const f = Math.max(0, Math.min(1, along / step.reduce((a, v) => a + v * v, 0)));
+          return Math.hypot(...lab.map((v, c) => v - from[c] - step[c] * f));
+        }),
+      );
+    let cloth = 0;
+    for (let i = 0; i < t.sprite.w * t.sprite.h; i++) {
+      if (t.sprite.slot[i] !== SLOT.main) continue;
+      cloth++;
+      expect(offRamp(rgbToLab(Array.from(img.d.slice(i * 4, i * 4 + 3))))).toBeLessThan(1);
+    }
+    expect(cloth).toBeGreaterThan(200);
   });
 
   it('corruption drains colour toward unlight violet', () => {
@@ -407,6 +423,50 @@ describe("a sprite keeps the drawing's own pixels", () => {
     const mean = (v) => v.reduce((a, x) => a + x, 0) / v.length;
     expect(cloth.light.length).toBeGreaterThan(5);
     expect(mean(cloth.light)).toBeGreaterThan(mean(cloth.deep) + 8);
+  });
+
+  it('steps up the light and shade of cloth and steel, and leaves a face as drawn', () => {
+    // folds one pixel wide on the tunic, and a shaded cheek
+    const native = figureNative();
+    for (let y = 18; y < 40; y += 2) native.fillRect(14, y, 12, 1, [48, 78, 146, 255]);
+    native.fillRect(15, 14, 10, 2, [206, 156, 116, 255]);
+    const as = (more) => drawn(native, { ...recipe, colours: 999, ...more }).t.sprite;
+    const plain = as({ sharpen: 0 });
+    const crisp = as({});
+    expect(Array.from(crisp.slot)).toEqual(Array.from(plain.slot)); // no pixel added or lost
+
+    const lights = (sp, slot) => {
+      const L = [];
+      for (let i = 0; i < sp.w * sp.h; i++) if (sp.slot[i] === slot) L.push(sp.lab[i * 3]);
+      return L;
+    };
+    const spread = (L) => {
+      const mean = L.reduce((a, v) => a + v, 0) / L.length;
+      return Math.sqrt(L.reduce((a, v) => a + (v - mean) ** 2, 0) / L.length);
+    };
+    const [cloth, face] = [SLOT.main, SLOT.skin];
+    expect(spread(lights(crisp, cloth))).toBeGreaterThan(spread(lights(plain, cloth)) * 1.2);
+    expect(lights(plain, face).length).toBeGreaterThan(30);
+    expect(lights(crisp, face)).toEqual(lights(plain, face));
+  });
+
+  it('is painted in a few dozen colours at most, as a pixel artist would', () => {
+    const native = figureNative();
+    const rand = rng(5);
+    for (let y = 17; y < 61; y++)
+      for (let x = 14; x < 26; x++)
+        if (rand() < 0.6) {
+          const by = 0.7 + rand() * 0.6;
+          const c = native.get(x, y);
+          native.set(x, y, [...[0, 1, 2].map((k) => Math.min(255, Math.round(c[k] * by))), 255]);
+        }
+    const { sprite } = drawn(native, recipe).t;
+    const colours = new Set();
+    for (let i = 0; i < sprite.w * sprite.h; i++)
+      if (sprite.slot[i] && Number.isFinite(sprite.lab[i * 3]))
+        colours.add(Array.from(sprite.lab.slice(i * 3, i * 3 + 3)).join(','));
+    expect(colours.size).toBeGreaterThan(12);
+    expect(colours.size).toBeLessThanOrEqual(32);
   });
 
   it('gathers a drawing into a small palette without moving any colour far', () => {

@@ -61,7 +61,7 @@ portraits are the **PC-98 set**, so neither rebuilt set is loaded in normal play
 - **Traced sprites** (`tools/art/sprite-trace`, `docs/art-direction/sprites-v3/`): every
   class × faction, the lords and the bosses — 359 sprites × 4 idle frames at 128 px since
   2026-12-26 (96 px and six frames before; attack poses are cut while a battle runs) — are
-  trimmed and packed into two ≤ 2048 px atlas pages (`assets/sprites/traced/`, 0.72 MB of
+  trimmed and packed into two ≤ 2048 px atlas pages (`assets/sprites/traced/`, 0.61 MB of
   lossless WebP, **26.9 MB decoded**). Each
   sprite registers as its own texture whose frames borrow the page's `TextureSource`, so
   the pages are the only pixels in memory (no per-sprite canvases). The one exception is

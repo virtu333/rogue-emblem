@@ -16,7 +16,8 @@
 // traced sprite falls back to the next-best traced key, then to the classic class sprite
 // (BattleUnitVisuals).
 import bakedManifest from './TracedSpriteManifest.json';
-import { battlefieldTracedSpritesEnabled, SMOOTH, TRACED_PREFIX } from './battlefieldArtFlags.js';
+import { battlefieldTracedSpritesEnabled, TRACED_PREFIX } from './battlefieldArtFlags.js';
+import { followSpriteSampling, sampleSprite } from './spriteSampling.js';
 import { isPoseFrame, loadUnitPoses, releaseUnitPoses, warmUnitPoses } from './unitPoses.js';
 import { displayedPerson, portraitPeopleForClass } from '../engine/PortraitVariants.js';
 import { wornOutfitFor } from './lordOutfitArt.js';
@@ -178,8 +179,7 @@ export function prepareTracedSprites(scene) {
   if (!tracedSpritesEnabled()) return 0;
   let made = 0;
   manifest.pages.forEach((_, i) => {
-    if (scene.textures.exists(PAGE_PREFIX + i))
-      scene.textures.get(PAGE_PREFIX + i).setFilter?.(SMOOTH);
+    if (scene.textures.exists(PAGE_PREFIX + i)) sampleSprite(scene.textures.get(PAGE_PREFIX + i));
   });
   for (const [key, e] of Object.entries(manifest.sprites)) {
     const target = TRACED_PREFIX + key;
@@ -300,7 +300,7 @@ export function npcTexture(scene, key) {
     ctx.putImageData(pixels, 0, 0);
     const texture = scene.textures.create(target, canvas, canvas.width, canvas.height);
     if (!texture) return false;
-    texture.setFilter?.(SMOOTH);
+    sampleSprite(texture);
     ['__BASE', ...manifest.frames].forEach((name, i) => {
       const col = Math.max(0, i - 1);
       texture
@@ -321,7 +321,8 @@ export function idleFrameAt(time, phase = 0) {
 /**
  * Slow map-tempo idle for every traced unit graphic in a battle scene. Reduced motion
  * (the scene's own setting) holds the rest frame. Between frames it readies the units'
- * attack poses. Returns a stop function.
+ * attack poses, and it keeps their pixels hard-edged where the canvas has room for them
+ * (spriteSampling.js). Returns a stop function.
  */
 export function startTracedIdle(scene) {
   if (!tracedSpritesEnabled() || !scene?.time?.addEvent) return () => {};
@@ -353,8 +354,10 @@ export function startTracedIdle(scene) {
       warmUnitPoses(units, still ? STILL_SETS : undefined);
     },
   });
+  const stopSampling = followSpriteSampling(scene, manifest.density);
   const stop = () => {
     event.remove(false);
+    stopSampling();
     releaseUnitPoses();
   };
   scene.events?.once?.('shutdown', stop);

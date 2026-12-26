@@ -77,11 +77,4 @@ export function requestedTerrainRenderer(search) {
 }
 
 /** Every traced unit sprite's texture key starts with this (TracedSprites.js). */
-/**
- * Traced sprites are drawn smoothly: the board's zoom never lands on a whole number of
- * canvas px a texel, so nearest sampling (the game's default) would show some texels twice
- * and skip others, which reads as grain. Phaser.Textures.FilterMode.LINEAR.
- */
-export const SMOOTH = 0;
-
 export const TRACED_PREFIX = 'traced-';
