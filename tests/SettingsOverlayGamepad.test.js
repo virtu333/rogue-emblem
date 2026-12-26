@@ -105,6 +105,15 @@ describe('SettingsOverlay gamepad', () => {
     expect(settings.state.reduced).toBe(false);
   });
 
+  it('Sharp battles is on until the player turns it off', () => {
+    const { settings, root } = open();
+    const sharp = stepTo(root, saying('Sharp battles'));
+    expect(sharp.textContent).toBe('Sharp battles · On');
+    dispatchInputAction(InputAction.CONFIRM);
+    expect(settings.state.sharp).toBe(false);
+    expect(sharp.textContent).toBe('Sharp battles · Off');
+  });
+
   it('Atmosphere takes Full, Reduced or Off, and the chosen one is lit', () => {
     const { settings, root } = open();
     const group = root.querySelector('.re-seg[data-setting="atmosphere"]');

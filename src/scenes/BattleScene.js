@@ -678,9 +678,7 @@ export class BattleScene extends Phaser.Scene {
   create() {
     this._registerSceneShutdownCleanup();
     this._canvasDensity?.destroy();
-    this._canvasDensity = followCanvasDensity(this, {
-      lowEffects: () => this._effectsQuality() === 'low',
-    });
+    this._canvasDensity = followCanvasDensity(this);
     this._setupGamepadInput();
 
     // Determine deploy limits for this act (+ meta upgrade bonus): the act's limits are

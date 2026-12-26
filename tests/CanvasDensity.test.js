@@ -12,6 +12,8 @@ import {
   setCanvasDensity,
 } from '../src/utils/canvasDensity.js';
 import { gamePxPerCssPx } from '../src/utils/touchSlop.js';
+import { SettingsManager } from '../src/utils/SettingsManager.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -239,18 +241,38 @@ describe('a battle at the screen’s resolution', () => {
     battle.destroy();
   });
 
-  it('stays at the layout’s size on a software renderer and with low effects', () => {
+  it('stays at the layout’s size on a software renderer', () => {
     vi.stubGlobal('devicePixelRatio', 3);
-    const cpu = fakeGame({ gpu: 'ANGLE (Google, Vulkan 1.3 (SwiftShader Device))' });
-    followCanvasDensity(cpu.scene);
-    expect(cpu.canvas.width).toBe(640);
-    const weak = fakeGame();
-    let low = true;
-    const battle = followCanvasDensity(weak.scene, { lowEffects: () => low });
-    expect(weak.canvas.width).toBe(640);
-    expect(weak.canvas.style.imageRendering).toBe('pixelated');
-    low = false;
-    battle.refresh();
-    expect(weak.canvas.width).toBe(1280);
+    const { scene, canvas } = fakeGame({ gpu: 'ANGLE (Google, Vulkan 1.3 (SwiftShader Device))' });
+    followCanvasDensity(scene);
+    expect(canvas.width).toBe(640);
+  });
+
+  it('is on for a save from before the switch, and stays off once turned off', () => {
+    vi.stubGlobal('localStorage', createFakeStorage());
+    localStorage.setItem('emblem_rogue_settings', JSON.stringify({ musicVolume: 0.2 }));
+    expect(new SettingsManager().getSharpBattles()).toBe(true);
+    new SettingsManager().setSharpBattles(false);
+    expect(new SettingsManager().getSharpBattles()).toBe(false);
+  });
+
+  it('is the player’s to turn off, at once, by its own switch or by low effects', () => {
+    vi.stubGlobal('devicePixelRatio', 3);
+    vi.stubGlobal('localStorage', createFakeStorage());
+    const { scene, canvas } = fakeGame();
+    const settings = new SettingsManager();
+    scene.registry = { get: (key) => (key === 'settings' ? settings : null) };
+    const battle = followCanvasDensity(scene);
+    expect(canvas.width).toBe(1280);
+    settings.setSharpBattles(false);
+    expect([canvas.width, canvas.style.imageRendering]).toEqual([640, 'pixelated']);
+    settings.setSharpBattles(true);
+    expect(canvas.width).toBe(1280);
+    settings.setEffectsQuality('low');
+    expect(canvas.width).toBe(640);
+    // A battle that is over listens no more: the next screen's canvas is its own.
+    battle.destroy();
+    settings.setEffectsQuality('high');
+    expect(canvas.width).toBe(640);
   });
 });

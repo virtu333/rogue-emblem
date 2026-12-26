@@ -10,7 +10,8 @@
 // Phaser 3 dropped its own setting for this, so it is done at the last step, where the
 // renderer talks to WebGL: the viewport and the scissor it asks for are scaled when it
 // draws to the screen (or to a buffer that stands in for the screen: the atmosphere pass).
-// The canvas renderer, software WebGL and Effects quality "Low" keep the layout's size.
+// Settings -> Sharp battles turns it off. So does Effects quality "Low", and the canvas
+// renderer and software WebGL never use it.
 
 /** Device pixels per CSS pixel worth drawing: past two the eye gains little, the GPU pays. */
 export const MAX_DEVICE_RATIO = 2;
@@ -147,15 +148,21 @@ export function setCanvasDensity(game, density) {
 }
 
 /**
- * Draw `scene` at the screen's own resolution until `destroy()`: follows every resize, keeps
- * the scene's texts as sharp as the canvas, and hands the canvas back as it was.
+ * Draw `scene` at the screen's own resolution until `destroy()`: follows every resize and
+ * the player's settings, keeps the scene's texts as sharp as the canvas, and hands the
+ * canvas back as it was.
  */
-export function followCanvasDensity(scene, { lowEffects = () => false } = {}) {
+export function followCanvasDensity(scene) {
   const game = scene?.game;
   const scale = scene?.scale;
   if (!game?.renderer?.gl || !game.canvas || !scale?.on || !scene.events?.on)
     return { refresh() {}, destroy() {} };
   const software = drawsInSoftware(game.renderer.gl);
+  const settings = scene.registry?.get?.('settings');
+  const allowed = () =>
+    !software &&
+    settings?.getSharpBattles?.() !== false &&
+    settings?.getEffectsQuality?.() !== 'low';
   const smoothing = game.canvas.style.imageRendering;
   let density = 1;
   const sharpen = (object) => {
@@ -167,7 +174,7 @@ export function followCanvasDensity(scene, { lowEffects = () => false } = {}) {
     const pinned = pinnedDensity();
     let wanted = 1;
     if (typeof pinned === 'number') wanted = pinned;
-    else if (pinned === 'device' || !(software || lowEffects()))
+    else if (pinned === 'device' || allowed())
       wanted = densityFor({
         width: scale.width,
         height: scale.height,
@@ -183,12 +190,14 @@ export function followCanvasDensity(scene, { lowEffects = () => false } = {}) {
     if (density !== 1) sharpen(object);
   };
   scale.on('resize', refresh);
+  const unsubscribe = settings?.onChange?.(refresh);
   scene.events.on('addedtoscene', added);
   refresh();
   return {
     refresh,
     destroy() {
       scale.off('resize', refresh);
+      unsubscribe?.();
       scene.events?.off?.('addedtoscene', added);
       if (!game.renderer?.gl || !game.canvas) return;
       setCanvasDensity(game, 1);

@@ -1,6 +1,6 @@
 // rigPixels — the pixel work behind posed unit sprites (pure, no Phaser, no DOM).
 //
-// A traced map sprite ships as pictures: its rest pose and two attack poses. Every other
+// A traced map sprite ships as pictures: its rest pose and three more of its breath. Every
 // pose is cut from the rest pose's own pixels while the game runs, so a new pose costs no
 // art and every colour variant of a body (people, factions, outfits) poses alike. This
 // module takes a picture apart (outline, weapon, body) and puts a posed one together:

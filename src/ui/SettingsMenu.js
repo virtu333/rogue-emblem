@@ -268,6 +268,16 @@ export class SettingsMenu {
         },
       ).item,
     );
+    list.append(
+      switchRow(
+        'Sharp battles',
+        () => settings.getSharpBattles?.() !== false,
+        (value) => settings.setSharpBattles?.(value),
+        'Draws battles at your screen’s full detail. Turn it off to save battery. Low effects quality also turns it off.',
+        undefined,
+        'sharp-battles',
+      ).item,
+    );
     // Atmosphere: the battlefield's act mood (grade, vignette, night darkness, weather). Shows the
     // effective mode; while untouched it follows the device default.
     const effectiveAtmosphere = () =>

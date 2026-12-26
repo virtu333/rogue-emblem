@@ -43,7 +43,7 @@ const SCENARIOS = [
     key: 7,
   },
   // Traced map sprites (the battlefield default since 2026-09-25; the flag is a no-op kept
-  // so the file names stay stable): the lunge uses their windup and strike frames.
+  // so the file names stay stable): the lunge uses the poses cut from them (unitPoses.js).
   {
     id: 'sword_traced',
     map: 'river_crossing',
