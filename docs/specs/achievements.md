@@ -109,7 +109,7 @@ locked look), except the count.
 | Five Marks | See all 5 Marks (lifetime, 0/5) | Gold |
 | Perfect Year | A level-up that raises every stat | Silver |
 | Living Legend | One unit holds 5 Deeds at once | Gold |
-| Full Banner | All 7 lords in one run | Gold |
+| Full Banner | 6 lords in one army | Gold |
 | Lone Lord | Win an Act III+ battle with only your commander deployed | Gold |
 | Nobody Left Behind | Win a Nightfall or Black Sun run with no ally ever falling | Black Sun |
 | Every Deed | Earn every Deed at least once | Black Sun |
