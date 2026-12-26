@@ -34,7 +34,9 @@ import {
   checkLevelUpSkills,
   learnSkill,
   normalizeEquippedFirst,
+  addToInventory,
 } from './UnitManager.js';
+import { promotionGiftFor } from './SignatureWeapons.js';
 import { serializeUnit } from './UnitSerialization.js';
 import { lordRecruitChance } from './LordRecruitChance.js';
 import { VULNERARY_NAME, consumableTemplateFor } from './VulneraryRecipe.js';
@@ -297,6 +299,10 @@ export function createBossLordUnit(
     else unit.inventory.unshift(unit.weapon);
     normalizeEquippedFirst(unit);
   }
+
+  // A lord who joins promoted has had their promotion's gift (Sera's Threadlight).
+  const gift = promotionGiftFor(unit, { lords: [lordDef], weapons: allWeapons });
+  if (gift) addToInventory(unit, gift);
 
   // Give a Poultice: the catalog's, with the uses this run's Poultices have.
   const vulnerary = consumableTemplateFor(recruitContext?.consumables, VULNERARY_NAME, metaEffects);

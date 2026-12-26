@@ -59,6 +59,8 @@ import { applyCondition, isSilenced } from './StatusConditionSystem.js';
 import { damageUnit, damageUnitDetailed, healUnit, setUnitHP } from './UnitHealth.js';
 import { markHoldDisturbed } from './HoldDisturbance.js';
 import { applyBattleDebuff } from './BattleStatDeltas.js';
+import { bindWithThreads, THREAD_LABEL } from './ThreadBind.js';
+import { rollHit } from './HitRoll.js';
 import { applyTimedBuffEntry, resolveTimedBuffExpiry } from './TimedWeaponArtBuffs.js';
 import { getMarkDef, markProcs } from './MarkSystem.js';
 import { LANTERN, LANTERN_NAME, lanternReady, spendBattleBlessing } from './BattleBlessings.js';
@@ -636,11 +638,14 @@ function* setHp(step, sourceUnit, targetUnit) {
  * takes its blow(s) first, then each one the blows dropped falls, in area order. So a
  * death's own effects (a Deathburst) can never change another victim's blow, and the
  * preview, which is the first phase, is exact. Each victim hit leaves one credit.
+ *
+ * An area with a `hitRoll` (Threadbind) rolls every victim first, in area order, on the
+ * battle's stream: a miss takes nothing. One that `binds` holds each foe it caught.
  */
 export function* areaDamage(step, sourceUnit, primary, world, result = null, held = new Set()) {
   if (!sourceUnit || !step?.area) return;
   if (step.requiresLiveSource !== false && sourceUnit.currentHP <= 0) return;
-  const plan = planAreaBlows({
+  const planned = planAreaBlows({
     source: sourceUnit,
     primary,
     center: step.center ?? null,
@@ -649,11 +654,21 @@ export function* areaDamage(step, sourceUnit, primary, world, result = null, hel
     world,
     strikeMods: step.strikeMods,
   });
+  // Every roll is taken before the first blow lands, so no blow's own effect can move one.
+  const missed = new Set(
+    planned.filter(({ hit }) => hit !== undefined && !rollHit(hit)).map(({ unit }) => unit),
+  );
+  const plan = planned.filter(({ unit }) => !missed.has(unit));
+  for (const unit of missed) yield { kind: 'miss', unit };
   if (plan.length <= 0) return;
   const blows = Math.max(0, Math.trunc(Number(step.blows) || 0));
   const floor = step.area.nonLethal ? 1 : 0;
-  const label = step.area.shape === 'line' ? 'Pierce' : 'Splash';
-  const tone = step.area.shape === 'line' ? 'pierce' : 'splash';
+  const binds = step.area.binds ?? null;
+  const [label, tone] = binds
+    ? [THREAD_LABEL, 'splash']
+    : step.area.shape === 'line'
+      ? ['Pierce', 'pierce']
+      : ['Splash', 'splash'];
   const dealt = new Map(plan.map(({ unit }) => [unit, { hpBefore: unit.currentHP, damage: 0 }]));
 
   // A victim whose Revival Stone broke is struck no more by this art: one bar per blow
@@ -686,6 +701,16 @@ export function* areaDamage(step, sourceUnit, primary, world, result = null, hel
       if (bannerHeld) yield { kind: 'banner', unit };
     }
   }
+
+  // Threadbind holds each foe it caught, and leaves its blow burning (engine/ThreadBind.js).
+  if (binds)
+    for (const { unit, damage } of plan) {
+      if (unit.currentHP <= 0 || unit.warded === true) continue;
+      if (bindWithThreads(unit, { phases: binds.phases, burn: damage })) {
+        // The threads round it say what holds it: no vines, no word over every foe caught.
+        yield { kind: 'status', unit, status: 'root', threads: true };
+      } else yield { kind: 'hint', unit, text: 'Immune!', tone: 'good' };
+    }
 
   // Who the blows themselves killed is settled before anyone falls: a fall's own effects
   // (a Deathburst finishing a survivor) are that unit's to remove, never ours again.

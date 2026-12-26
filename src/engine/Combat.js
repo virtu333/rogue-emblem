@@ -1194,6 +1194,35 @@ function strikeHitAndCrit(
   };
 }
 
+/**
+ * The Hit an area art's blow is rolled at against one victim (an area with a `hitRoll`,
+ * docs/specs/threadbind.md): the user's ordinary Hit with `weapon`, weapon triangle, the
+ * victim's Avoid and terrain included, less `penalty`. There is no combat, so it reads flat
+ * mods only (`strikeMods`, `targetMods`), as the blow's damage does.
+ */
+export function areaStrikeHit(
+  striker,
+  weapon,
+  target,
+  terrain,
+  { strikeMods = null, targetMods = null, penalty = 0 } = {},
+) {
+  const triangle =
+    target?.weapon && !strikeMods?.ignoreWeaponTriangle
+      ? getWeaponTriangleBonus(weapon, target.weapon, striker.weaponRank)
+      : NO_TRIANGLE;
+  const { hit } = strikeHitAndCrit(
+    striker,
+    weapon,
+    target,
+    terrain,
+    triangle,
+    strikeMods,
+    targetMods,
+  );
+  return clampHit(hit - penalty);
+}
+
 // A counter's damage is worked out as if a warded attacker had no ward: rollStrike turns the
 // blow aside, and the AI weighs a warded Voice's targets by these numbers.
 const COUNTER_STRIKE = Object.freeze({ isInitiating: false, ignoreWard: true });

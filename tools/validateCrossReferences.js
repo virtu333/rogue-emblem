@@ -186,6 +186,14 @@ export function validateCrossReferences(datasets = null) {
         `lords.json:${lord?.name}.promotedClass references unknown class "${lord?.promotedClass}"`,
       );
     }
+    // A promotion's gift is that lord's own personal weapon, never another's or a drop.
+    if (
+      lord?.promotionGift !== undefined &&
+      weapons.find((w) => w?.name === lord.promotionGift)?.signatureOf !== lord.name
+    )
+      errors.push(
+        `lords.json:${lord.name}.promotionGift "${lord.promotionGift}" is not their personal weapon`,
+      );
   }
 
   // Personal weapons (signatureOf): one per lord, a type the lord starts able to
@@ -428,6 +436,12 @@ export function validateCrossReferences(datasets = null) {
       errors.push(`${where}.area ${area.shape} reads the target: it can't be chosen_center`);
     if (area.leap !== undefined && (!chosenCenter || area.shape !== 'around_attacker'))
       errors.push(`${where}.area.leap needs a chosen_center around_attacker area`);
+    // Threadbind's keys (docs/specs/threadbind.md) read an aimed tile, and its hold needs a
+    // foe left standing.
+    if ((area.hitRoll !== undefined || area.binds !== undefined) && !chosenCenter)
+      errors.push(`${where}.area hitRoll/binds only apply to chosen_center arts`);
+    if (area.binds !== undefined && area.nonLethal !== true)
+      errors.push(`${where}.area.binds needs nonLethal: its burn never kills`);
     if (chosenCenter) {
       if (area.shape !== 'radius' && !(area.leap === true && area.shape === 'around_attacker'))
         errors.push(`${where} is chosen_center: its area must be a radius (or a leap)`);

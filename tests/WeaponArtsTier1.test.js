@@ -26,9 +26,9 @@ describe('Tier 1 Weapon Arts Expansion', () => {
   // 83, plus the four area arts of docs/specs/aoe-weapon-arts.md (Sweeping Cleave, Skewer,
   // Benediction, Battering Ram), plus Lunar Brace and Override (docs/specs/phase3.md 3F).
   // Plus Hermit's Bow's Fan Shot (docs/specs/legendary-arts-rework.md §2), Daybreak's
-  // Dawnwave (docs/specs/epic-weapons.md) and Toppling Blow.
-  it('has exactly 93 arts', () => {
-    expect(allArts.length).toBe(93);
+  // Dawnwave (docs/specs/epic-weapons.md) and Toppling Blow. Plus Threadlight's Threadbind.
+  it('has exactly 94 arts', () => {
+    expect(allArts.length).toBe(94);
   });
 
   it('all art IDs are unique', () => {
@@ -62,7 +62,7 @@ describe('Tier 1 Weapon Arts Expansion', () => {
     });
 
     it('steel tier has correct count', () => {
-      expect(steelArts.length).toBe(23); // + Sweeping Cleave, Skewer, Lunar Brace, Toppling Blow; - five debuff arts to Iron
+      expect(steelArts.length).toBe(24); // + Threadbind, Sweeping Cleave, Skewer, Lunar Brace, Toppling Blow; - five debuff arts to Iron
     });
 
     it('silver tier has correct count', () => {
@@ -342,8 +342,8 @@ describe('Tier 1 Weapon Arts Expansion', () => {
       expect(allArts.filter((a) => a.tierAffinity === 'Iron' && !a.legacy).length).toBe(22);
     });
 
-    it('active Steel pool has 21 arts (23 minus 2 legacy)', () => {
-      expect(allArts.filter((a) => a.tierAffinity === 'Steel' && !a.legacy).length).toBe(21);
+    it('active Steel pool has 22 arts (24 minus 2 legacy)', () => {
+      expect(allArts.filter((a) => a.tierAffinity === 'Steel' && !a.legacy).length).toBe(22);
     });
   });
 

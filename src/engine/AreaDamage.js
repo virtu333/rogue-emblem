@@ -7,8 +7,13 @@
 // terrain, weapon-triangle matchup and weapon stat bonuses. It always lands, never crits,
 // strike skills never trigger on it, and its effectiveness stops at 3× (only the primary
 // target of a combat can reach the 5× cap).
+//
+// Threadbind (docs/specs/threadbind.md) differs twice: its blow is a share of its user's stat
+// that no defence lowers (`damage.kind: 'stat_share'`), and each victim is rolled for
+// (`area.hitRoll`). The planner names the Hit; only execution rolls it.
 
-import { strikeDamage } from './Combat.js';
+import { areaStrikeHit, strikeDamage } from './Combat.js';
+import { getFootprint } from './EntitySystem.js';
 import { areaTilesFor, unitEntriesOnTiles } from './AreaShapes.js';
 import { timedBuffCombatMods } from './TimedWeaponArtBuffs.js';
 
@@ -47,6 +52,12 @@ export function areaBlowDamage(
   const share = Number.isFinite(tileMultiplier) && tileMultiplier >= 0 ? tileMultiplier : 1;
   if (damage.kind === 'fixed')
     return Math.max(0, Math.floor((Math.trunc(damage.amount) || 0) * share));
+  if (damage.kind === 'stat_share') {
+    // A warded Voice (engine/Vigil.js) turns it aside, as any blow.
+    if (victim.warded === true) return 0;
+    const stat = Math.max(0, Number(source.stats?.[damage.stat]) || 0);
+    return Math.max(1, Math.floor((stat / damage.divisor) * share));
+  }
   const buffs = timedBuffCombatMods(victim);
   const terrain = world?.getTerrainAt?.(victim.col, victim.row) ?? null;
   let blow = strikeDamage(
@@ -64,6 +75,26 @@ export function areaBlowDamage(
   if (blow > 0 && multiHit?.damageMultiplier > 0 && multiHit.damageMultiplier < 1)
     blow = Math.max(1, Math.floor(blow * multiHit.damageMultiplier));
   return Math.max(0, Math.floor(blow * (Number(damage.multiplier) || 0) * share));
+}
+
+/**
+ * The Hit `area`'s blow is rolled at against `victim`, or null when the art always lands: the
+ * user's own on the aimed tile, `besidePenalty` less on every other. A body the center touches
+ * (the Entity's 3x3) counts as standing on it.
+ */
+export function areaBlowHit(source, victim, area, center, strikeMods, world, weapon) {
+  if (!area?.hitRoll || !source || !victim) return null;
+  const aimed =
+    Boolean(center) &&
+    getFootprint(victim).some((t) => t.col === center.col && t.row === center.row);
+  const { avoidBonus = 0 } = timedBuffCombatMods(victim) || {};
+  return areaStrikeHit(
+    source,
+    weapon || source.weapon,
+    victim,
+    world?.getTerrainAt?.(victim.col, victim.row) ?? null,
+    { strikeMods, targetMods: { avoidBonus }, penalty: aimed ? 0 : area.hitRoll.besidePenalty },
+  );
 }
 
 function lowestHpPctFirst(a, b) {
@@ -114,7 +145,8 @@ export function areaVictimEntries({
  * @param {object} p.world        { cols, rows, getMoveCost, getTerrainAt? }
  * @param {object|null} p.strikeMods the attacker's merged combat mods
  * @param {object|null} [p.weapon]  the weapon the art strikes with (default: equipped)
- * @returns {{ unit: object, damage: number }[]} in area order
+ * @returns {{ unit: object, damage: number, hit?: number }[]} in area order; `hit` (the Hit
+ *   the blow is rolled at) only for an area that rolls
  */
 export function planAreaBlows({
   source,
@@ -142,5 +174,8 @@ export function planAreaBlows({
       weapon || source.weapon,
       Number.isFinite(tile?.multiplier) ? tile.multiplier : 1,
     ),
+    ...(area.hitRoll
+      ? { hit: areaBlowHit(source, unit, area, center, strikeMods, world, weapon) }
+      : {}),
   }));
 }

@@ -69,7 +69,12 @@ test('upright: aim by the drawn board, fire, and the centre stays in game coordi
   await tapTile(page, 6, 5);
   await expect.poll(async () => (await read(page)).locked).toEqual({ col: 6, row: 5 });
   const before = await read(page);
-  await rail.getByRole('button', { name: /Fire Stormcall/ }).tap();
+  // Fire says who it reaches under its name, so it has the rail's whole width and is not cut.
+  const fire = rail.getByRole('button', { name: /Fire Stormcall/ });
+  const [button, room] = [await fire.boundingBox(), await rail.boundingBox()];
+  expect(button.width).toBeGreaterThan(room.width * 0.9);
+  expect(button.height).toBeLessThan(110);
+  await fire.tap();
   await expect
     .poll(async () => (await read(page)).battleState, { timeout: 15_000 })
     .toBe('PLAYER_IDLE');

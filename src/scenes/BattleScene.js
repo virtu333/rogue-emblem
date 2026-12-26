@@ -277,6 +277,7 @@ import { UnitDetailOverlay } from '../ui/UnitDetailOverlay.js';
 import { DialogueOverlay } from '../ui/DialogueOverlay.js';
 import { DangerZoneOverlay, nextDangerMode } from '../ui/DangerZoneOverlay.js';
 import { computeDangerTiles } from '../engine/ThreatForecast.js';
+import { processThreadBurns } from '../ui/ThreadbindController.js';
 import { ThreatSightController } from '../ui/ThreatSightController.js';
 import { GuidanceController } from '../ui/GuidanceController.js';
 import {
@@ -454,7 +455,7 @@ import { createStatusBadge, STATUS_BADGE_SPACING } from '../ui/StatusBadges.js';
 import { BossPresenceController } from '../ui/BossPresenceController.js';
 import { battleOpensOnBossCard, noticeTone, shouldShowFelled } from '../ui/ceremonyContent.js';
 import { ProcBannerController } from '../ui/ProcBannerController.js';
-import { presentAreaBlow } from '../ui/areaArtCast.js';
+import { presentAreaBlow, presentAreaMiss } from '../ui/areaArtCast.js';
 import {
   splitStrikeActivations,
   withArtActivation,
@@ -8677,12 +8678,16 @@ export class BattleScene extends Phaser.Scene {
       case 'banner':
         this._bannerHoldFx().playHold(unit);
         break;
+      case 'miss':
+        presentAreaMiss(this, unit);
+        break;
       case 'poison':
         await this.showPoisonDamage(unit, beat.amount);
         break;
       case 'status': {
         const pos = this.grid.gridToPixel(unit.col, unit.row);
         this._addConditionIcon(unit, beat.status);
+        if (beat.threads) break;
         (this._combatFx ||= new CombatFxController(this)).playStatus(pos.x, pos.y, beat.status);
         break;
       }
@@ -9889,6 +9894,8 @@ export class BattleScene extends Phaser.Scene {
 
     // 0b. Acid tick damage (non-lethal, maxHP-scaled)
     await this._processAcidTicks(units, isCurrent);
+    if (!isCurrentBattleSession(this, session)) return;
+    await processThreadBurns(this, units, isCurrent);
     if (!isCurrentBattleSession(this, session)) return;
     if (!isCurrent()) return;
 

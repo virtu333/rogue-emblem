@@ -4,7 +4,8 @@
 // here can show a unit the fog hides.
 //
 //   footprint  a soft tint on every tile the area covers (pure geometry and terrain)
-//   victims    a ring on each known foe it reaches; with numbers, "-8", "KO" or "BREAKS"
+//   victims    a ring on each known foe it reaches; with numbers, "-8", "KO" or "BREAKS",
+//              and its hit chance under it for an art that rolls for each foe (Threadbind)
 //   heals      "+8" on each ally a heal reaches
 //   push       a line to where a ram leaves its target, and a crash mark; Override's
 //              line to where it drives each foe back
@@ -15,6 +16,7 @@
 
 import { TILE_SIZE } from '../utils/constants.js';
 import { getFootprint } from '../engine/EntitySystem.js';
+import { hitChancePercent } from '../engine/HitRoll.js';
 import { UI_DEPTHS } from '../utils/uiDepths.js';
 import { UI_HEX, UI_PALETTE } from '../utils/uiStyles.js';
 import { withPresentationRandom } from '../utils/presentationRandom.js';
@@ -90,9 +92,9 @@ export class AreaPreviewController {
       this.objects.push(g);
     });
     if (!numbers) return;
-    const chip = (unit, text, color) => {
+    const chip = (unit, text, color, dy = 0) => {
       const { x, y } = scene.grid.gridToPixel(unit.col, unit.row);
-      const label = presentationText(scene, x, y - half + 6, text, {
+      const label = presentationText(scene, x, y - half + 6 + dy, text, {
         fontFamily: 'monospace',
         fontSize: '10px',
         fontStyle: 'bold',
@@ -103,8 +105,12 @@ export class AreaPreviewController {
       label.setOrigin?.(0.5)?.setDepth?.(UI_DEPTHS.AREA_PREVIEW_CHIP);
       this.objects.push(label);
     };
-    for (const v of preview.victims || [])
+    for (const v of preview.victims || []) {
       chip(v.unit, v.kills ? 'KO' : v.breaks ? 'BREAKS' : `-${v.damage}`, UI_PALETTE.warn);
+      // Threadbind rolls for each foe: its chance at the foot of the tile.
+      if (v.hit !== undefined)
+        chip(v.unit, `${hitChancePercent(v.hit)}%`, UI_PALETTE.text, TILE_SIZE - 12);
+    }
     for (const h of preview.heals || [])
       if (h.amount > 0) chip(h.unit, `+${h.amount}`, UI_PALETTE.good);
     if (preview.push?.crash && preview.push.obstacle)

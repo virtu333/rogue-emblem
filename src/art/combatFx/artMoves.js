@@ -230,6 +230,7 @@ export const ART_FAMILY = Object.freeze(
       'magic_starless_flame',
       'magic_aegis_bolt',
       'light_sanctuary',
+      'light_threadbind',
       'light_dawns_judgment',
       'light_benediction',
       'legend_divine_flare',

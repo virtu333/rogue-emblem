@@ -1,7 +1,8 @@
 // AreaStrike — a chosen-center weapon art (docs/specs/aoe-weapon-arts.md §6): the user
 // picks a tile within range and every foe in the blast takes the art's own blow. There is
-// no combat: no hit roll, no crit, no counter. Pure, no RNG; the scene and the harness
-// drive the same generator (presentation and the art's cost are the owner's).
+// no combat: no crit, no counter, and no hit roll but for an art whose area asks for one
+// (Threadbind: PostCombatEffects.areaDamage rolls it on the battle's stream). The scene and the
+// harness drive the same generator (presentation and the art's cost are the owner's).
 //
 // A leap (`area.leap`, Doomblade's Lionheart Thrust: docs/specs/legendary-arts-rework.md §5) aims
 // the tile its user lands on: a tile the user can stand on, free as far as the caller knows

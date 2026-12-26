@@ -112,6 +112,7 @@ import {
   removeCondition,
   resolveStatusStaff,
 } from '../../src/engine/StatusConditionSystem.js';
+import { burnThreads } from '../../src/engine/ThreadBind.js';
 import { applyEnemySpawnGear, applySpawnLoadout } from '../../src/engine/EnemySpawnGear.js';
 import { applyHoldSpawn } from '../../src/engine/HoldActivation.js';
 import { crumbleFor, isNecromancer } from '../../src/engine/Necromancy.js';
@@ -1361,6 +1362,8 @@ export class HeadlessBattle {
       if (!unit || unit.currentHP <= 0 || !isAcidPoisoned(unit)) continue;
       damageUnit(unit, computeAcidDamage(unit.stats?.HP), { floor: 1, disturbs: false });
     }
+    // 0c. Threadbind's burn, as ui/ThreadbindController.processThreadBurns.
+    for (const unit of units) burnThreads(unit);
     // 1. Skills
     const skillEffects = getTurnStartEffects(
       units,

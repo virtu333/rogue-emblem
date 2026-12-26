@@ -219,7 +219,7 @@ export function promotionPathContent(
   let grantsLost = [];
   try {
     const oldTypes = new Set((unit.proficiencies || []).map((p) => p.type));
-    const weapons = getClassChangeWeaponGrants(projected, oldTypes, gameData);
+    const weapons = getClassChangeWeaponGrants(projected, oldTypes, gameData, run || churchRun);
     grants = weapons.map((w) => w.name);
     // A full bag takes the first grants in order; the rest go to the convoy while it has
     // room, and only past that are lost (promotion still happens).

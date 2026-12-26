@@ -49,6 +49,7 @@ import { buildDissolve, paintDissolve, pickMotes } from '../art/combatFx/deathDi
 import { FxMotePool } from './FxMotePool.js';
 import { ScreenShakeController } from './ScreenShakeController.js';
 import { restUnitTint } from './UnitRestAppearance.js';
+import { unitPoints } from './unitPoints.js';
 import { CombatStances, ART_STREAK } from './CombatStances.js';
 import { ArtMoves } from './ArtMoves.js';
 import { isPoseFrame } from './unitPoses.js';
@@ -101,22 +102,6 @@ export function staticFrameIndex(anim) {
   if (!anim) return 0;
   if (anim.role === 'impact' || anim.role === 'signature' || anim.frames <= 1) return 0;
   return Math.min(anim.frames - 1, Math.max(1, Math.floor(anim.frames / 3)));
-}
-
-/** Where effects land on a unit: its body (a little above the tile centre) and feet. */
-export function unitPoints(unit) {
-  const g = unit?.graphic;
-  if (!g) return null;
-  const x = g._fxHomeX ?? g.x;
-  const y = g._fxHomeY ?? g.y;
-  const tall = (g.displayHeight || 32) > 40;
-  const entity = unit?.isEntity === true;
-  return {
-    x,
-    y,
-    body: { x, y: entity ? y : y - (tall ? 6 : 1) },
-    feet: { x, y: entity ? y + 40 : y + (tall ? 13 : 12) },
-  };
 }
 
 /** A unit's body point, or a plain {x, y} point as given. */

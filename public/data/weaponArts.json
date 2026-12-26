@@ -2757,6 +2757,32 @@
       "noFollowUp": true
     },
     {
+      "id": "light_threadbind",
+      "name": "Threadbind",
+      "weaponType": "Light",
+      "allowedTypes": ["Light"],
+      "tierAffinity": "Steel",
+      "unlockAct": "act1",
+      "requiredRank": "Mast",
+      "hpCost": 6,
+      "perMapLimit": 2,
+      "targeting": "chosen_center",
+      "area": {
+        "shape": "radius",
+        "radius": 1,
+        "centerRange": "weapon",
+        "damage": { "kind": "stat_share", "stat": "MAG", "divisor": 3 },
+        "nonLethal": true,
+        "hitRoll": { "besidePenalty": 50 },
+        "binds": { "phases": 1 }
+      },
+      "description": "Gold threads leave her hand and pull tight. What they hold, they burn.",
+      "allowedFactions": ["player"],
+      "legendaryWeaponIds": ["Threadlight"],
+      "combatMods": { "activated": [{ "id": "weapon_art", "name": "Threadbind" }] },
+      "noFollowUp": true
+    },
+    {
       "id": "light_benediction",
       "name": "Benediction",
       "weaponType": "Light",

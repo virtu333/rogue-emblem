@@ -289,15 +289,18 @@ export class ArtMoves {
 
   /**
    * An art aimed at the ground (Starfall Volley, Stormcall): the user looses it and it comes
-   * down on every tile of the blast. Awaited until the blows are due.
+   * down on every tile of the blast. Awaited until the blows are due. An art drawn by hands of
+   * its own (Threadbind) passes `draw`, awaited in place of what would fall.
    */
-  async cast(unit, art, weaponFamily, { center, tiles, seed = 0, bow = false, onSound = null }) {
+  async cast(unit, art, weaponFamily, options) {
+    const { center, tiles, seed = 0, bow = false, onSound = null, draw = null } = options;
     const fx = this.fx;
     const family = artFamilyFor(art, { ranged: true, bow });
     if (!unit?.graphic || !fx._live()) return;
     if (fx._reduced() || fx._speed() === 'instant') {
       onSound?.();
-      this._ground(family, center, weaponFamily);
+      if (draw) await draw();
+      else this._ground(family, center, weaponFamily);
       return;
     }
     const epoch = fx.epoch;
@@ -305,7 +308,8 @@ export class ArtMoves {
     await this.approach(family, unit, mark, { ms: ART_MOVES[family].ms, onSound });
     if (fx.stale(epoch)) return;
     // With effects set low nothing is seen to fall: straight to the blows.
-    if (family === 'volley' && !fx._low())
+    if (draw) await draw();
+    else if (family === 'volley' && !fx._low())
       await this.rain(unit, center, { ms: ART_MOVES.volley.rain.ms, seed, tiles });
     else {
       const rand = fxRandom(seed);

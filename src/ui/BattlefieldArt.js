@@ -25,6 +25,7 @@
 
 import { attachRangeDressing } from './RangeDressing.js';
 import { attachHpBarDressing } from './HpBarDressing.js';
+import { attachThreadbind } from './ThreadbindController.js';
 import { attachUnitShadows } from './UnitShadows.js';
 import { attachBoardFrame, boardRect } from './BoardFrame.js';
 import { collectShimmer, shimmerFrame } from '../art/terrain/shimmer.js';
@@ -523,6 +524,7 @@ export function paintBattlefieldTerrain(scene, grid, options = {}) {
     attachBoardFrame(scene, grid);
     attachHpBarDressing(scene);
     attachUnitShadows(scene);
+    attachThreadbind(scene);
   }
   if (!battlefieldTerrainArtEnabled()) return null;
   if (typeof document === 'undefined' || !grid?.tiles?.length || !scene?.textures?.addCanvas)

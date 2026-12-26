@@ -18,6 +18,7 @@ import { applyPromotionOath } from './DeedSystem.js';
 import { consumableSource, spendConsumableUse } from './RosterInventory.js';
 import { classChangeItemBlock } from './TwistedBoons.js';
 import { stripItemNameSuffix } from '../utils/itemNames.js';
+import { promotionGiftFor } from './SignatureWeapons.js';
 import { INVENTORY_MAX } from '../utils/constants.js';
 
 export function rosterClassChangeBlock(run, unit, item, gameData) {
@@ -59,17 +60,21 @@ export function applyRosterClassChange(run, unit, item, target, gameData) {
 // Shared with previews: return catalog entries only, without creating UIDs or
 // consuming RNG. One rule for promotion, reclass and a lord's promotion alike: the
 // Iron weapon of each weapon type the class change newly opens, never one for a type
-// already wielded (a lord's `promotionWeapons` also lists types the class already had).
-export function getClassChangeWeaponGrants(unit, oldTypes, gameData) {
+// already wielded (a lord's `promotionWeapons` also lists types the class already had). Sera's
+// promotion brings her personal weapon too, first, unless the army has it (promotionGiftFor;
+// `run` lets it look past her own bag).
+export function getClassChangeWeaponGrants(unit, oldTypes, gameData, run = null) {
   const types = unit.proficiencies.filter((p) => !oldTypes.has(p.type)).map((p) => p.type);
   const names = new Set(unit.inventory.map((w) => stripItemNameSuffix(w.name)));
-  return [...new Set(types)]
+  const gift = promotionGiftFor(unit, gameData, run);
+  const starters = [...new Set(types)]
     .map((type) => gameData.weapons.find((w) => w.type === type && w.tier === 'Iron'))
     .filter((w) => {
       if (!w || names.has(w.name)) return false;
       names.add(w.name);
       return true;
     });
+  return gift ? [gift, ...starters] : starters;
 }
 /**
  * Where each class-change grant would land, without changing anything: the bag while it has
@@ -143,7 +148,7 @@ function promote(run, unit, item, promotedClassData, gameData) {
   const grants = grantClassChangeWeapons(
     run,
     unit,
-    getClassChangeWeaponGrants(unit, oldTypes, gameData),
+    getClassChangeWeaponGrants(unit, oldTypes, gameData, run),
     { equip: false },
   );
   notices.push(...classChangeGrantNotices(grants));
@@ -176,7 +181,7 @@ function reclass(run, unit, sealItem, newClassData, gameData) {
   const grants = grantClassChangeWeapons(
     run,
     unit,
-    getClassChangeWeaponGrants(unit, oldTypes, gameData),
+    getClassChangeWeaponGrants(unit, oldTypes, gameData, run),
     { equip: false },
   );
   notices.push(...classChangeGrantNotices(grants));

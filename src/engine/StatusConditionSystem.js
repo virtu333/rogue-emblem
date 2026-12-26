@@ -17,7 +17,9 @@ export function applyCondition(unit, conditionId, turnsRemaining, options = {}) 
   // the headless harness all apply conditions through here.
   if (isStatusImmune(unit)) return false;
   if (!Array.isArray(unit._conditions)) unit._conditions = [];
-  // Don't stack — replace existing condition of same type
+  // Don't stack — replace existing condition of same type. A burn the old one carried
+  // (Threadbind's, engine/ThreadBind.js) stays: a fresh root never puts it out.
+  const burn = options.burn ?? unit._conditions.find((c) => c.id === conditionId)?.burn;
   unit._conditions = unit._conditions.filter((c) => c.id !== conditionId);
   const condition = { id: conditionId, turnsRemaining: turnsRemaining ?? config.maxTurns };
   // Per-instance recovery override (weapon arts inflict deterministic durations;
@@ -25,6 +27,7 @@ export function applyCondition(unit, conditionId, turnsRemaining, options = {}) 
   if (typeof options.recoveryChance === 'number') {
     condition.recoveryChance = Math.max(0, Math.min(1, options.recoveryChance));
   }
+  if (burn) condition.burn = burn;
   unit._conditions.push(condition);
   // A holder hexed wakes its pack, even once cured; acid from its own ground does not.
   if (options.disturbs !== false) markHoldDisturbed(unit, 'status');

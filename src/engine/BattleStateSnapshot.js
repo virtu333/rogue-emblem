@@ -314,7 +314,12 @@ export function validateBattleState(state) {
                 record(condition) &&
                 text(condition.id) &&
                 integer(condition.turnsRemaining) &&
-                optional(condition, 'recoveryChance', (v) => nonnegative(v) && v <= 1),
+                optional(condition, 'recoveryChance', (v) => nonnegative(v) && v <= 1) &&
+                optional(
+                  condition,
+                  'burn', // Threadbind's (engine/ThreadBind.js)
+                  (v) => record(v) && integer(v.amount) && integer(v.turns),
+                ),
             ),
           )
         )

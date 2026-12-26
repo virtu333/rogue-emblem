@@ -16,7 +16,8 @@
  * Presentation only: never reads or writes RNG, never changes the outcome.
  */
 import { battleSpeed } from '../utils/combatTiming.js';
-import { CombatFxController, unitPoints } from './CombatFxController.js';
+import { CombatFxController } from './CombatFxController.js';
+import { unitPoints } from './unitPoints.js';
 import { fxFamilyForWeapon, fxFamilyIdForWeapon } from '../art/combatFx/fxFamilies.js';
 import { planStrike, fxSeed } from '../art/combatFx/strikePlan.js';
 import { ART_MOVES, artFamilyFor } from '../art/combatFx/artMoves.js';

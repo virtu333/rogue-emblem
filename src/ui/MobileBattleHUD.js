@@ -1652,18 +1652,21 @@ export class MobileBattleHUD {
       // The prompt is registered under the aiming state, not a unit menu (menuButton's
       // guard), so its rows act only while that same prompt is up.
       const menu = this.menu;
-      const list = el('div', 'mb-actions');
-      for (const item of menu.items)
-        list.append(
-          this.button(
-            item.label,
-            () => {
-              if (this.menu !== menu || s.battleState !== 'SELECTING_AREA_CENTER') return;
-              item.onActivate();
-            },
-            item.id === 'area:fire' ? 'mb-primary' : '',
-          ),
+      const list = el('div', 'mb-actions mb-area-prompt');
+      for (const item of menu.items) {
+        const button = this.button(
+          item.label,
+          () => {
+            if (this.menu !== menu || s.battleState !== 'SELECTING_AREA_CENTER') return;
+            item.onActivate();
+          },
+          item.id === 'area:fire' ? 'mb-primary' : '',
         );
+        // Who it reaches and what it does under the name; the upright rail gives each its width.
+        if (item.description) button.append(el('small', 'mb-item-summary', item.description));
+        button.dataset.span = 6;
+        list.append(button);
+      }
       this.body.append(list);
       return;
     }

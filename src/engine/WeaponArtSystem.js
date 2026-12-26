@@ -290,12 +290,16 @@ function normalizeAreaRows(rows) {
  * has none or it is malformed:
  *   { shape: 'radius'|'line'|'around_attacker'|'cone'|'arc', radius, length, rows, width,
  *     leap, pick: 'all'|'lowest_hp_pct', maxTargets,
- *     damage: { kind: 'scaled', multiplier } | { kind: 'fixed', amount },
- *     strikes: 'once'|'each_landed', nonLethal, centerRange, drainPercent }
+ *     damage: { kind: 'scaled', multiplier } | { kind: 'fixed', amount }
+ *       | { kind: 'stat_share', stat, divisor },
+ *     strikes: 'once'|'each_landed', nonLethal, centerRange, drainPercent, hitRoll, binds }
  * `drainPercent` heals the user that share of the damage its blows deal. A `cone` has
  * `rows` (each `{ width, multiplier }`, docs/specs/legendary-arts-rework.md §1), an `arc` a
  * `width` (steps each way round the target's ring, §2); `leap` (§5) makes a chosen-center
- * art's center the tile its user lands on before an `around_attacker` blast.
+ * art's center the tile its user lands on before an `around_attacker` blast. `hitRoll` and
+ * `binds` are Threadbind's (docs/specs/threadbind.md): each victim is rolled for, at
+ * `besidePenalty` less Hit off the center, and one it catches is held for `binds.phases` of
+ * its own phases, taking the blow again as each begins (engine/ThreadBind.js).
  */
 export function normalizeWeaponArtArea(area) {
   if (!area || typeof area !== 'object' || Array.isArray(area)) return null;
@@ -319,10 +323,15 @@ export function normalizeWeaponArtArea(area) {
   } else if (kind === 'scaled') {
     const multiplier = toFiniteNumber(rawDamage.multiplier, 0);
     if (multiplier > 0) damage = { kind, multiplier };
+  } else if (kind === 'stat_share') {
+    const stat = toNonEmptyString(rawDamage.stat)?.toUpperCase();
+    const divisor = Math.trunc(toFiniteNumber(rawDamage.divisor, 0));
+    if ((stat === 'STR' || stat === 'MAG') && divisor > 0) damage = { kind, stat, divisor };
   }
   if (!damage) return null;
 
   const maxTargets = Math.trunc(toFiniteNumber(area.maxTargets, 0));
+  const bindPhases = Math.trunc(toFiniteNumber(area.binds?.phases, 0));
   return {
     shape,
     radius,
@@ -337,6 +346,14 @@ export function normalizeWeaponArtArea(area) {
     ...(rows ? { rows } : {}),
     ...(width ? { width } : {}),
     ...(area.leap === true && shape === 'around_attacker' ? { leap: true } : {}),
+    ...(area.hitRoll && typeof area.hitRoll === 'object'
+      ? {
+          hitRoll: {
+            besidePenalty: Math.max(0, Math.trunc(toFiniteNumber(area.hitRoll.besidePenalty, 0))),
+          },
+        }
+      : {}),
+    ...(bindPhases > 0 ? { binds: { phases: bindPhases } } : {}),
   };
 }
 

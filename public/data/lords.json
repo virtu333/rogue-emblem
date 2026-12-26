@@ -189,6 +189,7 @@
       "MOV": 1
     },
     "promotionWeapons": "Staves (P)",
+    "promotionGift": "Threadlight",
     "personalSkillL20": {
       "skillId": "flare",
       "level": 20

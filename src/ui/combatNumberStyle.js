@@ -18,6 +18,7 @@ export const COMBAT_NUMBER_KINDS = Object.freeze([
   'poison', // a poison tick
   'lava', // a lava burn
   'acid', // an acid tick
+  'threads', // Sera's threads burning a foe they hold (engine/ThreadBind.js)
   'miss', // a dodge
   'thorns', // what a Thorns foe's reflection cost the striker
   'ballista', // a ballista bolt
@@ -50,6 +51,7 @@ const KINDS = {
   poison: { size: 12, color: UI_PALETTE.threatStatus, rise: 16, duration: 600, depth: 301 },
   lava: { size: 12, color: UI_PALETTE.terrainBurn, rise: 16, duration: 450, depth: 320 },
   acid: { size: 12, color: UI_PALETTE.terrainAcid, rise: 16, duration: 450, depth: 320 },
+  threads: { size: 12, color: UI_PALETTE.accentText, rise: 16, duration: 600, depth: 320 },
   miss: { size: 12, color: UI_PALETTE.muted, rise: 16, duration: 500, depth: 300 },
   thorns: { size: 12, color: UI_PALETTE.bad, rise: 16, duration: 600, depth: 300 },
   ballista: { size: 13, color: UI_PALETTE.warn, rise: 16, duration: 600, depth: 301 },
@@ -127,6 +129,8 @@ function textFor(kind, amount) {
       return `Lava -${amount}`;
     case 'acid':
       return `Acid -${amount}`;
+    case 'threads': // no word: neighbours are held together, and their threads flare as it lands
+      return `-${amount}`;
     case 'miss':
       return MISS_TEXT;
     case 'thorns':

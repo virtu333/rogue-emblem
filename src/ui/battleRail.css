@@ -107,7 +107,8 @@
    row each, as mobileBattle.css intends. The two-column rule above outranks that one
    (same specificity, loaded later), which halved the rows and broke "Rng 3-7" and
    "Weight 8 · Range 1-2" across lines. */
-.battlefield-lab .mobile-battle-hud .mb-actions.mb-submenu {
+.battlefield-lab .mobile-battle-hud .mb-actions.mb-submenu,
+.battlefield-lab .mobile-battle-hud .mb-actions.mb-area-prompt {
   grid-template-columns: minmax(0, 1fr);
 }
 

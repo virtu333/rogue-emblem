@@ -3011,7 +3011,9 @@
     "range": "1-2",
     "special": "+1 SPD when equipped",
     "price": 1800,
-    "signatureOf": "Sera"
+    "signatureOf": "Sera",
+    "weaponArtIds": ["light_threadbind"],
+    "weaponArtSources": ["innate"]
   },
   {
     "name": "Last Watch",

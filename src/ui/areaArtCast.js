@@ -7,6 +7,8 @@
  * can change it.
  */
 import { areaTilesFor } from '../engine/AreaShapes.js';
+import { areaVictims } from '../engine/AreaDamage.js';
+import { canInspectUnit } from '../engine/BattleInformation.js';
 import { isLeapArt } from '../engine/AreaStrike.js';
 import { getWeaponArtArea } from '../engine/WeaponArtSystem.js';
 import { fxFamilyForWeapon } from '../art/combatFx/fxFamilies.js';
@@ -16,6 +18,7 @@ import { CombatFxController } from './CombatFxController.js';
 import { ProcBannerController } from './ProcBannerController.js';
 import { PROC_CATEGORY } from './ProcVisualTheme.js';
 import { isCurrentBattleSession } from './BattleSession.js';
+import { attachThreadbind } from './ThreadbindController.js';
 import { safeBattlePresentation } from './safeBattlePresentation.js';
 
 const VAULT_MS = 260;
@@ -42,6 +45,12 @@ async function announce(scene, unit, art) {
   });
 }
 
+/** The point on a tile's ground where what falls on it lands. */
+function ground(scene, { col, row }) {
+  const at = scene.grid.gridToPixel(col, row);
+  return { x: at.x, y: at.y + FX_TILE / 2 - 4 };
+}
+
 /** Awaited until the blows of an art aimed at `center` are due. */
 export function presentAreaCast(scene, { unit, weapon, art, center, session }) {
   return safeBattlePresentation(
@@ -49,18 +58,16 @@ export function presentAreaCast(scene, { unit, weapon, art, center, session }) {
     async () => {
       await announce(scene, unit, art);
       if (isLeapArt(art) || !isCurrentBattleSession(scene, session)) return;
-      const ground = ({ col, row }) => {
-        const at = scene.grid.gridToPixel(col, row);
-        return { x: at.x, y: at.y + FX_TILE / 2 - 4 };
-      };
       const bounds = { cols: scene.grid.cols, rows: scene.grid.rows };
-      const tiles = areaTilesFor(getWeaponArtArea(art), { attacker: unit, center }, bounds);
+      const area = getWeaponArtArea(art);
+      const tiles = areaTilesFor(area, { attacker: unit, center }, bounds);
       const fx = fxOf(scene);
       await fx.arts.cast(unit, art, fxFamilyForWeapon(weapon, { distance: 2 }), {
-        center: ground(center),
-        tiles: tiles.map(ground),
+        center: ground(scene, center),
+        tiles: tiles.map((tile) => ground(scene, tile)),
         seed: fxSeed(unit.battleEntityId || unit.name, art.id, scene.turnManager?.turnNumber),
         bow: weapon?.type === 'Bow',
+        draw: area.binds ? () => castThreads(scene, unit, area, center) : null,
         onSound: () => {
           if (scene.registry?.get?.('audio')) fx.playStrikeSound(scene.getWeaponSFX(unit));
         },
@@ -68,6 +75,25 @@ export function presentAreaCast(scene, { unit, weapon, art, center, session }) {
     },
     { scene },
   );
+}
+
+/** Sera's Threadbind: her threads run out to every foe on the blast's tiles. */
+function castThreads(scene, unit, area, center) {
+  const world = scene._postCombatWorld();
+  const foes = areaVictims({ source: unit, center, area, units: scene.enemyUnits, world });
+  return attachThreadbind(scene)?.cast(unit, foes, ground(scene, center));
+}
+
+/** The blows of a cast are done: threads still in the caster's hand let go (awaited). */
+export function presentAreaCastEnd(scene) {
+  return safeBattlePresentation('area cast end', () => scene._threadbind?.letGo(), { scene });
+}
+
+/** An area art that rolls for each foe went by this one. */
+export function presentAreaMiss(scene, unit) {
+  if (!canInspectUnit(scene.grid, unit)) return;
+  scene._threadbind?.slip(unit);
+  scene._showStrikeMiss(unit, Boolean(scene._reduceMotion?.()));
 }
 
 /** How a settled leap is drawn: options for presentSettledMoves. */
