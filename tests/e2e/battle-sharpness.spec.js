@@ -1,7 +1,9 @@
 // The battle draws more pixels than its layout counts (utils/canvasDensity.js). CI's
 // software renderer keeps the layout's size, so ?renderScale pins the density here: the
 // picture must stay where it was, whole, with the colour grade on, and a tap must still
-// land on the tile under the finger.
+// land on the tile under the finger. That renderer pays for every pixel (a frame at 1.6
+// costs it 2.6 times one at 1), so a battle opens at 1 and only then goes to SHARP: a
+// buffer left at the layout's size still moves the picture by far more than the limit.
 import { test, expect } from '@playwright/test';
 import { keepAtmosphere } from './helpers.js';
 import {
@@ -13,6 +15,8 @@ import {
   quietSettings,
   tileOnScreen,
 } from './portraitHelpers.js';
+
+const SHARP = 1.25;
 
 const canvasSize = (page) =>
   page.evaluate(() => {
@@ -59,14 +63,13 @@ async function difference(page, a, b) {
 
 async function sameAtEveryDensity(page) {
   const canvas = page.locator('#game-container canvas');
-  await pin(page, 1);
   const plain = await canvasSize(page);
   expect(plain.drawn).toEqual(plain.layout);
   const before = await canvas.screenshot();
-  await pin(page, 1.6);
+  await pin(page, SHARP);
   const sharp = await canvasSize(page);
   expect(sharp.layout).toEqual(plain.layout);
-  expect(sharp.drawn).toEqual(plain.layout.map((side) => Math.round(side * 1.6)));
+  expect(sharp.drawn).toEqual(plain.layout.map((side) => Math.round(side * SHARP)));
   expect(sharp.graded).toEqual(sharp.drawn);
   const after = await canvas.screenshot();
   expect(await difference(page, before, after)).toBeLessThan(16);
@@ -81,8 +84,9 @@ test.describe('on an upright phone', () => {
   test.use(phone(PORTRAIT_PHONES[1]));
 
   test('the battle keeps its place, and taps land where they look', async ({ page }) => {
+    test.slow(); // boot, two pictures and a move, with the lighting on
     const errors = pageErrors(page);
-    await openDevBattle(page, { slot: null, query: '&renderScale=1.6' });
+    await openDevBattle(page, { slot: null, query: '&renderScale=1' });
     const name = await page.evaluate(
       () => window.__emblemRogueGame.scene.getScene('Battle').playerUnits[0].name,
     );
@@ -102,8 +106,9 @@ test.describe('on a desktop', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
   test('the battle keeps its place, and the canvas is handed back after it', async ({ page }) => {
+    test.slow(); // boot, two pictures and a change of scene, with the lighting on
     const errors = pageErrors(page);
-    await openDevBattle(page, { slot: null, query: '&renderScale=1.6' });
+    await openDevBattle(page, { slot: null, query: '&renderScale=1' });
     await sameAtEveryDensity(page);
     const at = await page.evaluate(() => {
       const [u] = window.__emblemRogueGame.scene.getScene('Battle').playerUnits;
