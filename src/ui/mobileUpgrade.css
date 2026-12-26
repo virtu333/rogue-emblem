@@ -941,3 +941,10 @@ html.mobile-preview .mu-screen {
     margin: 4px 0 6px;
   }
 }
+
+/* A short upright phone has no room for the remark either: it would push the lords out of view. */
+@media (orientation: portrait) and (max-height: 759px) {
+  html.portrait-ui .mh-screen .mh-remark {
+    display: none;
+  }
+}
