@@ -453,8 +453,10 @@ import { createStatusBadge, STATUS_BADGE_SPACING } from '../ui/StatusBadges.js';
 import { BossPresenceController } from '../ui/BossPresenceController.js';
 import { battleOpensOnBossCard, noticeTone, shouldShowFelled } from '../ui/ceremonyContent.js';
 import { ProcBannerController } from '../ui/ProcBannerController.js';
+import { presentAreaBlow } from '../ui/areaArtCast.js';
 import {
   splitStrikeActivations,
+  withArtActivation,
   dominantCategory,
   findLegendaryArtActivation,
   sigFxForWeaponType,
@@ -8169,6 +8171,7 @@ export class BattleScene extends Phaser.Scene {
     // brave doubles, Flurry bonus strikes) animate at follow-up tempo.
     let prevStrikeSide = null;
     let strikeIndex = 0;
+    let art = selectedArt; // shown with the attacker's first strike
     for (const event of result.events) {
       if (event.type === 'skill') {
         prevStrikeSide = null;
@@ -8183,12 +8186,15 @@ export class BattleScene extends Phaser.Scene {
         const target = striker === attacker ? defender : attacker;
         applyStrikeHP(striker, target, event);
         const index = strikeIndex++;
+        const shown = striker === attacker ? art : null;
+        if (shown) art = null;
         await safeBattlePresentation(
           `strike ${index}`,
           () =>
             this.animateStrike(event, attacker, defender, {
               followUp,
               strikeIndex: index,
+              art: shown,
             }),
           { scene: this },
         );
@@ -8673,6 +8679,10 @@ export class BattleScene extends Phaser.Scene {
         break;
       }
       case 'hint': {
+        if (beat.areaBlow) {
+          presentAreaBlow(this, unit, beat.areaBlow);
+          break;
+        }
         const pos = this.grid.gridToPixel(unit.col, unit.row);
         this.showMinorHintAt(pos.x, pos.y, beat.text, POST_COMBAT_HINT_COLORS[beat.tone]);
         // A ram that stopped short: the collision shakes the field (PostCombatEffects collide).
@@ -8758,18 +8768,16 @@ export class BattleScene extends Phaser.Scene {
     const target = strikerIsAttacker ? defender : attacker;
 
     // Category-annotated procs: striker-side (arts/offense) vs target-side (defense)
-    const split = splitStrikeActivations(event.skillActivations, this.gameData.skills || []);
+    const activations = withArtActivation(event.skillActivations, opts.art);
+    const split = splitStrikeActivations(activations, this.gameData.skills || []);
     const banners = (this._procBanner ||= new ProcBannerController(this));
-    banners.showStrikeProcChips(split, striker, target);
-
-    const legendaryArt = findLegendaryArtActivation(
-      event.skillActivations,
-      this._getWeaponArtCatalog(),
-    );
+    const legendaryArt = findLegendaryArtActivation(activations, this._getWeaponArtCatalog());
 
     // Portrait cut-in for crits and Legendary weapon arts (throttled inside;
     // skipped for follow-up strikes so flurries can't chain cut-ins).
-    if (!event.miss && !opts.followUp && (event.isCrit || legendaryArt)) {
+    const cutIn = !event.miss && !opts.followUp && (event.isCrit || legendaryArt);
+    banners.showStrikeProcChips(split, striker, target, { artNamed: cutIn && legendaryArt });
+    if (cutIn) {
       await banners.showCutIn({
         unit: striker,
         unitName: striker.name,

@@ -677,7 +677,7 @@ export function* areaDamage(step, sourceUnit, primary, world, result = null, hel
       if (actual > 0) {
         dealt.get(unit).damage += actual;
         yield { kind: 'hp', unit };
-        yield { kind: 'hint', unit, text: `${label} -${actual}`, tone };
+        yield { kind: 'hint', unit, text: `${label} -${actual}`, tone, areaBlow: actual };
         if (stoneBroken) {
           brokeBar.add(unit);
           yield { kind: 'stone', unit };

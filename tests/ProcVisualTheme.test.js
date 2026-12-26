@@ -12,12 +12,31 @@ import {
   fxForActivation,
   artBurstsForTier,
   sigFxForWeaponType,
+  withArtActivation,
 } from '../src/ui/ProcVisualTheme.js';
 import { loadGameData } from './testData.js';
 
 const gameData = loadGameData();
 const skills = gameData.skills;
 const arts = gameData.weaponArts.arts;
+
+describe('withArtActivation', () => {
+  it('names the art ahead of the strike\u2019s own procs without touching the event', () => {
+    const procs = Object.freeze([Object.freeze({ id: 'luna', name: 'Sunder' })]);
+    const shown = withArtActivation(procs, { id: 'x', name: 'Precise Cut' });
+    expect(splitStrikeActivations(shown, skills).striker.map((e) => e.name)).toEqual([
+      'Precise Cut',
+      'Sunder',
+    ]);
+    expect(withArtActivation(procs, null)).toBe(procs);
+    expect(withArtActivation(undefined, { name: 'Precise Cut' })).toHaveLength(1);
+  });
+
+  it('is how a Legendary art is recognised', () => {
+    const legendary = arts.find((a) => a.tierAffinity === 'Legendary');
+    expect(findLegendaryArtActivation(withArtActivation([], legendary), arts)).toBe(legendary);
+  });
+});
 
 describe('classifyActivation', () => {
   it('classifies weapon_art activations as art', () => {

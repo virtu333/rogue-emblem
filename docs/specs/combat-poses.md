@@ -1,4 +1,4 @@
-# Combat poses and tome tiers
+# Combat poses, tome tiers and weapon arts
 
 The map sprites' atlas holds six frames a sprite: four idle, `windup`, `strike`. A battle
 adds the rest of the attack at runtime, cut from the rest pose's own pixels, so 359 sprites
@@ -48,9 +48,39 @@ Every spell opens a circle at the caster's feet (`cast`), and tier 3 one round i
 `tools/art/combat-fx/lib/families/tomes.mjs`. An impact's frames after the first stay within
 340 ms (`tests/CombatFxPlan.test.js`).
 
+## Weapon arts
+
+Every weapon art is performed in one of eight shared ways. `src/art/combatFx/artMoves.js` (pure)
+holds them as keys (how far along, how high, which pose) and lists the family of each art in
+`data/weaponArts.json`; `src/ui/ArtMoves.js` plays them on the poses above. A new art needs one
+line in `ART_FAMILY` (`tests/ArtMoves.test.js` fails without it).
+
+| Family | What the user does | Longer than a plain opening blow |
+|---|---|---|
+| `leap` | goes up, comes down on the foe | 170 ms |
+| `flurry` | light cuts from both sides, then the blow | 110 ms |
+| `spin` | once right round, weapon at arm's length | 100 ms |
+| `focus` | holds the blow until the weapon catches the light | 90 ms |
+| `dash` | crosses in one burst and carries on through | 50 ms |
+| `aim`, `eruption` | the same light on a bow or a spell; an eruption opens the ground | 80 ms |
+| `volley` | shoots at the sky and the arrows come down | 190 ms |
+
+- Only the first strike of an exchange is performed. Fast halves it; Instant and Reduce motion
+  add nothing and stand still; low effects keep the movement and drop what is drawn round it.
+- **The scene names the art.** Combat events never say which art was used, so
+  `_runCombatResolution` passes it to `animateStrike` with the user's first strike and
+  `ProcVisualTheme.withArtActivation` puts it in front of the strike's procs. The name chip, the
+  rune ring, a Legendary art's portrait and its own effect all hang on that entry. A portrait
+  names the art, so the chip is left out beside it.
+- **Area arts** (`src/ui/areaArtCast.js`): each foe caught shows a damage number, a flash and
+  the `hurt` pose, and never moves. An art aimed at the ground is named and cast before its
+  blows, after the strike is committed and paid for.
+- The effects are in `tools/art/combat-fx/lib/families/arts.mjs`. The atlas is nearly full
+  (1024 x 996 of 1024 x 1024).
+
 ## Rules
 
 Presentation only: nothing here draws `Math.random`, and no battle state waits on a pose.
 
 Tests: `SpriteRig` (the table against the shipped atlas, every body's poses), `UnitPoses`,
-`CombatStances`, `CombatFxFamilies`; in the browser `combat-fx.spec.js`.
+`CombatStances`, `CombatFxFamilies`, `ArtMoves`, `ProcChips`; in the browser `combat-fx.spec.js`.
