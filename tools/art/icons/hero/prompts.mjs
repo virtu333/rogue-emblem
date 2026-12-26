@@ -209,7 +209,7 @@ export const HERO_SUBJECTS = {
   haulhook: `a throwing axe with a cruel barbed hook opposite its steel blade, a long loose iron chain trailing in a loop from the end of its short haft, head at the upper right`,
   'phalanx-pike': `a stout infantry pike with a thick oak shaft and a broad heavy leaf-shaped steel head, a bronze butt spike, crimson and gold cloth wound around the shaft in two places and a small round bronze shield charm hanging from it, ${DIAG}`,
   mirrorglass: `a spell book with a round silver mirror set into its dark violet cover, a cold pale reflection in the glass, bright silver page edges and silver corners, ${BOOK}`,
-  cinderstring: `a charred black recurve bow with glowing ember-orange cracks along its limbs, its bowstring a thin bright burning orange line with a few sparks, no arrow, shown diagonally`,
+  cinderstring: `a thick charred black recurve bow with bright glowing ember-orange cracks along both limbs, strung with one unbroken thick rope of bright yellow-orange fire running straight from tip to tip, no arrow, shown diagonally`,
   treatybreaker: `a broad brutal steel war axe with four round red wax seals fixed along its brown haft, each trailing a short torn white parchment ribbon, a deep chip in the edge, head at the upper right`,
   'unrelieved-line': `a battered steel lance that has stood nine years: rust-streaked dark iron head with a square lug below it, a faded grey-blue banner strip knotted to a weathered shaft with nine notches, ${DIAG}`,
   'the-middle-pages': `the torn middle of a grimoire with no covers: a thick block of loose scorched pages bound only by dark cord stitching, orange sparks rising from the edges, blank scribble lines in the margins, seen at a slight three-quarter angle`,

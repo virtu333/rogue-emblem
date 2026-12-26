@@ -169,7 +169,7 @@ export const CARDS = {
   oathbound_steel:
     'a longsword gripped in an armoured fist, the hand bound to the hilt by a wrapped iron chain and a red ribbon with a wax seal, blade pointing up',
   siegebreaker:
-    'a tall wooden trebuchet in silhouette, its long arm flung up at the end of its throw, a single burning boulder arcing through the dusk sky toward a distant castle wall that is breaking apart',
+    'a huge iron battering ram cast as a horned ram head smashing through tall wooden castle gates, splinters and dust flying, blazing dusk light pouring through the breach behind it, seen from inside the gate',
   smiths_exile:
     'a lone exiled smith seen from behind walking down an empty snowy road at dusk with a heavy anvil strapped on the back, hammer in hand, trailing glowing embers in the footprints',
   // Start gifts, by gift id (data/blessings.json `gifts`; Armory Stash shares the card above).

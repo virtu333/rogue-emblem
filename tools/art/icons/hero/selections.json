@@ -960,9 +960,9 @@
     },
     "cinderstring": {
       "approved": true,
-      "source": "cinderstring-flash-t1",
+      "source": "cinderstring-flash-t2",
       "model": "gemini-3.1-flash-image",
-      "hash": "e3d9d8048c386be9"
+      "hash": "36c9c84145ffaccd"
     },
     "treatybreaker": {
       "approved": true,
