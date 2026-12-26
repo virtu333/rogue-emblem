@@ -1165,7 +1165,7 @@
 /* An earned blessing (no tier): a gold rim, the sun's double ring, and a star burning in it
    where a numeral would be. The star is a clipped shape (choiceCards.blessingTarotCard), not a
    glyph: the sun's face, Cinzel, has none. It is sized from the sun, so it reads on every sun
-   (34px on a short phone, 32px in a painting's corner, 96px on a desktop). */
+   (34px on a short phone, 18-32px in a painting's corner, 96px on a desktop). */
 .ch-tarot[data-tier='earned'] {
   --ch-tier: var(--ce-gold-5);
 }
