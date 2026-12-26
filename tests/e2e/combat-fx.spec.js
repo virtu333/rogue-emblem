@@ -493,7 +493,12 @@ test('deaths fade to embers and leave nothing behind at every speed', async ({ p
           const list = victim.faction === 'player' ? s.playerUnits : s.enemyUnits;
           list.push(victim);
           s.addUnitGraphic(victim);
-          const texturesBefore = Object.keys(s.textures.list).length;
+          // Unit ground shadows keep one cached texture per sprite frame and facing
+          // (ui/UnitShadows.js), built the first time a frame is seen: a bounded cache,
+          // not a leak, so it is counted apart; the dead unit's shadow must be gone.
+          const countTextures = () =>
+            Object.keys(s.textures.list).filter((k) => !k.startsWith('unit-shadow:')).length;
+          const texturesBefore = countTextures();
           const original = Math.random;
           let calls = 0;
           Math.random = () => {
@@ -515,13 +520,16 @@ test('deaths fade to embers and leave nothing behind at every speed', async ({ p
           while ((fx.motes?.liveCount || 0) > 0 && performance.now() - t0 < 4000)
             await new Promise((r) => setTimeout(r, 50));
           clearInterval(watch);
+          // Two frames, so the shadow follower has run since the unit left the roster.
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
           return {
             removed: !list.includes(victim),
             graphic: victim.graphic,
             calls,
             peak,
             live: fx.liveObjects,
-            textureDelta: Object.keys(s.textures.list).length - texturesBefore,
+            textureDelta: countTextures() - texturesBefore,
+            shadowKept: !!s._unitShadows?.shadows.has(victim),
             dissolveTextures: Object.keys(s.textures.list).filter((k) =>
               k.startsWith('fx-dissolve'),
             ),
@@ -537,6 +545,7 @@ test('deaths fade to embers and leave nothing behind at every speed', async ({ p
       expect(out.live, where).toMatchObject({ motes: 0, dissolves: 0, poses: 0 });
       expect(out.dissolveTextures, where).toEqual([]);
       expect(out.textureDelta, where).toBeLessThanOrEqual(1); // the shared vignette at most
+      expect(out.shadowKept, where).toBe(false);
     }
     // The dissolve draws nothing from the battle RNG: every speed (and the plain
     // reduced-motion fade) consumes exactly the same draws.
