@@ -86,12 +86,17 @@ const floatingLines = (page) =>
     const rail = document
       .querySelector('[role="complementary"][aria-label="Battle commands"]')
       ?.getBoundingClientRect();
-    const toPage = (g) => ({
-      left: rect.left + (g.x * rect.width) / b.scale.width,
-      top: rect.top + (g.y * rect.height) / b.scale.height,
-      right: rect.left + ((g.x + g.width) * rect.width) / b.scale.width,
-      bottom: rect.top + ((g.y + g.height) * rect.height) / b.scale.height,
-    });
+    // The lines are drawn by the world camera (ui/speechBubble.js), zoomed and scrolled.
+    const toPage = (g) => {
+      const from = b._worldToScreen(g.x, g.y);
+      const to = b._worldToScreen(g.x + g.width, g.y + g.height);
+      return {
+        left: rect.left + (from.x * rect.width) / b.scale.width,
+        top: rect.top + (from.y * rect.height) / b.scale.height,
+        right: rect.left + (to.x * rect.width) / b.scale.width,
+        bottom: rect.top + (to.y * rect.height) / b.scale.height,
+      };
+    };
     const lines = [...(b._battleBeats?._live || [])]
       .filter((o) => o?.active && typeof o.text === 'string' && o.alpha > 0.05)
       .map((o) => {
