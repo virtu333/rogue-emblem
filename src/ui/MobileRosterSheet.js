@@ -72,7 +72,6 @@ import {
   slotTitleOf,
   slotsFullFor,
 } from '../engine/SkillSlots.js';
-import { lordDefinition } from './lordBio.js';
 import { teachScrollBlock, teachRosterScroll } from '../engine/RosterTransfers.js';
 import {
   CONVOY_HOLDER,
@@ -854,8 +853,6 @@ export class MobileRosterSheet {
           `Temperament · ${temperament}`,
           'Colors what they say when they grow, promote or fall. No effect in battle.',
         ).classList.add('mr-flavor');
-      const bio = unit.isLord ? lordDefinition(this.gameData, unit.name)?.bio : null;
-      if (bio) this.card('Biography', bio).classList.add('mr-flavor');
       // Who they are (traits, temperament), then what they have done.
       if (unit.faction === 'player') this.deeds(unit);
     }

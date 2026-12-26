@@ -1,10 +1,6 @@
 // A lord's short biography and what a friend says about them (data/lords.json `bio`,
-// `remark`), as the Compendium, Home Base and the Roster show them.
+// `remark`), as the Compendium and Home Base show them.
 import { ALWAYS_MET_LORD_NAMES } from '../engine/LordsMet.js';
-
-export function lordDefinition(gameData, name) {
-  return (gameData?.lords || []).find((lord) => lord.name === name) || null;
-}
 
 /**
  * "Edric: “…”", or '' while the save has not met the lord speaking: an unmet lord's name

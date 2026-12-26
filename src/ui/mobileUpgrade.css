@@ -811,7 +811,7 @@ html.mobile-preview .mu-screen {
     pointer-events: none;
   }
   /* The biography's room is the court's and the camp's here: the friend's remark stands for it
-     (the Roster and the Compendium hold the whole text). */
+     (the Compendium holds the whole text). */
   html.portrait-ui .mh-screen .mh-bio {
     display: none;
   }
