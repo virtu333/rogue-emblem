@@ -1959,6 +1959,26 @@
   html.portrait-ui .ch-banner.has-sky .ch-plate > :not(.ch-sky) {
     grid-area: auto;
   }
+  /* A short phone: the threads sit beside the name, so the terms and Confirm keep their room. */
+  @media (max-height: 740px) {
+    html.portrait-ui .ch-banner.has-sky .ch-plate {
+      grid-template-columns: auto minmax(0, 1fr);
+      min-height: 68px;
+      padding-block: 6px;
+    }
+    html.portrait-ui .ch-banner.has-sky .ch-plate > .ch-banner-name {
+      grid-area: 1 / 1;
+    }
+    html.portrait-ui .ch-banner.has-sky .ch-plate > .ch-threads {
+      grid-area: 1 / 2;
+    }
+    html.portrait-ui
+      .ch-banner.has-sky
+      .ch-plate
+      > :is(.ch-banner-tag, .ch-banner-reward, .ch-lock) {
+      grid-column: 1 / -1;
+    }
+  }
   html.portrait-ui .ch-sky {
     background: var(--ch-sky-wide) right center / cover no-repeat;
   }
