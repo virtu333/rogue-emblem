@@ -167,6 +167,75 @@ test.describe('desktop, by keyboard', () => {
   });
 });
 
+test.describe('Threadbind (docs/specs/threadbind.md)', () => {
+  /** The Fighter as the threads leave it: HP, tile, the hold, and whether it is drawn bound. */
+  const held = (page) =>
+    page.evaluate(() => {
+      const s = window.__emblemRogueGame.scene.getScene('Battle');
+      const foe = s.enemyUnits.find((u) => u.className === 'Fighter');
+      const root = (foe._conditions || []).find((c) => c.id === 'root');
+      return {
+        hp: foe.currentHP,
+        at: [foe.col, foe.row],
+        burn: root?.burn || null,
+        bound: Boolean(s._threadbind?.bindings.get(foe)?.front.visible),
+      };
+    });
+
+  test('Sera’s threads hold a foe where it stands and burn it as its phase begins', async ({
+    page,
+  }) => {
+    const errors = await boot(page);
+    // The lab's mage takes Sera's tome (MAG 22: 7 a burn) and never misses the foe aimed at.
+    await page.evaluate(() => {
+      const s = window.__emblemRogueGame.scene.getScene('Battle');
+      const u = s.playerUnits.find((x) => x.name === 'Utility');
+      u.proficiencies = [{ type: 'Light', rank: 'Mast' }];
+      u.inventory = [structuredClone(s.gameData.weapons.find((w) => w.name === 'Threadlight'))];
+      u.weapon = u.inventory[0];
+      u.stats.SKL = 60;
+      const foe = s.enemyUnits.find((x) => x.className === 'Fighter');
+      foe.stats.HP = foe.currentHP = 40;
+      const art = s.gameData.weaponArts.arts.find((a) => a.id === 'light_threadbind');
+      s.selectUnit(u);
+      s._areaTargeting().begin(u, u.weapon, art);
+    });
+    // Aim opens on the nearest foe, the Knight beside the mage; E steps to the Fighter.
+    await expect.poll(async () => (await state(page)).aim).toEqual({ col: 4, row: 3 });
+    await page.keyboard.press('e');
+    await expect.poll(async () => (await state(page)).aim).toEqual({ col: 6, row: 4 });
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await state(page)).locked).toEqual({ col: 6, row: 4 });
+    await page.keyboard.press('Enter');
+    await settled(page);
+    expect(await held(page)).toEqual({
+      hp: 33,
+      at: [6, 4],
+      burn: { amount: 7, turns: 1 },
+      bound: true,
+    });
+
+    await page.evaluate(() => window.__emblemRogueGame.scene.getScene('Battle').forceEndTurn());
+    await expect
+      .poll(async () => (await held(page)).burn, { timeout: 15_000 })
+      .toEqual({ amount: 7, turns: 0 });
+    expect((await held(page)).hp).toBe(26);
+    // Its phase over, it has not left its tile, and still hangs there for the army's turn.
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const s = window.__emblemRogueGame.scene.getScene('Battle');
+            return `${s.turnManager.turnNumber} ${s.battleState}`;
+          }),
+        { timeout: 30_000 },
+      )
+      .toBe('2 PLAYER_IDLE');
+    expect(await held(page)).toMatchObject({ at: [6, 4], bound: true });
+    expect(errors).toEqual([]);
+  });
+});
+
 test.describe('pad', () => {
   test('R1 cycles, A locks, B backs out, A twice fires', async ({ page }) => {
     const errors = await boot(page, '&gamepadSim=1');

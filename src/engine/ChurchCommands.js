@@ -82,7 +82,7 @@ export function promoteAtChurch(run, unit, nodeId, target, gameData) {
   const grants = grantClassChangeWeapons(
     run,
     unit,
-    getClassChangeWeaponGrants(unit, oldTypes, gameData),
+    getClassChangeWeaponGrants(unit, oldTypes, gameData, run),
   );
   const granted = grants.granted;
   run.setChurchPromotionCount(nodeId, run.getChurchPromotionCount(nodeId) + 1);

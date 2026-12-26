@@ -1,25 +1,14 @@
 import { traitEffectText } from './traitContent.js';
 import { getMasteryPerk } from '../engine/MasterySystem.js';
 import { formatPerkMods } from './rosterDisplay.js';
-import { hitProbability } from '../engine/HitRoll.js';
+import { hitChancePercent } from '../engine/HitRoll.js';
 import { forecastRawDamage, forecastStrikeGroups } from '../engine/Combat.js';
 import { BANNER_NAME } from '../engine/BattleBlessings.js';
 import { WARD_NAME } from '../engine/AccessoryWard.js';
 import { entityCounterNote } from '../engine/EntityReach.js';
 import { plannedWeaponUsesNote } from '../engine/ItemKeywords.js';
 
-/**
- * A strike's real chance to land, as a whole percent. Hit is rolled as the
- * average of two numbers (HitRoll.js), so a rating of 72 lands about 84% of
- * the time: the forecast shows that chance, not the raw rating. Only a sure
- * hit reads 100% and only an impossible one 0%.
- */
-export function hitChancePercent(hit) {
-  const p = hitProbability(hit);
-  if (p >= 1) return 100;
-  if (p <= 0) return 0;
-  return Math.min(99, Math.max(1, Math.round(p * 100)));
-}
+export { hitChancePercent };
 
 /** Forecast value formats, one shape per kind so the numbers never read alike. */
 export const formatHitChance = (hit) => `${hitChancePercent(hit)}%`;

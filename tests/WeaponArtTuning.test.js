@@ -318,7 +318,12 @@ describe('Iron and Steel arts without Iron Arms or Steel Arms', () => {
       acts.flatMap((act) => actArtScrollPool(data.lootTables[act], data.weapons, arts)),
     );
     const live = arts.filter(
-      (a) => ['Iron', 'Steel'].includes(a.tierAffinity) && !a.legacy && !a.scrollOnly,
+      // Threadbind belongs to Threadlight alone (legendaryWeaponIds): no scroll teaches it.
+      (a) =>
+        ['Iron', 'Steel'].includes(a.tierAffinity) &&
+        !a.legacy &&
+        !a.scrollOnly &&
+        !a.legendaryWeaponIds,
     );
     expect(live.length).toBe(43);
     for (const a of live) {

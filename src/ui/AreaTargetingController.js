@@ -41,7 +41,12 @@ import {
   settleLeap,
 } from '../engine/AreaStrike.js';
 import { presentSettledMoves } from './ActionMovementPresentation.js';
-import { leapPresentation, presentAreaCast, presentLanding } from './areaArtCast.js';
+import {
+  leapPresentation,
+  presentAreaCast,
+  presentAreaCastEnd,
+  presentLanding,
+} from './areaArtCast.js';
 import { knownTileOccupant } from './WarpStrikeController.js';
 import { areaForecastLines, previewAreaArt } from '../engine/AreaPreview.js';
 import { canAttackWithWeapon } from '../engine/AttackOptions.js';
@@ -350,7 +355,7 @@ export class AreaTargetingController {
       menuRow({
         id: 'area:fire',
         label: lines.fire,
-        status: [lines.hp, ...lines.area].join(' · '),
+        description: [lines.hp, ...lines.area].join(' · '),
         color: UI_PALETTE.good,
         invoke: () => void this.fire(),
       }),
@@ -594,6 +599,8 @@ export class AreaTargetingController {
           result,
         ),
       );
+      if (!isCurrentBattleSession(scene, session)) return false;
+      await presentAreaCastEnd(scene);
       if (!isCurrentBattleSession(scene, session)) return false;
       // Applied to live state: no later checkpoint may carry the intent.
       scene._pendingCommittedAction = null;

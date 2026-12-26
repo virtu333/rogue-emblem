@@ -53,7 +53,11 @@ export function weaponArtAreaRow(area, targeting = 'normal_attack') {
   // "an 80%", "an 11%", "an 18%": the article follows the spoken number.
   const article = /^(8\d*|11|18)$/.test(String(percent)) ? 'an' : 'a';
   const blow =
-    area.damage.kind === 'fixed' ? `${area.damage.amount} damage` : `${article} ${percent}% blow`;
+    area.damage.kind === 'fixed'
+      ? `${area.damage.amount} damage`
+      : area.damage.kind === 'stat_share'
+        ? `${area.damage.stat} ÷ ${area.damage.divisor} damage`
+        : `${article} ${percent}% blow`;
   const cannotKill =
     (area.nonLethal ? ' (cannot kill)' : '') +
     (area.drainPercent > 0
@@ -70,6 +74,11 @@ export function weaponArtAreaRow(area, targeting = 'normal_attack') {
     const range = area.centerRange;
     const reach =
       range === 'weapon' ? 'within your weapon range' : `${range.min}-${range.max} tiles away`;
+    if (area.hitRoll)
+      return {
+        label: 'Aim',
+        text: `pick any tile ${reach}: rolls to hit the foe on it, and each foe beside it at −${area.hitRoll.besidePenalty} Hit; no counter`,
+      };
     return {
       label: 'Aim',
       text: `pick any tile ${reach}: ${blow} to each enemy within ${tiles(area.radius)} of it${cannotKill}; no counter`,
@@ -152,6 +161,12 @@ export function weaponArtEffectRows(art) {
     );
   const area = getWeaponArtArea(art);
   if (area) rows.push(weaponArtAreaRow(area, getWeaponArtTargeting(art)));
+  if (area?.binds) {
+    onHit(
+      `${area.damage.stat} ÷ ${area.damage.divisor} damage no defense lowers, now and as each held phase begins (cannot kill)`,
+    );
+    onHit(`root for ${phases(area.binds.phases)} (${STATUS_MEANING.root})`);
+  }
   if (art?.noFollowUp === true)
     rows.push({ label: 'Speed', text: 'strikes once however fast you are' });
   const { allyBuff, allyHeal } = getWeaponArtTier5Effects(art);

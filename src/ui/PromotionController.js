@@ -215,7 +215,7 @@ export class PromotionController {
       grantClassChangeWeapons(
         scene.runManager,
         unit,
-        getClassChangeWeaponGrants(unit, oldTypes, scene.gameData),
+        getClassChangeWeaponGrants(unit, oldTypes, scene.gameData, scene.runManager),
       ),
     );
 

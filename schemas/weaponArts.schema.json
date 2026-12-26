@@ -96,11 +96,33 @@
                     },
                     "required": ["kind", "amount"],
                     "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": { "const": "stat_share" },
+                      "stat": { "type": "string", "enum": ["STR", "MAG"] },
+                      "divisor": { "type": "integer", "minimum": 1 }
+                    },
+                    "required": ["kind", "stat", "divisor"],
+                    "additionalProperties": false
                   }
                 ]
               },
               "strikes": { "type": "string", "enum": ["once", "each_landed"] },
               "nonLethal": { "type": "boolean" },
+              "hitRoll": {
+                "type": "object",
+                "properties": { "besidePenalty": { "type": "integer", "minimum": 0 } },
+                "required": ["besidePenalty"],
+                "additionalProperties": false
+              },
+              "binds": {
+                "type": "object",
+                "properties": { "phases": { "type": "integer", "minimum": 1 } },
+                "required": ["phases"],
+                "additionalProperties": false
+              },
               "drainPercent": { "type": "number", "exclusiveMinimum": 0 },
               "centerRange": {
                 "oneOf": [

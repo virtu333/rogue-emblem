@@ -52,7 +52,7 @@ export function classChangePreview(unit, item, target, gameData, run = null) {
   if (unit.moveType !== projected.moveType)
     lines.push(`Movement: ${unit.moveType} → ${projected.moveType}`);
   const previousTypes = new Set(unit.proficiencies.map((p) => p.type));
-  const grants = getClassChangeWeaponGrants(projected, previousTypes, gameData);
+  const grants = getClassChangeWeaponGrants(projected, previousTypes, gameData, run);
   const plan = planClassChangeWeaponGrants(run, unit, grants, INVENTORY_MAX);
   const available = plan.bag;
   for (const weapon of grants) {

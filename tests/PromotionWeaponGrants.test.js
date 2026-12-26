@@ -146,7 +146,11 @@ describe('lords whose promotion opens one or more weapon types', () => {
       run.gold = 10000;
       expect(promoteAtChurch(run, u, `n-${def.name}`, target(u), data).ok).toBe(true);
       const opened = u.proficiencies.filter((p) => !before.has(p.type)).map((p) => p.type);
-      expect(u.inventory.map((w) => w.type).sort()).toEqual(
+      // Sera's Threadlight comes with hers (docs/specs/threadbind.md), beside the types.
+      const gift = def.name === 'Sera' ? ['Threadlight'] : [];
+      expect(u.inventory.filter((w) => w.signatureOf).map((w) => w.name)).toEqual(gift);
+      const starters = u.inventory.filter((w) => !w.signatureOf);
+      expect(starters.map((w) => w.type).sort()).toEqual(
         opened.filter((t) => data.weapons.some((w) => w.type === t && w.tier === 'Iron')).sort(),
       );
     }

@@ -78,7 +78,8 @@ export function previewAreaArt({
       strikeMods,
       weapon,
     });
-    out.victims = plan.map(({ unit, damage }) => {
+    if (area.binds) out.binds = area.binds;
+    out.victims = plan.map(({ unit, damage, hit }) => {
       const hpAfter = Math.max(Math.min(floor, unit.currentHP), unit.currentHP - damage * count);
       // A blow that would fell a unit holding Revival Stones breaks one instead (it stands).
       const breaks = hpAfter <= 0 && revivalStoneCount(unit).remaining > 0;
@@ -88,6 +89,7 @@ export function previewAreaArt({
         hpAfter,
         kills: hpAfter <= 0 && !breaks,
         ...(breaks ? { breaks: true } : {}),
+        ...(hit !== undefined ? { hit } : {}),
       };
     });
   }
@@ -195,7 +197,8 @@ export function previewAreaArt({
  * The forecast's Area lines: a summary, then up to `max` victims, then "+N more". A
  * normal attack's area lands only if a strike does, so its summary says so, as the heals
  * line does; a chosen-center strike (`onHit: false`) always lands. Only units in the
- * preview (the known ones) are named.
+ * preview (the known ones) are named. Threadbind says what its hold
+ * does instead of naming them: each foe's own chance is on its tile (AreaPreviewController).
  */
 export function areaForecastLines(preview, { max = 3, onHit = true } = {}) {
   if (!preview) return [];
@@ -205,9 +208,14 @@ export function areaForecastLines(preview, { max = 3, onHit = true } = {}) {
     const kos = victims.filter((v) => v.kills).length;
     const count = `${victims.length} ${victims.length === 1 ? 'foe' : 'foes'}${kos ? `, ${kos} KO` : ''}`;
     lines.push(onHit ? `Area if it hits: ${count}` : `Area: ${count}`);
-    for (const v of victims.slice(0, max))
-      lines.push(`${v.unit.name} −${v.damage}${v.kills ? ' KO' : v.breaks ? ' breaks a bar' : ''}`);
-    if (victims.length > max) lines.push(`+${victims.length - max} more`);
+    if (preview.binds) lines.push('Caught: rooted, burned again next turn');
+    else {
+      for (const v of victims.slice(0, max))
+        lines.push(
+          `${v.unit.name} −${v.damage}${v.kills ? ' KO' : v.breaks ? ' breaks a bar' : ''}`,
+        );
+      if (victims.length > max) lines.push(`+${victims.length - max} more`);
+    }
   }
   const healing = heals.filter((h) => h.amount > 0);
   if (healing.length > 0)

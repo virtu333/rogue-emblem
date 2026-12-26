@@ -1578,7 +1578,7 @@ export class MobileRosterSheet {
       run: this.run,
       blocked: () => rosterClassChangeBlock(this.run, unit, item, this.gameData),
       apply: (choice) => {
-        const content = promotionPathContent(unit, choice, this.gameData);
+        const content = promotionPathContent(unit, choice, this.gameData, { run: this.run });
         const before = projectUnit(unit);
         const result = applyRosterClassChange(this.run, unit, item, choice, this.gameData);
         if (!result.ok) return result;

@@ -16,6 +16,7 @@
       "promotedClass": { "type": "string", "minLength": 1 },
       "promotionBonuses": { "$ref": "#/$defs/statBlock" },
       "promotionWeapons": { "type": "string", "minLength": 1 },
+      "promotionGift": { "type": "string", "minLength": 1 },
       "personalSkillL20": {
         "type": "object",
         "properties": {
