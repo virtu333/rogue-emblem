@@ -1,0 +1,152 @@
+// The poses a battle cuts from a shipped sprite (src/art/spriteRig), on the real atlas: the
+// shipped rig table belongs to the shipped sprites, a blow reaches the way it is aimed, and
+// the figure stays whole. The rig table goes stale when a sprite is re-traced without
+// `node tools/art/sprite-trace/cli.mjs rigs`.
+import { describe, it, expect, vi, beforeAll } from 'vitest';
+import table from '../src/art/spriteRig/rigs.json';
+import { rigFor, rigSprite, boundsOf } from '../src/art/spriteRig/index.js';
+import { indicesOf } from '../src/art/spriteRig/spriteRig.js';
+import { splitAgain, mendSplit } from '../src/art/spriteRig/corruption.js';
+import { SMEAR_PAD } from '../src/art/spriteRig/smearPad.js';
+import { rigRecord } from '../tools/art/sprite-trace/lib/rigTable.mjs';
+import { splitImage } from '../tools/art/sprite-trace/lib/treat.mjs';
+import { hashString } from '../tools/art/sprite-trace/lib/identity.mjs';
+import { Raster } from '../tools/art/sprite-trace/lib/raster.mjs';
+import { SPRITE_KEYS, restPicture, spriteInfo } from './helpers/tracedAtlas.js';
+
+const splitOf = (key) => (key.endsWith('-corrupt') ? key : null);
+const count = (img) => img.px.reduce((n, c) => n + (c ? 1 : 0), 0);
+const differing = (a, b) => a.px.reduce((n, c, i) => n + (c !== b.px[i] ? 1 : 0), 0);
+const raster = (img) =>
+  Raster.from(img.w, img.h, Buffer.from(new Uint8Array(img.px.slice().buffer)));
+const packed = (r) => ({ w: r.w, h: r.h, px: new Uint32Array(new Uint8Array(r.d).buffer) });
+
+/** One sprite for every body: the first key cut from it. */
+const oneEach = table.bodies.map((_, body) => SPRITE_KEYS.find((k) => table.sprites[k] === body));
+
+const rigged = new Map();
+beforeAll(async () => {
+  for (const key of oneEach)
+    rigged.set(key, rigSprite(await restPicture(key), rigFor(key), { split: splitOf(key) }));
+}, 60000);
+
+describe('the shipped rig table', () => {
+  it('has a body for every shipped sprite, and no body without a sprite', () => {
+    expect(SPRITE_KEYS.filter((k) => !rigFor(k))).toEqual([]);
+    expect(oneEach.filter((k) => !k)).toEqual([]);
+    for (const key of SPRITE_KEYS) expect(rigFor(key).size, key).toBe(spriteInfo(key).size);
+  });
+
+  it('marks weapon pixels where each shipped sprite has pixels', async () => {
+    for (const key of SPRITE_KEYS) {
+      const at = indicesOf(rigFor(key).weapon);
+      if (!at.length) continue;
+      const { px } = await restPicture(key);
+      const drawn = at.filter((i) => px[i]).length;
+      expect(drawn / at.length, key).toBeGreaterThan(0.97);
+    }
+  }, 30000);
+
+  it.each(['special_old_knight', table.bodies[40].source, table.bodies[90].source])(
+    'is what the tracer makes of %s today',
+    async (source) => {
+      const { pose, ...rest } = table.bodies.find((b) => b.source === source);
+      expect(await rigRecord(source, pose)).toEqual({ ...rest, pose });
+    },
+    30000,
+  );
+});
+
+describe('poses cut from the shipped sprites', () => {
+  it('put the rest pose back as it shipped', async () => {
+    for (const key of oneEach) {
+      const drawn = await restPicture(key);
+      const rest = rigged.get(key).rest();
+      // the outline is drawn again in one ink where the sprite has a shade or two of it
+      expect(differing(rest, drawn) / count(drawn), key).toBeLessThan(0.08);
+      if (splitOf(key)) continue;
+      const shape = (img) => ({ px: img.px.map((c) => (c ? 1 : 0)) });
+      expect(differing(shape(rest), shape(drawn)) / count(drawn), key).toBeLessThan(0.02);
+    }
+  });
+
+  it('strike the way they are aimed: forward, up and down', () => {
+    let aimed = 0;
+    for (const [key, sprite] of rigged) {
+      if (!['sword', 'axe', 'lance'].includes(sprite.rig.pose) || !sprite.rig.grip) continue;
+      aimed++;
+      const tip = (set, name) => {
+        const { weapon } = sprite.pose(set, name);
+        return [weapon.tip[0] - weapon.grip[0], weapon.tip[1] - weapon.grip[1]];
+      };
+      const [x, y] = tip('side', 'hit');
+      expect(x, `${key} forward`).toBeGreaterThan(Math.abs(y));
+      const up = tip('up', 'hit');
+      expect(-up[1], `${key} up`).toBeGreaterThan(Math.abs(up[0]));
+      const down = tip('down', 'hit');
+      expect(down[1], `${key} down`).toBeGreaterThan(Math.abs(down[0]));
+    }
+    expect(aimed).toBeGreaterThan(80);
+  }, 60000);
+
+  it('keep the figure whole in every pose', () => {
+    for (const [key, sprite] of rigged) {
+      const size = count(sprite.rest());
+      for (const set of ['side', 'body'])
+        for (const name of sprite.names(set)) {
+          const n = count(sprite.pose(set, name).img);
+          expect(n / size, `${key} ${set} ${name}`).toBeGreaterThan(0.75);
+          expect(n / size, `${key} ${set} ${name}`).toBeLessThan(1.35);
+        }
+    }
+  }, 60000);
+
+  it('leave the picture they were cut from alone, and always draw the same', async () => {
+    const random = vi.spyOn(Math, 'random');
+    const drawn = await restPicture('lord_edric');
+    const before = drawn.px.slice();
+    const [a, b] = [0, 1].map(() => rigSprite(drawn, rigFor('lord_edric')));
+    for (const name of a.names('side'))
+      expect(differing(a.pose('side', name).img, b.pose('side', name).img)).toBe(0);
+    expect(drawn.px).toEqual(before);
+    expect(random).not.toHaveBeenCalled();
+    random.mockRestore();
+  });
+
+  it('leave a streak only where a blade, a head or a point passes', () => {
+    const streak = (key) => {
+      const sprite = rigged.get(key);
+      const marks = {};
+      for (const name of sprite.names('side')) marks[name] = sprite.pose('side', name).weapon;
+      return sprite.smear('hit', marks);
+    };
+    const byKind = (kind) =>
+      oneEach.find((k) => rigged.get(k).rig.pose === kind && rigged.get(k).rig.grip);
+    for (const kind of ['sword', 'axe', 'lance']) {
+      const img = streak(byKind(kind));
+      expect(img.w, kind).toBe(rigged.get(byKind(kind)).size + SMEAR_PAD * 2);
+      expect(boundsOf(img), kind).toBeTruthy();
+    }
+    expect(streak(byKind('bow'))).toBeNull();
+  });
+});
+
+describe('the corrupted sprites’ split', () => {
+  it('is the tracer’s own, slice for slice', async () => {
+    for (const key of ['enemy_fighter', 'enemy_mage', 'enemy_dragon']) {
+      const img = await restPicture(key);
+      const theirs = packed(splitImage(raster(img), hashString(`${key}-corrupt`)));
+      expect(differing(splitAgain(img, `${key}-corrupt`), theirs), key).toBe(0);
+    }
+  });
+
+  it('comes off a shipped sprite and goes back on where it was', async () => {
+    const corrupted = SPRITE_KEYS.filter((k) => splitOf(k));
+    expect(corrupted.length).toBeGreaterThan(20);
+    for (const key of corrupted) {
+      const img = await restPicture(key);
+      const again = splitAgain(mendSplit(img, key), key);
+      expect(differing(again, img) / count(img), key).toBeLessThan(0.02);
+    }
+  });
+});

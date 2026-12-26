@@ -8,9 +8,12 @@
 //                                             [--manifest src/ui/TracedSpriteManifest.json]
 //     writes <dir>/traced-atlas-<page>.png (trimmed idle0..3, windup, strike of every sprite) and
 //     the manifest, mirrored into public/<dir> (what the game serves).
+//   node tools/art/sprite-trace/cli.mjs rigs [--check]
+//     writes src/art/spriteRig/rigs.json, what the game needs to cut the rest of an attack's
+//     poses from a baked sprite (run it after a bake; weapon-marks.mjs corrects a weapon).
 //
 // Deterministic: the same references and roster always produce identical bytes.
-import { mkdirSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
 import { readRaster, writePng, textRaster } from './lib/io.mjs';
 import { splitFigures } from './lib/figures.mjs';
 import { recoverFigure, traceNative } from './lib/trace.mjs';
@@ -18,6 +21,7 @@ import { render } from './lib/render.mjs';
 import { Raster, hstack, vstack } from './lib/raster.mjs';
 import { bakeFrames, allEntries } from './lib/pipeline.mjs';
 import { packAtlas } from './lib/atlas.mjs';
+import { rigTable, rigTableText } from './lib/rigTable.mjs';
 import { swapAccumulator, addSwapPair, finishSwap } from './lib/npcswap.mjs';
 
 const args = process.argv.slice(2);
@@ -132,9 +136,25 @@ if (cmd === 'recover') {
     `baked ${baked.length} sprites into ${pages.length} page(s) ${pages.map((p) => `${p.w}x${p.h}`).join(', ')} ` +
       `(${((px * 4) / 1048576).toFixed(1)} MB decoded) -> ${dir}, ${manifestPath}`,
   );
+} else if (cmd === 'rigs') {
+  const file = 'src/art/spriteRig/rigs.json';
+  const table = await rigTable();
+  const text = rigTableText(table);
+  if (args.includes('--check')) {
+    if (readFileSync(file, 'utf8') !== text) {
+      console.error(`${file} is stale: run node tools/art/sprite-trace/cli.mjs rigs`);
+      process.exit(1);
+    }
+    console.log(`${file} is up to date`);
+  } else {
+    writeFileSync(file, text);
+    console.log(
+      `${table.bodies.length} bodies, ${Object.keys(table.sprites).length} sprites -> ${file}`,
+    );
+  }
 } else {
   console.log(
-    'usage: cli.mjs recover|trace|lineup|bake ... (see the header of tools/art/sprite-trace/cli.mjs)',
+    'usage: cli.mjs recover|trace|lineup|bake|rigs ... (see the header of tools/art/sprite-trace/cli.mjs)',
   );
   process.exit(cmd ? 1 : 0);
 }

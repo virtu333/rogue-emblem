@@ -56,6 +56,8 @@ function healSource(source, target, scene) {
   return {
     from: { x: g.x, y: g.y - 6 },
     seed: (scene.turnManager?.turnNumber || 0) * 31 + (target?.col || 0) * 7 + (target?.row || 0),
+    by: source,
+    to: target,
   };
 }
 

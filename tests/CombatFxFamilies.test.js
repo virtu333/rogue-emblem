@@ -4,6 +4,7 @@ import {
   FX_FAMILIES,
   WEAPON_FX_RULES,
   fxFamilyIdForWeapon,
+  fxFamilyForWeapon,
   fxFamily,
   statusFxKey,
   dustKeyFor,
@@ -55,6 +56,34 @@ describe('combat FX family mapping (one table, data-driven)', () => {
       'thunder',
     );
     expect(fxFamilyIdForWeapon({ type: 'Tome', name: 'Odd Page', lore: '' })).toBe('fire');
+  });
+
+  it('gives each tier of the fire and light tomes its own spell', () => {
+    for (const line of [
+      ['Fire', 'Wildfire', 'Conflagration'],
+      ['Glimmer', 'Brilliance', 'Crownlight'],
+    ]) {
+      const spells = line.map((name) => fxFamilyForWeapon(byName(name), { distance: 2 }));
+      expect(new Set(spells.map((s) => s.impact)).size, line.join()).toBe(3);
+      expect(new Set(spells.map((s) => s.projectile.key)).size, line.join()).toBe(3);
+      expect(spells.map((s) => Boolean(s.mark))).toEqual([false, false, true]);
+      // the tier changes the picture, never what else the family says of the blow
+      for (const s of spells)
+        expect([s.magic, s.light]).toEqual([spells[0].magic, spells[0].light]);
+    }
+    // a forged tome is still its tier, and a sword's tier changes nothing
+    const forged = { ...byName('Conflagration'), name: 'Conflagration +3' };
+    expect(fxFamilyForWeapon(forged)).toBe(fxFamilyForWeapon(byName('Conflagration')));
+    expect(fxFamilyForWeapon(byName('Silver Sword'))).toBe(fxFamilyForWeapon(byName('Iron Sword')));
+  });
+
+  it('names only effects that are drawn, in every tier', () => {
+    for (const weapon of weapons.filter((w) => w.type !== 'Scroll'))
+      for (const distance of [1, 2]) {
+        const { cast, mark, impact, projectile } = fxFamilyForWeapon(weapon, { distance });
+        for (const key of [cast, mark, impact, projectile?.key].filter(Boolean))
+          expect(FX_TABLE.anims[key], `${weapon.name}: ${key}`).toBeTruthy();
+      }
   });
 
   it('picks melee and ranged forms, breath variants and the Entity', () => {

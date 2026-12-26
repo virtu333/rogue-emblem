@@ -1,7 +1,7 @@
 {
   "version": 1,
   "atlas": "fx_atlas",
-  "size": [640, 1000],
+  "size": [1024, 896],
   "anims": {
     "fx_slash": {
       "size": [48, 48],
@@ -668,6 +668,195 @@
         { "suffix": "", "blend": "add", "above": true },
         { "suffix": "~ink", "blend": "normal", "above": false }
       ]
+    },
+    "fx_cast_fire": {
+      "size": [44, 30],
+      "anchor": [0.5, 0.6666666666666666],
+      "frames": 6,
+      "durations": [34, 34, 44, 54, 60, 66],
+      "role": "overlay",
+      "directional": false,
+      "loop": false,
+      "layers": [
+        { "suffix": "", "blend": "add", "above": true },
+        { "suffix": "~ink", "blend": "normal", "above": false }
+      ]
+    },
+    "fx_cast_light": {
+      "size": [44, 30],
+      "anchor": [0.5, 0.6666666666666666],
+      "frames": 6,
+      "durations": [34, 34, 44, 54, 60, 66],
+      "role": "overlay",
+      "directional": false,
+      "loop": false,
+      "layers": [
+        { "suffix": "", "blend": "add", "above": true },
+        { "suffix": "~ink", "blend": "normal", "above": false }
+      ]
+    },
+    "fx_cast_dark": {
+      "size": [44, 30],
+      "anchor": [0.5, 0.6666666666666666],
+      "frames": 6,
+      "durations": [34, 34, 44, 54, 60, 66],
+      "role": "overlay",
+      "directional": false,
+      "loop": false,
+      "layers": [
+        { "suffix": "", "blend": "add", "above": true },
+        { "suffix": "~ink", "blend": "normal", "above": false }
+      ]
+    },
+    "fx_cast_wind": {
+      "size": [44, 30],
+      "anchor": [0.5, 0.6666666666666666],
+      "frames": 6,
+      "durations": [34, 34, 44, 54, 60, 66],
+      "role": "overlay",
+      "directional": false,
+      "loop": false,
+      "layers": [
+        { "suffix": "", "blend": "add", "above": true },
+        { "suffix": "~ink", "blend": "normal", "above": false }
+      ]
+    },
+    "fx_cast_heal": {
+      "size": [44, 30],
+      "anchor": [0.5, 0.6666666666666666],
+      "frames": 6,
+      "durations": [34, 34, 44, 54, 60, 66],
+      "role": "overlay",
+      "directional": false,
+      "loop": false,
+      "layers": [
+        { "suffix": "", "blend": "add", "above": true },
+        { "suffix": "~ink", "blend": "normal", "above": false }
+      ]
+    },
+    "fx_mark_fire": {
+      "size": [60, 28],
+      "anchor": [0.5, 0.5],
+      "frames": 6,
+      "durations": [36, 36, 40, 44, 60, 70],
+      "role": "overlay",
+      "directional": false,
+      "loop": false,
+      "layers": [
+        { "suffix": "", "blend": "add", "above": true },
+        { "suffix": "~ink", "blend": "normal", "above": false }
+      ]
+    },
+    "fx_mark_light": {
+      "size": [60, 28],
+      "anchor": [0.5, 0.5],
+      "frames": 6,
+      "durations": [36, 36, 40, 44, 60, 70],
+      "role": "overlay",
+      "directional": false,
+      "loop": false,
+      "layers": [
+        { "suffix": "", "blend": "add", "above": true },
+        { "suffix": "~ink", "blend": "normal", "above": false }
+      ]
+    },
+    "fx_magic_ii": {
+      "size": [60, 72],
+      "anchor": [0.5, 0.6388888888888888],
+      "frames": 9,
+      "durations": [48, 34, 36, 38, 42, 46, 48, 48, 48],
+      "role": "impact",
+      "directional": false,
+      "loop": false,
+      "layers": [
+        { "suffix": "", "blend": "add", "above": true },
+        { "suffix": "~ink", "blend": "normal", "above": false }
+      ]
+    },
+    "fx_magic_iii": {
+      "size": [76, 112],
+      "anchor": [0.5, 0.7321428571428571],
+      "frames": 10,
+      "durations": [48, 28, 36, 42, 44, 42, 38, 36, 36, 36],
+      "role": "impact",
+      "directional": false,
+      "loop": false,
+      "layers": [
+        { "suffix": "", "blend": "add", "above": true },
+        { "suffix": "~ink", "blend": "normal", "above": false }
+      ]
+    },
+    "fx_light_ii": {
+      "size": [64, 80],
+      "anchor": [0.5, 0.675],
+      "frames": 9,
+      "durations": [46, 32, 36, 40, 44, 46, 46, 48, 48],
+      "role": "impact",
+      "directional": false,
+      "loop": false,
+      "layers": [
+        { "suffix": "", "blend": "add", "above": true },
+        { "suffix": "~ink", "blend": "normal", "above": false }
+      ]
+    },
+    "fx_light_iii": {
+      "size": [80, 112],
+      "anchor": [0.5, 0.7321428571428571],
+      "frames": 10,
+      "durations": [48, 28, 36, 42, 44, 42, 38, 36, 36, 36],
+      "role": "impact",
+      "directional": false,
+      "loop": false,
+      "layers": [
+        { "suffix": "", "blend": "add", "above": true },
+        { "suffix": "~ink", "blend": "normal", "above": false }
+      ]
+    },
+    "fx_proj_fire_ii": {
+      "size": [38, 22],
+      "anchor": [0.7894736842105263, 0.5],
+      "frames": 4,
+      "durations": [38, 38, 38, 38],
+      "role": "projectile",
+      "directional": true,
+      "loop": true,
+      "layers": [
+        { "suffix": "", "blend": "add", "above": true },
+        { "suffix": "~ink", "blend": "normal", "above": false }
+      ]
+    },
+    "fx_proj_fire_iii": {
+      "size": [40, 24],
+      "anchor": [0.725, 0.5],
+      "frames": 4,
+      "durations": [38, 38, 38, 38],
+      "role": "projectile",
+      "directional": true,
+      "loop": true,
+      "layers": [
+        { "suffix": "", "blend": "add", "above": true },
+        { "suffix": "~ink", "blend": "normal", "above": false }
+      ]
+    },
+    "fx_proj_light_ii": {
+      "size": [19, 19],
+      "anchor": [0.5, 0.5],
+      "frames": 4,
+      "durations": [45, 45, 45, 45],
+      "role": "projectile",
+      "directional": false,
+      "loop": true,
+      "layers": [{ "suffix": "", "blend": "add", "above": true }]
+    },
+    "fx_proj_light_iii": {
+      "size": [25, 25],
+      "anchor": [0.5, 0.5],
+      "frames": 4,
+      "durations": [45, 45, 45, 45],
+      "role": "projectile",
+      "directional": false,
+      "loop": true,
+      "layers": [{ "suffix": "", "blend": "add", "above": true }]
     }
   }
 }

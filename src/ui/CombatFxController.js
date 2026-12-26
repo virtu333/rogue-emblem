@@ -31,7 +31,7 @@ import FX_TABLE from '../art/combatFx/fxAnims.json';
 import { MOTE_COLORS, lerpColor } from '../art/combatFx/fxPalette.js';
 import {
   fxFamily,
-  fxFamilyIdForWeapon,
+  fxFamilyForWeapon,
   statusFxKey,
   dustKeyFor,
   DEATH_STYLES,
@@ -49,11 +49,14 @@ import { buildDissolve, paintDissolve, pickMotes } from '../art/combatFx/deathDi
 import { FxMotePool } from './FxMotePool.js';
 import { ScreenShakeController } from './ScreenShakeController.js';
 import { restUnitTint } from './UnitRestAppearance.js';
+import { CombatStances, ART_STREAK } from './CombatStances.js';
 
 const LUNGE_PX = STRIKE_TIMING.lungePx.melee;
 const DODGE_PX = 8;
 const RECOIL_PX = STRIKE_TIMING.knockPx.normal;
 const WINDUP_PX = 4;
+const STAFF_HOLD_MS = 380; // inside the heal's own 500 ms
+const COCK_PULL = 0.2; // how far a lunge first draws back, as a share of its length
 
 // Effect layering, all in the world (below UI_DEPTHS.SCREEN_UI, so the act grade and
 // fog apply to effects exactly as to the units they land on):
@@ -66,6 +69,7 @@ export const FX_DEPTH = 11.9;
 const MOTE_DEPTH = 11.95;
 const VIGNETTE_DEPTH = 11.8; // darkens the world around a crit, under its burst
 const PROJECTILE_DEPTH = 11.85;
+const CIRCLE_DEPTH = 9; // cast circles lie on the ground, under every unit
 const IMPACT_LIGHT_DEPTH = 3.6; // just above the night darkness (3.5), below ranges and units
 export const FX_ATLAS = 'fx_atlas';
 const FX_ANIMS = FX_TABLE.anims;
@@ -78,6 +82,15 @@ const GHOST_BY_FACTION = {
   enemy: MOTE_COLORS.crimson,
   npc: MOTE_COLORS.verdigris,
 };
+
+/** A lunge that first draws back for `drawn` (a share of its time), then goes. */
+function cockedEase(drawn) {
+  return (t) => {
+    if (t < drawn) return -COCK_PULL * Math.sin((Math.PI / 2) * (t / drawn));
+    const u = 1 - (t - drawn) / (1 - drawn);
+    return 1 - (1 + COCK_PULL) * u * u;
+  };
+}
 
 let dissolveSeq = 0;
 
@@ -125,6 +138,7 @@ export class CombatFxController {
     this._dissolves = new Map(); // unit -> { key, graphic }
     this._zoomCamera = null;
     this._screenShake = null;
+    this.stances = new CombatStances(this);
     this._lastSoundAt = new Map();
     this.motes = null;
     this._travelState = { u: 0 };
@@ -245,6 +259,7 @@ export class CombatFxController {
       else sprite.destroy?.();
     }
     this._sprites.clear();
+    this.stances.end();
   }
 
   /** Drop everything, including lingering overlays, motes and dissolves. */
@@ -260,6 +275,7 @@ export class CombatFxController {
       for (const tween of this.scene.tweens?.getTweensOf?.(g) || []) tween.stop?.();
     }
     this.finishStrike();
+    this.stances.turnBack();
     this._screenShake?.reset();
     for (const sprite of this._lingering) sprite.destroy?.();
     this._lingering.clear();
@@ -288,6 +304,7 @@ export class CombatFxController {
     if (g) {
       if (this._poses.delete(g)) this._poseList.splice(this._poseList.indexOf(g), 1);
       if (g._fxHomeX !== undefined) this._clearHome(g);
+      this.stances.forget(g);
     }
     this._units.delete(unit);
     const d = this._dissolves.get(unit);
@@ -378,8 +395,9 @@ export class CombatFxController {
   // ------------------------------------------------------------------ poses --
 
   /**
-   * Traced sprites carry `windup` and `strike` frames. Hold one during the lunge;
-   * units without them (rebuilt, classic, rectangles) simply keep their frame.
+   * Hold an attack frame of a traced sprite: the baked `windup` and `strike`, or one of the
+   * poses cut from its rest pose (CombatStances picks them). Units without the frame
+   * (rebuilt, classic, rectangles) simply keep the one they have.
    */
   setPose(unit, pose) {
     const g = unit?.graphic;
@@ -406,14 +424,15 @@ export class CombatFxController {
       if (g.frame?.name !== g._fxPose && g.texture?.has?.(g._fxPose))
         g.setFrame(g._fxPose, false, false);
     }
+    this.stances.follow();
   }
 
   clearPoses() {
     for (const [g, frame] of this._poses) {
       delete g._fxPose;
       if (!g.scene || typeof g.setFrame !== 'function') continue;
-      const rest =
-        frame && g.texture?.has?.(frame) && !['windup', 'strike'].includes(frame) ? frame : 'idle0';
+      const attack = ['windup', 'strike'].includes(frame) || frame?.startsWith?.('pose-');
+      const rest = frame && g.texture?.has?.(frame) && !attack ? frame : 'idle0';
       if (g.texture?.has?.(rest)) g.setFrame(rest, false, false);
     }
     this._poses.clear();
@@ -465,6 +484,8 @@ export class CombatFxController {
    * opts.windUp: brief pull-back before the lunge (offensive procs / arts).
    * opts.tempo 'followup' | 'ranged': shorter lunges (flurries; a draw or a cast).
    * opts.px: lunge distance; opts.ghost: leave afterimages; opts.pose: traced frames.
+   * opts.cockMs: time at the start of the lunge spent drawing the weapon back.
+   * opts.art: a weapon art (its streak is gilt).
    */
   async lungeForward(striker, target, opts = {}) {
     if (!this._live()) return;
@@ -485,7 +506,13 @@ export class CombatFxController {
     const { nx, ny } = this._dir(g, target?.graphic);
     const followUp = opts.tempo === 'followup';
     const ranged = opts.tempo === 'ranged';
-    if (pose) this.setPose(striker, 'windup');
+    const stances = this.stances;
+    // Instant shows no swing: the two baked frames are enough, and nothing is built for it.
+    const show = { baked: this._speed() === 'instant', tint: opts.art ? ART_STREAK : null };
+    if (pose) {
+      stances.begin(striker, target, { followUp });
+      stances.strike(striker, 'cock', show);
+    }
     if (opts.windUp && !followUp) {
       await this.scene._awaitSceneTween(
         {
@@ -500,27 +527,51 @@ export class CombatFxController {
       if (this.stale(epoch)) return;
     }
     const dist = opts.px ?? (followUp ? LUNGE_PX * 0.7 : LUNGE_PX);
-    const duration = ranged
+    const lunge = ranged
       ? STRIKE_TIMING.lunge.ranged
       : followUp
         ? STRIKE_TIMING.lunge.followUp
         : STRIKE_TIMING.lunge.melee;
+    const cockMs = opts.cockMs || 0;
+    const duration = cockMs + lunge;
+    const drawn = cockMs / duration;
     if (opts.ghost && g._fxHomeX !== undefined) {
       this.ghost(striker, { x: g._fxHomeX, y: g._fxHomeY, alpha: 0.38, fadeMs: 140 });
       this._later(duration * 0.55, () => this.ghost(striker, { alpha: 0.3, fadeMs: 110 }));
     }
+    // The weapon comes round while the body is still on its way.
+    const swingAt = drawn + (1 - drawn) * 0.3;
+    let swung = !pose;
     await this.scene._awaitSceneTween(
       {
         targets: g,
         x: g._fxHomeX + nx * dist,
         y: g._fxHomeY + ny * dist,
         duration,
-        ease: ranged ? 'Sine.easeOut' : 'Quad.easeOut',
+        ease: drawn ? cockedEase(drawn) : ranged ? 'Sine.easeOut' : 'Quad.easeOut',
+        onUpdate: (tween) => {
+          if (swung || !(tween?.progress >= swingAt) || this.stale(epoch)) return;
+          swung = true;
+          stances.strike(striker, 'swing', show);
+        },
       },
       { label: 'combat_fx_lunge_forward' },
     );
     if (this.stale(epoch)) return;
-    if (pose) this.setPose(striker, 'strike');
+    if (pose) stances.strike(striker, 'hit', show);
+  }
+
+  /** The blow is through: the weapon runs on and its streak fades. */
+  followThrough(striker) {
+    if (this._reduced()) return;
+    this.stances.strike(striker, 'follow', { baked: this._speed() === 'instant', streak: false });
+    this.stances.fadeStreak();
+  }
+
+  /** The struck unit's body answers the blow: 'hurt' | 'duck' | 'guard'. */
+  bodyPose(unit, name) {
+    if (this._reduced() || this._speed() === 'instant') return;
+    this.stances.react(unit, name);
   }
 
   /**
@@ -576,6 +627,7 @@ export class CombatFxController {
     // Perpendicular to the attack direction reads as a side-step.
     const px = -ny;
     const py = nx;
+    this.bodyPose(target, 'duck');
     if (ghost) this.ghost(target, { x: g._fxHomeX, y: g._fxHomeY, alpha: 0.5, fadeMs: 200 });
     this._motion({
       targets: g,
@@ -819,12 +871,10 @@ export class CombatFxController {
     const holdMs = opts.holdMs || 0;
     const family =
       opts.family ||
-      fxFamily(
-        fxFamilyIdForWeapon(striker?.weapon, {
-          distance: opts.distance ?? 1,
-          entity: striker?.isEntity === true,
-        }),
-      );
+      fxFamilyForWeapon(striker?.weapon, {
+        distance: opts.distance ?? 1,
+        entity: striker?.isEntity === true,
+      });
     const key =
       opts.signatureKey && FX_ANIMS[opts.signatureKey] ? opts.signatureKey : family.impact;
     const def = FX_ANIMS[key];
@@ -848,6 +898,20 @@ export class CombatFxController {
       this.playOverlay('fx_ring', pts.body.x, pts.body.y, { delay: holdMs });
       if (!event?.isCrit) this.playOverlay('fx_shock', pts.body.x, pts.body.y, { delay: holdMs });
     }
+  }
+
+  /**
+   * A spell being drawn: the circle at the caster's feet and, for a great one, the circle
+   * written round its target. Nothing where the player cannot see the unit, and nothing
+   * without motion (a circle that never opens says nothing).
+   */
+  castCircles(family, caster, target) {
+    if (!family?.cast || this._reduced() || this._speed() === 'instant') return;
+    const at = { depth: CIRCLE_DEPTH };
+    const from = caster?.graphic?.visible === false ? null : unitPoints(caster)?.feet;
+    if (from) this.playOverlay(family.cast, from.x, from.y, at);
+    const to = !family.mark || target?.graphic?.visible === false ? null : unitPoints(target)?.feet;
+    if (to) this.playOverlay(family.mark, to.x, to.y, at);
   }
 
   /**
@@ -893,12 +957,23 @@ export class CombatFxController {
     }
   }
 
-  /** Heal: verdigris motes rising on the healed unit; with a source, motes cross first. */
-  playHeal(x, y, { from = null, seed = 0 } = {}) {
+  /**
+   * Heal: verdigris motes rising on the healed unit; with a source, motes cross first.
+   * `by` heals `to` with a staff (it raises it).
+   */
+  playHeal(x, y, { from = null, seed = 0, by = null, to = null } = {}) {
+    if (by) this._raiseStaff(by, to);
     if (from && (from.x !== x || from.y !== y) && !this._reduced() && this._speed() !== 'instant') {
       this.moteStream({ x: from.x, y: from.y }, { x, y }, { kind: 'heal', seed, points: true });
       this.playOverlay('fx_heal', x, y, { delay: 90 });
     } else this.playOverlay('fx_heal', x, y);
+  }
+
+  /** A healer turns to the ally, raises the staff over its own circle, and lowers it. */
+  _raiseStaff(healer, ally) {
+    if (this._reduced() || this._speed() === 'instant' || !this._live()) return;
+    this.castCircles(fxFamily('staff'), healer, ally);
+    if (this.stances.cast(healer, ally)) this._later(STAFF_HOLD_MS, () => this.finishStrike());
   }
 
   /** Ailment overlay by type (sleep, silence, acid/poison, root; generic otherwise). */
@@ -1378,6 +1453,7 @@ export class CombatFxController {
       unit.hpBar?.fill,
       ...(unit.affixPips || []),
     ].filter(Boolean);
+    this.stances.fall(unit, { still: reduced || this._speed() === 'instant' });
     const styleId = deathStyleFor(unit);
     const style = DEATH_STYLES[styleId];
     const plan = planDeath(style, {
@@ -1490,11 +1566,12 @@ export class CombatFxController {
     const g = unit.graphic;
     const scene = this.scene;
     const frame = g?.frame;
-    if (!frame || !g.texture?.key || frame.trimmed || typeof document === 'undefined') return null;
+    if (!frame || !g.texture?.key || typeof document === 'undefined') return null;
     if (!scene.textures?.createCanvas || !scene.add?.image) return null;
     try {
-      const w = Math.round(frame.cutWidth);
-      const h = Math.round(frame.cutHeight);
+      // the whole cell, so the body stays put when its trimmed frame is swapped for this
+      const w = Math.round(frame.realWidth ?? frame.cutWidth);
+      const h = Math.round(frame.realHeight ?? frame.cutHeight);
       if (!(w > 0 && h > 0) || w > 512 || h > 512) return null;
       const source = frame.source?.image;
       if (!source) return null;
@@ -1503,7 +1580,9 @@ export class CombatFxController {
       const ctx = tex?.getContext?.();
       if (!ctx) return null;
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(source, frame.cutX, frame.cutY, w, h, 0, 0, w, h);
+      const { cutX, cutY, cutWidth, cutHeight } = frame;
+      const [tx, ty] = frame.trimmed ? [frame.x, frame.y] : [0, 0];
+      ctx.drawImage(source, cutX, cutY, cutWidth, cutHeight, tx, ty, cutWidth, cutHeight);
       const src = ctx.getImageData(0, 0, w, h).data.slice();
       const out = ctx.createImageData(w, h);
       // Blocks of ~2 world px whatever the texture density.

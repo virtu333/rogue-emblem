@@ -1,0 +1,181 @@
+/**
+ * CombatStances — how the two units of a strike stand: which way they face, the poses of the
+ * swing (cock -> swing -> hit -> follow), the streak a weapon leaves, and what the struck
+ * unit does (hurt, duck, guard).
+ *
+ * Owned by CombatFxController, which holds the pose on the sprite (setPose) and cleans up
+ * after a strike. Poses come from unitPoses.js; a sprite without them shows the atlas's
+ * baked `windup` and `strike`, and has no hurt, duck or guard. Reduced motion and Instant
+ * never get here with more than those two.
+ */
+import { SMEAR_PAD } from '../art/spriteRig/smearPad.js';
+import { MOTE_COLORS } from '../art/combatFx/fxPalette.js';
+import { poseFrame, poseKind } from './unitPoses.js';
+
+/** How long a unit keeps facing its foe after a strike, so it does not turn between blows. */
+const FACE_HOLD_MS = 450;
+const BAKED = { cock: 'windup', swing: 'windup', hit: 'strike', follow: 'strike' };
+const SMEAR_FADE_MS = 90;
+
+export class CombatStances {
+  constructor(fx) {
+    this.fx = fx;
+    this._facing = new Map(); // graphic -> the flipX to give back
+    this._faceTimer = null;
+    this._swing = null; // { striker, set, second } of the strike being played
+    this._last = null; // the same, of the strike before it while its facing is held
+    this._streak = null; // { image, graphic }
+  }
+
+  /**
+   * Turn striker and target to face each other and choose the strike's direction. Every
+   * sprite is drawn facing right; a foe straight above or below leaves the facing alone.
+   */
+  begin(striker, target, { followUp = false } = {}) {
+    const a = striker?.graphic;
+    const b = target?.graphic;
+    const { nx, ny } = this.fx._dir(a, b);
+    const beside = Math.abs(nx) >= Math.abs(ny);
+    this._stopTimer();
+    if (Math.abs(nx) > 0.2) {
+      this._turn(striker, nx < 0);
+      this._turn(target, nx > 0);
+    }
+    // The second blow of a double comes back the other way.
+    const before = this._last?.striker === striker ? this._last : null;
+    this._swing = {
+      striker,
+      set: beside ? 'side' : ny < 0 ? 'up' : 'down',
+      second: before ? !before.second : followUp,
+    };
+  }
+
+  /**
+   * A healer turns to its ally and raises the staff. A healer drawn with a weapon keeps it
+   * down (a swing at an ally would read as a blow). False when nothing was changed.
+   */
+  cast(healer, ally) {
+    if (!['staff', 'tome'].includes(poseKind(healer?.graphic)) || !ally?.graphic) return false;
+    this.begin(healer, ally);
+    this.strike(healer, 'hit', { streak: false });
+    return true;
+  }
+
+  _turn(unit, flip) {
+    const g = unit?.graphic;
+    if (!g?.setFlipX || unit.isEntity || !g.texture?.has?.('idle0')) return;
+    if (!this._facing.has(g)) this._facing.set(g, Boolean(g.flipX));
+    g.setFlipX(flip);
+  }
+
+  /** Hold one step of the swing on the striker, with its streak. */
+  strike(striker, step, { baked = false, streak = true, tint = null } = {}) {
+    const g = striker?.graphic;
+    const swing = this._swing?.striker === striker ? this._swing : null;
+    let frame = null;
+    let name = step;
+    if (swing && !baked) {
+      if (swing.second) {
+        name = `${step}2`;
+        frame = poseFrame(g, swing.set, name);
+      }
+      if (!frame) {
+        name = step;
+        frame = poseFrame(g, swing.set, name);
+      }
+    }
+    this.fx.setPose(striker, frame || BAKED[step]);
+    if (frame && streak && !this.fx._low()) this._drawStreak(g, swing.set, name, tint);
+    else if (step !== 'follow') this._dropStreak();
+  }
+
+  _drawStreak(g, set, name, tint) {
+    this._dropStreak();
+    const frame = poseFrame(g, set, name, 'smear');
+    const add = this.fx.scene.add;
+    if (!frame || !add?.image || !this.fx._live()) return;
+    const cell = g.frame.realWidth;
+    const origin = (o) => ((o ?? 0.5) * cell + SMEAR_PAD) / (cell + SMEAR_PAD * 2);
+    const image = this.fx._own(add.image(g.x, g.y, g.texture.key, frame));
+    image.setOrigin(origin(g.originX), origin(g.originY));
+    image.setScale(g.scaleX, g.scaleY);
+    image.setFlipX(Boolean(g.flipX));
+    image.setDepth((g.depth ?? 10) - 0.005);
+    if (tint !== null) image.setTint(tint);
+    this._streak = { image, graphic: g };
+  }
+
+  /** The blow has landed: its streak fades where it is. */
+  fadeStreak() {
+    const streak = this._streak;
+    if (!streak) return;
+    this._streak = null;
+    this.fx._motion({
+      targets: streak.image,
+      alpha: 0,
+      duration: SMEAR_FADE_MS,
+      ease: 'Quad.easeOut',
+      onComplete: () => this.fx._dispose(streak.image),
+    });
+  }
+
+  _dropStreak() {
+    if (this._streak) this.fx._dispose(this._streak.image);
+    this._streak = null;
+  }
+
+  /** The streak travels with the lunging sprite (each frame, after its tween moved it). */
+  follow() {
+    if (!this._streak) return;
+    const { image, graphic } = this._streak;
+    image.x = graphic.x;
+    image.y = graphic.y;
+  }
+
+  /** What the struck unit does: 'hurt' | 'duck' | 'guard'. False when its sprite has none. */
+  react(unit, name) {
+    const frame = poseFrame(unit?.graphic, 'body', name);
+    return Boolean(frame) && this.fx.setPose(unit, frame);
+  }
+
+  /** The strike is over: units keep facing each other a moment, then turn back. */
+  end() {
+    this._streak = null; // finishStrike disposed of the image with the strike's sprites
+    if (this._swing) this._last = this._swing;
+    this._swing = null;
+    if (!this._facing.size || this._faceTimer) return;
+    this._faceTimer = this.fx.scene.time?.delayedCall?.(FACE_HOLD_MS, () => {
+      this._faceTimer = null;
+      this.turnBack();
+    });
+    if (!this._faceTimer) this.turnBack();
+  }
+
+  turnBack() {
+    this._stopTimer();
+    for (const [g, flip] of this._facing) if (g.scene) g.setFlipX(flip);
+    this._facing.clear();
+    this._last = null;
+  }
+
+  /** A unit falls as the blow left it: facing its killer, bent by the hit. */
+  fall(unit, { still = false } = {}) {
+    const g = unit.graphic;
+    this.forget(g);
+    const frame = still ? null : poseFrame(g, 'body', 'hurt');
+    if (frame) g.setFrame(frame, false, false);
+  }
+
+  /** A sprite is going away. */
+  forget(g) {
+    this._facing.delete(g);
+  }
+
+  _stopTimer() {
+    this._faceTimer?.remove?.(false);
+    this._faceTimer = null;
+  }
+}
+
+/** A weapon art's streak is gilt. */
+export const ART_STREAK = MOTE_COLORS.gilt;

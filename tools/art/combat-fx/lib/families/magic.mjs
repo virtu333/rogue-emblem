@@ -859,4 +859,4 @@ export const MAGIC_ANIMS = [
   breathPuff('fx_proj_breath_toxic', BREATHS.toxic),
   breathPuff('fx_proj_breath_ancient', BREATHS.ancient),
 ];
-export { drawUnlight, blobRadius };
+export { drawUnlight, blobRadius, FIRE_BODY, FIRE_STOPS, SMOKE_BODY };
