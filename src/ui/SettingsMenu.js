@@ -1,6 +1,7 @@
 import { BATTLE_SPEEDS } from '../utils/combatTiming.js';
 import { resolveAtmosphereMode } from '../art/atmosphereConfig.js';
 import { detectMobileRuntime } from '../utils/runtimeFlags.js';
+import { sharpBattlesOn } from '../utils/canvasDensity.js';
 import { MenuSurface, element, button } from './MenuSurface.js';
 import { GUIDANCE_LABELS, isVeteranMeta, resolveGuidance } from '../engine/Guidance.js';
 import {
@@ -266,6 +267,16 @@ export class SettingsMenu {
           help: () =>
             'Low simplifies visual effects. Dialogue and combat information remain visible.',
         },
+      ).item,
+    );
+    list.append(
+      switchRow(
+        'Sharp battles',
+        () => sharpBattlesOn(settings),
+        (value) => settings.setSharpBattles?.(value),
+        'Draws battles at your screen’s full detail. Uses more battery. Needs High effects quality.',
+        undefined,
+        'sharp-battles',
       ).item,
     );
     // Atmosphere: the battlefield's act mood (grade, vignette, night darkness, weather). Shows the

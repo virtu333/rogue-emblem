@@ -105,6 +105,19 @@ describe('SettingsOverlay gamepad', () => {
     expect(settings.state.reduced).toBe(false);
   });
 
+  it.each([
+    ['a phone', { width: 844, height: 390 }, 'Off', 'On'],
+    ['a computer', { width: 1440, height: 900 }, 'On', 'Off'],
+  ])('Sharp battles shows what %s starts with, and flips it', (_, screen, first, flipped) => {
+    vi.stubGlobal('screen', screen);
+    const { settings, root } = open();
+    const sharp = stepTo(root, saying('Sharp battles'));
+    expect(sharp.textContent).toBe(`Sharp battles · ${first}`);
+    dispatchInputAction(InputAction.CONFIRM);
+    expect(settings.state.sharp).toBe(flipped === 'On');
+    expect(sharp.textContent).toBe(`Sharp battles · ${flipped}`);
+  });
+
   it('Atmosphere takes Full, Reduced or Off, and the chosen one is lit', () => {
     const { settings, root } = open();
     const group = root.querySelector('.re-seg[data-setting="atmosphere"]');

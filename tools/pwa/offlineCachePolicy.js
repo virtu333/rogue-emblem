@@ -47,7 +47,7 @@ export const ATLAS_PRECACHE_GLOBS = Object.freeze([
   // The Event medal + its Dark Omen (CSS sprite only: NodeArt.js, frames 9-10).
   'assets/sprites/nodes/event-nodes.png',
   // Traced unit sprites: pages; frames in the bundled TracedSpriteManifest.json.
-  'assets/sprites/traced/*.png',
+  'assets/sprites/traced/*.webp',
   // PC-98 portrait atlases (one per size); frames from the bundled Pc98PortraitManifest.
   'assets/portraits/pc98/atlas/*.png',
 ]);

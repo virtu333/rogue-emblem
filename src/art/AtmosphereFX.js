@@ -10,6 +10,7 @@
 // this module never needs a real Phaser (unit tests mock it).
 
 import Phaser from 'phaser';
+import { canvasDensity } from '../utils/canvasDensity.js';
 import { ATMOSPHERE_GRADES, gradeToUniforms } from './atmosphereConfig.js';
 
 export { ATMOSPHERE_GRADES, gradeToUniforms };
@@ -109,6 +110,17 @@ function getPipelineClass() {
     setGrade(grade, opts) {
       this._u = gradeToUniforms(grade, opts);
       return this;
+    }
+
+    bootFX() {
+      super.bootFX();
+      this.resize(this.renderer.width, this.renderer.height);
+    }
+
+    // The scene is drawn into this buffer first, so it holds as many pixels as the canvas.
+    resize(width, height) {
+      const density = canvasDensity(this.game);
+      return super.resize(Math.round(width * density), Math.round(height * density));
     }
 
     onPreRender() {

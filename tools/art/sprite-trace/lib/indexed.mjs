@@ -1,15 +1,29 @@
 // IndexedSprite: the traced map sprite before colour — every pixel is
-// (slot, shade 0..4). Outline pixels are generated later (render), so `slot`
+// (slot, shade 0..4, in quarter steps between the five steps of a ramp). Outline pixels are generated later (render), so `slot`
 // holds only the fill. Pure.
 import { SLOT } from './slots.mjs';
+
+// A painted sprite (lib/paint.mjs) also remembers which pixel of the rest pose each of its
+// pixels is: `shade` then holds OWN * (index + 1) + tone, so a frame that moves a pixel moves
+// its colour with it. 0..4 alone is a shade of the material's ramp.
+export const OWN = 8;
+export const toneIn = (shade) => shade % OWN;
+export const ownIndex = (shade) => Math.floor(shade / OWN) - 1;
+
+/** A shade one or more steps lighter or darker, still the same pixel. */
+export const stepShade = (shade, by) => {
+  const tone = toneIn(shade);
+  return shade - tone + Math.max(0, Math.min(4, tone + by));
+};
 
 export class IndexedSprite {
   constructor(w, h) {
     this.w = w;
     this.h = h;
     this.slot = new Uint8Array(w * h);
-    this.shade = new Int8Array(w * h);
-    // optional per-pixel colour kept from the source for 'eye' and 'glow' pixels
+    this.shade = new Float32Array(w * h);
+    // the drawing's own colour (Lab) per pixel, NaN where a pixel has none; null once painted
+    this.lab = null;
     this.meta = {};
   }
 
@@ -17,6 +31,7 @@ export class IndexedSprite {
     const o = new IndexedSprite(this.w, this.h);
     o.slot.set(this.slot);
     o.shade.set(this.shade);
+    o.lab = this.lab && this.lab.slice();
     o.meta = JSON.parse(JSON.stringify(this.meta));
     return o;
   }
@@ -33,11 +48,20 @@ export class IndexedSprite {
     return this.inside(x, y) ? this.shade[y * this.w + x] : 0;
   }
 
-  set(x, y, slot, shade) {
+  /** The drawing's own colour of a pixel, or null. */
+  labAt(x, y) {
+    const i = (y * this.w + x) * 3;
+    return this.lab && this.inside(x, y) && Number.isFinite(this.lab[i])
+      ? this.lab.subarray(i, i + 3)
+      : null;
+  }
+
+  set(x, y, slot, shade, lab = null) {
     if (!this.inside(x, y)) return;
     const i = y * this.w + x;
     this.slot[i] = slot;
     this.shade[i] = shade;
+    if (this.lab) this.lab.set(lab || [NaN, NaN, NaN], i * 3);
   }
 
   /** Opaque bounds (fill only). */
@@ -63,11 +87,12 @@ export class IndexedSprite {
   placed(W, H, dx, dy) {
     const o = new IndexedSprite(W, H);
     o.meta = JSON.parse(JSON.stringify(this.meta));
+    if (this.lab) o.lab = new Float32Array(W * H * 3).fill(NaN);
     for (let y = 0; y < this.h; y++)
       for (let x = 0; x < this.w; x++) {
         const s = this.slot[y * this.w + x];
         if (!s) continue;
-        o.set(x + dx, y + dy, s, this.shade[y * this.w + x]);
+        o.set(x + dx, y + dy, s, this.shade[y * this.w + x], this.labAt(x, y));
       }
     return o;
   }

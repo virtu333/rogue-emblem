@@ -42,6 +42,7 @@
         "battle-banter.spec.js",
         "combat-boundary.spec.js",
         "effects-settings.spec.js",
+        "battle-sharpness.spec.js",
         "menu-motion.spec.js",
         "forecast-parity.spec.js",
         "unbroken-banner-forecast.spec.js",

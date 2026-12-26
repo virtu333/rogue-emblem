@@ -96,5 +96,7 @@ export function fakeSettings(initial = {}) {
     setBattleSpeed: (v) => (state.speed = v),
     getAtmosphere: () => state.atmosphere || 'full',
     setAtmosphere: (v) => (state.atmosphere = v),
+    getSharpBattles: () => state.sharp ?? 'auto',
+    setSharpBattles: (v) => (state.sharp = v),
   };
 }

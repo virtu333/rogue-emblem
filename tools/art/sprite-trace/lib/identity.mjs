@@ -47,7 +47,6 @@ export function rollIdentity(seed, designs = 2) {
 /**
  * Headband: a one-pixel band of `accent` across the hair just above the face — drawn
  * in index space so it takes the light, outline and motion like everything else.
- * `face` = target-space face top row and the hair columns are found from the sprite.
  */
 export function addHeadband(sp) {
   // face top: first row (from the top) containing skin in the head region
@@ -63,12 +62,26 @@ export function addHeadband(sp) {
         break;
       }
   if (faceTop < 0) return sp;
+  // the band goes round the head, not along a ponytail: from the face's front edge back over
+  // about its own width again. The face is the front-most skin of the brow rows (the figure
+  // faces right); a bare shoulder behind it is no part of the head.
+  const brow = [];
+  for (let x = hair.x; x < hair.x + hair.width; x++)
+    for (let y = faceTop; y < faceTop + 3; y++)
+      if (sp.at(x, y) === SLOT.skin || sp.at(x, y) === SLOT.eye) {
+        brow.push(x);
+        break;
+      }
+  const x1 = brow[brow.length - 1];
+  let x0 = x1;
+  for (let i = brow.length - 1; i >= 0 && x0 - brow[i] <= 3; i--) x0 = brow[i];
+  const nape = x0 - Math.max(3, Math.round((x1 - x0 + 1) * 0.8));
   const out = sp.clone();
   const y = faceTop - 1;
   let back = -1;
-  for (let x = hair.x; x < hair.x + hair.width; x++)
+  for (let x = Math.max(hair.x, nape); x <= Math.min(hair.x + hair.width - 1, x1 + 3); x++)
     if (out.at(x, y) === SLOT.hair) {
-      out.set(x, y, SLOT.accent, 3);
+      out.set(x, y, SLOT.accent, back < 0 ? 2 : 3);
       if (back < 0) back = x;
     }
   // the knot's tails hang at the back of the head (the figure faces right)

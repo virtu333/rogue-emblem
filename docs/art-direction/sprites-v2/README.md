@@ -41,8 +41,10 @@ Details and captures are in [PIXEL_BUDGET.md](PIXEL_BUDGET.md).
   sprite pixel is exactly one texel of the painted terrain (48 per cell), so the grids share
   a lattice and there are no fractional mixels. It maps 1:1 on a 720p desktop and is ~2.3
   device px on a Retina phone.
+- **Superseded 2026-12-26 by D = 2** and a canvas at the screen's resolution, phones and
+  desktop (PIXEL_BUDGET, "Update"). As written then:
 - **Also raise the phone canvas to device resolution** (`?renderScale=device`, dev-only
-  today): the backing becomes CSS × DPR, the browser stops stretching the canvas, and each
+  at the time): the backing becomes CSS × DPR, the browser stops stretching the canvas, and each
   sprite pixel is sampled once. Desktop needs the same change in its own path (not done
   here; see PIXEL_BUDGET).
 
@@ -270,10 +272,11 @@ open "http://127.0.0.1:3302/?devScene=battle&preset=battle_smoke&seed=42&mobileP
 - Unchanged: 64×64 world display size, tile-centred placement, faction rings, HP bars, the
   acted tint, selection and danger overlays, rewind, and battle history. Traced sprites skip
   the `BattleContrast` halo because they carry their own outline.
-- `?renderScale=device` raises the phone canvas backing (see PIXEL_BUDGET).
+- `?renderScale=<n>` (dev) pins the battle canvas's density; `device` asks for the screen's
+  own even on software WebGL (`src/utils/canvasDensity.js`, see PIXEL_BUDGET).
 - Code: `src/ui/TracedSprites.js`, plus a few lines in `BattleUnitVisuals.js`,
   `BattleContrast.js`, `BattleScene.js`, `BootScene.js` and `battlefieldArtFlags.js`, and
-  `BattlefieldLab.battleRenderScale`.
+  `src/utils/canvasDensity.js`.
 - Tests: `tests/SpriteTrace.test.js`, `tests/TracedSprites.test.js` and
   `tests/BattlefieldArtFlags.test.js`.
 
@@ -297,7 +300,7 @@ open "http://127.0.0.1:3302/?devScene=battle&preset=battle_smoke&seed=42&mobileP
 
 ```bash
 node tools/art/sprite-trace/cli.mjs bake                 # atlas + manifest (deterministic)
-cp assets/sprites/traced/traced-atlas.png public/assets/sprites/traced/   # or npm run sync-assets
+npm run sync-assets                                      # the pages to public/
 node tools/art/sprite-trace/review.mjs                   # every offline sheet in this folder
 node tools/art/sprite-trace/dev/capture-game.mjs /tmp/cap          # in-game captures (dev server on 3302)
 node tools/art/sprite-trace/dev/compose-ingame.mjs /tmp/cap docs/art-direction/sprites-v2/ingame

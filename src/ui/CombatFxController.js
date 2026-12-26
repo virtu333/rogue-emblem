@@ -51,6 +51,7 @@ import { ScreenShakeController } from './ScreenShakeController.js';
 import { restUnitTint } from './UnitRestAppearance.js';
 import { CombatStances, ART_STREAK } from './CombatStances.js';
 import { ArtMoves } from './ArtMoves.js';
+import { isPoseFrame } from './unitPoses.js';
 
 const LUNGE_PX = STRIKE_TIMING.lungePx.melee;
 const DODGE_PX = 8;
@@ -406,9 +407,9 @@ export class CombatFxController {
   // ------------------------------------------------------------------ poses --
 
   /**
-   * Hold an attack frame of a traced sprite: the baked `windup` and `strike`, or one of the
-   * poses cut from its rest pose (CombatStances picks them). Units without the frame
-   * (rebuilt, classic, rectangles) simply keep the one they have.
+   * Hold an attack pose of a traced sprite (unitPoses.js cuts them, CombatStances picks
+   * them). Units without the frame (no poses yet, rebuilt, classic, rectangles) simply keep
+   * the one they have.
    */
   setPose(unit, pose) {
     const g = unit?.graphic;
@@ -458,8 +459,7 @@ export class CombatFxController {
   _restFrame(g, frame) {
     delete g._fxPose;
     if (!g.scene || typeof g.setFrame !== 'function') return;
-    const attack = ['windup', 'strike'].includes(frame) || frame?.startsWith?.('pose-');
-    const rest = frame && g.texture?.has?.(frame) && !attack ? frame : 'idle0';
+    const rest = frame && g.texture?.has?.(frame) && !isPoseFrame(frame) ? frame : 'idle0';
     if (g.texture?.has?.(rest)) g.setFrame(rest, false, false);
   }
 
@@ -522,16 +522,16 @@ export class CombatFxController {
     this.settle(striker);
     if (target?.graphic) this.settle(target);
     const pose = opts.pose !== false;
+    const stances = this.stances;
     if (reduced) {
-      if (pose) this.setPose(striker, 'strike');
+      if (pose) stances.still(striker);
       return;
     }
     const { nx, ny } = this._dir(g, target?.graphic);
     const followUp = opts.tempo === 'followup';
     const ranged = opts.tempo === 'ranged';
-    const stances = this.stances;
-    // Instant shows no swing: the two baked frames are enough, and nothing is built for it.
-    const show = { baked: this._speed() === 'instant', tint: opts.art ? ART_STREAK : null };
+    // Instant shows no swing, so nothing is built for it.
+    const show = { ready: this._speed() === 'instant', tint: opts.art ? ART_STREAK : null };
     if (pose) {
       stances.begin(striker, target, { followUp });
       stances.strike(striker, 'cock', show);
@@ -587,7 +587,7 @@ export class CombatFxController {
   /** The blow is through: the weapon runs on and its streak fades. */
   followThrough(striker) {
     if (this._reduced()) return;
-    this.stances.strike(striker, 'follow', { baked: this._speed() === 'instant', streak: false });
+    this.stances.strike(striker, 'follow', { ready: this._speed() === 'instant', streak: false });
     this.stances.fadeStreak();
   }
 

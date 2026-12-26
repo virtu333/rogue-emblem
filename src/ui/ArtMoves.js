@@ -4,14 +4,14 @@
  *
  * Owned by CombatFxController, whose sprites, timers, poses and homes it uses, so a strike
  * cut short cleans up in one place. Only a strike in full motion comes here: Reduced motion
- * keeps its one still frame and Instant its two baked ones (strikePlan). Presentation only:
+ * keeps its one still pose and Instant the poses already built (strikePlan). Presentation only:
  * never Math.random, never the result.
  */
 import { ART_MOVES, artFamilyFor, sampleMove } from '../art/combatFx/artMoves.js';
 import { FX_TILE, facing, fxRandom, STRIKE_TIMING } from '../art/combatFx/strikePlan.js';
 import { combatDuration } from '../utils/combatTiming.js';
 import { ART_STREAK } from './CombatStances.js';
-import { poseKind } from './unitPoses.js';
+import { posePoint } from './unitPoses.js';
 
 const ABOVE_UNITS = 10.95; // a leaping unit passes over every other one
 const GROUND = 9; // marks on the ground lie under every unit
@@ -21,16 +21,10 @@ const FLASH_MS = 50;
 const CAST_HOLD_MS = 90; // an area art has struck the ground: its blows are due
 const VAULT_PX = 40;
 
-/** Where a drawn-back weapon's point is, from the body, for a unit facing right. */
-const TIPS = {
-  sword: { side: [-10, -17], up: [8, 12], down: [-6, -20] },
-  axe: { side: [-8, -20], up: [9, 12], down: [-5, -21] },
-  lance: { side: [15, 0], up: [9, -14], down: [9, 12] },
-  bow: { side: [10, -1], up: [7, -9], down: [8, 8] },
-  tome: { side: [9, -5], up: [9, -5], down: [9, -5] },
-  staff: { side: [-2, -19], up: [-2, -19], down: [-2, -19] },
-  none: { side: [8, -4], up: [4, -10], down: [6, 6] },
-};
+/** The casting hand of a unit facing right, from its body: a spell's light gathers there. */
+const HAND = [9, -5];
+/** How far into its way a unit is as the light it gathers flares. */
+const FLARE_AT = 0.5;
 
 export class ArtMoves {
   constructor(fx) {
@@ -72,7 +66,7 @@ export class ArtMoves {
     let pose = null;
     let cues = 0;
     const from = setOf(move.keys[0]);
-    const context = { striker, target, nx, ny, from, base, miss, ms };
+    const context = { striker, target, nx, ny, from, base, miss, ms, move };
     const place = (u) => {
       const at = sampleMove(move, u);
       g.x = hx + nx * at.along - ny * at.side;
@@ -119,9 +113,12 @@ export class ArtMoves {
     if (g.visible === false) return;
     const body = { x: g.x, y: g.y - ((g.displayHeight || 32) > 40 ? 6 : 1) };
     if (id === 'gather') {
-      const tips = TIPS[poseKind(g)] || TIPS.none;
-      const [tx, ty] = tips[c.from] || tips.side;
-      fx.playOverlay('fx_art_gather', body.x + (c.base ? -tx : tx), body.y + ty);
+      const tip = posePoint(g, c.from, 'cock');
+      const [x, y] = tip
+        ? [g.x + tip.x, g.y + tip.y]
+        : [body.x + (c.base ? -HAND[0] : HAND[0]), body.y + HAND[1]];
+      const { along } = sampleMove(c.move, FLARE_AT);
+      fx.playOverlay('fx_art_gather', x + c.nx * along, y + c.ny * along);
     } else if (id === 'spin') {
       const at = [body.x + c.nx * 6, body.y + c.ny * 6 + 6];
       fx.playOverlay('fx_art_spin_back', ...at, { flipX: c.base, depth: (g.depth ?? 10) - 0.02 });

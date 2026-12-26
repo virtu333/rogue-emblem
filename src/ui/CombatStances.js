@@ -4,9 +4,9 @@
  * unit does (hurt, duck, guard).
  *
  * Owned by CombatFxController, which holds the pose on the sprite (setPose) and cleans up
- * after a strike. Poses come from unitPoses.js; a sprite without them shows the atlas's
- * baked `windup` and `strike`, and has no hurt, duck or guard. Reduced motion and Instant
- * never get here with more than those two.
+ * after a strike. Poses come from unitPoses.js; a sprite without them lunges in its idle
+ * frame, and has no hurt, duck or guard. Reduced motion shows the blow as one still pose, and
+ * Instant only what is ready.
  */
 import { SMEAR_PAD } from '../art/spriteRig/smearPad.js';
 import { MOTE_COLORS } from '../art/combatFx/fxPalette.js';
@@ -14,7 +14,6 @@ import { poseFrame, poseKind } from './unitPoses.js';
 
 /** How long a unit keeps facing its foe after a strike, so it does not turn between blows. */
 const FACE_HOLD_MS = 450;
-const BAKED = { cock: 'windup', swing: 'windup', hit: 'strike', follow: 'strike' };
 const SMEAR_FADE_MS = 90;
 
 export class CombatStances {
@@ -68,6 +67,11 @@ export class CombatStances {
     g.setFlipX(flip);
   }
 
+  /** Reduce motion: the blow as one still picture, the unit facing as it stood. */
+  still(striker) {
+    this.fx.setPose(striker, poseFrame(striker?.graphic, 'side', 'hit'));
+  }
+
   /** The direction of the strike being played ('side', 'up' or 'down'). */
   get set() {
     return this._swing?.set ?? 'side';
@@ -83,31 +87,31 @@ export class CombatStances {
     if (Boolean(unit?.graphic?.flipX) !== flip) this._turn(unit, flip);
   }
 
-  /** Hold one step of the swing on the striker, with its streak. */
-  strike(striker, step, { baked = false, streak = true, tint = null, set = null } = {}) {
+  /** Hold one step of the swing on the striker, with its streak. `ready`: build nothing. */
+  strike(striker, step, { ready = false, streak = true, tint = null, set = null } = {}) {
     const g = striker?.graphic;
     const swing = this._swing?.striker === striker ? this._swing : null;
     const way = set || swing?.set;
     let frame = null;
     let name = step;
-    if (swing && !baked) {
+    if (swing) {
       if (swing.second && !step.endsWith('2')) {
         name = `${step}2`;
-        frame = poseFrame(g, way, name);
+        frame = poseFrame(g, way, name, { ready });
       }
       if (!frame) {
         name = step;
-        frame = poseFrame(g, way, name);
+        frame = poseFrame(g, way, name, { ready });
       }
     }
-    this.fx.setPose(striker, frame || BAKED[step.replace('2', '')]);
+    this.fx.setPose(striker, frame);
     if (frame && streak && !this.fx._low()) this._drawStreak(g, way, name, tint);
     else if (step !== 'follow') this._dropStreak();
   }
 
   _drawStreak(g, set, name, tint) {
     this._dropStreak();
-    const frame = poseFrame(g, set, name, 'smear');
+    const frame = poseFrame(g, set, name, { kind: 'smear', ready: true });
     const add = this.fx.scene.add;
     if (!frame || !add?.image || !this.fx._live()) return;
     const cell = g.frame.realWidth;

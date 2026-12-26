@@ -67,8 +67,17 @@ describe('traced sprite atlas', () => {
       const { width, height } = await sharp(path.join(dir, file)).metadata();
       bytes += width * height * 4;
     }
-    // every class, faction, lord and boss x six frames: ~25 MB (the rebuilt sources were ~216)
-    expect(bytes / 1e6).toBeLessThan(40);
+    // every class, faction, lord and boss x four frames: ~28 MB (the rebuilt sources were ~216)
+    expect(bytes / 1e6).toBeLessThan(32);
+  });
+
+  it('downloads no more than the first atlas did', () => {
+    const bytes = tracedManifest.pages.reduce(
+      (sum, file) => sum + fs.statSync(path.join(dir, file)).size,
+      0,
+    );
+    // lossless WebP, few colours a drawing: 0.72 MB (the 96 px PNG pages were 0.85 MB)
+    expect(bytes / 1e6).toBeLessThan(0.85);
   });
 
   it('no sprite ships above 3x its display size', () => {

@@ -4,11 +4,12 @@ import { readRaster, writePng } from '../lib/io.mjs';
 import { splitFigures } from '../lib/figures.mjs';
 import { recoverFigure, traceNative } from '../lib/trace.mjs';
 import { render } from '../lib/render.mjs';
+import { DENSITY } from '../lib/place.mjs';
 import { Raster, hstack } from '../lib/raster.mjs';
 import { ROSTER } from '../roster.mjs';
 
 const [out, id, dArg, zArg, cropArg] = process.argv.slice(2);
-const density = +dArg || 1.5;
+const density = +dArg || DENSITY;
 const Z = +zArg || 8;
 const e = ROSTER.sources[id];
 const r = await readRaster(e.src);
@@ -19,7 +20,6 @@ const { native, pitch } = recoverFigure(
 );
 const t = traceNative(native, e, {
   density,
-  mode: process.env.MODE || null,
   aspect: pitch.y / pitch.x,
 });
 const img = render(t.sprite, { ramps: t.ramps, eye: t.eye });

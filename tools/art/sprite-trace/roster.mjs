@@ -60,7 +60,8 @@ export const ROSTER = {
       ],
     },
     // --- lords ---------------------------------------------------------------------------
-    // owner note on this candidate: less gold trim on the base lord, sword brought in
+    // owner notes on this candidate: less gold trim on the base lord; the sword at the length it
+    // was drawn (it was once cut to 0.8 and read as too short)
     edric: {
       src: C('edric'),
       kind: 'infantry',
@@ -68,7 +69,6 @@ export const ROSTER = {
       hair: 'brown',
       armor: true,
       muteTrim: true,
-      bladeKeep: 0.8,
     },
     edric_promoted: {
       src: R('lord_edric_promoted'),
@@ -344,6 +344,10 @@ export const GENERIC_CLASSES = [
       all: { armor: true, rects: PEGASUS },
       // the lance lies level along the mount; the shape rules otherwise take a hind leg
       a: { weaponAt: [0.88, 0.66] },
+      // the wing's upper feathers read as plate, which the empire paints in iron
+      e: {
+        rects: [...PEGASUS, { slot: 'mount', box: [0, 0, 0.4, 0.45], from: ['armor', 'metal'] }],
+      },
     },
   ],
   ['wyvern_lord', 'wyvern-lord', 'flyer', { all: { armor: true } }],
@@ -767,7 +771,15 @@ const OUTFIT_FITS = {
   voss__winter_ranger: { main: null, hair: 'brown' },
   sera__hollow_sun_vestments: { main: null },
   rowan__black_banner: { main: null },
-  astrid__storm_rider: { main: 'blue' },
+  astrid__storm_rider: {
+    main: 'blue',
+    // the far wing's edge beside the hair, then the lance's bare shaft beyond the horse's neck
+    rects: [
+      ...PEGASUS,
+      { slot: 'mount', box: [0.565, 0, 0.75, 0.3], from: ['metal', 'armor', 'linen', 'sub'] },
+      { slot: 'metal', box: [0.716, 0.58, 0.86, 0.69], from: ['mount', 'sub', 'main'] },
+    ],
+  },
   cael__old_guard: { main: 'green' },
 };
 export const LORD_OUTFIT_SPRITES = [];

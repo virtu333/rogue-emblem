@@ -1,16 +1,17 @@
 // Dev: compare recipe variants for roster ids side by side (traced sprites cropped to bounds).
 // Usage: node tools/art/sprite-trace/dev/variants.mjs OUT.png ZOOM DENSITY ids 'json;json;...'
-//   each json is merged over the roster recipe; add "mode":"area" to use the area reducer.
+//   each json is merged over the roster recipe.
 import { readRaster, writePng, textRaster } from '../lib/io.mjs';
 import { splitFigures } from '../lib/figures.mjs';
 import { recoverFigure, traceNative } from '../lib/trace.mjs';
 import { render } from '../lib/render.mjs';
+import { DENSITY } from '../lib/place.mjs';
 import { Raster, hstack, vstack } from '../lib/raster.mjs';
 import { ROSTER } from '../roster.mjs';
 
 const [out, zArg, dArg, ids, variantsArg] = process.argv.slice(2);
 const Z = +zArg || 6;
-const density = +dArg || 1.5;
+const density = +dArg || DENSITY;
 const variants = (variantsArg || '{}').split(';').map((v) => JSON.parse(v || '{}'));
 const rows = [];
 const bg = (im) =>
@@ -32,7 +33,6 @@ for (const id of ids.split(',')) {
     const e = { ...base, ...v };
     const t = traceNative(native, e, {
       density: v.density || density,
-      mode: v.mode || null,
       aspect,
     });
     const img = render(t.sprite, { ramps: t.ramps, eye: t.eye, outline: e.peel !== false });

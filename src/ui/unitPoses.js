@@ -1,8 +1,8 @@
-// unitPoses — the extra attack poses of the battlefield's traced sprites.
+// unitPoses — the attack poses of the battlefield's traced sprites.
 //
-// The atlas ships six frames a sprite (four idle, `windup`, `strike`). While a battle runs
-// this cuts the rest of its attack from the rest pose's own pixels (src/art/spriteRig) and
-// adds it to the sprite's texture as more trimmed frames, on a small canvas of their own:
+// The atlas ships a sprite's four idle frames. While a battle runs this cuts its attack from
+// the rest pose's own pixels (src/art/spriteRig) and adds it to the sprite's texture as more
+// trimmed frames, on a small canvas of their own:
 //
 //   pose-side-cock / -swing / -hit / -follow      a strike to the side (a sword's second blow
 //                                                 adds cock2 / swing2 / hit2 / follow2)
@@ -14,9 +14,10 @@
 // A set is built a few milliseconds at a time in the background as units stand on the map
 // (warmUnitPoses, called from the idle ticker), and at once if a strike needs it first.
 // Everything is dropped when the battle's scene stops. A sprite without a rig, a page not
-// loaded yet or a browser without a canvas keeps the two baked poses: nothing here is needed
+// loaded yet or a browser without a canvas lunges in its idle frame: nothing here is needed
 // for a battle to play. Never draws Math.random.
 import { TRACED_PREFIX } from './battlefieldArtFlags.js';
+import { sampleSprite } from './spriteSampling.js';
 
 const ATLAS_WIDTH = 512;
 /** How long a background step may work, in ms (a whole set takes several steps). */
@@ -25,7 +26,7 @@ const WARM_SETS = ['side', 'body'];
 
 let engine = null;
 let loading = null;
-const records = new Map(); // texture -> { texture, sets: Map(set -> built | null), sources }
+const records = new Map(); // texture -> { texture, sets: Map(set -> built | null), points, sources }
 let warming = null; // { texture, set, steps }
 
 /** Load the rig engine and its data (once). Resolves to whether poses can be built. */
@@ -43,6 +44,9 @@ export function loadUnitPoses() {
   );
   return loading;
 }
+
+/** Whether a frame name is one of the poses added here (not an idle frame). */
+export const isPoseFrame = (name) => String(name ?? '').startsWith('pose-');
 
 const now = () => globalThis.performance?.now?.() ?? 0;
 
@@ -111,6 +115,7 @@ function addFrames(record, pictures) {
   for (const p of pictures) paint(ctx, p);
   const TextureSource = texture.source[0].constructor;
   const source = new TextureSource(texture, canvas, canvas.width, canvas.height);
+  sampleSprite(source);
   const index = texture.source.push(source) - 1;
   record.sources.push(source);
   for (const { name, img, box, at } of pictures) {
@@ -133,6 +138,7 @@ function* buildSet(record, set) {
     return true;
   }
   yield;
+  const kind = poseKind(record);
   const pictures = [];
   const marks = {};
   const keep = (name, img) => {
@@ -145,6 +151,9 @@ function* buildSet(record, set) {
     keep(`pose-${set}-${name}`, drawn.img);
     yield;
     if (set !== 'body') keep(`smear-${set}-${name}`, sprite.smear(name, marks));
+    // An arrow or a spell leaves from the hand; anything else strikes with its far end.
+    const at = ['bow', 'tome'].includes(kind) ? drawn.weapon?.grip : drawn.weapon?.tip;
+    if (at) record.points.set(`${set}-${name}`, at);
     yield;
   }
   record.sets.set(set, pictures.length && addFrames(record, pictures) ? set : null);
@@ -154,7 +163,7 @@ function* buildSet(record, set) {
 function recordOf(texture) {
   let record = records.get(texture);
   if (!record) {
-    record = { texture, sets: new Map(), sources: [], frames: [] };
+    record = { texture, sets: new Map(), points: new Map(), sources: [], frames: [] };
     records.set(texture, record);
   }
   return record;
@@ -181,13 +190,14 @@ function run(record, set, steps, budget = Infinity) {
 }
 
 /**
- * The frame name of a pose for a unit's sprite, building its set now if it must. Null when
- * the sprite has none (the caller falls back to the baked `windup` / `strike`).
+ * The frame name of a pose for a unit's sprite, building its set now if it must (`ready`:
+ * only a set built already). Null when the sprite has none (the unit keeps its frame).
  */
-export function poseFrame(graphic, set, name, kind = 'pose') {
+export function poseFrame(graphic, set, name, { kind = 'pose', ready = false } = {}) {
   if (!posable(graphic)) return null;
   const record = recordOf(graphic.texture);
   if (!record.sets.has(set)) {
+    if (ready) return null;
     const begun = warming?.record === record && warming.set === set;
     const steps = begun ? warming.steps : buildSet(record, set);
     if (begun) warming = null;
@@ -198,6 +208,19 @@ export function poseFrame(graphic, set, name, kind = 'pose') {
   return frame && graphic.texture.has(frame) ? frame : null;
 }
 
+/**
+ * Where the weapon's point is in a pose already built (the hand on a bow or a book), from the
+ * sprite's own position and as it faces now. Null for a pose or a body without one.
+ */
+export function posePoint(graphic, set, name) {
+  const record = posable(graphic) && records.get(graphic.texture);
+  const at = record && record.points.get(`${record.sets.get(set)}-${name}`);
+  if (!at) return null;
+  const { frame, originX = 0.5, originY = 0.5, scaleX, scaleY, flipX } = graphic;
+  const x = (at[0] - originX * frame.realWidth) * scaleX;
+  return { x: flipX ? -x : x, y: (at[1] - originY * frame.realHeight) * scaleY };
+}
+
 /** How a sprite's body strikes ('sword', 'staff', 'tome' ...), or null while unknown. */
 export function poseKind(graphic) {
   if (!posable(graphic)) return null;
@@ -205,10 +228,10 @@ export function poseKind(graphic) {
 }
 
 /** One background step: a few milliseconds of the next pose set these units will need. */
-export function warmUnitPoses(units) {
+export function warmUnitPoses(units, sets = WARM_SETS) {
   if (!engine) return false;
   if (!warming) {
-    for (const set of WARM_SETS) {
+    for (const set of sets) {
       const graphic = units
         .map((u) => u?.graphic)
         .find((g) => g?.visible !== false && posable(g) && !recordOf(g.texture).sets.has(set));

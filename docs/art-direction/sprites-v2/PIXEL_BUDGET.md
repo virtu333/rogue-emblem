@@ -67,6 +67,51 @@ Evidence: [`density_dpr3.webp`](density_dpr3.webp) shows the same traced figures
   enough for faces with eyes, hands, gold thread and weapon lines, coarse enough to stay
   pixel art. The references reduce by ~0.6, which the tracer can do well.
 
+## Update (2026-12-26): D = 2, on a canvas that can hold it
+
+Sprites are now 128×128 textures (**D = 2**), still shown at 64×64 world px, and the canvas
+can carry twice the layout's pixels. What was wrong with D = 1.5 on the old canvas: most of
+the drawings were made at about 2× map size, so the bake shrank them (five flat shades a
+material, a blade cut to 80 %), and the screen then dropped rows of what was left. Dave read
+the result as "a little splotchy from downsizing".
+
+- Drawings within 0.88–1.15 of map size are copied pixel for pixel; the rest are averaged
+  down once. Both keep the drawing's own colours, gathered to 28 a drawing.
+- The first version of this was sampled linearly on a canvas the browser then stretched
+  smoothly, and Dave found it "almost too smooth". The drawings were crisp pixel art; the
+  display blurred them twice. So now (`src/ui/spriteSampling.js`) the atlas pages and
+  everything cut from them (NPC people, attack poses) are read pixel by pixel while the
+  canvas has at least one pixel for each of theirs, which the opening camera gives with Sharp
+  battles on (1.07 on an upright phone, 1.14 sideways, 1.00 on a computer), and averaged below
+  that (Sharp battles off, the map zoomed out), where nearest sampling drops rows of a blade or
+  a face. The page scales the canvas by whole pixels (`image-rendering: pixelated`), as it
+  always did.
+- The bake also steps the light and shade up a little (`CRISP` in `lib/trace.mjs`), never on
+  a face: a stronger step there reads as a skull.
+- **Tried and left**: D = 1.5 with 24 colours and stronger steps ("Bold pixels", closest to
+  the old look). It simplifies faces and needs its own sharp upscale to land between canvas
+  pixels; Dave picked the finer pixels. Pictures of both beside the old
+  and the first new version: `reviews/sprite-polish/round-2/` in the project's files.
+- Steps 2 and 3 below are built, without moving the interface: `src/utils/canvasDensity.js`
+  gives the drawing buffer up to 2 device px per CSS px, at most 2 per layout px, and scales
+  the viewport and scissor at the WebGL call, so the layout, cameras and pointers still count
+  640×480. Settings → **Sharp battles** is the switch (`sharpBattles`: `'auto'` until the player
+  picks, read by `canvasDensity.sharpBattlesOn`); Effects quality "Low" and software WebGL keep
+  the old canvas too.
+- **Off on phones, on elsewhere.** Dave, shown both on an upright phone, could not tell them
+  apart and asked for performance first. A phone shows the map close enough (zoom 1.4–1.75)
+  that averaging costs little. A tablet or a computer shows the whole map at zoom 1, one layout
+  px for every two of a sprite's, and there faces and blades blur away, so it stays on. Two
+  canvas px per layout px is exactly one for each of a sprite's there, and the screen's own
+  2.25–2.8 looked the same.
+- **What the canvas costs.** The game's own work a frame did not change (about 1 ms, before
+  and after, on the review machine). The GPU fills more pixels: 0.59 → 0.88 Mpx upright
+  (390×844 @3), 0.37 → 0.97 Mpx sideways, 0.31 → 1.23 Mpx on a computer. Drawn on
+  the CPU instead, a worst case no phone has, a frame took 1.4–1.6× as long upright and 2.2×
+  sideways. Heat, battery and a steady 60 fps can only be read on a real phone.
+
+The study below is as it was written for D = 1.5.
+
 ## Decision
 
 1. **Sprite art density D = 1.5**: 96×96 textures displayed at 64×64 world px, so every
@@ -76,7 +121,7 @@ Evidence: [`density_dpr3.webp`](density_dpr3.webp) shows the same traced figures
    51×60; thief crouch 41), scale fitted to the body so weapons overhang instead of
    shrinking the wielder (`tools/art/sprite-trace/lib/place.mjs`).
 2. **Raise the phone canvas backing to device pixels** before shipping D = 1.5
-   (dev flag today: `?renderScale=device`, `BattlefieldLab.battleRenderScale`). The
+   (then a dev flag, `?renderScale=device`; since built for every canvas, see above). The
    backing becomes CSS height × DPR (1170 rows on an 844×390 @3× phone), the world camera
    zoom and the pinned UI camera scale by the same factor, and the browser no longer
    stretches the canvas (measured 1.00 device px per canvas px). Without it, D = 1.5 on a

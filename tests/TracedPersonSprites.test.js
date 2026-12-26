@@ -283,6 +283,7 @@ describe('the runtime NPC texture', () => {
           w,
           h,
           frames,
+          setFilter: (mode) => (t.filter = mode),
           add(name, _s, x, y, fw, fh) {
             const f = { x, y, fw, fh, setTrim: (...trim) => (f.trim = trim) };
             frames[name] = f;
@@ -334,10 +335,11 @@ describe('the runtime NPC texture', () => {
       // cut from the person's strip on its page
       expect(drawn[0].slice(1, 5)).toEqual([e.x, e.y, t.source.width, e.h]);
       expect(Object.keys(t.frames)).toEqual(['__BASE', ...TRACED_MANIFEST.frames]);
-      expect(t.frames.strike.x).toBe(5 * e.step);
+      expect(t.frames.idle3.x).toBe(3 * e.step);
       expect(t.frames.idle0.trim).toEqual([e.size, e.size, e.ox, e.oy, e.w, e.h]);
       // steel blue became verdigris
       expect([...t.source.pixels.slice(0, 4)]).toEqual([0x4d, 0x8b, 0x66, 255]);
+      expect(t.filter).toBe(0); // drawn smoothly, as the pages are
       // once per battle: the second call reuses it
       expect(npcTexture({ textures }, k)).toBe(true);
       expect(drawn).toHaveLength(1);

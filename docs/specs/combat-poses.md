@@ -1,8 +1,8 @@
 # Combat poses, tome tiers and weapon arts
 
-The map sprites' atlas holds six frames a sprite: four idle, `windup`, `strike`. A battle
-adds the rest of the attack at runtime, cut from the rest pose's own pixels, so 359 sprites
-gain 15 to 27 poses each for one 49 KB table and no new pictures.
+The map sprites' atlas holds four idle frames a sprite. A battle adds the attack at runtime,
+cut from the rest pose's own pixels, so 359 sprites gain 15 to 27 poses each for one table
+and no new pictures.
 
 ## Poses
 
@@ -17,19 +17,19 @@ gain 15 to 27 poses each for one 49 KB table and no new pictures.
   the foe), each `cock`, `swing`, `hit`, `follow` (a sword's second blow comes back the other
   way: `cock2` ...), and `body`: `hurt`, `duck`, `guard`.
 - **`src/ui/unitPoses.js`** adds the poses to the sprite's texture as frames on small canvases of
-  their own (about 190 KB of memory for a sprite with a side set and a body set), 3 ms at a
+  their own (about 340 KB of memory for a sprite with a side set and a body set), 3 ms at a
   time while the player thinks, or at once if a strike needs them. The scene's stop frees them.
 - **`src/ui/CombatStances.js`** (owned by `CombatFxController`) chooses the pose and turns the two
   units to face each other; every sprite is drawn facing right. They turn back 450 ms after
   the last blow.
-- Without a rig, a canvas or the chunk, a battle plays the two baked frames.
+- Without a rig, a canvas or the chunk, a unit lunges in its idle frame.
 
 | Setting | What plays |
 |---|---|
 | Normal, Fast | everything |
 | Low effects | poses, no streaks and no circles |
-| Instant | the baked frames, units still turn |
-| Reduce motion | the baked `strike` frame only |
+| Instant | poses already built (none are built for it), units still turn |
+| Reduce motion | the blow as one still pose |
 
 An opening blow is 36 ms longer than before (25 ms at range).
 

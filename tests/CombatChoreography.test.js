@@ -365,26 +365,27 @@ describe('CombatFxController lifecycle', () => {
     expect(fx.liveObjects.dissolves).toBe(0);
   });
 
-  it('traced poses show windup/strike and always restore an idle frame', () => {
+  it('traced poses are held through a strike and always restore an idle frame', () => {
     const scene = makeScene();
     const fx = new CombatFxController(scene);
     const u = unit('Edric', 'player', 1, 1);
-    u.graphic.texture.has = (f) => ['idle0', 'idle1', 'windup', 'strike'].includes(f);
+    u.graphic.texture.has = (f) =>
+      ['idle0', 'idle1', 'pose-side-cock', 'pose-side-hit'].includes(f);
     u.graphic.frame = { name: 'idle1' };
-    expect(fx.setPose(u, 'windup')).toBe(true);
-    expect(u.graphic.frame.name).toBe('windup');
-    fx.setPose(u, 'strike');
+    expect(fx.setPose(u, 'pose-side-cock')).toBe(true);
+    expect(u.graphic.frame.name).toBe('pose-side-cock');
+    fx.setPose(u, 'pose-side-hit');
     // The idle ticker repaints mid-lunge; the pose guard wins before render.
     u.graphic.frame = { name: 'idle2' };
     fx._reassertPoses();
-    expect(u.graphic.frame.name).toBe('strike');
+    expect(u.graphic.frame.name).toBe('pose-side-hit');
     fx.finishStrike();
     expect(u.graphic.frame.name).toBe('idle1');
     expect(u.graphic._fxPose).toBeUndefined();
     expect(scene.events.off).toHaveBeenCalledWith('postupdate', expect.any(Function));
     // Units without traced frames fall back cleanly.
     const plain = unit('Knight', 'enemy', 2, 1);
-    expect(fx.setPose(plain, 'windup')).toBe(false);
+    expect(fx.setPose(plain, 'pose-side-cock')).toBe(false);
   });
 });
 

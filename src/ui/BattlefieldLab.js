@@ -4,44 +4,23 @@ import { TILE_SIZE } from '../utils/constants.js';
 import { UI_PALETTE } from '../utils/uiStyles.js';
 
 /**
- * Dev-only canvas backing scale for the phone battlefield (?renderScale=device|<n>).
- * The phone canvas is 480 px tall whatever the screen, so a 32 px tile at the tactical
- * zoom is ~45 canvas px that the browser then stretches ~2.4x to device pixels. With
- * 'device' the backing store matches the panel (CSS height x DPR, capped at 3x) so
- * map art is sampled once, straight to device pixels. See
- * docs/art-direction/sprites-v2/PIXEL_BUDGET.md. Pure.
- */
-export function battleRenderScale(
-  cssHeight,
-  dpr = 1,
-  search = globalThis.location?.search || '',
-  dev = Boolean(import.meta.env?.DEV),
-) {
-  if (!dev) return 1;
-  const value = new URLSearchParams(search || '').get('renderScale');
-  if (!value) return 1;
-  const k = value === 'device' ? (cssHeight * Math.min(3, Math.max(1, dpr))) / 480 : Number(value);
-  return Number.isFinite(k) && k > 1 ? Math.min(4, k) : 1;
-}
-
-/**
  * Logical canvas for the phone battle panel (CSS width x height). Landscape keeps a
  * 480 px tall canvas; a portrait panel keeps 640 px of width (the pinned Phaser UI's
  * design width) and grows tall. Uniform scale either way, so tiles stay square. Pure.
  */
-export function battleCanvasSize(cssWidth, cssHeight, k = 1) {
+export function battleCanvasSize(cssWidth, cssHeight) {
   const portrait = cssHeight > cssWidth;
   if (portrait) {
     return {
       portrait,
-      width: Math.round(640 * k),
-      height: Math.max(Math.round(480 * k), Math.round((640 * k * cssHeight) / cssWidth)),
+      width: 640,
+      height: Math.max(480, Math.round((640 * cssHeight) / cssWidth)),
     };
   }
   return {
     portrait,
-    width: Math.round((480 * k * cssWidth) / cssHeight),
-    height: Math.round(480 * k),
+    width: Math.round((480 * cssWidth) / cssHeight),
+    height: 480,
   };
 }
 
@@ -62,8 +41,8 @@ export function resizedZoom(zoom, before, after) {
 }
 
 /** Vertical band (canvas px) holding the 640x480 pinned layout on a tall canvas. Pure. */
-export function uiBand(width, height, k = 1) {
-  const bandHeight = Math.min(height, Math.round(480 * k));
+export function uiBand(width, height) {
+  const bandHeight = Math.min(height, 480);
   return { y: Math.max(0, Math.round((height - bandHeight) / 2)), height: bandHeight };
 }
 
@@ -117,9 +96,8 @@ export class BattlefieldLab {
   resize() {
     const rect = this.container.getBoundingClientRect();
     if (rect.width < 1 || rect.height < 1) return;
-    const k = battleRenderScale(rect.height, globalThis.devicePixelRatio || 1);
-    const { width, height, portrait } = battleCanvasSize(rect.width, rect.height, k);
-    const viewportKey = `${width}:${height}:${Math.round(rect.height)}:${k}`;
+    const { width, height, portrait } = battleCanvasSize(rect.width, rect.height);
+    const viewportKey = `${width}:${height}:${Math.round(rect.height)}`;
     if (viewportKey === this.lastViewportKey) return;
     this.lastViewportKey = viewportKey;
     const s = this.scene;
@@ -141,7 +119,6 @@ export class BattlefieldLab {
     this.canvasHeight = height;
     // A press begun under the old geometry would land on another tile: drop it.
     if (previous) s._inputController?.invalidatePointerGestures?.();
-    this.renderScale = k;
     this.portrait = portrait;
     s.scale.setGameSize(width, height);
     s.cameras.main.setSize(width, height);
@@ -149,9 +126,9 @@ export class BattlefieldLab {
     const bounds = s._getBattleMapBounds();
     if (s._battleCamera && bounds) {
       // Overview fits the whole board with a half-tile margin on each side.
-      const fit = Math.min((width - 32 * k) / bounds.width, (height - 32 * k) / bounds.height);
-      s._battleCamera.minZoom = Math.max(0.5 * k, fit);
-      s._battleCamera.maxZoom = Math.max(3 * k, fit * 2.5);
+      const fit = Math.min((width - 32) / bounds.width, (height - 32) / bounds.height);
+      s._battleCamera.minZoom = Math.max(0.5, fit);
+      s._battleCamera.maxZoom = Math.max(3, fit * 2.5);
       // A battle opens on the whole board, so its size and every corner are seen
       // before the first move (playtest 2026-09-29); Recenter frames the army.
       if (!previous) s._battleCamera.resetView();
@@ -169,9 +146,9 @@ export class BattlefieldLab {
   }
 
   /**
-   * Pinned Phaser UI keeps its 640x480 layout: the UI camera magnifies it by the
-   * render scale. A portrait canvas is 640 wide and taller, so that layout rides a
-   * band centered on the map (the DOM command rail stays below the canvas).
+   * Pinned Phaser UI keeps its 640x480 layout. A portrait canvas is 640 wide and
+   * taller, so that layout rides a band centered on the map (the DOM command rail
+   * stays below the canvas).
    */
   syncUiCamera() {
     const s = this.scene,
@@ -179,9 +156,8 @@ export class BattlefieldLab {
     if (!cam) return;
     const width = s.scale.width,
       height = s.scale.height;
-    const k = this.renderScale || 1;
-    const band = this.portrait ? uiBand(width, height, k) : { y: 0, height };
-    cam.setOrigin(0, 0).setZoom(k);
+    const band = this.portrait ? uiBand(width, height) : { y: 0, height };
+    cam.setOrigin(0, 0).setZoom(1);
     cam.setViewport(0, band.y, width, band.height);
   }
 

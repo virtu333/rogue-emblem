@@ -1083,7 +1083,7 @@ export class SurvivorsScene extends Phaser.Scene {
     if (!rect || rect.width < 1 || rect.height < 1) return;
     if (!this.originalSize)
       this.originalSize = { width: this.scale.width, height: this.scale.height };
-    const { width, height } = battleCanvasSize(rect.width, rect.height, 1);
+    const { width, height } = battleCanvasSize(rect.width, rect.height);
     if (width !== this.scale.width || height !== this.scale.height) {
       this.scale.setGameSize(width, height);
       this.cameras.main.setSize(width, height);

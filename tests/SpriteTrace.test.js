@@ -12,12 +12,15 @@ import { traceNative } from '../tools/art/sprite-trace/lib/trace.mjs';
 import { render } from '../tools/art/sprite-trace/lib/render.mjs';
 import { paletteFor, unlightGrade } from '../tools/art/sprite-trace/lib/treat.mjs';
 import { BIBLE_RAMPS, rampFromSamples } from '../tools/art/sprite-trace/lib/ramps.mjs';
-import { SLOT, WEAPON_SLOTS } from '../tools/art/sprite-trace/lib/slots.mjs';
+import { rgbToLab } from '../tools/art/sprite-trace/lib/color.mjs';
+import { SLOT } from '../tools/art/sprite-trace/lib/slots.mjs';
 import { KINDS, footRow, textureSize, fitScale } from '../tools/art/sprite-trace/lib/place.mjs';
-import { idleFrames, attackFrames, weaponOf } from '../tools/art/sprite-trace/lib/motion.mjs';
+import { idleFrames, weaponOf } from '../tools/art/sprite-trace/lib/motion.mjs';
 import { packAtlas } from '../tools/art/sprite-trace/lib/atlas.mjs';
-import { rollIdentity, hashString } from '../tools/art/sprite-trace/lib/identity.mjs';
-import { pixelPerfect, removeSpecks } from '../tools/art/sprite-trace/lib/cleanup.mjs';
+import { rollIdentity, hashString, addHeadband } from '../tools/art/sprite-trace/lib/identity.mjs';
+import { removeDust } from '../tools/art/sprite-trace/lib/cleanup.mjs';
+import { fewColours } from '../tools/art/sprite-trace/lib/fewColours.mjs';
+import { paint } from '../tools/art/sprite-trace/lib/paint.mjs';
 import { IndexedSprite } from '../tools/art/sprite-trace/lib/indexed.mjs';
 
 // --- synthetic fixtures ---------------------------------------------------------
@@ -231,8 +234,10 @@ describe('trace', () => {
   it('keeps the reviewed proportions when a sheet had non-square pixels', () => {
     const base = figureNative();
     const tall = base.resizeNearest(base.w, Math.round(base.h * 1.5)); // rows 1.5x too many
-    const ta = traceNative(base, recipe),
-      tb = traceNative(tall, recipe, { aspect: 1 / 1.5 });
+    // (both resized: a drawing copied 1:1 may stand up to 15% off its kind's height)
+    const resized = { ...recipe, exact: false };
+    const ta = traceNative(base, resized),
+      tb = traceNative(tall, resized, { aspect: 1 / 1.5 });
     const a = render(ta.sprite, { ramps: ta.ramps }).alphaBounds(0);
     const b = render(tb.sprite, { ramps: tb.ramps }).alphaBounds(0);
     expect(Math.abs(a.width - b.width)).toBeLessThanOrEqual(2);
@@ -291,12 +296,27 @@ describe('trace', () => {
     const a = render(t.sprite, player).alphaBounds(0);
     const b = render(t.sprite, enemy).alphaBounds(0);
     expect(a).toEqual(b);
-    // every faction-cloth pixel of the player render is a steel ramp colour
+    // every faction-cloth pixel of the player render is on the steel ramp: one of its five
+    // colours, or a tone between two neighbours
     const img = render(t.sprite, player);
-    const steel = new Set(BIBLE_RAMPS.steelCloth.map((c) => c.join(',')));
-    for (let i = 0; i < t.sprite.w * t.sprite.h; i++)
-      if (t.sprite.slot[i] === SLOT.main)
-        expect(steel.has(Array.from(img.d.slice(i * 4, i * 4 + 3)).join(','))).toBe(true);
+    const steel = BIBLE_RAMPS.steelCloth.map(rgbToLab);
+    const offRamp = (lab) =>
+      Math.min(
+        ...steel.slice(1).map((to, k) => {
+          const from = steel[k];
+          const step = to.map((v, c) => v - from[c]);
+          const along = step.reduce((a, v, c) => a + v * (lab[c] - from[c]), 0);
+          const f = Math.max(0, Math.min(1, along / step.reduce((a, v) => a + v * v, 0)));
+          return Math.hypot(...lab.map((v, c) => v - from[c] - step[c] * f));
+        }),
+      );
+    let cloth = 0;
+    for (let i = 0; i < t.sprite.w * t.sprite.h; i++) {
+      if (t.sprite.slot[i] !== SLOT.main) continue;
+      cloth++;
+      expect(offRamp(rgbToLab(Array.from(img.d.slice(i * 4, i * 4 + 3))))).toBeLessThan(1);
+    }
+    expect(cloth).toBeGreaterThan(200);
   });
 
   it('corruption drains colour toward unlight violet', () => {
@@ -321,42 +341,181 @@ describe('trace', () => {
   });
 });
 
-describe('cleanup', () => {
-  it('pixel-perfect removes the inner corner of a stair-step line', () => {
-    const sp = new IndexedSprite(8, 8);
-    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) sp.set(x, y, SLOT.main, 2);
-    // an L-stepped diagonal line: (1,1)(2,1)(2,2)(3,2)(3,3)(4,3)
-    for (const [x, y] of [
-      [1, 1],
-      [2, 1],
-      [2, 2],
-      [3, 2],
-      [3, 3],
-      [4, 3],
-      [4, 4],
+// --- the drawing's own pixels --------------------------------------------------------
+
+/** What a traced figure looks like, as the bake draws it. */
+function drawn(native, recipe, options = {}, faction = 'player') {
+  const t = traceNative(native, recipe, options);
+  const { swaps, ...palette } = paletteFor(t, { faction });
+  const painted = paint(t.sprite, { ramps: t.ramps, swaps });
+  palette.paint = painted.paint;
+  return { t, sprite: painted.sprite, palette, img: render(painted.sprite, palette) };
+}
+
+const lightness = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+
+describe("a sprite keeps the drawing's own pixels", () => {
+  const recipe = { kind: 'infantry', main: 'blue', hair: 'brown', head: [0, 0, 1, 0.26] };
+
+  /** The figure with long boots that brighten a little every row: a soft fold, not five steps. */
+  const soft = () => {
+    const r = figureNative();
+    for (let y = 44; y < 61; y++)
+      r.fillRect(14, y, 12, 1, [70 + (y - 44) * 5, 42 + (y - 44) * 3, 26 + (y - 44) * 2, 255]);
+    return r;
+  };
+
+  it('copies a drawing that is map size already, pixel for pixel', () => {
+    const native = soft();
+    const { t, img } = drawn(native, recipe);
+    expect(t.sprite.meta.scale).toBe(1);
+    const b = img.alphaBounds(0);
+    // hair, face, trousers and boots are the drawn colours; only the cloth is the faction's
+    const at = (x, y) => Array.from(img.get(b.x + x - 13, b.y + y - 2).slice(0, 3));
+    let same = 0;
+    let seen = 0;
+    for (const [y0, y1] of [
+      [4, 8],
+      [10, 15],
+      [45, 60],
     ])
-      sp.set(x, y, SLOT.ink, 0);
-    expect(pixelPerfect(sp)).toBeGreaterThan(0);
-    // still one 8-connected line from (1,1) to (4,4)
-    expect(sp.at(1, 1)).toBe(SLOT.ink);
-    expect(sp.at(4, 4)).toBe(SLOT.ink);
+      for (let y = y0; y < y1; y++)
+        for (let x = 15; x < 25; x++) {
+          const want = native.get(x, y);
+          const got = at(x, y);
+          seen++;
+          if (want.slice(0, 3).every((v, c) => Math.abs(v - got[c]) <= 6)) same++;
+        }
+    expect(same / seen).toBeGreaterThan(0.95);
+    // the blade is as long as it was drawn (each of its 16 rows is still there)
+    const blade = t.sprite.bounds((slot) => slot === SLOT.metal);
+    expect(blade.height).toBeGreaterThanOrEqual(15);
   });
 
-  it('absorbs specks but keeps eyes and weapon lines', () => {
-    const sp = new IndexedSprite(7, 7);
-    for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) sp.set(x, y, SLOT.main, 2);
-    sp.set(1, 1, SLOT.trim, 3);
-    sp.set(5, 5, SLOT.eye, 0);
-    sp.set(3, 3, SLOT.metal, 4);
-    removeSpecks(sp, 2);
-    expect(sp.at(1, 1)).toBe(SLOT.main);
-    expect(sp.at(5, 5)).toBe(SLOT.eye);
-    expect(sp.at(3, 3)).toBe(SLOT.metal);
+  it('keeps a soft fold soft when a drawing has to be shrunk', () => {
+    const native = soft();
+    const big = native.resizeNearest(native.w * 2, native.h * 2);
+    const { t, sprite, img } = drawn(big, recipe);
+    expect(t.sprite.meta.scale).toBeLessThan(0.7);
+    const boots = sprite.bounds((slot) => slot === SLOT.leather);
+    const column = [];
+    for (let y = boots.y; y < boots.y + boots.height; y++) {
+      const x = boots.x + (boots.width >> 1);
+      if (sprite.at(x, y) === SLOT.leather) column.push(img.get(x, y).slice(0, 3));
+    }
+    expect(column.length).toBeGreaterThan(10);
+    // more tones than the five steps of a ramp, in the order they were drawn
+    expect(new Set(column.map((c) => c.join(','))).size).toBeGreaterThan(6);
+    for (let i = 1; i < column.length - 1; i++)
+      expect(lightness(column[i])).toBeGreaterThan(lightness(column[i - 1]) - 4);
+  });
+
+  it("recolours the faction's cloth and keeps its light and shade", () => {
+    const { t, img, sprite } = drawn(figureNative(), recipe, {}, 'enemy');
+    const cloth = { light: [], deep: [] };
+    for (let i = 0; i < sprite.w * sprite.h; i++) {
+      if (sprite.slot[i] !== SLOT.main) continue;
+      const drawnLight = t.sprite.lab[i * 3];
+      const c = Array.from(img.d.slice(i * 4, i * 4 + 3));
+      expect(c[0]).toBeGreaterThan(c[2]); // lacquer red, no longer blue
+      cloth[drawnLight > 48 ? 'light' : 'deep'].push(lightness(c));
+    }
+    const mean = (v) => v.reduce((a, x) => a + x, 0) / v.length;
+    expect(cloth.light.length).toBeGreaterThan(5);
+    expect(mean(cloth.light)).toBeGreaterThan(mean(cloth.deep) + 8);
+  });
+
+  it('steps up the light and shade of cloth and steel, and leaves a face as drawn', () => {
+    // folds one pixel wide on the tunic, and a shaded cheek
+    const native = figureNative();
+    for (let y = 18; y < 40; y += 2) native.fillRect(14, y, 12, 1, [48, 78, 146, 255]);
+    native.fillRect(15, 14, 10, 2, [206, 156, 116, 255]);
+    const as = (more) => drawn(native, { ...recipe, colours: 999, ...more }).t.sprite;
+    const plain = as({ sharpen: 0 });
+    const crisp = as({});
+    expect(Array.from(crisp.slot)).toEqual(Array.from(plain.slot)); // no pixel added or lost
+
+    const lights = (sp, slot) => {
+      const L = [];
+      for (let i = 0; i < sp.w * sp.h; i++) if (sp.slot[i] === slot) L.push(sp.lab[i * 3]);
+      return L;
+    };
+    const spread = (L) => {
+      const mean = L.reduce((a, v) => a + v, 0) / L.length;
+      return Math.sqrt(L.reduce((a, v) => a + (v - mean) ** 2, 0) / L.length);
+    };
+    const [cloth, face] = [SLOT.main, SLOT.skin];
+    expect(spread(lights(crisp, cloth))).toBeGreaterThan(spread(lights(plain, cloth)) * 1.2);
+    expect(lights(plain, face).length).toBeGreaterThan(30);
+    expect(lights(crisp, face)).toEqual(lights(plain, face));
+  });
+
+  it('is painted in a few dozen colours at most, as a pixel artist would', () => {
+    const native = figureNative();
+    const rand = rng(5);
+    for (let y = 17; y < 61; y++)
+      for (let x = 14; x < 26; x++)
+        if (rand() < 0.6) {
+          const by = 0.7 + rand() * 0.6;
+          const c = native.get(x, y);
+          native.set(x, y, [...[0, 1, 2].map((k) => Math.min(255, Math.round(c[k] * by))), 255]);
+        }
+    const { sprite } = drawn(native, recipe).t;
+    const colours = new Set();
+    for (let i = 0; i < sprite.w * sprite.h; i++)
+      if (sprite.slot[i] && Number.isFinite(sprite.lab[i * 3]))
+        colours.add(Array.from(sprite.lab.slice(i * 3, i * 3 + 3)).join(','));
+    expect(colours.size).toBeGreaterThan(12);
+    expect(colours.size).toBeLessThanOrEqual(32);
+  });
+
+  it('gathers a drawing into a small palette without moving any colour far', () => {
+    const sp = new IndexedSprite(40, 40);
+    sp.lab = new Float32Array(40 * 40 * 3).fill(NaN);
+    const before = [];
+    for (let y = 0; y < 40; y++)
+      for (let x = 0; x < 40; x++) {
+        const lab = [20 + x * 1.5, y - 20, (x + y) / 4];
+        sp.set(x, y, SLOT.main, 2, lab);
+        before.push(lab);
+      }
+    fewColours(sp, 64);
+    const colours = new Set();
+    let worst = 0;
+    before.forEach((lab, i) => {
+      const now = Array.from(sp.lab.slice(i * 3, i * 3 + 3));
+      colours.add(now.join(','));
+      worst = Math.max(worst, Math.hypot(...now.map((v, c) => v - lab[c])));
+    });
+    expect(colours.size).toBeLessThanOrEqual(64);
+    expect(colours.size).toBeGreaterThan(40);
+    expect(worst).toBeLessThan(12);
+  });
+});
+
+describe('cleanup', () => {
+  it('sweeps up loose dark flecks and keeps sparks and shards', () => {
+    const sp = new IndexedSprite(30, 30);
+    sp.lab = new Float32Array(30 * 30 * 3).fill(NaN);
+    const put = (x, y, slot, L) => sp.set(x, y, slot, 2, [L, 0, 0]);
+    for (let y = 10; y < 20; y++) for (let x = 10; x < 20; x++) put(x, y, SLOT.main, 40);
+    put(2, 2, SLOT.ink, 5); // a scrap of outline
+    put(3, 3, SLOT.leather, 20);
+    put(25, 5, SLOT.metal, 80); // one bright pixel of nothing
+    put(25, 25, SLOT.glow, 90); // a spark
+    for (let k = 0; k < 5; k++) put(3 + k, 25, SLOT.metal, 85); // a shard
+    for (let k = 0; k < 9; k++) put(14 + k, 27, SLOT.leather, 15); // a trailing strap
+    removeDust(sp);
+    expect([sp.at(2, 2), sp.at(3, 3), sp.at(25, 5)]).toEqual([0, 0, 0]);
+    expect(sp.at(25, 25)).toBe(SLOT.glow);
+    expect(sp.at(5, 25)).toBe(SLOT.metal);
+    expect(sp.at(18, 27)).toBe(SLOT.leather);
+    expect(sp.bounds((s) => s === SLOT.main)).toEqual({ x: 10, y: 10, width: 10, height: 10 });
   });
 });
 
 describe('motion', () => {
-  it('idle and attack frames never move the feet', () => {
+  it('idle frames never move the feet', () => {
     const t = traceNative(figureNative(), { kind: 'infantry', main: 'blue', hair: 'brown' });
     const feet = (sp) => {
       const out = [];
@@ -365,15 +524,25 @@ describe('motion', () => {
       return out.join(',');
     };
     const base = feet(t.sprite);
-    for (const f of [...idleFrames(t.sprite), ...attackFrames(t.sprite)])
-      expect(feet(f)).toBe(base);
-    // the breath frame differs from rest; the strike leans forward (right)
-    const [f0, f1] = idleFrames(t.sprite);
+    const [f0, f1, ...rest] = idleFrames(t.sprite);
+    for (const f of [f0, f1, ...rest]) expect(feet(f)).toBe(base);
+    // the breath frame differs from rest
     expect(Array.from(f1.slot)).not.toEqual(Array.from(f0.slot));
-    const [, strike] = attackFrames(t.sprite);
-    expect(strike.bounds().x + strike.bounds().width).toBeGreaterThan(
-      f0.bounds().x + f0.bounds().width,
-    );
+  });
+
+  it('a breath never opens a gap between the head and the body', () => {
+    const sp = armed('sword');
+    // a scarf half over the neck, so the seam has the sky beside it
+    for (let x = 36; x <= 39; x++) sp.set(x, 30, SLOT.accent, 2);
+    for (const f of idleFrames(sp)) {
+      for (let x = 44; x <= 51; x++) {
+        let gone = 0;
+        for (let y = 20; y <= 50; y++) if (!f.at(x, y)) gone++;
+        expect(gone).toBe(0);
+      }
+      // the blade crosses the same seam and stays one blade
+      for (let y = 16; y <= 43; y++) expect(f.at(58, y)).toBe(SLOT.metal);
+    }
   });
 
   // a standing figure facing right: torso, head, two legs, a fist at the right hip holding
@@ -395,78 +564,15 @@ describe('motion', () => {
     } else fill(58, 14, 59, 44, SLOT.metal, 3);
     return sp;
   };
-  const weaponPixels = (sp) => {
-    let n = 0;
-    for (let i = 0; i < sp.w * sp.h; i++) if (WEAPON_SLOTS.has(sp.slot[i])) n++;
-    return n;
-  };
-  const feetRow = (sp) => {
-    const out = [];
-    for (let x = 0; x < sp.w; x++) out.push(sp.at(x, 65));
-    return out.join(',');
-  };
-
-  it('weapons are posed about the hand: blade raised then swept forward, lance thrust', () => {
-    const sword = armed('sword');
-    const w = weaponOf(sword);
+  it('finds a weapon by the hand that holds it', () => {
+    const w = weaponOf(armed('sword'));
     expect(w).not.toBe(null);
     // the grip is by the fist, the tip is the far (upper) end
     expect(Math.abs(w.grip[1] - 41)).toBeLessThanOrEqual(4);
     expect(w.tip[1]).toBeLessThan(20);
-    const [windup, strike] = attackFrames(sword, { weapon: 'sword' });
-    for (const f of [windup, strike]) {
-      expect(feetRow(f)).toBe(feetRow(sword));
-      // the blade is redrawn, not lost
-      expect(weaponPixels(f)).toBeGreaterThanOrEqual(weaponPixels(sword) * 0.7);
-    }
-    const reach = (f) => {
-      let x1 = -1;
-      for (let i = 0; i < f.w * f.h; i++)
-        if (WEAPON_SLOTS.has(f.slot[i])) x1 = Math.max(x1, i % f.w);
-      return x1;
-    };
-    // the strike carries the blade out in front, well past its resting column
-    expect(reach(strike)).toBeGreaterThan(reach(sword) + 10);
-    // the windup leans back: the blade does not reach further forward than at rest
-    expect(reach(windup)).toBeLessThanOrEqual(reach(sword) + 1);
-
-    const lance = armed('lance');
-    const [, thrust] = attackFrames(lance, { weapon: 'lance' });
-    expect(feetRow(thrust)).toBe(feetRow(lance));
-    expect(reach(thrust)).toBeGreaterThan(reach(lance) + 15);
-  });
-
-  it('a lance held behind a shield thrusts clear of it and stays in the hand', () => {
-    // a knight: shield in front (right), lance upright at the far side, fist on the shaft
-    const sp = new IndexedSprite(96, 96);
-    const fill = (x0, y0, x1, y1, slot, shade = 2) => {
-      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) sp.set(x, y, slot, shade);
-    };
-    fill(44, 20, 51, 29, SLOT.skin);
-    fill(42, 18, 52, 21, SLOT.hair);
-    fill(40, 30, 55, 50, SLOT.main);
-    fill(41, 51, 45, 65, SLOT.sub);
-    fill(50, 51, 54, 65, SLOT.sub);
-    fill(56, 32, 63, 56, SLOT.armor); // shield
-    fill(36, 36, 37, 38, SLOT.skin); // fist
-    fill(38, 10, 38, 14, SLOT.metal, 4);
-    fill(38, 15, 38, 46, SLOT.wood, 2);
-    const w = weaponOf(sp, undefined, { type: 'lance' });
-    expect(w.tip[1]).toBeLessThan(16);
-    const [windup, thrust] = attackFrames(sp, { weapon: 'lance' });
-    let head = -1;
-    for (let i = 0; i < thrust.w * thrust.h; i++)
-      if (thrust.slot[i] === SLOT.metal) head = Math.max(head, i % thrust.w);
-    // the head clears the shield's front edge
-    expect(head).toBeGreaterThan(63 + 2);
-    // and the shaft still runs through the fist: weapon material beside it on its row
-    const gy = Math.round(w.grip[1]);
-    let inHand = false;
-    for (let y = gy - 1; y <= gy + 2; y++)
-      for (let x = 36; x <= 41; x++) if (WEAPON_SLOTS.has(thrust.at(x, y))) inHand = true;
-    expect(inHand).toBe(true);
-    // the legs stay planted in both key poses
-    for (const f of [windup, thrust]) expect(feetRow(f)).toBe(feetRow(sp));
+    const lance = weaponOf(armed('lance'), undefined, { type: 'lance' });
+    expect(lance.tip[1]).toBeLessThan(17);
+    expect(lance.length).toBeGreaterThan(24);
   });
 
   it('a blade does not run on into a limb or a boot in line with it', () => {
@@ -477,12 +583,13 @@ describe('motion', () => {
     expect(w.pts.every(([, y]) => y < 50)).toBe(true);
   });
 
-  it('posing is deterministic and never leaves specks floating', () => {
+  it('the idle loop is deterministic and never leaves specks floating', () => {
     const sp = armed('sword');
-    const a = attackFrames(sp, { weapon: 'axe' });
-    const b = attackFrames(sp, { weapon: 'axe' });
-    expect(Array.from(a[1].slot)).toEqual(Array.from(b[1].slot));
-    for (const f of [...a, ...idleFrames(sp)]) {
+    const frames = idleFrames(sp);
+    idleFrames(sp).forEach((f, i) =>
+      expect(Array.from(f.slot)).toEqual(Array.from(frames[i].slot)),
+    );
+    for (const f of frames) {
       // every filled pixel belongs to a component larger than three pixels
       const seen = new Uint8Array(f.w * f.h);
       for (let i = 0; i < f.w * f.h; i++) {
@@ -518,6 +625,22 @@ describe('identity and atlas', () => {
       seen.add(`${id.hair}/${id.skin}/${id.design}`);
     }
     expect(seen.size).toBeGreaterThan(10);
+  });
+
+  it('ties a headband round the head, not along loose hair or over a bare shoulder', () => {
+    const sp = new IndexedSprite(96, 96);
+    const fill = (x0, y0, x1, y1, slot) => {
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) sp.set(x, y, slot, 2);
+    };
+    fill(24, 22, 54, 34, SLOT.hair); // a mane streaming back from the head
+    fill(48, 27, 54, 34, SLOT.skin); // the face, at the front
+    fill(28, 28, 38, 34, SLOT.skin); // a bare shoulder behind it
+    const out = addHeadband(sp);
+    const band = [];
+    for (let x = 0; x < 96; x++) if (out.at(x, 26) === SLOT.accent) band.push(x);
+    expect(band.length).toBeGreaterThan(6);
+    expect(band[0]).toBeGreaterThanOrEqual(40);
+    expect(band[band.length - 1]).toBe(54);
   });
 
   it('packs trimmed strips into 2048 px pages with a trim-aware manifest', () => {

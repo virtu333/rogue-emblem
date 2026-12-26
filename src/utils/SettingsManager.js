@@ -50,6 +50,10 @@ export function normalizeSettings(saved = {}) {
     // Haptic feedback (utils/haptics.js): on unless the player turned it off. The menu shows
     // the switch only on a device that can vibrate; the preference syncs like the rest.
     vibration: saved.vibration !== false,
+    // Battles drawn at the screen's own resolution (utils/canvasDensity.js): 'auto' follows
+    // the device (off on phones, on elsewhere) until the player picks, and stays 'auto' in
+    // the save so a computer's default synced through the cloud never reaches a phone.
+    sharpBattles: typeof saved.sharpBattles === 'boolean' ? saved.sharpBattles : 'auto',
   };
 }
 
@@ -216,6 +220,15 @@ export class SettingsManager {
   }
   setVibration(value) {
     return this.set('vibration', !!value);
+  }
+
+  /** The player's choice, or 'auto': canvasDensity's sharpBattlesOn says what it means here. */
+  getSharpBattles() {
+    this.adoptPersisted();
+    return this.data.sharpBattles;
+  }
+  setSharpBattles(value) {
+    return this.set('sharpBattles', !!value);
   }
 
   _save() {

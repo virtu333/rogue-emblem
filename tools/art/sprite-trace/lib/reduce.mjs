@@ -23,7 +23,7 @@ const N4 = [
  * neighbouring material) and line work. Returns { fill: Uint8Array slot per pixel
  * (0 = transparent or peeled), dark: Uint8Array (1 = absorbed ink shade) }.
  */
-export function prepareNative(seg, { peel = true, thick = true } = {}) {
+export function prepareNative(seg, { peel = true, thick = true, gentle = false } = {}) {
   const { w, h } = seg;
   const n = w * h;
   const fill = Uint8Array.from(seg.slot);
@@ -44,6 +44,22 @@ export function prepareNative(seg, { peel = true, thick = true } = {}) {
         peelList.push(p);
       }
     for (const p of peelList) fill[p] = 0;
+    if (!gentle) continue;
+    // at or near its own size a figure keeps its dark parts too (a black shaft, a horse's far
+    // legs): only ink that outlines a material is peeled, since the renderer puts that back
+    const kept = fill.slice();
+    for (const p of peelList) {
+      const x = p % w,
+        y = (p / w) | 0;
+      const outlines = N4.some(([dx, dy]) => {
+        const X = x + dx,
+          Y = y + dy;
+        const t = X < 0 || Y < 0 || X >= w || Y >= h ? 0 : kept[Y * w + X];
+        return t && t !== SLOT.ink;
+      });
+      if (!outlines) fill[p] = SLOT.ink;
+    }
+    break;
   }
   // 2) thick ink (distance to non-ink >= 2 inside the fill) is dark material, not a line
   const dist = new Float32Array(n).fill(0);
@@ -145,6 +161,57 @@ export function absorbTextureLines(prep, w, h, passes = 2) {
 }
 
 /**
+ * Give back the crispness averaging takes: a pixel moves away from the mean lightness of the
+ * filled pixels around it. Empty pixels take no part, so the silhouette gets no halo.
+ */
+export function sharpen({ lab, slot, w: W, h: H }, amount, { except = new Set() } = {}) {
+  const L = Float32Array.from({ length: W * H }, (_, i) => lab[i * 3]);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      if (!slot[i] || except.has(slot[i])) continue;
+      let sum = 0,
+        n = 0;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const X = x + dx,
+            Y = y + dy;
+          if (X < 0 || Y < 0 || X >= W || Y >= H || !slot[Y * W + X]) continue;
+          const wt = dx && dy ? 1 : dx || dy ? 2 : 4;
+          sum += L[Y * W + X] * wt;
+          n += wt;
+        }
+      lab[i * 3] = Math.max(0, Math.min(100, L[i] + (L[i] - sum / n) * amount));
+    }
+}
+
+/** No reduction: the native pixels as drawn (same output shape as reduce()). */
+export function copyNative(seg, prep) {
+  const { w, h } = seg;
+  const W = w + 2,
+    H = h + 2;
+  const out = {
+    w: W,
+    h: H,
+    slot: new Uint8Array(W * H),
+    lab: new Float32Array(W * H * 3),
+    dark: new Float32Array(W * H),
+    offset: [0, 0],
+    scale: 1,
+    mapPoint: (x, y) => [x + 1, y + 1],
+  };
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const p = y * w + x,
+        q = (y + 1) * W + x + 1;
+      out.slot[q] = prep.fill[p];
+      out.dark[q] = prep.dark[p];
+      for (let k = 0; k < 3; k++) out.lab[q * 3 + k] = seg.lab[p * 3 + k];
+    }
+  return out;
+}
+
+/**
  * Reduce to a target scale `s` (target px per native px). Returns
  * { w, h, slot: Uint8Array, lab: Float32Array(3n), dark: Float32Array, offset }
  * where lab is the mean Lab of the winning slot's pixels in each footprint and
@@ -163,6 +230,8 @@ export function reduce(seg, prep, s, opts = {}) {
     invy = 1 / sy;
   const head = opts.head || null; // native head box: skin there wins close contests (faces read)
   const faceBoost = opts.faceBoost ?? 1.6;
+  const share = opts.share ?? 0;
+  const inkShare = opts.inkShare ?? share;
 
   const sample = (ox, oy, full) => {
     const slot = new Uint8Array(W * H);
@@ -221,9 +290,16 @@ export function reduce(seg, prep, s, opts = {}) {
         const t = Y * W + X;
         slot[t] = best;
         if (full && cov[best] > 0) {
-          lab[t * 3] = acc[best * 4] / cov[best];
-          lab[t * 3 + 1] = acc[best * 4 + 1] / cov[best];
-          lab[t * 3 + 2] = acc[best * 4 + 2] / cov[best];
+          // the winning material's colour with some of what it shares the pixel with: edges
+          // between materials stay put without the staircase of an all-or-nothing vote
+          let sum = 0;
+          for (let sl = 1; sl < 32; sl++) {
+            if (!cov[sl]) continue;
+            const wt = sl === best ? 1 : sl === SLOT.ink ? inkShare : share;
+            sum += cov[sl] * wt;
+            for (let k = 0; k < 3; k++) lab[t * 3 + k] += acc[sl * 4 + k] * wt;
+          }
+          for (let k = 0; k < 3; k++) lab[t * 3 + k] /= sum;
           darkF[t] = acc[best * 4 + 3] / cov[best];
         }
       }
@@ -255,204 +331,6 @@ export function reduce(seg, prep, s, opts = {}) {
     scale: s,
     mapPoint: (x, y) => [(x + bestPhase[0]) * sx + 1, (y + bestPhase[1]) * sy + 1],
   };
-}
-
-// ---------------------------------------------------------------------------------
-// Priority-merge decimation: the reduction keeps the artist's exact pixels. Each
-// target row is one to four consecutive source rows merged pixel by pixel (the most
-// important member survives: eyes > weapon lines > gold thread > faces > line work
-// > cloth; within a material the more extreme value survives, keeping highlights and
-// definition). Which rows merge is chosen by dynamic programming: merges go where
-// neighbouring rows are most alike (a flat tabard, not the eyes), with a mild pull
-// toward uniform spacing so proportions hold. Then the same for columns.
-// ---------------------------------------------------------------------------------
-
-function importance(slot, L, meanL) {
-  if (!slot) return 0;
-  return (PRIORITY[slot] ?? 1) + 0.12 * (Math.abs(L - meanL) / 20);
-}
-
-function dissimilar(sa, La, sb, Lb) {
-  if (!sa !== !sb) return 1;
-  if (!sa) return 0;
-  if (sa !== sb) return 0.7 * (PRIORITY[sa] ?? 1);
-  return Math.min(1, Math.abs(La - Lb) / 35);
-}
-
-/** Merge `g` lines starting at `i` along an axis; returns member choice per cross position. */
-function mergeLine(img, axis, i, g) {
-  const { w, h } = img;
-  const cross = axis === 'y' ? w : h;
-  const pick = new Int32Array(cross);
-  let cost = 0;
-  for (let t = 0; t < cross; t++) {
-    const idx = (k) => (axis === 'y' ? (i + k) * w + t : t * w + (i + k));
-    let opaque = 0,
-      meanL = 0;
-    for (let k = 0; k < g; k++)
-      if (img.slot[idx(k)]) {
-        opaque++;
-        meanL += img.L[idx(k)];
-      }
-    meanL = opaque ? meanL / opaque : 0;
-    let best = -1,
-      bv = -1;
-    if (opaque * 2 >= g) {
-      for (let k = 0; k < g; k++) {
-        const p = idx(k);
-        const v = importance(img.slot[p], img.L[p], meanL);
-        if (v > bv) {
-          bv = v;
-          best = k;
-        }
-      }
-    } else {
-      // mostly transparent: keep a weapon / eye pixel if present, else transparent
-      for (let k = 0; k < g; k++) {
-        const s = img.slot[idx(k)];
-        if (s && (WEAPON_SLOTS.has(s) || s === SLOT.eye)) {
-          const v = importance(s, img.L[idx(k)], meanL);
-          if (v > bv) {
-            bv = v;
-            best = k;
-          }
-        }
-      }
-    }
-    pick[t] = best;
-    const keep = best >= 0 ? idx(best) : -1;
-    for (let k = 0; k < g; k++) {
-      if (k === best) continue;
-      const p = idx(k);
-      const d =
-        keep >= 0
-          ? dissimilar(img.slot[p], img.L[p], img.slot[keep], img.L[keep])
-          : img.slot[p]
-            ? 1
-            : 0;
-      cost += d * (img.slot[p] ? (PRIORITY[img.slot[p]] ?? 1) : 1);
-    }
-  }
-  return { pick, cost };
-}
-
-function decimateAxis(img, axis, s, { lambda = 0.35, maxGroup = 4 } = {}) {
-  const N = axis === 'y' ? img.h : img.w;
-  const cross = axis === 'y' ? img.w : img.h;
-  const K = Math.max(1, Math.round(N * s));
-  const G = Math.min(maxGroup, Math.max(2, Math.ceil(N / K) + 1));
-  const costs = [];
-  for (let i = 0; i < N; i++) {
-    costs.push([]);
-    for (let g = 1; g <= G && i + g <= N; g++)
-      costs[i][g] = g === 1 ? 0 : mergeLine(img, axis, i, g).cost / Math.max(1, cross / 16);
-  }
-  const INF = 1e18;
-  const dp = Array.from({ length: N + 1 }, () => new Float64Array(K + 1).fill(INF));
-  const from = Array.from({ length: N + 1 }, () => new Int8Array(K + 1));
-  dp[0][0] = 0;
-  const ratio = N / K;
-  for (let i = 0; i < N; i++)
-    for (let j = 0; j < K; j++) {
-      if (dp[i][j] >= INF) continue;
-      for (let g = 1; g <= G && i + g <= N; g++) {
-        const centre = i + g / 2,
-          ideal = (j + 0.5) * ratio;
-        const v = dp[i][j] + costs[i][g] + lambda * ((centre - ideal) / ratio) ** 2;
-        if (v < dp[i + g][j + 1]) {
-          dp[i + g][j + 1] = v;
-          from[i + g][j + 1] = g;
-        }
-      }
-    }
-  const groups = [];
-  for (let i = N, j = K; j > 0; j--) {
-    const g = from[i][j];
-    i -= g;
-    groups.unshift([i, g]);
-  }
-  const W = axis === 'y' ? img.w : K,
-    H = axis === 'y' ? K : img.h;
-  const out = {
-    w: W,
-    h: H,
-    slot: new Uint8Array(W * H),
-    L: new Float32Array(W * H),
-    lab: new Float32Array(W * H * 3),
-    dark: new Float32Array(W * H),
-    src: new Int32Array(W * H).fill(-1),
-  };
-  groups.forEach(([i, g], j) => {
-    const { pick } = mergeLine(img, axis, i, g);
-    for (let t = 0; t < cross; t++) {
-      if (pick[t] < 0) continue;
-      const p = axis === 'y' ? (i + pick[t]) * img.w + t : t * img.w + (i + pick[t]);
-      const q = axis === 'y' ? j * W + t : t * W + j;
-      out.slot[q] = img.slot[p];
-      out.L[q] = img.L[p];
-      out.lab[q * 3] = img.lab[p * 3];
-      out.lab[q * 3 + 1] = img.lab[p * 3 + 1];
-      out.lab[q * 3 + 2] = img.lab[p * 3 + 2];
-      out.dark[q] = img.dark[p];
-      out.src[q] = img.src ? img.src[p] : p;
-    }
-  });
-  return { img: out, groups };
-}
-
-/**
- * Priority-merge reduction (see above). Same output shape as reduce(), with a
- * one-pixel transparent margin so the regenerated outline fits.
- */
-export function reduceMerge(seg, prep, s, opts = {}) {
-  const { w, h } = seg;
-  const base = {
-    w,
-    h,
-    slot: prep.fill,
-    L: Float32Array.from({ length: w * h }, (_, p) => seg.lab[p * 3]),
-    lab: seg.lab,
-    dark: Float32Array.from(prep.dark),
-    src: null,
-  };
-  const sx = typeof s === 'number' ? s : s.x,
-    sy = typeof s === 'number' ? s : s.y;
-  const rows = decimateAxis(base, 'y', sy, opts);
-  const cols = decimateAxis(rows.img, 'x', sx, opts);
-  const r = cols.img;
-  const W = r.w + 2,
-    H = r.h + 2;
-  const out = {
-    w: W,
-    h: H,
-    slot: new Uint8Array(W * H),
-    lab: new Float32Array(W * H * 3),
-    dark: new Float32Array(W * H),
-    offset: [0, 0],
-    scale: s,
-    rowGroups: rows.groups,
-    colGroups: cols.groups,
-  };
-  for (let y = 0; y < r.h; y++)
-    for (let x = 0; x < r.w; x++) {
-      const p = y * r.w + x,
-        q = (y + 1) * W + x + 1;
-      out.slot[q] = r.slot[p];
-      out.lab[q * 3] = r.lab[p * 3];
-      out.lab[q * 3 + 1] = r.lab[p * 3 + 1];
-      out.lab[q * 3 + 2] = r.lab[p * 3 + 2];
-      out.dark[q] = r.dark[p];
-    }
-  // map a native coordinate to the target (for eye placement)
-  const mapAxis = (groups, v) => {
-    for (let j = 0; j < groups.length; j++) {
-      const [i, g] = groups[j];
-      if (v < i + g) return j + 1;
-    }
-    return groups.length;
-  };
-  out.mapPoint = (x, y) => [mapAxis(cols.groups, x), mapAxis(rows.groups, y)];
-  return out;
 }
 
 /**

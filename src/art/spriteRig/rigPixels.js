@@ -1,6 +1,6 @@
 // rigPixels — the pixel work behind posed unit sprites (pure, no Phaser, no DOM).
 //
-// A traced map sprite ships as pictures: its rest pose and two attack poses. Every other
+// A traced map sprite ships as pictures: its rest pose and three more of its breath. Every
 // pose is cut from the rest pose's own pixels while the game runs, so a new pose costs no
 // art and every colour variant of a body (people, factions, outfits) poses alike. This
 // module takes a picture apart (outline, weapon, body) and puts a posed one together:
@@ -72,7 +72,8 @@ export function boundsOf(img) {
 /**
  * Split a drawn sprite into its fill and its outline. The outline is every pixel on the
  * silhouette's edge, and every pixel inside that wears one of those same inks (the line
- * between an arm and the body, say).
+ * between an arm and the body, say). Returns { fill, inks,
+ * bare: the pixels of parts drawn in ink alone, which stay in the fill }.
  */
 export function splitOutline(img) {
   const { w, h, px } = img;
@@ -89,14 +90,23 @@ export function splitOutline(img) {
     }
   const fill = cloneImage(img);
   for (let i = 0; i < w * h; i++) if (edge[i] || inks.has(px[i])) fill.px[i] = 0;
-  return fill;
+  // a part drawn in ink alone (a black shaft, a horse's far leg) borders no fill: it is the
+  // figure, not its outline
+  const bare = [];
+  for (let i = 0; i < w * h; i++)
+    if (px[i] && !fill.px[i] && !outlineSource(fill, i % w, (i / w) | 0)) bare.push(i);
+  for (const i of bare) fill.px[i] = px[i];
+  return { fill, inks, bare };
 }
 
-/** The first filled neighbour an empty pixel would be outlined from: [colour, lit]. */
-function outlineSource(fill, x, y) {
+/**
+ * The first filled neighbour an empty pixel would be outlined from: [colour, lit]. Ink at the
+ * edge needs no outline: it is one.
+ */
+function outlineSource(fill, x, y, inks = null) {
   for (const [dx, dy, lit] of OUTLINE_FROM) {
     const c = pixelAt(fill, x + dx, y + dy);
-    if (c) return [c, lit];
+    if (c && !inks?.has(c)) return [c, lit];
   }
   return null;
 }
@@ -104,15 +114,15 @@ function outlineSource(fill, x, y) {
 /**
  * The sprite's own ink: which outline colour each fill colour wears on its lit and its
  * shaded side, read from the picture. Drawing the outline again from it gives back the
- * picture exactly.
+ * picture exactly. The map's own `inks` are the colours that are outline already.
  */
-export function learnInk(img, fill) {
+export function learnInk(img, fill, inks) {
   const seen = new Map();
   for (let y = 0; y < img.h; y++)
     for (let x = 0; x < img.w; x++) {
       const i = y * img.w + x;
       if (!img.px[i] || fill.px[i]) continue;
-      const from = outlineSource(fill, x, y);
+      const from = outlineSource(fill, x, y, inks);
       if (!from) continue;
       const id = from[0] * 2 + (from[1] ? 1 : 0);
       if (!seen.has(id)) seen.set(id, new Map());
@@ -120,6 +130,7 @@ export function learnInk(img, fill) {
       tally.set(img.px[i], (tally.get(img.px[i]) || 0) + 1);
     }
   const ink = new Map();
+  ink.inks = inks;
   for (const [id, tally] of seen) {
     let most = 0;
     for (const [c, n] of tally)
@@ -134,16 +145,57 @@ export function learnInk(img, fill) {
 /** Draw the outline round a fill, in the sprite's own ink where it is known. */
 export function drawOutline(fill, ink) {
   const out = cloneImage(fill);
+
   for (let y = 0; y < fill.h; y++)
     for (let x = 0; x < fill.w; x++) {
       const i = y * fill.w + x;
       if (fill.px[i]) continue;
-      const from = outlineSource(fill, x, y);
+      const from = outlineSource(fill, x, y, ink.inks);
       if (!from) continue;
       const [c, lit] = from;
       out.px[i] = ink.get(c * 2 + (lit ? 1 : 0)) ?? towardInk(c, lit ? LIT_INK : SHADE_INK);
     }
   return out;
+}
+
+/**
+ * The body a removed weapon lay across: where the figure goes on above and below its band (or
+ * before and behind), its own cloth or steel is carried over the gap, mirrored from the
+ * nearer side, so a drawn blade never leaves a slit to see the ground through. `weapon` is
+ * the band's pixel indices, `reach` the longest gap closed.
+ */
+export function closeBehind(img, rest, weapon, reach) {
+  const { w, h } = img;
+  const band = new Set(weapon);
+  for (const i of weapon)
+    for (const [dx, dy] of N4) {
+      const x = (i % w) + dx;
+      const y = ((i / w) | 0) + dy;
+      if (pixelAt(rest, x, y) && !pixelAt(img, x, y)) band.add(y * w + x);
+    }
+  const was = cloneImage(img);
+  const toward = (x, y, dx, dy) => {
+    for (let n = 1; n <= reach; n++) if (pixelAt(was, x + dx * n, y + dy * n)) return n;
+    return 0;
+  };
+  for (const i of band) {
+    const x = i % w;
+    const y = (i / w) | 0;
+    if (y >= h || was.px[i]) continue;
+    for (const [dx, dy] of [
+      [0, -1],
+      [-1, 0],
+    ]) {
+      const back = toward(x, y, dx, dy);
+      const on = toward(x, y, -dx, -dy);
+      if (!back || !on || back + on > reach + 1) continue;
+      const [n, sx, sy] = back <= on ? [back, dx, dy] : [on, -dx, -dy];
+      const mirrored = pixelAt(was, x + sx * (2 * n - 1), y + sy * (2 * n - 1));
+      setPixel(img, x, y, mirrored || pixelAt(was, x + sx * n, y + sy * n));
+      break;
+    }
+  }
+  return img;
 }
 
 /** Holes a removed weapon leaves inside the body take a neighbour's colour. */

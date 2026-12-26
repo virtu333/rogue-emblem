@@ -3,6 +3,7 @@
 import { readdirSync } from 'node:fs';
 import { readRaster } from '../lib/io.mjs';
 import { recoverFigure, traceNative } from '../lib/trace.mjs';
+import { DENSITY } from '../lib/place.mjs';
 import { ROSTER } from '../roster.mjs';
 
 const args = process.argv.slice(2);
@@ -15,7 +16,7 @@ for (const f of readdirSync(dir).sort()) {
   const src = await readRaster(`${dir}/${f}`);
   const b = src.alphaBounds(64);
   const r = recoverFigure(src.crop(b.x, b.y, b.width, b.height));
-  const t = traceNative(r.native, { ...ROSTER.sources[id], src: undefined }, { density: 1.5 });
+  const t = traceNative(r.native, { ...ROSTER.sources[id], src: undefined }, { density: DENSITY });
   console.log(
     [
       f,

@@ -1,15 +1,17 @@
 // The poses added to a sprite's texture while a battle runs (ui/unitPoses.js), with a real
 // sprite's pixels, a pixel canvas and a stand-in for Phaser's Texture: what is added, that it
 // draws what the rig drew, that nothing is left behind, and that a browser which cannot do it
-// falls back to the baked poses.
+// keeps the unit in its idle frame.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   loadUnitPoses,
   poseFrame,
   poseKind,
+  posePoint,
   releaseUnitPoses,
   warmUnitPoses,
 } from '../src/ui/unitPoses.js';
+import { followSpriteSampling } from '../src/ui/spriteSampling.js';
 import { rigFor, rigSprite } from '../src/art/spriteRig/index.js';
 import { installPixelDocument } from './helpers/pixelCanvas.js';
 import { restPicture, tracedTexture as texture } from './helpers/tracedAtlas.js';
@@ -50,7 +52,7 @@ describe('unit poses', () => {
     const { graphic } = unitOf(tex);
     expect(poseFrame(graphic, 'side', 'hit')).toBe('pose-side-hit');
     expect(poseFrame(graphic, 'side', 'swing2')).toBe('pose-side-swing2');
-    expect(poseFrame(graphic, 'side', 'hit', 'smear')).toBe('smear-side-hit');
+    expect(poseFrame(graphic, 'side', 'hit', { kind: 'smear' })).toBe('smear-side-hit');
     const rig = rigSprite(await restPicture('lord_edric'), rigFor('lord_edric'));
     for (const name of rig.names('side'))
       expect(cellOf(tex.get(`pose-side-${name}`))).toEqual(rig.pose('side', name).img.px);
@@ -59,6 +61,56 @@ describe('unit poses', () => {
     expect(tex.source).toHaveLength(2);
     poseFrame(graphic, 'side', 'cock');
     expect(tex.source).toHaveLength(2);
+  });
+
+  it('builds nothing when asked only for what is ready', async () => {
+    await loadUnitPoses();
+    const tex = await texture('lord_edric');
+    const { graphic } = unitOf(tex);
+    expect(poseFrame(graphic, 'side', 'hit', { ready: true })).toBeNull();
+    expect(tex.source).toHaveLength(1);
+    poseFrame(graphic, 'side', 'hit');
+    expect(poseFrame(graphic, 'side', 'hit', { ready: true })).toBe('pose-side-hit');
+  });
+
+  it('is read as the rest of the sprite is, hard-edged or averaged', async () => {
+    await loadUnitPoses();
+    // Phaser.Textures.FilterMode: NEAREST 1 at the opening zoom of 2, LINEAR 0 zoomed out
+    for (const [zoom, filter] of [
+      [2, 1],
+      [1, 0],
+    ]) {
+      const stop = followSpriteSampling({ game: {}, cameras: { main: { zoom } } }, 2);
+      const tex = await texture('lord_edric');
+      poseFrame(unitOf(tex).graphic, 'side', 'hit');
+      expect(tex.source[1].filter).toBe(filter);
+      stop();
+    }
+  });
+
+  it("knows where a blade's point is in a pose it has built, facing either way", async () => {
+    await loadUnitPoses();
+    const { graphic } = unitOf(await texture('lord_edric'));
+    Object.assign(graphic, { originX: 0.5, originY: 0.5, scaleX: 0.5, scaleY: 0.5 });
+    graphic.frame = graphic.texture.get('idle0');
+    expect(posePoint(graphic, 'side', 'cock')).toBeNull(); // not built yet
+
+    // Drawn back, the point is what reaches furthest to the left of anything in the picture.
+    const frame = graphic.texture.get(poseFrame(graphic, 'side', 'cock'));
+    const at = [...cellOf(frame).entries()]
+      .filter(([, color]) => color >>> 24)
+      .map(([i]) => [i % frame.realWidth, Math.floor(i / frame.realWidth)])
+      .reduce((far, one) => (one[0] < far[0] ? one : far));
+    const point = posePoint(graphic, 'side', 'cock');
+    expect(Math.abs(point.x - (at[0] - 64) / 2)).toBeLessThan(4);
+    expect(Math.abs(point.y - (at[1] - 64) / 2)).toBeLessThan(4);
+    graphic.flipX = true;
+    expect(posePoint(graphic, 'side', 'cock')).toEqual({ x: -point.x, y: point.y });
+
+    const mage = unitOf(await texture('mage-mage_a')).graphic;
+    mage.frame = mage.texture.get('idle0');
+    poseFrame(mage, 'side', 'cock');
+    expect(posePoint(mage, 'side', 'cock')).toBeNull(); // a spell comes from the hand
   });
 
   it('gives a kind with one way to strike the same poses in every direction', async () => {
@@ -95,7 +147,7 @@ describe('unit poses', () => {
     const own = tex.source.slice(1);
     expect(own).toHaveLength(2);
     releaseUnitPoses();
-    expect(Object.keys(tex.frames)).toEqual(['idle0', 'windup', 'strike']);
+    expect(Object.keys(tex.frames)).toEqual(['idle0']);
     expect(tex.source).toHaveLength(1);
     expect(tex.source[0].destroyed).toBe(0); // the shared page stays
     for (const source of own) expect(source.destroyed).toBe(1);
@@ -103,7 +155,7 @@ describe('unit poses', () => {
     expect(poseFrame(graphic, 'side', 'hit')).toBe('pose-side-hit');
   });
 
-  it('keeps the baked poses for a sprite without a rig, a classic sprite or no canvas', async () => {
+  it('has no poses for a sprite without a rig, a classic sprite or no canvas', async () => {
     await loadUnitPoses();
     const strange = await texture('lord_edric');
     strange.key = 'traced-someone_new';

@@ -1,9 +1,12 @@
 // Terrain swatches for review sheets, painted by the game's own procedural terrain
-// (src/art/terrain) at 48 texels per cell — the same lattice as D = 1.5 sprites, so a
-// 96 px sprite texture composites 1:1 over a 2x2-cell window centred on its tile.
+// (src/art/terrain) and brought to the sprites' lattice, so a sprite texture composites 1:1 over a
+// 2x2-cell window centred on its tile.
 import { renderBattlefieldTerrain } from '../../../../src/art/terrain/index.js';
 import { STUDY_MAPS, generateStudyMap, terrainSeed } from '../../procedural-terrain/lib/maps.mjs';
+import { DENSITY } from './place.mjs';
 import { Raster } from './raster.mjs';
+
+const CELL = 32 * DENSITY;
 
 const boards = new Map();
 
@@ -16,9 +19,13 @@ export function studyBoard(key) {
     names: map.names,
     biome: map.biome,
     seed: terrainSeed(spec),
-    cellPx: 48,
+    cellPx: 96,
   });
-  const img = Raster.from(r.width, r.height, r.pixels);
+  // the terrain paints whole multiples of its 24 px art cell, so it is brought to the lattice
+  const img = Raster.from(r.width, r.height, r.pixels).resizeArea(
+    (r.width * CELL) / 96,
+    (r.height * CELL) / 96,
+  );
   const board = { map, img, spec };
   boards.set(key, board);
   return board;
@@ -40,10 +47,10 @@ export function findCell(board, names) {
   return best;
 }
 
-/** 96x96 texel window centred on a cell (what a unit texture covers). */
-export function cellWindow(board, cell, size = 96) {
-  const cx = cell.c * 48 + 24,
-    cy = cell.r * 48 + 24;
+/** The window centred on a cell that a unit texture covers. */
+export function cellWindow(board, cell, size = CELL * 2) {
+  const cx = cell.c * CELL + CELL / 2,
+    cy = cell.r * CELL + CELL / 2;
   return board.img.crop(cx - size / 2, cy - size / 2, size, size);
 }
 

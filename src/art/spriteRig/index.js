@@ -5,8 +5,8 @@ import rigs from './rigs.json';
 export { rigSprite } from './spriteRig.js';
 export { boundsOf } from './rigPixels.js';
 
-/** A sprite's body record, or null (a sprite with no rig keeps its two baked poses). */
+/** A sprite's body record, or null (a sprite with no rig keeps its rest pose). */
 export function rigFor(key) {
   const body = rigs.sprites[key] ?? rigs.sprites[key.replace(/^npc_/, '')];
-  return body === undefined ? null : rigs.bodies[body];
+  return body === undefined ? null : { density: rigs.density, ...rigs.bodies[body] };
 }

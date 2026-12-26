@@ -30,6 +30,7 @@ import { PinnedThreatController } from '../ui/PinnedThreatController.js';
 import { battlePlace } from '../ui/placeDisplay.js';
 import { levelUpDisplayResults } from '../ui/progressionDisplay.js';
 import { presentationText, isolateBattleTextFactory } from '../utils/presentationText.js';
+import { followCanvasDensity } from '../utils/canvasDensity.js';
 import { buildCombatNumber, floatCombatNumber } from '../ui/CombatNumberFloat.js';
 import { safeBattlePresentation } from '../ui/safeBattlePresentation.js';
 import {
@@ -678,6 +679,8 @@ export class BattleScene extends Phaser.Scene {
 
   create() {
     this._registerSceneShutdownCleanup();
+    this._canvasDensity?.destroy();
+    this._canvasDensity = followCanvasDensity(this);
     this._setupGamepadInput();
 
     // Determine deploy limits for this act (+ meta upgrade bonus): the act's limits are
@@ -951,6 +954,8 @@ export class BattleScene extends Phaser.Scene {
     this._battlefieldTerrain?.destroy();
     this._battlefieldTerrain = null;
     this._teardownBattleCameraSystem();
+    this._canvasDensity?.destroy();
+    this._canvasDensity = null;
   }
 
   _setupGamepadInput() {

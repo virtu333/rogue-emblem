@@ -109,14 +109,15 @@ describe('the poses of a strike', () => {
     expect(b.poses[0]).toBe('pose-body-guard');
   });
 
-  it('fall back to the two baked frames before the poses are there', async () => {
+  it('are left out before the poses are there: the unit lunges as it stood', async () => {
     const [a, b] = [await edric(), await foe()];
     a.graphic.texture.key = 'traced-no_such_rig';
     b.graphic.texture.key = 'traced-no_such_rig';
     const scene = makeScene();
     await play(scene, a, b);
-    expect(a.poses).toEqual(['windup', 'strike', 'idle0']);
+    expect(a.poses).toEqual([]);
     expect(b.poses).toEqual([]);
+    expect(scene.tweens.add).toHaveBeenCalled();
     expect(streaksOf(scene)).toEqual([]);
   });
 });
@@ -191,17 +192,17 @@ describe('settings', () => {
     const scene = makeScene({ reduced: true });
     const [a, b] = [await edric(3, 2), await foe(2, 2)];
     await play(scene, a, b);
-    expect(a.poses).toEqual(['strike', 'idle0']);
+    expect(a.poses).toEqual(['pose-side-hit', 'idle0']);
     expect(b.poses).toEqual([]);
     expect(a.graphic.setFlipX).not.toHaveBeenCalled();
     expect(streaksOf(scene)).toEqual([]);
   });
 
-  it('Instant uses the baked frames and builds nothing', async () => {
+  it('Instant builds nothing', async () => {
     const scene = makeScene({ speed: 'instant' });
     const [a, b] = [await edric(), await foe()];
     await play(scene, a, b);
-    expect(a.poses.filter((p) => p.startsWith('pose-'))).toEqual([]);
+    expect(a.poses).toEqual([]);
     expect(b.poses).toEqual([]);
     expect(a.graphic.texture.source).toHaveLength(1);
   });

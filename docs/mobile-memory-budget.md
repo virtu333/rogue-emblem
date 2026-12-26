@@ -59,15 +59,20 @@ Since 2026-09-24 the battlefield draws **traced map sprites** by default and the
 portraits are the **PC-98 set**, so neither rebuilt set is loaded in normal play:
 
 - **Traced sprites** (`tools/art/sprite-trace`, `docs/art-direction/sprites-v3/`): every
-  class × faction, the lords and the bosses — 312 sprites × 6 frames since the portrait
-  people (2026-09-26: one sprite per class × portrait person instead of six seeded
-  recruits per class; 335 and 24.8 MB before) — are trimmed and packed into two ≤ 2048 px
-  atlas pages (`assets/sprites/traced/`, ~0.77 MB of PNG, **23.1 MB decoded**). Each
+  class × faction, the lords and the bosses — 359 sprites × 4 idle frames at 128 px since
+  2026-12-26 (96 px and six frames before; attack poses are cut while a battle runs) — are
+  trimmed and packed into two ≤ 2048 px atlas pages (`assets/sprites/traced/`, 0.61 MB of
+  lossless WebP, **26.9 MB decoded**). Each
   sprite registers as its own texture whose frames borrow the page's `TextureSource`, so
   the pages are the only pixels in memory (no per-sprite canvases). The one exception is
   an NPC person shown in a battle: its verdigris frames are recoloured from the player
-  sprite into a small canvas (`TracedSprites.npcTexture`, about 0.1 MB decoded each) rather than baked. The tracer reads its references from `docs/` (class sheets, candidates,
+  sprite into a small canvas (`TracedSprites.npcTexture`, about 0.2 MB decoded each) rather than baked. The tracer reads its references from `docs/` (class sheets, candidates,
   `docs/art/rebuilt-sprite-sources/`), never from `assets/`.
+- **The battle canvas** keeps the layout's 640×928 on an upright 390×844 phone (2.4 MB a
+  buffer, and as much again for the atmosphere pass's). With Settings → Sharp battles on (off
+  on phones until the player picks, on elsewhere; `src/utils/canvasDensity.js`) it holds the
+  screen's pixels, at most twice the layout's each way: 780×1131 there, about 3.5 MB, and
+  1280×960 on a computer, 4.9 MB.
 - **Rebuilt sprites** load only with the dev switch `?spriteArt=rebuilt` (baked 64/128 px
   files, as above).
 - **PC-98 portraits** (`assets/portraits/pc98/`, 2.8 MB) are rendered at their display

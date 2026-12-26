@@ -5,29 +5,33 @@
 import { recoverGrid } from './grid.mjs';
 import { largestComponent } from './figures.mjs';
 import { segment } from './segment.mjs';
-import { prepareNative, reduce, reduceMerge, absorbTextureLines, thinLines } from './reduce.mjs';
 import {
-  quantize,
-  shortenBlade,
-  remapSlot,
-  tidyEyes,
-  stampEyes,
-  restoreFace,
-  faceTreatment,
-  removeSpecks,
-  removeOrphans,
-  fillPinholes,
-  removeSpurs,
-  calmShades,
-  pixelPerfect,
-  keyLight,
-  ensureEyes,
-  clearFace,
-} from './cleanup.mjs';
-import { rampFromSamples, rampLab, nearestStep } from './ramps.mjs';
+  prepareNative,
+  copyNative,
+  reduce,
+  sharpen,
+  absorbTextureLines,
+  thinLines,
+} from './reduce.mjs';
+import { quantize, remapSlot, fillPinholes, removeSpurs, removeDust } from './cleanup.mjs';
+import { rampFromSamples, rampLab, shadeAtL, INK } from './ramps.mjs';
 import { SLOT, SLOTS, BODY_EXCLUDE } from './slots.mjs';
-import { fitScale, placement } from './place.mjs';
+import { fewColours } from './fewColours.mjs';
+import { DENSITY, KINDS, fitScale, placement } from './place.mjs';
 import { abstractNative, conditionRamp } from './simplify.mjs';
+
+/**
+ * How far a pixel is pushed away from its neighbours' light: each one shows as a step of its
+ * own at map size, as in hand-set pixel art (owner review 2026-12-26: "almost too smooth").
+ */
+export const CRISP = 0.7;
+/** ...but not on a face, where a stronger step reads as a skull. */
+const FACE = new Set([SLOT.skin, SLOT.eye]);
+
+/** Trace scales treated as 1:1 (the sprite may stand this much taller or shorter). */
+export const EXACT = [0.88, 1.15];
+/** ...unless it would then cover this much more of the board than its kind may. */
+export const EXACT_MASS = 1.15;
 
 function bbox(w, h, pred) {
   let x0 = Infinity,
@@ -51,13 +55,24 @@ export function recoverFigure(crop, opts = {}) {
   const res = recoverGrid(clean, null, opts.grid || {});
   // trim to content
   const b = res.native.alphaBounds(0);
-  return { ...res, native: res.native.crop(b.x, b.y, b.width, b.height) };
+  const native = res.native.crop(b.x, b.y, b.width, b.height);
+  blackenKey(native);
+  return { ...res, native };
 }
 
-/**
- * Trace a native figure into an IndexedSprite placed in its texture.
- * recipe: segmentation recipe + { kind, scaleBias? } ; opts: { density }
- */
+/** Outline pixels still stained by a sheet's magenta key turn back into ink. */
+function blackenKey(im) {
+  for (let i = 0; i < im.d.length; i += 4) {
+    const [r, g, b] = [im.d[i], im.d[i + 1], im.d[i + 2]];
+    if (!im.d[i + 3] || Math.min(r, b) < 20) continue;
+    if (g < Math.min(r, b) * 0.15 && Math.abs(r - b) < Math.max(r, b) * 0.35) {
+      im.d[i] = INK[0];
+      im.d[i + 1] = INK[1];
+      im.d[i + 2] = INK[2];
+    }
+  }
+}
+
 /** Keep only the largest gold-thread cluster (the belt/buckle); the rest becomes leather. */
 function muteTrim(sp) {
   const seen = new Uint8Array(sp.w * sp.h);
@@ -96,9 +111,28 @@ function muteTrim(sp) {
     }
 }
 
-export function traceNative(native, recipe = {}, { density = 1.5, mode = null, aspect = 1 } = {}) {
+/** A material's middle colour (Lab) on the head, or undefined when the head shows none. */
+function middleColour(seg, slot) {
+  const [x0, y0, x1, y1] = seg.head;
+  const seen = [[], [], []];
+  for (let p = 0; p < seg.w * seg.h; p++) {
+    const x = p % seg.w,
+      y = (p / seg.w) | 0;
+    if (seg.slot[p] !== slot || x < x0 || x >= x1 || y < y0 || y >= y1) continue;
+    for (let c = 0; c < 3; c++) seen[c].push(seg.lab[p * 3 + c]);
+  }
+  if (seen[0].length < 4) return undefined;
+  return seen.map((v) => v.sort((a, b) => a - b)[v.length >> 1]);
+}
+
+/**
+ * Trace a native figure into an IndexedSprite placed in its texture.
+ * recipe: segmentation recipe + { kind, scaleBias? } ; opts: { density }
+ */
+export function traceNative(native, recipe = {}, { density = DENSITY, aspect = 1 } = {}) {
   const seg = segment(native, recipe);
-  const prep = prepareNative(seg, { peel: recipe.peel !== false, thick: recipe.thick !== false });
+  const peeling = { peel: recipe.peel !== false, thick: recipe.thick !== false };
+  let prep = prepareNative(seg, peeling);
   const { w, h } = seg;
   // source ramps per slot (identity colours come from the figure itself)
   const samples = {};
@@ -146,24 +180,28 @@ export function traceNative(native, recipe = {}, { density = 1.5, mode = null, a
     bodyArea * asp,
   );
   s *= recipe.scaleBias ?? 1;
-  const sxy = Math.abs(asp - 1) < 0.02 ? s : { x: s, y: s * asp };
+  // a drawing within a few percent of map size is not resized at all: its own pixels are
+  // cleaner than any reduction of them
+  const massPx = (KINDS[kind]?.mass ?? Infinity) * density * density;
+  const exact =
+    recipe.exact ??
+    (s >= EXACT[0] && s <= EXACT[1] && Math.abs(asp - 1) < 0.08 && bodyArea <= massPx * EXACT_MASS);
+  if (exact) s = 1;
+  if (s >= 0.6) prep = prepareNative(seg, { ...peeling, gentle: true });
+  const sxy = exact || Math.abs(asp - 1) < 0.02 ? s : { x: s, y: s * asp };
 
   if (s < (recipe.textureBelow ?? 0.8)) absorbTextureLines(prep, w, h);
   const abst = abstractNative(seg, prep, s, recipe.abstract || {});
-  // Two reducers: near 1:1 the artist's exact pixels survive best (priority-merge
-  // decimation); under strong reduction an area vote over abstracted materials is cleaner.
-  const heavy = s < (recipe.heavyBelow ?? 0.55);
-  // (decimation only removes lines: an enlargement, s >= 1, always uses the area vote)
-  const useMode = recipe.mode || mode || (heavy || s >= 1 ? 'area' : 'merge');
-  const red = (useMode === 'area' ? reduce : reduceMerge)(
+  const red = (exact ? copyNative : reduce)(
     { ...seg, lab: abst.lab },
     { fill: abst.fill, dark: abst.dark },
     sxy,
-    { head: seg.head, ...(recipe.reduce || {}) },
+    { head: seg.head, share: 0.3, inkShare: 0.7, ...(recipe.reduce || {}) },
   );
+  sharpen(red, recipe.sharpen ?? CRISP, { except: FACE });
   const sp = quantize(red, rampLabs);
   // trace thin trims, thread and weapon lines as continuous one-pixel lines
-  if (recipe.lines !== false && useMode === 'area') {
+  if (recipe.lines !== false && !exact) {
     const LINE_SLOTS = [SLOT.linen, SLOT.trim, SLOT.metal, SLOT.wood, SLOT.glow, SLOT.leather];
     const weaponish = new Set([SLOT.metal, SLOT.wood, SLOT.glow]);
     for (const t of thinLines(w, h, abst.fill, abst.lab, sxy, red.mapPoint, LINE_SLOTS)) {
@@ -174,92 +212,38 @@ export function traceNative(native, recipe = {}, { density = 1.5, mode = null, a
       // vote dropped outside the figure; straps across the body stay as the vote drew them
       if (cur && t.slot === SLOT.leather) continue;
       const ramp = rampLabs[t.slot];
-      sp.set(t.x, t.y, t.slot, ramp ? nearestStep(ramp, t.lab) : 3);
+      sp.set(
+        t.x,
+        t.y,
+        t.slot,
+        ramp
+          ? shadeAtL(
+              ramp.map((c) => c[0]),
+              t.lab[0],
+            )
+          : 3,
+        t.lab,
+      );
     }
   }
 
-  // native eye centroids -> target coordinates (at least one eye pixel per face)
-  const eyePts = [];
-  {
-    const seen = new Uint8Array(w * h);
-    for (let p = 0; p < w * h; p++) {
-      if (seg.slot[p] !== SLOT.eye || seen[p]) continue;
-      const stack = [p],
-        comp = [];
-      seen[p] = 1;
-      while (stack.length) {
-        const q = stack.pop();
-        comp.push(q);
-        const x = q % w,
-          y = (q / w) | 0;
-        for (let dy = -1; dy <= 1; dy++)
-          for (let dx = -1; dx <= 1; dx++) {
-            const X = x + dx,
-              Y = y + dy;
-            if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
-            const r = Y * w + X;
-            if (!seen[r] && seg.slot[r] === SLOT.eye) {
-              seen[r] = 1;
-              stack.push(r);
-            }
-          }
-      }
-      const cx = comp.reduce((a, q) => a + (q % w), 0) / comp.length + 0.5;
-      const cy = comp.reduce((a, q) => a + ((q / w) | 0), 0) / comp.length + 0.5;
-      let ey0 = Infinity,
-        ey1 = -1;
-      for (const q of comp) {
-        ey0 = Math.min(ey0, (q / w) | 0);
-        ey1 = Math.max(ey1, (q / w) | 0);
-      }
-      eyePts.push([...red.mapPoint(cx - 0.5, cy - 0.5), (ey1 - ey0 + 1) * s * asp >= 1.3]);
-    }
-  }
-
-  // cleanup (order matters: shapes first, then shading, then line work, light last)
+  // the silhouette: a hole the vote left is closed, a lone pixel hanging off it goes
   fillPinholes(sp);
   removeSpurs(sp);
-  // cleanup strength follows the reduction: near 1:1 the source's own clusters are kept
-  if (recipe.orphans ?? heavy) removeOrphans(sp);
-  removeSpecks(sp, recipe.speck ?? (heavy ? 2 : 1));
-  calmShades(sp, recipe.calm ?? (heavy ? 2 : 0));
-  pixelPerfect(sp, SLOT.ink);
-  // strong reductions: give the face back the pixels its native skin covers
-  if ((recipe.faceRestore ?? heavy) && recipe.eyes !== false && seg.face) {
-    const [fx0, fy0, fx1, fy1] = seg.face;
-    const hits = [];
-    for (let y = fy0; y < fy1; y++)
-      for (let x = fx0; x < fx1; x++) {
-        if (seg.slot[y * w + x] !== SLOT.skin) continue;
-        const [X, Y] = red.mapPoint(x + 0.5, y + 0.5);
-        hits.push([Math.floor(X), Math.floor(Y)]);
-      }
-    const kx = typeof sxy === 'number' ? sxy : sxy.x,
-      ky = typeof sxy === 'number' ? sxy : sxy.y;
-    restoreFace(sp, hits, 1 / (kx * ky), { min: recipe.faceMin ?? 0.34 });
-  }
-  if (recipe.eyes !== false) {
-    ensureEyes(sp, eyePts);
-    tidyEyes(sp);
-    if (seg.face) {
-      const [a, b] = red.mapPoint(seg.head[0], seg.head[1]);
-      const [c, d] = red.mapPoint(seg.head[2], seg.head[3]);
-      if (recipe.clearFace !== false) clearFace(sp, [a, b, c, d]);
-      // collapsed faces are redrawn deliberately; near 1:1 the artist's face is kept
-      const drawn = (recipe.faceTreatment ?? heavy) && faceTreatment(sp, [a, b, c, d]);
-      if (!drawn) stampEyes(sp, [a, b, c, d]);
-    }
-  }
-  // art-direction notes on a design (owner review): bring a sword in, mute gold trim
-  if (recipe.bladeKeep) shortenBlade(sp, recipe.bladeKeep);
+  removeDust(sp);
+  // art-direction note on a design (owner review): mute the gold trim
   if (recipe.muteTrim) muteTrim(sp);
-  if (recipe.keyLight ?? heavy) keyLight(sp);
+
+  fewColours(sp, recipe.colours);
 
   // place into the texture
   const fb = sp.bounds();
   const bb = sp.bounds((sl) => !BODY_EXCLUDE.has(sl)) || fb;
   const { size, dx, dy } = placement(fb, bb, density, kind);
-  const placed = sp.placed(size, size, dx, dy);
+  // soles drawn in ink are their own outline: nothing is added under them
+  const soles = Array.from({ length: fb.width }, (_, i) => sp.at(fb.x + i, fb.y + fb.height - 1));
+  const drawn = soles.every((s) => !s || s === SLOT.ink) ? 1 : 0;
+  const placed = sp.placed(size, size, dx, dy + drawn);
   placed.meta = {
     kind,
     density,
@@ -272,5 +256,6 @@ export function traceNative(native, recipe = {}, { density = 1.5, mode = null, a
   const ramps = {};
   for (const [sl, r] of Object.entries(srcRamps))
     ramps[sl] = recipe.condition === false ? r : conditionRamp(r, +sl);
-  return { sprite: placed, ramps, srcRamps, seg, prep, eye };
+  const like = { skin: middleColour(seg, SLOT.skin), hair: middleColour(seg, SLOT.hair) };
+  return { sprite: placed, ramps, srcRamps, seg, prep, eye, like };
 }

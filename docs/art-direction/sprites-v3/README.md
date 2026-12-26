@@ -10,7 +10,8 @@ previous rebuilt set and `?spriteArt=classic` the classic class sprites.
 
 ## What ships
 
-- **312 sprites × 6 frames** (`idle0..3`, `windup`, `strike`): every generic class once
+- **359 sprites × 4 frames** (`idle0..3`; attack poses are cut from the rest frame while a
+  battle runs, `docs/specs/combat-poses.md`): every generic class once
   per portrait person of that class (175, see *Portrait people on the map* below), enemy,
   corrupted enemy and NPC; the enemy-only creatures (also as reclassed players); the seven
   lords base and promoted; the eleven named bosses; the Entity.
@@ -19,16 +20,23 @@ previous rebuilt set and `?spriteArt=classic` the classic class sprites.
   person, unknown person → the portrait fallback person → any person of the class,
   promoted lord → base lord, then the classic class sprite, so no class or state ever
   draws a missing texture.
-- **Two atlas pages** (`assets/sprites/traced/`, 2046×2015 + 2046×941, 0.77 MB of PNG,
-  **23.1 MB decoded**; 24.8 MB before the portrait people). Each sprite is a texture whose
-  frames borrow its page's `TextureSource` — no per-sprite canvases (budget in
-  `docs/mobile-memory-budget.md`); the only canvases are the NPC people shown in a battle
-  (below), about 0.1 MB each.
-- **Motion**: the map idle loop at 260 ms per frame (reduced motion holds `idle0`); the
-  combat choreography (`src/ui/CombatChoreography.js`, `CombatFxController.setPose`) holds
-  `windup` through the lunge and `strike` from contact until the strike finishes. The idle
-  ticker yields to a held pose (`_fxPose`), and a rewind mid-lunge now stops the lunge
-  tween so the striker ends on its tile.
+- **128 px textures** (2 texels per world px since 2026-12-26; 96 before), feet on row 88,
+  each pixel hard-edged while the canvas has one for it and averaged below that
+  (`src/ui/spriteSampling.js`). A drawing within 0.88–1.15 of map size is copied pixel for
+  pixel; a larger one is averaged down once. Each keeps its own colours, gathered to 28, where
+  five flat shades a material used to break into blotches; the light and shade are stepped up
+  a little, faces excepted. Why: PIXEL_BUDGET "Update".
+- **Two atlas pages** (`assets/sprites/traced/`, 0.61 MB of lossless WebP, **26.9 MB
+  decoded**). Each sprite is a texture whose frames borrow its page's `TextureSource`: no
+  per-sprite canvases (budget in `docs/mobile-memory-budget.md`); the only canvases are the
+  NPC people shown in a battle (below) and the attack poses.
+- **Motion**: the map idle loop at 260 ms per frame (reduced motion holds `idle0`). In a
+  strike the unit holds the poses `CombatStances` picks; the idle ticker yields to a held
+  pose (`_fxPose`), and a rewind mid-lunge stops the lunge tween so the striker ends on its
+  tile.
+- **Weapons**: the tracer finds most of them; `weapon-marks.mjs` marks the rest by hand, in
+  the 128 px texture's own pixels. A mark decides what swings, so check it with
+  `review-v3.mjs` after a drawing changes, and re-run `cli.mjs rigs`.
 
 ## Portrait people on the map (2026-09-26)
 
@@ -68,10 +76,9 @@ Now the sprite **is** the portrait person:
 - **Promotion** keeps the person and adds the gold circlet, as before.
 - **NPCs** (a recruitable villager) wear their person in verdigris, so recruitment no longer
   changes the figure. They are not baked (another 175 sprites, ~13 MB decoded): the bake
-  learns the player → NPC colour swap from both renders of every person (8 colours; 0.4 % of
-  person pixels differ slightly from a baked NPC) and stores it in the
+  learns the player → NPC colour swap from both renders of every person and stores it in the
   manifest (`npcSwap`); `TracedSprites.npcTexture` recolours the person's frames into one
-  small canvas (about 0.1 MB decoded) the first time a battle shows that NPC. The baked `npc_<class>` stays the
+  small canvas (about 0.2 MB decoded) the first time a battle shows that NPC. The baked `npc_<class>` stays the
   fallback.
 - **Tests**: `tests/TracedPersonSprites.test.js` holds every person × every class (own line
   and reclass counterparts) to the portrait person, every baked person sprite's recorded
@@ -192,7 +199,7 @@ bosses have no budget. Pinned by `tests/TracedSpriteMass.test.js`.
 
 ```bash
 node tools/art/sprite-trace/gen-refs.mjs --only kira --takes 2          # generate (cached)
-node tools/art/sprite-trace/dev/takes-sheet.mjs /tmp/takes.png --ids kira --still
+node tools/art/sprite-trace/dev/takes-sheet.mjs /tmp/takes.png --ids kira
 node tools/art/sprite-trace/gen-refs.mjs --choose kira:3                # store the chosen grid
 node tools/art/sprite-trace/cli.mjs bake                                # atlas + manifest
 node tools/art/sprite-trace/review-v3.mjs --only extra,sources,motion,outliers
