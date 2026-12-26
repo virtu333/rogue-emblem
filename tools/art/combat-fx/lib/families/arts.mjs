@@ -413,27 +413,6 @@ const cut = {
   },
 };
 
-// ---------------------------------------------------------------- the shadow ----
-
-// What a leaping unit leaves on the ground: frame 0 standing, 2 at the top of the leap.
-const shadow = {
-  key: 'fx_art_shadow',
-  size: [28, 10],
-  ramp: null,
-  role: 'shadow',
-  durations: [60, 60, 60],
-  draw(f, i) {
-    const [rx, ry] = [
-      [12, 4],
-      [10, 3.4],
-      [8, 2.7],
-    ][i];
-    for (let y = 0; y < 10; y++)
-      for (let x = 0; x < 28; x++)
-        if (Math.hypot((x + 0.5 - 14) / rx, (y + 0.5 - 5) / ry) <= 1) f.s(x, y, R.ink[0]);
-  },
-};
-
 export const ART_ANIMS = [
   spin('fx_art_spin_back', false),
   spin('fx_art_spin', true),
@@ -443,5 +422,4 @@ export const ART_ANIMS = [
   rain,
   erupt,
   cut,
-  shadow,
 ];

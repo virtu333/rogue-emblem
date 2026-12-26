@@ -152,7 +152,6 @@ describe('which art is performed how', () => {
     const effects = FX_TABLE.anims || FX_TABLE.effects;
     for (const id of ['spin', 'spin_back', 'land', 'gather', 'dash', 'rain', 'erupt', 'cut'])
       expect(effects, id).toHaveProperty(`fx_art_${id}`);
-    expect(effects).toHaveProperty('fx_art_shadow');
   });
 });
 
@@ -236,11 +235,15 @@ describe('a strike with a weapon art', () => {
   it('leaps over other units and comes back down among them', async () => {
     const depths = [];
     const heights = [];
+    const lifts = [];
+    const grounds = [];
     let g;
     const scene = stage({}, (u, label) => {
       if (label !== 'combat_fx_art_move') return;
       depths.push(g.depth);
       heights.push(g.y);
+      lifts.push(g._fxLift);
+      grounds.push(g.y + g._fxLift);
     });
     const s = await strikeOf(scene, 'leap');
     g = s.striker.graphic;
@@ -249,11 +252,11 @@ describe('a strike with a weapon art', () => {
     expect(Math.min(...heights)).toBeLessThan(y - 20);
     expect(Math.max(...depths)).toBeGreaterThan(depth + 0.5);
     expect(g.depth).toBe(depth);
-    const shadows = scene.add.sprite.mock.calls.flatMap(([, , , frame], i) =>
-      String(frame).startsWith('fx_art_shadow') ? [scene.add.sprite.mock.results[i].value] : [],
-    );
-    expect(shadows.map((o) => o.destroyed)).toEqual([true]); // gone the moment it lands
-    expect(drawn(scene)).toEqual(expect.arrayContaining(['fx_art_shadow', 'fx_art_land']));
+    // Its ground shadow is told how high it is, so it stays below: the ground never moves.
+    expect(Math.max(...lifts)).toBeGreaterThan(20);
+    expect(grounds.every((at) => Math.abs(at - y) < 1)).toBe(true);
+    expect(g._fxLift).toBe(0);
+    expect(drawn(scene)).toContain('fx_art_land');
   });
 
   it('strikes a foe above it upward, and one behind it facing it', async () => {
@@ -288,7 +291,7 @@ describe('a strike with a weapon art', () => {
     await s.choreo.playStrike(s.strike);
     expect(scene.labels).not.toContain('combat_fx_art_move');
     expect([...places].every((p) => Number(p.split(',')[1]) >= y - 1)).toBe(true);
-    expect(drawn(scene)).not.toContain('fx_art_shadow');
+    expect(g._fxLift ?? 0).toBe(0);
     expect(s.onStrikeSound).toHaveBeenCalledTimes(1);
   });
 

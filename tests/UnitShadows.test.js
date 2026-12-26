@@ -184,6 +184,23 @@ describe('UnitShadows', () => {
     expect(made[0].visible).toBe(true);
   });
 
+  it('stays on the ground, thinner, under a unit that leaps', () => {
+    const g = sprite();
+    const { ctl, made } = setup([{ graphic: g }]);
+    ctl.update();
+    const { y } = made[0];
+    g.y -= 30;
+    g._fxLift = 30;
+    ctl.update();
+    expect(made[0].y).toBeCloseTo(y);
+    expect(made[0].alpha).toBeLessThan(1);
+    expect(made[0].alpha).toBeGreaterThan(0.4);
+    g.y += 30;
+    g._fxLift = 0;
+    ctl.update();
+    expect([made[0].y, made[0].alpha]).toEqual([y, 1]);
+  });
+
   it('does no work on a frame where nothing moved', () => {
     const unit = { graphic: sprite() };
     const { ctl, made } = setup([unit]);

@@ -15,7 +15,6 @@ import { poseKind } from './unitPoses.js';
 
 const ABOVE_UNITS = 10.95; // a leaping unit passes over every other one
 const GROUND = 9; // marks on the ground lie under every unit
-const SHADOW_ALPHA = 0.42;
 const RAIN_FALL_MS = 78; // fx_art_rain touches the ground this long after it appears
 const AREA_POSE_MS = 240;
 const FLASH_MS = 50;
@@ -37,7 +36,7 @@ export class ArtMoves {
   constructor(fx) {
     this.fx = fx;
     this._raised = null; // { graphic, depth } of a unit in the air
-    this._shadow = null;
+    this._lifted = null; // the graphic whose shadow is told how high it is
     this._flinches = new Map(); // unit -> { flash, timers } struck by an area art
   }
 
@@ -90,7 +89,7 @@ export class ArtMoves {
       while (cues < move.cues.length && u >= move.cues[cues].at)
         this._cue(move.cues[cues].id, context, cues++);
       if (u >= move.sound) sound();
-      this._moveShadow(g, hx + nx * at.along, hy + ny * at.along, at.lift);
+      this._lift(g, at.lift);
     };
     place(0);
     await fx.scene._awaitSceneTween(
@@ -144,28 +143,24 @@ export class ArtMoves {
     }
   }
 
-  /** Off the ground: over every other unit, its shadow left below. */
+  /** Off the ground: over every other unit. */
   _raise(g) {
     this._raised = { graphic: g, depth: g.depth };
     g.setDepth?.(ABOVE_UNITS);
-    if (this.fx._low() || !this.fx._atlasReady()) return;
-    this._shadow = this.fx._spawn('fx_art_shadow', g.x, g.y, { depth: GROUND })?.[0] ?? null;
-    this._shadow?.setAlpha?.(SHADOW_ALPHA);
   }
 
-  _moveShadow(g, x, y, lift) {
-    if (!this._shadow) return;
-    this._shadow.x = x;
-    this._shadow.y = y + ((g.displayHeight || 32) > 40 ? 13 : 12);
-    this._shadow.setFrame?.(`fx_art_shadow/${lift > 17 ? 2 : lift > 7 ? 1 : 0}`);
+  /** How far a body is drawn above its place: its ground shadow stays below (UnitShadows). */
+  _lift(g, px) {
+    g._fxLift = px;
+    this._lifted = g;
   }
 
   /** Back on the ground (also when a strike is cut short). */
   end() {
     if (this._raised?.graphic.scene) this._raised.graphic.setDepth?.(this._raised.depth);
     this._raised = null;
-    if (this._shadow) this.fx._dispose(this._shadow);
-    this._shadow = null;
+    if (this._lifted) this._lifted._fxLift = 0;
+    this._lifted = null;
   }
 
   /**
@@ -346,7 +341,7 @@ export class ArtMoves {
       g.x = from.x + (to.x - from.x) * u;
       g.y = y - lift;
       if (u > 0.8) fx.stances.strike(unit, 'swing', { set: 'down', tint: ART_STREAK });
-      this._moveShadow(g, g.x, y, lift);
+      this._lift(g, lift);
     };
   }
 

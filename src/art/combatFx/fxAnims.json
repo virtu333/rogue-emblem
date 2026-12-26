@@ -961,16 +961,6 @@
         { "suffix": "", "blend": "add", "above": true },
         { "suffix": "~ink", "blend": "normal", "above": false }
       ]
-    },
-    "fx_art_shadow": {
-      "size": [28, 10],
-      "anchor": [0.5, 0.5],
-      "frames": 3,
-      "durations": [60, 60, 60],
-      "role": "shadow",
-      "directional": false,
-      "loop": false,
-      "layers": [{ "suffix": "", "blend": "normal", "above": false }]
     }
   }
 }

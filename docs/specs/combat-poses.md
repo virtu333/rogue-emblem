@@ -75,6 +75,8 @@ line in `ART_FAMILY` (`tests/ArtMoves.test.js` fails without it).
 - **Area arts** (`src/ui/areaArtCast.js`): each foe caught shows a damage number, a flash and
   the `hurt` pose, and never moves. An art aimed at the ground is named and cast before its
   blows, after the strike is committed and paid for.
+- A body drawn above its place says how high in `graphic._fxLift`, so its ground shadow
+  (`ui/UnitShadows.js`) stays below it.
 - The effects are in `tools/art/combat-fx/lib/families/arts.mjs`. The atlas is nearly full
   (1024 x 996 of 1024 x 1024).
 
