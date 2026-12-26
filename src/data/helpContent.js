@@ -954,7 +954,7 @@ const STATIC_HELP_TABS = [
         lines: [
           {
             text: 'Left click   Select / move / menus',
-            mobileText: 'Tap          Select / move / menus',
+            mobileText: 'Tap / drag   Select / move / menus',
             color: GOLD,
           },
           {

@@ -221,9 +221,11 @@ export class ThreatSightController {
     if (this.destroyed) return;
     const s = this.scene;
     const focus = this.focus();
+    const carried = Boolean(s._inputController?.unitDrag?.active);
     const key = focus
       ? [
           s.battleState,
+          carried,
           idOf(focus.unit),
           focus.unit.col,
           focus.unit.row,
@@ -246,7 +248,9 @@ export class ThreatSightController {
     }
     const result = this.query(focus.unit, focus.col, focus.row);
     this.current = { ...focus, result };
-    this.render(this.current);
+    // Under a dragging finger the count in the side panel says it: the map stays clear.
+    if (carried) this.clear();
+    else this.render(this.current);
   }
 
   clear() {

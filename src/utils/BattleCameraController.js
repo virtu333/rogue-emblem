@@ -218,6 +218,36 @@ export class BattleCameraController {
     return true;
   }
 
+  /** The part of the world shown and not covered by a docked panel, in world pixels. */
+  openWorldRect() {
+    const cam = this.camera;
+    if (!cam) return null;
+    const zoom = Number(cam.zoom) || 1;
+    const off = this._zoomOffsets(zoom);
+    const cover = this._coveredWorld(zoom);
+    const left = (Number(cam.scrollX) || 0) + off.x;
+    const top = (Number(cam.scrollY) || 0) + off.y;
+    return {
+      left: left + cover.left,
+      top: top + cover.top,
+      right: left + (Number(cam.width) || 0) / zoom - cover.right,
+      bottom: top + (Number(cam.height) || 0) / zoom - cover.bottom,
+    };
+  }
+
+  /** Move the view by world pixels, inside the map's bounds. Returns true if it moved. */
+  panBy(dx, dy) {
+    const cam = this.camera;
+    if (!cam || !(dx || dy)) return false;
+    const startX = Number(cam.scrollX) || 0;
+    const startY = Number(cam.scrollY) || 0;
+    cam.setScroll(startX + dx, startY + dy);
+    this.clampToBounds();
+    if (cam.scrollX === startX && cam.scrollY === startY) return false;
+    this._emitViewChanged();
+    return true;
+  }
+
   handlePointerDown(pointer, allowed = true) {
     if (!isTouchPointer(pointer))
       return { consumed: false, beganGesture: false, touchCount: this._touches.size };
