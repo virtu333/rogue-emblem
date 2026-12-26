@@ -41,6 +41,7 @@ import {
   settleLeap,
 } from '../engine/AreaStrike.js';
 import { presentSettledMoves } from './ActionMovementPresentation.js';
+import { leapPresentation, presentAreaCast, presentLanding } from './areaArtCast.js';
 import { knownTileOccupant } from './WarpStrikeController.js';
 import { areaForecastLines, previewAreaArt } from '../engine/AreaPreview.js';
 import { canAttackWithWeapon } from '../engine/AttackOptions.js';
@@ -61,7 +62,7 @@ import {
   weaponArtRunOptions,
 } from '../engine/WeaponArtSystem.js';
 import { AreaPreviewController } from './AreaPreviewController.js';
-import { BattleBeatsController } from './BattleBeatsController.js';
+import { BattleBeatsController, battleBeatsOf } from './BattleBeatsController.js';
 import { completeBattleAction } from './BattleActionCompletion.js';
 import { historyUnitVisible, observeHistoryAction } from './BattleHistoryRecorder.js';
 import { completeResolvedAction, presentQueuedProgress } from './BattlePresentationCheckpoint.js';
@@ -575,6 +576,8 @@ export class AreaTargetingController {
       safeBattlePresentation('area caster HP', () => scene.updateHPBar(unit), { scene });
       await scene._checkPhoenixBrooch(unit);
       if (!isCurrentBattleSession(scene, session)) return false;
+      await presentAreaCast(scene, { unit, weapon, art, center, session });
+      if (!isCurrentBattleSession(scene, session)) return false;
       const leapt = isLeapArt(art) ? await this._settleLeap(unit, center, session) : null;
       if (!isCurrentBattleSession(scene, session)) return false;
       observeHistoryAction(scene, leapt ? 'leapt with' : 'called down', unit, null, art.name);
@@ -628,8 +631,8 @@ export class AreaTargetingController {
       await scene._swapSpentWeapons(unit);
       if (!isCurrentBattleSession(scene, session)) return false;
       await safeBattlePresentation(
-        'boss half health',
-        () => (scene._battleBeats ||= new BattleBeatsController(scene)).checkBossHalfHealth(),
+        'combat settled lines',
+        () => battleBeatsOf(scene).onCombatSettled(unit),
         { scene },
       );
       if (!isCurrentBattleSession(scene, session)) return false;
@@ -678,8 +681,10 @@ export class AreaTargetingController {
       return 'blocked';
     }
     scene.commitVisionSnapshotIfPending?.();
-    await presentSettledMoves(scene, moves, { session, label: 'leap', duration: 160 });
+    const flight = leapPresentation(scene, unit, center);
+    await presentSettledMoves(scene, moves, { session, label: 'leap', ...flight });
     if (!isCurrentBattleSession(scene, session)) return 'landed';
+    presentLanding(scene, unit);
     safeBattlePresentation(
       'leap movement state',
       () => scene._refreshPostCombatMovementState([unit]),

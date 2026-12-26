@@ -42,6 +42,11 @@
     "personalSkillL20": {
       "skillId": "commanders_gambit",
       "level": 20
+    },
+    "bio": "Lord of a border hall, a quarry and a few hundred stubborn people. He was never the best sword in the yard, and he has never left a field ahead of the others. He counts heads every night.",
+    "remark": {
+      "by": "Gaspar",
+      "line": "His father gave orders. The boy asks if you've eaten."
     }
   },
   {
@@ -87,6 +92,11 @@
     "personalSkillL20": {
       "skillId": "tactical_advantage",
       "level": 20
+    },
+    "bio": "The best student at the last war college the empire closed, and she will tell you so. None of her teachers lived through the closing. She kept their books, and one game she never got to finish.",
+    "remark": {
+      "by": "Edric",
+      "line": "She said the odds were terrible. Then she smiled and took off her coat."
     }
   },
   {
@@ -132,6 +142,11 @@
     "personalSkillL20": {
       "skillId": "aether",
       "level": 20
+    },
+    "bio": "Twenty years a border warden, until the night the border burned. His wife's name is on the first page of the ledger he carries. He writes in it after every battle, and he would like to stop.",
+    "remark": {
+      "by": "Rowan",
+      "line": "He smiled once. I was there. Nobody believes me."
     }
   },
   {
@@ -177,6 +192,11 @@
     "personalSkillL20": {
       "skillId": "flare",
       "level": 20
+    },
+    "bio": "The youngest seer of an order that has no others left. Her teachers handed her the liturgy in a hurry and sent her west with soldiers on the road behind her. She remembers every road the army has tried.",
+    "remark": {
+      "by": "Edric",
+      "line": "She says good morning like she's checking it's the right one."
     }
   },
   {
@@ -222,6 +242,11 @@
     "personalSkillL20": {
       "skillId": "divine_charge",
       "level": 20
+    },
+    "bio": "An old lance-master had his lance blessed at a roadside shrine, and Rowan has argued with it ever since over who does the aiming. He talks the whole march long. He goes quiet when he brushes down the horse.",
+    "remark": {
+      "by": "Voss",
+      "line": "It's luck."
     }
   },
   {
@@ -267,6 +292,11 @@
     "personalSkillL20": {
       "skillId": "seraph_strike",
       "level": 20
+    },
+    "bio": "The sky legions called her hopeless in formation and gave her the far pickets, where there was nobody to fly beside. She was good at it. She has been landing a little closer to the fire each night.",
+    "remark": {
+      "by": "Cael",
+      "line": "She lands downwind of the cookpot and says nothing. That means she's hungry."
     }
   },
   {
@@ -312,6 +342,11 @@
     "personalSkillL20": {
       "skillId": "unyielding",
       "level": 20
+    },
+    "bio": "Posted to a gate with orders to hold it until relieved. The gate fell years ago and the relief never came. He was still standing there when an army walked up the road.",
+    "remark": {
+      "by": "Sera",
+      "line": "I have seen this war a hundred ways. He is in the doorway in all of them."
     }
   }
 ]

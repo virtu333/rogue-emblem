@@ -93,8 +93,13 @@ export function presentationFailureProxy(
       'clear',
     ].map((name) => [name, () => {}]),
   );
+  const artMethods = ['approach', 'rain', 'arrive', 'carryThrough', 'areaHit', 'cast', 'landed'];
+  const arts = surface(
+    { ...Object.fromEntries(artMethods.map((name) => [name, () => {}])), vault: () => null },
+    'fx.arts',
+  );
   scene._combatFx = surface(
-    { ...fxMethods, _live: () => !skipped, stale: () => false, epoch: 0 },
+    { ...fxMethods, arts, _live: () => !skipped, stale: () => false, epoch: 0 },
     'fx',
     ['_live', 'stale'],
   );
@@ -106,7 +111,7 @@ export function presentationFailureProxy(
       onCritStrike() {},
       onChipLance() {},
       onLowHealth() {},
-      checkBossHalfHealth() {},
+      onCombatSettled() {},
     },
     'beats',
   );

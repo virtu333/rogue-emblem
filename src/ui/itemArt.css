@@ -334,6 +334,24 @@
     font-size: 15px;
   }
 }
+/* A short phone held sideways: the name sits high on the painting, so the sun is a small mark
+   in the corner, clear of its letters. */
+@media (max-height: 420px) {
+  .ch-tarot.has-art .ch-plate > .ch-sun {
+    top: 4px;
+    left: 4px;
+    width: 18px;
+    height: 18px;
+    box-shadow: 0 0 0 1px var(--ia-ink-0);
+  }
+  .ch-tarot.has-art .ch-numeral {
+    font-size: 8px;
+    letter-spacing: 0;
+  }
+  .ch-tarot.has-art .ch-numeral .ia-icon {
+    scale: 0.42;
+  }
+}
 /* The cost is a price: a wax seal (crimson with a cost, verdigris for a clean gift). */
 .ch-cost {
   position: relative;

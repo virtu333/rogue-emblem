@@ -115,6 +115,17 @@ export function findArtByName(name, artCatalog) {
 }
 
 /**
+ * A strike's activations with the weapon art it was struck with in front. Combat events
+ * record what a strike rolled, never the art its attacker chose, so the scene says so for
+ * the art's first strike (hit or miss). The event itself is not changed.
+ */
+export function withArtActivation(activations, art) {
+  const list = activations || [];
+  if (!art?.name || list.some((a) => a.id === 'weapon_art')) return list;
+  return [{ id: 'weapon_art', name: art.name }, ...list];
+}
+
+/**
  * If the activation list contains a Legendary-tier weapon art, return its
  * catalog entry (activation entries only carry the display name).
  */

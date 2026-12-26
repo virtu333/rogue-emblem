@@ -2,6 +2,7 @@ import { appendDetailScrollControls } from './DetailScrollControls.js';
 import { InputAction } from '../utils/InputActions.js';
 import { MenuSurface, element, button } from './MenuSurface.js';
 import { blessingCardContent, difficultyBannerContent, giftCardContent } from './choiceContent.js';
+import { rungSky } from './itemMoments.js';
 import { blessingTerms } from '../engine/BlessingTerms.js';
 import { ContextHelp } from './ContextHelp.js';
 import { ngPlusRunNote, ngPlusToggleLabel } from './ngPlusModel.js';
@@ -254,6 +255,12 @@ export class RunSetupMenu {
           .join(' · '),
       );
       const plate = element('span', null, 'ch-plate');
+      // One horizon for every rung, the dark further across its sun on each.
+      const sky = rungSky(content.id);
+      if (sky) {
+        card.classList.add('has-sky');
+        plate.append(sky);
+      }
       const threads = element('span', null, 'ch-threads');
       threads.setAttribute('aria-hidden', 'true');
       for (let n = 0; n < content.rank; n++) threads.append(element('i'));

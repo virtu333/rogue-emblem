@@ -451,6 +451,8 @@ export function compendiumEntries(controller, tab, filter, tabKey = null) {
     // A legendary's art names the weapons that carry it, once they have been met.
     if (key === 'weaponArts') lines.push(...artCarrierLines(controller, view, item, arts));
     if ((controller.gameData.lords || []).includes(item)) {
+      // What the lord can do, its legendary trait included, then who they are.
+      const story = item.bio ? lines.splice(lines.indexOf(item.bio)) : [];
       for (const trait of controller.gameData.traits || []) {
         if (trait.lordName === item.name && trait.rarity === 'legendary')
           lines.push(
@@ -459,6 +461,7 @@ export function compendiumEntries(controller, tab, filter, tabKey = null) {
             '5% chance on a new lord; Valor upgrades raise this to 10% / 15%. Replaces the ordinary trait.',
           );
       }
+      lines.push(...story);
     }
     // Weapons list as what they are and their rules ("Silver Sword · Crit 30").
     const summary = isCombatWeapon(item)

@@ -11,6 +11,7 @@ import {
 import portraitManifest from './RebuiltPortraitManifest.json';
 import { hasPc98, pc98PortraitElement, portraitIdForUnit, usePc98 } from './portraitArt.js';
 import { metLords } from '../engine/LordsMet.js';
+import { lordRemarkText } from './lordBio.js';
 import { BEGIN_RUN_CANCELLED } from '../engine/PrologueRouting.js';
 import { NgPlusPanel } from './NgPlusPanel.js';
 import { WardrobePanel } from './WardrobePanel.js';
@@ -288,7 +289,11 @@ export class MobileHomeBase {
           ),
         );
       // Only lords this save has met (Edric and Sera from the start).
-      const met = metLords(lords, (name) => this.meta.hasMetLord?.(name) === true);
+      const isMet = (name) => this.meta.hasMetLord?.(name) === true;
+      const met = metLords(lords, isMet);
+      if (lord?.bio) copy.append(node('p', 'mh-bio', lord.bio));
+      const remark = lordRemarkText(lord, lords, isMet);
+      if (remark) copy.append(node('p', 'mu-help mh-remark', remark));
       for (const candidate of met) {
         const current = candidate.name === selection[this.role];
         const blocked = this.role === 'partner' && candidate.name === selection.commander;

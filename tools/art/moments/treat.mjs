@@ -62,7 +62,8 @@ const ONLY = onlyArg > 0 ? process.argv[onlyArg + 1].split(',') : null;
 // --ids a,b re-treats just those pictures (any kind) and keeps every other entry as it is.
 const idsArg = process.argv.indexOf('--ids');
 const IDS = idsArg > 0 ? process.argv[idsArg + 1].split(',') : null;
-const previous = ONLY || IDS ? JSON.parse(fs.readFileSync(MANIFEST, 'utf8')) : {};
+const shipped = JSON.parse(fs.readFileSync(MANIFEST, 'utf8'));
+const previous = ONLY || IDS ? shipped : {};
 const manifest = {
   version: 1,
   generator: 'tools/art/moments/treat.mjs',
@@ -72,6 +73,8 @@ const manifest = {
   cards: previous.cards || {},
   vignettes: previous.vignettes || {},
   events: previous.events || {},
+  // The difficulty banners' skies (tools/art/rungs/build.mjs) keep their own entries.
+  rungs: shipped.rungs || {},
 };
 const sheet = [];
 for (const [kind, table, size, colours, sub] of [
