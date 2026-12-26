@@ -18,9 +18,11 @@
 // does); a unit choosing its Canto; and, before turn 1, a unit on the formation.
 //
 // The drawing is presentation only (built on the presentation RNG, inside
-// safeBattlePresentation): the unit's sprite floats above the finger, the unit itself
-// stays dimmed on its tile, and the tile under the finger wears a mark wider than a
-// fingertip. The walk preview, terrain card and threat eyes are the ones a mouse hover uses.
+// safeBattlePresentation) and kept to two things, as a finger covers what it points at: the
+// unit rides just above the finger at its own size, leaving only its ring on its tile, and
+// the tile it would stand on is lit between four thin corners. Everything else a hover shows
+// is words in the side panel (the terrain, how many foes reach the tile): no walk thread and
+// no threat lines while it is carried.
 import { TILE_SIZE } from '../utils/constants.js';
 import { UI_DEPTHS } from '../utils/uiDepths.js';
 import { UI_HEX } from '../utils/uiStyles.js';
@@ -32,7 +34,6 @@ import { isSleeping } from '../engine/StatusConditionSystem.js';
 import { safeBattlePresentation } from './safeBattlePresentation.js';
 import {
   addToTrail,
-  CARRY_SCALE,
   carryPoint,
   CELL_STICK_CSS_PX,
   dragCell,
@@ -43,10 +44,12 @@ import {
   hasLeftHome,
 } from './unitDragModel.js';
 
-/** The unit left behind on its tile while its double is carried. */
-const LEFT_BEHIND_ALPHA = 0.38;
 /** The carried unit over a tile it can't be dropped on. */
 const NO_DROP_ALPHA = 0.55;
+/** The landing mark: how far the tile is lit, and the thickness and length of its corners. */
+const MARK_WASH_ALPHA = 0.36;
+const MARK_LINE = 1.5;
+const MARK_ARM = 0.2;
 /** A settle that never hears its move end lets go of the sprite anyway. */
 const SETTLE_LIMIT_MS = 1500;
 
@@ -520,31 +523,23 @@ export class UnitDragController {
 
   // ------------------------------------------------------------------------ previews --
 
-  /** The walk, terrain card and threat eyes for the tile under the finger. */
+  /** The landing mark, and the side panel's words for the tile under the finger. */
   _preview() {
     const s = this.scene;
-    const { plan, planKey, unit, mode } = this.drag;
+    const { plan, planKey, mode } = this.drag;
     safeBattlePresentation(
       'drag preview',
       () => {
         this._drawMark();
         if (mode === 'formation') return;
-        if (planKey === 'off') {
-          this._clearPreview();
-          return;
-        }
+        this._clearPreview();
+        if (planKey === 'off') return;
         const [col, row] = planKey.split(',').map(Number);
-        this.input.refreshTileInfo(col, row);
-        this.input.updatePathPreview(col, row);
-        if (plan.kind === 'none') {
-          s.grid.clearPath();
-          s._lastPathPreviewKey = null;
-        } else if (plan.kind === 'attack' && !sameTile(plan.tile, unit)) {
-          this.input._showPreviewPath(unit, plan.tile.col, plan.tile.row);
-          // The eyes read the tile it would fight from, not the foe's.
-          s._threatFocusTile = { ...plan.tile };
-          s._lastPathPreviewKey = null;
-        }
+        // The words are for the tile it would stand on: over a foe, the one it strikes from.
+        const at = plan.tile || { col, row };
+        this.input.refreshTileInfo(at.col, at.row);
+        s._threatFocusTile = { col: at.col, row: at.row };
+        s._threatSight?.sync();
       },
       { scene: s },
     );
@@ -584,16 +579,26 @@ export class UnitDragController {
         graphic: g,
         copy,
         mark,
-        restAlpha: g.alpha ?? 1,
-        scaleX: copy.scaleX ?? 1,
-        scaleY: copy.scaleY ?? 1,
-        size: 1,
+        // The unit is in the player's hand: only its ring stays, to show where it came from.
+        left: [
+          g,
+          unit.label,
+          unit.hpBar?.bg,
+          unit.hpBar?.fill,
+          ...(unit.affixPips || []),
+          ...Object.values(unit._conditionIcons || {}),
+        ]
+          .filter(alive)
+          .map((part) => ({ part, alpha: part.alpha ?? 1 })),
       };
     });
-    g.setAlpha?.(LEFT_BEHIND_ALPHA);
+    for (const { part } of this.visual.left) part.setAlpha?.(0);
   }
 
-  /** The tile a drop would land on, framed wider than the finger that covers it. */
+  /**
+   * Where a drop would lead: the tile the unit would stand on is lit, and thin corners frame
+   * what the finger points at: that tile, or in red the foe it would strike from there.
+   */
   _drawMark() {
     const v = this.visual;
     const mark = v?.mark;
@@ -606,20 +611,21 @@ export class UnitDragController {
       mark.setVisible(false);
       return;
     }
-    const foe = plan.kind === 'attack';
-    const at = foe ? plan.target : plan.tile;
-    const { x, y } = s.grid.gridToPixel(at.col, at.row);
-    const color = foe ? UI_HEX.threatEdge : UI_HEX.accentText;
+    const stand = s.grid.gridToPixel(plan.tile.col, plan.tile.row);
     const half = TILE_SIZE / 2;
-    mark.fillStyle(foe ? UI_HEX.threatFill : color, foe ? 0.42 : 0.26);
-    mark.fillRect(-half, -half, TILE_SIZE, TILE_SIZE);
-    const size = dropMarkSize({ tileWorld: TILE_SIZE, worldPerCss: this._worldPerCss() }) / 2;
-    const arm = Math.round(size * 0.5);
-    for (const [width, ink] of [
-      [5, UI_HEX.void],
-      [2.5, color],
+    mark.fillStyle(UI_HEX.text, MARK_WASH_ALPHA);
+    mark.fillRect(stand.x - half, stand.y - half, TILE_SIZE, TILE_SIZE);
+    const at = plan.target || plan.tile;
+    const { x, y } = s.grid.gridToPixel(at.col, at.row);
+    const side = dropMarkSize({ tileWorld: TILE_SIZE, worldPerCss: this._worldPerCss() });
+    const r = side / 2;
+    const arm = side * MARK_ARM;
+    // A soft dark edge under the corners, or snow would swallow them.
+    for (const [width, color, alpha] of [
+      [MARK_LINE + 1.5, UI_HEX.void, 0.45],
+      [MARK_LINE, plan.target ? UI_HEX.threatEdge : UI_HEX.text, 1],
     ]) {
-      mark.lineStyle(width, ink, 1);
+      mark.lineStyle(width, color, alpha);
       for (const [sx, sy] of [
         [-1, -1],
         [1, -1],
@@ -627,13 +633,13 @@ export class UnitDragController {
         [-1, 1],
       ]) {
         mark.beginPath();
-        mark.moveTo(sx * size, sy * (size - arm));
-        mark.lineTo(sx * size, sy * size);
-        mark.lineTo(sx * (size - arm), sy * size);
+        mark.moveTo(x + sx * r, y + sy * (r - arm));
+        mark.lineTo(x + sx * r, y + sy * r);
+        mark.lineTo(x + sx * (r - arm), y + sy * r);
         mark.strokePath();
       }
     }
-    mark.setPosition(x, y).setVisible(true);
+    mark.setVisible(true);
   }
 
   _listen(on) {
@@ -654,7 +660,7 @@ export class UnitDragController {
     if (!this.drag && !this.landing) this._listen(false);
   }
 
-  /** One frame under the finger: the view follows at its edge, the sprite floats above. */
+  /** One frame under the finger: the view follows at its edge, the sprite rides above. */
   _carry(dt) {
     const s = this.scene;
     const d = this.drag;
@@ -677,16 +683,10 @@ export class UnitDragController {
     const share = this._reduced() ? 1 : followShare(dt);
     v.copy.x += (to.x - v.copy.x) * share;
     v.copy.y += (to.y - v.copy.y) * share;
-    this._resize(v, v.size + (CARRY_SCALE - v.size) * share);
     this._matchFrame(v);
   }
 
-  _resize(v, size) {
-    v.size = size;
-    v.copy.setScale?.(v.scaleX * size, v.scaleY * size);
-  }
-
-  /** The carried sprite keeps breathing with the one left on the tile. */
+  /** The carried sprite keeps breathing, on the unit's own idle frames. */
   _matchFrame(v) {
     const name = v.graphic.frame?.name;
     if (alive(v.graphic) && name != null && v.copy.setFrame && v.copy.frame?.name !== name)
@@ -703,11 +703,9 @@ export class UnitDragController {
       age: 0,
       x: v.copy.x,
       y: v.copy.y,
-      size: v.size,
       toX: to.x,
       toY: to.y,
     };
-    if (alive(v.graphic)) v.graphic.setAlpha?.(0);
   }
 
   /**
@@ -743,7 +741,6 @@ export class UnitDragController {
     const k = 1 - (1 - f.age / f.ms) ** 2;
     v.copy.x = f.x + (f.toX - f.x) * k;
     v.copy.y = f.y + (f.toY - f.y) * k;
-    this._resize(v, f.size + (1 - f.size) * k);
     return f.age < f.ms ? 'gliding' : 'down';
   }
 
@@ -758,7 +755,7 @@ export class UnitDragController {
     const v = this.visual;
     this.visual = null;
     if (!v) return;
-    if (alive(v.graphic)) v.graphic.setAlpha?.(v.restAlpha);
+    for (const { part, alpha } of v.left) if (alive(part)) part.setAlpha?.(alpha);
     v.copy?.destroy?.();
     v.mark?.destroy?.();
   }

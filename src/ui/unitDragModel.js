@@ -2,19 +2,17 @@
 //
 // UnitDragController owns the gesture and the drawing; every number and choice that can be
 // decided without a scene is here: which cell the finger means, how high the unit is
-// carried so the finger does not hide it, how big the landing mark must be to show round
-// a fingertip, how fast the view follows at its edge, and which tile a drag onto a foe
-// attacks from.
+// carried so the finger does not hide it, how far apart the landing mark's corners must
+// stand to show round a fingertip, how fast the view follows at its edge, and which tile a
+// drag onto a foe attacks from.
 //
 // Distances named `css` are CSS pixels (a finger's size and wobble are physical); the
 // caller passes `worldPerCss`, how many world pixels one of them covers at this zoom.
 
-/** The carried unit floats this far above the finger, in CSS pixels. */
-export const CARRY_LIFT_CSS_PX = 46;
-/** The carried unit is drawn this much larger than it stands. */
-export const CARRY_SCALE = 1.2;
-/** The landing mark is never smaller than this, so it shows round a fingertip. */
-export const DROP_MARK_MIN_CSS_PX = 50;
+/** The carried unit rides this far above the finger, in CSS pixels: just clear of it. */
+export const CARRY_LIFT_CSS_PX = 34;
+/** The landing mark is never smaller than this, so its corners show round a fingertip. */
+export const DROP_MARK_MIN_CSS_PX = 46;
 /** A finger must leave a cell by this much before the next cell takes over. */
 export const CELL_STICK_CSS_PX = 4;
 /** Within this of the open view's edge, a carried unit pulls the view along. */
@@ -72,9 +70,12 @@ export function hasLeftHome({ travel, tileWorld }) {
   return Number(travel) >= tileWorld / 2;
 }
 
-/** The landing mark's side in world pixels: a tile, or a fingertip when tiles are smaller. */
+/**
+ * The landing mark's side in world pixels: just inside the tile, or a fingertip across when
+ * tiles are smaller than one.
+ */
 export function dropMarkSize({ tileWorld, worldPerCss }) {
-  return Math.max(tileWorld + 4, DROP_MARK_MIN_CSS_PX * worldPerCss);
+  return Math.max(tileWorld - 3, DROP_MARK_MIN_CSS_PX * worldPerCss);
 }
 
 /**

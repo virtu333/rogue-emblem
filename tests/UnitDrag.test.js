@@ -555,6 +555,66 @@ describe('what the drag leaves behind', () => {
     }
   });
 
+  it('the map shows the unit in hand, its ring and one lit tile, and nothing else', () => {
+    const parts = () => display();
+    const edric = makeUnit('Edric', 2, 2, {
+      hpBar: { bg: parts(), fill: parts() },
+      affixPips: [parts()],
+      _conditionIcons: { poison: parts() },
+      factionIndicator: parts(),
+    });
+    const b = battle({ units: [edric] });
+    const worn = [
+      edric.graphic,
+      edric.hpBar.bg,
+      edric.hpBar.fill,
+      edric.affixPips[0],
+      edric._conditionIcons.poison,
+    ];
+    b.scene.grid.showPath = vi.fn();
+    b.drag([at(2, 2), at(4, 2)], { lift: false });
+    b.frames();
+    expect(worn.map((o) => o.alpha)).toEqual([0, 0, 0, 0, 0]);
+    expect(edric.factionIndicator.alpha).toBe(1);
+    // At its own size, just above the finger.
+    const [copy, mark] = b.scene.made;
+    expect([copy.scaleX, copy.scaleY]).toEqual([1, 1]);
+    expect(copy.x).toBeCloseTo(at(4, 2).x, 0);
+    expect(copy.y).toBeLessThan(at(4, 2).y - 20);
+    expect(copy.y).toBeGreaterThan(at(4, 2).y - 40);
+    // The tile it would stand on is lit; no walk is drawn to it.
+    expect(mark.fillRect.mock.calls.at(-1)).toEqual([4 * T, 2 * T, T, T]);
+    expect(mark.visible).toBe(true);
+    expect(b.input._showPreviewPath).not.toHaveBeenCalled();
+    expect(b.scene.grid.showPath).not.toHaveBeenCalled();
+    b.input.onPointerMove(touch(1, at(9, 7), 'touchmove'));
+    expect(mark.visible).toBe(false);
+    b.input.onPointerUp(touch(1, at(9, 7), 'touchend'));
+    b.frames();
+    expect(worn.map((o) => o.alpha)).toEqual([1, 1, 1, 1, 1]);
+  });
+
+  it('over a foe the corners frame the foe, and the light and the words are for its side', () => {
+    const edric = makeUnit('Edric', 2, 2, { mov: 5 });
+    const brigand = makeUnit('Brigand', 5, 2, { faction: 'enemy' });
+    const b = battle({ units: [edric, brigand] });
+    b.scene._threatSight = { sync: vi.fn() };
+    b.drag([at(2, 2), at(5, 1), at(5, 2)], { lift: false });
+    const mark = b.scene.made[1];
+    expect(mark.fillRect.mock.calls.at(-1)).toEqual([5 * T, 1 * T, T, T]);
+    const corners = mark.moveTo.mock.calls.slice(-4);
+    const middle = (i) =>
+      (Math.min(...corners.map((c) => c[i])) + Math.max(...corners.map((c) => c[i]))) / 2;
+    expect([middle(0), middle(1)]).toEqual([at(5, 2).x, at(5, 2).y]);
+    const ink = () => mark.lineStyle.mock.calls.at(-1)[1];
+    const red = ink();
+    expect(b.input.refreshTileInfo.mock.calls.at(-1)).toEqual([5, 1]);
+    expect(b.scene._threatFocusTile).toEqual({ col: 5, row: 1 });
+    // Red over a foe, so a strike never looks like a step.
+    b.input.onPointerMove(touch(1, at(4, 2), 'touchmove'));
+    expect(ink()).not.toBe(red);
+  });
+
   it('draws without touching the battle stream', () => {
     const b = battle({ units: [makeUnit('Edric', 2, 2)] });
     const stream = vi.spyOn(Math, 'random');
@@ -590,15 +650,17 @@ describe('unitDragModel', () => {
     expect(on(-1, null)).toBeNull();
   });
 
-  it('the landing mark shows round a fingertip on small tiles, and round the tile on big', () => {
-    expect(dropMarkSize({ tileWorld: 32, worldPerCss: 1.25 })).toBe(62.5);
-    expect(dropMarkSize({ tileWorld: 32, worldPerCss: 0.5 })).toBe(36);
+  it('the landing mark shows round a fingertip on small tiles, and inside the tile on big', () => {
+    expect(dropMarkSize({ tileWorld: 32, worldPerCss: 1.25 })).toBe(57.5);
+    expect(dropMarkSize({ tileWorld: 32, worldPerCss: 0.5 })).toBe(29);
   });
 
-  it('the carried unit floats above the finger but never off the top of the view', () => {
-    expect(carryPoint({ x: 50, y: 200, worldPerCss: 1, top: 0, tileWorld: 32 }).y).toBeLessThan(
-      200 - 32,
-    );
+  it('the carried unit rides just above the finger but never off the top of the view', () => {
+    // Its feet (half a tile down) stay above the middle of a fingertip.
+    expect(carryPoint({ x: 50, y: 200, worldPerCss: 1, top: 0, tileWorld: 32 })).toEqual({
+      x: 50,
+      y: 166,
+    });
     expect(carryPoint({ x: 50, y: 20, worldPerCss: 1, top: 0, tileWorld: 32 })).toEqual({
       x: 50,
       y: 16,

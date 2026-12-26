@@ -374,6 +374,35 @@ describe('ThreatSightController: "counters from here" follows the mover\'s weapo
   });
 });
 
+describe('threat sight under a dragging finger', () => {
+  it('keeps the count for the side panel, draws nothing, and draws again once it is down', () => {
+    const player = sera();
+    const scene = makeScene({
+      enemies: [foe(player.col + 3, player.row)],
+      player,
+      hover: { col: player.col + 1, row: player.row },
+    });
+    const drag = { active: false };
+    scene._inputController = { unitDrag: drag };
+    const sight = new ThreatSightController(scene);
+    sight.sync();
+    expect(sight.sigils).toHaveLength(1);
+
+    drag.active = true;
+    sight.sync();
+    expect(sight.sigils).toHaveLength(0);
+    expect(sight.current.result.count).toBe(1);
+    scene._threatFocusTile = { col: player.col, row: player.row };
+    sight.sync();
+    expect(sight.sigils).toHaveLength(0);
+    expect(sight.describe(player.col + 1, player.row)).toMatch(/1 foe can reach/);
+
+    drag.active = false;
+    sight.sync();
+    expect(sight.sigils).toHaveLength(1);
+  });
+});
+
 describe('threat sigil art', () => {
   it('is an ink-outlined eye with a glow and a violet status variant', () => {
     const damage = rasterizeThreatSigil('damage');
