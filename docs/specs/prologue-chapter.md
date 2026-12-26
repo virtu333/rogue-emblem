@@ -100,8 +100,8 @@ tutorial with two units can't give each unit's role its own moment. A chapter st
 The user, playing P1 on a phone: "It does feel like we have a lot of notes in the opening here
 between the top area, the little tips thing, then these field notes … a lot of it's redundant
 or self-explanatory." The reader to write for is someone new to this game who has probably
-played something like it. P1's first turn used to say about 230 words in three places; it now
-says about 20 in one.
+played something like it. P1's first turn used to say about 210 words in three places; it now
+says about 35 in one.
 
 **The guide strip is the only voice** (`ui/PrologueCoach.js`, what it says in the pure
 `ui/prologueCoachModel.js`, the copy in `src/data/prologueContent.js`):

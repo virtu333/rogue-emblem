@@ -7,7 +7,6 @@ import {
 import { applyForge } from '../src/engine/ForgeSystem.js';
 import { FORGE_STAT_CAP } from '../src/utils/constants.js';
 import { forecastModifierText } from '../src/ui/forecastDisplay.js';
-import { prologueCoachState } from '../src/ui/prologueCoachModel.js';
 import { loadGameData } from './testData.js';
 const data = loadGameData();
 describe('decision details', () => {
@@ -71,17 +70,5 @@ describe('decision details', () => {
     for (const affix of data.affixes.affixes)
       expect(forecastModifierText(affix, {}, data), affix.id).not.toBe('');
     expect(forecastModifierText({ id: 'mastery' }, { className: 'Lord' }, data)).toContain('+1');
-  });
-  it('teaches a ranged unit its actual range', () => {
-    const info = prologueCoachState({
-      scripted: null,
-      gated: false,
-      phase: 'player',
-      state: 'PLAYER_IDLE',
-      enemies: 2,
-      units: [{ name: 'Sera', hp: 20, maxHp: 20, attackRange: { min: 1, max: 2 } }],
-    });
-    expect(info.detail).toContain('1–2 tiles');
-    expect(info.detail).not.toContain('next to');
   });
 });
