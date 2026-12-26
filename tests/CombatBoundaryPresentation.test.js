@@ -232,6 +232,39 @@ it('real strike contact observes settled Thorns HP before the final combat backs
   expect(reportAsyncError).not.toHaveBeenCalled();
 });
 
+it('a weapon art is shown with its user\u2019s first strike only, and on every foe it caught', async () => {
+  const splash = fixture('Tier5 splash Zombie');
+  await splash.scene.executeCombat(splash.attacker, splash.defender);
+  expect(splash.calls.labels).toContain('fx.arts.areaHit');
+
+  const { scene, attacker, defender, calls } = fixture('plain kill');
+  attacker.weapon = structuredClone(data.weapons.find((entry) => entry.name === 'Twinsworn'));
+  attacker.weapon.weaponArtIds = ['sword_precise_cut']; // taught by its scroll
+  attacker.inventory = [attacker.weapon];
+  attacker.proficiencies = [{ type: 'Sword', rank: 'Mast' }];
+  for (const one of [attacker, defender]) one.currentHP = one.stats.HP = 100;
+  Object.assign(defender, { currentHP: 40, skills: ['vantage'] }); // strikes first
+  scene._selectedWeaponArt = {
+    unitName: attacker.name,
+    artId: 'sword_precise_cut',
+    weaponIndex: 0,
+  };
+  const strikes = [];
+  const animate = scene.animateStrike;
+  scene.animateStrike = (event, a, d, opts) => {
+    strikes.push([event.attackerSide, opts.art?.id ?? null]);
+    return animate.call(scene, event, a, d, opts);
+  };
+  await scene.executeCombat(attacker, defender);
+  expect(strikes).toEqual([
+    ['defender', null],
+    ['attacker', 'sword_precise_cut'],
+    ['attacker', null],
+  ]);
+  expect(calls.labels.filter((label) => label === 'fx.arts.approach')).toHaveLength(1);
+  expect(reportAsyncError).not.toHaveBeenCalled();
+});
+
 it.each(['fixed-v1', 'legacy-v1'])(
   'a serialized %s committed Teleporter attack resumes with the same outcome on this build',
   async (policy) => {

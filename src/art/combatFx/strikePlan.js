@@ -13,6 +13,9 @@
 // Presentation randomness never touches the battle RNG: fxSeed() hashes stable inputs
 // (unit ids, turn, strike index) and fxRandom() is a private generator over that seed.
 
+/** A map tile in world px. */
+export const FX_TILE = 32;
+
 export const STRIKE_TIMING = Object.freeze({
   windup: 70,
   // The weapon is drawn back at the start of a plain lunge, inside the lunge's own wait (a
@@ -46,6 +49,7 @@ export const LEGACY_TIMING = Object.freeze({
 export const WAIT_LABELS = Object.freeze({
   windup: 'combat_fx_windup',
   lunge: 'combat_fx_lunge_forward',
+  artMove: 'combat_fx_art_move',
   travel: 'combat_fx_travel',
   hitStop: 'combat_fx_hit_stop',
   hold: 'animate_strike_hit_hold',
@@ -87,7 +91,7 @@ export function facing(dx, dy) {
 
 /**
  * @param {object} strike { miss, crit, followUp, windUp, signature, distance,
- *   projectile: null | { kind, slow } }
+ *   projectile: null | { kind, slow }, artMove: null | { ms, rain } (an artMoves family) }
  * @param {object} settings { speed: 'normal'|'fast'|'instant', reduced, quality }
  */
 export function planStrike(strike = {}, settings = {}) {
@@ -132,12 +136,16 @@ export function planStrike(strike = {}, settings = {}) {
     add(holdId, legacyHold);
     add('recover', 0, { wait: false });
   } else {
-    if (strike.windUp && !followUp) add('windup', T.windup);
+    const art = followUp ? null : strike.artMove;
+    if (strike.windUp && !followUp && !art) add('windup', T.windup);
     const lunge = ranged ? T.lunge.ranged : followUp ? T.lunge.followUp : T.lunge.melee;
-    if (!followUp && !strike.windUp && !signature) cockMs = ranged ? T.cock.ranged : T.cock.melee;
-    add('lunge', cockMs + lunge);
+    if (!followUp && !strike.windUp && !signature && !art)
+      cockMs = ranged ? T.cock.ranged : T.cock.melee;
+    if (art) add('artMove', art.ms);
+    else add('lunge', cockMs + lunge);
     if (projectile) {
-      add('travel', travelMs(strike.distance || 1, projectile.kind, { slow: projectile.slow }));
+      const flight = travelMs(strike.distance || 1, projectile.kind, { slow: projectile.slow });
+      add('travel', art?.rain ? art.rain.ms : flight);
     }
     add('contact', 0, { wait: false });
     if (miss) {

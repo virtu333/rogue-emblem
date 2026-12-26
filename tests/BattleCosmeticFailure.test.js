@@ -373,7 +373,7 @@ function combatEntryFixture(accessoryName = "Bounty Hunter's Mark") {
   });
   scene.animateStrike = async () => {};
   scene.animateSkillActivation = async () => {};
-  scene._battleBeats.checkBossHalfHealth = async () => {};
+  scene._battleBeats.onCombatSettled = async () => {};
   scene._battleBeats.onChipLance = () => {};
   scene._battleBeats.onLowHealth = () => {};
   scene.sys = { isActive: () => true };
@@ -447,7 +447,7 @@ it.each(['player', 'enemy'])(
       return capture(...args);
     };
     const bossBeat = vi.fn(async () => {});
-    scene._battleBeats.checkBossHalfHealth = bossBeat;
+    scene._battleBeats.onCombatSettled = bossBeat;
     scene.onDefeat = () => {
       // Domain cleanup and the owner's kill attribution must precede defeat.
       expect(scene.enemyUnits).not.toContain(primary);

@@ -50,6 +50,7 @@ import { FxMotePool } from './FxMotePool.js';
 import { ScreenShakeController } from './ScreenShakeController.js';
 import { restUnitTint } from './UnitRestAppearance.js';
 import { CombatStances, ART_STREAK } from './CombatStances.js';
+import { ArtMoves } from './ArtMoves.js';
 import { isPoseFrame } from './unitPoses.js';
 
 const LUNGE_PX = STRIKE_TIMING.lungePx.melee;
@@ -140,6 +141,7 @@ export class CombatFxController {
     this._zoomCamera = null;
     this._screenShake = null;
     this.stances = new CombatStances(this);
+    this.arts = new ArtMoves(this);
     this._lastSoundAt = new Map();
     this.motes = null;
     this._travelState = { u: 0 };
@@ -155,6 +157,11 @@ export class CombatFxController {
   /** True once reset() or destroy() ran since `epoch` was read (see `epoch`). */
   stale(epoch) {
     return this.dead || this.epoch !== epoch;
+  }
+
+  /** Where effects land on a unit (unitPoints). */
+  pointsOf(unit) {
+    return unitPoints(unit);
   }
 
   // ------------------------------------------------------------------ settings --
@@ -230,6 +237,7 @@ export class CombatFxController {
   }
 
   finishStrike(...units) {
+    this.arts.end();
     for (const tween of this._motionTweens) tween.remove?.();
     this._motionTweens.clear();
     for (const unit of new Set([...this._units, ...units])) {
@@ -261,11 +269,13 @@ export class CombatFxController {
     }
     this._sprites.clear();
     this.stances.end();
+    this.arts.keepFlinches();
   }
 
   /** Drop everything, including lingering overlays, motes and dissolves. */
   reset() {
     this.epoch++;
+    this.arts.endFlinch();
     // A strike cut short mid-lunge: the lunge / windup / return run as scene tweens on the
     // unit (awaited by the choreography, not owned by _motionTweens). Stop them (stop
     // fires onStop, which releases the awaiting step) so none carries the unit on after
@@ -301,6 +311,7 @@ export class CombatFxController {
   /** A unit's graphic is going away (death, rewind, restore): free what refers to it. */
   releaseUnit(unit) {
     if (!unit) return;
+    this.arts.endFlinch(unit);
     const g = unit.graphic;
     if (g) {
       if (this._poses.delete(g)) this._poseList.splice(this._poseList.indexOf(g), 1);
@@ -429,15 +440,27 @@ export class CombatFxController {
   }
 
   clearPoses() {
-    for (const [g, frame] of this._poses) {
-      delete g._fxPose;
-      if (!g.scene || typeof g.setFrame !== 'function') continue;
-      const rest = frame && g.texture?.has?.(frame) && !isPoseFrame(frame) ? frame : 'idle0';
-      if (g.texture?.has?.(rest)) g.setFrame(rest, false, false);
-    }
+    for (const [g, frame] of this._poses) this._restFrame(g, frame);
     this._poses.clear();
     this._poseList.length = 0;
     this._stopPoseGuard();
+  }
+
+  /** Give one unit its resting frame back; the others keep their poses. */
+  releasePose(unit) {
+    const g = unit?.graphic;
+    if (!this._poses.has(g)) return;
+    this._restFrame(g, this._poses.get(g));
+    this._poses.delete(g);
+    this._poseList.splice(this._poseList.indexOf(g), 1);
+    if (!this._poseList.length) this._stopPoseGuard();
+  }
+
+  _restFrame(g, frame) {
+    delete g._fxPose;
+    if (!g.scene || typeof g.setFrame !== 'function') return;
+    const rest = frame && g.texture?.has?.(frame) && !isPoseFrame(frame) ? frame : 'idle0';
+    if (g.texture?.has?.(rest)) g.setFrame(rest, false, false);
   }
 
   _stopPoseGuard() {
@@ -944,14 +967,14 @@ export class CombatFxController {
    * Gilt rune ring under a weapon-art strike. Higher-tier arts stack extra, staggered
    * rings (Iron/Steel 1, Silver 2, Legendary 3).
    */
-  playArtBurst(split, target, artCatalog) {
+  playArtBurst(split, target, artCatalog, { once = false } = {}) {
     if (this._low()) return;
     const pts = unitPoints(target);
     if (!pts) return;
     const artEntry = (split?.striker || []).find((e) => e.id === 'weapon_art');
     if (!artEntry) return;
     const art = findArtByName(artEntry.name, artCatalog);
-    const bursts = this._reduced() ? 1 : artBurstsForTier(art?.tierAffinity);
+    const bursts = this._reduced() || once ? 1 : artBurstsForTier(art?.tierAffinity);
     for (let i = 0; i < bursts; i++) {
       this.playOverlay('fx_ring', pts.body.x, pts.body.y, { delay: i * 90 });
     }
@@ -1445,6 +1468,7 @@ export class CombatFxController {
     const g = unit?.graphic;
     if (!g || !this._live()) return;
     const reduced = this._reduced();
+    this.arts.endFlinch(unit);
     this.scene.tweens.killTweensOf(g);
     const others = [
       unit.label,

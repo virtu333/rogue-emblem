@@ -28,6 +28,31 @@ import { portraitCanvasFrame } from './portraitArt.js';
 const CHIP_DEPTH = 301; // world-space, just above floating damage text (300)
 const BANNER_DEPTH = 500; // screen-space; >= 500 auto-pins to the mobile UI camera
 const CUTIN_THROTTLE_MS = 1500;
+const CHIP_ABOVE = -26; // over the head
+const CHIP_BELOW = 27; // under the feet
+
+/**
+ * Where a striker's chip goes. A weapon art is something to watch (the unit leaps, light
+ * gathers on its weapon), so the art's name stands under its feet, or well above it when
+ * the foe is down there or the map ends.
+ */
+function strikerChipOffset(entries, striker, target, grid) {
+  if (!entries?.some((e) => e.id === 'weapon_art')) return CHIP_ABOVE;
+  const below = grid.gridToPixel(striker.col, striker.row);
+  const foe = target ? grid.gridToPixel(target.col, target.row) : below;
+  const foeBelow = foe.y > below.y && Math.abs(foe.x - below.x) < 60;
+  return foeBelow ? CHIP_ABOVE * 2 : CHIP_BELOW;
+}
+
+/** Keep a chip inside what the camera shows (long names, the map's edges). */
+function chipInView(view, chip) {
+  if (!(view?.width > 0) || !(chip.width > 0)) return;
+  const halfW = chip.width / 2 + 2;
+  const halfH = chip.height / 2 + 2;
+  const hold = (v, lo, hi) => (lo > hi ? v : Math.min(hi, Math.max(lo, v)));
+  chip.x = hold(chip.x, view.x + halfW, view.x + view.width - halfW);
+  chip.y = hold(chip.y, view.y + halfH, view.y + view.height - halfH);
+}
 
 export class ProcBannerController {
   constructor(scene) {
@@ -59,14 +84,21 @@ export class ProcBannerController {
 
   /**
    * Floating name chips for a strike's procs. `split` comes from
-   * splitStrikeActivations: striker-side chips sit above the striker,
+   * splitStrikeActivations: striker-side chips sit above the striker (an art's under it),
    * defense chips above the target (higher, clear of the damage number).
    * Fire-and-forget.
+   * `artNamed`: a cut-in with the art's name follows, so it is not written twice.
    */
-  showStrikeProcChips(split, striker, target) {
+  showStrikeProcChips(split, striker, target, { artNamed = false } = {}) {
     const reduced = this._reduced();
+    const named = artNamed && this.cutInReady();
+    const entries = (split?.striker || []).filter((e) => !(named && e.id === 'weapon_art'));
     const sides = [
-      { entries: split?.striker, unit: striker, dy: -26 },
+      {
+        entries,
+        unit: striker,
+        dy: strikerChipOffset(entries, striker, target, this.scene.grid),
+      },
       { entries: split?.target, unit: target, dy: -44 },
     ];
     for (const { entries, unit, dy } of sides) {
@@ -86,6 +118,7 @@ export class ProcBannerController {
           .setDepth(CHIP_DEPTH)
           .setScale(reduced ? 1 : 0.7),
       );
+      chipInView(this.scene.cameras?.main?.worldView, chip);
       if (!reduced) {
         this.scene.tweens.add({
           targets: chip,
@@ -96,7 +129,7 @@ export class ProcBannerController {
       }
       this.scene.tweens.add({
         targets: chip,
-        y: reduced ? pos.y + dy : pos.y + dy - 14,
+        y: reduced ? chip.y : chip.y + (dy > 0 ? 6 : -14),
         alpha: 0,
         delay: 140,
         duration: 700,
@@ -169,15 +202,18 @@ export class ProcBannerController {
    * CUTIN_THROTTLE_MS so multi-strike exchanges can't chain them.
    * `side` is 'left' (player) or 'right' (enemy).
    */
+  /** Would a cut-in asked for now be shown? Never at Instant, nor right after another. */
+  cutInReady() {
+    if (battleSpeed(this.scene) === 'instant') return false;
+    return (this.scene.time?.now ?? 0) - this._lastCutInAt >= CUTIN_THROTTLE_MS;
+  }
+
   async showCutIn({ unitName, portraitKey, label, category, side, unit = null, weaponName = '' }) {
     const scene = this.scene;
-    // Instant speed resolves combat without punctuation: no cut-in at all.
-    if (battleSpeed(scene) === 'instant') return;
     // Keep the readable crit/art identity at low quality; only its motion is omitted.
     const staticPresentation = this._reduced() || scene._effectsQuality?.() === 'low';
-    const now = scene.time?.now ?? 0;
-    if (now - this._lastCutInAt < CUTIN_THROTTLE_MS) return;
-    this._lastCutInAt = now;
+    if (!this.cutInReady()) return;
+    this._lastCutInAt = scene.time?.now ?? 0;
     if (canRenderCeremony()) {
       return this._showCutInDOM({
         unit,

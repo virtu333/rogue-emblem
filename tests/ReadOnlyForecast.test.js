@@ -225,7 +225,7 @@ function makeScene({ policy = 'fixed-v1', inventory = null, heroExtra = {} } = {
     isDevToolsEnabled: () => false,
     awardXP: vi.fn(async () => {}),
     removeUnit: vi.fn(async () => {}),
-    _battleBeats: { checkBossHalfHealth: vi.fn(async () => {}) },
+    _battleBeats: { onCombatSettled: vi.fn(async () => {}) },
     _deedController: { onCombat: vi.fn(), onUnitRemoved: vi.fn() },
   });
   // confirmForecastCombat does not await the attack; keep its promise.

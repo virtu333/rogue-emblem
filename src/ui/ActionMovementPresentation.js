@@ -20,7 +20,7 @@ const FORCED_STEP_MS = 80;
 export async function presentSettledMoves(
   scene,
   moves,
-  { session, label, fade = false, duration = 80 },
+  { session, label, fade = false, duration = 80, onStep = null },
 ) {
   const presentMove = async ({ unit, to, path }) => {
     if (!isCurrentBattleSession(scene, session)) return;
@@ -51,7 +51,14 @@ export async function presentSettledMoves(
               await scene._awaitSceneTween(
                 fade
                   ? { targets, alpha: 0, duration: 180 }
-                  : { targets, x: position.x, y: position.y, duration, ease: 'Linear' },
+                  : {
+                      targets,
+                      x: position.x,
+                      y: position.y,
+                      duration,
+                      ease: 'Linear',
+                      ...(onStep ? { onUpdate: (tween) => onStep(tween?.progress ?? 1) } : {}),
+                    },
                 { session, label: `${label}_${fade ? 'fade_out' : 'move'}` },
               );
               if (!isCurrentBattleSession(scene, session)) return;

@@ -30,7 +30,7 @@ export class CombatStances {
    * Turn striker and target to face each other and choose the strike's direction. Every
    * sprite is drawn facing right; a foe straight above or below leaves the facing alone.
    */
-  begin(striker, target, { followUp = false } = {}) {
+  begin(striker, target, { followUp = false, fresh = false } = {}) {
     const a = striker?.graphic;
     const b = target?.graphic;
     const { nx, ny } = this.fx._dir(a, b);
@@ -40,8 +40,8 @@ export class CombatStances {
       this._turn(striker, nx < 0);
       this._turn(target, nx > 0);
     }
-    // The second blow of a double comes back the other way.
-    const before = this._last?.striker === striker ? this._last : null;
+    // The second blow of a double comes back the other way; an art starts afresh.
+    const before = !fresh && this._last?.striker === striker ? this._last : null;
     this._swing = {
       striker,
       set: beside ? 'side' : ny < 0 ? 'up' : 'down',
@@ -72,24 +72,40 @@ export class CombatStances {
     this.fx.setPose(striker, poseFrame(striker?.graphic, 'side', 'hit'));
   }
 
+  /** The direction of the strike being played ('side', 'up' or 'down'). */
+  get set() {
+    return this._swing?.set ?? 'side';
+  }
+
+  /** Swing the rest of this strike in another direction (a leap comes down on its foe). */
+  aim(set) {
+    if (this._swing) this._swing.set = set;
+  }
+
+  /** Turn the striker about mid-swing (a spin); its facing is given back as after any turn. */
+  faceAway(unit, flip) {
+    if (Boolean(unit?.graphic?.flipX) !== flip) this._turn(unit, flip);
+  }
+
   /** Hold one step of the swing on the striker, with its streak. `ready`: build nothing. */
-  strike(striker, step, { ready = false, streak = true, tint = null } = {}) {
+  strike(striker, step, { ready = false, streak = true, tint = null, set = null } = {}) {
     const g = striker?.graphic;
     const swing = this._swing?.striker === striker ? this._swing : null;
+    const way = set || swing?.set;
     let frame = null;
     let name = step;
     if (swing) {
-      if (swing.second) {
+      if (swing.second && !step.endsWith('2')) {
         name = `${step}2`;
-        frame = poseFrame(g, swing.set, name, { ready });
+        frame = poseFrame(g, way, name, { ready });
       }
       if (!frame) {
         name = step;
-        frame = poseFrame(g, swing.set, name, { ready });
+        frame = poseFrame(g, way, name, { ready });
       }
     }
     this.fx.setPose(striker, frame);
-    if (frame && streak && !this.fx._low()) this._drawStreak(g, swing.set, name, tint);
+    if (frame && streak && !this.fx._low()) this._drawStreak(g, way, name, tint);
     else if (step !== 'follow') this._dropStreak();
   }
 
@@ -153,6 +169,11 @@ export class CombatStances {
       this.turnBack();
     });
     if (!this._faceTimer) this.turnBack();
+  }
+
+  /** A unit that swung with no strike to follow (an area art's user) is done. */
+  release(unit) {
+    if (this._swing?.striker === unit) this.end();
   }
 
   turnBack() {
