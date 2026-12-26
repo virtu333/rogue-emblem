@@ -41,7 +41,7 @@ const baseTake = (outfitId) => {
   if (!file) throw new Error(`no picked base take for ${outfitId}`);
   return file;
 };
-const rebuilt = (id) => join(ROOT, 'assets/portraits/rebuilt', `${id}.png`);
+const rebuilt = (id) => join(ROOT, 'docs/art/rebuilt-portrait-sources', `${id}.png`);
 
 async function styleSheet() {
   const out = join(REFS, 'style.png');

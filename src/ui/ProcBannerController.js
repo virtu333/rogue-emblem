@@ -331,10 +331,7 @@ export class ProcBannerController {
     const band = el('div', 'ce-cutin');
     const portrait = ceremonyPortrait(scene, unit);
     if (portrait?.src) {
-      const eyes = el(
-        'div',
-        `ce-cutin-eyes${portrait.pc98 ? ' is-pc98' : portrait.rebuilt ? '' : ' is-legacy'}`,
-      );
+      const eyes = el('div', 'ce-cutin-eyes is-pc98');
       eyes.style.backgroundImage = `url("${portrait.src}")`;
       eyes.style.setProperty('--ce-eye', String(portrait.framing.eye));
       eyes.style.setProperty('--ce-cx', String(portrait.framing.cx));

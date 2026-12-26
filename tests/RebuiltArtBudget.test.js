@@ -1,6 +1,6 @@
 // Mobile texture budget for the rebuilt art. Battle sprites ship pre-rendered
-// (tools/bakeRebuiltSprites.mjs) and portraits are capped at 512px
-// (tools/shrinkRebuiltPortraits.mjs): at 1254px the two sets decoded to ~410 MB.
+// (tools/bakeRebuiltSprites.mjs) and portraits only as their PC-98 renders: at 1254px
+// the two sets decoded to ~410 MB.
 
 import fs from 'fs';
 import path from 'path';
@@ -35,15 +35,24 @@ describe('baked rebuilt sprites', () => {
   });
 });
 
-describe('rebuilt portraits', () => {
-  const dir = path.join(ROOT, 'assets/portraits/rebuilt');
-  it.each(fs.readdirSync(dir).filter((name) => name.endsWith('.png')))(
-    '%s stays within 512px',
-    async (name) => {
-      const { width, height } = await sharp(path.join(dir, name)).metadata();
-      expect(Math.max(width, height)).toBeLessThanOrEqual(512);
-    },
-  );
+// Everything in these folders goes into the web build and both apps. The art a set was
+// made from, and any set a newer one replaced, lives under docs/art/ instead.
+describe('retired art stays out of the shipped folders', () => {
+  const list = (dir) => fs.readdirSync(path.join(ROOT, dir)).sort();
+
+  it.each(['assets', 'public/assets'])('%s', (base) => {
+    expect(list(`${base}/portraits`)).toEqual(['pc98']);
+    expect(list(`${base}/sprites/nodes`)).toEqual(['event-nodes.png', 'weathered-nodes.png']);
+  });
+
+  it('every portrait source that is kept has a shipped render, so no face needs the old file', () => {
+    const sources = ['docs/art/legacy-portrait-sources', 'docs/art/rebuilt-portrait-sources']
+      .flatMap(list)
+      .map((name) => name.replace(/\.png$/, ''));
+    expect(sources.length).toBeGreaterThan(100);
+    const shipped = new Set(list('assets/portraits/pc98/192').map((n) => n.replace(/\.png$/, '')));
+    expect(sources.filter((id) => !shipped.has(id))).toEqual([]);
+  });
 });
 
 // --- traced battlefield sprites (the default art since 2026-09-24) and PC-98 portraits ----

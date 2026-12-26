@@ -11,7 +11,7 @@ vi.mock('../src/ui/healthBar.js', () => ({
 vi.mock('../src/utils/cancelablePress.js', () => ({ bindCancelablePress: () => () => {} }));
 vi.mock('../src/ui/portraitArt.js', async (importOriginal) => ({
   ...(await importOriginal()),
-  usePc98: () => false,
+  portraitIdForUnit: () => null,
 }));
 
 import { MobileBattleHUD } from '../src/ui/MobileBattleHUD.js';

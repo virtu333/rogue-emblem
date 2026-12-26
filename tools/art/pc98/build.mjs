@@ -8,8 +8,8 @@
 //
 //   node tools/art/pc98/build.mjs [--only id,id] [--no-sync]
 //
-// Sources: rebuilt references (assets/portraits/rebuilt), legacy 128 px art
-// (assets/portraits), and generated portrait variants
+// Sources: rebuilt references (docs/art/rebuilt-portrait-sources), legacy 128 px art
+// (docs/art/legacy-portrait-sources), and generated portrait variants
 // (docs/art/portrait-variant-sources, tools/art/portrait-variants), which also
 // re-source the legacy generic/enemy defaults they remaster.
 //
@@ -59,9 +59,8 @@ const args = process.argv.slice(2);
 const opt = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : null);
 const ONLY = opt('--only')?.split(',');
 const OUT = join(ROOT, 'assets/portraits/pc98');
-const LEGACY_DIR = join(ROOT, 'assets/portraits');
-// full-size rebuilt portrait sources (not shipped: the game's copies are capped at 512 px,
-// docs/mobile-memory-budget.md); PC-98 renders are made from these originals
+const LEGACY_DIR = join(ROOT, 'docs/art/legacy-portrait-sources');
+// full-size rebuilt portrait sources (not shipped, docs/mobile-memory-budget.md); PC-98 renders are made from these originals
 const REBUILT_DIR = join(ROOT, 'docs/art/rebuilt-portrait-sources');
 const FRAMING_FILE = join(ROOT, 'src/ui/ceremonyPortraitFraming.json');
 const RUNTIME_MANIFEST = join(ROOT, 'src/ui/Pc98PortraitManifest.json');

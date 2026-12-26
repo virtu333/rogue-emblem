@@ -3,7 +3,7 @@ import { DOM_UI_DEPTHS } from '../utils/uiDepths.js';
 import { dialoguePortraitKey } from './RebuiltPortraits.js';
 import { textureImageSource } from './textureImageSource.js';
 import { MenuSurface, element, button } from './MenuSurface.js';
-import { pc98PortraitElement, portraitFaction, portraitIdFromKey, usePc98 } from './portraitArt.js';
+import { pc98PortraitElement, portraitFaction, portraitIdFromKey } from './portraitArt.js';
 import { prefersStill } from './itemMoments.js';
 // DialogueOverlay.js - Lightweight dialogue box with portrait support.
 // Recruit dialogue auto-dismisses; story sequences are manual-advance.
@@ -106,7 +106,7 @@ export class DialogueOverlay {
       const panel = element('div', null, 're-panel');
       const copy = element('div', null, 're-dialogue-copy');
       const speaker = this._speakerUnit(name);
-      const pc98Id = usePc98() ? portraitIdFromKey(portraitKey) : null;
+      const pc98Id = portraitIdFromKey(portraitKey);
       // The nameplate takes the speaker's plate colour (cohesion.css data-plate).
       const plate = pc98Id ? portraitFaction(speaker, pc98Id) : speakerPlate(speaker);
       if (plate) panel.dataset.plate = plate;

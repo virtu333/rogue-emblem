@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Portrait review captures (dev server, dev routes only): dialogue, boss
 // card, crit cut-ins, roster, home base, battle forecast and Sera's rewind
-// offer — before (?portraitArt=classic) and after (PC-98) — as WebP.
+// offer, as WebP.
 //
 //   npx vite --port 3303 --host 127.0.0.1
 //   node tools/art/pc98/capture.mjs --base http://127.0.0.1:3303 \
-//     --viewport 844x390m3 --art pc98 [--only dialogue,boss] [--out DIR]
+//     --viewport 844x390m3 [--only dialogue,boss] [--out DIR]
 //
 // Viewport "WxH" is desktop at DPR 1; "WxHm<dpr>" emulates an iPhone (touch
 // UA, ?mobilePreview=1) at that device pixel ratio. CHROMIUM_PATH overrides
@@ -19,7 +19,6 @@ const arg = (name, fallback) =>
   argv.includes(`--${name}`) ? argv[argv.indexOf(`--${name}`) + 1] : fallback;
 const base = arg('base', 'http://127.0.0.1:3303');
 const outDir = arg('out', 'docs/art-direction/build/portraits-pc98');
-const art = arg('art', 'pc98');
 const vp = /^(\d+)x(\d+)(?:m(\d(?:\.\d+)?))?$/.exec(arg('viewport', '844x390m3'));
 if (!vp) throw new Error('bad --viewport');
 const W = Number(vp[1]);
@@ -28,8 +27,8 @@ const phone = Boolean(vp[3]);
 const dpr = phone ? Number(vp[3]) : Number(arg('dpr', '1'));
 const only = arg('only', null)?.split(',');
 fs.mkdirSync(outDir, { recursive: true });
-const tag = `${W}x${H}${phone ? 'm' : ''}@${dpr}x-${art}`;
-const q = `${phone ? '&mobilePreview=1' : ''}${art === 'classic' ? '&portraitArt=classic' : ''}`;
+const tag = `${W}x${H}${phone ? 'm' : ''}@${dpr}x-pc98`;
+const q = `${phone ? '&mobilePreview=1' : ''}`;
 
 const browser = await chromium.launch(
   process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {},

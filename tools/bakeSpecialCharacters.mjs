@@ -49,8 +49,6 @@ for (const size of SIZES) {
   mkdirSync(`assets/portraits/pc98/${size}`, { recursive: true });
   await writePng(`assets/portraits/pc98/${size}/${id}.png`, figure);
 }
-mkdirSync('assets/portraits/rebuilt', { recursive: true });
-await sharp(source).resize(512, 512).png().toFile(`assets/portraits/rebuilt/${id}.png`);
 const sprites = JSON.parse(readFileSync('src/ui/RebuiltSpriteManifest.json', 'utf8'));
 const entry = sprites[id];
 const { data, info } = await sharp(`docs/art/rebuilt-sprite-sources/${entry.file}`)

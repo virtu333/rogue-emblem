@@ -187,7 +187,7 @@ Also consulted:
   At D = 1.5 its boxes scale to 57×51 (infantry) and 69×60 (mounted). It sits in
   `sources_3x.webp` as a comparison: it is the "chunky, bigger heads" look the owner called
   toylike.
-- The **rebuilt portraits** (`assets/portraits/rebuilt/`). These were used only as identity
+- The **rebuilt portraits** (now `docs/art/rebuilt-portrait-sources/`). These were used only as identity
   cues while reviewing (hair and skin families). The portraits should consume the same
   identity ramps as the sprites (see Rollout).
 

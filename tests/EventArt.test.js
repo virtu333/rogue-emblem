@@ -83,17 +83,12 @@ describe('event vignettes ship for every event', () => {
 });
 
 describe('the Event medal sheet', () => {
-  it('ships the 2-frame sheet and the 48 px canvas fallback, synced', async () => {
-    for (const [file, w, h] of [
-      ['event-nodes.png', 192, 96],
-      ['node_event.png', 48, 48],
-    ]) {
-      const buf = read('assets/sprites/nodes', file);
-      const meta = await sharp(buf).metadata();
-      expect([meta.width, meta.height], file).toEqual([w, h]);
-      expect(buf.length, file).toBeLessThanOrEqual(8 * 1024);
-      expect(read('public/assets/sprites/nodes', file).equals(buf), `${file} synced`).toBe(true);
-    }
+  it('ships the 2-frame sheet, synced', async () => {
+    const buf = read('assets/sprites/nodes', 'event-nodes.png');
+    const meta = await sharp(buf).metadata();
+    expect([meta.width, meta.height]).toEqual([192, 96]);
+    expect(buf.length).toBeLessThanOrEqual(8 * 1024);
+    expect(read('public/assets/sprites/nodes', 'event-nodes.png').equals(buf)).toBe(true);
   });
 
   it('both frames carry a picture on a transparent field, and they differ', async () => {

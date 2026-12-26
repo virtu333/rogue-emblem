@@ -10,7 +10,7 @@
 import { MenuSurface, element } from './MenuSurface.js';
 import { bindCancelablePress } from '../utils/cancelablePress.js';
 import { InputAction } from '../utils/InputActions.js';
-import { pc98PortraitElement, portraitFaction, portraitIdForUnit, usePc98 } from './portraitArt.js';
+import { pc98PortraitElement, portraitFaction, portraitIdForUnit } from './portraitArt.js';
 import { textureImageSource } from './textureImageSource.js';
 import './visionRewind.css';
 
@@ -153,7 +153,7 @@ export class VisionRewindPicker {
       faction: 'player',
     };
     try {
-      const pc98Id = usePc98() ? portraitIdForUnit(unit, this.scene.gameData || {}) : null;
+      const pc98Id = portraitIdForUnit(unit, this.scene.gameData || {});
       if (pc98Id) {
         face.append(
           pc98PortraitElement({

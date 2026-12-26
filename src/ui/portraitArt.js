@@ -8,7 +8,8 @@
 // 64/48/40/32 thumbnails rendered from source, not downscaled from the master.
 // DOM portraits are a transparent figure over a faction plate (CSS
 // background), so one figure serves player, ally and enemy contexts.
-// Dev-only escape hatch: ?portraitArt=classic restores the old files.
+// The art they are rendered from is not shipped (docs/art/rebuilt-portrait-sources,
+// docs/art/legacy-portrait-sources).
 //
 // Portrait variety (src/engine/PortraitVariants.js): generic units wear one of
 // several faces for their class, chosen once and stored on the unit;
@@ -31,41 +32,6 @@ const normalize = (value) =>
   String(value || '')
     .toLowerCase()
     .replace(/ /g, '_');
-
-let modeOverride = null;
-
-function devBuild() {
-  try {
-    return Boolean(import.meta.env?.DEV);
-  } catch {
-    return false;
-  }
-}
-
-/**
- * 'pc98' (default) or 'classic'. The query flag is honoured in dev builds
- * only, so production always ships the approved style.
- */
-export function portraitArtMode(search = globalThis.location?.search, dev = devBuild()) {
-  if (modeOverride) return modeOverride;
-  if (dev && search) {
-    try {
-      if (new URLSearchParams(search).get('portraitArt') === 'classic') return 'classic';
-    } catch {
-      /* malformed query: default */
-    }
-  }
-  return 'pc98';
-}
-
-/** Test/tooling hook: force a mode (null restores the default). */
-export function setPortraitArtMode(mode) {
-  modeOverride = mode === 'pc98' || mode === 'classic' ? mode : null;
-}
-
-export function usePc98() {
-  return portraitArtMode() === 'pc98';
-}
 
 export function hasPc98(id) {
   return Boolean(id && manifest.portraits[id]);
@@ -233,55 +199,46 @@ export function pc98AtlasData(size) {
   return { frames, meta: { size: { w: cols * size, h: rows * size }, scale: '1' } };
 }
 
-/** Texture URL for a legacy `portrait_<name>` key in the current mode. */
-export function legacyPortraitUrl(name, mode = portraitArtMode()) {
-  // Relative, like every other BootScene asset path.
-  if (mode === 'pc98' && hasPc98(name)) {
-    return isVariantPortrait(name)
-      ? `assets/portraits/pc98/192/${name}.png`
-      : `assets/portraits/pc98/baked/${name}.png`;
-  }
-  return `assets/portraits/${name}.png`;
+/** Texture URL for a legacy `portrait_<name>` key (relative, like every BootScene asset path). */
+export function legacyPortraitUrl(name) {
+  return isVariantPortrait(name)
+    ? `assets/portraits/pc98/192/${name}.png`
+    : `assets/portraits/pc98/baked/${name}.png`;
 }
 
-/** Texture URL for a rebuilt `rebuilt-portrait-<id>` key in the current mode. */
-export function rebuiltPortraitUrl(id, mode = portraitArtMode()) {
-  if (mode === 'pc98' && hasPc98(id)) {
-    return isVariantPortrait(id) ? pc98FigureUrl(id) : pc98BakedUrl(id);
-  }
-  const file = rebuiltManifest[id]?.file;
-  return file ? `${base()}assets/portraits/rebuilt/${file}` : null;
+/** Texture URL for a `rebuilt-portrait-<id>` key, or null for an unknown id. */
+export function rebuiltPortraitUrl(id) {
+  if (!hasPc98(id)) return null;
+  return isVariantPortrait(id) ? pc98FigureUrl(id) : pc98BakedUrl(id);
 }
 
 /**
- * In pc98 mode a legacy key whose id also has rebuilt art shows the same
- * render as the rebuilt key, so it is aliased instead of downloaded twice.
+ * A legacy key whose id also has a rebuilt key shows the same render, so it is
+ * aliased instead of downloaded twice.
  */
-export function legacyKeyAliasesRebuilt(name, mode = portraitArtMode()) {
-  return mode === 'pc98' && Boolean(rebuiltManifest[name]) && hasPc98(name);
+export function legacyKeyAliasesRebuilt(name) {
+  return Boolean(rebuiltManifest[name]) && hasPc98(name);
 }
 
 /**
  * Canvas (Phaser) portrait at a display size: the atlas frame rendered for
- * that size when available, else the full texture (classic art).
+ * that size when available, else the full texture.
  * @returns {{key:string, frame?:string}|null}
  */
 export function portraitCanvasFrame(scene, key, displayPx) {
   if (!key) return null;
-  if (usePc98()) {
-    let id = portraitIdFromKey(key);
-    const size = pickPortraitSize(displayPx, PC98_ATLAS_SIZES);
-    if (isVariantPortrait(id)) {
-      // Lazy variant texture; until it lands, the class default stands in.
-      const own = variantTextureKey(id, size);
-      if (scene?.textures?.exists?.(own)) return { key: own };
-      variantTextureLoader?.(scene, id, size);
-      id = variantDefaultId(id);
-    }
-    const atlas = pc98AtlasKey(size);
-    if (id && scene?.textures?.exists?.(atlas) && scene.textures.get(atlas).has?.(id))
-      return { key: atlas, frame: id };
+  let id = portraitIdFromKey(key);
+  const size = pickPortraitSize(displayPx, PC98_ATLAS_SIZES);
+  if (isVariantPortrait(id)) {
+    // Lazy variant texture; until it lands, the class default stands in.
+    const own = variantTextureKey(id, size);
+    if (scene?.textures?.exists?.(own)) return { key: own };
+    variantTextureLoader?.(scene, id, size);
+    id = variantDefaultId(id);
   }
+  const atlas = pc98AtlasKey(size);
+  if (id && scene?.textures?.exists?.(atlas) && scene.textures.get(atlas).has?.(id))
+    return { key: atlas, frame: id };
   return scene?.textures?.exists?.(key) ? { key } : null;
 }
 

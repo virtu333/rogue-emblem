@@ -15,7 +15,6 @@ import {
   pc98PlateUrl,
   portraitIdForUnit,
   setVariantTextureLoader,
-  usePc98,
   variantTextureKey,
   PC98_MANIFEST,
 } from './portraitArt.js';
@@ -98,7 +97,6 @@ export function loadVariantTexture(scene, id, size) {
 
 /** Warm the canvas faces of units at the given sizes (variants only). */
 export function warmUnitPortraits(scene, units, sizes = [40]) {
-  if (!usePc98()) return Promise.resolve([]);
   const jobs = [];
   for (const unit of units || []) {
     const id = portraitIdForUnit(unit, scene?.gameData || {});

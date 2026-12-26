@@ -1,7 +1,6 @@
 // RosterOverlay — the between-battles Roster: which unit it opens on, the sheet that shows it
 // (MobileRosterSheet), and the close the scene is told about.
 import { unitUidOf } from '../engine/UnitIdentity.js';
-import { unitPortraitKey } from './RebuiltPortraits.js';
 import { MobileRosterSheet } from './MobileRosterSheet.js';
 
 export class RosterOverlay {
@@ -40,7 +39,6 @@ export class RosterOverlay {
       index: this.initialIndex,
       gameData: this.gameData,
       // One resolver for every portrait surface (variant faces included).
-      portraitKey: (unit) => unitPortraitKey(this.scene, unit, this.gameData),
       run: this.runManager,
       overview: true,
       startInDetail: this._openOnUnit,

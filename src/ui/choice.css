@@ -229,9 +229,6 @@
   image-rendering: pixelated;
   transition: filter 180ms linear;
 }
-.ch-portrait.is-classic {
-  object-fit: cover;
-}
 /* Small phones draw the 64 px variant; its plate is the second media source. */
 @media (max-width: 700px) {
   .ch-portrait.pc98-portrait.has-plate.has-media {

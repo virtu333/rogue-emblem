@@ -4526,7 +4526,7 @@
       }
     },
     "enemy_circle_adept": {
-      "source": "assets/portraits/enemy_circle_adept.png",
+      "source": "docs/art/legacy-portrait-sources/enemy_circle_adept.png",
       "sourceSha256": "cbdfe7726151266f",
       "kind": "legacy",
       "nativeGrid": 128,
@@ -6029,7 +6029,7 @@
       }
     },
     "enemy_dragon": {
-      "source": "assets/portraits/enemy_dragon.png",
+      "source": "docs/art/legacy-portrait-sources/enemy_dragon.png",
       "sourceSha256": "080038f4cc22d444",
       "kind": "legacy",
       "nativeGrid": 128,
@@ -6143,7 +6143,7 @@
       }
     },
     "enemy_dragon_lord": {
-      "source": "assets/portraits/enemy_dragon_lord.png",
+      "source": "docs/art/legacy-portrait-sources/enemy_dragon_lord.png",
       "sourceSha256": "c45ecbc6659aadfa",
       "kind": "legacy",
       "nativeGrid": 128,
@@ -6719,7 +6719,7 @@
       }
     },
     "enemy_entity": {
-      "source": "assets/portraits/enemy_entity.png",
+      "source": "docs/art/legacy-portrait-sources/enemy_entity.png",
       "sourceSha256": "4ce8d52b464cdee8",
       "kind": "legacy",
       "nativeGrid": 128,
@@ -9142,7 +9142,7 @@
       }
     },
     "enemy_hollowed": {
-      "source": "assets/portraits/enemy_hollowed.png",
+      "source": "docs/art/legacy-portrait-sources/enemy_hollowed.png",
       "sourceSha256": "ded6e162d9087534",
       "kind": "legacy",
       "nativeGrid": 128,
@@ -9720,7 +9720,7 @@
       }
     },
     "enemy_iron_guardian": {
-      "source": "assets/portraits/enemy_iron_guardian.png",
+      "source": "docs/art/legacy-portrait-sources/enemy_iron_guardian.png",
       "sourceSha256": "02912427d74b6200",
       "kind": "legacy",
       "nativeGrid": 128,
@@ -11685,7 +11685,7 @@
       }
     },
     "enemy_necromancer": {
-      "source": "assets/portraits/enemy_necromancer.png",
+      "source": "docs/art/legacy-portrait-sources/enemy_necromancer.png",
       "sourceSha256": "b8605475c63b1a09",
       "kind": "legacy",
       "nativeGrid": 128,
@@ -12726,7 +12726,7 @@
       }
     },
     "enemy_revenant": {
-      "source": "assets/portraits/enemy_revenant.png",
+      "source": "docs/art/legacy-portrait-sources/enemy_revenant.png",
       "sourceSha256": "f52734949302e326",
       "kind": "legacy",
       "nativeGrid": 128,
@@ -13304,7 +13304,7 @@
       }
     },
     "enemy_skeleton": {
-      "source": "assets/portraits/enemy_skeleton.png",
+      "source": "docs/art/legacy-portrait-sources/enemy_skeleton.png",
       "sourceSha256": "ef53b650672769de",
       "kind": "legacy",
       "nativeGrid": 128,
@@ -17588,7 +17588,7 @@
       }
     },
     "enemy_zombie": {
-      "source": "assets/portraits/enemy_zombie.png",
+      "source": "docs/art/legacy-portrait-sources/enemy_zombie.png",
       "sourceSha256": "4d7088866351b6d9",
       "kind": "legacy",
       "nativeGrid": 128,
@@ -31007,7 +31007,7 @@
       }
     },
     "generic_merchant": {
-      "source": "assets/portraits/generic_merchant.png",
+      "source": "docs/art/legacy-portrait-sources/generic_merchant.png",
       "sourceSha256": "21ee3ab8f3a9adc9",
       "kind": "legacy",
       "nativeGrid": 128,

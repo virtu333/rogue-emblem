@@ -16,6 +16,6 @@ for dialogue busts and ceremony cut-ins (board Decision 7):
 `legacy_before_after.png`: legacy 128px portraits; the pass unifies rendering but not design —
 outliers need new references to trace.
 
-Run: `python3 pc98_prototype.py public/assets/portraits/rebuilt lord_edric lord_sera`
+Run: `python3 pc98_prototype.py docs/art/rebuilt-portrait-sources lord_edric lord_sera`
 (needs Pillow, numpy, scipy). A production version would live in `tools/art/` (Node + sharp)
 and bake into the portrait pipeline.

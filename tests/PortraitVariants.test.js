@@ -23,7 +23,6 @@ import {
   isVariantPortrait,
   portraitCanvasFrame,
   portraitIdForUnit,
-  setPortraitArtMode,
   variantDefaultId,
   variantTextureKey,
 } from '../src/ui/portraitArt.js';
@@ -55,7 +54,6 @@ function forbidRandom() {
 
 afterEach(() => {
   vi.restoreAllMocks();
-  setPortraitArtMode(null);
 });
 
 describe('variant table', () => {

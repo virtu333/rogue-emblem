@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // A class added after the legacy portrait set has no 128 px base portraits
-// (assets/portraits/generic_<class>.png, enemy_<class>.png). The PC-98 build treats those
+// (docs/art/legacy-portrait-sources/generic_<class>.png, enemy_<class>.png). The PC-98 build treats those
 // files as a class's default ids, and plan.mjs remasters them (the line's first person
 // and the enemy's face a), so a new class gets a pair drawn here in the legacy style from
 // two legacy portraits and the class's reviewed map-sprite sheet (its costume).
@@ -9,7 +9,7 @@
 //   node tools/art/portrait-variants/gen-legacy-base.mjs --class Soldier --choose player:1,enemy:2
 //
 // Raw takes go to References/portrait-variants/legacy-base/ (gitignored); --choose writes
-// the 128 px portraits into assets/portraits/ and records the prompts in legacy-base.json.
+// the 128 px portraits into docs/art/legacy-portrait-sources/ and records the prompts in legacy-base.json.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { generateAll, MODELS } from '../gen/geminiImage.mjs';
@@ -40,14 +40,18 @@ function jobsFor(className) {
     player: {
       prompt: `${STYLE} The character: a ${className}, ${first.look}. Outfit: ${costume}. The third reference image is the class's map sprite: follow its costume (left figure), in blue.`,
       refs: [
-        'assets/portraits/generic_mercenary.png',
-        'assets/portraits/generic_cavalier.png',
+        'docs/art/legacy-portrait-sources/generic_mercenary.png',
+        'docs/art/legacy-portrait-sources/generic_cavalier.png',
         sheet,
       ],
     },
     enemy: {
       prompt: `${STYLE} The character: an enemy ${className} of the Empire, an ordinary grim levy soldier (not a monster, no glowing eyes), face half shadowed by the helmet brim. Outfit: ${costume}, recoloured for the Empire's army: iron grey and crimson cloth. The third reference image is the class's map sprite: follow the enemy's costume (right figure).`,
-      refs: ['assets/portraits/enemy_fighter.png', 'assets/portraits/enemy_mercenary.png', sheet],
+      refs: [
+        'docs/art/legacy-portrait-sources/enemy_fighter.png',
+        'docs/art/legacy-portrait-sources/enemy_mercenary.png',
+        sheet,
+      ],
     },
   };
 }
@@ -69,9 +73,9 @@ if (choose) {
     await sharp(raw)
       .resize(128, 128, { kernel: 'lanczos3' })
       .png()
-      .toFile(`assets/portraits/${id}.png`);
+      .toFile(`docs/art/legacy-portrait-sources/${id}.png`);
     record[id] = { ...jobs[side], take: Number(take), generator: 'gen-legacy-base.mjs' };
-    console.log(`${raw} -> assets/portraits/${id}.png`);
+    console.log(`${raw} -> docs/art/legacy-portrait-sources/${id}.png`);
   }
   writeFileSync(RECORD, `${JSON.stringify(record, null, 2)}\n`);
 } else {

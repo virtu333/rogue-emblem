@@ -44,7 +44,7 @@ import { crestElement } from './crestArt.js';
 import { voiceContext } from '../engine/UnitVoice.js';
 import { projectedSpriteUnit, spriteElement, unitSpriteImage } from './growthSprites.js';
 import { skillGlyph, weaponGlyph } from './growthGlyphs.js';
-import { pc98FigureUrl, pc98PlateUrl, portraitFaction, portraitIdForUnit, usePc98 } from './portraitArt.js'; // prettier-ignore
+import { pc98FigureUrl, pc98PlateUrl, portraitFaction, portraitIdForUnit } from './portraitArt.js'; // prettier-ignore
 
 const ms = (value) => `${Math.max(0, Math.round(value))}ms`;
 
@@ -861,7 +861,7 @@ export function growthCeremonies(scene) {
 function portraitImage(scene, unit, className) {
   const portrait = ceremonyPortrait(scene, unit);
   if (!portrait?.src) return null;
-  const img = el('img', `${className}${portrait.pc98 ? ' pc98-portrait' : ''}${portrait.rebuilt ? '' : ' is-legacy'}`); // prettier-ignore
+  const img = el('img', `${className} pc98-portrait`);
   img.src = portrait.src;
   img.alt = '';
   img.decoding = 'async';
@@ -980,21 +980,18 @@ export function buildRite(scene, { unit, before, content, quote = null }) {
 
 function levelPortrait(scene, unit, layer) {
   // PC-98 figure over its plate at an integer scale of the 96 dialogue size.
-  if (usePc98()) {
-    const id = portraitIdForUnit(unit, scene?.gameData || {});
-    if (!id) return null;
-    const k = Number(layer?.root?.style?.getPropertyValue?.('--ce-px')) || 1;
-    const size = k >= 2 ? 192 : 96;
-    const img = el('img', 'gr-level-portrait pc98-portrait has-plate');
-    img.src = pc98FigureUrl(id, size);
-    img.style.setProperty('--pc98-plate', `url("${pc98PlateUrl(portraitFaction(unit, id), size)}")`); // prettier-ignore
-    img.alt = '';
-    img.decoding = 'async';
-    img.draggable = false;
-    img.addEventListener('error', () => img.remove(), { once: true });
-    return img;
-  }
-  return portraitImage(scene, unit, 'gr-level-portrait');
+  const id = portraitIdForUnit(unit, scene?.gameData || {});
+  if (!id) return null;
+  const k = Number(layer?.root?.style?.getPropertyValue?.('--ce-px')) || 1;
+  const size = k >= 2 ? 192 : 96;
+  const img = el('img', 'gr-level-portrait pc98-portrait has-plate');
+  img.src = pc98FigureUrl(id, size);
+  img.style.setProperty('--pc98-plate', `url("${pc98PlateUrl(portraitFaction(unit, id), size)}")`); // prettier-ignore
+  img.alt = '';
+  img.decoding = 'async';
+  img.draggable = false;
+  img.addEventListener('error', () => img.remove(), { once: true });
+  return img;
 }
 
 export function buildLevelCard(scene, unit, content, layer = null, { reroll = false } = {}) {

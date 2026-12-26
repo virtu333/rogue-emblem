@@ -69,7 +69,6 @@
   object-fit: contain;
   image-rendering: pixelated;
 }
-.mr-hero-figure .mr-portrait.is-classic,
 .mr-hero-figure img.mr-portrait:not(.pc98-portrait) {
   object-fit: cover;
 }
