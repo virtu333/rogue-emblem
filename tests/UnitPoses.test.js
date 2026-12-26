@@ -7,6 +7,7 @@ import {
   loadUnitPoses,
   poseFrame,
   poseKind,
+  posePoint,
   releaseUnitPoses,
   warmUnitPoses,
 } from '../src/ui/unitPoses.js';
@@ -85,6 +86,31 @@ describe('unit poses', () => {
       expect(tex.source[1].filter).toBe(filter);
       stop();
     }
+  });
+
+  it("knows where a blade's point is in a pose it has built, facing either way", async () => {
+    await loadUnitPoses();
+    const { graphic } = unitOf(await texture('lord_edric'));
+    Object.assign(graphic, { originX: 0.5, originY: 0.5, scaleX: 0.5, scaleY: 0.5 });
+    graphic.frame = graphic.texture.get('idle0');
+    expect(posePoint(graphic, 'side', 'cock')).toBeNull(); // not built yet
+
+    // Drawn back, the point is what reaches furthest to the left of anything in the picture.
+    const frame = graphic.texture.get(poseFrame(graphic, 'side', 'cock'));
+    const at = [...cellOf(frame).entries()]
+      .filter(([, color]) => color >>> 24)
+      .map(([i]) => [i % frame.realWidth, Math.floor(i / frame.realWidth)])
+      .reduce((far, one) => (one[0] < far[0] ? one : far));
+    const point = posePoint(graphic, 'side', 'cock');
+    expect(Math.abs(point.x - (at[0] - 64) / 2)).toBeLessThan(4);
+    expect(Math.abs(point.y - (at[1] - 64) / 2)).toBeLessThan(4);
+    graphic.flipX = true;
+    expect(posePoint(graphic, 'side', 'cock')).toEqual({ x: -point.x, y: point.y });
+
+    const mage = unitOf(await texture('mage-mage_a')).graphic;
+    mage.frame = mage.texture.get('idle0');
+    poseFrame(mage, 'side', 'cock');
+    expect(posePoint(mage, 'side', 'cock')).toBeNull(); // a spell comes from the hand
   });
 
   it('gives a kind with one way to strike the same poses in every direction', async () => {

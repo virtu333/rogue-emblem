@@ -26,7 +26,7 @@ const WARM_SETS = ['side', 'body'];
 
 let engine = null;
 let loading = null;
-const records = new Map(); // texture -> { texture, sets: Map(set -> built | null), sources }
+const records = new Map(); // texture -> { texture, sets: Map(set -> built | null), points, sources }
 let warming = null; // { texture, set, steps }
 
 /** Load the rig engine and its data (once). Resolves to whether poses can be built. */
@@ -138,6 +138,7 @@ function* buildSet(record, set) {
     return true;
   }
   yield;
+  const kind = poseKind(record);
   const pictures = [];
   const marks = {};
   const keep = (name, img) => {
@@ -150,6 +151,9 @@ function* buildSet(record, set) {
     keep(`pose-${set}-${name}`, drawn.img);
     yield;
     if (set !== 'body') keep(`smear-${set}-${name}`, sprite.smear(name, marks));
+    // An arrow or a spell leaves from the hand; anything else strikes with its far end.
+    const at = ['bow', 'tome'].includes(kind) ? drawn.weapon?.grip : drawn.weapon?.tip;
+    if (at) record.points.set(`${set}-${name}`, at);
     yield;
   }
   record.sets.set(set, pictures.length && addFrames(record, pictures) ? set : null);
@@ -159,7 +163,7 @@ function* buildSet(record, set) {
 function recordOf(texture) {
   let record = records.get(texture);
   if (!record) {
-    record = { texture, sets: new Map(), sources: [], frames: [] };
+    record = { texture, sets: new Map(), points: new Map(), sources: [], frames: [] };
     records.set(texture, record);
   }
   return record;
@@ -202,6 +206,19 @@ export function poseFrame(graphic, set, name, { kind = 'pose', ready = false } =
   const real = record.sets.get(set);
   const frame = real && `${kind}-${real}-${name}`;
   return frame && graphic.texture.has(frame) ? frame : null;
+}
+
+/**
+ * Where the weapon's point is in a pose already built (the hand on a bow or a book), from the
+ * sprite's own position and as it faces now. Null for a pose or a body without one.
+ */
+export function posePoint(graphic, set, name) {
+  const record = posable(graphic) && records.get(graphic.texture);
+  const at = record && record.points.get(`${record.sets.get(set)}-${name}`);
+  if (!at) return null;
+  const { frame, originX = 0.5, originY = 0.5, scaleX, scaleY, flipX } = graphic;
+  const x = (at[0] - originX * frame.realWidth) * scaleX;
+  return { x: flipX ? -x : x, y: (at[1] - originY * frame.realHeight) * scaleY };
 }
 
 /** How a sprite's body strikes ('sword', 'staff', 'tome' ...), or null while unknown. */
