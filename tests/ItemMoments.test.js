@@ -11,6 +11,7 @@ import {
   vignetteUrl,
   blessingCardUrl,
   hasBlessingPainting,
+  rungSkyUrl,
   prefersStill,
 } from '../src/ui/itemMoments.js';
 import {
@@ -22,71 +23,23 @@ import {
   REVEAL_STAGGER_MS,
 } from '../src/ui/rewardReveal.js';
 import { decodePng } from '../tools/art/icons/lib/png.mjs';
+import { SHAPES, paintRung } from '../tools/art/rungs/paint.mjs';
+import { DIFFICULTY_IDS } from '../src/engine/DifficultyEngine.js';
 import { loadGameData } from './testData.js';
 
 const data = loadGameData();
 
 // Blessings that wait for a card painting (the card wears the plain medallion meanwhile; art
 // never gates play). A new blessing goes on this list until its painting ships and comes off it
-// in the commit that ships the painting: Slow Fuse, Gambler's Toss, Bloodless Art, Phalanx Rite and
-// Duelist's Creed (blessings v3, PR B), the four earned blessings (PR C), the rest of §5 (PR D4)
-// the six earned blessings of PR D1 and the five of PR D2.
+// in the commit that ships the painting. These six are the retired "(old)" cards (weight 0, never
+// offered again), so they keep the medallion.
 const PAINTING_PENDING = [
-  'slow_fuse',
-  'gamblers_toss',
-  'bloodless_art',
-  'phalanx_rite',
-  'duelists_creed',
-  'unbroken_banner',
-  'second_dawn',
   'ember_lantern',
   'captains_whistle',
-  'late_bloom',
-  'dawn_tithe',
-  'lone_banner',
-  'cavaliers_hour',
-  'saints_reserve',
-  'cutpurses_luck',
-  'open_roll',
-  'watchers_grace',
-  'patient_dawn',
-  'twin_chapel',
-  'omen_reader',
-  'lottery_loot',
   'standard_of_the_sun',
-  'hollow_hourglass',
   'chronicle',
-  'tithe_box',
-  'lantern_of_the_road',
-  'crest_of_the_road',
-  'saints_reliquary',
-  'mercenary_ledger',
-  'smiths_covenant',
-  'thiefs_lantern',
-  'seers_eye',
-  'darkened_dawn',
-  'blood_covenant',
   'kingmakers_oath',
   'hollow_sun_favor',
-  'chronicle_ii',
-  'kingmakers_oath_ii',
-  'hollow_sun_favor_ii',
-  'forced_march',
-  'bulwark',
-  'way_of_the_art',
-  'gamblers_edge',
-  'the_chosen_few',
-  'the_levy',
-  'stone_vow',
-  'collectors_eye',
-  'featherweight',
-  'reckless_edge',
-  'shield_wall',
-  // Wave 2: Standard of the Sun with its cost, Oathbound Steel, Siegebreaker, Smith's Exile.
-  'standard_of_the_sun_ii',
-  'oathbound_steel',
-  'siegebreaker',
-  'smiths_exile',
 ];
 const paintedBlessings = data.blessings.blessings.filter((b) => !PAINTING_PENDING.includes(b.id));
 
@@ -109,6 +62,47 @@ describe('moment art coverage and budget', () => {
     expect([...SERVICE_VIGNETTES].sort()).toEqual(
       ['arena', 'caravan', 'church', 'forge', 'ruins', 'shop'].sort(),
     );
+  });
+
+  it('every gift with a catch has a card painting of its own', () => {
+    for (const gift of data.blessings.gifts.list) {
+      expect(blessingCardUrl(gift.id), gift.id).toMatch(
+        new RegExp(`moments/cards/${gift.id}\\.png\\?v=`),
+      );
+    }
+  });
+
+  it('every rung of the ladder has a sky in both shapes, and no two are the same picture', () => {
+    const hashes = [];
+    for (const id of DIFFICULTY_IDS)
+      for (const shape of ['tall', 'wide']) {
+        expect(rungSkyUrl(id, shape)).toMatch(new RegExp(`moments/rungs/${id}-${shape}\\.png`));
+        const file = fs.readFileSync(`assets/ui/moments/rungs/${id}-${shape}.png`);
+        expect(fs.readFileSync(`public/assets/ui/moments/rungs/${id}-${shape}.png`)).toEqual(file);
+        expect(file.length).toBeLessThanOrEqual(6 * 1024);
+        hashes.push(manifest.rungs[id][shape]);
+      }
+    expect(new Set(hashes).size).toBe(DIFFICULTY_IDS.length * 2);
+    expect(rungSkyUrl('no_such_rung')).toBeNull();
+  });
+
+  it('the dark covers more of the sun on every rung', () => {
+    const lit = DIFFICULTY_IDS.map((id) => {
+      const { sun, r } = SHAPES.tall;
+      const { px, w } = paintRung(id);
+      let bright = 0;
+      for (let y = -r; y <= r; y++)
+        for (let x = -r; x <= r; x++) {
+          if (Math.hypot(x, y) > r - 1) continue;
+          const c = px[(sun[1] + y) * w + sun[0] + x];
+          if ((c & 255) + ((c >> 8) & 255) + ((c >> 16) & 255) > 330) bright++;
+        }
+      return bright;
+    });
+    expect(lit[0]).toBeGreaterThan(lit[1]);
+    expect(lit[1]).toBeGreaterThan(lit[2]);
+    expect(lit[2]).toBeGreaterThan(lit[3]);
+    expect(lit[3]).toBe(0);
   });
 
   it('paintings ship at display size as small palette PNGs (lazy, never at boot)', () => {

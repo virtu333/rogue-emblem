@@ -1306,13 +1306,28 @@ export function vial({ liquid = 'verdigris', glass = 'sky', cork = 'wood', shape
       sep: true,
       spec: 1,
     });
-    parts.push({
-      shape: glyphShape('cross', 16, 18.5),
-      mat: liquid,
-      shade: 'flat',
-      level: 3,
-      sep: true,
-    });
+    // A healing sprig, three leaves on a stem: never a cross (the red one is a protected emblem).
+    for (const [deg, len] of [
+      [-152, 8.5],
+      [-28, 8.5],
+      [-90, 9],
+    ]) {
+      const leaf = frame([16, 23.2], deg);
+      parts.push({
+        shape: poly(
+          leaf.pts([
+            [0, 0],
+            [len * 0.4, -2.3],
+            [len, 0],
+            [len * 0.4, 2.3],
+          ]),
+        ),
+        mat: liquid,
+        shade: 'flat',
+        level: deg === -90 ? 3 : 2,
+        sep: true,
+      });
+    }
   } else {
     parts.push({
       shape: poly([

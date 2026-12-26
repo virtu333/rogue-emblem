@@ -26,7 +26,7 @@ export const SCENE =
   `${WORLD} Wide establishing vignette of a place, no people facing the viewer, the subject in the ` +
   'right half with darker, quieter space on the left for menu text, strong depth, one warm focal light.';
 
-/** Blessing card subjects, by blessing id (all 23). */
+/** Blessing card subjects, by blessing or start gift id. */
 export const CARDS = {
   steady_hands:
     "an archer's gloved hands drawing a bowstring, the arrow perfectly steady, over a still shrine pool that mirrors the eclipse sun",
@@ -74,6 +74,115 @@ export const CARDS = {
     "a hidden stone niche stacked with rolled scrolls sealed in ember wax, a seer's hand drawing one out",
   focused_curriculum:
     'a wooden practice sword and a quill laid across a training-hall floor whose boards are worn smooth in one repeated footwork pattern, dawn light',
+  // The second set (December 2026, MiniMax image-01, tools/art/moments/generateMinimax.mjs):
+  // the shrine cards that had none, then every earned blessing.
+  slow_fuse:
+    'a long coiled fuse smouldering across frosty flagstones, one bright orange spark creeping along it toward a small sealed clay firepot, thin smoke curling up in the cold',
+  gamblers_toss:
+    'a single gold coin caught spinning high in the air above two offering bowls on a stone shrine step, one bowl heaped with gold, the other nearly empty',
+  bloodless_art:
+    'an open book of sword forms on a stone lectern, a dry white quill resting across clean pale pages, a single red drop drying on the stone beside it, candlelight',
+  phalanx_rite:
+    'five round bronze shields overlapped edge to edge like roof tiles in a tight wall, spear points rising above them, seen from the front, low ember light on the rims',
+  duelists_creed:
+    'one lone duelist seen from behind, standing in an empty ring of raked sand with a slender rapier lowered, a single bronze bell hanging above',
+  late_bloom:
+    'an ancient bare black tree on a small hill, one single branch in full golden blossom, its long pale roots reaching deep down through the dark earth to a hidden pool of water',
+  dawn_tithe:
+    'a stone sundial at first light, gold coins stacked neatly along the edge of its long shadow, a thin line of golden dawn on the horizon behind it',
+  lone_banner:
+    'one tiny weary soldier climbing a bare ridge alone, carrying a huge tattered crimson banner on a tall pole over the shoulder, vast empty dusk sky',
+  cavaliers_hour:
+    'a lone armoured rider on a galloping black warhorse in side silhouette, lance level, crimson cloak streaming, dust and sparks at the hooves, low gold horizon',
+  saints_reserve:
+    "a tall carved wooden healer's staff topped with a glowing green gem, standing upright in the centre on a stone altar step, one last lit gold candle beside it among many burnt-out black candle stubs",
+  cutpurses_luck:
+    'a gloved hand lifting a fat leather purse by its cut cord, a small curved knife in the other hand, gold coins slipping out and falling through lantern light',
+  open_roll:
+    'a blank parchment roll spread across a clean bare wooden camp table, one steel helmet with a blue plume standing at its left end and one bronze helmet with a red plume at its right end, a single candle between them, nothing else on the table',
+  watchers_grace:
+    'a tall stone watchtower alone on a dark hill at night, one bright gold lantern burning in its top window, its beam falling across a sleeping camp of small tents',
+  patient_dawn:
+    'a small monk seen from behind sitting still on a flat rock above a calm sea, an unlit lantern beside him, a slow pale gold dawn just beginning at the horizon',
+  twin_chapel:
+    'two small stone altars side by side beneath one shared arched roof, one lit with gold candles, the other lit with blue-violet candles, a worn floor between them',
+  omen_reader:
+    'old wrinkled hands holding a shallow bronze bowl of grey ash, ember-red sparks inside it tracing a ring like an eclipse, thin smoke rising in the dusk',
+  lottery_loot:
+    'an open iron-bound treasure chest standing alone on a clean marble floor, brilliant gold light pouring up out of it, a single golden ticket of folded paper floating in the light above it, a jewelled sword hilt and a crown inside',
+  unbroken_banner:
+    'a torn war banner stitched together from many patches of different coloured cloth, still standing upright on a broken battlefield among fallen spears, wind pulling at it',
+  second_dawn:
+    'two suns over a wide dark sea, a pale fading one high above and a brilliant golden one rising again at the horizon, a tiny kneeling pilgrim on the shore',
+  hollow_hourglass:
+    'a tall black iron hourglass standing on a dusty road, its glowing golden sand streaming upward from the lower bulb to the upper bulb',
+  tithe_box:
+    'a heavy old wooden offering box bound in iron with a coin slot, overflowing with gold coins at the foot of a chapel pillar, candles burning around it',
+  lantern_of_the_road:
+    'a single old iron lantern with a bright gold flame hanging from a short crooked wooden post beside a forest crossroads at night, a wide warm circle of light pushing back thick violet fog, no wires, no cables, no other posts',
+  crest_of_the_road:
+    'a round bronze medallion engraved with a winding footpath leading to a rising sun, pinned on the breast of a worn dark blue wool travelling cloak, close view, warm lantern light',
+  saints_reliquary:
+    'an ornate silver reliquary casket with a crystal window, a soft green-gold glow shining from inside, set on dark velvet on a stone altar',
+  mercenary_ledger:
+    'a thick battered leather ledger lying closed on a sand-strewn arena bench, a dagger stabbed upright through its cover, scattered coins, torchlight',
+  smiths_covenant:
+    'two hands clasped in a firm oath above a glowing anvil, one the bare scarred hand of a smith, the other in a steel gauntlet, a shining flawless sword lying on the anvil below, sparks',
+  thiefs_lantern:
+    "a hooded thief in black silhouette holding up a small shuttered iron lantern, one narrow cone of gold light escaping it and falling on a fat coin purse hanging from a rich merchant's belt, night alley",
+  seers_eye:
+    'a large glass eye with a glowing violet iris resting on a black cloth on a tripod stand, mist swirling around it, tiny dark soldiers reflected in the glass',
+  darkened_dawn:
+    'a black sun with a burning crimson corona rising over a ruined city skyline where dawn should be, long black shadows reaching across the red plain, birds scattering',
+  blood_covenant:
+    'a circle of armoured hands reaching in over a dark stone table around one parchment, each palm marked with a red cut, a dish of dark red ink in the middle',
+  chronicle_ii:
+    'a huge open chronicle on a stone desk whose blank pages rise and turn into a winding road, a tiny young soldier with a pack walking up it into gold light',
+  kingmakers_oath_ii:
+    "an old priest's hands lowering a plain golden crown toward a kneeling knight with bowed head seen from behind, a candlelit stone altar beyond",
+  hollow_sun_favor_ii:
+    "gold coins raining down out of a black eclipse sun with a thin gold corona into two cupped open hands, dark wolves' eyes glinting in the shadow below",
+  forced_march:
+    'a long column of tired soldiers seen from behind, small dark silhouettes with spears and packs, marching over a hill road at dusk past a cold unlit campfire',
+  bulwark:
+    'a gigantic knight in immensely thick layered dark steel plate armour seen from the front, helmet lowered, planted behind a massive tower shield bristling with broken arrows',
+  way_of_the_art:
+    'a lone swordmaster in profile in a wide low stance, one flowing ribbon of gold light tracing the curved path of the blade through the dark around the body',
+  gamblers_edge:
+    'one huge six-sided cube die of carved ivory with round black pips, balanced on one corner in the exact centre of a dark wooden tavern table, scattered gold coins, one candle, violet shadow',
+  the_chosen_few:
+    'three splendid knights in shining silver armour standing together on a stone stair in bright gold light, a crowd of dim grey soldiers left in shadow behind them',
+  the_levy:
+    'a ragged crowd of medieval peasants in silhouette climbing over the crest of a bare grassy hill at sunset, holding up pitchforks, scythes and long crude wooden spears against a burning orange sky, open country only',
+  stone_vow:
+    'an armoured gauntlet laid flat, palm down, on a great mossy foundation stone at the foot of a castle wall, one candle burning on the stone beside it',
+  collectors_eye:
+    "a brass jeweller's loupe held in fine pale-gloved fingers over a glowing red gemstone on black velvet, the gem huge and brilliant through the lens",
+  featherweight:
+    'a slender pale silver sword floating weightless above still dark water, balanced on a single drifting white feather, faint ripples below',
+  reckless_edge:
+    'a bare silver longsword plunging through a storm of orange sparks, its round shield split in two on the ground below, nobody holding it',
+  shield_wall:
+    'a front row of armoured soldiers standing shoulder to shoulder, big round overlapping steel shields locked rim over rim, helmets and spears showing above them, seen straight from the front, arrows bouncing off',
+  standard_of_the_sun_ii:
+    'a huge square silk war banner filling the centre, a great golden sun with rays embroidered on its dark crimson cloth, glowing with its own light, held up on a dark hilltop above a ring of small soldiers',
+  oathbound_steel:
+    'a longsword gripped in an armoured fist, the hand bound to the hilt by a wrapped iron chain and a red ribbon with a wax seal, blade pointing up',
+  siegebreaker:
+    'a tall wooden trebuchet in silhouette, its long arm flung up at the end of its throw, a single burning boulder arcing through the dusk sky toward a distant castle wall that is breaking apart',
+  smiths_exile:
+    'a lone exiled smith seen from behind walking down an empty snowy road at dusk with a heavy anvil strapped on the back, hammer in hand, trailing glowing embers in the footprints',
+  // Start gifts, by gift id (data/blessings.json `gifts`; Armory Stash shares the card above).
+  sealed_reliquary:
+    'a small ornate silver casket, firmly closed and bound with a crossed crimson ribbon, one round red wax seal medallion pressed on the front where the ribbons meet, a thin line of gold light escaping under the lid',
+  fallen_hoard:
+    "a fallen knight's empty dented helmet and gauntlet lying in grass beside a spilled purse of rings and jewels, tiny torches of riders approaching on the dark hill behind",
+  strangers_scroll:
+    'three rolled scrolls tied with red cord lying on a wet doorstep in lantern light, a hooded stranger leaning on a crutch walking away into the rain',
+  marked_blade:
+    'a gleaming silver longsword lying across dark cloth, a crimson handprint-shaped stain wrapped around the base of its blade, a black wax seal beside it, cold light',
+  pilgrims_wager:
+    'close view of an open weathered hand tossing one large shining gold coin up into the air, behind it a road forking in two at dusk, one branch lit warm gold, the other vanishing into black shadow',
 };
 
 /** Service vignettes (six places). */

@@ -581,8 +581,7 @@
       "approved": true,
       "source": "remedy-flash-t1",
       "model": "gemini-3.1-flash-image",
-      "hash": "33f5ed5966c331ef",
-      "note": "Re-prompted twice: striped tins were palette artefacts."
+      "hash": "5d65ce36af4391a7"
     },
     "power-ring": {
       "approved": true,
@@ -868,6 +867,228 @@
       "source": "gold-flash-t1",
       "model": "gemini-3.1-flash-image",
       "hash": "1619e6009978c835"
+    },
+    "godsend": {
+      "approved": true,
+      "source": "godsend-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "c8bf0c9c6bd4ebf6"
+    },
+    "windward": {
+      "approved": true,
+      "source": "windward-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "b21080974b897617"
+    },
+    "holdfast": {
+      "approved": true,
+      "source": "holdfast-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "d3eb1fc053f85321"
+    },
+    "endgame": {
+      "approved": true,
+      "source": "endgame-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "ed008569bcf8ea35"
+    },
+    "threadlight": {
+      "approved": true,
+      "source": "threadlight-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "6bd0fa0bdec893de"
+    },
+    "last-watch": {
+      "approved": true,
+      "source": "last-watch-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "6e1c47536d48bf89"
+    },
+    "prodding-spear": {
+      "approved": true,
+      "source": "prodding-spear-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "316d416ad81e417d"
+    },
+    "parrying-blade": {
+      "approved": true,
+      "source": "parrying-blade-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "fc4006a254047fb2"
+    },
+    "rooks-bow": {
+      "approved": true,
+      "source": "rooks-bow-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "127109dc0947337a"
+    },
+    "pilgrims-lamp": {
+      "approved": true,
+      "source": "pilgrims-lamp-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "98b2a1859339a85e"
+    },
+    "tollkeepers-knife": {
+      "approved": true,
+      "source": "tollkeepers-knife-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "979e4a5f4f76df8c"
+    },
+    "thornwood-bow": {
+      "approved": true,
+      "source": "thornwood-bow-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "62b08bbd4bfc564e"
+    },
+    "haulhook": {
+      "approved": true,
+      "source": "haulhook-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "07d3dfa0665b3ba8"
+    },
+    "phalanx-pike": {
+      "approved": true,
+      "source": "phalanx-pike-flash-t2",
+      "model": "gemini-3.1-flash-image",
+      "hash": "bb4adc538824c56d"
+    },
+    "mirrorglass": {
+      "approved": true,
+      "source": "mirrorglass-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "e610d00343b020f5"
+    },
+    "cinderstring": {
+      "approved": true,
+      "source": "cinderstring-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "e3d9d8048c386be9"
+    },
+    "treatybreaker": {
+      "approved": true,
+      "source": "treatybreaker-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "754581963fdf37ae"
+    },
+    "unrelieved-line": {
+      "approved": true,
+      "source": "unrelieved-line-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "793fa9bfc4f3982b"
+    },
+    "the-middle-pages": {
+      "approved": true,
+      "source": "the-middle-pages-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "548272d09ef8f899"
+    },
+    "sealed-orders": {
+      "approved": true,
+      "source": "sealed-orders-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "c3d49884077550e9"
+    },
+    "proof-of-the-halls": {
+      "approved": true,
+      "source": "proof-of-the-halls-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "ce66751e32931b62"
+    },
+    "second-push": {
+      "approved": true,
+      "source": "second-push-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "bfe85bafe946248f"
+    },
+    "holder-of-the-breach": {
+      "approved": true,
+      "source": "holder-of-the-breach-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "b88a0c99d88926a6"
+    },
+    "frightened-acclaim": {
+      "approved": true,
+      "source": "frightened-acclaim-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "ba803446c6f72117"
+    },
+    "futuresold": {
+      "approved": true,
+      "source": "futuresold-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "9010c67aa5995c63"
+    },
+    "tallyblade": {
+      "approved": true,
+      "source": "tallyblade-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "a845d999df17de1a"
+    },
+    "gorgemaw": {
+      "approved": true,
+      "source": "gorgemaw-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "5e8af48046a09b98"
+    },
+    "hollowsong": {
+      "approved": true,
+      "source": "hollowsong-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "829bf238f04dd09f"
+    },
+    "wakelight": {
+      "approved": true,
+      "source": "wakelight-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "f6c3168976aed39e"
+    },
+    "daybreak": {
+      "approved": true,
+      "source": "daybreak-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "eb6d79c5f71c5b91"
+    },
+    "gemini-ring": {
+      "approved": true,
+      "source": "gemini-ring-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "7b9a4028cdf29da7"
+    },
+    "wardens-buckler": {
+      "approved": true,
+      "source": "wardens-buckler-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "42c87d91f1443db8"
+    },
+    "briar-cloak": {
+      "approved": true,
+      "source": "briar-cloak-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "65095a022d0775d2"
+    },
+    "anchor-stone": {
+      "approved": true,
+      "source": "anchor-stone-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "73562dc174d3e6f5"
+    },
+    "grudge-locket": {
+      "approved": true,
+      "source": "grudge-locket-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "9edc5d2fc7359b94"
+    },
+    "onrush-charm": {
+      "approved": true,
+      "source": "onrush-charm-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "c1afa5a9df38ed16"
+    },
+    "gold-pouch": {
+      "approved": true,
+      "source": "gold-pouch-flash-t1",
+      "model": "gemini-3.1-flash-image",
+      "hash": "3708857b68b11302"
     }
   }
 }

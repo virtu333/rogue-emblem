@@ -135,7 +135,7 @@ export const HERO_SUBJECTS = {
   'mounted-seal': 'an earth-brown wax seal stamped with a silver horseshoe, with ribbons',
   herb: 'a sprig of fresh green medicinal herb',
   remedy:
-    'a small round pewter tin of salve, the lid painted with a small red cross, grey metal all over',
+    'a small round pewter tin of salve with grey metal all over, the lid painted with one large simple green three-leaved herb sprig, no cross and no other emblem anywhere',
   // Accessories
   'power-ring': 'a gold ring set with a round crimson gem',
   'magic-ring': 'a gold ring set with a round violet gem',
@@ -193,6 +193,51 @@ export const HERO_SUBJECTS = {
   'prismatic-stone':
     'a cluster of crystals in six colours (crimson, blue, gold, green, brown, lilac) on a grey stone base',
   gold: 'a small heap of gold coins',
+  // Epic weapons, Daybreak, the lords' own weapons and the newer accessories (December 2026).
+  godsend: `a slender steel lance blessed at a roadside shrine: a clean leaf-shaped steel head on a pale ash shaft, a white prayer ribbon and one small copper coin tied just below the head, ${DIAG}`,
+  windward: `a sky-legion lance cut down short: a slim steel head flanked by two small swept steel wings, a sky-blue wrapped shaft sawn off short, a pale blue pennant streaming from it, ${DIAG}`,
+  holdfast: `a stout steel war axe with a broad straight guard-like head that doubles as a shield edge, thick dark oak haft with heavy iron bands and scratched tally lines, green cloth wrap at the grip, head at the upper right`,
+  endgame: `a worn war-college primer with a steel-grey leather cover, a carved white chess king piece embossed in its centre, brass corners, a torn crimson ribbon bookmark, ${BOOK}`,
+  threadlight: `a small white leather prayer book with a gilded clasp, a single bright golden thread wound around it and trailing off in a glowing loop, ${BOOK}`,
+  'last-watch': `a short sturdy steel-limbed recurve bow for close range, dark violet leather grip, a tiny brass watch bell hanging from the grip, taut pale string, no arrow, shown diagonally`,
+  'prodding-spear': `a drover's long spear with a blunt two-pronged iron goad head, a rough brown ash shaft wrapped in rawhide, a small brass cattle bell tied under the head, ${DIAG}`,
+  'parrying-blade': `a guard's parrying sword, half of it guard: an oversized steel crossguard with two long upswept prongs and a side ring, a short stout blade with notches near the hilt, blue leather grip, ${DIAG}`,
+  'rooks-bow': `a massive heavy longbow with grey stone-coloured limbs whose tips are carved like small square castle towers with battlements, thick iron bands at the grip, taut string, no arrow, shown diagonally`,
+  'pilgrims-lamp': `a small dented bronze pilgrim's hand lamp with a ring handle, a warm steady gold flame burning behind its glass, a scallop shell charm hanging from the handle`,
+  'tollkeepers-knife': `a broad single-edged toll keeper's long knife, plain steel blade with a brass coin set into the pommel and a row of small brass coins riveted along the guard, brown leather grip, ${DIAG}`,
+  'thornwood-bow': `a bow bent from living blackthorn wood, twisting dark brown limbs covered in long thorns with a few small green leaves, taut pale string, no arrow, shown diagonally`,
+  haulhook: `a throwing axe with a cruel barbed hook opposite its steel blade, a long loose iron chain trailing in a loop from the end of its short haft, head at the upper right`,
+  'phalanx-pike': `a stout infantry pike with a thick oak shaft and a broad heavy leaf-shaped steel head, a bronze butt spike, crimson and gold cloth wound around the shaft in two places and a small round bronze shield charm hanging from it, ${DIAG}`,
+  mirrorglass: `a spell book with a round silver mirror set into its dark violet cover, a cold pale reflection in the glass, bright silver page edges and silver corners, ${BOOK}`,
+  cinderstring: `a charred black recurve bow with glowing ember-orange cracks along its limbs, its bowstring a thin bright burning orange line with a few sparks, no arrow, shown diagonally`,
+  treatybreaker: `a broad brutal steel war axe with four round red wax seals fixed along its brown haft, each trailing a short torn white parchment ribbon, a deep chip in the edge, head at the upper right`,
+  'unrelieved-line': `a battered steel lance that has stood nine years: rust-streaked dark iron head with a square lug below it, a faded grey-blue banner strip knotted to a weathered shaft with nine notches, ${DIAG}`,
+  'the-middle-pages': `the torn middle of a grimoire with no covers: a thick block of loose scorched pages bound only by dark cord stitching, orange sparks rising from the edges, blank scribble lines in the margins, seen at a slight three-quarter angle`,
+  'sealed-orders': `a flat black leather dispatch case strapped shut, a violet wax seal with a horse head stamped on its flap, thin violet flame licking from under the flap, seen at a slight three-quarter angle`,
+  'proof-of-the-halls': `an elegant duelling sword with a flawless straight silver blade, an open gilded ring guard shaped like a laurel wreath, a white silk grip and a small white tassel, ${DIAG}`,
+  'second-push': `a cavalry lance with a long flared steel cone and silver vamplate hand guard, spiral crimson stripe on the shaft, a split crimson pennon streaming back, ${DIAG}`,
+  'holder-of-the-breach': `an enormous blunt war axe whose square head is like a slab of castle wall edged with steel, grey stone texture and iron rivets, very thick short iron haft, head at the upper right`,
+  'frightened-acclaim': `a savage double-bladed berserker axe with blood-red edges, dried flowers and torn ribbons thrown by a crowd tied around its black haft, head at the upper right`,
+  futuresold: `an emperor's ornate black and gold sword, the blade glowing pale gold near the hilt and fading to dull cracked grey at its tip as if aged, a small golden hourglass set in the crossguard, ${DIAG}`,
+  tallyblade: `a plain steel longsword with a long row of many small square notches filed all along one edge of its blade, plain iron crossguard, worn brown leather grip, ${DIAG}`,
+  gorgemaw: `a monstrous axe whose steel head is an open beast's mouth with bone-white fangs and red gums, the cutting edge its lower jaw, dark sinewy haft, head at the upper right`,
+  hollowsong: `a black hymn book with a black sun disc ringed by a thin gold corona on its cover, violet-orange fire curling from the page edges, a gold clasp, ${BOOK}`,
+  wakelight: `a slim watchman's prayer book with a deep blue cover and a small round glowing gold lantern window set in the centre of it, soft light rays, brass corners, ${BOOK}`,
+  daybreak: `a radiant legendary longsword, bright pale-gold blade shading to warm orange at its edges, a crossguard shaped like a rising half sun with short rays, ivory grip, ${DIAG}`,
+  'gemini-ring':
+    'two slim gold rings linked together side by side, one set with a small sky-blue gem and the other with a small crimson gem',
+  'wardens-buckler':
+    'a small round dark iron buckler with a castle gate emblem in raised steel at its centre, a deep dent on one side, a bronze rim',
+  'briar-cloak':
+    'a folded dark green travelling cloak woven through with thorny blackthorn briars, a black thorn clasp',
+  'anchor-stone':
+    'a heavy rough grey stone carved into the shape of a small ship anchor, hung on a thick knotted rope cord',
+  'grudge-locket':
+    'an old tarnished silver heart-shaped locket hanging open on a chain, its inside covered in tiny scratch marks, a dull crimson stone at its clasp',
+  'onrush-charm':
+    'a charm made of one long swift crimson-and-gold feather bound to a small gold ring with a streaming red cord',
+  'gold-pouch':
+    'a plump brown leather coin pouch with its drawstring knotted tight, a few gold coins spilling beside it',
 };
 
 export function heroPrompt(id, take = 1) {

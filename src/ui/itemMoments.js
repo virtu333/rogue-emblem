@@ -56,6 +56,25 @@ export function eventVignetteFocus(eventId) {
   return typeof focus === 'string' && /^\d{1,3}%$/.test(focus) ? focus : null;
 }
 
+/** A difficulty banner's sky ('tall' hanging, 'wide' upright), or null for an unknown rung. */
+export function rungSkyUrl(rungId, shape = 'tall') {
+  const v = manifest.rungs?.[rungId]?.[shape];
+  return v ? absolute(`${base()}assets/ui/moments/rungs/${rungId}-${shape}.png?v=${v}`) : null;
+}
+
+/** The sky behind a difficulty banner: the stylesheet shows the shape its layout hangs in. */
+export function rungSky(rungId) {
+  const tall = rungSkyUrl(rungId, 'tall');
+  const wide = rungSkyUrl(rungId, 'wide');
+  if (!tall || !wide) return null;
+  const sky = document.createElement('span');
+  sky.className = 'ch-sky';
+  sky.setAttribute('aria-hidden', 'true');
+  sky.style.setProperty('--ch-sky-tall', `url("${tall}")`);
+  sky.style.setProperty('--ch-sky-wide', `url("${wide}")`);
+  return sky;
+}
+
 /** Reduce motion: the game setting or the OS preference. */
 export function prefersStill(scene) {
   try {

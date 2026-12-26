@@ -25,7 +25,7 @@ Defaults picked while building (not owner calls; change freely):
 - Epic weapons are **never sold** in shops and never handed out by events, gifts or start
   blessings; they can be sold for gold like any weapon.
 - No new icons yet: each borrows an existing cell (`WEAPON_ICON_REUSE`); the atlas is at its
-  360-cell budget. New art is a follow-up.
+  360-cell budget. Each has a large picture of its own (`tools/art/icons/hero/`).
 - "Last Ember" was already a trait, so that bow is **Cinderstring**. Rook's Bow reads "the
   wielder hasn't moved this turn" (Hold the Line's rule): "the foe hasn't moved" is true of
   every foe on the player phase. Thornwood Bow's forest bonus is Hit and Might (a range change

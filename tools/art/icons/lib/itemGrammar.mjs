@@ -322,7 +322,7 @@ export function consumableSpec(c) {
     case 'cure':
       return D.herb();
     case 'cureHeal':
-      return D.vial({ shape: 'tin', glass: 'silver', cork: 'silverFit', liquid: 'blood' });
+      return D.vial({ shape: 'tin', glass: 'silver', cork: 'silverFit', liquid: 'leaf' });
     case 'gold': // Gold Pouch
       return D.pouch({ cloth: 'wood', tie: 'gilt', sparkle: 'gilt' });
     default:
@@ -672,8 +672,8 @@ export const WEAPON_ICON_REUSE = Object.freeze({
   'Ironfall Maul': 'hammer',
   "Hunter's Focus Scroll": 'pinning-shot-scroll',
   'Toppling Blow Scroll': 'lunge-scroll',
-  // Epic weapons (docs/specs/epic-weapons.md) and the relic Daybreak: borrowed pictures until
-  // they get art of their own; an Epic weapon wears the Rare rim (catalog.mjs weaponRim).
+  // Epic weapons (docs/specs/epic-weapons.md) and the relic Daybreak: their large picture is
+  // their own (hero/), this small icon is borrowed; an Epic weapon wears the Rare rim (catalog.mjs weaponRim).
   'Prodding Spear': 'short-spear',
   'Parrying Blade': 'jian',
   "Rook's Bow": 'recurve-bow',

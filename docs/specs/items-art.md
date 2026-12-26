@@ -66,12 +66,12 @@ Captures and the as-built tour: [`art-direction/items/production/`](../art-direc
 
 ### Painted heroes (B)
 
-- `tools/art/icons/hero/`: `prompts.mjs` (139 subjects: every weapon but the enemy-only
+- `tools/art/icons/hero/`: `prompts.mjs` (176 subjects: every weapon but the enemy-only
   breaths, consumables, accessories, whetstones, stones, gold), `generate.mjs` (magenta
   ground, Pro → Flash fallback on quota), `treat.mjs` (flood-key the ground, crop, resize
   to 96, PC-98 figure pass, palette snapped to the art-bible ramps, `--publish`),
   `select.mjs` (curation decisions + notes) → `selections.json`.
-- **139 approved**, `assets/ui/items/hero/<id>.png`, 96 px palette PNGs, 1–4 KB each
+- **176 approved**, `assets/ui/items/hero/<id>.png`, 96 px palette PNGs, 1–4 KB each
   (560 KB for the set), drawn at 1x on a chamfered plate with the tier rim; never shrunk
   (a 64 px slot shows the pixel icon at 2x). Scrolls, blessings and upgrades use their
   pixel icon at 2x — the glyph is the point.
@@ -80,8 +80,16 @@ Captures and the as-built tour: [`art-direction/items/production/`](../art-direc
 
 - `tools/art/moments/`: prompts from the shrine lore and places, `generate.mjs`,
   curated `selections.json`, `treat.mjs` (PC-98 scene treatment) →
-  `assets/ui/moments/cards/<blessing>.png` (192×256, 23) and
+  `assets/ui/moments/cards/<blessing or gift>.png` (192×256; every card but the six retired
+  ones) and
   `assets/ui/moments/vignettes/<service>.png` (640×360, 6), `src/ui/momentArtManifest.json`.
+  `generateMinimax.mjs` paints cards with MiniMax's image-01 (cheap; it takes no style
+  reference, and now and then signs the corner, draws a border or puts up a utility pole: crop
+  or retake).
+- `tools/art/rungs/`: the difficulty banners' skies, drawn in code (`paint.mjs`, `build.mjs`):
+  one road and one sun, the Hollow Sun further across it on each rung. `tall` hangs behind a
+  banner, `wide` behind an upright phone's pennant and a short landscape banner (`choice.css`
+  `.ch-sky`).
 - Field Medic: a close-up of the sister's hands pressing the salve jar into a palm, no
   doorway — no inner panel.
 - Vignettes (`src/ui/itemMoments.js`): desktop gets a 150 px header band at 2x with the

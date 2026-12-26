@@ -1326,6 +1326,38 @@
     inset 0 0 0 2px var(--re-ember-deep),
     inset 0 -18px 30px var(--ch-shade);
 }
+/* The rung's sky (tools/art/rungs): the picture above, its words on the dark ground below. */
+.ch-sky {
+  position: absolute;
+  inset: 3px 1px 0;
+  background: var(--ch-sky-tall) center top / cover no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.ch-sky::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 38%,
+    color-mix(in srgb, var(--ce-ink-0) 78%, transparent) 62%,
+    var(--ce-ink-0)
+  );
+}
+.ch-banner.has-sky .ch-plate {
+  position: relative;
+  justify-content: flex-end;
+  padding-bottom: 24px;
+}
+.ch-banner.has-sky .ch-plate > :not(.ch-sky) {
+  position: relative;
+}
+.ch-banner.has-sky :is(.ch-banner-name, .ch-banner-tag, .ch-banner-reward, .ch-lock) {
+  text-shadow:
+    0 1px 0 var(--ce-ink-0),
+    0 0 6px var(--ce-ink-0);
+}
 /* Threads drawn taut: one per rank of difficulty. */
 .ch-threads {
   display: flex;
@@ -1446,6 +1478,28 @@
   }
   .ch-tarot .ch-plate {
     gap: 4px;
+  }
+  /* A banner this short has no room above its words: the sky lies on its side across the top,
+     its sun in the corner past the end of the name. */
+  .ch-banner .ch-sky {
+    background: var(--ch-sky-wide) center top / 100% auto no-repeat;
+  }
+  .ch-banner .ch-sky::after {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--ce-ink-0) 20%, transparent),
+      color-mix(in srgb, var(--ce-ink-0) 45%, transparent) 26%,
+      var(--ce-ink-0) 46%
+    );
+  }
+  .ch-banner.has-sky .ch-plate {
+    justify-content: flex-start;
+    padding-bottom: 18px;
+  }
+  @media (min-height: 341px) {
+    .ch-banner.has-sky .ch-plate {
+      justify-content: flex-end;
+    }
   }
 }
 
@@ -1658,6 +1712,9 @@
     justify-content: center;
     gap: 10px;
   }
+  .ch-banner.has-sky .ch-plate {
+    padding-bottom: 38px;
+  }
   .ch-threads i {
     width: 24px;
   }
@@ -1810,24 +1867,60 @@
     translate: 0 -50%;
   }
   html.portrait-ui .ch-tarot.has-art .ch-plate > .ch-sun {
-    left: 12px;
-    top: 12px;
-    width: 32px;
-    height: 32px;
+    left: 11px;
+    top: 11px;
+    width: 24px;
+    height: 24px;
     translate: none;
+  }
+  html.portrait-ui .ch-tarot.has-art .ch-numeral {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+  }
+  html.portrait-ui .ch-tarot.has-art .ch-numeral .ia-icon {
+    scale: 0.6;
   }
   html.portrait-ui .ch-tarot .ia-card-art {
     top: 6px;
     bottom: 6px;
     left: 6px;
     right: auto;
-    width: 78px;
+    width: 92px;
     height: auto;
-    -webkit-mask-image: linear-gradient(90deg, black 70%, transparent);
-    mask-image: linear-gradient(90deg, black 70%, transparent);
+    /* Two thirds of its size (whole device pixels at 3x): most of the painting shows. */
+    --ia-card-w: 128px;
+    --ia-card-h: 171px;
+    --ia-card-y: 45%;
+    -webkit-mask-image: linear-gradient(90deg, black 82%, transparent);
+    mask-image: linear-gradient(90deg, black 82%, transparent);
+  }
+  /* A card taller than the painting (a long price) scales it up rather than run out of it. */
+  html.portrait-ui .ch-tarot .ia-card-art::after {
+    background-size: auto max(100%, var(--ia-card-h));
+  }
+  html.portrait-ui .ch-tarot.has-art .ch-plate {
+    padding-left: 106px;
   }
   html.portrait-ui .ch-tarot-name {
     font-size: 15px;
+  }
+  /* Up to three cards on a tall phone: each as tall as its painting, so the picture shows
+   whole and the room under the list is used. Four or more keep to their text. */
+  @media (min-height: 760px) {
+    html.portrait-ui
+      .ch-tarots:is([data-count='1'], [data-count='2'], [data-count='3'])
+      .ch-tarot.has-art
+      .ch-plate {
+      min-height: 176px;
+      justify-content: center;
+      padding-left: 126px;
+    }
+    html.portrait-ui
+      .ch-tarots:is([data-count='1'], [data-count='2'], [data-count='3'])
+      .ch-tarot
+      .ia-card-art {
+      width: 112px;
+    }
   }
 
   /* Difficulty: each banner a pennant pointing on; its terms read beneath. */
@@ -1855,6 +1948,27 @@
   }
   html.portrait-ui .ch-banner .ch-plate > :is(.ch-banner-tag, .ch-banner-reward, .ch-lock) {
     grid-column: 2;
+  }
+  /* The sky lies on its side: the sun at the pennant's point, the words down the left. */
+  html.portrait-ui .ch-banner.has-sky .ch-plate {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    min-height: 88px;
+    padding: 9px 118px 9px 14px;
+  }
+  html.portrait-ui .ch-banner.has-sky .ch-plate > :not(.ch-sky) {
+    grid-area: auto;
+  }
+  html.portrait-ui .ch-sky {
+    background: var(--ch-sky-wide) right center / cover no-repeat;
+  }
+  html.portrait-ui .ch-sky::after {
+    background: linear-gradient(
+      90deg,
+      var(--ce-ink-0),
+      color-mix(in srgb, var(--ce-ink-0) 82%, transparent) 46%,
+      transparent 74%
+    );
   }
   html.portrait-ui .ch-banner-detail {
     flex: 1 1 auto;
