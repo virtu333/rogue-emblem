@@ -192,7 +192,7 @@ bosses have no budget. Pinned by `tests/TracedSpriteMass.test.js`.
 
 ```bash
 node tools/art/sprite-trace/gen-refs.mjs --only kira --takes 2          # generate (cached)
-node tools/art/sprite-trace/dev/takes-sheet.mjs /tmp/takes.png --ids kira --still
+node tools/art/sprite-trace/dev/takes-sheet.mjs /tmp/takes.png --ids kira
 node tools/art/sprite-trace/gen-refs.mjs --choose kira:3                # store the chosen grid
 node tools/art/sprite-trace/cli.mjs bake                                # atlas + manifest
 node tools/art/sprite-trace/review-v3.mjs --only extra,sources,motion,outliers

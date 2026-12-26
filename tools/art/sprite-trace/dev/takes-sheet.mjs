@@ -1,17 +1,17 @@
 // Review sheet for generated reference takes (tools/art/sprite-trace/gen-refs.mjs):
 // per roster id, the current traced sprite, then each take's recovered native and its
-// trace (idle0, windup, strike), all on grass at 3x.
+// trace, all on grass at 3x.
 //   node tools/art/sprite-trace/dev/takes-sheet.mjs OUT.png [--ids a,b] [--dir References/sprite-refs-2026-09-25/takes]
 import { readdirSync } from 'node:fs';
 import { readRaster, writePng, textRaster } from '../lib/io.mjs';
 import { recoverFigure, traceNative } from '../lib/trace.mjs';
 import { render } from '../lib/render.mjs';
 import { paletteFor } from '../lib/treat.mjs';
-import { idleFrames, attackFrames } from '../lib/motion.mjs';
+import { DENSITY, textureSize } from '../lib/place.mjs';
 import { Raster, hstack, vstack } from '../lib/raster.mjs';
 import { swatch } from '../lib/terrain.mjs';
 import { bakeFrames, allEntries } from '../lib/pipeline.mjs';
-import { ROSTER, poseFor, LORDS, BOSSES } from '../roster.mjs';
+import { ROSTER, LORDS, BOSSES } from '../roster.mjs';
 
 const args = process.argv.slice(2);
 const flag = (n, d = null) => {
@@ -21,6 +21,7 @@ const flag = (n, d = null) => {
 const out = args[0];
 const dir = flag('dir', 'References/sprite-refs-2026-09-25/takes');
 const Z = +flag('zoom', 3);
+const CELL = textureSize(DENSITY);
 const files = readdirSync(dir).filter((f) => /\.png$/.test(f));
 const byId = new Map();
 for (const f of files) {
@@ -57,21 +58,16 @@ for (const id of ids) {
   for (const f of byId.get(id.replace(/_g$/, '')) || []) {
     const src = await readRaster(`${dir}/${f}`);
     const { native } = recoverFigure(src.crop(...Object.values(src.alphaBounds(64))));
-    const t = traceNative(native, { ...recipe, src: undefined }, { density: 1.5 });
+    const t = traceNative(native, { ...recipe, src: undefined }, { density: DENSITY });
     const pal = paletteFor(t, { faction: faction(id), keepMain: true });
-    const idle = idleFrames(t.sprite).map((s) => render(s, pal));
-    const atk = attackFrames(t.sprite, { weapon: poseFor(id), hint: recipe.weaponAt }).map((s) =>
-      render(s, pal),
-    );
-    const nat = native.scale(Math.max(1, Math.floor((96 * Z) / Math.max(native.w, native.h))));
+    const nat = native.scale(Math.max(1, Math.floor((CELL * Z) / Math.max(native.w, native.h))));
     const label = await textRaster(`${f} s=${t.sprite.meta.scale.toFixed(2)}`, {
       size: 11,
       bg: '#16131e',
-      width: 96 * Z,
+      width: CELL * Z,
     });
     cells.push(vstack([ground(nat), label]));
-    cells.push(ground(idle[0]).scale(Z));
-    if (!args.includes('--still')) cells.push(ground(atk[0]).scale(Z), ground(atk[1]).scale(Z));
+    cells.push(ground(render(t.sprite, pal)).scale(Z));
   }
   const title = await textRaster(id, { size: 12, bg: '#16131e', width: 160 });
   rows.push(hstack([title, ...cells], 6, [22, 20, 28, 255]));

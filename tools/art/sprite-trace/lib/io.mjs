@@ -20,7 +20,7 @@ export async function writePng(r, file) {
   await toSharp(r).png({ compressionLevel: 9, palette: false }).toFile(file);
 }
 
-/** Lossless WebP (review captures: small and exact). */
+/** Lossless WebP (atlas pages and review captures: a third smaller than PNG and exact). */
 export async function writeWebp(r, file, { lossless = true, quality = 90 } = {}) {
   await toSharp(r)
     .webp(lossless ? { lossless: true, effort: 6 } : { quality, effort: 6 })

@@ -2,24 +2,25 @@
 // sprite-trace — reference -> map-sprite tracer (docs/art-direction/sprites-v2 and sprites-v3).
 //
 //   node tools/art/sprite-trace/cli.mjs recover <png> [--figure i] [--out native.png] [--zoom 1]
-//   node tools/art/sprite-trace/cli.mjs trace <png> [--figure i] [--recipe '{json}'] [--density 1.5] [--out sprite.png]
-//   node tools/art/sprite-trace/cli.mjs lineup <out.png> [--keys a,b] [--zoom 3] [--density 1.5]
-//   node tools/art/sprite-trace/cli.mjs bake [--density 1.5] [--dir assets/sprites/traced]
+//   node tools/art/sprite-trace/cli.mjs trace <png> [--figure i] [--recipe '{json}'] [--density 2] [--out sprite.png]
+//   node tools/art/sprite-trace/cli.mjs lineup <out.png> [--keys a,b] [--zoom 3] [--density 2]
+//   node tools/art/sprite-trace/cli.mjs bake [--density 2] [--dir assets/sprites/traced]
 //                                             [--manifest src/ui/TracedSpriteManifest.json]
-//     writes <dir>/traced-atlas-<page>.png (trimmed idle0..3, windup, strike of every sprite) and
-//     the manifest, mirrored into public/<dir> (what the game serves).
+//     writes <dir>/traced-atlas-<page>.webp (lossless; trimmed idle0..3 of every sprite) and the
+//     manifest, mirrored into public/<dir> (what the game serves).
 //   node tools/art/sprite-trace/cli.mjs rigs [--check]
-//     writes src/art/spriteRig/rigs.json, what the game needs to cut the rest of an attack's
-//     poses from a baked sprite (run it after a bake; weapon-marks.mjs corrects a weapon).
+//     writes src/art/spriteRig/rigs.json, what the game needs to cut an attack's poses
+//     from a baked sprite (run it after a bake; weapon-marks.mjs corrects a weapon).
 //
 // Deterministic: the same references and roster always produce identical bytes.
 import { mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
-import { readRaster, writePng, textRaster } from './lib/io.mjs';
+import { readRaster, writePng, writeWebp, textRaster } from './lib/io.mjs';
 import { splitFigures } from './lib/figures.mjs';
 import { recoverFigure, traceNative } from './lib/trace.mjs';
 import { render } from './lib/render.mjs';
 import { Raster, hstack, vstack } from './lib/raster.mjs';
 import { bakeFrames, allEntries } from './lib/pipeline.mjs';
+import { DENSITY } from './lib/place.mjs';
 import { packAtlas } from './lib/atlas.mjs';
 import { rigTable, rigTableText } from './lib/rigTable.mjs';
 import { swapAccumulator, addSwapPair, finishSwap } from './lib/npcswap.mjs';
@@ -59,13 +60,13 @@ if (cmd === 'recover') {
 } else if (cmd === 'trace') {
   const { native } = recoverFigure(await figureCrop(positional[0]));
   const recipe = JSON.parse(flag('recipe', '{}'));
-  const t = traceNative(native, recipe, { density: +flag('density', 1.5) });
+  const t = traceNative(native, recipe, { density: +flag('density', DENSITY) });
   const img = render(t.sprite, { ramps: t.ramps, eye: t.eye });
   console.log(JSON.stringify(t.sprite.meta));
   if (flag('out')) await writePng(img.scale(+flag('zoom', 1)), flag('out'));
 } else if (cmd === 'lineup') {
   const Z = +flag('zoom', 3);
-  const density = +flag('density', 1.5);
+  const density = +flag('density', DENSITY);
   const keys = flag('keys');
   const BAKE = allEntries();
   const entries = keys ? BAKE.filter((e) => keys.split(',').includes(e.key)) : BAKE;
@@ -93,7 +94,7 @@ if (cmd === 'recover') {
     rows.push(hstack(tiles.slice(i, i + per), 4, [24, 24, 28, 255]));
   await writePng(vstack(rows, 4, [24, 24, 28, 255]), positional[0]);
 } else if (cmd === 'bake') {
-  const density = +flag('density', 1.5);
+  const density = +flag('density', DENSITY);
   const dir = flag('dir', 'assets/sprites/traced');
   const manifestPath = flag('manifest', 'src/ui/TracedSpriteManifest.json');
   const entries = allEntries();
@@ -103,11 +104,10 @@ if (cmd === 'recover') {
   const swap = swapAccumulator();
   for (const e of entries) {
     const f = await bakeFrames(e, { density });
-    const frames = [...f.idle, ...f.attack];
-    baked.push({ key: e.key, kind: f.sprite.meta.kind, frames, person: e.person });
+    baked.push({ key: e.key, kind: f.sprite.meta.kind, frames: f.idle, person: e.person });
     if (e.person && e.faction === 'player') {
       const n = await bakeFrames({ ...e, key: `npc_${e.key}`, faction: 'npc' }, { density });
-      [...n.idle, ...n.attack].forEach((frame, i) => addSwapPair(swap, frames[i], frame));
+      n.idle.forEach((frame, i) => addSwapPair(swap, f.idle[i], frame));
     }
   }
   const { table: npcSwap, wrong, pixels } = finishSwap(swap);
@@ -121,9 +121,9 @@ if (cmd === 'recover') {
     mkdirSync(out, { recursive: true });
     // stale pages (and the v1 single atlas) go, so the folder always matches the manifest
     for (const f of readdirSync(out))
-      if (/^traced-atlas(-\d+)?\.png$/.test(f) && !manifest.pages.includes(f))
+      if (/^traced-atlas(-\d+)?\.(png|webp)$/.test(f) && !manifest.pages.includes(f))
         rmSync(`${out}/${f}`);
-    for (const [i, page] of pages.entries()) await writePng(page, `${out}/${manifest.pages[i]}`);
+    for (const [i, page] of pages.entries()) await writeWebp(page, `${out}/${manifest.pages[i]}`);
   }
   const prettier = await import('prettier');
   const options = (await prettier.resolveConfig(manifestPath)) || {};

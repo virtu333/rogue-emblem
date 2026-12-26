@@ -1,15 +1,16 @@
 // Dev: review sheet — for each roster id: source native (scaled to match) | traced, enlarged.
-// Usage: node tools/art/sprite-trace/dev/sheet.mjs OUT.png ZOOM id,id,... [density] [mode]
+// Usage: node tools/art/sprite-trace/dev/sheet.mjs OUT.png ZOOM id,id,... [density]
 import { readRaster, writePng, textRaster } from '../lib/io.mjs';
 import { splitFigures } from '../lib/figures.mjs';
 import { recoverFigure, traceNative } from '../lib/trace.mjs';
 import { render } from '../lib/render.mjs';
+import { DENSITY } from '../lib/place.mjs';
 import { Raster, hstack, vstack } from '../lib/raster.mjs';
 import { ROSTER } from '../roster.mjs';
 
-const [out, zoomArg, ids, dArg, mode] = process.argv.slice(2);
+const [out, zoomArg, ids, dArg] = process.argv.slice(2);
 const Z = +zoomArg || 5;
-const density = +dArg || 1.5;
+const density = +dArg || DENSITY;
 const want = ids ? ids.split(',') : Object.keys(ROSTER.sources);
 const tiles = [];
 for (const id of want) {
@@ -21,7 +22,7 @@ for (const id of want) {
     r.crop(box.x, box.y, box.width, box.height),
     e.recover || {},
   );
-  const t = traceNative(native, e, { density, mode: mode || null, aspect: pitch.y / pitch.x });
+  const t = traceNative(native, e, { density, aspect: pitch.y / pitch.x });
   const img = render(t.sprite, { ramps: t.ramps, eye: t.eye });
   const size = img.w;
   const bg = (im) =>

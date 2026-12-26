@@ -2,6 +2,7 @@
 // drawing, and which drawing each sprite key was cut from.
 import { traceId } from './pipeline.mjs';
 import { rigOf } from './rig.mjs';
+import { DENSITY } from './place.mjs';
 import { bakeEntries, poseFor, ROSTER } from '../roster.mjs';
 import { CAST_MARKS, WEAPON_MARKS } from '../weapon-marks.mjs';
 
@@ -30,11 +31,11 @@ export async function rigTable() {
     }
     sprites[key] = index.get(source);
   }
-  return { version: 1, bodies, sprites };
+  return { version: 1, density: DENSITY, bodies, sprites };
 }
 
 /** The table as text, one body per line. */
-export function rigTableText({ version, bodies, sprites }) {
+export function rigTableText({ version, density, bodies, sprites }) {
   const rows = bodies.map((body) => JSON.stringify(body)).join(',\n');
-  return `{"version":${version},"bodies":[\n${rows}\n],"sprites":${JSON.stringify(sprites)}}\n`;
+  return `{"version":${version},"density":${density},"bodies":[\n${rows}\n],"sprites":${JSON.stringify(sprites)}}\n`;
 }

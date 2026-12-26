@@ -14,6 +14,8 @@ import { bakeFrames, allEntries, traceId, loadNative } from './lib/pipeline.mjs'
 import { swatch } from './lib/terrain.mjs';
 import { render } from './lib/render.mjs';
 import { paletteFor } from './lib/treat.mjs';
+import { DENSITY, textureSize } from './lib/place.mjs';
+import { attackPoses } from './lib/poses.mjs';
 import { GENERIC_CLASSES, ENEMY_ONLY_CLASSES, LORDS, BOSSES, peopleForClass } from './roster.mjs';
 
 const args = process.argv.slice(2);
@@ -41,8 +43,10 @@ const ground = (img) => {
     for (let x = 0; x < img.w; x += grass.w) bg.draw(grass, x, y);
   return bg.draw(img, 0, 0);
 };
-// the sprite area of a 96 px cell (drop the empty rows under the feet)
-const cellCrop = (img) => (img.w === 96 ? img.crop(0, 8, 96, 64) : img);
+// the sprite area of a cell (drop the empty rows under the feet)
+const CELL = textureSize(DENSITY);
+const ROWS = CELL - 40;
+const cellCrop = (img) => (img.w === CELL ? img.crop(0, 6, CELL, ROWS) : img);
 const still = async (k, zoom = Z) =>
   cellCrop(ground((await bakeFrames(entry(k))).still)).scale(zoom);
 
@@ -56,7 +60,7 @@ if (want('roster')) {
     'corrupted',
     'NPC',
   ];
-  const cw = 96 * Z;
+  const cw = CELL * Z;
   const classes = GENERIC_CLASSES.map(([c]) => c).filter(
     (c) => !classFilter || classFilter.includes(c),
   );
@@ -80,7 +84,9 @@ if (want('roster')) {
       const cells = [await label(cls, 130)];
       for (const k of keys)
         cells.push(
-          k ? await still(k) : new Raster(96 * Z, 64 * Z).fillRect(0, 0, 96 * Z, 64 * Z, INK),
+          k
+            ? await still(k)
+            : new Raster(CELL * Z, ROWS * Z).fillRect(0, 0, CELL * Z, ROWS * Z, INK),
         );
       rows.push(hstack(cells, 4, INK));
     }
@@ -146,7 +152,7 @@ if (want('sources')) {
     ['Cael+', null, 'cael_promoted', 'cael_promoted_g'],
   ];
   const chosen = new Set(LORDS.flatMap(([, b, p]) => [b, p]));
-  const W = 96 * 3;
+  const W = CELL * 3;
   const rows = [
     hstack(
       await Promise.all(
@@ -184,8 +190,8 @@ if (want('motion')) {
     ...LORDS.flatMap(([n]) => [`lord_${n}`, `lord_${n}_promoted`]),
     ...Object.keys(BOSSES).filter((k) => BOSSES[k] !== 'entity'),
   ];
-  const heads = ['', 'idle0', 'idle1', 'idle2', 'idle3', 'windup', 'strike'];
-  const cw = 96 * Z;
+  const heads = ['', 'idle0', 'idle1', 'idle2', 'idle3', 'drawn back', 'blow'];
+  const cw = CELL * Z;
   const sheets = [];
   const per = 30;
   for (let i = 0; i < keys.length; i += per) sheets.push(keys.slice(i, i + per));
@@ -193,8 +199,9 @@ if (want('motion')) {
     const rows = [hstack(await Promise.all(heads.map((h, i) => label(h, i ? cw : 170))), 4, INK)];
     for (const k of list) {
       const f = await bakeFrames(entry(k));
-      const cells = [await label(`${k}\n${f.pose}`, 170)];
-      for (const img of [...f.idle, ...f.attack]) cells.push(cellCrop(ground(img)).scale(Z));
+      const cells = [await label(k, 170)];
+      for (const img of [...f.idle, ...attackPoses(f.still, k)])
+        cells.push(cellCrop(ground(img)).scale(Z));
       rows.push(hstack(cells, 4, INK));
     }
     await writeWebp(vstack(rows, 4, INK), `${OUT}/motion_${n + 1}.webp`);
@@ -212,7 +219,7 @@ if (want('motion')) {
   for (const k of gifKeys) {
     const f = await bakeFrames(entry(k));
     const idle = f.idle.map((img) => cellCrop(ground(img)).scale(4));
-    const attack = f.attack.map((img) => cellCrop(ground(img)).scale(4));
+    const attack = attackPoses(f.still, k).map((img) => cellCrop(ground(img)).scale(4));
     const seq = [...idle, ...idle, idle[0], attack[0], attack[1], attack[1], idle[0]];
     const delays = [...Array(8).fill(260), 260, 320, 180, 260, 400];
     await writeGif(`${OUT}/anim/${k}.gif`, seq, delays);
@@ -257,7 +264,7 @@ if (want('outliers')) {
     ]),
     ...Object.keys(BOSSES).filter((k) => BOSSES[k].endsWith('_g')),
   ];
-  const W = 96 * 3;
+  const W = CELL * 3;
   const rows = [
     hstack(
       await Promise.all(

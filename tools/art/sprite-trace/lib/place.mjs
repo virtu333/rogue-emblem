@@ -1,8 +1,13 @@
 // Placement rules shared with the runtime contract (RebuiltSprites.spritePlacement):
 // a square texture centred on the unit's tile, feet on a fixed baseline, per-kind
-// maximum bounds. Everything scales with the sprite density D (art px per world px):
-// D = 1 is the current 64 px texture; D = 1.5 puts sprite pixels on the painted
-// terrain's 48-texel-per-cell lattice (96 px texture shown at 64 world px). Pure.
+// maximum bounds. Everything scales with the sprite density D (art px per world px). Pure.
+
+/**
+ * What the game ships: a 128 px texture shown at 64 world px. Most reviewed drawings are 60
+ * to 75 px tall, which is the size of a figure here, so they are kept pixel for pixel; at the
+ * 1.5 of the first bakes every one of them was shrunk by a third first.
+ */
+export const DENSITY = 2;
 
 /**
  * Per-kind limits in WORLD px (32 px tile). body = target body height (outline incl.).

@@ -93,7 +93,11 @@ export const PERSON_FITS = {
     faceRects: [
       { slot: 'skin', box: [0.52, 0.14, 0.66, 0.23], from: ['linen', 'trim', 'metal', 'main'] },
     ],
-    rects: [{ slot: 'hair', box: [0.35, 0, 0.7, 0.15], from: ['leather'] }],
+    rects: [
+      { slot: 'hair', box: [0.35, 0, 0.7, 0.15], from: ['leather'] },
+      // the breastplate under the scarf is drawn in skin tones
+      { slot: 'linen', box: [0.36, 0.28, 0.62, 0.4], from: ['skin'] },
+    ],
     match: [HAIR(undefined, undefined, ['leather', 'accent', 'sub'])],
   },
   assassin_b: {

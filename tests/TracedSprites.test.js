@@ -1,10 +1,12 @@
+import { existsSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { readFileSync, existsSync } from 'node:fs';
+import sharp from 'sharp';
 import {
   tracedKeyFor,
   idleFrameAt,
   TRACED_MANIFEST,
   tracedSpritesEnabled,
+  prepareTracedSprites,
   startTracedIdle,
 } from '../src/ui/TracedSprites.js';
 import { battleRenderScale } from '../src/ui/BattlefieldLab.js';
@@ -227,18 +229,20 @@ describe('traced sprite keys', () => {
 });
 
 describe('traced atlas pages and manifest', () => {
-  it('every sprite sits inside its page with a trim inside the logical frame', () => {
+  it('every sprite sits inside its page with a trim inside the logical frame', async () => {
     const { frames, footRow, density, pages } = TRACED_MANIFEST;
     expect(TRACED_MANIFEST.version).toBe(2);
     expect(footRow).toBe(Math.round(44 * density));
-    expect(frames).toEqual(['idle0', 'idle1', 'idle2', 'idle3', 'windup', 'strike']);
-    const sizes = pages.map((file) => {
-      const path = `public/assets/sprites/traced/${file}`;
-      expect(existsSync(path)).toBe(true);
-      expect(existsSync(`assets/sprites/traced/${file}`)).toBe(true);
-      const png = readFileSync(path);
-      return { w: png.readUInt32BE(16), h: png.readUInt32BE(20) };
-    });
+    expect(frames).toEqual(['idle0', 'idle1', 'idle2', 'idle3']);
+    const sizes = await Promise.all(
+      pages.map(async (file) => {
+        const path = `public/assets/sprites/traced/${file}`;
+        expect(existsSync(path)).toBe(true);
+        expect(existsSync(`assets/sprites/traced/${file}`)).toBe(true);
+        const { width, height } = await sharp(path).metadata();
+        return { w: width, h: height };
+      }),
+    );
     for (const { w, h } of sizes) {
       expect(w).toBeLessThanOrEqual(2048);
       expect(h).toBeLessThanOrEqual(2048);
@@ -258,7 +262,7 @@ describe('traced atlas pages and manifest', () => {
           : s.size === Math.round(96 * density)
             ? Math.round(76 * density)
             : Math.round(106 * density);
-      // (a strike can carry a blade a few pixels below the feet, never above them)
+      // (a cape or a held blade can hang a few pixels below the feet)
       expect(s.oy + s.h, k).toBeGreaterThanOrEqual(foot);
       expect(s.oy + s.h, k).toBeLessThanOrEqual(foot + 12);
     }
@@ -301,13 +305,35 @@ describe('map idle loop vs the combat choreography', () => {
 
   it('never repaints a unit whose strike holds a pose (CombatFxController _fxPose)', () => {
     // the pose is claimed before the lunge paints it: the idle frame must survive too
-    const posed = unit('idle2', { _fxPose: 'windup' });
-    const striking = unit('strike');
+    const posed = unit('idle2', { _fxPose: 'pose-side-cock' });
+    const striking = unit('pose-side-hit');
     const tagged = unit('idle3', { data: { get: (k) => k === 'tracedPose' } });
     stage([posed, striking, tagged])();
     expect(posed.frame.name).toBe('idle2');
-    expect(striking.frame.name).toBe('strike');
+    expect(striking.frame.name).toBe('pose-side-hit');
     expect(tagged.frame.name).toBe('idle3');
+  });
+});
+
+describe('registering the sprites', () => {
+  it('draws the atlas pages smoothly, whatever the zoom (the game is nearest otherwise)', () => {
+    const made = new Map();
+    const pages = new Map(
+      TRACED_MANIFEST.pages.map((_, i) => {
+        const page = { source: [{}], setFilter: (mode) => (page.filter = mode) };
+        return [`traced-page-${i}`, page];
+      }),
+    );
+    const textures = {
+      exists: (k) => pages.has(k) || made.has(k),
+      get: (k) => pages.get(k) || made.get(k),
+      create: (k) => {
+        made.set(k, { source: [], add: () => ({ setTrim() {} }) });
+        return made.get(k);
+      },
+    };
+    expect(prepareTracedSprites({ textures })).toBe(Object.keys(sprites).length);
+    for (const page of pages.values()) expect(page.filter).toBe(0);
   });
 });
 

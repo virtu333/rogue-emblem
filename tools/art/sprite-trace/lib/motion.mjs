@@ -5,17 +5,11 @@
 //   idle0..3  rest; breath (torso settles a pixel, the head a frame later); hair,
 //             cape hems and loose cloth trail a pixel behind on the back edge; mounts
 //             bob their head and beat their wings; the feet never move.
-//   windup    anticipation by weapon type: the blade or axe cocked up behind the
-//             shoulder, the lance drawn back level, the bowstring drawn to the cheek
-//             with an arrow nocked, the tome or staff raised; the body leans back.
-//   strike    the follow-through: sword swept down-forward, lance thrust level and
-//             long, axe brought down in front, arrow loosed (string snapped back),
-//             tome thrust forward with its light flaring; the upper body lunges.
 //
-// Weapons are moved as rigid parts about the hand that holds them (rotation by inverse
-// nearest mapping of the weapon's own pixels), so the drawn blade/shaft keeps its
-// pixels. Riders pose above the saddle; their mount stays planted. Pure.
-import { IndexedSprite } from './indexed.mjs';
+// An attack's poses are cut from the finished rest pose while a battle runs
+// (src/art/spriteRig); this file also finds the weapon they swing (weaponOf, for the table
+// `cli.mjs rigs` writes). Pure.
+import { IndexedSprite, stepShade } from './indexed.mjs';
 import { SLOT, WEAPON_SLOTS } from './slots.mjs';
 
 const MOUNT_SLOTS = new Set([SLOT.mount, SLOT.mane]);
@@ -74,7 +68,8 @@ export function anatomy(sp) {
 
 /**
  * Move pixels selected by `pick(x, y, slot)` by (dx(y), dy); returns a new sprite.
- * Moved pixels are drawn over the unmoved ones; vacated pixels become empty.
+ * Moved pixels are drawn over the unmoved ones; vacated pixels become empty, but a figure
+ * stretches where a part slides off the part above it (a neck, a blade across both).
  */
 function shift(sp, pick, dxOf, dy) {
   const out = new IndexedSprite(sp.w, sp.h);
@@ -88,7 +83,14 @@ function shift(sp, pick, dxOf, dy) {
       if (pick(x, y, s)) moved.push([x + dxOf(y), y + dy, s, sp.shade[i]]);
       else out.set(x, y, s, sp.shade[i]);
     }
-  for (const [x, y, s, sh] of moved) out.set(x, y, s, sh);
+  for (const [x, y, s, sh] of moved) {
+    out.set(x, y, s, sh);
+    for (let k = 1; k <= dy; k++) {
+      const above = sp.at(x - dxOf(y - dy), y - dy - 1);
+      if (!out.at(x, y - k) && above && !pick(x - dxOf(y - dy), y - dy - 1, above))
+        out.set(x, y - k, s, sh);
+    }
+  }
   return out;
 }
 
@@ -127,7 +129,7 @@ function trail(sp, slots, rows, facing = 1, amount = 1) {
         }
     if (edge < 0 || !slots.has(sp.at(edge, y))) continue;
     for (let k = 1; k <= amount; k++)
-      out.set(edge - k * facing, y, sp.at(edge, y), Math.max(0, sp.shadeAt(edge, y) - 1));
+      out.set(edge - k * facing, y, sp.at(edge, y), stepShade(sp.shadeAt(edge, y), -1));
   }
   return out;
 }
@@ -142,7 +144,7 @@ function beat(sp, pick, dir) {
     for (let x = 0; x < sp.w; x++) {
       const s = sp.at(x, y);
       if (!s || !pick(x, y, s) || sp.at(x, y - 1)) continue;
-      if (dir < 0) out.set(x, y - 1, s, Math.min(4, sp.shadeAt(x, y) + 1));
+      if (dir < 0) out.set(x, y - 1, s, stepShade(sp.shadeAt(x, y), 1));
       else if (sp.at(x, y + 1)) out.set(x, y, 0, 0);
     }
   return out;
@@ -167,15 +169,19 @@ export function idleFrames(sp, { facing = 1 } = {}) {
   const hair = new Set([SLOT.hair]);
   // mount parts: the head (front top quarter), the wings (the top back half of a flyer)
   const m = a.mount;
+  // (a feather's edge can be filed as cloth or shade: what borders the mount moves with it)
+  const mounted = (x, y, s) =>
+    MOUNT_SLOTS.has(s) ||
+    (!WEAPON_SLOTS.has(s) && N4.some(([dx, dy]) => MOUNT_SLOTS.has(sp.at(x + dx, y + dy))));
   const mountHead = m
     ? (x, y, s) =>
-        MOUNT_SLOTS.has(s) &&
+        mounted(x, y, s) &&
         y < m.y + m.height * 0.45 &&
         (facing > 0 ? x > m.x + m.width * 0.66 : x < m.x + m.width * 0.34)
     : null;
   const wing = m
     ? (x, y, s) =>
-        MOUNT_SLOTS.has(s) &&
+        mounted(x, y, s) &&
         y < m.y + m.height * 0.5 &&
         (facing > 0 ? x < m.x + m.width * 0.5 : x > m.x + m.width * 0.5)
     : null;
@@ -642,303 +648,4 @@ export function weaponOf(sp, a = anatomy(sp), opts = {}) {
     angle: Math.atan2(tip[1] - grip[1], tip[0] - grip[0]),
     length: len + 1,
   };
-}
-
-/** Remove the weapon pixels from a sprite (they are redrawn by placeWeapon). */
-function withoutWeapon(sp, w) {
-  const out = sp.clone();
-  for (const i of w.set) out.slot[i] = 0;
-  return mendHoles(out);
-}
-
-/** Holes left inside the body where a weapon crossed it take their neighbours' material. */
-function mendHoles(sp) {
-  const snap = sp.clone();
-  for (let y = 1; y < sp.h - 1; y++)
-    for (let x = 1; x < sp.w - 1; x++) {
-      if (snap.at(x, y)) continue;
-      const nb = N4.map(([dx, dy]) => [snap.at(x + dx, y + dy), snap.shadeAt(x + dx, y + dy)]);
-      if (nb.filter(([s]) => s).length < 3) continue;
-      const [s, v] = nb.find(([t]) => t && t !== SLOT.ink) || nb.find(([t]) => t);
-      sp.set(x, y, s, v);
-    }
-  return sp;
-}
-
-/**
- * Draw the weapon rotated by `rot` about its grip and moved by (dx, dy): inverse nearest
- * mapping over the rotated bounds, so a line stays a continuous line. Weapon pixels are
- * drawn over the body (the hand holds it in front).
- */
-export function placeWeapon(
-  sp,
-  w,
-  { rot = 0, dx = 0, dy = 0, along = 0, stretch = false, outline = rot !== 0 } = {},
-) {
-  const out = sp.clone();
-  const map = new Map(w.pts.map(([x, y, s, v]) => [`${x},${y}`, [s, v]]));
-  const [gx, gy] = w.grip;
-  const c = Math.cos(rot),
-    s = Math.sin(rot);
-  // translate along the (new) weapon axis as well (lance draw / thrust)
-  const ax = Math.cos(w.angle + rot),
-    ay = Math.sin(w.angle + rot);
-  const ox = dx + ax * along,
-    oy = dy + ay * along;
-  // source-space axis (grip -> tip) for the stretch
-  const ux = Math.cos(w.angle),
-    uy = Math.sin(w.angle);
-  // a thrust pushed past the hand stretches the shaft back to it rather than letting
-  // the weapon float free: source positions between the grip and `along` sample the
-  // shaft's cross-section at the grip
-  const gap = stretch && along > 0 ? along : 0;
-  let x0 = Infinity,
-    y0 = Infinity,
-    x1 = -Infinity,
-    y1 = -Infinity;
-  for (const [x, y] of w.pts) {
-    const rx = gx + (x - gx) * c - (y - gy) * s + ox,
-      ry = gy + (x - gx) * s + (y - gy) * c + oy;
-    x0 = Math.min(x0, rx, rx - ax * gap);
-    y0 = Math.min(y0, ry, ry - ay * gap);
-    x1 = Math.max(x1, rx, rx - ax * gap);
-    y1 = Math.max(y1, ry, ry - ay * gap);
-  }
-  const placed = new Set();
-  const lookup = (sx, sy) => map.get(`${Math.round(sx)},${Math.round(sy)}`);
-  for (let Y = Math.floor(y0) - 1; Y <= Math.ceil(y1) + 1; Y++)
-    for (let X = Math.floor(x0) - 1; X <= Math.ceil(x1) + 1; X++) {
-      // inverse: target -> source
-      const tx = X - ox - gx,
-        ty = Y - oy - gy;
-      let sx = gx + tx * c + ty * s,
-        sy = gy - tx * s + ty * c;
-      let hit = lookup(sx, sy);
-      if (!hit && gap) {
-        // behind the moved grip, within the gap: the grip's cross-section
-        const t = (sx - gx) * ux + (sy - gy) * uy;
-        // only the shaft itself (within 1.5 px of the axis through the grip)
-        const off = Math.abs((sx - gx) * -uy + (sy - gy) * ux);
-        if (t < 0 && t >= -gap - 0.5 && off <= 1.5) {
-          sx -= ux * t;
-          sy -= uy * t;
-          hit = lookup(sx, sy);
-        }
-      }
-      if (hit) {
-        out.set(X, Y, hit[0], hit[1]);
-        placed.add(Y * out.w + X);
-      }
-    }
-  // a weapon swung across the body is outlined where it lies over it, as a pixel artist
-  // would draw it (steel over plate, a dark shaft over dark mail otherwise vanish)
-  if (outline)
-    for (const i of placed) {
-      const x = i % out.w,
-        y = (i / out.w) | 0;
-      for (const [ddx, ddy] of N4) {
-        const X = x + ddx,
-          Y = y + ddy;
-        if (!out.inside(X, Y) || placed.has(Y * out.w + X)) continue;
-        const t = sp.at(X, Y);
-        if (!t || t === SLOT.ink || t === SLOT.eye || t === SLOT.skin) continue;
-        out.set(X, Y, SLOT.ink, 0);
-      }
-    }
-  return out;
-}
-
-/** Tiny islands (<= 3 px) a rotation can leave floating are dropped. */
-function dropSpecks(sp) {
-  const comps = components(sp, () => true);
-  const main = Math.max(0, ...comps.map((c) => c.length));
-  for (const c of comps) if (c.length <= 3 && c.length < main) for (const i of c) sp.slot[i] = 0;
-  return sp;
-}
-
-/** Angle difference that turns `from` to `to` the short way. */
-const turn = (from, to) => {
-  let d = to - from;
-  while (d > Math.PI) d -= 2 * Math.PI;
-  while (d < -Math.PI) d += 2 * Math.PI;
-  return d;
-};
-
-/** A short line of `slot` from (x0,y0) to (x1,y1) (Bresenham). */
-function line(sp, x0, y0, x1, y1, slot, shade) {
-  x0 = Math.round(x0);
-  y0 = Math.round(y0);
-  x1 = Math.round(x1);
-  y1 = Math.round(y1);
-  const dx = Math.abs(x1 - x0),
-    dy = -Math.abs(y1 - y0);
-  const sx = x0 < x1 ? 1 : -1,
-    sy = y0 < y1 ? 1 : -1;
-  let err = dx + dy;
-  for (;;) {
-    sp.set(x0, y0, slot, shade);
-    if (x0 === x1 && y0 === y1) break;
-    const e2 = 2 * err;
-    if (e2 >= dy) {
-      err += dy;
-      x0 += sx;
-    }
-    if (e2 <= dx) {
-      err += dx;
-      y0 += sy;
-    }
-  }
-}
-
-/** A small flare of light (glow) centred at (x, y): a plus with a bright core. */
-function flare(sp, x, y, r = 1) {
-  x = Math.round(x);
-  y = Math.round(y);
-  sp.set(x, y, SLOT.glow, 4);
-  for (let k = 1; k <= r; k++)
-    for (const [dx, dy] of N4) sp.set(x + dx * k, y + dy * k, SLOT.glow, 4 - k);
-}
-
-// Target weapon directions (radians, facing right; y grows down).
-const DEG = Math.PI / 180;
-const POSES = {
-  // blade cocked up behind the shoulder, then swept down in front
-  sword: { windup: -115 * DEG, strike: 12 * DEG, lean: [-1, 2], reach: 2 },
-  // shaft drawn back level, then thrust level and long
-  lance: { windup: 0, strike: 0, drawBack: -4, thrust: 5, clear: 6, lean: [-1, 2] },
-  // axe raised high behind, then brought down in front
-  axe: { windup: -100 * DEG, strike: 50 * DEG, lean: [-1, 2] },
-};
-
-/**
- * Attack key poses (windup, strike) for a weapon type: sword, lance, axe, bow, tome,
- * staff, breath or none. Legs (and a rider's mount) stay planted.
- */
-export function attackFrames(sp, { weapon = 'sword', facing = 1, hint = null } = {}) {
-  const a = anatomy(sp);
-  const b = a.body;
-  const span = Math.max(1, a.waist - b.y);
-  const w =
-    weapon === 'none' || weapon === 'breath' ? null : weaponOf(sp, a, { type: weapon, hint });
-  const base = w ? withoutWeapon(sp, w) : sp;
-  const upper = (x, y, s) => y < a.waist && !MOUNT_SLOTS.has(s);
-  // body: lean back one for the windup; lunge forward for the strike (shoulders most)
-  const lunge = (n) => (y) =>
-    facing * (y >= a.waist ? 0 : Math.round(n * (0.5 + (0.5 * (a.waist - y)) / span)));
-  const bodyPose = (n) => mendSeams(shift(base, upper, lunge(n), n > 0 ? 1 : 0), b.y, a.waist);
-
-  const posed = (n, weaponPose) => {
-    const body = bodyPose(n);
-    if (!w) return body;
-    const gy = Math.round(w.grip[1]);
-    const move = { dx: lunge(n)(gy), dy: gy < a.waist && n > 0 ? 1 : 0 };
-    // a weapon no hand was found on is not swung (it would float free): it rides along
-    return dropSpecks(placeWeapon(body, w, w.held ? { ...move, ...weaponPose } : move));
-  };
-
-  const face = (ang) => (facing > 0 ? ang : Math.PI - ang);
-  const P = POSES[weapon];
-  if (P && w) {
-    if (weapon === 'lance') {
-      const level = turn(w.angle, face(0));
-      // the thrust carries the head clear of whatever stands in front at the grip's
-      // height (a shield, the mount's neck): at least P.thrust, at most half the lance
-      const gy = Math.round(w.grip[1]);
-      const tipReach = w.grip[0] + facing * Math.hypot(w.tip[0] - w.grip[0], w.tip[1] - w.grip[1]);
-      let front = facing > 0 ? -Infinity : Infinity;
-      for (let y = gy - 3; y <= gy + 3; y++)
-        for (let x = 0; x < base.w; x++)
-          if (base.at(x, y)) front = facing > 0 ? Math.max(front, x) : Math.min(front, x);
-      const clear = Number.isFinite(front) ? facing * (front - tipReach) + P.clear : 0;
-      const thrust = Math.round(Math.min(Math.max(P.thrust, clear), w.length / 2));
-      return [
-        posed(P.lean[0], { rot: level, along: P.drawBack }),
-        posed(P.lean[1], { rot: level, along: thrust, stretch: true }),
-      ];
-    }
-    // of a few nearby key angles, keep the one that shows the most weapon outside the
-    // body (a low-guard blade swept "forward" can otherwise end hidden across the torso)
-    const bodyMask = bodyPose(0);
-    const best = (angles, n, extra = {}) => {
-      let pick = null,
-        seen = -1,
-        pickSunk = false;
-      const tried = new Set();
-      const queue = [...angles];
-      while (queue.length) {
-        const ang = queue.shift();
-        if (tried.has(ang)) continue;
-        tried.add(ang);
-        const f = posed(n, { rot: turn(w.angle, face(ang)), ...extra });
-        let shown = 0;
-        let sunk = false;
-        for (let i = 0; i < f.w * f.h; i++)
-          if (WEAPON_SLOTS.has(f.slot[i]) && !bodyMask.slot[i]) {
-            shown++;
-            // a head driven below the feet reads as buried in the ground
-            if (((i / f.w) | 0) >= b.y + b.height - 1) sunk = true;
-          }
-        if (sunk) shown *= 0.5;
-        if (shown > seen) {
-          seen = shown;
-          pick = f;
-          pickSunk = sunk;
-        }
-        // a low-held weapon swung down would bury its head: lift the swing until it clears
-        if (!queue.length && pickSunk && tried.size < angles.length + 3)
-          queue.push(Math.min(...tried) - 20 * DEG);
-      }
-      return pick;
-    };
-    const spread = [0, -20 * DEG, 20 * DEG];
-    return [
-      best(
-        spread.map((d) => P.windup + d),
-        P.lean[0],
-      ),
-      best(
-        spread.map((d) => P.strike + d),
-        P.lean[1],
-        { along: P.reach || 0 },
-      ),
-    ];
-  }
-  if (weapon === 'bow' && w) return bowFrames(sp, a, w, facing, posed);
-  if ((weapon === 'tome' || weapon === 'staff') && w) {
-    // raise the implement (and the hand with it), then thrust it forward with a flare
-    const windup = posed(-1, { dy: -3 });
-    const strike = posed(2, weapon === 'staff' ? { rot: turn(w.angle, face(-60 * DEG)) } : {});
-    const tip = weapon === 'staff' ? w.tip : w.grip;
-    flare(strike, tip[0] + facing * (weapon === 'staff' ? 3 : 4), tip[1] + 1, 1);
-    return [windup, strike];
-  }
-  // breath / none / unarmed: rear back, then lunge forward (the weapon, if any, rides along)
-  return [posed(-1, {}), posed(2, {})];
-}
-
-/**
- * Bow: windup = the string drawn to the cheek with an arrow nocked (lines from the bow's
- * tips to the drawing hand, arrow along the draw); strike = arrow loosed, string snapped
- * back to the bow, a pixel of recoil.
- */
-function bowFrames(sp, a, w, facing, posed) {
-  // the bow's tips: extreme weapon pixels along its (mostly vertical) axis
-  const byY = [...w.pts].sort((p, q) => p[1] - q[1]);
-  const top = byY[0],
-    bot = byY[byY.length - 1];
-  const midY = (top[1] + bot[1]) / 2;
-  // the bow's belly faces forward; the string sits behind it
-  const bowX =
-    facing > 0 ? Math.max(...w.pts.map((p) => p[0])) : Math.min(...w.pts.map((p) => p[0]));
-  const draw = [bowX - facing * 6, midY];
-  const windup = posed(-1, {});
-  line(windup, top[0], top[1], draw[0], draw[1], SLOT.linen, 3);
-  line(windup, bot[0], bot[1], draw[0], draw[1], SLOT.linen, 3);
-  // arrow: shaft from the drawing hand past the bow, a metal head at the front
-  line(windup, draw[0], draw[1], bowX + facing * 2, midY, SLOT.wood, 3);
-  windup.set(Math.round(bowX + facing * 3), Math.round(midY), SLOT.metal, 4);
-  const strike = posed(-1, {});
-  // loosed: the string snaps straight between the tips
-  line(strike, top[0], top[1], bot[0], bot[1], SLOT.linen, 2);
-  return [windup, strike];
 }

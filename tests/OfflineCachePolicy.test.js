@@ -150,7 +150,7 @@ describe('revisioning', () => {
     for (const media of [
       'assets/sprites/fx/fx_atlas.png',
       'assets/sprites/fx/fx_atlas.json',
-      'assets/sprites/traced/traced-atlas-0.png',
+      'assets/sprites/traced/traced-atlas-0.webp',
       'assets/portraits/pc98/atlas/32.png',
       'assets/sprites/nodes/weathered-nodes.png',
       'index.html',

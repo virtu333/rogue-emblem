@@ -35,7 +35,7 @@ function turnBetween(from, to) {
 const lerp = (a, b, t) => a + (b - a) * t;
 
 /** A blade's arc from one pose to the next: thick and white at the blade, thin behind it. */
-export function arcSmear(size, from, to, style = 'arc') {
+export function arcSmear(size, from, to, style = 'arc', k = 1) {
   const { depth, overlap } = ARC[style] || ARC.arc;
   const side = size + SMEAR_PAD * 2;
   const img = makeImage(side, side);
@@ -50,7 +50,7 @@ export function arcSmear(size, from, to, style = 'arc') {
       // the hand moves too: find the moment the blade pointed at this pixel, twice over
       let t = 1;
       let r = 0;
-      for (let k = 0; k < 3; k++) {
+      for (let turn = 0; turn < 3; turn++) {
         const gx = lerp(from.grip[0], to.grip[0], t);
         const gy = lerp(from.grip[1], to.grip[1], t);
         r = Math.hypot(wx - gx, wy - gy);
@@ -67,7 +67,7 @@ export function arcSmear(size, from, to, style = 'arc') {
       if (r > tip || r < tip - Math.max(1, thick)) continue;
       const inward = (tip - r) / Math.max(1, thick); // 0 at the tip's own path
       let tone;
-      if (t > 0.45 && tip - r < 1.6) tone = TONES.edge;
+      if (t > 0.45 && tip - r < 1.6 * k) tone = TONES.edge;
       else if (t > 0.7 && inward < 0.55) tone = TONES.lit;
       else if (t > 0.35) tone = TONES.body;
       else tone = TONES.tail;
@@ -87,15 +87,16 @@ const THRUST = [
 ];
 
 /** A thrust: speed lines running up to the point. */
-export function thrustSmear(size, from, to) {
+export function thrustSmear(size, from, to, scale = 1) {
   const side = size + SMEAR_PAD * 2;
   const img = makeImage(side, side);
   const ux = Math.cos(to.angle);
   const uy = Math.sin(to.angle);
   const gone = Math.hypot(to.tip[0] - from.tip[0], to.tip[1] - from.tip[1]);
-  const share = Math.min(1, 0.45 + gone / 14);
-  for (const [off, length, tone] of THRUST) {
-    const long = length * share;
+  const share = Math.min(1, 0.45 + gone / (14 * scale));
+  for (const [at, length, tone] of THRUST) {
+    const off = at * scale;
+    const long = length * scale * share;
     for (let k = 0; k < long; k++) {
       const back = 4 + Math.abs(off) * 0.8 + k;
       const x = Math.round(to.tip[0] - ux * back - uy * off) + SMEAR_PAD;
@@ -109,7 +110,7 @@ export function thrustSmear(size, from, to) {
 }
 
 /** The smear of one kind of weapon between two marks, or null for a kind that leaves none. */
-export function smearBetween(size, from, to, style) {
+export function smearBetween(size, from, to, style, k = 1) {
   if (!from || !to || !style) return null;
-  return style === 'thrust' ? thrustSmear(size, from, to) : arcSmear(size, from, to, style);
+  return style === 'thrust' ? thrustSmear(size, from, to, k) : arcSmear(size, from, to, style, k);
 }

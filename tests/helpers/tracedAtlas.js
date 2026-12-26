@@ -35,13 +35,17 @@ class Source {
     Object.assign(this, { texture, image, width, height, destroyed: 0 });
   }
 
+  setFilter(mode) {
+    this.filter = mode;
+  }
+
   destroy() {
     this.destroyed++;
   }
 }
 
 /**
- * Stands in for the Phaser texture registerTracedSprites makes: the baked frames on source 0,
+ * Stands in for the Phaser texture registerTracedSprites makes: the rest frame on source 0,
  * `add`, `remove` and `setTrim` as Phaser has them.
  */
 export async function tracedTexture(key) {
@@ -62,7 +66,6 @@ export async function tracedTexture(key) {
     remove: (name) => delete frames[name],
   };
   tex.source = [new Source(tex, { w, h, px }, w, h)];
-  for (const name of ['idle0', 'windup', 'strike'])
-    tex.add(name, 0, 0, 0, w, h).setTrim(w, h, 0, 0);
+  tex.add('idle0', 0, 0, 0, w, h).setTrim(w, h, 0, 0);
   return tex;
 }

@@ -14,6 +14,8 @@ import { SLOT_DEBUG } from './lib/slots.mjs';
 import { segment } from './lib/segment.mjs';
 import { traceNative } from './lib/trace.mjs';
 import { splitFigures } from './lib/figures.mjs';
+import { DENSITY, textureSize } from './lib/place.mjs';
+import { attackPoses } from './lib/poses.mjs';
 import { ROSTER, reviewEntry } from './roster.mjs';
 
 const BAKE = allEntries();
@@ -28,6 +30,10 @@ const only = flag('only', null)?.split(',');
 const want = (s) => !only || only.includes(s);
 mkdirSync(`${OUT}/anim`, { recursive: true });
 
+const CELL = textureSize(DENSITY);
+// the part of a texture a figure stands in, and the width of a column showing it at 3x
+const FIGURE = [10, 6, 108, 92];
+const COL = FIGURE[2] * 3;
 const INK = [20, 20, 24, 255];
 const PAPER = '#ddd0bd';
 const label = (t, width, size = 11) => textRaster(t, { size, bg: '#16131e', color: PAPER, width });
@@ -73,7 +79,7 @@ if (want('lineup')) {
   ]) {
     const rows = [];
     const head = ['', 'player', 'enemy', 'corrupted', 'NPC'];
-    const cw = 96 * zoom;
+    const cw = CELL * zoom;
     rows.push(hstack(await Promise.all(head.map((h, i) => label(h, i ? cw : 120))), 4, INK));
     for (const cls of CLASSES) {
       const cells = [await label(cls, 120)];
@@ -113,7 +119,7 @@ if (want('checks')) {
     ['enemy', [...CLASSES.map((c) => `enemy_${c}`), 'boss_blade_lord', 'boss_iron_wall']],
   ]) {
     const rows = [
-      hstack(await Promise.all([label('', 150), ...cols.map(([n]) => label(n, 96, 10))]), 2, INK),
+      hstack(await Promise.all([label('', 150), ...cols.map(([n]) => label(n, CELL, 10))]), 2, INK),
     ];
     for (const key of keys) {
       const e = byKey(key);
@@ -139,13 +145,21 @@ if (want('recruits')) {
   for (const r of rec) {
     const a = (await bakeFrames(r.base)).still,
       b = (await bakeFrames(r.promoted)).still;
-    top.push(on(grass, a).crop(8, 4, 80, 70).scale(3));
-    bot.push(on(grass, b).crop(8, 4, 80, 70).scale(3));
+    top.push(
+      on(grass, a)
+        .crop(...FIGURE)
+        .scale(3),
+    );
+    bot.push(
+      on(grass, b)
+        .crop(...FIGURE)
+        .scale(3),
+    );
     const id = r.base.person;
     names.push(
       await label(
         `${id.id} ${id.design.toUpperCase()} ${id.hair.replace('hair', '')}\n${id.skin.replace('skin', '')}${id.bald ? ' bald' : ''}`,
-        240,
+        COL,
         10,
       ),
     );
@@ -154,7 +168,7 @@ if (want('recruits')) {
   for (let i = 0; i < 6; i++)
     enemy.push(
       on(grass, (await bakeFrames(byKey('enemy_myrmidon'))).still)
-        .crop(8, 4, 80, 70)
+        .crop(...FIGURE)
         .scale(3),
     );
   await writeWebp(
@@ -187,8 +201,12 @@ if (want('sword')) {
     const s = (await bakeFrames(byKey(k))).still;
     const tile = on(grass, s);
     phone.push(vstack([tile.resizeNearest(64, 64), await label(String(i + 1), 64)]));
-    big.push(tile.crop(8, 4, 80, 70).scale(3));
-    sil.push(flat(s.map(silhouette), [200, 196, 186, 255]).crop(8, 4, 80, 70).scale(2));
+    big.push(tile.crop(...FIGURE).scale(3));
+    sil.push(
+      flat(s.map(silhouette), [200, 196, 186, 255])
+        .crop(...FIGURE)
+        .scale(2),
+    );
   }
   await writeWebp(
     vstack(
@@ -221,12 +239,12 @@ if (want('states')) {
     'acted (game x0xb8)',
     'acted (palette op)',
     'hit flash',
-    'windup',
-    'strike',
+    'drawn back',
+    'blow',
     'corrupted',
   ];
   const rows = [
-    hstack(await Promise.all([label('', 150), ...heads.map((h) => label(h, 240, 10))]), 4, INK),
+    hstack(await Promise.all([label('', 150), ...heads.map((h) => label(h, COL, 10))]), 4, INK),
   ];
   for (const key of ['lord_edric', 'knight', 'enemy_myrmidon', 'enemy_cavalier', 'lord_sera']) {
     const e = byKey(key);
@@ -243,13 +261,19 @@ if (want('states')) {
       f.still.map(multiplyActed),
       acted,
       hitFlash(f.still),
-      f.attack[0],
-      f.attack[1],
+      ...attackPoses(f.still, key),
       c,
     ];
     rows.push(
       hstack(
-        [await label(key, 150, 10), ...cells.map((s) => on(grass, s).crop(8, 4, 80, 70).scale(3))],
+        [
+          await label(key, 150, 10),
+          ...cells.map((s) =>
+            on(grass, s)
+              .crop(...FIGURE)
+              .scale(3),
+          ),
+        ],
         4,
         INK,
       ),
@@ -275,10 +299,11 @@ if (want('anim')) {
   ]) {
     const f = await bakeFrames(byKey(key));
     const z = (s) => on(grass, s).scale(3);
+    const [back, blow] = attackPoses(f.still, key);
     await writeGif(`${OUT}/anim/${key.replace('~', '_')}_idle.gif`, f.idle.map(z), 260);
     await writeGif(
       `${OUT}/anim/${key.replace('~', '_')}_attack.gif`,
-      [f.idle[0], f.attack[0], f.attack[1], f.attack[1], f.idle[0]].map(z),
+      [f.idle[0], back, blow, blow, f.idle[0]].map(z),
       [300, 180, 90, 240, 400],
     );
   }
@@ -302,11 +327,6 @@ if (want('pipeline')) {
       if (c) slotMap.d.set([...c, 255], p * 4);
     }
     const t = await traceId(id);
-    const raw = traceNative(
-      native,
-      { ...e, keyLight: false, eyes: false, speck: 0, calm: 0, orphans: false },
-      { density: 1.5, aspect: pitch.y / pitch.x },
-    );
     const fit = (img) => flat(img).resizeNearest(Math.round((img.w * H) / img.h), H);
     const steps = [
       [`source ${crop.w}x${crop.h}`, flat(crop).resizeArea(Math.round((crop.w * H) / crop.h), H)],
@@ -315,8 +335,7 @@ if (want('pipeline')) {
         fit(native),
       ],
       ['materials', fit(slotMap)],
-      ['reduced (no cleanup)', fit(tight(render(raw.sprite, { ramps: raw.ramps, eye: raw.eye })))],
-      ['cleaned + lit', fit(tight(render(t.sprite, { ramps: t.ramps, eye: t.eye })))],
+      ['at map size', fit(tight(render(t.sprite, { ramps: t.ramps, eye: t.eye })))],
       [
         'player',
         fit(
@@ -368,8 +387,8 @@ if (want('density')) {
       Math.round((64 - rw) / 2),
       44 - rh,
     );
-    const grass96 = swatch('grass');
-    const bgFor = (size) => grass96.resizeNearest(size, size);
+    const ground = swatch('grass');
+    const bgFor = (size) => ground.resizeNearest(size, size);
     cells.push(on(bgFor(64), r64).resizeNearest(DEVICE, DEVICE));
     for (const D of [1, 1.5, 2]) {
       const t = traceNative(native, e, { density: D, aspect: pitch.y / pitch.x });
@@ -396,7 +415,7 @@ if (want('sources')) {
     'traced from the chosen source',
   ];
   const rows = [
-    hstack(await Promise.all([label('', 150), ...heads.map((h) => label(h, 240, 10))]), 4, INK),
+    hstack(await Promise.all([label('', 150), ...heads.map((h) => label(h, COL, 10))]), 4, INK),
   ];
   const units = [
     ['Edric', 'lord_edric', 'player_lord_edric', 'edric_rebuilt', 'edric', 'player'],
@@ -406,8 +425,10 @@ if (want('sources')) {
     ['Enemy Knight', 'enemy_knight', 'enemy_knight', 'knight_v1', 'knight_e', 'enemy'],
   ];
   const big = (img) => {
-    const scaled = img.w === 64 ? img.resizeNearest(96, 96) : img;
-    return on(grass, scaled).crop(8, 4, 80, 70).scale(3);
+    const scaled = img.w === 64 ? img.resizeNearest(CELL, CELL) : img;
+    return on(grass, scaled)
+      .crop(...FIGURE)
+      .scale(3);
   };
   for (const [name, rebuiltKey, kitName, earlier, chosen, faction] of units) {
     const rsrc = await readRaster(`docs/art/rebuilt-sprite-sources/${rebuiltKey}.png`);
@@ -430,7 +451,7 @@ if (want('sources')) {
     };
     const cells = [
       big(r64),
-      kit ? big(kit) : flat(new Raster(240, 210), [40, 40, 46, 255]),
+      kit ? big(kit) : flat(new Raster(COL, FIGURE[3] * 3), [40, 40, 46, 255]),
       big(await tr(earlier)),
       big(await tr(chosen)),
     ];

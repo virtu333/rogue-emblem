@@ -288,13 +288,13 @@ describe('the walk: frames and hop', () => {
   });
 
   it('a unit holding an attack pose keeps it', () => {
-    for (const extra of [{ frame: 'strike' }, { frame: 'windup' }]) {
+    for (const extra of [{ frame: 'pose-side-hit' }, { frame: 'pose-body-hurt' }]) {
       const { scene, ctrl, unit } = setup({}, extra);
       walkRow(scene, ctrl, unit, 2);
       expect(unit.graphic.frames).toEqual([]);
     }
     const { scene, ctrl, unit } = setup();
-    unit.graphic._fxPose = 'windup';
+    unit.graphic._fxPose = 'pose-side-cock';
     walkRow(scene, ctrl, unit, 2);
     expect(unit.graphic.frames).toEqual([]);
   });

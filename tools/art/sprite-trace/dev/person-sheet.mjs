@@ -53,9 +53,10 @@ for (const [cls] of GENERIC_CLASSES) {
   for (const person of peopleForClass(cls)) {
     const entry = personEntry(cls, person, npc ? 'npc' : 'player');
     const { still } = await bakeFrames(entry);
-    // the figure's part of the 96 px cell (feet on row 66)
+    // the figure's part of the 128 px cell (feet on row 88)
     const top = args.includes('--top');
-    const cell = still.w === 96 ? still.crop(top ? 16 : 8, 4, top ? 64 : 80, top ? 40 : 68) : still;
+    const cell =
+      still.w === 128 ? still.crop(top ? 21 : 10, 5, top ? 86 : 108, top ? 54 : 91) : still;
     const sprite = onGrass(cell).scale(Z);
     const face = await portrait(PORTRAIT_VARIANTS.identities[person].renders[className]);
     const h = Math.max(face.h, sprite.h);

@@ -36,7 +36,8 @@ import { battleSpeed, combatDuration } from '../utils/combatTiming.js';
 import { isUnitSeenAt } from '../engine/BattleInformation.js';
 import { isEntity } from '../engine/EntitySystem.js';
 import { FxMotePool } from './FxMotePool.js';
-import { ATTACK_FRAMES, IDLE_FRAMES, TRACED_PREFIX } from './TracedSprites.js';
+import { IDLE_FRAMES, TRACED_PREFIX } from './TracedSprites.js';
+import { isPoseFrame } from './unitPoses.js';
 import {
   advanceWalkPhase,
   puffAllowed,
@@ -181,7 +182,7 @@ export default class WalkCycleController {
   _begin(unit, g, now) {
     const restFrame = g.frame?.name ?? null;
     // Only a traced sprite has idle frames to cycle, and never over a held attack pose.
-    const posed = g._fxPose || ATTACK_FRAMES.includes(restFrame) || g.data?.get?.('tracedPose');
+    const posed = g._fxPose || isPoseFrame(restFrame) || g.data?.get?.('tracedPose');
     const cycle = Boolean(g.texture?.key?.startsWith?.(TRACED_PREFIX) && g.setFrame && !posed);
     const walk = {
       unit,
@@ -282,8 +283,7 @@ export default class WalkCycleController {
     if (!alive(g)) return;
     this._unlift(walk);
     if (walk.cycle && walk.restFrame && g.frame?.name !== walk.restFrame) {
-      const held =
-        g._fxPose || ATTACK_FRAMES.includes(g.frame?.name) || g.data?.get?.('tracedPose');
+      const held = g._fxPose || isPoseFrame(g.frame?.name) || g.data?.get?.('tracedPose');
       if (!held) g.setFrame(walk.restFrame, false, false);
     }
   }

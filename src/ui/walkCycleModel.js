@@ -1,6 +1,6 @@
 // walkCycleModel — the rules of a unit's walk on the battle map (pure, no Phaser).
 //
-// Map sprites have no walk cycle (idle0..idle3, windup, strike), so a unit that moves
+// Map sprites have no walk cycle (idle0..idle3 are all there is), so a unit that moves
 // is dressed as walking instead: the idle frames run at a step cadence, the sprite hops
 // a pixel or two on each tile it crosses, and it lands in a small puff of the ground it
 // stands on. A flier glides (a slow, gentle bob and no hop); a slide across Ice is a

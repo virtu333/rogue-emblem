@@ -5,10 +5,11 @@ import { recoverFigure, traceNative } from './trace.mjs';
 import { estimateGridPitch } from './grid.mjs';
 import { render } from './render.mjs';
 import { paletteFor, unlightGrade, splitImage } from './treat.mjs';
-import { idleFrames, attackFrames } from './motion.mjs';
+import { idleFrames } from './motion.mjs';
 import { hashString, addHeadband, makeBald } from './identity.mjs';
-import { SLOT } from './slots.mjs';
-import { ROSTER, bakeEntries, poseFor, peopleForClass } from '../roster.mjs';
+import { paint } from './paint.mjs';
+import { DENSITY } from './place.mjs';
+import { ROSTER, bakeEntries, peopleForClass } from '../roster.mjs';
 
 const sheets = new Map();
 const natives = new Map();
@@ -41,24 +42,24 @@ export async function loadNative(id) {
   return out;
 }
 
-export async function traceId(id, { density = 1.5, mode = null } = {}) {
-  const k = `${id}@${density}:${mode}`;
+export async function traceId(id, { density = DENSITY } = {}) {
+  const k = `${id}@${density}`;
   if (traces.has(k)) return traces.get(k);
   const { native, pitch } = await loadNative(id);
   const aspect = pitch && pitch.x ? pitch.y / pitch.x : 1;
-  const t = traceNative(native, ROSTER.sources[id], { density, mode, aspect });
+  const t = traceNative(native, ROSTER.sources[id], { density, aspect });
   traces.set(k, t);
   return t;
 }
 
 /**
- * Frames for one bake entry: { idle: [Raster x4], attack: [Raster x2], still: Raster }.
+ * Frames for one bake entry: { idle: [Raster x4], still: Raster (idle's rest pose) }.
  * entry: { source, faction, keepMain, corrupt, identity, headband }
  */
-export async function bakeFrames(entry, { density = 1.5 } = {}) {
+export async function bakeFrames(entry, { density = DENSITY } = {}) {
   const t = await traceId(entry.source, { density });
   const grade = entry.faction === 'corrupted' ? unlightGrade() : entry.grade || null;
-  const palette = paletteFor(t, {
+  const { swaps, ...palette } = paletteFor(t, {
     faction: entry.faction,
     keepMain: entry.keepMain,
     keep: ROSTER.sources[entry.source]?.keep || null,
@@ -66,22 +67,18 @@ export async function bakeFrames(entry, { density = 1.5 } = {}) {
     grade,
   });
   let sprite = t.sprite;
-  // a person's hair and skin read the same in every design: their shading is centred
-  // on the identity ramp (a pale-haired design would otherwise wear only its top steps)
-  if (entry.identity?.hair) sprite = centreShades(sprite, SLOT.hair, 2);
-  if (entry.identity?.skin) sprite = centreShades(sprite, SLOT.skin, 3, { top: 0.3 });
   if (entry.identity?.band) sprite = addHeadband(sprite);
   // after the band, so a circlet stays on the scalp
   if (entry.identity?.bald) sprite = makeBald(sprite);
+  const painted = paint(sprite, { ramps: t.ramps, swaps });
+  sprite = painted.sprite;
+  palette.paint = painted.paint;
   const draw = (sp) => {
     const img = render(sp, palette);
     return entry.corrupt ? splitImage(img, hashString(entry.key || entry.source)) : img;
   };
   const idle = idleFrames(sprite).map(draw);
-  const pose = entry.pose || poseFor(entry.source);
-  const hint = ROSTER.sources[entry.source]?.weaponAt || null;
-  const attack = attackFrames(sprite, { weapon: pose, hint }).map(draw);
-  return { idle, attack, still: idle[0], sprite, palette, trace: t, pose };
+  return { idle, still: idle[0], sprite, palette, trace: t };
 }
 
 /** Every runtime bake entry (lords, classes x portrait people / factions, bosses). */

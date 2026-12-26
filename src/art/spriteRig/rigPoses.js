@@ -20,6 +20,9 @@
 // at a foe on the row above or below (a kind without them strikes as at the side). `body`
 // holds what a unit does when it is struck at. `SMEARS` says which pose each motion smear
 // ends in, and where it starts.
+//
+// Lengths are in px of a cell drawn at 1.5 art px a world px, as the first poses were; the
+// rig stretches them to the density its sprites ship at (`scaledPose`).
 
 const BODY = Object.freeze({
   hurt: { lean: -3, crouch: 1, turn: 14, rise: 1 },
@@ -141,6 +144,18 @@ const DOWN = {
     follow: { turn: 30, stride: 1, draw: 0, stream: 1 },
   },
 };
+
+const LENGTHS = ['lean', 'crouch', 'stride', 'along', 'rise', 'stream', 'flare'];
+
+/** A pose with its lengths stretched `k` times (whole px, but for a push along the weapon). */
+export function scaledPose(spec, k) {
+  if (k === 1) return spec;
+  const out = { ...spec };
+  for (const name of LENGTHS)
+    if (spec[name]) out[name] = name === 'along' ? spec[name] * k : Math.round(spec[name] * k);
+  if (spec.hand) out.hand = spec.hand.map((v) => Math.round(v * k));
+  return out;
+}
 
 /** The kinds of set a unit's poses are built in: a strike's direction, or its own body. */
 export const POSE_SETS = Object.freeze(['side', 'up', 'down', 'body']);

@@ -4,19 +4,20 @@
 // Baked by tools/art/sprite-trace (`node tools/art/sprite-trace/cli.mjs bake`, see
 // docs/art-direction/sprites-v3): every class the battlefield can show (one sprite per
 // portrait person of the class, enemy, corrupted enemy, NPC), the seven lords (base and
-// promoted) and the named bosses, each as six frames — idle0..idle3 (the map idle loop) and the attack key
-// poses windup / strike (per weapon type) — at `density` art px per world px. The frames
-// are trimmed and packed into a few atlas pages; each sprite registers as its own
-// texture `traced-<key>` whose frames (idle0..idle3) point into the shared page, so the
-// whole roster costs one decoded page (no per-sprite canvas) while every tile-centre,
-// HP-bar, ring, acted-tint, history and rewind path keeps using a plain texture key.
-// Frames carry their trim, so a sprite is still a square texture (96 px at D = 1.5,
-// the Entity 192, the 2x2 Iron Guardian 144) shown at 64x64 (128x128, 96x96) world px
-// with the feet on the rebuilt baseline (the big bodies on their own: lib/place.mjs). A unit with no traced sprite falls back to the next-best traced key, then to
-// the classic class sprite (BattleUnitVisuals).
+// promoted) and the named bosses, each as four frames (idle0..idle3, the map idle loop) at
+// `density` art px per world px. The frames are trimmed and packed into a few atlas pages;
+// each sprite registers as its own texture `traced-<key>` whose frames point into the shared
+// page, so the whole roster costs the decoded pages (no per-sprite canvas) while every
+// tile-centre, HP-bar, ring, acted-tint, history and rewind path keeps using a plain
+// texture key. Frames carry their trim, so a sprite is still a square texture (128 px at
+// D = 2, the Entity 256, the 2x2 Iron Guardian 192) shown at 64x64 (128x128, 96x96) world
+// px with the feet on the rebuilt baseline (the big bodies on their own: lib/place.mjs). An
+// attack's poses are cut from idle0 while a battle runs (unitPoses.js). A unit with no
+// traced sprite falls back to the next-best traced key, then to the classic class sprite
+// (BattleUnitVisuals).
 import bakedManifest from './TracedSpriteManifest.json';
-import { battlefieldTracedSpritesEnabled, TRACED_PREFIX } from './battlefieldArtFlags.js';
-import { loadUnitPoses, releaseUnitPoses, warmUnitPoses } from './unitPoses.js';
+import { battlefieldTracedSpritesEnabled, SMOOTH, TRACED_PREFIX } from './battlefieldArtFlags.js';
+import { isPoseFrame, loadUnitPoses, releaseUnitPoses, warmUnitPoses } from './unitPoses.js';
 import { displayedPerson, portraitPeopleForClass } from '../engine/PortraitVariants.js';
 import { wornOutfitFor } from './lordOutfitArt.js';
 
@@ -26,7 +27,7 @@ import { wornOutfitFor } from './lordOutfitArt.js';
  * The Grasping Limb is the Entity's upper-left tentacle, eye and all.
  */
 const CROPPED_SPRITES = {
-  enemy_grasping_limb: { from: 'enemy_entity', box: [13, 7, 30, 53], size: 96, kind: 'infantry' },
+  enemy_grasping_limb: { from: 'enemy_entity', box: [17, 9, 40, 71], size: 128, kind: 'infantry' },
 };
 
 function croppedSprites(baked) {
@@ -60,12 +61,10 @@ const manifest = {
 export { TRACED_PREFIX };
 const PAGE_PREFIX = 'traced-page-';
 const IDLE_MS = 260;
-/**
- * Idle loop frames; `windup` and `strike` are the baked attack key poses. The rest of an
- * attack's poses are cut from the rest pose while a battle runs (unitPoses.js).
- */
-export const IDLE_FRAMES = manifest.frames.filter((f) => f.startsWith('idle'));
-export const ATTACK_FRAMES = ['windup', 'strike'];
+/** The pose sets readied under reduced motion. */
+const STILL_SETS = ['side'];
+/** Idle loop frames, all the atlas holds (an attack's poses: unitPoses.js). */
+export const IDLE_FRAMES = manifest.frames;
 
 export function tracedSpritesEnabled(search) {
   return battlefieldTracedSpritesEnabled(search);
@@ -178,6 +177,10 @@ function releaseSharedSource() {
 export function prepareTracedSprites(scene) {
   if (!tracedSpritesEnabled()) return 0;
   let made = 0;
+  manifest.pages.forEach((_, i) => {
+    if (scene.textures.exists(PAGE_PREFIX + i))
+      scene.textures.get(PAGE_PREFIX + i).setFilter?.(SMOOTH);
+  });
   for (const [key, e] of Object.entries(manifest.sprites)) {
     const target = TRACED_PREFIX + key;
     const pageKey = PAGE_PREFIX + e.page;
@@ -297,6 +300,7 @@ export function npcTexture(scene, key) {
     ctx.putImageData(pixels, 0, 0);
     const texture = scene.textures.create(target, canvas, canvas.width, canvas.height);
     if (!texture) return false;
+    texture.setFilter?.(SMOOTH);
     ['__BASE', ...manifest.frames].forEach((name, i) => {
       const col = Math.max(0, i - 1);
       texture
@@ -339,21 +343,14 @@ export function startTracedIdle(scene) {
         // the whole strike, including the beat before it paints the pose frame); so is a
         // unit on the march, whose frames the walk cycle runs (WalkCycleController sets
         // `_walkCycle` for the move and puts the rest frame back when it ends)
-        if (
-          g._fxPose ||
-          g._walkCycle ||
-          ATTACK_FRAMES.includes(g.frame?.name) ||
-          g.data?.get?.('tracedPose')
-        )
+        if (g._fxPose || g._walkCycle || isPoseFrame(g.frame?.name) || g.data?.get?.('tracedPose'))
           continue;
         const frame = still ? IDLE_FRAMES[0] : idleFrameAt(scene.time.now, (u.col || 0) % 4);
         if (g.frame?.name !== frame) g.setFrame(frame, false, false);
       }
-      // reduced motion shows the baked strike frame alone, so it needs no more poses
-      if (!still) {
-        loadUnitPoses();
-        warmUnitPoses(units);
-      }
+      loadUnitPoses();
+      // reduced motion shows the blow as one still pose, and no hurt, duck or guard
+      warmUnitPoses(units, still ? STILL_SETS : undefined);
     },
   });
   const stop = () => {

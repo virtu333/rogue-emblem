@@ -8,6 +8,8 @@ import { SLOT, WEAPON_SLOTS } from './slots.mjs';
 
 const MOUNT_SLOTS = new Set([SLOT.mount, SLOT.mane]);
 const LOOSE_SLOTS = new Set([SLOT.main, SLOT.accent, SLOT.sub, SLOT.linen, SLOT.hair]);
+/** The most pixels a stray piece of a weapon has; anything larger is the figure. */
+const LOOSE_END = 90;
 const FLESH_SLOTS = new Set([SLOT.skin, SLOT.hair, SLOT.eye, SLOT.mount, SLOT.mane]);
 
 /** Pixel indices as runs: [start, length, ...] with each start counted from the last end. */
@@ -40,7 +42,7 @@ function distanceToSegment(x, y, [ax, ay], [bx, by]) {
 export function markedWeapon(sp, mark) {
   const inBox = (x, y, [x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
   const path = mark.path || [mark.from || mark.grip, mark.to || mark.tip];
-  const width = mark.width ?? 1.2;
+  const width = mark.width ?? 1.6;
   const pts = [];
   const gone = [];
   for (let y = 0; y < sp.h; y++)
@@ -58,6 +60,42 @@ export function markedWeapon(sp, mark) {
       if (!(mark.not || []).some((b) => inBox(x, y, b))) pts.push([x, y]);
     }
   return { pts, gone, grip: mark.grip, tip: mark.tip, bare: mark.bare };
+}
+
+/**
+ * Small pieces of a weapon its mark or its shape missed (the last pixels of a point, a barb):
+ * they touch the weapon and, with it gone, nothing else, so a swing would leave them in the
+ * air. They swing with it.
+ */
+function withLooseEnds(sp, weapon) {
+  const { w, h } = sp;
+  const taken = new Uint8Array(w * h);
+  for (const [x, y] of [...weapon.pts, ...(weapon.gone || [])]) taken[y * w + x] = 1;
+  const seen = Uint8Array.from(taken);
+  const pts = [...weapon.pts];
+  for (let i = 0; i < w * h; i++) {
+    if (seen[i] || !sp.slot[i]) continue;
+    const piece = [i];
+    let touches = false;
+    seen[i] = 1;
+    for (let k = 0; k < piece.length; k++) {
+      const x = piece[k] % w;
+      const y = (piece[k] / w) | 0;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const [nx, ny] = [x + dx, y + dy];
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          const j = ny * w + nx;
+          if (taken[j]) touches = true;
+          else if (!seen[j] && sp.slot[j]) {
+            seen[j] = 1;
+            piece.push(j);
+          }
+        }
+    }
+    if (touches && piece.length <= LOOSE_END) for (const j of piece) pts.push([j % w, (j / w) | 0]);
+  }
+  return { ...weapon, pts };
 }
 
 /** The column the legs part at: the widest gap in the lowest rows, else the body's middle. */
@@ -120,7 +158,7 @@ export function rigOf(sp, { pose, hint = null, mark = null, cast = null } = {}) 
     : mark
       ? markedWeapon(sp, mark)
       : weaponOf(sp, a, { type: pose, hint });
-  const weapon = found && found.pts.length >= 3 ? found : null;
+  const weapon = found && found.pts.length >= 3 ? withLooseEnds(sp, found) : null;
   const pts = weapon ? weapon.pts.map(([x, y]) => [x, y]) : [];
   const still = [];
   if (a.rider)

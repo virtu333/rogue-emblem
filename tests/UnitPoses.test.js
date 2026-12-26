@@ -1,7 +1,7 @@
 // The poses added to a sprite's texture while a battle runs (ui/unitPoses.js), with a real
 // sprite's pixels, a pixel canvas and a stand-in for Phaser's Texture: what is added, that it
 // draws what the rig drew, that nothing is left behind, and that a browser which cannot do it
-// falls back to the baked poses.
+// keeps the unit in its idle frame.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   loadUnitPoses,
@@ -50,7 +50,7 @@ describe('unit poses', () => {
     const { graphic } = unitOf(tex);
     expect(poseFrame(graphic, 'side', 'hit')).toBe('pose-side-hit');
     expect(poseFrame(graphic, 'side', 'swing2')).toBe('pose-side-swing2');
-    expect(poseFrame(graphic, 'side', 'hit', 'smear')).toBe('smear-side-hit');
+    expect(poseFrame(graphic, 'side', 'hit', { kind: 'smear' })).toBe('smear-side-hit');
     const rig = rigSprite(await restPicture('lord_edric'), rigFor('lord_edric'));
     for (const name of rig.names('side'))
       expect(cellOf(tex.get(`pose-side-${name}`))).toEqual(rig.pose('side', name).img.px);
@@ -59,6 +59,23 @@ describe('unit poses', () => {
     expect(tex.source).toHaveLength(2);
     poseFrame(graphic, 'side', 'cock');
     expect(tex.source).toHaveLength(2);
+  });
+
+  it('builds nothing when asked only for what is ready', async () => {
+    await loadUnitPoses();
+    const tex = await texture('lord_edric');
+    const { graphic } = unitOf(tex);
+    expect(poseFrame(graphic, 'side', 'hit', { ready: true })).toBeNull();
+    expect(tex.source).toHaveLength(1);
+    poseFrame(graphic, 'side', 'hit');
+    expect(poseFrame(graphic, 'side', 'hit', { ready: true })).toBe('pose-side-hit');
+  });
+
+  it('is drawn as smoothly as the rest of the sprite', async () => {
+    await loadUnitPoses();
+    const tex = await texture('lord_edric');
+    poseFrame(unitOf(tex).graphic, 'side', 'hit');
+    expect(tex.source[1].filter).toBe(0); // Phaser.Textures.FilterMode.LINEAR
   });
 
   it('gives a kind with one way to strike the same poses in every direction', async () => {
@@ -95,7 +112,7 @@ describe('unit poses', () => {
     const own = tex.source.slice(1);
     expect(own).toHaveLength(2);
     releaseUnitPoses();
-    expect(Object.keys(tex.frames)).toEqual(['idle0', 'windup', 'strike']);
+    expect(Object.keys(tex.frames)).toEqual(['idle0']);
     expect(tex.source).toHaveLength(1);
     expect(tex.source[0].destroyed).toBe(0); // the shared page stays
     for (const source of own) expect(source.destroyed).toBe(1);
@@ -103,7 +120,7 @@ describe('unit poses', () => {
     expect(poseFrame(graphic, 'side', 'hit')).toBe('pose-side-hit');
   });
 
-  it('keeps the baked poses for a sprite without a rig, a classic sprite or no canvas', async () => {
+  it('has no poses for a sprite without a rig, a classic sprite or no canvas', async () => {
     await loadUnitPoses();
     const strange = await texture('lord_edric');
     strange.key = 'traced-someone_new';

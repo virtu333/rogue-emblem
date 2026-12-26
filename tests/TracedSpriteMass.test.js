@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { traceId } from '../tools/art/sprite-trace/lib/pipeline.mjs';
 import { ROSTER } from '../tools/art/sprite-trace/roster.mjs';
-import { KINDS, fitScale } from '../tools/art/sprite-trace/lib/place.mjs';
+import { DENSITY, KINDS, fitScale } from '../tools/art/sprite-trace/lib/place.mjs';
+import { EXACT, EXACT_MASS } from '../tools/art/sprite-trace/lib/trace.mjs';
 import { BODY_EXCLUDE } from '../tools/art/sprite-trace/lib/slots.mjs';
 
 // The map sprites' size budget (tools/art/sprite-trace/lib/place.mjs KINDS `mass`), traced
@@ -9,7 +10,7 @@ import { BODY_EXCLUDE } from '../tools/art/sprite-trace/lib/slots.mjs';
 // others of their kind at the same height (owner review, 2026-10-27: the Great Knight)
 // now cover no more than their kind's budget, while dragons keep their looming size.
 
-const D = 1.5;
+const D = DENSITY;
 
 /** Traced px of body (weapons excluded), the measure the budget caps. */
 function bodyArea(sprite) {
@@ -49,9 +50,20 @@ function heightRuleScale(t) {
   return fitScale((by1 - by0 + 1) * asp, fx1 - fx0 + 1, (fy1 - fy0 + 1) * asp, sprite.meta.kind, D);
 }
 
-// the reduction rounds and outlines the fill, so a capped figure lands near, not on, it
-const SLACK = 1.15;
-const budget = (kind) => KINDS[kind].mass * D * D * SLACK;
+// the reduction rounds the fill and keeps some of the drawing's own outline, so a capped
+// figure lands near, not on, it; a drawing kept pixel for pixel may stand a little over
+const SLACK = 1.2;
+const budget = (kind, exact = false) => KINDS[kind].mass * D * D * (exact ? EXACT_MASS : SLACK);
+
+/** Standing at the height rule: scaled to it, or kept 1:1 because it was close enough. */
+function expectHeightRule(t) {
+  const rule = heightRuleScale(t);
+  const { scale } = t.sprite.meta;
+  if (scale === 1) {
+    expect(rule).toBeGreaterThanOrEqual(EXACT[0] - 0.03);
+    expect(rule).toBeLessThanOrEqual(EXACT[1] + 0.03);
+  } else expect(Math.abs(scale / rule - 1)).toBeLessThan(0.03); // (a row of outline)
+}
 
 describe('map sprites keep to their kind’s size budget', () => {
   // every armoured rider, foot knight and flyer design the battlefield shows
@@ -70,13 +82,13 @@ describe('map sprites keep to their kind’s size budget', () => {
 
   it.each(ids)('%s covers no more than its kind allows', async (id) => {
     const t = await traceId(id, { density: D });
-    expect(bodyArea(t.sprite)).toBeLessThanOrEqual(budget(t.sprite.meta.kind));
+    const { kind, scale } = t.sprite.meta;
+    expect(bodyArea(t.sprite)).toBeLessThanOrEqual(budget(kind, scale === 1));
   });
 
   it('leaves a slight design at the height rule (the Paladin)', async () => {
     for (const id of ['paladin_a', 'paladin_e', 'knight_a']) {
-      const t = await traceId(id, { density: D });
-      expect(t.sprite.meta.scale).toBeCloseTo(heightRuleScale(t), 6);
+      expectHeightRule(await traceId(id, { density: D }));
     }
   });
 
@@ -89,7 +101,7 @@ describe('map sprites keep to their kind’s size budget', () => {
     for (const id of ['dragon_e', 'dragon_lord_e']) {
       expect(ROSTER.sources[id].mass).toBe(false);
       const t = await traceId(id, { density: D });
-      expect(t.sprite.meta.scale).toBeCloseTo(heightRuleScale(t), 6);
+      expectHeightRule(t);
       expect(bodyArea(t.sprite)).toBeGreaterThan(budget('mounted'));
     }
   });

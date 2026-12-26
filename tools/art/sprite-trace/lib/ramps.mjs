@@ -126,22 +126,56 @@ export function rampFromSamples(labs, steps = 5) {
   return filled.slice(0, steps).map((g) => labToRgb(g.lab));
 }
 
-/** Index of the ramp step nearest to a Lab colour (lightness-weighted). */
-export function nearestStep(rampLab, lab) {
-  let best = 0,
-    bd = Infinity;
-  for (let k = 0; k < rampLab.length; k++) {
-    const r = rampLab[k];
-    const d = 2 * (r[0] - lab[0]) ** 2 + (r[1] - lab[1]) ** 2 + (r[2] - lab[2]) ** 2;
-    if (d < bd) {
-      bd = d;
-      best = k;
-    }
-  }
-  return best;
+export const rampLab = (ramp) => ramp.map(rgbToLab);
+
+/** Tones a ramp gives per step: five steps, sixteen tones and the last step. */
+export const TONES = 4;
+
+/** A shade held to the tones a ramp has (quarter steps, 0..4). */
+export const snapTone = (shade) => Math.max(0, Math.min(4, Math.round(shade * TONES) / TONES));
+
+/**
+ * Where a lightness falls along a ramp's own lightnesses, 0..4: the tone between two steps,
+ * not the nearer step (five flat steps turn a soft fold into blotches).
+ */
+export function shadeAtL(Ls, L) {
+  const last = Ls.length - 1;
+  if (L <= Ls[0]) return 0;
+  for (let k = 1; k <= last; k++)
+    if (L <= Ls[k]) return k - 1 + (L - Ls[k - 1]) / (Ls[k] - Ls[k - 1] || 1);
+  return last;
 }
 
-export const rampLab = (ramp) => ramp.map(rgbToLab);
+/** The lightness of a shade along a ramp's own lightnesses (the inverse of shadeAtL). */
+export function lightnessAt(Ls, shade) {
+  const s = Math.max(0, Math.min(Ls.length - 1, shade));
+  const k = Math.min(Ls.length - 2, Math.floor(s));
+  return Ls[k] + (Ls[k + 1] - Ls[k]) * (s - k);
+}
+
+const toneTables = new WeakMap();
+
+/** The colour of a shade: a ramp step, or the Lab mix of the two steps around it. */
+export function toneOf(ramp, shade) {
+  let table = toneTables.get(ramp);
+  if (!table) {
+    const labs = rampLab(ramp);
+    table = [];
+    for (let t = 0; t <= (ramp.length - 1) * TONES; t++) {
+      const k = Math.min(ramp.length - 2, Math.floor(t / TONES));
+      const f = t / TONES - k;
+      table.push(
+        f === 0
+          ? ramp[k]
+          : f === 1
+            ? ramp[k + 1]
+            : labToRgb(labs[k].map((v, i) => v + (labs[k + 1][i] - v) * f)),
+      );
+    }
+    toneTables.set(ramp, table);
+  }
+  return table[Math.round(snapTone(shade) * TONES)];
+}
 
 /** Mean hue/chroma of a ramp (to pick the closest Bible family). */
 export function rampStats(ramp) {

@@ -23,6 +23,20 @@ export const FACTIONS = {
 };
 
 /**
+ * How a recoloured material takes its new ramp (lib/paint.mjs): the shade its middle tone
+ * sits on, how far it is pulled there, and its contrast against the drawing's.
+ */
+const TUNING = {
+  main: { centre: 1.6, pull: 0.7, gain: 1.2, chroma: 6 },
+  trim: { dull: [0.86, 0.6] },
+  metal: { centre: 2.6, pull: 0.4, gain: 1, free: true },
+  armor: { centre: 1.9, pull: 0.6, gain: 0.9, free: true },
+  glow: { centre: 2, pull: 0.5, gain: 1 },
+  hair: { centre: 1.9, pull: 1, gain: 1, near: [16, 28] },
+  skin: { centre: 3, pull: 1, gain: 1, near: [12, 20] },
+};
+
+/**
  * Build a render palette for a state.
  * base: { ramps: {slot: ramp}, eye } from traceNative.
  * opts: { faction, keepMain, keep: [slot names the faction swap leaves alone (a named
@@ -33,21 +47,34 @@ export function paletteFor(
   { faction = null, keepMain = false, keep = null, identity = null, grade = null } = {},
 ) {
   const ramps = { ...base.ramps };
+  const swaps = {};
+  const swap = (slot, name, tuning) => {
+    ramps[SLOT[slot]] = BIBLE_RAMPS[name] || name;
+    swaps[SLOT[slot]] = { ramp: ramps[SLOT[slot]], ...tuning };
+  };
   const f = faction && FACTIONS[faction];
   if (f)
     for (const [slot, name] of Object.entries(f)) {
       if (slot === 'main' && keepMain) continue;
       if (keep?.includes(slot) && ramps[SLOT[slot]]) continue;
+      // the army's steel, plate and gold are as they were drawn; the empire's are its own
+      if (slot !== 'main' && (faction === 'player' || faction === 'npc')) continue;
       if (slot === 'glow' || ramps[SLOT[slot]] || slot === 'main')
-        ramps[SLOT[slot]] = BIBLE_RAMPS[name];
+        swap(slot, name, {
+          ...TUNING[slot],
+          // an NPC is the player's sprite in another cloth, tone for tone (lib/npcswap.mjs)
+          ...(slot === 'main' && faction === 'npc'
+            ? { axis: BIBLE_RAMPS[FACTIONS.player.main] }
+            : {}),
+        });
     }
   if (identity) {
-    if (identity.hair) ramps[SLOT.hair] = BIBLE_RAMPS[identity.hair] || identity.hair;
-    if (identity.skin) ramps[SLOT.skin] = BIBLE_RAMPS[identity.skin] || identity.skin;
+    if (identity.hair) swap('hair', identity.hair, { ...TUNING.hair, like: base.like?.hair });
+    if (identity.skin) swap('skin', identity.skin, { ...TUNING.skin, like: base.like?.skin });
     if (identity.accent) ramps[SLOT.accent] = BIBLE_RAMPS[identity.accent] || identity.accent;
   }
   // identity-less generic enemies: plate/iron eyes stay dark
-  return { ramps, eye: base.eye ? mix(base.eye, INK, 0.35) : null, grade };
+  return { ramps, swaps, eye: base.eye ? mix(base.eye, INK, 0.35) : null, grade };
 }
 
 // --- grades --------------------------------------------------------------------------

@@ -5,16 +5,15 @@
 // transparent margin around a figure (most of its square texture: the empty rows under
 // the feet, the air around an infantry unit) costs no texture memory. The runtime
 // registers each frame on the page with that trim (Phaser Frame#setTrim), so the logical
-// frame stays the square texture the placement rules were written for (96 px at D = 1.5,
-// feet on row 66). Strips are shelf-packed into pages of at most `maxSide` px (2048: safe
+// frame stays the square texture the placement rules were written for (128 px at D = 2,
+// feet on row 88). Strips are shelf-packed into pages of at most `maxSide` px (2048: safe
 // on every WebGL device), 1 px of transparent gutter around every frame so nearest
 // sampling never picks a neighbour's texel.
 import { Raster } from './raster.mjs';
-import { textureSize, footRow } from './place.mjs';
+import { DENSITY, textureSize, footRow } from './place.mjs';
 
-export const FRAME_ORDER = ['idle0', 'idle1', 'idle2', 'idle3', 'windup', 'strike'];
-/** Frames shipped to the game: idle loop plus the attack key poses (combat choreography). */
-export const RUNTIME_FRAMES = FRAME_ORDER;
+/** Frames shipped to the game. An attack's poses are cut from idle0 at runtime (src/art/spriteRig). */
+export const RUNTIME_FRAMES = ['idle0', 'idle1', 'idle2', 'idle3'];
 
 const GUTTER = 1;
 
@@ -41,7 +40,7 @@ function unionBounds(frames) {
  */
 export function packAtlas(
   baked,
-  { density = 1.5, maxSide = 2048, frames = RUNTIME_FRAMES, npcSwap = null } = {},
+  { density = DENSITY, maxSide = 2048, frames = RUNTIME_FRAMES, npcSwap = null } = {},
 ) {
   const items = baked.map((b) => {
     const size = b.frames[0].w;
@@ -118,7 +117,7 @@ export function packAtlas(
       cell: textureSize(density),
       footRow: footRow(density),
       frames,
-      pages: rasters.map((_, i) => `traced-atlas-${i}.png`),
+      pages: rasters.map((_, i) => `traced-atlas-${i}.webp`),
       // player -> NPC colour swap for the runtime-derived NPC people (lib/npcswap.mjs)
       ...(npcSwap ? { npcSwap } : {}),
       sprites: ordered,
