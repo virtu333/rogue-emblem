@@ -1901,6 +1901,15 @@
   html.portrait-ui .ch-tarot.has-art .ch-plate {
     padding-left: 106px;
   }
+  /* The narrowest phones: the words keep their width, or a long price takes another line. */
+  @media (max-width: 380px) {
+    html.portrait-ui .ch-tarot .ia-card-art {
+      width: 78px;
+    }
+    html.portrait-ui .ch-tarot.has-art .ch-plate {
+      padding-left: 92px;
+    }
+  }
   html.portrait-ui .ch-tarot-name {
     font-size: 15px;
   }
