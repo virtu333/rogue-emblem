@@ -6,8 +6,7 @@
 // (so the swap at an Eclipse fall never jumps) into two 96 px square frames, drawn at 29-34
 // CSS px on the route map (3x for a phone). Writes:
 //   assets/sprites/nodes/event-nodes.png   192 x 96: frame 9 = Event, frame 10 = Dark Omen
-//   assets/sprites/nodes/node_event.png    48 x 48: the canvas fallback texture `node_event`
-// and the same files under public/assets (the repo's sync does the same copy).
+// and the same file under public/assets (the repo's sync does the same copy).
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
@@ -128,18 +127,12 @@ const sheet = await sharp({
   .composite(tiles)
   .png({ palette: true, colours: 96, effort: 10, dither: 0 })
   .toBuffer();
-const fallback = await sharp(sheet)
-  .extract({ left: 0, top: 0, width: FRAME, height: FRAME })
-  .resize(48, 48, { kernel: 'lanczos3' })
-  .png({ palette: true, colours: 64, effort: 10, dither: 0 })
-  .toBuffer();
 for (const dir of DIRS) {
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'event-nodes.png'), sheet);
-  fs.writeFileSync(path.join(dir, 'node_event.png'), fallback);
 }
 console.log(
-  `event-nodes.png ${sheet.length} B (${FRAME * 2}x${FRAME}), node_event.png ${fallback.length} B; ` +
+  `event-nodes.png ${sheet.length} B (${FRAME * 2}x${FRAME}); ` +
     `picks: ${medals.map((m) => `${m.key}=${m.source}`).join(', ')}`,
 );
 

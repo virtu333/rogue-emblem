@@ -16,17 +16,8 @@ import { pushInputScope, popInputScope, hasInputFocus } from '../utils/inputFocu
 import { pushOverlay, removeOverlay } from '../utils/overlayStack.js';
 import { InputAction } from '../utils/InputActions.js';
 import { ignoreRepeatedActivation } from '../utils/domInputBoundary.js';
-import { rebuiltPortraitKey } from './RebuiltPortraits.js';
-import portraitManifest from './RebuiltPortraitManifest.json';
-import { textureImageSource } from './textureImageSource.js';
 import { portraitFraming } from './ceremonyContent.js';
-import {
-  PC98_MASTER,
-  pc98FigureUrl,
-  portraitFaction,
-  portraitIdForUnit,
-  usePc98,
-} from './portraitArt.js';
+import { PC98_MASTER, pc98FigureUrl, portraitFaction, portraitIdForUnit } from './portraitArt.js';
 import { DISPLAY_FONT_PROBE } from '../utils/loadGameFont.js';
 import { PORTRAIT_UI_CHANGE_EVENT, PORTRAIT_UI_CLASS } from '../utils/portraitBattle.js';
 
@@ -630,50 +621,27 @@ export function skipHint() {
 
 /**
  * The approved portrait for a unit as a URL the DOM can load directly.
- * PC-98 art (default): the 192px transparent figure for the unit's portrait
- * id (rebuilt source preferred), with its eye-line framing and plate
- * faction. Classic art: rebuilt art from its asset path, else the legacy
- * 128px texture. `id` keys the eye-line framing.
+ * the 192px transparent PC-98 figure for the unit's portrait id, with its
+ * eye-line framing and plate faction. `id` keys the eye-line framing.
  */
 export function ceremonyPortrait(scene, unit) {
   if (!scene || !unit) return null;
   try {
-    if (usePc98()) {
-      const id = portraitIdForUnit(unit, scene.gameData || {});
-      if (!id) return null;
-      return {
-        id,
-        src: pc98FigureUrl(id, PC98_MASTER),
-        framing: portraitFraming(id),
-        rebuilt: true,
-        pc98: true,
-        faction: portraitFaction(unit, id),
-      };
-    }
-    const key = rebuiltPortraitKey(scene, unit);
-    const id = key?.replace(/^rebuilt-portrait-/, '');
-    const file = id && portraitManifest[id]?.file;
-    if (file) {
-      const base = import.meta.env?.BASE_URL ?? '/';
-      return {
-        id,
-        src: `${base}assets/portraits/rebuilt/${file}`,
-        framing: portraitFraming(id),
-        rebuilt: true,
-      };
-    }
-    const legacy = scene._getPortraitKey?.(unit);
-    if (legacy && scene.textures?.exists?.(legacy)) {
-      const src = textureImageSource(scene.textures.get(legacy));
-      if (src) return { id: null, src, framing: portraitFraming(null), rebuilt: false };
-    }
+    const id = portraitIdForUnit(unit, scene.gameData || {});
+    if (!id) return null;
+    return {
+      id,
+      src: pc98FigureUrl(id, PC98_MASTER),
+      framing: portraitFraming(id),
+      faction: portraitFaction(unit, id),
+    };
   } catch {
     /* portraits are decoration */
   }
   return null;
 }
 
-// Decode rebuilt portraits ahead of their first cut-in so the strip never
+// Decode portraits ahead of their first cut-in so the strip never
 // flashes empty mid-combat. Kept per page; the browser owns the memory.
 const warmed = new Map();
 export function warmPortrait(src) {

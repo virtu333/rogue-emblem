@@ -18,8 +18,9 @@ resolves every portrait site to those renders.
   [`../../portraits-variety/`](../../portraits-variety/README.md).
 - **Runtime:** `src/ui/portraitArt.js` (ids, sizes, URLs, plates, canvas atlas frames),
   `src/ui/portraits.css`.
-- **Escape hatch (dev builds only):** `?portraitArt=classic` loads the original files and the
-  old DOM paths.
+- **The originals** are in `docs/art/legacy-portrait-sources/` and
+  `docs/art/rebuilt-portrait-sources/`. They stopped shipping on 2026-12-26, and with them the
+  dev switch `?portraitArt=classic`.
 
 ## The look
 

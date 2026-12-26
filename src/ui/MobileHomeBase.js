@@ -8,8 +8,7 @@ import {
   TRANSITION_REASONS,
   TRANSITION_RESULTS,
 } from '../utils/SceneRouter.js';
-import portraitManifest from './RebuiltPortraitManifest.json';
-import { hasPc98, pc98PortraitElement, portraitIdForUnit, usePc98 } from './portraitArt.js';
+import { hasPc98, pc98PortraitElement, portraitIdForUnit } from './portraitArt.js';
 import { metLords } from '../engine/LordsMet.js';
 import { lordRemarkText } from './lordBio.js';
 import { BEGIN_RUN_CANCELLED } from '../engine/PrologueRouting.js';
@@ -176,7 +175,7 @@ export class MobileHomeBase {
     // The lord as the army shows them: the outfit they wear (the Wardrobe) or their own look.
     const own = `lord_${lord.name.toLowerCase()}`;
     const id = portraitIdForUnit({ name: lord.name, isLord: true, faction: 'player' }) || own;
-    if (usePc98() && hasPc98(id))
+    if (hasPc98(id))
       return pc98PortraitElement({
         id,
         size,
@@ -186,8 +185,6 @@ export class MobileHomeBase {
       });
     const img = node('img', 'mh-portrait');
     img.alt = lord.name;
-    const file = portraitManifest[own]?.file;
-    if (file) img.src = `${import.meta.env.BASE_URL}assets/portraits/rebuilt/${file}`;
     return img;
   }
   render(preferredFocus = null) {

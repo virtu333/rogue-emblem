@@ -304,9 +304,9 @@ describe('lazy loaders', () => {
     expectCovered(urls);
   });
 
-  it('rebuilt portraits (classic mode, ceremonies, home base)', () => {
+  it('the character portraits loaded at boot', () => {
     const urls = Object.keys(rebuiltPortraitManifest)
-      .map((id) => rebuiltPortraitUrl(id, 'classic'))
+      .map((id) => rebuiltPortraitUrl(id))
       .filter(Boolean);
     expect(urls.length).toBeGreaterThan(10);
     expectCovered(urls);

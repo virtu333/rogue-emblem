@@ -197,8 +197,7 @@ style differs from every other unit.
 **Portrait.** It has already been through the PC-98 pipeline: 192/96/64/48/40/32 bakes plus
 the rebuilt 512. There is no separate tracing step for portraits. Still:
 
-- review it beside the lord portraits in PC-98 and rebuilt modes
-- confirm it is in the `shrinkRebuiltPortraits` budget flow
+- review it beside the lord portraits in PC-98 at every size
 
 ## 7. Rules in data, not literals
 

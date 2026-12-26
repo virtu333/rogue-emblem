@@ -86,14 +86,14 @@ describe('Wyvern integration (no reclass)', () => {
       'assets/sprites/characters/wyvern_lord.png',
       'assets/sprites/enemies/wyvern_rider.png',
       'assets/sprites/enemies/wyvern_lord.png',
-      'assets/portraits/generic_wyvern_rider.png',
-      'assets/portraits/generic_wyvern_lord.png',
+      'assets/portraits/pc98/baked/generic_wyvern_rider.png',
+      'assets/portraits/pc98/baked/generic_wyvern_lord.png',
       'public/assets/sprites/characters/wyvern_rider.png',
       'public/assets/sprites/characters/wyvern_lord.png',
       'public/assets/sprites/enemies/wyvern_rider.png',
       'public/assets/sprites/enemies/wyvern_lord.png',
-      'public/assets/portraits/generic_wyvern_rider.png',
-      'public/assets/portraits/generic_wyvern_lord.png',
+      'public/assets/portraits/pc98/baked/generic_wyvern_rider.png',
+      'public/assets/portraits/pc98/baked/generic_wyvern_lord.png',
     ];
 
     for (const relPath of expectedFiles) {

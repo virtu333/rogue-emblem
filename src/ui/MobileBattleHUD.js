@@ -63,7 +63,7 @@ import { InputAction } from '../utils/InputActions.js';
 import { getEffectivenessMultiplier } from '../engine/Combat.js';
 import { threatSummaryText, threatSummaryTone } from '../engine/ThreatForecast.js';
 import { relocatePrompt } from '../engine/StaffRelocation.js';
-import { pc98PortraitElement, portraitFaction, portraitIdForUnit, usePc98 } from './portraitArt.js';
+import { pc98PortraitElement, portraitFaction, portraitIdForUnit } from './portraitArt.js';
 import { equippedBadgeElement, EQUIPPED_MARKER } from './equippedBadge.js';
 import { itemIcon } from './itemIcons.js';
 import { hideWhileFits } from './scrollEdgeCue.js';
@@ -719,7 +719,7 @@ export class MobileBattleHUD {
     const side = el('article', `mb-forecast-side ${attacking ? 'mb-ally' : 'mb-enemy'}`);
     side.append(el('div', 'mb-eyebrow', attacking ? 'Your attack' : 'Enemy response'));
     const portraitKey = this.scene._getPortraitKey(unit);
-    const pc98Id = usePc98() ? portraitIdForUnit(unit, this.scene.gameData || {}) : null;
+    const pc98Id = portraitIdForUnit(unit, this.scene.gameData || {});
     if (pc98Id) {
       side.append(
         pc98PortraitElement({

@@ -58,6 +58,5 @@ Pipeline note: PixelLab MCP is retired. Use the Imagen API workflow under `tools
 | `tools/split_sprites.py` | FFT grid detection + extraction from sprite sheets |
 | `tools/process_sprite.js` | Resize to 32x32 + white bg removal |
 | `tools/process_tiles.js` | Batch resize terrain tiles to 32x32 |
-| `tools/process_node_icons_v2.js` | Node map icon processing (bg removal, compositing, resize) |
 | `tools/imagen-pipeline/generate.js` | Canonical batch portrait/icon generation via Imagen API |
 | `tools/imagen-pipeline/process.js` | Canonical selected-variant processing (crop/resize/bg removal) |

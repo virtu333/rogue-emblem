@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Portraits for units that are not a recruit class: the caravan Merchant (an NPC the engine
 // builds outside the unit factories) and the enemy-only Necromancer, Skeleton, Circle Adept, Hollowed and Iron Guardian. Like
-// gen-legacy-base.mjs these are 128 px legacy-style portraits (assets/portraits/<id>.png)
+// gen-legacy-base.mjs these are 128 px legacy-style portraits (docs/art/legacy-portrait-sources/<id>.png)
 // that the PC-98 build (tools/art/pc98) treats as the unit's default id. They are single
 // portraits (no variants, like the Zombie and Revenant): there is one Merchant design, a
 // battle has at most one Necromancer, and a Skeleton is a monster.
@@ -10,7 +10,7 @@
 //   node tools/art/portrait-variants/gen-legacy-extra.mjs --id generic_merchant --choose 2
 //
 // Raw takes go to References/portrait-variants/legacy-extra/ (gitignored); --choose writes the
-// 128 px portrait into assets/portraits/ and records the prompt, references and take in
+// 128 px portrait into docs/art/legacy-portrait-sources/ and records the prompt, references and take in
 // tools/art/portrait-variants/legacy-extra.json, so the asset can be regenerated.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import sharp from 'sharp';
@@ -40,7 +40,10 @@ export const EXTRA = {
       'felt travelling cap. Outfit: a deep green wool cloak with a broad hood folded back on the shoulders, a leather ' +
       'bandolier with a coin pouch and a brass scale hanging from it, a cream linen shirt, a heavy pack strap across ' +
       'the chest. An unarmed civilian: no weapon, no armour. Green is his colour (an ally NPC).',
-    refs: ['assets/portraits/generic_mercenary.png', 'assets/portraits/generic_cavalier.png'],
+    refs: [
+      'docs/art/legacy-portrait-sources/generic_mercenary.png',
+      'docs/art/legacy-portrait-sources/generic_cavalier.png',
+    ],
   },
   enemy_necromancer: {
     prompt:
@@ -52,8 +55,8 @@ export const EXTRA = {
       'No glowing eyes, no magic particles. The third reference image is the class map sprite (the robed caster): ' +
       'follow its costume. Palette: violet-black, crimson, bone white.',
     refs: [
-      'assets/portraits/enemy_mage.png',
-      'assets/portraits/enemy_zombie.png',
+      'docs/art/legacy-portrait-sources/enemy_mage.png',
+      'docs/art/legacy-portrait-sources/enemy_zombie.png',
       `${SHEETS}/necromancer.png`,
     ],
   },
@@ -66,8 +69,8 @@ export const EXTRA = {
       'no skin, no hair, no gore. The third reference image is the class map sprite: follow it. Not the same as the ' +
       'second reference (the Zombie is green rotting flesh; this is bare bone).',
     refs: [
-      'assets/portraits/enemy_revenant.png',
-      'assets/portraits/enemy_zombie.png',
+      'docs/art/legacy-portrait-sources/enemy_revenant.png',
+      'docs/art/legacy-portrait-sources/enemy_zombie.png',
       `${SHEETS}/skeleton.png`,
     ],
   },
@@ -83,8 +86,8 @@ export const EXTRA = {
       'particles. The third reference image is the class map sprite: follow its costume. Palette: ash grey, ' +
       'crimson, bone white.',
     refs: [
-      'assets/portraits/enemy_mage.png',
-      'assets/portraits/enemy_sage.png',
+      'docs/art/legacy-portrait-sources/enemy_mage.png',
+      'docs/art/legacy-portrait-sources/enemy_sage.png',
       `${SHEETS}/circle-adept.png`,
     ],
   },
@@ -98,8 +101,8 @@ export const EXTRA = {
       'Zombie), no wounds, no gore. The third reference image is the class map sprite: follow it. Palette: ash ' +
       'grey, crimson, steel.',
     refs: [
-      'assets/portraits/enemy_soldier.png',
-      'assets/portraits/enemy_zombie.png',
+      'docs/art/legacy-portrait-sources/enemy_soldier.png',
+      'docs/art/legacy-portrait-sources/enemy_zombie.png',
       `${SHEETS}/hollowed.png`,
     ],
   },
@@ -117,8 +120,8 @@ export const EXTRA = {
       'runes, no particles. The third reference image is the class map sprite: follow it. Palette: blue-black ' +
       'iron, cold grey, crimson, a touch of tarnished gold.',
     refs: [
-      'assets/portraits/enemy_general.png',
-      'assets/portraits/enemy_revenant.png',
+      'docs/art/legacy-portrait-sources/enemy_general.png',
+      'docs/art/legacy-portrait-sources/enemy_revenant.png',
       `${SHEETS}/iron-guardian.png`,
     ],
   },
@@ -137,7 +140,7 @@ if (process.argv[1]?.endsWith('gen-legacy-extra.mjs')) {
     await sharp(raw)
       .resize(128, 128, { kernel: 'lanczos3' })
       .png()
-      .toFile(`assets/portraits/${id}.png`);
+      .toFile(`docs/art/legacy-portrait-sources/${id}.png`);
     const record = existsSync(RECORD) ? JSON.parse(readFileSync(RECORD, 'utf8')) : {};
     record[id] = {
       ...job,
@@ -146,7 +149,7 @@ if (process.argv[1]?.endsWith('gen-legacy-extra.mjs')) {
       generator: 'gen-legacy-extra.mjs',
     };
     writeFileSync(RECORD, `${JSON.stringify(record, null, 2)}\n`);
-    console.log(`${raw} -> assets/portraits/${id}.png`);
+    console.log(`${raw} -> docs/art/legacy-portrait-sources/${id}.png`);
   } else {
     const takes = Number(flag('takes', 3));
     const list = Array.from({ length: takes }, (_, k) => ({

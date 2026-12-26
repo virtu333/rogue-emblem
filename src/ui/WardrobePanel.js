@@ -2,7 +2,7 @@
 // outfit with Valor and choose what each lord wears. Presentation only: the words come from
 // ui/wardrobeModel.js and every change is a meta command, saved there.
 import { LORD_OUTFIT_CATALOG, outfitPortraitId } from '../engine/LordOutfits.js';
-import { hasPc98, pc98PortraitElement, usePc98 } from './portraitArt.js';
+import { hasPc98, pc98PortraitElement } from './portraitArt.js';
 import { buyLabel, wardrobeBlockText, wardrobeLead, wardrobeRows } from './wardrobeModel.js';
 
 const node = (tag, cls, text) => {
@@ -42,7 +42,7 @@ export class WardrobePanel {
       outfitId && hasPc98(outfitPortraitId(lordName, outfitId))
         ? outfitPortraitId(lordName, outfitId)
         : own;
-    if (usePc98() && hasPc98(id))
+    if (hasPc98(id))
       return pc98PortraitElement({
         id,
         size,

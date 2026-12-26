@@ -47,7 +47,7 @@ const DEFAULT_SPRITE_REF = join(
   ROOT,
   'References/imagen-output/nb2-refresh/expB-reference-anchor/myrmidon_v0.png',
 );
-const PORTRAIT_STYLE_REF = join(ROOT, 'assets/portraits/generic_swordmaster.png');
+const PORTRAIT_STYLE_REF = join(ROOT, 'docs/art/legacy-portrait-sources/generic_swordmaster.png');
 
 // --- Output directories ---
 const DIRS = {
@@ -389,17 +389,17 @@ const PORTRAIT_REFRESH_TARGETS = [
 const COHERENCE_TESTS = [
   {
     name: 'myrmidon',
-    portraitPath: join(ROOT, 'assets/portraits/generic_myrmidon.png'),
+    portraitPath: join(ROOT, 'docs/art/legacy-portrait-sources/generic_myrmidon.png'),
     spritePrompt: `Generate a 90s SNES 16-bit pixel art character sprite matching the character in the reference portrait. Top-down tactical RPG map sprite in the style of Fire Emblem Thracia 776, small character with realistic adult proportions and a head-to-body ratio of 1:6, seen from above at 3/4 angle facing right, gritty muted colors, clean pixel edges, single character centered on plain white background, no text, no border, NOT chibi, NOT super-deformed, NOT big head. Character: sleek female swordsman with straight black hair and red ribbon, light eastern-inspired clothing, red and white sash, single katana at side, blue-tinted accents`,
   },
   {
     name: 'knight',
-    portraitPath: join(ROOT, 'assets/portraits/generic_knight.png'),
+    portraitPath: join(ROOT, 'docs/art/legacy-portrait-sources/generic_knight.png'),
     spritePrompt: `Generate a 90s SNES 16-bit pixel art character sprite matching the character in the reference portrait. Top-down tactical RPG map sprite in the style of Fire Emblem Thracia 776, small character with realistic adult proportions and a head-to-body ratio of 1:6, seen from above at 3/4 angle facing right, gritty muted colors, clean pixel edges, single character centered on plain white background, no text, no border, NOT chibi, NOT super-deformed, NOT big head. Character: grizzled older male knight in dented blue-steel full plate with brass rivets, scratched kite shield, short sturdy spear, stoic expression, closed helmet with visor`,
   },
   {
     name: 'mage',
-    portraitPath: join(ROOT, 'assets/portraits/generic_mage.png'),
+    portraitPath: join(ROOT, 'docs/art/legacy-portrait-sources/generic_mage.png'),
     spritePrompt: `Generate a 90s SNES 16-bit pixel art character sprite matching the character in the reference portrait. Top-down tactical RPG map sprite in the style of Fire Emblem Thracia 776, small character with realistic adult proportions and a head-to-body ratio of 1:6, seen from above at 3/4 angle facing right, gritty muted colors, clean pixel edges, single character centered on plain white background, no text, no border, NOT chibi, NOT super-deformed, NOT big head. Character: young adult mage in dark midnight-blue robes with subtle emerald-green trim, hood down, clutching weathered tome with faint arcane glow, messy dark hair, serious expression, no hat, no helmet`,
   },
 ];

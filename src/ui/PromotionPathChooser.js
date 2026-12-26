@@ -28,7 +28,7 @@ function portraitImg(scene, unit, className) {
   const portrait = ceremonyPortrait(scene, shown);
   if (!portrait?.src) return null;
   const img = document.createElement('img');
-  img.className = `gr-path-portrait${portrait.pc98 ? ' pc98-portrait' : ''}`;
+  img.className = 'gr-path-portrait pc98-portrait';
   img.src = portrait.src;
   img.alt = '';
   img.decoding = 'async';

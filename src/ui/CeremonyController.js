@@ -659,8 +659,7 @@ export function buildBossCard(content, portrait) {
       img.alt = '';
       img.decoding = 'async';
       img.src = portrait.src;
-      if (!portrait.rebuilt) img.classList.add('is-legacy');
-      if (portrait.pc98) img.classList.add('pc98-portrait');
+      img.classList.add('pc98-portrait');
       bust.append(img);
     }
   }

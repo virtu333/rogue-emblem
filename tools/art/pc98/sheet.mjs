@@ -31,7 +31,7 @@ const label = (text, width, size = 11) =>
 async function before(id, size) {
   const file = rebuilt[id]
     ? join(ROOT, 'docs/art/rebuilt-portrait-sources', rebuilt[id].file)
-    : join(ROOT, 'assets/portraits', `${id}.png`);
+    : join(ROOT, 'docs/art/legacy-portrait-sources', `${id}.png`);
   return sharp(file)
     .resize(size, size, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
     .flatten({ background: '#16131e' })

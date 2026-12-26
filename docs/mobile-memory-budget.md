@@ -33,7 +33,8 @@ Measure with the probe at the end of this doc.
    check:sprites` (in CI) fails if a baked file is stale.
    The placement math lives in `src/ui/rebuiltSpritePlacement.js` so the tool
    and the runtime share it.
-2. **Cap rebuilt portraits at 512 px.** `tools/shrinkRebuiltPortraits.mjs`
+2. **Cap rebuilt portraits at 512 px** (superseded: only the PC-98 renders ship now).
+   `tools/shrinkRebuiltPortraits.mjs`
    (lanczos3, alpha kept, idempotent) cuts each portrait from 6.3 MB to 1 MB
    decoded (34 MB → 12 MB on disk). The largest on-screen portrait is 88×104 CSS
    px (dialogue), about 312 device px on a 3× phone.
@@ -72,8 +73,9 @@ portraits are the **PC-98 set**, so neither rebuilt set is loaded in normal play
   files, as above).
 - **PC-98 portraits** (`assets/portraits/pc98/`, 2.8 MB) are rendered at their display
   sizes by `tools/art/pc98` from the full-size originals, which now live in
-  `docs/art/rebuilt-portrait-sources/` (not shipped). `assets/portraits/rebuilt/` keeps
-  the 512 px copies for the dev switch `?portraitArt=classic`.
+  `docs/art/rebuilt-portrait-sources/` (not shipped), and from the older 128 px faces in
+  `docs/art/legacy-portrait-sources/`. The 512 px copies, the loose 128 px files and the dev
+  switch `?portraitArt=classic` that showed them were removed on 2026-12-26 (14.8 MB).
 - `tests/RebuiltArtBudget.test.js` also guards the traced atlas (pages only, ≤ 2048 px,
   < 40 MB decoded, no sprite above 3× its display size, sources outside `assets/`) and
   the PC-98 set (figures at their display size, < 6 MB, sources in `docs/art/`).
@@ -147,8 +149,7 @@ screen; `tests/ItemIcons.test.js` and `tests/ItemMoments.test.js` hold the budge
   into the iOS app). Raw generations, `_raw.png` files and backups should live
   elsewhere.
 - **Keep the guards green.** If new sprites or portraits are added, extend
-  the manifests, run `npm run bake:sprites` /
-  `node tools/shrinkRebuiltPortraits.mjs`, and let
+  the manifests, run `npm run bake:sprites`, and let
   `tests/RebuiltArtBudget.test.js` enforce the budget. If the art pipeline
   changes so these tools no longer apply, replace them with an equivalent
   budget check rather than deleting it.

@@ -3,8 +3,7 @@
 // (choose a lord, a level-up's choices, pause, the night's end). Words come from
 // survivorsModel.js; the scene owns the rules and calls in here to draw.
 import { itemIcon } from '../itemIcons.js';
-import { hasPc98, pc98PortraitElement, usePc98 } from '../portraitArt.js';
-import portraitManifest from '../RebuiltPortraitManifest.json';
+import { hasPc98, pc98PortraitElement } from '../portraitArt.js';
 import { choiceView, clockText, gainsLine, heldView } from './survivorsModel.js';
 
 const el = (tag, className, text) => {
@@ -24,17 +23,15 @@ function button(label, onClick, className = '') {
   return b;
 }
 
-/** A lord's face: the PC-98 portrait when there is one, else the rebuilt one. */
+/** A lord's face: the PC-98 portrait (an unknown name keeps an empty frame). */
 export function lordPortrait(name, size = 64) {
   const id = `lord_${name.toLowerCase()}`;
-  if (usePc98() && hasPc98(id))
+  if (hasPc98(id))
     return pc98PortraitElement({ id, size, faction: 'ember', className: 'dbd-face', alt: name });
   const img = el('img', 'dbd-face');
   img.alt = name;
   img.width = size;
   img.height = size;
-  const file = portraitManifest[id]?.file;
-  if (file) img.src = `${import.meta.env.BASE_URL}assets/portraits/rebuilt/${file}`;
   return img;
 }
 

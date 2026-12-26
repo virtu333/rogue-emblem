@@ -7,7 +7,6 @@ import {
   legacyPortraitUrl,
   pc98AtlasData,
   pc98AtlasKey,
-  portraitArtMode,
 } from '../ui/portraitArt.js';
 import { preloadRebuiltSprites, prepareRebuiltSprites } from '../ui/RebuiltSprites.js';
 import { preloadTracedSprites, prepareTracedSprites } from '../ui/TracedSprites.js';
@@ -389,24 +388,22 @@ export class BootScene extends Phaser.Scene {
     // PC-98 portrait pass (src/ui/portraitArt.js): same keys, PC-98 files;
     // names that also have rebuilt art alias the rebuilt texture; canvas
     // draws small portraits from per-size atlases.
-    const portraitMode = portraitArtMode();
     const portraitAssets = portraits
-      .filter((name) => !legacyKeyAliasesRebuilt(name, portraitMode))
+      .filter((name) => !legacyKeyAliasesRebuilt(name))
       .map((name) => ({
         type: 'image',
         key: `portrait_${name}`,
-        src: legacyPortraitUrl(name, portraitMode),
+        src: legacyPortraitUrl(name),
         group: 'portraits',
       }));
-    if (portraitMode === 'pc98')
-      for (const size of PC98_ATLAS_SIZES)
-        portraitAssets.push({
-          type: 'atlas',
-          key: pc98AtlasKey(size),
-          src: `assets/portraits/pc98/atlas/${size}.png`,
-          data: pc98AtlasData(size),
-          group: 'portraits',
-        });
+    for (const size of PC98_ATLAS_SIZES)
+      portraitAssets.push({
+        type: 'atlas',
+        key: pc98AtlasKey(size),
+        src: `assets/portraits/pc98/atlas/${size}.png`,
+        data: pc98AtlasData(size),
+        group: 'portraits',
+      });
     if (this._startupFlags.reducedPreload) {
       this._deferredAssetGroups.push('portraits');
       this._deferredAssets.push(...portraitAssets);
@@ -415,24 +412,6 @@ export class BootScene extends Phaser.Scene {
         if (asset.type === 'atlas') this.load.atlas(asset.key, asset.src, asset.data);
         else this.load.image(asset.key, asset.src);
       }
-    }
-
-    // Node map icons - keyed as node_{type} (the canvas fallback map; the DOM loom's medals
-    // come from NodeArt.js). node_event is the Event medal baked at 48 px.
-    const nodeIcons = [
-      'battle',
-      'rest',
-      'boss',
-      'boss_final',
-      'shop',
-      'recruit',
-      'elite',
-      'colosseum',
-      'ruins',
-      'event',
-    ];
-    for (const name of nodeIcons) {
-      this.load.image(`node_${name}`, `assets/sprites/nodes/node_${name}.png`);
     }
 
     // Item icons are DOM atlases (src/ui/itemIcons.js), loaded by the menus that show

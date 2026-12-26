@@ -248,9 +248,7 @@ describe('Gaspar voice, assets and no-meta records', () => {
   it('uses a stable personal portrait, mounted sprite and voice without entering lord pools', () => {
     const unit = veteran(start());
     assert.equal(portraitIdForUnit(unit, data), 'special_old_knight');
-    assert.ok(
-      rebuiltPortraitUrl('special_old_knight', 'pc98').endsWith('/192/special_old_knight.png'),
-    );
+    assert.ok(rebuiltPortraitUrl('special_old_knight').endsWith('/192/special_old_knight.png'));
     const scene = { textures: { exists: (key) => key === 'traced-special_old_knight' } };
     assert.equal(battleUnitSpriteKey(scene, unit), 'traced-special_old_knight');
     const voice = data.dialogue.unitVoice;

@@ -725,9 +725,6 @@
   -webkit-mask-image: linear-gradient(90deg, #000 60%, transparent 100%);
   mask-image: linear-gradient(90deg, #000 60%, transparent 100%);
 }
-.ce-cutin-eyes.is-legacy {
-  --ce-pw: calc(var(--ce-cut-h) * 1.6);
-}
 .ce-cutin-layer--enemy .ce-cutin-eyes {
   left: auto;
   right: calc(40px + var(--ce-safe-r));

@@ -77,7 +77,7 @@ async function styleSheet() {
   const ids = ['generic_fighter', 'generic_warlock', 'lord_sera', 'generic_sniper'];
   const tiles = await Promise.all(
     ids.map((id) =>
-      sharp(join(ROOT, 'assets/portraits/rebuilt', rebuilt[id].file))
+      sharp(join(ROOT, 'docs/art/rebuilt-portrait-sources', rebuilt[id].file))
         .resize(512, 512, { kernel: 'lanczos3' })
         .png()
         .toBuffer(),
@@ -104,7 +104,7 @@ async function refImage(id) {
   const job = jobs.find((j) => j.id === id);
   if (job?.mode === 'keep')
     return flatOnWhite(
-      join(ROOT, 'assets/portraits/rebuilt', rebuilt[id].file),
+      join(ROOT, 'docs/art/rebuilt-portrait-sources', rebuilt[id].file),
       join(REFS, `${id}.png`),
       1024,
     );
@@ -117,7 +117,7 @@ async function refImage(id) {
 /** Legacy 128 px portrait being remastered, enlarged so the model reads it. */
 async function legacyRef(id) {
   return flatOnWhite(
-    join(ROOT, 'assets/portraits', `${id}.png`),
+    join(ROOT, 'docs/art/legacy-portrait-sources', `${id}.png`),
     join(REFS, `legacy-${id}.png`),
     512,
   );

@@ -36,7 +36,7 @@ const PICKS = JSON.parse(
 for (const outfit of LORD_OUTFITS) {
   const suffix = PROMOTED ? '_promoted' : '';
   const lordId = `lord_${outfit.lord.toLowerCase()}${suffix}`;
-  const tiles = [[join(ROOT, 'assets/portraits/rebuilt', `${lordId}.png`), 'Now']];
+  const tiles = [[join(ROOT, 'docs/art/rebuilt-portrait-sources', `${lordId}.png`), 'Now']];
   // A promoted sheet shows the picked base outfit too: the takes make it grander.
   const basePick =
     PROMOTED && PICKS[outfit.id]?.base && rawOf(`${outfit.id}-t${PICKS[outfit.id].base}`);

@@ -129,9 +129,6 @@
   filter: drop-shadow(-2px -1px 0 rgba(255, 240, 189, 0.55))
     drop-shadow(0 0 12px rgba(243, 203, 108, 0.3));
 }
-.gr-deed-portrait.is-legacy {
-  object-fit: cover;
-}
 /* Words ride the slash. */
 .gr-deed-text {
   position: absolute;

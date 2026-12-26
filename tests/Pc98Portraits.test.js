@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { existsSync, readdirSync } from 'fs';
 import sharp from 'sharp';
 import {
@@ -31,8 +31,6 @@ import {
   PC98_MANIFEST,
   PC98_SIZES,
   pickPortraitSize,
-  portraitArtMode,
-  setPortraitArtMode,
   portraitIdFromKey,
   portraitCandidates,
   portraitIdForUnit,
@@ -303,10 +301,8 @@ describe('PC-98 plates, segmentation, config', () => {
 });
 
 describe('PC-98 portrait runtime', () => {
-  afterEach(() => setPortraitArtMode(null));
-
   it('covers every legacy and rebuilt portrait, with all sizes on disk', () => {
-    const legacy = readdirSync('assets/portraits')
+    const legacy = readdirSync('docs/art/legacy-portrait-sources')
       .filter((f) => f.endsWith('.png'))
       .map((f) => f.slice(0, -4));
     const ids = Object.keys(PC98_MANIFEST.portraits);
@@ -334,19 +330,12 @@ describe('PC-98 portrait runtime', () => {
     expect(pickPortraitSize(400)).toBe(192);
   });
 
-  it('escape hatch ?portraitArt=classic works in dev builds only', () => {
-    expect(portraitArtMode('?portraitArt=classic', true)).toBe('classic');
-    expect(portraitArtMode('?portraitArt=classic', false)).toBe('pc98');
-    expect(portraitArtMode('', true)).toBe('pc98');
-    expect(legacyPortraitUrl('enemy_mage', 'classic')).toBe('assets/portraits/enemy_mage.png');
-    expect(legacyPortraitUrl('enemy_mage', 'pc98')).toBe(
-      'assets/portraits/pc98/baked/enemy_mage.png',
-    );
-    expect(rebuiltPortraitUrl('lord_edric', 'classic')).toMatch(/rebuilt\/lord_edric\.png$/);
-    expect(rebuiltPortraitUrl('lord_edric', 'pc98')).toMatch(/pc98\/baked\/lord_edric\.png$/);
-    expect(legacyKeyAliasesRebuilt('lord_edric', 'pc98')).toBe(true);
-    expect(legacyKeyAliasesRebuilt('lord_edric', 'classic')).toBe(false);
-    expect(legacyKeyAliasesRebuilt('enemy_mage', 'pc98')).toBe(false);
+  it('every portrait texture key loads its PC-98 render, once', () => {
+    expect(legacyPortraitUrl('enemy_mage')).toBe('assets/portraits/pc98/baked/enemy_mage.png');
+    expect(rebuiltPortraitUrl('lord_edric')).toMatch(/pc98\/baked\/lord_edric\.png$/);
+    expect(rebuiltPortraitUrl('no_such_face')).toBeNull();
+    expect(legacyKeyAliasesRebuilt('lord_edric')).toBe(true);
+    expect(legacyKeyAliasesRebuilt('enemy_mage')).toBe(false);
   });
 
   it('maps texture keys to ids, rebuilt art first', () => {
@@ -435,7 +424,7 @@ describe('PC-98 portrait runtime', () => {
       expect(PC98_MANIFEST.portraits[id].variant).toBeUndefined();
       expect(portraitFaction(unit, id)).toBe(plate);
       expect(existsSync(`assets/portraits/pc98/baked/${id}.png`)).toBe(true);
-      expect(existsSync(`assets/portraits/${id}.png`)).toBe(true);
+      expect(existsSync(`docs/art/legacy-portrait-sources/${id}.png`)).toBe(true);
     }
   });
 
@@ -451,7 +440,7 @@ describe('PC-98 portrait runtime', () => {
       key: 'pc98-portraits-40',
       frame: 'enemy_mage',
     });
-    setPortraitArtMode('classic');
+    textures.delete('pc98-portraits-40');
     expect(portraitCanvasFrame(scene, 'portrait_enemy_mage', 40)).toEqual({
       key: 'portrait_enemy_mage',
     });

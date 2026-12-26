@@ -11,8 +11,7 @@
 import { element, button } from './MenuSurface.js';
 import { crestElement } from './crestArt.js';
 import { weaponGlyph, skillGlyph } from './growthGlyphs.js';
-import { ceremonyPortrait } from './ceremonyDom.js';
-import { pc98PortraitElement, portraitFaction, portraitIdForUnit, usePc98 } from './portraitArt.js';
+import { pc98PortraitElement, portraitFaction, portraitIdForUnit } from './portraitArt.js';
 import { battleUnitSpriteKey } from './BattleUnitVisuals.js';
 import { unitSpriteImage } from './growthSprites.js';
 import { ROSTER_DESKTOP_QUERY } from './unitPortrait.js';
@@ -48,39 +47,27 @@ export function choiceReducedMotion(scene) {
 /**
  * The unit's portrait at an integer scale of its PC-98 variant: 96 px on
  * phones in landscape, 64 px on small phones, 192 px on desktop (one
- * <picture>, so rotation and resize never resample the dither). Classic
- * art falls back to the ceremony portrait. Null when there is none.
+ * <picture>, so rotation and resize never resample the dither). Null when there
+ * is none.
  */
 export function choicePortrait(scene, gameData, unit) {
   if (!hasDocument() || !unit) return null;
   try {
-    if (usePc98()) {
-      const id = portraitIdForUnit(unit, gameData || scene?.gameData || {});
-      if (!id) return null;
-      const node = pc98PortraitElement({
-        id,
-        size: 96,
-        faction: portraitFaction(unit, id),
-        className: 'ch-portrait',
-        media: [
-          [ROSTER_DESKTOP_QUERY, 192],
-          [CHOICE_SMALL_QUERY, 64],
-        ],
-      });
-      const img = node.tagName === 'PICTURE' ? node.querySelector('img') : node;
-      img?.addEventListener('error', () => node.remove(), { once: true });
-      return node;
-    }
-    const portrait = ceremonyPortrait(scene, unit);
-    if (!portrait?.src) return null;
-    const img = document.createElement('img');
-    img.className = 'ch-portrait is-classic';
-    img.src = portrait.src;
-    img.alt = '';
-    img.decoding = 'async';
-    img.draggable = false;
-    img.addEventListener('error', () => img.remove(), { once: true });
-    return img;
+    const id = portraitIdForUnit(unit, gameData || scene?.gameData || {});
+    if (!id) return null;
+    const node = pc98PortraitElement({
+      id,
+      size: 96,
+      faction: portraitFaction(unit, id),
+      className: 'ch-portrait',
+      media: [
+        [ROSTER_DESKTOP_QUERY, 192],
+        [CHOICE_SMALL_QUERY, 64],
+      ],
+    });
+    const img = node.tagName === 'PICTURE' ? node.querySelector('img') : node;
+    img?.addEventListener('error', () => node.remove(), { once: true });
+    return node;
   } catch {
     return null;
   }

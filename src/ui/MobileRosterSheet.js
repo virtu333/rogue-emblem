@@ -247,7 +247,6 @@ export class MobileRosterSheet {
     gameData,
     run = null,
     onClose,
-    portraitKey = null,
     terrainForUnit = null,
     persist = null,
     tips = true,
@@ -273,7 +272,6 @@ export class MobileRosterSheet {
       gameData,
       run,
       onClose,
-      portraitKey,
       terrainForUnit,
     });
     this.tab = 'stats';
@@ -431,7 +429,7 @@ export class MobileRosterSheet {
     return b;
   }
   portrait(unit, className) {
-    return unitPortrait(this.scene, this.gameData, unit, className, this.portraitKey);
+    return unitPortrait(this.scene, this.gameData, unit, className);
   }
   /** Proficiencies as weapon chips ("None" when the unit has none). */
   proficiencyCard(unit) {
