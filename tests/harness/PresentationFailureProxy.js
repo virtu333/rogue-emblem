@@ -103,7 +103,7 @@ export function presentationFailureProxy(
       onCritStrike() {},
       onChipLance() {},
       onLowHealth() {},
-      checkBossHalfHealth() {},
+      onCombatSettled() {},
     },
     'beats',
   );
