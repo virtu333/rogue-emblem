@@ -1,0 +1,218 @@
+// spriteRig — new poses for a map sprite, cut from the pixels it already has (pure).
+//
+// `rigSprite(rest, rig)` takes a sprite's rest picture and its rig record (rigs.json, made
+// by tools/art/sprite-trace) and returns `pose(set, name)`: the picture in that pose and
+// where its weapon ended, and `smear(name, marks)`: the streak the weapon leaves on its way
+// there. See rigPixels.js for the pixel work and rigPoses.js for the poses themselves.
+import {
+  splitOutline,
+  learnInk,
+  drawOutline,
+  restoreInkColouredFill,
+  cloneImage,
+  mendHoles,
+  poseBody,
+  leanAt,
+  streamCloth,
+  placeWeapon,
+  dropSpecks,
+  tiltFront,
+  boundsOf,
+  pixelAt,
+  packRgba,
+} from './rigPixels.js';
+import { posesFor, resolveSet, SMEARS, SMEAR_STYLE } from './rigPoses.js';
+import { smearBetween } from './smear.js';
+import { mendSplit, splitAgain } from './corruption.js';
+
+const DEG = Math.PI / 180;
+// A string, an arrow and a flare of light: the traced sprites' own house colours
+const STRING = packRgba(221, 208, 189);
+const SHAFT = packRgba(147, 140, 85);
+const HEAD = packRgba(244, 236, 219);
+const FLARE = [packRgba(255, 240, 189), packRgba(243, 203, 108), packRgba(220, 160, 68)];
+
+/** Runs [gap, length, ...] back to pixel indices. */
+export function indicesOf(runs = []) {
+  const out = [];
+  let at = 0;
+  for (let k = 0; k < runs.length; k += 2) {
+    at += runs[k];
+    for (let n = 0; n < runs[k + 1]; n++) out.push(at++);
+  }
+  return out;
+}
+
+/** The short way round from one direction to another. */
+function turnBetween(from, to) {
+  let d = to - from;
+  while (d > Math.PI) d -= 2 * Math.PI;
+  while (d < -Math.PI) d += 2 * Math.PI;
+  return d;
+}
+
+/** The body's front edge around a row (every figure faces right). */
+function frontAt(fill, row) {
+  let front = 0;
+  for (let y = row - 2; y <= row + 2; y++)
+    for (let x = fill.w - 1; x > front; x--) if (pixelAt(fill, x, y)) front = x;
+  return front;
+}
+
+function drawLine(img, [x0, y0], [x1, y1], c) {
+  const n = Math.max(1, Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
+  for (let k = 0; k <= n; k++) {
+    const x = Math.round(x0 + ((x1 - x0) * k) / n);
+    const y = Math.round(y0 + ((y1 - y0) * k) / n);
+    if (x >= 0 && y >= 0 && x < img.w && y < img.h) img.px[y * img.w + x] = c;
+  }
+}
+
+function drawFlare(img, [x, y], size) {
+  drawLine(img, [x - size, y], [x + size, y], FLARE[2]);
+  drawLine(img, [x, y - size], [x, y + size], FLARE[2]);
+  if (size > 1) {
+    drawLine(img, [x - 1, y], [x + 1, y], FLARE[1]);
+    drawLine(img, [x, y - 1], [x, y + 1], FLARE[1]);
+  }
+  drawLine(img, [x, y], [x, y], FLARE[0]);
+}
+
+/**
+ * @param {{w:number,h:number,px:Uint32Array}} drawn the sprite's rest picture
+ * @param {object} rig its body's record from rigs.json
+ * @param {{split?: string|null}} options `split`: a corrupted sprite's own key
+ */
+export function rigSprite(drawn, rig, { split = null } = {}) {
+  const rest = split ? mendSplit(drawn, split) : drawn;
+  const fill = splitOutline(rest);
+  const ink = learnInk(rest, fill);
+  restoreInkColouredFill(rest, fill, ink);
+  const { w, h } = rest;
+  const [top, waist, foot, cx] = rig.body;
+  const base = cloneImage(fill);
+  let weapon = null;
+  const own = indicesOf(rig.weapon).filter((i) => fill.px[i]);
+  if (rig.grip && own.length) {
+    const map = new Map(own.map((i) => [i, fill.px[i]]));
+    const dx = rig.tip[0] - rig.grip[0];
+    const dy = rig.tip[1] - rig.grip[1];
+    weapon = {
+      pts: own.map((i) => [i % w, (i / w) | 0]),
+      map,
+      grip: rig.grip,
+      angle: Math.atan2(dy, dx),
+      reach: Math.hypot(dx, dy),
+      bare: rig.bare || 0,
+    };
+    for (const i of own) base.px[i] = 0;
+    for (const i of indicesOf(rig.gone)) base.px[i] = 0;
+    mendHoles(base);
+  }
+  let still = null;
+  if (rig.still) {
+    still = new Uint8Array(w * h);
+    for (const i of indicesOf(rig.still)) still[i] = 1;
+  }
+  const body = { top, waist, foot, cx, still };
+  // where the hand ends when a blow carries it across the body
+  const front = weapon ? Math.min(frontAt(base, rig.grip[1]) - 3, cx + 7) : 0;
+  const width = boundsOf(base) || { x: 0, w };
+  const finished = (img) => (split ? splitAgain(img, split) : img);
+  const riseAt = (rise, x) =>
+    Math.round(rise * Math.max(0, Math.min(1.2, (x - width.x) / Math.max(1, width.w))));
+
+  function draw(spec) {
+    const lean = spec.lean || 0;
+    const crouch = spec.crouch || 0;
+    let img = poseBody(base, body, {
+      lean,
+      crouch,
+      stride: rig.rider ? 0 : spec.stride || 0,
+    });
+    streamCloth(img, body, rig.loose || [], spec.stream || 0, crouch);
+    let mark = null;
+    const held = (row) => [leanAt(body, lean, row), row < waist ? crouch : 0];
+    if (weapon) {
+      const [gx, gy] = weapon.grip;
+      const [dx, dy] = held(gy);
+      const [hx, hy] = spec.hand || [0, 0];
+      const forward = spec.front ? Math.max(0, front - gx) * spec.front : 0;
+      const aimed = spec.aim !== undefined;
+      // a blade half hidden by a head stays behind it until it is swung
+      const rot = aimed
+        ? turnBetween(weapon.angle, spec.aim * DEG)
+        : weapon.bare
+          ? 0
+          : (spec.turn || 0) * DEG;
+      mark = placeWeapon(img, aimed ? weapon : { ...weapon, bare: 0 }, {
+        rot,
+        dx: Math.round(dx + hx + forward),
+        dy: Math.round(dy + hy),
+        along: spec.along || 0,
+      });
+      dropSpecks(img);
+      if (spec.draw !== undefined) drawBow(img, spec.draw, rot, [dx, dy]);
+    }
+    const [castX, castY] = rig.cast;
+    const [cdx, cdy] = held(castY);
+    const [hx, hy] = spec.hand || [0, 0];
+    const cast = [castX + cdx + hx + 2, castY + cdy + hy];
+    if (spec.flare) {
+      const at = rig.pose === 'staff' && mark ? mark.tip.map(Math.round) : cast;
+      drawFlare(img, at, spec.flare);
+    }
+    if (rig.rider && spec.rise) {
+      img = tiltFront(img, spec.rise, width.x, width.x + width.w);
+      if (mark)
+        for (const end of ['grip', 'tip'])
+          mark[end] = [mark[end][0], mark[end][1] - riseAt(spec.rise, mark[end][0])];
+    }
+    return { img: finished(drawOutline(img, ink)), weapon: mark, cast };
+  }
+
+  // the string and arrow turn with the bow about the hand that holds it
+  function drawBow(img, drawn, rot, [dx, dy]) {
+    const [gx, gy] = weapon.grip;
+    const c = Math.cos(rot);
+    const s = Math.sin(rot);
+    const at = ([x, y]) => [
+      gx + (x - gx) * c - (y - gy) * s + dx,
+      gy + (x - gx) * s + (y - gy) * c + dy,
+    ];
+    const byRow = [...weapon.pts].sort((p, q) => p[1] - q[1]);
+    const upper = at(byRow[0]);
+    const lower = at(byRow[byRow.length - 1]);
+    if (!drawn) return drawLine(img, upper, lower, STRING);
+    const hand = at([gx - 13, gy - 2]);
+    drawLine(img, upper, hand, STRING);
+    drawLine(img, lower, hand, STRING);
+    drawLine(img, hand, at([gx + 4, gy - 2]), SHAFT);
+    drawLine(img, at([gx + 5, gy - 2]), at([gx + 6, gy - 2]), HEAD);
+  }
+
+  const specs = (set) => posesFor(rig.pose, set);
+
+  /** One pose, drawn: { img, weapon: where it ended or null, cast }. */
+  const pose = (set, name) => (specs(set)[name] ? draw(specs(set)[name]) : null);
+
+  /**
+   * The streak the weapon leaves on its way into a pose, or null (a bow, a tome, claws).
+   * `marks` holds the `weapon` of the poses already drawn, by name.
+   */
+  function smear(name, marks) {
+    const between = SMEARS[name];
+    const style = SMEAR_STYLE[rig.pose];
+    return between && style ? smearBetween(w, marks[between[0]], marks[between[1]], style) : null;
+  }
+
+  return {
+    rig,
+    size: w,
+    rest: () => finished(drawOutline(fill, ink)),
+    resolve: (set) => resolveSet(rig.pose, set),
+    names: (set) => Object.keys(specs(set)),
+    pose,
+    smear,
+  };
+}

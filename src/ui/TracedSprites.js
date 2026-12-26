@@ -15,7 +15,8 @@
 // with the feet on the rebuilt baseline (the big bodies on their own: lib/place.mjs). A unit with no traced sprite falls back to the next-best traced key, then to
 // the classic class sprite (BattleUnitVisuals).
 import bakedManifest from './TracedSpriteManifest.json';
-import { battlefieldTracedSpritesEnabled } from './battlefieldArtFlags.js';
+import { battlefieldTracedSpritesEnabled, TRACED_PREFIX } from './battlefieldArtFlags.js';
+import { loadUnitPoses, releaseUnitPoses, warmUnitPoses } from './unitPoses.js';
 import { displayedPerson, portraitPeopleForClass } from '../engine/PortraitVariants.js';
 import { wornOutfitFor } from './lordOutfitArt.js';
 
@@ -56,10 +57,13 @@ const manifest = {
   sprites: { ...bakedManifest.sprites, ...croppedSprites(bakedManifest) },
 };
 
-export const TRACED_PREFIX = 'traced-';
+export { TRACED_PREFIX };
 const PAGE_PREFIX = 'traced-page-';
 const IDLE_MS = 260;
-/** Idle loop frames; `windup` and `strike` are the attack key poses (combat choreography). */
+/**
+ * Idle loop frames; `windup` and `strike` are the baked attack key poses. The rest of an
+ * attack's poses are cut from the rest pose while a battle runs (unitPoses.js).
+ */
 export const IDLE_FRAMES = manifest.frames.filter((f) => f.startsWith('idle'));
 export const ATTACK_FRAMES = ['windup', 'strike'];
 
@@ -159,10 +163,11 @@ export function preloadTracedSprites(scene) {
 
 /**
  * Destroy a sprite texture without destroying the page it borrows (Texture#destroy
- * would destroy every source, i.e. the shared page's GL texture).
+ * would destroy every source, i.e. the shared page's GL texture). Sources after the first
+ * are the texture's own (unitPoses.js) and go with it.
  */
 function releaseSharedSource() {
-  this.source = [];
+  this.source = this.source.slice(1);
   Object.getPrototypeOf(this).destroy.call(this);
 }
 
@@ -311,7 +316,8 @@ export function idleFrameAt(time, phase = 0) {
 
 /**
  * Slow map-tempo idle for every traced unit graphic in a battle scene. Reduced motion
- * (the scene's own setting) holds the rest frame. Returns a stop function.
+ * (the scene's own setting) holds the rest frame. Between frames it readies the units'
+ * attack poses. Returns a stop function.
  */
 export function startTracedIdle(scene) {
   if (!tracedSpritesEnabled() || !scene?.time?.addEvent) return () => {};
@@ -343,9 +349,17 @@ export function startTracedIdle(scene) {
         const frame = still ? IDLE_FRAMES[0] : idleFrameAt(scene.time.now, (u.col || 0) % 4);
         if (g.frame?.name !== frame) g.setFrame(frame, false, false);
       }
+      // reduced motion shows the baked strike frame alone, so it needs no more poses
+      if (!still) {
+        loadUnitPoses();
+        warmUnitPoses(units);
+      }
     },
   });
-  const stop = () => event.remove(false);
+  const stop = () => {
+    event.remove(false);
+    releaseUnitPoses();
+  };
   scene.events?.once?.('shutdown', stop);
   return stop;
 }

@@ -15,12 +15,15 @@
 
 export const STRIKE_TIMING = Object.freeze({
   windup: 70,
+  // The weapon is drawn back at the start of a plain lunge, inside the lunge's own wait (a
+  // proc or an art has its wind-up for that; a follow-up comes straight out of the last blow).
+  cock: { melee: 36, ranged: 25 },
   lunge: { melee: 90, followUp: 55, ranged: 70 },
   lungePx: { melee: 10, followUp: 7, ranged: 3 },
   // A Legendary art already follows its cut-in: the signature's weight comes from a
   // longer freeze, and its climax frames keep playing (lingering) past the strike.
   hitStop: { normal: 60, crit: 110, followUp: 45, signature: 115 },
-  hold: { normal: 100, crit: 170, followUp: 100, signature: 80 },
+  hold: { normal: 100, crit: 155, followUp: 100, signature: 80 },
   missHold: 250,
   rangedMissHold: 220,
   recover: { melee: 90, ranged: 70 },
@@ -111,6 +114,7 @@ export function planStrike(strike = {}, settings = {}) {
   const ranged = mode === 'full' && Boolean(strike.projectile);
   const projectile = ranged && !low ? strike.projectile : null;
 
+  let cockMs = 0;
   const holdId = miss ? 'missHold' : 'hold';
   if (mode === 'instant') {
     // Exactly the legacy waits (each scales to 1 ms); Combat v2 adds none.
@@ -130,7 +134,8 @@ export function planStrike(strike = {}, settings = {}) {
   } else {
     if (strike.windUp && !followUp) add('windup', T.windup);
     const lunge = ranged ? T.lunge.ranged : followUp ? T.lunge.followUp : T.lunge.melee;
-    add('lunge', lunge);
+    if (!followUp && !strike.windUp && !signature) cockMs = ranged ? T.cock.ranged : T.cock.melee;
+    add('lunge', cockMs + lunge);
     if (projectile) {
       add('travel', travelMs(strike.distance || 1, projectile.kind, { slow: projectile.slow }));
     }
@@ -170,6 +175,7 @@ export function planStrike(strike = {}, settings = {}) {
       ranged,
       projectile: Boolean(projectile),
       hitStop: full && !miss,
+      cockMs,
       poses: mode !== 'reduced',
       ghosts: full && !low && (miss || crit || signature || followUp),
       overlays: !low,

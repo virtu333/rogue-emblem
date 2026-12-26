@@ -75,3 +75,6 @@ export function boardDressingEnabled(search) {
 export function requestedTerrainRenderer(search) {
   return flags(search).terrainRenderer;
 }
+
+/** Every traced unit sprite's texture key starts with this (TracedSprites.js). */
+export const TRACED_PREFIX = 'traced-';

@@ -13,6 +13,9 @@ import { weaponCatalogNames, stripItemNameSuffix } from '../../utils/itemNames.j
  *   kind 'bolt'   jagged bolt segments chained caster -> target (thunder)
  *   kind 'motes'  a stream of pooled motes (healing, holy light)
  *   kind 'stream' puffs rolling out of the mouth (breath)
+ * `cast` is the circle at the caster's feet as the spell is drawn, `mark` one written round
+ * the target before it lands. `tiers` is what changes in a stronger tome of the family
+ * (fxFamilyForWeapon): 2 for Steel, 3 for Silver and better.
  * `light` tints the transient impact glow on night maps ('unlight' darkens instead).
  */
 export const FX_FAMILIES = Object.freeze({
@@ -41,29 +44,56 @@ export const FX_FAMILIES = Object.freeze({
     magic: true,
     light: MOTE_COLORS.emberMid,
     projectile: { key: 'fx_proj_fire', kind: 'arc', arc: 0.35, trail: MOTE_COLORS.ember },
+    cast: 'fx_cast_fire',
+    tiers: {
+      2: {
+        impact: 'fx_magic_ii',
+        projectile: { key: 'fx_proj_fire_ii', kind: 'arc', arc: 0.2, trail: MOTE_COLORS.ember },
+      },
+      3: {
+        impact: 'fx_magic_iii',
+        mark: 'fx_mark_fire',
+        projectile: { key: 'fx_proj_fire_iii', kind: 'arc', arc: 0.5, trail: MOTE_COLORS.ember },
+      },
+    },
   },
   thunder: {
     impact: 'fx_thunder',
     magic: true,
     light: MOTE_COLORS.emberHot,
     projectile: { key: 'fx_bolt_seg', kind: 'bolt' },
+    cast: 'fx_cast_light',
   },
   wind: {
     impact: 'fx_wind',
     magic: true,
     projectile: { key: 'fx_proj_wind', kind: 'line', trail: MOTE_COLORS.verdigrisPale },
+    cast: 'fx_cast_wind',
   },
   light: {
     impact: 'fx_light',
     magic: true,
     light: MOTE_COLORS.gilt,
     projectile: { key: 'fx_proj_light', kind: 'line', trail: MOTE_COLORS.ember },
+    cast: 'fx_cast_light',
+    tiers: {
+      2: {
+        impact: 'fx_light_ii',
+        projectile: { key: 'fx_proj_light_ii', kind: 'line', trail: MOTE_COLORS.ember },
+      },
+      3: {
+        impact: 'fx_light_iii',
+        mark: 'fx_mark_light',
+        projectile: { key: 'fx_proj_light_iii', kind: 'line', trail: MOTE_COLORS.gilt },
+      },
+    },
   },
   dark: {
     impact: 'fx_dark',
     magic: true,
     light: 'unlight',
     projectile: { key: 'fx_proj_dark', kind: 'line', slow: true, trail: MOTE_COLORS.violetDim },
+    cast: 'fx_cast_dark',
   },
   breath: {
     impact: 'fx_breath',
@@ -85,6 +115,7 @@ export const FX_FAMILIES = Object.freeze({
     impact: 'fx_heal',
     magic: true,
     projectile: { key: 'fx_mote', kind: 'motes', mote: MOTE_COLORS.verdigrisPale },
+    cast: 'fx_cast_heal',
   },
   ballista: {
     impact: 'fx_arrow',
@@ -168,6 +199,26 @@ export function fxFamilyIdForWeapon(weapon, { distance = 1, entity = false } = {
 
 export function fxFamily(id) {
   return FX_FAMILIES[id] || FX_FAMILIES.sword;
+}
+
+const TOME_TIER = { Iron: 1, Steel: 2, Silver: 3, Epic: 3, Legend: 3 };
+const TIERED = Object.fromEntries(
+  Object.entries(FX_FAMILIES).map(([id, { tiers, ...base }]) => [
+    id,
+    { 1: Object.freeze(base), ...mapTiers(tiers, base) },
+  ]),
+);
+
+function mapTiers(tiers, base) {
+  return Object.fromEntries(
+    Object.entries(tiers || {}).map(([tier, over]) => [tier, Object.freeze({ ...base, ...over })]),
+  );
+}
+
+/** The family a strike plays, as this weapon's tier has it (Fire, Wildfire, Conflagration). */
+export function fxFamilyForWeapon(weapon, ctx = {}) {
+  const forms = TIERED[fxFamilyIdForWeapon(weapon, ctx)] || TIERED.sword;
+  return forms[TOME_TIER[weapon?.tier]] || forms[1];
 }
 
 /** Status condition -> overlay (unknown conditions get the generic ailment swirl). */

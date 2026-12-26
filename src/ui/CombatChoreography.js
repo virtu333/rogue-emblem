@@ -7,20 +7,23 @@
  * scene's CombatFxController, so interrupted strikes (rewind, shutdown, restore) clean
  * up through the controller.
  *
- *   windup -> lunge (traced windup/strike frames, afterimages) -> travel (arrows arc,
+ *   windup -> lunge (the units face each other, the weapon is drawn back and swung with
+ *   its streak: CombatStances; afterimages) -> travel (arrows arc,
  *   bolts chain, breath rolls) -> contact (impact frame held, hit flash, damage number,
  *   crit ink vignette + shock ring) -> hit-stop -> react (knockback + ground dust,
- *   crimson tint) -> hold -> recover
+ *   crimson tint, the swing's follow-through) -> hold -> recover
  *
  * Presentation only: never reads or writes RNG, never changes the outcome.
  */
 import { battleSpeed } from '../utils/combatTiming.js';
 import { CombatFxController, unitPoints } from './CombatFxController.js';
-import { fxFamily, fxFamilyIdForWeapon } from '../art/combatFx/fxFamilies.js';
+import { fxFamilyForWeapon, fxFamilyIdForWeapon } from '../art/combatFx/fxFamilies.js';
 import { planStrike, fxSeed } from '../art/combatFx/strikePlan.js';
 import { MOTE_COLORS } from '../art/combatFx/fxPalette.js';
 import { UI_HEX } from '../utils/uiStyles.js';
 
+// A blow that meets nothing runs on after this long.
+const MISS_FOLLOW_MS = 70;
 const HIT_FLASH = MOTE_COLORS.emberHot;
 
 function tileDistance(a, b) {
@@ -50,11 +53,9 @@ export class CombatChoreography {
   /** The family and plan for a strike (pure inputs; exposed for tests and tools). */
   describe({ event, striker, target, legendaryArt = null, followUp = false, windUp = false }) {
     const distance = tileDistance(striker, target);
-    const familyId = fxFamilyIdForWeapon(striker?.weapon, {
-      distance,
-      entity: striker?.isEntity === true,
-    });
-    const family = fxFamily(familyId);
+    const held = { distance, entity: striker?.isEntity === true };
+    const familyId = fxFamilyIdForWeapon(striker?.weapon, held);
+    const family = fxFamilyForWeapon(striker?.weapon, held);
     const plan = planStrike(
       {
         miss: Boolean(event?.miss),
@@ -107,11 +108,14 @@ export class CombatChoreography {
         case 'windup':
           break; // folded into the lunge (it owns the pull-back)
         case 'lunge':
+          if (!s.followUp) fx.castCircles(family, striker, target);
           await fx.lungeForward(striker, target, {
             windUp: plan.steps.some((st) => st.id === 'windup'),
             tempo,
             px: plan.mode === 'full' ? plan.flags.lungePx : undefined,
             ghost: plan.flags.ghosts && !plan.flags.ranged,
+            cockMs: plan.flags.cockMs,
+            art: Boolean(s.artStrike || s.signatureKey),
           });
           if (sg && !fx.stale(epoch)) fx.restTint(striker);
           break;
@@ -126,6 +130,7 @@ export class CombatChoreography {
         case 'contact':
           if (miss) {
             fx.dodge(target, striker, { ghost: plan.flags.ghosts });
+            fx._later(MISS_FOLLOW_MS, () => fx.followThrough(striker));
             s.onMiss?.();
           } else this._contact(s, family, plan, holdMs, distance, seed);
           break;
@@ -159,6 +164,7 @@ export class CombatChoreography {
         if (tg.scene && tg.isTinted) fx.tintUnit(target, 0xffe2c0);
       });
     } else fx.tintUnit(target, UI_HEX.dangerLine);
+    fx.bodyPose(target, split?.target?.length > 0 ? 'guard' : 'hurt');
     fx.playImpact(event, striker, target, {
       family,
       distance,
@@ -202,6 +208,7 @@ export class CombatChoreography {
     const fx = this.fx;
     const { striker, target, split } = s;
     fx.tintUnit(target, UI_HEX.dangerLine);
+    fx.followThrough(striker);
     // Defensive proc: the target braces in place instead of getting knocked back.
     if (split?.target?.length > 0) fx.brace(target);
     else {

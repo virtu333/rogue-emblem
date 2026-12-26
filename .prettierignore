@@ -20,3 +20,5 @@ android/**/build/
 docs/art/
 # Generated measurement tables (tools/music/engine/onsets.py writes one entry per line)
 tools/music/onsets.json
+# Generated pose rigs (tools/art/sprite-trace/cli.mjs rigs writes one body per line)
+src/art/spriteRig/rigs.json

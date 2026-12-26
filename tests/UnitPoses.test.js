@@ -1,0 +1,126 @@
+// The poses added to a sprite's texture while a battle runs (ui/unitPoses.js), with a real
+// sprite's pixels, a pixel canvas and a stand-in for Phaser's Texture: what is added, that it
+// draws what the rig drew, that nothing is left behind, and that a browser which cannot do it
+// falls back to the baked poses.
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import {
+  loadUnitPoses,
+  poseFrame,
+  poseKind,
+  releaseUnitPoses,
+  warmUnitPoses,
+} from '../src/ui/unitPoses.js';
+import { rigFor, rigSprite } from '../src/art/spriteRig/index.js';
+import { installPixelDocument } from './helpers/pixelCanvas.js';
+import { restPicture, tracedTexture as texture } from './helpers/tracedAtlas.js';
+
+const unitOf = (tex) => ({ graphic: { texture: tex, visible: true } });
+
+/** A frame back as a whole cell. */
+function cellOf(frame) {
+  const out = new Uint32Array(frame.realWidth * frame.realHeight);
+  const { image } = frame.source;
+  for (let y = 0; y < frame.cutHeight; y++)
+    for (let x = 0; x < frame.cutWidth; x++)
+      out[(frame.y + y) * frame.realWidth + frame.x + x] =
+        image.pixels()[(frame.cutY + y) * image.width + frame.cutX + x];
+  return out;
+}
+
+beforeEach(() => installPixelDocument(vi));
+afterEach(() => {
+  releaseUnitPoses();
+  vi.unstubAllGlobals();
+});
+
+describe('unit poses', () => {
+  it('has none until the rig engine is loaded', async () => {
+    vi.resetModules();
+    const fresh = await import('../src/ui/unitPoses.js');
+    const { graphic } = unitOf(await texture('lord_edric'));
+    expect(fresh.poseFrame(graphic, 'side', 'hit')).toBeNull();
+    expect(await fresh.loadUnitPoses()).toBe(true);
+    expect(fresh.poseFrame(graphic, 'side', 'hit')).toBe('pose-side-hit');
+    fresh.releaseUnitPoses();
+  });
+
+  it('adds a set of poses that are exactly what the rig draws', async () => {
+    await loadUnitPoses();
+    const tex = await texture('lord_edric');
+    const { graphic } = unitOf(tex);
+    expect(poseFrame(graphic, 'side', 'hit')).toBe('pose-side-hit');
+    expect(poseFrame(graphic, 'side', 'swing2')).toBe('pose-side-swing2');
+    expect(poseFrame(graphic, 'side', 'hit', 'smear')).toBe('smear-side-hit');
+    const rig = rigSprite(await restPicture('lord_edric'), rigFor('lord_edric'));
+    for (const name of rig.names('side'))
+      expect(cellOf(tex.get(`pose-side-${name}`))).toEqual(rig.pose('side', name).img.px);
+    expect(poseFrame(graphic, 'side', 'no-such-pose')).toBeNull();
+    // built once: asking again adds nothing
+    expect(tex.source).toHaveLength(2);
+    poseFrame(graphic, 'side', 'cock');
+    expect(tex.source).toHaveLength(2);
+  });
+
+  it('gives a kind with one way to strike the same poses in every direction', async () => {
+    await loadUnitPoses();
+    const { graphic } = unitOf(await texture('mage-mage_a'));
+    expect(poseKind(graphic)).toMatch(/tome|staff/);
+    expect(poseFrame(graphic, 'up', 'hit')).toBe('pose-side-hit');
+  });
+
+  it('readies units on the map a little at a time, then has nothing more to do', async () => {
+    await loadUnitPoses();
+    let clock = 0;
+    vi.stubGlobal('performance', { now: () => (clock += 2) }); // every look at the clock is 2 ms
+    const units = [unitOf(await texture('lord_edric')), unitOf(await texture('enemy_fighter'))];
+    const hidden = unitOf(await texture('enemy_mage'));
+    hidden.graphic.visible = false;
+    let steps = 0;
+    while (warmUnitPoses([...units, hidden]) && steps < 500) steps++;
+    expect(steps).toBeGreaterThan(8);
+    expect(steps).toBeLessThan(500);
+    for (const { graphic } of units) {
+      expect(graphic.texture.has('pose-side-hit')).toBe(true);
+      expect(graphic.texture.has('pose-body-hurt')).toBe(true);
+    }
+    expect(hidden.graphic.texture.source).toHaveLength(1);
+  });
+
+  it('gives everything back when the battle stops', async () => {
+    await loadUnitPoses();
+    const tex = await texture('lord_edric');
+    const { graphic } = unitOf(tex);
+    poseFrame(graphic, 'side', 'hit');
+    poseFrame(graphic, 'body', 'hurt');
+    const own = tex.source.slice(1);
+    expect(own).toHaveLength(2);
+    releaseUnitPoses();
+    expect(Object.keys(tex.frames)).toEqual(['idle0', 'windup', 'strike']);
+    expect(tex.source).toHaveLength(1);
+    expect(tex.source[0].destroyed).toBe(0); // the shared page stays
+    for (const source of own) expect(source.destroyed).toBe(1);
+    // and the next battle can build them again
+    expect(poseFrame(graphic, 'side', 'hit')).toBe('pose-side-hit');
+  });
+
+  it('keeps the baked poses for a sprite without a rig, a classic sprite or no canvas', async () => {
+    await loadUnitPoses();
+    const strange = await texture('lord_edric');
+    strange.key = 'traced-someone_new';
+    expect(poseFrame({ texture: strange }, 'side', 'hit')).toBeNull();
+    expect(poseFrame({ texture: { ...strange, key: 'myrmidon' } }, 'side', 'hit')).toBeNull();
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) });
+    expect(poseFrame({ texture: await texture('lord_edric') }, 'side', 'hit')).toBeNull();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubGlobal('document', {
+      createElement: () => ({
+        getContext: () => {
+          throw new Error('no memory');
+        },
+      }),
+    });
+    expect(poseFrame({ texture: await texture('lord_edric') }, 'side', 'hit')).toBeNull();
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+});
