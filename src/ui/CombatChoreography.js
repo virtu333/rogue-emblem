@@ -19,7 +19,9 @@ import { battleSpeed } from '../utils/combatTiming.js';
 import { CombatFxController, unitPoints } from './CombatFxController.js';
 import { fxFamilyForWeapon, fxFamilyIdForWeapon } from '../art/combatFx/fxFamilies.js';
 import { planStrike, fxSeed } from '../art/combatFx/strikePlan.js';
+import { ART_MOVES, artFamilyFor } from '../art/combatFx/artMoves.js';
 import { MOTE_COLORS } from '../art/combatFx/fxPalette.js';
+import { findArtByName } from './ProcVisualTheme.js';
 import { UI_HEX } from '../utils/uiStyles.js';
 
 // A blow that meets nothing runs on after this long.
@@ -51,11 +53,13 @@ export class CombatChoreography {
   }
 
   /** The family and plan for a strike (pure inputs; exposed for tests and tools). */
-  describe({ event, striker, target, legendaryArt = null, followUp = false, windUp = false }) {
+  describe(s) {
+    const { event, striker, target, legendaryArt = null, followUp = false, windUp = false } = s;
     const distance = tileDistance(striker, target);
     const held = { distance, entity: striker?.isEntity === true };
     const familyId = fxFamilyIdForWeapon(striker?.weapon, held);
     const family = fxFamilyForWeapon(striker?.weapon, held);
+    const artFamily = this._artFamily(s, family);
     const plan = planStrike(
       {
         miss: Boolean(event?.miss),
@@ -67,10 +71,22 @@ export class CombatChoreography {
         projectile: family.projectile
           ? { kind: family.projectile.kind, slow: Boolean(family.projectile.slow) }
           : null,
+        artMove: ART_MOVES[artFamily] || null,
       },
       this.settings(),
     );
-    return { familyId, family, plan, distance };
+    return { familyId, family, plan, distance, artFamily };
+  }
+
+  /** The shared choreography of the art behind this strike (artMoves.js), or null. */
+  _artFamily({ artStrike, split, artCatalog, legendaryArt, striker, followUp }, family) {
+    if (followUp || (!artStrike && !legendaryArt)) return null;
+    const entry = (split?.striker || []).find((e) => e.id === 'weapon_art');
+    const art = legendaryArt || findArtByName(entry?.name, artCatalog);
+    return artFamilyFor(art, {
+      ranged: Boolean(family.projectile),
+      bow: striker?.weapon?.type === 'Bow',
+    });
   }
 
   /**
@@ -81,7 +97,7 @@ export class CombatChoreography {
     const scene = this.scene;
     const fx = this.fx;
     const { event, striker, target } = s;
-    const { family, plan, distance } = this.describe(s);
+    const { family, plan, distance, artFamily } = this.describe(s);
     const seed = fxSeed(
       striker?.battleEntityId || striker?.name,
       target?.battleEntityId || target?.name,
@@ -101,7 +117,9 @@ export class CombatChoreography {
     // A strike resolved after the scene stopped (or before it runs) draws nothing.
     if (!fx._live()) return;
     fx.tintUnit(striker, 0xffffff);
-    s.onStrikeSound?.();
+    // An art's weapon is heard as it moves, not while it is held back.
+    const artMove = plan.steps.some((st) => st.id === 'artMove');
+    if (!artMove) s.onStrikeSound?.();
     for (const step of plan.steps) {
       if (fx.stale(epoch)) return;
       switch (step.id) {
@@ -119,7 +137,20 @@ export class CombatChoreography {
           });
           if (sg && !fx.stale(epoch)) fx.restTint(striker);
           break;
+        case 'artMove':
+          fx.castCircles(family, striker, target);
+          await fx.arts.approach(artFamily, striker, target, {
+            ms: step.baseMs,
+            miss,
+            onSound: () => s.onStrikeSound?.(),
+          });
+          if (sg && !fx.stale(epoch)) fx.restTint(striker);
+          break;
         case 'travel':
+          if (artMove && ART_MOVES[artFamily].rain) {
+            await fx.arts.rain(striker, unitPoints(target)?.feet, { ms: step.baseMs, miss, seed });
+            break;
+          }
           await fx.travel(family, striker, target, {
             tiles: distance,
             miss,
@@ -128,11 +159,12 @@ export class CombatChoreography {
           });
           break;
         case 'contact':
+          if (artMove) fx.arts.arrive(artFamily, striker, target, family, { miss });
           if (miss) {
             fx.dodge(target, striker, { ghost: plan.flags.ghosts });
             fx._later(MISS_FOLLOW_MS, () => fx.followThrough(striker));
             s.onMiss?.();
-          } else this._contact(s, family, plan, holdMs, distance, seed);
+          } else this._contact(s, family, plan, { holdMs, distance, seed, artMove, artFamily });
           break;
         case 'hitStop':
         case 'hold':
@@ -141,6 +173,7 @@ export class CombatChoreography {
           break;
         case 'react':
           this._react(s, family, plan);
+          if (artMove) fx.arts.carryThrough(artFamily, striker, target);
           break;
         case 'recover':
           if (target?.graphic && !miss) fx.restTint(target);
@@ -152,7 +185,7 @@ export class CombatChoreography {
     }
   }
 
-  _contact(s, family, plan, holdMs, distance, seed) {
+  _contact(s, family, plan, { holdMs, distance, seed, artMove, artFamily }) {
     const fx = this.fx;
     const { event, striker, target, split } = s;
     const tg = target?.graphic;
@@ -172,7 +205,10 @@ export class CombatChoreography {
       signatureKey: s.signatureKey || null,
     });
     fx.playProcOverlays(split, striker, target, { seed });
-    if (s.artStrike) fx.playArtBurst(split, target, s.artCatalog);
+    // The shared moves mark their own arts; the rune ring stays for a held blow, and for
+    // every art when nothing moves.
+    if (s.artStrike && (!artMove || ART_MOVES[artFamily].ring))
+      fx.playArtBurst(split, target, s.artCatalog, { once: artMove });
     const pts = unitPoints(target);
     if (pts) {
       if (plan.flags.impactLight) fx.impactLight(pts.body.x, pts.body.y, family.light);

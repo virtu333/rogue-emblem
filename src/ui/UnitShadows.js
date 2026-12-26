@@ -2,8 +2,9 @@
 //
 // Reads every unit's graphic once a frame (position, frame, facing, alpha, visibility), so a
 // unit that walks, fades, warps, hides in fog or dies is followed without any of those paths
-// knowing, as HpBarDressing does for the bars. Shadow textures are planned by the pure
-// unitShadowModel.js and cached per texture frame and facing.
+// knowing, as HpBarDressing does for the bars. A unit drawn above its place (a leaping weapon
+// art) says how high in `graphic._fxLift`: its shadow stays on the ground, thinner. Shadow
+// textures are planned by the pure unitShadowModel.js and cached per texture frame and facing.
 //
 // Presentation only: no game state, no RNG. A failure removes every shadow and leaves the
 // board as it was.
@@ -12,6 +13,9 @@ import { planUnitShadow } from '../art/unitShadowModel.js';
 
 // Above the faction ring (8), below every unit sprite (10+) and HP bar (12).
 export const UNIT_SHADOW_DEPTH = 8.5;
+// A shadow thins as its unit rises: by this share at most, once it is this many pixels up.
+const LIFT_THINS = 0.45;
+const LIFT_FULL = 40;
 
 export function unitShadowsEnabled() {
   try {
@@ -79,7 +83,8 @@ export class UnitShadows {
           }
           // Most frames nothing moved: skip the texture lookup and every setter.
           const f = g.frame;
-          const sig = `${f.texture.key}|${f.name}|${g.flipX ? 1 : 0}|${g.x}|${g.y}|${g.displayWidth}|${g.displayHeight}|${g.alpha}`;
+          const lift = g._fxLift || 0;
+          const sig = `${f.texture.key}|${f.name}|${g.flipX ? 1 : 0}|${g.x}|${g.y}|${g.displayWidth}|${g.displayHeight}|${g.alpha}|${lift}`;
           if (shadow?.scene && shadow.visible && this.signatures.get(unit) === sig) continue;
           const key = this._textureFor(g);
           if (!key) continue;
@@ -100,9 +105,9 @@ export class UnitShadows {
             .setScale(sx, sy)
             .setPosition(
               g.x - g.displayWidth * g.originX + offX * sx,
-              g.y - g.displayHeight * g.originY + trimY * sy,
+              g.y + lift - g.displayHeight * g.originY + trimY * sy,
             )
-            .setAlpha(g.alpha)
+            .setAlpha(g.alpha * (1 - LIFT_THINS * Math.min(1, lift / LIFT_FULL)))
             .setVisible(true);
           this.signatures.set(unit, sig);
         }

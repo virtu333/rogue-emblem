@@ -17,6 +17,7 @@ const COMBAT_WAITS = new Set([
   'combat_fx_lunge_fallback',
   'combat_fx_windup',
   'combat_fx_lunge_forward',
+  'combat_fx_art_move',
   'combat_fx_lunge_back',
   'combat_fx_travel',
   'combat_fx_hit_stop',

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "atlas": "fx_atlas",
-  "size": [1024, 896],
+  "size": [1024, 996],
   "anims": {
     "fx_slash": {
       "size": [48, 48],
@@ -857,6 +857,110 @@
       "directional": false,
       "loop": true,
       "layers": [{ "suffix": "", "blend": "add", "above": true }]
+    },
+    "fx_art_spin_back": {
+      "size": [78, 48],
+      "anchor": [0.5, 0.5],
+      "frames": 8,
+      "durations": [30, 30, 30, 30, 32, 40, 46, 52],
+      "role": "overlay",
+      "directional": false,
+      "loop": false,
+      "layers": [
+        { "suffix": "", "blend": "add", "above": true },
+        { "suffix": "~ink", "blend": "normal", "above": false }
+      ]
+    },
+    "fx_art_spin": {
+      "size": [78, 48],
+      "anchor": [0.5, 0.5],
+      "frames": 8,
+      "durations": [30, 30, 30, 30, 32, 40, 46, 52],
+      "role": "overlay",
+      "directional": false,
+      "loop": false,
+      "layers": [
+        { "suffix": "", "blend": "add", "above": true },
+        { "suffix": "~ink", "blend": "normal", "above": false }
+      ]
+    },
+    "fx_art_land": {
+      "size": [84, 40],
+      "anchor": [0.5, 0.65],
+      "frames": 7,
+      "durations": [40, 36, 40, 46, 56, 64, 72],
+      "role": "overlay",
+      "directional": false,
+      "loop": false,
+      "layers": [
+        { "suffix": "", "blend": "add", "above": true },
+        { "suffix": "~ink", "blend": "normal", "above": false }
+      ]
+    },
+    "fx_art_gather": {
+      "size": [46, 46],
+      "anchor": [0.5, 0.5],
+      "frames": 7,
+      "durations": [32, 32, 34, 36, 36, 34, 44],
+      "role": "overlay",
+      "directional": false,
+      "loop": false,
+      "layers": [
+        { "suffix": "", "blend": "add", "above": true },
+        { "suffix": "~ink", "blend": "normal", "above": false }
+      ]
+    },
+    "fx_art_dash": {
+      "size": [60, 30],
+      "anchor": [0.62, 0.5],
+      "frames": 5,
+      "durations": [30, 34, 40, 50, 60],
+      "role": "overlay",
+      "directional": true,
+      "loop": false,
+      "layers": [
+        { "suffix": "", "blend": "add", "above": true },
+        { "suffix": "~ink", "blend": "normal", "above": false }
+      ]
+    },
+    "fx_art_rain": {
+      "size": [26, 74],
+      "anchor": [0.5, 0.8918918918918919],
+      "frames": 7,
+      "durations": [26, 26, 26, 40, 48, 60, 80],
+      "role": "overlay",
+      "directional": false,
+      "loop": false,
+      "layers": [
+        { "suffix": "", "blend": "add", "above": true },
+        { "suffix": "~ink", "blend": "normal", "above": false }
+      ]
+    },
+    "fx_art_erupt": {
+      "size": [76, 76],
+      "anchor": [0.5, 0.7894736842105263],
+      "frames": 8,
+      "durations": [40, 36, 38, 42, 48, 54, 62, 70],
+      "role": "overlay",
+      "directional": false,
+      "loop": false,
+      "layers": [
+        { "suffix": "", "blend": "add", "above": true },
+        { "suffix": "~ink", "blend": "normal", "above": false }
+      ]
+    },
+    "fx_art_cut": {
+      "size": [46, 46],
+      "anchor": [0.5, 0.5],
+      "frames": 5,
+      "durations": [26, 28, 34, 44, 54],
+      "role": "overlay",
+      "directional": false,
+      "loop": false,
+      "layers": [
+        { "suffix": "", "blend": "add", "above": true },
+        { "suffix": "~ink", "blend": "normal", "above": false }
+      ]
     }
   }
 }
