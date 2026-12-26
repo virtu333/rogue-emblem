@@ -43,9 +43,12 @@ test('inspection uses readable sidebar details without a canvas popup; crit quip
     s.grid.gridToPixel = () => point;
     beats._showQuipText(s.playerUnits[0], 'For the banner!');
     s.grid.gridToPixel = original;
-    const text = [...beats._live][0];
+    // The words (its card is a drawing the same size), where the camera that draws them puts them.
+    const text = [...beats._live].find((part) => typeof part.text === 'string');
     const b = text.getBounds();
-    return { x: b.x, y: b.y, right: b.right, bottom: b.bottom, width: s.cameras.main.width };
+    const at = (x, y) => (text._forceWorldCamera ? s._worldToScreen(x, y) : { x, y });
+    const [from, to] = [at(b.x, b.y), at(b.right, b.bottom)];
+    return { x: from.x, y: from.y, right: to.x, bottom: to.y, width: s.cameras.main.width };
   });
   expect(bounds.x).toBeGreaterThanOrEqual(7);
   expect(bounds.y).toBeGreaterThanOrEqual(7);

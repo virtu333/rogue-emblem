@@ -67,7 +67,7 @@ import {
   weaponArtRunOptions,
 } from '../engine/WeaponArtSystem.js';
 import { AreaPreviewController } from './AreaPreviewController.js';
-import { BattleBeatsController } from './BattleBeatsController.js';
+import { BattleBeatsController, battleBeatsOf } from './BattleBeatsController.js';
 import { completeBattleAction } from './BattleActionCompletion.js';
 import { historyUnitVisible, observeHistoryAction } from './BattleHistoryRecorder.js';
 import { completeResolvedAction, presentQueuedProgress } from './BattlePresentationCheckpoint.js';
@@ -638,8 +638,8 @@ export class AreaTargetingController {
       await scene._swapSpentWeapons(unit);
       if (!isCurrentBattleSession(scene, session)) return false;
       await safeBattlePresentation(
-        'boss half health',
-        () => (scene._battleBeats ||= new BattleBeatsController(scene)).checkBossHalfHealth(),
+        'combat settled lines',
+        () => battleBeatsOf(scene).onCombatSettled(unit),
         { scene },
       );
       if (!isCurrentBattleSession(scene, session)) return false;

@@ -228,9 +228,10 @@ describe('lord quips', () => {
     const beats = new BattleBeatsController(scene, () => Math.random());
     beats.onCritStrike(LORD);
     expect(scene.add.text).toHaveBeenCalledTimes(1);
-    const [x, y, line] = scene.add.text.mock.calls[0];
-    expect(x).toBe(100);
-    expect(y).toBe(100 - 58);
+    const [, , line] = scene.add.text.mock.calls[0];
+    const words = scene.add.text.mock.results[0].value;
+    expect(words.x).toBe(100);
+    expect(words.y).toBe(100 - 58);
     expect(DIALOGUE.lordQuips.onCrit.Edric).toContain(line);
   });
 
@@ -383,7 +384,7 @@ it.each([
   { x: 0, y: 0 },
   { x: 640, y: 0 },
   { x: 640, y: 480 },
-])('keeps crit quips and their entire drift inside the viewport: %j', (point) => {
+])('keeps crit quips inside the viewport: %j', (point) => {
   const { scene } = makeScene({
     cameras: { main: { width: 640, height: 480 } },
     _worldToScreen: () => point,
@@ -396,7 +397,7 @@ it.each([
   expect(text.x - 100).toBeGreaterThanOrEqual(8);
   expect(text.x + 100).toBeLessThanOrEqual(632);
   expect(text.y + 18).toBeLessThanOrEqual(472);
-  expect(scene.tweens.add.mock.calls[1][0].y - 18).toBeGreaterThanOrEqual(8);
+  expect(text.y - 18).toBeGreaterThanOrEqual(8);
   expect(scene._pinToScreen).toHaveBeenCalledWith(text);
 });
 

@@ -354,7 +354,7 @@ import {
 import { fallenLine, voiceContext } from '../engine/UnitVoice.js';
 import { armyAndNpcAllies, hasRecruitNpc, isRecruitNpc } from '../engine/RecruitNpc.js';
 import { isSameUnit } from '../engine/UnitIdentity.js';
-import { BattleBeatsController } from '../ui/BattleBeatsController.js';
+import { BattleBeatsController, battleBeatsOf } from '../ui/BattleBeatsController.js';
 import { battleFeats, deedsFor, emptyBattleFeats } from '../ui/DeedController.js';
 import { unitEpithet } from '../engine/DeedTitles.js';
 import { DEBUG_MODE, debugState } from '../utils/debugMode.js';
@@ -3162,6 +3162,9 @@ export class BattleScene extends Phaser.Scene {
     for (const boss of this.enemyUnits) {
       if (!boss?.isBoss || boss.currentHP <= 0 || !boss.graphic) continue;
       fx.playEnrage(boss);
+      safeBattlePresentation('enrage line', () => battleBeatsOf(this).onBossEnrage(boss), {
+        scene: this,
+      });
     }
     // Headless/stub scenes (tests) have no display list -- fx above no-ops too
     if (this.add?.text) {
@@ -8504,8 +8507,8 @@ export class BattleScene extends Phaser.Scene {
       await this._swapSpentWeapons(attacker, defender);
       if (!isCurrentBattleSession(this, session)) return;
       await safeBattlePresentation(
-        'boss half health',
-        () => (this._battleBeats ||= new BattleBeatsController(this)).checkBossHalfHealth(),
+        'combat settled lines',
+        () => battleBeatsOf(this).onCombatSettled(attacker, defender),
         { scene: this },
       );
       if (!isCurrentBattleSession(this, session)) return;
@@ -9317,7 +9320,7 @@ export class BattleScene extends Phaser.Scene {
         if (!isScriptedBattle(this.battleParams))
           safeBattlePresentation(
             'ally fall',
-            () => (this._battleBeats ||= new BattleBeatsController(this)).onAllyFall(unit),
+            () => (this._battleBeats ||= new BattleBeatsController(this)).onAllyFall(unit, killer),
             { scene: this },
           );
       }
@@ -10929,8 +10932,8 @@ export class BattleScene extends Phaser.Scene {
       await this._swapSpentWeapons(enemy, target);
       if (!isCurrentBattleSession(this, session)) return;
       await safeBattlePresentation(
-        'boss half health',
-        () => (this._battleBeats ||= new BattleBeatsController(this)).checkBossHalfHealth(),
+        'combat settled lines',
+        () => battleBeatsOf(this).onCombatSettled(enemy, target),
         { scene: this },
       );
       if (!isCurrentBattleSession(this, session)) return;
