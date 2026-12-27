@@ -1,9 +1,9 @@
 // The stop screen of a browser tab whose run was continued, ended or deleted in another
 // tab (engine/RunSaveOwnership.js). The tab's copy can no longer be saved, so play stops
 // and the page reloads: the title then offers the newer save.
-import { MenuSurface, element, button } from './MenuSurface.js';
+import { element, button } from './MenuSurface.js';
+import { openStopScreen } from './stopScreen.js';
 import { hasDOMHost } from '../utils/domUI.js';
-import { DOM_UI_DEPTHS } from '../utils/uiDepths.js';
 import { checkRunOnReturn, onRunSuperseded } from '../engine/RunSaveOwnership.js';
 
 export function runSupersededCopy({ runRemains }) {
@@ -25,13 +25,7 @@ function showNotice(game, result, reload) {
   for (const scene of game.scene?.getScenes?.(true) || []) scene.scene?.pause?.();
   if (!hasDOMHost()) return reload();
   const copy = runSupersededCopy(result);
-  // No scene owns this screen: a scene change still in flight must not take it down.
-  const host = { events: { once() {}, off() {} }, registry: game.registry };
-  const surface = new MenuSurface(host, copy.title, () => {}, { modal: true });
-  surface.header.querySelector('button')?.remove();
-  surface.root.classList.add('re-stopped');
-  surface.shield.style.zIndex = DOM_UI_DEPTHS.STOPPED;
-  surface.root.style.setProperty('--re-z', DOM_UI_DEPTHS.STOPPED);
+  const surface = openStopScreen(copy.title, { registry: game.registry });
   const text = element('p', copy.text);
   text.setAttribute('role', 'status');
   surface.body.append(text, button(copy.action, reload, 're-btn re-btn--primary'));

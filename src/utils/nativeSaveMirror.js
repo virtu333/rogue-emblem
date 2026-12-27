@@ -29,7 +29,14 @@
 //
 // Each key is double-buffered in two files (A/B) with a header carrying a
 // sequence number and the value length, so a write torn by a kill leaves the
-// previous record intact. Web builds never construct a mirror (no native
+// previous record intact.
+//
+// A backup file that can't be read is not a missing one: it may hold a newer save, and once
+// the player plays on, the older save's newer stamp wins for good. Reads are tried again,
+// and if a run or meta file (or the folder) still can't be read, nothing is applied and the
+// player is asked (`onUnreadable`): try again, or go on. Going on leaves an unread file as
+// it is until its own slot is saved or deleted, so a slot not played comes back by itself
+// at the next launch that can read it. Web builds never construct a mirror (no native
 // bridge), so their behavior is unchanged.
 
 export const MIRROR_DIRECTORY = 'LIBRARY';
@@ -49,6 +56,15 @@ const UNMIRRORED_KEYS = new Set([
 const UNWRITTEN = Symbol('unwritten');
 const WRITE_DEBOUNCE_MS = 600;
 const WRITE_MAX_WAIT_MS = 3000;
+const READ_RETRY_WAITS_MS = [120, 400];
+
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** The other half of a slot's run / meta pair; null for any other key. */
+export function pairedSaveKey(key) {
+  const match = /^(emblem_rogue_slot_\d+)_(run|meta)$/.exec(key);
+  return match ? `${match[1]}_${match[2] === 'run' ? 'meta' : 'run'}` : null;
+}
 
 export function shouldMirrorKey(key) {
   return typeof key === 'string' && key.startsWith(MIRROR_KEY_PREFIX) && !UNMIRRORED_KEYS.has(key);
@@ -265,15 +281,20 @@ export function createFilesystemBackend(cap) {
         .filter((name) => typeof name === 'string');
     },
     async read(name) {
+      const file = { path: path(name), directory: MIRROR_DIRECTORY };
       try {
-        const result = await call('readFile', {
-          path: path(name),
-          directory: MIRROR_DIRECTORY,
-          encoding: 'utf8',
-        });
+        const result = await call('readFile', { ...file, encoding: 'utf8' });
         return typeof result?.data === 'string' ? result.data : null;
       } catch {
-        return null;
+        // iOS refuses text that is not whole UTF-8, which is what a write cut short inside
+        // a character leaves. Read as bytes it is a torn record, not an unreadable file.
+        try {
+          const result = await call('readFile', file);
+          const bytes = Uint8Array.from(atob(result.data), (c) => c.charCodeAt(0));
+          return new TextDecoder().decode(bytes);
+        } catch {
+          return null;
+        }
       }
     },
     write(name, text) {
@@ -320,6 +341,41 @@ export class NativeSaveMirror {
     this.firstDirtyAt = 0;
     this.writing = Promise.resolve();
     this.lastRestore = null;
+    // Keys whose backup files could not be read ('all' when none could be listed): what
+    // they hold is unknown, so new records start above any sequence number they can have
+    // and are written to both files.
+    this.unknown = new Set();
+    this.unknownSeq = 0;
+  }
+
+  isUnknown(key) {
+    return this.unknown === 'all' || this.unknown.has(key);
+  }
+
+  /** The entry of a key with no readable record. */
+  blankEntry(key) {
+    const unknown = this.isUnknown(key);
+    return {
+      seq: unknown ? this.unknownSeq : 0,
+      value: undefined,
+      slot: null,
+      pending: 0,
+      both: unknown,
+    };
+  }
+
+  /**
+   * Go on without a backup that could not be read at all: mirror only what is saved from
+   * here on. No sentinel is written over an empty store, so saves nothing has replaced
+   * still come back at a later launch that can read them.
+   */
+  startOver() {
+    this.unknown = 'all';
+    this.unknownSeq = this.now();
+    this.noteLocalStamps();
+    this.lastRestore = { startedOver: true };
+    this.log('restore', this.lastRestore);
+    this.active = true;
   }
 
   /** Abandon a read-back that took too long: it must never apply late. */
@@ -331,20 +387,58 @@ export class NativeSaveMirror {
     this.dirty.clear();
   }
 
-  /** Read the native copy back; call before the game reads any save. */
-  async restore() {
-    const names = await this.backend.list();
+  /** Every mirror file's text, and the names that failed every try. */
+  async readFiles() {
     const files = {};
-    const unreadKeys = new Set();
-    for (const name of names) {
-      if (this.cancelled) return null;
-      if (!name.endsWith('.txt')) continue;
-      const text = await this.backend.read(name);
-      if (text !== null) files[name] = text;
-      else if (keyForFileName(name)) unreadKeys.add(keyForFileName(name));
+    let unread = [];
+    for (let attempt = 0; attempt <= READ_RETRY_WAITS_MS.length; attempt++) {
+      if (attempt) await pause(READ_RETRY_WAITS_MS[attempt - 1]);
+      let names = unread;
+      if (!attempt) {
+        names = (await this.listFiles()).filter(
+          (name) => name.endsWith('.txt') && shouldMirrorKey(keyForFileName(name)),
+        );
+        unread = names;
+      }
+      const failed = [];
+      for (const name of names) {
+        if (this.cancelled) return { files, unread };
+        const text = await this.backend.read(name);
+        if (text !== null) files[name] = text;
+        else failed.push(name);
+      }
+      unread = failed;
+      if (!unread.length) break;
+    }
+    return { files, unread };
+  }
+
+  async listFiles() {
+    for (const wait of READ_RETRY_WAITS_MS) {
+      try {
+        return await this.backend.list();
+      } catch {
+        await pause(wait);
+      }
+    }
+    return this.backend.list();
+  }
+
+  /**
+   * Read the native copy back; call before the game reads any save. With `strict`, a run or
+   * meta file that can't be read applies nothing and returns `{ unreadable }`.
+   */
+  async restore({ strict = false } = {}) {
+    const { files, unread } = await this.readFiles();
+    const unreadKeys = new Set(unread.map(keyForFileName));
+    if (strict && !this.cancelled) {
+      const unreadable = [...unreadKeys].filter(pairedSaveKey);
+      if (unreadable.length) return { unreadable };
     }
     // Everything below is synchronous: it applies entirely or (cancelled) not at all.
     if (this.cancelled) return null;
+    this.unknown = unreadKeys;
+    this.unknownSeq = this.now();
     const { records, slots } = collectRecords(files);
     const local = new Map();
     for (const key of this.localKeys()) local.set(key, this.storage.getItem(key));
@@ -384,6 +478,13 @@ export class NativeSaveMirror {
         slot: slots.get(key),
         pending: 0,
       });
+      // The unreadable file beside it may be newer and carry a higher number: whatever is
+      // saved next is written over it, even if it equals this record.
+      if (unreadKeys.has(key))
+        Object.assign(this.records.get(key), {
+          seq: Math.max(record.seq, this.now()),
+          value: UNWRITTEN,
+        });
       this.noteStamp(key, record.removed ? record.deletedSavedAt : record.savedAt);
     }
     for (const [key, value] of local) this.noteStamp(key, readSavedAt(value));
@@ -400,13 +501,15 @@ export class NativeSaveMirror {
       /* quota: the next launch treats storage as evicted and restores again */
     }
     // Reconcile: mirror every local key that differs, tombstone every record
-    // whose key is gone locally (a removal the mirror missed).
+    // whose key is gone locally (a removal the mirror missed). An unread key waits for its
+    // next save: until then its file may still hold the newest one.
     for (const [key, value] of local) {
-      if (unrestored.has(key) || unremoved.has(key)) continue;
-      if (shouldMirrorKey(key) && this.records.get(key)?.value !== value) this.dirty.add(key);
+      if (unrestored.has(key) || unremoved.has(key) || unreadKeys.has(key)) continue;
+      if (!shouldMirrorKey(key)) continue;
+      if (this.records.get(key)?.value !== value) this.dirty.add(key);
     }
     for (const [key, record] of this.records) {
-      if (unrestored.has(key)) continue;
+      if (unrestored.has(key) || unreadKeys.has(key)) continue;
       if (!local.has(key) && record.value !== null) this.dirty.add(key);
     }
     const removed = plan.remove.filter((key) => !unremoved.has(key));
@@ -457,6 +560,10 @@ export class NativeSaveMirror {
     if (!this.active || !shouldMirrorKey(key)) return;
     if (value !== null && value !== undefined) this.noteStamp(key, readSavedAt(String(value)));
     this.dirty.add(key);
+    // A new save over an unread one replaces its slot: the old other half must not come
+    // back beside it at a later launch.
+    const pair = pairedSaveKey(key);
+    if (pair && this.isUnknown(key) && this.isUnknown(pair)) this.dirty.add(pair);
     this.schedule(WRITE_DEBOUNCE_MS);
   }
 
@@ -471,7 +578,8 @@ export class NativeSaveMirror {
 
   noteClear() {
     if (!this.active) return;
-    for (const key of this.records.keys()) this.dirty.add(key);
+    // An unread key may have no record, only the stamp of the value just cleared.
+    for (const key of [...this.records.keys(), ...this.stamps.keys()]) this.dirty.add(key);
     this.schedule(0);
   }
 
@@ -520,9 +628,9 @@ export class NativeSaveMirror {
       // A key that never reached disk needs no tombstone — unless a stamped
       // save of it was seen (written, then removed within one debounce): its
       // tombstone is what lets a launch remove that save if WebKit kept it.
-      if (!previous && value === null && !this.stamps.has(key)) continue;
+      if (!previous && value === null && !this.stamps.has(key) && !this.isUnknown(key)) continue;
       if (value !== null) this.noteStamp(key, readSavedAt(value));
-      const entry = previous || { seq: 0, value: undefined, slot: null, pending: 0 };
+      const entry = previous || this.blankEntry(key);
       const [a, b] = recordFileNames(key);
       // writeFile is not atomic (a kill or a full disk can tear the file), so
       // `slot` — the buffer holding the newest record known to be complete —
@@ -575,6 +683,11 @@ export class NativeSaveMirror {
     entry.overlapped = false;
     if (entry.ok) {
       entry.slot = target;
+      if (entry.both) {
+        entry.both = false;
+        const other = recordFileNames(key).find((name) => name !== target);
+        return this.issueWrite(key, entry, other, entry.value, entry.deletedSavedAt);
+      }
     } else {
       // The target may be torn; `slot` still holds the last good record.
       // Retry on the next flush, whatever the value is by then.
@@ -675,15 +788,39 @@ export function getNativeSaveMirror() {
   return installedMirror;
 }
 
+/** One read-back within `timeoutMs`: 'restored', or 'unreadable' with nothing applied. */
+async function readBack(mirror, { strict, timeoutMs, log }) {
+  let timer = null;
+  try {
+    const result = await Promise.race([
+      mirror.restore({ strict }),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('restore timed out')), timeoutMs);
+      }),
+    ]);
+    if (!result?.unreadable) return 'restored';
+    log('restore_unreadable', { keys: result.unreadable });
+  } catch (error) {
+    log('restore_failed', { error: error?.message || String(error) });
+  } finally {
+    clearTimeout(timer);
+  }
+  mirror.cancel();
+  return 'unreadable';
+}
+
 /**
- * Start the mirror when running natively with the Filesystem plugin. Resolves
- * once saves are read back (bounded by `timeoutMs`); resolves null on the web.
- * A read-back that fails or times out leaves mirroring off for this session,
- * so a fresh-looking store can never overwrite the native copy.
+ * Start the mirror when running natively with the Filesystem plugin. Resolves once saves
+ * are read back, or once the player has answered `onUnreadable({ attempt })` with 'retry'
+ * or 'continue'; resolves null on the web. A phone that is only slow gets `askAfterMs`
+ * before it is asked about. Without `onUnreadable` a read-back that fails or passes
+ * `timeoutMs` leaves mirroring off for this session.
  */
 export async function startNativeSaveMirror({
   win = globalThis,
   timeoutMs = 2500,
+  askAfterMs = 10000,
+  onUnreadable = null,
   log = () => {},
 } = {}) {
   if (installedMirror) return installedMirror;
@@ -696,21 +833,30 @@ export async function startNativeSaveMirror({
   } catch {
     return null;
   }
-  const mirror = new NativeSaveMirror({ storage, backend: createFilesystemBackend(cap), log });
-  let timer = null;
-  try {
-    await Promise.race([
-      mirror.restore(),
-      new Promise((_, reject) => {
-        timer = setTimeout(() => reject(new Error('restore timed out')), timeoutMs);
-      }),
-    ]);
-  } catch (error) {
-    mirror.cancel();
-    log('restore_failed', { error: error?.message || String(error) });
-    return null;
-  } finally {
-    clearTimeout(timer);
+  const create = () =>
+    new NativeSaveMirror({ storage, backend: createFilesystemBackend(cap), log });
+  const strict = Boolean(onUnreadable);
+  let mirror = create();
+  let outcome = await readBack(mirror, {
+    strict,
+    timeoutMs: strict ? askAfterMs : timeoutMs,
+    log,
+  });
+  for (let attempt = 1; outcome !== 'restored'; attempt++) {
+    if (!onUnreadable) return null;
+    const goOn = (await onUnreadable({ attempt })) === 'continue';
+    mirror = create();
+    // Going on still takes every file that can be read.
+    outcome = await readBack(mirror, {
+      strict: !goOn,
+      timeoutMs: goOn ? timeoutMs : askAfterMs,
+      log,
+    });
+    if (goOn && outcome !== 'restored') {
+      mirror = create();
+      mirror.startOver();
+      break;
+    }
   }
   const StorageCtor = win.Storage;
   if (StorageCtor?.prototype) mirror.hookStorage(StorageCtor.prototype, storage);
