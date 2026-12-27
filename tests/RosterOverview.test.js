@@ -135,6 +135,13 @@ describe('roster overview model', () => {
     expect(model.cards.find((c) => c.name === 'Daska').marks.map((m) => m.id)).toContain('injured');
   });
 
+  it('a Dancer, whose one promotion is closed, never reads Can promote', () => {
+    const { run } = makeRun();
+    const dancer = createRecruitUnit({ name: 'Lio', level: 12 }, cls('Dancer'), gameData.weapons);
+    expect(dancer.tier).toBe('base');
+    expect(unitMarks(dancer, { run }).map((m) => m.id)).not.toContain('promote');
+  });
+
   it("a card's bottom line names the equipped weapon, else No weapon", () => {
     const { run, archer } = makeRun();
     const bow = archer.inventory.find((w) => w.type === 'Bow');

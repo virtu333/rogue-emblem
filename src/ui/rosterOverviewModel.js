@@ -10,7 +10,7 @@
 // formation), Injured (the Lingering Injury burden's unit), Can promote, New skill
 // (benched, unseen), Unarmed (no weapon it can fight with, though it could wield one).
 
-import { getDisplayLevel, canPromote } from '../engine/UnitManager.js';
+import { getDisplayLevel, hasPromotionOpen } from '../engine/UnitManager.js';
 import { battleDebuffsFor } from '../engine/Burdens.js';
 import { unitUidOf } from '../engine/UnitIdentity.js';
 import { unseenBenchedSkills } from '../engine/SkillLoadout.js';
@@ -52,7 +52,8 @@ export function unitMarks(unit, { run = null, injured = new Set(), isDeployed = 
   }
   const uid = unitUidOf(unit);
   if (uid && injured.has(uid)) marks.push({ id: 'injured', label: 'Injured', tone: 'bad' });
-  if (run && canPromote(unit)) marks.push({ id: 'promote', label: 'Can promote', tone: 'gold' });
+  if (hasPromotionOpen(unit, run?.gameData))
+    marks.push({ id: 'promote', label: 'Can promote', tone: 'gold' });
   if (run && unseenBenchedSkills(unit).length)
     marks.push({ id: 'new_skill', label: 'New skill', tone: 'gold' });
   if (isUnarmed(unit)) marks.push({ id: 'unarmed', label: 'Unarmed', tone: 'bad' });

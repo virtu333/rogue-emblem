@@ -42,6 +42,8 @@ const SAVES = new Set([
 ]);
 
 const PAYOUT = 'endRunPayoutPending is asked next, and an unpaid run is kept to be paid later';
+const PROLOGUE_BEGUN =
+  'the run has already opened; unsaved, the slot only offers the prologue again at its next Begin Run';
 const NEXT_SAVE = 'the screen that follows saves the same run again, and says so if that fails';
 
 /** `file > call`: how many such calls the file has, and how the player hears of a failure. */
@@ -54,6 +56,7 @@ const HEARD_ANOTHER_WAY = {
   'ui/BossRecruitResume.js > saveServiceRun': [1, NEXT_SAVE],
   'ui/LordArrivalOverlay.js > saveServiceRun': [1, NEXT_SAVE],
   'ui/LordArrivalResume.js > saveServiceRun': [1, NEXT_SAVE],
+  'utils/firstRunFastPath.js > setPrologueState': [2, PROLOGUE_BEGUN],
 };
 
 const SRC = fileURLToPath(new URL('../src/', import.meta.url));
@@ -95,7 +98,7 @@ describe('a save that failed', () => {
     for (const file of readdirSync(SRC, { recursive: true })) {
       if (!file.endsWith('.js')) continue;
       const code = readFileSync(SRC + file, 'utf8');
-      if (![...SAVES].some((name) => code.includes(`${name}(`))) continue;
+      if (![...SAVES].some((name) => code.includes(name))) continue;
       for (const name of unheardSaves(code)) {
         const key = `${file.replaceAll('\\', '/')} > ${name}`;
         unheard[key] = (unheard[key] || 0) + 1;

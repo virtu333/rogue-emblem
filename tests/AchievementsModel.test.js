@@ -24,7 +24,8 @@ const rowOf = (view, id) => view.sections.flatMap((s) => s.rows).find((r) => r.i
 describe('the tab', () => {
   it('lists every entry once, in its section, counted', () => {
     const view = achievementsView(state());
-    expect(view.total).toBe(achievementEntries().length);
+    // One entry waits on the closed Bard (engine/ClosedContent.js): nobody can earn it.
+    expect(view.total).toBe(achievementEntries().length - 1);
     expect(view.earned).toBe(0);
     expect(view.sections.map((s) => s.label)).toEqual([
       'The March',
@@ -69,9 +70,19 @@ describe('the tab', () => {
     expect(view.percent).toBe(Math.floor(100 / view.total));
   });
 
+  it('one nobody can earn yet is left out, unless it was earned', () => {
+    expect(rowOf(achievementsView(state()), 'encore')).toBeUndefined();
+    const earned = achievementsView(state({ encore: { at: 1 } }));
+    expect(rowOf(earned, 'encore').earned).toBe(true);
+    expect(earned.total).toBe(achievementEntries().length);
+  });
+
   it('the chip', () => {
     const chip = achievementChipText(state({ first_blood: { at: 1 } }));
-    expect(chip).toEqual({ label: 'Achievements', count: `1 / ${achievementEntries().length}` });
+    expect(chip).toEqual({
+      label: 'Achievements',
+      count: `1 / ${achievementEntries().length - 1}`,
+    });
   });
 });
 

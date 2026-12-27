@@ -11,7 +11,7 @@ import { blessingCardContent } from './choiceContent.js';
 import { MobileRosterSheet } from './MobileRosterSheet.js';
 import { saveServiceRun } from './serviceSave.js';
 import {
-  canPromote,
+  hasPromotionOpen,
   resolvePromotionTargets,
   getDisplayLevel,
   reviveStarterWeapon,
@@ -319,7 +319,7 @@ export class ChurchMenu {
           'svc-vow church-vow-line',
         ),
       );
-      const eligible = run.roster.filter(canPromote);
+      const eligible = run.roster.filter((unit) => hasPromotionOpen(unit, this.scene.gameData));
       if (eligible.length) body.append(serviceHeading(churchPromoteHeading(run)));
       for (const unit of eligible) {
         const reason = churchPromotionBlock(run, unit, nodeId, this.scene.gameData);

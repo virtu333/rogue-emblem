@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { unseenBenchedSkills } from '../src/engine/SkillLoadout.js';
 import {
   RunManager,
   serializeUnit,
@@ -4263,6 +4264,8 @@ describe('blessing run-start effect application', () => {
     // A non-personal skill should have been displaced
     expect(displacedSkills[lord.name]).toBeDefined();
     expect(displacedSkills[lord.name].replacedBy).toBe(personalSkillId);
+    // The Roster marks it as new on the bench: the player did not set it aside.
+    expect(unseenBenchedSkills(lord)).toContain(displacedSkills[lord.name].displaced);
   });
 
   it('personal skill restore uses per-unit innate set, not global roster innates', () => {
@@ -4324,6 +4327,7 @@ describe('blessing run-start effect application', () => {
     expect(displaced).toBe('sure_shot');
     expect(displaced).not.toBe(ownInnate);
     expect(otherClassInnates).toContain(displaced);
+    expect(unseenBenchedSkills(lord)).toEqual([displaced]);
   });
 
   it('personal skill restore falls back to displacing own class innate when no other option', () => {

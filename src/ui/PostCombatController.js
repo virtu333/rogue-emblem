@@ -276,6 +276,14 @@ export class PostCombatController {
       // the next save that lands (the route map's) records them.
       if (completionApplied) oweVictory(scene.runManager, achievementFacts);
       if (completionApplied && victorySave?.ok) recordVictory(scene);
+      // So is a boss's fall: kept until the band had gone, it was lost to a player who closed
+      // the game there. After a refused save it is recorded with its last words, below.
+      let bossFall = null;
+      try {
+        if (completionApplied && victorySave?.ok) bossFall = this.recordBossFall();
+      } catch (err) {
+        console.warn('[BattleScene] recording the boss kill failed:', err);
+      }
       afterVictoryBand(async () => {
         if (!isCurrentBattleSession(scene, session) || !scene.scene?.isActive?.()) return;
         if (!completionApplied) {
@@ -336,27 +344,9 @@ export class PostCombatController {
             if (!isCurrentBattleSession(scene, session)) return;
             if (!isCurrentBattleSession(scene, session) || !scene.scene?.isActive?.()) return;
           }
-          if (scene.isBoss && scene._bossName && scene.runManager) {
-            const bossName = scene._resolveBossDialogueName(scene._bossName);
-            const dialogueKey = `boss_defeat_${bossName}`;
-            const meta = scene.registry.get('meta');
-            // Select BEFORE recording so a first kill doesn't see its own
-            // flag; record BEFORE showing so skipping/refreshing mid-dialogue
-            // can't lose the memory. The battle is already persisted as won
-            // at this point, so the flag can never be a phantom.
-            const entries = selectDialogueEntries(
-              scene.gameData?.dialogue?.bossEncounters?.[bossName]?.defeat,
-              buildNarrativeContext({
-                meta,
-                runManager: scene.runManager,
-                bossName,
-                battleParams: scene.battleParams,
-                gameData: scene.gameData,
-              }),
-            );
-            // The prologue counts nothing on the slot (§8): its boss is never recorded.
-            if (!prologueRun) meta?.recordBossSlain?.(bossName);
-            await scene._showStoryDialogueOnce(dialogueKey, entries);
+          const fall = bossFall || this.recordBossFall();
+          if (fall) {
+            await scene._showStoryDialogueOnce(`boss_defeat_${fall.bossName}`, fall.entries);
             if (!isCurrentBattleSession(scene, session)) return;
           }
         } catch (err) {
@@ -419,6 +409,31 @@ export class PostCombatController {
         restartScene(scene, undefined, { reason: TRANSITION_REASONS.RETRY });
       });
     }
+  }
+
+  /**
+   * This victory felled the map's boss: choose its last words, then record the kill, in that
+   * order, so a first kill doesn't see its own flag. Called with the win already saved, so the
+   * flag is never a phantom, and after the reward is drawn, so a boss's own reward never offers
+   * its trophy. Null when the map had no boss; the prologue's is never recorded (§8).
+   */
+  recordBossFall() {
+    const { scene } = this;
+    if (!scene.isBoss || !scene._bossName || !scene.runManager) return null;
+    const bossName = scene._resolveBossDialogueName(scene._bossName);
+    const meta = scene.registry.get('meta');
+    const entries = selectDialogueEntries(
+      scene.gameData?.dialogue?.bossEncounters?.[bossName]?.defeat,
+      buildNarrativeContext({
+        meta,
+        runManager: scene.runManager,
+        bossName,
+        battleParams: scene.battleParams,
+        gameData: scene.gameData,
+      }),
+    );
+    if (!isPrologueRun(scene.runManager)) meta?.recordBossSlain?.(bossName);
+    return { bossName, entries };
   }
 
   _awardTurnBonusGold() {

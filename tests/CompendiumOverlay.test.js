@@ -72,6 +72,10 @@ function open(data = gameData, key = 'weapons') {
   };
 }
 
+// All but the closed Bard and its Dawn Dance (engine/ClosedContent.js).
+const openClassCount = gameData.classes.length - 1;
+const openSkillCount = gameData.skills.length - 1;
+
 describe('CompendiumOverlay', () => {
   it('show() sets visible=true; hide() sets visible=false and calls onClose', () => {
     const onClose = vi.fn();
@@ -110,7 +114,7 @@ describe('CompendiumOverlay', () => {
 
   it('Skills tab returns all skills from gameData', () => {
     const overlay = new CompendiumOverlay(makeScene(), gameData, vi.fn());
-    expect(overlay._getItemsForTab(1).length).toBe(gameData.skills.length);
+    expect(overlay._getItemsForTab(1).length).toBe(openSkillCount);
   });
 
   it('Arts tab returns all weapon arts from gameData', () => {
@@ -120,7 +124,7 @@ describe('CompendiumOverlay', () => {
 
   it('Class tab returns all classes from gameData', () => {
     const overlay = new CompendiumOverlay(makeScene(), gameData, vi.fn());
-    expect(overlay._getItemsForTab(3).length).toBe(gameData.classes.length);
+    expect(overlay._getItemsForTab(3).length).toBe(openClassCount);
   });
 
   it('Items tab returns consumables + accessories + whetstones + imbuing stones', () => {
@@ -241,7 +245,7 @@ describe('CompendiumOverlay', () => {
       const overlay = new CompendiumOverlay(makeScene(), gameData, vi.fn());
       const items = overlay._getItemsForTab(9);
       expect(bossCount).toBe(11);
-      expect(items.length).toBe(bossCount + gameData.classes.length);
+      expect(items.length).toBe(bossCount + openClassCount);
       expect(items.slice(0, bossCount).every((i) => i._kind === 'boss')).toBe(true);
       expect(items.slice(bossCount).every((i) => i._kind === 'class')).toBe(true);
       expect(items[0]._actLabel).toBe('Act 1');
@@ -256,7 +260,7 @@ describe('CompendiumOverlay', () => {
       overlay.activeFilterIndex = 1; // Bosses
       expect(overlay._getFilteredItems().length).toBe(bossCount);
       overlay.activeFilterIndex = 2; // Classes
-      expect(overlay._getFilteredItems().length).toBe(gameData.classes.length);
+      expect(overlay._getFilteredItems().length).toBe(openClassCount);
     });
 
     it('a boss entry says its act, class and level, then its lore', () => {
@@ -319,7 +323,7 @@ describe('CompendiumOverlay', () => {
       const overlay = new CompendiumOverlay(makeScene(), gameData, vi.fn());
       expect(bossesOf(overlay)).toHaveLength(0);
       const classes = overlay._getFoesItems().filter((i) => i._kind === 'class');
-      expect(classes.length).toBe(gameData.classes.length);
+      expect(classes.length).toBe(openClassCount);
     });
 
     it('reveals only the acts that have been reached', () => {

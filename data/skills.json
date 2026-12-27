@@ -411,7 +411,7 @@
   {
     "id": "tactical_advantage",
     "name": "Tactical Advantage",
-    "description": "Adjacent allies gain +3 to all stats",
+    "description": "Adjacent allies gain +3 ATK, DEF and RES, +6 Hit and Avoid, +1 Crit",
     "trigger": "passive-aura",
     "range": 1,
     "effects": {
@@ -441,7 +441,7 @@
   {
     "id": "aether",
     "name": "Corona",
-    "description": "SKL/2%: strike twice — first Reclaim, then Umbra",
+    "description": "SKL/2%: strike twice — first Reclaim, then a hit at 1.5x damage",
     "trigger": "on-attack",
     "activation": "SKL_HALF",
     "personal": true

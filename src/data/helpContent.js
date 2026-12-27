@@ -6,6 +6,7 @@ import { GENERATED_HELP_TABS } from './generated/mechanicsHelp.js';
 import { GAME_TITLE } from '../utils/gameIdentity.js';
 import { isDescentEnabled, isDescentOnly } from '../engine/DescentSwitch.js';
 import { CHURCH_PROMOTE_COST_LORD, CHURCH_PROMOTE_COST_RECRUIT } from '../utils/constants.js';
+import { isSkillClosed } from '../engine/ClosedContent.js';
 import { isWeaponUsesEnabled, weaponUsesConfig } from '../engine/WeaponUses.js';
 
 const GOLD = '#ffdd44';
@@ -227,11 +228,11 @@ const STATIC_HELP_TABS = [
           { text: 'Forest      +20  +1   Slows cavalry' },
           { text: 'Mountain    +30  +2   Infantry only' },
           { text: 'Fort        +20  +2   Heals 10% HP/turn' },
-          { text: 'Throne      +15  +3   Heals 20% HP/turn' },
+          { text: 'Throne      +15  +3   Heals 10% HP/turn' },
           { text: 'River       +10   0   Slows most units' },
           { text: 'Wall         --   --  Impassable' },
           { text: 'Village     +10  +1   Gold and supplies' },
-          { text: '' },
+          { text: 'Healing shrinks each turn a unit rests.', color: GRAY },
           { text: "Village: end any unit's action on it", color: CYAN },
           { text: '(Wait works) before bandits raze it.', color: CYAN },
           { text: 'Move types: Foot, Armor, Cavalry,', color: GRAY },
@@ -410,7 +411,7 @@ const STATIC_HELP_TABS = [
           { text: '' },
           { text: 'On-Attack: Proc on hit', color: GOLD },
           { text: '  Reclaim, Umbra, Constellation, Flurry, Fell Stroke' },
-          { text: '  Corona (Reclaim+Umbra), Immolation (negate RES)' },
+          { text: '  Corona (Reclaim, then x1.5), Immolation (negate RES)' },
           { text: '' },
           { text: 'On-Defend: Proc when attacked', color: GREEN },
           { text: '  Shieldwall/Spellward: Halve phys/mag damage' },
@@ -491,11 +492,15 @@ const STATIC_HELP_TABS = [
           { text: '  Pay up to 10 HP (never your last).' },
           { text: '  Allies within 2 tiles heal as much.' },
           { text: '' },
-          { text: 'Dawn Dance (Bard, Lv 5):', color: GOLD },
-          { text: '  Refresh every adjacent ally who' },
-          { text: '  has acted. Dancers are not refreshed.' },
-          { text: '  No scroll teaches it.' },
-          { text: '' },
+          ...(isSkillClosed('goddess_dance')
+            ? []
+            : [
+                { text: 'Dawn Dance (Bard, Lv 5):', color: GOLD },
+                { text: '  Refresh every adjacent ally who' },
+                { text: '  has acted. Dancers are not refreshed.' },
+                { text: '  No scroll teaches it.' },
+                { text: '' },
+              ]),
           { text: 'Blink Strike:', color: GOLD },
           { text: '  Warp to a free tile within 4, beside' },
           { text: '  a foe you see, and attack it: one' },
@@ -647,9 +652,9 @@ const STATIC_HELP_TABS = [
           { text: 'After promotion, level resets to 1.', color: GRAY },
           { text: 'Growth rates continue from new class.' },
           { text: '' },
-          { text: 'Each base class promotes into one', color: GRAY },
-          { text: 'specific promoted class. Lords have', color: GRAY },
-          { text: 'unique promotion paths.', color: GRAY },
+          { text: 'Most base classes choose between two', color: GRAY },
+          { text: 'promoted classes. Each lord has one', color: GRAY },
+          { text: 'of their own.', color: GRAY },
         ],
       },
     ],
@@ -1077,7 +1082,7 @@ export const HOW_TO_PLAY_PAGES = [
       },
       {
         lead: 'Terrain.',
-        text: 'Forests and forts add Avoid and Defense, and a fort or throne mends the unit standing on it each turn.',
+        text: 'Forests and forts add Avoid and Defense, and a fort or throne mends the unit standing on it, less each turn it rests there.',
       },
       {
         lead: 'Danger.',

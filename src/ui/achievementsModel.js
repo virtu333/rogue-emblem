@@ -12,6 +12,7 @@ import {
   isEarned,
   normalizeAchievementState,
 } from '../engine/Achievements.js';
+import { isAchievementClosed } from '../engine/ClosedContent.js';
 
 export const HIDDEN_TEXT = '???';
 export const HIDDEN_RULE = 'A secret. Keep playing.';
@@ -58,7 +59,10 @@ export function achievementRow(entry, state, { totals = {}, catalog = achievemen
  */
 export function achievementsView(rawState, { totals = {}, catalog = achievementCatalog() } = {}) {
   const state = normalizeAchievementState(rawState);
-  const entries = achievementEntries(catalog);
+  // One nobody can earn yet (ClosedContent.js) is neither shown nor counted.
+  const entries = achievementEntries(catalog).filter(
+    (entry) => !isAchievementClosed(entry.id) || isEarned(state, entry.id),
+  );
   const rows = entries.map((entry) => ({
     section: entry.section,
     row: achievementRow(entry, state, { totals, catalog }),
@@ -92,7 +96,7 @@ export function achievementsView(rawState, { totals = {}, catalog = achievementC
   };
 }
 
-/** The Home Base chip's words: "Achievements 12 / 69". */
+/** The Home Base chip's words: "Achievements 12 / 68". */
 export function achievementChipText(rawState, catalog = achievementCatalog()) {
   const view = achievementsView(rawState, { catalog });
   return { label: 'Achievements', count: `${view.earned} / ${view.total}` };

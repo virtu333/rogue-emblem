@@ -25,6 +25,7 @@ import {
 import { ensureItemUid, ensureItemUidWith } from '../utils/itemUid.js';
 import { accessoryHpOwed, setAccessoryHpOwed, settleAccessoryHpOwed } from './UnitHealth.js';
 import { unitBaseClassName } from './ClassLineage.js';
+import { isClassClosed } from './ClosedContent.js';
 import { applyForge } from './ForgeSystem.js';
 import {
   rollAndApplyTraits,
@@ -1395,11 +1396,9 @@ export function normalizeUnitClassState(unit, classData) {
   return unit;
 }
 
-const BLOCKED_PROMOTION_CLASSES = new Set(['Bard']);
-
-/** Returns true when a promotion target class is temporarily disabled. */
+/** Returns true when a promotion target class is closed (ClosedContent.js). */
 export function isPromotionClassBlocked(className) {
-  return BLOCKED_PROMOTION_CLASSES.has(className);
+  return isClassClosed(className);
 }
 
 /**
@@ -1424,6 +1423,14 @@ export function resolvePromotionTargets(unit, classesData, lordsData = []) {
     .map((name) => classesData.find((c) => c.name === name))
     .filter(Boolean);
   return resolved.length > 0 ? resolved : null;
+}
+
+/**
+ * May this unit promote, and is there a class for it to become? What a list of units ready to
+ * promote reads: a Dancer reaches the level, but the one class it promotes into is closed.
+ */
+export function hasPromotionOpen(unit, gameData) {
+  return Boolean(resolvePromotionTargets(unit, gameData?.classes || [], gameData?.lords || []));
 }
 
 /**
