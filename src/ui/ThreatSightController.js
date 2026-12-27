@@ -24,6 +24,11 @@
 // focus tile, selection, turn, battle state, terrain or the mover's weapon reach changes,
 // and is memoized per tile against a world signature (units, ballistas and the grid's
 // terrain revision). Graphics are redrawn only when the answer changes.
+// Working out each foe's pick is nearly all of the cost, and a unit dragged by a finger crosses
+// a new tile every few frames, so while it is carried only the reach is asked for (nothing is
+// drawn then: the side panel's words are all there is), and the picks follow once the finger has
+// rested on a tile for DRAG_REST_MS, or as the unit is set down. An answer without them has no
+// `aimed`, so the words never claim that nobody targets the unit.
 // The eye's bob is a stepped transform tween (static under Reduce Motion).
 
 import { TILE_SIZE } from '../utils/constants.js';
@@ -66,9 +71,13 @@ function previewRange(s) {
   return null;
 }
 const MAX_LINES = 8;
+/** How long a carried unit rests on a tile before its foes' picks are worked out. */
+export const DRAG_REST_MS = 100;
 // A foe that can reach but would not go for the mover: a quieter thread and eye.
 const ASIDE_LINE_ALPHA = 0.45;
 const ASIDE_SIGIL_ALPHA = 0.5;
+
+const now = () => globalThis.performance?.now?.() ?? Date.now();
 
 let nextUnitId = 1;
 const unitIds = new WeakMap();
@@ -84,7 +93,9 @@ export class ThreatSightController {
     this.current = null; // { unit, col, row, hovering, result }
     this._key = '';
     this._signature = '';
-    this._memo = new Map();
+    this._memo = new Map(); // full answers
+    this._reach = new Map(); // answers without the foes' picks (a carried unit's)
+    this._restAt = null; // when the tile under a carried unit gets its full answer
     this._drawnKey = '';
     this.graphics = null;
     this.sigils = [];
@@ -106,6 +117,7 @@ export class ThreatSightController {
     this.graphics?.destroy?.();
     this.graphics = null;
     this._memo.clear();
+    this._reach.clear();
   }
 
   /** The unit and tile to read threat for, or null when nothing is being moved. */
@@ -127,8 +139,16 @@ export class ThreatSightController {
     return { unit, col: unit.col, row: unit.row, hovering: false };
   }
 
-  /** Memoized threat answer for `unit` standing on (col, row), with the foes' intents. */
-  query(unit, col, row) {
+  /** A finger is carrying the selected unit over the map (UnitDragController). */
+  _carried() {
+    return Boolean(this.scene._inputController?.unitDrag?.active);
+  }
+
+  /**
+   * Memoized threat answer for `unit` standing on (col, row), with the foes' intents.
+   * `reachOnly` leaves the intents out unless they are already known.
+   */
+  query(unit, col, row, { reachOnly = false } = {}) {
     const s = this.scene;
     if (!s.grid || typeof s.threatContext !== 'function') return null;
     const ctx = s.threatContext();
@@ -141,13 +161,16 @@ export class ThreatSightController {
     if (signature !== this._signature) {
       this._signature = signature;
       this._memo.clear();
+      this._reach.clear();
     }
     const key = `${idOf(unit)}@${col},${row}`;
-    if (!this._memo.has(key)) {
-      const result = threatsOnTile(ctx, col, row, { mover: unit });
-      this._memo.set(key, this._withIntents(result, ctx, unit, col, row, turn, flags));
-    }
-    return this._memo.get(key);
+    if (this._memo.has(key)) return this._memo.get(key);
+    if (!this._reach.has(key)) this._reach.set(key, threatsOnTile(ctx, col, row, { mover: unit }));
+    const reach = this._reach.get(key);
+    if (reachOnly) return reach;
+    const result = this._withIntents(reach, ctx, unit, col, row, turn, flags);
+    this._memo.set(key, result);
+    return result;
   }
 
   /**
@@ -214,14 +237,14 @@ export class ThreatSightController {
       const entry = previewRange(s)?.get(`${col},${row}`);
       if (!entry || entry.stoppable === false) return null;
     }
-    return threatSummaryText(this.query(focus.unit, col, row));
+    return threatSummaryText(this.query(focus.unit, col, row, { reachOnly: this._carried() }));
   }
 
   sync(force = false) {
     if (this.destroyed) return;
     const s = this.scene;
     const focus = this.focus();
-    const carried = Boolean(s._inputController?.unitDrag?.active);
+    const carried = this._carried();
     const key = focus
       ? [
           s.battleState,
@@ -239,18 +262,32 @@ export class ThreatSightController {
           moverReachSignature(focus.unit),
         ].join('|')
       : '';
-    if (!force && key === this._key) return;
+    if (!force && key === this._key) {
+      if (this._restAt !== null && now() >= this._restAt) this._settle(focus);
+      return;
+    }
     this._key = key;
+    this._restAt = null;
     if (!focus) {
       this.current = null;
       this.clear();
       return;
     }
-    const result = this.query(focus.unit, focus.col, focus.row);
+    const result = this.query(focus.unit, focus.col, focus.row, { reachOnly: carried });
     this.current = { ...focus, result };
     // Under a dragging finger the count in the side panel says it: the map stays clear.
-    if (carried) this.clear();
-    else this.render(this.current);
+    if (carried) {
+      if (s.aiController && !result?.intents) this._restAt = now() + DRAG_REST_MS;
+      this.clear();
+    } else this.render(this.current);
+  }
+
+  /** The carried unit has rested on its tile: who would go for it there, in the panel's words. */
+  _settle(focus) {
+    this._restAt = null;
+    if (!focus) return;
+    this.current = { ...focus, result: this.query(focus.unit, focus.col, focus.row) };
+    this.scene._inputController?.refreshHoverInfo?.();
   }
 
   clear() {
