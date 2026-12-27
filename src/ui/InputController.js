@@ -1,3 +1,4 @@
+import { terrainAsSeen } from '../art/placeLooks.js';
 import { sceneHealPreview } from './healTargetPreview.js';
 import { DangerZoneOverlay } from './DangerZoneOverlay.js';
 import {
@@ -129,7 +130,7 @@ export class InputController {
     const scene = this.scene;
     if (!scene.grid || !scene.infoText || scene.battleState === 'BATTLE_END') return;
     this._hoverTile = { col, row };
-    const terrain = scene.grid.getTerrainAt(col, row);
+    const terrain = terrainAsSeen(scene, scene.grid.getTerrainAt(col, row));
     scene._mobileTerrainFocus = { col, row };
     let info = terrain.name;
     const hovered = scene.getUnitAt(col, row);

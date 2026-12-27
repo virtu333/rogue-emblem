@@ -219,7 +219,7 @@ export class AtmosphereController {
   }
 
   _applySky(info) {
-    const wash = this.atmosphere.wash || skyWashFor(this.atmosphere.lighting);
+    const wash = skyWashFor(this.atmosphere.lighting);
     if (!wash || info.mode === 'off') {
       this.sky?.destroy();
       this.sky = null;

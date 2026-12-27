@@ -462,7 +462,7 @@
     {
       "id": "the_glass",
       "title": "The Glass",
-      "lore": "Mirrors stand the length of the hall, each a little late to show you what you just did.",
+      "lore": "The floor is still water and the walls are mirrors, each a little late to show you what you just did.",
       "objective": "seize",
       "acts": ["finalBoss"],
       "biome": null,

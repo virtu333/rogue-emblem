@@ -5,6 +5,7 @@
 // scans, its own already-final neighbours) within the locality budget.
 import { PALETTE_RGBA32 } from './palette.js';
 import { ART_CELL as CELL } from './state.js';
+import { toneFor } from './tone.js';
 import {
   passMaterials,
   passClean1,
@@ -106,12 +107,13 @@ export function writeRGBA(S, out, scale, rect = null) {
     y1 = rect ? rect.y1 : S.H;
   const OW = W * scale;
   const out32 = new Uint32Array(out.buffer, out.byteOffset, out.byteLength >> 2);
+  const tone = S.style.tone ? toneFor(S.style.tone, S.W, S.H) : null;
   for (let y = y0; y < y1; y++) {
     const row = y * W;
     for (let sy = 0; sy < scale; sy++) {
       let o = (y * scale + sy) * OW + x0 * scale;
       for (let x = x0; x < x1; x++) {
-        const v = PALETTE_RGBA32[idx[row + x]];
+        const v = (tone ? tone(x, y) : PALETTE_RGBA32)[idx[row + x]];
         for (let sx = 0; sx < scale; sx++) out32[o++] = v;
       }
     }

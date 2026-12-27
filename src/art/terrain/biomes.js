@@ -377,9 +377,10 @@ export const BIOMES = {
         ['stump', 0.3],
       ],
     },
-    leaf: ramp('maple', [0, 1, 2, 3, 3, 4, 5, 6, 7]),
-    leaf2: ramp('damson', [0, 1, 2, 3, 4, 5, 6, 7, 8]),
-    birch: ramp('maple', [1, 2, 3, 4, 5, 6, 7, 8, 8]),
+    // Kept a step under the red of a foe's cloak, so a foe in the trees stands out from them.
+    leaf: ramp('maple', [0, 1, 2, 2, 3, 3, 4, 5, 6]),
+    leaf2: ramp('damson', [0, 1, 1, 2, 3, 4, 5, 5, 6]),
+    birch: ramp('maple', [1, 2, 3, 3, 4, 5, 6, 7, 7]),
     bark: ramp('slate', [0, 0, 1, 1, 2, 3, 4, 5, 6]),
     moss: R('maple', 5),
     trunk: [R('damson', 0), R('damson', 2)],
@@ -391,6 +392,14 @@ export const BIOMES = {
     flowers: null,
     path: [R('heath', 6), R('heath', 7)],
     tufts: true,
+    // Violet light from the upper right, deep plum in the far corner (tone.js).
+    tone: Object.freeze({
+      from: 'tr',
+      glow: '#6a4ce0',
+      glowAlpha: 0.16,
+      shade: '#2c0a34',
+      shadeAlpha: 0.42,
+    }),
     // Fallen leaves (passDecals): dark -> bright, thick under trees, in drifts elsewhere.
     litter: ramp('maple', [3, 4, 5, 6, 7]),
     carpet: [R('heath', 3), R('heath', 2)],

@@ -15,6 +15,7 @@
 // and keeps every edge: the crimson border, the status staff's violet and the counter band's dashes.
 // Presentation only: never reads RNG or game state beyond the tiles it is given.
 
+import { placeLookForScene } from '../art/placeLooks.js';
 import { TILE_SIZE } from '../utils/constants.js';
 import { UI_HEX } from '../utils/uiStyles.js';
 
@@ -114,7 +115,9 @@ export class DangerZoneOverlay {
   constructor(scene, grid, { color = UI_HEX.threatFill, depth = 4, variant = 'global' } = {}) {
     this.scene = scene;
     this.grid = grid;
-    this.color = color;
+    // A red place (placeLooks.js) darkens the tiles instead: red on red would hide the zone.
+    const placeFill = placeLookForScene(scene)?.dangerFill;
+    this.color = placeFill ? parseInt(placeFill.slice(1), 16) : color;
     this.depth = depth;
     this.variant = DANGER_VARIANTS[variant] ? variant : 'global';
     this.style = DANGER_VARIANTS[this.variant];

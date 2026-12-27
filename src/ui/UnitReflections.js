@@ -75,6 +75,7 @@ export class UnitReflections {
     try {
       const { scene } = this;
       const seen = new Set();
+      const lag = scene.registry?.get?.('settings')?.getReduceMotion?.() ? 0 : LAG_MS;
       for (const list of [scene.playerUnits, scene.enemyUnits, scene.npcUnits])
         for (const unit of list || []) {
           const g = unit?.graphic;
@@ -109,7 +110,7 @@ export class UnitReflections {
               alpha: g.alpha,
               lift,
             });
-          while (u.trail.length > 1 && u.trail[1].t <= time - LAG_MS) u.trail.shift();
+          while (u.trail.length > 1 && u.trail[1].t <= time - lag) u.trail.shift();
           const p = u.trail[0];
           if (u.shown === p && u.image?.visible) continue;
           u.shown = p;

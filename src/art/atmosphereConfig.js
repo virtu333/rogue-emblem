@@ -373,26 +373,6 @@ export const LIGHT_PRESETS = Object.freeze({
     glowStrength: 0.15,
     emitters: BASE_EMITTERS,
   },
-  // The red forest: dusk under the eclipse, thin enough that every tile reads.
-  crimson: {
-    darkness: 0.24,
-    color: '#1a0c36',
-    unitRadius: 2.4,
-    unitLight: '#ffb070',
-    allyLight: '#a8e0b8',
-    glowStrength: 0.16,
-    emitters: BASE_EMITTERS,
-  },
-  // The mirror lake lights itself: a breath of night over it, no torches.
-  mirror: {
-    darkness: 0.12,
-    color: '#0c0a24',
-    unitRadius: 2.2,
-    unitLight: '#ffc890',
-    allyLight: '#a8e0b8',
-    glowStrength: 0.1,
-    emitters: {},
-  },
   throne: {
     darkness: 0.44,
     color: '#0e0c14',
@@ -547,9 +527,10 @@ export function tuneGrade(grade, tune) {
 /**
  * Pick the battle's mood.
  * @param {object} ctx { act, biome, isBoss, isSecret, isFinalBoss, isScripted, hasEntity, override,
- *   eclipsePhase (0 Pale .. 4 Hollow), battleSeed, row, timeOverride (a TIME_OF_DAY) }
+ *   eclipsePhase (0 Pale .. 4 Hollow), battleSeed, row, timeOverride (a TIME_OF_DAY),
+ *   place (a PLACE_LOOKS entry) }
  * @returns {{ gradeKey, label, grade, night:boolean,
- *   lighting:'day'|'night'|'dawn'|'dusk'|'indoor', timeOfDay:'day'|'night'|'dawn'|'dusk',
+ *   lighting:'day'|'night'|'dawn'|'dusk'|'indoor'|'place', timeOfDay:'day'|'night'|'dawn'|'dusk',
  *   lightOptions:object|null, biome }}
  */
 export function resolveAtmosphere(ctx = {}) {
@@ -604,8 +585,9 @@ export function resolveAtmosphere(ctx = {}) {
   const twilightKey = TWILIGHT_PRESET_BY_GRADE[gradeKey] || null;
   // Indoors (a castle map) by day: the hall's own torchlight. A castle at night keeps
   // its night preset and gains the hall's sconces.
-  const indoor = !place && biome === 'castle' && !ctx.isScripted && gradeKey !== 'deep';
-  const presetKey = place?.light || nightKey || twilightKey || (indoor ? 'hall' : null);
+  const indoor = biome === 'castle' && !ctx.isScripted && gradeKey !== 'deep';
+  // A named place (placeLooks.js) carries its light in its painted ground.
+  const presetKey = place ? null : nightKey || twilightKey || (indoor ? 'hall' : null);
   let lightOptions = presetKey ? { ...LIGHT_PRESETS[presetKey] } : null;
   if (lightOptions && indoor && presetKey !== 'hall') {
     lightOptions = {
@@ -625,7 +607,6 @@ export function resolveAtmosphere(ctx = {}) {
     grade,
     night,
     place: place?.id || null,
-    wash: place?.wash || null,
     lighting: place
       ? 'place'
       : night

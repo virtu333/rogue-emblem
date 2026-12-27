@@ -1,3 +1,4 @@
+import { terrainAsSeen } from '../art/placeLooks.js';
 import { staffRunOptions } from '../engine/StaffBlessings.js';
 import { accessoryStatEffects } from '../engine/GeminiRing.js';
 import { geminiSetText } from '../utils/accessoryText.js';
@@ -771,7 +772,7 @@ export class UnitDetailOverlay {
     if (this._terrain) {
       this._tabSep(lx, y);
       y += 12;
-      let tStr = `Terrain: ${this._terrain.name}`;
+      let tStr = `Terrain: ${terrainAsSeen(this.scene, this._terrain).name}`;
       if (unit.moveType === 'Flying') {
         const hasBonus = parseInt(this._terrain.avoidBonus) || parseInt(this._terrain.defBonus);
         if (hasBonus) tStr += '  (Flying \u2014 no bonus)';

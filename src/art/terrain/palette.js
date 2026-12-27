@@ -47,7 +47,7 @@ export const ADDED_RAMPS = Object.freeze({
   marsh: '#1f2a22 #29372a #354430 #435236 #525f3d #636d46 #767c50 #8b8b5d #a29d6d',
   // The red forest (the opening film's wood under the eclipse). Maple crowns: plum-black
   // shade, crimson body, a coral lip where the light lands.
-  maple: '#190818 #2b0b26 #450f31 #61143a #7f1b42 #9d2748 #bb3a4c #d65653 #ec8a66',
+  maple: '#190818 #2b0b24 #45102d #641630 #831e35 #a22a39 #bf3f41 #d85d4e #ec8a66',
   // The wood's second crown: magenta going to violet in the shade.
   damson: '#150a1f #260f2d #3b143d #511a47 #68224f #812c57 #9a3d60 #b35468 #ca7d80',
   // Its floor: dusty rose-mauve earth, one quiet value so units and ranges carry the colour.
@@ -154,10 +154,10 @@ export function up(i, n = 1) {
 // Packed RGBA words for fast writes through a Uint32Array view of an
 // ImageData / Uint8ClampedArray buffer (handles either byte order).
 const LITTLE_ENDIAN = new Uint8Array(new Uint32Array([0x01020304]).buffer)[0] === 0x04;
-export const PALETTE_RGBA32 = new Uint32Array(256);
-for (let i = 0; i < PALETTE_SIZE; i++) {
-  const [r, g, b] = PALETTE[i];
-  PALETTE_RGBA32[i] = LITTLE_ENDIAN
+export function packRGB(r, g, b) {
+  return LITTLE_ENDIAN
     ? ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0
     : ((r << 24) | (g << 16) | (b << 8) | 255) >>> 0;
 }
+export const PALETTE_RGBA32 = new Uint32Array(256);
+for (let i = 0; i < PALETTE_SIZE; i++) PALETTE_RGBA32[i] = packRGB(...PALETTE[i]);

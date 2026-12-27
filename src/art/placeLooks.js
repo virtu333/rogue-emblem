@@ -1,50 +1,54 @@
 // placeLooks — a named place's own look, laid over a battle map (pure data, no Phaser).
 //
-// A place look is presentation only. It swaps the terrain painter's biome, the mood, the
-// weather and the way units meet the ground, and leaves the battle's own `biome` alone, so
-// rules, map generation, music and saves never see it.
+// Two places from the opening film: the Lieutenant's mirror lake (the Glass, wherever it is
+// fought) and the red forest (Forest Ambush and Hunter's Woods in Act III, where he is first
+// seen). A place look is presentation only. It swaps the terrain painter's biome, the mood,
+// the weather and the way units meet the ground, and leaves the battle's own `biome` alone, so
+// rules, map generation, music and saves never see it. Docs: docs/specs/place-looks.md.
 //
-// MOCKUP: looks are off in play. A dev route asks for one with `?place=`:
-//   ?place=on        the looks below where they belong (PLACE_LOOK_RULES)
-//   ?place=autumn    one look on any map
+// Dev: `?place=off` shows the map without its look, `?place=autumn|mirror` one look on any map.
 import { devRoutesEnabled } from '../utils/devRoutes.js';
 
+// Danger here darkens the tiles instead of reddening them: a red wash on red trees or on the
+// lake's sunrise would hide both (DangerZoneOverlay).
+const DANGER_FILL = '#12050f';
+
 export const PLACE_LOOKS = Object.freeze({
-  // The red forest of the opening film.
+  // The red forest. Its light is painted into the ground (terrain/tone.js), so it needs no
+  // darkness layer and no sky wash: on a phone it draws like any map by day.
   autumn: Object.freeze({
     id: 'autumn',
     terrain: 'autumn',
     grade: 'crimson',
-    light: 'crimson',
     weather: 'leaves',
-    wash: Object.freeze({
-      sun: 'tr',
-      glow: '#6a4ce0',
-      glowAlpha: 0.17,
-      shade: '#2c0a34',
-      shadeAlpha: 0.34,
-    }),
+    dangerFill: DANGER_FILL,
   }),
-  // The Lieutenant's mirror lake: black water holding a sunrise that is not in the sky.
+  // The mirror lake: black water holding a sunrise that is not in the sky. It lights itself.
   mirror: Object.freeze({
     id: 'mirror',
     terrain: 'mirror',
     grade: 'mirror',
-    // The lake lights itself: no darkness layer, no torches.
-    light: null,
     weather: 'none',
-    wash: null,
+    dangerFill: DANGER_FILL,
     reflections: true,
+    // What the player reads for a tile that looks like something else here (words only).
+    terrainWords: Object.freeze({
+      Floor: Object.freeze({ name: 'Still water', special: 'Shallow enough to walk on.' }),
+    }),
   }),
 });
 
-/** Where each look would belong (pure). */
+/** Where each look belongs: a set piece anywhere, or map templates in the acts named. */
 export const PLACE_LOOK_RULES = Object.freeze([
   Object.freeze({ look: 'mirror', setPiece: 'the_glass' }),
-  Object.freeze({ look: 'autumn', templates: ['forest_ambush', 'hunters_woods'], acts: ['act3'] }),
+  Object.freeze({
+    look: 'autumn',
+    templates: Object.freeze(['forest_ambush', 'hunters_woods']),
+    acts: Object.freeze(['act3']),
+  }),
 ]);
 
-/** The look a battle map would take, or null (pure). */
+/** The look a battle map takes, or null (pure). */
 export function placeLookFor({ templateId = null, setPiece = null, act = null } = {}) {
   const piece = setPiece || String(templateId || '').replace(/^setpiece:/, '');
   for (const rule of PLACE_LOOK_RULES) {
@@ -64,14 +68,21 @@ function requestedPlace() {
   }
 }
 
-/** The look of a live battle (null: the map as it is today). */
+/** The look of a live battle, or null. */
 export function placeLookForScene(scene) {
+  if (!scene?.battleConfig) return null;
   const asked = requestedPlace();
-  if (!asked || asked === 'off') return null;
-  if (PLACE_LOOKS[asked]) return PLACE_LOOKS[asked];
+  if (asked === 'off') return null;
+  if (Object.hasOwn(PLACE_LOOKS, asked || '')) return PLACE_LOOKS[asked];
   return placeLookFor({
-    templateId: scene?.battleConfig?.templateId,
-    setPiece: scene?.battleParams?.setPiece,
-    act: scene?.battleParams?.act,
+    templateId: scene.battleConfig.templateId,
+    setPiece: scene.battleParams?.setPiece,
+    act: scene.battleParams?.act,
   });
+}
+
+/** A tile's terrain as the player reads it in this battle: its words only, never its rules. */
+export function terrainAsSeen(scene, terrain) {
+  const words = placeLookForScene(scene)?.terrainWords?.[terrain?.name];
+  return words ? { ...terrain, ...words } : terrain;
 }

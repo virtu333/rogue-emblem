@@ -1,3 +1,4 @@
+import { terrainAsSeen } from '../art/placeLooks.js';
 import { staffRunOptions } from '../engine/StaffBlessings.js';
 import {
   REVIVAL_STONE_DESCRIPTION,
@@ -791,7 +792,7 @@ export class MobileRosterSheet {
     );
     if (terrain)
       this.card(
-        `Terrain: ${terrain.name}`,
+        `Terrain: ${terrainAsSeen(this.scene, terrain).name}`,
         unit.moveType === 'Flying'
           ? 'Flying — no terrain defense or avoid bonus.'
           : `Defense +${parseInt(terrain.defBonus) || 0} · Avoid +${parseInt(terrain.avoidBonus) || 0}`,
