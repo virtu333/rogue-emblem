@@ -270,6 +270,27 @@ describe('revision 2 on a save written after revision 1', () => {
     expect(rm.roster[0].recruitBlessingGrants).toEqual(['field_kit:Poultice', 'field_kit:Elixir']);
   });
 
+  it('renames the scrolls a boon handed out, in a save the last build stamped too', () => {
+    const saved = revisionOneRun();
+    saved.itemNamesRevision = 3;
+    saved.blessingHistory = [
+      {
+        stage: 'run_start',
+        eventType: 'effect',
+        effectType: 'starting_scroll',
+        details: { grantedCount: 1, granted: ['Windsweep Scroll'] },
+      },
+      {
+        stage: 'run_start',
+        eventType: 'gift',
+        details: { granted: [{ kind: 'scroll', name: 'Wrath Strike Scroll' }] },
+      },
+    ];
+    const history = RunManager.fromJSON(saved, gameData).toJSON().blessingHistory;
+    expect(history[0].details.granted).toEqual(['Gale Cut Scroll']);
+    expect(history[1].details.granted).toEqual([{ kind: 'scroll', name: 'Grim Stroke Scroll' }]);
+  });
+
   it('keeps a plain word that is not an item', () => {
     // The walk itself (fromJSON then sanitizes deeds by its own rules).
     const saved = revisionOneRun();

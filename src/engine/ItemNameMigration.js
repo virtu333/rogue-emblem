@@ -25,9 +25,10 @@ import { renameGrantedSkillSpecial } from './SkillNames.js';
 
 /**
  * Bump when a new rename table is added below, or when the walk learns of another place that
- * holds names (3: the prologue's authored loot and shop stock, which revision 2 passed over).
+ * holds names (3: the prologue's authored loot and shop stock, which revision 2 passed over;
+ * 4: the scrolls a start blessing or gift handed out, listed in the blessing history).
  */
-export const ITEM_NAMES_REVISION = 3;
+export const ITEM_NAMES_REVISION = 4;
 
 /** Revision 1 (2026-09-26): the Armoury Grammar. Old name -> new name. */
 const REVISION_1 = {
@@ -216,6 +217,11 @@ const IMBUE_ADJECTIVES = new Set([
   ...Object.values(IMBUE_ADJECTIVE_RENAMES).flatMap((a) => [a.from, a.to]),
 ]);
 
+// Keys whose lists hold bare item names: the prologue's shops keep their authored stock on the
+// node (`prologueStock`), and the blessing history lists the scrolls a boon gave (`granted`; a
+// start gift's own `granted` holds records, renamed by their `name` or `weapon`).
+const NAME_LIST_KEYS = new Set(['prologueStock', 'granted']);
+
 // Keys whose string values are item names wherever they appear: item and art
 // names, siege weapon names, battle-history weapon names, a prologue chapter's authored loot
 // (`loot[].item`).
@@ -349,11 +355,11 @@ export function renameItemsDeep(root, gameData = null) {
           if (next !== grant) changed += 1;
           return next;
         });
-      } else if (key === 'prologueStock' && Array.isArray(value)) {
-        // The prologue's shops keep their authored stock on the node as bare names.
-        node[key] = value.map((name) => {
-          const next = renameItemName(name);
-          if (next !== name) changed += 1;
+      } else if (NAME_LIST_KEYS.has(key) && Array.isArray(value)) {
+        node[key] = value.map((entry) => {
+          if (entry && typeof entry === 'object') visit(entry, depth + 1);
+          const next = renameItemName(entry);
+          if (next !== entry) changed += 1;
           return next;
         });
       } else if (value && typeof value === 'object') visit(value, depth + 1);
