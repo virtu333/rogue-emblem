@@ -42,6 +42,7 @@ const lit = { ...base, descent: { enabled: true } };
 
 const HIDDEN_CLASSES = ['Circle Adept', 'Hollowed'];
 const HIDDEN_WEAPON = 'Greycord';
+const BOSS_WEAPON = 'Foregone'; // the Lieutenant's, whose hall is the Descent's
 const tab = (key) => TAB_DEFS.findIndex((t) => t.key === key);
 const names = (list) => list.map((e) => e.name);
 
@@ -58,9 +59,12 @@ function helpTitles(tabs) {
 }
 
 describe('the data tags', () => {
-  it('marks exactly the three Descent-only entries', () => {
+  it('marks exactly the four Descent-only entries', () => {
     expect(base.classes.filter(isDescentOnly).map((c) => c.name)).toEqual(HIDDEN_CLASSES);
-    expect(base.weapons.filter(isDescentOnly).map((w) => w.name)).toEqual([HIDDEN_WEAPON]);
+    expect(base.weapons.filter(isDescentOnly).map((w) => w.name)).toEqual([
+      HIDDEN_WEAPON,
+      BOSS_WEAPON,
+    ]);
   });
 
   it('the switch reads only an explicit true', () => {
@@ -162,10 +166,11 @@ describe('the Compendium', () => {
         expect(foeClassNames(gameData)).not.toContain(n);
       }
       expect(armsNames(gameData)).not.toContain(HIDDEN_WEAPON);
+      expect(armsNames(gameData)).not.toContain(BOSS_WEAPON);
     }
-    // Only those three go: every other class and weapon is still listed.
+    // Only those four go: every other class and weapon is still listed.
     expect(classNames(dark)).toHaveLength(base.classes.length - 2);
-    expect(armsNames(dark)).toHaveLength(base.weapons.length - 1);
+    expect(armsNames(dark)).toHaveLength(base.weapons.length - 2);
     expect(foeClassNames(dark)).toHaveLength(base.classes.length - 2);
   });
 
@@ -175,14 +180,15 @@ describe('the Compendium', () => {
       expect(foeClassNames(lit)).toContain(n);
     }
     expect(armsNames(lit)).toContain(HIDDEN_WEAPON);
+    expect(armsNames(lit)).toContain(BOSS_WEAPON);
     expect(classNames(lit)).toHaveLength(base.classes.length);
     expect(armsNames(lit)).toHaveLength(base.weapons.length);
   });
 
   it('shows no "???" slot for Greycord, and counts the tab without it', () => {
     const rows = compendiumEntries(compendium(dark, ['Iron Sword']), tab('weapons'), 0, 'weapons');
-    expect(rows).toHaveLength(base.weapons.length - 1);
-    expect(rows.at(-1).lines.at(-1)).toBe(`1 of ${base.weapons.length - 1} found.`);
+    expect(rows).toHaveLength(base.weapons.length - 2);
+    expect(rows.at(-1).lines.at(-1)).toBe(`1 of ${base.weapons.length - 2} found.`);
     const litRows = compendiumEntries(
       compendium(lit, ['Iron Sword']),
       tab('weapons'),

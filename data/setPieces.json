@@ -502,7 +502,7 @@
             { "col": 0, "row": 8 }
           ],
           "enemies": [
-            { "col": 14, "row": 6, "boss": true, "aiMode": "guard" },
+            { "col": 14, "row": 6, "boss": true, "weapon": "Foregone", "aiMode": "guard" },
             { "col": 13, "row": 2, "classes": ["Sniper"] },
             { "col": 13, "row": 11, "classes": ["Sniper"] },
             { "col": 12, "row": 5, "classes": ["General"] },
