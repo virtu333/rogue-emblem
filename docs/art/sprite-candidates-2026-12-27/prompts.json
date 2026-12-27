@@ -1,0 +1,21 @@
+{
+  "boss_the_lieutenant": {
+    "take": "boss_the_lieutenant-1",
+    "model": "gemini-3-pro-image",
+    "prompt": "Create ONE original production tactical MAP SPRITE for a tactics RPG. Image 1 is the owner-approved target style: copy the craftsmanship, compact proportions, purposeful pixel clusters and strong dark contour of its SMALL ON-MAP figures (not the terrain). Image 2 is an approved sprite made for this set, the hero Edric: match its pixel scale, rendering and framing exactly (one figure, whole body and weapon visible, centred with a wide empty margin), but NOT its face, hair or costume. Images 3, 4 and 5 are the IDENTITY of the character to draw: his full-length costume, his face, and his in-game portrait. Redraw THIS man at map size. HIS BUILD IS THE POINT: a slim, elegant, androgynous young swordsman, a beautiful and sinister bishonen. Narrow sloping shoulders, slender arms, a very narrow waist, long slim legs, a small head on a slender neck in a high collar. A lithe, vertical, graceful silhouette, clearly slimmer than Edric. NOT brawny, NOT broad, no bulky plate armour, no round pauldrons, no barrel chest, no thick arms, no square jaw. Face: pale fair skin, pointed chin, delicate nose, narrow eyes, a couple of thin red cracks round his left eye. Hair: soft tousled black hair falling over his forehead and ears, layered and slightly long, with ONE bold white streak at the front. Costume: a close-fitting charcoal-black coat and slim breastplate with thin crimson trim, tall dark collar edged in crimson, belted waist, split coat skirts to the shin edged in crimson, slim dark boots; a tattered crimson half-cape hanging from his right shoulder only (the left of the picture) and falling behind him. Weapon: a long, very thin straight longsword, dark cross-guard and a BRIGHT RED blade (like a red needle), held in his right hand (left of the picture), arm relaxed, the blade pointing down and to the RIGHT across the front of his legs, its tip beyond his feet at the right. Detailed late-16-bit pixel art, about 5 heads tall, the figure about 60 art pixels tall, every art pixel a crisp, equal, square block (a clean pixel grid, no anti-aliasing, no blur), 1-pixel dark outline, clearly grouped colours, the coat light enough (blue-grey highlights) to read against a dark map. Idle three-quarter stance facing slightly right, poised, weight on one leg, feet together or narrowly apart. BACKGROUND: perfectly flat solid pure magenta (#FF00FF) filling the entire canvas, no floor, no shadow, no gradient, no glow, no text, no ring, no frame. Do not use magenta or pink anywhere on the figure. PIXEL SCALE IS THE POINT OF THIS IMAGE: the whole character, head to feet, is only about 56 pixels tall, like image 2 \u2014 big chunky square pixels, each about one fortieth of the image height, the head only about 12 pixels tall. The identity images are drawn at a much higher resolution: do NOT copy their resolution or their fine detail; redraw the same character with far fewer, larger pixels, as a small map sprite. (Variation 2.)",
+    "refs": [
+      "docs/art/sprite-candidates-2026-09-22/reference.png",
+      "docs/art/sprite-candidates-2026-09-22/sources/edric.png",
+      "the opening film's Lieutenant sheet (full figure, cropped)",
+      "the same sheet (face, cropped)",
+      "assets/portraits/pc98/192/boss_the_lieutenant.png"
+    ],
+    "native": [
+      113,
+      180
+    ],
+    "pitch": 10.23,
+    "at": "2026-12-27T07:46:09.392Z",
+    "edited": "reduced to 46 x 72 by the tracer, then head, torso, shoulder plate, trim and blade repainted by hand on that grid"
+  }
+}

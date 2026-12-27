@@ -3667,5 +3667,20 @@
         "multiplier": 2
       }
     ]
+  },
+  {
+    "name": "Foregone",
+    "lore": "He has already seen where each stroke ends. The blade only has to go there.",
+    "type": "Sword",
+    "tier": "Silver",
+    "rankRequired": "Prof",
+    "might": 11,
+    "hit": 90,
+    "crit": 0,
+    "weight": 4,
+    "range": "1",
+    "special": "",
+    "price": 0,
+    "descentOnly": true
   }
 ]

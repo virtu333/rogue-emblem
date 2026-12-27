@@ -95,6 +95,8 @@ const SWORD_SHAPES = {
     centre: (s) => 0.9 * Math.sin(Math.PI * Math.min(1, s / 21.5)) ** 1.3,
     half: (s) => 1.6 + 1.4 * Math.sin(Math.PI * Math.min(1, s / 21.5)) ** 1.3,
   },
+  // The Lieutenant's: long, straight and hardly wider than its own edge.
+  needle: { len: 24, s0: 2, tip: 1.6, centre: () => 0, half: () => 1.15 },
   // Norse sword: broad, parallel-edged, rounded point.
   viking: {
     len: 19.5,
