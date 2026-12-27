@@ -4,6 +4,7 @@ import { RunSetupMenu } from '../ui/RunSetupMenu.js';
 import Phaser from 'phaser';
 import { MUSIC } from '../utils/musicConfig.js';
 import { RunManager, clearSavedRun } from '../engine/RunManager.js';
+import { claimSlotForNewRun } from '../engine/RunSaveOwnership.js';
 import { deleteRunSave } from '../cloud/CloudSync.js';
 import { recordBlessingSelection } from '../utils/blessingAnalytics.js';
 import { presentGiftReveal } from '../ui/GiftReveal.js';
@@ -222,6 +223,11 @@ export class BlessingSelectScene extends Phaser.Scene {
 
   /** Hand the committed run to the route map (the confirm's second half). */
   _beginRun() {
+    const { runManager } = this;
+    if (!claimSlotForNewRun(this.registry.get('activeSlot'), runManager)) {
+      this.isTransitioning = false; // another tab began a run here: the stop screen is up
+      return;
+    }
     this.isTransitioning = true;
     transitionToScene(
       this,
@@ -251,6 +257,7 @@ export class BlessingSelectScene extends Phaser.Scene {
                 deleteRunSave(cloud.userId, resolvedSlot, abandonedRun)
             : null,
           slot,
+          { runManager },
         );
         if (this._pendingBlessingSelection) {
           recordBlessingSelection(this._pendingBlessingSelection);

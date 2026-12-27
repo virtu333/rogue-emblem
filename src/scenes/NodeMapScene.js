@@ -1158,7 +1158,8 @@ export class NodeMapScene extends Phaser.Scene {
       cloud ? (d) => pushRunSave(cloud.userId, slot, d) : null,
       slot,
     );
-    recordRunDiscoveries(this.registry.get('meta'), this.runManager);
+    if (result.reason !== SAVE_SUPERSEDED)
+      recordRunDiscoveries(this.registry.get('meta'), this.runManager);
     if (result.ok) recordRunAchievements(this.registry.get('meta'), this.runManager, this.gameData);
     if (!result.ok && result.reason !== SAVE_SUPERSEDED) {
       showMinorHint(

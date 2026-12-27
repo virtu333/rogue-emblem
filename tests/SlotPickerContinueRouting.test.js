@@ -212,7 +212,7 @@ describe('SlotPickerScene continue routing', () => {
       expect(rm.visionCount).toBe(1);
       expect(rm.rngSeed).toBe(555);
       expect(rm.battleInProgress).toBeNull();
-      expect(clearBattleInProgressInSaveMock).toHaveBeenCalledWith(null, 2);
+      expect(clearBattleInProgressInSaveMock).toHaveBeenCalledWith(null, 2, { runManager: rm });
       expect(transitionToSceneMock).toHaveBeenCalledWith(
         scene,
         'NodeMap',

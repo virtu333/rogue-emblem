@@ -7,8 +7,10 @@
 // run it checks that the slot still holds that save.
 //
 // The memory belongs to the tab, not to one RunManager: Continue from Map rewrites the
-// slot and loads a second RunManager from it. A RunManager that was never read from a
-// slot or saved to it is a new run, and its first save claims the slot.
+// slot and loads a second RunManager from it. A new run is held to it too: opening a slot
+// notes what it holds (noteSlotOpened), and the run begun there claims the slot only while
+// it still holds that (claimSlotForNewRun), so a menu left open never replaces a run the
+// player has not seen. A RunManager that did neither is not checked until its first save.
 //
 // Stamps are compared, never the saved text: SaveSpace may shed another slot's rewind
 // history without changing what run it holds. Two writes at the very same instant can
@@ -45,6 +47,36 @@ export function noteRunSave(slot, run, runManager = null) {
   if (runManager && typeof runManager === 'object') slotOf.set(runManager, slot);
 }
 
+/** The player opened `slot`: what it holds now is what a run begun there may replace. */
+export function noteSlotOpened(slot) {
+  const stamp = storedStamp(slot);
+  if (stamp === null) {
+    // Unreadable: nothing to compare with later.
+    known.delete(slot);
+    knownSavedAt.delete(slot);
+    return;
+  }
+  known.set(slot, stamp);
+  const savedAt = stamp === EMPTY ? NaN : parseFloat(stamp.slice(stamp.lastIndexOf('|') + 1));
+  knownSavedAt.set(slot, Number.isFinite(savedAt) ? savedAt : null);
+}
+
+/**
+ * A new run is about to begin in `slot`. False, telling the player, when the slot no longer
+ * holds what they opened; otherwise the run is the slot's from now on, saved or not.
+ */
+export function claimSlotForNewRun(slot, runManager) {
+  if (!Number.isInteger(slot)) return true; // dev routes
+  if (!known.has(slot)) noteSlotOpened(slot);
+  const stored = storedStamp(slot);
+  if (known.has(slot) && stored !== null && stored !== known.get(slot)) {
+    tellPlayer({ runRemains: stored !== EMPTY, beginning: true });
+    return false;
+  }
+  slotOf.set(runManager, slot);
+  return true;
+}
+
 /** This tab just emptied `slot`. */
 export function noteRunCleared(slot) {
   known.set(slot, EMPTY);
@@ -65,7 +97,7 @@ export function isRunSaveCurrent(runManager, slot) {
  */
 export function isRunSuperseded(runManager) {
   const slot = runManager && typeof runManager === 'object' ? slotOf.get(runManager) : undefined;
-  if (slot === undefined) return false;
+  if (slot === undefined || !known.has(slot)) return false;
   const stored = storedStamp(slot);
   return stored !== null && stored !== known.get(slot);
 }
@@ -75,7 +107,8 @@ export function isRunSuperseded(runManager) {
  * the stored save, so its time is known without parsing the whole save a second time.
  */
 export function storedRunSavedAt(slot, runManager = null) {
-  if (runManager && slotOf.get(runManager) === slot) return knownSavedAt.get(slot);
+  if (runManager && slotOf.get(runManager) === slot && knownSavedAt.has(slot))
+    return knownSavedAt.get(slot);
   try {
     const savedAt = JSON.parse(localStorage.getItem(getRunKey(slot)))?.savedAt;
     return Number.isFinite(savedAt) ? savedAt : null;
@@ -84,16 +117,20 @@ export function storedRunSavedAt(slot, runManager = null) {
   }
 }
 
-/** isRunSuperseded, telling the player (once a page) when it is. Every refusal asks this. */
-export function refuseSupersededRun(runManager) {
-  if (!isRunSuperseded(runManager)) return false;
+function tellPlayer(result) {
   const tell = listener;
   listener = null;
   try {
-    tell?.({ runRemains: storedStamp(slotOf.get(runManager)) !== EMPTY });
+    tell?.(result);
   } catch (error) {
     console.warn('[RunSaveOwnership] notice failed:', error?.message || error);
   }
+}
+
+/** isRunSuperseded, telling the player (once a page) when it is. Every refusal asks this. */
+export function refuseSupersededRun(runManager) {
+  if (!isRunSuperseded(runManager)) return false;
+  tellPlayer({ runRemains: storedStamp(slotOf.get(runManager)) !== EMPTY });
   return true;
 }
 

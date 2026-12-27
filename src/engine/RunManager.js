@@ -6503,11 +6503,13 @@ export function battleEntryRevertPatch(flag) {
  * live state ("Continue from map" — the sanctioned FE-reset full revert).
  * Entry-time Vision charges and RNG seed recorded on the flag are restored so
  * the revert is complete: mid-battle Vision spends and reseeds are refunded;
- * everything else stays byte-for-byte.
+ * everything else stays byte-for-byte. `runManager` is the run the player chose to take
+ * back to the map: nothing is written once the slot has moved on without it.
  */
-export function clearBattleInProgressInSave(onSave, slotNumber) {
+export function clearBattleInProgressInSave(onSave, slotNumber, { runManager = null } = {}) {
   const key = resolveRunKey(slotNumber);
   if (!key) return { ok: false, reason: 'missing_slot' };
+  if (refuseSupersededRun(runManager)) return { ok: false, reason: SAVE_SUPERSEDED };
   try {
     const raw = localStorage.getItem(key);
     if (!raw) return { ok: true, reason: 'no_save' };
@@ -6640,7 +6642,8 @@ export function settleAndPersistEndRun(runManager, meta, result, { onSave = null
 
 /**
  * Remove the slot's run save. A caller ending a run passes its `runManager`, and nothing is
- * removed when the slot has moved on without it; a caller starting a new run passes none.
+ * removed when the slot has moved on without it; a caller starting a new run passes the new
+ * run, which has claimed the slot (claimSlotForNewRun).
  */
 export function clearSavedRun(onClear, slotNumber, { runManager = null } = {}) {
   if (refuseSupersededRun(runManager)) return;

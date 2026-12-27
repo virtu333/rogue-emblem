@@ -23,8 +23,8 @@ vi.mock('../src/engine/RunManager.js', async () => {
   const actual = await vi.importActual('../src/engine/RunManager.js');
   return {
     RunManager: class {},
-    clearSavedRun: vi.fn((deleteCloudRun, slotNumber) =>
-      actual.clearSavedRun(deleteCloudRun, slotNumber),
+    clearSavedRun: vi.fn((deleteCloudRun, slotNumber, options) =>
+      actual.clearSavedRun(deleteCloudRun, slotNumber, options),
     ),
   };
 });
@@ -41,6 +41,7 @@ import { BlessingSelectScene } from '../src/scenes/BlessingSelectScene.js';
 import { transitionToScene } from '../src/utils/SceneRouter.js';
 import { recordBlessingSelection } from '../src/utils/blessingAnalytics.js';
 import { clearSavedRun } from '../src/engine/RunManager.js';
+import { noteSlotOpened } from '../src/engine/RunSaveOwnership.js';
 import { deleteRunSave } from '../src/cloud/CloudSync.js';
 import { createFakeStorage } from './helpers/fakeStorage.js';
 
@@ -204,6 +205,19 @@ describe('BlessingSelectScene transition guards', () => {
     expect(deleteRunSave).not.toHaveBeenCalled();
   });
 
+  it('begins nothing over a run another tab started in this slot since it was opened', () => {
+    const scene = makeScene();
+    scene.registry.get = vi.fn((key) => (key === 'activeSlot' ? 2 : null));
+    noteSlotOpened(2);
+    const other = JSON.stringify({ runRecordId: 'other', savedAt: 5 });
+    localStorage.setItem('emblem_rogue_slot_2_run', other);
+    scene._confirm();
+    expect(transitionToScene).not.toHaveBeenCalled();
+    expect(localStorage.getItem('emblem_rogue_slot_2_run')).toBe(other);
+    localStorage.removeItem('emblem_rogue_slot_2_run');
+    noteSlotOpened(2);
+  });
+
   it('successful transition clears saved run exactly once', async () => {
     const scene = makeScene();
     scene.registry.get = vi.fn((key) => {
@@ -220,7 +234,9 @@ describe('BlessingSelectScene transition guards', () => {
     await Promise.resolve();
 
     expect(clearSavedRun).toHaveBeenCalledTimes(1);
-    expect(clearSavedRun).toHaveBeenCalledWith(expect.any(Function), 2);
+    expect(clearSavedRun).toHaveBeenCalledWith(expect.any(Function), 2, {
+      runManager: scene.runManager,
+    });
     expect(deleteRunSave).toHaveBeenCalledTimes(1);
     expect(deleteRunSave).toHaveBeenCalledWith('user-1', 2, null);
   });
@@ -239,7 +255,9 @@ describe('BlessingSelectScene transition guards', () => {
     await Promise.resolve();
 
     expect(clearSavedRun).toHaveBeenCalledTimes(1);
-    expect(clearSavedRun).toHaveBeenCalledWith(expect.any(Function), undefined);
+    expect(clearSavedRun).toHaveBeenCalledWith(expect.any(Function), undefined, {
+      runManager: scene.runManager,
+    });
     expect(deleteRunSave).toHaveBeenCalledTimes(1);
     expect(deleteRunSave).toHaveBeenCalledWith('user-1', 2, null);
   });

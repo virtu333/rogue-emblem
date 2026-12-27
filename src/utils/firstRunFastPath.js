@@ -18,6 +18,7 @@
 // takes today's fast path unchanged. Which of these a slot gets: engine/PrologueRouting.
 
 import { RunManager, clearSavedRun } from '../engine/RunManager.js';
+import { claimSlotForNewRun } from '../engine/RunSaveOwnership.js';
 import { deleteRunSave } from '../cloud/CloudSync.js';
 import { transitionToScene, TRANSITION_REASONS } from './SceneRouter.js';
 import { isFirstRunSlot } from '../engine/PrologueRouting.js';
@@ -57,6 +58,7 @@ export async function startFirstRunFastPath(scene, { gameData, slot }) {
     narrativeSeen: meta?.getNarrativeSeen?.() ?? null,
   });
   runManager.chooseBlessing(null); // sets activeBlessings=[], _blessingChosen=true
+  if (!claimSlotForNewRun(slot, runManager)) return false;
 
   const transitioned = await transitionToScene(
     scene,
@@ -72,7 +74,7 @@ export async function startFirstRunFastPath(scene, { gameData, slot }) {
     // separately when the run settles). Clear any stale run save only after
     // transition success — same post-transition order as BlessingSelectScene.
     meta?.incrementRunsStarted?.();
-    clearSavedRun(cloudClearer(scene), slot);
+    clearSavedRun(cloudClearer(scene), slot, { runManager });
   }
 
   return transitioned;
@@ -107,7 +109,8 @@ export async function startPrologueRun(scene, { gameData, slot }) {
   runManager.startPrologue(gameData, prologue);
   const node = runManager.getAvailableNodes()[0];
   if (!node?.battleParams) return false;
-  clearSavedRun(cloudClearer(scene), slot);
+  if (!claimSlotForNewRun(slot, runManager)) return false;
+  clearSavedRun(cloudClearer(scene), slot, { runManager });
   const transitioned = await transitionToScene(
     scene,
     'Battle',
