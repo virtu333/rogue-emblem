@@ -1091,6 +1091,7 @@ export class MobileBattleHUD {
       unit?.weapon?.name,
       unit?.weapon?._usesSpent,
       unit?._conditions,
+      unit?.mov,
       statusStaffInfo(unit)?.text,
       carriedItemInfo(unit)?.text,
       wardInfo(unit)?.text,

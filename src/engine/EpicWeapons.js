@@ -63,6 +63,7 @@ export const EPIC_AFTER_COMBAT_EFFECTS = Object.freeze([
   'selfDamage',
   'selfHeal',
   'reveal',
+  'slow',
 ]);
 const AFTER_COMBAT_STATUSES = Object.freeze(['silence', 'root']);
 const ONLY_WHEN = Object.freeze(['initiating', 'always']);
@@ -258,6 +259,10 @@ export function epicAfterCombatSteps(weapon, side, { landed = false } = {}) {
         if (!landed) break;
         steps.push({ type: 'epic_reveal', sourceSide: side, targetSide: other });
         break;
+      case 'slow':
+        if (!landed) break;
+        steps.push({ type: 'weapon_slow', sourceSide: side, targetSide: other, mov: rule.mov });
+        break;
       case 'selfDamage':
         if (amount <= 0) break;
         steps.push({
@@ -273,6 +278,13 @@ export function epicAfterCombatSteps(weapon, side, { landed = false } = {}) {
     }
   }
   return steps;
+}
+
+/** The Move a hit with this weapon takes from its foe (the ice tomes), below 0; 0 for any other. */
+export function slowOnHit(weapon) {
+  return rulesOfKind(weapon, 'afterCombat')
+    .filter((rule) => rule.effect === 'slow')
+    .reduce((deepest, rule) => Math.min(deepest, Math.trunc(Number(rule.mov) || 0)), 0);
 }
 
 /** The extra gold a kill with this weapon pays (Tollkeeper's Knife), 0 for any other. */
@@ -604,6 +616,7 @@ const AFTER_COMBAT_TAG = {
   selfDamage: (rule) => `-${rule.amount} HP a combat`,
   selfHeal: (rule) => `Heals ${rule.amount} on hit`,
   reveal: () => 'Marks its foe',
+  slow: (rule) => `${rule.mov} Move on hit`.replace('-', '−'),
 };
 
 const RULE_TAG = {
@@ -638,7 +651,7 @@ export function validateWeaponRules(weapon) {
     const allowed = {
       mods: ['kind', 'mods', 'when', 'per', 'cap', 'weaponTypes', 'tag'],
       mirrorMight: ['kind', 'min'],
-      afterCombat: ['kind', 'effect', 'distance', 'status', 'phases', 'amount', 'onlyWhen'],
+      afterCombat: ['kind', 'effect', 'distance', 'status', 'phases', 'amount', 'onlyWhen', 'mov'],
       killGold: ['kind', 'gold'],
       effective: ['kind', 'classNames', 'multiplier', 'label'],
       canto: ['kind', 'tiles'],
@@ -697,6 +710,8 @@ export function validateWeaponRules(weapon) {
         errors.push(`${at}: status must be one of ${AFTER_COMBAT_STATUSES.join(', ')}`);
       if ((rule.effect === 'selfDamage' || rule.effect === 'selfHeal') && !(rule.amount > 0))
         errors.push(`${at}: ${rule.effect} needs an amount above 0`);
+      if (rule.effect === 'slow' && !(Number.isInteger(rule.mov) && rule.mov < 0))
+        errors.push(`${at}: slow needs a mov below 0`);
     }
     if (rule.kind === 'killGold' && !(Number.isInteger(rule.gold) && rule.gold > 0))
       errors.push(`${at}: gold must be a whole number above 0`);

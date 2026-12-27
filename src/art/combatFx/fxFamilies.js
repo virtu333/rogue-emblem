@@ -156,6 +156,8 @@ export const WEAPON_FX_RULES = Object.freeze({
     Firstwind: 'wind',
     Foregone: 'redBlade', // the Lieutenant's
     Endgame: 'ice', // Kira's personal tome (its name carries no element word)
+    Hoarfrost: 'ice',
+    Deepwinter: 'ice',
     Breachbolt: 'thunder',
     'Twisting Vortex': 'dark',
     'Eldritch Grasp': 'dark',

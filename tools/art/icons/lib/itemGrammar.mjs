@@ -668,6 +668,9 @@ export const UPGRADE_ICON_REUSE = Object.freeze({
  */
 export const WEAPON_ICON_REUSE = Object.freeze({
   Greycord: 'gravesong',
+  // the ice tomes (docs/specs/ice-tomes.md) wear Kira's ice cover
+  Hoarfrost: 'endgame',
+  Deepwinter: 'endgame',
   // the Entity's Grasping Limbs (EntityKit.js) wield a coil of the Entity's own grasp
   'Grasping Coil': 'eldritch-grasp',
   // the Iron Guardian's maul (docs/specs/large-units.md), carried by no one the player meets

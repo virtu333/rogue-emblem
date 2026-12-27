@@ -137,6 +137,7 @@ function sceneWorld(players, enemies) {
       scene.runManager = {};
     },
     attack: (attacker, defender) => scene.executeCombat(attacker, defender),
+    enemyAttack: (enemy, target) => scene.executeEnemyCombat(enemy, target),
   };
 }
 
@@ -179,6 +180,15 @@ function harnessWorld(players, enemies) {
       Math.random = () => 0.5;
       try {
         battle._executeCombat(attacker, defender);
+      } finally {
+        Math.random = prev;
+      }
+    },
+    enemyAttack: async (enemy, target) => {
+      const prev = Math.random;
+      Math.random = () => 0.5;
+      try {
+        await battle._executeEnemyCombat(enemy, target);
       } finally {
         Math.random = prev;
       }
@@ -316,6 +326,38 @@ describe.each(WORLDS)('Epic weapons through %s', (_label, makeWorld) => {
     // Turn 3: nothing killed on turn 2. 15% of 40 = 6.
     await world.turnStart([edric], 3);
     expect(edric.currentHP).toBe(34);
+  });
+
+  it.each([
+    ['Hoarfrost', 5],
+    ['Deepwinter', 8],
+  ])('%s slows the foe it hits through the next enemy phase', async (name, might) => {
+    const edric = makeEdric(name);
+    const foe = makeFoe('Target', 2, { lck: 30 });
+    const world = makeWorld([edric], [foe, bystander()]);
+    await world.attack(edric, foe);
+    expect(foe.currentHP).toBe(60 - (12 + might - 3));
+    expect(foe.stats.MOV).toBe(4);
+    await world.attack(edric, foe);
+    expect(foe.stats.MOV).toBe(4);
+    await world.enemyTurnStart(1);
+    expect(foe.stats.MOV).toBe(4);
+  });
+
+  it('Hoarfrost slows a foe it answers, through the phase after this one', async () => {
+    const edric = makeEdric('Hoarfrost');
+    const foe = makeFoe('Target', 1, { lck: 30 });
+    foe.weapon = catalogWeapon('Iron Sword');
+    foe.inventory = [foe.weapon];
+    foe.proficiencies = [{ type: 'Sword', rank: 'Prof' }];
+    const world = makeWorld([edric], [foe, bystander()]);
+    await world.enemyAttack(foe, edric);
+    expect(foe.currentHP).toBeLessThan(60);
+    expect(foe.stats.MOV).toBe(4);
+    expect(foe._battleTimedWeaponArtBuffs[0]).toMatchObject({
+      expiryPhase: 'player',
+      expiryTurn: 3,
+    });
   });
 
   it('Holder of the Breach slows the foe beside it as the enemy phase starts', async () => {

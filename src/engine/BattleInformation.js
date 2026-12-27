@@ -1,5 +1,6 @@
 import { getFootprint } from './EntitySystem.js';
 import { getConditions, parseStaffRange } from './StatusConditionSystem.js';
+import { moveLostToSlow } from './MoveSlow.js';
 import { ACID_DAMAGE_PERCENT, STATUS_CONDITIONS } from '../utils/constants.js';
 import { ACID_DAMAGE_TURNS } from './TerrainHazards.js';
 import { isRecruitNpc } from './RecruitNpc.js';
@@ -118,12 +119,16 @@ export function terrainRuleLines(terrain) {
   return lines;
 }
 export function statusDescriptions(unit) {
-  return getConditions(unit).map((c) => {
+  const lines = getConditions(unit).map((c) => {
     const [name, effect] = STATUS_TEXT[c.id] || [c.id, ''];
     const early = (c.recoveryChance ?? STATUS_CONDITIONS[c.id]?.recoveryChance ?? 0) > 0;
     const duration = Math.max(0, Number(c.turnsRemaining) || 0);
     return `${name} · ${early ? 'up to ' : ''}${duration} turn${duration === 1 ? '' : 's'}. ${effect}${early ? ' May recover at turn start.' : ''}`;
   });
+  // A slow is written into the unit's Move, not kept as a condition (engine/MoveSlow.js).
+  const lost = moveLostToSlow(unit);
+  if (lost > 0) lines.push(`Slowed · −${lost} Move through its next turn.`);
+  return lines;
 }
 /**
  * A foe's status staff (Sleep / Silence) as an item line: it rides `unit.statusStaff`, beside

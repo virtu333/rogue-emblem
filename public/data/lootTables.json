@@ -8,6 +8,7 @@
       "Steel Axe",
       "Steel Bow",
       "Wildfire",
+      "Hoarfrost",
       "Brilliance",
       "Solace",
       "Horsebane",
@@ -134,6 +135,7 @@
       "Mailbane",
       "Keen Sword",
       "Witchfire",
+      "Hoarfrost",
       "Sunflare",
       "Hammer",
       "Spear",
@@ -254,6 +256,7 @@
       "Unbinding",
       "Keen Sword",
       "Witchfire",
+      "Deepwinter",
       "Sunflare",
       "Hammer",
       "Tomahawk",
@@ -433,6 +436,7 @@
       "Thunderbrand",
       "Unbinding",
       "Witchfire",
+      "Deepwinter",
       "Sunflare"
     ],
     "healing": [
