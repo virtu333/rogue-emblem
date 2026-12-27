@@ -10,6 +10,7 @@ import {
   paintBattlefieldTerrain,
   weatheredTerrainRenderer,
 } from '../src/ui/BattlefieldArt.js';
+import { PixelCanvas } from './helpers/pixelCanvas.js';
 import { proceduralTerrainRenderer } from '../src/ui/proceduralTerrainRenderer.js';
 
 function makeTile(key = 'terrain_plain') {
@@ -245,6 +246,107 @@ describe('BattlefieldTerrainPainting', () => {
     expect(ground.texture.key).toBe('terrain_floor');
     expect(overlay.visible).toBe(true);
   });
+});
+
+describe('moving water and the settings', () => {
+  /** A painted 3x2 board with a few glinting pixels, and settings the pause menu can change. */
+  async function river(initial = {}) {
+    const listeners = new Set();
+    const values = { reduceMotion: false, effects: 'high', atmosphere: 'full', ...initial };
+    const settings = {
+      getReduceMotion: () => values.reduceMotion,
+      getEffectsQuality: () => values.effects,
+      getAtmosphere: () => values.atmosphere,
+      onChange: (fn) => (listeners.add(fn), () => listeners.delete(fn)),
+      set: (key, value) => {
+        values[key] = value;
+        for (const fn of [...listeners]) fn();
+      },
+      listeners,
+    };
+    const grid = { ...makeGrid(), gridToPixel: (c, r) => ({ x: c * 32 + 16, y: r * 32 + 16 }) };
+    const scene = makeScene(grid);
+    const timers = new Set();
+    scene.registry = { get: () => settings };
+    scene.time = {
+      now: 0,
+      addEvent: (event) => {
+        const timer = { event, remove: () => timers.delete(timer) };
+        timers.add(timer);
+        return timer;
+      },
+    };
+    const images = new Set();
+    scene.add = {
+      image: () => {
+        const image = { scene: {} };
+        for (const k of ['setOrigin', 'setDisplaySize', 'setDepth']) image[k] = () => image;
+        image.destroy = () => images.delete(image);
+        images.add(image);
+        return image;
+      },
+    };
+    const renderer = stubRenderer();
+    const anim = new Uint8Array(24);
+    anim[5] = anim[6] = 1;
+    const plain = () => new Uint8Array(24);
+    renderer.render = () => ({
+      canvas: { width: 144, height: 96, getContext: () => ({ clearRect() {}, drawImage() {} }) },
+      painted: () => true,
+      terrain: { state: { W: 6, H: 4, anim, mat: plain(), owner: plain(), idx: plain() } },
+    });
+    const painting = new BattlefieldTerrainPainting(scene, grid, renderer, { zoomable: true });
+    await painting.start().ready;
+    return { painting, settings, timers, images, scene };
+  }
+
+  function withCanvas(run) {
+    return async () => {
+      const saved = { document: globalThis.document, ImageData: globalThis.ImageData };
+      globalThis.document = { createElement: () => new PixelCanvas() };
+      globalThis.ImageData = class {
+        constructor(width, height) {
+          Object.assign(this, { width, height, data: new Uint8ClampedArray(width * height * 4) });
+        }
+      };
+      try {
+        await run();
+      } finally {
+        for (const [k, v] of Object.entries(saved))
+          if (v === undefined) delete globalThis[k];
+          else globalThis[k] = v;
+      }
+    };
+  }
+
+  it.each([
+    ['Reduce motion', 'reduceMotion', true, false],
+    ['Low effects', 'effects', 'low', 'high'],
+    ['Atmosphere off', 'atmosphere', 'off', 'full'],
+  ])('%s stills it in the middle of a battle, and it moves again after', (_name, key, on, off) =>
+    withCanvas(async () => {
+      const { painting, settings, timers, images, scene } = await river();
+      expect([timers.size, images.size]).toEqual([1, 1]);
+      settings.set(key, on);
+      expect([timers.size, images.size]).toEqual([0, 0]);
+      expect([...scene.textures.map.keys()]).toEqual([painting.key]);
+      settings.set(key, off);
+      settings.set(key, off); // a second change never starts a second one
+      expect([timers.size, images.size]).toEqual([1, 1]);
+      painting.destroy();
+      expect([timers.size, images.size, settings.listeners.size]).toEqual([0, 0, 0]);
+    })(),
+  );
+
+  it(
+    'starts when a battle that opened still is set moving',
+    withCanvas(async () => {
+      const { settings, timers } = await river({ reduceMotion: true });
+      expect(timers.size).toBe(0);
+      settings.set('reduceMotion', false);
+      expect(timers.size).toBe(1);
+    }),
+  );
 });
 
 describe('async (off-thread) renderers', () => {

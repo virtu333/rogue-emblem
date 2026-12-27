@@ -239,7 +239,7 @@ export async function startSceneLazyDetailed(scene, key, data = undefined, { rea
     openSceneVeilWhenReady(veil, manager, key);
     globalSceneStartCooldownUntil = Date.now() + GLOBAL_SCENE_START_COOLDOWN_MS;
     markAudioDiag(scene, 'transition_started', { targetScene: key });
-    clearStaleChunkFlag();
+    clearStaleChunkReload(key);
     scheduleRelease();
     return { status: TRANSITION_RESULTS.STARTED };
   } catch (err) {
@@ -249,9 +249,9 @@ export async function startSceneLazyDetailed(scene, key, data = undefined, { rea
       message: err?.message || String(err),
     });
     console.error('[SceneLoader] startSceneLazy failed:', key, err);
-    // Stale chunk recovery: reload the page once to get fresh chunk hashes.
+    // Stale chunk recovery: reload the page once per screen to get fresh chunk hashes.
     // Only in startSceneLazy (transition path), never in ensureSceneLoaded (preload path).
-    if (tryStaleChunkReload(err)) return { status: TRANSITION_RESULTS.FAILED };
+    if (tryStaleChunkReload(err, key)) return { status: TRANSITION_RESULTS.FAILED };
     return { status: TRANSITION_RESULTS.FAILED };
   } finally {
     if (!started) {
@@ -296,22 +296,30 @@ export function isLikelyStaleChunkError(err) {
   );
 }
 
+/** The scenes this tab has already reloaded the page for (each once, until it starts). */
+function reloadedScenes() {
+  const raw = globalThis.sessionStorage?.getItem(CHUNK_RELOAD_KEY) || '';
+  return raw.split(',').filter(Boolean);
+}
+
 /**
- * If this looks like a stale chunk error and we haven't already reloaded this session,
+ * If this looks like a stale chunk error and we haven't already reloaded for this scene,
  * reload the page once so fresh index.html pulls new chunk hashes.
  * Returns true if a reload was triggered (caller should bail out).
- * Allows at most 1 reload per session (sessionStorage resets on tab close).
+ * One reload per scene per tab: only that scene starting earns it another (another scene
+ * starting says nothing about this one, and the page passes through Title on every load, so
+ * forgetting it there reloaded the page on every try). sessionStorage resets on tab close.
  */
-export function tryStaleChunkReload(err) {
-  if (!isLikelyStaleChunkError(err)) return false;
+export function tryStaleChunkReload(err, key) {
+  if (!key || !isLikelyStaleChunkError(err)) return false;
   // Session-only play (storageGuard.js) keeps the run in memory: a reload would wipe it.
   if (globalThis.__emblemRogueSessionOnly === true) return false;
   try {
-    const count = parseInt(globalThis.sessionStorage?.getItem(CHUNK_RELOAD_KEY) || '0', 10);
-    if (count >= 1) return false; // Already reloaded once this session
+    const reloaded = reloadedScenes();
+    if (reloaded.includes(key)) return false; // Already reloaded once for it
     if (typeof globalThis.location?.reload !== 'function') return false;
     if (typeof globalThis.sessionStorage?.setItem !== 'function') return false;
-    globalThis.sessionStorage.setItem(CHUNK_RELOAD_KEY, String(count + 1));
+    globalThis.sessionStorage.setItem(CHUNK_RELOAD_KEY, [...reloaded, key].join(','));
     globalThis.location.reload();
     return true;
   } catch (_) {
@@ -320,9 +328,14 @@ export function tryStaleChunkReload(err) {
   }
 }
 
-function clearStaleChunkFlag() {
+/** `key` started: its code is fine, so a later deploy may earn it a reload again. */
+function clearStaleChunkReload(key) {
   try {
-    globalThis.sessionStorage?.removeItem(CHUNK_RELOAD_KEY);
+    const reloaded = reloadedScenes();
+    if (!reloaded.includes(key)) return;
+    const left = reloaded.filter((k) => k !== key);
+    if (left.length) globalThis.sessionStorage.setItem(CHUNK_RELOAD_KEY, left.join(','));
+    else globalThis.sessionStorage.removeItem(CHUNK_RELOAD_KEY);
   } catch (_) {}
 }
 

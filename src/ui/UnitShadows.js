@@ -4,7 +4,8 @@
 // unit that walks, fades, warps, hides in fog or dies is followed without any of those paths
 // knowing, as HpBarDressing does for the bars. A unit drawn above its place (a leaping weapon
 // art) says how high in `graphic._fxLift`: its shadow stays on the ground, thinner. Shadow
-// textures are planned by the pure unitShadowModel.js and cached per texture frame and facing.
+// textures are planned by the pure unitShadowModel.js, cached per texture frame and facing, and
+// freed when the battle ends.
 //
 // Presentation only: no game state, no RNG. A failure removes every shadow and leaves the
 // board as it was.
@@ -30,6 +31,7 @@ export class UnitShadows {
     this.scene = scene;
     this.shadows = new Map(); // unit -> Image
     this.signatures = new Map(); // unit -> what its shadow last showed
+    this.textureKeys = new Set(); // the textures this battle made
     this.failed = false;
     this._update = () => this.update();
     scene.events.on('postupdate', this._update);
@@ -62,6 +64,7 @@ export class UnitShadows {
     img.data.set(plan.data);
     out.putImageData(img, 0, 0);
     tex.refresh();
+    this.textureKeys.add(key);
     return key;
   }
 
@@ -134,6 +137,10 @@ export class UnitShadows {
   destroy() {
     this.scene?.events?.off?.('postupdate', this._update);
     this._clear();
+    // The texture manager is the game's, not the scene's: what stays there is never freed.
+    const textures = this.scene?.textures;
+    for (const key of this.textureKeys) if (textures?.exists?.(key)) textures.remove(key);
+    this.textureKeys.clear();
     this.scene = null;
   }
 }

@@ -529,45 +529,85 @@ export class NativeSaveMirror {
       // is never written. Overlapping writes (a lifecycle flush while the
       // previous write is still on the bridge) all go to the other buffer;
       // `slot` moves only once every write in flight has settled and the
-      // newest of them succeeded.
+      // newest of them succeeded. iOS runs plugin calls one at a time, but
+      // Android's Filesystem writes each on its own IO coroutine, so two writes
+      // of one file can finish in either order or mix: after an overlap the
+      // file is read back, and only the newest record moves `slot`.
       const target = entry.slot === a ? b : a;
-      const seq = entry.seq + 1;
-      entry.seq = seq;
-      entry.value = value;
-      entry.deletedSavedAt = deletedSavedAt;
-      entry.pending = (entry.pending || 0) + 1;
       this.records.set(key, entry);
-      const settle = (ok, error) => {
-        if (!ok) this.log('write_failed', { key, error: error?.message || String(error) });
-        if (seq === entry.seq) entry.ok = ok; // the newest write decides
-        entry.pending -= 1;
-        if (entry.pending > 0) return;
-        if (entry.ok) {
-          entry.slot = target;
-        } else {
-          // The target may be torn; `slot` still holds the last good record.
-          // Retry on the next flush, whatever the value is by then.
-          entry.value = UNWRITTEN;
-          this.dirty.add(key);
-        }
-      };
-      // Dispatch now: the bridge message leaves JS synchronously, so a page
-      // suspended right after a lifecycle flush cannot hold it back.
-      try {
-        writes.push(
-          Promise.resolve(
-            this.backend.write(target, encodeRecord({ key, seq, value, deletedSavedAt })),
-          ).then(
-            () => settle(true),
-            (error) => settle(false, error),
-          ),
-        );
-      } catch (error) {
-        settle(false, error);
-      }
+      writes.push(this.issueWrite(key, entry, target, value, deletedSavedAt));
     }
     this.writing = Promise.all([this.writing, ...writes]).then(() => undefined);
     return this.writing;
+  }
+
+  /** Send one record to `target`; resolves once its outcome is settled in `entry`. */
+  issueWrite(key, entry, target, value, deletedSavedAt) {
+    const seq = entry.seq + 1;
+    entry.seq = seq;
+    entry.value = value;
+    entry.deletedSavedAt = deletedSavedAt;
+    if (entry.pending > 0) entry.overlapped = true;
+    entry.pending = (entry.pending || 0) + 1;
+    const settle = (ok, error) => {
+      if (!ok) this.log('write_failed', { key, error: error?.message || String(error) });
+      if (seq === entry.seq) entry.ok = ok; // the newest write decides
+      entry.pending -= 1;
+      return entry.pending > 0 ? undefined : this.settleTarget(key, entry, target);
+    };
+    // Dispatch now: the bridge message leaves JS synchronously, so a page
+    // suspended right after a lifecycle flush cannot hold it back.
+    try {
+      return Promise.resolve(
+        this.backend.write(target, encodeRecord({ key, seq, value, deletedSavedAt })),
+      ).then(
+        () => settle(true),
+        (error) => settle(false, error),
+      );
+    } catch (error) {
+      return Promise.resolve(settle(false, error));
+    }
+  }
+
+  /** Nothing is in flight for the key: decide whether `target` is the good copy now. */
+  settleTarget(key, entry, target) {
+    if (entry.ok && entry.overlapped) return this.confirmOverlap(key, entry, target);
+    entry.overlapped = false;
+    if (entry.ok) {
+      entry.slot = target;
+    } else {
+      // The target may be torn; `slot` still holds the last good record.
+      // Retry on the next flush, whatever the value is by then.
+      entry.value = UNWRITTEN;
+      this.dirty.add(key);
+    }
+    return undefined;
+  }
+
+  /**
+   * Writes of one file overlapped and all have settled: `slot` moves to it only if it
+   * holds the newest record whole; otherwise that record is written again, alone. The
+   * check counts as in flight, so a write sent meanwhile is an overlap of its own.
+   */
+  async confirmOverlap(key, entry, target) {
+    const { seq } = entry;
+    entry.overlapped = false;
+    entry.pending += 1;
+    let record = null;
+    try {
+      record = decodeRecord(await this.backend.read(target));
+    } catch {
+      /* unreadable: written again below */
+    }
+    entry.pending -= 1;
+    if (entry.seq !== seq)
+      return entry.pending > 0 ? undefined : this.settleTarget(key, entry, target);
+    if (record?.key === key && record.seq === seq) {
+      entry.slot = target;
+      return undefined;
+    }
+    this.log('overlap_rewrite', { key });
+    return this.issueWrite(key, entry, target, entry.value, entry.deletedSavedAt);
   }
 
   /** A destructive caller needs acknowledgement, not a fire-and-forget flush. */

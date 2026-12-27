@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { isLikelyStaleChunkError, tryStaleChunkReload } from '../src/utils/sceneLoader.js';
+import {
+  isLikelyStaleChunkError,
+  resetTransitionLocks,
+  startSceneLazy,
+  tryStaleChunkReload,
+} from '../src/utils/sceneLoader.js';
 import { createFakeStorage } from './helpers/fakeStorage.js';
 
 describe('isLikelyStaleChunkError', () => {
@@ -98,16 +103,17 @@ describe('tryStaleChunkReload', () => {
   });
 
   it('returns false for non-stale-chunk errors', () => {
-    expect(tryStaleChunkReload(new Error('unrelated'))).toBe(false);
+    expect(tryStaleChunkReload(new Error('unrelated'), 'Battle')).toBe(false);
     expect(globalThis.location.reload).not.toHaveBeenCalled();
   });
 
-  it('triggers reload on first stale chunk error and stores count', () => {
+  it('triggers reload on first stale chunk error and remembers the scene', () => {
     const result = tryStaleChunkReload(
       new TypeError('Failed to fetch dynamically imported module'),
+      'Battle',
     );
     expect(result).toBe(true);
-    expect(globalThis.sessionStorage.setItem).toHaveBeenCalledWith('__er_chunk_reload', '1');
+    expect(globalThis.sessionStorage.setItem).toHaveBeenCalledWith('__er_chunk_reload', 'Battle');
     expect(globalThis.location.reload).toHaveBeenCalledTimes(1);
   });
 
@@ -116,6 +122,7 @@ describe('tryStaleChunkReload', () => {
     try {
       const result = tryStaleChunkReload(
         new TypeError('Failed to fetch dynamically imported module'),
+        'Battle',
       );
       expect(result).toBe(false);
       expect(globalThis.location.reload).not.toHaveBeenCalled();
@@ -125,10 +132,11 @@ describe('tryStaleChunkReload', () => {
   });
 
   it('does not reload if already reloaded once this session', () => {
-    mockStorage.setItem('__er_chunk_reload', '1');
+    mockStorage.setItem('__er_chunk_reload', 'Battle');
 
     const result = tryStaleChunkReload(
       new TypeError('Failed to fetch dynamically imported module'),
+      'Battle',
     );
     expect(result).toBe(false);
     expect(globalThis.location.reload).not.toHaveBeenCalled();
@@ -136,10 +144,10 @@ describe('tryStaleChunkReload', () => {
 
   it('does not reload on second stale error even after delay', () => {
     // First reload happened
-    mockStorage.setItem('__er_chunk_reload', '1');
+    mockStorage.setItem('__er_chunk_reload', 'Battle');
 
-    // Even with time passing, count-based guard prevents reload
-    const result = tryStaleChunkReload(new Error('Loading chunk 42 failed'));
+    // Even with time passing, the per-scene guard prevents reload
+    const result = tryStaleChunkReload(new Error('Loading chunk 42 failed'), 'Battle');
     expect(result).toBe(false);
     expect(globalThis.location.reload).not.toHaveBeenCalled();
   });
@@ -153,6 +161,7 @@ describe('tryStaleChunkReload', () => {
 
     const result = tryStaleChunkReload(
       new TypeError('Failed to fetch dynamically imported module'),
+      'Battle',
     );
     expect(result).toBe(false);
     expect(globalThis.sessionStorage.setItem).not.toHaveBeenCalled();
@@ -170,6 +179,7 @@ describe('tryStaleChunkReload', () => {
 
     const result = tryStaleChunkReload(
       new TypeError('Failed to fetch dynamically imported module'),
+      'Battle',
     );
     expect(result).toBe(false);
     expect(globalThis.location.reload).not.toHaveBeenCalled();
@@ -194,7 +204,50 @@ describe('tryStaleChunkReload', () => {
 
     const result = tryStaleChunkReload(
       new TypeError('Failed to fetch dynamically imported module'),
+      'Battle',
     );
     expect(result).toBe(false);
+  });
+
+  // Every page load goes through Title, so forgetting the reload when any scene starts
+  // reloaded the page again each time the player tried the screen that could not load.
+  it('reloads once for a screen that keeps failing, though Title starts each time', async () => {
+    vi.doMock('../src/scenes/SlotPickerScene.js', () => ({
+      get SlotPickerScene() {
+        throw new TypeError('Failed to fetch dynamically imported module');
+      },
+    }));
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const page = async (key) => {
+      resetTransitionLocks(); // a fresh page
+      const loaded = new Set(['Title', 'HomeBase']);
+      const scene = {
+        sys: { isActive: () => true, settings: { key: 'Boot' } },
+        events: { once: () => {} },
+        scene: { get: (k) => (loaded.has(k) ? {} : null), start: () => {}, add: () => {} },
+        game: { sound: { sounds: [] } },
+        tweens: { getTweens: () => [] },
+      };
+      return startSceneLazy(scene, key);
+    };
+    try {
+      for (let visit = 0; visit < 4; visit++) {
+        expect(await page('Title')).toBe(true);
+        expect(await page('SlotPicker')).toBe(false);
+      }
+      expect(globalThis.location.reload).toHaveBeenCalledTimes(1);
+      // Another screen's own failure still gets its one reload...
+      const stale = new TypeError('Failed to fetch dynamically imported module');
+      expect(tryStaleChunkReload(stale, 'HomeBase')).toBe(true);
+      expect(tryStaleChunkReload(stale, 'HomeBase')).toBe(false);
+      // ...and earns another once it has started (the next deploy).
+      expect(await page('HomeBase')).toBe(true);
+      expect(tryStaleChunkReload(stale, 'SlotPicker')).toBe(false);
+      expect(tryStaleChunkReload(stale, 'HomeBase')).toBe(true);
+    } finally {
+      vi.doUnmock('../src/scenes/SlotPickerScene.js');
+      error.mockRestore();
+      resetTransitionLocks();
+    }
   });
 });

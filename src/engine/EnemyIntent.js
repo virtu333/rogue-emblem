@@ -20,8 +20,11 @@
 // What the phase start decides that the board already tells is applied the AI's way: the
 // anti-turtle and enrage flags (the caller passes the next phase's: TurnPressure), the
 // garrison packs' wake rule (HoldActivation.wakeHolders on copies), the siege casters'
-// stances (settleArtilleryStances on copies), and a foe asleep for certain through the phase
-// start (no recovery roll can wake it) stays asleep; one that may wake is read awake.
+// stances (settleArtilleryStances on copies), and the conditions' countdown (the phase start's
+// processConditionRecovery on copies): a Root or Silence on its last turn is gone before the
+// foe decides, one with turns left still holds it. Its random recovery is never rolled. A foe
+// asleep for certain through the phase start (no recovery roll can wake it) stays asleep; one
+// that may wake is read awake.
 //
 // The AI writes to the units it decides for (a weapon swap, a guard post, a streak count):
 // every unit it may touch is a shallow copy, so the battle never changes.
@@ -34,9 +37,12 @@ import { wakeHolders } from './HoldActivation.js';
 import { settleArtilleryStances } from './SiegeArtillery.js';
 import { isThreatSourceVisible, positionsWithMoverAt } from './ThreatForecast.js';
 import { getTerrainCostReduction } from './SkillSystem.js';
+import { processConditionRecovery } from './StatusConditionSystem.js';
 import { STATUS_CONDITIONS } from '../utils/constants.js';
 
 const tileKey = (col, row) => `${col},${row}`;
+// A roll no recovery chance beats: only a finished countdown ends a condition here.
+const NO_RECOVERY_ROLL = () => 1;
 const alive = (u) => u && u.currentHP > 0 && !u._removing;
 
 /** Asleep through the next phase start for certain: no countdown end, no recovery roll. */
@@ -133,6 +139,9 @@ export function predictEnemyIntents({
     return copy;
   });
   const moved = positionsWithMoverAt(ctx.positions(), mover, col, row);
+  // The phase start's order: siege stances, then the conditions' countdown, then the AI.
+  settleArtilleryStances({ enemyUnits: all, turn: Number.isInteger(turn) ? turn : null });
+  processConditionRecovery(all, NO_RECOVERY_ROLL);
   const wakeCtx = { ...ctx, enemyUnits: all, positions: () => moved };
   wakeHolders({
     enemyUnits: all,
@@ -142,14 +151,14 @@ export function predictEnemyIntents({
     bossEnraged: view.bossEnraged,
     turn: Number.isInteger(turn) ? turn : null,
   });
-  settleArtilleryStances({ enemyUnits: all, turn: Number.isInteger(turn) ? turn : null });
 
   const visible = all.filter((u) => isThreatSourceVisible(ctx.grid, realOf.get(u)));
   const realTarget = (t) => (t ? realOf.get(t) || t : null);
 
   for (const enemy of visible) {
     const real = realOf.get(enemy);
-    if (staysAsleepNextPhase(enemy)) {
+    // Asked of the real unit: the copy's countdown has already run.
+    if (staysAsleepNextPhase(real)) {
       intents.set(real, { kind: 'none', target: null, reason: 'asleep' });
       continue;
     }

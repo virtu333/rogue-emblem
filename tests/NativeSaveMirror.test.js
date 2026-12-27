@@ -745,6 +745,83 @@ describe('data-loss regressions', () => {
     expect(evicted.getItem(runKey)).toBe(run(1));
   });
 
+  // Android's Filesystem writes each call on its own coroutine: of two writes of one file,
+  // the older can land last though both report success.
+  it('an older overlapping write that lands last never becomes the good copy', async () => {
+    const storage = new FakeStorage();
+    const backend = deferredBackend();
+    const { mirror } = await launch(storage, backend);
+    const restore = mirror.hookStorage(FakeStorage.prototype, storage);
+    const land = async (index) => {
+      const [w] = backend.inflight.splice(index, 1);
+      backend.files.set(w.name, w.text);
+      w.resolve();
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+    };
+    const onDisk = () => collectRecords(Object.fromEntries(backend.files)).records.get(runKey);
+    try {
+      storage.setItem(runKey, run(1));
+      mirror.flush();
+      await land(0);
+      await mirror.writing;
+      storage.setItem(runKey, run(2));
+      mirror.flush();
+      storage.setItem(runKey, run(3));
+      const flushed = mirror.flush();
+      await land(1); // v3 lands...
+      await land(0); // ...then v2 over it
+      expect(onDisk().value).toBe(run(2));
+      // The mirror noticed: v3 is written once more, alone, and only then is it done.
+      expect(backend.inflight).toHaveLength(1);
+      await land(0);
+      await flushed;
+      expect(onDisk().value).toBe(run(3));
+      // The next save goes to the other file, so a torn write still leaves v3.
+      storage.setItem(runKey, run(4));
+      mirror.flush();
+      backend.settle('killed');
+      expect(onDisk().value).toBe(run(3));
+    } finally {
+      restore();
+    }
+  });
+
+  it('a save made while an overlap is being checked is checked in its turn', async () => {
+    const storage = new FakeStorage();
+    const backend = deferredBackend();
+    const { mirror } = await launch(storage, backend);
+    const restore = mirror.hookStorage(FakeStorage.prototype, storage);
+    const reads = [];
+    try {
+      for (const v of [1, 2]) {
+        storage.setItem(runKey, run(v));
+        mirror.flush();
+      }
+      const read = backend.read;
+      backend.read = (name) => new Promise((resolve) => reads.push(() => resolve(read(name))));
+      backend.settle('ok');
+      backend.settle('ok');
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+      expect(reads).toHaveLength(1);
+      storage.setItem(runKey, run(3));
+      mirror.flush();
+      backend.settle('fail'); // this one is torn while the check is still out
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+      reads.shift()();
+      await mirror.writing;
+      expect(reads).toHaveLength(0);
+      // v3 never reached disk, and the mirror knows it: the next flush writes it again.
+      const again = mirror.flush();
+      expect(backend.inflight).toHaveLength(1);
+      backend.settle('ok');
+      await again;
+      const { records } = collectRecords(Object.fromEntries(backend.files));
+      expect(records.get(runKey).value).toBe(run(3));
+    } finally {
+      restore();
+    }
+  });
+
   it('a folder that exists but cannot be listed fails the read-back instead of reading as empty', async () => {
     const calls = [];
     const broken = {

@@ -427,6 +427,42 @@ describe('EnemyIntent: foes that will not move', () => {
     expect(predict(grid, world, knight, 4, 0).get(sleeper)?.kind).toBe('attack');
   });
 
+  it('a Root on its last turn is gone before the foe decides; one with turns left holds it', () => {
+    const grid = makeGrid(plainLayout(8, 1));
+    const rooted = unit('enemy', 6, 0, { name: 'Rooted' });
+    const knight = unit('player', 0, 0, { name: 'Knight' });
+    const world = { enemies: [rooted], players: [knight], npcs: [] };
+    rooted._conditions = [{ id: 'root', turnsRemaining: 1, recoveryChance: 0 }];
+    // The countdown runs as the enemy phase starts: it walks over and strikes.
+    expect(predict(grid, world, knight, 3, 0).get(rooted)).toMatchObject({
+      kind: 'attack',
+      target: knight,
+    });
+    expect(rooted._conditions).toEqual([{ id: 'root', turnsRemaining: 1, recoveryChance: 0 }]);
+    rooted._conditions = [{ id: 'root', turnsRemaining: 2, recoveryChance: 0 }];
+    expect(predict(grid, world, knight, 3, 0).get(rooted)?.kind).toBe('none');
+    // A recovery that might happen is not promised, and nothing is rolled for it.
+    const roll = vi.spyOn(Math, 'random');
+    rooted._conditions = [{ id: 'root', turnsRemaining: 2, recoveryChance: 0.9 }];
+    expect(predict(grid, world, knight, 3, 0).get(rooted)?.kind).toBe('none');
+    expect(roll).not.toHaveBeenCalled();
+    roll.mockRestore();
+  });
+
+  it('a Silence on its last turn no longer stops a staff', () => {
+    const grid = makeGrid(plainLayout(8, 1));
+    const staff = structuredClone(gameData.weapons.find((w) => w.statusEffect === 'sleep'));
+    const caster = unit('enemy', 6, 0, { name: 'Caster', statusStaff: staff, stats: { MAG: 20 } });
+    const knight = unit('player', 0, 0, { name: 'Knight' });
+    const world = { enemies: [caster], players: [knight], npcs: [] };
+    const kind = (turnsRemaining) => {
+      caster._conditions = [{ id: 'silence', turnsRemaining, recoveryChance: 0 }];
+      return predict(grid, world, knight, 3, 0).get(caster)?.kind;
+    };
+    expect(kind(2)).not.toBe('status');
+    expect(kind(1)).toBe('status');
+  });
+
   it("a holding pack stays put until the mover steps into a member's reach", () => {
     const grid = makeGrid(plainLayout(12, 3));
     const holders = [
