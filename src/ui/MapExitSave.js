@@ -1,6 +1,7 @@
 // Leaving the route map for the title when the save that should keep it was refused: the
 // battle's rule (SaveRetryController's exit), so nothing is lost without the player's word.
 import { SAVE_SUPERSEDED } from '../engine/RunSaveOwnership.js';
+import { reportAsyncError } from '../utils/errorReporter.js';
 import { MenuSurface, element, button } from './MenuSurface.js';
 import { SAVE_RETRY_COPY } from './SaveRetryController.js';
 
@@ -17,11 +18,21 @@ export const MAP_EXIT_COPY = Object.freeze({
  */
 export async function mayLeaveMap(scene, save) {
   for (let tries = 0; ; tries++) {
-    const result = save();
+    const result = attempt(save);
     if (result?.ok || result?.reason === 'missing_slot') return true;
     if (result?.reason === SAVE_SUPERSEDED) return false;
     const choice = await askToLeave(scene, result?.reason, tries);
     if (choice !== 'retry') return choice === 'exit';
+  }
+}
+
+/** A save that throws before it reaches storage is as unsaved as a refused one. */
+function attempt(save) {
+  try {
+    return save();
+  } catch (err) {
+    reportAsyncError('NodeMap-exit-save', err);
+    return { ok: false, reason: 'write_error' };
   }
 }
 

@@ -68,6 +68,31 @@ test('Save & Return asks before leaving when the save is refused', async ({ page
   expect(await savedGold()).toBe(777);
 });
 
+test('Save & Return saves on Retry when preparing the save threw an error', async ({ page }) => {
+  await openSavedMap(page);
+  await page.evaluate(() => {
+    const s = window.__emblemRogueGame.scene.getScene('NodeMap');
+    s.runManager.gold = 100;
+    s.persistRunSave();
+    s.runManager.gold = 777;
+    s.runManager.toJSON = () => {
+      throw new Error('Injected serialization failure');
+    };
+    s.showPauseMenu();
+  });
+  await page.getByRole('button', { name: 'Save & Return to Title' }).click();
+  const retry = page.getByRole('button', { name: 'Retry', exact: true });
+  await expect(retry).toBeVisible();
+  await page.evaluate(() => {
+    delete window.__emblemRogueGame.scene.getScene('NodeMap').runManager.toJSON;
+  });
+  await retry.click();
+  await waitForScene(page, 'Title');
+  expect(
+    await page.evaluate(() => JSON.parse(localStorage.getItem('emblem_rogue_slot_1_run')).gold),
+  ).toBe(777);
+});
+
 test('resuming a run closed right after the final boss plays its ending', async ({ page }) => {
   await openSavedMap(page);
   await page.evaluate(() => {

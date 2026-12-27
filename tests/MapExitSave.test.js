@@ -72,6 +72,20 @@ describe('leaving the route map', () => {
     expect(dialog()).toBeFalsy();
   });
 
+  it('treats a save that throws as refused: Retry saves again before leaving', async () => {
+    const save = vi.fn(() => ({ ok: true }));
+    save.mockImplementationOnce(() => {
+      throw new Error('could not prepare the save');
+    });
+    const left = mayLeaveMap(menuScene(), save);
+    left.catch(() => {});
+    await settle();
+    expect(dialog()?.textContent).toContain('refused the save');
+    press(dialog(), 'Retry');
+    expect(await left).toBe(true);
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+
   it('goes with the scene, and then never leaves by itself', async () => {
     const scene = menuScene();
     const left = mayLeaveMap(scene, () => quota);
