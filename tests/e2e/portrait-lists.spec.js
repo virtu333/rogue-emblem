@@ -22,6 +22,7 @@ import {
   openRosterUnit,
   closeRoster,
 } from './helpers.js';
+import { clippedText } from './portraitHelpers.js';
 import { phoneSizes } from './sizes.js';
 
 // A phone: touch, coarse pointer, mobile layout. Each group sets its own viewport.
@@ -348,23 +349,29 @@ for (const viewport of phoneSizes(PORTRAIT_VIEWPORTS)) {
     test('home base: stacked lords over a detail with Begin Run in reach', async ({ page }) => {
       await openHome(page);
       await expectNoSidewaysScroll(page, '.mh-screen');
-      await expectTabsOnOneLineAndVisible(page, '.mh-screen .mu-tabs button', 5);
+      await expectTabsOnOneLineAndVisible(page, '.mh-screen .mu-tabs button', 3);
       await expectStacked(page, '.mh-screen .mu-list', '.mh-screen .mu-detail');
-      // A new save shows Edric and Sera, and a line saying more lords come.
+      // A new save shows Edric and Sera side by side, whole, and a line saying more lords come.
+      const pair = page.locator('.mh-role');
+      await expect(pair).toHaveCount(2);
+      expect(await pair.evaluateAll((cards) => new Set(cards.map((c) => c.offsetTop)).size)).toBe(
+        1,
+      );
+      expect(await clippedText(page, '.mh-pair')).toEqual([]);
       const lords = page.locator('.mh-lord');
-      await expect(lords).toHaveCount(2);
+      await expect(lords).toHaveCount(0);
       await expect(page.locator('.mh-more-lords')).toBeVisible();
-      // The whole court (7 lords, all met) sits two to a row; any card the list
+      // The rest of the court (all met; none can lead yet) sits two to a row; any card the list
       // scrolls to is whole, and scrolling the list never pushes Begin Run off screen.
       await page.evaluate(() => {
         const s = window.__emblemRogueGame.scene.getScene('HomeBase');
         s.meta.recordLordsMet(s.gameData.lords.map((l) => l.name));
         s.mobileHome.render();
       });
-      await expect(lords).toHaveCount(7);
+      await expect(lords).toHaveCount(5);
       await expect(page.locator('.mh-more-lords')).toHaveCount(0);
       expect(await lords.evaluateAll((cards) => new Set(cards.map((c) => c.offsetTop)).size)).toBe(
-        4,
+        3,
       );
       for (const card of await lords.all()) {
         await card.scrollIntoViewIfNeeded();
@@ -702,7 +709,7 @@ const KEY_BOXES = {
     '.mu-tabs button',
     '.mu-list',
     '.mu-detail',
-    '.mh-lord',
+    '.mh-role',
     '.mu-buy',
   ],
   upgrades: ['.mu-header', '.mu-currency', '.mu-tabs button', '.mu-list', '.mu-detail', '.mu-buy'],

@@ -235,9 +235,9 @@ export class ChurchMenu {
     if (!ruins) this.renderKindle(body, run);
     const reviveBlock = (u) =>
       ruins ? ruinsReviveBlock(run, nodeId, u) : churchReviveBlock(run, u, nodeId);
-    body.append(serviceHeading('Revive fallen ally'));
-    if (!run.fallenUnits.length) body.append(el('p', 'No fallen allies.', 'svc-note'));
-    else if (ruins)
+    // A service with nobody to serve leaves no section: what can be done stays in view.
+    if (run.fallenUnits.length) body.append(serviceHeading('Revive fallen ally'));
+    if (ruins && run.fallenUnits.length)
       body.append(
         el(
           'p',
@@ -247,7 +247,7 @@ export class ChurchMenu {
           'svc-note ruins-revive-rule',
         ),
       );
-    else {
+    else if (run.fallenUnits.length) {
       const left = churchRevivesLeft(run, nodeId);
       body.append(
         el(
@@ -319,12 +319,8 @@ export class ChurchMenu {
           'svc-vow church-vow-line',
         ),
       );
-      body.append(serviceHeading(churchPromoteHeading(run)));
       const eligible = run.roster.filter(canPromote);
-      if (!eligible.length)
-        body.append(
-          el('p', 'No units eligible yet. Base classes can promote from level 10.', 'svc-note'),
-        );
+      if (eligible.length) body.append(serviceHeading(churchPromoteHeading(run)));
       for (const unit of eligible) {
         const reason = churchPromotionBlock(run, unit, nodeId, this.scene.gameData);
         const level = getDisplayLevel(unit);

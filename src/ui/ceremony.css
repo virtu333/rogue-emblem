@@ -425,6 +425,36 @@
     0 2px 0 var(--ce-ink-0);
 }
 
+/* A small tooltip while a band is up (ceremonyTip.js), in the info previews' own look
+   (.re-info-tip): under what it explains, else under the band. */
+.ce-tip {
+  width: max-content;
+  text-wrap: balance;
+}
+.ce-tip.has-anchor::before {
+  content: '';
+  position: absolute;
+  left: var(--ce-tip-arrow);
+  top: -5px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  background: inherit;
+  border: solid var(--re-gilt);
+  border-width: 1px 0 0 1px;
+  transform: rotate(45deg);
+}
+:where(html:not(.re-still)) .ce-tip {
+  animation: ce-fade 220ms 320ms ease-out both;
+}
+/* The count it points at lights up with it. */
+#game-wrapper:has(> .ce-tip.has-anchor:not(.is-leaving)) .mb-uses {
+  color: var(--re-accent-text);
+}
+.ce-tip.is-leaving {
+  visibility: hidden;
+}
+
 /* ─────────────────────────────────────────────── Lord falls (decision) */
 /* The fatal decision is a MenuSurface modal; these classes restage it as a
    FALLEN band with Sera's offer beneath, over the map frame. The rail stays

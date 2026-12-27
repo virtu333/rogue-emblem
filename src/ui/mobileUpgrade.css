@@ -471,6 +471,19 @@ html.mobile-preview .mu-screen {
   }
 }
 
+/* Lords and Skills: the starting pair stands over the list, out of its scroll. */
+.mh-screen .mu-split:has(> .mh-pair) {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.mh-screen .mu-split:has(> .mh-pair) > .mu-detail {
+  grid-area: 1 / 2 / 3 / 3;
+}
+.mh-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  min-width: 0;
+}
 .mh-lord {
   display: grid;
   grid-template-columns: 56px 1fr;
@@ -479,6 +492,37 @@ html.mobile-preview .mu-screen {
   width: 100%;
   margin-bottom: 6px;
   min-height: 74px;
+}
+.mh-role {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 0 8px;
+  min-width: 0;
+  min-height: 58px;
+  text-align: left;
+}
+.mh-role .mh-portrait {
+  grid-row: span 2;
+  width: 40px;
+  height: 40px;
+}
+/* Narrow sideways phones: "Commander" keeps its whole word. */
+@media (max-width: 680px) and (orientation: landscape) {
+  .mh-screen .mh-role {
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 0 6px;
+    padding-inline: 6px;
+  }
+  .mh-role .mh-portrait {
+    width: 30px;
+    height: 30px;
+  }
+}
+.mh-role :is(strong, span) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .mh-portrait {
   width: 48px;
@@ -499,7 +543,8 @@ html.mobile-preview .mu-screen {
 .mh-camp {
   display: none;
 }
-.mh-lord span {
+.mh-lord span,
+.mh-role span {
   font-size: 12px;
   color: var(--re-muted);
 }
@@ -773,22 +818,19 @@ html.mobile-preview .mu-screen {
     margin-right: 8px;
   }
 
-  /* Home base: loadout tabs on one row (two, or three with NG+), the lord pair on the
-     next. Six columns: two tabs span three each, three tabs two each. */
+  /* Home base: the pages share one row (three, four with NG+), the starting pair under it. */
   html.portrait-ui .mh-screen .mu-tabs {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
   }
-  html.portrait-ui .mh-screen .mu-tabs > button {
-    grid-column: span 3;
+  html.portrait-ui .mh-screen .mu-split:has(> .mh-pair) {
+    grid-template-rows: auto minmax(0, 1fr) auto;
   }
-  html.portrait-ui
-    .mh-screen
-    .mu-tabs:has(> [data-focus='ngplus'])
-    > :is([data-focus='lords'], [data-focus='skills'], [data-focus='ngplus']) {
-    grid-column: span 2;
+  html.portrait-ui .mh-screen .mu-split:has(> .mh-pair) > .mu-detail {
+    grid-area: auto;
   }
   /* Lords: two compact cards per row, so the whole court shows above the detail. */
-  html.portrait-ui .mh-screen .mu-list:has(.mh-lord) {
+  html.portrait-ui .mh-screen .mu-list:has(:is(.mh-lord, .mh-camp)) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-content: start;

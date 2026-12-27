@@ -8,6 +8,7 @@ vi.mock('../src/ui/serviceSave.js', () => ({ saveServiceRun: vi.fn(() => '') }))
 
 import { installFakeDom } from './helpers/fakeDom.js';
 import { _resetInputFocus } from '../src/utils/inputFocus.js';
+import { createLordUnit } from '../src/engine/UnitManager.js';
 import { ChurchMenu } from '../src/ui/ChurchMenu.js';
 import { guidanceText } from '../src/engine/Guidance.js';
 import { PROLOGUE_SERVICE_LINES } from '../src/data/prologueContent.js';
@@ -15,19 +16,28 @@ import { loadGameData } from './testData.js';
 
 const gameData = loadGameData();
 
-function church({ mode = 'standard', guidance = 'full', ruins = false, seen = new Set() } = {}) {
+function church({
+  mode = 'standard',
+  guidance = 'full',
+  ruins = false,
+  seen = new Set(),
+  roster = [],
+  fallenUnits = [],
+  ruinsPath = null,
+} = {}) {
   const hints = { hasSeen: (id) => seen.has(id), markSeen: vi.fn((id) => seen.add(id)) };
   const settings = { getHints: () => true, getGuidance: () => guidance };
   const run = {
     mode,
-    roster: [],
-    fallenUnits: [],
+    roster,
+    fallenUnits,
     gold: 1000,
     currentAct: 'act1',
     getDifficultyModifier: (_k, d) => d,
     getChurchPromotionCount: () => 0,
     getRuinsChoice: () => null,
     ruinsChoices: {},
+    ruinsChoiceByNodeId: ruinsPath ? { 'church-1': ruinsPath } : {},
   };
   const scene = {
     gameData,
@@ -50,6 +60,32 @@ afterEach(() => {
   vi.unstubAllGlobals();
   _resetInputFocus();
   vi.clearAllMocks();
+});
+
+describe('a church lists only the services someone here can use', () => {
+  const edric = (level) => {
+    const lord = gameData.lords.find((l) => l.name === 'Edric');
+    const cls = gameData.classes.find((c) => c.name === lord.class);
+    return { ...createLordUnit(lord, cls, gameData.weapons), level };
+  };
+  const headings = ({ menu }) =>
+    menu.surface.root.querySelectorAll('.svc-sec').map((h) => h.textContent);
+
+  it('nobody fallen, nobody ready to promote: neither section, and the vow comes first', () => {
+    const quiet = headings(church({ roster: [edric(3)] }));
+    expect(quiet.slice(0, 2)).toEqual(['Services', 'Your vow here']);
+    expect(quiet.join()).not.toMatch(/Revive|Promot/);
+    expect(headings(church({ ruins: true, ruinsPath: 'rest' }))).toEqual(['Services']);
+  });
+
+  it('each section is there once it has someone in it', () => {
+    const busy = headings(church({ roster: [edric(10)], fallenUnits: [edric(4)] }));
+    expect(busy.slice(0, 2)).toEqual(['Services', 'Revive fallen ally']);
+    expect(busy.join()).toMatch(/Promot/);
+    expect(headings(church({ ruins: true, ruinsPath: 'rest', fallenUnits: [edric(4)] }))).toContain(
+      'Revive fallen ally',
+    );
+  });
 });
 
 describe('guide_first_church', () => {

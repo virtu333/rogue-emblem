@@ -151,10 +151,10 @@ function el(tag, className, text) {
  * "×3" after a stoned boss's HP line: the health bars it has left (engine/RevivalStones.js).
  * Nothing for a unit with one bar left or none to begin with.
  */
-/** " (12/20)": the equipped weapon's uses left this battle, when it has a count. */
-function usesSuffix(unit) {
+/** "(12/20)": the equipped weapon's uses left this battle, or null when it has no count. */
+function usesCount(unit) {
   const short = weaponUsesShort(unit?.weapon, unit);
-  return short ? ` (${short})` : '';
+  return short ? el('span', 'mb-uses', `(${short})`) : null;
 }
 
 /**
@@ -583,6 +583,9 @@ export class MobileBattleHUD {
     // Shown only while the forecast has more to read than fits.
     this.forecastScroll?.destroy();
     this.forecastScroll = hideWhileFits(sides, scrollControls);
+    // The prologue's first battle opens on HP, damage and Hit (mobileBattle.css `is-basic`).
+    if (this.scene._prologue?.basicForecast?.())
+      sides.append(this.moreNumbersButton(panel, () => this.forecastScroll?.update?.()));
     const forecastNote = el('ul', 'mb-detail mb-reading');
     for (const point of forecastReadingPoints(config.forecast))
       forecastNote.append(el('li', '', point));
@@ -713,6 +716,28 @@ export class MobileBattleHUD {
     if (!modal.hidden) footer.querySelector('button')?.focus({ preventScroll: true });
   }
 
+  /**
+   * "More numbers": the sheet's `is-basic` class hides everything a first attack can be
+   * judged without; the button shows it, and stays as the player left it for the battle.
+   * A button, not a <details>: arrows, Tab and the pad walk the sheet's buttons.
+   */
+  moreNumbersButton(panel, onToggle) {
+    const button = this.button('', () => {
+      this.moreNumbers = !this.moreNumbers;
+      apply();
+      onToggle();
+    });
+    button.className = 'mb-more-numbers';
+    button.dataset.forecastRole = 'more';
+    const apply = () => {
+      panel.classList.toggle('is-basic', !this.moreNumbers);
+      button.setAttribute('aria-expanded', String(Boolean(this.moreNumbers)));
+      button.textContent = this.moreNumbers ? 'Fewer numbers' : 'More numbers';
+    };
+    apply();
+    return button;
+  }
+
   forecastSide(unit, opponent, info, attacking, config) {
     // The attacker fights with the planned weapon, which is not equipped until confirm.
     const weapon = attacking ? forecastWeapon(config) : unit.weapon;
@@ -806,7 +831,7 @@ export class MobileBattleHUD {
       equipped: config.equippedWeapon,
       unit: config.attacker,
     }).filter((n) => !n.startsWith('If all hits land:') && n !== usesNote))
-      side.append(el('p', 'mb-notice', note));
+      side.append(el('p', `mb-notice${note === info.lessonNote ? ' mb-lesson' : ''}`, note));
     if (
       weapon &&
       (attacking || info.canCounter) &&
@@ -1163,13 +1188,11 @@ export class MobileBattleHUD {
     const focus = isUnitMenuState(state) && unit ? unit : s._mobileTerrainFocus || unit;
     if (unit) {
       this.summary.append(el('h2', '', unit.name));
-      this.summary.append(
-        el(
-          'div',
-          'mb-detail',
-          `${unit.className} · ${unit.weapon?.name || 'Unarmed'}${usesSuffix(unit)}`,
-        ),
-      );
+      const kit = `${unit.className} · ${unit.weapon?.name || 'Unarmed'}`;
+      const kitLine = el('div', 'mb-detail', kit);
+      const uses = usesCount(unit);
+      if (uses) kitLine.append(' ', uses);
+      this.summary.append(kitLine);
       const hpLine = el('span', 'mb-hp', `${unit.currentHP}/${unit.stats.HP} HP`);
       hpLine.style.color = hpTextColor(unit.currentHP / Math.max(1, unit.stats.HP));
       appendHealthBarsBadge(hpLine, unit);

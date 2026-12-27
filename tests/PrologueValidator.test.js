@@ -231,9 +231,16 @@ describe('validatePrologueConfig', () => {
       );
     });
 
+    it('basicForecast is a flag', () => {
+      expect(shipped('p1_banner_at_dawn').basicForecast).toBe(true);
+      expect(errorsAfter((p) => (p1(p).basicForecast = 'yes'))).toEqual([
+        `${P1}.basicForecast must be true or false`,
+      ]);
+    });
+
     it('a unit is on the side its trigger is raised for', () => {
-      const tri = at(shipped('p1_banner_at_dawn'), 'p1_triangle');
-      expect(errorsAfter((p) => (beatOf(p1(p), 'p1_triangle').target = 'Edric'))).toEqual([
+      const tri = at(shipped('p1_banner_at_dawn'), 'p1_first_forecast');
+      expect(errorsAfter((p) => (beatOf(p1(p), 'p1_first_forecast').target = 'Edric'))).toEqual([
         `${P1}.${tri}.target "Edric" is not an enemy of this chapter`,
       ]);
       expect(errorsAfter((p) => (p1(p).beats[1].unit = 'a'))).toEqual([
