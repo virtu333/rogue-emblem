@@ -1,8 +1,11 @@
-// A run whose app closed between the final boss's saved win and the run's end still gets its
-// ending when it is resumed.
+// The two ways off the route map that must never fail quietly: Save & Return to Title when
+// the device refuses the save, and the ending of a run whose app closed between the final
+// boss's saved win and the run's end.
 import { test, expect } from '@playwright/test';
 import { quietSettings } from './portraitHelpers.js';
 import { waitForGame, waitForScene } from './helpers.js';
+
+const activeScene = (page) => page.evaluate(() => window.__sceneState?.activeScene);
 
 /** A route map whose run is kept in slot 1, as a played one is. */
 async function openSavedMap(page) {
@@ -25,6 +28,45 @@ async function openSavedMap(page) {
     setActiveSlot(1);
   });
 }
+
+test('Save & Return asks before leaving when the save is refused', async ({ page }) => {
+  await openSavedMap(page);
+  await page.evaluate(() => {
+    const s = window.__emblemRogueGame.scene.getScene('NodeMap');
+    s.runManager.gold = 100;
+    s.persistRunSave();
+    const write = Storage.prototype.setItem;
+    window.__refuse = true;
+    Storage.prototype.setItem = function (key, value) {
+      if (window.__refuse && /^emblem_rogue_slot_\d+_run/.test(key))
+        throw new DOMException('Injected quota', 'QuotaExceededError');
+      return write.call(this, key, value);
+    };
+    s.runManager.gold = 777;
+  });
+  const savedGold = () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem('emblem_rogue_slot_1_run')).gold);
+  const saveAndReturn = async () => {
+    await page.evaluate(() => window.__emblemRogueGame.scene.getScene('NodeMap').showPauseMenu());
+    await page.getByRole('button', { name: 'Save & Return to Title' }).click();
+  };
+  const question = page.locator('[data-map-exit="unsaved"]');
+
+  await saveAndReturn();
+  await expect(question).toBeVisible();
+  await question.getByRole('button', { name: 'Stay' }).click();
+  await expect(question).toHaveCount(0);
+  expect(await activeScene(page)).toBe('NodeMap');
+  expect(await savedGold()).toBe(100);
+
+  // The map still works: the menu opens again, and the save that lands lets it go.
+  await saveAndReturn();
+  await expect(question).toBeVisible();
+  await page.evaluate(() => (window.__refuse = false));
+  await question.getByRole('button', { name: 'Retry' }).click();
+  await waitForScene(page, 'Title');
+  expect(await savedGold()).toBe(777);
+});
 
 test('resuming a run closed right after the final boss plays its ending', async ({ page }) => {
   await openSavedMap(page);
