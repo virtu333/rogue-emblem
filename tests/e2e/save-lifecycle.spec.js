@@ -299,7 +299,7 @@ const FAKE_NATIVE = () => {
         return Promise.resolve();
       }
       if (method === 'readFile')
-        return options.path in files
+        return options.path in files && sessionStorage.getItem('__backupUnreadable') !== '1'
           ? Promise.resolve({ data: files[options.path] })
           : Promise.reject(new Error('File does not exist.'));
       if (method === 'writeFile') {
@@ -356,6 +356,40 @@ test('iOS: saves mirrored to native storage come back after WebKit storage is ev
     sentinel: localStorage.getItem('emblem_rogue_storage_sentinel') !== null,
   }));
   expect(restored).toEqual({ gold, sentinel: true });
+  expect(errors).toEqual([]);
+});
+
+test('iOS: a backup that cannot be read is asked about before the title, and Try again restores it', async ({
+  page,
+}) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.addInitScript(FAKE_NATIVE);
+  await openRouteMap(page);
+  const gold = await page.evaluate(
+    () => window.__emblemRogueGame.scene.getScene('NodeMap').runManager.gold,
+  );
+  await page.evaluate(() => window.__fakeCapFire('App', 'pause'));
+  await expect
+    .poll(() => page.evaluate(() => sessionStorage.getItem('__fakeNativeFs') || ''))
+    .toContain('emblem_rogue_slot_1_run');
+  // iOS clears the web view's storage, and at the next launch the files can't be read.
+  await page.evaluate(() => {
+    sessionStorage.setItem('__evictOnLoad', '1');
+    sessionStorage.setItem('__backupUnreadable', '1');
+    history.replaceState(null, '', '/');
+  });
+  await page.reload();
+  const question = page.getByRole('dialog', { name: 'Save backup not read' });
+  await expect(question).toBeVisible();
+  await page.screenshot({ path: 'test-results/backup-not-read.png' });
+  expect(await page.evaluate(() => Boolean(window.__emblemRogueGame))).toBe(false);
+  await question.getByRole('button', { name: 'Try again', exact: true }).tap();
+  await expect(question).toContainText('Still not readable');
+  await page.evaluate(() => sessionStorage.removeItem('__backupUnreadable'));
+  await question.getByRole('button', { name: 'Try again', exact: true }).tap();
+  await waitForScene(page, 'Title');
+  expect((await savedRun(page)).gold).toBe(gold);
   expect(errors).toEqual([]);
 });
 
