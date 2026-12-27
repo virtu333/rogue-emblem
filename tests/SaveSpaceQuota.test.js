@@ -154,6 +154,15 @@ describe('a save that hits the quota makes room in the other slots', () => {
       expect(storage.map).toEqual(before);
     },
   );
+  it('leaves a run only a newer client can open exactly as stored', () => {
+    const { saved } = suspendedBattleSave();
+    const storage = new QuotaStorage(10_000_000);
+    storage.setItem(getMetaKey(2), '{}');
+    const raw = JSON.stringify({ ...saved, requiresCapabilities: ['from_the_future'] });
+    storage.setItem(getRunKey(2), raw);
+    for (const level of [1, 2, 3]) expect(shedOtherSlotsHistory(1, level, storage)).toBe(false);
+    expect(storage.getItem(getRunKey(2))).toBe(raw);
+  });
   it('saveRun succeeds by shedding another slot’s history; that battle still resumes', () => {
     const { saved, gameData } = suspendedBattleSave();
     const other = JSON.stringify(saved);

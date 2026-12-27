@@ -13,7 +13,8 @@
 //     takes its Canto step: AIController._cantoStep's plan, applied to the copied board
 //     before the next foe decides, as a foe vacating a chokepoint opens it for the next;
 //     a wall it breaks is cleared on a copy of the map for the foes after it, never on the
-//     battle's own grid);
+//     battle's own grid). A heal always lands, so it is applied to the copy, and the foes
+//     after the healer read the new HP;
 //   - foes the fog hides: never evaluated, and never a blocker (they would give themselves
 //     away), the Danger overlay's rule (ThreatForecast);
 //   - whatever the phase start adds (reinforcements, a raise, a caravan step).
@@ -190,6 +191,10 @@ export function predictEnemyIntents({
     if (decision.healTarget) {
       kind = 'heal';
       target = decision.healTarget;
+      // The healed foe weighs its own blow with its HP back (a counter it can now survive).
+      // Written on the copy alone: setUnitHP and the staff's use would reach shared objects.
+      const healed = view.healOutcome(enemy, target, decision.healStaff);
+      if (healed) target.currentHP = healed.targetHPAfter;
     } else if (decision.statusStaffTarget) {
       kind = 'status';
       target = decision.statusStaffTarget;

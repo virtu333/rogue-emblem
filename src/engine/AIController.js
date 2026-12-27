@@ -1513,7 +1513,8 @@ export class AIController {
     return false;
   }
 
-  applyHealDecision(healer, target, staff) {
+  /** What a heal decision would do on the board as it stands (null: nothing). No mutation. */
+  healOutcome(healer, target, staff) {
     if (
       !staff ||
       !healer.inventory?.includes(staff) ||
@@ -1533,7 +1534,12 @@ export class AIController {
     const distance = combatDistance(healer, target);
     if (distance < range.min || distance > range.max || target.currentHP >= target.stats.HP)
       return null;
-    const result = resolveHeal(staff, healer, target);
+    return resolveHeal(staff, healer, target);
+  }
+
+  applyHealDecision(healer, target, staff) {
+    const result = this.healOutcome(healer, target, staff);
+    if (!result) return null;
     setUnitHP(target, result.targetHPAfter);
     spendStaffUse(staff);
     return result;
