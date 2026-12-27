@@ -10,6 +10,7 @@
 // write already degrades through persistWithTimelineFallback.
 import { MAX_SLOTS, getRunKey, inspectSlot } from './SlotManager.js';
 import { shedOptionalHistory } from './BattleTimelinePersistence.js';
+import { runFormatBlock } from './RunFormat.js';
 
 export function isQuotaExceededError(err) {
   if (err?.name === 'QuotaExceededError' || err?.name === 'NS_ERROR_DOM_QUOTA_REACHED') return true;
@@ -34,6 +35,8 @@ export function shedOtherSlotsHistory(excludeSlot, level, storage = globalThis.l
     } catch {
       continue;
     }
+    // A run only a newer client can open is left exactly as stored, as loadRun leaves it.
+    if (runFormatBlock(run)) continue;
     const smaller = shedOptionalHistory(run, level);
     if (!smaller) continue;
     try {

@@ -301,7 +301,29 @@ export class BattlefieldTerrainPainting {
     this._unlisten = grid.addTerrainListener?.((col, row) => this.onTerrainChanged(col, row));
     this.painted = true;
     this._startShimmer();
+    // The pause menu changes these settings in the middle of a battle.
+    this._unsubscribeSettings = this._settings()?.onChange?.(() => this._syncShimmer()) || null;
     return true;
+  }
+
+  _settings() {
+    return this.scene?.registry?.get?.('settings') || null;
+  }
+
+  _shimmerAllowed() {
+    const settings = this._settings();
+    return !(
+      settings?.getReduceMotion?.() ||
+      settings?.getEffectsQuality?.() === 'low' ||
+      settings?.getAtmosphere?.() === 'off'
+    );
+  }
+
+  /** A setting changed: still the water, or set it moving again. */
+  _syncShimmer() {
+    if (this.destroyed || !this.painted) return;
+    if (!this._shimmerAllowed()) this._stopShimmer();
+    else if (!this._shimmer) this._startShimmer();
   }
 
   // Living liquids: the painter's palette-cycled glints (water, lava, acid) and the
@@ -313,10 +335,7 @@ export class BattlefieldTerrainPainting {
     const state = this.result?.terrain?.state;
     if (!state || !scene?.add?.image || !scene.time?.addEvent || !boardDressingEnabled()) return;
     try {
-      const settings = scene.registry?.get?.('settings');
-      if (settings?.getReduceMotion?.()) return;
-      if (settings?.getEffectsQuality?.() === 'low' || settings?.getAtmosphere?.() === 'off')
-        return;
+      if (!this._shimmerAllowed()) return;
       const canvas = makeCanvas(state.W, state.H);
       const ctx = canvas.getContext('2d');
       const key = `${this.key}-shimmer`;
@@ -506,6 +525,8 @@ export class BattlefieldTerrainPainting {
     this._abort?.abort();
     this._unlisten?.();
     this._unlisten = null;
+    this._unsubscribeSettings?.();
+    this._unsubscribeSettings = null;
     this._stopShimmer();
     this.restore();
     if (this.scene?.textures?.exists?.(this.key)) this.scene.textures.remove(this.key);

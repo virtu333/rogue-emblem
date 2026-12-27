@@ -18,6 +18,7 @@ export class UnitReflections {
     this.scene = scene;
     this.units = new Map(); // unit -> { image, trail: [{ t, x, y, frame, flip, ... }], sig }
     this.plans = new Map(); // texture key -> { foot, pad }
+    this.textureKeys = new Set(); // the textures this battle made
     this.failed = false;
     this._update = (time) => this.update(time);
     scene.events.on('postupdate', this._update);
@@ -46,6 +47,7 @@ export class UnitReflections {
       out.putImageData(img, 0, 0);
       tex.refresh();
       tex.setFilter?.(LINEAR);
+      this.textureKeys.add(key);
     }
     this.plans.set(key, {
       foot: plan.foot,
@@ -162,6 +164,11 @@ export class UnitReflections {
   destroy() {
     this.scene?.events?.off?.('postupdate', this._update);
     this._clear();
+    // As UnitShadows: the game's texture manager outlives the battle.
+    const textures = this.scene?.textures;
+    for (const key of this.textureKeys) if (textures?.exists?.(key)) textures.remove(key);
+    this.textureKeys.clear();
+    this.plans.clear();
     this.scene = null;
   }
 }

@@ -187,6 +187,43 @@ describe('EnemyIntent: a unit entering reach does not by itself draw the attack'
   });
 });
 
+describe('EnemyIntent applies a heal before the next foe decides', () => {
+  // A wounded fighter fears a counter: at low HP it goes for the archer, who cannot answer
+  // at one tile; healed by the cleric that acts first, it takes the better blow at the lancer.
+  it('the healed fighter aims where the real phase sends it', async () => {
+    const grid = makeGrid(plainLayout(8, 5));
+    const cleric = unit('enemy', 2, 1, {
+      name: 'Cleric',
+      className: 'Cleric',
+      weaponName: 'Heal',
+      aiMode: 'heal',
+      proficiencies: [{ type: 'Staff', rank: 'Prof' }],
+      stats: { MAG: 5 },
+    });
+    const fighter = unit('enemy', 2, 2, { name: 'Fighter', currentHP: 9 });
+    const lancer = unit('player', 4, 2, { name: 'Lancer', stats: { DEF: 3, STR: 5 } });
+    const archer = unit('player', 2, 4, {
+      name: 'Archer',
+      weaponName: 'Iron Bow',
+      stats: { DEF: 4 },
+    });
+    const world = { enemies: [cleric, fighter], players: [lancer, archer], npcs: [] };
+    const uses = structuredClone(cleric.weapon);
+
+    const intents = predict(grid, world, null);
+    expect(intents.get(cleric)).toMatchObject({ kind: 'heal', target: fighter });
+    const real = await playEnemyPhase(grid, world, null);
+    expect(real.get('Fighter')).toEqual({ kind: 'attack', target: 'Lancer' });
+    expect(named(intents)).toEqual(real);
+    // The heal is the preview's only: no HP given, no staff use spent.
+    expect(fighter.currentHP).toBe(9);
+    expect(cleric.weapon).toEqual(uses);
+    // Without the cleric it does go for the archer: the heal is what decides.
+    world.enemies = [fighter];
+    expect(predict(grid, world, null).get(fighter)).toMatchObject({ target: archer });
+  });
+});
+
 describe('EnemyIntent projects an enemy Canto step before the next foe decides', () => {
   // A wall with a one-tile gap at (5,2); the army holds the far side. Foe A walks into the
   // gap to strike the knight, then its Canto steps it back out of the knight's reach, which
@@ -425,6 +462,42 @@ describe('EnemyIntent: foes that will not move', () => {
     // A recovery roll might wake it: read awake (the worse case for the player).
     sleeper._conditions = [{ id: 'sleep', turnsRemaining: 3, recoveryChance: 0.5 }];
     expect(predict(grid, world, knight, 4, 0).get(sleeper)?.kind).toBe('attack');
+  });
+
+  it('a Root on its last turn is gone before the foe decides; one with turns left holds it', () => {
+    const grid = makeGrid(plainLayout(8, 1));
+    const rooted = unit('enemy', 6, 0, { name: 'Rooted' });
+    const knight = unit('player', 0, 0, { name: 'Knight' });
+    const world = { enemies: [rooted], players: [knight], npcs: [] };
+    rooted._conditions = [{ id: 'root', turnsRemaining: 1, recoveryChance: 0 }];
+    // The countdown runs as the enemy phase starts: it walks over and strikes.
+    expect(predict(grid, world, knight, 3, 0).get(rooted)).toMatchObject({
+      kind: 'attack',
+      target: knight,
+    });
+    expect(rooted._conditions).toEqual([{ id: 'root', turnsRemaining: 1, recoveryChance: 0 }]);
+    rooted._conditions = [{ id: 'root', turnsRemaining: 2, recoveryChance: 0 }];
+    expect(predict(grid, world, knight, 3, 0).get(rooted)?.kind).toBe('none');
+    // A recovery that might happen is not promised, and nothing is rolled for it.
+    const roll = vi.spyOn(Math, 'random');
+    rooted._conditions = [{ id: 'root', turnsRemaining: 2, recoveryChance: 0.9 }];
+    expect(predict(grid, world, knight, 3, 0).get(rooted)?.kind).toBe('none');
+    expect(roll).not.toHaveBeenCalled();
+    roll.mockRestore();
+  });
+
+  it('a Silence on its last turn no longer stops a staff', () => {
+    const grid = makeGrid(plainLayout(8, 1));
+    const staff = structuredClone(gameData.weapons.find((w) => w.statusEffect === 'sleep'));
+    const caster = unit('enemy', 6, 0, { name: 'Caster', statusStaff: staff, stats: { MAG: 20 } });
+    const knight = unit('player', 0, 0, { name: 'Knight' });
+    const world = { enemies: [caster], players: [knight], npcs: [] };
+    const kind = (turnsRemaining) => {
+      caster._conditions = [{ id: 'silence', turnsRemaining, recoveryChance: 0 }];
+      return predict(grid, world, knight, 3, 0).get(caster)?.kind;
+    };
+    expect(kind(2)).not.toBe('status');
+    expect(kind(1)).toBe('status');
   });
 
   it("a holding pack stays put until the mover steps into a member's reach", () => {
