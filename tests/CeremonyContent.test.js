@@ -18,6 +18,7 @@ import {
   bossEpithet,
   bossPressureStatus,
   ceremonyTiming,
+  enemyPhaseBandTiming,
   createBossBarState,
   cutInContent,
   defeatContent,
@@ -292,6 +293,17 @@ describe('ceremony timing policy', () => {
     );
     // Fast is combat tempo only; story staging keeps its reading window.
     expect(ceremonyTiming('act', { speed: 'fast' }).holdMs).toBe(CEREMONY_TIMING.act.holdMs);
+  });
+
+  // The army waits for the enemy band every turn: the wait ends as the band leaves (it used to
+  // be 1.4 s at every speed), and Fast halves both together so the band is never played over.
+  it.each([
+    ['normal', false, { enterMs: 300, holdMs: 800, exitMs: 300, openingMs: 1100 }],
+    ['fast', false, { enterMs: 150, holdMs: 400, exitMs: 150, openingMs: 550 }],
+    ['instant', false, { enterMs: 0, holdMs: 400, exitMs: 0, openingMs: 400 }],
+    ['normal', true, { enterMs: 0, holdMs: 800, exitMs: 0, openingMs: 800 }],
+  ])('the enemy phase band at %s (reduced motion %s)', (speed, reducedMotion, expected) => {
+    expect(enemyPhaseBandTiming({ speed, reducedMotion })).toMatchObject(expected);
   });
 });
 

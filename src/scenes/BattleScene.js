@@ -68,6 +68,7 @@ import {
   ENEMY_STEP_LABEL,
   EnemyPhasePacing,
   enemyHealBanner,
+  enemyPhaseOpeningDuration,
   enemyStepDuration,
   planEnemyMoveSteps,
   seenUnitName,
@@ -9794,7 +9795,7 @@ export class BattleScene extends Phaser.Scene {
       }
       // End-of-player-phase terrain hazards, then enemy turn start effects.
       scheduleSafeDelayedAsync(
-        1400,
+        enemyPhaseOpeningDuration(this),
         'enemy_phase_turn_start_pipeline',
         async () => {
           // Symmetric guard: bail if this enemy phase was superseded (battle
@@ -10588,7 +10589,7 @@ export class BattleScene extends Phaser.Scene {
               // Village raze: a seek_tile bandit ending its move on the
               // intact village tile burns it down.
               const razed = this._villageController?.handleEnemyUnitDone(enemy) === true;
-              if (razed) pacing.noteSeen(true);
+              if (razed) pacing.noteAction(true);
               // A turn that resolved nothing (hold, asleep, guard_hold, ...) writes no
               // checkpoint and no timeline row: it drew no RNG and replays from the last
               // checkpoint exactly (engine/EnemyTurnOutcome.js).

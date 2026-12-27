@@ -8,7 +8,8 @@
 //    strike, heal, staff or wall break where the player sees either end). The beat
 //    after the enemy (`afterUnit`, AIController) waits `enemy_between_units` at the
 //    battle speed (Fast halves it, Instant is 1 ms, hold-to-fast-forward counts as
-//    Fast) when it did, and not at all when it did not.
+//    Fast) when it did, and not at all when it did not. A turn that was only a walk leaves
+//    nothing to read, so its beat is ENEMY_WALK_BEAT_MS; anything more keeps the full one.
 // 2. No tween in the dark. `planEnemyMoveSteps` draws a step of a walk only where the
 //    player sees both of its tiles; every other step is one position update and the
 //    sprite is shown only on a tile the player sees, so the hidden prefix, the hidden
@@ -20,13 +21,17 @@
 //    that the anti-refresh guarantee survives it is in engine/EnemyTurnOutcome.js).
 // 4. The enemy heal and status-staff banners name a unit only if the player can see it
 //    (`enemyHealBanner`, `seenUnitName`).
+// 5. The phase opens as its band leaves (`enemyPhaseOpeningDuration`), at the battle speed.
 
 import { canInspectUnit } from '../engine/BattleInformation.js';
 import { isIdleEnemyDecision } from '../engine/EnemyTurnOutcome.js';
+import { enemyPhaseBandTiming } from './ceremonyContent.js';
 import { enemyPhaseSpeed, speedDuration } from '../utils/combatTiming.js';
 
 /** The beat after a seen enemy at Normal speed (the old fixed pause). */
 export const ENEMY_BEAT_MS = 300;
+/** The beat after an enemy that only walked. */
+export const ENEMY_WALK_BEAT_MS = 120;
 export const ENEMY_BEAT_LABEL = 'enemy_between_units';
 
 /**
@@ -95,10 +100,23 @@ export function enemyStepDuration(scene, { slide = false } = {}) {
   return speedDuration(enemyPhaseSpeed(scene), ENEMY_STEP_LABEL, ms);
 }
 
-/** The beat's length now: 0 when the player saw nothing of the turn. */
-export function enemyBeatDuration(scene, seen) {
+/**
+ * The beat's length now: 0 when the player saw nothing of the turn, shorter when all they
+ * saw was a walk (`acted` false).
+ */
+export function enemyBeatDuration(scene, seen, acted = true) {
   if (!seen) return 0;
-  return speedDuration(enemyPhaseSpeed(scene), ENEMY_BEAT_LABEL, ENEMY_BEAT_MS);
+  const ms = acted ? ENEMY_BEAT_MS : ENEMY_WALK_BEAT_MS;
+  return speedDuration(enemyPhaseSpeed(scene), ENEMY_BEAT_LABEL, ms);
+}
+
+/** How long the enemies wait for the "Enemy Phase" band before the phase plays. */
+export function enemyPhaseOpeningDuration(scene) {
+  const settings = scene?.registry?.get?.('settings');
+  return enemyPhaseBandTiming({
+    reducedMotion: Boolean(settings?.getReduceMotion?.()),
+    speed: settings?.getBattleSpeed?.(),
+  }).openingMs;
 }
 
 /** A unit's name for a banner: its own when the player can see it, else `fallback`. */
@@ -126,25 +144,34 @@ export function enemyHealBanner(grid, healer, target, amount) {
 export class EnemyPhasePacing {
   constructor(scene) {
     this.scene = scene;
-    this.seen = false;
+    this.beginUnit();
   }
 
   beginUnit() {
     this.seen = false;
+    this.acted = false;
   }
 
+  /** A walk: the player saw some of it. */
   noteSeen(seen) {
     if (seen) this.seen = true;
+  }
+
+  /** More than a walk (a strike, heal, staff, wall break, village raze): the full beat. */
+  noteAction(seen) {
+    if (!seen) return;
+    this.seen = true;
+    this.acted = true;
   }
 
   /** Something happened between these units: seen when the player sees one of them. */
   noteUnits(...units) {
     const grid = this.scene?.grid;
-    this.noteSeen(units.some((unit) => unit && canInspectUnit(grid, unit)));
+    this.noteAction(units.some((unit) => unit && canInspectUnit(grid, unit)));
   }
 
   noteTile(tile) {
-    if (tile) this.noteSeen(isTileSeen(this.scene?.grid, tile.col, tile.row));
+    if (tile) this.noteAction(isTileSeen(this.scene?.grid, tile.col, tile.row));
   }
 
   /**
@@ -153,8 +180,8 @@ export class EnemyPhasePacing {
    * @param {{ isCurrent?: () => boolean }} [options]
    */
   async afterUnit({ isCurrent = () => true } = {}) {
-    const ms = enemyBeatDuration(this.scene, this.seen);
-    this.seen = false;
+    const ms = enemyBeatDuration(this.scene, this.seen, this.acted);
+    this.beginUnit();
     if (!(ms > 0) || !isCurrent()) return;
     await this.scene._awaitSceneDelay?.(ms, { label: ENEMY_BEAT_LABEL, scaled: true });
   }
