@@ -6,7 +6,7 @@
 // upgrades: her Threadbind needs both (docs/specs/threadbind.md).
 // Pure.
 
-import { stripItemNameSuffix } from '../utils/itemNames.js';
+import { weaponCatalogNames } from '../utils/itemNames.js';
 
 /** True for a lord's personal weapon. */
 export function isSignatureWeapon(weapon) {
@@ -22,7 +22,8 @@ export function signatureWeaponFor(lordName, allWeapons) {
 /**
  * The catalog weapon a lord is given on promotion (`promotionGift` in lords.json), or null: none
  * named, not promoted yet, or a copy is already in the unit's bag, another's or the convoy
- * (`run`; without one only the unit's own bag is read). A forged or worn copy counts.
+ * (`run`; without one only the unit's own bag is read). A forged, worn or imbued
+ * copy counts.
  */
 export function promotionGiftFor(unit, gameData, run = null) {
   if (!unit?.isLord || unit.tier !== 'promoted') return null;
@@ -33,6 +34,6 @@ export function promotionGiftFor(unit, gameData, run = null) {
     ...(run?.roster || []).flatMap((u) => u?.inventory || []),
     ...(run?.convoy?.weapons || []),
   ];
-  if (held.some((item) => stripItemNameSuffix(item?.name || '') === name)) return null;
+  if (held.some((item) => weaponCatalogNames(item).includes(name))) return null;
   return gameData.weapons?.find((w) => w.name === name) || null;
 }

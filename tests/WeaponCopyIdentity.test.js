@@ -90,30 +90,19 @@ const RULES = {
     gameData.lords.map((l) => promotionGiftFor({ ...wielder(w), name: l.name, isLord: true }, gameData)?.name ?? null), // prettier-ignore
 };
 
-// Found by this file on 2026-12-27 and reported, not fixed yet: both read the name without its
-// suffix but keep the imbue's word, so the unit is handed a second copy. The test fails once a
-// rule is right for imbued copies too: delete its line then.
-const WRONG_WHEN_IMBUED = new Set([
-  'the starter weapon a class change still owes',
-  'the gift a promoted lord still waits for',
-]);
-
 describe('a forged, worn or imbued copy gets the answer its plain copy gets', () => {
   for (const [rule, ask] of Object.entries(RULES))
     it(rule, () => {
       const wrong = [];
-      const known = [];
       for (const weapon of weapons) {
         const plain = JSON.stringify(ask(structuredClone(weapon)));
         for (const { how, copy } of copies(weapon)) {
           const answer = JSON.stringify(ask(copy));
           if (answer === plain) continue;
-          const list = copy._imbueId && WRONG_WHEN_IMBUED.has(rule) ? known : wrong;
-          list.push(`${copy.name} (${how}): ${answer}, plain ${plain}`);
+          wrong.push(`${copy.name} (${how}): ${answer}, plain ${plain}`);
         }
       }
       expect(wrong).toEqual([]);
-      expect(known.length > 0).toBe(WRONG_WHEN_IMBUED.has(rule));
     });
 
   it('and an old save’s renamed weapon is found under every one of its names', () => {
