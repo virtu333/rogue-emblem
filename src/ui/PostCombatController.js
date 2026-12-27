@@ -115,6 +115,10 @@ export class PostCombatController {
       scene._victoryBanner = victoryBanner;
       scene._pinToScreen(victoryBanner);
     }
+    // A prologue chapter may leave one line here (P1: weapon uses refill). It gets its reading time.
+    const closingTip = band ? scene._prologue?.victoryTipText?.() : null;
+    if (closingTip) band.addParts([closingTip.replace(/\.$/, '')]);
+    const bandHoldMs = closingTip ? 3200 : 1500;
     // One continuation, fired by the timer or by skipping the band.
     const afterVictoryBand = (continuation) => {
       let started = false;
@@ -127,7 +131,7 @@ export class PostCombatController {
         return continuation();
       };
       continueVictory = run;
-      timer = scene.time.delayedCall(1500, run);
+      timer = scene.time.delayedCall(bandHoldMs, run);
     };
 
     const prologueRun = isPrologueRun(scene.runManager);

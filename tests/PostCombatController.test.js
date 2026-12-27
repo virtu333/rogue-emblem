@@ -381,6 +381,20 @@ describe('PostCombatController', () => {
       expect(band.addParts).toHaveBeenCalledWith(['Contract kept: +600 G']);
     });
 
+    it("a chapter's closing line joins the band and gets its reading time", () => {
+      const holds = ['Weapon uses refill after every battle.', null].map((line) => {
+        const { scene, band } = bandScene({});
+        scene._prologue = { victoryTipText: () => line };
+        new PostCombatController(scene).onVictory();
+        // No full stop: the band's parts are set apart by dots.
+        expect(band.addParts.mock.calls).toEqual(
+          line ? [[['Weapon uses refill after every battle']]] : [],
+        );
+        return scene.time.delayedCall.mock.calls[0][0];
+      });
+      expect(holds).toEqual([3200, 1500]);
+    });
+
     it('a broken contract and a burden both speak, the burden first', () => {
       const { scene, band } = bandScene({
         lastBurdenSettlement: {

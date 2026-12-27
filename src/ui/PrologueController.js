@@ -522,7 +522,8 @@ export class PrologueController {
 
   /**
    * A tip by id (prologueContent). Never holds input or the simulation. Raised by
-   * a forecast it is a line in that forecast's notes; raised at a phase start it waits
+   * a forecast it is a line in that forecast's notes, by the victory one on the victory
+   * band (victoryTipText, already drawn); raised at a phase start it waits
    * for a playable turn; otherwise it takes the coach's strip now. Returns true when
    * something will show.
    */
@@ -534,6 +535,7 @@ export class PrologueController {
       this.forecastTip = { id, text: tipText(text), beat };
       return true;
     }
+    if (event.type === 'victory') return false;
     if (DEFERRED_EVENTS.has(event.type)) {
       // It waits for a playable turn, and for an unread tip already up to be read or to
       // step aside: never replaces it.
@@ -630,6 +632,23 @@ export class PrologueController {
   /** The open forecast's tip line (AttackFlowController draws it in), or null. */
   forecastTipText() {
     return this.destroyed ? null : this.forecastTip?.text || null;
+  }
+
+  /**
+   * The chapter's first attacks show HP, damage and Hit only (`basicForecast`), with the
+   * rest one press away. A player whose Guidance hides the tips knows the genre and gets
+   * the whole forecast.
+   */
+  basicForecast() {
+    return !this.destroyed && this.chapter?.basicForecast === true && this.allows('tip');
+  }
+
+  /** The line the chapter's victory beats add to the victory band, or null. */
+  victoryTipText() {
+    if (this.destroyed || !this.allows('tip')) return null;
+    const { actions } = prologueBeatsFor(this.chapter, { type: 'victory' }, this.beatState);
+    const tip = actions.find((a) => 'tip' in a);
+    return (tip && tipText(prologueNoteText(tip.tip, this.ctx()) || '')) || null;
   }
 
   // --- Pending presentation (what a checkpoint carries) ----------------------------

@@ -32,7 +32,7 @@ describe('each chapter says little, and never stops play to say it', () => {
   });
 
   it('the tips are exactly these, and P1 has two', () => {
-    expect(prologueNoteBudget(P1).tips).toEqual(['p1_weapon_uses', 'battle_triangle']);
+    expect(prologueNoteBudget(P1).tips).toEqual(['battle_triangle', 'p1_weapon_uses']);
     expect(prologueNoteBudget(P2).tips).toEqual([
       'p2_veteran_kills',
       'battle_doubling',
@@ -62,7 +62,7 @@ describe('each chapter says little, and never stops play to say it', () => {
     expect([...named].sort()).toEqual(Object.keys(PROLOGUE_NOTES).sort());
   });
 
-  it('P1 turn 1, on the authored path: two goals, then one line in the forecast', () => {
+  it('P1 turn 1, on the authored path: two goals, then one line in the forecast; its last word waits for the win', () => {
     const said = [];
     let state = {};
     const play = (event, oneNote = false) => {
@@ -80,7 +80,10 @@ describe('each chapter says little, and never stops play to say it', () => {
     play({ type: 'unitActed', unit: 'Edric', turn: 1 });
     play({ type: 'turnStart', phase: 'enemy', turn: 1 });
     play({ type: 'turnStart', phase: 'player', turn: 2, hurt: true });
-    expect(said).toEqual(['p1_select_edric', 'p1_move_to_fort', 'p1_weapon_uses']);
+    expect(said).toEqual(['p1_select_edric', 'p1_move_to_fort', 'battle_triangle']);
+    said.length = 0;
+    play({ type: 'victory' });
+    expect(said).toEqual(['p1_weapon_uses', 'p1_gaspar_arrives']);
   });
 });
 

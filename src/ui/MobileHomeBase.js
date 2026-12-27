@@ -62,6 +62,35 @@ export class MobileHomeBase {
     if (pressed != null) b.setAttribute('aria-pressed', String(pressed));
     return b;
   }
+  /**
+   * The two who start the run, as people and not as pages: each card opens that place (the
+   * lords who could take it, or the lord's starting skills).
+   */
+  pair(lords, selection) {
+    const row = node('div', 'mh-pair');
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', 'Starting pair');
+    for (const [key, label] of [
+      ['commander', 'Commander'],
+      ['partner', 'Partner'],
+    ]) {
+      const b = this.button(
+        '',
+        () => {
+          this.role = key;
+          this.render();
+        },
+        this.role === key,
+      );
+      b.className = 'mh-role';
+      b.dataset.focus = key;
+      const lord = lords.find((l) => l.name === selection[key]);
+      if (lord) b.append(this.portrait(lord));
+      b.append(node('strong', '', selection[key]), node('span', '', label));
+      row.append(b);
+    }
+    return row;
+  }
   /** Darkest Before Dawn, the survivors mode (web only, never the apps; utils/survivorsEntry.js). */
   survivorsButton() {
     const b = this.button('Darkest Before Dawn', () => void this.transition('Survivors'));
@@ -210,12 +239,12 @@ export class MobileHomeBase {
       this.button('Title', () => void this.transition('Title')),
     );
     const tabs = node('nav', 'mu-tabs');
-    tabs.setAttribute('aria-label', 'Loadout');
+    tabs.setAttribute('aria-label', 'Pages');
     const ngPlusTab = ngPlusTabVisible(this.meta);
     if (!ngPlusTab && this.tab === 'ngplus') this.tab = 'lords';
-    for (const [key, label] of [
-      ['lords', 'Starting lords'],
-      ['skills', 'Starting skills'],
+    for (const [key, label, name] of [
+      ['lords', 'Lords', 'Starting lords'],
+      ['skills', 'Skills', 'Starting skills'],
       ...(ngPlusTab ? [['ngplus', NG_PLUS_TAB_LABEL]] : []),
       ['wardrobe', WARDROBE_TAB_LABEL],
     ]) {
@@ -229,25 +258,10 @@ export class MobileHomeBase {
         this.tab === key,
       );
       b.dataset.focus = key;
+      if (name) b.setAttribute('aria-label', name);
       tabs.append(b);
     }
-    for (const [key, label] of ['ngplus', 'wardrobe'].includes(this.tab)
-      ? []
-      : [
-          ['commander', 'Commander'],
-          ['partner', 'Partner'],
-        ]) {
-      const b = this.button(
-        `${label}: ${selection[key]}`,
-        () => {
-          this.role = key;
-          this.render();
-        },
-        this.role === key,
-      );
-      b.dataset.focus = key;
-      tabs.append(b);
-    }
+    const pair = ['ngplus', 'wardrobe'].includes(this.tab) ? null : this.pair(lords, selection);
     const split = node('div', 'mu-split');
     const list = node('div', 'mu-list');
     const detail = node('section', 'mu-detail');
@@ -275,7 +289,20 @@ export class MobileHomeBase {
             : 'Your second starting lord.',
         ),
       );
-      if (!unlocked)
+      // Only lords this save has met (Edric and Sera from the start).
+      const isMet = (name) => this.meta.hasMetLord?.(name) === true;
+      const met = metLords(lords, isMet);
+      // Who else could stand in this place: the pair above already shows who does, so nobody
+      // is listed twice. The partner may take command (the pair is rearranged), never the
+      // other way round. Until the upgrade that opens the place, the others are greyed with
+      // what they wait for.
+      const candidates = met.filter(
+        (l) =>
+          l.name !== selection[this.role] &&
+          (l.name !== selection.commander || this.role === 'commander') &&
+          (l.name !== selection.partner || unlocked),
+      );
+      if (!unlocked && candidates.length)
         copy.append(
           node(
             'p',
@@ -285,44 +312,43 @@ export class MobileHomeBase {
               : 'Unlock Chosen Companions in Upgrades → Lords to change partner.',
           ),
         );
-      // Only lords this save has met (Edric and Sera from the start).
-      const isMet = (name) => this.meta.hasMetLord?.(name) === true;
-      const met = metLords(lords, isMet);
       if (lord?.bio) copy.append(node('p', 'mh-bio', lord.bio));
       const remark = lordRemarkText(lord, lords, isMet);
       if (remark) copy.append(node('p', 'mu-help mh-remark', remark));
-      for (const candidate of met) {
-        const current = candidate.name === selection[this.role];
-        const blocked = this.role === 'partner' && candidate.name === selection.commander;
-        const b = this.button(
-          '',
-          () => {
-            const ok =
-              this.role === 'commander'
-                ? this.meta.setCommander(candidate.name)
-                : this.meta.setPartner(candidate.name);
-            if (ok) {
-              this.message = `${candidate.name} selected.`;
-              this.render();
-            }
-          },
-          current,
-        );
+      for (const candidate of candidates) {
+        const b = this.button('', () => {
+          const ok =
+            this.role === 'commander'
+              ? this.meta.setCommander(candidate.name)
+              : this.meta.setPartner(candidate.name);
+          if (ok) {
+            this.message = `${candidate.name} selected.`;
+            this.render(this.role);
+          }
+        });
         b.className = 'mh-lord';
         b.dataset.focus = `lord-${candidate.name}`;
-        b.disabled = !unlocked || blocked;
+        b.disabled = !unlocked;
         b.append(
           this.portrait(candidate),
           node('strong', '', candidate.name),
-          node('span', '', current ? 'Selected' : blocked ? 'Commander' : candidate.class),
+          node('span', '', candidate.name === selection.partner ? 'Partner' : candidate.class),
         );
         list.append(b);
       }
       const more = met.length < lords.length;
-      if (more)
-        list.append(node('p', 'mu-help mh-more-lords', 'More lords join as you meet them.'));
+      if (more) {
+        const how =
+          unlocked || candidates.length
+            ? ''
+            : ` You can change ${this.role === 'commander' ? 'who leads' : 'your partner'} in Upgrades.`;
+        list.append(node('p', 'mu-help mh-more-lords', `More lords join as you meet them.${how}`));
+      }
       // Upright only (CSS): the camp fills the room left under the court.
-      list.style.setProperty('--mh-rows', String(Math.ceil(met.length / 2) + (more ? 1 : 0)));
+      list.style.setProperty(
+        '--mh-rows',
+        String(Math.ceil(candidates.length / 2) + (more ? 1 : 0)),
+      );
       const camp = this.camp?.element();
       if (camp) list.append(camp);
     } else {
@@ -408,6 +434,7 @@ export class MobileHomeBase {
     actions.append(begin);
     if (survivorsEntryShown() && this.tab !== 'ngplus') actions.append(this.survivorsButton());
     detail.append(copy, actions);
+    if (pair) split.append(pair);
     split.append(list, detail);
     const status = node('div', 'mu-status', this.message || 'Progress stored on this device.');
     status.setAttribute('role', 'status');

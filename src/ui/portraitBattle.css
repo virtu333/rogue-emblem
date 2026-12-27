@@ -205,13 +205,8 @@
     flex-wrap: wrap;
     gap: 0 6px;
   }
-  /* With no Danger dock (enemy phase, targeting) the tools take the whole row. */
-  html.portrait-battle-capable
-    .battlefield-lab
-    .mobile-battle-hud:has(> .mb-dock[hidden])
-    > .bl-tools {
-    grid-column: 1 / -1;
-  }
+  /* With no Danger dock (enemy phase, targeting) its column stays empty: Overview, Back and
+     Menu keep their places under the thumb. */
   /* Beside the tools the Danger toggle is ~140px: its state is the crimson plate. */
   html.portrait-battle-capable .battlefield-lab .mobile-battle-hud .mb-dock .mb-hold-cue {
     display: none;

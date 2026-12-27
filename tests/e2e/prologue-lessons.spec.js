@@ -105,26 +105,37 @@ test('a fresh prologue says one short thing at a time, in the guide strip or the
   const hintSeen = (id) =>
     page.evaluate((hint) => window.__emblemRogueGame.registry.get('hints').hasSeen(hint), id);
 
-  // The first forecast labels its own numbers: the one line added is what a player of
-  // similar games would get wrong. The buttons work at once.
-  let forecast = await openForecast(page, 'a');
-  await expect(forecast).toContainText('Weapon uses refill after every battle.');
+  // The first forecast opens on HP, damage and Hit, with one line: why the sword does well
+  // here. The buttons work at once.
+  const forecast = await openForecast(page, 'a');
+  await expect(forecast).toContainText('Swords beat axes, axes beat lances, lances beat swords.');
+  const stats = () =>
+    forecast
+      .locator('.mb-forecast-side')
+      .first()
+      .locator('.mb-stats > div:visible dt')
+      .allTextContents();
+  expect(await stats()).toEqual(['Damage × hits', 'Hit']);
   expect(await forecast.locator('..').evaluate((e) => e.inert)).toBe(false);
   await expect(otherVoices).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('forecast.png') });
-  await forecast.getByRole('button', { name: 'Cancel', exact: true }).tap();
-  await expect(forecast).toHaveCount(0);
-
-  // The triangle against the holding Fighter `b`: read when the player cancels (or
-  // confirms), never when merely shown.
-  forecast = await openForecast(page, 'b');
-  await expect(forecast).toContainText('Swords beat axes, axes beat lances, lances beat swords.');
-  await expect(otherVoices).toHaveCount(0);
+  // The rest is one press away, and one press back.
+  await forecast.getByRole('button', { name: 'More numbers', exact: true }).tap();
+  expect(await stats()).toEqual(['Damage × hits', 'Hit', 'Crit', 'AS']);
+  await forecast.getByRole('button', { name: 'Fewer numbers', exact: true }).tap();
+  expect(await stats()).toEqual(['Damage × hits', 'Hit']);
+  // Read when the player cancels (or confirms), never when merely shown.
   expect(await hintSeen('battle_triangle')).toBe(false);
   await forecast.getByRole('button', { name: 'Cancel', exact: true }).tap();
   await expect.poll(() => hintSeen('battle_triangle')).toBe(true);
 
-  await page.evaluate(() => window.__emblemRogueGame.scene.getScene('Battle').onVictory());
+  // The win says the other thing a player of similar games would get wrong.
+  await page.evaluate(() => {
+    window.__emblemRogueGame.scene.getScene('Battle').onVictory();
+  });
+  await expect(page.locator('.ce-band-layer--victory')).toContainText(
+    'Weapon uses refill after every battle',
+  );
   // Gaspar rides in: two lines, then the run goes on to its route map (no handoff).
   const edricLine = page.getByRole('dialog', { name: 'Edric', exact: true });
   await expect(edricLine).toContainText('You swore you were done with saddles.');
@@ -172,7 +183,7 @@ async function openPrologueWithGuidance(page, guidance) {
   });
 }
 
-const USES = 'Weapon uses refill after every battle.';
+const TRIANGLE = 'Swords beat axes';
 
 test('Guidance Off: the prologue plays without its tips or guided steps; the story stays', async ({
   page,
@@ -201,7 +212,10 @@ test('Guidance Off: the prologue plays without its tips or guided steps; the sto
     ),
   ).toBe(0);
   const forecast = await openForecast(page, 'a');
-  await expect(forecast).not.toContainText(USES);
+  await expect(forecast).not.toContainText(TRIANGLE);
+  // A player who turned the tips down knows the genre: the whole forecast, no button.
+  await expect(forecast.getByRole('button', { name: 'More numbers' })).toHaveCount(0);
+  await expect(forecast.locator('.mb-stats > div').nth(2)).toBeVisible();
   await expect(page.locator('.re-tutorial-note, .re-guide')).toHaveCount(0);
   expect(
     await page.evaluate(() =>
@@ -224,7 +238,10 @@ test('Guidance Light: the guided steps stay, the tips do not', async ({ page }) 
     () => !window.__emblemRogueGame.scene.getScene('Battle')._prologue.isGateActive(),
   );
   const forecast = await openForecast(page, 'a');
-  await expect(forecast).not.toContainText(USES);
+  await expect(forecast).not.toContainText(TRIANGLE);
+  // A player who turned the tips down knows the genre: the whole forecast, no button.
+  await expect(forecast.getByRole('button', { name: 'More numbers' })).toHaveCount(0);
+  await expect(forecast.locator('.mb-stats > div').nth(2)).toBeVisible();
   expect(errors).toEqual([]);
 });
 

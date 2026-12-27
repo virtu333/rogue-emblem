@@ -119,6 +119,7 @@
         "Edric"
       ],
       "showPar": false,
+      "basicForecast": true,
       "map": {
         "legend": {
           ".": "Plain",
@@ -235,7 +236,7 @@
           "once": true,
           "do": [
             {
-              "tip": "p1_weapon_uses"
+              "tip": "battle_triangle"
             },
             {
               "gateConfirm": true
@@ -243,6 +244,12 @@
             {
               "markLesson": {
                 "id": "forecast",
+                "kind": "shown"
+              }
+            },
+            {
+              "markLesson": {
+                "id": "triangle",
                 "kind": "shown"
               }
             }
@@ -263,29 +270,13 @@
           ]
         },
         {
-          "id": "p1_triangle",
-          "on": "forecastOpened",
-          "unit": "Edric",
-          "target": "b",
-          "concept": "triangle",
-          "once": true,
-          "do": [
-            {
-              "tip": "battle_triangle"
-            },
-            {
-              "markLesson": {
-                "id": "triangle",
-                "kind": "shown"
-              }
-            }
-          ]
-        },
-        {
           "id": "p1_victory",
           "on": "victory",
           "once": true,
           "do": [
+            {
+              "tip": "p1_weapon_uses"
+            },
             {
               "dialogue": "p1_gaspar_arrives"
             }

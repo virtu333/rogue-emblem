@@ -301,7 +301,8 @@ describe('PrologueController: the guided steps', () => {
     // ...and its goal with it: nothing is left that no gate could complete or clear.
     expect(prologue.coachGoal).toBeNull();
     const triangle = { display: { triangle: { damage: 1, hit: 10 } }, attacker: {}, defender: {} };
-    expect(prologue.prepareForecast(edric, unitOf(scene, 'b'), triangle, edric.weapon)).toBeNull();
+    expect(prologue.prepareForecast(edric, unitOf(scene, 'a'), triangle, edric.weapon)).toBeNull();
+    expect(prologue.basicForecast()).toBe(false); // the whole forecast, too
     prologue.onForecastClosed({ acknowledge: true });
     expect(prologue.taught.has('battle_triangle')).toBe(false); // Act 1 teaches it
     // Opened again: tips and the next tap's name return, the steps that held the board don't.
@@ -339,7 +340,7 @@ describe('PrologueController: the guided steps', () => {
 });
 
 describe('PrologueController: forecasts, actions and phases', () => {
-  it('the first forecast says one line and allows only Confirm or Cancel; the triangle waits for b', async () => {
+  it('the first forecast says the triangle, once, and allows only Confirm or Cancel', async () => {
     const { scene, edric } = makeScene();
     const prologue = new PrologueController(scene).create();
     const a = unitOf(scene, 'a');
@@ -348,28 +349,24 @@ describe('PrologueController: forecasts, actions and phases', () => {
     expect(prologue.allowsForecastCycling()).toBe(true);
     // Drawn into the forecast's own notes, before it renders; never a modal.
     expect(prologue.prepareForecast(edric, a, triangle, edric.weapon)).toBe(
-      'Weapon uses refill after every battle.',
+      'Swords beat axes, axes beat lances, lances beat swords.',
     );
     expect(await prologue.onForecastOpened(edric, a, triangle, edric.weapon)).toBe(false);
     expect(prologue.gate).toEqual({ kind: 'confirm' });
     expect(prologue.allowsForecastCycling()).toBe(false);
     expect(prologue.isGateActive()).toBe(false); // a confirm gate never blocks free play
-    prologue.onForecastClosed({ acknowledge: true });
-    expect(prologue.allowsForecastCycling()).toBe(true);
-    // Against a again: nothing (the triangle beat names b). Against b: the triangle, once.
-    expect(prologue.prepareForecast(edric, a, triangle, edric.weapon)).toBeNull();
-    await prologue.onForecastOpened(edric, a, triangle, edric.weapon);
-    prologue.onForecastClosed({ acknowledge: true });
-    expect(prologue.prepareForecast(edric, b, triangle, edric.weapon)).toBe(
-      'Swords beat axes, axes beat lances, lances beat swords.',
-    );
-    expect(await prologue.onForecastOpened(edric, b, triangle, edric.weapon)).toBe(false);
     // Read when the player confirms or cancels.
     expect(prologue.taught.has('battle_triangle')).toBe(false);
     prologue.onForecastClosed({ acknowledge: true });
+    expect(prologue.allowsForecastCycling()).toBe(true);
     expect(prologue.forecastTipText()).toBeNull();
-    await prologue.onForecastOpened(edric, b, triangle, edric.weapon);
-    expect(prologue.forecastTipText()).toBeNull(); // once
+    // Once: no later forecast says anything, whoever it is against.
+    for (const foe of [a, b]) {
+      expect(prologue.prepareForecast(edric, foe, triangle, edric.weapon)).toBeNull();
+      await prologue.onForecastOpened(edric, foe, triangle, edric.weapon);
+      expect(prologue.forecastTipText()).toBeNull();
+      prologue.onForecastClosed({ acknowledge: true });
+    }
     expect(prologue.taught).toEqual(new Set(['battle_triangle']));
     expect(showImportantHint).not.toHaveBeenCalled();
     expect(showPrologueTip).not.toHaveBeenCalled();
@@ -378,11 +375,8 @@ describe('PrologueController: forecasts, actions and phases', () => {
   it('a forecast tip closed without Confirm or Cancel is not read', async () => {
     const { scene, edric } = makeScene();
     const prologue = new PrologueController(scene).create();
-    const b = unitOf(scene, 'b');
     const triangle = { display: { triangle: { damage: 1, hit: 10 } }, attacker: {}, defender: {} };
     await prologue.onForecastOpened(edric, unitOf(scene, 'a'), triangle, edric.weapon);
-    prologue.onForecastClosed({ acknowledge: true });
-    await prologue.onForecastOpened(edric, b, triangle, edric.weapon);
     expect(prologue.forecastTipText()).toContain('Swords beat axes');
     prologue.onForecastClosed(); // End Turn, a rewind, a shutdown
     expect(prologue.taught.has('battle_triangle')).toBe(false);
@@ -461,8 +455,10 @@ describe('PrologueController: the Guidance setting', () => {
       prologue.onPhaseStart('player', 1);
       expect(prologue.isGateActive()).toBe(true);
       expect(prologue.prepareForecast(edric, unitOf(scene, 'a'), triangle, edric.weapon)).toBe(
-        'Weapon uses refill after every battle.',
+        'Swords beat axes, axes beat lances, lances beat swords.',
       );
+      expect(prologue.basicForecast()).toBe(true);
+      expect(prologue.victoryTipText()).toBe('Weapon uses refill after every battle.');
     }
   });
 
@@ -477,7 +473,9 @@ describe('PrologueController: the Guidance setting', () => {
     edric.col = FORT.col;
     edric.row = FORT.row;
     expect(await prologue.onAfterMove(edric)).toBe(false);
-    // The first forecast's Confirm-only step still holds, without its line.
+    // The first forecast's Confirm-only step still holds, without its line and with every number.
+    expect(prologue.basicForecast()).toBe(false);
+    expect(prologue.victoryTipText()).toBeNull();
     expect(prologue.prepareForecast(edric, unitOf(scene, 'a'), triangle, edric.weapon)).toBeNull();
     await prologue.onForecastOpened(edric, unitOf(scene, 'a'), triangle, edric.weapon);
     expect(prologue.allowsForecastCycling()).toBe(false);
@@ -731,16 +729,15 @@ describe('PrologueController in the prologue run', () => {
     for (const run of [false, true]) {
       const { scene, edric, hints } = makeScene({ run });
       const prologue = new PrologueController(scene).create();
-      const [a, b] = [unitOf(scene, 'a'), unitOf(scene, 'b')];
+      const a = unitOf(scene, 'a');
       await prologue.onForecastOpened(edric, a, triangle, edric.weapon);
+      expect(hints.markSeen).not.toHaveBeenCalled(); // on screen is not read
       prologue.onForecastClosed({ acknowledge: true });
-      expect(hints.markSeen).not.toHaveBeenCalled(); // shown is not practised
+      expect([...prologue.taught]).toEqual(['battle_triangle']); // shown is not practised
       await prologue.onCombatResolved(edric, a);
-      await prologue.onForecastOpened(edric, b, triangle, edric.weapon);
-      prologue.onForecastClosed({ acknowledge: true });
-      expect([...prologue.taught]).toEqual(['battle_forecast', 'battle_triangle']);
+      expect([...prologue.taught]).toEqual(['battle_triangle', 'battle_forecast']);
       expect(hints.markSeen.mock.calls.flat()).toEqual(
-        run ? ['battle_forecast', 'battle_triangle'] : [],
+        run ? ['battle_triangle', 'battle_forecast'] : [],
       );
     }
   });

@@ -60,14 +60,14 @@ export const PROLOGUE_COACH = Object.freeze({
 });
 
 /**
- * Tip copy by id (a beat's `tip`): one line in the coach's strip, or in the open
- * forecast's notes. `p4_deploy` is the deploy screen's own note (PrologueDeployNote).
+ * Tip copy by id (a beat's `tip`): one line in the coach's strip, in the open
+ * forecast's notes, or on the victory band (a `victory` beat's). `p4_deploy` is the deploy screen's own note (PrologueDeployNote).
  */
 export const PROLOGUE_NOTES = Object.freeze({
-  // The first forecast labels its own numbers; what a genre player would get wrong is
-  // that uses come back (data/weaponUses.json). Nothing to say with durability off.
+  // On P1's victory band: what a genre player would get wrong is that uses come back
+  // (data/weaponUses.json). Nothing to say with durability off.
   p1_weapon_uses: () => (isWeaponUsesEnabled() ? 'Weapon uses refill after every battle.' : ''),
-  // P1, against the second Fighter.
+  // P1's first forecast: a sword against an axe, the advantage on show.
   battle_triangle: () => 'Swords beat axes, axes beat lances, lances beat swords.',
   // P2, Old Hands (docs/specs/prologue-chapter.md §6 P2).
   p2_veteran_kills: (ctx) => {
