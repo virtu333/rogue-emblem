@@ -8,6 +8,7 @@ import { loadUnitPoses, releaseUnitPoses } from '../src/ui/unitPoses.js';
 import { makeScene, unit } from './helpers/combatStage.js';
 import { rigFor, rigSprite } from '../src/art/spriteRig/index.js';
 import { PixelCanvas, installPixelDocument } from './helpers/pixelCanvas.js';
+import { loadGameData } from './testData.js';
 import { restPicture, tracedTexture } from './helpers/tracedAtlas.js';
 
 let rng;
@@ -119,6 +120,35 @@ describe('the poses of a strike', () => {
     expect(b.poses).toEqual([]);
     expect(scene.tweens.add).toHaveBeenCalled();
     expect(streaksOf(scene)).toEqual([]);
+  });
+});
+
+describe('the colour of a swing', () => {
+  /** [the streak's colour, the blow's glow] of one strike with `weapon`. */
+  async function colours(weapon, more) {
+    const scene = makeScene();
+    const [a, b] = [await edric(), await foe()];
+    a.weapon = weapon;
+    await play(scene, a, b, more);
+    const { calls, results } = scene.add.image.mock;
+    const streak = results[calls.findIndex(([, , , f]) => f === 'smear-side-hit')].value;
+    const blow = scene.created.filter((o) => String(o._fxLayer).startsWith('fx_slash'));
+    expect(blow.length).toBeGreaterThan(0);
+    return [streak.tint, blow.map((o) => o.tint).find((t) => t !== null) ?? null];
+  }
+  const redder = (c) => c >> 16 > 2 * ((c >> 8) & 255) && c >> 16 > 2 * (c & 255);
+
+  it("is red for the Lieutenant's blade, streak and blow, and steel for any other sword", async () => {
+    const foregone = loadGameData().weapons.find((w) => w.name === 'Foregone');
+    const [streak, blow] = await colours(foregone);
+    expect(redder(streak)).toBe(true);
+    expect(redder(blow)).toBe(true);
+    expect(await colours(SWORD)).toEqual([null, null]);
+  });
+
+  it('is still gilt for a weapon art', async () => {
+    const art = await colours({ name: 'Foregone', type: 'Sword' }, { opts: { artStrike: true } });
+    expect(redder(art[0])).toBe(false);
   });
 });
 

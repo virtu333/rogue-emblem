@@ -30,6 +30,10 @@ const R = (name) => `docs/art/rebuilt-sprite-sources/${name}.png`;
 //       stored as their recovered pixel grid at 6x
 const G = (name) => `docs/art/sprite-candidates-2026-09-25/sources/${name}.png`;
 
+//   H   docs/art/sprite-candidates-2026-12-27/sources — G drawings touched up by hand on their
+//       own pixel grid (the Lieutenant: a smaller head, his thin red blade)
+const H = (name) => `docs/art/sprite-candidates-2026-12-27/sources/${name}.png`;
+
 // Mount overrides (normalised boxes): the horse / pegasus body is its own material so
 // faction and corruption treatments leave a white pegasus white and a bay horse bay.
 const HORSE = [
@@ -41,6 +45,12 @@ const PEGASUS = [
   { slot: 'mount', box: [0, 0.2, 0.42, 0.62], from: ['armor', 'linen', 'skin', 'metal'] },
   { slot: 'mount', box: [0.62, 0.15, 0.9, 0.55], from: ['armor', 'linen', 'skin', 'hair'] },
 ];
+// The Lieutenant's red blade (69 px square drawing): drawn in his tabard's red, so the colour
+// rules read it as cloth. One box a row down its slant, three or four pixels wide.
+const RED_BLADE = Array.from({ length: 24 }, (_, i) => {
+  const [x, y] = [29.4 + i * 1.6, 40 + i];
+  return { slot: 'metal', box: [x / 69, y / 69, (x + 4) / 69, (y + 1) / 69] };
+});
 
 export const ROSTER = {
   sources: {
@@ -731,7 +741,7 @@ const GENERATED = {
   },
   // the Emperor's gold plate and crown are his; the empire's iron swap would grey them
   boss_the_emperor: { keep: ['trim', 'armor'] },
-  boss_the_lieutenant: {},
+  boss_the_lieutenant: { src: H('boss_the_lieutenant'), rects: RED_BLADE, keep: ['metal'] },
   boss_archmage: {},
   boss_warchief: {},
   boss_berserker_king: {},
@@ -740,7 +750,7 @@ for (const [id, fit] of Object.entries(GENERATED)) {
   // lords whose rebuilt entry is named after the lord (kira) or the class sheet (_s)
   const base = ROSTER.sources[id] || ROSTER.sources[`${id}_s`];
   const { figure: _f, figures: _n, head: _h, rects: _r, ...recipe } = base;
-  ROSTER.sources[`${id}_g`] = { ...recipe, ...fit, src: G(id) };
+  ROSTER.sources[`${id}_g`] = { ...recipe, src: G(id), ...fit };
 }
 
 /** Named lords: [name, base source, promoted source, why]. */

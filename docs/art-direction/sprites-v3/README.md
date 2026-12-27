@@ -145,7 +145,7 @@ windup/strike frames read.
 | Iron Wall | rebuilt, 0.37 | 0.63 | great helm, striped tower shield, spear |
 | Berserker King | rebuilt, 0.56 | 0.57 | the overhead double axe gives the clearest chop in motion |
 | The Emperor | rebuilt, 0.41 | 0.75 | crown, gold plate and eagle shield (kept gold, see below) |
-| The Lieutenant | rebuilt, 0.45 | 0.70 | scarred face, crimson-lined black plate, long cape |
+| The Lieutenant | rebuilt, 0.45 | 0.70 | scarred face, crimson-lined black plate, long cape; touched up by hand 2026-12-27 (below) |
 
 Recipe notes (`roster.mjs`, `GENERATED`): each `<id>_g` reuses the unit's recipe; the
 Blade Lord's bloodless face reads as plate to the colour rules, so a skin box restores it;
@@ -153,6 +153,11 @@ Voss+'s auto head box landed on the bow tip; the Emperor keeps his own gold trim
 and the Knight Commander his gold (`keep`, a new `paletteFor` option) instead of the
 empire's iron swap. Edric, Sera, Rowan and the generic classes already traced at 0.55–0.9
 from the reviewed sheets and candidates and are unchanged.
+
+The Lieutenant's redraw was edited on its own pixel grid on 2026-12-27 (owner: *"his head looks
+a bit big"*): a head about a fifth smaller and a thin, longer red blade in place of the steel
+one (`docs/art/sprite-candidates-2026-12-27/sources`, roster shorthand `H`). The blade is the
+colour of his tabard, so `RED_BLADE` boxes it as metal, kept red, and `weapon-marks.mjs` marks it.
 
 ## Sheets in this folder
 
