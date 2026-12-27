@@ -574,7 +574,6 @@ export function buildDevStartupRoute(sourceGameData, registry, config) {
   // A `?devScene=` review route's battles keep the run seed's one stream (BattleScout.js
   // openingBattleStreamSeed `pinned`): its fixtures and browser specs are tuned on it.
   registry.set(PINNED_BATTLE_STREAM_KEY, true);
-  if (config.qaStep) registry.set('qaStep', config.qaStep);
   const baseData = { gameData };
   if (config.sceneKey === 'Title') {
     return { key: 'Title', data: baseData };

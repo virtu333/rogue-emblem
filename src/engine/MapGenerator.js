@@ -1179,31 +1179,6 @@ function applyHybridArenaOverlay(mapLayout, hybridArena, cols, rows, terrainData
   }
 }
 
-function applyPhaseOverrideToLayout(mapLayout, override, resolvedAnchors, terrainData) {
-  if (!override || !Array.isArray(override.setTiles)) return;
-  for (const setTile of override.setTiles) {
-    const target = Array.isArray(setTile.coord)
-      ? { col: setTile.coord[0], row: setTile.coord[1] }
-      : resolvedAnchors?.[setTile.anchor];
-    if (!target || !Number.isInteger(target.col) || !Number.isInteger(target.row)) {
-      throw new Error('phaseTerrainOverrides target could not be resolved');
-    }
-    const terrainIndex = terrainNameToIndex(setTile.terrain, terrainData);
-    if (terrainIndex === -1) {
-      throw new Error(`phaseTerrainOverrides references unknown terrain: ${setTile.terrain}`);
-    }
-    if (
-      target.row < 0 ||
-      target.row >= mapLayout.length ||
-      target.col < 0 ||
-      target.col >= mapLayout[0].length
-    ) {
-      throw new Error('phaseTerrainOverrides target is out of bounds');
-    }
-    mapLayout[target.row][target.col] = terrainIndex;
-  }
-}
-
 // --- Biome-aware fallback ---
 
 function getFallbackPassable(biome) {
@@ -4281,7 +4256,6 @@ export {
   resolveClassWeight,
   resolveHybridAnchors,
   applyHybridArenaOverlay,
-  applyPhaseOverrideToLayout,
   findAdjacentPassableTile,
   applyStructures,
   getFallbackPassable,

@@ -132,13 +132,6 @@ export const WEAPON_GLYPH = Object.freeze({
   Breath: 'breath',
 });
 
-export function crestId(className) {
-  return String(className || '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_|_$/g, '');
-}
-
 export function crestSpecForClass(className) {
   return Object.prototype.hasOwnProperty.call(CLASS_CREST_SPECS, className)
     ? CLASS_CREST_SPECS[className]

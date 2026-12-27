@@ -235,10 +235,6 @@ export class EventController {
     scene._eventNode = null;
   }
 
-  refreshEventOverlay() {
-    this.nativeMenu?.render();
-  }
-
   destroy() {
     this.closeEventOverlay();
     this.scene = null;

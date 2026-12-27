@@ -25,8 +25,6 @@ import { GEMINI_ACTIVATION, geminiCombatMods } from './GeminiRing.js';
 import { GRUDGE_ACTIVATION, grudgeAtkBonus } from './AccessoryReactions.js';
 import { skillDisplayName } from './SkillNames.js';
 
-export { skillDisplayName };
-
 // The seven flat combat-mod keys shared by mastery perks and trait combatMods.
 const MOD_KEYS = [
   'critBonus',

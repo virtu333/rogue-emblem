@@ -277,7 +277,7 @@ describe('every lord join path records the lord at the join', () => {
   it('the starting pair', () => {
     const meta = new MetaProgressionManager(upgradesData, META_1);
     const rm = startedRun();
-    expect(rm.lordNamesInRun()).toEqual(['Edric', 'Sera']);
+    expect(lordNamesInRun(rm)).toEqual(['Edric', 'Sera']);
     expect(recordRunLordsMet(meta, rm)).toBe(false);
     expect(meta.getLordsMet()).toEqual(['Edric', 'Sera']);
   });

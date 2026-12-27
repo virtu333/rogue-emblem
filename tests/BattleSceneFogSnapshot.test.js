@@ -23,7 +23,7 @@ import { buttonNamed, installMenuDom, press, makeEmitter } from './helpers/menuD
 import { _resetInputFocus } from '../src/utils/inputFocus.js';
 import { BattleScene, resetUnitForBattle } from '../src/scenes/BattleScene.js';
 import { TRANSITION_REASONS } from '../src/utils/SceneRouter.js';
-import { getAttackWeapons, pickDefaultAttackWeapon } from '../src/engine/AttackOptions.js';
+import { getAttackWeapons } from '../src/engine/AttackOptions.js';
 import {
   applyCondition,
   getConditions,
@@ -218,7 +218,6 @@ describe('BattleScene fog snapshot lifecycle', () => {
 
     // Extra stubs needed by forceEndTurn
     scene.canForceEndTurn = () => true;
-    scene.activatePendingVisionSnapshot = vi.fn();
     scene.registry = { get: () => null };
     scene.refreshEndTurnControl = vi.fn();
     scene._isPrologueGateActive = () => false;
@@ -1137,15 +1136,6 @@ describe('scene-level silence enforcement (hybrid magic/physical)', () => {
     enemy.row = 1;
     const targets = scene.findAttackTargets(unit);
     expect(targets).toEqual([]);
-  });
-
-  it('default attack weapon skips the equipped magic weapon when silenced', () => {
-    const { unit, sword, tome } = setupSilenceScene();
-    expect(unit.weapon).toBe(tome);
-    // Distance 1 is in the tome's range, but silence blocks it: first physical wins.
-    expect(pickDefaultAttackWeapon(unit, 1)).toBe(sword);
-    // Planning never equips.
-    expect(unit.weapon).toBe(tome);
   });
 
   it('attack weapons exclude magic when silenced (no early return on the equipped tome)', () => {

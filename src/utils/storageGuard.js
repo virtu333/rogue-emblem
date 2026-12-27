@@ -81,8 +81,6 @@ export function installSessionStorageFallback(target = globalThis) {
   return replaced;
 }
 
-export const isSessionOnly = (target = globalThis) => target.__emblemRogueSessionOnly === true;
-
 export const SESSION_ONLY_NOTICE =
   "Browser storage is blocked, so your progress won't be saved if you reload or close this tab.";
 

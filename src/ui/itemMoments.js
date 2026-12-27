@@ -8,8 +8,6 @@
 // the DOM, and is off under the Reduce motion setting or the OS preference (the end
 // state — the still painting — is what shows).
 import manifest from './momentArtManifest.json';
-
-export const MOMENT_MANIFEST = manifest;
 export const SERVICE_VIGNETTES = Object.freeze(Object.keys(manifest.vignettes));
 
 function base() {

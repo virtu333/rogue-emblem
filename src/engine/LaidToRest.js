@@ -16,10 +16,3 @@ export function everFallenUnits(run) {
     ...(Array.isArray(run?.laidToRest) ? run.laidToRest : []),
   ];
 }
-
-/** True when the unit was laid to rest (it can never be revived). */
-export function isLaidToRest(run, unit) {
-  return (Array.isArray(run?.laidToRest) ? run.laidToRest : []).some(
-    (rested) => rested === unit || (rested?.unitUid && rested.unitUid === unit?.unitUid),
-  );
-}

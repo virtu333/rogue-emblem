@@ -10,13 +10,11 @@
 // atlas only when an icon of that size is on screen (48 is never touched by list rows).
 // Integer scales only: a 64 px icon is the 32 atlas at 2x, 96 px the 48 atlas at 2x.
 import manifest from './itemIconManifest.json';
-import { resolveItemIconId, baseItemName } from './itemIconIds.js';
+import { resolveItemIconId } from './itemIconIds.js';
 import { wearCount } from '../engine/WeaponWear.js';
 import { accessorySkillOf } from '../engine/AccessorySkillNames.js';
 
 export const ITEM_ICON_MANIFEST = manifest;
-export const ITEM_ICON_SIZES = Object.freeze([16, 32, 48, 64, 96]);
-
 const has = (id) => Object.prototype.hasOwnProperty.call(manifest.icons, id);
 
 function base() {
@@ -219,9 +217,4 @@ export function itemHero(subject, options = {}) {
     frame.append(glyphElement(meta.id, size));
   }
   return frame;
-}
-
-/** The label a surface can print beside an icon ("Iron Sword" for "Vampiric Iron Sword +2"). */
-export function itemBaseName(item) {
-  return baseItemName(item);
 }

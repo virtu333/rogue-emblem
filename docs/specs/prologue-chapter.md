@@ -1078,7 +1078,7 @@ its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
 - `buildPrologueNodeMap(prologue)` (built) returns the literal node map: ids, rows, edges, types,
   titles, a node's `preview` and a shop's `prologueStock`, and `battleParams` with
   `prologueChapter`. `buildPrologueShopStock(stock, gameData, { rng })` turns a stock into shop
-  entries at Act 1 prices; `prologueJoinsAtNode` / `isArrivalJoin` read `joins.atNode`.
+  entries at Act 1 prices; `prologueJoinsAtNode` reads `joins.atNode`.
 - `prologueBeatsFor(chapter, event, state)` is a pure trigger matcher. It returns
   `{ actions, fired, state }`: the matching beats' actions in authored order, each tagged with its
   beat id, and a new state whose `fired` lists the `once` beats spent (the input state is never

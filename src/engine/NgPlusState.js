@@ -285,11 +285,6 @@ export function setPack(state, id, patch) {
   return { ok: true };
 }
 
-/** True when the record leaves this kept item home (it rides in no run until brought again). */
-export function isKeptItemHome(record, uid) {
-  return packOf(record).home.includes(uid);
-}
-
 /**
  * Leave one of a record's kept items home, or bring it again (a Pack change: leaving it home
  * takes it out of the convoy and out of the hand). The record keeps the item either way.

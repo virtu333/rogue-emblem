@@ -28,11 +28,6 @@ export function lordOutfit(id) {
   return outfits().find((o) => o.id === id) || null;
 }
 
-/** The outfits a lord can wear (one today). */
-export function outfitsForLord(lordName) {
-  return outfits().filter((o) => o.lord === lordName);
-}
-
 export const ownedOutfitKey = (id) => `${OWNED_OUTFIT_PREFIX}${id}`;
 export const wonWithMilestone = (lordName) => `${WON_WITH_PREFIX}${lordName}`;
 

@@ -2,7 +2,6 @@ import { MenuSurface, element as el, button } from './MenuSurface.js';
 import { ARENA_VISIT_SPENT_REASON, getAvailableTiers } from '../engine/ColosseumEngine.js';
 import { arenaMaxRounds } from '../engine/ArenaBout.js';
 import { getDisplayLevel } from '../engine/UnitManager.js';
-import { describeUnit } from './PartyMenus.js';
 import { applyServiceVignette, prefersStill } from './itemMoments.js';
 import { serviceCard, serviceFace, serviceIcon } from './serviceCards.js';
 import { achievementMedal } from './AchievementsTab.js';
@@ -117,9 +116,6 @@ export class ArenaMenu {
   }
   destroy() {
     this.surface.destroy();
-  }
-  unit(unit) {
-    this.surface.body.append(describeUnit(this.c.gameData, unit, this.c.scene));
   }
   /** View map / Roster, as the shop and church offer; `back` redraws this screen. */
   tools(back) {

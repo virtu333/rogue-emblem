@@ -49,8 +49,6 @@ const TYPES = new Set([...TWISTED_BOON_TYPES, ...TWISTED_TWIST_TYPES]);
 const MAX_ARMY_STAT_BONUS = 3;
 const MAX_KINGMAKER_BONUS = 5;
 const MAX_LOOT_GOLD_DELTA = 2;
-/** The Eclipse's gain share moves in quarters (the carry is exact in quarter units). */
-export const ECLIPSE_GAIN_STEP = 0.25;
 const MAX_ECLIPSE_GAIN_QUARTERS = 8; // at most twice as fast, whatever is held
 
 /** The words a refused Sovereign Seal shows (the roster sheet, the battle menu, the convoy). */

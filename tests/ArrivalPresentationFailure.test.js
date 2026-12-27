@@ -447,7 +447,6 @@ function lifecycleScene(run, drawFails) {
   scene.battleParams = { act: 'act1', objective: 'rout', difficultyId: 'normal' };
   scene.turnPar = 8;
   scene.isDevToolsEnabled = () => false;
-  scene.aiPhaseStatsHistory = [];
   delete scene.checkBattleEnd; // the scene's own rout check
   // Drawing only.
   scene.showBriefBanner = async () => {};

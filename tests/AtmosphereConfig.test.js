@@ -4,7 +4,6 @@ import {
   LIGHT_PRESETS,
   resolveAtmosphere,
   resolveAtmosphereMode,
-  defaultAtmosphereMode,
   lightOptionsForMode,
   gradeToUniforms,
   tuneGrade,
@@ -140,8 +139,6 @@ describe('resolveAtmosphereMode', () => {
     expect(resolveAtmosphereMode('auto', { mobile: true }).mode).toBe('reduced');
     expect(resolveAtmosphereMode('auto', { mobile: false }).mode).toBe('full');
     expect(resolveAtmosphereMode(undefined, {}).mode).toBe('full');
-    expect(defaultAtmosphereMode({ mobile: true })).toBe('reduced');
-    expect(defaultAtmosphereMode()).toBe('full');
   });
 
   it('explicit choices win over the device default', () => {

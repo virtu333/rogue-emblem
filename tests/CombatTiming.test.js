@@ -31,7 +31,6 @@ describe('combat presentation pacing', () => {
       'ballista_hit_float',
       'ballista_miss_float',
       'show_poison_damage',
-      'show_skill_learned_banner',
       'animate_enemy_move_step',
       'xp_gauge_fill',
       'xp_gauge_hold',

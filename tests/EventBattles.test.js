@@ -229,7 +229,6 @@ describe('victory', () => {
     expect(run.gold - before).toBe(EXPECTED_BATTLE_GOLD);
     expect(run.pendingEventNodeId).toBe(node.id);
     expect(getPendingEventSettlement(run)).toBe(node.id);
-    expect(run.getEventPendingNode()).toBe(node);
     expect(pendingEventBattle(run, node.id)).toBeNull(); // won: no more Fight
   });
 

@@ -1,4 +1,3 @@
-import { contributesToTeamLevel } from './SpecialCharacterPolicy.js';
 import { RECRUIT_PROMOTION_BASE_LEVEL, BOSS_RECRUIT_PROMOTED_PENALTY } from '../utils/constants.js';
 import { findCommander } from './Commander.js';
 
@@ -35,25 +34,6 @@ export function resolveRecruitScalingTargets(units) {
     failBaseLevelCap,
   };
 }
-
-/**
- * Compute team average effective level for node-recruit scaling.
- * Promoted units count as RECRUIT_PROMOTION_BASE_LEVEL + their promoted level.
- */
-export function resolveTeamAverageLevel(units) {
-  const roster = (Array.isArray(units) ? units : []).filter(contributesToTeamLevel);
-  if (roster.length === 0) return 1;
-  let sum = 0;
-  for (const u of roster) {
-    const lvl = Math.max(1, Math.trunc(Number(u?.level) || 1));
-    const effective = u?.tier === 'promoted' ? RECRUIT_PROMOTION_BASE_LEVEL + lvl : lvl;
-    sum += effective;
-  }
-  return Math.max(1, Math.floor(sum / roster.length));
-}
-
-// Backward-compatible alias for existing call sites/tests.
-export const resolveRecruitPromotionTargets = resolveRecruitScalingTargets;
 
 // The join bonus: flat stats a non-lord recruit gets once, when it is created, so it
 // can stand beside the lords (playtest 2026-09-29). Act 1 closes the lords' base-stat

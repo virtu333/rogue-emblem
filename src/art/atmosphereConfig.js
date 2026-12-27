@@ -644,11 +644,6 @@ export function resolveAtmosphereMode(preference, env = {}) {
   };
 }
 
-/** Default mode shown for 'auto' on this device (pure). */
-export function defaultAtmosphereMode({ mobile = false } = {}) {
-  return mobile ? 'reduced' : 'full';
-}
-
 /** Night-layer options for a mode: Reduced lightens darkness and stops flicker (pure). */
 export function lightOptionsForMode(lightOptions, mode, { flicker = true } = {}) {
   if (!lightOptions || mode === 'off') return null;

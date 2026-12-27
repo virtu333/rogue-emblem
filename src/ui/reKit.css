@@ -25,23 +25,6 @@
   touch-action: pan-y;
 }
 
-/* Modal over gameplay. Use for: Pause, confirms, Forecast, Church, Shop
-   sub-dialogs. */
-.re-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: var(--re-z, var(--re-depth-pause));
-  display: grid;
-  place-items: center;
-  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
-    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-  background: var(--re-scrim);
-  touch-action: pan-y;
-}
-.re-backdrop--heavy {
-  background: var(--re-scrim-heavy);
-}
-
 .re-panel {
   display: flex;
   flex-direction: column;
@@ -79,14 +62,6 @@
 .re-header h1 {
   font: var(--re-t-display);
   font-family: var(--re-pixel);
-}
-.re-header .re-eyebrow {
-  margin: 0;
-  font: var(--re-t-micro);
-  font-weight: 700;
-  letter-spacing: 1.4px;
-  text-transform: uppercase;
-  color: var(--re-muted);
 }
 
 .re-footer {
@@ -154,23 +129,11 @@
   border-color: var(--re-gold);
   color: var(--re-action-ink);
 }
-.re-btn--danger {
-  background: var(--re-danger-bg);
-  border-color: var(--re-danger-line);
-  color: var(--re-text);
-}
 .re-btn--quiet {
   background: transparent;
   border-color: var(--re-line-soft);
   color: var(--re-muted);
   font-weight: 400;
-}
-.re-btn--block {
-  width: 100%;
-}
-.re-btn--icon {
-  min-width: var(--re-tap);
-  padding: var(--re-s2);
 }
 
 /* Menu list — Title, Pause, any vertical action stack */
@@ -186,16 +149,6 @@
 .re-menu .re-btn {
   justify-content: space-between;
   text-align: left;
-}
-.re-badge {
-  font: var(--re-t-micro);
-  font-family: var(--re-pixel);
-  font-size: var(--re-pf-10, 10px);
-  letter-spacing: 0.5px;
-  padding: 3px 5px;
-  color: var(--re-bg);
-  background: var(--re-gold);
-  border-radius: var(--re-radius);
 }
 
 /* ==========================================================================
@@ -231,20 +184,6 @@
   color: var(--re-accent-text);
   border-bottom-color: var(--re-gold);
   background: transparent;
-}
-
-.re-chips {
-  display: flex;
-  gap: var(--re-s1);
-  flex-wrap: wrap;
-  flex-shrink: 0;
-}
-.re-chips .re-btn {
-  min-height: var(--re-tap);
-  padding: 6px 10px;
-  font: var(--re-t-micro);
-  font-family: var(--re-body);
-  font-weight: 600;
 }
 
 /* ==========================================================================
@@ -333,15 +272,6 @@
   font-family: var(--re-body);
   color: var(--re-muted);
 }
-.re-row .re-row-meta {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  text-align: right;
-  font: var(--re-t-micro);
-  font-family: var(--re-body);
-  color: var(--re-accent-text);
-  white-space: nowrap;
-}
 .re-row[aria-pressed='true'] {
   box-shadow: inset 3px 0 var(--re-gold);
 }
@@ -398,43 +328,9 @@
   border-bottom: 2px solid var(--re-gold);
 }
 
-.re-portrait {
-  flex: none;
-  width: 40px;
-  height: 48px;
-  object-fit: contain;
-  image-rendering: pixelated;
-  background: var(--re-sunken);
-  border: var(--re-hairline);
-}
-
 /* ==========================================================================
    Data display
    ========================================================================== */
-
-.re-stats {
-  display: grid;
-  grid-template-columns: repeat(var(--re-stat-cols, 3), minmax(0, 1fr) auto);
-  gap: var(--re-s2) var(--re-s3);
-  padding: var(--re-s3);
-  background: var(--re-panel-raised);
-  border: var(--re-hairline);
-  border-radius: var(--re-radius);
-  font-variant-numeric: tabular-nums;
-}
-.re-stats dt {
-  font: var(--re-t-micro);
-  font-family: var(--re-body);
-  color: var(--re-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-}
-.re-stats dd {
-  margin: 0;
-  font-weight: 700;
-  color: var(--re-accent-text);
-  text-align: right;
-}
 
 .re-health {
   display: block;
@@ -447,15 +343,6 @@
   display: block;
   height: 100%;
   background: var(--re-hp, var(--re-good));
-}
-.re-hp-high {
-  --re-hp: #7fc98c;
-}
-.re-hp-med {
-  --re-hp: #d8c471;
-}
-.re-hp-low {
-  --re-hp: #cf7d77;
 }
 
 /* EXP (xpBar.js): the HP bar's bed and border, filled in the info colour; at the
@@ -500,39 +387,6 @@
   color: var(--re-muted);
 }
 
-.re-pips {
-  display: inline-flex;
-  gap: 2px;
-}
-.re-pips i {
-  width: 10px;
-  height: 7px;
-  background: var(--re-sunken);
-  border: 1px solid var(--re-line-soft);
-}
-.re-pips i.filled {
-  background: var(--re-blue);
-}
-.re-pips.maxed i.filled {
-  background: var(--re-gold);
-}
-
-.re-kv {
-  margin: 0;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 2px var(--re-s2);
-  font: var(--re-t-small);
-  font-family: var(--re-body);
-}
-.re-kv dt {
-  color: var(--re-muted);
-}
-.re-kv dd {
-  margin: 0;
-  color: var(--re-text);
-}
-
 .re-note {
   margin: 0;
   padding: var(--re-s2) var(--re-s3);
@@ -549,41 +403,6 @@
   color: var(--re-muted);
   font: var(--re-t-small);
   font-family: var(--re-body);
-}
-
-/* ==========================================================================
-   The side rails (node map, battle, anywhere the canvas is live).
-   Replaces index.html's black/white monospace `.mobile-btn`.
-   ========================================================================== */
-
-.re-rail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--re-s2);
-  flex: 0 0 80px;
-  padding: var(--re-s2);
-  background: var(--re-bg);
-  border-inline: 1px solid var(--re-line-soft);
-}
-.re-rail--right {
-  margin-left: auto;
-}
-.re-rail .re-btn {
-  flex-direction: column;
-  gap: 2px;
-  min-height: 56px;
-  padding: var(--re-s2) 2px;
-  background: var(--re-panel-raised);
-  font: var(--re-t-micro);
-  font-family: var(--re-body);
-}
-.re-rail .re-glyph {
-  font-size: 15px;
-  line-height: 1;
-  color: var(--re-accent-text);
-}
-.re-rail .re-spacer {
-  flex: 1;
 }
 
 /* ==========================================================================
@@ -621,7 +440,6 @@
 }
 .re-panel,
 .re-card,
-.re-stats,
 .re-btn,
 .re-search {
   box-shadow: var(--re-bevel);

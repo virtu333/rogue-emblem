@@ -317,7 +317,6 @@ describe('BattleScene mobile camera modal pinning', () => {
         rectangle: vi.fn(() => makeUiObject()),
         text: vi.fn(() => makeUiObject()),
       },
-      confirmVisionDialog: vi.fn(),
       cancelVisionDialog: vi.fn(),
       _pinToScreen: vi.fn(),
     };

@@ -319,12 +319,4 @@ export class DangerZoneOverlay {
     this.fillLayer = this.edgeLayer = this.fillRT = this.edgeRT = null;
     this.scratchFill = this.scratchEdge = null;
   }
-
-  toggle(dangerTiles) {
-    if (this.visible) {
-      this.hide();
-    } else {
-      this.show(dangerTiles);
-    }
-  }
 }

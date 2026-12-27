@@ -170,10 +170,6 @@ export class XpGaugeController {
     return this;
   }
 
-  static available() {
-    return canRenderCeremony();
-  }
-
   prefs() {
     const settings = this.scene?.registry?.get?.('settings');
     return {

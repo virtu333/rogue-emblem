@@ -400,7 +400,6 @@ export class BattlefieldTerrainPainting {
     this._shimmer = null;
     if (this._shimmerImage?.scene) this._shimmerImage.destroy();
     this._shimmerImage = null;
-    this._shimmerTexture = null;
     if (this._shimmerKey && this.scene?.textures?.exists?.(this._shimmerKey))
       this.scene.textures.remove(this._shimmerKey);
     this._shimmerKey = null;
@@ -563,9 +562,4 @@ export function paintBattlefieldTerrain(scene, grid, options = {}) {
       options.zoomable ?? Boolean(scene.mobileCameraEnabled || canvasDensity(scene.game) > 1),
     softenGrass: options.softenGrass ?? battlefieldContrastEnabled(),
   }).start();
-}
-
-/** Put the classic tiles back and release the painted texture. */
-export function restoreBattlefieldTerrain(painting) {
-  painting?.destroy?.();
 }

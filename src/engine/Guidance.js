@@ -248,8 +248,3 @@ export function reachFromRanges(ranges = []) {
   if (!merged.length) return null;
   return merged.map(([min, max]) => (min === max ? `${min}` : `${min}–${max}`)).join(', ');
 }
-
-/** "1–2" / "1" from weapons' listed ranges (no skill bonus), or null. */
-export function reachText(weapons = [], parse) {
-  return reachFromRanges(weapons.map((weapon) => (parse ? parse(weapon?.range) : null)));
-}

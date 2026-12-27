@@ -3,7 +3,7 @@
 // Full integration testing requires manual gameplay testing.
 
 import { describe, it, expect } from 'vitest';
-import { shouldCommitTradeExit, shouldAllowUndoMove } from '../src/engine/TradeFlow.js';
+import { shouldAllowUndoMove } from '../src/engine/TradeFlow.js';
 import { canTradeBetween } from '../src/engine/ItemTrade.js';
 
 describe('Battle Actions - Trade (canTradeBetween)', () => {
@@ -118,11 +118,6 @@ describe('Battle Actions - Integration Notes', () => {
 });
 
 describe('Battle Actions - Trade Cancel Exploit Guard', () => {
-  it('commits trade exit once any trade mutation occurred', () => {
-    expect(shouldCommitTradeExit(true)).toBe(true);
-    expect(shouldCommitTradeExit(false)).toBe(false);
-  });
-
   it('blocks move undo after trade mutation but allows normal pre-action undo', () => {
     expect(shouldAllowUndoMove({ col: 3, row: 4 }, true)).toBe(false);
     expect(shouldAllowUndoMove({ col: 3, row: 4 }, false)).toBe(true);

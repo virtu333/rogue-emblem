@@ -159,15 +159,6 @@ describe('TurnManager', () => {
     expect(onPhaseChange).toHaveBeenCalledWith('player', 2);
   });
 
-  it('getAvailableUnits filters out acted units', () => {
-    const tm = new TurnManager({ onPhaseChange, onVictory, onDefeat });
-    const p1 = makeUnit('Edric');
-    const p2 = makeUnit('Sera');
-    p1.hasActed = true;
-    tm.init([p1, p2], [], [], 'rout');
-    expect(tm.getAvailableUnits('player')).toEqual([p2]);
-  });
-
   describe('external checkBattleEnd callback', () => {
     it('delegates to external callback when provided, returning true short-circuits', () => {
       const checkBattleEnd = vi.fn(() => true);

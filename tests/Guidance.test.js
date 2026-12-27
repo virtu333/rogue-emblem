@@ -39,10 +39,8 @@ import {
   isVeteranMeta,
   noTargetReason,
   reachFromRanges,
-  reachText,
   resolveGuidance,
 } from '../src/engine/Guidance.js';
-import { parseRange } from '../src/engine/Combat.js';
 import { SettingsManager, normalizeSettings } from '../src/utils/SettingsManager.js';
 import { GuidanceController } from '../src/ui/GuidanceController.js';
 import { createCaravanUnit } from '../src/engine/CaravanSystem.js';
@@ -108,11 +106,7 @@ describe('Guidance levels', () => {
       'If Edric falls, the run ends.',
     );
     expect(guidanceText('guide_convoy')).toContain('5 weapons, 3 items');
-    expect(noTargetReason(reachText([{ range: '1-2' }], parseRange))).toBe(
-      'No target in range 1–2',
-    );
-    expect(reachText([{ range: '1' }, { range: '1' }], parseRange)).toBe('1');
-    expect(reachText([], parseRange)).toBeNull();
+    expect(noTargetReason('1–2')).toBe('No target in range 1–2');
   });
 });
 

@@ -66,7 +66,6 @@ import {
   runEndMetaReward,
   savedMetaBattlePoints,
 } from './MetaProgressionManager.js';
-import { lordNamesInRun } from './LordsMet.js';
 import { generateNodeMap, nodeMapOptionsForRun } from './NodeMapGenerator.js';
 import { sanitizeRouteRedraws } from './RouteRedraw.js';
 import { buildDescentNodeMap, descentRouteIdFor, isDescentMap, isGateBossNode } from './Descent.js';
@@ -2422,14 +2421,6 @@ export class RunManager {
     };
   }
 
-  _buildBlessingAllGrowthBonus() {
-    const delta = Math.trunc(this.blessingRuntimeModifiers?.allGrowthsDelta || 0);
-    if (delta === 0) return null;
-    const bonus = {};
-    for (const stat of XP_STAT_NAMES) bonus[stat] = delta;
-    return bonus;
-  }
-
   _buildScaledBlessingAllGrowthBonus(multiplier) {
     const merged = {};
     const entriesRaw = this.blessingRuntimeModifiers?.allGrowthsDeltas;
@@ -2450,21 +2441,6 @@ export class RunManager {
       }
     }
     return Object.keys(merged).length > 0 ? merged : null;
-  }
-
-  _buildBlessingTargetedGrowthBonus(scope = 'all') {
-    const entries = this.blessingRuntimeModifiers?.targetedGrowthsDeltas;
-    if (!Array.isArray(entries) || entries.length <= 0) return null;
-    const bonus = {};
-    const allowScope = new Set(scope === 'lords' ? ['all', 'lords'] : ['all', 'recruits']);
-    for (const entry of entries) {
-      if (!entry || !allowScope.has(entry.scope || 'all')) continue;
-      for (const stat of entry.stats || []) {
-        if (!XP_STAT_NAMES.includes(stat)) continue;
-        bonus[stat] = (bonus[stat] || 0) + Math.trunc(entry.value || 0);
-      }
-    }
-    return Object.keys(bonus).length > 0 ? bonus : null;
   }
 
   _buildScaledBlessingTargetedGrowthBonus(scope = 'all', multiplier = 1) {
@@ -2698,11 +2674,6 @@ export class RunManager {
       this.roster.push(unit);
       applyPendingNgPlusLordKits(this); // an NG+ run: a Barracks lord's kit comes back
     }
-  }
-
-  /** Names of the lords who have joined this run (roster and fallen). */
-  lordNamesInRun() {
-    return lordNamesInRun(this);
   }
 
   consumeSkipFirstShop() {
@@ -3447,13 +3418,6 @@ export class RunManager {
     return current.edges.map((id) => this.nodeMap.nodes.find((n) => n.id === id)).filter(Boolean);
   }
 
-  /** Mark a node as the current destination. Returns the node. */
-  selectNode(nodeId) {
-    const node = this.nodeMap.nodes.find((n) => n.id === nodeId);
-    if (!node) return null;
-    return node;
-  }
-
   /**
    * Recruit nodes carry a fixed preview (class + name) so the Loom can show who waits
    * there. Fills any recruit node that has none (idempotent, own seeded stream). A
@@ -3850,14 +3814,6 @@ export class RunManager {
       typeof this.pendingAmbushNodeId === 'string' ? this.pendingAmbushNodeId : null;
     if (!pendingNodeId) return null;
     if (!Array.isArray(this.nodeMap?.nodes)) return null;
-    return this.nodeMap.nodes.find((node) => node?.id === pendingNodeId) || null;
-  }
-
-  /** The event node whose won battle still owes its spoils (EventCommands), or null. */
-  getEventPendingNode() {
-    const pendingNodeId =
-      typeof this.pendingEventNodeId === 'string' ? this.pendingEventNodeId : null;
-    if (!pendingNodeId || !Array.isArray(this.nodeMap?.nodes)) return null;
     return this.nodeMap.nodes.find((node) => node?.id === pendingNodeId) || null;
   }
 
@@ -5187,17 +5143,6 @@ export class RunManager {
 
   getActUnlockedWeaponArtIds() {
     return Array.isArray(this.actUnlockedWeaponArts) ? [...this.actUnlockedWeaponArts] : [];
-  }
-
-  getUnlockedWeaponArts(catalog = null) {
-    const source = Array.isArray(catalog)
-      ? catalog
-      : Array.isArray(this.gameData?.weaponArts?.arts)
-        ? this.gameData.weaponArts.arts
-        : [];
-    if (!Array.isArray(source) || source.length === 0) return [];
-    const unlocked = new Set(this.getUnlockedWeaponArtIds());
-    return source.filter((art) => art?.id && unlocked.has(art.id));
   }
 
   applyDifficultySelection(difficultyId = 'normal') {

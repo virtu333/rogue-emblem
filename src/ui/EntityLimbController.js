@@ -37,10 +37,6 @@ export class EntityLimbController {
     this.scene = scene;
   }
 
-  create() {
-    return this;
-  }
-
   destroy() {
     this.scene = null;
   }

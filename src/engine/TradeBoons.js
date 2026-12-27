@@ -117,8 +117,6 @@ export const COMBAT_DELTA_WHEN = Object.freeze([
 ]);
 /** The weapon types `when: 'melee'` reads as melee (Siegebreaker's cost). */
 export const MELEE_WEAPON_TYPES = Object.freeze(['Sword', 'Lance', 'Axe']);
-/** The weapon types Siegebreaker's reach reaches (bows and tomes, dark and light). */
-export const RANGED_WEAPON_TYPES = Object.freeze(['Bow', 'Tome', 'Light']);
 /** The source the army's Move delta carries (`battleParams.battleDebuffs[].source`). */
 export const ARMY_MOVE_SOURCE = 'army_move';
 /** The acts whose loot tables an act-ahead draw may reach (the final act's pay gold only). */
@@ -595,11 +593,6 @@ export function armyMovDeltaOf(run) {
   return modsOf(run).armyMovDelta;
 }
 
-/** True while player units' weapon arts cost no HP (Way of the Art). */
-export function weaponArtHpFreeOf(run) {
-  return modsOf(run).weaponArtHpFree;
-}
-
 /**
  * The act a battle's loot is drawn from with Collector's Eye: `actId` moved `lootActAhead` acts
  * on, never past Act IV (the final act's tables pay gold only); an act outside Acts I-IV is kept.
@@ -656,11 +649,6 @@ export function churchPromotionTermsOf(run) {
   return modsOf(run).churchPromotionTerms;
 }
 
-/** True while foes go for the commander first (Standard of the Sun's cost). */
-export function foesTargetCommanderOf(run) {
-  return modsOf(run).foesTargetCommander;
-}
-
 /** Oathbound Steel's counter rules: `{ advantage, disadvantage }`, null while neither is held. */
 export function triangleCounterRulesOf(run) {
   const mods = modsOf(run);
@@ -669,16 +657,6 @@ export function triangleCounterRulesOf(run) {
     advantage: mods.triangleAdvantageNoCounter,
     disadvantage: mods.triangleDisadvantageNoCounter,
   };
-}
-
-/** True while a player unit cannot change its combat weapon in battle (Oathbound Steel). */
-export function weaponSwapLockedOf(run) {
-  return modsOf(run).weaponSwapLocked;
-}
-
-/** The max range Siegebreaker adds to player units' bows and tomes (0 without it). */
-export function rangedRangeBonusOf(run) {
-  return modsOf(run).rangedRangeBonus;
 }
 
 /** The forge steps a weapon arrives with (Smith's Exile; 0 without it). */

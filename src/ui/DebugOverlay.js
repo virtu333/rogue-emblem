@@ -90,7 +90,6 @@ export class DebugOverlay {
         // Refresh button labels (e.g. invincible toggle)
         if (getLabel) btn.setText(getLabel());
       });
-      if (getLabel) btn._getLabel = getLabel;
       this.objects.push(btn);
       btnY += btnH + pad;
     }

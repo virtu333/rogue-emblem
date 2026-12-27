@@ -40,8 +40,6 @@ import { shrineBoonsOf } from './ShrineBoons.js';
 import { ensureItemUid } from '../utils/itemUid.js';
 import { INVENTORY_MAX } from '../utils/constants.js';
 
-export { GIFT_CATCH_EFFECT_TYPES, GIFT_GRANT_KINDS } from './BlessingEngine.js';
-
 // The one catch only a gift has: applied here, never by the shrine's handlers.
 const FALL_NOW = 'eclipse_fall_now';
 const NON_COMBAT_WEAPON_TYPES = new Set(['Staff', 'Consumable', 'Scroll', 'Whetstone', 'Breath']);

@@ -19,11 +19,6 @@ export const BALANCE_REVISION_MARKER = '__balance_revision';
 export const BALANCE_SETTLED_MARKER = '__balance_settled';
 const MARKER_KEYS = [BALANCE_REVISION_MARKER, BALANCE_SETTLED_MARKER];
 
-/** True for a key that records the settled revision, never an upgrade's level. */
-export function isBalanceRevisionMarker(key) {
-  return MARKER_KEYS.includes(key);
-}
-
 function revisionOf(value) {
   const raw = Number(value);
   return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 0;

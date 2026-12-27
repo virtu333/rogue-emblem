@@ -4,8 +4,6 @@ import {
   transitionToSceneDetailed,
   transitionToSceneWithBlockedRetry,
   restartScene,
-  sleepScene,
-  wakeScene,
   TRANSITION_REASONS,
   TRANSITION_RESULTS,
 } from '../src/utils/SceneRouter.js';
@@ -234,42 +232,5 @@ describe('SceneRouter', () => {
 
     expect(ok).toBe(false);
     expect(globalThis.__sceneState._pendingTransitionMeta).toBeNull();
-  });
-
-  it('sleepScene sleeps a target scene key and current scene key', () => {
-    const scene = makeScene({ key: 'NodeMap' });
-
-    expect(sleepScene(scene, 'Battle')).toBe(true);
-    expect(scene.scene.sleep).toHaveBeenCalledWith('Battle');
-
-    scene.scene.sleep.mockClear();
-    expect(sleepScene(scene)).toBe(true);
-    expect(scene.scene.sleep).toHaveBeenCalledWith();
-  });
-
-  it('sleepScene returns false when scene sleep throws', () => {
-    const scene = makeScene({ key: 'NodeMap' });
-    scene.scene.sleep.mockImplementation(() => {
-      throw new Error('boom');
-    });
-
-    expect(sleepScene(scene, 'Battle')).toBe(false);
-  });
-
-  it('wakeScene wakes a target scene key with optional data', () => {
-    const scene = makeScene({ key: 'NodeMap' });
-
-    expect(wakeScene(scene, 'Battle', { resume: true })).toBe(true);
-    expect(scene.scene.wake).toHaveBeenCalledWith('Battle', { resume: true });
-  });
-
-  it('wakeScene returns false when key is missing or wake throws', () => {
-    const scene = makeScene({ key: 'NodeMap' });
-    expect(wakeScene(scene)).toBe(false);
-
-    scene.scene.wake.mockImplementation(() => {
-      throw new Error('boom');
-    });
-    expect(wakeScene(scene, 'Battle')).toBe(false);
   });
 });

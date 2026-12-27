@@ -1523,8 +1523,6 @@ export function getThornsReflectPct(unit, affixData) {
   return Number(affix?.effects?.reflectMeleePct) || 0;
 }
 
-export { thornsReflectDamage };
-
 /**
  * True when a weapon's special text changes HP during or right after the
  * exchange in a way the forecast numbers do not show (drain, post-combat
