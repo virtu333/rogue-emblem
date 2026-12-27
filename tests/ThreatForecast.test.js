@@ -290,6 +290,23 @@ describe('ThreatForecast — one computation for Danger and threat sight', () =>
     expect(threatWorldSignature(ctx, units)).not.toBe(tempWall);
   });
 
+  it('a wall on its last turn is no cover: Danger and the reach count look past it', () => {
+    const g = grid(['.........']);
+    const enemy = foe(6, 0);
+    const units = [enemy, ally(0, 0)];
+    const ctx = ctxFor(g, units);
+    const danger = () => computeDangerTiles(ctx).some((t) => t.col === 2 && t.row === 0);
+    g.setTemporaryTerrain(3, 0, 'Wall', 2);
+    const standing = threatWorldSignature(ctx, units);
+    expect([threatsOnTile(ctx, 2, 0).count, danger()]).toEqual([0, false]);
+
+    g.tickTemporaryTerrains(); // the next turn: it falls as the coming enemy phase starts
+    expect(g.mapLayout[0][3]).toBe(T.Wall);
+    expect([threatsOnTile(ctx, 2, 0).count, danger()]).toEqual([1, true]);
+    expect(threatWorldSignature(ctx, units)).not.toBe(standing);
+    expect(g.mapLayout[0][3]).toBe(T.Wall);
+  });
+
   it('summaries read plainly', () => {
     expect(threatSummaryText({ count: 0, status: [], fogged: false })).toBe('No foe can reach');
     expect(threatSummaryText({ count: 2, status: [], fogged: false })).toBe('2 foes can reach');
