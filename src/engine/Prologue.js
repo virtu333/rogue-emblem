@@ -177,8 +177,8 @@
 //   deployed                            the deploy screen was confirmed (a chapter with a
 //                                       `deploy` rule; never raised by an auto-deploy or
 //                                       a resumed battle), before battleStart
-//   victory                             the battle is won (a tip here is a line on the
-//                                       victory band)
+//   victory                             the battle is won (a tip here is a tooltip
+//                                       beside the victory band)
 // Condition values: unit/target are unit keys or enemy ids; tile is { col, row };
 // dangerFrom is an enemy id or '*' (any); concept is one of FORECAST_CONCEPTS; turn, nth,
 // foeDistance and distance are integers; hurt, safe, inRange, besideAlly and

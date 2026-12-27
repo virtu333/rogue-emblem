@@ -151,10 +151,10 @@ function el(tag, className, text) {
  * "×3" after a stoned boss's HP line: the health bars it has left (engine/RevivalStones.js).
  * Nothing for a unit with one bar left or none to begin with.
  */
-/** " (12/20)": the equipped weapon's uses left this battle, when it has a count. */
-function usesSuffix(unit) {
+/** "(12/20)": the equipped weapon's uses left this battle, or null when it has no count. */
+function usesCount(unit) {
   const short = weaponUsesShort(unit?.weapon, unit);
-  return short ? ` (${short})` : '';
+  return short ? el('span', 'mb-uses', `(${short})`) : null;
 }
 
 /**
@@ -1188,13 +1188,11 @@ export class MobileBattleHUD {
     const focus = isUnitMenuState(state) && unit ? unit : s._mobileTerrainFocus || unit;
     if (unit) {
       this.summary.append(el('h2', '', unit.name));
-      this.summary.append(
-        el(
-          'div',
-          'mb-detail',
-          `${unit.className} · ${unit.weapon?.name || 'Unarmed'}${usesSuffix(unit)}`,
-        ),
-      );
+      const kit = `${unit.className} · ${unit.weapon?.name || 'Unarmed'}`;
+      const kitLine = el('div', 'mb-detail', kit);
+      const uses = usesCount(unit);
+      if (uses) kitLine.append(' ', uses);
+      this.summary.append(kitLine);
       const hpLine = el('span', 'mb-hp', `${unit.currentHP}/${unit.stats.HP} HP`);
       hpLine.style.color = hpTextColor(unit.currentHP / Math.max(1, unit.stats.HP));
       appendHealthBarsBadge(hpLine, unit);

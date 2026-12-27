@@ -63,6 +63,11 @@ import { showMinorHint } from './HintDisplay.js';
 // Watchdog: a single RunComplete transition attempt that hangs past this is
 // treated as failed so the retry loop (and ultimately the recovery UI) still runs.
 const RUN_COMPLETE_TRANSITION_TIMEOUT_MS = 6000;
+// The phone rail's "(16/20)" beside the weapon's name (MobileBattleHUD).
+const WEAPON_USES_ANCHOR = {
+  anchor: '.mobile-battle-hud:not([hidden]) .mb-uses',
+  within: '.mobile-battle-hud',
+};
 
 // Settle end-of-run rewards and persist the settled run before any scene
 // transition, so a reload in between cannot pay the rewards twice.
@@ -115,9 +120,10 @@ export class PostCombatController {
       scene._victoryBanner = victoryBanner;
       scene._pinToScreen(victoryBanner);
     }
-    // A prologue chapter may leave one line here (P1: weapon uses refill). It gets its reading time.
+    // A prologue chapter may leave one tooltip here (P1: weapon uses refill), pointing at the
+    // rail's uses count when it shows. It gets its reading time.
     const closingTip = band ? scene._prologue?.victoryTipText?.() : null;
-    if (closingTip) band.addParts([closingTip.replace(/\.$/, '')]);
+    if (closingTip) band.addTip(closingTip, WEAPON_USES_ANCHOR);
     const bandHoldMs = closingTip ? 3200 : 1500;
     // One continuation, fired by the timer or by skipping the band.
     const afterVictoryBand = (continuation) => {

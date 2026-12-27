@@ -61,10 +61,10 @@ export const PROLOGUE_COACH = Object.freeze({
 
 /**
  * Tip copy by id (a beat's `tip`): one line in the coach's strip, in the open
- * forecast's notes, or on the victory band (a `victory` beat's). `p4_deploy` is the deploy screen's own note (PrologueDeployNote).
+ * forecast's notes, or as a tooltip beside the victory band (a `victory` beat's). `p4_deploy` is the deploy screen's own note (PrologueDeployNote).
  */
 export const PROLOGUE_NOTES = Object.freeze({
-  // On P1's victory band: what a genre player would get wrong is that uses come back
+  // A tooltip at P1's victory: what a genre player would get wrong is that uses come back
   // (data/weaponUses.json). Nothing to say with durability off.
   p1_weapon_uses: () => (isWeaponUsesEnabled() ? 'Weapon uses refill after every battle.' : ''),
   // P1's first forecast: a sword against an axe, the advantage on show.

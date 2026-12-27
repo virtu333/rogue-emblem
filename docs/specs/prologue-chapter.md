@@ -128,7 +128,7 @@ a tap makes plain (Wait, End Turn, that enemies move next). Details live in How 
 
 | Chapter | Goals | Tips, each at its moment |
 |---|---|---|
-| P1 | Tap Edric; Move onto the Fort; then the next tap, turn 1 only | the triangle (first forecast), weapon uses refill (the victory band) |
+| P1 | Tap Edric; Move onto the Fort; then the next tap, turn 1 only | the triangle (first forecast), weapon uses refill (a tooltip at the victory) |
 | P2 | none | Gaspar's kills (selected), strike twice (his forecast on the Archer), lances beat swords (Edric's on the Soldier), Danger (turn 2), the village (standing on it) |
 | P3 | Reach Sera and Talk; Sera can act right away | heal, fragile here, no foe in reach, range two, aura (Sera's moves, one a move), the rewind (turn 2, someone hurt) |
 | P4 | Defeat Captain Varro, then Seize the gate (with the par); Seize the gate | the throne (forecast against Varro) |
@@ -347,7 +347,7 @@ strip or the open forecast, only when its situation arises.
 | 4 | First forecast | **The triangle** (`battle_triangle`): "Swords beat axes, axes beat lances, lances beat swords." On a phone the sheet opens on HP, damage and Hit (below). The first Confirm is a gate: no weapon or target cycling. | tip (forecast) |
 | 5 | First enemy phase | "Enemy turn" / "Edric strikes back when attacked." | goal |
 | 6 | Turn 2 on | Nothing, unless Edric is badly hurt or `b` has to be walked to (the strip's own goals). | goal |
-| 7 | Victory | "Weapon uses refill after every battle" on the victory band, which holds 3.2 s for it; then Gaspar rides in (dialogue). | tip (band), story |
+| 7 | Victory | "Weapon uses refill after every battle.", a tooltip pointing at the rail's uses count (under the band where none shows, `ui/ceremonyTip.js`); the victory band holds 3.2 s for it; then Gaspar rides in (dialogue). | tip (tooltip), story |
 
 Cut (2026-12-26): the terrain, forecast, Wait or End Turn, level-up, holding-foe and Poultice
 notes. The screen shows each, or Act 1 teaches it at its point of use.
@@ -819,7 +819,7 @@ meets (§7).
 |---|---|
 | Select, move, attack, forecast, end turn, enemy phase, counters | P1 (goals) |
 | Terrain, weapon triangle | P1 (the Fort goal; the triangle a forecast tip there and in P2, and the deploy note's "Swords beat the gate men's axes" in P4) |
-| Weapon uses refill | P1 (the victory band's line); staves: P3's heal tip |
+| Weapon uses refill | P1 (a tooltip beside the victory band); staves: P3's heal tip |
 | Consumables are permanent | Act 1 (`battle_consumable_supply`) |
 | Holding enemies and reach | the strip, when the foes left will not come |
 | Level-ups and growths | the EXP bar and the card show them; How to Play |

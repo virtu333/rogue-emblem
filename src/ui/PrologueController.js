@@ -522,8 +522,8 @@ export class PrologueController {
 
   /**
    * A tip by id (prologueContent). Never holds input or the simulation. Raised by
-   * a forecast it is a line in that forecast's notes, by the victory one on the victory
-   * band (victoryTipText, already drawn); raised at a phase start it waits
+   * a forecast it is a line in that forecast's notes, by the victory the tooltip beside
+   * its band (victoryTipText, already drawn); raised at a phase start it waits
    * for a playable turn; otherwise it takes the coach's strip now. Returns true when
    * something will show.
    */
@@ -643,7 +643,7 @@ export class PrologueController {
     return !this.destroyed && this.chapter?.basicForecast === true && this.allows('tip');
   }
 
-  /** The line the chapter's victory beats add to the victory band, or null. */
+  /** The line the chapter's victory beats show as a tooltip beside the victory band, or null. */
   victoryTipText() {
     if (this.destroyed || !this.allows('tip')) return null;
     const { actions } = prologueBeatsFor(this.chapter, { type: 'victory' }, this.beatState);

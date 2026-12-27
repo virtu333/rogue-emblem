@@ -21,7 +21,7 @@ Nothing new is saved: a weapon holds only `_usesSpent` (already saved for Breach
 - The phone HUD's unit line ("Myrmidon · Iron Sword (12/20)"), the desktop inspect tooltip (`equippedWeaponUsesLine`), the unit detail weapon tooltip and the roster sheet ("Uses 12/20 this battle", `perBattleUsesText`).
 - Help › Arms › Weapon Uses (numbers read from the data), which also says where the count is read.
 - Compendium › Arms: each weapon's entry gives a player unit's uses each battle (`Uses:15`; `WeaponUses.playerBattleUses`, none for a staff).
-- The prologue's first victory band (P1, `p1_weapon_uses`) says "Weapon uses refill after every battle" while the rule is on.
+- At the prologue's first victory (P1, `p1_weapon_uses`) a small tooltip says "Weapon uses refill after every battle." while the rule is on. It points at the phone rail's uses count, or sits under the victory band where no count shows (`ui/ceremonyTip.js`).
 
 ## Next (not built)
 

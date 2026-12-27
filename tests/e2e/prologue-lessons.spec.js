@@ -133,11 +133,22 @@ test('a fresh prologue says one short thing at a time, in the guide strip or the
   await page.evaluate(() => {
     window.__emblemRogueGame.scene.getScene('Battle').onVictory();
   });
-  await expect(page.locator('.ce-band-layer--victory')).toContainText(
-    'Weapon uses refill after every battle',
-  );
+  // A tooltip under the rail's uses count, not another part of the result line.
+  const tip = page.locator('.ce-tip');
+  await expect(tip).toHaveText('Weapon uses refill after every battle.');
+  await expect(tip).toHaveClass(/has-anchor/);
+  await expect(page.locator('.ce-band-sub')).not.toContainText('refill');
+  const [count, box] = await Promise.all([
+    page.locator('.mobile-battle-hud .mb-uses').boundingBox(),
+    tip.boundingBox(),
+  ]);
+  expect(box.y).toBeGreaterThanOrEqual(count.y + count.height);
+  expect(box.y - (count.y + count.height)).toBeLessThan(16);
+  expect(box.x).toBeLessThan(count.x + count.width / 2);
+  expect(box.x + box.width).toBeGreaterThan(count.x + count.width / 2);
   // Gaspar rides in: two lines, then the run goes on to its route map (no handoff).
   const edricLine = page.getByRole('dialog', { name: 'Edric', exact: true });
+  await expect(tip).toHaveCount(0); // It leaves with its band.
   await expect(edricLine).toContainText('You swore you were done with saddles.');
   await edricLine.getByRole('button', { name: 'Continue', exact: true }).tap();
   const gasparLine = page.getByRole('dialog', { name: 'Gaspar', exact: true });
