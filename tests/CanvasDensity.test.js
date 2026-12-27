@@ -51,6 +51,11 @@ function fakeGame({ width = 640, height = 480, gpu = GPU, webgl = true } = {}) {
       this.gl.scissor(0, canvas.height - h, w, h);
       this.emit('resize', w, h);
     },
+    // WebGLRenderer.resetViewport: what DynamicTexture.endDraw calls after every stamp.
+    resetViewport() {
+      this.gl.viewport(0, 0, this.width, this.height);
+      this.drawingBufferHeight = canvas.height;
+    },
   };
   const game = { renderer, canvas };
   const scale = {
@@ -202,6 +207,44 @@ describe('the drawing buffer behind the layout', () => {
     renderer.resize(640, 480);
     expect(renderer.drawingBufferHeight).toBe(480);
     expect(placed.scissor).toEqual([0, 0, 1280, 960]);
+  });
+
+  it('survives a stamp into a texture, which measures the real buffer again', () => {
+    const { game, renderer, placed } = fakeGame();
+    setCanvasDensity(game, 2);
+    renderer.resetViewport();
+    expect(renderer.drawingBufferHeight).toBe(480);
+    expect(placed.viewport).toEqual([0, 0, 1280, 960]);
+  });
+
+  it('copies a stamp at the texture’s own size, though its viewport is asked for first', () => {
+    const { game, gl, renderer, placed } = fakeGame();
+    setCanvasDensity(game, 2);
+    const danger = {};
+    renderer.glFramebufferWrappers.push({
+      webGLFramebuffer: danger,
+      renderTexture: { width: 520, height: 328 },
+    });
+    // UtilityPipeline.blitFrame: the viewport, then the texture it is for.
+    gl.viewport(0, 0, 520, 328);
+    gl.bindFramebuffer(1, danger);
+    expect(placed.viewport).toEqual([0, 0, 520, 328]);
+    gl.bindFramebuffer(1, null);
+    renderer.resetViewport();
+    expect(placed.viewport).toEqual([0, 0, 1280, 960]);
+  });
+
+  it('fills the buffer standing in for the screen with the viewport the screen had', () => {
+    const { game, gl, renderer, placed } = fakeGame();
+    setCanvasDensity(game, 2);
+    const graded = {};
+    renderer.glFramebufferWrappers.push({
+      webGLFramebuffer: graded,
+      renderTexture: { width: 1280, height: 960 },
+    });
+    gl.viewport(0, 0, 640, 480);
+    gl.bindFramebuffer(1, graded); // RenderTarget.bind() asks for no viewport of its own
+    expect(placed.viewport).toEqual([0, 0, 1280, 960]);
   });
 
   it('touches nothing without WebGL', () => {

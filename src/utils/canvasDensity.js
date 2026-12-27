@@ -77,7 +77,7 @@ export function drawsInSoftware(gl) {
   }
 }
 
-const states = new WeakMap(); // renderer -> { density, framebuffer }
+const states = new WeakMap(); // renderer -> { density, framebuffer, screenBox }
 
 /** Drawing-buffer pixels per layout pixel right now (1 unless a battle raised it). */
 export function canvasDensity(game) {
@@ -95,12 +95,12 @@ const isScreenSized = (renderer, framebuffer, density) => {
   );
 };
 
-/** Wrap the three calls that place a drawing on its target; once per renderer. */
+/** Wrap the calls that place a drawing on its target; once per renderer. */
 function install(renderer) {
   const known = states.get(renderer);
   if (known) return known;
   const gl = renderer.gl;
-  const state = { density: 1, framebuffer: null };
+  const state = { density: 1, framebuffer: null, screenBox: null };
   const native = {
     bindFramebuffer: gl.bindFramebuffer,
     viewport: gl.viewport,
@@ -112,14 +112,27 @@ function install(renderer) {
     const bottom = Math.round(y * k);
     call.call(gl, left, bottom, Math.round((x + w) * k) - left, Math.round((y + h) * k) - bottom);
   };
+  const placeScreenBox = () => {
+    const { density, framebuffer, screenBox } = state;
+    if (density === 1 || (framebuffer && !isScreenSized(renderer, framebuffer, density)))
+      native.viewport.apply(gl, screenBox);
+    else scaled(native.viewport, ...screenBox);
+  };
+  // Phaser copies a stamp (the night's lanterns, the Danger area) into its texture by asking
+  // for the viewport first and binding the texture second: a box asked for with no buffer
+  // bound is placed again once it is known where the drawing goes.
   gl.bindFramebuffer = (target, framebuffer) => {
-    state.framebuffer = framebuffer || null;
+    const next = framebuffer || null;
+    const moved = next !== state.framebuffer;
+    state.framebuffer = next;
     native.bindFramebuffer.call(gl, target, framebuffer);
+    if (moved && state.screenBox && state.density !== 1) placeScreenBox();
   };
   // A buffer's viewport is asked for in the buffer's own pixels; the screen's in the layout's.
-  gl.viewport = (x, y, w, h) => {
-    if (state.density === 1 || state.framebuffer) native.viewport.call(gl, x, y, w, h);
-    else scaled(native.viewport, x, y, w, h);
+  gl.viewport = (...box) => {
+    state.screenBox = state.framebuffer ? null : box;
+    if (state.screenBox) placeScreenBox();
+    else native.viewport.apply(gl, box);
   };
   // A camera's scissor is in the layout's pixels, also while it draws to a stand-in screen.
   gl.scissor = (x, y, w, h) => {
@@ -131,8 +144,15 @@ function install(renderer) {
     else scaled(native.scissor, x, y, w, h);
   };
   // The renderer measures scissors from the bottom of the drawing buffer: tell it the
-  // layout's height each time it reads the real one (a resize, a restored context).
+  // layout's height each time it reads the real one. That is a resize, a restored context and
+  // the end of every stamp into a texture (resetViewport), after which each camera's scissor
+  // would land above the picture and the map go black.
   renderer.on('resize', () => measure(renderer));
+  const { resetViewport } = renderer;
+  renderer.resetViewport = function () {
+    resetViewport.call(this);
+    this.drawingBufferHeight = this.height;
+  };
   states.set(renderer, state);
   return state;
 }
