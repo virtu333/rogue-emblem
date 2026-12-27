@@ -1,6 +1,6 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { Grid } from '../src/engine/Grid.js';
-import { ThreatSightController } from '../src/ui/ThreatSightController.js';
+import { DRAG_REST_MS, ThreatSightController } from '../src/ui/ThreatSightController.js';
 import { threatsOnTile } from '../src/engine/ThreatForecast.js';
 import { rasterizeThreatSigil, THREAT_SIGIL_SIZE } from '../src/art/threatSigil.js';
 import { AIController } from '../src/engine/AIController.js';
@@ -400,6 +400,91 @@ describe('threat sight under a dragging finger', () => {
     drag.active = false;
     sight.sync();
     expect(sight.sigils).toHaveLength(1);
+  });
+});
+
+// The AI's whole decision run is most of the preview's cost, so a finger crossing the map asks
+// only who can reach. Ways this can fail: the picks still run for every tile crossed; they never
+// come; the words claim "none target you" while they are not known; a rest on one tile leaks into
+// the next; the drop keeps the half answer; a mouse hover loses its picks.
+describe("threat sight under a dragging finger: the foes' picks wait for it to rest", () => {
+  let clock;
+  beforeEach(() => {
+    clock = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => clock);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  function carriedScene() {
+    const player = {
+      ...sera(),
+      stats: { MOV: 4, HP: 18, DEF: 2, RES: 2, SPD: 5, SKL: 5, LCK: 5, STR: 5, MAG: 0 },
+      inventory: [],
+      weapon: null,
+    };
+    const enemy = {
+      ...foe(8, 2),
+      name: 'Fighter',
+      stats: { MOV: 3, HP: 20, STR: 8, DEF: 2, RES: 0, SPD: 4, SKL: 4, LCK: 0, MAG: 0 },
+      inventory: [],
+    };
+    const scene = makeScene({ enemies: [enemy], player, hover: { col: 4, row: 2 } });
+    scene.aiController = new AIController(scene.grid, gameData, { objective: 'rout' });
+    scene.nextEnemyPhaseAiFlags = () => ({});
+    const decide = vi.spyOn(AIController.prototype, '_decideAction');
+    const refreshHoverInfo = vi.fn();
+    scene._inputController = { unitDrag: { active: true }, refreshHoverInfo };
+    const sight = new ThreatSightController(scene);
+    const over = (col, row) => {
+      scene._threatFocusTile = { col, row };
+      sight.sync();
+    };
+    return { scene, sight, over, decide, refreshHoverInfo, enemy, player };
+  }
+
+  it('crossing tiles asks for reach alone, and says nothing about targets', () => {
+    const { sight, over, decide } = carriedScene();
+    for (const col of [2, 3, 4, 5]) {
+      over(col, 2);
+      clock += DRAG_REST_MS - 1; // each tile just short of a rest
+      sight.sync();
+    }
+    expect(decide).not.toHaveBeenCalled();
+    expect(sight.describe(5, 2)).toBe('1 foe can reach');
+    expect(decide).not.toHaveBeenCalled();
+  });
+
+  it('resting on a tile brings the picks once, and the side panel is read again', () => {
+    const { sight, over, decide, refreshHoverInfo, enemy, player } = carriedScene();
+    over(5, 2);
+    clock += DRAG_REST_MS;
+    expect(refreshHoverInfo).not.toHaveBeenCalled();
+    sight.sync();
+    expect(refreshHoverInfo).toHaveBeenCalledTimes(1);
+    expect(sight.current.result.intents.get(enemy).target).toBe(player);
+    expect(sight.describe(5, 2)).toBe('1 foe can reach · 1 targets you');
+    expect(sight.sigils).toHaveLength(0); // the map stays clear while it is carried
+    const calls = decide.mock.calls.length;
+    expect(calls).toBeGreaterThan(0);
+    clock += 1000;
+    sight.sync();
+    expect(decide).toHaveBeenCalledTimes(calls);
+    // Crossing it again: what is known is said at once.
+    over(4, 2);
+    over(5, 2);
+    expect(sight.describe(5, 2)).toBe('1 foe can reach · 1 targets you');
+    expect(decide).toHaveBeenCalledTimes(calls);
+  });
+
+  it('the drop, and a hover with nothing carried, get the full answer at once', () => {
+    const { scene, sight, over, enemy } = carriedScene();
+    over(5, 2);
+    expect(sight.current.result.intents).toBeUndefined();
+    scene._inputController.unitDrag.active = false;
+    sight.sync();
+    expect(sight.current.result.intents.has(enemy)).toBe(true);
+    over(4, 2);
+    expect(sight.current.result.intents.has(enemy)).toBe(true);
   });
 });
 
