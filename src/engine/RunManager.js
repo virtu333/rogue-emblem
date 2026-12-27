@@ -106,7 +106,6 @@ import {
 } from './UnitManager.js';
 import { applyForge, canForgeStat } from './ForgeSystem.js';
 import { signatureWeaponFor } from './SignatureWeapons.js';
-import { generateRandomLegendary } from './LootSystem.js';
 import { sanitizeLegendaryGrants, adoptHeldLegendaries } from './LegendaryOwnership.js';
 import { getActiveSlot, getRunClockFloorKey, getRunKey, MAX_SLOTS } from './SlotManager.js';
 import { isQuotaExceededError, setItemFreeingSpace } from './SaveSpace.js';
@@ -999,7 +998,6 @@ export class RunManager {
     this.rngSeed = this.runSeed >>> 0;
     this.visionChargesRemaining = this.getBaseVisionCharges();
     this.visionCount = 0;
-    this.randomLegendary = generateRandomLegendary(this.gameData.weapons, this.gameData.skills);
     // A new run starts with no floor, before its first map can raise one (_buildActNodeMap).
     this.requiredCapabilityFloor = [];
     this.nodeMap = this._buildActNodeMap();
@@ -1095,7 +1093,6 @@ export class RunManager {
     this.prologueVisionGranted = false;
     this.prologueRosterLesson = null;
     this.gold = Math.max(0, Math.trunc(Number(prologue.startingGold) || 0));
-    this.randomLegendary = null;
     this.nodeMap = buildPrologueNodeMap(prologue, gameData);
     this.currentNodeId = null;
     this.completedBattles = 0;
@@ -5719,7 +5716,6 @@ export class RunManager {
     rm.scrolls = saved.scrolls || [];
     rm.convoy = saved.convoy || { weapons: [], consumables: [] };
     rm._dropCaravanUnits();
-    rm.randomLegendary = saved.randomLegendary || null;
     const rawActiveBlessings = Array.isArray(saved.activeBlessings) ? saved.activeBlessings : [];
     rm.blessingHistory = saved.blessingHistory || [];
     rm.blessingSelectionTelemetry = saved.blessingSelectionTelemetry || null;
@@ -6203,9 +6199,6 @@ export class RunManager {
     if (Array.isArray(rm.convoy?.weapons)) rm.convoy.weapons.forEach(ensureItemUid);
     if (Array.isArray(rm.convoy?.consumables)) rm.convoy.consumables.forEach(ensureItemUid);
     if (Array.isArray(rm.accessories)) rm.accessories.forEach(ensureItemUid);
-    if (rm.randomLegendary && typeof rm.randomLegendary === 'object') {
-      ensureItemUid(rm.randomLegendary);
-    }
 
     rm.roster.forEach((u) => relinkWeapon(u));
     rm.fallenUnits.forEach((u) => relinkWeapon(u));

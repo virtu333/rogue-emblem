@@ -41,7 +41,6 @@ const draw = (tables, count) =>
     data.whetstones,
     null,
     false,
-    null,
     false,
     null,
     { imbues: data.imbues },

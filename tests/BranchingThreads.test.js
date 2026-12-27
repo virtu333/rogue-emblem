@@ -259,7 +259,6 @@ describe('a reroll', () => {
         gameData.whetstones,
         run.roster,
         false,
-        null,
         false,
         run.getWeaponArtSpawnConfig(),
         { lootCategoryWeightBonuses: run.metaEffects.lootCategoryWeightBonuses },
