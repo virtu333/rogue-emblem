@@ -21,6 +21,7 @@ import {
   ENEMY_BEAT_LABEL,
   enemyBeatDuration,
   enemyHealBanner,
+  enemyPhaseOpeningDuration,
   enemyStepDuration,
   planEnemyMoveSteps,
   seenUnitName,
@@ -176,6 +177,21 @@ describe('the beat between enemies', () => {
       turnManager: { currentPhase: 'player' },
     });
     expect(enemyBeatDuration(playerPhase, true)).toBe(300);
+  });
+  it.each([
+    ['normal', 120],
+    ['fast', 60],
+    ['instant', 1],
+  ])('an enemy that only walked waits the short beat at %s', (speed, ms) => {
+    expect(enemyBeatDuration(sceneAt(speed), true, false)).toBe(ms);
+    expect(enemyBeatDuration(sceneAt(speed), false, false)).toBe(0);
+  });
+  it.each([
+    ['normal', 1100],
+    ['fast', 550],
+    ['instant', 400],
+  ])('the phase opens at the battle speed (%s)', (speed, ms) => {
+    expect(enemyPhaseOpeningDuration(sceneAt(speed))).toBe(ms);
   });
 });
 
@@ -781,7 +797,7 @@ describe('the scene wires the beat and the heal banner to what the player sees',
   it('a fogged walk adds no beat; a walk through a seen tile does', async () => {
     for (const [visible, expected] of [
       [new Set(['0,0']), []],
-      [new Set(['0,0', '5,5']), [300]],
+      [new Set(['0,0', '5,5']), [120]],
     ]) {
       const scene = wiredScene({ fog: true, visible });
       const walker = { name: 'Raider', faction: 'enemy', col: 4, row: 5, currentHP: 10 };
@@ -805,5 +821,31 @@ describe('the scene wires the beat and the heal banner to what the player sees',
       // A move is not idle: its checkpoint stays.
       expect(scene._captureSuspendCheckpoint).toHaveBeenCalledTimes(1);
     }
+  });
+
+  // Failures: the short beat follows a strike too, sticks from one enemy to the next, or is
+  // given to a turn that did more than walk (a raze is told only as the enemy is done).
+  it('a walk waits the short beat; a walk and strike, or a raze, the full one', async () => {
+    const scene = wiredScene({ fog: false, visible: new Set() });
+    const at = (name, col) => ({ name, faction: 'enemy', col, row: 5, currentHP: 10 });
+    const [first, striker, burner, last] = [at('A', 1), at('B', 2), at('C', 3), at('D', 4)];
+    // Beside Edric with a blade: the strike needs him in reach where its walk ends.
+    Object.assign(striker, { col: 1, row: 0, weapon: { name: 'Sword', range: '1' } });
+    scene.enemyUnits = [first, striker, burner, last];
+    scene.animateEnemyMove = async () => ({ seen: true });
+    scene.executeEnemyCombat = async () => {};
+    scene._villageController = { handleEnemyUnitDone: (unit) => unit === burner };
+    const ai = new AIController(null, data, { objective: 'rout' });
+    ai._decideAction = (enemy) => ({
+      path: [
+        { col: enemy.col, row: enemy.row + 1 },
+        { col: enemy.col, row: enemy.row },
+      ],
+      target: enemy === striker ? scene.playerUnits[0] : null,
+      reason: 'chase_path_aware',
+    });
+    scene.aiController = ai;
+    await scene.startEnemyPhase();
+    expect(scene.beats).toEqual([120, 300, 300, 120]);
   });
 });

@@ -20,6 +20,7 @@ import {
   bossCardContent,
   CEREMONY_TIMING,
   ceremonyTiming,
+  enemyPhaseBandTiming,
   defeatContent,
   felledContent,
   phaseContent,
@@ -448,7 +449,7 @@ export class CeremonyController {
   /** Player / Enemy Phase: thin band, never blocks, leaves by itself. */
   showPhase({ phase, turn, place = '' }) {
     if (!canRenderCeremony() || this.destroyed) return null;
-    const t = this.timing('phase');
+    const t = phase === 'enemy' ? enemyPhaseBandTiming(this.prefs()) : this.timing('phase');
     const content = phaseContent({ phase, turn, place });
     const layer = this._open({
       className: `ce-phase-layer ce-phase-layer--${content.tone}`,
