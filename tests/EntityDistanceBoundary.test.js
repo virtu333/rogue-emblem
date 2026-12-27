@@ -23,10 +23,9 @@ const RAW_DISTANCES = {
   'src/engine/CombatGeometry.js': [1, 'defines gridDistance'],
   'src/engine/EntitySystem.js': [3, 'defines combatDistance and the body measurements'],
   // The enemy AI. Big bodies take _decideEntityAction and _decideBodyAction, which measure with
-  // canEntityStrike and combatDistance. The one place they share with the rest is
-  // _scoreAttackTarget, whose forecast still measures from the anchor: a known bug (the Entity
-  // misses the counter of a unit standing right of or below it), reported 2026-12-27.
-  'src/engine/AIController.js': [24, 'walks and strikes of one-tile foes'],
+  // canEntityStrike and combatDistance, and _scoreAttackTarget, which they share with the rest,
+  // measures with combatDistance too.
+  'src/engine/AIController.js': [23, 'walks and strikes of one-tile foes'],
   'src/engine/EnemyIntent.js': [1, 'one-tile foes: big ones are answered above it'],
   'src/engine/HoldActivation.js': [2, 'garrison packs, chosen among one-tile spawns'],
   'src/engine/ThreatForecast.js': [1, 'one-tile foes: a big body returns before it'],

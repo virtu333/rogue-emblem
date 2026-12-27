@@ -1563,7 +1563,7 @@ export class AIController {
         enemy.weapon,
         target,
         target.weapon,
-        gridDistance(landing.col, landing.row, target.col, target.row),
+        combatDistance(attacker, target), // a big body's nearest tile, as the blow itself
         this._terrainAt(landing),
         this._terrainAt(target),
         { skillsData: this.gameData?.skills || [], imbuesData: this.gameData?.imbues },
