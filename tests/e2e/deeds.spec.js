@@ -3,7 +3,7 @@
 // the save), the title-card rite plays after it, and the epithet then shows
 // in the roster. Desktop 1280×800 and phone 844×390.
 import { test, expect, devices } from '@playwright/test';
-import { openRosterUnit, closeRoster } from './helpers.js';
+import { openRosterUnit, closeRoster, waitForBattleState } from './helpers.js';
 
 test.setTimeout(120000);
 
@@ -38,6 +38,7 @@ function collect(page) {
  * blow on a boss), then win the battle.
  */
 async function earnDeedsAndWin(page) {
+  await waitForBattleState(page, 'PLAYER_IDLE');
   return page.evaluate(async () => {
     const s = window.__emblemRogueGame.scene.getScene('Battle');
     s.registry.set('activeSlot', 1);

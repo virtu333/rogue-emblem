@@ -5,7 +5,7 @@
 //   forecast (moving to the chosen attack tile first); unreachable enemies keep the
 //   old deselect behaviour and idle inspection is unchanged.
 import { test, expect, devices } from '@playwright/test';
-import { waitForGame, waitForScene } from './helpers.js';
+import { waitForBattleState, waitForGame, waitForScene } from './helpers.js';
 
 const phone = { ...devices['iPhone 13'], viewport: { width: 844, height: 390 } };
 delete phone.defaultBrowserType;
@@ -315,6 +315,7 @@ test.describe('reward bundle copy', () => {
   }, info) => {
     await page.goto('/?devScene=battle&preset=battle_smoke&seed=42');
     await waitForScene(page, 'Battle');
+    await waitForBattleState(page, 'PLAYER_IDLE');
     await page.evaluate(() => window.__emblemRogueGame.scene.getScene('Battle').onVictory());
     const dialog = page.getByRole('dialog', { name: 'Battle rewards', exact: true });
     await expect(dialog).toBeVisible();
