@@ -3254,10 +3254,11 @@ export class BattleScene extends Phaser.Scene {
       case 'Staff':
         return 'sfx_heal';
       case 'Tome': {
-        // The element is in the tome's name (Fire, Wildfire, Breachbolt, Firstwind).
+        // The element is in the tome's name (Fire, Wildfire, Breachbolt, Firstwind), but for
+        // Kira's Endgame, which is ice.
         const name = String(weapon.name || '').toLowerCase();
         if (/thunder|bolt/.test(name)) return 'sfx_thunder';
-        if (/wind|gust|vortex/.test(name)) return 'sfx_ice';
+        if (/wind|gust|vortex|endgame/.test(name)) return 'sfx_ice';
         return 'sfx_fire';
       }
       case 'Light':

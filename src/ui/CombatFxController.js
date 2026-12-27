@@ -73,6 +73,7 @@ const MOTE_DEPTH = 11.95;
 const VIGNETTE_DEPTH = 11.8; // darkens the world around a crit, under its burst
 const PROJECTILE_DEPTH = 11.85;
 const CIRCLE_DEPTH = 9; // cast circles lie on the ground, under every unit
+const WAKE_PX = Object.freeze({ from: 16, step: 11, short: 14, sway: 9 }); // on the ground, px
 const IMPACT_LIGHT_DEPTH = 3.6; // just above the night darkness (3.5), below ranges and units
 export const FX_ATLAS = 'fx_atlas';
 const FX_ANIMS = FX_TABLE.anims;
@@ -1246,6 +1247,8 @@ export class CombatFxController {
       );
     }
     const directional = Boolean(def?.directional);
+    const wake = this._wakeSpots(proj, striker, target);
+    let woken = 0;
     const epoch = this.epoch;
     const state = this._travelState;
     state.u = 0;
@@ -1283,6 +1286,8 @@ export class CombatFxController {
           sp.setVisible?.(visible);
         }
       }
+      for (; woken < wake.length && state.u >= wake[woken].u; woken++)
+        this.playOverlay(proj.wake, wake[woken].x, wake[woken].y, wake[woken]);
       // Trail motes (pooled): a few per flight, never per frame.
       if (proj.trail && sprites.length) {
         const slot = Math.floor(u * 7);
@@ -1319,6 +1324,25 @@ export class CombatFxController {
       const keep = chain.flatMap((c) => c.sprites);
       this._later(40, () => keep.forEach((sp) => this._dispose(sp)));
     }
+  }
+
+  /** Where a flight leaves its `wake` standing: on the ground between the two units' feet. */
+  _wakeSpots(proj, striker, target) {
+    const a = proj.wake && unitPoints(striker)?.feet;
+    const b = a && unitPoints(target)?.feet;
+    if (!b) return [];
+    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const spots = [];
+    for (let d = WAKE_PX.from; d <= len - WAKE_PX.short; d += WAKE_PX.step) {
+      const u = d / len;
+      const y = a.y + (b.y - a.y) * u;
+      // Up or down the map they would stand in one column, so they step from side to side.
+      const side = spots.length % 2 ? 1 : -1;
+      const x = a.x + (b.x - a.x) * u + (side * WAKE_PX.sway * Math.abs(b.y - a.y)) / len;
+      // The nearer ones stand in front, all of them behind the units.
+      spots.push({ u, x, y, depth: CIRCLE_DEPTH + 0.1 + y / 1e5 });
+    }
+    return spots;
   }
 
   /**

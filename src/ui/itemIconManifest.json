@@ -10,25 +10,25 @@
       "file": "atlas-16.png",
       "w": 320,
       "h": 288,
-      "bytes": 15179,
-      "hash": "3efd33fc",
-      "rgba": "bd2bb8dac3931490"
+      "bytes": 15171,
+      "hash": "354e5459",
+      "rgba": "a1157cededf50b11"
     },
     "32": {
       "file": "atlas-32.png",
       "w": 640,
       "h": 576,
-      "bytes": 36681,
-      "hash": "ffa50460",
-      "rgba": "9b2d6aefcf239d61"
+      "bytes": 36684,
+      "hash": "f1d8891b",
+      "rgba": "c05d49fb317938c2"
     },
     "48": {
       "file": "atlas-48.png",
       "w": 960,
       "h": 864,
-      "bytes": 62969,
-      "hash": "3fbddefe",
-      "rgba": "0c1274060fa24fbd"
+      "bytes": 62986,
+      "hash": "a238c268",
+      "rgba": "cb39647637fa5398"
     }
   },
   "heroSize": 96,
@@ -175,7 +175,7 @@
     "godsend": "846fdfac",
     "windward": "a6dafb3e",
     "holdfast": "cfd95718",
-    "endgame": "c40ac1dd",
+    "endgame": "14775dc0",
     "threadlight": "d171f35b",
     "last-watch": "07313b27",
     "prodding-spear": "a59473fb",

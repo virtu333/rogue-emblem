@@ -21,6 +21,7 @@ const FAMILIES = [
   ['Breachbolt', 3],
   ['Thunderbrand', 2],
   ['Firstwind', 2],
+  ['Endgame', 2],
   ['Brilliance', 2],
   ['Twisting Vortex', 2],
   ['Fire Breath', 1],

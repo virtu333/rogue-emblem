@@ -50,6 +50,8 @@ export const GLOW_RAMPS = Object.freeze({
   thunder: [R.steel[2], R.steel[4], R.ember[4], R.ember[5], R.ember[6], R.ink[11]],
   // Wind: pale crescent gusts with a verdigris cast.
   wind: [R.verdigris[1], R.verdigris[2], R.verdigris[4], R.verdigris[5], R.ink[10], R.ink[11]],
+  // Ice: a cold blue that ends in plain white, where moonlit steel ends in cream.
+  ice: [R.steel[1], R.steel[2], R.steel[3], R.steel[4], R.steel[5], '#ffffff'],
   // Healing: verdigris motes.
   verdigris: [
     R.verdigris[1],

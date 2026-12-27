@@ -20,6 +20,7 @@ import {
 import { ART_RAMPS } from '../../../../../src/art/combatFx/fxPalette.js';
 import { bodyFrame, paintBody, flameTongue, heatShade, puff } from '../body.mjs';
 import { FIRE_BODY, FIRE_STOPS, SMOKE_BODY } from './magic.mjs';
+import { ICE_LINE } from './ice.mjs';
 
 const R = ART_RAMPS;
 const LINE_STOPS = [0.1, 0.4, 0.62, 0.85];
@@ -28,7 +29,7 @@ const LINE_STOPS = [0.1, 0.4, 0.62, 0.85];
 
 // Written on the ground under a caster as the spell is drawn: a dashed outer ring that
 // turns, a plain inner one, and sparks lifting off it.
-function castCircle(key, ramp, lineRamp) {
+function castCircle(key, ramp, lineRamp, { arms = 0 } = {}) {
   return {
     key,
     size: [44, 30],
@@ -52,7 +53,23 @@ function castCircle(key, ramp, lineRamp) {
       const ry = 6.4 * open;
       const b = bodyFrame(f);
       ring(b, cx, cy, rx, ry, 1.3, v, { dash: 14, dashPhase: i * 0.6 });
-      ring(b, cx, cy, rx - 4, ry - 1.7, 1, v * 0.8);
+      if (!arms) ring(b, cx, cy, rx - 4, ry - 1.7, 1, v * 0.8);
+      // a frost flower: barbed arms in place of the inner ring
+      for (let k = 0; k < arms; k++) {
+        const a = (k / arms) * TAU;
+        const tip = [cx + Math.cos(a) * (rx - 3), cy + Math.sin(a) * (ry - 1.2)];
+        gline(b, cx, cy, tip[0], tip[1], v);
+        // the barbs, drawn from the arm outward
+        for (const side of [-0.34, 0.34])
+          gline(
+            b,
+            cx + Math.cos(a) * rx * 0.5,
+            cy + Math.sin(a) * ry * 0.5,
+            cx + Math.cos(a + side) * rx * 0.74,
+            cy + Math.sin(a + side) * ry * 0.74,
+            v * 0.8,
+          );
+      }
       paintBody(f, b, lineRamp, LINE_STOPS, { dither: i >= 4 ? 0.9 - (i - 3) * 0.25 : null });
       if (i <= 3) ring(f, cx, cy, rx, ry, 1, 0.7 * v, { dash: 14, dashPhase: i * 0.6 });
       for (const s of p.sparks) {
@@ -580,6 +597,7 @@ export const TOME_ANIMS = [
   castCircle('fx_cast_light', 'gilt', LIGHT_LINE),
   castCircle('fx_cast_dark', 'unlight', DARK_LINE),
   castCircle('fx_cast_wind', 'wind', WIND_LINE),
+  castCircle('fx_cast_ice', 'ice', ICE_LINE, { arms: 6 }),
   castCircle('fx_cast_heal', 'verdigris', WIND_LINE),
   targetCircle('fx_mark_fire', 'ember', FIRE_LINE, { ticks: 6, star: true }),
   targetCircle('fx_mark_light', 'gilt', LIGHT_LINE, { ticks: 8 }),

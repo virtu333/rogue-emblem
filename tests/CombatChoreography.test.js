@@ -69,6 +69,50 @@ describe('CombatChoreography', () => {
     expect(rng).not.toHaveBeenCalled();
   });
 
+  describe("Kira's ice", () => {
+    const ice = async (from, to, sceneOpts) => {
+      const scene = makeScene(sceneOpts);
+      const a = unit('Kira', 'player', ...from);
+      const b = unit('Knight', 'enemy', ...to);
+      await strike(scene, { a, b, distance: 2, weapon: 'Endgame', type: 'Tome' });
+      const keys = scene.add.sprite.mock.calls.map((c) => String(c[3]));
+      const spurs = scene.created.filter(
+        (o, i) => o.kind === 'sprite' && keys[i]?.startsWith('fx_ice_spur/'),
+      );
+      return { a, b, keys, spurs };
+    };
+
+    it('leaves crystals standing on the ground from her to the target, then strikes', async () => {
+      const near = await ice([2, 2], [4, 2]);
+      const far = await ice([2, 2], [5, 2]);
+      expect(near.keys.some((k) => k.startsWith('fx_proj_ice'))).toBe(true);
+      expect(near.keys.some((k) => k.startsWith('fx_ice/'))).toBe(true);
+      expect(near.spurs.length).toBeGreaterThan(1);
+      expect(far.spurs.length).toBeGreaterThan(near.spurs.length);
+      const xs = far.spurs.map((s) => s.x);
+      expect(xs).toEqual([...xs].sort((p, q) => p - q));
+      for (const s of far.spurs) {
+        expect(s.x).toBeGreaterThan(far.a.graphic.x);
+        expect(s.x).toBeLessThan(far.b.graphic.x);
+        expect(s.y).toBe(far.spurs[0].y); // one line of ground, not the flight's height
+        expect(s.depth).toBeLessThan(10); // under the units
+      }
+      expect(rng).not.toHaveBeenCalled();
+    });
+
+    it('steps them from side to side when it runs up or down the map', async () => {
+      const { a, spurs } = await ice([4, 5], [4, 3]);
+      const off = spurs.map((s) => Math.sign(s.x - a.graphic.x));
+      expect(off.length).toBeGreaterThan(1);
+      off.forEach((side, i) => i && expect(side).toBe(-off[i - 1]));
+    });
+
+    it('draws none of it on low effects', async () => {
+      const { spurs } = await ice([2, 2], [4, 2], { quality: 'low' });
+      expect(spurs).toEqual([]);
+    });
+  });
+
   it('ranged: the arrow travels before contact and the archer settles without a wait', async () => {
     const scene = makeScene();
     const { a, b, before } = await strike(scene, { distance: 2, weapon: 'Iron Bow', type: 'Bow' });

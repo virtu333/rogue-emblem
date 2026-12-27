@@ -905,6 +905,28 @@ function emblemShape(kind, cx, cy) {
         arc(cx, cy, 4, Math.PI * 0.9, Math.PI * 2.4, 1.6),
         arc(cx + 1, cy, 1.6, Math.PI * 1.2, Math.PI * 2.6, 1.2),
       ];
+    case 'ice':
+      // a snowflake, in one piece: six arms, each with a barb either side
+      return [
+        poly(
+          [0, 1, 2, 3, 4, 5].flatMap((k) =>
+            frame([cx, cy], k * 60 - 90).pts([
+              [1.3, -0.75],
+              [2.7, -0.75],
+              [4, -2.1],
+              [4.8, -1.5],
+              [4.1, -0.75],
+              [6.2, -0.6],
+              [6.2, 0.6],
+              [4.1, 0.75],
+              [4.8, 1.5],
+              [4, 2.1],
+              [2.7, 0.75],
+              [1.3, 0.75],
+            ]),
+          ),
+        ),
+      ];
     case 'light':
       return [
         poly([

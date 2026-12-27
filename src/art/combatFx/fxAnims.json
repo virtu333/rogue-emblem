@@ -1,7 +1,7 @@
 {
   "version": 1,
   "atlas": "fx_atlas",
-  "size": [1024, 996],
+  "size": [1024, 1008],
   "anims": {
     "fx_slash": {
       "size": [48, 48],
@@ -721,6 +721,19 @@
         { "suffix": "~ink", "blend": "normal", "above": false }
       ]
     },
+    "fx_cast_ice": {
+      "size": [44, 30],
+      "anchor": [0.5, 0.6666666666666666],
+      "frames": 6,
+      "durations": [34, 34, 44, 54, 60, 66],
+      "role": "overlay",
+      "directional": false,
+      "loop": false,
+      "layers": [
+        { "suffix": "", "blend": "add", "above": true },
+        { "suffix": "~ink", "blend": "normal", "above": false }
+      ]
+    },
     "fx_cast_heal": {
       "size": [44, 30],
       "anchor": [0.5, 0.6666666666666666],
@@ -957,6 +970,45 @@
       "role": "overlay",
       "directional": false,
       "loop": false,
+      "layers": [
+        { "suffix": "", "blend": "add", "above": true },
+        { "suffix": "~ink", "blend": "normal", "above": false }
+      ]
+    },
+    "fx_ice": {
+      "size": [76, 72],
+      "anchor": [0.5, 0.6666666666666666],
+      "frames": 9,
+      "durations": [48, 34, 36, 42, 48, 42, 44, 46, 48],
+      "role": "impact",
+      "directional": false,
+      "loop": false,
+      "layers": [
+        { "suffix": "", "blend": "add", "above": true },
+        { "suffix": "~ink", "blend": "normal", "above": false }
+      ]
+    },
+    "fx_ice_spur": {
+      "size": [22, 26],
+      "anchor": [0.5, 0.8461538461538461],
+      "frames": 5,
+      "durations": [36, 40, 150, 60, 60],
+      "role": "overlay",
+      "directional": false,
+      "loop": false,
+      "layers": [
+        { "suffix": "", "blend": "add", "above": true },
+        { "suffix": "~ink", "blend": "normal", "above": false }
+      ]
+    },
+    "fx_proj_ice": {
+      "size": [44, 18],
+      "anchor": [0.6818181818181818, 0.5],
+      "frames": 4,
+      "durations": [38, 38, 38, 38],
+      "role": "projectile",
+      "directional": true,
+      "loop": true,
       "layers": [
         { "suffix": "", "blend": "add", "above": true },
         { "suffix": "~ink", "blend": "normal", "above": false }

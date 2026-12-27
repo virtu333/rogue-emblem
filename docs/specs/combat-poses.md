@@ -45,7 +45,12 @@ An opening blow is 36 ms longer than before (25 ms at range).
 
 Every spell opens a circle at the caster's feet (`cast`), and tier 3 one round its target
 (`mark`); neither is drawn for a unit the fog hides. The effects are in
-`tools/art/combat-fx/lib/families/tomes.mjs`. An impact's frames after the first stay within
+`tools/art/combat-fx/lib/families/tomes.mjs`.
+
+Kira's Endgame is ice (`ice`, `families/ice.mjs`), after her magic in the opening video: a spear
+of ice, crystals left standing on the ground under its path (a projectile's `wake`), and a stand
+of them that closes over the target, cracks and shatters. It is the only ice in the game and
+only a look: the tome's numbers are untouched. Firstwind stays wind. An impact's frames after the first stay within
 340 ms (`tests/CombatFxPlan.test.js`).
 
 ## Weapon arts
@@ -78,7 +83,8 @@ line in `ART_FAMILY` (`tests/ArtMoves.test.js` fails without it).
 - A body drawn above its place says how high in `graphic._fxLift`, so its ground shadow
   (`ui/UnitShadows.js`) stays below it.
 - The effects are in `tools/art/combat-fx/lib/families/arts.mjs`. The atlas is nearly full
-  (1024 x 996 of 1024 x 1024).
+  (1024 x 1008 of 1024 x 1024, packed tight by `lib/pack.mjs`), so a new effect needs room made
+  first; the build stops if it no longer fits.
 
 ## Rules
 

@@ -6,6 +6,7 @@ import { PROC_ANIMS } from './families/procs.mjs';
 import { GROUND_ANIMS } from './families/ground.mjs';
 import { ART_ANIMS } from './families/arts.mjs';
 import { SIGNATURE_ANIMS } from './families/signatures.mjs';
+import { ICE_ANIMS } from './families/ice.mjs';
 
 export const ALL_ANIMS = [
   ...WEAPON_ANIMS,
@@ -15,4 +16,5 @@ export const ALL_ANIMS = [
   ...SIGNATURE_ANIMS,
   ...TOME_ANIMS,
   ...ART_ANIMS,
+  ...ICE_ANIMS,
 ];
