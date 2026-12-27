@@ -622,7 +622,7 @@ describe('Danger during Canto', () => {
   });
   it('suppresses Danger during target selection, forecast, story and tutorial gates', () => {
     const { scene } = setup();
-    scene.dangerZone = { toggle: vi.fn(), show: vi.fn(), hide: vi.fn(), setOutline: vi.fn() };
+    scene.dangerZone = { show: vi.fn(), hide: vi.fn(), setOutline: vi.fn() };
     scene.calculateDangerZone = vi.fn();
     for (const state of ['SELECTING_TARGET', 'SELECTING_HEAL_TARGET', 'SHOWING_FORECAST']) {
       scene.battleState = state;
@@ -636,7 +636,6 @@ describe('Danger during Canto', () => {
     scene._isPrologueGateActive = () => true;
     scene.togglePersistentDanger();
     expect(scene.calculateDangerZone).not.toHaveBeenCalled();
-    expect(scene.dangerZone.toggle).not.toHaveBeenCalled();
     expect(scene.dangerZone.show).not.toHaveBeenCalled();
     expect(scene.dangerZone.hide).not.toHaveBeenCalled();
     expect(scene.dangerZone.setOutline).not.toHaveBeenCalled();

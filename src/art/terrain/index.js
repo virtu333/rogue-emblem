@@ -17,9 +17,6 @@ export { TerrainState } from './state.js';
 
 /** Output px per map cell by default (the weathered texture size; the world cell is 32). */
 export const DEFAULT_CELL_PX = 48;
-/** The game's world tile size, for reference: draw the output scaled by WORLD_CELL_PX / cellPx. */
-export const WORLD_CELL_PX = 32;
-
 /** Map a Grid/MapGenerator biome (possibly null) to a painted biome. */
 export function resolveBiome(biome) {
   return biome && BIOMES[biome] ? biome : 'grassland';
@@ -160,16 +157,6 @@ export function syncTerrainLayout(result, mapLayout, terrainData) {
       if (names[r]?.[c] !== undefined && names[r][c] !== S.names[r][c])
         cells.push({ col: c, row: r, name: names[r][c] });
   return repaintCells(result, cells);
-}
-
-/** Output-pixel rectangle of one map cell. */
-export function cellRect(result, col, row) {
-  return {
-    x: col * result.cellPx,
-    y: row * result.cellPx,
-    width: result.cellPx,
-    height: result.cellPx,
-  };
 }
 
 /**

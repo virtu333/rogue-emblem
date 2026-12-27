@@ -1782,11 +1782,6 @@ export function canEquip(unit, weapon) {
   );
 }
 
-/** Get all equippable weapons for a unit. */
-export function getAvailableWeapons(unit, allWeapons) {
-  return allWeapons.filter((w) => canEquip(unit, w));
-}
-
 /** Get the default weapon (Iron-tier of first proficiency). */
 export function getDefaultWeapon(proficiencies, allWeapons) {
   if (!proficiencies || proficiencies.length === 0) return null;

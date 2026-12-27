@@ -159,11 +159,6 @@ export class ReferenceMenu {
   turnPage() {
     this.scene?.registry?.get?.('audio')?.playSFX?.('sfx_page');
   }
-  moveEntry(delta) {
-    this.selected = Math.max(0, Math.min(this.selected + delta, (this.entryCount || 1) - 1));
-    this.render();
-    this.list.querySelector(`[data-focus="entry-${this.selected}"]`)?.focus();
-  }
   highlight(el) {
     const query = this.query.trim();
     if (!query) return;
@@ -245,7 +240,6 @@ export class ReferenceMenu {
           .toLowerCase()
           .includes(query),
     );
-    this.entryCount = entries.length;
     this.selected = Math.min(this.selected, Math.max(0, entries.length - 1));
     // Upright, a category with one entry (several Help pages) opens it in place: a
     // one-row list would only cost a tap. Search results always stay a list.

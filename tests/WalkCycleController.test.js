@@ -433,7 +433,7 @@ describe('the end of a move restores the unit', () => {
     expect(old.frames.length).toBeLessThanOrEqual(1);
   });
 
-  it('release, reset and destroy put walking units back and unbind the frame listener', () => {
+  it('destroy (through reset) puts walking units back and unbinds the frame listener', () => {
     const { scene, ctrl, unit } = setup({}, { frame: 'idle1' });
     const other = makeUnit(scene, { col: 4, frame: 'idle3' });
     ctrl.step(unit, { ms: 80 });
@@ -441,11 +441,10 @@ describe('the end of a move restores the unit', () => {
     frame(scene, unit, 16);
     frame(scene, unit, 70);
     expect(scene.events.count('postupdate')).toBe(1);
-    ctrl.releaseUnit(unit);
+    expect(ctrl.walking).toBe(2);
+    ctrl.destroy();
     expect(unit.graphic.frame.name).toBe('idle1');
     expect(unit.graphic.y).toBe(tileXY(0, 0).y);
-    expect(ctrl.walking).toBe(1);
-    ctrl.destroy();
     expect(other.graphic.frame.name).toBe('idle3');
     expect(other.graphic._walkCycle).toBe(false);
     expect(ctrl.walking).toBe(0);

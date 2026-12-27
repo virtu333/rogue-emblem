@@ -14,15 +14,6 @@
 .re-flow-actions .re-btn {
   flex: 1;
 }
-.re-save-cards {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-.re-save-cards .re-btn {
-  width: 100%;
-  margin-top: 8px;
-}
 .re-hint-toast {
   position: fixed;
   z-index: var(--re-depth-menu);
@@ -36,15 +27,6 @@
   color: var(--re-text);
   font: 14px/1.5 var(--re-body);
   pointer-events: none;
-}
-@media (max-width: 500px) {
-  .re-save-cards {
-    grid-template-columns: 1fr;
-  }
-}
-
-.re-save-cards > .re-card {
-  margin: 0;
 }
 
 html .re-run-flow.re-compact-menu {

@@ -25,7 +25,6 @@ export class FxMotePool {
     this.atlas = atlas;
     this.records = [];
     this.live = 0;
-    this.peak = 0;
     this._listening = false;
     this._onUpdate = () => this.update();
   }
@@ -102,7 +101,6 @@ export class FxMotePool {
     img.setPosition(r.x0, r.y0);
     img.setVisible(false);
     this.live++;
-    if (this.live > this.peak) this.peak = this.live;
     if (!this._listening && this.scene.events?.on) {
       this.scene.events.on('update', this._onUpdate);
       this._listening = true;

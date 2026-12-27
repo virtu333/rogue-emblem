@@ -299,12 +299,6 @@ export function openWardCircles(vigil, state, enemyUnits) {
   );
 }
 
-/** Is `voice` warded now (wardOf, either reason)? */
-export function isWarded(vigil, state, enemyUnits, voice) {
-  const ward = wardOf(vigil, state, enemyUnits, voice);
-  return ward.circle || ward.choir;
-}
-
 /**
  * Stamp each living Voice's `warded` (true, or the key removed) and `wardReason` (`circle` |
  * `choir` | `both`) from the state and the roster: the one writer of the stamps combat and the

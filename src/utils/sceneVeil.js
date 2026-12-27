@@ -29,10 +29,6 @@ export function enableSceneVeil() {
   enabled = typeof document !== 'undefined';
 }
 
-export function sceneVeilEnabled() {
-  return enabled;
-}
-
 function ensureElement() {
   if (el?.isConnected) return el;
   el = document.createElement('div');

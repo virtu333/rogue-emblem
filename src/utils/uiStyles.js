@@ -11,17 +11,6 @@ export const UI_FONT_FAMILIES = Object.freeze({
   body: "system-ui, -apple-system, 'Segoe UI', sans-serif",
 });
 
-export const UI_FONTS = {
-  header: {
-    fontFamily: 'Press Start 2P',
-    fontSize: '10px',
-    color: palette.text,
-    fontStyle: 'bold',
-  },
-  body: { fontFamily: 'Arial', fontSize: '13px', color: palette.text },
-  small: { fontFamily: 'Arial', fontSize: '11px', color: palette.muted },
-};
-
 export const UI_COLORS = {
   panelBg: UI_HEX.panel,
   panelBorder: UI_HEX.line,

@@ -128,7 +128,6 @@ export class HomeBaseScene extends Phaser.Scene {
 
   init(data) {
     this.gameData = data.gameData;
-    this.runManager = data.runManager || null;
     this.isTransitioning = false;
     this._corruptRunDetected = data.corruptRunDetected || false;
   }
@@ -320,10 +319,6 @@ export class HomeBaseScene extends Phaser.Scene {
     if (effect.extraVulnerary !== undefined) return 'Starting Poultice';
     if (effect.vulneraryUses !== undefined) return 'Uses per Poultice';
     if (effect.rewardRerolls !== undefined) return 'Reroll battle loot or a level-up';
-    if (effect.lootCategoryWeightBonuses !== undefined) {
-      const desc = this._getLootCategoryBonusesDesc(effect.lootCategoryWeightBonuses);
-      if (desc) return desc;
-    }
     if (effect.lootWeaponQualityBonus !== undefined) return 'Higher chance for upgraded weapons';
     if (effect.lootWeaponWeightBonus !== undefined) return 'Higher chance for upgraded weapons';
     if (effect.lordRecruitChanceBonus !== undefined) return 'Lord recruit probability';
@@ -428,11 +423,6 @@ export class HomeBaseScene extends Phaser.Scene {
       .filter(([, value]) => Number(value) > 0)
       .map(([key]) => `+${SHORT_LABELS[key] || LOOT_CATEGORY_LABELS[key] || key}`);
     return entries.length > 0 ? entries.join(', ') : null;
-  }
-
-  _getLootCategoryBonusesDesc() {
-    // Return null to fall through to upgrade.description from metaUpgrades.json
-    return null;
   }
 
   /**

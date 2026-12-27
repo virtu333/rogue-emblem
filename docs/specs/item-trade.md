@@ -104,8 +104,8 @@ settleEquipped(unit, preferred)
 - **Fallen units.** `RunManager._transferFallenUnitItems` unequips the accessory, reversing its
   stats, before returning it to the pool.
 
-`giveRosterItemBlock` / `giveRosterItem` stay as thin wrappers (unit-to-unit give) and keep the
-"Bag full." wording.
+The old unit-to-unit give (`giveRosterItemBlock` / `giveRosterItem`) was removed once nothing called
+it: every roster trade goes through `planTrade` / `applyTrade`.
 
 ### Reorder (one unit's own bag)
 

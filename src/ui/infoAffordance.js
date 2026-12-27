@@ -326,12 +326,3 @@ export function holdTip(text = 'Tip: press and hold a card, or tap ⓘ, to see w
   if (!isStillRoot()) tip.classList.add('is-arriving');
   return tip;
 }
-
-/** Test hook: forget the one-time tip. */
-export function resetHoldTip() {
-  try {
-    localStorage.removeItem(TIP_KEY);
-  } catch {
-    /* optional */
-  }
-}

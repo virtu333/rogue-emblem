@@ -17,7 +17,6 @@ import { cantoRuleFor } from '../src/engine/CantoRule.js';
 import { migrateUnitTraits, rollTraits, isTraitEligible } from '../src/engine/TraitSystem.js';
 import { traitLines } from '../src/ui/traitContent.js';
 import { getCombatForecast } from '../src/engine/Combat.js';
-import { resolveTeamAverageLevel } from '../src/engine/RecruitScaling.js';
 import { resolveRecruitNodeLevel } from '../src/engine/RecruitNodeSystem.js';
 import { revivalCatchUpPlan } from '../src/engine/RevivalCatchUp.js';
 import { rosterClassChangeBlock, applyRosterClassChange } from '../src/engine/RosterCommands.js';
@@ -189,7 +188,6 @@ describe('Gaspar follow-up contracts', () => {
   it('keeps empty and veteran-only recruit and revival averages at the baseline', () => {
     const unit = gaspar(start());
     for (const roster of [[], [unit]]) {
-      expect(resolveTeamAverageLevel(roster)).toBe(1);
       expect(resolveRecruitNodeLevel({ roster, enemies: data.enemies })).toBe(1);
       expect(revivalCatchUpPlan({ level: 1, tier: 'base' }, roster).targetLevel).toBe(1);
     }

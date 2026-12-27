@@ -4,7 +4,6 @@ import {
   CLASS_CREST_SPECS,
   CREST_LINE_IDS,
   WEAPON_GLYPH,
-  crestId,
   crestLabel,
   crestSpecForClass,
 } from '../src/ui/classCrests.js';
@@ -80,7 +79,6 @@ describe('class crests — mapping', () => {
   });
 
   it('labels are readable', () => {
-    expect(crestId('Great Knight')).toBe('great_knight');
     expect(crestLabel('Great Knight')).toBe('Great Knight crest · promoted');
     expect(crestLabel('Knight')).toBe('Knight crest · base');
   });

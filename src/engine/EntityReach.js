@@ -15,9 +15,6 @@ import { ENTITY_PRIMARY_ATTACK_RANGE } from '../utils/constants.js';
 import { canCounter, parseRange } from './Combat.js';
 import { entityDistanceTo, isEntity } from './EntitySystem.js';
 
-/** How far the Entity's own strikes reach from its body (one rule: the AI's and the Danger zone's). */
-export const entityStrikeReach = () => ENTITY_PRIMARY_ATTACK_RANGE;
-
 /**
  * Distances from the Entity's body (ascending, each beyond its strike reach) at which it can
  * counter an attacker but never strike on its own turn. Empty for a non-Entity.

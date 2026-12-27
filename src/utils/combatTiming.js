@@ -12,7 +12,6 @@ const COMBAT_WAITS = new Set([
   'ballista_hit_float',
   'ballista_miss_float',
   'show_poison_damage',
-  'show_skill_learned_banner',
   'animate_enemy_move_step',
   'combat_fx_lunge_fallback',
   'combat_fx_windup',

@@ -801,7 +801,7 @@ describe('Input gate', () => {
       battleState: 'PLAYER_IDLE',
       dangerZoneStale: false,
       dangerZoneCache: [],
-      dangerZone: { toggle: vi.fn(), show: vi.fn(), hide: vi.fn() },
+      dangerZone: { show: vi.fn(), hide: vi.fn() },
       playerUnits: [{ currentHP: 10 }],
       pauseOverlay: null,
       unitDetailOverlay: { visible: false, hide: vi.fn() },
@@ -824,14 +824,12 @@ describe('Input gate', () => {
       _onDangerClick: BattleScene.prototype._onDangerClick,
       _onRosterClick: BattleScene.prototype._onRosterClick,
       forceEndTurn: BattleScene.prototype.forceEndTurn,
-      canUseVisionNow: () => true,
       visionSnapshot: {},
       getVisionChargesRemaining: () => 1,
       showVisionDialog: vi.fn(),
     };
 
     BattleScene.prototype._onDangerClick.call(scene);
-    expect(scene.dangerZone.toggle).not.toHaveBeenCalled();
     expect(scene.dangerZone.show).not.toHaveBeenCalled();
     expect(scene.dangerZone.hide).not.toHaveBeenCalled();
 

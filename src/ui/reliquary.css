@@ -37,7 +37,6 @@
 .mobile-battle-hud .mb-primary,
 .mb-forecast .mb-primary,
 .mp-actions .mp-primary,
-.mu-screen .mh-begin,
 .battlefield-lab .mb-primary {
   background: var(--re-ember-fill);
   /* Solid fallback under the gradient: contrast audits read background-color. */
@@ -49,8 +48,7 @@
 .re-btn--primary:not(:disabled):active,
 .mobile-battle-hud .mb-primary:not(:disabled):active,
 .mb-forecast .mb-primary:not(:disabled):active,
-.mp-actions .mp-primary:active,
-.mu-screen .mh-begin:not(:disabled):active {
+.mp-actions .mp-primary:active {
   background: var(--re-ember-fill-hi);
   background-color: var(--re-accent-text);
   color: var(--re-action-ink);
@@ -59,8 +57,7 @@
   .re-btn--primary:not(:disabled):hover,
   .mobile-battle-hud .mb-primary:not(:disabled):hover,
   .mb-forecast .mb-primary:not(:disabled):hover,
-  .mp-actions .mp-primary:hover,
-  .mu-screen .mh-begin:not(:disabled):hover {
+  .mp-actions .mp-primary:hover {
     background: var(--re-ember-fill-hi);
     background-color: var(--re-accent-text);
     color: var(--re-action-ink);

@@ -1015,7 +1015,6 @@ export class VisionRewindController {
           this.endHistorySession();
           return false;
         }
-        this.lastRewindError = result.reason;
         this.showDialog({
           title: 'Rewind was not saved',
           body: 'The battle and your Vision charge are unchanged. Try again or return to the battle.',
@@ -1041,7 +1040,6 @@ export class VisionRewindController {
       scene.pendingVisionSnapshot = null;
       scene._battleTimeline = candidate.battleInProgress.timeline;
       scene._timelineCurrentEntryId = candidate.battleInProgress.timelineCurrentEntryId;
-      this.lastRewindError = null;
       scene._rewindFingerprint = null;
       // Reconstruction is after durability. Never refund/retry the debit if
       // rendering fails; reload adopts the already-committed checkpoint.

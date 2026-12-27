@@ -178,7 +178,4 @@ export class PendingRewardController {
     // The scene's lootGroup marks a reward screen as open (SceneGuard).
     if (this.host.lootGroup === this.lootGroup) this.host.lootGroup = null;
   }
-  _teardownInputFocus() {
-    this.destroy();
-  }
 }

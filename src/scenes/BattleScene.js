@@ -130,11 +130,7 @@ import {
   resolveTimedBuffExpiry,
   timedBuffCombatMods,
 } from '../engine/TimedWeaponArtBuffs.js';
-import {
-  applyBattleDebuff,
-  applyBattleStartDebuffs,
-  clearBattleScopedDeltas,
-} from '../engine/BattleStatDeltas.js';
+import { applyBattleStartDebuffs, clearBattleScopedDeltas } from '../engine/BattleStatDeltas.js';
 import { staffRunOptions } from '../engine/StaffBlessings.js';
 import {
   applyCombatHP,
@@ -369,7 +365,6 @@ import {
   enemyRewardMultiplier,
   enemySpawnFallbackLevel,
   enemyXpMultiplier,
-  normalizeEnemyRewardMultiplier,
   occupiedUnitTiles,
   resolveBattleReinforcements,
   stampReinforcementMeta,
@@ -631,7 +626,6 @@ export class BattleScene extends Phaser.Scene {
     this.lastReinforcementSchedule = null;
     this.appliedHybridOverrideTurns = new Set();
     this.pendingHybridOverrideTiles = [];
-    this.lastHybridOverrideResult = null;
     // A prologue chapter's teaching (PrologueController), created with the HUD.
     this._prologue = null;
     // This battle's deploy screen confirmation (create), read once by PrologueController. Phaser
@@ -1692,8 +1686,6 @@ export class BattleScene extends Phaser.Scene {
       this._completionGoldAward = null;
       this._victoryPressureState = null;
       this.initializeAntiTurtleState();
-      this.aiPhaseStatsHistory = [];
-      this.lastEnemyPhaseAiStats = null;
       this.currentEnemyPhaseAiStats = null;
       this._battleTimeline = hydrateBattleTimeline(this.runManager?.battleInProgress?.timeline);
       this._timelineCurrentEntryId =
@@ -2678,10 +2670,6 @@ export class BattleScene extends Phaser.Scene {
     return this.reinforcementTemplatePool;
   }
 
-  normalizeEnemyRewardMultiplier(value) {
-    return normalizeEnemyRewardMultiplier(value);
-  }
-
   getEnemyRewardMultiplier(enemyUnit) {
     return enemyRewardMultiplier(enemyUnit);
   }
@@ -2919,7 +2907,6 @@ export class BattleScene extends Phaser.Scene {
       if (this.grid?.fogEnabled) this.updateEnemyVisibility();
       this.updateObjectiveText();
     }
-    this.lastHybridOverrideResult = result;
     return result;
   }
 
@@ -2965,13 +2952,6 @@ export class BattleScene extends Phaser.Scene {
     )).captureSnapshot();
   }
 
-  activatePendingVisionSnapshot() {
-    (this._visionController ||= new VisionRewindController(
-      this,
-      this.runManager,
-    ))._activatePendingSnapshot();
-  }
-
   commitVisionSnapshotIfPending() {
     return (this._visionController ||= new VisionRewindController(
       this,
@@ -2992,20 +2972,6 @@ export class BattleScene extends Phaser.Scene {
     return applied;
   }
 
-  playVisionRewindEffect() {
-    (this._visionController ||= new VisionRewindController(
-      this,
-      this.runManager,
-    )).playRewindEffect();
-  }
-
-  canUseVisionNow() {
-    return (this._visionController ||= new VisionRewindController(
-      this,
-      this.runManager,
-    )).canUseNow();
-  }
-
   requestVisionRewind({ force = false } = {}) {
     return (this._visionController ||= new VisionRewindController(
       this,
@@ -3022,10 +2988,6 @@ export class BattleScene extends Phaser.Scene {
 
   showVisionDialog(opts) {
     (this._visionController ||= new VisionRewindController(this, this.runManager)).showDialog(opts);
-  }
-
-  confirmVisionDialog() {
-    (this._visionController ||= new VisionRewindController(this, this.runManager)).confirmDialog();
   }
 
   /** Back/ESC request against the open Vision dialog (see dismissDialog). */
@@ -3208,9 +3170,6 @@ export class BattleScene extends Phaser.Scene {
 
   finalizeEnemyPhaseAiStats() {
     if (!this.currentEnemyPhaseAiStats) return;
-    this.lastEnemyPhaseAiStats = this.currentEnemyPhaseAiStats;
-    this.aiPhaseStatsHistory.push(this.currentEnemyPhaseAiStats);
-    if (this.aiPhaseStatsHistory.length > 20) this.aiPhaseStatsHistory.shift();
 
     const noPathCount = this.currentEnemyPhaseAiStats.byReason.no_reachable_move || 0;
     if (noPathCount > 0) {
@@ -3687,17 +3646,6 @@ export class BattleScene extends Phaser.Scene {
   /** Get terrain cost reduction for a unit from passive skills (e.g. Pathfinder). */
   _getCostModifier(unit) {
     return getTerrainCostReduction(unit, this.gameData?.skills);
-  }
-
-  calculatePathMovementCost(path, moveType, endStepIndex = path.length - 1, costModifier = 0) {
-    if (!Array.isArray(path) || path.length < 2) return 0;
-    let cost = 0;
-    for (let i = 1; i <= endStepIndex && i < path.length; i++) {
-      const stepCost = this.grid.getMoveCost(path[i].col, path[i].row, moveType, costModifier);
-      if (!Number.isFinite(stepCost)) break;
-      cost += stepCost;
-    }
-    return cost;
   }
 
   // --- Pointer / click handling ---
@@ -6798,11 +6746,6 @@ export class BattleScene extends Phaser.Scene {
     return (this._areaTargetingController ||= new AreaTargetingController(this));
   }
 
-  /** Save a chosen-center strike before it is applied (readCommittedAction `area_strike`). */
-  _commitAreaStrikeIntent(unit, weapon, art, center) {
-    return this._areaTargeting().commitIntent(unit, weapon, art, center);
-  }
-
   /** Resume a saved chosen-center strike, or drop it when it is no longer legal. */
   resumeCommittedAreaStrike(intent) {
     return this._areaTargeting().resumeIntent(intent);
@@ -7012,27 +6955,6 @@ export class BattleScene extends Phaser.Scene {
     this.actionMenu.push(back);
     this._pinToScreen(this.actionMenu);
   }
-
-  /** DEPRECATED: Scrolls now handled in team pool via RosterOverlay. */
-  // async useSkillScroll(unit, scroll) {
-  //   const result = learnSkill(unit, scroll.skillId);
-  //   if (result.learned) {
-  //     removeFromInventory(unit, scroll);
-  //     this.hideActionMenu();
-  //     const skillData = this.gameData.skills.find(s => s.id === scroll.skillId);
-  //     const skillName = skillData ? skillData.name : scroll.skillId;
-  //     await this.showSkillLearnedBanner(unit, skillName);
-  //     this.showActionMenu(unit);
-  //   } else {
-  //     // Show feedback for failure
-  //     this.hideActionMenu();
-  //     const reason = result.reason === 'at_cap'
-  //       ? `${unit.name} already knows ${MAX_SKILLS} skills!`
-  //       : `${unit.name} already knows this skill!`;
-  //     await this.showBriefBanner(reason, UI_PALETTE.bad);
-  //     this.showEquipMenu(unit);
-  //   }
-  // }
 
   // --- Item Menu (Consumables) ---
 
@@ -7283,43 +7205,6 @@ export class BattleScene extends Phaser.Scene {
         );
       },
     });
-  }
-
-  async showSkillLearnedBanner(unit, skillName) {
-    const banner = this.add
-      .text(
-        this.cameras.main.centerX,
-        this.cameras.main.centerY,
-        `${unit.name} learned ${skillName}!`,
-        {
-          fontFamily: 'monospace',
-          fontSize: '16px',
-          color: UI_PALETTE.info,
-          backgroundColor: '#000000cc',
-          padding: { x: 16, y: 8 },
-        },
-      )
-      .setOrigin(0.5)
-      .setAlpha(0)
-      .setDepth(500);
-    this._pinToScreen(banner);
-
-    await this._awaitSceneTween(
-      {
-        targets: banner,
-        alpha: 1,
-        duration: 300,
-        yoyo: true,
-        hold: 1200,
-        onComplete: () => {
-          banner.destroy();
-        },
-      },
-      {
-        label: 'show_skill_learned_banner',
-        onCancel: () => banner.destroy(),
-      },
-    );
   }
 
   /**
@@ -10000,11 +9885,6 @@ export class BattleScene extends Phaser.Scene {
     return unit?.faction !== 'npc' || canInspectUnit(this.grid, unit);
   }
 
-  /** Backward-compatible alias for older call sites/cherry-picks. */
-  async processTurnStartSkills(units) {
-    return this.processTurnStartEffects(units);
-  }
-
   async processBallistaFire(targetUnits, owner, isCurrent = () => true) {
     const session = battleSession(this);
     const phaseCurrent = isCurrent;
@@ -10234,11 +10114,6 @@ export class BattleScene extends Phaser.Scene {
       duration: 600,
       onComplete: () => text.destroy(),
     });
-  }
-
-  /** Apply a battle-scoped stat debuff (e.g. Corrosive) with flooring guards. */
-  applyBattleDebuff(unit, stat, value) {
-    applyBattleDebuff(unit, stat, value);
   }
 
   clearBattleScopedDeltas(units) {

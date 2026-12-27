@@ -114,7 +114,7 @@ for (const row of grid.tiles) for (const tile of row) tile.setVisible(false);
 
 The alternative keeps `BattlefieldLab.paintTerrain`'s shape: slice the
 canvas into one 48×48 texture per cell. Take the cell's rectangle
-(`cellRect(result, col, row)`) of the **full** canvas. Canopy, peak and cap
+(`result.cellPx` square) of the **full** canvas. Canopy, peak and cap
 overhangs (≤ 4 art px, see `OBJECT_LIMITS`) are already baked into the
 neighbouring cells' rectangles, so slicing loses nothing.
 

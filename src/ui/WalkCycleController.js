@@ -160,15 +160,7 @@ export default class WalkCycleController {
     );
   }
 
-  /** A graphic is going away or being replaced (death, rewind): let go of it. */
-  releaseUnit(unit) {
-    const walk = this._walkers.get(unit);
-    if (!walk) return;
-    this._safe('walk release', () => this._restore(walk));
-    this._walkers.delete(unit);
-  }
-
-  /** Put every walking unit back and hide the puffs (checkpoint restore, rewind). */
+  /** Put every walking unit back and hide the puffs. */
   reset() {
     for (const walk of [...this._walkers.values()])
       this._safe('walk reset', () => this._restore(walk));

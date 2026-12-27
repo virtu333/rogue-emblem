@@ -155,15 +155,6 @@ export const EVENT_EFFECT_TYPES = Object.freeze([
   'rite',
 ]);
 
-/** Effect types that must name a chosen unit (`to: 'target'` / `scope: 'target'`). */
-export const TARGETED_EFFECT_TYPES = Object.freeze([
-  'learnSkill',
-  'fallenSkill',
-  'forge',
-  'wear',
-  'mend',
-]);
-
 /** The stats `stat: 'best'` may pick from (never HP or MOV). */
 export const BEST_STAT_CHOICES = Object.freeze(['STR', 'MAG', 'SKL', 'SPD', 'DEF', 'RES', 'LCK']);
 

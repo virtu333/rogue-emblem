@@ -17,7 +17,6 @@ import {
 } from '../src/engine/UnitManager.js';
 import { recordBattleParticipation, getMasteryCombatMods } from '../src/engine/MasterySystem.js';
 import { resolveRecruitNodeLevel } from '../src/engine/RecruitNodeSystem.js';
-import { resolveTeamAverageLevel } from '../src/engine/RecruitScaling.js';
 import { revivalCatchUpPlan } from '../src/engine/RevivalCatchUp.js';
 import { applyRosterClassChange } from '../src/engine/RosterCommands.js';
 import { completeResolvedAction } from '../src/ui/BattlePresentationCheckpoint.js';
@@ -179,7 +178,6 @@ describe('Gaspar scaling and combat completion', () => {
   it('does not inflate recruit-node or revival targets, and can still catch up himself', () => {
     const run = start();
     assert.equal(resolveRecruitNodeLevel({ roster: run.roster, enemies: data.enemies }), 1);
-    assert.equal(resolveTeamAverageLevel(run.roster), 1);
     const fallen = { level: 1, tier: 'base' };
     assert.equal(revivalCatchUpPlan(fallen, run.roster).targetLevel, 1);
     const unit = veteran(run);

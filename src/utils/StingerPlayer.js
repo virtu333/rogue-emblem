@@ -131,14 +131,6 @@ export class StingerPlayer {
     for (const voice of Array.from(this._voices)) voice.stop(fadeMs);
   }
 
-  /** Drop every decoded buffer that isn't playing. */
-  clear() {
-    const busy = new Set(Array.from(this._voices, (v) => v.key));
-    for (const key of Array.from(this._buffers.keys())) {
-      if (!busy.has(key)) this._buffers.delete(key);
-    }
-  }
-
   _touch(key) {
     const buffer = this._buffers.get(key);
     if (!buffer) return;

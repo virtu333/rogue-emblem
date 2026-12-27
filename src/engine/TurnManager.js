@@ -93,11 +93,6 @@ export class TurnManager {
   // TurnManager shares the same array references, so no separate removal needed.
   // Battle end is checked at phase transitions.
 
-  getAvailableUnits(faction) {
-    const units = faction === 'player' ? this.playerUnits : this.enemyUnits;
-    return units.filter((u) => !u.hasActed);
-  }
-
   _checkBattleEnd() {
     if (this._externalCheckBattleEnd) {
       // Scene checks also return true while a reversible Vision decision is open.

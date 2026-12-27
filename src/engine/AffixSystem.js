@@ -6,7 +6,6 @@ import { applyCondition } from './StatusConditionSystem.js';
 import { markHoldDisturbed } from './HoldDisturbance.js';
 import { combatDistance } from './EntitySystem.js';
 import { isAnchoredByAccessory } from './AccessoryReactions.js';
-export { affixForecastNotes } from './AffixForecast.js';
 
 function getAffix(affixId, affixData) {
   return affixData?.affixes?.find((a) => a.id === affixId) || null;

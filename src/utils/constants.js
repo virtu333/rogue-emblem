@@ -2,7 +2,6 @@
 import { ENEMY_ACT_GATE_ORDER, isDifficultyAtLeast } from '../engine/DifficultyEngine.js';
 
 export const TILE_SIZE = 32;
-export const PORTRAIT_SIZE = 128;
 
 // Weapon triangle bonuses
 export const WEAPON_TRIANGLE = {
@@ -101,9 +100,6 @@ export const FACTION_COLORS = {
 // Attack range highlight
 export const ATTACK_RANGE_COLOR = 0xcc3333;
 export const ATTACK_RANGE_ALPHA = 0.4;
-
-// Lore flavor text (item/enemy blurbs) — parchment tone shared by all lore surfaces
-export const LORE_TEXT_COLOR = '#c8b878';
 
 // Terrain heal per turn (forts, thrones)
 export const TERRAIN_HEAL_PERCENT = 0.1;
@@ -371,10 +367,6 @@ export const STATUS_RES_MULT = 3;
 
 // Staff mechanics
 export const STAFF_BONUS_USE_THRESHOLDS = [8, 14, 20]; // MAG thresholds for +1 use each
-export const PHYSIC_RANGE_BONUSES = [
-  { mag: 10, bonus: 1 },
-  { mag: 18, bonus: 1 },
-];
 
 // Starting equipment meta upgrades
 export const MAX_STARTING_SKILLS = 2;

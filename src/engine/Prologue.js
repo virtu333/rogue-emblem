@@ -714,14 +714,6 @@ export function prologueJoinsAtNode(prologue, nodeId) {
   return Array.isArray(list) ? [...list] : [];
 }
 
-/** True when some route node's arrival brings `key` in (Tamsin at the fork). */
-export function isArrivalJoin(prologue, key) {
-  const atNode = prologue?.joins?.atNode;
-  return (
-    isPlainObject(atNode) && Object.values(atNode).some((l) => Array.isArray(l) && l.includes(key))
-  );
-}
-
 // --- Protected units -----------------------------------------------------------------
 
 /**

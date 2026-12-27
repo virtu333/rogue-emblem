@@ -118,7 +118,6 @@ function lifecycleScene(run) {
   scene.battleParams = { act: 'act1', objective: 'rout', difficultyId: 'normal' };
   scene.turnPar = 8;
   scene.isDevToolsEnabled = () => false;
-  scene.aiPhaseStatsHistory = []; // as create() sets it
   // The fixture's stand-in; the scene's own rout check runs here.
   delete scene.checkBattleEnd;
   // Drawing only.

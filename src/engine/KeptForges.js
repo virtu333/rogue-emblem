@@ -14,15 +14,9 @@
 // wake never fails. A ride carries every forge, all awake: `carriedCopy`.
 //
 // Pure: mutates only the weapons it is handed. No Math.random.
-import {
-  deforgeWeapon,
-  keptForgeBase,
-  liftRunForges,
-  reapplyForgeStep,
-  runForgeCount,
-} from './ForgeSystem.js';
+import { deforgeWeapon, keptForgeBase, liftRunForges, reapplyForgeStep } from './ForgeSystem.js';
 
-export { keptForgeBase, runForgeCount };
+export { keptForgeBase };
 
 /** The awake forge level per act for a kept weapon (difficulty.json `ngPlus.keptForgeAwake`). */
 export const DEFAULT_KEPT_FORGE_AWAKE = Object.freeze({ act1: 2, act2: 4, act3: 6, act4: 8 });

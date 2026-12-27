@@ -16,7 +16,7 @@ import {
 } from '../src/engine/UnitManager.js';
 import { RunManager, serializeUnit } from '../src/engine/RunManager.js';
 import { rosterItemAction } from '../src/engine/RosterInventory.js';
-import { giveRosterItem } from '../src/engine/RosterTransfers.js';
+import { applyTrade, unitHolder } from '../src/engine/ItemTrade.js';
 import { shopOwnedItems, sellShopItem } from '../src/engine/ShopCommands.js';
 import { createBossLordUnit } from '../src/engine/BossRecruitSystem.js';
 import { applyForge } from '../src/engine/ForgeSystem.js';
@@ -197,7 +197,13 @@ describe('roster commands keep the equipped weapon first', () => {
     addToInventory(giver, { ...given, uid: 'giver-spare', name: 'Giver spare' });
     receiver.proficiencies.push({ type: given.type, rank: 'Mast' });
     receiver.weapon = null;
-    expect(giveRosterItem(rm, giver, receiver, given).ok).toBe(true);
+    const slot = (unit, item) => ({ holder: unitHolder(unit), bag: 'inventory', item });
+    const trade = applyTrade(
+      { context: 'roster', run: rm },
+      slot(giver, given),
+      slot(receiver, null),
+    );
+    expect(trade.ok).toBe(true);
     expect(giver.inventory[0]).toBe(giver.weapon);
     expect(giver.weapon).toBeTruthy();
     expect(giver.weapon.uid).not.toBe(given.uid);

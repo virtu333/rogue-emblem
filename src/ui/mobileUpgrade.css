@@ -649,15 +649,6 @@ html.mobile-preview .mu-screen {
   font-style: italic;
   color: var(--re-muted);
 }
-.re-promotion-options {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 12px;
-}
-.re-promotion-options p {
-  white-space: pre-wrap;
-  margin: 6px 0;
-}
 
 /* A claimed reward's news (team XP level-ups, class skills), before the flow moves on. */
 .mu-screen .reward-notice {
@@ -745,10 +736,6 @@ html.mobile-preview .mu-screen {
 }
 .mu-screen .reward-legend {
   box-shadow: inset 0 0 0 1px var(--reward-color);
-}
-
-.re-battle-trade .re-menu-body {
-  overflow-y: auto;
 }
 
 .re-progression-footer .re-btn {

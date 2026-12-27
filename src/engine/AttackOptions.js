@@ -79,21 +79,6 @@ export function weaponsForDistance(unit, weapons, distance, options = {}) {
 }
 
 /**
- * FE default: the equipped weapon when it can attack at this distance, else the
- * first weapon in inventory order that can. `null` when nothing reaches.
- */
-export function pickDefaultAttackWeapon(unit, distance, options = {}) {
-  const equipped = options.equipped === undefined ? unit?.weapon : options.equipped;
-  const candidates = weaponsForDistance(
-    unit,
-    getAttackWeapons(unit, { equipped }),
-    distance,
-    options,
-  );
-  return candidates[0] || null;
-}
-
-/**
  * The range union: each enemy attackable with at least one usable weapon, with
  * the weapons that reach it (equipped first). `distanceTo(enemy)` supplies the
  * combat distance (entity footprints aware) and `isTargetable(enemy)` the fog /

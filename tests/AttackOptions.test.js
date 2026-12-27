@@ -4,7 +4,6 @@ import {
   getAttackWeapons,
   getAttackRange,
   weaponsForDistance,
-  pickDefaultAttackWeapon,
   planAttackTargets,
   orderAttackTargets,
   stepTarget,
@@ -110,32 +109,7 @@ describe('AttackOptions — range', () => {
   });
 });
 
-describe('AttackOptions — default weapon (FE rule)', () => {
-  it('uses the equipped weapon when it can hit the target', () => {
-    const sword = w('Iron Sword');
-    const steel = w('Steel Sword');
-    const u = unit([steel, sword], { weapon: steel });
-    expect(pickDefaultAttackWeapon(u, 1)).toBe(steel);
-  });
-
-  it('otherwise the first weapon in inventory order that can', () => {
-    const sword = w('Iron Sword');
-    const bow = w('Iron Bow');
-    const longbow = w('Longbow');
-    const u = unit([sword, longbow, bow], { weapon: sword });
-    // Distance 2: sword cannot reach; Longbow (2-3) precedes Iron Bow (2).
-    expect(pickDefaultAttackWeapon(u, 2)).toBe(longbow);
-    expect(pickDefaultAttackWeapon(u, 3)).toBe(longbow);
-    expect(pickDefaultAttackWeapon(u, 4)).toBeNull();
-  });
-
-  it('a staff-equipped hybrid defaults to its first combat weapon', () => {
-    const heal = w('Heal');
-    const fire = w('Fire');
-    const u = unit([heal, fire], { weapon: heal });
-    expect(pickDefaultAttackWeapon(u, 1)).toBe(fire);
-  });
-
+describe('AttackOptions — planning', () => {
   it('never mutates the unit and never draws RNG', () => {
     const sword = w('Iron Sword');
     const bow = w('Iron Bow');
@@ -143,7 +117,6 @@ describe('AttackOptions — default weapon (FE rule)', () => {
     const before = JSON.stringify(u);
     const random = vi.spyOn(Math, 'random');
     try {
-      pickDefaultAttackWeapon(u, 2);
       planAttackTargets(u, [enemy('E', 5, 7)], { distanceTo: distanceFrom(u) });
       expect(random).not.toHaveBeenCalled();
     } finally {

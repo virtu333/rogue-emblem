@@ -247,7 +247,6 @@ export function mountKeyArtBackdrop(host, opts = {}) {
     building = false;
     resize();
     host.classList.add('re-keyart-ready');
-    opts.onReady?.(controller);
     sync();
     return true;
   }
@@ -284,9 +283,6 @@ export function mountKeyArtBackdrop(host, opts = {}) {
     get dpr() {
       return dpr;
     },
-    get variant() {
-      return variant;
-    },
     get ready() {
       return !!scene;
     },
@@ -302,14 +298,6 @@ export function mountKeyArtBackdrop(host, opts = {}) {
     /** Re-check reduced motion (e.g. after the in-game setting changes). */
     refreshMotion() {
       sync();
-    },
-    setVariant(next) {
-      if (!next || next === variant) return;
-      variant = next;
-      if (scene) build();
-    },
-    toView(px, py) {
-      return frame ? plateToView(frame, px, py, dpr) : { x: 0, y: 0 };
     },
     destroy() {
       if (destroyed) return;

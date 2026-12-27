@@ -6,12 +6,7 @@
 // may touch it). Previews project a *copy* of the unit through the real
 // promoteUnit, so the rite shows exactly what the engine applies.
 import { XP_STAT_NAMES, INVENTORY_MAX } from '../utils/constants.js';
-import {
-  promoteUnit,
-  getClassInnateSkills,
-  parseWeaponProficiencies,
-  benchedSkillsNote,
-} from '../engine/UnitManager.js';
+import { promoteUnit, parseWeaponProficiencies, benchedSkillsNote } from '../engine/UnitManager.js';
 import {
   getClassChangeWeaponGrants,
   planClassChangeWeaponGrants,
@@ -260,13 +255,6 @@ export function promotionPathContent(
     oathOptions,
     role: promotionRoleLine(unit, cls, ranks, gameData.classes) || cls.description || '',
   };
-}
-
-/** The class a unit would see innates from (for chooser copy without projecting). */
-export function classInnateNames(className, skillsData = []) {
-  return getClassInnateSkills(className, skillsData).map(
-    (id) => skillsData.find((s) => s.id === id)?.name || id,
-  );
 }
 
 /** One-line summaries for the path chooser (phone-width chips). */

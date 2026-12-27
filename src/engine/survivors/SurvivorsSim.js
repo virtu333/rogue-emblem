@@ -110,7 +110,6 @@ export function createSurvivorsWorld({
     kills: 0,
     damageByWeapon: {},
     bossesDown: 0,
-    activeBossIds: [],
   };
   setView(world, view.width, view.height);
   recomputeStats(world);
@@ -321,7 +320,6 @@ function spawnBoss(world, def) {
     enemy.y = world.player.y;
     world.enemies.push(enemy);
   }
-  world.activeBossIds.push(enemy.id);
   emit(world, { type: 'boss', id: enemy.id, name: def.name, className: entry.className });
   return enemy;
 }
@@ -573,7 +571,6 @@ function killEnemy(world, e) {
     addPickup(world, 'vulnerary', e.x, e.y + 8, 0);
   if (e.kind === 'boss') {
     world.bossesDown++;
-    world.activeBossIds = world.activeBossIds.filter((id) => id !== e.id);
     emit(world, { type: 'bossDown', id: e.id, name: e.name });
   }
 }

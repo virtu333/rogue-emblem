@@ -29,9 +29,6 @@ export const TEMPERAMENT_IDS = Object.freeze([
   'dreamer',
 ]);
 
-/** Tokens a unitVoice line may use. Contract tests validate data against this. */
-export const VOICE_TOKENS = Object.freeze(['{leader}', '{name}', '{skill}']);
-
 export const VOICE_LINE_BUDGET = 90;
 
 /** Stable 32-bit FNV-1a. */
