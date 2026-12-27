@@ -53,9 +53,10 @@ import { planAreaBlows } from './AreaDamage.js';
 import { planAreaPush } from './AreaPush.js';
 import { combatDistance, getFootprint } from './EntitySystem.js';
 import { recordEpicCombat } from './EpicWeapons.js';
+import { slowUnit } from './MoveSlow.js';
 import { GALEFORCE_NAME, rollGaleforce } from './GaleforceCharm.js';
 import { entityKitAfterCombat } from './EntityKit.js';
-import { applyCondition, isSilenced } from './StatusConditionSystem.js';
+import { applyCondition, isSilenced, isStatusImmune } from './StatusConditionSystem.js';
 import { damageUnit, damageUnitDetailed, healUnit, setUnitHP } from './UnitHealth.js';
 import { markHoldDisturbed } from './HoldDisturbance.js';
 import { applyBattleDebuff } from './BattleStatDeltas.js';
@@ -263,6 +264,21 @@ function* postCombatStep(
         turn: world.turnNumber,
       }))
         yield { kind: 'hint', unit: sourceUnit, text: hint.text, tone: hint.tone };
+      break;
+    case 'weapon_slow':
+      // An ice tome's hit: less Move through the foe's next phase (MoveSlow).
+      if (!targetUnit || targetUnit.currentHP <= 0) break;
+      if (
+        slowUnit(targetUnit, {
+          mov: step.mov,
+          source: sourceUnit,
+          initiated: step.sourceSide === 'attacker',
+          turn: world.turnNumber,
+        })
+      )
+        yield { kind: 'hint', unit: targetUnit, text: `−${-step.mov} Move`, tone: 'status' };
+      else if (isStatusImmune(targetUnit))
+        yield { kind: 'hint', unit: targetUnit, text: 'Immune!', tone: 'good' };
       break;
     case 'epic_reveal':
       // Wakelight: a foe it hit stays shown for the rest of this phase (Grid.revealContact).

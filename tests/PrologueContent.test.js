@@ -143,10 +143,10 @@ describe('prologue copy', () => {
     expect(prologueNudgeText('gate_select', { lord: 'Kira' })).toBe('Select Kira first.');
   });
 
-  it("P4's deploy note: how many to choose, what the gate's men carry, how to face their captain", () => {
+  it("P4's deploy note: how many to choose and what the gate's men carry; how to face their captain is the player's", () => {
     expect(prologueNoteText('p4_deploy', { slots: 3, boss: 'Captain Varro' }).split('\n')).toEqual([
       'Edric always fights. Choose 2 more.',
-      "Swords beat the gate men's axes, and Captain Varro can't hit back from 2 tiles.",
+      "Swords beat the gate men's axes.",
     ]);
   });
 

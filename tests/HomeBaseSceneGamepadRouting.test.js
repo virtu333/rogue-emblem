@@ -11,6 +11,7 @@ vi.mock('../src/utils/SceneRouter.js', async (importOriginal) => ({
 }));
 
 import { HomeBaseScene } from '../src/scenes/HomeBaseScene.js';
+import { PROLOGUE_HOME_BASE_NOTE } from '../src/data/prologueContent.js';
 import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js';
 import { transitionToSceneWithBlockedRetry } from '../src/utils/SceneRouter.js';
 import { InputAction } from '../src/utils/InputActions.js';
@@ -101,8 +102,10 @@ describe('Home Base by pad', () => {
 
 describe('Home Base: a first visit', () => {
   it('says what the currencies are for and what to do next, while the hints are unread', () => {
-    const lines = (seen) => {
-      const hints = { shouldShow: (key) => !seen.includes(key) };
+    const lines = (seen, prologue = 'none') => {
+      const asked = new Set(seen);
+      const hints = { shouldShow: (key) => !asked.has(key) && Boolean(asked.add(key)) };
+      vi.spyOn(meta, 'getPrologueState').mockReturnValue(prologue);
       const registry = { get: (key) => ({ meta, hints })[key] ?? null };
       const visit = Object.assign(new HomeBaseScene(), menuScene(), {
         gameData,
@@ -118,6 +121,9 @@ describe('Home Base: a first visit', () => {
     expect(lines(['homebase_intro'])).toContain('then Begin Run');
     expect(lines(['homebase_intro'])).not.toContain('Spend Valor');
     expect(lines(['homebase_intro', 'homebase_begin'])).toBe('');
+    // After the prologue one line stands for all of them; the handoff screen said the rest.
+    expect(lines([], 'complete')).toContain(PROLOGUE_HOME_BASE_NOTE);
+    expect(lines([], 'complete')).not.toMatch(/across runs|starting lords|between runs/);
   });
 });
 

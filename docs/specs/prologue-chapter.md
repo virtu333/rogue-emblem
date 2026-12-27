@@ -116,6 +116,17 @@ says about 35 in one.
   forecast's own notes instead.
 - One button, **Hide**, folds it to a *Guide* chip and frees the guided steps. The ways out of
   the prologue are the pause menu's (§9).
+- It docks at the edge away from what it points at, and changes edge when it would cover a unit
+  there and nobody at the other (`coachDocksBottom`; P4's opening on an upright phone).
+- A tip whose lesson the player has already practised is never said (`prologueBeatsFor`'s
+  `known`).
+
+**Leave room to find it** (2026-12-27, the owner's Ocarina of Time brief: how much must be read
+against how much of it is useful). P3's first turn holds the prologue's best unprompted move:
+after the Talk, Sera strikes the Soldier from 2 tiles with no counter and Gaspar finishes him
+before he acts. The forecast teaches it, so no goal or tip may steer away from it or give it
+away. For the same reason nothing tells the player which weapon Gaspar should try in P2, that
+the village can be visited (the action button says so), or to strike Varro from 2 tiles.
 
 **Nothing stops play in a chapter.** The one note that does is the deploy screen's (`p4_deploy`:
 who fights, and what decides it). `validatePrologueConfig` knows no `note` action, and
@@ -129,8 +140,8 @@ a tap makes plain (Wait, End Turn, that enemies move next). Details live in How 
 | Chapter | Goals | Tips, each at its moment |
 |---|---|---|
 | P1 | Tap Edric; Move onto the Fort; then the next tap, turn 1 only | the triangle (first forecast), weapon uses refill (a tooltip at the victory) |
-| P2 | none | Gaspar's kills (selected), strike twice (his forecast on the Archer), lances beat swords (Edric's on the Soldier), Danger (turn 2), the village (standing on it) |
-| P3 | Reach Sera and Talk; Sera can act right away | heal, fragile here, no foe in reach, range two, aura (Sera's moves, one a move), the rewind (turn 2, someone hurt) |
+| P2 | none | Gaspar's kills (selected), lances beat swords (Edric's forecast on the Soldier), Danger (turn 2) |
+| P3 | Reach Sera and Talk; Sera can act right away | heal; could fall here, no foe in reach, range two (beside a foe), aura (Sera's moves, one a move); fragile here (Tamsin); the rewind (a turn that begins with someone hurt in this battle) |
 | P4 | Defeat Captain Varro, then Seize the gate (with the par); Seize the gate | the throne (forecast against Varro) |
 
 **The slot's hints stay truthful.** A tip marks the in-run hints it stands in for
@@ -420,13 +431,13 @@ Soldier `d` (L1, Iron Lance) `guard`s at (9, 0) on Plain. The village is (3, 4).
 |---|---|---|---|
 | 1 | Battle start | Gaspar's intro lines (`p2_gaspar_intro`). | story |
 | 2 | Gaspar selected | The Jagen tip (above). | tip |
-| 3 | Gaspar targets the Archer | **Weapon choice and doubling** (`battle_doubling`): "Try the sword: it is lighter than the lance, so it strikes twice." The lance reads 16 ×1, the sword 12 ×2. | tip (forecast) |
+| 3 | Gaspar targets the Archer | Weapon choice and doubling: the lance reads 16 ×1, the sword 12 ×2. | **cut** (2026-12-27): the tip sent Gaspar for the kill that lesson 2 had just asked him to leave to Edric; the forecast shows the ×2. No note in a run explains doubling either (How to Play does) |
 | 4 | A forecast with no counter | `battle_no_counter`: bows reach two tiles only. | **cut**: the forecast already prints "Cannot counter · reason"; P3's range tip teaches the rule where it is the lesson, and a real run's forecast teaches it inline (`forecastTeachingHints`) |
 | 5 | A forecast under 100 Hit | Forecasts are possibilities (`p2_forecast_chances`). | **cut**: the forecast's own "How to read this forecast" points, and a real run's inline counter-risk note (`battle_counter_risk`) |
 | 6 | Edric's forecast against the Soldier | The triangle against Edric (`p2_lances_beat_swords`): "Lances beat swords: let Gaspar open, then Edric finish." One line in the forecast's notes. | tip (forecast) |
 | 7 | Edric's kill of a foe Gaspar already damaged | Marks `veteran_kills` practised (`p2_chip_then_finish`: `kill` and `damagedBy: "Gaspar"`; review, 2026-10-04). The controller keeps who damaged which foe from each exchange's HP before and after, the attack or the counter alike, and `combatResolved` carries it (`damagedBy`) with the committed `distance`; a kill on an untouched foe leaves the beat unspent. The ledger rides the suspend snapshot. | ledger |
 | 8 | Turn 2 | Danger (`battle_danger_zone`): "Danger shows every tile the enemy can strike next." | tip |
-| 9 | A unit moves onto the village (`terrain: Village`; the tip shows before the Wait that visits) | Visit (`p2_village_visit`): gold, and an Iron Bow sent to the convoy. Optional discovery: nothing points at the village; Tamsin's bow comes at row 2 either way. | tip |
+| 9 | A unit moves onto the village (`terrain: Village`; the tip shows before the Wait that visits) | Visit: gold, and an Iron Bow sent to the convoy. Optional discovery: nothing points at the village; Tamsin's bow comes at row 2 either way. | **cut** (2026-12-27): the Wait button says "Visits village", and a run's first village still explains itself (`battle_village`) |
 | 10 | Victory | The victory lines (`p2_victory`), then the authored rewards. | story; the **loot** note is **cut**: the reward screen explains itself (each card says what it is and who can use it) |
 
 Forecast notes fire one concept per forecast (`prologueBeatsFor`'s `oneNote`): the first
@@ -596,14 +607,14 @@ E . . . . . . . . F . .
 | # | Trigger | Lesson | Weight |
 |---|---|---|---|
 | 1 | Battle start | Gaspar's and Edric's lines (`p3_intro`), then "Reach Sera and Talk" / "Stop Edric next to Sera. Only a lord can Talk." (Sera highlighted). | goal |
-| 2 | Talk with Sera | Her line on the recruit card, then "Sera can act right away" / "Keep her out of enemy reach."; it clears when she acts. With the Soldiers already down, her join is the win. | goal |
+| 2 | Talk with Sera | Her line on the recruit card, then "Sera can act right away"; it clears when she acts. With the Soldiers already down, her join is the win. | goal |
 | 3 | Sera selected while an ally is hurt | **Heal**: "Her Staff heals {ally} from the next tile. It refills every battle." {ally} is the most hurt. | tip |
 | 4 | Sera moved where nothing is in reach | **Planning and cancelling**: "No foe in reach from here. Esc or right-click (Back) undoes the move." | tip |
-| 5 | Sera 2 tiles from a foe | **Range**: "From 2 tiles away, a lance or an axe can't hit back." Practised (`p3_glimmer`) only by a strike she commits from 2 tiles (`distance: 2`; review, 2026-10-04): an adjacent strike is not the lesson. | tip |
+| 5 | Sera beside a foe, if she has not yet struck from 2 tiles | **Range**: "From 2 tiles away, a lance or an axe can't hit back." Never on a tile 2 away, where the move is hers to find. Practised (`p3_glimmer`) only by a strike she commits from 2 tiles (`distance: 2`; review, 2026-10-04): an adjacent strike is not the lesson. | tip |
 | 6 | A forecast showing magic | Magic against RES. | **cut**: the forecast's numbers show it (9 against the blade's 4); Act 1's armor note (`guide_armor`, "Magic hits RES") teaches it where it decides a fight |
-| 7 | Sera or Tamsin moved into reach | **Count every enemy that reaches you**: "{unit} is fragile, and {n} enemies can reach this tile." The action menu stays live: Back is the advice. | tip |
+| 7 | Sera moved where the blows that reach her would fell her (`couldFall`), or Tamsin into any reach | **Count every enemy that reaches you**: "Sera could fall here: {n} enemies can reach this tile." / "Tamsin is fragile, and {n} enemies can reach this tile." The action menu stays live: Back is the advice. | tip |
 | 8 | Sera ends next to an ally | **Aura:** "Allies next to Sera heal 3 HP each turn." | tip |
-| 9 | Player turn 2 begins with someone hurt | **Recover by changing the plan**, optional. The run's one Vision charge is granted (`grantVision`; `RunManager.grantPrologueVision`, once per run, reverted with the battle), then: "{ally} got hurt. Sera's Vision can rewind to an earlier move, once.", with a *Rewind* button. Declining is fine; the charge stays for P4. | tip |
+| 9 | A player turn begins with someone hurt in this battle since the last (`wounded`; HP missing from P2 is not) | **Recover by changing the plan**, optional. Turn 2 always grants the run's one Vision charge (`p3_vision`, `grantVision`; `RunManager.grantPrologueVision`, once per run, reverted with the battle); the first such wound, while the charge is unspent, says: "{ally} got hurt. Sera's Vision can rewind to an earlier move, once.", with a *Rewind* button. Declining is fine; the charge stays for P4. | tip |
 | 10 | Victory | Sera: "I don't stand at the front. I stand where they can't reach me." Edric: "Then stand behind us. We hold the road, you hold us together." (`p3_victory`). | story |
 
 **The harness proofs** (300 seeds unless noted):
@@ -614,7 +625,7 @@ E . . . . . . . . F . .
   from every end state the intended P2 leaves it wins 299/300 through the Market (one seed lost
   Edric) and 100/100 through the Chapel;
 - a naive policy (nearest enemy with the equipped weapon, plus only what the notes say: Talk,
-  heal the hurt, back out of a fragile tile, no strike into a lethal counter, the commander
+  heal the hurt, Sera out of a tile where she could fall, Tamsin out of a fragile one, no strike into a lethal counter, the commander
   pulls back at half HP) wins 300/300 from the replay; from the naive P2's end states, 99/100
   through the Market with Tamsin armed, 99/100 with her unarmed, 100/100 through the Chapel;
 - no enemy-phase sequence (hits and crits) kills Edric or Sera from where the intended script
@@ -662,9 +673,8 @@ spares (1,4), (1,6).)
   plays after deploy, so the route preview is where the deploy choice gets its information.
 - **Deploy screen, first time:** four units (Edric, Gaspar, Tamsin, Sera), three slots, Edric
   locked, at least two. Its note (`p4_deploy`, once per slot; it marks `battle_deploy` read):
-  "Edric always fights. Choose 2 more. / Swords beat the gate men's axes, and Captain Varro
-  can't hit back from 2 tiles." It is the prologue's only note that stops play: one decision
-  (who fights) and the two facts that decide it.
+  "Edric always fights. Choose 2 more. / Swords beat the gate men's axes." It is the
+  prologue's only note that stops play: one decision (who fights) and the fact that decides it.
 - **Formation, first time:** three deployed opens formation placement; everyone already stands in
   the suggested formation and the panel adds "Whoever stands in front takes the first blow."
   (`chapter.formation.tiles` gives the spares; `FormationController` opens for a chapter that
@@ -709,9 +719,9 @@ spares (1,4), (1,6).)
 
 | # | Trigger | Lesson | Weight |
 |---|---|---|---|
-| 1 | Deploy screen | Choose who fights, the axes, the reach (above). | note |
+| 1 | Deploy screen | Choose who fights, the axes (above). | note |
 | 2 | Battle start | "Defeat Captain Varro, then Seize the gate" / "Bonus gold if you win by turn 10." (this battle's par) | goal |
-| 3 | First forecast against Varro on the throne (`forecastOpened` with `targetTerrain: "Throne"`) | One line in the forecast's notes: "The throne guards Captain Varro and heals him. Strike from 2 tiles." | tip (forecast) |
+| 3 | First forecast against Varro on the throne (`forecastOpened` with `targetTerrain: "Throne"`) | One line in the forecast's notes: "The throne guards Captain Varro and heals him." | tip (forecast) |
 | 4 | Varro below half | His half-health line (existing boss beat). | story |
 | 5 | Varro falls | Edric: "Varro is down. The gate is ours to take, before the column regroups." The strip turns to "Seize the gate" / "Move Edric or another lord onto it, then Seize." and the gate is highlighted. | goal |
 | 6 | Seize | Varro's defeat lines (a boss's defeat lines play at victory), then the ending (§5 beat 7). | story |
@@ -725,9 +735,10 @@ weapon, striking from 2 tiles and healing are the unprompted reuse of P2 and P3.
 army cycling over 60 P3 end states; a win = seized with nobody falling, before the enrage
 turn). The policies (`tests/harness/prologueP4Policies.js`):
 - **naive:** §8's habits plus what the chapters say: the deploy note's sword against axes, P2's
-  "watch the ×2" weapon switch and "let Gaspar open the Soldier", heal at 60%, drink at 60%,
-  no strike into a killing counter, Edric pulls back at half HP, Sera and Tamsin keep out of
-  reach where they can, strike the throne from 2 where you can, a lord walks to the gate.
+  "let Gaspar open the Soldier", heal at 60%, drink at 60%, no strike into a killing counter,
+  Edric pulls back at half HP, Tamsin keeps out of reach where she can and Sera out of a tile
+  where she could fall, a lord walks to the gate. It strikes Varro from anywhere and with the
+  weapon in hand (no tip says otherwise since 2026-12-27; the floors below hold without them).
 - **intended:** the same habits with every lesson applied: the weapon that answers the
   nearest foe in hand, Sera heals under 75%, and P1's "check who can reach you" and P3's
   "count every enemy that reaches you" for every unit: a strike or a move ends only where
@@ -823,11 +834,11 @@ meets (§7).
 | Consumables are permanent | Act 1 (`battle_consumable_supply`) |
 | Holding enemies and reach | the strip, when the foes left will not come |
 | Level-ups and growths | the EXP bar and the card show them; How to Play |
-| Doubling and attack speed, weapon choice | P2 (tip) |
+| Doubling and attack speed, weapon choice | P2, untold (Gaspar's two weapons; the forecast shows ×2); How to Play |
 | No counter (bows), forecasts are chances | cut from P2: the forecast's own lines; P3's range tip; a real run's inline forecast notes |
 | Danger | P2 turn 2 (tip) |
 | Gaspar: chip, don't kill | P2 (tip), plus the in-run note if it went unread |
-| Villages (visit) | P2 (tip, optional discovery; uncontested) |
+| Villages (visit) | P2 (optional discovery, untold; uncontested); Act 1's first village note |
 | Loot screen | P2's rewards (the screen explains itself; the loot note is cut) |
 | Route map, preview, path choice | after P1; the fork at row 2 |
 | Shop or Church | row 2 (the other in Act 1) |
@@ -835,7 +846,7 @@ meets (§7).
 | Roster: trade, store | row 2 (offered as more); in-run `guide_convoy` |
 | Recruiting by Talk | P3 (goal) |
 | Sera: heal, 2-tile strike | P3 (tips) |
-| Sera: fragility (counting threats), aura | P3 (tips) |
+| Sera: fragility (counting threats), aura | P3 (tips; hers only where she could fall) |
 | Magic vs RES | cut from P3: Act 1's armor note (`guide_armor`) |
 | Planning and cancelling | P3 (tip) |
 | HP carries between battles | P3 (whatever P2 left), and Act 1 |
@@ -843,7 +854,7 @@ meets (§7).
 | Ruins: Rest or Scavenge | row 4 |
 | Deploy and formation | P4 (the deploy note, the panel's line) |
 | Seize, bosses, par | P4 (goals); the throne: a forecast tip |
-| Commander rule (taught, never enforced) | P3's goal, P4's deploy note and goal, the handoff, the first run's route note |
+| Commander rule (taught, never enforced) | P3's goal, P4's deploy note and goal, the handoff |
 | The loop: the run resets, Home Base persists | ending and the handoff |
 | Home Base and meta upgrades | the handoff, then Home Base |
 
@@ -1079,10 +1090,12 @@ its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
     there, from every cancel input), `combatResolved {unit, target, turn}`,
     `unitActed {unit, turn}`, `unitDefeated {unit}`, `levelUp {unit}`, `hpBelow {unit, pct}`,
     `holdWoken {unit}`, `talk {unit, target}`, `healed {unit, target}`, `rewound`,
-    `seize {unit}`, `victory`; Phase 2B added `hurt` (someone below full HP) to `turnStart` and
+    `seize {unit}`, `victory`; Phase 2B added `hurt` (someone below full HP) to
     `unitSelected`, and `safe` (no enemy reaches the tile), `inRange` (a foe is in attack reach
     from here), `foeDistance` (one visible foe is that many tiles away), `besideAlly` and
-    `afterRewind` to `afterMove`
+    `afterRewind` to `afterMove`; `turnStart` takes `wounded` (hurt in this battle since the last
+    player turn began) and `afterRewind`, `afterMove` also `couldFall` (the blows that reach the
+    tile would fell the unit there)
   - actions: `coach` (a goal), `tip` (one line), `dialogue` (ids),
     `gateSelect {unit}`, `gateMove {col, row}`, `gateConfirm`, `highlight {tile | unit | reachOf}`, `markLesson {id, kind: shown|practised}`,
     `grantVision` (the prologue's one Vision charge, once), `clearCoach` (drop a goal no gate
@@ -1314,6 +1327,7 @@ its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
   | taught hint ids (`NOTE_HINT_IDS`, the slot's `markSeen`) | only tips the player read and lessons practised | restored |
   | the Vision grant | the run (`prologueVisionGranted`) or the standalone flag | idempotent, never twice |
   | the damage ledger (`damaged`: who damaged which foe, for `combatResolved.damagedBy`) | yes | restored; a version-1 checkpoint resumes with nobody damaged |
+  | who was hurt since the last player turn began (`wounded`, for `turnStart.wounded`) | yes | restored |
   | pending line sets | yes, in order, with status | shown again as one sequence once the player can act; a set replays whole (its seen-key is marked only when it completes) |
   | an open tip | no | nothing: unread, its lesson is Act 1's |
   | highlights (a unit's ring, an enemy's reach) | no | the gate's ring only |
@@ -1398,9 +1412,10 @@ its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
   (`buildPrologueRoster`; P2 brings Gaspar), with the title's `activeSlot`, `meta` and
   `hints` set aside in the registry (`prologueReplayStash`) and restored by the title on
   return; no grant, no meta write.
-- **Home Base after the prologue:** the existing `homebase_intro` and `homebase_begin` notes,
-  plus one line (`PROLOGUE_HOME_BASE_NOTE`, hint `homebase_prologue_grant`): "This is what
-  stays between runs. Spend the Valor and Supply from the first thread." Begin Run goes through
+- **Home Base after the prologue:** one line (`PROLOGUE_HOME_BASE_NOTE`, hint
+  `homebase_prologue_grant`), "Spend your first Valor and Supply in Upgrades, then Begin Run.",
+  in place of the `homebase_intro` and `homebase_begin` notes (spent with it): the handoff has
+  just said what stays between runs and what ends one. Begin Run goes through
   `HomeBaseScene.startRunFromHomeBase` (desktop button and `MobileHomeBase`), which reads
   `routeForBeginRun`.
 - **The handoff** (review, 2026-10-04; `ui/PrologueHandoff.js`, copy
@@ -1421,10 +1436,9 @@ its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
   "To Home Base" (or Escape) continues; it never asks anything. It plays once with the ending
   (a retry after a failed write only commits and leaves; a refresh after the write lands in
   Home Base). Each rule fits one line of 90 characters (`tests/PrologueHandoff.test.js`).
-- **The fast path's route-map note** has a prologue-player version
-  (`PROLOGUE_FIRST_RUN_ROUTE_NOTE`): Home Base is already known, and it says the one rule the
-  run now enforces: "Your first run begins here, and now it counts: if Edric falls, the run
-  ends."
+- **The first run's route map** says nothing after the prologue: the map and Home Base are
+  known, and the handoff has said what ends a run. A player who skipped it still gets the fast
+  path's note.
 - **Exits (skip mid-way):** "Skip Prologue" in the pause menu (battle and route map), the one
   way out since 2026-12-26 (the strip and the notes each had their own Skip, and three words
   for skipping confused more than they helped), asks first, then jumps to the ending

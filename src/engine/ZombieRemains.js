@@ -28,6 +28,7 @@
 
 import { ZOMBIE_CLASSES } from '../utils/constants.js';
 import { weaponCatalogNames } from '../utils/itemNames.js';
+import { statsWithoutTimedBuffs } from './TimedWeaponArtBuffs.js';
 import { getAttackRange, getAttackWeapons } from './AttackOptions.js';
 
 /** Enemy phases between the fall and the rise. */
@@ -51,6 +52,8 @@ export function leavesRemains(unit, killer = null) {
 
 /** The record left on `tile` by a fallen `unit`. `seen`: the player saw it fall. */
 export function createRemains(unit, tile, { seen = false } = {}) {
+  // Battle debuffs stay with it; a slow or a buff that was about to run out does not.
+  const stats = statsWithoutTimedBuffs(unit);
   return {
     col: tile.col,
     row: tile.row,
@@ -62,11 +65,11 @@ export function createRemains(unit, tile, { seen = false } = {}) {
       weapon: structuredClone(unit.weapon ?? null),
       inventory: structuredClone(unit.inventory || []),
       skills: [...(unit.skills || [])],
-      stats: { ...unit.stats },
+      stats,
       moveType: unit.moveType,
       proficiencies: structuredClone(unit.proficiencies || []),
       tier: unit.tier || 'base',
-      mov: unit.mov,
+      mov: stats.MOV ?? unit.mov,
     },
   };
 }

@@ -35,15 +35,13 @@ describe('each chapter says little, and never stops play to say it', () => {
     expect(prologueNoteBudget(P1).tips).toEqual(['battle_triangle', 'p1_weapon_uses']);
     expect(prologueNoteBudget(P2).tips).toEqual([
       'p2_veteran_kills',
-      'battle_doubling',
       'p2_lances_beat_swords',
       'battle_danger_zone',
-      'p2_village_visit',
     ]);
     expect(prologueNoteBudget(P3).tips).toEqual([
       'p3_heal',
-      'p3_fragile', // Sera, or Tamsin
-      'p3_fragile',
+      'p3_could_fall', // Sera, only where she could fall
+      'p3_fragile', // Tamsin
       'p3_plan_cancel',
       'p3_range',
       'p3_aura',
@@ -79,7 +77,7 @@ describe('each chapter says little, and never stops play to say it', () => {
     play({ type: 'combatResolved', unit: 'Edric', target: 'a', turn: 1, distance: 1 });
     play({ type: 'unitActed', unit: 'Edric', turn: 1 });
     play({ type: 'turnStart', phase: 'enemy', turn: 1 });
-    play({ type: 'turnStart', phase: 'player', turn: 2, hurt: true });
+    play({ type: 'turnStart', phase: 'player', turn: 2, wounded: true, afterRewind: false });
     expect(said).toEqual(['p1_select_edric', 'p1_move_to_fort', 'battle_triangle']);
     said.length = 0;
     play({ type: 'victory' });
@@ -88,22 +86,32 @@ describe('each chapter says little, and never stops play to say it', () => {
 });
 
 describe('a tip fires only in its situation', () => {
-  it('P2: Gaspar selected, his forecast on the Archer, Danger on turn 2, a village stood on', () => {
+  it('P2: Gaspar selected, Danger on turn 2; his weapons and the village are for the player to find', () => {
     expect(tips(P2, { type: 'unitSelected', unit: 'Gaspar', turn: 1 })).toEqual(['p2_veteran_kills']); // prettier-ignore
-    expect(tips(P2, { type: 'forecastOpened', unit: 'Gaspar', target: 'a', nth: 1, concepts: ['noCounter'] }, {}, true)).toEqual(['battle_doubling']); // prettier-ignore
+    expect(tips(P2, { type: 'forecastOpened', unit: 'Gaspar', target: 'a', nth: 1, concepts: ['noCounter'] }, {}, true)).toEqual([]); // prettier-ignore
     expect(tips(P2, { type: 'turnStart', phase: 'player', turn: 1 })).toEqual([]);
     expect(tips(P2, { type: 'turnStart', phase: 'player', turn: 2 })).toEqual(['battle_danger_zone']); // prettier-ignore
     expect(tips(P2, { type: 'afterMove', unit: 'Edric', terrain: 'Plain', dangerFrom: [] })).toEqual([]); // prettier-ignore
-    expect(tips(P2, { type: 'afterMove', unit: 'Edric', terrain: 'Village', dangerFrom: [] })).toEqual(['p2_village_visit']); // prettier-ignore
+    expect(tips(P2, { type: 'afterMove', unit: 'Edric', terrain: 'Village', dangerFrom: [] })).toEqual([]); // prettier-ignore
   });
 
-  it('P3: the heal with someone hurt, range from 2 tiles, the rewind only after a wound', () => {
+  it('P3: the heal with someone hurt, range only beside a foe, the rewind only after a wound in this battle', () => {
     expect(tips(P3, { type: 'battleStart' })).toEqual([]);
     expect(tips(P3, { type: 'unitSelected', unit: 'Sera', hurt: false })).toEqual([]);
     expect(tips(P3, { type: 'unitSelected', unit: 'Sera', hurt: true })).toEqual(['p3_heal']);
-    expect(tips(P3, { type: 'afterMove', unit: 'Sera', dangerFrom: [], inRange: true, foeDistances: [2], besideAlly: false }, {}, true)).toEqual(['p3_range']); // prettier-ignore
-    expect(tips(P3, { type: 'turnStart', phase: 'player', turn: 2, hurt: false })).toEqual([]);
-    expect(tips(P3, { type: 'turnStart', phase: 'player', turn: 2, hurt: true })).toEqual(['p3_rewind']); // prettier-ignore
+    // Two tiles from a foe, in reach or not, is the move to find: nothing points at it or away.
+    const moved = (foeDistances, dangerFrom = []) =>
+      tips(P3, { type: 'afterMove', unit: 'Sera', dangerFrom, inRange: true, foeDistances, besideAlly: false }, {}, true); // prettier-ignore
+    expect(moved([2])).toEqual([]);
+    expect(moved([2], ['s'])).toEqual([]);
+    expect(moved([1], ['s'])).toEqual(['p3_range']);
+    expect(tips(P3, { type: 'afterMove', unit: 'Sera', dangerFrom: ['s'], couldFall: true, inRange: true, foeDistances: [2], besideAlly: false }, {}, true)).toEqual(['p3_could_fall']); // prettier-ignore
+    const turn = (n, facts) => tips(P3, { type: 'turnStart', phase: 'player', turn: n, wounded: false, afterRewind: false, ...facts }); // prettier-ignore
+    expect(turn(2, {})).toEqual([]);
+    expect(turn(2, { wounded: true })).toEqual(['p3_rewind']);
+    expect(turn(4, { wounded: true })).toEqual(['p3_rewind']);
+    // The one charge is spent: never offered again.
+    expect(turn(4, { wounded: true, afterRewind: true })).toEqual([]);
   });
 
   it('P4: nothing at the start but the goal; the throne only while Varro holds it', () => {
@@ -119,13 +127,11 @@ describe('what the prologue leaves unsaid is taught in Act 1, where it matters',
     const teachers = {
       battle_danger_zone: 'scenes/BattleScene.js',
       battle_deploy: null, // no in-run note: the deploy screen says it
-      battle_doubling: null, // no in-run note: the forecast reads ×2
       battle_forecast: 'scenes/BattleScene.js',
       battle_no_counter: 'ui/forecastDisplay.js',
       battle_par: 'scenes/BattleScene.js',
       battle_seize: 'scenes/BattleScene.js',
       battle_triangle: 'ui/forecastDisplay.js',
-      battle_village: 'ui/VillageController.js',
       guide_fragile_in_reach: 'ui/GuidanceController.js',
       guide_healer_heals: 'ui/GuidanceController.js',
       guide_no_attack: 'ui/GuidanceController.js',
@@ -145,6 +151,9 @@ describe('what the prologue leaves unsaid is taught in Act 1, where it matters',
     const marked = [NOTE_HINT_IDS, PRACTISED_HINT_IDS].flatMap((t) => Object.values(t).flat());
     for (const id of ['battle_consumable_supply', 'battle_counter_risk', 'guide_armor'])
       expect(marked, id).not.toContain(id);
+    // The village is met unprompted in P2, so its first one in a run still says what it does.
+    expect(marked).not.toContain('battle_village');
+    expect(src('ui/VillageController.js')).toContain("'battle_village'");
     expect(src('ui/MobileBattleHUD.js')).toContain("'battle_consumable_supply'");
     expect(src('ui/forecastDisplay.js')).toContain("id: 'battle_counter_risk'");
     expect(src('engine/Guidance.js')).toMatch(/guide_armor[\s\S]*Magic hits RES/);

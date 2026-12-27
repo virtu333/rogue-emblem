@@ -253,6 +253,30 @@ describe('guide_prepare: the route map after a battle that left someone below ha
   });
 });
 
+describe("the first run's route map", () => {
+  const show = async (prologue) => {
+    const s = slot();
+    const get = s.registry.get.bind(s.registry);
+    s.registry.get = (key) => (key === 'meta' ? { getPrologueState: () => prologue } : get(key));
+    vi.mocked(showMinorHint).mockClear();
+    await NodeMapScene.prototype._showPendingNodeMapHints.call(
+      {
+        ...s,
+        _pendingNodeMapHints: { showFirstRun: true, showIntro: true },
+        sys: { isActive: () => true },
+        _sceneLifecycleGeneration: 1,
+      },
+      1,
+    );
+    return vi.mocked(showMinorHint).mock.calls.map((call) => call[1]);
+  };
+
+  it('explains itself to a player who skipped the prologue, and says nothing after it', async () => {
+    expect(await show('skipped')).toEqual([expect.stringMatching(/^Your first run begins here/)]);
+    expect(await show('complete')).toEqual([]);
+  });
+});
+
 describe('guide_first_shadow: the first shadow on the medal', () => {
   const scene = ({ shadow = 3, active = true, mode = 'standard' } = {}) => ({
     ...slot(),

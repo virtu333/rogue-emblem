@@ -7,7 +7,7 @@
 // commander roll read for the wrong turn (#445), a Root or Silence that ends as the phase
 // starts, and a foe healed before it strikes (#521). tests/EnemyIntent.test.js holds a small
 // board for each. This file looks for the next one: real maps of every act and rung, foes given
-// random wounds, conditions, Canto and walls in their way, one unit of the army set down on a
+// random wounds, conditions, slows, Canto and walls in their way, one unit of the army set down on a
 // tile it can reach, and every foe's preview compared with what that foe then did.
 //
 // Blows and staves are recorded, not resolved: their result is a roll nobody can know, and
@@ -27,6 +27,7 @@ import { RunManager } from '../../src/engine/RunManager.js';
 import { deployLimitsForParams } from '../../src/engine/BattleDeployCount.js';
 import { predictEnemyIntents } from '../../src/engine/EnemyIntent.js';
 import { advanceTurnPressure } from '../../src/engine/TurnPressure.js';
+import { slowUnit } from '../../src/engine/MoveSlow.js';
 import { isSiegeWeapon } from '../../src/engine/SiegeArtillery.js';
 import { NODE_TYPES } from '../../src/utils/constants.js';
 import { addReviewArmy } from '../../src/utils/devReviewArmy.js';
@@ -113,6 +114,14 @@ function disturb(battle, rng) {
       });
     }
     if (rng() < 0.2) e.skills = [...new Set([...(e.skills || []), 'canto'])];
+    // An ice tome hit it this phase (MoveSlow).
+    if (rng() < 0.3)
+      slowUnit(e, {
+        mov: -1,
+        source: battle.playerUnits[0],
+        initiated: true,
+        turn: battle.turnManager.turnNumber,
+      });
   }
   const taken = battle._buildUnitPositionMap();
   for (const wall of [...(battle.grid.temporaryTerrains || [])])

@@ -28,6 +28,7 @@ import { revivalStoneCount } from './RevivalStones.js';
 import { getUnitMark, getUnitMarkFor, markActivation, markProcs } from './MarkSystem.js';
 import { rangedReachBonusOf } from './WeaponReach.js';
 import { epicEffectiveness } from './EpicWeapons.js';
+import { slowForecast } from './MoveSlow.js';
 import { skillDisplayName } from './SkillNames.js';
 import {
   perBattleMaxUses,
@@ -1763,6 +1764,8 @@ export function getCombatForecast(
         defCanCounter && isEntity(defender) && distance > ENTITY_PRIMARY_ATTACK_RANGE
           ? distance
           : null,
+      // An ice tome's hit: the Move the foe has now and what the slow would leave it (MoveSlow).
+      slow: slowForecast(atkWeapon, defender),
       counterHasDamageProc:
         effectiveSkills(defender, { weapon: defWeapon }).some((id) =>
           COUNTER_DAMAGE_PROCS.has(id),

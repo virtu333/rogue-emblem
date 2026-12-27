@@ -285,10 +285,13 @@ export function naive(battle, u, tiles) {
     const best = [...tiles].sort((p, q) => to(p) - to(q) || p.cost - q.cost)[0];
     return moveAndWait(battle, best);
   }
-  // The fragile note (Sera, Tamsin): "Tap Back" from a tile in reach when one out of
-  // reach would do. The same plan, from the tiles no enemy reaches when there are any.
-  const fragile = u.name === 'Sera' || u.name === 'Tamsin';
-  const outOfReach = fragile ? tiles.filter((t) => reachers(battle, t).length === 0) : [];
+  // Back out of a tile the tip warns about when another would do: Tamsin's is every tile in
+  // reach (the fragile tip), Sera's one where what reaches it could fell her.
+  const warned = {
+    Tamsin: (t) => reachers(battle, t).length > 0,
+    Sera: (t) => exposure(battle, u, t) >= u.currentHP,
+  }[u.name];
+  const outOfReach = warned ? tiles.filter((t) => !warned(t)) : [];
   const from = outOfReach.length ? outOfReach : tiles;
   if (u.name === 'Sera') {
     // The heal note first: from out of reach when a tile next to the ally is; for an

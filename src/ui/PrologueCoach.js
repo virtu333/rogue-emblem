@@ -8,12 +8,13 @@
 // pause menu's. A gate's correction takes the detail line for a moment. Presentation
 // only: it reads scene state each frame and calls back into PrologueController.
 
+import { isUnitSeenAt } from '../engine/BattleInformation.js';
 import { isHolding } from '../engine/HoldActivation.js';
 import { isRooted } from '../engine/StatusConditionSystem.js';
 import { unitReach } from '../engine/ThreatForecast.js';
 import { DOM_INPUT_EVENTS } from '../utils/domUI.js';
 import { hintReadingPolicy } from './HintDisplay.js';
-import { availableMenuLabels, prologueCoachState } from './prologueCoachModel.js';
+import { availableMenuLabels, coachDocksBottom, prologueCoachState } from './prologueCoachModel.js';
 
 const COVERING_STATES = new Set([
   'TUTORIAL_HINT',
@@ -257,6 +258,21 @@ export class PrologueCoach {
     };
   }
 
+  /** The units the player sees: what the strip keeps off. */
+  unitsOnShow() {
+    const s = this.scene;
+    return [s.playerUnits, s.enemyUnits, s.npcUnits]
+      .flatMap((list) => list || [])
+      .filter((u) => u?.currentHP > 0 && (u.faction !== 'enemy' || isUnitSeenAt(s.grid, u)));
+  }
+
+  /** A tile's side in CSS px (an upright board is drawn turned: a column may run down). */
+  tileSize() {
+    const a = this.tileScreen(0, 0);
+    const b = this.tileScreen(1, 0);
+    return a && b ? Math.hypot(b.x - a.x, b.y - a.y) : 0;
+  }
+
   anchorPoint(anchor) {
     const s = this.scene;
     if (!anchor) return null;
@@ -308,14 +324,10 @@ export class PrologueCoach {
     }
     this.renderMessage(true);
     const map = this.mapRect();
-    const point = this.anchorPoint(state.anchor);
-    // Dock away from the anchor: an anchor in the upper half sends the coach down.
-    const bottom = Boolean(map && point && point.y < map.top + map.height * 0.5);
     const key = JSON.stringify([
       state.id,
       state.goal,
       state.detail,
-      bottom,
       map && [
         Math.round(map.left),
         Math.round(map.top),
@@ -326,8 +338,15 @@ export class PrologueCoach {
       this.folded,
     ]);
     this.root.hidden = false;
-    if (key === this.lastKey) return;
-    this.lastKey = key;
+    if (key !== this.lastKey) {
+      this.lastKey = key;
+      this.render(state, map);
+    }
+    if (map) this.dock(state, map);
+  }
+
+  /** The strip's words and width; its edge is dock()'s. */
+  render(state, map) {
     this.goal.textContent = state.goal;
     this.detail.textContent = state.detail;
     this.goal.hidden = !state.goal;
@@ -335,26 +354,56 @@ export class PrologueCoach {
     this.detail.hidden = this.folded || !state.detail || !this.nudgeLine.hidden;
     this.fold.hidden = Boolean(this.tip);
     this.root.dataset.step = state.id;
-    this.root.classList.toggle('is-bottom', bottom);
     if (map) {
       // Phone rail layout: the canvas is the map pane, dock in its corner. Desktop:
       // the canvas carries HUD plates at its edges, so center and clear them.
       const pane = this.wrapper?.classList?.contains('battlefield-lab');
-      const inset = pane ? 8 : Math.round(map.height * 0.1);
       const width = Math.min(pane ? 500 : 480, Math.max(220, map.width - 16));
       const left = pane ? map.left + 8 : map.left + (map.width - width) / 2;
       this.root.style.left = `${Math.round(left)}px`;
       // Folded, it takes only the width the chip needs.
       this.root.style.width = this.folded ? '' : `${Math.round(width)}px`;
       this.root.style.maxWidth = `${Math.round(width)}px`;
-      if (bottom) {
-        this.root.style.top = '';
-        this.root.style.bottom = `${Math.round(globalThis.innerHeight - map.bottom + inset)}px`;
-      } else {
-        this.root.style.bottom = '';
-        this.root.style.top = `${Math.round(map.top + inset)}px`;
-      }
     }
+  }
+
+  /**
+   * Dock the strip at the top or the bottom of the map (coachDocksBottom). Settled again
+   * when its message, the board or the zoom changes, never as the player pans.
+   */
+  dock(state, map) {
+    const box = this.root.getBoundingClientRect();
+    const units = this.unitsOnShow();
+    const about = JSON.stringify([state.id, state.anchor]);
+    const key = JSON.stringify([
+      about,
+      units.map((u) => [u.col, u.row]),
+      this.scene.cameras?.main?.zoom,
+      Math.round(box.height),
+      Math.round(map.top),
+      Math.round(map.height),
+    ]);
+    if (key === this.dockKey) return;
+    this.dockKey = key;
+    const pane = this.wrapper?.classList?.contains('battlefield-lab');
+    const inset = pane ? 8 : Math.round(map.height * 0.1);
+    const bottom = coachDocksBottom({
+      map,
+      strip: { left: box.left, width: box.width, height: box.height },
+      inset,
+      anchor: this.anchorPoint(state.anchor),
+      units: units.map((u) => this.tileScreen(u.col, u.row)).filter(Boolean),
+      tile: this.tileSize(),
+      current: about === this.dockAbout ? this.docksBottom : null,
+    });
+    this.dockAbout = about;
+    this.docksBottom = bottom;
+    const edge = bottom
+      ? `${Math.round(globalThis.innerHeight - map.bottom + inset)}px`
+      : `${Math.round(map.top + inset)}px`;
+    this.root.classList.toggle('is-bottom', bottom);
+    this.root.style.top = bottom ? '' : edge;
+    this.root.style.bottom = bottom ? edge : '';
   }
 
   /**

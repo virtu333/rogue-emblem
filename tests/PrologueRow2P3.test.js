@@ -226,10 +226,12 @@ describe('P3 as authored', () => {
       { tip: 'p3_heal' },
       { markLesson: { id: 'heal', kind: 'shown' } },
     ]);
-    // Turn 2 with nobody hurt grants nothing; the beat stays armed.
-    expect(step({ type: 'turnStart', phase: 'player', turn: 2, hurt: false })).toEqual([]);
-    expect(step({ type: 'turnStart', phase: 'player', turn: 2, hurt: true })).toEqual([
-      { grantVision: true },
+    // Turn 2 grants the charge whoever is hurt; the tip waits for a wound of this battle.
+    const turn = (n, wounded) =>
+      step({ type: 'turnStart', phase: 'player', turn: n, wounded, afterRewind: false });
+    expect(turn(2, false)).toEqual([{ grantVision: true }]);
+    expect(turn(3, false)).toEqual([]);
+    expect(turn(4, true)).toEqual([
       { tip: 'p3_rewind' },
       { markLesson: { id: 'rewind', kind: 'shown' } },
     ]);
@@ -244,29 +246,17 @@ describe('P3 as authored', () => {
 
   it('one move says one thing: the first matching tip wins, the rest stay armed', () => {
     state = {};
-    // Sera steps into reach two tiles from a foe and beside Edric: the fragile tip
-    // speaks; range and aura wait for a later move.
-    const first = step(
-      {
-        type: 'afterMove',
-        unit: 'Sera',
-        dangerFrom: ['s'],
-        inRange: true,
-        foeDistances: [2],
-        besideAlly: true,
-      },
-      { oneNote: true },
-    );
-    expect(first.filter((a) => a.tip)).toEqual([{ tip: 'p3_fragile' }]);
-    const second = step(
-      { type: 'afterMove', unit: 'Sera', dangerFrom: [], inRange: true, foeDistances: [2], besideAlly: true }, // prettier-ignore
-      { oneNote: true },
-    );
-    expect(second.filter((a) => a.tip || a.coach)).toEqual([{ tip: 'p3_range' }]);
-    const third = step(
-      { type: 'afterMove', unit: 'Sera', dangerFrom: [], inRange: true, foeDistances: [3], besideAlly: true }, // prettier-ignore
-      { oneNote: true },
-    );
-    expect(third.filter((a) => a.tip)).toEqual([{ tip: 'p3_aura' }]);
+    const move = (foeDistances, options = {}) =>
+      step(
+        { type: 'afterMove', unit: 'Sera', dangerFrom: ['s'], inRange: true, foeDistances, besideAlly: true }, // prettier-ignore
+        { oneNote: true, ...options },
+      ).filter((a) => a.tip);
+    // Beside a foe and beside Edric: range speaks, the aura waits for a later move.
+    expect(move([1])).toEqual([{ tip: 'p3_range' }]);
+    expect(move([1])).toEqual([{ tip: 'p3_aura' }]);
+    // A lesson already practised is not told, and leaves the move's one slot to the next.
+    state = {};
+    expect(move([1], { known: new Set(['range_two']) })).toEqual([{ tip: 'p3_aura' }]);
+    expect(state.fired).not.toContain('p3_range');
   });
 });

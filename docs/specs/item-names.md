@@ -32,7 +32,8 @@ keep weapons as easy to classify as FE's are. The brainstorm and the choices are
   (Voss). Deadly Arsenal I gives the commander theirs in place of the Steel weapon; they
   never drop or sell, so no loot table lists them (`npm run validate:data` checks).
 - **Tomes climb a ladder.** Fire → Wildfire → Conflagration; Glimmer → Brilliance →
-  Crownlight (the sun's crown, the lore's name for the corona).
+  Crownlight (the sun's crown, the lore's name for the corona). Ice: Hoarfrost → Deepwinter
+  (`docs/specs/ice-tomes.md`).
 - **Imbues** follow the same one-word-one-rule idea: the crit imbue is **Cruel** (it was
   Keen, which now names the crit weapons) and the armour imbue is **Armorbane** (it was
   Sundering, which read as the Sunder family). Their ids (`keen`, `armorbane`) are unchanged.

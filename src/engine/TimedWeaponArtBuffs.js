@@ -1,9 +1,10 @@
 // TimedWeaponArtBuffs — weapon-art buffs that last a number of phases (Tier 5 ally
 // buffs, kill buffs, Recoil Guard). No Phaser deps.
 //
-// A unit keeps its live entries on `_battleTimedWeaponArtBuffs`. Only the strongest
-// value per stat counts: core stats are applied to `unit.stats` (tracked on
-// `_battleTimedWeaponArtAppliedStats` so a change can be taken back exactly), and
+// A unit keeps its live entries on `_battleTimedWeaponArtBuffs`. Per stat, the strongest buff
+// and the deepest cut count, and the two add up (a foe at +1 MOV that is slowed by 1 walks as
+// before): core stats are applied to `unit.stats` (the change that landed after the floor is
+// kept on `_battleTimedWeaponArtAppliedStats`, so it can be taken back exactly), and
 // HIT/CRIT/AVOID/ATK and the *_BONUS keys become combat mods
 // (`_battleTimedWeaponArtAppliedCombatMods`).
 
@@ -67,7 +68,8 @@ export function recomputeTimedBuffState(unit) {
     : [];
   unit._battleTimedWeaponArtBuffs = buffs;
 
-  const strongestByStat = {};
+  const buffByStat = {};
+  const cutByStat = {};
   for (const entry of buffs) {
     for (const [rawStat, rawValue] of Object.entries(entry.stats || {})) {
       const stat = String(rawStat || '')
@@ -76,10 +78,13 @@ export function recomputeTimedBuffState(unit) {
       if (!stat) continue;
       const value = Math.trunc(Number(rawValue) || 0);
       if (value === 0) continue;
-      const prev = strongestByStat[stat];
-      if (!Number.isFinite(prev) || value > prev) strongestByStat[stat] = value;
+      if (value > 0) buffByStat[stat] = Math.max(buffByStat[stat] || 0, value);
+      else cutByStat[stat] = Math.min(cutByStat[stat] || 0, value);
     }
   }
+  const strongestByStat = {};
+  for (const stat of new Set([...Object.keys(buffByStat), ...Object.keys(cutByStat)]))
+    strongestByStat[stat] = (buffByStat[stat] || 0) + (cutByStat[stat] || 0);
 
   const prevApplied = unit._battleTimedWeaponArtAppliedStats || {};
   const nextApplied = {};
@@ -94,13 +99,16 @@ export function recomputeTimedBuffState(unit) {
       ? Math.trunc(Number(strongestByStat[stat]) || 0)
       : 0;
     const delta = nextValue - prevValue;
+    let applied = prevValue;
     if (delta !== 0) {
-      unit.stats[stat] = (unit.stats[stat] || 0) + delta;
-      if (stat === 'MOV') unit.stats[stat] = Math.max(1, unit.stats[stat] || 1);
-      else unit.stats[stat] = Math.max(0, unit.stats[stat] || 0);
+      const before = unit.stats[stat] || 0;
+      // MOV stops at 1, but a unit that never walks (MOV 0: a Grasping Limb) stays at 0.
+      const floor = stat === 'MOV' ? Math.min(1, before) : 0;
+      unit.stats[stat] = Math.max(floor, before + delta);
+      applied += unit.stats[stat] - before;
       if (stat === 'MOV') unit.mov = unit.stats.MOV;
     }
-    if (nextValue !== 0) nextApplied[stat] = nextValue;
+    if (applied !== 0) nextApplied[stat] = applied;
   }
 
   const combatMods = {};
@@ -181,4 +189,12 @@ export function timedBuffCombatMods(unit) {
     resBonus: Math.trunc(Number(mods.resBonus) || 0),
     spdBonus: Math.trunc(Number(mods.spdBonus) || 0),
   };
+}
+
+/** The unit's stats as they are without its live timed buffs (a copy; the unit is untouched). */
+export function statsWithoutTimedBuffs(unit) {
+  const stats = { ...unit?.stats };
+  for (const [stat, value] of Object.entries(unit?._battleTimedWeaponArtAppliedStats || {}))
+    if (Number.isFinite(stats[stat])) stats[stat] -= Math.trunc(Number(value) || 0);
+  return stats;
 }

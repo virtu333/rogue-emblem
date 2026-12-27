@@ -22,6 +22,8 @@ const GLYPHS = {
   root: ['.#...#.', '..#.#..', '...#...', '..###..', '.#.#.#.', '#..#..#', '...#...'],
   // wounded: a torn cross (no mending)
   wounded: ['..#.#..', '..#.#..', '##...##', '.......', '##...##', '..#.#..', '..#.#..'],
+  // slow: a snowflake (the ice tomes and Holder of the Breach, engine/MoveSlow.js)
+  slow: ['#..#..#', '.#.#.#.', '..###..', '#######', '..###..', '.#.#.#.', '#..#..#'],
 };
 const FALLBACK = ['..###..', '.#...#.', '....#..', '...#...', '...#...', '.......', '...#...'];
 
@@ -31,6 +33,7 @@ const TONES = {
   acid: { rim: VERD[4], seal: VERD[1], glyph: VERD[5], shade: EMBER[6] },
   root: { rim: EARTH[4], seal: EARTH[1], glyph: EARTH[5], shade: EMBER[5] },
   wounded: { rim: BLOOD[4], seal: BLOOD[1], glyph: INK[11], shade: EMBER[6] },
+  slow: { rim: STEEL[4], seal: STEEL[0], glyph: INK[11], shade: STEEL[4] },
 };
 const DEFAULT_TONE = { rim: BLOOD[4], seal: BLOOD[1], glyph: INK[11], shade: INK[10] };
 

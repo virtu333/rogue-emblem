@@ -136,15 +136,21 @@
 //
 // Triggers (PROLOGUE_TRIGGERS) and the conditions each accepts:
 //   battleStart                         the battle's first player phase, before input
-//   turnStart       turn, phase, hurt   a phase begins; `phase` defaults to 'player'
+//   turnStart       turn, phase, wounded, afterRewind
+//                                       a phase begins; `phase` defaults to 'player';
+//                                       event.wounded is true when a living player unit
+//                                       lost HP in this battle since the last player
+//                                       phase began, and still lacks some (a wound it
+//                                       brought from an earlier chapter is not one)
 //   unitSelected    unit, turn, hurt    a player unit is selected; event.hurt is true
 //                                       while any player unit is below full HP
-//   afterMove       unit, tile, terrain, dangerFrom, turn, safe, inRange, foeDistance,
-//                   besideAlly, afterRewind
+//   afterMove       unit, tile, terrain, dangerFrom, turn, safe, couldFall, inRange,
+//                   foeDistance, besideAlly, afterRewind
 //                                       a unit finished moving (before its action);
 //                                       event.dangerFrom lists the enemy ids whose
 //                                       Danger tiles (what the player knows) hold the tile
-//                                       (safe: none does); inRange: a foe is in its attack
+//                                       (safe: none does; couldFall: their blows, all
+//                                       landing, would fell it there); inRange: a foe is in its attack
 //                                       reach from here; foeDistances: its distance to
 //                                       every visible foe (foeDistance matches one);
 //                                       besideAlly: an ally stands next to it;
@@ -181,7 +187,7 @@
 //                                       beside the victory band)
 // Condition values: unit/target are unit keys or enemy ids; tile is { col, row };
 // dangerFrom is an enemy id or '*' (any); concept is one of FORECAST_CONCEPTS; turn, nth,
-// foeDistance and distance are integers; hurt, safe, inRange, besideAlly and
+// foeDistance and distance are integers; hurt, wounded, safe, couldFall, inRange, besideAlly and
 // afterRewind are booleans; terrain and targetTerrain are terrain names; damagedBy is a
 // player unit key.
 // The validator holds beats to their chapter: unit/target name this chapter's roster, NPC
@@ -246,7 +252,7 @@ export const FORECAST_CONCEPTS = ['triangle', 'doubling', 'noCounter', 'magic', 
 
 export const PROLOGUE_TRIGGERS = Object.freeze({
   battleStart: [],
-  turnStart: ['turn', 'phase', 'hurt'],
+  turnStart: ['turn', 'phase', 'wounded', 'afterRewind'],
   unitSelected: ['unit', 'turn', 'hurt'],
   afterMove: [
     'unit',
@@ -255,6 +261,7 @@ export const PROLOGUE_TRIGGERS = Object.freeze({
     'dangerFrom',
     'turn',
     'safe',
+    'couldFall',
     'inRange',
     'foeDistance',
     'besideAlly',
@@ -316,7 +323,6 @@ const BEAT_UNIT_SIDES = Object.freeze({
 export const PROLOGUE_TERRAIN_INTENT = Object.freeze({
   copy: Object.freeze({
     p1_move_to_fort: 'Fort',
-    p2_village_visit: 'Village',
     p4_objective: 'Throne',
     p4_seize: 'Throne',
     p4_throne: 'Throne',
@@ -800,7 +806,9 @@ const CONDITION_MATCHERS = {
   concept: (want, e) => Array.isArray(e.concepts) && e.concepts.includes(want),
   kill: (want, e) => Boolean(e.kill) === want,
   hurt: (want, e) => Boolean(e.hurt) === want,
+  wounded: (want, e) => Boolean(e.wounded) === want,
   safe: (want, e) => Array.isArray(e.dangerFrom) && (e.dangerFrom.length === 0) === want,
+  couldFall: (want, e) => Boolean(e.couldFall) === want,
   inRange: (want, e) => Boolean(e.inRange) === want,
   foeDistance: (want, e) => Array.isArray(e.foeDistances) && e.foeDistances.includes(want),
   besideAlly: (want, e) => Boolean(e.besideAlly) === want,
@@ -823,6 +831,15 @@ function beatMatches(beat, event) {
   return conditions.every((key) => CONDITION_MATCHERS[key]?.(beat[key], event) === true);
 }
 
+// A tip about a lesson the player has already practised has nothing left to say.
+function alreadyKnown(beat, known) {
+  if (!known?.size) return false;
+  const actions = Array.isArray(beat?.do) ? beat.do : [];
+  if (!actions.some((a) => a && 'tip' in a)) return false;
+  const lessons = actions.map((a) => a?.markLesson).filter((l) => l?.kind === 'shown');
+  return lessons.length > 0 && lessons.every((l) => known.has(l.id));
+}
+
 // A beat that says something: a spoken line or a tip. One concept per decision (oneNote)
 // counts both, but only those `heard` lets through (the Guidance setting hides tips).
 const readsAloud = (beat, heard) =>
@@ -838,18 +855,20 @@ const readsAloud = (beat, heard) =>
  * matching beat that shows a tip or a line fires; later ones are neither run nor
  * spent, so they wait for a later event they match. `heard(action)` says whether a line
  * or tip will show (default: all do); a beat whose speech nobody will hear
- * still fires but never takes the one slot.
+ * still fires but never takes the one slot. `known` holds the lesson ids practised so
+ * far: a tip whose lessons are all among them neither runs nor is spent.
  * @param {object} chapter
  * @param {{ type: string }} event - see the module header for each trigger's fields
  * @param {{ fired?: string[] }} [state]
- * @param {{ oneNote?: boolean, heard?: (action: object) => boolean }} [options]
+ * @param {{ oneNote?: boolean, heard?: (action: object) => boolean,
+ *   known?: Set<string> }} [options]
  * @returns {{ actions: object[], fired: string[], state: { fired: string[] } }}
  */
 export function prologueBeatsFor(
   chapter,
   event,
   state = {},
-  { oneNote = false, heard = () => true } = {},
+  { oneNote = false, heard = () => true, known = null } = {},
 ) {
   const done = new Set(Array.isArray(state?.fired) ? state.fired : []);
   const actions = [];
@@ -858,7 +877,7 @@ export function prologueBeatsFor(
   if (event && typeof event.type === 'string') {
     for (const beat of Array.isArray(chapter?.beats) ? chapter.beats : []) {
       if (!beat || (beat.once && done.has(beat.id))) continue;
-      if (!beatMatches(beat, event)) continue;
+      if (!beatMatches(beat, event) || alreadyKnown(beat, known)) continue;
       const speaks = readsAloud(beat, heard);
       if (oneNote && speaks && spoke) continue;
       if (speaks) spoke = true;
@@ -1265,7 +1284,9 @@ function validateCondition(where, key, value, ctx, errors, trigger = null) {
       break;
     case 'kill':
     case 'hurt':
+    case 'wounded':
     case 'safe':
+    case 'couldFall':
     case 'inRange':
     case 'besideAlly':
     case 'afterRewind':

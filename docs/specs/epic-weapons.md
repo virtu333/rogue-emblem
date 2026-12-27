@@ -37,7 +37,8 @@ Defaults picked while building (not owner calls; change freely):
   Hollowsong costs its shadow only for a battle it struck in (carrying it is free). Gorgemaw takes
   nothing on turn 1. Wakelight's mark lasts the phase it was made in (a contact, cleared as the
   enemy phase starts; one made on the enemy phase lasts into the player phase). Holder of the
-  Breach's slow is a timed buff, so a foe's own stronger MOV buff wins over it.
+  Breach's slow is a timed MOV cut: it and a foe's own MOV buff add up (`TimedWeaponArtBuffs`), and
+  beside an ice tome's slow the deeper cut counts (`docs/specs/ice-tomes.md`).
 
 ## 1. The tier
 
@@ -82,7 +83,8 @@ The second batch adds:
 
 A `mods` rule's `per` may also be `battleKill` (`_epicBattleKills`, the same step's count).
 `afterCombat`'s `reveal` effect (Wakelight) shows the foe hit for the rest of the phase
-(`Grid.revealContact`, through the post-combat world's `revealContact`). The victory band reads
+(`Grid.revealContact`, through the post-combat world's `revealContact`); its `slow` effect
+(`mov` < 0, the ice tomes) takes Move through the foe's next phase. The victory band reads
 `run.lastEpicVictory.lines` ("Hollowsong +1 shadow", "Futuresold −200 G").
 
 ## 3. The weapons
