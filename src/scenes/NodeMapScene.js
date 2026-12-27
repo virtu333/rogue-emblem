@@ -1983,9 +1983,13 @@ export class NodeMapScene extends Phaser.Scene {
             runManager: rm,
             result: 'victory',
           },
-          { reason: TRANSITION_REASONS.VICTORY },
+          // A resume lands here inside the lock its own entry left: wait it out. This map has
+          // nowhere left to go, so a transition that still fails offers the way to the title.
+          { reason: TRANSITION_REASONS.VICTORY, retryBlocked: true },
         ).then((started) => {
-          if (!started && !this._sceneShuttingDown) this.isTransitioning = false;
+          if (started || this._sceneShuttingDown || this.sys?.isActive?.() === false) return;
+          this.isTransitioning = false;
+          this.showNodeMapTransitionRecovery(TRANSITION_REASONS.VICTORY);
         });
       } else {
         this.showActCompleteBanner(async () => {
