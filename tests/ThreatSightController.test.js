@@ -517,6 +517,14 @@ describe('ThreatSightController: reach is not intent', () => {
     expect(images[0].threatAim).toBe('mover');
   });
 
+  it('asks for the coming phase’s flags with the unit on the tile it previews', () => {
+    const { scene, knight } = setup('Knight');
+    scene.nextEnemyPhaseAiFlags = vi.fn(() => ({}));
+    scene._threatFocusTile = { col: 7, row: 3 };
+    new ThreatSightController(scene).create().sync();
+    expect(scene.nextEnemyPhaseAiFlags).toHaveBeenLastCalledWith(knight, 7, 3);
+  });
+
   describe('ballistas', () => {
     // A ballista (range 3) at (8,2): the mage stands 2 away, the knight steps to 3 away.
     // processBallistaFire shoots the nearest unit in reach, so the mage takes the bolt.

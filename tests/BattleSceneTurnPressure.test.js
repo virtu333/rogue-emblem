@@ -162,4 +162,30 @@ describe('BattleScene · anti-turtle clock', () => {
       quiet.updateAntiTurtlePressure(turn);
     expect(quiet.aiController.aggressiveMode).toBe(true);
   });
+
+  it.each([
+    ['seize', { thronePos: { col: 5, row: 0 } }],
+    ['escape', { escapeTiles: [{ col: 5, row: 0 }] }],
+  ])('on a %s map the preview counts the lord’s step it previews', (objective, goal) => {
+    const scene = startedScene();
+    Object.assign(scene.battleConfig, { objective, ...goal });
+    const lord = scene.playerUnits.find((u) => u.isLord);
+    scene.playerUnits.forEach((u) => Object.assign(u, { col: 1, row: 1 }));
+    scene.initializeAntiTurtleState();
+    for (let turn = 1; turn < ANTI_TURTLE_NO_PROGRESS_TURNS; turn++)
+      scene.updateAntiTurtlePressure(turn);
+    const before = structuredClone(scene.antiTurtleState);
+
+    // One more quiet turn and the foes come out; a step closer keeps them waiting.
+    expect(scene.nextEnemyPhaseAiFlags(lord, 1, 1).aggressiveMode).toBe(true);
+    expect(scene.nextEnemyPhaseAiFlags(lord, 0, 1).aggressiveMode).toBe(true);
+    expect(scene.nextEnemyPhaseAiFlags(lord, 2, 1).aggressiveMode).toBe(false);
+    expect(scene.antiTurtleState).toEqual(before);
+    expect(lord).toMatchObject({ col: 1, row: 1 });
+
+    // And that is what the phase then does.
+    Object.assign(lord, { col: 2, row: 1 });
+    scene.updateAntiTurtlePressure(ANTI_TURTLE_NO_PROGRESS_TURNS);
+    expect(scene.aiController.aggressiveMode).toBe(false);
+  });
 });
