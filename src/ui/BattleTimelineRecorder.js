@@ -4,13 +4,13 @@ import {
   createHistoryPresentation,
   validHistoryFrame,
 } from '../engine/BattleHistoryPresentation.js';
-import { serializedBytes } from '../engine/BattleStateSnapshot.js';
 import { captureHistoryFrame, historyRecordInfo } from './BattleHistoryRecorder.js';
 import {
   appendBattleTimeline,
   finishBattleTimelineAction,
   createBattleTimeline,
   hydrateBattleTimeline,
+  timelineCoreBytes,
 } from '../engine/BattleTimeline.js';
 import {
   battleTimelinePreview,
@@ -217,13 +217,7 @@ export function recordBattleTimeline(scene, state) {
       next.presentationNextId = Math.max(next.presentationNextId || 1, presentation.nextId);
       next.presentation = retainHistoryPresentation(
         presentation,
-        Math.max(
-          0,
-          Math.min(
-            128 * 1024,
-            next.limits.maxBytes - serializedBytes({ ...next, presentation: null }),
-          ),
-        ),
+        Math.max(0, Math.min(128 * 1024, next.limits.maxBytes - timelineCoreBytes(next))),
       );
     } catch {
       next.presentation = null;
