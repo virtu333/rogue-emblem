@@ -370,7 +370,7 @@ export const WEAPON_MARKS = {
   boss_warchief_g: false,
   boss_knight_commander_g: line([72, 41], [72, 14], 1.5, { box: [[73, 19, 80, 38]] }),
   boss_archmage_g: line([87, 48], [93, 36], 0.8, { box: [[81, 29, 102, 46]] }),
-  boss_the_lieutenant_g: line([64, 56], [101, 81], 1.4, { from: [66, 57.5] }),
+  boss_the_lieutenant_g: line([55, 55], [87, 76], 1.2, { from: [57, 56.7] }),
 };
 
 /** Where a spell leaves the body, for the drawings whose foremost hand is not the one casting. */

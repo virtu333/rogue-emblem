@@ -30,8 +30,9 @@ const R = (name) => `docs/art/rebuilt-sprite-sources/${name}.png`;
 //       stored as their recovered pixel grid at 6x
 const G = (name) => `docs/art/sprite-candidates-2026-09-25/sources/${name}.png`;
 
-//   H   docs/art/sprite-candidates-2026-12-27/sources — G drawings touched up by hand on their
-//       own pixel grid (the Lieutenant: a smaller head, his thin red blade)
+//   H   docs/art/sprite-candidates-2026-12-27/sources — drawings finished by hand on their own
+//       pixel grid (the Lieutenant, slim, after his portrait and the opening film's sheet;
+//       the generated figure under him: prompts.json there)
 const H = (name) => `docs/art/sprite-candidates-2026-12-27/sources/${name}.png`;
 
 // Mount overrides (normalised boxes): the horse / pegasus body is its own material so
@@ -45,11 +46,11 @@ const PEGASUS = [
   { slot: 'mount', box: [0, 0.2, 0.42, 0.62], from: ['armor', 'linen', 'skin', 'metal'] },
   { slot: 'mount', box: [0.62, 0.15, 0.9, 0.55], from: ['armor', 'linen', 'skin', 'hair'] },
 ];
-// The Lieutenant's red blade (69 px square drawing): drawn in his tabard's red, so the colour
-// rules read it as cloth. One box a row down its slant, three or four pixels wide.
-const RED_BLADE = Array.from({ length: 24 }, (_, i) => {
-  const [x, y] = [29.4 + i * 1.6, 40 + i];
-  return { slot: 'metal', box: [x / 69, y / 69, (x + 4) / 69, (y + 1) / 69] };
+// The Lieutenant's red blade (46 x 72 px drawing): drawn in his cape's red, so the colour
+// rules read it as cloth. One box a row down its slant, four pixels wide.
+const RED_BLADE = Array.from({ length: 21 }, (_, i) => {
+  const [x, y] = [13 + i * 1.53, 40 + i];
+  return { slot: 'metal', box: [x / 46, y / 72, (x + 4) / 46, (y + 1) / 72] };
 });
 
 export const ROSTER = {
@@ -741,7 +742,11 @@ const GENERATED = {
   },
   // the Emperor's gold plate and crown are his; the empire's iron swap would grey them
   boss_the_emperor: { keep: ['trim', 'armor'] },
-  boss_the_lieutenant: { src: H('boss_the_lieutenant'), rects: RED_BLADE, keep: ['metal'] },
+  boss_the_lieutenant: {
+    src: H('boss_the_lieutenant'),
+    rects: RED_BLADE,
+    keep: ['metal', 'armor', 'linen'],
+  },
   boss_archmage: {},
   boss_warchief: {},
   boss_berserker_king: {},

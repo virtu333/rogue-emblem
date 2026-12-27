@@ -145,7 +145,7 @@ windup/strike frames read.
 | Iron Wall | rebuilt, 0.37 | 0.63 | great helm, striped tower shield, spear |
 | Berserker King | rebuilt, 0.56 | 0.57 | the overhead double axe gives the clearest chop in motion |
 | The Emperor | rebuilt, 0.41 | 0.75 | crown, gold plate and eagle shield (kept gold, see below) |
-| The Lieutenant | rebuilt, 0.45 | 0.70 | scarred face, crimson-lined black plate, long cape; touched up by hand 2026-12-27 (below) |
+| The Lieutenant | rebuilt, 0.45 | 0.70 | slim, white-streaked black hair, crimson-edged charcoal coat, cape off one shoulder; redrawn 2026-12-27 (below) |
 
 Recipe notes (`roster.mjs`, `GENERATED`): each `<id>_g` reuses the unit's recipe; the
 Blade Lord's bloodless face reads as plate to the colour rules, so a skin box restores it;
@@ -154,10 +154,13 @@ and the Knight Commander his gold (`keep`, a new `paletteFor` option) instead of
 empire's iron swap. Edric, Sera, Rowan and the generic classes already traced at 0.55–0.9
 from the reviewed sheets and candidates and are unchanged.
 
-The Lieutenant's redraw was edited on its own pixel grid on 2026-12-27 (owner: *"his head looks
-a bit big"*): a head about a fifth smaller and a thin, longer red blade in place of the steel
-one (`docs/art/sprite-candidates-2026-12-27/sources`, roster shorthand `H`). The blade is the
-colour of his tabard, so `RED_BLADE` boxes it as metal, kept red, and `weapon-marks.mjs` marks it.
+The Lieutenant was drawn again on 2026-12-27 (owner: *"his head looks a bit big"*, then
+*"brawnier and more masculine than in our reference art"*): slim and narrow-shouldered, after his
+portrait and the opening film's sheet, with a thin red blade. A generated figure was reduced to
+the map's 46 x 72 grid and the head, torso, shoulder plate, trim and blade repainted there by hand
+(`docs/art/sprite-candidates-2026-12-27`, roster shorthand `H`). The blade is the colour of his
+cape, so `RED_BLADE` boxes it as metal, kept red, and `weapon-marks.mjs` marks it. He keeps his
+own plate and white streak (`keep`): the empire's iron swap greyed both.
 
 ## Sheets in this folder
 
