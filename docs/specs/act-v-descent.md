@@ -262,10 +262,6 @@ of the event set pieces planned them as Eclipse-touched; here the summoning make
 - **The Glass** (`the_glass`, his set piece): a long hall of standing mirrors (Pillars), a dais at
   the far end with a Throne. Seize on the finale (as today); on the gate, **defeat him** (the
   objective kind of §9.4 with one name) so the door opens when he falls.
-- **Foregone** is his own red sword (the boss slot's `weapon`): the Silver Sword's numbers, a
-  picture and a red swing (`fxFamilies.js` `redBlade`), and his only weapon. It replaced the
-  Silver Sword and, on Nightfall and Black Sun, the Silver Axe the AI used to pick over it. No
-  loot table lists it.
 - He keeps his theme, his card, his boss lines and his `lieutenant` Revival Stone kind (§4 adds
   one on Answered).
 

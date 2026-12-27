@@ -228,9 +228,6 @@ export const RUN_FORMAT_FIELDS = Object.freeze({
     bossKit: 'bossKit',
     // A set piece slot's id: read only by a defeat target and a Voice, which hold their own.
     authoredId: 'inert',
-    // A set piece slot's own weapon (the Lieutenant's Foregone): a client without that weapon
-    // in its data leaves the foe the one its level gives.
-    weapon: 'inert',
   }),
   // A battle checkpoint's top level (and a Vision snapshot's, a timeline destination's).
   checkpoint: Object.freeze({

@@ -62,7 +62,6 @@ const SWORD_BY_NAME = {
   Mailbane: { variant: 'falchion' },
   Ragnarok: { variant: 'viking' },
   Twinsworn: { variant: 'twin' },
-  Foregone: { variant: 'needle', blade: 'blood', fit: 'blackened', grip: 'cord' },
 };
 
 const LANCE_BY_NAME = {
@@ -673,8 +672,6 @@ export const WEAPON_ICON_REUSE = Object.freeze({
   // the Iron Guardian's maul (docs/specs/large-units.md), carried by no one the player meets
   // except as a foe
   'Ironfall Maul': 'hammer',
-  // carried by foes alone: its cell went to the Lieutenant's Foregone
-  'Sunder Bow': 'keen-bow',
   "Hunter's Focus Scroll": 'pinning-shot-scroll',
   'Toppling Blow Scroll': 'lunge-scroll',
   // Epic weapons (docs/specs/epic-weapons.md) and the relic Daybreak: their large picture is

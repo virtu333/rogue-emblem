@@ -494,7 +494,7 @@ export class CombatFxController {
    * opts.tempo 'followup' | 'ranged': shorter lunges (flurries; a draw or a cast).
    * opts.px: lunge distance; opts.ghost: leave afterimages; opts.pose: traced frames.
    * opts.cockMs: time at the start of the lunge spent drawing the weapon back.
-   * opts.art: a weapon art (its streak is gilt; else the weapon's own, steel for most).
+   * opts.art: a weapon art (its streak is gilt).
    */
   async lungeForward(striker, target, opts = {}) {
     if (!this._live()) return;
@@ -517,8 +517,7 @@ export class CombatFxController {
     const followUp = opts.tempo === 'followup';
     const ranged = opts.tempo === 'ranged';
     // Instant shows no swing, so nothing is built for it.
-    const tint = opts.art ? ART_STREAK : (fxFamilyForWeapon(striker.weapon).streak ?? null);
-    const show = { ready: this._speed() === 'instant', tint };
+    const show = { ready: this._speed() === 'instant', tint: opts.art ? ART_STREAK : null };
     if (pose) {
       stances.begin(striker, target, { followUp });
       stances.strike(striker, 'cock', show);
@@ -889,8 +888,7 @@ export class CombatFxController {
       opts.signatureKey && FX_ANIMS[opts.signatureKey] ? opts.signatureKey : family.impact;
     const def = FX_ANIMS[key];
     const orient = def?.directional ? face : { rotation: 0, flipX: false };
-    const tint = key === family.impact ? (family.tint ?? null) : null;
-    this.playOverlay(key, pts.body.x, pts.body.y, { ...orient, holdMs, tint });
+    this.playOverlay(key, pts.body.x, pts.body.y, { ...orient, holdMs });
     if (!opts.signatureKey && family.extra) {
       const extra = FX_ANIMS[family.extra];
       const reach = def?.directional ? 6 : 0;

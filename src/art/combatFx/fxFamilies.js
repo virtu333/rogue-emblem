@@ -17,17 +17,10 @@ import { weaponCatalogNames, stripItemNameSuffix } from '../../utils/itemNames.j
  * `cast` is the circle at the caster's feet as the spell is drawn, `mark` one written round
  * the target before it lands. `tiers` is what changes in a stronger tome of the family
  * (fxFamilyForWeapon): 2 for Steel, 3 for Silver and better.
- * `streak` colours the swing's trail and `tint` the blow's glow, for a blade that is not steel.
  * `light` tints the transient impact glow on night maps ('unlight' darkens instead).
  */
 export const FX_FAMILIES = Object.freeze({
   sword: { impact: 'fx_slash', ghost: MOTE_COLORS.steel },
-  redBlade: {
-    impact: 'fx_slash',
-    ghost: MOTE_COLORS.crimson,
-    streak: 0xff3a34,
-    tint: 0xff4a40,
-  },
   axe: { impact: 'fx_chop', heavy: true, ghost: MOTE_COLORS.crimson },
   lance: { impact: 'fx_thrust', extra: 'fx_shock_small', ghost: MOTE_COLORS.steel },
   bow: {
@@ -154,7 +147,6 @@ export const FX_FAMILIES = Object.freeze({
 export const WEAPON_FX_RULES = Object.freeze({
   byName: {
     Firstwind: 'wind',
-    Foregone: 'redBlade', // the Lieutenant's
     Endgame: 'ice', // Kira's personal tome (its name carries no element word)
     Breachbolt: 'thunder',
     'Twisting Vortex': 'dark',
