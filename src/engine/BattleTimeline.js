@@ -1,10 +1,12 @@
 import { isDifficultyId } from './DifficultyEngine.js';
 import {
+  historyPresentationBytes,
   retainHistoryPresentation,
   hydrateHistoryPresentation,
   branchHistoryPresentation,
 } from './BattleHistoryPresentation.js';
 import { serializedBytes, validateBattleState } from './BattleStateSnapshot.js';
+import { arrayBytes, mapBytes, recordBytes } from './SerializedSize.js';
 import {
   applyBattleStatePatch,
   peekBattleStatePatch,
@@ -32,6 +34,35 @@ const MAX_PATCH_RATIO = 0.6;
 const integer = (v, minimum = 0) => Number.isSafeInteger(v) && v >= minimum;
 const record = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const clone = (v) => structuredClone(v);
+
+// A history is saved after every action, so an append must cost what it adds and not what
+// the battle has already recorded. Entries, stored states and presentation records are
+// therefore never edited once stored: a changed one is a new object, a new history shares
+// all the others with the one before it, and each is measured once (SerializedSize).
+/** A history whose lists can be edited; what they hold stays shared. */
+const copyLists = (history) => ({
+  ...history,
+  limits: { ...history.limits },
+  entries: [...history.entries],
+  snapshots: { ...history.snapshots },
+});
+function editEntry(history, entry, changes) {
+  history.entries[history.entries.indexOf(entry)] = { ...entry, ...changes };
+}
+
+/** serializedBytes of a history without its presentation. */
+export function timelineCoreBytes(history) {
+  const shell = { ...history, entries: 0, snapshots: 0, presentation: null };
+  return serializedBytes(shell) - 2 + arrayBytes(history.entries) + mapBytes(history.snapshots);
+}
+/** serializedBytes(history). */
+export function timelineBytes(history) {
+  return (
+    timelineCoreBytes(history) -
+    serializedBytes(null) +
+    historyPresentationBytes(history.presentation)
+  );
+}
 const ENTRY_FIELDS = [
   'id',
   'revision',
@@ -157,9 +188,9 @@ function keyframeFor(history, entry) {
 function encodeAgainst(base, state) {
   try {
     const patch = diffBattleState(base, state);
-    if (serializedBytes(patch) > serializedBytes(state) * MAX_PATCH_RATIO) return null;
+    if (serializedBytes(patch) > recordBytes(state) * MAX_PATCH_RATIO) return null;
     // Keep a patch only when it reproduces the destination exactly.
-    return jsonEqual(applyBattleStatePatch(base, patch), state) ? patch : null;
+    return jsonEqual(peekBattleStatePatch(base, patch), state) ? patch : null;
   } catch {
     return null;
   }
@@ -214,12 +245,8 @@ export function createBattleTimeline({ policy = 'fixed-v1', limits } = {}) {
 
 function removeSnapshot(history, id) {
   dropSnapshotData(history, id);
-  for (const entry of history.entries) {
-    if (entry.snapshotId === id) {
-      entry.snapshotId = null;
-      entry.destination = false;
-    }
-  }
+  const entry = history.entries.find((e) => e.snapshotId === id);
+  if (entry) editEntry(history, entry, { snapshotId: null, destination: false });
   history.earlierHistoryUnavailable = true;
 }
 function pruneUnreferenced(history) {
@@ -268,11 +295,12 @@ function slimPreviews(history, bytes, target) {
   for (const entry of candidates) {
     if (bytes <= target) break;
     bytes -= serializedBytes(entry.preview) - serializedBytes(null);
-    entry.preview = null;
+    editEntry(history, entry, { preview: null });
   }
   return bytes;
 }
 
+/** Edits `history`'s lists (never what they hold): pass a copy. */
 function retain(history, protectedSnapshotId = null) {
   const { previousTurns, maxEntries, maxBytes } = history.limits;
   history.presentationNextId = Math.max(
@@ -294,11 +322,7 @@ function retain(history, protectedSnapshotId = null) {
   pruneUnreferenced(history);
   // Review-only board previews go first: the visual archive keeps those frames
   // and the rewind picker restores from snapshots. Leave room for the archive.
-  const core = slimPreviews(
-    history,
-    serializedBytes({ ...history, presentation: null }),
-    maxBytes - PRESENTATION_RESERVE,
-  );
+  const core = slimPreviews(history, timelineCoreBytes(history), maxBytes - PRESENTATION_RESERVE);
   // Optional artwork/animation can never evict an otherwise retained target.
   const hadPresentation = Boolean(history.presentation);
   history.presentation = retainHistoryPresentation(
@@ -309,17 +333,17 @@ function retain(history, protectedSnapshotId = null) {
     history.presentationGeneration = (history.presentationGeneration || 0) + 1;
   // Byte pressure sheds rewind points by value (see evictionOrder). Sizes are
   // tracked per stored state so this stays linear in the number of states.
-  let bytes = slimPreviews(history, serializedBytes(history), maxBytes);
+  let bytes = slimPreviews(history, timelineBytes(history), maxBytes);
   if (bytes > maxBytes) {
     for (const entry of evictionOrder(history, protectedSnapshotId)) {
       if (bytes <= maxBytes) break;
       if (!entry.snapshotId || !history.snapshots[entry.snapshotId]) continue;
       const rebases = !isPatchRecord(history.snapshots[entry.snapshotId]);
-      const size = serializedBytes(history.snapshots[entry.snapshotId]) + entry.snapshotId.length;
+      const size = recordBytes(history.snapshots[entry.snapshotId]) + entry.snapshotId.length;
       removeSnapshot(history, entry.snapshotId);
-      bytes = rebases ? serializedBytes(history) : bytes - size;
+      bytes = rebases ? timelineBytes(history) : bytes - size;
     }
-    bytes = serializedBytes(history);
+    bytes = timelineBytes(history);
   }
   while (bytes > maxBytes && history.entries.length) {
     const index = history.entries.findIndex(
@@ -329,7 +353,7 @@ function retain(history, protectedSnapshotId = null) {
     history.entries.splice(index, 1);
     history.earlierHistoryUnavailable = true;
     pruneUnreferenced(history);
-    bytes = serializedBytes(history);
+    bytes = timelineBytes(history);
   }
   return history;
 }
@@ -369,7 +393,7 @@ export function appendBattleTimeline(
       (snapshot.rewindPolicy !== undefined && snapshot.rewindPolicy !== history.policy))
   )
     throw new TypeError('Invalid timeline snapshot');
-  const next = clone(history);
+  const next = copyLists(history);
   const id = next.nextEntryId++;
   if (!integer(next.nextEntryId, 1)) throw new RangeError('Timeline ID exhausted');
   const entry = {
@@ -402,7 +426,7 @@ export function finishBattleTimelineAction(history, entry) {
     previous.turnNumber !== entry.turnNumber
   )
     return appendBattleTimeline(history, entry);
-  const base = clone(history);
+  const base = copyLists(history);
   base.entries.pop();
   if (previous.snapshotId) dropSnapshotData(base, previous.snapshotId);
   base.nextEntryId = previous.id;
