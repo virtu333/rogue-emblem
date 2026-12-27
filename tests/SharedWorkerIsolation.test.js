@@ -86,3 +86,20 @@ describe('the watched globals', () => {
     for (const g of [globalThis, Math, Date, process.env]) expect(list).toContain(g);
   });
 });
+
+describe('Math.random in tests', () => {
+  // Failure: a test that rolls dice passes on most runs and fails on some.
+  const fixed = !process.env.RANDOM_TESTS;
+  const draws = [];
+
+  it('draws the same numbers on every run', () => {
+    draws.push(Math.random());
+    if (fixed) expect(draws[0]).toBe(0.554514859803021);
+  });
+
+  it('starts over for each test, each on numbers of its own', () => {
+    const first = Math.random();
+    expect(first).not.toBe(draws[0]);
+    if (fixed) expect(first).toBe(0.644293136196211);
+  });
+});

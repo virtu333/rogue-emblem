@@ -297,6 +297,45 @@ describe('EnemyIntent projects a broken wall before the next foe decides', () =>
   });
 });
 
+describe('EnemyIntent reads a wall on its last turn as down', () => {
+  // The only gap in the wall at column 5 is plugged by a Waller's wall.
+  function plugged(turnsLeft, enemyExtra = {}) {
+    const layout = plainLayout(10, 5);
+    for (let r = 0; r < 5; r++) if (r !== 2) layout[r][5] = T.Wall;
+    const grid = makeGrid(layout);
+    grid.setTemporaryTerrain(5, 2, 'Wall', turnsLeft);
+    const foe = unit('enemy', 2, 2, { name: 'Foe', ...enemyExtra });
+    const knight = unit('player', 6, 2, { name: 'Knight', stats: { HP: 60, DEF: 20, MOV: 1 } });
+    return { grid, foe, world: { enemies: [foe], players: [knight], npcs: [] } };
+  }
+
+  it.each([
+    [1, 'attack'],
+    [2, 'none'],
+  ])('with %i turn(s) left the foe behind it is shown: %s', async (turnsLeft, kind) => {
+    const { grid, foe, world } = plugged(turnsLeft);
+    const intents = predict(grid, world, null);
+    expect(intents.get(foe).kind).toBe(kind);
+    // The battle's own wall still stands, with its turns.
+    expect(grid.mapLayout[2][5]).toBe(T.Wall);
+    expect(grid.temporaryTerrains).toMatchObject([{ remainingTurns: turnsLeft }]);
+    grid.tickTemporaryTerrains();
+    expect(named(intents)).toEqual(await playEnemyPhase(grid, world, null, 0, 0));
+  });
+
+  it('and a garrison it shut in wakes, as the phase will wake it', () => {
+    const holder = { aiMode: HOLD_AI_MODE, holdPack: 0, holdPackSize: 1 };
+    for (const [turnsLeft, kind] of [
+      [1, 'attack'],
+      [2, 'none'],
+    ]) {
+      const { grid, foe, world } = plugged(turnsLeft, holder);
+      expect(predict(grid, world, null).get(foe).kind).toBe(kind);
+      expect(foe.aiMode).toBe(HOLD_AI_MODE);
+    }
+  });
+});
+
 describe('EnemyIntent agrees with the real enemy phase', () => {
   // A seeded sweep of small boards: walls, mixed weapons, several foes and units. For every
   // destination of the mover, the prediction must equal what processEnemyPhase does.

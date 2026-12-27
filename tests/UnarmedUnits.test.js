@@ -27,6 +27,8 @@ import { equipmentComparison } from '../src/ui/equipmentComparison.js';
 import { applyRewardTarget } from '../src/engine/LootRewardCommands.js';
 import { purchaseShopItem } from '../src/engine/ShopCommands.js';
 import { installSeed, restoreMathRandom } from '../sim/lib/SeededRNG.js';
+import { applyForge } from '../src/engine/ForgeSystem.js';
+import { applyImbue } from '../src/engine/ImbueSystem.js';
 import { loadGameData } from './testData.js';
 
 const gameData = loadGameData();
@@ -417,5 +419,54 @@ describe('a usable weapon given to an unarmed unit is equipped', () => {
     expect(unit.inventory.map((w) => w.name)).toEqual(['Iron Sword']);
     expect(unit.weapon).toBe(unit.inventory[0]);
     expect(unit.consumables).toEqual([]);
+  });
+
+  describe('in battle, the starter weapon of a reclass', () => {
+    const names = (list) => list.map((w) => w.name);
+    async function reclassWith(inventory) {
+      const run = new RunManager(gameData);
+      run.startRun({ runSeed: 7, autoSelectBlessing: false });
+      const s = Object.assign(new BattleScene(), {
+        _battleSession: 1,
+        gameData,
+        runManager: run,
+        hideActionMenu: vi.fn(),
+        removeUnitGraphic: vi.fn(),
+        addUnitGraphic: vi.fn(),
+        updateHPBar: vi.fn(),
+        showBriefBanner: vi.fn(async () => {}),
+        finishUnitAction: vi.fn(),
+      });
+      const cls = (name) => gameData.classes.find((c) => c.name === name);
+      const unit = createRecruitUnit({ name: 'Kai', level: 3 }, cls('Fighter'), gameData.weapons);
+      unit.inventory = inventory;
+      unit.weapon = inventory.find((w) => w.type === 'Axe') || null;
+      const seal = structuredClone(gameData.consumables.find((c) => c.name === 'Infantry Seal'));
+      unit.consumables = [seal];
+      await s.executeReclass(unit, seal, cls('Mercenary'));
+      expect(unit.className).toBe('Mercenary');
+      return { unit, run, banners: s.showBriefBanner.mock.calls.map(([text]) => text) };
+    }
+
+    it('is not given twice to a unit that kept a forged or an imbued one', async () => {
+      const forged = ironSword();
+      applyForge(forged, 'might', 0, { free: true });
+      const imbued = ironSword();
+      applyImbue(imbued, gameData.imbues.imbues[0]);
+      for (const own of [forged, imbued]) {
+        const { unit } = await reclassWith([own]);
+        expect(names(unit.inventory)).toEqual([own.name]);
+      }
+    });
+
+    it('goes to the convoy when the bag is full, as from the Roster, and the player is told', async () => {
+      const axe = gameData.weapons.find((w) => w.name === 'Iron Axe');
+      const { unit, run, banners } = await reclassWith(
+        Array.from({ length: 5 }, () => structuredClone(axe)),
+      );
+      expect(names(unit.inventory)).not.toContain('Iron Sword');
+      expect(names(run.convoy.weapons)).toEqual(['Iron Sword']);
+      expect(banners).toContain('Bag full: Iron Sword sent to the convoy.');
+    });
   });
 });

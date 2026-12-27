@@ -970,68 +970,45 @@ describe('AIController', () => {
       expect(decision.reason).toBe('status_staff');
     });
 
+    // In staff range (3 to 5 tiles) of the player from two tiles; only the player's state differs.
+    const castDecisionAgainst = (player) => {
+      const enemy = makeEnemy({
+        col: 5,
+        row: 5,
+        className: 'Mage',
+        statusStaff: {
+          name: 'Lullaby Staff',
+          type: 'Staff',
+          statusEffect: 'sleep',
+          range: '3-5',
+          uses: 1,
+          hit: 40,
+          _usesSpent: 0,
+        },
+      });
+      const grid = createMockGrid([
+        { col: 5, row: 5 },
+        { col: 4, row: 5 },
+        { col: 6, row: 5 },
+      ]);
+      return new AIController(grid, {})._decideAction(enemy, [], [player]);
+    };
+
     it('skips already-afflicted targets', () => {
       const { applyCondition } = require('../src/engine/StatusConditionSystem.js');
       const player = makePlayer({ col: 7, row: 5 });
+      expect(castDecisionAgainst(player).statusStaffTarget).toBe(player);
       applyCondition(player, 'sleep', 3);
-
-      const moveTiles = [
-        { col: 5, row: 5 },
-        { col: 6, row: 5 },
-      ];
-      const enemy = makeEnemy({
-        col: 5,
-        row: 5,
-        className: 'Mage',
-        statusStaff: {
-          name: 'Lullaby Staff',
-          type: 'Staff',
-          statusEffect: 'sleep',
-          range: '3-5',
-          uses: 1,
-          hit: 40,
-          _usesSpent: 0,
-        },
-      });
-      const grid = createMockGrid(moveTiles);
-      const ai = new AIController(grid, {});
-
-      const decision = ai._decideAction(enemy, [], [player]);
-      // Already sleeping — should not pick status staff
-      expect(decision.statusStaffTarget).toBeUndefined();
+      expect(castDecisionAgainst(player).statusStaffTarget).toBeUndefined();
     });
 
     it('skips status-immune targets (Warding Charm)', () => {
-      const player = makePlayer({
-        col: 7,
-        row: 5,
-        accessory: { name: 'Warding Charm', combatEffects: { statusImmunity: true } },
-      });
-
-      const moveTiles = [
-        { col: 5, row: 5 },
-        { col: 6, row: 5 },
-      ];
-      const enemy = makeEnemy({
-        col: 5,
-        row: 5,
-        className: 'Mage',
-        statusStaff: {
-          name: 'Lullaby Staff',
-          type: 'Staff',
-          statusEffect: 'sleep',
-          range: '3-5',
-          uses: 1,
-          hit: 40,
-          _usesSpent: 0,
-        },
-      });
-      const grid = createMockGrid(moveTiles);
-      const ai = new AIController(grid, {});
-
-      const decision = ai._decideAction(enemy, [], [player]);
-      // Immune — don't waste a limited staff use
-      expect(decision.statusStaffTarget).toBeUndefined();
+      const charm = { name: 'Warding Charm', combatEffects: { statusImmunity: true } };
+      const player = makePlayer({ col: 7, row: 5 });
+      expect(castDecisionAgainst(player).statusStaffTarget).toBe(player);
+      // Immune: a limited staff use would be wasted.
+      player.accessory = charm;
+      expect(castDecisionAgainst(player).statusStaffTarget).toBeUndefined();
     });
 
     it('falls through to normal attack when staff uses exhausted', () => {

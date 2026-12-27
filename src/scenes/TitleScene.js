@@ -32,6 +32,7 @@ import {
 } from '../engine/SlotManager.js';
 import { buildPrologueRoster } from '../engine/Prologue.js';
 import { prologueBattleParams } from '../engine/ScriptedBattle.js';
+import { noteSlotOpened } from '../engine/RunSaveOwnership.js';
 import { MetaProgressionManager } from '../engine/MetaProgressionManager.js';
 import { HintManager } from '../engine/HintManager.js';
 import {
@@ -692,6 +693,7 @@ export class TitleScene extends Phaser.Scene {
     applyCompletedTutorialHints(this.registry.get('hints'));
     reconcileSlotAchievements(meta, this.gameData); // what older records already earned
     this.registry.set('activeSlot', nextSlot);
+    noteSlotOpened(nextSlot); // empty a moment ago: the new run may replace only that
     try {
       // A brand-new slot is always fresh: the prologue run, or (skipped, or no
       // prologue) straight to the act-1 node map past Home Base / Difficulty /

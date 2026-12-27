@@ -1,4 +1,5 @@
 import { saveRun } from '../engine/RunManager.js';
+import { SAVE_SUPERSEDED } from '../engine/RunSaveOwnership.js';
 import { pushRunSave } from '../cloud/CloudSync.js';
 import { recordRunDiscoveries } from '../engine/CompendiumDiscovery.js';
 import { recordRunAchievements } from '../engine/AchievementFacts.js';
@@ -12,7 +13,9 @@ export function saveServiceRun(scene) {
     slot,
   );
   // What the run now shows (a reward's choices, a shop's stock, a purchase) has been met.
-  recordRunDiscoveries(scene.registry.get('meta'), scene.runManager);
+  // (Not in a slot another tab has moved on: that would write its progress back.)
+  if (result.reason !== SAVE_SUPERSEDED)
+    recordRunDiscoveries(scene.registry.get('meta'), scene.runManager);
   // The achievements read the run once it is on disk (a gold hoard, a vow, a Mark...).
   if (result.ok)
     recordRunAchievements(scene.registry.get('meta'), scene.runManager, scene.gameData);

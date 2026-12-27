@@ -1,11 +1,14 @@
 import {
-  addToInventory,
   canApplyReclass,
   getReclassTargets,
-  equipIfUnarmed,
   reclassUnit,
   removeFromConsumables,
 } from '../engine/UnitManager.js';
+import {
+  classChangeGrantNotices,
+  getClassChangeWeaponGrants,
+  grantClassChangeWeapons,
+} from '../engine/RosterCommands.js';
 import { UI_PALETTE } from '../utils/uiStyles.js';
 import { reportAsyncError } from '../utils/errorReporter.js';
 import { observeHistoryAction } from './BattleHistoryRecorder.js';
@@ -89,15 +92,15 @@ export class ReclassController {
         return false;
       }
       spendSeal();
-      for (const prof of unit.proficiencies) {
-        if (oldTypes.has(prof.type)) continue;
-        const weapon = scene.gameData.weapons.find(
-          (w) => w.type === prof.type && w.tier === 'Iron',
-        );
-        if (weapon && !unit.inventory.some((w) => w.name === weapon.name)) {
-          if (addToInventory(unit, weapon)) equipIfUnarmed(unit, unit.inventory.at(-1));
-        }
-      }
+      // The rule the Roster and a promotion use: a forged, worn or imbued copy counts as held,
+      // and a full bag sends the weapon to the convoy.
+      const grantNotices = classChangeGrantNotices(
+        grantClassChangeWeapons(
+          scene.runManager,
+          unit,
+          getClassChangeWeaponGrants(unit, oldTypes, scene.gameData, scene.runManager),
+        ),
+      );
       try {
         observeHistoryAction(scene, 'reclassed', unit, null, newClassData.name);
       } catch (error) {
@@ -111,6 +114,10 @@ export class ReclassController {
           `${unit.name} reclassed to ${newClassData.name}!`,
           UI_PALETTE.info,
         );
+        for (const note of grantNotices) {
+          if (!isCurrentBattleSession(scene, session)) return true;
+          await scene.showBriefBanner(note, UI_PALETTE.bad);
+        }
       } catch (error) {
         if (isCurrentBattleSession(scene, session))
           console.warn('[ReclassController] presentation failed:', error);

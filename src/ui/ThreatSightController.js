@@ -154,7 +154,7 @@ export class ThreatSightController {
     const ctx = s.threatContext();
     const units = [...(s.playerUnits || []), ...(s.enemyUnits || []), ...(s.npcUnits || [])];
     const turn = s.turnManager?.turnNumber ?? null;
-    const flags = s.aiController ? s.nextEnemyPhaseAiFlags?.() || {} : {};
+    const flags = s.aiController ? s.nextEnemyPhaseAiFlags?.(unit, col, row) || {} : {};
     const signature = `${threatWorldSignature(ctx, units)}#${
       s.aiController ? enemyIntentSignature(units, { turn, ...flags }) : ''
     }`;

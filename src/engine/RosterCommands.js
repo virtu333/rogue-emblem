@@ -17,7 +17,7 @@ import {
 import { applyPromotionOath } from './DeedSystem.js';
 import { consumableSource, spendConsumableUse } from './RosterInventory.js';
 import { classChangeItemBlock } from './TwistedBoons.js';
-import { stripItemNameSuffix } from '../utils/itemNames.js';
+import { weaponCatalogNames } from '../utils/itemNames.js';
 import { promotionGiftFor } from './SignatureWeapons.js';
 import { INVENTORY_MAX } from '../utils/constants.js';
 
@@ -65,7 +65,7 @@ export function applyRosterClassChange(run, unit, item, target, gameData) {
 // `run` lets it look past her own bag).
 export function getClassChangeWeaponGrants(unit, oldTypes, gameData, run = null) {
   const types = unit.proficiencies.filter((p) => !oldTypes.has(p.type)).map((p) => p.type);
-  const names = new Set(unit.inventory.map((w) => stripItemNameSuffix(w.name)));
+  const names = new Set(unit.inventory.flatMap(weaponCatalogNames));
   const gift = promotionGiftFor(unit, gameData, run);
   const starters = [...new Set(types)]
     .map((type) => gameData.weapons.find((w) => w.type === type && w.tier === 'Iron'))

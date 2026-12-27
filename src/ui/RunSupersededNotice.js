@@ -6,7 +6,13 @@ import { openStopScreen } from './stopScreen.js';
 import { hasDOMHost } from '../utils/domUI.js';
 import { checkRunOnReturn, onRunSuperseded } from '../engine/RunSaveOwnership.js';
 
-export function runSupersededCopy({ runRemains }) {
+export function runSupersededCopy({ runRemains, beginning = false }) {
+  if (beginning)
+    return {
+      title: 'This save was changed in another tab',
+      text: 'This tab is out of date, so no new run was started here. The newer save is safe.',
+      action: runRemains ? 'Load the newer save' : 'Back to title',
+    };
   return runRemains
     ? {
         title: 'This run was continued in another tab',

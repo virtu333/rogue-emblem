@@ -23,8 +23,7 @@ const stopScreen = (page) =>
 const mapGold = (page) =>
   page.evaluate(() => window.__emblemRogueGame.scene.getScene('NodeMap').runManager.gold);
 
-/** From the title to slot 1's run, as a player opens it. */
-async function openSlotOne(page) {
+async function openSaveSlots(page) {
   await waitForScene(page, 'Title');
   const slots = page.getByRole('button', { name: 'Save Slots', exact: true });
   await expect(slots).toBeEnabled();
@@ -34,6 +33,11 @@ async function openSlotOne(page) {
       timeout: 1500,
     });
   }).toPass();
+}
+
+/** From the title to slot 1's run, as a player opens it. */
+async function openSlotOne(page) {
+  await openSaveSlots(page);
   await page.getByRole('button', { name: 'Select Slot 1', exact: true }).tap();
 }
 
@@ -127,4 +131,45 @@ test('an action in the older battle is not saved over the newer one', async ({ p
   await moveAndWait(page, 'Edric', { toward: false });
   await expect(stopScreen(page)).toBeVisible();
   expect(await stored(page)).toBe(newer);
+});
+
+test('a question left open in the older tab cannot take back or delete the newer save', async ({
+  page,
+  context,
+}) => {
+  await quietSettings(page);
+  await openDevBattle(page, { slot: 1 });
+  await page.evaluate(() => {
+    const battle = window.__emblemRogueGame.scene.getScene('Battle');
+    battle._captureSuspendCheckpoint({ session: battle._battleSession });
+  });
+  const asking = await openTabOnTitle(context);
+  await openSlotOne(asking);
+  const toMap = asking.getByRole('button', { name: 'Continue from Map', exact: true });
+  await expect(toMap).toBeVisible();
+  const deleting = await openTabOnTitle(context);
+  await openSaveSlots(deleting);
+  await deleting.getByRole('button', { name: 'Delete Slot 1', exact: true }).tap();
+  const confirm = deleting.getByRole('button', { name: 'Delete save', exact: true });
+  await expect(confirm).toBeVisible();
+
+  const before = await stored(page);
+  await page.bringToFront();
+  await moveAndWait(page, 'Edric');
+  await expect.poll(() => stored(page)).not.toBe(before);
+  const newer = await stored(page);
+  const progress = await stored(page, META_KEY);
+
+  await asking.bringToFront();
+  await toMap.tap();
+  await expect(stopScreen(asking)).toBeVisible();
+  await deleting.bringToFront();
+  await confirm.tap();
+  const changed = deleting.getByRole('dialog', { name: 'Slot 1 has changed' });
+  await expect(changed).toBeVisible();
+  await deleting.screenshot({ path: 'test-results/two-tabs-slot-changed.png' });
+  await changed.getByRole('button', { name: 'OK', exact: true }).tap();
+  await expect(changed).toHaveCount(0);
+  expect(await stored(page)).toBe(newer);
+  expect(await stored(page, META_KEY)).toBe(progress);
 });

@@ -12,48 +12,17 @@ vi.mock('../src/utils/SceneRouter.js', () => ({
 }));
 
 import { transitionToScene } from '../src/utils/SceneRouter.js';
-import {
-  generateModifierSummary,
-  DIFFICULTY_DEFAULTS,
-  DIFFICULTY_IDS,
-} from '../src/engine/DifficultyEngine.js';
-import { hasAnySlotMilestone, getMetaKey } from '../src/engine/SlotManager.js';
+import { generateModifierSummary, DIFFICULTY_DEFAULTS } from '../src/engine/DifficultyEngine.js';
+import { getMetaKey } from '../src/engine/SlotManager.js';
 import { DifficultySelectScene } from '../src/scenes/DifficultySelectScene.js';
 import { loadGameData } from './testData.js';
 import { createFakeStorage } from './helpers/fakeStorage.js';
 
 const gameData = loadGameData();
 
-/**
- * Mirrors DifficultySelectScene._buildModes lock logic for testability
- * without importing Phaser. Keep in sync with the scene method.
- */
-function buildModes(gd, meta) {
-  const config = gd?.difficulty?.modes || {};
-  const hardUnlocked = Boolean(meta?.hasMilestone?.('beatGame'));
-  return DIFFICULTY_IDS.map((id) => {
-    const mode = config[id] || {};
-    const label = mode.label || id.charAt(0).toUpperCase() + id.slice(1);
-    const color = mode.color || '#a89d9f';
-    const summary = generateModifierSummary(mode);
-    let locked = false;
-    let lockReason = null;
-    if (id === 'hard' && !hardUnlocked) {
-      locked = true;
-      lockReason = 'Beat the game to unlock';
-    }
-    const lunaticUnlocked = Boolean(
-      meta?.hasMilestone?.('beatHard') ||
-      meta?.hasMilestone?.('beatLunatic') ||
-      hasAnySlotMilestone('beatHard') ||
-      hasAnySlotMilestone('beatLunatic'),
-    );
-    if (id === 'lunatic' && !lunaticUnlocked) {
-      locked = true;
-      lockReason = 'Beat the game on Hard to unlock';
-    }
-    return { id, label, color, summary, locked, lockReason };
-  });
+/** The rungs as the screen builds them for a save. */
+function buildModes(data, meta) {
+  return Object.assign(new DifficultySelectScene(), { gameData: data, meta })._buildModes();
 }
 
 describe('generateModifierSummary', () => {
@@ -167,7 +136,7 @@ describe('Lunatic unlock gate', () => {
     const modes = buildModes(gameData, makeMeta(['beatGame']));
     const lunatic = modes.find((m) => m.id === 'lunatic');
     expect(lunatic.locked).toBe(true);
-    expect(lunatic.lockReason).toBe('Beat the game on Hard to unlock');
+    expect(lunatic.lockReason).toBe('Win on Nightfall to unlock');
   });
 
   it('Lunatic is unlocked when beatHard milestone is present', () => {
@@ -231,7 +200,7 @@ describe('Cross-slot Lunatic unlock', () => {
     const modes = buildModes(gameData, makeMeta(['beatGame']));
     const lunatic = modes.find((m) => m.id === 'lunatic');
     expect(lunatic.locked).toBe(true);
-    expect(lunatic.lockReason).toBe('Beat the game on Hard to unlock');
+    expect(lunatic.lockReason).toBe('Win on Nightfall to unlock');
   });
 });
 

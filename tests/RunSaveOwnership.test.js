@@ -102,14 +102,130 @@ describe('a tab left behind on an older copy of the run', () => {
   });
 });
 
+/** A run with a battle to resume, saved in slot 1 by `tab`. */
+function suspend(tab, run) {
+  run.beginBattleInProgress(run.getAvailableNodes()[0].id, {});
+  expect(tab.saveRun(run, null, 1).ok).toBe(true);
+}
+
+/** A run about to begin in `tab`, not saved yet. */
+function newRun(tab, gold) {
+  const rm = new tab.RunManager(gameData);
+  rm.startRun({ runSeed: 9 });
+  rm.gold = gold;
+  return rm;
+}
+
+describe('a menu left open on an older copy of the slot', () => {
+  it.each(['the same run, played on', 'another run'])(
+    'Continue from Map leaves the slot alone when it holds %s',
+    async (which) => {
+      const old = await openTab();
+      suspend(old, beginRun(old));
+      const chosen = old.loadRun(gameData, 1);
+      const now = await openTab();
+      const newer = which === 'another run' ? beginRun(now, 900) : now.loadRun(gameData, 1);
+      newer.gold = 900;
+      suspend(now, newer);
+      const kept = store.getItem(RUN_KEY);
+      const push = vi.fn();
+      expect(old.clearBattleInProgressInSave(push, 1, { runManager: chosen })).toEqual({
+        ok: false,
+        reason: 'superseded',
+      });
+      expect(old.saveRun(chosen, push, 1).reason).toBe('superseded');
+      expect(store.getItem(RUN_KEY)).toBe(kept);
+      expect(push).not.toHaveBeenCalled();
+      expect(old.notice.mock.calls).toEqual([[{ runRemains: true }]]);
+    },
+  );
+
+  it('a new run cannot begin over one begun elsewhere since the slot was opened', async () => {
+    const old = await openTab();
+    old.noteSlotOpened(1);
+    beginRun(await openTab(), 900);
+    expect(old.claimSlotForNewRun(1, newRun(old, 55))).toBe(false);
+    expect(old.notice.mock.calls).toEqual([[{ runRemains: true, beginning: true }]]);
+    expect(stored().gold).toBe(900);
+  });
+
+  it('nor after this tab ended its own run and stayed on Home Base', async () => {
+    const old = await openTab();
+    const run = beginRun(old);
+    old.clearSavedRun(null, 1, { runManager: run });
+    beginRun(await openTab(), 900);
+    expect(old.claimSlotForNewRun(1, newRun(old, 55))).toBe(false);
+  });
+
+  it('a new run whose first save failed never writes over a run begun meanwhile', async () => {
+    const old = await openTab();
+    old.noteSlotOpened(1);
+    const run = newRun(old, 55);
+    expect(old.claimSlotForNewRun(1, run)).toBe(true);
+    old.clearSavedRun(null, 1, { runManager: run });
+    store.setItem.mockImplementationOnce(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    expect(old.saveRun(run, null, 1).reason).toBe('quota');
+    beginRun(await openTab(), 900);
+    expect(old.saveRun(run, null, 1).reason).toBe('superseded');
+    expect(stored().gold).toBe(900);
+  });
+});
+
 describe('one tab on its own is never stopped', () => {
+  it.each([
+    ['an empty slot', () => {}],
+    ['a run it replaces', (tab) => beginRun(tab)],
+    ['a save it cannot read', () => store.setItem(RUN_KEY, '{broken')],
+  ])('begins a new run over %s, whichever of clear and first save comes first', async (_, set) => {
+    for (const clearFirst of [true, false]) {
+      const tab = await openTab();
+      store.removeItem(RUN_KEY);
+      set(tab);
+      tab.noteSlotOpened(1);
+      const run = newRun(tab, 55);
+      expect(tab.claimSlotForNewRun(1, run)).toBe(true);
+      if (!clearFirst) expect(tab.saveRun(run, null, 1).ok).toBe(true);
+      tab.clearSavedRun(null, 1, { runManager: run });
+      expect(tab.saveRun(run, null, 1).ok).toBe(true);
+      expect(stored().gold).toBe(55);
+      expect(tab.notice).not.toHaveBeenCalled();
+    }
+  });
+
+  it('begins and saves a run when the slot could not be read as it was opened', async () => {
+    const tab = await openTab();
+    beginRun(tab);
+    store.getItem.mockImplementationOnce(() => {
+      throw new Error('unavailable');
+    });
+    tab.noteSlotOpened(1);
+    const run = newRun(tab, 55);
+    expect(tab.claimSlotForNewRun(1, run)).toBe(true);
+    expect(tab.saveRun(run, null, 1).ok).toBe(true);
+    expect(tab.notice).not.toHaveBeenCalled();
+  });
+
+  it('a run saved at the same moment as the one it replaces still gets a later time', async () => {
+    const tab = await openTab();
+    beginRun(tab);
+    const ahead = { ...stored(), savedAt: Date.now() + 60_000 };
+    store.setItem(RUN_KEY, JSON.stringify(ahead));
+    tab.noteSlotOpened(1);
+    const run = newRun(tab, 55);
+    tab.claimSlotForNewRun(1, run);
+    tab.saveRun(run, null, 1);
+    expect(stored().savedAt).toBe(ahead.savedAt + 1);
+  });
+
   it('Continue from Map rewrites the slot under the run already loaded', async () => {
     const tab = await openTab();
     const first = beginRun(tab);
     first.beginBattleInProgress(first.getAvailableNodes()[0].id, {});
     tab.saveRun(first, null, 1);
     const loaded = tab.loadRun(gameData, 1);
-    expect(tab.clearBattleInProgressInSave(null, 1).ok).toBe(true);
+    expect(tab.clearBattleInProgressInSave(null, 1, { runManager: loaded }).ok).toBe(true);
     const again = tab.loadRun(gameData, 1);
     expect(tab.saveRun(again, null, 1).ok).toBe(true);
     expect(tab.saveRun(loaded, null, 1).ok).toBe(true);

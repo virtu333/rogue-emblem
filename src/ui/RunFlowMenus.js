@@ -124,7 +124,7 @@ export function slotMenu(scene) {
       cards.append(
         buildSlotCard(model, {
           onPrimary: (card) => kindle(card, slot, summary),
-          onDelete: () => scene.confirmDelete(slot),
+          onDelete: () => scene.confirmDelete(slot, summary),
         }),
       );
     }

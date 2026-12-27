@@ -23,7 +23,8 @@
 // garrison packs' wake rule (HoldActivation.wakeHolders on copies), the siege casters'
 // stances (settleArtilleryStances on copies), and the conditions' countdown (the phase start's
 // processConditionRecovery on copies): a Root or Silence on its last turn is gone before the
-// foe decides, one with turns left still holds it. Its random recovery is never rolled. A foe
+// foe decides, one with turns left still holds it. A Waller's wall on its last turn is down by
+// then too (GridView.nextEnemyPhaseGrid). Its random recovery is never rolled. A foe
 // asleep for certain through the phase start (no recovery roll can wake it) stays asleep; one
 // that may wake is read awake.
 //
@@ -34,6 +35,7 @@ import { selectBallistaTarget } from './BallistaEngine.js';
 import { gridDistance, hasPerBattleUsesLeft, isInRange } from './Combat.js';
 import { planEnemyCanto } from './EnemyCanto.js';
 import { isEntity, isLargeUnit } from './EntitySystem.js';
+import { nextEnemyPhaseGrid, overlayGrid } from './GridView.js';
 import { wakeHolders } from './HoldActivation.js';
 import { settleArtilleryStances } from './SiegeArtillery.js';
 import { isThreatSourceVisible, positionsWithMoverAt } from './ThreatForecast.js';
@@ -63,23 +65,6 @@ function copyUnit(unit) {
     _conditions: unit._conditions ? unit._conditions.map((c) => ({ ...c })) : unit._conditions,
     guardPost: unit.guardPost ? { ...unit.guardPost } : unit.guardPost,
   };
-}
-
-/**
- * A view of `grid` whose terrain edits stay on the view: its own copy of the layout and of the
- * temporary-terrain list, and a setTerrainAt that only writes the copy (no redraw, no listener,
- * no revision). Grid's own clearTemporaryTerrainAt then runs on it unchanged.
- */
-function overlayGrid(grid) {
-  const overlay = Object.create(grid);
-  overlay.mapLayout = grid.mapLayout.map((row) => [...row]);
-  overlay.temporaryTerrains = [...(grid.temporaryTerrains || [])];
-  overlay.setTerrainAt = (col, row, index) => {
-    if (!overlay.mapLayout[row] || !overlay.terrainData[index]) return false;
-    overlay.mapLayout[row][col] = index;
-    return true;
-  };
-  return overlay;
 }
 
 /** The tile an enemy ends on after `decision` (an attack names it; a walk may slide on ice). */
@@ -123,6 +108,8 @@ export function predictEnemyIntents({
   // The coming phase's inputs, never the ones left from the phase the AI last played.
   const view = ai.phaseView({ turnNumber: turn, aggressiveMode, bossEnraged });
 
+  view.grid = nextEnemyPhaseGrid(ai.grid);
+
   // The real unit behind each copy, so an answer names the battle's own units.
   const realOf = new Map();
   const moverCopy = mover ? { ...mover, col, row } : null;
@@ -143,7 +130,12 @@ export function predictEnemyIntents({
   // The phase start's order: siege stances, then the conditions' countdown, then the AI.
   settleArtilleryStances({ enemyUnits: all, turn: Number.isInteger(turn) ? turn : null });
   processConditionRecovery(all, NO_RECOVERY_ROLL);
-  const wakeCtx = { ...ctx, enemyUnits: all, positions: () => moved };
+  const wakeCtx = {
+    ...ctx,
+    grid: nextEnemyPhaseGrid(ctx.grid),
+    enemyUnits: all,
+    positions: () => moved,
+  };
   wakeHolders({
     enemyUnits: all,
     playerUnits: players,

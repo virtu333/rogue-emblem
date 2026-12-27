@@ -32,8 +32,10 @@ const ANSWERED = baseData.descent.rite.bands.find((b) => b.id === 'answered').mi
 
 describe('the Entity, killed and its throne seized, ends the run', () => {
   it('Nightfall, an Answered Rite: real strikes, real splash, a real seize', async () => {
-    installSeed(61);
-    const rm = descentRun('hard', { runSeed: 61 });
+    // The Entity strikes once here before it falls, so whether its splash finds a neighbour is one
+    // roll: this seed's does (about half do), whichever of the three it strikes.
+    installSeed(69);
+    const rm = descentRun('hard', { runSeed: 69 });
     winNode(rm, 'stair');
     winNode(rm, 'column');
     winNode(rm, 'vigil');

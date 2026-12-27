@@ -746,22 +746,29 @@ describe('BossRecruitSystem', () => {
   });
 
   describe('meta bonuses on recruits', () => {
-    it('applies recruit stat bonuses to regular candidates', () => {
-      const meta = { statBonuses: { STR: 2, SPD: 1 }, growthBonuses: {} };
-      mathRandomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.99);
-      const withMeta = generateBossRecruitCandidates(0, makeBaseRoster(), gameData, meta);
-      // Reset for second call
-      mathRandomSpy.mockRestore();
-      mathRandomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.99);
-      const without = generateBossRecruitCandidates(0, makeBaseRoster(), gameData, null);
-
-      // Find matching class between both sets
-      const className = withMeta[0].className;
-      const matchWith = withMeta.find((c) => c.className === className);
-      const matchWithout = without.find((c) => c.className === className);
-      if (matchWith && matchWithout) {
-        expect(matchWith.unit.stats.STR).toBeGreaterThanOrEqual(matchWithout.unit.stats.STR);
-      }
+    it.each([
+      [0, 'a base class'],
+      [1, 'a promoted class'],
+    ])('after act %i (%s), each candidate joins with the bonuses on top', (actIndex) => {
+      const draft = (meta) => {
+        mathRandomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.99);
+        const candidates = generateBossRecruitCandidates(
+          actIndex,
+          makeBaseRoster(),
+          gameData,
+          meta,
+        );
+        mathRandomSpy.mockRestore();
+        return candidates.filter((c) => !c.isLord);
+      };
+      const without = draft(null);
+      const withMeta = draft({ statBonuses: { STR: 2, SPD: 1 }, growthBonuses: {} });
+      expect(without.length).toBeGreaterThan(0);
+      expect(withMeta.map((c) => c.className)).toEqual(without.map((c) => c.className));
+      withMeta.forEach(({ unit }, i) => {
+        const plain = without[i].unit.stats;
+        expect([unit.stats.STR, unit.stats.SPD]).toEqual([plain.STR + 2, plain.SPD + 1]);
+      });
     });
   });
 
