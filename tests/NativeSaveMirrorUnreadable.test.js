@@ -23,6 +23,7 @@ function device() {
     files,
     fail: () => false,
     hang: false,
+    delay: 0,
     unlistable: false,
     failWrite: () => false,
     writes: 0,
@@ -41,6 +42,7 @@ function device() {
           async nativePromise(plugin, method, { path = '', data, encoding } = {}) {
             const name = path.slice(FOLDER.length);
             if (dev.hang) return new Promise(() => {});
+            if (dev.delay) await new Promise((resolve) => setTimeout(resolve, dev.delay));
             if (method === 'readdir' && dev.unlistable) throw new Error('could not be listed');
             if (method === 'readdir') return { files: [...files.keys()].map((n) => ({ name: n })) };
             if (method === 'writeFile') {
@@ -60,7 +62,7 @@ function device() {
       const mirror = await startNativeSaveMirror({
         win,
         timeoutMs: 1500,
-        retryTimeoutMs: 1500,
+        askAfterMs: 1500,
         ...options,
         onUnreadable: async ({ attempt }) => {
           asked.push({ attempt, local: local.getItem(RUN), writes: dev.writes });
@@ -135,16 +137,54 @@ describe('a backup file that cannot be read', () => {
     expect(local.getItem(RUN)).toBe(save(20, 'newer'));
   });
 
-  it('playing on makes a good backup of what the player has, and is not asked about again', async () => {
+  it('playing on in the slot replaces the unread copy, and is not asked about again', async () => {
     const dev = newerCopyUnread();
-    const local = installed({ [RUN]: save(10, 'older') });
-    const app = await dev.launch(local, ['continue']);
-    await app.idle();
+    const app = await dev.launch(installed({ [RUN]: save(10, 'older') }), ['continue']);
+    await app.write(RUN, save(15, 'played on'));
     dev.fail = () => false;
     const evicted = createFakeStorage();
     const next = await dev.launch(evicted);
     expect(next.asked).toEqual([]);
-    expect(evicted.getItem(RUN)).toBe(save(10, 'older'));
+    expect(evicted.getItem(RUN)).toBe(save(15, 'played on'));
+  });
+
+  it.each([
+    ['one file fails', (dev) => (dev.fail = (name) => name === recordFileNames(OTHER_RUN)[1])],
+    ['every read hangs', (dev) => (dev.hang = true)],
+  ])('%s: a slot not played keeps its unread newer save for the next launch', async (_, broke) => {
+    const dev = device();
+    dev.put(OTHER_RUN, 0, 1, save(200, 'slot two older'));
+    dev.put(OTHER_RUN, 1, 2, save(300, 'slot two newest'));
+    const local = installed({ [RUN]: save(10), [OTHER_RUN]: save(200, 'slot two older') });
+    broke(dev);
+    const app = await dev.launch(local, ['continue']);
+    dev.hang = false; // it can write again
+    await app.write(RUN, save(400, 'slot one played'));
+    dev.fail = () => false;
+    const next = await dev.launch(local);
+    expect(next.asked).toEqual([]);
+    expect(local.getItem(OTHER_RUN)).toBe(save(300, 'slot two newest'));
+    expect(local.getItem(RUN)).toBe(save(400, 'slot one played'));
+  });
+
+  it('deleting the unread slot deletes it for good', async () => {
+    const dev = newerCopyUnread();
+    const app = await dev.launch(installed({ [RUN]: save(10, 'older') }), ['continue']);
+    await app.write(RUN, null);
+    dev.fail = () => false;
+    const evicted = createFakeStorage();
+    await dev.launch(evicted);
+    expect(evicted.getItem(RUN)).toBeNull();
+  });
+
+  it('a phone that is only slow is waited for, not asked about', async () => {
+    const dev = device();
+    dev.put(RUN, 0, 1, save(10));
+    dev.delay = 4000; // past the 2.5 s start-up limit
+    const evicted = createFakeStorage();
+    const app = await dev.launch(evicted, [], { timeoutMs: undefined, askAfterMs: undefined });
+    expect(app.asked).toEqual([]);
+    expect(evicted.getItem(RUN)).toBe(save(10));
   });
 
   it('both copies unread: playing on writes both again, above whatever they held', async () => {
@@ -224,7 +264,7 @@ describe.each([
           return 'continue';
         },
       ],
-      { timeoutMs: 1000 },
+      { askAfterMs: 1000 },
     );
     expect(app.asked).toEqual([{ attempt: 1, local: null, writes: 0 }]);
     return { dev, local, app };

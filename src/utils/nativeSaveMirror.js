@@ -34,8 +34,9 @@
 // A backup file that can't be read is not a missing one: it may hold a newer save, and once
 // the player plays on, the older save's newer stamp wins for good. Reads are tried again,
 // and if a run or meta file (or the folder) still can't be read, nothing is applied and the
-// player is asked (`onUnreadable`): try again, or go on, which starts the backup over from
-// what the device has now. Web builds never construct a mirror (no native
+// player is asked (`onUnreadable`): try again, or go on. Going on leaves an unread file as
+// it is until its own slot is saved or deleted, so a slot not played comes back by itself
+// at the next launch that can read it. Web builds never construct a mirror (no native
 // bridge), so their behavior is unchanged.
 
 export const MIRROR_DIRECTORY = 'LIBRARY';
@@ -364,21 +365,17 @@ export class NativeSaveMirror {
   }
 
   /**
-   * Go on without a backup that could not be read at all: mirror what the device holds now.
-   * No sentinel is written over an empty store, so saves nothing has replaced still come
-   * back at a later launch that can read them.
+   * Go on without a backup that could not be read at all: mirror only what is saved from
+   * here on. No sentinel is written over an empty store, so saves nothing has replaced
+   * still come back at a later launch that can read them.
    */
   startOver() {
     this.unknown = 'all';
     this.unknownSeq = this.now();
-    for (const key of this.localKeys()) {
-      this.noteStamp(key, readSavedAt(this.storage.getItem(key)));
-      this.dirty.add(key);
-    }
+    this.noteLocalStamps();
     this.lastRestore = { startedOver: true };
     this.log('restore', this.lastRestore);
     this.active = true;
-    this.schedule(0);
   }
 
   /** Abandon a read-back that took too long: it must never apply late. */
@@ -481,8 +478,13 @@ export class NativeSaveMirror {
         slot: slots.get(key),
         pending: 0,
       });
-      // An unreadable file beside it may carry a higher number.
-      if (unreadKeys.has(key)) this.records.get(key).seq = Math.max(record.seq, this.now());
+      // The unreadable file beside it may be newer and carry a higher number: whatever is
+      // saved next is written over it, even if it equals this record.
+      if (unreadKeys.has(key))
+        Object.assign(this.records.get(key), {
+          seq: Math.max(record.seq, this.now()),
+          value: UNWRITTEN,
+        });
       this.noteStamp(key, record.removed ? record.deletedSavedAt : record.savedAt);
     }
     for (const [key, value] of local) this.noteStamp(key, readSavedAt(value));
@@ -499,20 +501,15 @@ export class NativeSaveMirror {
       /* quota: the next launch treats storage as evicted and restores again */
     }
     // Reconcile: mirror every local key that differs, tombstone every record
-    // whose key is gone locally (a removal the mirror missed).
+    // whose key is gone locally (a removal the mirror missed). An unread key waits for its
+    // next save: until then its file may still hold the newest one.
     for (const [key, value] of local) {
-      if (unrestored.has(key) || unremoved.has(key)) continue;
+      if (unrestored.has(key) || unremoved.has(key) || unreadKeys.has(key)) continue;
       if (!shouldMirrorKey(key)) continue;
-      const record = this.records.get(key);
-      if (record?.value !== value) this.dirty.add(key);
-      else if (unreadKeys.has(key)) {
-        // Same save, but its other file can't be read: write that one again.
-        record.value = UNWRITTEN;
-        this.dirty.add(key);
-      }
+      if (this.records.get(key)?.value !== value) this.dirty.add(key);
     }
     for (const [key, record] of this.records) {
-      if (unrestored.has(key)) continue;
+      if (unrestored.has(key) || unreadKeys.has(key)) continue;
       if (!local.has(key) && record.value !== null) this.dirty.add(key);
     }
     const removed = plan.remove.filter((key) => !unremoved.has(key));
@@ -581,7 +578,8 @@ export class NativeSaveMirror {
 
   noteClear() {
     if (!this.active) return;
-    for (const key of this.records.keys()) this.dirty.add(key);
+    // An unread key may have no record, only the stamp of the value just cleared.
+    for (const key of [...this.records.keys(), ...this.stamps.keys()]) this.dirty.add(key);
     this.schedule(0);
   }
 
@@ -814,13 +812,14 @@ async function readBack(mirror, { strict, timeoutMs, log }) {
 /**
  * Start the mirror when running natively with the Filesystem plugin. Resolves once saves
  * are read back, or once the player has answered `onUnreadable({ attempt })` with 'retry'
- * or 'continue'; resolves null on the web. Without `onUnreadable` a read-back that fails
- * or times out leaves mirroring off for this session.
+ * or 'continue'; resolves null on the web. A phone that is only slow gets `askAfterMs`
+ * before it is asked about. Without `onUnreadable` a read-back that fails or passes
+ * `timeoutMs` leaves mirroring off for this session.
  */
 export async function startNativeSaveMirror({
   win = globalThis,
   timeoutMs = 2500,
-  retryTimeoutMs = 10000,
+  askAfterMs = 10000,
   onUnreadable = null,
   log = () => {},
 } = {}) {
@@ -838,7 +837,11 @@ export async function startNativeSaveMirror({
     new NativeSaveMirror({ storage, backend: createFilesystemBackend(cap), log });
   const strict = Boolean(onUnreadable);
   let mirror = create();
-  let outcome = await readBack(mirror, { strict, timeoutMs, log });
+  let outcome = await readBack(mirror, {
+    strict,
+    timeoutMs: strict ? askAfterMs : timeoutMs,
+    log,
+  });
   for (let attempt = 1; outcome !== 'restored'; attempt++) {
     if (!onUnreadable) return null;
     const goOn = (await onUnreadable({ attempt })) === 'continue';
@@ -846,7 +849,7 @@ export async function startNativeSaveMirror({
     // Going on still takes every file that can be read.
     outcome = await readBack(mirror, {
       strict: !goOn,
-      timeoutMs: goOn ? timeoutMs : retryTimeoutMs,
+      timeoutMs: goOn ? timeoutMs : askAfterMs,
       log,
     });
     if (goOn && outcome !== 'restored') {

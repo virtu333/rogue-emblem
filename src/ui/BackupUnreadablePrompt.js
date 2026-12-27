@@ -9,7 +9,7 @@ export const BACKUP_UNREADABLE_COPY = Object.freeze({
   title: 'Save backup not read',
   first: 'The game could not read the backup of your saves on this device.',
   again: 'Still not readable. Closing the app and opening it again may help.',
-  risk: 'Try again first. If you play on, your saves may be missing or older, and they replace the backup.',
+  risk: 'Try again first. If you play on, your saves may be missing or older, and playing one replaces its backup.',
   retry: 'Try again',
   proceed: 'Play on without it',
 });
