@@ -364,6 +364,11 @@
       "faction": "blood",
       "variant": true
     },
+    "enemy_general__hood": {
+      "source": "generated",
+      "faction": "blood",
+      "variant": true
+    },
     "enemy_great_knight": {
       "source": "generated",
       "faction": "blood",
@@ -400,6 +405,11 @@
       "variant": true
     },
     "enemy_hero__d": {
+      "source": "generated",
+      "faction": "blood",
+      "variant": true
+    },
+    "enemy_hero__hood": {
       "source": "generated",
       "faction": "blood",
       "variant": true
@@ -539,6 +549,11 @@
       "faction": "blood",
       "variant": true
     },
+    "enemy_paladin__hood": {
+      "source": "generated",
+      "faction": "blood",
+      "variant": true
+    },
     "enemy_pegasus_knight": {
       "source": "generated",
       "faction": "blood",
@@ -584,6 +599,11 @@
       "faction": "blood",
       "variant": true
     },
+    "enemy_sage__hood": {
+      "source": "generated",
+      "faction": "blood",
+      "variant": true
+    },
     "enemy_skeleton": {
       "source": "legacy",
       "faction": "unlight",
@@ -609,6 +629,11 @@
       "faction": "blood",
       "variant": true
     },
+    "enemy_sniper__hood": {
+      "source": "generated",
+      "faction": "blood",
+      "variant": true
+    },
     "enemy_soldier": {
       "source": "generated",
       "faction": "blood",
@@ -629,6 +654,11 @@
       "faction": "blood",
       "variant": true
     },
+    "enemy_soldier__hood": {
+      "source": "generated",
+      "faction": "blood",
+      "variant": true
+    },
     "enemy_swordmaster": {
       "source": "generated",
       "faction": "blood",
@@ -645,6 +675,11 @@
       "variant": true
     },
     "enemy_swordmaster__d": {
+      "source": "generated",
+      "faction": "blood",
+      "variant": true
+    },
+    "enemy_swordmaster__hood": {
       "source": "generated",
       "faction": "blood",
       "variant": true
@@ -725,6 +760,11 @@
       "variant": true
     },
     "enemy_warrior__d": {
+      "source": "generated",
+      "faction": "blood",
+      "variant": true
+    },
+    "enemy_warrior__hood": {
       "source": "generated",
       "faction": "blood",
       "variant": true

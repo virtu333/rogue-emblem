@@ -27,6 +27,10 @@ export const FAMILIES = {
   // violet-black cloth (the Necromancer's robe): a rect override's `where`, so the crimson
   // lining stays the faction area while the robe keeps its own colour
   violet: ({ L, C, h }) => C >= 4 && inHue(h, 270, 340) && L <= 62,
+  // the hooded soldiers' violet-grey plate, and the wine-plum of their hoods (its crimson sash
+  // left out): also only a rect override's `where` (roster.mjs HOODED_SOLDIERS)
+  lilac: ({ L, C, h }) => C >= 3 && inHue(h, 255, 332) && L >= 17,
+  plum: ({ L, C, h }) => C >= 3 && !(C >= 40 && inHue(h, 8, 48)) && inHue(h, 300, 40) && L <= 60,
   gold: ({ L, C, h }) =>
     L >= 42 && ((C >= 34 && inHue(h, 72, 102)) || (C >= 48 && inHue(h, 62, 102))),
   brownHair: ({ L, C, h }) => C >= 9 && inHue(h, 30, 80) && L >= 16 && L <= 70,

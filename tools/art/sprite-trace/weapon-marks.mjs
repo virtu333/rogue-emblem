@@ -345,6 +345,22 @@ export const WEAPON_MARKS = {
   }),
   falcon_knight_e: line([66, 51], [99, 69], 2, { from: [65, 50] }),
   dark_knight_e: line([83, 61], [97, 69], 2),
+  // --- the Lieutenant's hooded soldiers
+  hood_soldier: line([48, 52], [46, 14], 1.9, { from: [47, 87], box: [[42, 13, 50, 31]] }),
+  hood_general: line([40, 53], [39, 22], 1.8, { from: [41, 84], box: [[35, 21, 43, 46]] }),
+  hood_paladin: line([46, 37], [46, 8], 1.1, {
+    from: [46, 69],
+    box: [[43, 7, 49, 20]],
+    wood: [[45, 7, 47, 70]],
+    // the sash's far end, which only the lance joins to the rest
+    gone: [[36, 40, 44, 47]],
+  }),
+  hood_warrior: line([75, 55], [90, 42], 3.2, {
+    from: [73, 57],
+    to: [84, 46],
+    box: [[79, 38, 98, 60]],
+  }),
+  hood_hero: line([42, 55], [24, 79], 4, { from: [39, 58] }),
   // --- bosses
   boss_blade_lord_g: {
     grip: [53, 60],

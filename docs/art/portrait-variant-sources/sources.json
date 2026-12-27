@@ -8948,5 +8948,93 @@
     },
     "background": 0.284,
     "pockets": 0
+  },
+  "enemy_sniper__hood": {
+    "raw": "References/hooded-soldiers/sniper-2.jpg",
+    "side": "enemy",
+    "className": "Sniper",
+    "mode": "hooded",
+    "native": 200,
+    "framing": {
+      "eye": 0.35,
+      "cx": 0.65
+    }
+  },
+  "enemy_sage__hood": {
+    "raw": "References/hooded-soldiers/sage-4.jpg",
+    "side": "enemy",
+    "className": "Sage",
+    "mode": "hooded",
+    "native": 200,
+    "framing": {
+      "eye": 0.3,
+      "cx": 0.575
+    }
+  },
+  "enemy_warrior__hood": {
+    "raw": "References/hooded-soldiers/warrior-4.jpg",
+    "side": "enemy",
+    "className": "Warrior",
+    "mode": "hooded",
+    "native": 199,
+    "framing": {
+      "eye": 0.36,
+      "cx": 0.595
+    }
+  },
+  "enemy_hero__hood": {
+    "raw": "References/hooded-soldiers/hero-4.jpg",
+    "side": "enemy",
+    "className": "Hero",
+    "mode": "hooded",
+    "native": 180,
+    "framing": {
+      "eye": 0.345,
+      "cx": 0.67
+    }
+  },
+  "enemy_paladin__hood": {
+    "raw": "References/hooded-soldiers/paladin-4.jpg",
+    "side": "enemy",
+    "className": "Paladin",
+    "mode": "hooded",
+    "native": 200,
+    "framing": {
+      "eye": 0.385,
+      "cx": 0.6
+    }
+  },
+  "enemy_soldier__hood": {
+    "raw": "References/hooded-soldiers/soldier-2.jpg",
+    "side": "enemy",
+    "className": "Soldier",
+    "mode": "hooded",
+    "native": 200,
+    "framing": {
+      "eye": 0.36,
+      "cx": 0.555
+    }
+  },
+  "enemy_swordmaster__hood": {
+    "raw": "References/hooded-soldiers/swordmaster-2.jpg",
+    "side": "enemy",
+    "className": "Swordmaster",
+    "mode": "hooded",
+    "native": 200,
+    "framing": {
+      "eye": 0.305,
+      "cx": 0.565
+    }
+  },
+  "enemy_general__hood": {
+    "raw": "References/hooded-soldiers/general-4.jpg",
+    "side": "enemy",
+    "className": "General",
+    "mode": "hooded",
+    "native": 200,
+    "framing": {
+      "eye": 0.305,
+      "cx": 0.57
+    }
   }
 }
