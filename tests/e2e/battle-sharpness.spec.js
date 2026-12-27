@@ -61,18 +61,30 @@ async function difference(page, a, b) {
   );
 }
 
-async function sameAtEveryDensity(page) {
+/** Draw the lanterns and the Danger area into their textures again, as a move does. */
+const stampAgain = (page) =>
+  page.evaluate(() => {
+    const battle = window.__emblemRogueGame.scene.getScene('Battle');
+    battle._atmosphere.light.invalidate();
+    battle.refreshVisibleDangerZone();
+    return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  });
+
+async function sameAtEveryDensity(page, { limit = 16, redraw = async () => {} } = {}) {
   const canvas = page.locator('#game-container canvas');
   const plain = await canvasSize(page);
   expect(plain.drawn).toEqual(plain.layout);
+  // The turn's band is a page element over the canvas: it must be in neither picture.
+  await expect(page.locator('.ce-phase')).toHaveCount(0);
   const before = await canvas.screenshot();
   await pin(page, SHARP);
+  await redraw(page);
   const sharp = await canvasSize(page);
   expect(sharp.layout).toEqual(plain.layout);
   expect(sharp.drawn).toEqual(plain.layout.map((side) => Math.round(side * SHARP)));
   expect(sharp.graded).toEqual(sharp.drawn);
   const after = await canvas.screenshot();
-  expect(await difference(page, before, after)).toBeLessThan(16);
+  expect(await difference(page, before, after)).toBeLessThan(limit);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -128,6 +140,24 @@ test.describe('on a desktop', () => {
       game.scene.getScene('Battle').scene.start('Title', { gameData: null });
     });
     await expect.poll(() => page.evaluate(() => window.__emblemRogueGame.canvas.width)).toBe(640);
+    expect(errors).toEqual([]);
+  });
+
+  // Anything drawn into a texture first (lanterns, cloud shadows, the Danger area) once left
+  // the map black, or its light and its warning on the wrong tiles.
+  test('a night battle keeps its map, its light and its Danger area', async ({ page }) => {
+    test.slow(); // boot and two pictures, with the lighting on
+    const errors = pageErrors(page);
+    await openDevBattle(page, { slot: null, query: '&renderScale=1&timeOfDay=night' });
+    const shown = await page.evaluate(() => {
+      const battle = window.__emblemRogueGame.scene.getScene('Battle');
+      battle.togglePersistentDanger();
+      return { night: Boolean(battle._atmosphere.light?.dark), danger: battle.dangerZone.visible };
+    });
+    expect(shown).toEqual({ night: true, danger: true });
+    await stampAgain(page);
+    // The Danger area's fine hatching shifts a little under SHARP; a wrong tile is far more.
+    await sameAtEveryDensity(page, { limit: 32, redraw: stampAgain });
     expect(errors).toEqual([]);
   });
 });
