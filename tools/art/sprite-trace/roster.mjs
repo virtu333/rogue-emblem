@@ -820,6 +820,50 @@ for (const [lord, base, promoted] of LORDS)
       LORD_OUTFIT_SPRITES.push({ key: `lord_${id}`, source: id });
     }
 
+// --- the Lieutenant's hooded soldiers (docs/specs/hooded-soldiers.md) -------------------------
+// `enemy_<class>__hood` (and `-corrupt`): the opening film's soldiers, eight classes. Drawn violet
+// on violet so plate, hood and horse part cleanly; the plate then takes the empire's iron (a
+// violet plate reads as a corrupted unit) and the hood keeps its own plum (lib/hood.mjs).
+const HOOD_PLATE = {
+  slot: 'armor',
+  box: [0, 0, 1, 1],
+  from: ['main', 'sub', 'leather', 'accent', 'skin'],
+  where: 'lilac',
+};
+const HOOD_CLOTH = {
+  slot: 'sub',
+  box: [0, 0, 1, 1],
+  from: ['main', 'skin', 'leather', 'accent'],
+  where: 'plum',
+};
+const HOOD_HORSE = [
+  { slot: 'mount', box: [0, 0.5, 1, 1], from: ['leather', 'sub', 'skin', 'hair'] },
+  { slot: 'mount', box: [0.7, 0.25, 1, 0.55], from: ['leather', 'sub', 'skin', 'hair'] },
+  { slot: 'mount', box: [0, 0.6, 1, 1], from: ['main', 'sub', 'leather', 'skin'], where: 'dark' },
+];
+export const HOODED_SOLDIERS = [
+  ['soldier', 'infantry'],
+  ['swordmaster', 'infantry'],
+  ['hero', 'infantry'],
+  ['general', 'heavy'],
+  ['paladin', 'mounted'],
+  ['warrior', 'infantry'],
+  ['sniper', 'infantry'],
+  ['sage', 'mage'],
+];
+for (const [cls, kind] of HOODED_SOLDIERS)
+  ROSTER.sources[`hood_${cls}`] = {
+    src: `docs/art/sprite-candidates-2026-12-27/sources/hood_${cls}.png`,
+    kind,
+    main: 'red',
+    hair: null,
+    armor: true,
+    eyes: false,
+    rects: [HOOD_PLATE, ...(kind === 'mounted' ? HOOD_HORSE : []), HOOD_CLOTH],
+    hooded: true,
+    poseFrom: `${cls}_e`,
+  };
+
 /** Named bosses (enemies.json bosses): runtime key boss_<name> -> source. */
 export const BOSSES = {
   boss_iron_captain: 'boss_iron_captain_g',
@@ -949,6 +993,17 @@ export function bakeEntries() {
       key: `enemy_${cls}-corrupt`,
       source: `${cls}_e`,
       faction: 'corrupted',
+      corrupt: true,
+    });
+  }
+  for (const [cls] of HOODED_SOLDIERS) {
+    const source = `hood_${cls}`;
+    out.push({ key: `enemy_${cls}__hood`, source, faction: 'enemy', keepMain: true });
+    out.push({
+      key: `enemy_${cls}__hood-corrupt`,
+      source,
+      faction: 'corrupted',
+      keepMain: true,
       corrupt: true,
     });
   }

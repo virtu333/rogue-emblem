@@ -19,7 +19,7 @@ import bakedManifest from './TracedSpriteManifest.json';
 import { battlefieldTracedSpritesEnabled, TRACED_PREFIX } from './battlefieldArtFlags.js';
 import { followSpriteSampling, sampleSprite } from './spriteSampling.js';
 import { isPoseFrame, loadUnitPoses, releaseUnitPoses, warmUnitPoses } from './unitPoses.js';
-import { displayedPerson, portraitPeopleForClass } from '../engine/PortraitVariants.js';
+import { displayedPerson, portraitPeopleForClass, wearsHood } from '../engine/PortraitVariants.js';
 import { wornOutfitFor } from './lordOutfitArt.js';
 
 /**
@@ -108,7 +108,7 @@ export const isDerivedNpcKey = (key, sprites = manifest.sprites) =>
 
 /**
  * Pure: which baked sprite a unit uses, or null. Named bosses use their own art; enemies
- * with affixes read as corrupted; lords use their own sprite per tier; every other
+ * with affixes read as corrupted, hooded ones wear their hood; lords use their own sprite per tier; every other
  * player-side unit (recruits, NPCs) wears the sprite of the person its portrait shows,
  * NPCs in verdigris. Every step falls back to the closest traced sprite the manifest has
  * before giving up.
@@ -126,7 +126,13 @@ export function tracedKeyFor(
       const boss = `boss_${classKey(unit.name)}`;
       if (has(boss)) return boss;
     }
-    if (unit.affixes?.length && has(`enemy_${cls}-corrupt`)) return `enemy_${cls}-corrupt`;
+    // A hooded soldier's sprite is its face's (corrupted ones keep the violet).
+    const hood = wearsHood(unit) && unit.portraitVariant;
+    if (unit.affixes?.length) {
+      if (hood && has(`${hood}-corrupt`)) return `${hood}-corrupt`;
+      if (has(`enemy_${cls}-corrupt`)) return `enemy_${cls}-corrupt`;
+    }
+    if (hood && has(hood)) return hood;
     return has(`enemy_${cls}`) ? `enemy_${cls}` : null;
   }
   if (unit.faction === 'npc') {

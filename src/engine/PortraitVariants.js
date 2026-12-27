@@ -128,8 +128,38 @@ function enemyFacesFor(className) {
   return women.length ? women : faces;
 }
 
+/**
+ * The Lieutenant's hooded soldiers (docs/specs/hooded-soldiers.md): the classes drawn with
+ * a hood and red eyes. A look only. Which unit wears it is art/hoodedSoldiers.js's choice;
+ * it is stored as the unit's face and its map sprite follows (TracedSprites.tracedKeyFor).
+ */
+export const HOODED_CLASSES = Object.freeze([
+  'Soldier',
+  'Swordmaster',
+  'Hero',
+  'General',
+  'Paladin',
+  'Warrior',
+  'Sniper',
+  'Sage',
+]);
+
+/** A class's hooded face id (its map sprite's key too), or null when it has none. */
+export function hoodedFaceFor(className) {
+  return HOODED_CLASSES.includes(className) ? `enemy_${className.toLowerCase()}__hood` : null;
+}
+
+/** Whether an enemy wears its class's hooded face (never a boss or a named captain). */
+export function wearsHood(unit) {
+  if (unit?.faction !== 'enemy' || wearsOwnPortrait(unit)) return false;
+  const face = hoodedFaceFor(unit.className);
+  return Boolean(face) && unit.portraitVariant === face;
+}
+
 function isEnemyFace(unit, value) {
-  return typeof value === 'string' && enemyFacesFor(unit?.className).includes(value);
+  if (typeof value !== 'string') return false;
+  // a hooded face is worn when given and never drawn from the class's own pool
+  return enemyFacesFor(unit?.className).includes(value) || value === hoodedFaceFor(unit?.className);
 }
 
 const peopleOf = (units, except) =>
@@ -142,17 +172,18 @@ const peopleOf = (units, except) =>
  * Give a unit its face once (idempotent: an existing valid choice is kept).
  * Player-side units get a person; enemies get an enemy face from `spawnKey`.
  * @param {object} unit
- * @param {{roster?:object[], fallen?:object[], others?:object[], seed?:number, spawnKey?:string}} context
- *   roster/others: units whose people are taken; fallen: people to avoid if possible
+ * @param {{roster?:object[], fallen?:object[], others?:object[], seed?:number, spawnKey?:string, hooded?:boolean}} context
+ *   roster/others: units whose people are taken; fallen: people to avoid if possible;
+ *   hooded: an enemy of a hooded class wears that face
  * @returns {string|null} the stored value
  */
 export function assignPortraitVariant(unit, context = {}) {
   if (!unit || wearsOwnPortrait(unit)) return null;
-  const { roster = [], fallen = [], others = [], seed, spawnKey } = context;
+  const { roster = [], fallen = [], others = [], seed, spawnKey, hooded = false } = context;
   if (unit.faction === 'enemy') {
     if (isEnemyFace(unit, unit.portraitVariant)) return unit.portraitVariant;
     const key = spawnKey ?? `${unit.name}|${unit.level ?? ''}`;
-    const face = chooseEnemyFace(unit.className, key);
+    const face = (hooded && hoodedFaceFor(unit.className)) || chooseEnemyFace(unit.className, key);
     if (face) unit.portraitVariant = face;
     return face;
   }
