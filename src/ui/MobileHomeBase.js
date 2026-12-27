@@ -337,9 +337,9 @@ export class MobileHomeBase {
       for (const id of assigned) {
         const skill = skills.find((s) => s.id === id);
         const remove = this.button(`Remove ${skill?.name || id}`, () => {
-          this.meta.unassignSkill(name, id);
-          this.message = 'Skill removed.';
-          this.render(`skill-${id}`);
+          const ok = this.meta.unassignSkill(name, id);
+          this.message = ok ? 'Skill removed.' : 'Unable to remove this skill.';
+          this.render(ok ? `skill-${id}` : `remove-${id}`);
         });
         remove.dataset.focus = `remove-${id}`;
         copy.append(remove);
