@@ -2,9 +2,8 @@
 import { ChurchMenu } from './ChurchMenu.js';
 import { MUSIC, getMusicKey, pickTrack } from '../utils/musicConfig.js';
 import { showMinorHint } from './HintDisplay.js';
-import { trackSceneTimer, clearTrackedSceneTimer } from '../utils/sceneTimers.js';
+import { clearTrackedSceneTimer } from '../utils/sceneTimers.js';
 import { saveServiceRun } from './serviceSave.js';
-import { UI_PALETTE } from '../utils/uiStyles.js';
 import { openSanctum, sanctumLedgerKey } from '../engine/EarnedBlessings.js';
 import { payChurchTithe } from '../engine/ChurchTithe.js';
 
@@ -73,38 +72,18 @@ export class ChurchController {
     }
   }
 
-  _showChurchSuccessMessage(node, functionalMessage, functionalColor, flavorType) {
+  /**
+   * What the priest or the page says over a revival or a promotion, or '' (the Ruins have no
+   * priest). Asked for before the visit is saved, so the save remembers the line was heard.
+   * @param {'revival'|'promotion'} service
+   */
+  flavorLine(service) {
     const scene = this.scene;
-    scene.refreshChurchOverlay(node);
-    scene.showChurchMessage(functionalMessage, functionalColor);
-    try {
-      scene._scheduleChurchFlavor(flavorType);
-    } catch (_) {
-      /* best-effort flavor — don't block functional message */
-    }
-  }
-
-  _scheduleChurchFlavor(flavorType, delayMs = 600) {
-    const scene = this.scene;
-    clearTrackedSceneTimer(scene, scene._churchFlavorTimer);
-    scene._churchFlavorTimer = null;
-    const act = scene.runManager?.currentAct || 'act1';
-    const pool =
-      scene.gameData?.dialogue?.churchFlavor?.[flavorType]?.[act] ||
-      scene.gameData?.dialogue?.churchFlavor?.[flavorType]?.['act3'];
-    if (!Array.isArray(pool) || pool.length === 0) return;
-    const line =
-      scene.runManager?.pickNarrativeLine?.(pool, `church:${flavorType}:${act}`) ||
-      pool[Math.floor(Math.random() * pool.length)];
-    scene._churchFlavorTimer = trackSceneTimer(
-      scene,
-      scene.time?.delayedCall?.(delayMs, () => {
-        scene._churchFlavorTimer = null;
-        if (scene.scene?.isActive && !scene.scene.isActive()) return;
-        if (!Array.isArray(scene.churchOverlay)) return;
-        scene.showChurchMessage(line, UI_PALETTE.muted);
-      }),
-    );
+    if (scene._churchRuinsMode) return '';
+    const run = scene.runManager;
+    const pools = scene.gameData?.dialogue?.churchFlavor?.[service];
+    const act = pools?.[run.currentAct] ? run.currentAct : 'act3';
+    return run.pickNarrativeLine(pools?.[act], `church:${service}:${act}`) || '';
   }
 
   showChurchMessage(text) {
@@ -124,8 +103,6 @@ export class ChurchController {
     scene._churchViewingRoster = false;
     clearTrackedSceneTimer(scene, scene._churchMessageTimer);
     scene._churchMessageTimer = null;
-    clearTrackedSceneTimer(scene, scene._churchFlavorTimer);
-    scene._churchFlavorTimer = null;
     if (scene.churchOverlay) {
       scene.churchOverlay.forEach((o) => o.destroy());
       scene.churchOverlay = null;

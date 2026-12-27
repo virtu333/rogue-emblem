@@ -138,6 +138,7 @@ export class ChurchMenu {
     // never showed gets that note as its status line (§7), never over the services.
     const ruins = this.scene._churchRuinsMode === true;
     this.status = '';
+    this.flavor = ''; // the priest's line under a revival or a promotion
     if (isPrologueRun(this.scene.runManager)) {
       this.status = ruins ? PROLOGUE_SERVICE_LINES.ruins : PROLOGUE_SERVICE_LINES.church;
       if (!ruins) markNoteSeen(this.scene, 'guide_first_church');
@@ -162,9 +163,12 @@ export class ChurchMenu {
     this.render();
     this.surface.focusContent();
   }
-  render(message) {
+  render(message, flavor = '') {
     if (!this.surface || this.surface.destroyed) return;
-    if (message != null) this.status = message;
+    if (message != null) {
+      this.status = message;
+      this.flavor = flavor;
+    }
     const body = this.surface.body,
       run = this.scene.runManager;
     const scroll = body.scrollTop;
@@ -186,6 +190,7 @@ export class ChurchMenu {
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
     body.append(status);
+    if (this.flavor) body.append(el('p', this.flavor, 'svc-flavor'));
     if (ruins && !path) {
       this.renderRuinsChoice(body, run, nodeId);
       this.renderTools(body);
@@ -283,11 +288,11 @@ export class ChurchMenu {
             apply: (u) => {
               const result = ruins ? reviveAtRuins(run, nodeId, u) : reviveAtChurch(run, u, nodeId);
               const line = specialCharacterEntries(this.scene.gameData, u, 'revival')[0]?.line;
-              return this.finish(
-                result.ok && line
-                  ? { ...result, message: `${result.message} ${u.name}: ${line}` }
-                  : result,
-              );
+              if (!result.ok) return result;
+              // Someone with words of their own speaks for themselves; else the priest does.
+              return line
+                ? this.finish({ ...result, message: `${result.message} ${u.name}: ${line}` })
+                : this.finish(result, this.c.flavorLine('revival'));
             },
           }),
         {
@@ -652,10 +657,10 @@ export class ChurchMenu {
   serviceSfx() {
     return this.scene._churchRuinsMode ? 'sfx_heal' : 'sfx_chime';
   }
-  finish(result) {
+  finish(result, flavor = '') {
     if (result.ok) {
       this.scene.registry.get('audio')?.playSFX(this.serviceSfx());
-      this.render(result.message + saveServiceRun(this.scene));
+      this.render(result.message + saveServiceRun(this.scene), flavor);
       this.surface.focusContent();
     }
     return result;
@@ -689,6 +694,7 @@ export class ChurchMenu {
         if (!result.ok) return result;
         this.scene.registry.get('audio')?.playSFX(this.serviceSfx());
         this.scene._churchPromotionsThisVisit = run.getChurchPromotionCount(nodeId);
+        this.flavor = this.c.flavorLine('promotion');
         this.status = result.message + saveServiceRun(this.scene);
         rite = { content, before };
         return result;

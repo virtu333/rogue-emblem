@@ -4,6 +4,7 @@ import { RunDriver, JourneyStorage } from './harness/RunDriver.js';
 import { loadRun } from '../src/engine/RunManager.js';
 import { twistPriceOf } from '../src/engine/EarnedBlessings.js';
 import { addBurden } from '../src/engine/Burdens.js';
+import dialogue from '../data/dialogue.json';
 // The unit sheet is a DOM view; record how the church opens it.
 vi.mock('../src/ui/MobileRosterSheet.js', () => ({
   MobileRosterSheet: class {
@@ -300,4 +301,54 @@ it("Kingmaker's Oath: the church's path chooser is handed the run, so its paths 
   const chooser = d.church.nativeMenu.child;
   expect(chooser.options.churchRun).toBe(d.run);
   expect(chooser.options.note).toMatch(/^Free \(Kingmaker's Oath\)/);
+});
+
+// The lines were written and never shown: nothing called the function that said them.
+const flavorShown = () =>
+  d.church.nativeMenu.surface.body
+    .all()
+    .filter((n) => n.className === 'svc-flavor')
+    .map((n) => n.textContent);
+const churchLines = (service) => dialogue.churchFlavor[service][d.run.currentAct];
+
+it('a church says a line over a revival, under the result, and the save remembers it', () => {
+  d.scene.gameData = { ...d.scene.gameData, dialogue };
+  d.enter('church');
+  expect(flavorShown()).toEqual([]);
+  d.press(/^Journey Fallen · Fighter · Revive/);
+  expect(d.confirm(0).ok).toBe(true);
+  const [line, ...rest] = flavorShown();
+  expect(rest).toEqual([]);
+  expect(churchLines('revival')).toContain(line);
+  expect(bodyText()).toContain('Journey Fallen revived at level');
+  expect(loadRun(d.data, 1).narrativeSeen[`church:revival:${d.run.currentAct}`].seen).toEqual([
+    line,
+  ]);
+  // The next service speaks for itself.
+  d.press(/^Heal all/);
+  expect(flavorShown()).toEqual([]);
+});
+
+it('a church says a line over a promotion', () => {
+  d.scene.gameData = { ...d.scene.gameData, dialogue };
+  d.enter('church');
+  const unit = d.run.roster[0];
+  d.press(new RegExp(`^${unit.name} · ${unit.className} · Lv`));
+  const chooser = d.church.nativeMenu.child;
+  const target = chooser.options.targets[0];
+  expect(chooser.options.apply(target).ok).toBe(true);
+  chooser.options.onClose(null);
+  const lines = flavorShown();
+  expect(lines).toHaveLength(1);
+  expect(churchLines('promotion')).toContain(lines[0]);
+});
+
+it('the Ruins have no priest: a revival there says no church line', () => {
+  d.scene.gameData = { ...d.scene.gameData, dialogue };
+  openRuins();
+  d.press(REST);
+  d.confirm(0);
+  d.press(/^Journey Fallen · Fighter · Revive/);
+  expect(d.confirm(0).ok).toBe(true);
+  expect(flavorShown()).toEqual([]);
 });
