@@ -148,7 +148,9 @@ test('phone: Skip Prologue in the pause menu confirms, then the ending plays and
   expect(meta.totalSupply).toBe(35);
   expect(meta.runsStarted).toBe(0);
   expect(await page.evaluate(() => localStorage.getItem('emblem_rogue_slot_1_run'))).toBeNull();
-  await expect(page.locator('.mh-onboarding')).toContainText('This is what stays between runs.');
+  await expect(page.locator('.mh-onboarding')).toHaveText(
+    /^Spend your first Valor and Supply in Upgrades, then Begin Run\./,
+  );
   expect(errors).toEqual([]);
   await context.close();
 });

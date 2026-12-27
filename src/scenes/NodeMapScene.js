@@ -79,7 +79,7 @@ import { CeremonyController } from '../ui/CeremonyController.js';
 import { isPrologueRun } from '../engine/ScriptedBattle.js';
 import { firstRunAfterPrologue, prologueJoinedKeys } from '../engine/Prologue.js';
 import { finishPrologue, offerSkipRetry } from '../ui/PrologueEnding.js';
-import { PROLOGUE_FIRST_RUN_ROUTE_NOTE, PROLOGUE_FORK_NOTE } from '../data/prologueContent.js';
+import { PROLOGUE_FORK_NOTE } from '../data/prologueContent.js';
 import { arriveAtPrologueNode } from '../ui/PrologueArrival.js';
 import { unarmedDeparture } from '../engine/PrologueDeparture.js';
 import { confirmPrologueDeparture } from '../ui/PrologueDepartureWarning.js';
@@ -600,15 +600,16 @@ export class NodeMapScene extends Phaser.Scene {
       void showMinorHint(this, PROLOGUE_FORK_NOTE);
       return;
     }
-    if (pending.showFirstRun || pending.showIntro) {
-      // After the prologue, Home Base is already known (its grant was spent there).
-      const afterPrologue = this.registry.get('meta')?.getPrologueState?.() === 'complete';
+    // After the prologue the route map and Home Base are known, and its handoff screen has
+    // said what ends a run: the first run's map says nothing.
+    const afterPrologue = this.registry.get('meta')?.getPrologueState?.() === 'complete';
+    const showFirstRun = pending.showFirstRun && !afterPrologue;
+    const showIntro = pending.showIntro && !(pending.showFirstRun && afterPrologue);
+    if (showFirstRun || showIntro) {
       void showMinorHint(
         this,
-        pending.showFirstRun
-          ? afterPrologue
-            ? PROLOGUE_FIRST_RUN_ROUTE_NOTE
-            : 'Your first run begins here. Home Base upgrades, difficulty and blessings unlock after it ends. Tap a node to preview; Travel commits.'
+        showFirstRun
+          ? 'Your first run begins here. Home Base upgrades, difficulty and blessings unlock after it ends. Tap a node to preview; Travel commits.'
           : 'Tap any node to preview it. Travel enters a connected available node. Inspect service nodes to see what this route offers.',
       );
     } else if (pending.prepareFor && canShowRunNote(this, 'guide_prepare')) {

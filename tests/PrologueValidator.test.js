@@ -187,7 +187,19 @@ describe('validatePrologueConfig', () => {
     const beatOf = (chapter, id) => chapter.beats.find((b) => b.id === id);
     const at = (chapter, id) => `beats[${chapter.beats.findIndex((b) => b.id === id)}]`;
     const shipped = (id) => data.prologue.chapters.find((c) => c.id === id);
-    const V = `${P2}.${at(shipped('p2_old_hands'), 'p2_village')}`;
+    // No shipped beat is about the village; one that were would be held to its tile.
+    const V = `${P2}.beats[${shipped('p2_old_hands').beats.length}]`;
+    const villageBeat = (p) => {
+      const beat = {
+        id: 'p2_village',
+        on: 'afterMove',
+        terrain: 'Village',
+        once: true,
+        do: [{ markLesson: { id: 'village', kind: 'shown' } }],
+      };
+      p2(p).beats.push(beat);
+      return beat;
+    };
 
     it('a unit is one of this chapter: an authored unit of another chapter is refused', () => {
       // Sera is an authored prologue unit, but P1 is Edric alone.
@@ -252,7 +264,7 @@ describe('validatePrologueConfig', () => {
       // The review's bug: tile (2,2) is Plain; the village is (3,4).
       expect(
         errorsAfter((p) => {
-          const beat = beatOf(p2(p), 'p2_village');
+          const beat = villageBeat(p);
           delete beat.terrain;
           beat.tile = { col: 2, row: 2 };
         }),
@@ -260,26 +272,30 @@ describe('validatePrologueConfig', () => {
       // The village tile itself is fine.
       expect(
         errorsAfter((p) => {
-          const beat = beatOf(p2(p), 'p2_village');
+          const beat = villageBeat(p);
           delete beat.terrain;
           beat.tile = { col: 3, row: 4 };
         }),
       ).toEqual([]);
       // An afterMove beat about the village has to wait for it somewhere.
-      expect(errorsAfter((p) => delete beatOf(p2(p), 'p2_village').terrain)).toEqual([
+      expect(errorsAfter((p) => delete villageBeat(p).terrain)).toEqual([
         `${V} is about Village but waits for no tile or terrain`,
       ]);
       // A painted Village that is not the chapter's villageTile would show the note on
       // ground that can't be visited.
       expect(
         errorsAfter((p) => {
+          villageBeat(p);
           p2(p).map.legend.V = 'Village';
           p2(p).map.rows[5] = 'V . F . . ~ . . . .';
         }),
       ).toEqual([`${V}.terrain "Village" also matches a Village tile that is not the villageTile`]);
-      expect(errorsAfter((p) => (p2(p).villageTile = null))).toContain(
-        `${V} is about a village, but the chapter has no villageTile`,
-      );
+      expect(
+        errorsAfter((p) => {
+          villageBeat(p);
+          p2(p).villageTile = null;
+        }),
+      ).toContain(`${V} is about a village, but the chapter has no villageTile`);
     });
 
     it('a tile and a terrain in one beat name the same ground', () => {
@@ -300,7 +316,7 @@ describe('validatePrologueConfig', () => {
       // (5,0) is the river.
       expect(
         errorsAfter((p) => {
-          const beat = beatOf(p2(p), 'p2_village');
+          const beat = villageBeat(p);
           delete beat.terrain;
           beat.do = [{ tip: 'battle_triangle' }];
           beat.tile = { col: 5, row: 0 };
@@ -333,9 +349,9 @@ describe('validatePrologueConfig', () => {
         `${P1}.beats[1].do[2].highlight.tile (2,2) is Plain, but the beat is about Fort`,
       ]);
       // Copy about two places at once can't point anywhere.
-      expect(errorsAfter((p) => beatOf(p2(p), 'p2_village').do.push({ tip: 'p4_throne' }))).toEqual(
-        [`${V} is about Village and Throne at once`],
-      );
+      expect(errorsAfter((p) => villageBeat(p).do.push({ tip: 'p4_throne' }))).toEqual([
+        `${V} is about Village and Throne at once`,
+      ]);
     });
   });
 
@@ -444,11 +460,11 @@ describe('validatePrologueConfig', () => {
     });
 
     it('grantVision and clearCoach take only true', () => {
-      const rewind = (p) => p3(p).beats.find((b) => b.id === 'p3_rewind');
+      const vision = (p) => p3(p).beats.find((b) => b.id === 'p3_vision');
       expect(
-        errorsAfter((p) => (rewind(p).do.find((a) => 'grantVision' in a).grantVision = 1)),
+        errorsAfter((p) => (vision(p).do.find((a) => 'grantVision' in a).grantVision = 1)),
       ).toEqual([
-        `${P3}.beats[${data.prologue.chapters[2].beats.findIndex((b) => b.id === 'p3_rewind')}].do[0].grantVision must be true`,
+        `${P3}.beats[${data.prologue.chapters[2].beats.findIndex((b) => b.id === 'p3_vision')}].do[0].grantVision must be true`,
       ]);
     });
   });

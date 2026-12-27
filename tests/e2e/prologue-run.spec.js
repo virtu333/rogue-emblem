@@ -533,7 +533,9 @@ test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the
   expect(meta.totalSupply).toBe(35);
   expect(meta.runsStarted).toBe(0);
   expect(await slotRun(page)).toBeNull();
-  await expect(page.locator('.mh-onboarding')).toContainText('This is what stays between runs.');
+  await expect(page.locator('.mh-onboarding')).toHaveText(
+    /^Spend your first Valor and Supply in Upgrades, then Begin Run\./,
+  );
   // The grant is spendable currency: Upgrades shows both balances.
   await page.getByRole('button', { name: 'Upgrades', exact: true }).click();
   await expect(page.locator('.mu-currency', { hasText: 'Valor 50' })).toBeVisible();

@@ -8,6 +8,39 @@
 // left to end, foes that will not come. Null means nothing to say: the strip hides.
 
 /**
+ * Which edge of the map the strip docks on: away from what it points at (an anchor in the
+ * upper half sends it down; no anchor, up), then off the units. It leaves its edge only
+ * when it covers someone there and nobody on the other, and stays where it is otherwise,
+ * so it never swings back and forth as units pass.
+ * @param {object} d  CSS px throughout
+ * @param {{ top: number, height: number }} d.map      the map area
+ * @param {{ left: number, width: number, height: number }} d.strip
+ * @param {number} d.inset                             the strip's gap to the edge
+ * @param {null|{ x: number, y: number }} d.anchor     center of the tile it points at
+ * @param {Array<{ x: number, y: number }>} d.units    centers of the units on show
+ * @param {number} d.tile                              a tile's side
+ * @param {boolean|null} [d.current]                   the edge it is on for this message
+ *   (true: the bottom), or null for a new one
+ * @returns {boolean} true for the bottom edge
+ */
+export function coachDocksBottom({ map, strip, inset, anchor, units, tile, current = null }) {
+  const away = Boolean(anchor && anchor.y < map.top + map.height * 0.5);
+  const side = current ?? away;
+  const half = tile / 2;
+  const covers = (bottom) => {
+    const top = bottom ? map.top + map.height - inset - strip.height : map.top + inset;
+    return [...units, ...(anchor ? [anchor] : [])].some(
+      (p) =>
+        p.x + half > strip.left &&
+        p.x - half < strip.left + strip.width &&
+        p.y + half > top &&
+        p.y - half < top + strip.height,
+    );
+  };
+  return covers(side) && !covers(!side) ? !side : side;
+}
+
+/**
  * @param {object} s  plain snapshot built by PrologueCoach.snapshot()
  * @param {null|{id:string, goal:string, detail:string, anchor:object|null}} s.scripted
  *   the live beat's goal, if any

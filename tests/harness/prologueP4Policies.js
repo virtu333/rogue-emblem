@@ -225,8 +225,9 @@ function recoverTile(battle, u, tiles) {
  * The naive play (§8): the nearest enemy with the equipped weapon from the cheapest
  * tile, plus what the notes say. Seize once Varro falls (the coach); heal an ally
  * under 60% (P3); the Poultice at 60% (P1); no strike whose counter could kill (P1's
- * forecast); the commander pulls back at half HP (P3); Varro on the throne is struck
- * only from 2 tiles (the boss note), never in melee.
+ * forecast); the commander pulls back at half HP (P3); Sera leaves a tile where she could
+ * fall (P3). Nobody tells it to switch to the weapon that doubles or to strike Varro from 2
+ * tiles, so it does neither.
  */
 export function naive(battle, u, tiles) {
   return naiveCore(battle, u, tiles, {});
@@ -264,12 +265,15 @@ function naiveCore(
     }
   }
   if (P3.drinkIfHurt(battle, u)) return;
-  // P3's fragile note: Sera and Tamsin back out of a tile in reach when one out of
-  // reach would do (the same plan, from the tiles no enemy reaches).
+  // P3's tips: Tamsin backs out of a tile in reach when one out of reach would do, Sera out
+  // of one where she could fall (the intended play: of any in reach, as Tamsin).
   // The intended play keeps the tiles in reach for strikes it can survive there (below).
   const allTiles = tiles;
   if (u.name === 'Sera' || u.name === 'Tamsin') {
-    const out = tiles.filter((t) => reachers(battle, t).length === 0);
+    const wary = danger || u.name === 'Tamsin';
+    const out = tiles.filter((t) =>
+      wary ? reachers(battle, t).length === 0 : exposed(t) < u.currentHP,
+    );
     if (out.length) tiles = out;
   }
   if (u.isCommander && u.currentHP * 2 <= u.stats.HP) {
@@ -298,17 +302,16 @@ function naiveCore(
     .map((x) => x.e);
   for (const target of byDistance) {
     // Weapon choice (P2's lesson, `bestWeapon`): the weapon whose forecast deals the
-    // most against this foe. The naive keeps the equipped one, except as P2's doubling
-    // note says ("Switch weapons on the forecast and watch the ×2"): when it strikes
-    // once and another weapon would strike twice from here, that one.
+    // most against this foe. The naive keeps the equipped one.
     const weapon = bestWeapon
       ? pickWeapon(battle, u, target, weapons, tiles) || equipped
-      : doublingSwitch(battle, u, target, equipped, weapons, tiles);
-    // The boss note: the throne's holder is struck from 2 where you can. A unit whose
-    // weapon reaches 2 strikes from there; one that can't swings in melee.
+      : equipped;
+    // P3's range lesson, applied by the intended play: the throne's holder is struck from
+    // 2 where the weapon reaches; one that can't swings in melee.
     const reaches2 = P3.rangeOf(weapon).max >= 2;
     const fromTiles = P3.strikeTiles(danger ? allTiles : tiles, target, weapon).filter(
       (t) =>
+        !danger ||
         !(target.isBoss && onThrone(battle, target)) ||
         gridDistance(t.col, t.row, target.col, target.row) >= 2 ||
         !reaches2,
@@ -439,16 +442,6 @@ naive.prepare = equipAgainstAxes;
 /** The triangle turns against `weapon` when it strikes `target` (P2's note). */
 function beatenBy(weapon, target) {
   return getWeaponTriangleBonus(weapon, target.weapon).damage < 0;
-}
-
-/** P2's doubling note: the equipped weapon, or one that doubles where it does not. */
-function doublingSwitch(battle, u, target, equipped, weapons, tiles) {
-  const doubles = (w) => {
-    const from = P3.strikeTiles(tiles, target, w)[0];
-    return from ? forecastAt(battle, u, from, w, target).attacker.attackCount >= 2 : null;
-  };
-  if (doubles(equipped) !== false) return equipped;
-  return weapons.find((w) => w !== equipped && doubles(w) === true) || equipped;
 }
 
 /** The weapon with the most expected damage against `target` from a tile in reach. */

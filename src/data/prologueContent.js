@@ -43,7 +43,7 @@ export const PROLOGUE_COACH = Object.freeze({
   }),
   p3_sera_acts: (ctx) => ({
     goal: `${ctx?.npc || 'Sera'} can act right away`,
-    detail: 'Keep her out of enemy reach.',
+    detail: '',
     anchor: { kind: 'unit', name: ctx?.npc || 'Sera' },
   }),
   // P4, The Quarry Gate (§6 P4): prompts fade, so the coach names only the objective.
@@ -74,12 +74,10 @@ export const PROLOGUE_NOTES = Object.freeze({
     const name = ctx?.veteran || 'Gaspar';
     return `${name} barely grows. Let him weaken foes and ${lordOf(ctx)} finish them.`;
   },
-  battle_doubling: () => 'Try the sword: it is lighter than the lance, so it strikes twice.',
   p2_lances_beat_swords: (ctx) =>
     `Lances beat swords: let ${ctx?.veteran || 'Gaspar'} open, then ${lordOf(ctx)} finish.`,
   battle_danger_zone: (ctx) =>
     `${ctx?.touch ? 'Danger' : 'Danger [D]'} shows every tile the enemy can strike next.`,
-  p2_village_visit: () => 'End here to visit the village: gold, and an item for the convoy.',
   // P3, The Seer on the Road (§6 P3).
   p3_heal: (ctx) =>
     `Her Staff heals ${ctx?.ally || 'an ally'} from the next tile. It refills every battle.`,
@@ -90,16 +88,20 @@ export const PROLOGUE_NOTES = Object.freeze({
     const n = Number(ctx?.count) || 0;
     return `${ctx?.unit || 'Sera'} is fragile, and ${n} ${n === 1 ? 'enemy' : 'enemies'} can reach this tile.`;
   },
+  // Only where what reaches the tile could fell her: anywhere else in reach is a fair risk.
+  p3_could_fall: (ctx) => {
+    const n = Number(ctx?.count) || 0;
+    return `${ctx?.unit || 'Sera'} could fall here: ${n} ${n === 1 ? 'enemy' : 'enemies'} can reach this tile.`;
+  },
   p3_aura: (ctx) => `Allies next to ${ctx?.npc || 'Sera'} heal 3 HP each turn.`,
   p3_rewind: (ctx) =>
     `${ctx?.ally || 'An ally'} got hurt. Sera's Vision can rewind to an earlier move, once.`,
   // P4, The Quarry Gate (§6 P4): `slots` counts the commander.
   p4_deploy: (ctx) =>
     `${lordOf(ctx)} always fights. Choose ${Math.max(1, (Number(ctx?.slots) || 3) - 1)} more.\n` +
-    `Swords beat the gate men's axes, and ${ctx?.boss || 'Varro'} can't hit back from 2 tiles.`,
+    "Swords beat the gate men's axes.",
   // A forecast tip (the first forecast against Varro on the throne).
-  p4_throne: (ctx) =>
-    `The throne guards ${ctx?.boss || 'Varro'} and heals him. Strike from 2 tiles.`,
+  p4_throne: (ctx) => `The throne guards ${ctx?.boss || 'Varro'} and heals him.`,
 });
 
 /** The extra button a tip offers (PrologueController.openTip). */
@@ -116,13 +118,12 @@ export const PROLOGUE_NOTE_ACTIONS = Object.freeze({
 export const NOTE_HINT_IDS = Object.freeze({
   battle_triangle: ['battle_triangle'],
   p2_veteran_kills: ['guide_veteran_kills'],
-  battle_doubling: ['battle_doubling'],
   battle_danger_zone: ['battle_danger_zone'],
-  p2_village_visit: ['battle_village'],
   p3_heal: ['guide_healer_heals'],
   p3_plan_cancel: ['guide_no_attack'],
   p3_range: ['battle_no_counter'],
   p3_fragile: ['guide_fragile_in_reach'],
+  p3_could_fall: ['guide_fragile_in_reach'],
   p4_deploy: ['battle_deploy'],
 });
 
@@ -360,13 +361,10 @@ export const PROLOGUE_TITLE_MENU = Object.freeze({
   full: 'All 3 save slots are full. Delete one in Save Slots to play the prologue as a new save.',
 });
 
-/** Home Base, first visit after the prologue: what the grant is for. */
+/** Home Base, first visit after the prologue: its one note. The handoff screen, just read,
+    has said what stays between runs and what ends one. */
 export const PROLOGUE_HOME_BASE_NOTE =
-  'This is what stays between runs. Spend the Valor and Supply from the first thread.';
-
-/** The route-map note of a first run that followed the prologue (Home Base is known). */
-export const PROLOGUE_FIRST_RUN_ROUTE_NOTE =
-  'Your first run begins here, and now it counts: if Edric falls, the run ends.';
+  'Spend your first Valor and Supply in Upgrades, then Begin Run.';
 
 /** Short corrections while a guided step is live (coach nudges). */
 export const PROLOGUE_NUDGES = Object.freeze({
