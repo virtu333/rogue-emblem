@@ -341,6 +341,96 @@ export const BIOMES = {
     flowers: null,
     tufts: false,
   },
+  // The red forest of the opening film: crimson and damson crowns on dark plum trunks, a
+  // quiet rose-mauve floor and fallen leaves lying under the trees and in drifts. The colour
+  // stays in the crowns and the litter: open tiles are muted, so red units and the red attack
+  // range still separate from the ground.
+  autumn: {
+    defaultGround: G.GRASS,
+    ground: {
+      dark: R('heath', 4),
+      base: R('heath', 5),
+      light: R('heath', 6),
+      hi: R('heath', 7),
+      blade: R('heath', 7),
+      shade: R('heath', 1), // a carpet of leaves in canopy shade
+    },
+    rockGround: {
+      dark: R('heath', 4),
+      base: R('heath', 5),
+      light: R('heath', 6),
+      hi: R('heath', 7),
+      blade: R('heath', 7),
+    },
+    dirt: [R('soil', 4), R('soil', 5)],
+    pebble: [R('slate', 6), R('slate', 5)],
+    trees: {
+      canopy: [
+        ['broadleaf', 6],
+        ['birch', 0.9],
+        ['bare', 0.35],
+      ],
+      under: [
+        ['bush', 2.4],
+        ['sapling', 2],
+        ['log', 0.5],
+        ['stump', 0.3],
+      ],
+    },
+    // Kept a step under the red of a foe's cloak, so a foe in the trees stands out from them.
+    leaf: ramp('maple', [0, 1, 2, 2, 3, 3, 4, 5, 6]),
+    leaf2: ramp('damson', [0, 1, 1, 2, 3, 4, 5, 5, 6]),
+    birch: ramp('maple', [1, 2, 3, 3, 4, 5, 6, 7, 7]),
+    bark: ramp('slate', [0, 0, 1, 1, 2, 3, 4, 5, 6]),
+    moss: R('maple', 5),
+    trunk: [R('damson', 0), R('damson', 2)],
+    rock: {
+      ramp: ramp('slate', [1, 2, 3, 4, 5, 6, 7, 8]),
+      outline: R('slate', 0),
+      cap: null,
+    },
+    flowers: null,
+    path: [R('heath', 6), R('heath', 7)],
+    tufts: true,
+    // Violet light from the upper right, deep plum in the far corner (tone.js).
+    tone: Object.freeze({
+      from: 'tr',
+      glow: '#6a4ce0',
+      glowAlpha: 0.16,
+      shade: '#2c0a34',
+      shadeAlpha: 0.42,
+    }),
+    // Fallen leaves (passDecals): dark -> bright, thick under trees, in drifts elsewhere.
+    litter: ramp('maple', [3, 4, 5, 6, 7]),
+    carpet: [R('heath', 3), R('heath', 2)],
+  },
+  // The mirror lake: a drowned hall. Floor cells are still water over dark slabs, holding a
+  // sunrise that is not in the sky (lake.js); pillars and walls are pale ruins that double in it.
+  mirror: {
+    defaultGround: G.FLOOR,
+    lake: true,
+    ground: {
+      dark: R('slate', 2),
+      base: R('slate', 3),
+      light: R('slate', 4),
+      hi: R('slate', 5),
+      blade: R('slate', 5),
+      shade: R('slate', 1),
+    },
+    rockGround: {
+      dark: R('slate', 2),
+      base: R('slate', 3),
+      light: R('slate', 4),
+      hi: R('slate', 5),
+    },
+    trees: { canopy: [['dead', 3]], under: [['stump', 1]] },
+    leaf: ramp('slate', [0, 1, 2, 3, 4, 5, 6, 7, 8]),
+    leaf2: ramp('slate', [0, 1, 2, 3, 4, 5, 6, 7, 8]),
+    trunk: [R('slate', 0), R('slate', 3)],
+    rock: { ramp: ramp('slate', [1, 2, 3, 4, 5, 6, 7, 8]), outline: R('slate', 0), cap: null },
+    flowers: null,
+    tufts: false,
+  },
   void: {
     defaultGround: G.FLOOR,
     ground: {
@@ -385,7 +475,11 @@ export const BIOMES = {
     tufts: false,
   },
 };
-export const BIOME_NAMES = Object.freeze(Object.keys(BIOMES));
+// A place look (art/placeLooks.js) paints one named map; no map's own biome is ever one of these.
+export const PLACE_BIOME_NAMES = Object.freeze(['autumn', 'mirror']);
+export const BIOME_NAMES = Object.freeze(
+  Object.keys(BIOMES).filter((name) => !PLACE_BIOME_NAMES.includes(name)),
+);
 
 // Floor / wall stone per biome (castle stone by default).
 // floor: [kerb, base, alt, lit]; floorMortar: stone -> its mortar.
@@ -414,6 +508,19 @@ export const MASONRY = {
     },
     wallTop: [R('ink', 1), R('ink', 2), R('ink', 3), R('ink', 4), R('unlight', 3), R('ink', 1)],
     wallFace: [R('ink', 0), R('ink', 1), R('ink', 2), R('ink', 2), R('ink', 3)],
+  },
+  mirror: {
+    floor: [R('lake', 1), R('lake', 3), R('lake', 2), R('lake', 4)],
+    floorMortar: { [R('lake', 3)]: R('lake', 2) },
+    wallTop: [
+      R('slate', 1),
+      R('slate', 2),
+      R('slate', 2),
+      R('slate', 3),
+      R('slate', 5),
+      R('slate', 1),
+    ],
+    wallFace: [R('slate', 0), R('slate', 1), R('slate', 3), R('slate', 4), R('slate', 6)],
   },
   tundra: {
     floor: [R('stone', 3), R('stone', 4), R('snow', 3), R('snow', 4)],

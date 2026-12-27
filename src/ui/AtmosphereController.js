@@ -26,6 +26,7 @@ import { CloudShadowLayer } from '../art/CloudShadowLayer.js';
 import { cloudSeed, cloudShadowsFor } from '../art/cloudShadows.js';
 import { SkyWashLayer } from '../art/SkyWashLayer.js';
 import { skyWashFor } from '../art/skyWash.js';
+import { placeLookForScene } from '../art/placeLooks.js';
 import { detectMobileRuntime } from '../utils/runtimeFlags.js';
 import { BATTLEFIELD_LAB_MAPS } from '../utils/battlefieldLabMaps.js';
 import { UI_DEPTHS } from '../utils/uiDepths.js';
@@ -64,6 +65,7 @@ export function atmosphereContextFromScene(scene) {
   return {
     act,
     biome: scene?.battleConfig?.biome || scene?.grid?.biome || null,
+    place: placeLookForScene(scene),
     isBoss: Boolean(scene?.isBoss),
     isSecret: act === 'secretAct',
     isFinalBoss: act === 'finalBoss',

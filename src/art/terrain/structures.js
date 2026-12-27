@@ -23,6 +23,8 @@ function drawMask(s, ox, oy, rows, colorAt) {
 
 function stoneFor(S) {
   if (S.biome === 'void') return (k) => R('ink', [1, 2, 3, 4, 5, 6][Math.max(0, Math.min(5, k))]);
+  if (S.biome === 'mirror')
+    return (k) => R('slate', [1, 2, 4, 5, 7, 8][Math.max(0, Math.min(5, k))]);
   if (S.biome === 'volcano')
     return (k) => [R('ash', 1), R('ash', 2), R('ash', 3), R('ash', 5), R('ash', 6), R('ash', 7)][k];
   return (k) => R('stone', Math.max(0, Math.min(5, k)));

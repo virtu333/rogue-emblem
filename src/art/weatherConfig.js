@@ -28,6 +28,7 @@ export const WEATHER_KINDS = Object.freeze([
   'motes',
   'unlight',
   'fireflies',
+  'leaves',
 ]);
 
 // Pool caps per mode (the owner's performance budget).
@@ -151,6 +152,26 @@ export const WEATHER_SPECS = Object.freeze({
     flicker: true,
     alignToVelocity: false,
   }),
+  // The red forest: maple leaves turning as they drift down. Few and slow: the ground and
+  // the units stay the subject.
+  leaves: Object.freeze({
+    label: 'Falling leaves',
+    count: 30,
+    shape: 'leaf',
+    frames: 6,
+    frameHz: Object.freeze([2.2, 4]),
+    blend: 'normal',
+    colors: Object.freeze([0xd8404e, 0xf0705a, 0xb02a48, 0xc8486e, 0xf6a070]),
+    alpha: Object.freeze([0.85, 1]),
+    scale: Object.freeze([1, 1]),
+    vx: Object.freeze([-30, -12]),
+    vy: Object.freeze([16, 34]),
+    sway: 13,
+    swayHz: Object.freeze([0.14, 0.34]),
+    lifeMs: null,
+    flicker: false,
+    alignToVelocity: false,
+  }),
   // The Deep: a few dark specks rising like ash falling upward. Restrained on purpose.
   unlight: Object.freeze({
     label: 'Unlight',
@@ -176,10 +197,17 @@ export const WEATHER_SPECS = Object.freeze({
  *   isScripted, override (dev `?weather=`) }
  * @returns {string} a WEATHER_KINDS entry
  */
-export function weatherKindFor({ gradeKey, biome, isScripted = false, override = null } = {}) {
+export function weatherKindFor({
+  gradeKey,
+  biome,
+  place = null,
+  isScripted = false,
+  override = null,
+} = {}) {
   if (override && WEATHER_KINDS.includes(override)) return override;
   // A prologue chapter's clarity first, as its grade: no weather.
   if (isScripted) return 'none';
+  if (place) return place.weather || 'none';
   if (gradeKey === 'deep') return 'unlight';
   if (gradeKey === 'throne') return 'motes';
   // Indoors no sky reaches the floor: dust in the hall's light, whatever the act.
@@ -200,6 +228,7 @@ export function resolveWeather(ctx = {}) {
   return weatherKindFor({
     gradeKey: mood.gradeKey,
     biome: mood.biome,
+    place: ctx.place || null,
     isScripted: Boolean(ctx.isScripted),
     override: ctx.weatherOverride || null,
   });
@@ -257,6 +286,8 @@ function blankParticle() {
     life: 0,
     age: 0,
     rotation: 0,
+    frame: 0,
+    frameHz: 0,
     // Read by the renderer each frame:
     drawX: 0,
     drawY: 0,
@@ -307,6 +338,7 @@ function rollTraits(field, p) {
   p.age = 0;
   // Texture runs along +y; turn it to point along the (screen) velocity.
   p.rotation = spec.alignToVelocity ? Math.atan2(-p.vx, p.vy) : 0;
+  p.frameHz = spec.frames ? lerp(spec.frameHz, rng()) : 0;
   p.styleRev++;
 }
 
@@ -397,11 +429,15 @@ export function stepWeather(field, dtMs, view) {
     const sway = p.swayAmp ? (Math.sin(p.phase + t * p.swayHz * TAU) * p.swayAmp) / zoom : 0;
     p.drawX = p.x + sway;
     p.drawY = p.y;
+    if (p.frameHz) p.frame = Math.floor(p.phase * 4 + t * p.frameHz * field.speed) % spec.frames;
     let alpha = p.alpha;
     if (p.life) alpha *= Math.sin(Math.PI * Math.min(1, p.age / p.life));
     if (field.flicker) alpha *= 0.7 + 0.3 * Math.sin(p.phase * 3 + t * p.flickerHz * TAU);
     p.drawAlpha = alpha > 0 ? alpha : 0;
-    p.visible = p.drawAlpha > 0.01;
+    p.visible =
+      p.drawAlpha > 0.01 &&
+      // a leaf is big enough to be seen past the board's edge: keep it on the map
+      !(p.frameHz && (p.drawX < view.x || p.drawX > view.x + view.w || p.drawY < view.y));
   }
   return field;
 }

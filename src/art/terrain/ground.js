@@ -16,6 +16,7 @@ import { G, HARD, MATERIAL_COUNT } from './biomes.js';
 import { ART_CELL as CELL } from './state.js';
 import { ANIM } from './shimmer.js';
 import { cornerShares, fieldAt } from './fields.js';
+import { ARCADE_H, paintArcade, paintLake } from './lake.js';
 
 const BLUR = 8; // box radius in art px: corner rounding + wobble range
 const sat = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -236,6 +237,15 @@ function paintOpenGround(S, x, y, s, wearNear, wood = 0) {
     const k = wood + (S.nz.vn(x, y, 3, S.seed + 14) - 0.5) * 0.18;
     if (k > 0.8) t = s.shade ?? down(s.dark, 1);
     else if (k > 0.62) t = s.dark;
+  }
+  const carpet = S.style.carpet;
+  if (carpet && t !== s.shade) {
+    // The leaf carpet: its ragged edge spreads out from under the trees, and drifts cross the open.
+    const k =
+      Math.max(woodNear(S, x, y) * 0.95, leafDrift(S, x, y) * 0.8) +
+      (S.nz.fbm(x, y, 7, S.seed + 285, 2) - 0.5) * 0.7;
+    if (k > 0.98) t = carpet[1];
+    else if (k > 0.66) t = carpet[0];
   }
   trailOut = 0;
   const wear = wearNear ? wearAt(S, x, y) : 0;
@@ -473,6 +483,8 @@ function floorLayout(S) {
 }
 
 const GRIME = {
+  mirror: [R('slate', 1), R('slate', 2)],
+  autumn: [R('maple', 4), R('heath', 3)],
   castle: [R('foliage', 4), R('rock', 4)],
   grassland: [R('foliage', 4), R('rock', 4)],
   swamp: [R('foliage', 4), R('marsh', 4)],
@@ -535,6 +547,7 @@ function paintFloor(S, x, y, i, wall = 0) {
 }
 
 const FACE_H = 10;
+const lakePx = [0, 0];
 function paintWall(S, x, y) {
   const c = (x / CELL) | 0,
     r = (y / CELL) | 0,
@@ -547,6 +560,9 @@ function paintWall(S, x, y) {
   const eastOpen = c + 1 < S.cols && !isWall(c + 1, r);
   const T = S.masonry.wallTop,
     Fc = S.masonry.wallFace;
+  const faceH = S.style.lake ? ARCADE_H : FACE_H;
+  if (southOpen && S.style.lake && v >= CELL - faceH)
+    return paintArcade(S, x, u, v - (CELL - faceH), c);
   if (southOpen && v >= CELL - FACE_H) {
     const fr = v - (CELL - FACE_H);
     let t;
@@ -568,7 +584,7 @@ function paintWall(S, x, y) {
     if (eastOpen && u === CELL - 1) t = Fc[0];
     return t;
   }
-  return paintRampart(S, x, y, u, v, southOpen ? CELL - FACE_H : CELL, {
+  return paintRampart(S, x, y, u, v, southOpen ? CELL - faceH : CELL, {
     n: northOpen,
     s: southOpen,
     w: westOpen,
@@ -779,6 +795,12 @@ export function passGround(S, x0, y0, x1, y1) {
           break;
         }
         case G.FLOOR:
+          if (style.lake) {
+            paintLake(S, x, y, lakePx);
+            t = lakePx[0];
+            animOut = lakePx[1];
+            break;
+          }
           t = paintFloor(S, x, y, i, field(f, x, v));
           break;
         case G.WALL:
@@ -842,6 +864,28 @@ const DRY_TUFTS = [
   ['b.b', 'hbh', 'd.d'],
   ['.b', 'bh', 'dd'],
 ];
+
+const LEAVES = [['l'], ['ld'], ['l.', 'dl'], ['.l', 'l.'], ['ll', '.d'], ['l', 'd']];
+
+/** 0..1: a wind-blown drift of leaves lying across open ground (long, low and few). */
+function leafDrift(S, x, y) {
+  return sat((S.nz.fbm(x * 0.55, y * 1.5, 38, S.seed + 282, 2) - 0.57) / 0.13);
+}
+
+/** 0..1: how close an art pixel is to forest cells (its own 3x3 cells only, as a smooth field). */
+function woodNear(S, x, y) {
+  const c = (x / CELL) | 0,
+    r = (y / CELL) | 0;
+  let best = 0;
+  for (let j = -1; j <= 1; j++)
+    for (let k = -1; k <= 1; k++) {
+      if (!S.is(c + k, r + j, 'Forest')) continue;
+      const dx = Math.max((c + k) * CELL - x, x - ((c + k + 1) * CELL - 1), 0),
+        dy = Math.max((r + j) * CELL - y, y - ((r + j + 1) * CELL - 1), 0);
+      best = Math.max(best, 1 - Math.sqrt(dx * dx + dy * dy) / 13);
+    }
+  return best;
+}
 
 export function passDecals(S, x0, y0, x1, y1) {
   const { W, H, seed, style, mat } = S;
@@ -929,6 +973,31 @@ export function passDecals(S, x0, y0, x1, y1) {
         (mm) => mm === G.GRASS,
       );
     }
+  // Fallen leaves: a carpet under and beside the trees, thinning into the open, with a few
+  // wind-blown drifts. One to three pixels each, so they read as leaves, not as noise.
+  if (style.litter) {
+    const L = style.litter;
+    for (const p of pts(3, seed + 281, 1)) {
+      const i = p.y * W + p.x;
+      if (!openGround(mat[i]) || S.dAny(i) < 2) continue;
+      const near = woodNear(S, p.x, p.y);
+      const drift = leafDrift(S, p.x, p.y);
+      const patch = sat((S.nz.vn(p.x, p.y, 8, seed + 283) - 0.25) / 0.5);
+      if (p.r > 0.006 + near * near * 0.5 * patch + drift * 0.34 * (0.3 + 0.7 * patch)) continue;
+      const h = hash2(p.gx, p.gy, seed + 284);
+      const tone = h % 10;
+      const k = tone < 2 ? 0 : tone < 5 ? 1 : tone < 8 ? 2 : tone < 9 ? 3 : 4;
+      const body = L[k];
+      const under = L[Math.max(0, k - 2)];
+      stamp(
+        p.x,
+        p.y,
+        LEAVES[(h >>> 5) % LEAVES.length],
+        (ch) => (ch === 'l' ? body : under),
+        (mm) => openGround(mm),
+      );
+    }
+  }
   // Water ripples: short horizontal strokes, one ramp step lighter.
   for (const p of pts(8, seed + 231)) {
     const i = p.y * W + p.x;

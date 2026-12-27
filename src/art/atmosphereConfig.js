@@ -228,6 +228,35 @@ export const ATMOSPHERE_GRADES = Object.freeze({
     grain: 0.04,
     aberration: 0.2,
   },
+  // Named places (placeLooks.js), each with a mood of its own whatever the act.
+  // The red forest: violet shade under a rose light, held back so red units keep their edge.
+  crimson: {
+    label: 'The Red Wood',
+    shadow: '#3a1f66',
+    highlight: '#ffb0a0',
+    split: 0.62,
+    sat: 0.96,
+    contrast: 1.07,
+    exposure: 0.95,
+    key: 0.06,
+    vignette: 0.66,
+    grain: 0.035,
+    aberration: 0,
+  },
+  // The mirror lake: the light comes from the water, so no key from above.
+  mirror: {
+    label: 'The Mirror Lake',
+    shadow: '#231a52',
+    highlight: '#ffd0a0',
+    split: 0.4,
+    sat: 1,
+    contrast: 1.05,
+    exposure: 0.97,
+    key: 0,
+    vignette: 0.6,
+    grain: 0.03,
+    aberration: 0,
+  },
   deep: {
     label: 'The Deep',
     shadow: '#2c1645',
@@ -498,9 +527,10 @@ export function tuneGrade(grade, tune) {
 /**
  * Pick the battle's mood.
  * @param {object} ctx { act, biome, isBoss, isSecret, isFinalBoss, isScripted, hasEntity, override,
- *   eclipsePhase (0 Pale .. 4 Hollow), battleSeed, row, timeOverride (a TIME_OF_DAY) }
+ *   eclipsePhase (0 Pale .. 4 Hollow), battleSeed, row, timeOverride (a TIME_OF_DAY),
+ *   place (a PLACE_LOOKS entry) }
  * @returns {{ gradeKey, label, grade, night:boolean,
- *   lighting:'day'|'night'|'dawn'|'dusk'|'indoor', timeOfDay:'day'|'night'|'dawn'|'dusk',
+ *   lighting:'day'|'night'|'dawn'|'dusk'|'indoor'|'place', timeOfDay:'day'|'night'|'dawn'|'dusk',
  *   lightOptions:object|null, biome }}
  */
 export function resolveAtmosphere(ctx = {}) {
@@ -510,8 +540,11 @@ export function resolveAtmosphere(ctx = {}) {
   let gradeKey;
   let tune = null;
   let timeOfDay = 'day';
+  const place = ctx.place || null;
   if (override) {
     gradeKey = override;
+  } else if (place) {
+    gradeKey = place.grade;
   } else if (ctx.isScripted) {
     // A prologue chapter's clarity first: the plain Act I dusk, never night or corruption.
     gradeKey = 'act1';
@@ -553,7 +586,8 @@ export function resolveAtmosphere(ctx = {}) {
   // Indoors (a castle map) by day: the hall's own torchlight. A castle at night keeps
   // its night preset and gains the hall's sconces.
   const indoor = biome === 'castle' && !ctx.isScripted && gradeKey !== 'deep';
-  const presetKey = nightKey || twilightKey || (indoor ? 'hall' : null);
+  // A named place (placeLooks.js) carries its light in its painted ground.
+  const presetKey = place ? null : nightKey || twilightKey || (indoor ? 'hall' : null);
   let lightOptions = presetKey ? { ...LIGHT_PRESETS[presetKey] } : null;
   if (lightOptions && indoor && presetKey !== 'hall') {
     lightOptions = {
@@ -572,7 +606,16 @@ export function resolveAtmosphere(ctx = {}) {
     label: base.label,
     grade,
     night,
-    lighting: night ? 'night' : twilightKey ? timeOfDay : indoor ? 'indoor' : 'day',
+    place: place?.id || null,
+    lighting: place
+      ? 'place'
+      : night
+        ? 'night'
+        : twilightKey
+          ? timeOfDay
+          : indoor
+            ? 'indoor'
+            : 'day',
     timeOfDay,
     lightPreset: presetKey,
     lightOptions,

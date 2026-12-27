@@ -14,6 +14,7 @@ import { Sprite } from './sprite.js';
 import { forestParts, TREE_OVERHANG } from './trees.js';
 import { mountainParts, MOUNTAIN_OVERHANG } from './mountains.js';
 import { structureSprite, PILLAR_CAP } from './structures.js';
+import { castReflection } from './lake.js';
 
 /**
  * Owner rule, encoded ("mostly fit"): how far (art px) an object's opaque
@@ -164,11 +165,12 @@ export function passObjects(S, x0, y0, x1, y1) {
   const list = [];
   for (let r = r0; r <= r1; r++)
     for (let c = c0; c <= c1; c++) {
-      if (S.groundAt(c, r) === G.WALL) wallShadows(S, c, r, x0, y0, x1, y1);
+      if (S.groundAt(c, r) === G.WALL && !S.style.lake) wallShadows(S, c, r, x0, y0, x1, y1);
       const o = cellObject(S, c, r);
       if (!o) continue;
       for (const p of o.parts) {
-        castShadow(S, p, x0, y0, x1, y1);
+        if (S.style.lake) castReflection(S, p, x0, y0, x1, y1);
+        else castShadow(S, p, x0, y0, x1, y1);
         list.push(p);
       }
     }

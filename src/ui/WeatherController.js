@@ -41,7 +41,17 @@ import { safeBattlePresentation } from './safeBattlePresentation.js';
 import { devRoutesEnabled } from '../utils/devRoutes.js';
 
 const TEXTURE_PREFIX = 'weather_';
-const SHAPE_SIZES = Object.freeze({ streak: [1, 12], dot: [2, 2], soft: [4, 4] });
+// A maple leaf turning in the air: full face, tilting to its edge and back. Two tones, so the
+// tint keeps a lit side.
+const LEAF_FRAMES = [
+  ['..o.o..', '.oooo..', 'ooooooo', '.oooxx.', '..oxx..', '...x...', '...x...'],
+  ['.......', '..oo.o.', '.ooooox', '..oooxx', '..oxx..', '..x....', '.x.....'],
+  ['.......', '.......', '.ooo.o.', 'ooooxxx', '..xxx..', '.x.....', '.......'],
+  ['.......', '.......', '.......', 'oooooxx', '...xx..', '.......', '.......'],
+  ['.......', '.......', '.o.ooo.', 'oooxxxx', '..xxx..', '.....x.', '.......'],
+  ['.......', '.o.oo..', 'oooooo.', 'ooxxx..', '..xxx..', '....x..', '.....x.'],
+];
+const SHAPE_SIZES = Object.freeze({ streak: [1, 12], dot: [2, 2], soft: [4, 4], leaf: [42, 7] });
 
 // Dev routes only (as `?devScene=` is: dev builds and deploy previews).
 function devWeather() {
@@ -68,6 +78,17 @@ function ensureShapeTexture(scene, shape) {
   if (shape === 'streak') {
     // Faint tail at the top, bright head at the bottom (the texture points along +y).
     for (let y = 0; y < size[1]; y++) px(0, y, 1, 1, ((y + 1) / size[1]).toFixed(3));
+  } else if (shape === 'leaf') {
+    LEAF_FRAMES.forEach((rows, f) => {
+      rows.forEach((row, y) => {
+        for (let x = 0; x < row.length; x++) {
+          if (row[x] === '.') continue;
+          ctx.fillStyle = row[x] === 'o' ? '#ffffff' : '#9a8f9c';
+          ctx.fillRect(f * 7 + x, y, 1, 1);
+        }
+      });
+      tex.add?.(f, 0, f * 7, 0, 7, 7);
+    });
   } else if (shape === 'dot') {
     px(0, 0, 2, 2, 1);
   } else {
@@ -224,7 +245,7 @@ export class WeatherController {
     if (!key) return unavailable();
     const blend = field.spec.blend === 'add' ? 'ADD' : 'NORMAL';
     for (let i = 0; i < field.particles.length; i++) {
-      const image = scene.add.image(0, 0, key);
+      const image = field.spec.frames ? scene.add.image(0, 0, key, 0) : scene.add.image(0, 0, key);
       image.setOrigin?.(0.5, 0.5);
       image.setDepth(UI_DEPTHS.WEATHER);
       image.setBlendMode?.(blend);
@@ -258,6 +279,7 @@ export class WeatherController {
         image.setTint(p.color);
         image.setRotation(p.rotation);
       }
+      if (field.spec.frames && image.frame?.name !== p.frame) image.setFrame(p.frame);
       image.setPosition(p.drawX, p.drawY);
       image.setAlpha(p.drawAlpha);
       image.setScale(p.scale / zoom);

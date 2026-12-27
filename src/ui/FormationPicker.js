@@ -2,6 +2,7 @@
 // unit (swapping with whoever was there); the tile can also be emptied. Opened
 // for a placed unit (`subject`), the same list is that unit's menu: swap it with
 // anyone, send it back to wait, or open its details.
+import { terrainAsSeen } from '../art/placeLooks.js';
 import { MenuSurface, element, button } from './MenuSurface.js';
 import { unitPortrait } from './unitPortrait.js';
 import { unitOnTile } from '../engine/FormationPlacement.js';
@@ -22,7 +23,7 @@ export class FormationPicker {
   ) {
     Object.assign(this, { scene, formation, tileIndex, onPick, onClear, onClose });
     const tile = formation.tiles[tileIndex];
-    const terrain = scene.grid?.getTerrainAt?.(tile.col, tile.row);
+    const terrain = terrainAsSeen(scene, scene.grid?.getTerrainAt?.(tile.col, tile.row));
     const held = subject === null ? null : formation.units[subject];
     const title = held ? held.name : 'Who stands here?';
     this.surface = new MenuSurface(scene, title, () => this.close(), { modal: true });

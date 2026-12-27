@@ -1,3 +1,4 @@
+import { terrainAsSeen } from '../art/placeLooks.js';
 import { sceneHealPreview } from './healTargetPreview.js';
 import { visionLabel } from './visionLabel.js';
 import { ContextHelp } from './ContextHelp.js';
@@ -1191,7 +1192,7 @@ export class MobileBattleHUD {
         );
     }
     if (focus) {
-      const terrain = s.grid.getTerrainAt(focus.col, focus.row);
+      const terrain = terrainAsSeen(s, s.grid.getTerrainAt(focus.col, focus.row));
       if (terrain) {
         // The unit the player can see there (canInspectUnit: the fog's one rule, which
         // Seer's Eye opens for every foe).
