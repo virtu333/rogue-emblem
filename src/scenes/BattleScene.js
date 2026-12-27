@@ -9156,7 +9156,8 @@ export class BattleScene extends Phaser.Scene {
         slot,
         { candidate },
       );
-      recordRunDiscoveries(this.registry?.get?.('meta'), this.runManager);
+      if (result.reason !== 'superseded')
+        recordRunDiscoveries(this.registry?.get?.('meta'), this.runManager);
       if (result.ok) {
         this._saveFailureReported = false;
         this._saveRetry?.onDurableWrite({ session });

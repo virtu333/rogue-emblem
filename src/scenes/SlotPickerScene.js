@@ -15,6 +15,7 @@ import {
   MAX_SLOTS,
   getSlotSummary,
   deleteSlot,
+  isSameSlotSave,
   setActiveSlot,
   getMetaKey,
   getSlotRecoveryOwner,
@@ -25,6 +26,7 @@ import {
 import { MetaProgressionManager } from '../engine/MetaProgressionManager.js';
 import { HintManager } from '../engine/HintManager.js';
 import { loadRun, saveRun, clearBattleInProgressInSave } from '../engine/RunManager.js';
+import { SAVE_SUPERSEDED, noteSlotOpened } from '../engine/RunSaveOwnership.js';
 import { isPrologueRun } from '../engine/ScriptedBattle.js';
 import { MUSIC } from '../utils/musicConfig.js';
 import { pushChosenLocalRun, pushMeta, pushRunSave, deleteSlotCloud } from '../cloud/CloudSync.js';
@@ -200,6 +202,12 @@ export class SlotPickerScene extends Phaser.Scene {
       this._showNeedsNewerClient(slot);
       return;
     }
+    // Another tab began a run here since this card was drawn without one.
+    if (currentSummary?.hasActiveRun && !summary?.hasActiveRun && !replaceNewerRun) {
+      this._showSlotChanged(slot);
+      return;
+    }
+    noteSlotOpened(slot); // a run begun from here may replace only this
     // A fresh slot is offered the prologue (or the skip) before anything is staged or
     // the music stops: dismissing the offer leaves the picker exactly as it was, as
     // Title's New Game offer does. The chosen start stages the slot itself.
@@ -250,6 +258,9 @@ export class SlotPickerScene extends Phaser.Scene {
           // before any transition starts.
           this.isTransitioning = false;
           if (this.input) this.input.enabled = true;
+          // Staging an old save can credit it (a price that fell): the card behind the
+          // question must show that, or its Delete would blame another tab.
+          if (!isSameSlotSave(summary, getSlotSummary(slot))) this.drawSlots();
           this._showSuspendedBattleChoice(slot, rm);
           return;
         } else if (rm && rm.status === 'defeat') {
@@ -307,6 +318,19 @@ export class SlotPickerScene extends Phaser.Scene {
       this.isTransitioning = false;
       if (this.input) this.input.enabled = true;
     }
+  }
+
+  /** The card (or a dialog opened from it) no longer shows what the slot holds: draw it anew. */
+  _showSlotChanged(slot) {
+    this.nativeDialog?.destroy();
+    this.drawSlots();
+    if (this.slotMenu) this.slotMenu.root.inert = true;
+    this.nativeDialog = slotDialog(
+      this,
+      `Slot ${slot} has changed`,
+      'This save was changed in another tab. Nothing was deleted or replaced here, and the list now shows the newest version.',
+      [['OK', () => this.requestCancel({ allowExit: false }), true]],
+    );
   }
 
   _hasPrologue() {
@@ -578,6 +602,7 @@ export class SlotPickerScene extends Phaser.Scene {
         if (!saved?.ok) {
           this.isTransitioning = false;
           if (this.input) this.input.enabled = true;
+          if (saved?.reason === SAVE_SUPERSEDED) return; // the stop screen is up
           this._showSuspendedBattleChoice(slot, loadRun(this.gameData, slot) || rm);
           return;
         }
@@ -598,6 +623,7 @@ export class SlotPickerScene extends Phaser.Scene {
         if (!saved?.ok) {
           this.isTransitioning = false;
           if (this.input) this.input.enabled = true;
+          if (saved?.reason === SAVE_SUPERSEDED) return; // the stop screen is up
           this._showSuspendedBattleChoice(slot, loadRun(this.gameData, slot) || rm);
           return;
         }
@@ -611,10 +637,12 @@ export class SlotPickerScene extends Phaser.Scene {
         const reset = clearBattleInProgressInSave(
           cloud ? (d) => pushRunSave(cloud.userId, slot, d) : null,
           slot,
+          { runManager: rm },
         );
         if (!reset?.ok) {
           this.isTransitioning = false;
           if (this.input) this.input.enabled = true;
+          if (reset?.reason === SAVE_SUPERSEDED) return; // the stop screen is up
           this._showSuspendedBattleChoice(slot, rm);
           return;
         }
@@ -660,10 +688,15 @@ export class SlotPickerScene extends Phaser.Scene {
     }
   }
 
-  confirmDelete(slot) {
+  /** `seen`: the summary the player's card shows; only that save may be deleted. */
+  confirmDelete(slot, seen = getSlotSummary(slot)) {
     if (this.isTransitioning) return;
     if (getSlotSummary(slot)?.recoveryRequired) {
       showSlotRecovery(this, slot);
+      return;
+    }
+    if (!isSameSlotSave(seen, getSlotSummary(slot))) {
+      this._showSlotChanged(slot);
       return;
     }
     this.nativeDialog?.destroy();
@@ -681,6 +714,10 @@ export class SlotPickerScene extends Phaser.Scene {
             if (this.nativeDialog !== dialog || dialog.destroyed) return;
             if (getSlotSummary(slot)?.recoveryRequired) {
               showSlotRecovery(this, slot);
+              return;
+            }
+            if (!isSameSlotSave(seen, getSlotSummary(slot))) {
+              this._showSlotChanged(slot);
               return;
             }
             deleteSlot(slot);

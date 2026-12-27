@@ -325,6 +325,7 @@ export function getSlotSummary(slot, storage = globalThis.localStorage) {
       // not offered, and the stored save is never written by this client.
       summary.needsNewerClient = runFormatBlock(run) !== null;
       summary.savedAt = Number.isFinite(run.savedAt) ? run.savedAt : null;
+      summary.runRecordId = run.runRecordId ?? null;
       const node = run.nodeMap?.nodes?.find((entry) => entry.id === run.currentNodeId);
       summary.rosterNames = (run.roster || []).slice(0, 3).map((unit) => unit.name);
       // Presentation extras for the save screen (read-only; never written back).
@@ -367,6 +368,17 @@ export function getSlotSummary(slot, storage = globalThis.localStorage) {
   }
 
   return summary;
+}
+
+const SEEN_FIELDS = ['runRecordId', 'savedAt', 'valor', 'supply', 'upgradesOwned', 'runsStarted'];
+
+/**
+ * Do two summaries of a slot show the player the same save: the same run at the same point,
+ * and the same progress? (Bookkeeping that opening a slot may write is not a change.)
+ */
+export function isSameSlotSave(seen, current) {
+  if (!seen || !current) return !seen && !current;
+  return SEEN_FIELDS.every((field) => (seen[field] ?? null) === (current[field] ?? null));
 }
 
 /** Delete both meta and run data for a slot (and hint state). */

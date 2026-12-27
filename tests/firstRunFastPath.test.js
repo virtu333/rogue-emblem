@@ -17,6 +17,7 @@ vi.mock('../src/cloud/CloudSync.js', () => ({
   deleteRunSave: deleteRunSaveMock,
 }));
 
+import { noteSlotOpened } from '../src/engine/RunSaveOwnership.js';
 import {
   isFirstRunSlot,
   startFirstRunFastPath,
@@ -181,6 +182,7 @@ describe('the prologue starts (docs/specs/prologue-chapter.md §4, §9)', () => 
 
   it('startPrologueRun opens the first chapter at once, clears the stale save and records in_progress', async () => {
     localStorageMock.setItem('emblem_rogue_slot_1_run', '{"stale":true}');
+    noteSlotOpened(1); // the slot as the player opened it
     const scene = makeScene({ meta });
     const ok = await startPrologueRun(scene, { gameData, slot: 1 });
     expect(ok).toBe(true);
