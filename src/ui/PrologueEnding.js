@@ -128,12 +128,12 @@ export function finishPrologue(scene, ledgers = {}) {
 }
 
 async function runFinishPrologue(scene, { taught = [], practised = [], onCommitFailed = null }) {
-  // The ending plays once per scene: a retry (a failed meta write, a transition that
+  // The ending plays once per run (the scene object outlives it): a retry (a failed meta write, a transition that
   // didn't start) only commits and leaves again.
-  if (!scene._prologueEndingPresented) {
+  if (scene._prologueEndingPresented !== scene.runManager) {
     await presentPrologueEnding(scene);
     if (scene.sys?.isActive?.() === false) return false;
-    scene._prologueEndingPresented = true;
+    scene._prologueEndingPresented = scene.runManager;
   }
   return commitAndLeavePrologue(scene, { taught, practised, onCommitFailed });
 }

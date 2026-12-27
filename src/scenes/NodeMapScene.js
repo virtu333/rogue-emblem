@@ -143,6 +143,8 @@ export class NodeMapScene extends Phaser.Scene {
     // not hold the next visit's travel (the scene object is reused).
     this._prologueArrivalBusy = false;
     this._prologueDepartureBusy = false;
+    // Nor may one prologue's arrivals count for the next one played in the same sitting.
+    this._prologueArrived = null;
     // Set only when the first-run fast path routed here (skipping Home Base /
     // Difficulty / Blessing). Used to show the one-time onboarding hint below.
     this._isFirstRunFastPath = data.firstRun === true;

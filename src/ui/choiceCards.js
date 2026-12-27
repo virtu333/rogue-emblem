@@ -33,16 +33,8 @@ function span(text, className) {
 
 // ── Art ──────────────────────────────────────────────────────────────────
 
-/** Settings' Reduce Motion (the OS preference is honoured by CSS as well). */
-export function choiceReducedMotion(scene) {
-  try {
-    const settings = scene?.registry?.get?.('settings');
-    if (typeof settings?.getReduceMotion === 'function') return Boolean(settings.getReduceMotion());
-  } catch {
-    /* settings are optional */
-  }
-  return Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
-}
+/** Settings' Reduce motion. */
+export { sceneReduceMotion as choiceReducedMotion } from '../utils/motionRoot.js';
 
 /**
  * The unit's portrait at an integer scale of its PC-98 variant: 96 px on

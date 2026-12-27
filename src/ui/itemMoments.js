@@ -75,19 +75,8 @@ export function rungSky(rungId) {
   return sky;
 }
 
-/** Reduce motion: the game setting or the OS preference. */
-export function prefersStill(scene) {
-  try {
-    if (scene?.registry?.get?.('settings')?.getReduceMotion?.()) return true;
-  } catch {
-    /* settings unavailable: fall through to the OS preference */
-  }
-  try {
-    return Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-  } catch {
-    return false;
-  }
-}
+/** Reduce motion, as the game's setting has it. */
+export { sceneReduceMotion as prefersStill } from '../utils/motionRoot.js';
 
 /** Which vignette a service screen shows. Pure. */
 export function serviceVignetteFor({

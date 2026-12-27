@@ -54,8 +54,6 @@ const HEARD_ANOTHER_WAY = {
   'ui/BossRecruitResume.js > saveServiceRun': [1, NEXT_SAVE],
   'ui/LordArrivalOverlay.js > saveServiceRun': [1, NEXT_SAVE],
   'ui/LordArrivalResume.js > saveServiceRun': [1, NEXT_SAVE],
-  // A bug this check found, still open: "Skill removed." is said whether or not it was saved.
-  'ui/MobileHomeBase.js > unassignSkill': [1, 'NOT HEARD: delete this line with the fix'],
 };
 
 const SRC = fileURLToPath(new URL('../src/', import.meta.url));

@@ -32,6 +32,7 @@ const NODE_WORDS = Object.freeze({
   recruit: 'Recruit battle',
   church: 'Church',
   colosseum: 'Arena',
+  event: 'Event',
 });
 
 const MINUTE = 60 * 1000;

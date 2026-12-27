@@ -349,6 +349,15 @@ describe('finishPrologue', () => {
     expect(showPrologueHandoff).toHaveBeenCalledTimes(1);
   });
 
+  it('a second prologue in the same sitting plays its own ending (the scene object is reused)', async () => {
+    const { scene } = makeScene();
+    expect(await finishPrologue(scene)).toBe(true);
+    expect(showPrologueHandoff).toHaveBeenCalledTimes(1);
+    scene.runManager = makeScene().rm;
+    expect(await finishPrologue(scene)).toBe(true);
+    expect(showPrologueHandoff).toHaveBeenCalledTimes(2);
+  });
+
   it('a second call while the ending plays joins it: one ending, one commit, one Home Base', async () => {
     const { scene, meta } = makeScene();
     // The player is still on the handoff page when the second call comes.

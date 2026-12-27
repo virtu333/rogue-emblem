@@ -1,6 +1,17 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { STILL_CLASS, setStillRoot, isStillRoot, bindStillRoot } from '../src/utils/motionRoot.js';
+import { readdirSync, readFileSync } from 'node:fs';
+import {
+  STILL_CLASS,
+  setStillRoot,
+  isStillRoot,
+  bindStillRoot,
+  reduceMotionOf,
+} from '../src/utils/motionRoot.js';
+import { prefersStill } from '../src/ui/itemMoments.js';
+import { choiceReducedMotion } from '../src/ui/choiceCards.js';
+import { holdTip } from '../src/ui/infoAffordance.js';
+import { installMenuDom, menuScene } from './helpers/menuDom.js';
+import { createFakeStorage } from './helpers/fakeStorage.js';
 import { markMenuEntering, resetMenuMotion, MENU_ENTRY_MS } from '../src/ui/menuMotion.js';
 
 // A page root with a class list and nothing else: the flag is all these modules touch.
@@ -80,6 +91,64 @@ describe('the still root (one Reduce motion switch for the stylesheets)', () => 
     expect(() => setStillRoot(true, null)).not.toThrow();
     expect(isStillRoot(null)).toBe(false);
     expect(typeof bindStillRoot(null, fakeDoc())).toBe('function');
+  });
+});
+
+describe('the still answer for code: the game setting, the device only without one', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // A device that asks for reduced motion, on a touch screen.
+  function stillDevice() {
+    const dom = installMenuDom(vi);
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    vi.stubGlobal('localStorage', createFakeStorage());
+    return dom;
+  }
+
+  it('a player who turned it off in the game sees motion on a device that asks for none', () => {
+    stillDevice();
+    const scene = menuScene({ registry: { settings: fakeSettings(false) } });
+    expect(reduceMotionOf(fakeSettings(false))).toBe(false);
+    expect(prefersStill(scene)).toBe(false);
+    expect(choiceReducedMotion(scene)).toBe(false);
+  });
+
+  it('without settings the device answers', () => {
+    stillDevice();
+    expect(prefersStill(menuScene())).toBe(true);
+    expect(reduceMotionOf(null)).toBe(true);
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    expect(prefersStill(menuScene())).toBe(false);
+  });
+
+  it('the hold tip follows the game setting, not the device', () => {
+    for (const still of [true, false]) {
+      stillDevice();
+      vi.stubGlobal('matchMedia', (query) => ({
+        matches: query.includes('coarse') || (query.includes('reduced-motion') && !still),
+      }));
+      const unbind = bindStillRoot(fakeSettings(still));
+      expect(holdTip().classList.contains('is-arriving')).toBe(!still);
+      unbind();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('no other code asks the device by itself', () => {
+    const allowed = [
+      'art/keyart/keyArtBackdrop.js', // a backdrop whose host passes no setting
+      'art/terrain/canvas.js', // the same, for the terrain shimmer
+      'main.js', // the sign-in gate, before any settings exist
+      'utils/motionRoot.js',
+    ];
+    const root = new URL('../src/', import.meta.url);
+    const asks = readdirSync(root, { recursive: true })
+      .map((file) => String(file).replaceAll('\\', '/'))
+      .filter((file) => file.endsWith('.js'))
+      .filter((file) =>
+        readFileSync(new URL(file, root), 'utf8').includes('(prefers-reduced-motion'),
+      );
+    expect(asks.sort()).toEqual(allowed);
   });
 });
 

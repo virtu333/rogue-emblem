@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { installFakeDom } from './helpers/fakeDom.js';
 import { buildSlotCard } from '../src/ui/SlotPickerView.js';
 import { loadGameData } from './testData.js';
+import { NODE_TYPES } from '../src/utils/constants.js';
 import { RunManager } from '../src/engine/RunManager.js';
 import { getMetaKey, getRunKey, getSlotSummary } from '../src/engine/SlotManager.js';
 import { friendlySavedTime, slotCardModel, templateName } from '../src/ui/slotCardModel.js';
@@ -99,6 +100,20 @@ describe('slotCardModel', () => {
     expect(boss.status).toBe('Boss battle suspended at River Crossing');
     const unknown = slotCardModel(1, activeSummary({ templateId: 'nope' }), { gameData, now: NOW });
     expect(unknown.status).toBe('Battle suspended mid-fight');
+  });
+
+  it('names every kind of stop the party can stand on', () => {
+    for (const nodeType of Object.values(NODE_TYPES)) {
+      const card = slotCardModel(1, activeSummary({ battleSuspended: false, nodeType }), {
+        gameData,
+        now: NOW,
+      });
+      expect(card.status, nodeType).not.toContain('Camp');
+    }
+    const event = activeSummary({ battleSuspended: false, nodeType: 'event' });
+    expect(slotCardModel(1, event, { gameData, now: NOW }).status).toBe(
+      'On the road · Event, stage 3',
+    );
   });
 
   it('a run on the route map continues; act start says where it sets out', () => {

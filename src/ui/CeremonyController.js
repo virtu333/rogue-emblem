@@ -44,14 +44,7 @@ import { actPhaseName } from './eclipseContent.js';
 import { bossCardCue, duckMusic, playCue, stopCues } from './ceremonyMusic.js';
 import { mountActVista } from '../art/keyart/actVistaBackdrop.js';
 import { ACT_VISTA_IDS } from '../art/keyart/actVista.js';
-
-function systemReducedMotion() {
-  try {
-    return Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-  } catch {
-    return false;
-  }
-}
+import { reduceMotionOf } from '../utils/motionRoot.js';
 
 /**
  * Review only (dev server and deploy previews): `?actCard=act3` shows that act's card and
@@ -280,11 +273,19 @@ export class CeremonyController {
    * band stays until the flow `release()`s it.
    */
   showVictory(
-    { objective, turn, par, rating, shadowGain = null, shadowRelief = 0 },
+    { objective, turn, par, rating, shadowGain = null, shadowMeterGain = null, shadowRelief = 0 },
     { onSkip = null } = {},
   ) {
     if (!canRenderCeremony() || this.destroyed) return null;
-    const content = victoryContent({ objective, turn, par, rating, shadowGain, shadowRelief });
+    const content = victoryContent({
+      objective,
+      turn,
+      par,
+      rating,
+      shadowGain,
+      shadowMeterGain,
+      shadowRelief,
+    });
     const built = this._band({
       kind: 'victory',
       tone: 'gold',
@@ -546,7 +547,7 @@ export class CeremonyController {
     layer.root.prepend(vista);
     const backdrop = mountActVista(vista, {
       actId: plateId,
-      reducedMotion: () => this.prefs().reducedMotion || systemReducedMotion(),
+      reducedMotion: () => reduceMotionOf(this.scene?.registry?.get?.('settings')),
     });
     if (backdrop) layer.onDestroy(() => backdrop.destroy());
     else vista.remove();
