@@ -27,6 +27,8 @@ describe('combat FX family mapping (one table, data-driven)', () => {
         expect(FX_TABLE.anims[family.impact], `${weapon.name} impact`).toBeTruthy();
         if (family.projectile)
           expect(FX_TABLE.anims[family.projectile.key], `${weapon.name} projectile`).toBeTruthy();
+        if (family.projectile?.wake)
+          expect(FX_TABLE.anims[family.projectile.wake], `${weapon.name} wake`).toBeTruthy();
         if (family.extra) expect(FX_TABLE.anims[family.extra]).toBeTruthy();
       }
     }
@@ -36,8 +38,9 @@ describe('combat FX family mapping (one table, data-driven)', () => {
     for (const name of ['Fire', 'Wildfire', 'Conflagration', 'Witchfire'])
       expect(fxFamilyIdForWeapon(byName(name))).toBe('fire');
     expect(fxFamilyIdForWeapon(byName('Firstwind'))).toBe('wind');
-    // Kira's personal tome is wind though nothing in its name or lore says so.
-    expect(fxFamilyIdForWeapon(byName('Endgame'))).toBe('wind');
+    // Kira's personal tome is ice though nothing in its name says so, forged or not.
+    expect(fxFamilyIdForWeapon(byName('Endgame'))).toBe('ice');
+    expect(fxFamilyIdForWeapon({ ...byName('Endgame'), name: 'Endgame +2' })).toBe('ice');
     expect(fxFamilyIdForWeapon(byName('Breachbolt'), { distance: 5 })).toBe('thunder');
     expect(fxFamilyIdForWeapon(byName('Twisting Vortex'))).toBe('dark');
     // Light tomes stay holy light even when the name says lightning.

@@ -890,7 +890,8 @@
       "approved": true,
       "source": "endgame-flash-t1",
       "model": "gemini-3.1-flash-image",
-      "hash": "ed008569bcf8ea35"
+      "hash": "0a814fd50fc2e2c4",
+      "note": "Re-prompted for ice: the frozen king and frost in place of the plain primer."
     },
     "threadlight": {
       "approved": true,

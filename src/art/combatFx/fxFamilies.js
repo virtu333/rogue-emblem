@@ -13,6 +13,7 @@ import { weaponCatalogNames, stripItemNameSuffix } from '../../utils/itemNames.j
  *   kind 'bolt'   jagged bolt segments chained caster -> target (thunder)
  *   kind 'motes'  a stream of pooled motes (healing, holy light)
  *   kind 'stream' puffs rolling out of the mouth (breath)
+ *   `wake` is left standing on the ground under its path (ice)
  * `cast` is the circle at the caster's feet as the spell is drawn, `mark` one written round
  * the target before it lands. `tiers` is what changes in a stronger tome of the family
  * (fxFamilyForWeapon): 2 for Steel, 3 for Silver and better.
@@ -69,6 +70,18 @@ export const FX_FAMILIES = Object.freeze({
     magic: true,
     projectile: { key: 'fx_proj_wind', kind: 'line', trail: MOTE_COLORS.verdigrisPale },
     cast: 'fx_cast_wind',
+  },
+  ice: {
+    impact: 'fx_ice',
+    magic: true,
+    light: MOTE_COLORS.steel,
+    projectile: {
+      key: 'fx_proj_ice',
+      kind: 'line',
+      trail: MOTE_COLORS.steel,
+      wake: 'fx_ice_spur',
+    },
+    cast: 'fx_cast_ice',
   },
   light: {
     impact: 'fx_light',
@@ -134,7 +147,7 @@ export const FX_FAMILIES = Object.freeze({
 export const WEAPON_FX_RULES = Object.freeze({
   byName: {
     Firstwind: 'wind',
-    Endgame: 'wind', // Kira's personal tome (its name and lore carry no element word)
+    Endgame: 'ice', // Kira's personal tome (its name carries no element word)
     Breachbolt: 'thunder',
     'Twisting Vortex': 'dark',
     'Eldritch Grasp': 'dark',

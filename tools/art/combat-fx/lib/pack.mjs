@@ -1,9 +1,10 @@
-// Trim, dedupe and shelf-pack every layer frame into one palette-indexed atlas, and
+// Trim, dedupe and pack every layer frame into one palette-indexed atlas, and
 // describe it as a Phaser JSON-hash atlas plus the runtime animation table.
 import { createHash } from 'crypto';
 import { encodeIndexedPng } from '../../pc98/lib/png.mjs';
 
 const PAD = 1;
+const SIDE = 1024;
 
 function trim(ids, w, h) {
   let x0 = w;
@@ -27,22 +28,54 @@ function trim(ids, w, h) {
   return { x0, y0, w: tw, h: th, data };
 }
 
-function shelf(rects, width) {
-  let x = PAD;
-  let y = PAD;
-  let rowH = 0;
+/**
+ * MaxRects packing into a box `width` wide: each rect, in the order given, goes into the free
+ * room it fits most tightly (least left over on its short side, then on its long one, then
+ * highest, then furthest left). `free` holds every largest empty box, overlapping ones
+ * included. Every rect carries its own PAD on the right and below. Null when one has no room.
+ */
+function maxRects(rects, width, limit) {
+  let free = [{ x: PAD, y: PAD, w: width - PAD, h: limit - PAD }];
   const pos = [];
+  let height = 0;
   for (const r of rects) {
-    if (x + r.w + PAD > width) {
-      x = PAD;
-      y += rowH + PAD;
-      rowH = 0;
+    const w = r.w + PAD;
+    const h = r.h + PAD;
+    let best = null;
+    for (const f of free) {
+      if (f.w < w || f.h < h) continue;
+      const short = Math.min(f.w - w, f.h - h);
+      const long = Math.max(f.w - w, f.h - h);
+      const order =
+        best && (short - best.short || long - best.long || f.y - best.y || f.x - best.x);
+      if (!best || order < 0) best = { x: f.x, y: f.y, short, long };
     }
+    if (!best) return null;
+    const { x, y } = best;
     pos.push([x, y]);
-    x += r.w + PAD;
-    rowH = Math.max(rowH, r.h);
+    height = Math.max(height, y + h);
+    const next = [];
+    const cut = [];
+    for (const f of free) {
+      if (x >= f.x + f.w || x + w <= f.x || y >= f.y + f.h || y + h <= f.y) {
+        next.push(f);
+        continue;
+      }
+      if (x > f.x) cut.push({ ...f, w: x - f.x });
+      if (x + w < f.x + f.w) cut.push({ ...f, x: x + w, w: f.x + f.w - x - w });
+      if (y > f.y) cut.push({ ...f, h: y - f.y });
+      if (y + h < f.y + f.h) cut.push({ ...f, y: y + h, h: f.y + f.h - y - h });
+    }
+    const holds = (o, n) =>
+      o.x <= n.x && o.y <= n.y && o.x + o.w >= n.x + n.w && o.y + o.h >= n.y + n.h;
+    cut.forEach((n, i) => {
+      if (next.some((o) => holds(o, n))) return;
+      if (cut.some((o, j) => j !== i && holds(o, n) && (j < i || !holds(n, o)))) return;
+      next.push(n);
+    });
+    free = next;
   }
-  return { pos, height: y + rowH + PAD };
+  return { pos, height };
 }
 
 /**
@@ -107,18 +140,13 @@ export function packAtlas(rendered, palette, { image = 'fx_atlas.png' } = {}) {
   const rects = [...unique.values()].sort(
     (a, b) => b.h - a.h || b.w - a.w || (a.hash < b.hash ? -1 : a.hash > b.hash ? 1 : 0),
   );
+  // Both sides stay within 1024 (safe on every mobile GPU's texture limit): full width, and
+  // the lowest height that holds everything.
   let best = null;
-  for (let width = 256; width <= 1024; width += 32) {
-    const { pos, height } = shelf(rects, width);
-    const H = Math.ceil(height / 4) * 4;
-    // Both sides stay within 1024 (safe on every mobile GPU's texture limit).
-    if (H > 1024) continue;
-    const area = width * H;
-    if (!best || area < best.area || (area === best.area && Math.max(width, H) < best.max))
-      best = { width, height: H, pos, area, max: Math.max(width, H) };
-  }
-  const W = best.width;
-  const H = best.height;
+  for (let limit = 512; limit <= SIDE && !best; limit += 16) best = maxRects(rects, SIDE, limit);
+  if (!best) throw new Error(`the effects no longer fit one ${SIDE}x${SIDE} atlas`);
+  const W = SIDE;
+  const H = Math.ceil(best.height / 4) * 4;
   rects.forEach((rect, k) => {
     [rect.x, rect.y] = best.pos[k];
   });

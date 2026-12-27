@@ -300,6 +300,16 @@ describe('strike sounds', () => {
     expect(random).not.toHaveBeenCalled();
   });
 
+  it("Kira's Endgame sounds of ice; fire, thunder and wind tomes keep their own", () => {
+    const scene = Object.create(BattleScene.prototype);
+    const sound = (name) => scene.getWeaponSFX({ weapon: { type: 'Tome', name } });
+    expect(sound('Endgame')).toBe('sfx_ice');
+    expect(sound('Endgame +1')).toBe('sfx_ice');
+    expect(sound('Wildfire')).toBe('sfx_fire');
+    expect(sound('Breachbolt')).toBe('sfx_thunder');
+    expect(sound('Firstwind')).toBe('sfx_ice');
+  });
+
   it('every phase banner rings the phase bell', () => {
     const scene = Object.create(BattleScene.prototype);
     const playSFX = vi.fn();

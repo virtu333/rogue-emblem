@@ -90,7 +90,7 @@ const BOW_BY_NAME = {
 };
 /** Tomes whose cover is not their element's: Kira's slate war-college primer. */
 const TOME_COVER = {
-  Endgame: { cover: 'slate', emblemMat: 'leaf' },
+  Endgame: { cover: 'slate', emblemMat: 'sky' },
 };
 const LIGHT_EMBLEM = {
   // Sera's thread of light: a lilac (seer's) emblem instead of the gilt sun.
@@ -114,8 +114,8 @@ const TOME_ELEMENT = {
   Conflagration: 'fire',
   Witchfire: 'fire',
   Firstwind: 'wind',
-  // Kira's personal tome is a wind spell (it fells riders and fliers).
-  Endgame: 'wind',
+  // Kira's personal tome is an ice spell, as the opening shows it.
+  Endgame: 'ice',
   Breachbolt: 'thunder',
   'Twisting Vortex': 'dark',
   // The Necromancer's tome (enemy only): a dark cover, as the dark element reads.
@@ -126,6 +126,7 @@ const ELEMENT_COVER = {
   wind: 'verdigris',
   thunder: 'sky',
   dark: 'unlight',
+  ice: 'steel',
   light: 'parchment',
 };
 const ELEMENT_EMBLEM = {
@@ -133,6 +134,7 @@ const ELEMENT_EMBLEM = {
   wind: 'leaf',
   thunder: 'pearl',
   dark: 'lilac',
+  ice: 'pearl',
   light: 'gilt',
 };
 
