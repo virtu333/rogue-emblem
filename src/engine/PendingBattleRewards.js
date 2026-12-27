@@ -94,7 +94,6 @@ export function rollBattleRewardChoices(run, data, draw, { round = 0 } = {}) {
     data.whetstones,
     run.roster,
     draw.isBoss === true,
-    null,
     draw.isElite === true,
     run.getWeaponArtSpawnConfig(),
     {

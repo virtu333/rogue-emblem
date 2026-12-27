@@ -134,7 +134,6 @@ function simulateRunEconomy(strategy, metaLevel) {
             null,
             null,
             false,
-            null,
             false,
             null,
             lootOptions,

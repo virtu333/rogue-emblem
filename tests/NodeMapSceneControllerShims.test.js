@@ -51,8 +51,6 @@ describe('NodeMapScene controller shims', () => {
       ['handleRuins', [{ id: 'ruins1' }]],
       ['showChurchOverlay', [{ id: 'church1' }, {}]],
       ['leaveChurchNode', []],
-      ['_showChurchSuccessMessage', [{ id: 'n' }, 'msg', '#95c487', 'revival']],
-      ['_scheduleChurchFlavor', ['promotion', 600]],
       ['showChurchMessage', ['hello', '#f3cb6c']],
       ['refreshChurchOverlay', [{ id: 'n' }]],
       ['closeChurchOverlay', []],

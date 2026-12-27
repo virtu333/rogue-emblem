@@ -364,7 +364,6 @@ export class NodeMapScene extends Phaser.Scene {
     this._ceremonies = null;
 
     this._churchMessageTimer = null;
-    this._churchFlavorTimer = null;
     this._transientMessageTimer = null;
 
     if (this.pauseOverlay?.visible) this.pauseOverlay.hide?.();
@@ -1761,22 +1760,6 @@ export class NodeMapScene extends Phaser.Scene {
 
   leaveChurchNode() {
     (this._churchController ||= new ChurchController(this)).leaveChurchNode();
-  }
-
-  _showChurchSuccessMessage(node, functionalMessage, functionalColor, flavorType) {
-    (this._churchController ||= new ChurchController(this))._showChurchSuccessMessage(
-      node,
-      functionalMessage,
-      functionalColor,
-      flavorType,
-    );
-  }
-
-  _scheduleChurchFlavor(flavorType, delayMs = 600) {
-    (this._churchController ||= new ChurchController(this))._scheduleChurchFlavor(
-      flavorType,
-      delayMs,
-    );
   }
 
   showChurchMessage(text, color) {

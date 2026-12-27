@@ -56,7 +56,6 @@ describe('Act 4 reward identity', () => {
       null,
       null,
       false,
-      null,
       false,
       { enableSilver: true, weaponArtCatalog: lateArts },
     );

@@ -14,7 +14,7 @@ import { loadGameData } from './testData.js';
 
 const gameData = loadGameData();
 const QUALITY_ARG = 5;
-const OPTIONS_ARG = 13;
+const OPTIONS_ARG = 12;
 
 function prepare(ctx = {}) {
   const run = new RunManager(gameData);

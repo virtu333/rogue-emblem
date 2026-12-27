@@ -62,7 +62,6 @@ describe('legendary ledger on loading a save from before it', () => {
       data.whetstones,
       null,
       false,
-      null,
       false,
       null,
       { excludeLegendaryNames: [...ownedLegendaryNames(again)] },

@@ -150,7 +150,7 @@ describe('church', () => {
       textures: { exists: () => false },
       _churchNode: { id: 'church-1' },
     };
-    const menu = new ChurchMenu({ scene, leaveChurchNode: vi.fn() });
+    const menu = new ChurchMenu({ scene, leaveChurchNode: vi.fn(), flavorLine: () => '' });
     menu.promote(edric, 'church-1');
     const chooser = menu.child;
     expect(chooser.surface.root.getAttribute('aria-label')).toBe('Promote Edric');
@@ -192,7 +192,7 @@ describe('church price', () => {
       textures: { exists: () => false },
       _churchNode: { id: 'church-1' },
     };
-    const menu = new ChurchMenu({ scene, leaveChurchNode: vi.fn() });
+    const menu = new ChurchMenu({ scene, leaveChurchNode: vi.fn(), flavorLine: () => '' });
     menu.promote(unit, 'church-1');
     const chooser = menu.child;
     const text = chooser.surface.root.textContent;

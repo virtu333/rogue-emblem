@@ -571,96 +571,6 @@ function applyMetaInnateArtToItem(item, artConfig) {
   return item;
 }
 
-// --- Random Legendary Weapon ---
-
-const LEGENDARY_NAMES = [
-  'Zenith',
-  'Tempest',
-  'Eclipse',
-  'Solstice',
-  'Exodus',
-  'Apex',
-  'Nemesis',
-  'Harbinger',
-  'Radiance',
-  'Terminus',
-];
-
-const SILVER_BASES = {
-  Sword: 'Silver Sword',
-  Lance: 'Silver Lance',
-  Axe: 'Silver Axe',
-  Bow: 'Silver Bow',
-  Tome: 'Conflagration',
-  Light: 'Crownlight',
-};
-
-const LEGENDARY_SKILL_POOL = ['sol', 'luna', 'vantage', 'wrath', 'adept'];
-
-/**
- * Generate a random legendary weapon for a run.
- * Picks a random name, type, clones the silver base, and applies a random bonus.
- * @param {Array} allWeapons - weapons.json array
- * @returns {object} a unique legendary weapon object
- */
-export function generateRandomLegendary(allWeapons, skillsData = null) {
-  const name = LEGENDARY_NAMES[Math.floor(Math.random() * LEGENDARY_NAMES.length)];
-  const types = Object.keys(SILVER_BASES);
-  const type = types[Math.floor(Math.random() * types.length)];
-  const baseName = SILVER_BASES[type];
-  const base = allWeapons.find((w) => w.name === baseName);
-  if (!base) return null;
-
-  const weapon = structuredClone(base);
-  weapon.name = name;
-  weapon.type = type;
-  weapon.tier = 'Legend';
-  weapon.rankRequired = 'Prof';
-  weapon.price = 0;
-  weapon.might += 1;
-  weapon.hit += 5;
-  weapon.weight = Math.max(0, weapon.weight - 1);
-  weapon._isRandomLegendary = true;
-
-  // Roll random bonus category (equal chance: stat boost, ability, skill grant)
-  const bonusType = Math.floor(Math.random() * 3);
-
-  if (bonusType === 0) {
-    // Stat boost: +2 to +5 of a random stat when equipped
-    const physStats = ['STR', 'SKL', 'SPD', 'DEF'];
-    const magStats = ['MAG', 'SKL', 'SPD', 'RES'];
-    const statPool =
-      type === 'Tome' || type === 'Light' || type === 'Breath' ? magStats : physStats;
-    const stat = statPool[Math.floor(Math.random() * statPool.length)];
-    const value = 2 + Math.floor(Math.random() * 4); // 2-5
-    weapon.special = `+${value} ${stat} when equipped`;
-  } else if (bonusType === 1) {
-    // Ability: Brave, Drain, or 1-2 range (melee only)
-    const isMelee = weapon.range === '1';
-    const abilities = isMelee ? ['brave', 'drain', 'throwable'] : ['brave', 'drain'];
-    const ability = abilities[Math.floor(Math.random() * abilities.length)];
-    if (ability === 'brave') {
-      weapon.special = 'Attacks twice consecutively';
-      weapon.might = Math.max(1, weapon.might - 3);
-      weapon.weight += 3;
-    } else if (ability === 'drain') {
-      weapon.special = 'Drains HP equal to damage dealt';
-    } else {
-      weapon.special = 'Throwable, lower stats';
-      weapon.range = '1-2';
-      weapon.might = Math.max(1, weapon.might - 2);
-      weapon.hit -= 5;
-    }
-  } else {
-    // Skill grant: embed a skill from pool
-    const skillId = LEGENDARY_SKILL_POOL[Math.floor(Math.random() * LEGENDARY_SKILL_POOL.length)];
-    weapon.special = grantedSkillSpecial(skillId, skillsData);
-    weapon._grantedSkill = skillId;
-  }
-
-  return ensureItemUid(weapon);
-}
-
 /**
  * Generate N loot choices from act's loot table.
  * Each choice: { type: 'weapon'|'consumable'|'rare'|'gold'|'accessory'|'forge', item?, goldAmount? }
@@ -969,17 +879,6 @@ function applyMetaWeightBonuses(weights, options) {
   }
 }
 
-function applyFinalBossWeaponBonus(rollsForCategory, category, actId, randomLegendary, basePool) {
-  if (
-    category !== 'legendaryWeapon' ||
-    (actId !== 'act3' && actId !== 'finalBoss') ||
-    !randomLegendary
-  ) {
-    return basePool;
-  }
-  return [...basePool, randomLegendary.name];
-}
-
 /** The shop entry type an item is listed under (weapon | consumable | accessory | scroll). */
 export function shopEntryTypeForItem(item) {
   if (!item) return 'weapon';
@@ -1002,7 +901,6 @@ export function shopEntryTypeForItem(item) {
  * @param {Array} [allWhetstones] - whetstones.json array
  * @param {Array} [roster] - current roster for weapon type filtering
  * @param {boolean} [isBoss=false] - shift weights toward high value drops for boss battles
- * @param {object|null} randomLegendary - prebuilt legendary to inject
  * @param {boolean} [isElite=false] - lighter boss-like shift
  * @param {object|null} weaponArtSpawnConfig - meta-art spawn settings
  * @param {object} [options={}] - optional settings, eg { lootCategoryWeightBonuses: { ... } }
@@ -1019,7 +917,6 @@ export function generateLootChoices(
   allWhetstones = null,
   roster = null,
   isBoss = false,
-  randomLegendary = null,
   isElite = false,
   weaponArtSpawnConfig = null,
   generateOptions = {},
@@ -1115,7 +1012,6 @@ export function generateLootChoices(
 
     let pool = normalizeLootArray(pools[category]);
     if (!pool.length) continue;
-    pool = applyFinalBossWeaponBonus(pool, category, actId, randomLegendary, pool);
 
     if (rosterTypes && LOOT_ROSTER_FILTER_CATEGORIES.has(category)) {
       pool = filterByRosterTypes(pool, rosterTypes, allWeapons);
@@ -1155,12 +1051,7 @@ export function generateLootChoices(
     }
     if (usedNames.has(name)) continue;
 
-    let item;
-    if (randomLegendary && name === randomLegendary.name) {
-      item = ensureItemUid(structuredClone(randomLegendary));
-    } else {
-      item = findItem(name, allWeapons, consumables, allAccessories, whetstoneLookup);
-    }
+    const item = findItem(name, allWeapons, consumables, allAccessories, whetstoneLookup);
     if (!item) continue;
     applyMetaInnateArtToItem(item, metaInnateArtConfig);
     // An ordinary accessory may roll a bound skill, on its own keyed stream (Act I's boss

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import { loadGameData } from './testData.js';
 import {
   getWeaponTriangleBonus,
@@ -22,7 +22,6 @@ import {
   createLordUnit,
   checkLevelUpSkills,
 } from '../src/engine/UnitManager.js';
-import { generateRandomLegendary, generateLootChoices } from '../src/engine/LootSystem.js';
 import { RunManager } from '../src/engine/RunManager.js';
 
 let data;
@@ -421,123 +420,18 @@ describe('getClassInnateSkills with array classInnate', () => {
   });
 });
 
-// ─── Wave 5: Random Legendary Weapon ───
-
-describe('generateRandomLegendary', () => {
-  it('generates a weapon with Legend tier', () => {
-    const weapon = generateRandomLegendary(data.weapons);
-    expect(weapon).not.toBeNull();
-    expect(weapon.tier).toBe('Legend');
-    expect(weapon.rankRequired).toBe('Prof');
-    expect(weapon.price).toBe(0);
-    expect(weapon._isRandomLegendary).toBe(true);
-  });
-
-  it('generates a valid weapon type', () => {
-    const validTypes = ['Sword', 'Lance', 'Axe', 'Bow', 'Tome', 'Light'];
-    for (let i = 0; i < 20; i++) {
-      const weapon = generateRandomLegendary(data.weapons);
-      expect(validTypes).toContain(weapon.type);
-    }
-  });
-
-  it('has a name from the legendary name pool', () => {
-    const names = [
-      'Zenith',
-      'Tempest',
-      'Eclipse',
-      'Solstice',
-      'Exodus',
-      'Apex',
-      'Nemesis',
-      'Harbinger',
-      'Radiance',
-      'Terminus',
-    ];
-    for (let i = 0; i < 20; i++) {
-      const weapon = generateRandomLegendary(data.weapons);
-      expect(names).toContain(weapon.name);
-    }
-  });
-
-  it('has a special effect', () => {
-    for (let i = 0; i < 20; i++) {
-      const weapon = generateRandomLegendary(data.weapons);
-      expect(weapon.special).toBeTruthy();
-    }
-  });
-
-  it('skill-grant weapons have _grantedSkill', () => {
-    let found = false;
-    for (let i = 0; i < 200; i++) {
-      const weapon = generateRandomLegendary(data.weapons);
-      if (weapon._grantedSkill) {
-        found = true;
-        expect(['sol', 'luna', 'vantage', 'wrath', 'adept']).toContain(weapon._grantedSkill);
-        expect(weapon.special).toMatch(/Grants .+ to wielder/);
-        break;
-      }
-    }
-    expect(found).toBe(true);
-  });
-});
-
-describe('Random legendary in RunManager', () => {
-  it('startRun generates randomLegendary', () => {
+// Runs saved before Dec 2026 carry a rolled legendary no reward ever offered.
+describe('A run saved with the old random legendary', () => {
+  it('loads as it was, without the unused weapon, and saves without it', () => {
     const rm = new RunManager(data);
     rm.startRun();
-    expect(rm.randomLegendary).not.toBeNull();
-    expect(rm.randomLegendary.tier).toBe('Legend');
-  });
-
-  it('serializes and deserializes randomLegendary', () => {
-    const rm = new RunManager(data);
-    rm.startRun();
-    const json = rm.toJSON();
-    expect(json.randomLegendary).toBeDefined();
-    const rm2 = RunManager.fromJSON(json, data);
-    expect(rm2.randomLegendary).toEqual(rm.randomLegendary);
-  });
-});
-
-describe('Random legendary in loot', () => {
-  // Loot rolls on Math.random. Unseeded, 500 draws missed the legendary about once
-  // in 300 runs (a flaky red CI); a fixed stream makes the outcome the same every run.
-  let restoreRandom = null;
-  afterEach(() => restoreRandom?.());
-
-  it('can appear in act3 loot choices', () => {
-    let seed = 0x5eed1e57;
-    const spy = vi.spyOn(Math, 'random').mockImplementation(() => {
-      seed = (seed + 0x6d2b79f5) >>> 0;
-      let t = seed;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    });
-    restoreRandom = () => spy.mockRestore();
-    const legend = generateRandomLegendary(data.weapons);
-    let found = false;
-    for (let i = 0; i < 500; i++) {
-      const choices = generateLootChoices(
-        'act3',
-        data.lootTables,
-        data.weapons,
-        data.consumables,
-        3,
-        0,
-        data.accessories,
-        data.whetstones,
-        null,
-        false,
-        legend,
-      );
-      if (choices.some((c) => c.item?.name === legend.name)) {
-        found = true;
-        break;
-      }
-    }
-    expect(found).toBe(true);
+    const saved = JSON.parse(JSON.stringify(rm.toJSON()));
+    expect(saved).not.toHaveProperty('randomLegendary');
+    saved.randomLegendary = { name: 'Zenith', tier: 'Legend', _isRandomLegendary: true };
+    const loaded = RunManager.fromJSON(saved, data);
+    expect(loaded.roster.map((u) => u.name)).toEqual(rm.roster.map((u) => u.name));
+    expect(loaded.gold).toBe(rm.gold);
+    expect(loaded.toJSON()).not.toHaveProperty('randomLegendary');
   });
 });
 

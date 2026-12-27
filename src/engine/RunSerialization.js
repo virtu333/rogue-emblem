@@ -46,7 +46,6 @@ export function serializeRun(rm, blessings) {
     accessories: rm.accessories,
     scrolls: rm.scrolls,
     convoy: rm.convoy,
-    randomLegendary: rm.randomLegendary || null,
     activeBlessings: blessings.activeBlessings,
     blessingHistory: rm.blessingHistory || [],
     blessingSelectionTelemetry: rm.blessingSelectionTelemetry || null,

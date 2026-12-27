@@ -346,7 +346,6 @@ describe('Epic weapons in the loot', () => {
         null,
         null,
         false,
-        null,
         false,
         null,
         { excludeLegendaryNames: owned },

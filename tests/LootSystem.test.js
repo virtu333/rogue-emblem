@@ -9,7 +9,6 @@ import {
   getSellPrice,
   generateLootChoices,
   generateShopInventory,
-  generateRandomLegendary,
   actArtScrollPool,
 } from '../src/engine/LootSystem.js';
 import {
@@ -694,16 +693,6 @@ describe('LootSystem', () => {
         const { errors } = validateCrossReferences({ ...gameData, lootTables });
         expect(errors.some((e) => e.includes('enemy-only weapon'))).toBe(true);
       }
-    });
-  });
-
-  describe('generateRandomLegendary', () => {
-    it('assigns uid and returns unique instances', () => {
-      const a = generateRandomLegendary(gameData.weapons);
-      const b = generateRandomLegendary(gameData.weapons);
-      expect(typeof a.uid).toBe('string');
-      expect(typeof b.uid).toBe('string');
-      expect(a.uid).not.toBe(b.uid);
     });
   });
 
@@ -1578,7 +1567,6 @@ describe('LootSystem', () => {
           gameData.whetstones,
           null,
           false,
-          null,
           false,
         );
         for (const c of normal) normalCounts[c.type] = (normalCounts[c.type] || 0) + 1;
@@ -1593,7 +1581,6 @@ describe('LootSystem', () => {
           gameData.whetstones,
           null,
           false,
-          null,
           true,
         );
         for (const c of elite) eliteCounts[c.type] = (eliteCounts[c.type] || 0) + 1;
@@ -1608,7 +1595,6 @@ describe('LootSystem', () => {
           gameData.whetstones,
           null,
           true,
-          null,
           false,
         );
         for (const c of boss) bossCounts[c.type] = (bossCounts[c.type] || 0) + 1;
@@ -1664,7 +1650,6 @@ describe('LootSystem', () => {
           gameData.whetstones,
           null,
           true,
-          null,
           false,
         );
         for (const c of bossOnly)
@@ -1680,7 +1665,6 @@ describe('LootSystem', () => {
           gameData.whetstones,
           null,
           true,
-          null,
           true,
         );
         for (const c of both) if (bothCounts[c.type] !== undefined) bothCounts[c.type]++;
@@ -1719,7 +1703,6 @@ describe('LootSystem', () => {
           gameData.whetstones,
           null,
           false,
-          null,
           true,
         );
         const goldChoices = choices.filter((c) => c.type === 'gold');
@@ -1770,7 +1753,6 @@ describe('LootSystem', () => {
         gameData.whetstones,
         null,
         false,
-        null,
         false,
         {
           unlockedWeaponArtIds: ['sword_wrath_strike'],
@@ -1834,7 +1816,6 @@ describe('LootSystem', () => {
         gameData.whetstones,
         null,
         false,
-        null,
         false,
         { steelArms: true, weaponArtCatalog: [customArt] },
       );
@@ -1853,7 +1834,6 @@ describe('LootSystem', () => {
         gameData.whetstones,
         null,
         false,
-        null,
         false,
         { steelArms: true, weaponArtCatalog: [customArt] },
       );
