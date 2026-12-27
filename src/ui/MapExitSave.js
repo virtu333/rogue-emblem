@@ -1,5 +1,6 @@
 // Leaving the route map for the title when the save that should keep it was refused: the
 // battle's rule (SaveRetryController's exit), so nothing is lost without the player's word.
+import { SAVE_SUPERSEDED } from '../engine/RunSaveOwnership.js';
 import { MenuSurface, element, button } from './MenuSurface.js';
 import { SAVE_RETRY_COPY } from './SaveRetryController.js';
 
@@ -11,14 +12,14 @@ export const MAP_EXIT_COPY = Object.freeze({
  * Whether the route map may be left. `save()` writes the run and returns its result
  * ({ ok, reason }); a refusal asks, with Retry (leaves once the save lands), Exit anyway and
  * Stay. A route with no slot has nothing to keep. A slot that belongs to another tab now
- * ('superseded') is never left from here: that refusal brings its own screen.
+ * (SAVE_SUPERSEDED) is never left from here: that refusal brings its own screen.
  * @returns {Promise<boolean>}
  */
 export async function mayLeaveMap(scene, save) {
   for (let tries = 0; ; tries++) {
     const result = save();
     if (result?.ok || result?.reason === 'missing_slot') return true;
-    if (result?.reason === 'superseded') return false;
+    if (result?.reason === SAVE_SUPERSEDED) return false;
     const choice = await askToLeave(scene, result?.reason, tries);
     if (choice !== 'retry') return choice === 'exit';
   }

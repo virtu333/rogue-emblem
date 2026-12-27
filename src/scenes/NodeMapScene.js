@@ -25,8 +25,8 @@ import {
   clearSavedRun,
   settleAndPersistEndRun,
   endRunPayoutPending,
-  isRunSaveCurrent,
 } from '../engine/RunManager.js';
+import { SAVE_SUPERSEDED, isRunSaveCurrent } from '../engine/RunSaveOwnership.js';
 import { NODE_TYPES } from '../utils/constants.js';
 import { mayLeaveMap } from '../ui/MapExitSave.js';
 import { PauseOverlay } from '../ui/PauseOverlay.js';
@@ -1162,7 +1162,7 @@ export class NodeMapScene extends Phaser.Scene {
     );
     recordRunDiscoveries(this.registry.get('meta'), this.runManager);
     if (result.ok) recordRunAchievements(this.registry.get('meta'), this.runManager, this.gameData);
-    if (!result.ok && !quiet) {
+    if (!result.ok && !quiet && result.reason !== SAVE_SUPERSEDED) {
       showMinorHint(
         this,
         result.isQuotaError
@@ -1285,6 +1285,7 @@ export class NodeMapScene extends Phaser.Scene {
                         deleteRunSave(cloud.userId, resolvedSlot, abandonedRun)
                     : null,
                   slot,
+                  { runManager: this.runManager },
                 );
               const audio = this.registry.get('audio');
               if (audio) audio.stopMusic(this, 0);

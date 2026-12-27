@@ -213,6 +213,7 @@
         "route-map-exits.spec.js",
         "ruins-choice.spec.js",
         "save-lifecycle.spec.js",
+        "two-tabs.spec.js",
         "service-audit.spec.js",
         "slot-picker.spec.js",
         "strategy-layer.spec.js",

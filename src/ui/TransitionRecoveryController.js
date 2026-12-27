@@ -125,6 +125,7 @@ export class TransitionRecoveryController {
                 deleteRunSave(cloud.userId, resolvedSlot, abandonedRun)
             : null,
           slot,
+          { runManager: scene.runManager },
         );
       const audio = scene.registry.get('audio');
       if (audio) audio.stopMusic(scene, 0);
@@ -269,6 +270,7 @@ export class TransitionRecoveryController {
                 deleteRunSave(cloud.userId, resolvedSlot, abandonedRun)
             : null,
           slot,
+          { runManager: scene.runManager },
         );
       const audio = scene.registry.get('audio');
       if (audio) audio.stopMusic(scene, 0);

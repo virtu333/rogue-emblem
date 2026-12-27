@@ -1,6 +1,7 @@
 // Leaving the route map when the save is refused (src/ui/MapExitSave.js): only a save that
 // landed, or the player's own word, lets the map go.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SAVE_SUPERSEDED } from '../src/engine/RunSaveOwnership.js';
 import { mayLeaveMap } from '../src/ui/MapExitSave.js';
 import { InputAction } from '../src/utils/InputActions.js';
 import {
@@ -28,7 +29,7 @@ describe('leaving the route map', () => {
   it.each([
     ['a save that landed', { ok: true }, true],
     ['a route with no slot to save to', { ok: false, reason: 'missing_slot' }, true],
-    ['a slot another tab has taken over', { ok: false, reason: 'superseded' }, false],
+    ['a slot another tab has taken over', { ok: false, reason: SAVE_SUPERSEDED }, false],
   ])('asks nothing for %s', async (_, result, leaves) => {
     expect(await mayLeaveMap(menuScene(), () => result)).toBe(leaves);
     expect(dialog()).toBeFalsy();

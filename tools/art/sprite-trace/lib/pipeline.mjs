@@ -6,6 +6,7 @@ import { estimateGridPitch } from './grid.mjs';
 import { render } from './render.mjs';
 import { paletteFor, unlightGrade, splitImage } from './treat.mjs';
 import { idleFrames } from './motion.mjs';
+import { finishHooded } from './hood.mjs';
 import { hashString, addHeadband, makeBald } from './identity.mjs';
 import { paint } from './paint.mjs';
 import { DENSITY } from './place.mjs';
@@ -73,11 +74,11 @@ export async function bakeFrames(entry, { density = DENSITY } = {}) {
   const painted = paint(sprite, { ramps: t.ramps, swaps });
   sprite = painted.sprite;
   palette.paint = painted.paint;
-  const draw = (sp) => {
-    const img = render(sp, palette);
-    return entry.corrupt ? splitImage(img, hashString(entry.key || entry.source)) : img;
-  };
-  const idle = idleFrames(sprite).map(draw);
+  const drawn = idleFrames(sprite).map((sp) => render(sp, palette));
+  if (ROSTER.sources[entry.source]?.hooded) finishHooded(drawn, { corrupt: !!entry.corrupt });
+  const idle = entry.corrupt
+    ? drawn.map((img) => splitImage(img, hashString(entry.key || entry.source)))
+    : drawn;
   return { idle, still: idle[0], sprite, palette, trace: t };
 }
 

@@ -115,15 +115,10 @@ test('web: closing a stale tab never overwrites a newer save or resurrects an en
   await page.waitForTimeout(300); // past the duplicate-signal window
   await background(page);
   expect(await savedRun(page)).toBeNull();
-  // A save made in this tab is still flushed as before.
-  await page.evaluate(() => {
-    const s = window.__emblemRogueGame.scene.getScene('NodeMap');
-    s.persistRunSave();
-    s.runManager.gold += 11;
-  });
-  await page.waitForTimeout(300);
-  await background(page);
-  expect((await savedRun(page)).gold).toBe(staleGold + 11);
+  // Nor does a save from play in the stale tab bring it back.
+  await page.evaluate(() => window.__emblemRogueGame.scene.getScene('NodeMap').persistRunSave());
+  expect(await savedRun(page)).toBeNull();
+  await expect(page.getByRole('dialog', { name: 'This run ended in another tab' })).toBeVisible();
   await other.close();
   expect(errors).toEqual([]);
 });
