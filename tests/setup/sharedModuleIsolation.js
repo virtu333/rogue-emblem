@@ -5,17 +5,28 @@
 //   state carries over;
 // - whatever the file changes on the global objects (a fake document, a stubbed
 //   localStorage, a replaced Math.random, fake timers, a spy, an env var) is put back
-//   when it ends.
+//   when it ends;
+// - Math.random is seeded from the file and the test (seededRandom.js).
 // tests/SharedWorkerIsolation.test.js covers the restore.
-import { afterAll, vi } from 'vitest';
+import path from 'node:path';
+import { afterAll, beforeEach, expect, vi } from 'vitest';
 import {
   placeConfigurableGlobals,
   restoreSnapshot,
   snapshotOf,
   watchedGlobals,
 } from './globalSnapshot.js';
+import { createReseedableRandom } from './seededRandom.js';
 
 vi.resetModules();
+
+// Before the snapshots, so a file that replaces Math.random gets this one back.
+if (!process.env.RANDOM_TESTS) {
+  const file = path.relative(process.cwd(), expect.getState().testPath || '');
+  const { random, reseed } = createReseedableRandom(file);
+  Math.random = random;
+  beforeEach(() => reseed(`${file} > ${expect.getState().currentTestName}`));
+}
 
 // Browser globals tests define with Object.defineProperty.
 const BROWSER_GLOBALS = [

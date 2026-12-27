@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { waitForScene, openRosterUnit } from './helpers.js';
+import { waitForBattleState, waitForScene, openRosterUnit } from './helpers.js';
 
 test.use({ ...devices['iPhone 13'], viewport: { width: 667, height: 375 } });
 
@@ -70,6 +70,7 @@ test('mastery help preserves roster focus, scroll and data through keyboard/cont
 test('earned mastery remains visible above rewards after selection changes', async ({ page }) => {
   await page.goto('/?devScene=battle&preset=battle_smoke&seed=42&mobilePreview=1&battleLab=1');
   await waitForScene(page, 'Battle');
+  await waitForBattleState(page, 'PLAYER_IDLE');
   await page.evaluate(() => {
     const s = window.__emblemRogueGame.scene.getScene('Battle');
     s.playerUnits[0].classBattles = { [s.playerUnits[0].className]: 7 };
