@@ -1090,6 +1090,20 @@
       "source": "gold-pouch-flash-t1",
       "model": "gemini-3.1-flash-image",
       "hash": "3708857b68b11302"
+    },
+    "hoarfrost": {
+      "approved": true,
+      "source": "hoarfrost-minimax-t1",
+      "model": "image-01",
+      "hash": "95cda9ad647715e4",
+      "note": "MiniMax: the Gemini key was out of credit that day. Best silhouette of four takes."
+    },
+    "deepwinter": {
+      "approved": true,
+      "source": "deepwinter-minimax-t3",
+      "model": "image-01",
+      "hash": "b60caadf5e602f91",
+      "note": "MiniMax: the Gemini key was out of credit that day. Best silhouette of four takes."
     }
   }
 }

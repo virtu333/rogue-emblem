@@ -635,6 +635,48 @@
     "price": 2300
   },
   {
+    "name": "Hoarfrost",
+    "lore": "A garrison's notes on frostbite, read aloud to the other side.",
+    "type": "Tome",
+    "tier": "Steel",
+    "rankRequired": "Prof",
+    "might": 5,
+    "hit": 90,
+    "crit": 0,
+    "weight": 3,
+    "range": "1-2",
+    "special": "If it hits, the foe has 1 less Move on its next turn",
+    "price": 1200,
+    "rules": [
+      {
+        "kind": "afterCombat",
+        "effect": "slow",
+        "mov": -1
+      }
+    ]
+  },
+  {
+    "name": "Deepwinter",
+    "lore": "One night in nine chapters. By the third, nobody is in a hurry.",
+    "type": "Tome",
+    "tier": "Silver",
+    "rankRequired": "Prof",
+    "might": 8,
+    "hit": 85,
+    "crit": 0,
+    "weight": 5,
+    "range": "1-2",
+    "special": "If it hits, the foe has 1 less Move on its next turn",
+    "price": 2200,
+    "rules": [
+      {
+        "kind": "afterCombat",
+        "effect": "slow",
+        "mov": -1
+      }
+    ]
+  },
+  {
     "name": "Gravesong",
     "lore": "Issued to the Third Mortuary Company: 400. Returned: none. They are still marching.",
     "type": "Tome",

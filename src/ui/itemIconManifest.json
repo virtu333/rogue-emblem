@@ -208,7 +208,9 @@
     "anchor-stone": "17d2554c",
     "grudge-locket": "408a32db",
     "onrush-charm": "c090b43d",
-    "gold-pouch": "67cd926e"
+    "gold-pouch": "67cd926e",
+    "hoarfrost": "c2e48d57",
+    "deepwinter": "c4a205a9"
   },
   "icons": {
     "iron-sword": [0, 0, 0],
@@ -571,6 +573,8 @@
     "generic-imbue": [357, 4, 3],
     "generic-blessing": [358, 5, 7],
     "generic-upgrade": [359, 6, 5],
+    "hoarfrost": [63, 0, 1],
+    "deepwinter": [63, 0, 2],
     "greycord": [62, 0, 1],
     "sunder-bow": [54, 0, 3],
     "grasping-coil": [17, 0, 4],
@@ -665,6 +669,8 @@
     "longarm-bracer": [222, 3, 6]
   },
   "aliases": {
+    "hoarfrost": "endgame",
+    "deepwinter": "endgame",
     "greycord": "gravesong",
     "sunder-bow": "keen-bow",
     "grasping-coil": "eldritch-grasp",

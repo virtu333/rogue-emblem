@@ -157,6 +157,14 @@ function laterStrikesDiffer(side) {
   );
 }
 
+/** An ice tome's slow on the foe's side: "If hit: 5 → 4 Move on its next turn". */
+function slowNote(forecast) {
+  const slow = forecast?.display?.slow;
+  if (!slow) return '';
+  if (slow.to === slow.from) return `If hit: stays at ${slow.to} Move for its next turn`;
+  return `If hit: ${slow.from} → ${slow.to} Move on its next turn`;
+}
+
 /** The forecast's note on a warded Voice (the Vigil's shields). */
 export const WARDED_FORECAST_NOTE = 'Warded: no damage until its ward breaks';
 
@@ -188,6 +196,7 @@ export function forecastNotes(forecast, attacking, attackerHP, weapons = null) {
   if (attacking && laterStrikesDiffer(striker))
     notes.push(`Later strikes: ${formatHitChance(striker.hit)} (Keen Eye lifts the first)`);
   if (striker?.ward) notes.push(`${WARD_NAME}: the first hit that would deal more than 1 deals 1`);
+  if (!attacking) notes.push(slowNote(forecast));
   const briar = Math.max(0, Number(striker?.briar) || 0);
   const thorns = (Number(striker?.thornsReflect) || 0) - briar;
   if (thorns > 0) notes.push(`Thorns: −${thorns} HP per hit landed (leaves at least 1)`);

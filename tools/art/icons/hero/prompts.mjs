@@ -198,6 +198,9 @@ export const HERO_SUBJECTS = {
   windward: `a sky-legion lance cut down short: a slim steel head flanked by two small swept steel wings, a sky-blue wrapped shaft sawn off short, a pale blue pennant streaming from it, ${DIAG}`,
   holdfast: `a stout steel war axe with a broad straight guard-like head that doubles as a shield edge, thick dark oak haft with heavy iron bands and scratched tally lines, green cloth wrap at the grip, head at the upper right`,
   endgame: `a worn war-college primer with a steel-grey leather cover, a chess king piece carved of clear pale blue ice set in its centre, sharp ice crystals growing from its corners and white frost spreading over the leather, a torn crimson ribbon bookmark, ${BOOK}`,
+  // The ice tomes (docs/specs/ice-tomes.md).
+  hoarfrost: `a plain soldier's field notebook with a pale grey canvas cover and a brass corner on each edge, thick white hoarfrost feathering inward from its edges, one six-armed snowflake of pale blue ice set in the centre of the cover, ${BOOK}`,
+  deepwinter: `a heavy grimoire with a midnight-blue leather cover and silver clasps, a large jagged cluster of clear pale blue ice crystals bursting out of its centre, long icicles hanging from its lower edge, ${BOOK}`,
   threadlight: `a small white leather prayer book with a gilded clasp, a single bright golden thread wound around it and trailing off in a glowing loop, ${BOOK}`,
   'last-watch': `a short sturdy steel-limbed recurve bow for close range, dark violet leather grip, a tiny brass watch bell hanging from the grip, taut pale string, no arrow, shown diagonally`,
   'prodding-spear': `a drover's long spear with a blunt two-pronged iron goad head, a rough brown ash shaft wrapped in rawhide, a small brass cattle bell tied under the head, ${DIAG}`,

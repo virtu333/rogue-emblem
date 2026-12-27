@@ -26,6 +26,7 @@
 import { placeLookForScene } from '../art/placeLooks.js';
 import { attachRangeDressing } from './RangeDressing.js';
 import { attachHpBarDressing } from './HpBarDressing.js';
+import { attachSlowBadges } from './SlowBadges.js';
 import { attachThreadbind } from './ThreadbindController.js';
 import { attachUnitShadows } from './UnitShadows.js';
 import { attachUnitReflections } from './UnitReflections.js';
@@ -551,6 +552,7 @@ export function paintBattlefieldTerrain(scene, grid, options = {}) {
     else attachUnitShadows(scene);
     attachThreadbind(scene);
   }
+  attachSlowBadges(scene);
   if (!battlefieldTerrainArtEnabled()) return null;
   if (typeof document === 'undefined' || !grid?.tiles?.length || !scene?.textures?.addCanvas)
     return null;

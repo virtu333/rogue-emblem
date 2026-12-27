@@ -10829,6 +10829,7 @@ export class BattleScene extends Phaser.Scene {
       acid: { label: 'Ac', color: UI_PALETTE.good },
       root: { label: 'Rt', color: '#cc9944' },
       wounded: { label: 'Wd', color: UI_PALETTE.bad },
+      slow: { label: 'Sl', color: '#99ccee' },
     };
     const iconStyle = iconMap[conditionId] || { label: '?', color: UI_PALETTE.text };
     // Pixel seal badges (StatusBadges); the lettered text is the fallback.
