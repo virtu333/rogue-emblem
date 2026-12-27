@@ -7,8 +7,8 @@ import {
   loadRun,
   hasSavedRun,
   clearSavedRun,
-  isRunSaveCurrent,
 } from '../src/engine/RunManager.js';
+import { isRunSaveCurrent } from '../src/engine/RunSaveOwnership.js';
 import { resolvePriceOption } from '../src/engine/BlessingEngine.js';
 import * as NodeMapGenerator from '../src/engine/NodeMapGenerator.js';
 import { loadGameData } from './testData.js';

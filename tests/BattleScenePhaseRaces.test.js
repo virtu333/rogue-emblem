@@ -497,7 +497,7 @@ describe('enemy-phase error recovery', () => {
 
   async function runEnemyPipeline(scene, delayed) {
     scene.onPhaseChange('enemy', 4);
-    const pipeline = delayed.find((entry) => entry.ms === 1400);
+    const pipeline = delayed.find((entry) => entry.ms === 1100);
     expect(pipeline).toBeDefined();
     await pipeline.cb();
   }

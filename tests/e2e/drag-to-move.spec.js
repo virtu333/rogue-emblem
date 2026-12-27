@@ -114,6 +114,57 @@ for (const size of phoneSizes([
       expect(errors).toEqual([]);
     });
 
+    test('a carried unit resting on a tile learns who would attack it there', async ({ page }) => {
+      const errors = pageErrors(page);
+      await quietSettings(page);
+      await openDevBattle(page, { slot: null });
+      // The nearest foe set down three tiles from a unit: it can reach some blue tile.
+      const plan = await battle(page, (s) => {
+        const u = s.playerUnits[0];
+        const foe = s.enemyUnits[0];
+        for (let row = 0; row < s.grid.rows; row++)
+          for (let col = 0; col < s.grid.cols; col++) {
+            if (Math.abs(col - u.col) + Math.abs(row - u.row) !== 3 || s.getUnitAt(col, row))
+              continue;
+            if (s.grid.getTerrainAt(col, row)?.name !== 'Plain') continue;
+            Object.assign(foe, { col, row });
+            s.updateUnitPosition(foe);
+            s.grid.updateFogOfWar?.(s.playerUnits);
+            s.updateEnemyVisibility?.();
+            s.selectUnit(u);
+            const hit = [...s.movementRange]
+              .filter(([, entry]) => entry.stoppable !== false)
+              .map(([key]) => key.split(',').map(Number))
+              .find(
+                ([c, r]) =>
+                  (c !== u.col || r !== u.row) && s._threatSight.query(u, c, r).damage.length,
+              );
+            s.deselectUnit();
+            if (hit) return { from: { col: u.col, row: u.row }, to: { col: hit[0], row: hit[1] } };
+          }
+        return null;
+      });
+      expect(plan).not.toBeNull();
+      // Forget what that look worked out: the drag asks afresh.
+      await battle(page, (s) => s._threatSight._memo.clear());
+      const finger = await fingers(page);
+      await finger.down(await tileOnScreen(page, plan.from.col, plan.from.row));
+      await finger.move(await tileOnScreen(page, plan.to.col, plan.to.row));
+      await expect
+        .poll(() =>
+          battle(page, (s) => ({
+            carried: s._inputController.unitDrag.active,
+            tile: `${s._threatSight.current?.col},${s._threatSight.current?.row}`,
+            words: /Threat: .*can reach · (none|\d+) targets? you/.test(s.infoText.text),
+            drawn: s._threatSight.sigils.length,
+          })),
+        )
+        .toEqual({ carried: true, tile: `${plan.to.col},${plan.to.row}`, words: true, drawn: 0 });
+      await finger.up();
+      await expect.poll(() => battle(page, (s) => s._threatSight.sigils.length)).toBeGreaterThan(0);
+      expect(errors).toEqual([]);
+    });
+
     test('a long press, a pinch and a drag off the unit keep their meaning', async ({ page }) => {
       const errors = pageErrors(page);
       await quietSettings(page);

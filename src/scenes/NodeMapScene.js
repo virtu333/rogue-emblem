@@ -25,9 +25,10 @@ import {
   clearSavedRun,
   settleAndPersistEndRun,
   endRunPayoutPending,
-  isRunSaveCurrent,
 } from '../engine/RunManager.js';
+import { SAVE_SUPERSEDED, isRunSaveCurrent } from '../engine/RunSaveOwnership.js';
 import { NODE_TYPES } from '../utils/constants.js';
+import { mayLeaveMap } from '../ui/MapExitSave.js';
 import { PauseOverlay } from '../ui/PauseOverlay.js';
 import { routeRedrawPauseEntry } from '../ui/RouteRedrawController.js';
 import { RosterOverlay } from '../ui/RosterOverlay.js';
@@ -1147,7 +1148,8 @@ export class NodeMapScene extends Phaser.Scene {
     this.persistRunSave();
   }
 
-  persistRunSave() {
+  /** `quiet`: the caller tells the player about a refused save itself. */
+  persistRunSave({ quiet = false } = {}) {
     const cloud = this.registry.get('cloud');
     const slot = this.registry.get('activeSlot');
     // Dev/QA routes and slotless sessions have nothing to save; saving would
@@ -1160,7 +1162,7 @@ export class NodeMapScene extends Phaser.Scene {
     );
     recordRunDiscoveries(this.registry.get('meta'), this.runManager);
     if (result.ok) recordRunAchievements(this.registry.get('meta'), this.runManager, this.gameData);
-    if (!result.ok) {
+    if (!result.ok && !quiet && result.reason !== SAVE_SUPERSEDED) {
       showMinorHint(
         this,
         result.isQuotaError
@@ -1190,6 +1192,11 @@ export class NodeMapScene extends Phaser.Scene {
     if (this.pauseOverlay?.visible) return;
     const prologueRun = isPrologueRun(this.runManager);
     const payout = prologueRun ? null : this.runManager.previewEndRunRewards?.();
+    const resume = () => {
+      this.pauseOverlay = null;
+      options.onResume?.();
+      this._retryOwedEarnedPick?.();
+    };
     this.pauseOverlay = new PauseOverlay(this, {
       burdens: pauseBurdenEntries(this.runManager, this.gameData?.events),
       blessings: heldBlessingEntries(this.runManager),
@@ -1204,18 +1211,20 @@ export class NodeMapScene extends Phaser.Scene {
       onAbandonWarning: payout
         ? `Abandon this run?\nKeep ${payout.valor} Valor and ${payout.supply} Supply. This run and its gold, items and route progress will end.`
         : null,
-      onResume: () => {
-        this.pauseOverlay = null;
-        options.onResume?.();
-        this._retryOwedEarnedPick?.();
-      },
+      onResume: resume,
       onSaveAndExit: async () => {
         // Leaving for good (the recovery prompt only offers Retry/Reload):
         // hiding the pause menu must not reopen the route menu or Roster.
         this.isTransitioning = true;
         try {
-          // Persist the current map/service state, including an interrupted visit.
-          this.persistRunSave();
+          // Persist the current map/service state, including an interrupted visit. A refused
+          // save asks first; staying is a resume.
+          if (!(await mayLeaveMap(this, () => this.persistRunSave({ quiet: true })))) {
+            if (this._sceneShuttingDown) return;
+            this.isTransitioning = false;
+            resume();
+            return;
+          }
           const audio = this.registry.get('audio');
           if (audio) audio.stopMusic(this, 0);
           markStartup('pause_transition_attempt', { scene: 'NodeMap', reason: 'SAVE_EXIT' });
@@ -1276,6 +1285,7 @@ export class NodeMapScene extends Phaser.Scene {
                         deleteRunSave(cloud.userId, resolvedSlot, abandonedRun)
                     : null,
                   slot,
+                  { runManager: this.runManager },
                 );
               const audio = this.registry.get('audio');
               if (audio) audio.stopMusic(this, 0);
@@ -1983,9 +1993,13 @@ export class NodeMapScene extends Phaser.Scene {
             runManager: rm,
             result: 'victory',
           },
-          { reason: TRANSITION_REASONS.VICTORY },
+          // A resume lands here inside the lock its own entry left: wait it out. This map has
+          // nowhere left to go, so a transition that still fails offers the way to the title.
+          { reason: TRANSITION_REASONS.VICTORY, retryBlocked: true },
         ).then((started) => {
-          if (!started && !this._sceneShuttingDown) this.isTransitioning = false;
+          if (started || this._sceneShuttingDown || this.sys?.isActive?.() === false) return;
+          this.isTransitioning = false;
+          this.showNodeMapTransitionRecovery(TRANSITION_REASONS.VICTORY);
         });
       } else {
         this.showActCompleteBanner(async () => {

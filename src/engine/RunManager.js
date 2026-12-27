@@ -313,6 +313,13 @@ import {
   runFormatMarker,
   sanitizeCapabilityIds,
 } from './RunFormat.js';
+import {
+  SAVE_SUPERSEDED,
+  noteRunCleared,
+  noteRunSave,
+  refuseSupersededRun,
+  storedRunSavedAt,
+} from './RunSaveOwnership.js';
 import { recordVictoryFeats, sanitizeRunFeats, startRunFeats } from './RunFeats.js';
 
 export { serializeUnit };
@@ -5347,9 +5354,11 @@ export class RunManager {
 
   /**
    * Compute and apply end-of-run rewards exactly once.
-   * Safe to call repeatedly and from multiple scenes.
+   * Safe to call repeatedly and from multiple scenes. A run another tab has moved on from
+   * pays nothing: paying would mark the run id the newer copy still has to be paid under.
    */
   settleEndRunRewards(meta = null, result = this.status) {
+    if (refuseSupersededRun(this)) return this.previewEndRunRewards(result);
     if (this.endRunRewards) {
       this._applySettledRewardsToMeta(meta, this.endRunRewards);
       return { ...this.endRunRewards };
@@ -6365,21 +6374,6 @@ function resolveRunKey(slotNumber) {
   return getRunKey(slotNumber);
 }
 
-function getSavedAt(value) {
-  return Number.isFinite(value) ? value : null;
-}
-
-function readLocalRunSavedAt(key) {
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return getSavedAt(parsed?.savedAt);
-  } catch (_) {
-    return null;
-  }
-}
-
 function readRunClockFloorSavedAt(slotNumber) {
   try {
     const raw = localStorage.getItem(getRunClockFloorKey(slotNumber));
@@ -6391,9 +6385,9 @@ function readRunClockFloorSavedAt(slotNumber) {
   }
 }
 
-function computeNextRunSavedAt(slotNumber, key) {
+function computeNextRunSavedAt(slotNumber, runManager = null) {
   const now = Date.now();
-  const previousLocalSavedAt = readLocalRunSavedAt(key);
+  const previousLocalSavedAt = storedRunSavedAt(slotNumber, runManager);
   const remoteFloorSavedAt = readRunClockFloorSavedAt(slotNumber);
 
   let nextSavedAt = now;
@@ -6429,37 +6423,20 @@ function resolveSlotNumberForClear(slotNumber) {
   };
 }
 
-// savedAt of the run save each live RunManager last wrote, per slot (memory only).
-const lastRunSaveStamps = new WeakMap();
-
-/**
- * True when the stored run save for `slotNumber` is still the one this
- * RunManager last wrote — no other tab, cloud pull or run end has replaced or
- * removed it since. Background saves (page hidden / app paused) check this so
- * a stale in-memory run never overwrites a newer save or resurrects an ended run.
- */
-export function isRunSaveCurrent(runManager, slotNumber) {
-  const key = resolveRunKey(slotNumber);
-  const stamp = key && runManager ? lastRunSaveStamps.get(runManager)?.get(slotNumber) : null;
-  return Number.isFinite(stamp) && readLocalRunSavedAt(key) === stamp;
-}
-
 export function saveRun(runManager, onSave, slotNumber, { candidate = null } = {}) {
   const key = resolveRunKey(slotNumber);
   if (!key) return { ok: false, reason: 'missing_slot' };
+  if (refuseSupersededRun(runManager)) return { ok: false, reason: SAVE_SUPERSEDED };
   const json = {
     ...(candidate ?? runManager.toJSON()),
-    savedAt: computeNextRunSavedAt(slotNumber, key),
+    savedAt: computeNextRunSavedAt(slotNumber, runManager),
   };
   let localOk = false;
   try {
     // On a full store, other slots' optional battle history makes room first.
     setItemFreeingSpace(key, JSON.stringify(json), slotNumber);
     localOk = true;
-    if (runManager && typeof runManager === 'object') {
-      if (!lastRunSaveStamps.has(runManager)) lastRunSaveStamps.set(runManager, new Map());
-      lastRunSaveStamps.get(runManager).set(slotNumber, json.savedAt);
-    }
+    noteRunSave(slotNumber, json, runManager);
   } catch (err) {
     const isQuota = isQuotaExceededError(err);
     console.warn('[RunManager] localStorage write failed:', err?.message || err);
@@ -6561,8 +6538,9 @@ export function clearBattleInProgressInSave(onSave, slotNumber) {
       }
     }
     parsed.battleInProgress = null;
-    parsed.savedAt = computeNextRunSavedAt(slotNumber, key);
+    parsed.savedAt = computeNextRunSavedAt(slotNumber);
     setItemFreeingSpace(key, JSON.stringify(parsed), slotNumber);
+    noteRunSave(slotNumber, parsed);
     if (onSave) {
       try {
         onSave(parsed);
@@ -6594,7 +6572,10 @@ export function loadRun(gameData, slotNumber) {
       );
       return null;
     }
-    return RunManager.fromJSON(saved, gameData);
+    const { savedAt, runRecordId } = saved; // fromJSON may take the object over
+    const rm = RunManager.fromJSON(saved, gameData);
+    noteRunSave(slotNumber, { savedAt, runRecordId }, rm);
+    return rm;
   } catch (err) {
     console.error(
       `[RunManager] loadRun failed for slot ${slotNumber ?? '(legacy)'}:`,
@@ -6636,7 +6617,7 @@ export function retryPendingEndRunPayout(gameData, meta, slot, { onClear = null 
   if (!rm?.endRunRewards) return false;
   rm.settleEndRunRewards(meta, rm.endRunRewards.result);
   if (endRunPayoutPending(rm, meta)) return false;
-  clearSavedRun(onClear, slot);
+  clearSavedRun(onClear, slot, { runManager: rm });
   return true;
 }
 
@@ -6657,7 +6638,12 @@ export function settleAndPersistEndRun(runManager, meta, result, { onSave = null
   return rewards;
 }
 
-export function clearSavedRun(onClear, slotNumber) {
+/**
+ * Remove the slot's run save. A caller ending a run passes its `runManager`, and nothing is
+ * removed when the slot has moved on without it; a caller starting a new run passes none.
+ */
+export function clearSavedRun(onClear, slotNumber, { runManager = null } = {}) {
+  if (refuseSupersededRun(runManager)) return;
   const { slot, usedFallback, persistedActiveSlot } = resolveSlotNumberForClear(slotNumber);
   if (!slot) {
     markStartup('run_clear_missing_slot_resolution_failed', {
@@ -6686,6 +6672,7 @@ export function clearSavedRun(onClear, slotNumber) {
   try {
     localStorage.removeItem(key);
     localStorage.removeItem(floorKey);
+    noteRunCleared(slot);
   } catch (_) {
     /* ignore */
   }

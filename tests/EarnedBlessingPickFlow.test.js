@@ -662,6 +662,17 @@ describe('the route map path', () => {
     expect(rm.status).toBe('victory');
     expect(vi.mocked(transitionToScene).mock.calls.map((c) => c[1])).toEqual(['RunComplete']);
   });
+
+  it('a finished run whose ending cannot open is offered the way out, never left on the map', async () => {
+    // Failure: a refused transition only frees the map, which has nowhere left to go.
+    withDom();
+    const scene = mapScene(winRunWithStalePick(freshRun({ seed: 9408 })));
+    scene.showNodeMapTransitionRecovery = vi.fn();
+    vi.mocked(transitionToScene).mockResolvedValueOnce(false);
+    NodeMapScene.prototype.checkActComplete.call(scene);
+    await vi.waitFor(() => expect(scene.showNodeMapTransitionRecovery).toHaveBeenCalledTimes(1));
+    expect(scene.isTransitioning).toBe(false);
+  });
 });
 
 // ── The menu ─────────────────────────────────────────────────────────────

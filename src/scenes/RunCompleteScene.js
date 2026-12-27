@@ -68,6 +68,7 @@ export class RunCompleteScene extends Phaser.Scene {
           ? (resolvedSlot, abandonedRun) => deleteRunSave(cloud.userId, resolvedSlot, abandonedRun)
           : null,
         slot,
+        { runManager: rm },
       );
     }
 

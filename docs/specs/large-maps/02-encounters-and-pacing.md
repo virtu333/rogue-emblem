@@ -251,7 +251,10 @@ in fixed pauses alone (300 ms each, at every speed). It lands before `04`'s firs
    `combatDuration(scene, 300)` under a new `COMBAT_WAITS` label `enemy_between_units`
    (`combatTiming.js`: Fast halves it, Instant is 1 ms, hold-to-fast applies) **only** if
    the enemy moved through a visible tile, struck, healed, used a staff or broke a wall
-   where the player sees either end (`historyUnitVisible`); otherwise 0.
+   where the player sees either end (`historyUnitVisible`); otherwise 0. Since 2026-12-27
+   an enemy that only walked waits 120 ms (`ENEMY_WALK_BEAT_MS`): there is no number to
+   read. The phase itself opens as its band leaves (`enemyPhaseOpeningDuration`: 1100 /
+   550 / 400 ms at Normal / Fast / Instant), where it was a fixed 1400 ms at every speed.
 2. **No tween in the dark.** `animateEnemyMove` skips the hidden prefix and suffix of the
    path (fog on, tiles not `grid.isVisible`) and sets the unit on its last tile; a fully
    hidden move is one position update. The final state is identical; only presentation

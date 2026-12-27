@@ -1,5 +1,9 @@
 // Plain, visibility-filtered display data. This module never restores gameplay.
+//
+// Records are never edited once stored: a changed record is a new object, so appending
+// shares every other record with the archive before it, and each is measured only once.
 import { serializedBytes } from './BattleStateSnapshot.js';
+import { arrayBytes } from './SerializedSize.js';
 import { previewTiles } from './BattleTimelineFacts.js';
 import { isBattleEntityId } from './BattleEntityIdentity.js';
 
@@ -155,8 +159,9 @@ function packFrame(frame) {
   }
   return { ...rest, packing: 1, palette, runs };
 }
+/** The full board of a stored frame. May share structure with it: read it, never edit it. */
 function unpackFrame(frame) {
-  if (!frame?.packing) return clone(frame);
+  if (!frame?.packing) return frame;
   if (
     !only(frame, [
       'version',
@@ -181,7 +186,7 @@ function unpackFrame(frame) {
     frame.runs.length > 16384
   )
     throw Error('Invalid packed frame');
-  const { packing: _packing, palette, runs, ...rest } = clone(frame),
+  const { packing: _packing, palette, runs, ...rest } = frame,
     tiles = [];
   for (const run of runs) {
     if (
@@ -241,32 +246,47 @@ function deltaBetween(before, after) {
   };
 }
 
-export function applyHistoryDelta(frame, delta, reverse = false) {
-  const next = clone(frame),
-    side = reverse ? 1 : 2;
-  const units = new Map(next.units.map((u) => [u.id, u]));
+/** `frame` with `delta` applied. Shares structure with both: read it, never edit it. */
+function stepFrame(frame, delta, reverse = false) {
+  const side = reverse ? 1 : 2;
+  const units = new Map(frame.units.map((u) => [u.id, u]));
   for (const [id, before, after] of delta.units) {
     const value = reverse ? before : after;
-    if (value) units.set(id, clone(value));
+    if (value) units.set(id, value);
     else units.delete(id);
   }
+  const edited = new Set();
   for (const [id, key, before, after] of delta.patches || []) {
-    const unit = units.get(id),
-      value = reverse ? before : after;
-    if (!unit) throw Error('Unknown patched unit');
+    const value = reverse ? before : after;
+    if (!units.has(id)) throw Error('Unknown patched unit');
+    if (!edited.has(id)) units.set(id, { ...units.get(id) });
+    edited.add(id);
+    const unit = units.get(id);
     if (value === null) delete unit[key];
-    else unit[key] = clone(value);
+    else unit[key] = value;
   }
-  next.units = delta.order
-    ? delta.order[reverse ? 0 : 1].map((id) => units.get(id))
-    : [...units.values()];
-  for (const change of delta.tiles) next.tiles[change[0]] = clone(change[side]);
-  next.summary = clone(delta.summary[reverse ? 0 : 1]);
-  next.enemiesActNext = delta.enemiesActNext[reverse ? 0 : 1];
-  return next;
+  let { tiles } = frame;
+  if (delta.tiles.length) {
+    tiles = [...tiles];
+    for (const change of delta.tiles) tiles[change[0]] = change[side];
+  }
+  return {
+    ...frame,
+    tiles,
+    units: delta.order
+      ? delta.order[reverse ? 0 : 1].map((id) => units.get(id))
+      : [...units.values()],
+    summary: delta.summary[reverse ? 0 : 1],
+    enemiesActNext: delta.enemiesActNext[reverse ? 0 : 1],
+  };
 }
 
-export function historyFrameAt(archive, index) {
+/** Detached: shares nothing with the frame or the delta. */
+export function applyHistoryDelta(frame, delta, reverse = false) {
+  return clone(stepFrame(frame, delta, reverse));
+}
+
+function peekFrameAt(archive, index) {
   if (!archive || index < 0 || index >= archive.records.length) return null;
   let start = index;
   while (start >= 0 && !archive.records[start].frame && index - start <= MAX_DELTA_CHAIN) start--;
@@ -275,18 +295,36 @@ export function historyFrameAt(archive, index) {
   for (let i = start + 1; i <= index; i++)
     frame = archive.records[i].frame
       ? unpackFrame(archive.records[i].frame)
-      : applyHistoryDelta(frame, archive.records[i].delta);
+      : stepFrame(frame, archive.records[i].delta);
   return frame;
+}
+
+/** The board at one record, detached from the archive. */
+export function historyFrameAt(archive, index) {
+  const frame = peekFrameAt(archive, index);
+  return frame && clone(frame);
+}
+
+/** An archive whose record list can be edited; the records themselves stay shared. */
+const copyArchive = (archive) => ({ ...archive, records: [...archive.records] });
+
+/** serializedBytes(archive), measuring only the records never measured before. */
+export function historyPresentationBytes(archive) {
+  if (!archive) return serializedBytes(archive);
+  return (
+    serializedBytes({ ...archive, records: [] }) - serializedBytes([]) + arrayBytes(archive.records)
+  );
 }
 
 export function appendHistoryPresentation(archive, frame, info) {
   if (!validHistoryFrame(frame)) return archive || createHistoryPresentation();
-  const next = clone(archive || createHistoryPresentation());
-  const previous = historyFrameAt(next, next.records.length - 1);
+  const next = copyArchive(archive || createHistoryPresentation());
+  const previous = peekFrameAt(next, next.records.length - 1);
   const last = next.records.at(-1);
   // A canonical continuation can reuse its core row, but earlier visual edges
   // retain their chronology and can no longer point at the completed target.
-  if (last?.entryId === info.entryId) last.entryId = null;
+  if (last && last.entryId === info.entryId)
+    next.records[next.records.length - 1] = { ...last, entryId: null };
   // Keyframes follow the actual chain, not the record id: a rewind branch
   // keeps an id-aligned prefix, and the records appended after it used to
   // extend that chain past what hydration accepts — one reload then dropped
@@ -302,35 +340,35 @@ export function appendHistoryPresentation(archive, frame, info) {
   next.records.push({
     id: next.nextId++,
     ...clone(info),
-    ...(keyframe ? { frame: packFrame(frame) } : { delta: deltaBetween(previous, frame) }),
+    ...(keyframe ? { frame: packFrame(frame) } : { delta: clone(deltaBetween(previous, frame)) }),
   });
   return retainHistoryPresentation(next, HISTORY_BYTES);
 }
 
 export function retainHistoryPresentation(archive, budget) {
   if (!archive) return null;
-  const next = clone(archive);
+  const next = copyArchive(archive);
+  let bytes = historyPresentationBytes(next);
   // Cosmetic cues are optional; endpoint deltas must remain exact.
-  if (serializedBytes(next) > budget) {
-    for (const record of next.records) {
-      record.beats = [];
-      record.endpointOnly = true;
-    }
+  if (bytes > budget) {
+    next.records = next.records.map((record) =>
+      record.endpointOnly === true && record.beats?.length === 0
+        ? record
+        : { ...record, beats: [], endpointOnly: true },
+    );
+    bytes = historyPresentationBytes(next);
   }
-  while (
-    next.records.length &&
-    (serializedBytes(next) > budget || next.records.length > HISTORY_RECORDS)
-  ) {
-    const frame = historyFrameAt(next, 1);
+  while (next.records.length && (bytes > budget || next.records.length > HISTORY_RECORDS)) {
+    const frame = peekFrameAt(next, 1);
     next.records.shift();
     if (next.records.length && frame) {
-      next.records[0].frame = packFrame(frame);
-      delete next.records[0].delta;
-      next.records[0].gap = true;
+      const { delta: _delta, ...first } = next.records[0];
+      next.records[0] = { ...first, frame: packFrame(frame), gap: true };
     }
     next.earlierUnavailable = true;
+    bytes = historyPresentationBytes(next);
   }
-  return serializedBytes(next) <= budget ? next : null;
+  return bytes <= budget ? next : null;
 }
 
 export function branchHistoryPresentation(archive, entryId) {

@@ -385,6 +385,19 @@ export function ceremonyTiming(kind, { reducedMotion = false, speed = 'normal' }
   };
 }
 
+/**
+ * The "Enemy Phase" band. The player waits for it every turn, so unlike the other
+ * ceremonies it follows the battle speed at Fast too (half as long). `openingMs` is how
+ * long the enemies wait: they start as the band begins to leave, never under it.
+ */
+export function enemyPhaseBandTiming({ reducedMotion = false, speed = 'normal' } = {}) {
+  const base = ceremonyTiming('phase', { reducedMotion, speed });
+  const scale = speed === 'fast' ? 0.5 : 1;
+  const enterMs = base.enterMs * scale;
+  const holdMs = base.holdMs * scale;
+  return { ...base, enterMs, holdMs, exitMs: base.exitMs * scale, openingMs: enterMs + holdMs };
+}
+
 // ── Boss bar state machine ───────────────────────────────────────────────
 //
 // hp:       the value the crimson fill shows.

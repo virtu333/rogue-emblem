@@ -213,6 +213,24 @@ describe('CeremonyController — bands', () => {
     expect(layers()).toHaveLength(0);
   });
 
+  it('the enemy band leaves in half the time at Fast; the player band does not', async () => {
+    const scene = makeScene();
+    scene.registry = {
+      get: (key) => (key === 'settings' ? { getBattleSpeed: () => 'fast' } : null),
+    };
+    const c = new CeremonyController(scene);
+    const enemy = c.showPhase({ phase: 'enemy', turn: 2 });
+    await vi.advanceTimersByTimeAsync(540);
+    expect(enemy.visible).toBe(true);
+    await vi.advanceTimersByTimeAsync(20);
+    expect(enemy.visible).toBe(false);
+    await vi.advanceTimersByTimeAsync(200);
+    const player = c.showPhase({ phase: 'player', turn: 3 });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(player.visible).toBe(true);
+    c.destroy();
+  });
+
   it('defeat band names the fallen commander', () => {
     const c = new CeremonyController(makeScene());
     c.showDefeat({ commanderName: 'Edric' });

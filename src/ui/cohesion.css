@@ -553,6 +553,18 @@ html.mobile-preview .re-screen.re-compact-menu {
   inset: 0;
   background: var(--re-scrim);
 }
+/* A stop screen (ui/stopScreen.js): a short message over everything, not a menu. */
+.re-screen.re-compact-menu.re-stopped,
+html.mobile-preview .re-screen.re-compact-menu.re-stopped {
+  height: fit-content;
+  max-width: 480px;
+}
+.re-stopped > .re-menu-body {
+  flex: none;
+}
+.re-stopped .re-btn + .re-btn {
+  margin-top: 8px;
+}
 #game-wrapper:has(
     .mr-sheet,
     .mp-backdrop:not([hidden]),

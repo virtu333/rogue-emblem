@@ -780,12 +780,22 @@ async function instrumentLeaks(page) {
       const game = window.__emblemRogueGame;
       const count = (emitter) =>
         emitter.eventNames().reduce((n, e) => n + emitter.listenerCount(e), 0);
+      // A battle builds each unit's shadow and reflection as its idle frames come up and
+      // frees them as it ends, so their number follows the clock. What must hold is that
+      // every one belongs to the battle on screen.
+      const keys = game.textures.getTextureKeys();
+      const isUnitArt = (k) => k.startsWith('unit-shadow:') || k.startsWith('unit-reflection:');
+      const battle = game.scene.getScene('Battle');
+      const owned = [battle?._unitShadows, battle?._unitReflections];
       return {
         listeners,
         observing,
         cameras: game.scene.scenes.reduce((n, s) => n + (s.cameras?.cameras?.length || 0), 0),
         scenes: game.scene.scenes.length,
-        textures: game.textures.getTextureKeys().length,
+        textures: keys.filter((k) => !isUnitArt(k)).length,
+        strandedUnitArt: keys.filter(
+          (k) => isUnitArt(k) && !owned.some((art) => art?.textureKeys.has(k)),
+        ).length,
         gameListeners: count(game.events),
         scaleListeners: count(game.scale),
         rails: document.querySelectorAll('.mobile-battle-hud').length,
@@ -868,7 +878,7 @@ test('ten round trips in battle leak no listeners, observers, cameras or texture
   for (let i = 0; i < 10; i++) await roundTrip();
   const after = await probe();
   expect(growth(before, after)).toEqual({});
-  expect(after).toMatchObject({ rails: 1, notes: 0 });
+  expect(after).toMatchObject({ rails: 1, notes: 0, strandedUnitArt: 0 });
   expect(after.canvases).toBe(before.canvases);
   // Twenty re-opens later, still the same battle.
   expect((await battleDomainState(page)).domain).toEqual(state.domain);

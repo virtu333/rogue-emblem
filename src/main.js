@@ -1,5 +1,7 @@
 import './utils/storageGuard.js';
 import { showUpdateToast } from './ui/UpdateToast.js';
+import { askAboutUnreadableBackup } from './ui/BackupUnreadablePrompt.js';
+import { installRunSupersededNotice } from './ui/RunSupersededNotice.js';
 import { installAchievementToasts } from './ui/AchievementToast.js';
 import { restoreAccountAchievements } from './engine/AchievementStore.js';
 import { ownRecoveryInput, installDOMDragRelease } from './utils/domInputBoundary.js';
@@ -90,6 +92,7 @@ const STARTUP_VIEWPORT_GUARD_TIMEOUT_MS = Math.max(
 // a save (see nativeSaveMirror.js). Web builds keep their synchronous boot.
 const nativeSavesReady = nativeCapacitor(globalThis)
   ? startNativeSaveMirror({
+      onUnreadable: askAboutUnreadableBackup,
       log: (event, data) => markStartup(`save_mirror_${event}`, data || {}),
     }).catch(() => null)
   : null;
@@ -552,6 +555,7 @@ function bootGame(user) {
   const game = window[GAME_INSTANCE_KEY];
   setWornOutfitSource((lordName) => game.registry?.get?.('meta')?.wornLordOutfit?.(lordName));
   enableSceneVeil();
+  installRunSupersededNotice(game);
   installDOMDragRelease(window[GAME_INSTANCE_KEY]);
   startupViewportGuard.reconcileNow('phaser_boot_complete');
 
