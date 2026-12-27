@@ -186,6 +186,19 @@ describe('CeremonyController — bands', () => {
     band.destroy(); // idempotent
   });
 
+  it('victory says how much of the shadow a nearly full sun could take', () => {
+    const c = new CeremonyController(makeScene());
+    const sub = (shadowMeterGain) => {
+      const band = c.showVictory({ objective: 'rout', turn: 3, shadowGain: 6, shadowMeterGain });
+      const text = layers().at(-1).querySelector('.ce-band-sub').textContent;
+      band.destroy();
+      return text;
+    };
+    expect(sub(6)).toBe('Turn 3 · Shadow +6');
+    expect(sub(2)).toBe('Turn 3 · Shadow +6 (sun +2)');
+    expect(sub(0)).toBe('Turn 3 · Shadow +6 (land only)');
+  });
+
   it('FOE VANQUISHED leaves by itself and never blocks the map', async () => {
     const scene = makeScene();
     const c = new CeremonyController(scene);

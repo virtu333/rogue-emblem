@@ -6,6 +6,39 @@
 
 export const STILL_CLASS = 're-still';
 
+/** The device's own preference: what the setting starts at, and nothing more. */
+export function deviceReduceMotion() {
+  try {
+    return Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Reduce motion, for code: the game's setting whenever there is one, so a player who
+ * turned it off is not held still by the device; the device only when there is none.
+ */
+export function reduceMotionOf(settings) {
+  try {
+    if (typeof settings?.getReduceMotion === 'function') return Boolean(settings.getReduceMotion());
+  } catch {
+    /* settings unavailable: the device's preference stands in */
+  }
+  return deviceReduceMotion();
+}
+
+/** `reduceMotionOf` for a scene (or anything with its registry). */
+export function sceneReduceMotion(scene) {
+  let settings = null;
+  try {
+    settings = scene?.registry?.get?.('settings');
+  } catch {
+    /* no registry to read */
+  }
+  return reduceMotionOf(settings);
+}
+
 function rootOf(doc) {
   return doc?.documentElement?.classList ? doc.documentElement : null;
 }

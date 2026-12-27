@@ -5,7 +5,7 @@ import { TRANSITION_REASONS } from '../utils/SceneRouter.js';
 import { deedsOfTheMarchSection } from './deedDisplay.js';
 import { slotCardModel } from './slotCardModel.js';
 import { latestSlot } from './titleMenuModel.js';
-import { buildSlotCard, mountSlotPickerArt, slotPickerReducedMotion } from './SlotPickerView.js';
+import { buildSlotCard, mountSlotPickerArt } from './SlotPickerView.js';
 import { ngPlusResultNote } from './ngPlusModel.js';
 import { gradeRunOf } from '../engine/RunLedger.js';
 import { firstLossTopUpNote } from '../engine/FirstUpgrades.js';
@@ -87,7 +87,7 @@ export function slotMenu(scene) {
   menu.root.classList.add('re-run-flow', 'sp-shrine');
   menu.header.querySelector('button').textContent = 'Back to Title';
   menu.header.append(element('p', 'Three candles. Three chronicles.', 'sp-motto'));
-  const reducedMotion = () => slotPickerReducedMotion(scene);
+  const reducedMotion = () => choiceReducedMotion(scene);
   const art = mountSlotPickerArt(menu.root, { reducedMotion });
   let kindling = false;
   const kindle = (card, slot, summary) => {

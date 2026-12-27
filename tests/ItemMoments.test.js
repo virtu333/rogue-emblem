@@ -144,7 +144,7 @@ describe('service vignettes', () => {
   it('reduce motion follows the game setting', () => {
     const scene = (on) => ({ registry: { get: () => ({ getReduceMotion: () => on }) } });
     expect(prefersStill(scene(true))).toBe(true);
-    expect(typeof prefersStill(scene(false))).toBe('boolean');
+    expect(prefersStill(scene(false))).toBe(false);
   });
 });
 

@@ -3,7 +3,7 @@
 // slotCardModel.js; routing stays in SlotPickerScene (selectSlot/confirmDelete).
 //
 // Presentation only: deterministic (no RNG), tokens only (slotPicker.css), and
-// reduced motion (the in-game setting or the OS) freezes the art and the embers
+// reduced motion (the in-game setting) freezes the art and the embers
 // and the kindle flare (which plays alongside the scene transition, never delaying it).
 
 import { element, button } from './MenuSurface.js';
@@ -11,26 +11,9 @@ import { pc98PortraitElement, portraitFaction } from './portraitArt.js';
 import { mountKeyArtBackdrop } from '../art/keyart/keyArtBackdrop.js';
 import { readSlotMilestones, selectTitleVariant } from '../art/keyart/titleVariant.js';
 import { trackScrollEdges } from './scrollEdgeCue.js';
+import { sceneReduceMotion } from '../utils/motionRoot.js';
 
 const EMBER_COUNT = 9;
-
-function systemReducedMotion() {
-  try {
-    return Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-  } catch {
-    return false;
-  }
-}
-
-/** Reduced motion from the in-game setting, falling back to the OS preference. */
-export function slotPickerReducedMotion(scene) {
-  try {
-    if (scene?.registry?.get?.('settings')?.getReduceMotion?.()) return true;
-  } catch {
-    /* settings unavailable */
-  }
-  return systemReducedMotion();
-}
 
 function candle(lit) {
   const el = element('span', null, `sp-candle${lit ? ' is-lit' : ''}`);

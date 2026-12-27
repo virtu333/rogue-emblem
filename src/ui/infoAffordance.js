@@ -10,6 +10,8 @@
 // callers decide what opens (their existing ContextHelp flow), so input scopes,
 // ESC stacking and focus return are unchanged.
 
+import { isStillRoot } from '../utils/motionRoot.js';
+
 const TIP_KEY = 'emblem_rogue_tip_hold_info';
 export const INFO_HOLD_MS = 450;
 const MOVE_SLOP = 10;
@@ -44,14 +46,6 @@ function coarsePointer() {
 function hoverPointer() {
   try {
     return Boolean(globalThis.matchMedia?.('(hover: hover)').matches);
-  } catch {
-    return false;
-  }
-}
-
-function reducedMotion() {
-  try {
-    return Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   } catch {
     return false;
   }
@@ -329,7 +323,7 @@ export function holdTip(text = 'Tip: press and hold a card, or tap ⓘ, to see w
   glyph.setAttribute('aria-hidden', 'true');
   glyph.textContent = 'i';
   tip.append(glyph, document.createTextNode(` ${text}`));
-  if (!reducedMotion()) tip.classList.add('is-arriving');
+  if (!isStillRoot()) tip.classList.add('is-arriving');
   return tip;
 }
 

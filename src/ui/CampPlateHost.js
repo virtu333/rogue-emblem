@@ -4,17 +4,10 @@
 
 import { mountKeyArtBackdrop } from '../art/keyart/keyArtBackdrop.js';
 import { createCampScene } from '../art/keyart/campPlate.js';
+import { reduceMotionOf } from '../utils/motionRoot.js';
 
 /** Below this height (CSS px) the camp cannot be read, so the box stays empty. */
 export const CAMP_MIN_HEIGHT = 56;
-
-function systemReducedMotion() {
-  try {
-    return !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  } catch {
-    return false;
-  }
-}
 
 export class CampPlateHost {
   /** @param {() => ({ getReduceMotion?: () => boolean } | null | undefined)} getSettings */
@@ -40,7 +33,7 @@ export class CampPlateHost {
     if (!this.mounted) {
       this.mounted = true;
       try {
-        const reduced = !!this.getSettings()?.getReduceMotion?.() || systemReducedMotion();
+        const reduced = reduceMotionOf(this.getSettings());
         if (typeof globalThis.requestAnimationFrame === 'function')
           this.backdrop = mountKeyArtBackdrop(this.el, {
             fit: 'compose',

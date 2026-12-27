@@ -4,16 +4,9 @@
 import { BATTLE_SPEEDS } from './combatTiming.js';
 import { ATMOSPHERE_PREFERENCES } from '../art/atmosphereConfig.js';
 import { GUIDANCE_PREFERENCES } from '../engine/Guidance.js';
+import { deviceReduceMotion } from './motionRoot.js';
 
 const STORAGE_KEY = 'emblem_rogue_settings';
-
-function prefersReducedMotion() {
-  try {
-    return !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  } catch (_) {
-    return false;
-  }
-}
 
 // Shared by local startup and cloud hydration. Normalize each new key independently.
 export function normalizeSettings(saved = {}) {
@@ -37,7 +30,7 @@ export function normalizeSettings(saved = {}) {
     musicVolume: volume(saved.musicVolume, 0.5),
     sfxVolume: volume(saved.sfxVolume, 0.7),
     reduceMotion:
-      typeof saved.reduceMotion === 'boolean' ? saved.reduceMotion : prefersReducedMotion(),
+      typeof saved.reduceMotion === 'boolean' ? saved.reduceMotion : deviceReduceMotion(),
     effectsQuality: ['high', 'low'].includes(saved.effectsQuality)
       ? saved.effectsQuality
       : legacyReduced

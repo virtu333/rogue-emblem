@@ -11,6 +11,7 @@
 // until enableSceneVeil() is called (main.js; tests never call it) it does nothing.
 
 import { DOM_UI_DEPTHS } from './uiDepths.js';
+import { sceneReduceMotion } from './motionRoot.js';
 
 export const SCENE_VEIL = Object.freeze({
   closeMs: 110,
@@ -30,16 +31,6 @@ export function enableSceneVeil() {
 
 export function sceneVeilEnabled() {
   return enabled;
-}
-
-function reducedMotion(scene) {
-  try {
-    const settings = scene?.registry?.get?.('settings');
-    if (typeof settings?.getReduceMotion === 'function') return Boolean(settings.getReduceMotion());
-    return Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-  } catch {
-    return false;
-  }
 }
 
 function ensureElement() {
@@ -64,7 +55,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * @returns {Promise<number>} a token for openSceneVeil (0 when nothing was raised)
  */
 export async function closeSceneVeil(scene) {
-  if (!enabled || reducedMotion(scene)) return 0;
+  if (!enabled || sceneReduceMotion(scene)) return 0;
   try {
     const veil = ensureElement();
     const mine = ++token;
