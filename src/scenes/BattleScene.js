@@ -4646,6 +4646,7 @@ export class BattleScene extends Phaser.Scene {
                         deleteRunSave(cloud.userId, resolvedSlot, abandonedRun)
                     : null,
                   slot,
+                  { runManager: this.runManager },
                 );
               const audio = this.registry.get('audio');
               if (audio) audio.stopMusic(this, 0);

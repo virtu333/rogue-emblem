@@ -1,5 +1,6 @@
 import './utils/storageGuard.js';
 import { showUpdateToast } from './ui/UpdateToast.js';
+import { installRunSupersededNotice } from './ui/RunSupersededNotice.js';
 import { installAchievementToasts } from './ui/AchievementToast.js';
 import { restoreAccountAchievements } from './engine/AchievementStore.js';
 import { ownRecoveryInput, installDOMDragRelease } from './utils/domInputBoundary.js';
@@ -552,6 +553,7 @@ function bootGame(user) {
   const game = window[GAME_INSTANCE_KEY];
   setWornOutfitSource((lordName) => game.registry?.get?.('meta')?.wornLordOutfit?.(lordName));
   enableSceneVeil();
+  installRunSupersededNotice(game);
   installDOMDragRelease(window[GAME_INSTANCE_KEY]);
   startupViewportGuard.reconcileNow('phaser_boot_complete');
 

@@ -37,6 +37,7 @@ import { playCue } from './ceremonyMusic.js';
 import { prologueSpeakerPortrait } from './PrologueArrival.js';
 import { recordTaughtLessons } from './prologueLessons.js';
 import { clearSavedRun } from '../engine/RunManager.js';
+import { SAVE_SUPERSEDED, refuseSupersededRun } from '../engine/RunSaveOwnership.js';
 import { deleteRunSave } from '../cloud/CloudSync.js';
 import { transitionToScene, TRANSITION_REASONS } from '../utils/SceneRouter.js';
 import { isPrologueRun } from '../engine/ScriptedBattle.js';
@@ -75,6 +76,7 @@ export function commitPrologueEnd(
   const meta = scene.registry?.get?.('meta');
   const prologue = scene.gameData?.prologue;
   const grant = prologue?.grant || { valor: 0, supply: 0 };
+  if (refuseSupersededRun(rm)) return { ok: false, reason: SAVE_SUPERSEDED };
   // The device's lesson record is optional onboarding state (it never throws).
   recordTaughtLessons(taught);
   let paid = false;
@@ -101,6 +103,7 @@ export function commitPrologueEnd(
         ? (resolvedSlot, abandonedRun) => deleteRunSave(cloud.userId, resolvedSlot, abandonedRun)
         : null,
       slot,
+      { runManager: rm },
     );
   }
   return { ok: true, paid, grant };

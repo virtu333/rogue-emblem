@@ -212,7 +212,9 @@ describe('Run clear callback forwarding across scenes', () => {
     await RunCompleteScene.prototype.create.call(scene);
 
     expect(clearSavedRun).toHaveBeenCalledTimes(1);
-    expect(clearSavedRun).toHaveBeenCalledWith(expect.any(Function), undefined);
+    expect(clearSavedRun).toHaveBeenCalledWith(expect.any(Function), undefined, {
+      runManager: scene.runManager,
+    });
     expect(deleteRunSave).toHaveBeenCalledTimes(1);
     expect(deleteRunSave).toHaveBeenCalledWith('user-1', 2, null);
   });
@@ -241,7 +243,9 @@ describe('Run clear callback forwarding across scenes', () => {
     expect(scene.runManager.settleEndRunRewards).toHaveBeenCalledWith(null, 'defeat');
 
     expect(clearSavedRun).toHaveBeenCalledTimes(1);
-    expect(clearSavedRun).toHaveBeenCalledWith(expect.any(Function), undefined);
+    expect(clearSavedRun).toHaveBeenCalledWith(expect.any(Function), undefined, {
+      runManager: scene.runManager,
+    });
     expect(deleteRunSave).toHaveBeenCalledTimes(1);
     expect(deleteRunSave).toHaveBeenCalledWith('user-1', 2, abandoned);
     expect(localStorageMock.getItem('emblem_rogue_slot_2_run')).toBeNull();
@@ -280,7 +284,9 @@ describe('Run clear callback forwarding across scenes', () => {
     await scene.pauseOverlay.onAbandon();
 
     expect(clearSavedRun).toHaveBeenCalledTimes(1);
-    expect(clearSavedRun).toHaveBeenCalledWith(expect.any(Function), undefined);
+    expect(clearSavedRun).toHaveBeenCalledWith(expect.any(Function), undefined, {
+      runManager: scene.runManager,
+    });
     expect(deleteRunSave).toHaveBeenCalledTimes(1);
     expect(deleteRunSave).toHaveBeenCalledWith('user-1', 2, abandoned);
     expect(localStorageMock.getItem('emblem_rogue_slot_2_run')).toBeNull();
@@ -332,7 +338,9 @@ describe('Run clear callback forwarding across scenes', () => {
     await Promise.resolve();
 
     expect(clearSavedRun).toHaveBeenCalledTimes(1);
-    expect(clearSavedRun).toHaveBeenCalledWith(expect.any(Function), undefined);
+    expect(clearSavedRun).toHaveBeenCalledWith(expect.any(Function), undefined, {
+      runManager: scene.runManager,
+    });
     expect(deleteRunSave).toHaveBeenCalledTimes(1);
     expect(deleteRunSave).toHaveBeenCalledWith('user-1', 2, null);
   });
@@ -349,7 +357,9 @@ describe('Run clear callback forwarding across scenes', () => {
     await Promise.resolve();
 
     expect(clearSavedRun).toHaveBeenCalledTimes(1);
-    expect(clearSavedRun).toHaveBeenCalledWith(expect.any(Function), undefined);
+    expect(clearSavedRun).toHaveBeenCalledWith(expect.any(Function), undefined, {
+      runManager: scene.runManager,
+    });
     expect(deleteRunSave).toHaveBeenCalledTimes(1);
     expect(deleteRunSave).toHaveBeenCalledWith('user-1', 2, null);
   });

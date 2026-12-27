@@ -57,4 +57,5 @@ export const DOM_UI_DEPTHS = {
   RITE: 1300, // Promotion rite: plays over the church / roster menu that confirmed it.
   VEIL: 1350, // The scene-change veil: over every menu, click-through, under the toast.
   TOAST: 1400, // The achievement card: a small corner notice over everything, click-through.
+  STOPPED: 1500, // This run moved on in another tab: over everything, the only way is a reload.
 };
