@@ -57,6 +57,8 @@
 //                                   chapter on its title card (`place` under the title) with
 //                                   this dialogue.json `prologue` line set, once a run
 //                                   (ui/PrologueOpening.js)
+//                     basicForecast optional: true opens the phone's forecast on HP, damage and
+//                                   Hit, the rest behind "More numbers" (while tips show)
 //                     showPar       optional, default true: false hides the HUD par and
 //                                   turns the par's rules off (no late pressure, no
 //                                   rating); P1-P3 teach without it, P4 teaches it
@@ -175,7 +177,8 @@
 //   deployed                            the deploy screen was confirmed (a chapter with a
 //                                       `deploy` rule; never raised by an auto-deploy or
 //                                       a resumed battle), before battleStart
-//   victory                             the battle is won
+//   victory                             the battle is won (a tip here is a tooltip
+//                                       beside the victory band)
 // Condition values: unit/target are unit keys or enemy ids; tile is { col, row };
 // dangerFrom is an enemy id or '*' (any); concept is one of FORECAST_CONCEPTS; turn, nth,
 // foeDistance and distance are integers; hurt, safe, inRange, besideAlly and
@@ -331,6 +334,7 @@ const CHAPTER_KEYS = new Set([
   'roster',
   'rosterLevels',
   'showPar',
+  'basicForecast',
   'opening',
   'map',
   'playerSpawns',
@@ -1609,6 +1613,9 @@ function validateChapter(chapter, index, prologue, gameData, errors, seen) {
   }
   if (chapter.showPar !== undefined && typeof chapter.showPar !== 'boolean') {
     errors.push(`${where}.showPar must be true or false`);
+  }
+  if (chapter.basicForecast !== undefined && typeof chapter.basicForecast !== 'boolean') {
+    errors.push(`${where}.basicForecast must be true or false`);
   }
   if (chapter.deploy !== undefined) {
     const deploy = chapter.deploy;

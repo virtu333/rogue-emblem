@@ -167,6 +167,46 @@
 .mb-enemy {
   border-top-color: var(--re-bad);
 }
+/* The prologue's first battle: HP, damage, Hit and the one line it teaches. "More numbers"
+   takes the class off, and the sheet is the ordinary one. A side with no numbers of its
+   own (it can't strike back) keeps its notes, which say why. */
+.mb-forecast.is-basic
+  :is(
+    .mb-projection-assumption,
+    .mb-forecast-sides > .mb-detail,
+    .mb-stat-crit,
+    .mb-stat-speed,
+    .mb-stats ~ .mb-weapon,
+    .mb-stats ~ .mb-detail,
+    .mb-stats ~ .mb-notice:not(.mb-lesson)
+  ) {
+  display: none;
+}
+.mb-more-numbers {
+  /* With what it opens, so a small phone's sheet keeps its room for both sides' numbers. */
+  grid-column: 1 / -1;
+  min-height: var(--re-tap);
+  margin-top: -8px;
+  padding: 0 12px 0 2px;
+  border: 0;
+  background: none;
+  color: var(--re-muted);
+  font: 13px/1.3 var(--re-body);
+  text-align: left;
+  cursor: pointer;
+}
+.mb-more-numbers::before {
+  content: '▸' / '';
+  display: inline-block;
+  width: 1.2em;
+}
+.mb-more-numbers[aria-expanded='true']::before {
+  content: '▾' / '';
+}
+.mb-more-numbers:focus-visible {
+  outline: 2px solid var(--re-focus, var(--re-accent-text));
+  outline-offset: -2px;
+}
 /* A forecast side's name and HP line: no box of its own here (the upright sheet lays
    them out on one row, portraitBattle.css). */
 .mb-forecast-who {

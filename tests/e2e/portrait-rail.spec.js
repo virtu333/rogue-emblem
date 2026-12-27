@@ -277,6 +277,49 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES)) {
   test.describe(`upright ${size}`, () => {
     test.use(phone(viewport));
 
+    test('Overview, Back and Menu keep their places in every state of a turn', async ({ page }) => {
+      test.setTimeout(90_000);
+      await boot(page);
+      const hud = rail(page);
+      const places = () =>
+        page.evaluate(() =>
+          ['overview', 'back', 'menu'].map((tool) => {
+            const r = document.querySelector(`[data-tool="${tool}"]`).getBoundingClientRect();
+            return [r.left, r.top, r.width].map(Math.round);
+          }),
+        );
+      const idle = await places();
+      expect(idle.every(([, , width]) => width >= 44)).toBe(true);
+      // A foe beside Edric, on whichever side is free.
+      await battle(
+        page,
+        `const u = s.playerUnits.find((x) => x.name === 'Edric'), d = s.enemyUnits[0];
+         const [col, row] = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+           .map(([x, y]) => [u.col + x, u.row + y])
+           .find(([c, r]) => c >= 0 && r >= 0 && c < s.grid.cols && r < s.grid.rows && !s.getUnitAt(c, r));
+         d.col = col; d.row = row; s.updateUnitPosition(d);`,
+      );
+      await openMenu(page, 'Edric');
+      expect(await places(), 'a unit menu').toEqual(idle);
+      // Choosing a target puts the Danger button away.
+      await hud.locator('.mb-actions').getByRole('button', { name: 'Attack', exact: true }).tap();
+      await expect(hud.locator('.mb-dock')).toBeHidden();
+      expect(await places(), 'choosing a target').toEqual(idle);
+      await closeAll(page);
+      // The enemy's turn puts it away too.
+      await battle(page, `s.turnManager.endPlayerPhase();`);
+      const enemy = await page.waitForFunction(() => {
+        const s = window.__emblemRogueGame.scene.getScene('Battle');
+        const dock = document.querySelector('.mobile-battle-hud .mb-dock');
+        if (s.turnManager.currentPhase !== 'enemy' || dock.getClientRects().length) return null;
+        return ['overview', 'back', 'menu'].map((tool) => {
+          const r = document.querySelector(`[data-tool="${tool}"]`).getBoundingClientRect();
+          return [r.left, r.top, r.width].map(Math.round);
+        });
+      });
+      expect(await enemy.jsonValue(), "the enemy's turn").toEqual(idle);
+    });
+
     test('a unit menu fits; Equip, Item and a staff pick list full-width rows with their notes', async ({
       page,
     }) => {
@@ -1094,46 +1137,52 @@ test.describe('prologue forecast lessons upright', () => {
     const lessonLine = (text) =>
       forecast.locator('.mb-forecast-side .mb-notice').filter({ hasText: text });
 
-    // The first forecast: what this game does differently, and nothing held for reading.
+    // The first forecast opens on HP, damage and Hit, with the triangle as a line in the
+    // attacker's notes, no note and nothing inert. Both sides' numbers stay whole in the
+    // sheet, the line is not clipped, and the buttons stay reachable; "More numbers" keeps
+    // all of that true with the rest shown.
     await openForecast('a');
-    await expect(lessonLine('Weapon uses refill after every battle.')).toBeVisible();
-    await expect(notes).toHaveCount(0);
-    expect(await forecast.locator('..').evaluate((e) => e.inert)).toBe(false);
-    await forecast.getByRole('button', { name: 'Cancel', exact: true }).tap();
-    await expect(forecast).toHaveCount(0);
-
-    // The triangle against the holding Fighter `b`: a line in the attacker's notes, no
-    // note and nothing inert. Both sides' numbers stay whole in the sheet, the line is
-    // not clipped, and the buttons stay reachable.
-    await openForecast('b');
     await expect(forecast).toBeVisible();
     const line = lessonLine('Swords beat axes, axes beat lances, lances beat swords.');
     await expect(line).toHaveCount(1);
     await expect(line).toBeVisible();
     await expect(notes).toHaveCount(0);
     expect(await forecast.locator('..').evaluate((e) => e.inert)).toBe(false);
-    const sides = await page.evaluate(() => {
-      const sheet = document.querySelector('.mb-forecast');
-      const box = sheet.querySelector('.mb-forecast-sides').getBoundingClientRect();
-      return [...sheet.querySelectorAll('.mb-forecast-side')].map((side) => {
-        const cells = [...side.querySelectorAll('.mb-stats > div')].map((d) =>
-          d.getBoundingClientRect(),
-        );
-        return {
-          cells: cells.length,
-          inView: cells.every(
-            (c) => c.height > 0 && c.top >= box.top - 0.5 && c.bottom <= box.bottom + 0.5,
-          ),
-        };
+    const readSides = () =>
+      page.evaluate(() => {
+        const sheet = document.querySelector('.mb-forecast');
+        const box = sheet.querySelector('.mb-forecast-sides').getBoundingClientRect();
+        return [...sheet.querySelectorAll('.mb-forecast-side')].map((side) => {
+          const cells = [...side.querySelectorAll('.mb-stats > div')]
+            .filter((d) => d.getClientRects().length)
+            .map((d) => d.getBoundingClientRect());
+          return {
+            cells: cells.length,
+            inView: cells.every(
+              (c) => c.height > 0 && c.top >= box.top - 0.5 && c.bottom <= box.bottom + 0.5,
+            ),
+          };
+        });
       });
-    });
-    expect(sides).toEqual([
-      { cells: 4, inView: true },
-      { cells: 4, inView: true },
-    ]);
-    expect(await clippedText(page, '.mb-forecast')).toEqual([]);
-    for (const name of ['Cancel', 'Confirm attack'])
-      await expectTappable(forecast.getByRole('button', { name, exact: true }));
+    for (const [toggle, cells] of [
+      ['More numbers', 2],
+      ['Fewer numbers', 4],
+    ]) {
+      const more = forecast.getByRole('button', { name: toggle, exact: true });
+      expect(await readSides(), toggle).toEqual([
+        { cells, inView: true },
+        { cells, inView: true },
+      ]);
+      expect(await clippedText(page, '.mb-forecast')).toEqual([]);
+      for (const button of [
+        more,
+        ...['Cancel', 'Confirm attack'].map((name) =>
+          forecast.getByRole('button', { name, exact: true }),
+        ),
+      ])
+        await expectTappable(button);
+      await more.tap();
+    }
     await expectNoSidewaysScroll(page);
     expect(await hintSeen('battle_triangle')).toBe(false);
     await forecast.getByRole('button', { name: 'Cancel', exact: true }).tap();

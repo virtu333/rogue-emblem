@@ -39,6 +39,7 @@ import {
   partedLine,
   skipHint,
 } from './ceremonyDom.js';
+import { mountCeremonyTip } from './ceremonyTip.js';
 import { actPhaseName } from './eclipseContent.js';
 import { bossCardCue, duckMusic, playCue, stopCues } from './ceremonyMusic.js';
 import { mountActVista } from '../art/keyart/actVistaBackdrop.js';
@@ -305,9 +306,15 @@ export class CeremonyController {
         'Victory',
       );
     }
+    let tip = null;
     const release = () => {
       unbind?.();
+      tip?.leave();
       return this._close(layer, timing.exitMs);
+    };
+    // One small tooltip beside the band (ceremonyTip.js), never part of its result line.
+    const addTip = (text, options) => {
+      tip ||= mountCeremonyTip(layer, text, options);
     };
     // What the victory commit settled after the band opened (a burden's share: "Debt
     // −120 G"): more parts on the same line, refitted. Nothing is added when empty.
@@ -325,7 +332,7 @@ export class CeremonyController {
       }
       layer.applyFrame();
     };
-    return { release, addParts, destroy: () => void release() };
+    return { release, addParts, addTip, destroy: () => void release() };
   }
 
   /** In-battle defeat: the flow to the run's end is unchanged. */

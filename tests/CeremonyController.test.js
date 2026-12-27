@@ -186,6 +186,22 @@ describe('CeremonyController — bands', () => {
     band.destroy(); // idempotent
   });
 
+  it('a tip beside the victory band stays off its result line and leaves with it', async () => {
+    const tips = () => dom.doc.querySelectorAll('.ce-tip');
+    const c = new CeremonyController(makeScene());
+    const band = c.showVictory({ objective: 'rout', turn: 3 }, { onSkip: vi.fn() });
+    band.addTip('Weapon uses refill after every battle.', { anchor: '.mb-uses' });
+    band.addTip('A second one is never stacked on it.');
+    expect(tips().map((tip) => tip.textContent)).toEqual([
+      'Weapon uses refill after every battle.',
+    ]);
+    expect(layers()[0].querySelector('.ce-band-sub').textContent).toBe('Turn 3');
+    const closing = band.release();
+    await vi.advanceTimersByTimeAsync(400);
+    await closing;
+    expect(tips()).toHaveLength(0);
+  });
+
   it('FOE VANQUISHED leaves by itself and never blocks the map', async () => {
     const scene = makeScene();
     const c = new CeremonyController(scene);

@@ -128,7 +128,7 @@ a tap makes plain (Wait, End Turn, that enemies move next). Details live in How 
 
 | Chapter | Goals | Tips, each at its moment |
 |---|---|---|
-| P1 | Tap Edric; Move onto the Fort; then the next tap, turn 1 only | weapon uses (first forecast), the triangle (forecast against `b`) |
+| P1 | Tap Edric; Move onto the Fort; then the next tap, turn 1 only | the triangle (first forecast), weapon uses refill (a tooltip at the victory) |
 | P2 | none | Gaspar's kills (selected), strike twice (his forecast on the Archer), lances beat swords (Edric's on the Soldier), Danger (turn 2), the village (standing on it) |
 | P3 | Reach Sera and Talk; Sera can act right away | heal, fragile here, no foe in reach, range two, aura (Sera's moves, one a move), the rewind (turn 2, someone hurt) |
 | P4 | Defeat Captain Varro, then Seize the gate (with the par); Seize the gate | the throne (forecast against Varro) |
@@ -344,16 +344,23 @@ strip or the open forecast, only when its situation arises.
 | 1 | Battle start | "Tap Edric" (Click on a desktop). | gate |
 | 2 | Edric selected | "Move onto the Fort" / "Cover: less damage, harder to hit." | gate |
 | 3 | On the Fort, turn 1 | "Choose Attack" / "You see the odds before you commit."; then "Tap the enemy". | goal |
-| 4 | First forecast (against `a`) | "Weapon uses refill after every battle." The forecast labels its own numbers. The first Confirm is a gate: no weapon or target cycling. | tip (forecast) |
+| 4 | First forecast | **The triangle** (`battle_triangle`): "Swords beat axes, axes beat lances, lances beat swords." On a phone the sheet opens on HP, damage and Hit (below). The first Confirm is a gate: no weapon or target cycling. | tip (forecast) |
 | 5 | First enemy phase | "Enemy turn" / "Edric strikes back when attacked." | goal |
-| 6 | Forecast against `b` | **The triangle** (`battle_triangle`): "Swords beat axes, axes beat lances, lances beat swords." | tip (forecast) |
-| 7 | Turn 2 on | Nothing, unless Edric is badly hurt or `b` has to be walked to (the strip's own goals). | goal |
-| 8 | Victory | Gaspar rides in (dialogue). | story |
+| 6 | Turn 2 on | Nothing, unless Edric is badly hurt or `b` has to be walked to (the strip's own goals). | goal |
+| 7 | Victory | "Weapon uses refill after every battle.", a tooltip pointing at the rail's uses count (under the band where none shows, `ui/ceremonyTip.js`); the victory band holds 3.2 s for it; then Gaspar rides in (dialogue). | tip (tooltip), story |
 
 Cut (2026-12-26): the terrain, forecast, Wait or End Turn, level-up, holding-foe and Poultice
 notes. The screen shows each, or Act 1 teaches it at its point of use.
 
-**Reuse:** the fight with `b` is unprompted beyond its one line. The player picks the tile and
+**Basics first** (Dave, 2026-12-27): a newcomer's first forecast held about 75 words and numbers.
+A chapter with `basicForecast: true` (P1 only) opens the phone's forecast on HP, damage, Hit and
+the line it teaches; "More numbers" shows the ordinary sheet and stays as the player left it for
+the battle (`MobileBattleHUD.moreNumbersButton`). With the tips turned down (Guidance Light or
+Off, or the guide folded) the whole forecast shows. Edric's sword meets an axe from
+the first blow, so the triangle belongs to that forecast; the refill waits for the end of the
+chapter, when it is true (`PrologueController.victoryTipText`).
+
+**Reuse:** the fight with `b` is unprompted. The player picks the tile and
 reads the forecast unaided. Doubling (the ×2 on Edric's forecasts) is explained in P2, where a
 weapon choice changes it, so no P1 forecast carries two concepts (the shipped one-concept rule,
 `tutorialLessons.js`).
@@ -812,7 +819,7 @@ meets (§7).
 |---|---|
 | Select, move, attack, forecast, end turn, enemy phase, counters | P1 (goals) |
 | Terrain, weapon triangle | P1 (the Fort goal; the triangle a forecast tip there and in P2, and the deploy note's "Swords beat the gate men's axes" in P4) |
-| Weapon uses refill | P1 (forecast tip); staves: P3's heal tip |
+| Weapon uses refill | P1 (a tooltip beside the victory band); staves: P3's heal tip |
 | Consumables are permanent | Act 1 (`battle_consumable_supply`) |
 | Holding enemies and reach | the strip, when the foes left will not come |
 | Level-ups and growths | the EXP bar and the card show them; How to Play |

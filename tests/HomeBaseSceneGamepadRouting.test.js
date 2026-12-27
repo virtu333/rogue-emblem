@@ -80,7 +80,7 @@ describe('Home Base by pad', () => {
   });
 
   it('the d-pad reaches another tab and A opens it; B returns to the lords, then leaves', async () => {
-    step('Starting skills');
+    step('Skills');
     press(InputAction.CONFIRM);
     expect(scene.mobileHome.tab).toBe('skills');
     press(InputAction.CANCEL);

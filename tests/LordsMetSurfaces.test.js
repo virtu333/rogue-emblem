@@ -30,14 +30,20 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-/** A slot-1 meta with every commander-choice tier, having met `met` besides the pair. */
-function metaWith(met) {
+/** A slot-1 meta as a new save has it: no lord-choice upgrade bought. */
+function newSave(met = []) {
   const meta = new MetaProgressionManager(gameData.metaUpgrades, getMetaKey(1));
+  meta.recordLordsMet(met);
+  return meta;
+}
+
+/** The same with every commander-choice tier, having met `met` besides the pair. */
+function metaWith(met) {
+  const meta = newSave(met);
   meta.milestones.add('beatHard');
   meta.purchasedUpgrades.legendary_heir = 1;
   meta.purchasedUpgrades.commander_choice = 1;
   meta.purchasedUpgrades.partner_choice = 1;
-  meta.recordLordsMet(met);
   return meta;
 }
 
@@ -70,10 +76,58 @@ describe('phone home base: Starting lords', () => {
   const cardNames = (root) =>
     root.querySelectorAll('.mh-lord').map((b) => b.querySelector('strong').textContent);
 
-  it('a new save lists Edric and Sera only, with no trace of the others', () => {
+  const pairNames = (root) =>
+    root.querySelectorAll('.mh-role').map((b) => b.querySelector('strong').textContent);
+  const texts = (root, sel) => root.querySelectorAll(sel).map((n) => n.textContent);
+
+  it('a new save shows Edric and Sera as its pair, ready to read, and nobody greyed out', () => {
+    for (const [role, change] of [
+      ['commander', 'who leads'],
+      ['partner', 'your partner'],
+    ]) {
+      const root = render(newSave(), role);
+      expect(pairNames(root)).toEqual(['Edric', 'Sera']);
+      expect(texts(root, '.mh-role span')).toEqual(['Commander', 'Partner']);
+      expect(root.querySelectorAll('.mh-role').map((b) => b.disabled ?? false)).toEqual([
+        false,
+        false,
+      ]);
+      expect(cardNames(root)).toEqual([]);
+      // With nobody else to put forward there is nothing to unlock yet: one line says how it goes.
+      expect(allText(root)).not.toContain('Unlock ');
+      expect(root.querySelector('.mh-more-lords').textContent).toBe(
+        `More lords join as you meet them. You can change ${change} in Upgrades.`,
+      );
+    }
+  });
+
+  it('a lord met before the upgrade is greyed, with what opens the place', () => {
+    for (const [role, upgrade] of [
+      ['commander', 'Banner of Command'],
+      ['partner', 'Chosen Companions'],
+    ]) {
+      const root = render(newSave(['Cael']), role);
+      expect(cardNames(root)).toEqual(['Cael']);
+      expect(root.querySelectorAll('.mh-lord').map((b) => b.disabled)).toEqual([true]);
+      expect(allText(root)).toContain(`Unlock ${upgrade} in Upgrades`);
+    }
+  });
+
+  it('the page tabs hold pages only; the pair stands apart, on the two pages it belongs to', () => {
+    const root = render(newSave());
+    const labels = root.querySelector('.mu-tabs').querySelectorAll('button');
+    expect(labels.map((b) => b.textContent)).toEqual(['Lords', 'Skills', 'Wardrobe']);
+    expect(labels.map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Starting lords',
+      'Starting skills',
+      null,
+    ]);
+    expect(root.querySelector('.mu-tabs').querySelectorAll('.mh-role')).toEqual([]);
+  });
+
+  it('no unmet lord leaves a trace', () => {
     for (const role of ['commander', 'partner']) {
       const root = render(metaWith([]), role);
-      expect(cardNames(root)).toEqual(['Edric', 'Sera']);
       const text = allText(root);
       for (const name of UNMET_ON_A_NEW_SAVE) {
         expect(text).not.toContain(name);
@@ -86,9 +140,11 @@ describe('phone home base: Starting lords', () => {
   });
 
   it('a met lord appears (lords.json order) and every lord once all are met', () => {
-    expect(cardNames(render(metaWith(['Cael'])))).toEqual(['Edric', 'Sera', 'Cael']);
+    // The one already in the place is above, never listed again; the partner may take command.
+    expect(cardNames(render(metaWith(['Cael'])))).toEqual(['Sera', 'Cael']);
+    expect(cardNames(render(metaWith(['Cael']), 'partner'))).toEqual(['Cael']);
     const root = render(metaWith(ALL));
-    expect(cardNames(root)).toEqual(ALL);
+    expect(cardNames(root)).toEqual(ALL.filter((n) => n !== 'Edric'));
     expect(root.querySelector('.mh-more-lords')).toBe(null);
   });
 
