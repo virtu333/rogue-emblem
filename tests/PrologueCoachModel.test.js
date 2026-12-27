@@ -3,7 +3,11 @@
 // it. Desktop menu rows are Phaser Text objects (label in `.text`, no `.label`); the phone
 // rail's items carry `label` and `disabled`. A greyed row is not an option.
 import { describe, it, expect } from 'vitest';
-import { availableMenuLabels, prologueCoachState } from '../src/ui/prologueCoachModel.js';
+import {
+  availableMenuLabels,
+  coachDocksBottom,
+  prologueCoachState,
+} from '../src/ui/prologueCoachModel.js';
 import { prologueCoachGoal } from '../src/data/prologueContent.js';
 
 // Shaped like BattleScene._makeMenuTextButton's result, plus a background that is not a row.
@@ -223,5 +227,44 @@ describe('Prologue coach: which actions the open menu offers', () => {
   it('offers nothing when no menu is open', () => {
     expect(availableMenuLabels({})).toEqual([]);
     expect(availableMenuLabels({ actionMenu: null })).toEqual([]);
+  });
+});
+
+describe('Prologue coach: which edge it docks on', () => {
+  // An upright phone's map, 565 px tall, tiles of 40; the strip is 64 tall and 8 in.
+  const dock = (facts) =>
+    coachDocksBottom({
+      map: { top: 80, height: 565 },
+      strip: { left: 8, width: 374, height: 64 },
+      inset: 8,
+      anchor: null,
+      units: [],
+      tile: 40,
+      ...facts,
+    });
+  const high = { x: 200, y: 200 };
+  const low = { x: 200, y: 600 };
+  const topRow = { x: 60, y: 110 };
+  const bottomRow = { x: 60, y: 620 };
+
+  it('goes away from what it points at, and to the top with nothing to point at', () => {
+    expect(dock({ anchor: high })).toBe(true);
+    expect(dock({ anchor: low })).toBe(false);
+    expect(dock({})).toBe(false);
+  });
+
+  it("leaves that edge when it would cover units there and the other is clear (P4's turn 1)", () => {
+    expect(dock({ anchor: high, units: [bottomRow] })).toBe(false);
+    expect(dock({ units: [topRow] })).toBe(true);
+    // Units on both edges, or what it points at on the other: it stays.
+    expect(dock({ anchor: high, units: [bottomRow, topRow] })).toBe(true);
+    expect(dock({ anchor: topRow, units: [bottomRow] })).toBe(true);
+    // A unit beside the strip is not under it.
+    expect(dock({ anchor: high, units: [{ x: 460, y: 620 }] })).toBe(true);
+  });
+
+  it('stays where it is while its message holds, until it covers someone', () => {
+    expect(dock({ anchor: high, current: false })).toBe(false);
+    expect(dock({ anchor: high, units: [topRow], current: false })).toBe(true);
   });
 });

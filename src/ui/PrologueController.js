@@ -55,7 +55,7 @@ import { showImportantHint } from './HintDisplay.js';
 import { hasDOMHost } from '../utils/domUI.js';
 import { transitionToScene, restartScene, TRANSITION_REASONS } from '../utils/SceneRouter.js';
 import { TILE_SIZE } from '../utils/constants.js';
-import { gridDistance } from '../engine/Combat.js';
+import { getCombatForecast, gridDistance, parseRange } from '../engine/Combat.js';
 import { UI_HEX } from '../utils/uiStyles.js';
 import { battleSession, isCurrentBattleSession } from './BattleSession.js';
 
@@ -107,6 +107,9 @@ export class PrologueController {
     // Saved with the snapshot. foeHpSeen backs it when a caller gives no hpBefore.
     this.damaged = new Map();
     this.foeHpSeen = new Map();
+    // The player units that lost HP in this battle since the last player phase began
+    // (turnStart's `wounded`: P3's rewind). Saved with the snapshot.
+    this.wounded = new Set();
     this.markers = [];
     this.anchorMarker = null;
     this.anchorKey = '';
@@ -210,6 +213,7 @@ export class PrologueController {
     const { actions, state } = prologueBeatsFor(this.chapter, event, this.beatState, {
       ...options,
       heard,
+      known: this.lessons.practised,
     });
     this.beatState = state;
     return actions;
@@ -720,9 +724,15 @@ export class PrologueController {
     return best;
   }
 
-  /** True while any living player unit is below full HP. */
-  anyHurt() {
-    return Boolean(this.mostHurtAlly());
+  /** The most hurt of the units wounded in this battle since the last player phase, or null. */
+  mostWoundedAlly() {
+    let best = null;
+    for (const unit of this.scene.playerUnits || []) {
+      if (!this.wounded.has(unit?.name)) continue;
+      if (!(unit.currentHP > 0) || !(unit.currentHP < unit.stats?.HP)) continue;
+      if (!best || this.hpPct(unit) < this.hpPct(best)) best = unit;
+    }
+    return best;
   }
 
   /** Open the Rewind surface (the exercise's button); false when it can't open now. */
@@ -905,7 +915,12 @@ export class PrologueController {
           })
           .catch(() => {});
     }
-    void this.emit({ type: 'turnStart', turn, phase, hurt: this.anyHurt() });
+    const wounded = this.mostWoundedAlly();
+    void this.emit(
+      { type: 'turnStart', turn, phase, wounded: Boolean(wounded), afterRewind: this.rewound },
+      wounded ? { ctx: { ally: wounded.name } } : {},
+    );
+    if (phase === 'player') this.wounded.clear();
   }
 
   // --- Suspend and resume ------------------------------------------------------------
@@ -931,6 +946,7 @@ export class PrologueController {
       standaloneVisionGranted: Boolean(this.standaloneVisionGranted),
       // Who damaged which foe (combatResolved's damagedBy), by foe key.
       damaged: [...this.damaged].map(([key, names]) => [key, [...names]]),
+      wounded: [...this.wounded],
       // Unread teaching, as data: shown again on resume, never counted as taught.
       pending: this.pendingRecords(),
     };
@@ -965,6 +981,9 @@ export class PrologueController {
         (Array.isArray(state.damaged) ? state.damaged : [])
           .filter((e) => Array.isArray(e) && typeof e[0] === 'string' && Array.isArray(e[1]))
           .map(([key, names]) => [key, new Set(names.filter((n) => typeof n === 'string'))]),
+      );
+      this.wounded = new Set(
+        (Array.isArray(state.wounded) ? state.wounded : []).filter((n) => typeof n === 'string'),
       );
     } else {
       this.started = true;
@@ -1006,13 +1025,15 @@ export class PrologueController {
     if (this.gate?.kind === 'move' && unit.col === this.gate.col && unit.row === this.gate.row)
       this.releaseGate();
     const terrain = scene.grid?.getTerrainAt?.(unit.col, unit.row) || null;
-    const dangerFrom = this.dangerSources(unit.col, unit.row);
+    const foes = this.dangerFoes(unit.col, unit.row);
+    const dangerFrom = foes.map((foe) => this.unitKey(foe));
     const event = {
       type: 'afterMove',
       unit: unit.name,
       tile: { col: unit.col, row: unit.row },
       terrain: terrain?.name || null,
       dangerFrom,
+      couldFall: this.couldFall(unit, foes),
       turn: this.turn(),
       inRange: this.foeInReach(unit),
       foeDistances: this.foeDistances(unit),
@@ -1058,8 +1079,8 @@ export class PrologueController {
     );
   }
 
-  /** Enemy ids whose Danger tiles (what the player knows) hold a tile. */
-  dangerSources(col, row) {
+  /** The enemies whose Danger tiles (what the player knows) hold a tile. */
+  dangerFoes(col, row) {
     const scene = this.scene;
     const ctx = scene.threatContext?.();
     if (!ctx?.grid) return [];
@@ -1069,9 +1090,23 @@ export class PrologueController {
     for (const enemy of scene.enemyUnits || []) {
       if (!isThreatSourceVisible(ctx.grid, enemy)) continue;
       positions ||= ctx.positions();
-      if (enemyThreatTiles(ctx, enemy, positions).damage.has(key)) out.push(this.unitKey(enemy));
+      if (enemyThreatTiles(ctx, enemy, positions).damage.has(key)) out.push(enemy);
     }
     return out;
+  }
+
+  /** Would `foes`, each striking once this phase and every blow landing, fell the unit here? */
+  couldFall(unit, foes) {
+    const grid = this.scene.grid;
+    const ground = grid?.getTerrainAt?.(unit.col, unit.row);
+    let damage = 0;
+    for (const foe of foes) {
+      const reach = parseRange(foe.weapon?.range || '1').min;
+      const stands = grid?.getTerrainAt?.(foe.col, foe.row);
+      const { attacker } = getCombatForecast(foe, foe.weapon, unit, unit.weapon, reach, stands, ground); // prettier-ignore
+      damage += (attacker?.damage || 0) * (attacker?.attackCount || 0);
+    }
+    return foes.length > 0 && damage >= unit.currentHP;
   }
 
   /**
@@ -1162,6 +1197,9 @@ export class PrologueController {
     const distance =
       attacker && defender ? gridDistance(attacker.col, attacker.row, defender.col, defender.row) : null; // prettier-ignore
     if (foe && striker) this.recordDamage(foe, striker, attacker === foe ? hpBefore?.attacker : hpBefore?.defender); // prettier-ignore
+    const strikerBefore = striker === attacker ? hpBefore?.attacker : hpBefore?.defender;
+    if (striker && Number(striker.currentHP) < Number(strikerBefore))
+      this.wounded.add(striker.name);
     if (initiator === 'player' && attacker?.faction === 'player') {
       return this.emit({
         type: 'combatResolved',
@@ -1247,6 +1285,7 @@ export class PrologueController {
   onRewound() {
     if (this.destroyed) return Promise.resolve(false);
     this.rewound = true;
+    this.wounded.clear();
     this.offeredRewind = false;
     this.restarting = false;
     this.scene._prologueFallen = null;

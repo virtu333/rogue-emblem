@@ -41,14 +41,18 @@ export class MobileHomeBase {
     this.camp = new CampPlateHost(() => scene.registry.get('settings'));
     const hints = scene.registry.get('hints');
     this.onboarding = [];
-    if (hints?.shouldShow('homebase_intro'))
-      this.onboarding.push(
-        'Spend Valor and Supply in Upgrades to strengthen your army across runs.',
-      );
+    const intro = hints?.shouldShow('homebase_intro');
+    const begin = hints?.shouldShow('homebase_begin');
+    // After the prologue one line stands for both (all three are spent by this visit).
     const grantNote = scene._prologueGrantNote?.(hints);
     if (grantNote) this.onboarding.push(grantNote);
-    if (hints?.shouldShow('homebase_begin'))
-      this.onboarding.push('Choose your starting lords and skills, then Begin Run.');
+    else {
+      if (intro)
+        this.onboarding.push(
+          'Spend Valor and Supply in Upgrades to strengthen your army across runs.',
+        );
+      if (begin) this.onboarding.push('Choose your starting lords and skills, then Begin Run.');
+    }
     scene.mobileUpgrades = new MobileUpgradeMenu(scene, {
       embedded: true,
       onClose: () => this.open(),

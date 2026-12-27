@@ -197,9 +197,7 @@ describe('P4: the quarry gate, beat by beat', () => {
     expect(battle.grid.getTerrainAt(varro.col, varro.row).name).toBe('Throne');
     await prologue.onForecastOpened(edric, varro, { attacker: {}, defender: {} });
     expect(notes()).toEqual([]);
-    expect(prologue.forecastTipText()).toBe(
-      'The throne guards Captain Varro and heals him. Strike from 2 tiles.',
-    );
+    expect(prologue.forecastTipText()).toBe('The throne guards Captain Varro and heals him.');
     expect([...prologue.lessons.shown]).toContain('boss_throne');
     prologue.onForecastClosed({ acknowledge: true });
     await prologue.onForecastOpened(edric, varro, { attacker: {}, defender: {} });

@@ -405,24 +405,6 @@
           ]
         },
         {
-          "id": "p2_weapon_choice",
-          "on": "forecastOpened",
-          "unit": "Gaspar",
-          "target": "a",
-          "once": true,
-          "do": [
-            {
-              "tip": "battle_doubling"
-            },
-            {
-              "markLesson": {
-                "id": "doubling",
-                "kind": "shown"
-              }
-            }
-          ]
-        },
-        {
           "id": "p2_soldier_triangle",
           "on": "forecastOpened",
           "unit": "Edric",
@@ -459,23 +441,6 @@
           "do": [
             {
               "tip": "battle_danger_zone"
-            }
-          ]
-        },
-        {
-          "id": "p2_village",
-          "on": "afterMove",
-          "terrain": "Village",
-          "once": true,
-          "do": [
-            {
-              "tip": "p2_village_visit"
-            },
-            {
-              "markLesson": {
-                "id": "village",
-                "kind": "shown"
-              }
             }
           ]
         },
@@ -670,14 +635,14 @@
           ]
         },
         {
-          "id": "p3_fragile_sera",
+          "id": "p3_sera_could_fall",
           "on": "afterMove",
           "once": true,
           "unit": "Sera",
-          "dangerFrom": "*",
+          "couldFall": true,
           "do": [
             {
-              "tip": "p3_fragile"
+              "tip": "p3_could_fall"
             },
             {
               "markLesson": {
@@ -728,7 +693,7 @@
           "on": "afterMove",
           "once": true,
           "unit": "Sera",
-          "foeDistance": 2,
+          "foeDistance": 1,
           "do": [
             {
               "tip": "p3_range"
@@ -775,15 +740,23 @@
           ]
         },
         {
-          "id": "p3_rewind",
+          "id": "p3_vision",
           "on": "turnStart",
           "once": true,
           "turn": 2,
-          "hurt": true,
           "do": [
             {
               "grantVision": true
-            },
+            }
+          ]
+        },
+        {
+          "id": "p3_rewind",
+          "on": "turnStart",
+          "once": true,
+          "wounded": true,
+          "afterRewind": false,
+          "do": [
             {
               "tip": "p3_rewind"
             },

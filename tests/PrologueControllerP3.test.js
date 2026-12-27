@@ -316,25 +316,71 @@ describe('P3: her lessons', () => {
     expect([...prologue.lessons.practised]).toContain('heal');
   });
 
-  it('one thing per move: in two reaches the threat-count tip shows, the range tip waits its turn', async () => {
+  it('two tiles from the Soldier, in his reach, nothing warns her off or gives the strike away', async () => {
+    const { scene, battle, unit } = makeP3();
+    const prologue = new PrologueController(scene).create();
+    await talk(battle, prologue, unit);
+    expect(prologue.scripted()).toMatchObject({ goal: 'Sera can act right away', detail: '' });
+    const sera = unit('Sera');
+    const soldier = scene.enemyUnits.find((e) => e.authoredId === 's');
+    expect([soldier.col, soldier.row]).toEqual([5, 2]);
+    Object.assign(sera, { col: 4, row: 1 });
+    expect(prologue.dangerFoes(4, 1).length).toBeGreaterThan(0);
+    await prologue.onAfterMove(sera);
+    expect(tips().filter((t) => /fall|fragile|2 tiles/.test(t))).toEqual([]);
+  });
+
+  it('where everything that reaches her could fell her, she is warned, and only there', async () => {
     const { scene, battle, unit } = makeP3();
     const prologue = new PrologueController(scene).create();
     await talk(battle, prologue, unit);
     const sera = unit('Sera');
-    // The forest at the front: the Soldier beside her start and the two far ones reach it.
+    // The forest at the front: three Soldiers, 9 a blow, against her 18 HP.
     Object.assign(sera, { col: 6, row: 1 });
     expect(await prologue.onAfterMove(sera)).toBe(false);
-    expect(tips()).toEqual(['Sera is fragile, and 3 enemies can reach this tile.']);
-    const fragile = tipHandle();
-    // Two tiles from the Soldier, out of the far ones' reach: the range tip, now. The
-    // threat tip was about her last tile: it stepped aside, unread.
-    Object.assign(sera, { col: 4, row: 3 });
-    expect(await prologue.onAfterMove(sera)).toBe(false);
-    expect(fragile.closed).toBe(false);
-    expect(prologue.taught.has('guide_fragile_in_reach')).toBe(false);
-    expect(tips()).toHaveLength(2);
-    expect(tips()[1]).toBe("From 2 tiles away, a lance or an axe can't hit back.");
+    expect(tips()).toEqual(['Sera could fall here: 3 enemies can reach this tile.']);
     expect(notes()).toEqual([]);
+    // It is about that tile: it steps aside, unread, when she stands somewhere else.
+    Object.assign(sera, { col: 0, row: 3 });
+    await prologue.onAfterMove(sera);
+    expect(prologue.taught.has('guide_fragile_in_reach')).toBe(false);
+    // The rule is her HP against their blows: hurt, one Soldier is enough.
+    Object.assign(sera, { col: 4, row: 1 });
+    const foes = prologue.dangerFoes(4, 1);
+    expect(foes).toHaveLength(1);
+    sera.currentHP = 10;
+    expect(prologue.couldFall(sera, foes)).toBe(false);
+    sera.currentHP = 9;
+    expect(prologue.couldFall(sera, foes)).toBe(true);
+    expect(prologue.couldFall(sera, [])).toBe(false);
+  });
+
+  it('beside a foe the range tip shows, unless she has already struck from 2 tiles', async () => {
+    for (const struck of [false, true]) {
+      showPrologueTip.mockClear();
+      const { scene, battle, unit } = makeP3();
+      const prologue = new PrologueController(scene).create();
+      await talk(battle, prologue, unit);
+      const sera = unit('Sera');
+      const soldier = scene.enemyUnits.find((e) => e.authoredId === 's');
+      if (struck) {
+        Object.assign(sera, { col: 4, row: 1 });
+        await prologue.onCombatResolved(sera, soldier);
+      }
+      Object.assign(sera, { col: 5, row: 1 });
+      await prologue.onAfterMove(sera);
+      const range = "From 2 tiles away, a lance or an axe can't hit back.";
+      expect(tips().filter((t) => t === range)).toHaveLength(struck ? 0 : 1);
+    }
+  });
+
+  it('Tamsin in reach is told how many foes reach her', async () => {
+    const { scene, unit } = makeP3();
+    const prologue = new PrologueController(scene).create();
+    const tamsin = unit('Tamsin');
+    Object.assign(tamsin, { col: 6, row: 1 });
+    await prologue.onAfterMove(tamsin);
+    expect(tips()).toEqual(['Tamsin is fragile, and 3 enemies can reach this tile.']);
   });
 
   it('a Glimmer forecast says nothing: magic against RES is left to Act 1 (the armor note)', async () => {
@@ -369,10 +415,18 @@ describe('P3: her lessons', () => {
 });
 
 describe('P3: the rewind exercise', () => {
+  /** The Soldier strikes `target` for `damage` on the enemy phase. */
+  function struck(prologue, scene, target, damage) {
+    const soldier = scene.enemyUnits.find((e) => e.authoredId === 's');
+    const hpBefore = { attacker: soldier.currentHP, defender: target.currentHP };
+    target.currentHP -= damage;
+    return prologue.onCombatResolved(soldier, target, { initiator: 'enemy', hpBefore });
+  }
+
   it('grants the one Vision charge once (a replayed turn start never grants again), saved with the run', async () => {
     const { scene, rm, unit } = makeP3({ run: true });
     const prologue = new PrologueController(scene).create();
-    unit('Edric').currentHP -= 8;
+    await struck(prologue, scene, unit('Edric'), 8);
     prologue.onPhaseStart('player', 2);
     await flushNotes(prologue);
     expect(rm.visionChargesRemaining).toBe(1);
@@ -390,18 +444,53 @@ describe('P3: the rewind exercise', () => {
     expect(RunManager.fromJSON(rm.toJSON(), data).visionChargesRemaining).toBe(1);
   });
 
-  it('nobody hurt at turn 2: no charge, no tip (the exercise is optional)', async () => {
-    const { scene, rm } = makeP3({ run: true });
+  it('a wound brought from chapter 2 is not "got hurt": the charge is granted, the tip waits for a wound here', async () => {
+    const { scene, rm, unit } = makeP3({ run: true });
     const prologue = new PrologueController(scene).create();
+    unit('Gaspar').currentHP = 8;
     prologue.onPhaseStart('player', 2);
     await flushNotes(prologue);
-    expect(rm.visionChargesRemaining).toBe(0);
+    expect(rm.visionChargesRemaining).toBe(1);
+    expect(tips()).toEqual([]);
+    // Hurt this turn, on a counter; saved and resumed; the tip names who was hurt here, not
+    // Gaspar, who is worse off.
+    const edric = unit('Edric');
+    const soldier = scene.enemyUnits.find((e) => e.authoredId === 's');
+    const hpBefore = { attacker: edric.currentHP, defender: soldier.currentHP };
+    edric.currentHP -= 3;
+    await prologue.onCombatResolved(edric, soldier, { initiator: 'player', hpBefore });
+    const state = structuredClone(prologue.snapshot());
+    prologue.destroy();
+    const resumed = new PrologueController(scene).create();
+    resumed.onResume(state, { turn: 2, phase: 'player' });
+    resumed.onPhaseStart('player', 3);
+    await flushNotes(resumed);
+    expect(tips()).toEqual(["Edric got hurt. Sera's Vision can rewind to an earlier move, once."]);
+    expect(rm.visionChargesRemaining).toBe(1);
+  });
+
+  it('a wound healed in full, an old one, or one after the charge is spent offers nothing', async () => {
+    const { scene, unit } = makeP3({ run: true });
+    const prologue = new PrologueController(scene).create();
+    const edric = unit('Edric');
+    await struck(prologue, scene, edric, 4);
+    edric.currentHP = edric.stats.HP;
+    prologue.onPhaseStart('player', 2);
+    await flushNotes(prologue);
+    // Below full again, but not from a blow since.
+    edric.currentHP -= 4;
+    prologue.onPhaseStart('player', 3);
+    await flushNotes(prologue);
+    await prologue.onRewound();
+    await struck(prologue, scene, edric, 4);
+    prologue.onPhaseStart('player', 4);
+    await flushNotes(prologue);
+    expect(tips()).toEqual([]);
   });
 
   it('standalone, the charge goes to the scene, once', async () => {
-    const { scene, unit } = makeP3();
+    const { scene } = makeP3();
     const prologue = new PrologueController(scene).create();
-    unit('Gaspar').currentHP = 5;
     prologue.onPhaseStart('player', 2);
     await flushNotes(prologue);
     expect(scene._standaloneVisionState.visionChargesRemaining).toBe(1);
@@ -412,7 +501,7 @@ describe('P3: the rewind exercise', () => {
   it('the tip opens Rewind; after it, a move out of reach practises the lesson', async () => {
     const { scene, unit, hints } = makeP3({ run: true });
     const prologue = new PrologueController(scene).create();
-    unit('Edric').currentHP -= 8;
+    await struck(prologue, scene, unit('Edric'), 8);
     prologue.onPhaseStart('player', 2);
     await flushNotes(prologue);
     const rewindTip = showPrologueTip.mock.calls.find((c) => c[1].id === 'p3_rewind');
