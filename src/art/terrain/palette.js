@@ -45,6 +45,18 @@ export const ADDED_RAMPS = Object.freeze({
   // Marsh: swamp water and bog mud share this olive ramp so adjacent
   // swamp / bog cells differ in texture and one value step, not in hue.
   marsh: '#1f2a22 #29372a #354430 #435236 #525f3d #636d46 #767c50 #8b8b5d #a29d6d',
+  // The red forest (the opening film's wood under the eclipse). Maple crowns: plum-black
+  // shade, crimson body, a coral lip where the light lands.
+  maple: '#190818 #2b0b26 #450f31 #61143a #7f1b42 #9d2748 #bb3a4c #d65653 #ec8a66',
+  // The wood's second crown: magenta going to violet in the shade.
+  damson: '#150a1f #260f2d #3b143d #511a47 #68224f #812c57 #9a3d60 #b35468 #ca7d80',
+  // Its floor: dusty rose-mauve earth, one quiet value so units and ranges carry the colour.
+  heath: '#331d2c #4a1f33 #6a2f42 #7b4650 #80595c #8e6867 #9b7670 #ab877d #bfa090',
+  // The mirror lake (the Lieutenant's hall): black water, and the sunrise lying in it.
+  lake: '#0d0b20 #13122d #1b1c40 #252853 #313868 #404b80 #556597 #7484ad',
+  dawn: '#241638 #3a1f4c #552b5b #763a67 #994c6e #bb6472 #d98476 #eda97c #f9d292 #fff4cd',
+  // The wood's rock and the lake's drowned stone: violet slate in the same dusk.
+  slate: '#1b1628 #2a223b #3d3251 #524567 #695b7d #827393 #9c8da9 #b7aabd #d3c9d0',
 });
 
 function hexToRgb(hex) {

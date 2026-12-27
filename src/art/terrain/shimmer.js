@@ -8,7 +8,15 @@
 // canvas, the timer and the reduced-motion check.
 import { R, PALETTE_RGBA32 } from './palette.js';
 
-export const ANIM = Object.freeze({ NONE: 0, WATER: 1, LAVA: 2, VENT: 3, ACID: 4 });
+export const ANIM = Object.freeze({
+  NONE: 0,
+  WATER: 1,
+  LAVA: 2,
+  VENT: 3,
+  ACID: 4,
+  DAWN: 5,
+  DUSKGLINT: 6,
+});
 
 // Per class: colour cycle (palette indices) and how the phase travels.
 // period = ms per step. Phases are offset per pixel so the field ripples
@@ -28,6 +36,17 @@ export const CYCLES = Object.freeze({
     colors: [R('ember', 5), R('ember', 6), R('ember', 5), R('ember', 4)],
     period: 180,
     phase: (x, y) => (x ^ y) & 3,
+  },
+  // The mirror lake: the false sun's path, and faint glints on the dark water.
+  [ANIM.DAWN]: {
+    colors: [R('dawn', 7), R('dawn', 8), R('dawn', 9), R('dawn', 8), R('dawn', 6), R('dawn', 6)],
+    period: 320,
+    phase: (x, y) => (x >> 2) + y * 5,
+  },
+  [ANIM.DUSKGLINT]: {
+    colors: [R('lake', 4), R('lake', 5), R('lake', 6), R('lake', 5), R('lake', 4), R('lake', 3)],
+    period: 420,
+    phase: (x, y) => (x >> 2) + y * 5,
   },
   [ANIM.ACID]: {
     colors: [R('acid', 3), R('acid', 4), R('acid', 3), R('acid', 2), R('acid', 2)],

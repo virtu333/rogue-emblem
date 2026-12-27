@@ -23,10 +23,12 @@
 // Register with registerBattlefieldTerrainRenderer(); make it the default with
 // setDefaultBattlefieldTerrainRenderer(id). Callers never see atlases.
 
+import { placeLookForScene } from '../art/placeLooks.js';
 import { attachRangeDressing } from './RangeDressing.js';
 import { attachHpBarDressing } from './HpBarDressing.js';
 import { attachThreadbind } from './ThreadbindController.js';
 import { attachUnitShadows } from './UnitShadows.js';
+import { attachUnitReflections } from './UnitReflections.js';
 import { attachBoardFrame, boardRect } from './BoardFrame.js';
 import { collectShimmer, shimmerFrame } from '../art/terrain/shimmer.js';
 import {
@@ -255,7 +257,8 @@ export class BattlefieldTerrainPainting {
       terrainData: g.terrainData,
       cols,
       rows,
-      biome: g.biome || null,
+      // A named place may paint the map in its own look; the battle's biome stays as it is.
+      biome: placeLookForScene(this.scene)?.terrain || g.biome || null,
       seed: terrainPresentationSeed(g.mapLayout, g.biome),
       softenGrass: this.softenGrass,
     };
@@ -523,7 +526,8 @@ export function paintBattlefieldTerrain(scene, grid, options = {}) {
     attachRangeDressing(scene, grid);
     attachBoardFrame(scene, grid);
     attachHpBarDressing(scene);
-    attachUnitShadows(scene);
+    if (placeLookForScene(scene)?.reflections) attachUnitReflections(scene);
+    else attachUnitShadows(scene);
     attachThreadbind(scene);
   }
   if (!battlefieldTerrainArtEnabled()) return null;

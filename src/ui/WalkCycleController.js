@@ -36,6 +36,7 @@ import { battleSpeed, combatDuration } from '../utils/combatTiming.js';
 import { isUnitSeenAt } from '../engine/BattleInformation.js';
 import { isEntity } from '../engine/EntitySystem.js';
 import { FxMotePool } from './FxMotePool.js';
+import { placeLookForScene } from '../art/placeLooks.js';
 import { IDLE_FRAMES, TRACED_PREFIX } from './TracedSprites.js';
 import { isPoseFrame } from './unitPoses.js';
 import {
@@ -309,7 +310,9 @@ export default class WalkCycleController {
     if (!scene.add?.image || !scene.textures?.exists?.('fx_atlas')) return;
     const terrain = grid.getTerrainAt?.(col, row)?.name;
     const biome = scene.battleConfig?.biome || grid.biome || null;
-    const family = puffFamilyFor(terrain, biome);
+    // On the mirror lake every step lands in water.
+    const lake = placeLookForScene(scene)?.reflections && terrain === 'Floor';
+    const family = lake ? 'splash' : puffFamilyFor(terrain, biome);
     const pos = grid.gridToPixel(col, row);
     const seed =
       (Math.imul(col + 1, 73856093) ^
