@@ -29,6 +29,9 @@ const isRecord = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 
 beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
+  // Saves carry the time (a run's records, a conversion's note), and two loads of one save are
+  // compared: the clock stands still.
+  vi.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000);
 });
 afterEach(() => {
   restoreStatefulRandom();
@@ -86,7 +89,7 @@ const NOT_RENAMED = {
     'the ledger is newer than the last rename of a legendary, so no save holds an old name in ' +
     'it. The next rename of a legendary has to convert it, or that legendary drops twice',
 };
-const NOT_RENAMED_CHECKED_AT = 3;
+const NOT_RENAMED_CHECKED_AT = 4;
 /** A rewind point's history says what was seen then, "Heal (3)" and all: words, not items. */
 const HISTORY_WORDS = /^\.battleInProgress\..*\.items\[\]$/;
 
@@ -109,7 +112,11 @@ function putOldNamesBack(saved, touched) {
 async function playedSaves({ seed, difficultyId }) {
   const saves = [];
   installStatefulSeed(seed);
-  const driver = new ClaimingRunDriver(data, { invincibility: true, runOptions: { difficultyId } });
+  // The run's own seed too: left out, startRun takes the clock's and every test run differs.
+  const driver = new ClaimingRunDriver(data, {
+    invincibility: true,
+    runOptions: { difficultyId, runSeed: seed },
+  });
   driver.init();
   const run = driver.runManager;
   const take = () => saves.push(copy(run.toJSON()));
@@ -151,7 +158,8 @@ describe('a renamed item', () => {
     for (const [seed, difficultyId] of [
       [1, 'hard'],
       [2, 'normal'],
-      [3, 'hard'],
+      // Takes a start gift that hands out a scroll since renamed (Gale Cut).
+      [64, 'hard'],
     ])
       for (const saved of await playedSaves({ seed, difficultyId })) {
         // Nobody falls in these runs, so one of the army stands in for the fallen.
@@ -167,6 +175,7 @@ describe('a renamed item', () => {
       '.convoy.',
       '.pendingBattleReward.',
       '.fallenUnits',
+      '.blessingHistory[].details.granted[]',
     ])
       expect(places, place).toContain(place);
   }, 120_000);
