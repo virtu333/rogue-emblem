@@ -91,8 +91,6 @@ function openBattle(rung, act, seed) {
   battle._stepCaravan = nothing;
   // a village burned mid-phase, which frees the foes after it:
   battle._handleVillageRaze = nothing;
-  // a wall on its last turn, which falls as the phase starts and is previewed standing:
-  battle.grid.tickTemporaryTerrains = nothing;
   // and a garrison's siege or staff caster, whose stance is settled before its pack wakes:
   // see wokenCaster below.
   return { battle, label: `${rung} ${run.currentAct} seed ${seed} (${battleConfig.templateId})` };

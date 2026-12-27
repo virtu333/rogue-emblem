@@ -3054,24 +3054,24 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /** What the anti-turtle clock measures progress against (engine/TurnPressure.js). */
-  _measureTurnPressure() {
+  _measureTurnPressure(playerUnits = this.playerUnits) {
     return {
       ...measureTurnPressure({
         enemyUnits: this.enemyUnits,
         escapedUnits: this.escapedUnits,
         battleConfig: this.battleConfig,
       }),
-      lordThroneDistance: this.getBestLordThroneDistance(),
-      lordEscapeDistance: this.getBestLordEscapeDistance(),
+      lordThroneDistance: this.getBestLordThroneDistance(playerUnits),
+      lordEscapeDistance: this.getBestLordEscapeDistance(playerUnits),
     };
   }
 
-  getBestLordThroneDistance() {
-    return bestLordThroneDistance(this.playerUnits, this.battleConfig);
+  getBestLordThroneDistance(playerUnits = this.playerUnits) {
+    return bestLordThroneDistance(playerUnits, this.battleConfig);
   }
 
-  getBestLordEscapeDistance() {
-    return bestLordEscapeDistance(this.playerUnits, this.battleConfig);
+  getBestLordEscapeDistance(playerUnits = this.playerUnits) {
+    return bestLordEscapeDistance(playerUnits, this.battleConfig);
   }
 
   getCurrentTurnNumber(turnOverride = null) {
@@ -3149,11 +3149,13 @@ export class BattleScene extends Phaser.Scene {
 
   /**
    * The anti-turtle flags the next enemy phase will run with (its start advances the clock),
-   * read without advancing it: threat sight's intent preview (EnemyIntent).
+   * read without advancing it: threat sight's intent preview (EnemyIntent). `mover` is read on
+   * (col, row), its tile then: a lord's step toward the throne or an exit is progress.
    */
-  nextEnemyPhaseAiFlags() {
+  nextEnemyPhaseAiFlags(mover = null, col = mover?.col, row = mover?.row) {
     if (!this.antiTurtleState) return {};
-    const step = advanceTurnPressure(this.antiTurtleState, this._measureTurnPressure(), {
+    const army = this.playerUnits.map((u) => (u === mover ? { ...u, col, row } : u));
+    const step = advanceTurnPressure(this.antiTurtleState, this._measureTurnPressure(army), {
       turn: this.getCurrentTurnNumber(),
       par: this.turnPar,
       turnBonusConfig: this.turnBonusConfig,

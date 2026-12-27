@@ -434,3 +434,48 @@ describe('area abilities and the ballista reach the Entity at its body', () => {
     expect(selectBallistaTarget({ col: 7, row: 5, owner: 'player', range: 2 }, [boss])).toBe(boss);
   });
 });
+
+describe('a big foe weighs a counter from every side of its body', () => {
+  const weaponOf = (name) => structuredClone(data.weapons.find((w) => w.name === name));
+  const steps = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+  const tilesBeside = (boss) =>
+    steps
+      .flatMap((col) => steps.map((row) => ({ col, row })))
+      .filter((tile) => combatDistance(boss, unit('T', 'player', tile.col, tile.row)) === 1);
+  const pickOf = (boss, army) => {
+    const grid = { cols: 10, rows: 10, getTerrainAt: () => plain, getMoveCost: () => 1 };
+    const ai = new AIController(grid, data, { objective: 'rout' });
+    const decide = boss.isEntity ? '_decideEntityAction' : '_decideBodyAction';
+    return ai[decide](boss, army, []).target;
+  };
+  const guardian = () =>
+    entity({
+      name: 'The Iron Guardian',
+      isEntity: false,
+      className: 'Iron Guardian',
+      footprint: { width: 2, height: 2 },
+    });
+
+  it.each([
+    ['the Entity', () => entity({ weapon: weaponOf('Eldritch Grasp') }), 12],
+    ['the Iron Guardian', () => ({ ...guardian(), weapon: weaponOf('Iron Axe') }), 8],
+  ])('%s takes the unit that cannot answer, wherever the two stand', (_, make, around) => {
+    const boss = make();
+    const tiles = tilesBeside(boss);
+    expect(tiles).toHaveLength(around);
+    const wrong = [];
+    for (const a of tiles)
+      for (const b of tiles) {
+        if (a === b) continue;
+        // Equals but for the weapon: a lance answers a blow from beside it, a bow cannot.
+        const lancer = unit('Lancer', 'player', a.col, a.row, 20, {
+          weapon: weaponOf('Iron Lance'),
+        });
+        const archer = unit('Archer', 'player', b.col, b.row, 20, { weapon: weaponOf('Iron Bow') });
+        lancer.stats.STR = archer.stats.STR = 20;
+        if (pickOf(boss, [lancer, archer]) !== archer)
+          wrong.push(`lancer ${a.col},${a.row} archer ${b.col},${b.row}`);
+      }
+    expect(wrong).toEqual([]);
+  });
+});

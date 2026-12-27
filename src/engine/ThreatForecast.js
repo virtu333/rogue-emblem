@@ -37,6 +37,7 @@ import {
 } from './EntitySystem.js';
 import { willRemainRootedNextPhase } from './StatusConditionSystem.js';
 import { getBallistaDangerTiles } from './BallistaEngine.js';
+import { fallingTerrains, nextEnemyPhaseGrid } from './GridView.js';
 import { ENTITY_LIMB_REACH, ENTITY_PRIMARY_ATTACK_RANGE } from '../utils/constants.js';
 import {
   getPerBattleRemainingUses,
@@ -245,6 +246,7 @@ function visibleEnemyBallistas(ctx) {
  * danger" asks).
  */
 export function computeDangerTiles(ctx, { onlyEnemy = null, counter = false } = {}) {
+  ctx = { ...ctx, grid: nextEnemyPhaseGrid(ctx.grid) }; // a wall on its last turn is down by then
   const threatened = new Map();
   const statusThreatened = new Set();
   const counterTiles = new Set();
@@ -370,6 +372,7 @@ export function moverReachSignature(mover) {
  *   may add to it.
  */
 export function threatsOnTile(ctx, col, row, { mover = null } = {}) {
+  ctx = { ...ctx, grid: nextEnemyPhaseGrid(ctx.grid) }; // a wall on its last turn is down by then
   const key = tileKey(col, row);
   const damage = [];
   const status = [];
@@ -427,7 +430,9 @@ export function threatsOnTile(ctx, col, row, { mover = null } = {}) {
  */
 export function threatWorldSignature(ctx, units = []) {
   const { grid } = ctx;
-  const parts = [`T${grid?.terrainRevision ?? 0}`];
+  // A wall coming to its last turn changes the answer though the map has not changed yet.
+  const falling = fallingTerrains(grid).map((entry) => entry.key);
+  const parts = [`T${grid?.terrainRevision ?? 0}:${falling.join(';')}`];
   for (const u of units) {
     if (!u) continue;
     const alive = u.currentHP > 0 && !u._removing;
