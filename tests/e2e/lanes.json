@@ -169,6 +169,7 @@
         "inspection-readability.spec.js",
         "item-art.spec.js",
         "mac-font-grid.spec.js",
+        "place-looks.spec.js",
         "portrait-variety.spec.js",
         "portrait-variety-mobile.spec.js",
         "rebuilt-sprites.spec.js",
