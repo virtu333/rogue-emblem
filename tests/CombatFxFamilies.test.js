@@ -38,7 +38,7 @@ describe('combat FX family mapping (one table, data-driven)', () => {
     for (const name of ['Fire', 'Wildfire', 'Conflagration', 'Witchfire'])
       expect(fxFamilyIdForWeapon(byName(name))).toBe('fire');
     expect(fxFamilyIdForWeapon(byName('Firstwind'))).toBe('wind');
-    // Kira's personal tome is ice though nothing in its name or lore says so, forged or not.
+    // Kira's personal tome is ice though nothing in its name says so, forged or not.
     expect(fxFamilyIdForWeapon(byName('Endgame'))).toBe('ice');
     expect(fxFamilyIdForWeapon({ ...byName('Endgame'), name: 'Endgame +2' })).toBe('ice');
     expect(fxFamilyIdForWeapon(byName('Breachbolt'), { distance: 5 })).toBe('thunder');

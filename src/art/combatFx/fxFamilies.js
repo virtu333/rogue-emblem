@@ -147,7 +147,7 @@ export const FX_FAMILIES = Object.freeze({
 export const WEAPON_FX_RULES = Object.freeze({
   byName: {
     Firstwind: 'wind',
-    Endgame: 'ice', // Kira's personal tome (its name and lore carry no element word)
+    Endgame: 'ice', // Kira's personal tome (its name carries no element word)
     Breachbolt: 'thunder',
     'Twisting Vortex': 'dark',
     'Eldritch Grasp': 'dark',
