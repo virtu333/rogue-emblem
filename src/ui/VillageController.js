@@ -146,7 +146,9 @@ export class VillageController {
     this._showFloat(unit, `+${gold}g`);
     const message = grantedItemName
       ? `Village saved! +${gold}g, ${grantedItemName} sent to convoy`
-      : `Village saved! +${gold}g`;
+      : item
+        ? `Village saved! +${gold}g. ${item.name} lost: convoy full`
+        : `Village saved! +${gold}g`;
     observeHistoryAction(scene, 'visited the village', unit, null, message);
     safeBattlePresentation(
       'village reward',

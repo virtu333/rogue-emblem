@@ -344,13 +344,17 @@ function tollOf(unit, turn) {
   return Math.max(0, Math.min(amount, Math.trunc(Number(unit.currentHP) || 0) - 1));
 }
 
+/** False for a unit whose Move is known to be 0 or less (a Grasping Limb). */
+const canWalk = (unit) => !(Number(unit.stats?.MOV ?? unit.mov) <= 0);
+
 /**
  * The Epic turn-start effects for the side whose phase starts (`units`), as
  * SkillSystem.getTurnStartEffects returns them: Gorgemaw's toll on its own wielder
  * (`{ type: 'toll', target, amount, source }`, through UnitHealth with a floor of 1) and, from
  * `foes` (the other side), Holder of the Breach's slow on each unit standing beside its
  * wielder as this phase starts (`{ type: 'buff', slow: true, target, entry, source }`, a
- * timed MOV buff that ends as the wielder's side's next phase starts). Not skills: Silence
+ * timed MOV buff that ends as the wielder's side's next phase starts; never on a unit that
+ * cannot walk, a Grasping Limb, which the slow's floor of 1 would set walking). Not skills: Silence
  * stops neither.
  */
 export function epicTurnStartEffects(units, foes = [], turn = 1) {
@@ -368,7 +372,8 @@ export function epicTurnStartEffects(units, foes = [], turn = 1) {
     const mov = Math.trunc(Number(rule.mov) || 0);
     if (mov >= 0) continue;
     for (const unit of side) {
-      if (slowed.has(unit) || !onMap(unit) || combatDistance(holder, unit) !== 1) continue;
+      if (!canWalk(unit) || slowed.has(unit) || !onMap(unit) || combatDistance(holder, unit) !== 1)
+        continue;
       slowed.add(unit);
       effects.push({
         type: 'buff',

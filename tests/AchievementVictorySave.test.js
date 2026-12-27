@@ -145,3 +145,66 @@ describe('a victory records its achievements only once its save lands', () => {
     expect(battlesRecorded(meta)).toEqual([]);
   });
 });
+
+// What unlocks a boss's trophy weapon and its rematch lines. Recorded only once the victory
+// band had gone, a game closed on the band lost the kill for good: the win was already saved.
+describe('a boss kill is remembered with the saved win', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  function wonBossBattle(saveResult) {
+    const won = wonBattle(saveResult);
+    const { scene, meta } = won;
+    const steps = [];
+    let slain = 0;
+    meta.recordBossSlain = vi.fn(() => {
+      slain += 1;
+      steps.push('recorded');
+    });
+    meta.getBossSlainCount = () => slain;
+    scene.isBoss = true;
+    scene._bossName = 'Warchief';
+    const says = (text) => [{ speaker: 'Warchief', text }];
+    const defeat = {
+      variants: [{ when: { bossSlainBefore: true }, entries: says('Again.') }],
+      base: says('You?'),
+    };
+    scene.gameData = { dialogue: { bossEncounters: { Warchief: { defeat } } } };
+    scene._persistBattleRunState = vi.fn(() => {
+      steps.push('saved');
+      return saveResult;
+    });
+    scene._showStoryDialogueOnce = vi.fn(async () => steps.push('spoke'));
+    scene.showBossRecruitScreen = vi.fn(async () => {});
+    // The band is still up: what waits for it has not run.
+    const afterBand = [];
+    scene.time = { delayedCall: vi.fn((_ms, cb) => afterBand.push(cb)) };
+    return { ...won, steps, endBand: () => Promise.all(afterBand.map((cb) => cb())) };
+  }
+
+  it('is recorded before the band ends, once, and a first kill still hears its first words', async () => {
+    const { scene, meta, steps, endBand } = wonBossBattle({ ok: true });
+    BattleScene.prototype.onVictory.call(scene);
+    expect(steps).toEqual(['saved', 'recorded']);
+    expect(meta.recordBossSlain).toHaveBeenCalledWith('Warchief');
+    await endBand();
+    expect(steps).toEqual(['saved', 'recorded', 'spoke']);
+    expect(scene._showStoryDialogueOnce).toHaveBeenCalledWith('boss_defeat_Warchief', [
+      { speaker: 'Warchief', text: 'You?' },
+    ]);
+  });
+
+  it('waits for the band when the save was refused, and is never recorded in the prologue', async () => {
+    const refused = wonBossBattle({ ok: false, reason: 'quota' });
+    BattleScene.prototype.onVictory.call(refused.scene);
+    expect(refused.steps).toEqual(['saved']);
+    await refused.endBand();
+    expect(refused.steps).toEqual(['saved', 'recorded', 'spoke']);
+
+    const prologue = wonBossBattle({ ok: true });
+    prologue.scene.runManager.mode = 'prologue';
+    BattleScene.prototype.onVictory.call(prologue.scene);
+    await prologue.endBand();
+    expect(prologue.meta.recordBossSlain).not.toHaveBeenCalled();
+    expect(prologue.steps).toContain('spoke');
+  });
+});

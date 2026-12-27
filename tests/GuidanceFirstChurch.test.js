@@ -8,7 +8,7 @@ vi.mock('../src/ui/serviceSave.js', () => ({ saveServiceRun: vi.fn(() => '') }))
 
 import { installFakeDom } from './helpers/fakeDom.js';
 import { _resetInputFocus } from '../src/utils/inputFocus.js';
-import { createLordUnit } from '../src/engine/UnitManager.js';
+import { createLordUnit, createRecruitUnit } from '../src/engine/UnitManager.js';
 import { ChurchMenu } from '../src/ui/ChurchMenu.js';
 import { guidanceText } from '../src/engine/Guidance.js';
 import { PROLOGUE_SERVICE_LINES } from '../src/data/prologueContent.js';
@@ -76,6 +76,13 @@ describe('a church lists only the services someone here can use', () => {
     expect(quiet.slice(0, 2)).toEqual(['Services', 'Your vow here']);
     expect(quiet.join()).not.toMatch(/Revive|Promot/);
     expect(headings(church({ ruins: true, ruinsPath: 'rest' }))).toEqual(['Services']);
+  });
+
+  it('a Dancer, whose one promotion is closed, is not listed to promote', () => {
+    const cls = gameData.classes.find((c) => c.name === 'Dancer');
+    const dancer = createRecruitUnit({ name: 'Lio', level: 12 }, cls, gameData.weapons);
+    expect(headings(church({ roster: [dancer] })).join()).not.toMatch(/Promot/);
+    expect(headings(church({ roster: [dancer, edric(10)] })).join()).toMatch(/Promot/);
   });
 
   it('each section is there once it has someone in it', () => {

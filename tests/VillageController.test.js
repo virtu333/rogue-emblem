@@ -162,14 +162,14 @@ describe('VillageController', () => {
       expect(scene._villageState.status).toBe('intact');
     });
 
-    it('still pays gold when the convoy is full (item grant fails gracefully)', () => {
+    it('still pays gold when the convoy is full, and says which item was lost', () => {
       const { scene, ctrl } = setupIntact({
         runManager: { addToConvoy: vi.fn(() => false) },
       });
       expect(ctrl.handleUnitActionEnd(makeUnit())).toBe(true);
       expect(scene.goldEarned).toBe(VILLAGE_GOLD_BY_ACT.act1);
       expect(scene.showBriefBanner).toHaveBeenCalledWith(
-        expect.not.stringContaining('convoy'),
+        expect.stringMatching(/^Village saved! \+\d+g\. \S.* lost: convoy full$/),
         expect.any(String),
       );
     });

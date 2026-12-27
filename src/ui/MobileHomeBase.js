@@ -321,10 +321,8 @@ export class MobileHomeBase {
             this.role === 'commander'
               ? this.meta.setCommander(candidate.name)
               : this.meta.setPartner(candidate.name);
-          if (ok) {
-            this.message = `${candidate.name} selected.`;
-            this.render(this.role);
-          }
+          this.message = ok ? `${candidate.name} selected.` : `Unable to select ${candidate.name}.`;
+          this.render(this.role);
         });
         b.className = 'mh-lord';
         b.dataset.focus = `lord-${candidate.name}`;

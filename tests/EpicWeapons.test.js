@@ -492,6 +492,18 @@ describe('battle-long rules', () => {
     expect(fed._epicFedTurn).toBe(5);
   });
 
+  it('Holder of the Breach never slows a foe that cannot walk (a Grasping Limb)', () => {
+    // Failure: the slow's floor of 1 Move sets a rooted limb walking.
+    const holder = unit('Holder of the Breach', { col: 3, row: 3 });
+    const limb = foe({ name: 'Grasping Limb', col: 4, row: 3 });
+    limb.stats.MOV = 0;
+    limb.mov = 0;
+    const slows = getTurnStartEffects([limb], data.skills, null, 2, [holder]).filter((e) => e.slow);
+    for (const e of slows) applyTimedBuffEntry(limb, e.entry);
+    expect(limb.stats.MOV).toBe(0);
+    expect(slows).toEqual([]);
+  });
+
   it('Holder of the Breach slows the foes beside it for their phase, then lets go', () => {
     // Failure: a slow on a foe two tiles away, a slow that outlives the enemy phase.
     const holder = unit('Holder of the Breach', { col: 3, row: 3 });

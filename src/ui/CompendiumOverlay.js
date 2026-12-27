@@ -21,6 +21,7 @@ import { deedReferenceEntries } from './deedReference.js';
 import { formatUses, getConsumableDescription } from '../utils/consumableText.js';
 import { getImbueStoneItems } from '../engine/ImbueSystem.js';
 import { isDescentEnabled, isDescentOnly } from '../engine/DescentSwitch.js';
+import { isClassClosed, isSkillClosed } from '../engine/ClosedContent.js';
 import { playerBattleUses } from '../engine/WeaponUses.js';
 import { formatAccessoryDetail } from '../utils/accessoryText.js';
 
@@ -149,7 +150,10 @@ export class CompendiumOverlay {
       case 'weapons':
         return (gd.weapons || []).filter((w) => this._descentEntryShown('weapons', w));
       case 'skills':
-        return gd.skills || [];
+        // A skill only a closed class learns (ClosedContent.js), unless this save has met it.
+        return (gd.skills || []).filter(
+          (s) => !isSkillClosed(s.id) || this._discoveryView().isSkillSeen(s),
+        );
       case 'weaponArts':
         return gd.weaponArts?.arts || [];
       case 'classes':
@@ -204,7 +208,9 @@ export class CompendiumOverlay {
 
   /** The Class tab's (and the bestiary's class half) entries. */
   _shownClasses() {
-    return (this.gameData?.classes || []).filter((c) => this._descentEntryShown('classes', c));
+    return (this.gameData?.classes || []).filter(
+      (c) => !isClassClosed(c.name) && this._descentEntryShown('classes', c),
+    );
   }
 
   // Bestiary entries: all named bosses (act-labelled) followed by every class.
@@ -337,9 +343,10 @@ export class CompendiumOverlay {
       : typeof item.weaponProficiencies === 'string'
         ? item.weaponProficiencies
         : '';
-    const promotesTo = Array.isArray(item.promotesTo)
-      ? item.promotesTo.join(' / ')
-      : item.promotesTo;
+    const promotesTo = [item.promotesTo || []]
+      .flat()
+      .filter((name) => !isClassClosed(name))
+      .join(' / ');
     const link = promotesTo
       ? `\u2192 ${promotesTo}`
       : item.promotesFrom

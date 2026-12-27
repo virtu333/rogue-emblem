@@ -1,4 +1,5 @@
 // Home Base's Starting skills tab: what it says after Remove is what the save holds.
+// So is what its lords pages say after a commander or partner is chosen.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('phaser', () => ({ default: { Scene: class {} } }));
@@ -69,5 +70,32 @@ describe('Home Base: removing a starting skill', () => {
     expect(removeButton(home)).toBeDefined();
     expect(meta.getSkillAssignments()).toEqual({ Edric: ['sol'] });
     expect(savedSkills()).toEqual({ Edric: ['sol'] });
+  });
+});
+
+describe('Home Base: choosing a starting lord', () => {
+  const lordButton = (home) =>
+    home.root.querySelectorAll('button').find((b) => /^lord-/.test(b.dataset.focus || ''));
+
+  it('says so when the device refuses the save, for the commander and the partner', () => {
+    for (const role of ['commander', 'partner']) {
+      storage = installFakeStorage();
+      const { home, meta } = openSkills();
+      meta.getCommanderChoiceTier = () => 2; // both picks unlocked
+      meta.hasMetLord = () => true;
+      Object.assign(home, { role, tab: 'lords', camp: null });
+      home.render(role);
+      const { focus } = lordButton(home).dataset;
+      const name = focus.slice('lord-'.length);
+      storage.setItem.mockImplementation(() => {
+        throw new DOMException('full', 'QuotaExceededError');
+      });
+      lordButton(home).onclick();
+      expect(pageText(home), role).toContain(`Unable to select ${name}.`);
+      expect(lordButton(home).dataset.focus, role).toBe(focus);
+      storage = installFakeStorage();
+      lordButton(home).onclick();
+      expect(pageText(home), role).toContain(`${name} selected.`);
+    }
   });
 });

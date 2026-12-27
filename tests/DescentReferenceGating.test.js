@@ -168,10 +168,10 @@ describe('the Compendium', () => {
       expect(armsNames(gameData)).not.toContain(HIDDEN_WEAPON);
       expect(armsNames(gameData)).not.toContain(BOSS_WEAPON);
     }
-    // Only those four go: every other class and weapon is still listed.
-    expect(classNames(dark)).toHaveLength(base.classes.length - 2);
+    // Only those four, and the closed Bard, go: every other class and weapon is still listed.
+    expect(classNames(dark)).toHaveLength(base.classes.length - 3);
     expect(armsNames(dark)).toHaveLength(base.weapons.length - 2);
-    expect(foeClassNames(dark)).toHaveLength(base.classes.length - 2);
+    expect(foeClassNames(dark)).toHaveLength(base.classes.length - 3);
   });
 
   it('lists them with the Descent on', () => {
@@ -181,7 +181,7 @@ describe('the Compendium', () => {
     }
     expect(armsNames(lit)).toContain(HIDDEN_WEAPON);
     expect(armsNames(lit)).toContain(BOSS_WEAPON);
-    expect(classNames(lit)).toHaveLength(base.classes.length);
+    expect(classNames(lit)).toHaveLength(base.classes.length - 1);
     expect(armsNames(lit)).toHaveLength(base.weapons.length);
   });
 

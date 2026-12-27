@@ -144,6 +144,13 @@ export function equipSkill(unit, skillId, replaceId = null, gameData = {}) {
   return '';
 }
 
+/** A skill the player did not set aside lost its slot: kept on the bench, and shown as new there. */
+export function benchDisplaced(unit, skillId) {
+  unit.benchedSkills = [...benchedSkillsOf(unit), skillId];
+  const unseen = Array.isArray(unit.benchedUnseen) ? unit.benchedUnseen : [];
+  unit.benchedUnseen = [...unseen.filter((id) => id !== skillId), skillId];
+}
+
 /** Skills benched since the player last looked at this unit's skills. */
 export function unseenBenchedSkills(unit) {
   const bench = benchedSkillsOf(unit);

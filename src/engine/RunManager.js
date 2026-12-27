@@ -33,7 +33,7 @@ import {
   normalizeUnitDeeds,
 } from './DeedSystem.js';
 import { RUN_RECORD_VERSION, fallenForRecord, fallenRecord, survivorRecord } from './RunRecords.js';
-import { migrateWaitingOath, settleLoadout } from './SkillLoadout.js';
+import { benchDisplaced, migrateWaitingOath, settleLoadout } from './SkillLoadout.js';
 import { settleSavedBattleSlots } from './SavedBattleSlots.js';
 import { slotKindFor, slotsFullFor } from './SkillSlots.js';
 import { normalizeDeploymentNames } from './DeploymentSelection.js';
@@ -1937,7 +1937,7 @@ export class RunManager {
           if (sameKind(sid) && !personalSkillIds.has(sid) && !unitInnateIds.has(sid)) {
             const displaced = unit.skills.splice(i, 1)[0];
             unit.skills.push(skillId);
-            unit.benchedSkills = [...benchedSkillsOf(unit), displaced]; // kept, not lost
+            benchDisplaced(unit, displaced);
             restored.push(skillId);
             displacedByUnit[unit.name] = { displaced, replacedBy: skillId };
             restoredWithDisplacement = true;
@@ -1951,7 +1951,7 @@ export class RunManager {
             if (sameKind(sid) && !personalSkillIds.has(sid)) {
               const displaced = unit.skills.splice(i, 1)[0];
               unit.skills.push(skillId);
-              unit.benchedSkills = [...benchedSkillsOf(unit), displaced]; // kept, not lost
+              benchDisplaced(unit, displaced);
               restored.push(skillId);
               displacedByUnit[unit.name] = { displaced, replacedBy: skillId };
               restoredWithDisplacement = true;
