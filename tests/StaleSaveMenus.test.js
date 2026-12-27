@@ -107,6 +107,30 @@ describe('Delete', () => {
     scene.nativeDialog.press('Delete save');
     expect([run(), meta()]).toEqual([null, null]);
   });
+
+  it('never blames another tab for the credit an old save gets when it is opened', async () => {
+    otherTabSaves({ gold: 100 });
+    const saved = JSON.parse(run());
+    saved.battleInProgress = { nodeId: 'x', checkpoint: {} };
+    store.setItem(getRunKey(1), JSON.stringify(saved));
+    // Bought before the prices fell: every upgrade at its first tier, no balance revision.
+    // The act it cleared earns an achievement as it opens, and that write carries the credit.
+    const purchasedUpgrades = Object.fromEntries(gameData.metaUpgrades.map(({ id }) => [id, 1]));
+    store.setItem(
+      getMetaKey(1),
+      JSON.stringify({ ...JSON.parse(meta()), purchasedUpgrades, milestones: ['beatAct1'] }),
+    );
+    let card;
+    scene.slotMenu.render = () => (card = getSlotSummary(1));
+    scene.drawSlots();
+    const before = card.valor;
+    await scene.selectSlot(1, card);
+    expect(getSlotSummary(1).valor).toBeGreaterThan(before); // the credit
+    scene.requestCancel({ allowExit: false });
+    scene.confirmDelete(1, card);
+    scene.nativeDialog.press('Delete save');
+    expect([run(), meta()]).toEqual([null, null]);
+  });
 });
 
 describe('a card drawn empty', () => {

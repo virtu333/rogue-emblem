@@ -258,6 +258,9 @@ export class SlotPickerScene extends Phaser.Scene {
           // before any transition starts.
           this.isTransitioning = false;
           if (this.input) this.input.enabled = true;
+          // Staging an old save can credit it (a price that fell): the card behind the
+          // question must show that, or its Delete would blame another tab.
+          if (!isSameSlotSave(summary, getSlotSummary(slot))) this.drawSlots();
           this._showSuspendedBattleChoice(slot, rm);
           return;
         } else if (rm && rm.status === 'defeat') {
