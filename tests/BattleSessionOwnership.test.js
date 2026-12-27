@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRequire } from 'node:module';
-import { RunManager, isRunSaveCurrent } from '../src/engine/RunManager.js';
+import { RunManager } from '../src/engine/RunManager.js';
+import { isRunSaveCurrent } from '../src/engine/RunSaveOwnership.js';
 import { BattleHistorySession } from '../src/ui/BattleHistorySession.js';
 import { VisionRewindController } from '../src/ui/VisionRewindController.js';
 import { captureBattleState } from '../src/ui/BattleCheckpointAdapter.js';

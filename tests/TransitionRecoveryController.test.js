@@ -170,7 +170,9 @@ describe('TransitionRecoveryController', () => {
     titleBtn._handlers.pointerdown({ button: 0 });
     await Promise.resolve();
 
-    expect(clearSavedRunMock).toHaveBeenCalledWith(expect.any(Function), undefined);
+    expect(clearSavedRunMock).toHaveBeenCalledWith(expect.any(Function), undefined, {
+      runManager: scene.runManager,
+    });
     expect(deleteRunSaveMock).toHaveBeenCalledWith('user-1', 2, undefined);
     expect(transitionToSceneMock).toHaveBeenCalledWith(
       scene,
