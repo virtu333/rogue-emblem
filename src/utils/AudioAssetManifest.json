@@ -1,5 +1,5 @@
 {
-  "revision": "5bf9b60b9926e7e9a4176ad1ccae76b180fe62aacb128a69cd16a67074b6f31c",
+  "revision": "fb5dbb0eaa64647b6e38afc445e50bfed890af8f36a88c6726f16d693a299f18",
   "entries": {
     "music_battle_act1": {
       "url": "assets/audio/versioned/music/music_battle_act1-f9f91e86d64fdbc100e9534bc029ada011b5fbe657ff231c7bc44e6211724493.mp3",
@@ -547,8 +547,8 @@
       "timeline": "046f4ea5e1752bcc62e6635215636b1eee43a892ee4af945ce088db33d3c8570"
     },
     "music_login": {
-      "url": "assets/audio/versioned/music/music_login-98026766129a94627208118e4329e3bff60ed7e589cf04bd6d57eecbf47b7ef1.mp3",
-      "sha256": "98026766129a94627208118e4329e3bff60ed7e589cf04bd6d57eecbf47b7ef1",
+      "url": "assets/audio/versioned/music/music_login-711fafbc12089cf12445168c43089c6904f7d4812feb424a3185aaba796b7fe5.mp3",
+      "sha256": "711fafbc12089cf12445168c43089c6904f7d4812feb424a3185aaba796b7fe5",
       "timeline": "deacd0b7b592be164ab00d1e1a3d90aa7e286e05e3a5bee3a63884cd976e9e85"
     },
     "music_loot": {
@@ -577,8 +577,8 @@
       "timeline": "760305e55f011681c60e0fb8648aeb1f978faded85e8155cb699ea11801e4962"
     },
     "music_title": {
-      "url": "assets/audio/versioned/music/music_title-5de93379d3683589ef3e823387d6478cb7bb7867dc6dcde7aa227cbacf2e0013.mp3",
-      "sha256": "5de93379d3683589ef3e823387d6478cb7bb7867dc6dcde7aa227cbacf2e0013",
+      "url": "assets/audio/versioned/music/music_title-b28864ab24130956da9e1ec26d130da9ec14a5f193a5bc020cc8e2e549f92010.mp3",
+      "sha256": "b28864ab24130956da9e1ec26d130da9ec14a5f193a5bc020cc8e2e549f92010",
       "timeline": "9d7d5c275fe55fcb5cbb3fcfbe1d0fefe7adc006f2f3233e49aa788fdb321373"
     },
     "music_victory": {

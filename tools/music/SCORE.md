@@ -67,7 +67,7 @@ it was heard when the wound was dealt).
 
 | Key | Title | Notes |
 |---|---|---|
-| `music_title` | The Hollow Sun | 66 bpm, D minor. Drone on an open fifth, bells A-G-E, solo-violin theme that leaves its ending unsaid, the hollow cadence. The thread's high A holds through the first statement while the harmony moves under it (fifth, seventh, ninth, sixth, root) |
+| `music_title` | The Hollow Sun | 66 bpm, D minor. Drone on an open fifth, bells A-G-E, solo-violin theme that leaves its ending unsaid, the hollow cadence. The thread's high A glints over the drone and fades before the violin enters (held longer, it turned shrill) |
 | `music_login` | The Hollow Sun (calm) | Strings/harp/choir mix of the title, exported as a whole-file loop for the HTML login screen |
 | `music_home_base` | Embers of the Old Kingdom | 6/8, F major: nylon guitar and harp, flute Thread, horn oath |
 | `music_shop` | Varen's Mark | G minor strut: clarinet, accordion, pizzicato walk, marimba |
@@ -205,7 +205,7 @@ Analysis dossier):
   (Ember Dusk's 3-2-1, the finale's A strain) are not that cadence and are allowed.
 - **Each new battle theme owns its mechanism** (the cue list names it): bar contraction to
   Petals on the Fen and Totality, a cross-bar cycle to Against the Standard, a pedal under a
-  third-less collection to Caldera, a held note changing meaning to Rime and the title, a stab cycle that spells the drill to The Iron Line, a reciting tone to The Consecrated, the stop bar with a pickup to The Emperor's Own, an unsung tune passed between keys to The Name Is Not Spoken, a tune revealed by the full mix to What the Fog Keeps, a bass that never gives the root to Coin and Canvas, an endless (Shepard–Risset) climb to We Came This Far Also, the army adopting a stranger's grouping of the bar to Quick, Quick, Quick, Slow, an off-stage band in another meter to Out of Step, fugue and stretto to Every Voice at Its Post, metric modulation (triplets becoming the beat, dotted quarters handing it back) to Double Time, a tune in hocket between two bands whose shares grow to Every Other Word, a fixed tune under a mode brightening one degree a strain to Dawn by Degrees, a tune restated a minor third lower each landing with its reach displaced three octaves down to Ember Dusk, Below, four voices in strict parallel organum over a falling cell to Through the Floor.
+  third-less collection to Caldera, a held note changing meaning to Rime, a stab cycle that spells the drill to The Iron Line, a reciting tone to The Consecrated, the stop bar with a pickup to The Emperor's Own, an unsung tune passed between keys to The Name Is Not Spoken, a tune revealed by the full mix to What the Fog Keeps, a bass that never gives the root to Coin and Canvas, an endless (Shepard–Risset) climb to We Came This Far Also, the army adopting a stranger's grouping of the bar to Quick, Quick, Quick, Slow, an off-stage band in another meter to Out of Step, fugue and stretto to Every Voice at Its Post, metric modulation (triplets becoming the beat, dotted quarters handing it back) to Double Time, a tune in hocket between two bands whose shares grow to Every Other Word, a fixed tune under a mode brightening one degree a strain to Dawn by Degrees, a tune restated a minor third lower each landing with its reach displaced three octaves down to Ember Dusk, Below, four voices in strict parallel organum over a falling cell to Through the Floor.
 
 ## Adaptive battle music
 
