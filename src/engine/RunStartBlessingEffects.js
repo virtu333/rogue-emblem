@@ -243,7 +243,7 @@ function applyLordStatBonus(run, blessingId, effect, value) {
     });
     return;
   }
-  const lords = run.roster.filter((unit) => unit.isLord);
+  const lords = run.getStartingLordUnits();
   run._applyStatDeltaToUnits(lords, stat, value);
   run._recordBlessingEvent('run_start', blessingId, effect, {
     stat,

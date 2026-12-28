@@ -123,6 +123,22 @@ export function eventConfirmLabel(choice) {
   return seal ? `Choose · ${seal}` : 'Choose';
 }
 
+/** The first warning before a choice that loses gear: make room, or go on. */
+export function eventGearWarning(lost) {
+  return {
+    title: 'The convoy is full',
+    text: `No room for ${lost.join(', ')}. Hand convoy items to your units or discard some, then choose again.`,
+    options: [
+      { id: 'room', label: 'Make room in the Roster' },
+      { id: 'lose', label: 'Go on without it', text: 'What does not fit will be lost for good.' },
+    ],
+  };
+}
+
+/** The last one, on the page that names what goes. */
+export const EVENT_GEAR_LAST_WARNING =
+  'You will never get this back. If you want to keep it, close this and make room in the convoy first. This cannot be undone.';
+
 /** A target row's second line in the picker: class and level, the reason when it is greyed. */
 export function eventTargetLine(candidate) {
   if (candidate?.ok === false) return candidate.reason || '';

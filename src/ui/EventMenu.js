@@ -36,6 +36,7 @@ import { guidanceText } from '../engine/Guidance.js';
 import { chooseEventOption, eventTargets, eventView } from '../engine/EventCommands.js';
 import { findRosterUnit } from '../engine/EventSystem.js';
 import {
+  EVENT_GEAR_LAST_WARNING,
   PAGE_MOVED_ON_LINE,
   eventBattleNotes,
   eventChosenLine,
@@ -43,6 +44,7 @@ import {
   eventConfirmLabel,
   eventCostSeal,
   eventCounterModel,
+  eventGearWarning,
   eventPreviewLines,
   eventPreviewText,
   eventResultLines,
@@ -65,6 +67,8 @@ export class EventMenu {
     this.justNow = null;
     // The page the player is looking at: a commit carries it, so a stale tap is refused.
     this.shown = null;
+    // The dialog to open once the picker on screen has closed (the warnings before gear is lost).
+    this.then = null;
     // A real run's first event says what an event is, as its status line on the page
     // that offers the choices (never over a result): once per slot (guidanceGate).
     if (eventView(this.run, this.nodeId)?.phase === 'choosing') {
@@ -323,6 +327,42 @@ export class EventMenu {
   /** A choice opens its confirmation: the unit picker (with faces), or a plain confirm. */
   pick(choice, page = this.shown?.page ?? null) {
     if (this.child || !this.surface) return;
+    if (choice.gearLost?.length) this.warnGearLost(choice, page);
+    else this.askChoice(choice, page);
+  }
+
+  /** First warning: gear has no room in the convoy, and the Roster is where to make some. */
+  warnGearLost(choice, page) {
+    const { title, text, options } = eventGearWarning(choice.gearLost);
+    this.picker({
+      title,
+      choices: options,
+      label: (option) => option.label,
+      describe: (option) => (option.id === 'room' ? text : option.text),
+      confirmLabel: 'Continue',
+      apply: (option) => {
+        this.then = option.id === 'room' ? () => this.roster() : () => this.askChoice(choice, page);
+        return { ok: true };
+      },
+    });
+  }
+
+  /** Last warning: naming what is about to be lost, just before the choice is made. */
+  confirmGearLost(choice, targetUid, page) {
+    this.picker({
+      title: 'Lose this gear for good?',
+      choices: [choice],
+      confirmation: true,
+      confirmLabel: 'Lose it and go on',
+      label: (c) => c.gearLost.join(', '),
+      describe: () => EVENT_GEAR_LAST_WARNING,
+      blocked: () => '',
+      apply: (c) => this.commit(c, targetUid, page),
+    });
+  }
+
+  askChoice(choice, page) {
+    const losing = choice.gearLost?.length > 0;
     const label = eventConfirmLabel(choice);
     const first = (rows) => rows.find((row) => row.ok);
     if (choice.target) {
@@ -336,8 +376,17 @@ export class EventMenu {
         blocked: (row) => (row.ok ? '' : row.reason || 'Not this one.'),
         face: (row) => this.face(row.unit),
         confirmLabel: label,
-        apply: (row) => this.commit(choice, row.uid, page),
+        apply: (row) => {
+          if (!losing) return this.commit(choice, row.uid, page);
+          this.then = () => this.confirmGearLost(choice, row.uid, page);
+          return { ok: true };
+        },
       });
+      return;
+    }
+    // The gear warning is this choice's own confirmation: never a third one between the two.
+    if (losing) {
+      this.confirmGearLost(choice, null, page);
       return;
     }
     this.picker({
@@ -413,7 +462,10 @@ export class EventMenu {
         if (!this.surface || this.destroyed) return;
         this.surface.root.inert = false;
         this.render();
-        this.focusPrimary();
+        const next = this.then;
+        this.then = null;
+        if (next) next();
+        else this.focusPrimary();
       },
     });
   }

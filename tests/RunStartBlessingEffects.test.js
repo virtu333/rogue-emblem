@@ -147,7 +147,7 @@ describe('the dispatcher', () => {
     rm.applyRunStartBlessingEffects();
     const boon = data.blessings.blessings.find((b) => b.id === 'blessed_vigor').boons[0];
     expect(boon.type).toBe('run_start_max_hp_bonus');
-    expect(boon.params.scope).toBe('lords');
+    expect(boon.params.scope).toBe('starting_lords');
     for (const u of rm.roster)
       expect(u.stats.HP, u.name).toBe(hp[u.name] + (u.isLord ? boon.params.value : 0));
     expect(rm.gold).toBe(gold - 25);

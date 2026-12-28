@@ -160,7 +160,7 @@ describe('Blessing Expansion v2 � effect handlers', () => {
     expect(rm.roster.filter((u) => u.isLord).map((u) => u.consumables.length)).toEqual(lordBags);
   });
 
-  it('focused_curriculum applies targeted lord growths and updates growth bonus APIs', () => {
+  it('focused_curriculum raises the starting lords’ growths and no later joiner’s', () => {
     const gameData = loadGameData();
     const rm = new RunManager(gameData);
     rm.startRun();
@@ -192,8 +192,9 @@ describe('Blessing Expansion v2 � effect handlers', () => {
     const recruitBonuses = rm.getEffectiveRecruitGrowthBonuses() || {};
     const lordBonuses = rm.getEffectiveLordGrowthBonuses() || {};
     expect(recruitBonuses.SPD || 0).toBe(0);
-    expect(lordBonuses.SPD || 0).toBe(12);
-    expect(lordBonuses.SKL || 0).toBe(12);
+    // The starting lords only: nothing is left over for a lord who joins later.
+    expect(lordBonuses.SPD || 0).toBe(0);
+    expect(lordBonuses.SKL || 0).toBe(0);
   });
 
   it('blood_forge forges each starting lord’s strongest weapon twice and nothing else', () => {

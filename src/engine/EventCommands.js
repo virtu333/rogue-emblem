@@ -66,7 +66,7 @@
 // View: { nodeId, eventId, title, intro, act, dark, phase: 'choosing' | 'outcome' | 'victory',
 //   page: '<pageId>', trail: [{ page, choiceId, choiceLabel, outcomeId, text, results,
 //   targetName }], counters: [{ key, label, value, max }],
-//   choices: [{ id, label, hint, cost, block, target: null | { prompt, candidates },
+//   choices: [{ id, label, hint, gearLost: [names], cost, block, target: null | { prompt, candidates },
 //     tells: [{ speaker: { uid, name }, line }] }],
 //   outcome: null | { choiceId, choiceLabel, outcomeId, text, results, targetName },
 //   battle: null | 'pending' | 'won', canFight, spoilsOwed, victory: null | { text, results,
@@ -149,7 +149,7 @@ import {
 } from './EventSystem.js';
 import { contractBound } from './Contracts.js';
 import { choiceTells, tellTilt } from './EventTells.js';
-import { choicePreview } from './EventChoicePreview.js';
+import { choicePreview, gearLostNames } from './EventChoicePreview.js';
 import { withEclipseSeed } from './EclipseSystem.js';
 import { isPrologueRun } from './ScriptedBattle.js';
 import { unitUidOf } from './UnitIdentity.js';
@@ -343,6 +343,11 @@ export function eventTargets(run, nodeId, choiceId) {
 
 // ── The display model ───────────────────────────────────────────────────
 
+const laysToRest = (choice) =>
+  [choice, ...(choice.outcomes || [])].some((part) =>
+    (part.effects || []).some((effect) => effect.type === 'layToRest'),
+  );
+
 /** Everything the event menu draws, from the saved state (see the header). */
 export function eventView(run, nodeId) {
   const ctx = open(run, nodeId);
@@ -386,6 +391,8 @@ export function eventView(run, nodeId) {
       hint: choiceHint(run, choice),
       // What the choice can do (every result possible on this rung; never which, never the odds).
       preview: choicePreview(run, choice, { catalog, event, state }),
+      // Gear the convoy has no room for, gone for good if this choice lays its owner to rest.
+      gearLost: laysToRest(choice) ? gearLostNames(run, state) : [],
       cost: choiceCost(run, choice, catalog),
       block: eventChoiceBlock(run, nodeId, choice.id),
       target: choice.target

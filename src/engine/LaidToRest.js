@@ -16,3 +16,16 @@ export function everFallenUnits(run) {
     ...(Array.isArray(run?.laidToRest) ? run.laidToRest : []),
   ];
 }
+
+/**
+ * The gear the convoy has no room for if this fallen ally is laid to rest now: it goes with
+ * them for good. In the order RunManager._transferFallenUnitItems hands it over.
+ */
+export function gearLostWith(run, unit) {
+  if (!unit) return [];
+  const inventory = unit.inventory || [];
+  const held = unit.weapon;
+  const loose =
+    held && !inventory.some((item) => item === held || (held.uid && item?.uid === held.uid));
+  return run.convoyOverflow([...(loose ? [held] : []), ...inventory, ...(unit.consumables || [])]);
+}

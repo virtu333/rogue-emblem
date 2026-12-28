@@ -41,7 +41,7 @@
 //   flag        { key, value }                  storyFlags
 //                                                 -> { kind:'flag', key, value }
 //   layToRest   {}                              the named fallen ally can never be revived
-//                                                 -> { kind:'layToRest', name }
+//                                                 -> { kind:'layToRest', name, lost?: [gear the convoy had no room for] }
 //   consume     { name, uses }                  the healthiest holder's use, else the convoy's
 //                                                 -> { kind:'consume', name, uses, holder }
 //   stat        { stat, value, scope }          a permanent boost (the stat booster's path); `stat` may be
@@ -93,6 +93,7 @@ import { applyWear, wearableStats, isWorn, repairWeapon, wearCount } from './Wea
 import { applyForge, canForgeStat } from './ForgeSystem.js';
 import { RECRUIT_PREVIEW_VERSION } from './RecruitNodeSystem.js';
 import { ensureItemUid } from '../utils/itemUid.js';
+import { itemDisplayName } from '../utils/itemNames.js';
 import { commitShadow, actShadowOf, withEclipseSeed } from './EclipseSystem.js';
 import { convertNodeToRoutBattle, convertNodeToSetPieceBattle } from './NodeMapGenerator.js';
 import { findSetPiece } from './SetPieces.js';
@@ -1329,7 +1330,10 @@ export function applyStep(ctx, step) {
       run.fallenUnits.splice(index, 1);
       step.unit.laidToRest = { act: run.currentAct || null, node: ctx.nodeId || null };
       run.laidToRest = [...(run.laidToRest || []), step.unit];
-      return [{ kind: 'layToRest', name: step.unit.name }];
+      const lost = [...(step.unit.inventory || []), ...(step.unit.consumables || [])].map((item) =>
+        itemDisplayName(item, run.gameData?.skills),
+      );
+      return [{ kind: 'layToRest', name: step.unit.name, ...(lost.length ? { lost } : {}) }];
     }
     case 'consume': {
       const holders = [];

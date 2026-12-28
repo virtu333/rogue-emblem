@@ -915,6 +915,14 @@ export class RunManager {
     return resolveStartingLordNames(this.metaEffects);
   }
 
+  /** The commander and the partner, one who has fallen and may be revived included. */
+  getStartingLordUnits() {
+    const names = this.getStartingLordNames();
+    return [...(this.roster || []), ...(this.fallenUnits || [])].filter(
+      (unit) => unit?.isLord && names.includes(unit.name),
+    );
+  }
+
   hasShownDialogue(key) {
     return typeof key === 'string' && this.shownDialogueKeys.includes(key);
   }
@@ -1576,7 +1584,8 @@ export class RunManager {
     if (!Array.isArray(units) || !stat || !Number.isFinite(value) || value === 0) return;
     for (const unit of units) {
       unit.stats[stat] = (unit.stats[stat] || 0) + value;
-      if (stat === 'HP') {
+      // A fallen unit's HP stays at 0: a revival sets it.
+      if (stat === 'HP' && !this.fallenUnits?.includes(unit)) {
         if (value > 0) {
           unit.currentHP = (unit.currentHP || 0) + value;
         } else {
@@ -1952,6 +1961,7 @@ export class RunManager {
   }
 
   _resolveBlessingUnitScope(scope = 'all') {
+    if (scope === 'starting_lords') return this.getStartingLordUnits();
     if (scope === 'lords') return this.roster.filter((unit) => unit.isLord);
     if (scope === 'recruits') return this.roster.filter((unit) => !unit.isLord);
     return this.roster;
@@ -3956,6 +3966,18 @@ export class RunManager {
     const caps = this.getConvoyCapacities();
     if (bucket === 'consumables') return this.convoy.consumables.length < caps.consumables;
     return this.convoy.weapons.length < caps.weapons;
+  }
+
+  /** Which of `items`, offered to the convoy in this order, it has no room for. */
+  convoyOverflow(items) {
+    const counts = this.getConvoyCounts();
+    const caps = this.getConvoyCapacities();
+    return (items || []).filter((item) => {
+      const bucket = getConvoyBucket(item);
+      if (!bucket || counts[bucket] >= caps[bucket]) return true;
+      counts[bucket] += 1;
+      return false;
+    });
   }
 
   /**

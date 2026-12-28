@@ -36,7 +36,15 @@ import {
   eventWeaponTier,
 } from './EventEffects.js';
 import { placeName, withArticle } from './EventResultWords.js';
-import { byRungValue, counterLabel, outcomeWeight, resolveAmount } from './EventSystem.js';
+import {
+  byRungValue,
+  counterLabel,
+  fallenOfState,
+  outcomeWeight,
+  resolveAmount,
+} from './EventSystem.js';
+import { gearLostWith } from './LaidToRest.js';
+import { itemDisplayName } from '../utils/itemNames.js';
 
 const MINUS = '−';
 const num = (value) => Math.trunc(Number(value) || 0);
@@ -80,6 +88,13 @@ function skillName(gameData, id) {
 
 function blessingOf(gameData, id) {
   return (gameData?.blessings?.blessings || []).find((b) => b?.id === id) || null;
+}
+
+/** Names of the gear that laying this event's fallen ally to rest would lose now. */
+export function gearLostNames(run, state) {
+  return gearLostWith(run, fallenOfState(run, state)).map((item) =>
+    itemDisplayName(item, run.gameData?.skills),
+  );
 }
 
 function accessoryPhrase(run, tierOffset) {
@@ -186,8 +201,13 @@ export function effectPreview(effect, ctx) {
       const owed = effect.id === 'debt' && params.owed > 0 ? ` (${params.owed} G)` : '';
       return say(`Burden: ${words.label}${owed}`, [`${words.label}: ${upper(words.detail)}.`]);
     }
-    case 'layToRest':
-      return say(`${state?.fallen?.name || 'The fallen'} is laid to rest (can never be revived)`);
+    case 'layToRest': {
+      const lost = gearLostNames(run, state);
+      return say(
+        `${state?.fallen?.name || 'The fallen'} is laid to rest (can never be revived)`,
+        lost.length ? [`No room in the convoy. Lost for good: ${lost.join(', ')}.`] : [],
+      );
+    }
     case 'consume': {
       const uses = Math.max(1, num(effect.uses) || 1);
       return say(`Spends ${uses === 1 ? 'a use' : `${uses} uses`} of ${effect.name}`);

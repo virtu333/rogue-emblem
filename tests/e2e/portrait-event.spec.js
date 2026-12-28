@@ -287,3 +287,60 @@ test.describe('landscape keeps its layout', () => {
     expect(flow).toBe('row');
   });
 });
+
+// The Echo with a full convoy (owner, 2026-12-28): two warnings before a fallen ally's gear is
+// lost for good, the first with the way to the Roster. Fails if either is skipped, covered, cut
+// off, or loses the gear when it is closed.
+test.describe('upright event 375x667, a full convoy', () => {
+  // eslint-disable-next-line no-unused-vars
+  const { defaultBrowserType, ...context } = phone(PORTRAIT_PHONES[0]);
+  test.use(context);
+  test.describe.configure({ timeout: 120_000 });
+
+  test('the Echo warns twice before a fallen ally’s gear is lost', async ({ page }) => {
+    const errors = pageErrors(page);
+    await boot(page, 'the_echo');
+    await page.evaluate(() => {
+      const r = window.__emblemRogueGame.scene.getScene('NodeMap').runManager;
+      const lance = r.gameData.weapons.find((w) => w.name === 'Silver Lance');
+      const at = r.roster.findIndex((u) => !u.isLord);
+      const fallen = r.roster.splice(at, 1)[0];
+      fallen.inventory = [{ ...structuredClone(lance), uid: 'e2e_lance' }];
+      fallen.weapon = fallen.inventory[0];
+      fallen.consumables = [];
+      fallen.accessory = null;
+      fallen.currentHP = 0;
+      r.fallenUnits = [fallen];
+      const sword = r.gameData.weapons.find((w) => w.name === 'Iron Sword');
+      for (let i = r.convoy.weapons.length; i < r.getConvoyCapacities().weapons; i++)
+        r.addToConvoy({ ...structuredClone(sword), uid: `e2e_fill_${i}` });
+    });
+    await enter(page);
+    const dialog = page.getByRole('dialog', { name: 'The Echo', exact: true });
+    const rest = dialog.getByRole('button', { name: /^Lay them to rest/ });
+    await expect(rest).toContainText('Lost for good: Silver Lance.');
+    expect(await clippedText(page, '.ev-menu')).toEqual([]);
+    const laidToRest = () =>
+      page.evaluate(
+        () => window.__emblemRogueGame.scene.getScene('NodeMap').runManager.laidToRest?.length || 0,
+      );
+
+    await rest.tap();
+    const first = page.getByRole('dialog', { name: 'The convoy is full', exact: true });
+    await expect(first).toContainText('Silver Lance');
+    await expectNoSidewaysScroll(page);
+    await first.getByText('Go on without it').tap();
+    await first.getByRole('button', { name: 'Continue', exact: true }).tap();
+
+    const last = page.getByRole('dialog', { name: 'Lose this gear for good?', exact: true });
+    const lose = last.getByRole('button', { name: 'Lose it and go on', exact: true });
+    await expectTappable(lose);
+    await expectSingleLine(lose);
+    await expectNoSidewaysScroll(page);
+    expect(await laidToRest()).toBe(0);
+    await lose.tap();
+    await expect(dialog.getByText('Lost with them: Silver Lance.')).toBeVisible();
+    expect(await laidToRest()).toBe(1);
+    expect(errors).toEqual([]);
+  });
+});
