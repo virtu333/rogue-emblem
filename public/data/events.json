@@ -961,6 +961,7 @@
           "id": "walk_on",
           "label": "\"Not yet.\" Walk on",
           "hint": "A church can still bring them back.",
+          "hintNoRevival": "Your pact will not let a church bring them back.",
           "outcomes": [
             {
               "id": "walked",
@@ -2912,8 +2913,8 @@
         },
         {
           "id": "repay",
-          "label": "Repay the bounty",
-          "hint": "Give back what you were paid. It will not make you friends. It might stop them being enemies.",
+          "label": "Pay them off",
+          "hint": "The bounty, and more besides. It will not make you friends. It might stop them being enemies.",
           "cost": {
             "gold": {
               "base": 200,

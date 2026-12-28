@@ -118,6 +118,7 @@ import {
   snapshotRunState,
 } from './EventEffects.js';
 import {
+  choiceHint,
   choiceCost,
   choiceMayGrantItem,
   choiceMayOpenContract,
@@ -382,7 +383,7 @@ export function eventView(run, nodeId) {
     choices: page.choices.map((choice) => ({
       id: choice.id,
       label: choice.label,
-      hint: choice.hint || '',
+      hint: choiceHint(run, choice),
       // What the choice can do (every result possible on this rung; never which, never the odds).
       preview: choicePreview(run, choice, { catalog, event, state }),
       cost: choiceCost(run, choice, catalog),

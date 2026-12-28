@@ -404,6 +404,44 @@ describe('a check, the Eclipse, flags and fallbacks', () => {
   });
 });
 
+describe('the Sunken Mine hoard in Act IV', () => {
+  const hoard = (owned) => {
+    const run = newRun({ difficulty: 'hard' });
+    run.actIndex = 3;
+    run.legendaryGrants = owned;
+    const effect = { type: 'item', to: 'army', pool: { kind: 'epic' } };
+    return effectPreview(effect, { run, event: eventById('sunken_mine'), state: {} });
+  };
+
+  it('promises an epic only while one is left, and says what comes if no one can use it', () => {
+    const open = hoard([]);
+    expect(open.text).toBe('An epic weapon someone can use');
+    expect(open.details).toEqual(['If no one left can use one, an accessory instead.']);
+  });
+
+  it('promises the accessory once the run owns every epic', () => {
+    const everyEpic = baseData.weapons.filter((w) => w.tier === 'Epic').map((w) => w.name);
+    const spent = hoard(everyEpic);
+    expect(spent.text).toMatch(/^An accessory/);
+    expect(spent.text).not.toMatch(/epic/i);
+  });
+});
+
+describe('the Echo under a pact that forbids revival', () => {
+  const walkOn = (pact) => {
+    const run = newRun();
+    fallAlly(run, addUnit(run, 'Cavalier', { name: 'Rook', level: 5 }));
+    if (pact) run.blessingRuntimeModifiers.churchReviveDisabled = true;
+    const node = arriveAs(run, 'the_echo');
+    return eventView(run, node.id).choices.find((c) => c.id === 'walk_on').hint;
+  };
+
+  it('promises a church revival only when a church would do it', () => {
+    expect(walkOn(false)).toBe('A church can still bring them back.');
+    expect(walkOn(true)).toBe('Your pact will not let a church bring them back.');
+  });
+});
+
 describe('the page', () => {
   it('draws each choice its preview inside its button, and the confirmation says it', () => {
     const d = new EventDriver({ eventId: 'wandering_smith' });

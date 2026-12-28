@@ -28,7 +28,13 @@ import { actLabel, romanNumeral } from '../utils/actNames.js';
 import { FORGE_BONUSES } from '../utils/constants.js';
 import { burdenPreview } from './Burdens.js';
 import { CONTRACT_GOAL_LINES } from './Contracts.js';
-import { accessoryTableActFor, effectsForAct, eventWeaponTier } from './EventEffects.js';
+import {
+  EPIC_FALLBACK_TIER_OFFSET,
+  accessoryTableActFor,
+  effectsForAct,
+  epicPoolFor,
+  eventWeaponTier,
+} from './EventEffects.js';
 import { placeName, withArticle } from './EventResultWords.js';
 import { byRungValue, counterLabel, outcomeWeight, resolveAmount } from './EventSystem.js';
 
@@ -76,6 +82,11 @@ function blessingOf(gameData, id) {
   return (gameData?.blessings?.blessings || []).find((b) => b?.id === id) || null;
 }
 
+function accessoryPhrase(run, tierOffset) {
+  const table = actLabel(accessoryTableActFor(run, tierOffset));
+  return `An accessory${table ? ` from ${table} loot` : ''}`;
+}
+
 /**
  * One effect as { text, details } ('' text for an effect that says nothing to the player).
  * @param {object} effect - an event effect definition (events.json), never a result record
@@ -93,11 +104,15 @@ export function effectPreview(effect, ctx) {
       return value ? say(`${signed(value)} G`) : say('');
     }
     case 'item': {
-      if (effect.pool?.kind === 'epic') return say('An epic weapon someone can use');
-      if (effect.pool?.kind === 'accessory') {
-        const table = actLabel(accessoryTableActFor(run, effect.pool.tierOffset));
-        return say(`An accessory${table ? ` from ${table} loot` : ''}`);
-      }
+      if (effect.pool?.kind === 'epic')
+        // None left to give means an accessory (EventEffects.planEpic), settled after the fight.
+        return epicPoolFor(run).length > 0
+          ? say('An epic weapon someone can use', [
+              'If no one left can use one, an accessory instead.',
+            ])
+          : say(accessoryPhrase(run, EPIC_FALLBACK_TIER_OFFSET));
+      if (effect.pool?.kind === 'accessory')
+        return say(accessoryPhrase(run, effect.pool.tierOffset));
       if (effect.pool) {
         const tier = eventWeaponTier(act, effect.pool.tierOffset);
         const steps = Math.max(0, num(effect.wear));

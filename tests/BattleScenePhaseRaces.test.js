@@ -647,6 +647,21 @@ describe('enemy-phase error recovery', () => {
     expect(scene.applyReinforcementsForTurn).toHaveBeenCalledWith(4);
   });
 
+  it('counts the wave as still to come when a rewind replays its enemy phase', async () => {
+    const { scene, delayed } = makeFailingEnemyPhaseScene();
+    scene.battleConfig = {
+      objective: 'rout',
+      reinforcements: { ladder: { front: 'right', waves: [{ turn: 4, count: [2, 2] }] } },
+    };
+    // Turn 4's wave had arrived before the rewind took the battle back to turn 4.
+    scene._ladderResolvedTurn = 4;
+
+    scene.onPhaseChange('enemy', 4);
+
+    expect(delayed.length).toBeGreaterThan(0); // the phase has begun, its wave has not come
+    expect(scene.getLadderStatus().resolved).toBe(0);
+  });
+
   it('stops in-flight unit tweens before snapping sprites back to their tiles', () => {
     const { scene } = makeFailingEnemyPhaseScene();
     scene.battleState = 'ENEMY_PHASE';

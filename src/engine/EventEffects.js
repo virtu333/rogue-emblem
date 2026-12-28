@@ -445,6 +445,9 @@ export function epicPoolFor(run) {
     .sort((a, b) => (a.name < b.name ? -1 : 1));
 }
 
+/** How many tiers up the accessory is that stands in for an epic weapon. */
+export const EPIC_FALLBACK_TIER_OFFSET = 1;
+
 /**
  * An epic weapon from the act's list. With none left to give (every one owned, or none the army
  * can wield) the hoard holds an accessory a tier up instead, on the same effect's stream.
@@ -454,7 +457,7 @@ function planEpic(ctx, effect, index, ledger, lenient) {
   if (candidates.length === 0)
     return planAccessory(
       ctx,
-      { ...effect, pool: { kind: 'accessory', tierOffset: 1 } },
+      { ...effect, pool: { kind: 'accessory', tierOffset: EPIC_FALLBACK_TIER_OFFSET } },
       index,
       lenient,
     );
@@ -1437,6 +1440,8 @@ export const RUN_FIELDS = Object.freeze([
   'storyFlags',
   'burdens',
   'accessories',
+  'legendaryGrants',
+  'runLedger',
   'nodeMap',
   'currentNodeId',
   'contract',

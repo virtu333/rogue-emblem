@@ -534,7 +534,7 @@ earlier), and about as likely as 3 ordinary events once it is.
   (`battle.recruit`: Mercenary, Soldier, Fighter or Archer; Talk him into the army, spoils 80 + 40 per act).
   *Toss him coin and move on* (100 + 50 per act): -3 shadow. *Wave and keep walking*.
 - **The Deserters' Revenge** (`deserters_revenge`, Acts 2-3; `reported_deserters`). *Stand and fight*: a battle (+1
-  level), spoils 250 + 150 per act. *Repay the bounty* (200 + 100 per act): -2 shadow. *Slip away through the
+  level), spoils 250 + 150 per act. *Pay them off* (200 + 100 per act): -2 shadow. *Slip away through the
   hills*: 15% of everyone's health. (The spec's "ambush" is a plain event battle: `isAmbush` is the village
   ambush's map.)
 - **The Collectors** (`collectors`, Acts 2-4; `robbed_lender`). *Pay what is owed* (400 + 200 per act). *Fight the

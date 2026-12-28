@@ -1117,7 +1117,8 @@ export function validateEventsConfig(config, data = {}) {
           if (choiceIds.has(choice.id)) err(cw, 'duplicate choice id');
           choiceIds.add(choice.id);
           textCheck(cw, choice.label, EVENT_TEXT_LIMITS.label, 'label');
-          if (choice.hint !== undefined) textCheck(cw, choice.hint, EVENT_TEXT_LIMITS.hint, 'hint');
+          for (const key of ['hint', 'hintNoRevival'])
+            if (choice[key] !== undefined) textCheck(cw, choice[key], EVENT_TEXT_LIMITS.hint, key);
           checkRequires(cw, choice.requires, event);
           if (choice.target !== undefined) {
             if (!isObject(choice.target)) err(cw, '`target` must be an object');
