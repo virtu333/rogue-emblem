@@ -1,0 +1,59 @@
+/* A film over the whole screen (FilmPlayer.js). */
+.film-player {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+.film-player video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.film-player.is-crisp video {
+  image-rendering: pixelated;
+}
+.film-player-status {
+  position: absolute;
+  left: max(20px, env(safe-area-inset-left, 0px));
+  bottom: max(20px, env(safe-area-inset-bottom, 0px));
+  margin: 0;
+  color: var(--re-muted, #a9a3b5);
+  font:
+    8px 'Press Start 2P',
+    monospace;
+}
+.film-player-start {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  background: rgb(0 0 0 / 0.45);
+  color: #f3ead8;
+  font:
+    12px 'Press Start 2P',
+    monospace;
+  cursor: pointer;
+}
+.film-player .film-player-skip {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  min-width: 72px;
+  min-height: 44px;
+  margin: 0;
+  transition: opacity 0.25s;
+}
+.film-player.is-quiet {
+  cursor: none;
+}
+.film-player.is-quiet .film-player-skip {
+  opacity: 0;
+}
+.film-player-status[hidden],
+.film-player-start[hidden] {
+  display: none;
+}

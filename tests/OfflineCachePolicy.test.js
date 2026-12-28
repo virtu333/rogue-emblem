@@ -350,6 +350,8 @@ describe('lazy loaders', () => {
       for (const m of text.matchAll(/assets\/[A-Za-z0-9_./-]*[A-Za-z0-9_/-]/g))
         prefixes.add(m[0].replace(/\/+$/, '/'));
     }
+    // The films are the one exception: they stream, and wait for a connection (films.js).
+    expect(prefixes.delete('assets/films/')).toBe(true);
     const problems = [];
     for (const prefix of prefixes) {
       const files = shipped.filter((f) => f.startsWith(prefix));

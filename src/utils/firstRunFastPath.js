@@ -23,6 +23,7 @@ import { deleteRunSave } from '../cloud/CloudSync.js';
 import { transitionToScene, TRANSITION_REASONS } from './SceneRouter.js';
 import { isFirstRunSlot } from '../engine/PrologueRouting.js';
 import { NODE_TYPES } from './constants.js';
+import { playDueFilm } from '../ui/FilmPlayer.js';
 
 export { isFirstRunSlot };
 
@@ -46,6 +47,9 @@ function cloudClearer(scene) {
  * @returns {Promise<boolean>} the transition result (true on success)
  */
 export async function startFirstRunFastPath(scene, { gameData, slot }) {
+  // The Far Side of the Glass plays once, before the first real run (docs/specs/films.md).
+  await playDueFilm(scene, 'farSide');
+
   const meta = scene.registry.get('meta');
   const metaEffects = meta
     ? meta.getActiveEffects({ weaponArtCatalog: gameData?.weaponArts?.arts || [] })

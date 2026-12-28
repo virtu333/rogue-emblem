@@ -182,6 +182,10 @@ html.mobile-preview .re-title--phone {
   grid-template-columns: repeat(2, var(--rt-ref));
   gap: 6px;
 }
+/* An odd entry (Films) takes the last row whole. */
+.re-title-reference .re-title-btn:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
 
 /* Reliquary plates over the art. */
 .re-title .re-title-btn,

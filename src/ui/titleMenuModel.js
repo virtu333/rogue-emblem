@@ -16,6 +16,7 @@
  *   the run Resume opens (pickResumeSlot); `latestOf` > 1 when it is the newest of several;
  *   `prologueRun` when that run is the prologue's (it has no act)
  * @param {boolean} state.seenHowToPlay
+ * @param {boolean} [state.hasFilms]     a film this device has met can be watched again
  * @returns {Array<{id:string,label:string,group:'run'|'reference',sub?:string,
  *   badge?:string, primary?:boolean}>}
  */
@@ -25,6 +26,7 @@ export function buildTitleMenu({
   hasPrologue = true,
   resumeSlot = null,
   seenHowToPlay = false,
+  hasFilms = false,
 } = {}) {
   const promotePrologue = hasPrologue && !hasSlots && !prologueDone;
   const prologue = {
@@ -80,6 +82,7 @@ export function buildTitleMenu({
       ...(seenHowToPlay ? {} : { badge: 'New' }),
     },
     { id: 'compendium', label: 'Compendium', group: 'reference' },
+    ...(hasFilms ? [{ id: 'films', label: 'Films', group: 'reference' }] : []),
     { id: 'moreInfo', label: 'More Info', group: 'reference' },
     { id: 'records', label: 'Records', group: 'reference' },
   ];
