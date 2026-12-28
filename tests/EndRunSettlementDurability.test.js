@@ -160,7 +160,7 @@ describe('settleAndPersistEndRun', () => {
 
     // Retry after reload pays exactly once, in full, and clears the save.
     const later = freshMeta(gd);
-    expect(retryPendingEndRunPayout(gd, later, 1)).toBe(true);
+    expect(retryPendingEndRunPayout(gd, later, 1)).toBe('paid');
     const final = freshMeta(gd);
     expect(final.totalValor).toBe(expected.valor);
     expect(final.totalSupply).toBe(expected.supply);
@@ -168,7 +168,7 @@ describe('settleAndPersistEndRun', () => {
     expect(final.hasSettledRun(rm.runRecordId)).toBe(true);
     expect(loadRun(gd, 1)).toBeNull();
     // A second retry finds nothing to pay.
-    expect(retryPendingEndRunPayout(gd, final, 1)).toBe(false);
+    expect(retryPendingEndRunPayout(gd, final, 1)).toBe('none');
     expect(freshMeta(gd).totalValor).toBe(expected.valor);
     vi.restoreAllMocks();
   });
@@ -224,12 +224,12 @@ describe('settleAndPersistEndRun', () => {
     failMetaWrites = true;
     try {
       settleAndPersistEndRun(rm, freshMeta(gd), 'defeat', { slot: 1 });
-      expect(retryPendingEndRunPayout(gd, freshMeta(gd), 1)).toBe(false);
+      expect(retryPendingEndRunPayout(gd, freshMeta(gd), 1)).toBe('owed');
       expect(loadRun(gd, 1).endRunRewards.appliedToMeta).toBe(false);
     } finally {
       failMetaWrites = false;
     }
-    expect(retryPendingEndRunPayout(gd, freshMeta(gd), 1)).toBe(true);
+    expect(retryPendingEndRunPayout(gd, freshMeta(gd), 1)).toBe('paid');
     expect(freshMeta(gd).totalValor).toBe(owed.valor);
     vi.restoreAllMocks();
   });

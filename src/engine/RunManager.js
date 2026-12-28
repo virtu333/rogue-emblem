@@ -6545,20 +6545,32 @@ export function endRunPayoutPending(runManager, meta) {
   return Boolean(meta && rewards && rewards.appliedToMeta !== true);
 }
 
+/** True when the slot's stored save is a finished run. Reads only: this tab takes nothing over. */
+function holdsFinishedRun(slot) {
+  try {
+    return Boolean(JSON.parse(localStorage.getItem(getRunKey(slot)))?.endRunRewards);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Retry a kept run's pending payout (its meta write failed at run end), then
- * drop the save once paid. Called where the player lands between runs, so a
- * new run never replaces a save whose rewards were not credited yet.
- * @returns {boolean} true when a pending payout was paid and the save cleared
+ * drop the save once paid. Called where the player lands between runs and again as they
+ * begin one, so a new run never replaces a save whose rewards were not credited yet.
+ * A run still being played is another tab's: loading it here would make it this tab's to
+ * replace (RunSaveOwnership), so only a finished one is loaded.
+ * @returns {'none' | 'paid' | 'owed'} 'paid': credited and the save cleared; 'owed': the
+ *   rewards still can't be written, and the save must stay
  */
 export function retryPendingEndRunPayout(gameData, meta, slot, { onClear = null } = {}) {
-  if (!meta || !isValidSlotNumber(slot)) return false;
+  if (!meta || !isValidSlotNumber(slot) || !holdsFinishedRun(slot)) return 'none';
   const rm = loadRun(gameData, slot);
-  if (!rm?.endRunRewards) return false;
+  if (!rm?.endRunRewards) return 'none';
   rm.settleEndRunRewards(meta, rm.endRunRewards.result);
-  if (endRunPayoutPending(rm, meta)) return false;
+  if (endRunPayoutPending(rm, meta)) return 'owed';
   clearSavedRun(onClear, slot, { runManager: rm });
-  return true;
+  return 'paid';
 }
 
 /**

@@ -157,6 +157,18 @@ describe('a menu left open on an older copy of the slot', () => {
     expect(old.claimSlotForNewRun(1, newRun(old, 55))).toBe(false);
   });
 
+  it('nor after Home Base looked there for rewards still owed', async () => {
+    const old = await openTab();
+    const run = beginRun(old);
+    old.clearSavedRun(null, 1, { runManager: run });
+    beginRun(await openTab(), 900);
+    const newer = store.getItem(RUN_KEY);
+    expect(old.retryPendingEndRunPayout(gameData, old.meta(), 1)).toBe('none');
+    expect(old.claimSlotForNewRun(1, newRun(old, 55))).toBe(false);
+    expect(old.notice.mock.calls).toEqual([[{ runRemains: true, beginning: true }]]);
+    expect(store.getItem(RUN_KEY)).toBe(newer);
+  });
+
   it('a new run whose first save failed never writes over a run begun meanwhile', async () => {
     const old = await openTab();
     old.noteSlotOpened(1);
