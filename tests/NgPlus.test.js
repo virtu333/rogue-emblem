@@ -647,9 +647,9 @@ describe('an NG+ run starts with its veterans and kits', () => {
     expect(rm.legendaryGrants).toContain(legend.name);
   });
 
-  it('a lord’s kit stacks win over win, and a bag too full sends the rest to the convoy', () => {
-    // Failure: a second ride replaces the first's keeps, or a kept weapon past the bag's room
-    // is lost at the run's start instead of waiting in the convoy.
+  it('a lord’s kit stacks win over win, and a bag too full sends the starting gear to the convoy', () => {
+    // Failure: a second ride replaces the first's keeps, or a kept weapon loses its place in the
+    // bag to the starting gear, or the starting gear it displaces is lost.
     const meta = unlockedMeta();
     const names = ['Iron Sword', 'Steel Sword', 'Iron Lance', 'Steel Lance', 'Iron Axe'];
     for (const [i, name] of names.entries()) {
@@ -672,13 +672,12 @@ describe('an NG+ run starts with its veterans and kits', () => {
       ngPlus: meta.ngPlusRunStart('lunatic'),
     });
     const edric = rm.roster.find((u) => u.name === 'Edric');
-    const held = new Set([
-      ...edric.inventory.map((i) => i.uid),
-      ...(rm.convoy.weapons || []).map((i) => i.uid),
-    ]);
-    for (const item of record.keptItems) expect(held.has(item.uid)).toBe(true);
-    expect(edric.inventory.length).toBe(INVENTORY_MAX);
-    expect((rm.convoy.weapons || []).some((i) => i.uid.startsWith('itm_stack_'))).toBe(true);
+    const kept = record.keptItems.map((i) => i.uid);
+    expect(kept).toHaveLength(INVENTORY_MAX);
+    expect(edric.inventory.map((i) => i.uid).sort()).toEqual([...kept].sort());
+    const stored = (rm.convoy.weapons || []).map((i) => i.uid);
+    expect(stored.length).toBeGreaterThan(0);
+    expect(stored.some((uid) => kept.includes(uid))).toBe(false);
   });
 
   it('a third lord in the Barracks takes their kit when they join', () => {

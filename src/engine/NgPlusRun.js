@@ -54,6 +54,7 @@ import {
   ridingKeptItems,
   sanitizeRecord,
 } from './NgPlusState.js';
+import { CONSUMABLE_MAX, INVENTORY_MAX } from '../utils/constants.js';
 
 export const NG_PLUS_RUN_VERSION = 1;
 
@@ -98,12 +99,47 @@ function makeRoomForSignature(unit, kept) {
   if (wasEquipped) unit.weapon = null;
 }
 
+/** The bag or belt an item goes in, and how many it holds. */
+const bagOf = (unit, kind) =>
+  kind === 'consumable'
+    ? { items: (unit.consumables ||= []), max: CONSUMABLE_MAX }
+    : { items: (unit.inventory ||= []), max: INVENTORY_MAX };
+
 /**
- * Put one kept item on the unit (bag, belt, worn) or, with no room, in the army's stores. A
- * kept accessory is worn: one the unit started with goes to the accessory pool. `toConvoy`
+ * With no room left for a kept item, one the unit started with goes to the convoy in its place:
+ * the cheapest, a staff after any weapon, the lord's own weapon last. Never a kept item
+ * (`keptUids`), and never the last weapon the unit can fight with, unless the kept one coming in
+ * is one (a lord back at base class may not wield what they kept yet).
+ */
+function makeRoomForKept(run, unit, kept, keptUids) {
+  const kind = keptItemKind(kept);
+  const { items, max } = bagOf(unit, kind);
+  if (items.length < max) return;
+  const usable = (item) => item.type !== 'Staff' && canEquip(unit, item);
+  const rank = (item) =>
+    (isSignatureWeapon(item) ? 2 : item.type === 'Staff' ? 1 : 0) * 1e6 + (item.price || 0);
+  const out = items
+    .filter((item) => !keptUids.has(item?.uid))
+    .filter(
+      (item) =>
+        kind !== 'weapon' ||
+        !usable(item) ||
+        usable(kept) ||
+        items.some((other) => other !== item && usable(other)),
+    )
+    .sort((a, b) => rank(a) - rank(b))[0];
+  if (!out) return;
+  items.splice(items.indexOf(out), 1);
+  if (unit.weapon === out || (out.uid && unit.weapon?.uid === out.uid)) unit.weapon = null;
+  run._keepMigratedItem(out);
+}
+
+/**
+ * Put one kept item on the unit (bag, belt, worn), a starting item making
+ * room for it (makeRoomForKept), or, with no room still, in the army's stores. A kept accessory is worn: one the unit started with goes to the accessory pool. `toConvoy`
  * (the record's Pack) starts a bag item in the convoy instead, the bag when the convoy is full.
  */
-function placeKeptItem(run, unit, item, { toConvoy = false } = {}) {
+function placeKeptItem(run, unit, item, { toConvoy = false, keptUids = new Set() } = {}) {
   // A kept item renamed since it was kept (NgPlusState renamed it) takes the catalog's text.
   const copy = refreshRenamedItemText(structuredClone(item), run.gameData);
   const kind = keptItemKind(copy);
@@ -111,8 +147,10 @@ function placeKeptItem(run, unit, item, { toConvoy = false } = {}) {
     const started = equipAccessory(unit, copy);
     if (started) run.accessories.push(started);
   } else if (kind === 'consumable') {
-    if (!(toConvoy && run.addToConvoy(copy)) && !addToConsumables(unit, copy))
-      run._keepMigratedItem(copy);
+    if (!(toConvoy && run.addToConvoy(copy))) {
+      makeRoomForKept(run, unit, copy, keptUids);
+      if (!addToConsumables(unit, copy)) run._keepMigratedItem(copy);
+    }
   } else if (kind === 'weapon') {
     // Its forges above the act's limit sleep until a later act (engine/KeptForges.js).
     lullForges(
@@ -122,11 +160,14 @@ function placeKeptItem(run, unit, item, { toConvoy = false } = {}) {
     makeRoomForSignature(unit, copy);
     if (toConvoy && run.addToConvoy(copy)) {
       // Stored, not lost: a convoy copy is still the kept uid, read at the run's end.
-    } else if (addToInventory(unit, copy)) {
-      const placed = unit.inventory.at(-1);
-      if (isSignatureWeapon(placed) && !unit.weapon) equipWeapon(unit, placed);
-      else equipIfUnarmed(unit, placed);
-    } else run._keepMigratedItem(copy);
+    } else {
+      makeRoomForKept(run, unit, copy, keptUids);
+      if (addToInventory(unit, copy)) {
+        const placed = unit.inventory.at(-1);
+        if (isSignatureWeapon(placed) && !unit.weapon) equipWeapon(unit, placed);
+        else equipIfUnarmed(unit, placed);
+      } else run._keepMigratedItem(copy);
+    }
   } else return;
   recordLegendaryGrant(run, copy);
 }
@@ -170,16 +211,28 @@ function applyKit(run, unit, record) {
   if (!Array.isArray(run.accessories)) run.accessories = [];
   const held = heldItemsByUid(run);
   const riding = [];
-  for (const item of ridingKeptItems(record)) {
+  // The weapon the Pack holds goes in first, so a full bag never leaves it behind.
+  const items = ridingKeptItems(record);
+  const ordered = [
+    ...items.filter((item) => item?.uid === pack.wield),
+    ...items.filter((item) => item?.uid !== pack.wield),
+  ];
+  const keptUids = new Set(items.map((item) => item?.uid));
+  for (const item of ordered) {
     if (!isId(item?.uid)) continue;
     if (!held.has(item.uid)) {
       if (isDuplicateLegendary(run, item)) continue;
-      placeKeptItem(run, unit, item, { toConvoy: pack.convoy.includes(item.uid) });
+      placeKeptItem(run, unit, item, {
+        toConvoy: pack.convoy.includes(item.uid),
+        keptUids,
+      });
     }
     riding.push(item.uid);
   }
   const wield = pack.wield && (unit.inventory || []).find((w) => w?.uid === pack.wield);
   if (wield && canEquip(unit, wield)) equipWeapon(unit, wield);
+  // A starting weapon that made room (or a kept signature sent to the convoy) may have been held.
+  for (const item of unit.inventory || []) if (equipIfUnarmed(unit, item)) break;
   return riding;
 }
 
