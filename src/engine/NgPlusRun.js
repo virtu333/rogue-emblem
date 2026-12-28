@@ -200,7 +200,8 @@ function equipPackSkills(run, unit, equip) {
  * set out as its Pack says (NgPlusState.packOf: the weapon held, the items in the convoy, the
  * skills equipped). An item left home stays in the Barracks, and so does a one-per-run weapon
  * the run already has (another member's kept copy, or one found before this lord joined): the
- * run holds one. Returns the uids of the kept items riding with the unit, the ones the run's
+ * run holds one. A second kept copy of the lord's own weapon stays home too (the held one, else
+ * the first, rides). Returns the uids of the kept items riding with the unit, the ones the run's
  * end reads again.
  */
 function applyKit(run, unit, record) {
@@ -218,8 +219,13 @@ function applyKit(run, unit, record) {
     ...items.filter((item) => item?.uid !== pack.wield),
   ];
   const keptUids = new Set(items.map((item) => item?.uid));
+  let signatureRides = false;
   for (const item of ordered) {
     if (!isId(item?.uid)) continue;
+    if (isSignatureWeapon(item)) {
+      if (signatureRides) continue;
+      signatureRides = true;
+    }
     if (!held.has(item.uid)) {
       if (isDuplicateLegendary(run, item)) continue;
       placeKeptItem(run, unit, item, {

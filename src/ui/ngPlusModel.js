@@ -23,6 +23,7 @@ import {
   ridingKeptItems,
 } from '../engine/NgPlusState.js';
 import { isOnePerRunWeapon } from '../engine/LegendaryOwnership.js';
+import { isSignatureWeapon } from '../engine/SignatureWeapons.js';
 import { itemDisplayName, stripItemNameSuffix } from '../utils/itemNames.js';
 import { echoEffectLines, recordEcho } from '../engine/NgPlusEcho.js';
 
@@ -243,6 +244,7 @@ export function candidateDetail(state, ref, pick, gameData = {}) {
 /**
  * The Pack's word on a record's kept one-per-run weapons, or '': the ones that ride keep any
  * other copy out of the run; the ones left home leave the run free to drop one.
+ * Of a lord's own weapon, one copy rides (NgPlusRun.applyKit).
  */
 function onePerRunRidingNote(record) {
   const kept = (record?.keptItems || []).filter(isOnePerRunWeapon);
@@ -259,6 +261,11 @@ function onePerRunRidingNote(record) {
   if (home.length)
     lines.push(
       `${listWords(home)} ${home.length === 1 ? 'stays' : 'stay'} in the Barracks, so a run can drop a fresh copy.`,
+    );
+  const own = ridingKeptItems(record).filter(isSignatureWeapon);
+  if (own.length > 1)
+    lines.push(
+      `Only one ${weaponName(own[0])} rides at a time (the held one, or the first). The rest wait here.`,
     );
   return lines.join(' ');
 }

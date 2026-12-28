@@ -4,8 +4,14 @@
 import { describe, expect, it } from 'vitest';
 import { loadGameData } from './testData.js';
 import { RunManager } from '../src/engine/RunManager.js';
-import { startNgPlusRun } from '../src/engine/NgPlusRun.js';
-import { lordRecordId, normalizeNgPlusState, runStartOf } from '../src/engine/NgPlusState.js';
+import { ngPlusRunEnd, startNgPlusRun } from '../src/engine/NgPlusRun.js';
+import {
+  applyRunEnd,
+  lordRecordId,
+  normalizeNgPlusState,
+  runStartOf,
+} from '../src/engine/NgPlusState.js';
+import { packView } from '../src/ui/ngPlusModel.js';
 
 const data = loadGameData();
 const item = (list, name, uid) => ({ ...structuredClone(list.find((i) => i.name === name)), uid });
@@ -114,5 +120,73 @@ describe('a full bag at an NG+ start', () => {
     startNgPlusRun(rm, runStartOf(state));
     expect(uids(rm.convoy.weapons)).toEqual(['kept']);
     expect(edric.weapon?.name).toBe('Iron Sword');
+  });
+});
+
+describe("two kept copies of a lord's own weapon (outside review, 2026-12-28)", () => {
+  const forged = (uid, level) => ({
+    ...weapon('Rapier', uid),
+    _baseName: 'Rapier',
+    name: `Rapier +${level}`,
+    _forgeLevel: level,
+  });
+  const rapiers = () => [forged('r1', 1), forged('r2', 2), weapon('Steel Sword', 'ss')];
+  const armyUids = (rm) =>
+    uids([...rm.roster.flatMap((u) => u.inventory || []), ...rm.convoy.weapons]);
+  /** Win with everyone standing: the record as the Barracks holds it afterwards. */
+  function win(rm, state) {
+    applyRunEnd(state, ngPlusRunEnd(rm, { result: 'victory' }));
+    return normalizeNgPlusState(JSON.parse(JSON.stringify(state))).barracks[0].keptItems;
+  }
+  const begin = (pack) => {
+    const state = normalizeNgPlusState({ v: 1, barracks: [record('Edric', rapiers(), pack)] });
+    const rm = start(state.barracks, { commander: 'Edric', partner: 'Sera' });
+    return { state, rm: RunManager.fromJSON(JSON.parse(JSON.stringify(rm.toJSON())), data) };
+  };
+
+  it('one rides, the other waits in the Barracks, and a win keeps both with their forges', () => {
+    // Failure: the second copy took the first out of the army, and the win deleted it.
+    const { state, rm } = begin();
+    expect(armyUids(rm)).toContain('r1');
+    expect(armyUids(rm)).not.toContain('r2');
+    expect(rm.ngPlus.members[0].keptUids).toEqual(['r1', 'ss']);
+    const kept = win(rm, state);
+    expect(kept.map((i) => [i.uid, i.name])).toEqual([
+      ['r1', 'Rapier +1'],
+      ['r2', 'Rapier +2'],
+      ['ss', 'Steel Sword'],
+    ]);
+  });
+
+  it('the one the Pack holds is the one that rides, in hand', () => {
+    const { state, rm } = begin({ wield: 'r2' });
+    expect(lord(rm, 'Edric').weapon?.uid).toBe('r2');
+    expect(armyUids(rm)).not.toContain('r1');
+    expect(uids(win(rm, state))).toEqual(['r1', 'r2', 'ss']);
+  });
+
+  it('a run started by the older build and won on this one keeps the copy it had pushed out', () => {
+    const { state, rm } = begin({ wield: 'r2' });
+    rm.ngPlus.members[0].keptUids = ['r1', 'r2', 'ss'];
+    expect(uids(win(rm, state))).toEqual(['r1', 'r2', 'ss']);
+  });
+
+  it('still drops the copy that rode once the player sells it', () => {
+    // Failure: the protection above brings back a weapon the player gave up.
+    for (const older of [false, true]) {
+      const { state, rm } = begin({ wield: 'r2' });
+      if (older) rm.ngPlus.members[0].keptUids = ['r1', 'r2', 'ss'];
+      const edric = lord(rm, 'Edric');
+      edric.inventory = edric.inventory.filter((i) => i.uid !== 'r2');
+      edric.weapon = edric.inventory[0];
+      expect(uids(win(rm, state))).toEqual(['r1', 'ss']);
+    }
+  });
+
+  it('the Pack says only one rides', () => {
+    expect(packView(record('Edric', rapiers()), data).legendNote).toContain(
+      'Only one Rapier rides',
+    );
+    expect(packView(record('Edric', rapiers(), { home: ['r1'] }), data).legendNote).toBe('');
   });
 });
