@@ -38,6 +38,7 @@
 import { CONSUMABLE_MAX, INVENTORY_MAX, MAX_ABILITIES, MAX_SKILLS } from '../utils/constants.js';
 import { settleGeminiStat } from './GeminiRing.js';
 import { renameItemNamesIn } from './ItemNameMigration.js';
+import { isSignatureWeapon } from './SignatureWeapons.js';
 
 export const NG_PLUS_STATE_VERSION = 1;
 /** purchasedUpgrades key of the unlock (max-merged with the upgrades, so never lost). */
@@ -526,6 +527,16 @@ export function setBring(state, ids, limit = BRING_LIMIT) {
 }
 
 /**
+ * A kit placed by a build before 2026-12-28 (its member has no `allCopies`) listed every kept
+ * copy of a lord's own weapon as riding, but each copy placed took the one before it out of the
+ * army: all but the last never rode, so the record keeps them.
+ */
+function displacedSignatureUids(record, keptUids) {
+  const signatures = new Set(record.keptItems.filter(isSignatureWeapon).map((item) => item.uid));
+  return new Set(keptUids.filter((uid) => signatures.has(uid)).slice(0, -1));
+}
+
+/**
  * What one run's end does to the Barracks (NgPlusRun.ngPlusRunEnd's record): the brought
  * veterans and lords that fell leave it; the commander a defeat took loses only their latest
  * ride (`setBackIds`, undoLastRide); the ones that came through a win keep their items as they are
@@ -551,8 +562,15 @@ export function applyRunEnd(state, end) {
       // home, or one a second copy kept home, stays as the record holds it.
       const rode = new Set(refresh.keptUids);
       const byUid = new Map(refreshed.map((item) => [item.uid, item]));
+      const displaced = refresh.allCopies
+        ? new Set()
+        : displacedSignatureUids(record, refresh.keptUids);
       record.keptItems = record.keptItems
-        .map((item) => (rode.has(item.uid) ? byUid.get(item.uid) : item))
+        .map((item) =>
+          rode.has(item.uid)
+            ? byUid.get(item.uid) || (displaced.has(item.uid) ? item : null)
+            : item,
+        )
         .filter(Boolean);
     } else record.keptItems = refreshed;
     settlePack(record);
