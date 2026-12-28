@@ -36,6 +36,9 @@ import {
 } from '../engine/RunManager.js';
 import { deleteRunSave } from '../cloud/CloudSync.js';
 
+const PAYOUT_OWED_NOTE =
+  "Your last run's rewards couldn't be saved yet, and a new run would erase them. Free some storage on this device, then try again.";
+
 const EXTRA_STARTER_TIER_LABELS = {
   1: 'Archer',
   2: 'Archer/Knight',
@@ -149,12 +152,7 @@ export class HomeBaseScene extends Phaser.Scene {
     this.meta = this.registry.get('meta');
     // A finished run whose rewards could not be written is kept; credit it
     // before anything here can start a new run over its save.
-    const cloud = this.registry.get('cloud');
-    retryPendingEndRunPayout(this.gameData, this.meta, this.registry.get('activeSlot'), {
-      onClear: cloud
-        ? (resolvedSlot, abandonedRun) => deleteRunSave(cloud.userId, resolvedSlot, abandonedRun)
-        : null,
-    });
+    this._retryOwedPayout();
 
     const flags = this.registry.get('startupFlags');
     this.isMobileInput = Boolean(flags?.isMobile);
@@ -437,13 +435,33 @@ export class HomeBaseScene extends Phaser.Scene {
     return { commander: cmdDef?.name, partner: partnerDef?.name };
   }
 
+  /** Credit a finished run whose rewards could not be written: 'none', 'paid' or 'owed'. */
+  _retryOwedPayout() {
+    const cloud = this.registry.get('cloud');
+    return retryPendingEndRunPayout(
+      this.gameData,
+      this.registry.get('meta'),
+      this.registry.get('activeSlot'),
+      {
+        onClear: cloud
+          ? (resolvedSlot, abandonedRun) => deleteRunSave(cloud.userId, resolvedSlot, abandonedRun)
+          : null,
+      },
+    );
+  }
+
   /**
    * Begin Run's road (PrologueRouting.routeForBeginRun): a completed prologue's first
    * real run takes the first-run fast path (First Light, no blessing); every other
    * run goes to Difficulty Select. Resolves the transition result; callers wrap it
-   * in runTransition.
+   * in runTransition. Rewards still owed from the last run come first: the new run would
+   * be saved over the only record of them.
    */
-  startRunFromHomeBase() {
+  async startRunFromHomeBase() {
+    if (this._retryOwedPayout() === 'owed') {
+      await showImportantHint(this, PAYOUT_OWED_NOTE);
+      return BEGIN_RUN_CANCELLED;
+    }
     const meta = this.registry.get('meta');
     const route = routeForBeginRun(meta, { hasPrologue: Boolean(this.gameData?.prologue?.route) });
     if (route === PROLOGUE_ROUTES.OFFER) return this.offerLostPrologue();
