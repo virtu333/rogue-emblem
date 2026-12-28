@@ -41,7 +41,7 @@
 //   flag        { key, value }                  storyFlags
 //                                                 -> { kind:'flag', key, value }
 //   layToRest   {}                              the named fallen ally can never be revived
-//                                                 -> { kind:'layToRest', name }
+//                                                 -> { kind:'layToRest', name, lost?: [gear the convoy had no room for] }
 //   consume     { name, uses }                  the healthiest holder's use, else the convoy's
 //                                                 -> { kind:'consume', name, uses, holder }
 //   stat        { stat, value, scope }          a permanent boost (the stat booster's path); `stat` may be
@@ -93,6 +93,7 @@ import { applyWear, wearableStats, isWorn, repairWeapon, wearCount } from './Wea
 import { applyForge, canForgeStat } from './ForgeSystem.js';
 import { RECRUIT_PREVIEW_VERSION } from './RecruitNodeSystem.js';
 import { ensureItemUid } from '../utils/itemUid.js';
+import { itemDisplayName } from '../utils/itemNames.js';
 import { commitShadow, actShadowOf, withEclipseSeed } from './EclipseSystem.js';
 import { convertNodeToRoutBattle, convertNodeToSetPieceBattle } from './NodeMapGenerator.js';
 import { findSetPiece } from './SetPieces.js';
@@ -445,6 +446,9 @@ export function epicPoolFor(run) {
     .sort((a, b) => (a.name < b.name ? -1 : 1));
 }
 
+/** How many tiers up the accessory is that stands in for an epic weapon. */
+export const EPIC_FALLBACK_TIER_OFFSET = 1;
+
 /**
  * An epic weapon from the act's list. With none left to give (every one owned, or none the army
  * can wield) the hoard holds an accessory a tier up instead, on the same effect's stream.
@@ -454,7 +458,7 @@ function planEpic(ctx, effect, index, ledger, lenient) {
   if (candidates.length === 0)
     return planAccessory(
       ctx,
-      { ...effect, pool: { kind: 'accessory', tierOffset: 1 } },
+      { ...effect, pool: { kind: 'accessory', tierOffset: EPIC_FALLBACK_TIER_OFFSET } },
       index,
       lenient,
     );
@@ -1326,7 +1330,10 @@ export function applyStep(ctx, step) {
       run.fallenUnits.splice(index, 1);
       step.unit.laidToRest = { act: run.currentAct || null, node: ctx.nodeId || null };
       run.laidToRest = [...(run.laidToRest || []), step.unit];
-      return [{ kind: 'layToRest', name: step.unit.name }];
+      const lost = [...(step.unit.inventory || []), ...(step.unit.consumables || [])].map((item) =>
+        itemDisplayName(item, run.gameData?.skills),
+      );
+      return [{ kind: 'layToRest', name: step.unit.name, ...(lost.length ? { lost } : {}) }];
     }
     case 'consume': {
       const holders = [];
@@ -1437,6 +1444,8 @@ export const RUN_FIELDS = Object.freeze([
   'storyFlags',
   'burdens',
   'accessories',
+  'legendaryGrants',
+  'runLedger',
   'nodeMap',
   'currentNodeId',
   'contract',

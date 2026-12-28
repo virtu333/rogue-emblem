@@ -399,7 +399,7 @@
           "type": "run_start_max_hp_bonus",
           "params": {
             "value": 4,
-            "scope": "lords"
+            "scope": "starting_lords"
           }
         }
       ],
@@ -835,7 +835,7 @@
           "type": "starting_random_skill",
           "params": {
             "count": 1,
-            "scope": "lords"
+            "scope": "starting_lords"
           }
         }
       ],
@@ -906,7 +906,7 @@
               "SKL"
             ],
             "value": 12,
-            "scope": "lords"
+            "scope": "starting_lords"
           }
         }
       ],

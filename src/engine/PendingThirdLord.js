@@ -2,6 +2,7 @@ import { everFallenUnits } from './LaidToRest.js';
 import { generateThirdLordCandidates } from './BossRecruitSystem.js';
 import { migrateUnitTraits } from './TraitSystem.js';
 import { normalizeUnitDeeds } from './DeedSystem.js';
+import { relinkWeapon } from './RelinkWeapon.js';
 import { createSeededRng } from './BlessingEngine.js';
 
 function hashStringToUint32(text) {
@@ -84,7 +85,9 @@ export function restorePendingThirdLord(saved, { actId, hasPendingReward, joined
     .filter((c) => !taken.has(c.unit.name))
     .map((c) => {
       const copy = JSON.parse(JSON.stringify(c));
-      return { ...copy, unit: normalizeUnitDeeds(migrateUnitTraits({ ...copy.unit })) };
+      const unit = normalizeUnitDeeds(migrateUnitTraits({ ...copy.unit }));
+      relinkWeapon(unit); // JSON made the held weapon a second object, apart from the bag's
+      return { ...copy, unit };
     });
   if (!candidates.length) return null;
   return {

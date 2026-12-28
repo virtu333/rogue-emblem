@@ -354,7 +354,7 @@ export function describeResult(record, { gameData = null } = {}) {
       return {
         tone: 'plain',
         text: `${record.name} is laid to rest`,
-        detail: 'They can no longer be revived.',
+        detail: `They can no longer be revived.${record.lost?.length ? ` Lost with them: ${record.lost.join(', ')}.` : ''}`,
       };
     case 'consume': {
       const uses = Math.max(1, num(record.uses));

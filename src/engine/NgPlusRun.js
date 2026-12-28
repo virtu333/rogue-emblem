@@ -47,6 +47,7 @@ import { isPrologueRun } from './ScriptedBattle.js';
 import { carriedCopy, keptForgeAwakeLimit, lullForges } from './KeptForges.js';
 import { keptForgeAwakeTable, recordEcho } from './NgPlusEcho.js';
 import { refreshRenamedItemText } from './ItemNameMigration.js';
+import { migrateSavedItemRules } from './SavedItemRules.js';
 import {
   INNATE_GROWTHS,
   isNgPlusRung,
@@ -146,6 +147,7 @@ function makeRoomForKept(run, unit, kept, keptUids) {
 function placeKeptItem(run, unit, item, { toConvoy = false, keptUids = new Set() } = {}) {
   // A kept item renamed since it was kept (NgPlusState renamed it) takes the catalog's text.
   const copy = refreshRenamedItemText(structuredClone(item), run.gameData);
+  migrateSavedItemRules([copy], run.gameData); // as a save's items are on load
   const kind = keptItemKind(copy);
   if (kind === 'accessory') {
     const started = equipAccessory(unit, copy);

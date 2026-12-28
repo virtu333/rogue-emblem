@@ -120,7 +120,6 @@ function makeScene() {
     _pinToScreen: vi.fn(),
     _resolveBossDialogueName: vi.fn(() => 'boss_a'),
     _showStoryDialogueOnce: vi.fn(async () => {}),
-    _awardTurnBonusGold: vi.fn(() => 33),
     transitionAfterBattle: vi.fn(async () => true),
     showBossRecruitScreen: vi.fn(),
     showLootScreen: vi.fn(),
@@ -139,15 +138,19 @@ describe('PostCombatController', () => {
     transitionToSceneMock.mockResolvedValue(true);
   });
 
-  it('onVictory (run complete) awards turn bonus and delegates transition via scene methods', () => {
+  it('onVictory (run complete) pays no turn bonus, however fast, and moves on', async () => {
+    const { loadGameData } = await import('./testData.js');
+    // Unspendable by then, and the grade counts unspent gold against the run.
     const scene = makeScene();
+    scene.turnPar = 12;
+    scene.turnBonusConfig = loadGameData().turnBonus;
     const controller = new PostCombatController(scene);
 
     controller.onVictory();
 
     expect(scene.battleState).toBe('BATTLE_END');
     expect(scene.runManager.completeBattle).toHaveBeenCalledTimes(1);
-    expect(scene._awardTurnBonusGold).toHaveBeenCalledTimes(1);
+    expect(scene.runManager.awardGold).not.toHaveBeenCalled();
     expect(scene.transitionAfterBattle).toHaveBeenCalledTimes(1);
   });
 

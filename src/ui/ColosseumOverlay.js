@@ -9,7 +9,7 @@ import { DOM_UI_DEPTHS } from '../utils/uiDepths.js';
 import { levelUpDisplayResults } from './progressionDisplay.js';
 import { saveServiceRun } from './serviceSave.js';
 import { runLevelUpReroll } from './LevelUpRerollController.js';
-import { relinkWeapon } from '../engine/RunManager.js';
+import { relinkWeapon } from '../engine/RelinkWeapon.js';
 import { UI_PALETTE } from '../utils/uiStyles.js';
 import { EarnedBlessingPick } from './EarnedBlessingPick.js';
 import {

@@ -823,20 +823,6 @@ describe('BattleScene shim delegation contracts', () => {
       spy.mockRestore();
     });
 
-    it('_awardTurnBonusGold delegates and returns PostCombatController result', () => {
-      const scene = makeScene();
-      const spy = vi
-        .spyOn(PostCombatController.prototype, '_awardTurnBonusGold')
-        .mockImplementation(() => 17);
-
-      const result = BattleScene.prototype._awardTurnBonusGold.call(scene);
-
-      expect(scene._postCombatController).toBeInstanceOf(PostCombatController);
-      expect(spy).toHaveBeenCalledWith();
-      expect(result).toBe(17);
-      spy.mockRestore();
-    });
-
     it.each([
       ['transitionAfterBattle', 'transitionAfterBattle', [], true],
       ['forceTransitionAfterBattle', 'forceTransitionAfterBattle', [], false],

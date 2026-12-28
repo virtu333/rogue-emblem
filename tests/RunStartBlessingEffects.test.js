@@ -147,7 +147,7 @@ describe('the dispatcher', () => {
     rm.applyRunStartBlessingEffects();
     const boon = data.blessings.blessings.find((b) => b.id === 'blessed_vigor').boons[0];
     expect(boon.type).toBe('run_start_max_hp_bonus');
-    expect(boon.params.scope).toBe('lords');
+    expect(boon.params.scope).toBe('starting_lords');
     for (const u of rm.roster)
       expect(u.stats.HP, u.name).toBe(hp[u.name] + (u.isLord ? boon.params.value : 0));
     expect(rm.gold).toBe(gold - 25);
@@ -932,7 +932,7 @@ describe('stat deltas', () => {
 });
 
 describe('gifts of items, skills and forging', () => {
-  it('starting_consumable_all: one of the item to every unit with room', () => {
+  it('starting_consumable_all: one of the item to every unit, the convoy for a full belt', () => {
     const rm = freshRun();
     const before = Object.fromEntries(rm.roster.map((u) => [u.name, u.consumables.length]));
     expect(applyOne(rm, 'starting_consumable_all', { name: 'Poultice' }).details).toEqual({
@@ -944,10 +944,11 @@ describe('gifts of items, skills and forging', () => {
       expect(u.consumables.length).toBe(before[u.name] + 1);
       expect(u.consumables.at(-1).name).toBe('Poultice');
     }
-    // Everyone fills to 3; a full bag takes nothing.
+    // Everyone fills to 3; what a full belt can't take waits in the convoy.
     applyOne(rm, 'starting_consumable_all', { name: 'Poultice' });
     expect(applyOne(rm, 'starting_consumable_all', { name: 'Poultice' }).details).toMatchObject({
       grantedCount: 1,
+      grantedToConvoy: 2,
     });
     expect(rm.roster.map((u) => u.consumables.length)).toEqual([3, 3, 3]);
   });

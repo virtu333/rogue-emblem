@@ -55,6 +55,9 @@ describe('pending third lord', () => {
     expect(resumed.pendingThirdLord.rerolled).toBe(false);
     expect(resumed.canRerollThirdLord()).toBe(true);
     expect(resumed.pendingThirdLord.candidates.every((c) => c.isLord)).toBe(true);
+    // The weapon each holds is their bag's own, or storing it would leave it in their hands.
+    for (const { unit } of resumed.pendingThirdLord.candidates)
+      expect(unit.inventory).toContain(unit.weapon);
   });
 
   it('a resumed draft is not rolled again, however often it is asked for', () => {

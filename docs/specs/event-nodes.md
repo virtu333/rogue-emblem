@@ -428,6 +428,8 @@ Mostly.*
 - **Ask for a last lesson** (target: living unit; greyed if `fallenSkill` has nothing for
   anyone): *"Watch my feet, not my hands." Then the voice is only wind.* → `fallenSkill`,
   `layToRest`.
+- Gear the convoy has no room for goes with them. The choice names it, choosing warns first
+  (with a way to the Roster to make room), and a last confirmation names it again.
 - **"Not yet." Walk on**: *The voice says nothing. It doesn't have to.* → none (they can
   still be revived).
 

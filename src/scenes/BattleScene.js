@@ -600,6 +600,7 @@ export class BattleScene extends Phaser.Scene {
     this.escapedUnits = [];
     this._escapeController = null;
     this._villageState = null;
+    this._caravanExited = false;
     this.isTransitioningOut = false;
     this.visionSnapshot = null;
     this.pendingVisionSnapshot = null;
@@ -635,6 +636,7 @@ export class BattleScene extends Phaser.Scene {
     this._ceremonies = null;
     this._bossPresence = null;
     this._fallenCommander = null;
+    this._prologueFallen = null;
     this._deedController = null;
     this._newDeeds = null;
     this._bossName = null;
@@ -9677,6 +9679,7 @@ export class BattleScene extends Phaser.Scene {
       // A fresh enemy phase (including one replayed after a Vision rewind)
       // has not applied its reinforcements yet.
       this._enemyPhaseReinforcedTurn = null;
+      this._ladderResolvedTurn = 0;
       this.updateAntiTurtlePressure(turn);
       this.grid.tickTemporaryTerrains?.();
       for (const u of this.enemyUnits) {
@@ -11318,11 +11321,6 @@ export class BattleScene extends Phaser.Scene {
 
   onVictory() {
     (this._postCombatController ||= new PostCombatController(this)).onVictory();
-  }
-
-  /** Award turn-bonus gold without showing the loot UI. */
-  _awardTurnBonusGold() {
-    return (this._postCombatController ||= new PostCombatController(this))._awardTurnBonusGold();
   }
 
   /** Transition to the next scene after loot selection. */

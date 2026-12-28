@@ -21,7 +21,7 @@ import {
   restoreBattleWorldState,
 } from '../../src/engine/BattleSnapshotState.js';
 import { restoreEquippedReference, serializeBattleUnit } from '../../src/engine/BattleUnitState.js';
-import { relinkWeapon } from '../../src/engine/RunManager.js';
+import { relinkWeapon } from '../../src/engine/RelinkWeapon.js';
 import { calculateCombatXP, createUnit } from '../../src/engine/UnitManager.js';
 import { beginBattleDeeds, recordKill } from '../../src/engine/DeedSystem.js';
 import { holdsPost } from '../../src/engine/SiegeArtillery.js';

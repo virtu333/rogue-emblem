@@ -148,12 +148,12 @@ describe('BattleScene onVictory — final boss skips loot (Q2)', () => {
     scene.isBoss = true;
     scene.showBossRecruitScreen = vi.fn();
     scene.showLootScreen = vi.fn();
-    scene._awardTurnBonusGold = vi.fn(() => 100);
     scene.transitionAfterBattle = vi.fn(async () => true);
     scene.runManager = {
       completeBattle: vi.fn(() => true),
       isRunComplete: vi.fn(() => true),
       isActComplete: vi.fn(() => true),
+      awardGold: vi.fn(),
     };
 
     BattleScene.prototype.onVictory.call(scene);
@@ -162,7 +162,7 @@ describe('BattleScene onVictory — final boss skips loot (Q2)', () => {
     expect(scene.runManager.isRunComplete).toHaveBeenCalled();
     expect(scene.showLootScreen).not.toHaveBeenCalled();
     expect(scene.showBossRecruitScreen).not.toHaveBeenCalled();
-    expect(scene._awardTurnBonusGold).toHaveBeenCalled();
+    expect(scene.runManager.awardGold).not.toHaveBeenCalled(); // the run is over: no turn bonus
     expect(scene.transitionAfterBattle).toHaveBeenCalled();
   });
 

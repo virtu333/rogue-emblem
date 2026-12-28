@@ -28,7 +28,7 @@ import {
   finaleOf,
   selectDialogueEntries,
 } from '../engine/NarrativeDirector.js';
-import { getRating, calculateBonusGold } from '../engine/TurnBonusCalculator.js';
+import { getRating } from '../engine/TurnBonusCalculator.js';
 import { GOLD_BATTLE_BONUS } from '../utils/constants.js';
 import { UI_DEPTHS } from '../utils/uiDepths.js';
 import {
@@ -367,8 +367,8 @@ export class PostCombatController {
           if (scene.runManager.pendingBattleReward) scene.showLootScreen();
           else scene.transitionAfterBattle();
         } else if (scene.runManager.isRunComplete()) {
-          // Final boss: award turn-bonus gold silently, skip loot screen
-          scene._awardTurnBonusGold();
+          // Final boss: no loot screen and no turn bonus. The run is over, so the gold could
+          // never be spent, and the grade counts unspent gold against it.
           scene.transitionAfterBattle();
         } else if (scene.isBoss && !isGateBossParams(scene.battleParams)) {
           scene.showBossRecruitScreen();
@@ -434,22 +434,6 @@ export class PostCombatController {
     );
     if (!isPrologueRun(scene.runManager)) meta?.recordBossSlain?.(bossName);
     return { bossName, entries };
-  }
-
-  _awardTurnBonusGold() {
-    const scene = this.scene;
-    if (scene.turnPar == null || !scene.turnBonusConfig) return 0;
-    const turnPressure = scene._victoryPressureState || scene.getTurnPressureState();
-    const pressureGoldMultiplier = Number.isFinite(turnPressure?.goldMultiplier)
-      ? turnPressure.goldMultiplier
-      : 1;
-    const result = getRating(scene.turnManager.turnNumber, scene.turnPar, scene.turnBonusConfig);
-    const rawBonus = calculateBonusGold(result, scene.runManager.currentAct, scene.turnBonusConfig);
-    const scaled = Math.max(0, Math.floor(rawBonus * pressureGoldMultiplier));
-    if (scaled > 0 && typeof scene.runManager?.awardGold === 'function') {
-      scene.runManager.awardGold(scaled);
-    }
-    return scaled;
   }
 
   async transitionAfterBattle() {

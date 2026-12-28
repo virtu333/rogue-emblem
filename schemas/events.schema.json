@@ -414,6 +414,10 @@
         "hint": {
           "type": "string"
         },
+        "hintNoRevival": {
+          "type": "string",
+          "minLength": 1
+        },
         "requires": {
           "$ref": "#/$defs/requires"
         },

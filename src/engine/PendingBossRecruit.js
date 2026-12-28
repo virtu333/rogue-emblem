@@ -3,6 +3,7 @@ import { everFallenUnits } from './LaidToRest.js';
 import { generateBossRecruitCandidates } from './BossRecruitSystem.js';
 import { migrateUnitTraits } from './TraitSystem.js';
 import { normalizeUnitDeeds } from './DeedSystem.js';
+import { relinkWeapon } from './RelinkWeapon.js';
 import { applyPendingNgPlusLordKits } from './NgPlusRun.js';
 
 // The boss recruit draft is rolled once, at the victory save, and lives on the
@@ -67,7 +68,9 @@ export function restorePendingBossRecruit(saved, { actId, hasPendingReward }) {
     .filter((c) => c?.unit?.name && c.unit.stats && typeof c.unit.stats === 'object')
     .map((c) => {
       const copy = JSON.parse(JSON.stringify(c));
-      return { ...copy, unit: normalizeUnitDeeds(migrateUnitTraits({ ...copy.unit })) };
+      const unit = normalizeUnitDeeds(migrateUnitTraits({ ...copy.unit }));
+      relinkWeapon(unit); // JSON made the held weapon a second object, apart from the bag's
+      return { ...copy, unit };
     });
   if (!candidates.length) return null;
   return {

@@ -283,6 +283,15 @@ export function choiceCost(run, choice, catalog) {
   return choice?.cost?.gold ? scaledCost(choice.cost.gold, run, catalog) : 0;
 }
 
+/**
+ * The line under a choice. `hintNoRevival` takes its place in a run whose pact forbids revival
+ * (Forbidden Tome), where a hint that promises one would be false.
+ */
+export function choiceHint(run, choice) {
+  const barred = choice?.hintNoRevival && run?.isChurchReviveDisabled?.();
+  return (barred ? choice.hintNoRevival : choice?.hint) || '';
+}
+
 // ── Counters ────────────────────────────────────────────────────────────
 
 /**

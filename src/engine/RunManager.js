@@ -11,13 +11,9 @@ import {
   restoreNgPlusRun,
   startNgPlusRun,
 } from './NgPlusRun.js';
-import { migrateSavedGamblerCoins } from './AccessoryCatalogMigration.js';
-import {
-  migrateSavedPerBattleWeapons,
-  migrateSavedStaffUseRules,
-} from './WeaponCatalogMigration.js';
+import { relinkWeapon } from './RelinkWeapon.js';
+import { migrateSavedItemRules } from './SavedItemRules.js';
 import { refillBattleUses } from './WeaponUses.js';
-import { migrateSavedLegendaryRelics } from './LegendaryRelicMigration.js';
 import {
   hydrateBattleTimeline,
   expandTimelinePatches,
@@ -632,33 +628,6 @@ function createActiveBlessingEntry(id, rolledCost = null, { midRun = false } = {
   };
 }
 
-/** After JSON round-trip, re-link unit.weapon to matching inventory reference.
- *  Enforces proficiency: drops non-proficient equipped weapons to first valid or null. */
-export function relinkWeapon(unit) {
-  if (!unit.weapon || !unit.inventory?.length) {
-    if (!unit.inventory?.length) unit.weapon = null;
-    return;
-  }
-  // If weapon is already in inventory AND proficient, keep it
-  if (unit.inventory.includes(unit.weapon) && canEquip(unit, unit.weapon)) return;
-  // Prefer stable UID matching for modern saves.
-  const uid = typeof unit.weapon.uid === 'string' ? unit.weapon.uid : '';
-  if (uid) {
-    const uidMatch = unit.inventory.find((w) => w?.uid === uid && canEquip(unit, w));
-    if (uidMatch) {
-      unit.weapon = uidMatch;
-      return;
-    }
-  }
-  // Legacy fallback for old saves without UIDs.
-  const weaponSig = legacyItemSignature(unit.weapon);
-  const match = unit.inventory.find(
-    (w) => legacyItemSignature(w) === weaponSig && canEquip(unit, w),
-  );
-  // Fallback: first proficient weapon in inventory
-  unit.weapon = match || unit.inventory.find((w) => canEquip(unit, w)) || null;
-}
-
 function stampUnitItemUids(unit) {
   if (!unit || typeof unit !== 'object') return;
   if (Array.isArray(unit.inventory)) unit.inventory.forEach(ensureItemUid);
@@ -944,6 +913,14 @@ export class RunManager {
     );
     if (commanderDef && partnerDef) return [commanderDef.name, partnerDef.name];
     return resolveStartingLordNames(this.metaEffects);
+  }
+
+  /** The commander and the partner, one who has fallen and may be revived included. */
+  getStartingLordUnits() {
+    const names = this.getStartingLordNames();
+    return [...(this.roster || []), ...(this.fallenUnits || [])].filter(
+      (unit) => unit?.isLord && names.includes(unit.name),
+    );
   }
 
   hasShownDialogue(key) {
@@ -1607,7 +1584,8 @@ export class RunManager {
     if (!Array.isArray(units) || !stat || !Number.isFinite(value) || value === 0) return;
     for (const unit of units) {
       unit.stats[stat] = (unit.stats[stat] || 0) + value;
-      if (stat === 'HP') {
+      // A fallen unit's HP stays at 0: a revival sets it.
+      if (stat === 'HP' && !this.fallenUnits?.includes(unit)) {
         if (value > 0) {
           unit.currentHP = (unit.currentHP || 0) + value;
         } else {
@@ -1983,6 +1961,7 @@ export class RunManager {
   }
 
   _resolveBlessingUnitScope(scope = 'all') {
+    if (scope === 'starting_lords') return this.getStartingLordUnits();
     if (scope === 'lords') return this.roster.filter((unit) => unit.isLord);
     if (scope === 'recruits') return this.roster.filter((unit) => !unit.isLord);
     return this.roster;
@@ -3989,6 +3968,18 @@ export class RunManager {
     return this.convoy.weapons.length < caps.weapons;
   }
 
+  /** Which of `items`, offered to the convoy in this order, it has no room for. */
+  convoyOverflow(items) {
+    const counts = this.getConvoyCounts();
+    const caps = this.getConvoyCapacities();
+    return (items || []).filter((item) => {
+      const bucket = getConvoyBucket(item);
+      if (!bucket || counts[bucket] >= caps[bucket]) return true;
+      counts[bucket] += 1;
+      return false;
+    });
+  }
+
   /**
    * The effects a Poultice is made under: the run's meta effects (snapshotted when the
    * run started, saved with it), or a prologue run's authored `consumableEffects`
@@ -4170,7 +4161,7 @@ export class RunManager {
   }
 
   spendGold(amount) {
-    if (amount > this.gold) return false;
+    if (!(amount >= 0 && amount <= this.gold)) return false; // NaN included
     this.addGold(-amount);
     return true;
   }
@@ -4827,6 +4818,8 @@ export class RunManager {
     };
 
     this.roster.push(unit);
+    // One who lay fallen as the personal skills came back takes theirs now.
+    this._restoreDisabledPersonalSkillsIfReady('revival');
     return true;
   }
 
@@ -5618,14 +5611,8 @@ export class RunManager {
     // Items renamed since this save was written get their new names everywhere in
     // it (units, convoy, shops, rewards, battle checkpoint and rewind timeline).
     migrateSavedItemNames(saved, gameData);
-    // Gambler's Coins saved with the legacy flag take the catalog's odds (same places).
-    migrateSavedGamblerCoins(saved, gameData);
-    // Per-battle weapons (Breachbolt) take the catalog's shot counts (same places).
-    migrateSavedPerBattleWeapons(saved, gameData);
-    // Staves with a use rule of their own (the Fold Staff) take the catalog's (same places).
-    migrateSavedStaffUseRules(saved, gameData);
-    // Legendaries saved before the rework take its changes (Oathblade, Hermit's Bow).
-    migrateSavedLegendaryRelics(saved);
+    // Items whose rules changed since take the catalog's (same places).
+    migrateSavedItemRules(saved, gameData);
     // A Gemini Ring saved before its own bonus lived in `effects` gets it there (same places).
     settleGeminiRingsIn(saved);
     for (const [holder, key, expanded] of expandedTimelines)
