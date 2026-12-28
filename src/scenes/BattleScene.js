@@ -11320,11 +11320,6 @@ export class BattleScene extends Phaser.Scene {
     (this._postCombatController ||= new PostCombatController(this)).onVictory();
   }
 
-  /** Award turn-bonus gold without showing the loot UI. */
-  _awardTurnBonusGold() {
-    return (this._postCombatController ||= new PostCombatController(this))._awardTurnBonusGold();
-  }
-
   /** Transition to the next scene after loot selection. */
   async transitionAfterBattle() {
     return (this._postCombatController ||= new PostCombatController(this)).transitionAfterBattle();

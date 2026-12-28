@@ -7,7 +7,8 @@
 // only handled the unforged name before.
 import { describe, it, expect } from 'vitest';
 import { loadGameData } from './testData.js';
-import { RunManager, serializeUnit, relinkWeapon } from '../src/engine/RunManager.js';
+import { RunManager, serializeUnit } from '../src/engine/RunManager.js';
+import { relinkWeapon } from '../src/engine/RelinkWeapon.js';
 import { applyWear, repairWeapon, wearCount, WEAR_STATS } from '../src/engine/WeaponWear.js';
 import { applyForge } from '../src/engine/ForgeSystem.js';
 import { applyImbue, getImbueById } from '../src/engine/ImbueSystem.js';

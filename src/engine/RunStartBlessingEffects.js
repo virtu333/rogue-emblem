@@ -28,8 +28,16 @@ import {
 } from './FormationBlessings.js';
 import { parseBattleGoldGamble } from './BattleGoldGamble.js';
 import { startLordStatArc } from './LordStatArc.js';
+import { equipSkill } from './SkillLoadout.js';
 import { slotsFullFor } from './SkillSlots.js';
-import { addToConsumables, addToInventory, canEquip, equipWeapon } from './UnitManager.js';
+import {
+  addToConsumables,
+  addToInventory,
+  canEquip,
+  equipWeapon,
+  knowsSkill,
+  learnSkill,
+} from './UnitManager.js';
 import { parsePlayerWeaponArtBoon } from './WeaponArtSystem.js';
 
 function isPlainObject(value) {
@@ -360,6 +368,13 @@ function applyDisablePersonalSkillsUntilAct(run, blessingId, effect) {
     run.blessingRuntimeModifiers.disablePersonalSkillsUntilAct = targetAct;
   }
   const suppression = run._suppressPersonalSkillsForCurrentRosterIfNeeded();
+  // The slot a personal skill leaves goes to the skill benched last: War Tutelage's own, when
+  // it was taught to a lord whose slots were full.
+  for (const unit of run.roster) {
+    const newest = suppression.removedByUnit[unit.name] ? unit.benchedUnseen?.at(-1) : null;
+    if (newest && !slotsFullFor(unit, newest, run.gameData?.skills))
+      equipSkill(unit, newest, null, run.gameData);
+  }
   run._recordBlessingEvent('run_start', blessingId, effect, {
     targetAct: run.blessingRuntimeModifiers.disablePersonalSkillsUntilAct,
     appliedNow: suppression.applied,
@@ -381,12 +396,16 @@ function applyStartingConsumableAll(run, blessingId, effect) {
     return;
   }
   let granted = 0;
+  let grantedToConvoy = 0;
   for (const unit of run.roster) {
     if (addToConsumables(unit, template)) granted++;
+    // A full belt (a returning lord's kept items): theirs waits in the convoy, as a joiner's does.
+    else if (run.addToConvoy(template)) grantedToConvoy++;
   }
   run._recordBlessingEvent('run_start', blessingId, effect, {
     itemName,
     grantedCount: granted,
+    ...(grantedToConvoy ? { grantedToConvoy } : {}),
     rosterSize: run.roster.length,
   });
   return;
@@ -471,10 +490,7 @@ function applyStartingRandomSkill(run, blessingId, effect) {
   for (const unit of targets) {
     if (!Array.isArray(unit.skills)) unit.skills = [];
     for (let i = 0; i < count; i++) {
-      const candidates = skillPool.filter(
-        (skillId) =>
-          !unit.skills.includes(skillId) && !slotsFullFor(unit, skillId, run.gameData?.skills),
-      );
+      const candidates = skillPool.filter((skillId) => !knowsSkill(unit, skillId));
       if (candidates.length <= 0) break;
       const picked = run._pickDeterministicBlessingItem(
         candidates,
@@ -482,7 +498,8 @@ function applyStartingRandomSkill(run, blessingId, effect) {
         `starting_random_skill:${unit.name}:${i}`,
       );
       if (!picked) break;
-      unit.skills.push(picked);
+      // With every slot full (a returning lord's kept skills) it is known, on the bench.
+      learnSkill(unit, picked, { skillsData: run.gameData?.skills });
       if (!grantedByUnit[unit.name]) grantedByUnit[unit.name] = [];
       grantedByUnit[unit.name].push(picked);
     }

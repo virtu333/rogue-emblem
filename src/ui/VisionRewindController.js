@@ -31,7 +31,7 @@ import { stageFateDecision } from './FateDecisionStage.js';
 // State properties (visionSnapshot, pendingVisionSnapshot, visionDialog, visionBaseSeed,
 // visionHudText) remain on BattleScene; controller accesses via this.scene.*.
 
-import { relinkWeapon } from '../engine/RunManager.js';
+import { relinkWeapon } from '../engine/RelinkWeapon.js';
 import { captureBattleWorldState, restoreBattleWorldState } from '../engine/BattleSnapshotState.js';
 import { serializeBattleUnit, restoreEquippedReference } from '../engine/BattleUnitState.js';
 import {

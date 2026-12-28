@@ -23,7 +23,7 @@ import { recordBattleTimeline, rewindFingerprint } from './BattleTimelineRecorde
 // State stays on BattleScene (units, fog, HUD); the controller reads/writes
 // via scene.* like the other extracted battle controllers.
 
-import { relinkWeapon } from '../engine/RunManager.js';
+import { relinkWeapon } from '../engine/RelinkWeapon.js';
 import { restoreBattleWorldState } from '../engine/BattleSnapshotState.js';
 import { isSleeping } from '../engine/StatusConditionSystem.js';
 import { getRating } from '../engine/TurnBonusCalculator.js';

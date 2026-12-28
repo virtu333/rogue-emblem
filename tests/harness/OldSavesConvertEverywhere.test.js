@@ -207,7 +207,8 @@ const catalog = (name) =>
   copy([...data.weapons, ...data.accessories].find((item) => item.name === name));
 
 /**
- * The conversions of a whole save, by the function RunManager.fromJSON calls. `old` is the item
+ * The conversions of a whole save, by the function RunManager.fromJSON calls
+ * (itself, or through SavedItemRules.migrateSavedItemRules). `old` is the item
  * as an older build saved it; `isOld` recognises one; `now` is what it becomes.
  */
 const ITEM_CONVERSIONS = {
@@ -237,8 +238,16 @@ const OTHER_CONVERSIONS = ['migrateSavedItemNames'];
 
 describe('a changed item', () => {
   it('every conversion of a whole save has its case here', () => {
-    const source = readFileSync(new URL('../../src/engine/RunManager.js', import.meta.url), 'utf8');
-    const called = [...source.matchAll(/^ {4}(\w+)\(saved(?:, gameData)?\);/gm)].map((m) => m[1]);
+    const callsIn = (file) => {
+      const source = readFileSync(new URL(`../../src/engine/${file}`, import.meta.url), 'utf8');
+      return [...source.matchAll(/^ {2,4}(\w+)\(saved(?:, gameData)?\);/gm)].map((m) => m[1]);
+    };
+    const whole = callsIn('RunManager.js');
+    expect(whole).toContain('migrateSavedItemRules');
+    const called = [
+      ...whole.filter((name) => name !== 'migrateSavedItemRules'),
+      ...callsIn('SavedItemRules.js'),
+    ];
     expect(called.length).toBeGreaterThan(3);
     expect([...called].sort()).toEqual(
       [...Object.keys(ITEM_CONVERSIONS), ...OTHER_CONVERSIONS].sort(),

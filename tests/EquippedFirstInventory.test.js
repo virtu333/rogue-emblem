@@ -21,7 +21,7 @@ import { shopOwnedItems, sellShopItem } from '../src/engine/ShopCommands.js';
 import { createBossLordUnit } from '../src/engine/BossRecruitSystem.js';
 import { applyForge } from '../src/engine/ForgeSystem.js';
 import { serializeBattleUnit, restoreEquippedReference } from '../src/engine/BattleUnitState.js';
-import { relinkWeapon } from '../src/engine/RunManager.js';
+import { relinkWeapon } from '../src/engine/RelinkWeapon.js';
 import { HealController } from '../src/ui/HealController.js';
 import { resetUnitForBattle } from '../src/scenes/BattleScene.js';
 import { loadGameData } from './testData.js';

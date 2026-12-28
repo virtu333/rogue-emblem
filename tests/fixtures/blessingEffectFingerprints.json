@@ -1,5 +1,5 @@
 {
-  "generatedFrom": "ea2d42652a81cfc8cb56dc21e54370ef344dd274",
+  "generatedFrom": "2da25ca675e03215df875dee730cd66043dd205d",
   "dataHash": "b82d18e8cd86bfcb",
   "caseCount": 747,
   "cases": {
@@ -462,7 +462,7 @@
     "starting_consumable_all name=": "2d9c3bc5e4dc6a2d | changed blessingHistory; events starting_consumable_all:consumable_not_found; draws 0",
     "starting_consumable_all name=undefined": "63aa71aa806bca6f | changed blessingHistory; events starting_consumable_all:consumable_not_found; draws 0",
     "starting_consumable_all name=Iron Sword": "8cf10ad9349198a7 | changed blessingHistory; events starting_consumable_all:consumable_not_found; draws 0",
-    "starting_consumable_all x3 (bags fill)": "10b87f822fc4e6f9 | changed blessingHistory, roster; events starting_consumable_all; items 1; draws 1",
+    "starting_consumable_all x3 (bags fill)": "85586c57673d81fd | changed blessingHistory, convoy.consumables, roster (+6 paths); events starting_consumable_all; items 3; draws",
     "extra_consumable {\"count\":1}": "9703c2b19d73fa05 | changed blessingHistory, roster; events extra_consumable; items 2; draws 2",
     "extra_consumable {\"count\":3}": "30ed7f09c2ba865c | changed blessingHistory, convoy.consumables, roster (+7 paths); events extra_consumable; items 6; draws 6",
     "extra_consumable {\"value\":2}": "f47f02bbb41067ca | changed blessingHistory, roster (+5 paths); events extra_consumable; items 4; draws 4",

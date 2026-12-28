@@ -5,6 +5,7 @@ vi.mock('phaser', () => ({ default: { Scene: class {} } }));
 import { RunManager, loadRun } from '../src/engine/RunManager.js';
 import { prepareBattleRewards } from '../src/engine/PendingBattleRewards.js';
 import { prepareBossRecruit, resolveBossRecruit } from '../src/engine/PendingBossRecruit.js';
+import { rosterItemAction } from '../src/engine/RosterInventory.js';
 import { saveServiceRun } from '../src/ui/serviceSave.js';
 import { loadGameData } from './testData.js';
 import { createFakeStorage } from './helpers/fakeStorage.js';
@@ -93,6 +94,22 @@ describe('pending boss recruit', () => {
     expect(again.pendingBossRecruit).toBeNull();
     expect(again.roster.map((u) => u.name)).toContain(pick.name);
     expect(again.pendingBattleReward).toBeTruthy(); // the rewards are still owed
+  });
+
+  it('a pick whose starting weapon is then stored no longer holds it', () => {
+    // Failure: a reload made the held weapon a second object, so storing the bag's own left
+    // it in the unit's hands while it also sat in the convoy.
+    const { scene } = bossVictory();
+    saveServiceRun(scene);
+    const resumed = loadRun(gameData, 1);
+    const { unit } = resumed.pendingBossRecruit.candidates.find((c) => c.unit.weapon);
+    resolveBossRecruit(resumed, unit);
+    const stored = unit.weapon;
+    expect(unit.inventory).toContain(stored);
+    const item = unit.inventory.find((w) => w.uid === stored.uid);
+    expect(rosterItemAction(resumed, unit, item, 'store')).toBe('');
+    expect(unit.weapon).not.toBe(stored);
+    expect(unit.weapon?.uid ?? null).not.toBe(stored.uid);
   });
 
   it('skipping clears the draft without joining anyone', () => {

@@ -3,7 +3,8 @@
 // (serializeUnit → JSON → relinkWeapon).
 import { describe, it, expect } from 'vitest';
 import { generateLootChoices } from '../src/engine/LootSystem.js';
-import { serializeUnit, relinkWeapon } from '../src/engine/RunManager.js';
+import { serializeUnit } from '../src/engine/RunManager.js';
+import { relinkWeapon } from '../src/engine/RelinkWeapon.js';
 import {
   applyImbue,
   getImbueById,
