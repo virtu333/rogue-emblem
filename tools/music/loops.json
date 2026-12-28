@@ -1203,9 +1203,9 @@
     "loopEnd": 102.431995,
     "loopStart": 0.0,
     "lufs": -19.0,
-    "peakDb": -6.23,
+    "peakDb": -5.91,
     "score": "title",
-    "seamDb": -76.2,
+    "seamDb": -75.6,
     "title": "The Hollow Sun",
     "tonic": "D"
   },
@@ -1269,9 +1269,9 @@
     "loopEnd": 120.97746,
     "loopStart": 18.545465,
     "lufs": -16.0,
-    "peakDb": -3.98,
+    "peakDb": -3.4,
     "score": "title",
-    "seamDb": -77.8,
+    "seamDb": -77.4,
     "title": "The Hollow Sun",
     "tonic": "D"
   },

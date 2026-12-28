@@ -1,17 +1,15 @@
 """Title — "The Hollow Sun".
 
 The goddess's name was spent; the eclipse is the hole where she was. A drone
-on an open fifth (no third: nothing warm yet), a single high thread held over
-it, and bells tolling A-G-E and stopping where D should be. A solo violin
+on an open fifth (no third: nothing warm yet), a single high thread that glints
+over it and fades, and bells tolling A-G-E and stopping where D should be. A solo violin
 states the Thread theme and leaves it at rest on E over the dominant, never
 reaching the leading tone; the horns answer with Edric's oath; the orchestra
 takes the theme up, reaches the leading tone for the first time... and the
 name never comes: a bar of silence, bells, then the dark again.
 
-The thread's high A is one held note from the first bar to the end of the
-violin's phrase: the fifth of D minor, the seventh of B-flat, the ninth of
-G minor, the sixth of C, the root of A. The harp moves under it and the
-note changes meaning without changing.
+The thread's high A is the fifth of the drone. It is gone by the time the violin
+takes its note up, two octaves lower.
 
 The calm variant (strings, harp, bells, choir) is the login screen's loop.
 """
@@ -68,16 +66,16 @@ def build():
     oohs.at(2).play('@p [D4 A4]w~ | [D4 A4]w~ | [D4 A4]w |')
     oohs.at(28).play('@p rq [A4 E5]h.~ | [A4 E5]w~ | [A4 E5]w | rw | rw |')
     oohs.expr((2, 0.3), (4.5, 1.0), (28, 0.8), (31, 0.2))
-    thread = s.part('thread', 'shimmer', role='fx', gain=4)
-    # held from the first bar through the violin's phrase as the harmony moves
-    # under it (5th of Dm, 7th of Bbmaj7, 9th of Gm7, 6th of C/E, root of A),
-    # fading toward the phrase end. Written as two notes because a note may not
-    # cross from the intro into the loop: the intro note's release overlaps the
-    # loop note's attack at bar 5.
-    thread.at(1).play('@mp A6w~ | A6w~ | A6w~ | A6w |')
-    thread.at(5).play('@mp ' + 'A6w~ | ' * 7 + 'A6w |')
-    thread.at(29).play('@mp A6w~ | A6w~ | A6w~ | A6w |')
-    thread.expr((1, 1.0), (5, 1.0), (9, 1.0), (12.9, 0.3), (29, 1.0), (32.9, 1.0))
+    thread = s.part('thread', 'shimmer', role='fx')
+    # a glint, not a held line: it speaks, starts to fade as the bells answer it and is
+    # gone before the violin enters on the same note two octaves down. (It used to hold at
+    # full level for twelve bars; a bare high tone that long turned shrill after about 9 s.)
+    # The same shape when the dark returns, so both passes round the loop agree.
+    for bar in (1, 29):
+        thread.at(bar).play('@mp A6w~ | A6w~ | A6w~ | A6w |')
+        thread.expr((bar, 0.6), (bar + 0.7, 0.85), (bar + 1.3, 0.8), (bar + 2.5, 0.35),
+                    (bar + 3.6, 0.0))
+    thread.expr((28.9, 0.0))
     bells = s.part('bells', 'bells', role='accent')
     bells.at(2).play('@mf A4h G4h | E4w | rw |')             # the hollow sun: A G E ...
     bells.at(28).play('@mf rq A4h. |')
