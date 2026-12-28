@@ -14,6 +14,8 @@ import { HowToPlayOverlay } from '../ui/HowToPlayOverlay.js';
 import { HelpOverlay } from '../ui/HelpOverlay.js';
 import { CompendiumOverlay } from '../ui/CompendiumOverlay.js';
 import { TitleScreen } from '../ui/TitleScreen.js';
+import { playDueFilm, playFilm } from '../ui/FilmPlayer.js';
+import { filmDue, metFilms } from '../utils/films.js';
 import { buildTitleMenu, pickResumeSlot, pickUpgradeSlot } from '../ui/titleMenuModel.js';
 import { readSlotMilestones, selectTitleVariant } from '../art/keyart/titleVariant.js';
 import { MUSIC } from '../utils/musicConfig.js';
@@ -127,16 +129,18 @@ export class TitleScene extends Phaser.Scene {
 
   create() {
     markStartup('title_scene_create');
+    // The opening film plays once, the first time the game is opened; the title's music
+    // and the background downloads wait for it (docs/specs/films.md).
+    const openingDue = hasDOMHost() && filmDue('opening');
     requestAnimationFrame(() => {
       markStartup('first_interactive_frame');
       logStartupSummary({ reason: 'title_first_interactive' });
-      startDeferredAssetWarmup(this);
+      if (!openingDue) startDeferredAssetWarmup(this);
       warmSceneModules();
     });
 
     // --- Music ---
-    const audio = this.registry.get('audio');
-    if (audio) audio.playMusic(MUSIC.title, this);
+    if (!openingDue) this._playTitleMusic();
 
     // --- Cleanup on scene exit ---
     this.events.once('shutdown', () => {
@@ -183,6 +187,7 @@ export class TitleScene extends Phaser.Scene {
       hasPrologue: Boolean(this.prologueChapter()),
       resumeSlot: this._resumeSlot,
       seenHowToPlay: readFlag('emblem_rogue_seen_how_to_play'),
+      hasFilms: this._metFilms().length > 0,
     });
 
     const cloud = this.registry.get('cloud');
@@ -216,6 +221,61 @@ export class TitleScene extends Phaser.Scene {
 
     this._refreshCloudSyncStatusNotice();
     this._setupMenuGamepadFocus();
+    if (openingDue) void this._playOpeningFilm();
+  }
+
+  _playTitleMusic() {
+    this.registry.get('audio')?.playMusic(MUSIC.title, this);
+  }
+
+  async _playOpeningFilm() {
+    this.isTransitioning = true; // the menu under the film takes nothing
+    this._setMenuEnabled(false);
+    await playDueFilm(this, 'opening');
+    if (!this.titleView) return; // the scene closed under it
+    this.isTransitioning = false;
+    this._setMenuEnabled(true);
+    this._playTitleMusic();
+    startDeferredAssetWarmup(this);
+  }
+
+  _metFilms() {
+    const startedRun = Array.from({ length: MAX_SLOTS }, (_, i) => getSlotSummary(i + 1)).some(
+      (slot) => (slot?.runsStarted || 0) > 0 || (slot?.runsCompleted || 0) > 0,
+    );
+    return metFilms({ startedRun });
+  }
+
+  /** Films: each one this device has met, to watch again. */
+  _showFilms() {
+    const menu = this._openTitleMenu('Films');
+    this._metFilms().forEach((film, index) => {
+      menu.body.append(
+        button(
+          `${film.title} · ${film.length}`,
+          () => void this._watchFilm(film),
+          index === 0 ? 're-btn re-btn--primary' : 're-btn',
+        ),
+      );
+    });
+    menu.focusContent();
+  }
+
+  async _watchFilm(film) {
+    const menu = this.nativeMenu;
+    this.registry.get('audio')?.releaseMusic(this, 0);
+    const result = await playFilm(this, film);
+    if (!this.titleView) return;
+    this._playTitleMusic();
+    if (result !== 'failed' || this.nativeMenu !== menu) return;
+    menu.body.querySelector('.film-failed')?.remove();
+    const note = element(
+      'p',
+      'The film could not be loaded. Check your connection and try again.',
+      'film-failed',
+    );
+    note.setAttribute('role', 'alert');
+    menu.body.prepend(note);
   }
 
   _reducedMotion() {
@@ -293,6 +353,9 @@ export class TitleScene extends Phaser.Scene {
           this.gameData,
         );
         this.helpOverlay.show();
+        return undefined;
+      case 'films':
+        this._showFilms();
         return undefined;
       case 'records':
         showRunRecords(this);

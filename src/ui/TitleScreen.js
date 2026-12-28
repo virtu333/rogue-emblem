@@ -11,7 +11,8 @@ import { portraitListLayout, watchPortraitListLayout } from './portraitListLayou
 // the backdrop lifecycle. TitleScene decides which actions exist (titleMenuModel.js)
 // and what they do.
 
-const COVERING_SCREENS = '.re-screen:not(.re-title):not([hidden]), .re-modal-shield, .mu-screen';
+const COVERING_SCREENS =
+  '.film-player, .re-screen:not(.re-title):not([hidden]), .re-modal-shield, .mu-screen';
 const DESIGN_W = 640;
 
 // ── Upright phones (portrait mode) ──

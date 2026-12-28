@@ -194,6 +194,7 @@
         "event-nodes.spec.js",
         "event-pages.spec.js",
         "fallen-recruit.spec.js",
+        "films.spec.js",
         "growth-ceremonies.spec.js",
         "guidance-notes.spec.js",
         "journey-run-loop.spec.js",
