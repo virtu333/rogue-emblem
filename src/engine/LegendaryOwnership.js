@@ -5,7 +5,8 @@
 // even after the weapon is sold or breaks. What the army holds right now counts too, which
 // covers a save from before the ledger. Loot and shop draws read `ownedLegendaryNames` and leave
 // those names out of their pools (the draw falls to another item of the tier), and add no draw
-// when nothing is owned, so a run that owns no legendary rolls exactly as it did.
+// when nothing is owned, so a run that owns no legendary rolls exactly as it did. The rule is for
+// drops: every copy an NG+ member kept rides (NgPlusRun.applyKit), duplicates too.
 
 import { stripItemNameSuffix, weaponCatalogNames } from '../utils/itemNames.js';
 
@@ -14,7 +15,7 @@ import { stripItemNameSuffix, weaponCatalogNames } from '../utils/itemNames.js';
 const isLegend = (item) =>
   (item?.tier === 'Legend' && item.type !== 'Staff') || item?.tier === 'Epic';
 
-/** True for a weapon the run holds at most once (its item card says "One per run"). */
+/** True for a weapon a run's loot and shops give at most once (its card says "One per run"). */
 export const isOnePerRunWeapon = (item) => Boolean(item) && isLegend(item);
 
 /**

@@ -1,6 +1,6 @@
 // NG+ and one-per-run weapons (docs/specs/ng-plus.md §12, "Kept legends"): a kept item can be
-// left home, a run holds one copy of each one-per-run weapon however many Barracks records keep
-// it, and the NG+ screens say by name which kept legends ride. Real RunManager and
+// left home, every kept copy of a one-per-run weapon that is not rides (the owner's call,
+// 2026-12-28: the rule is for drops), and the NG+ screens say by name which kept legends ride. Real RunManager and
 // MetaProgressionManager on the shipped data; each test names the realistic failure it catches.
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -215,9 +215,9 @@ describe('a kept item left home', () => {
   });
 });
 
-describe('one copy of a one-per-run weapon a run', () => {
-  it('two records keeping the same legend bring one copy; the other waits at home, kept', () => {
-    // Failure: a lord and a veteran each keep a Breachbolt and a run holds two.
+describe('kept copies of the same legend', () => {
+  it('two records keeping the same legend both bring it, and a win keeps both', () => {
+    // Failure: the second keeper starts without a weapon the player saved.
     const meta = unlockedMeta();
     meta.ngPlus.barracks.push(
       lordRecord('Edric', [weapon('Breachbolt', 'itm_bb_lord')]),
@@ -235,9 +235,11 @@ describe('one copy of a one-per-run weapon a run', () => {
       ngPlus: meta.ngPlusRunStart('lunatic'),
     });
     const held = copiesHeld(rm, 'Breachbolt');
-    expect(held.map((i) => i.uid)).toEqual(['itm_bb_lord']);
+    expect(held.map((i) => i.uid)).toEqual(['itm_bb_lord', 'itm_bb_vet']);
+    // Loot still offers no other.
+    expect(isDuplicateLegendary(rm, weapon('Breachbolt', 'itm_new'))).toBe(true);
     const vet = rm.ngPlus.members.find((m) => m.id === 'vet:x:1');
-    expect(vet.keptUids).toEqual(['itm_fire']);
+    expect(vet.keptUids).toEqual(['itm_bb_vet', 'itm_fire']);
     winRun(rm, meta);
     const record = freshMeta()
       .getNgPlus()
@@ -245,8 +247,8 @@ describe('one copy of a one-per-run weapon a run', () => {
     expect(record.keptItems.map((i) => i.uid).sort()).toEqual(['itm_bb_vet', 'itm_fire']);
   });
 
-  it('a lord who joins after the run found the legend leaves his kept copy home', () => {
-    // Failure: the third lord's kit hands the army a second copy of a weapon it already has.
+  it('a lord who joins after the run found the legend still brings a kept copy', () => {
+    // Failure: a lord who joins later is treated differently from the starting party.
     const state = defaultNgPlusState();
     state.barracks.push(lordRecord('Kira', [weapon('Breachbolt', 'itm_bb_kira')]));
     const rm = startRun(state);
@@ -256,9 +258,9 @@ describe('one copy of a one-per-run weapon a run', () => {
       { isCommander: false },
     );
     rm.resolveThirdLord(unit);
-    expect(copiesHeld(rm, 'Breachbolt').map((i) => i.uid)).toEqual(['itm_found']);
+    expect(copiesHeld(rm, 'Breachbolt').map((i) => i.uid)).toEqual(['itm_found', 'itm_bb_kira']);
     const kira = rm.ngPlus.members.find((m) => m.id === lordRecordId('Kira'));
-    expect(kira.keptUids).toEqual([]);
+    expect(kira.keptUids).toEqual(['itm_bb_kira']);
   });
 });
 
@@ -285,7 +287,7 @@ describe('the NG+ screens name the kept legends', () => {
     );
     const note = ngPlusRunNote(meta);
     expect(note).toContain(
-      "you won't find another copy this run: Breachbolt (Edric), Starfall (Ilse). To find one fresh, leave it home in its keeper's Pack at the Barracks.",
+      "loot won't offer another copy once their keeper is in the run: Breachbolt (Edric), Starfall (Ilse). To find one fresh, leave it home in its keeper's Pack at the Barracks.",
     );
     expect(note).not.toContain('Ragnarok');
     expect(note).not.toContain('Firstwind');
@@ -308,7 +310,7 @@ describe('the NG+ screens name the kept legends', () => {
       { uid: 'itm_bb', label: 'Breachbolt · In the bag', place: 'bag', onePerRun: true },
       { uid: 'itm_ss', label: 'Steel Sword · In the bag', place: 'bag', onePerRun: false },
     ]);
-    expect(pack.legendNote).toMatch(/^One per run: a run Breachbolt rides in offers no other copy/);
+    expect(pack.legendNote).toMatch(/^While Breachbolt rides along, loot won't offer another copy/);
     setKeptItemHome(state, lordRecordId('Edric'), 'itm_bb', true);
     pack = barracksView(state, data).records[0].pack;
     expect(pack.items[0].label).toBe('Breachbolt · Left home');
@@ -367,10 +369,8 @@ describe('the NG+ screens name the kept legends', () => {
     };
     const legend = candidateDetail(state, 'u1', { itemUid: 'itm_bb' }, data);
     expect(legend.itemNote).toBe(
-      'Breachbolt is one per run: in a run it rides in, no other copy turns up. Leave it home from their Pack in the Barracks to find it fresh.',
+      "Breachbolt comes along every NG+ run, and that run's loot won't offer another. Leave it home from their Pack in the Barracks to find it fresh.",
     );
     expect(candidateDetail(state, 'u1', { itemUid: 'itm_ss' }, data).itemNote).toBe('');
-    // The rule is on the button before the pick, so the player chooses knowing it.
-    expect(legend.items.map((i) => i.label)).toEqual(['Breachbolt · One per run', 'Steel Sword']);
   });
 });

@@ -23,7 +23,6 @@ import {
   ridingKeptItems,
 } from '../engine/NgPlusState.js';
 import { isOnePerRunWeapon } from '../engine/LegendaryOwnership.js';
-import { isSignatureWeapon } from '../engine/SignatureWeapons.js';
 import { itemDisplayName, stripItemNameSuffix } from '../utils/itemNames.js';
 import { echoEffectLines, recordEcho } from '../engine/NgPlusEcho.js';
 
@@ -62,7 +61,7 @@ const listWords = (words) =>
 
 /** What a kept one-per-run weapon means for the runs it rides in (the Barracks, the pick). */
 export function onePerRunKeepNote(item) {
-  return `${weaponName(item)} is one per run: in a run it rides in, no other copy turns up. Leave it home from their Pack in the Barracks to find it fresh.`;
+  return `${weaponName(item)} comes along every NG+ run, and that run's loot won't offer another. Leave it home from their Pack in the Barracks to find it fresh.`;
 }
 
 /** The NG+ tab shows once the slot has won Black Sun or bought NG+. */
@@ -213,10 +212,7 @@ export function candidateDetail(state, ref, pick, gameData = {}) {
       .filter((i) => !keptItems.has(i.uid) && !keptByOthers.has(i.uid))
       .map((i) => ({
         uid: i.uid,
-        // Said before the pick, not only after: keeping a legend changes what later runs find.
-        label: isOnePerRunWeapon(i)
-          ? `${itemDisplayName(i, skills)} · One per run`
-          : itemDisplayName(i, skills),
+        label: itemDisplayName(i, skills),
         chosen: pick?.itemUid === i.uid,
       })),
     heirlooms: candidate.items
@@ -244,28 +240,24 @@ export function candidateDetail(state, ref, pick, gameData = {}) {
 /**
  * The Pack's word on a record's kept one-per-run weapons, or '': the ones that ride keep any
  * other copy out of the run; the ones left home leave the run free to drop one.
- * Of a lord's own weapon, one copy rides (NgPlusRun.applyKit).
  */
 function onePerRunRidingNote(record) {
   const kept = (record?.keptItems || []).filter(isOnePerRunWeapon);
   const riding = new Set(ridingKeptItems(record).map((i) => i.uid));
-  const names = kept.filter((i) => riding.has(i.uid)).map(weaponName);
-  const home = kept.filter((i) => !riding.has(i.uid)).map(weaponName);
+  const names = [...new Set(kept.filter((i) => riding.has(i.uid)).map(weaponName))];
+  const home = [...new Set(kept.filter((i) => !riding.has(i.uid)).map(weaponName))].filter(
+    (name) => !names.includes(name),
+  );
   const lines = [];
   if (names.length) {
     const them = names.length === 1 ? 'it' : 'them';
     lines.push(
-      `One per run: a run ${listWords(names)} ${names.length === 1 ? 'rides' : 'ride'} in offers no other copy. Leave ${them} home to find ${them} fresh.`,
+      `While ${listWords(names)} ${names.length === 1 ? 'rides' : 'ride'} along, loot won't offer another copy. Leave ${them} home to find ${them} fresh.`,
     );
   }
   if (home.length)
     lines.push(
       `${listWords(home)} ${home.length === 1 ? 'stays' : 'stay'} in the Barracks, so a run can drop a fresh copy.`,
-    );
-  const own = ridingKeptItems(record).filter(isSignatureWeapon);
-  if (own.length > 1)
-    lines.push(
-      `Only one ${weaponName(own[0])} rides at a time (the held one, or the first). The rest wait here.`,
     );
   return lines.join(' ');
 }
@@ -364,7 +356,7 @@ export function ngPlusRunNote(meta, gameData = null) {
     lords === 1 ? '1 Barracks lord brings their kit' : `${lords} Barracks lords bring their kit`;
   const legends = ridingLegends(state, meta?.ngPlusBringLimit?.() ?? BRING_LIMIT);
   const legendLine = legends.length
-    ? ` Kept legends ride along, so you won't find another copy this run: ${legends.map((l) => `${l.name} (${l.keeper})`).join(', ')}. To find one fresh, leave it home in its keeper's Pack at the Barracks.`
+    ? ` Kept legends ride along, and loot won't offer another copy once their keeper is in the run: ${legends.map((l) => `${l.name} (${l.keeper})`).join(', ')}. To find one fresh, leave it home in its keeper's Pack at the Barracks.`
     : '';
   const note = `New Game+: ${rides} with you; ${kits} when in the run.${legendLine}`;
   return gameData ? `${note} ${echoLine(echoPreview(meta), gameData)}` : note;

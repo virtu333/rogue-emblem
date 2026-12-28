@@ -5,12 +5,14 @@
 // Pure apart from the RunManager it is handed (its roster, convoy and ledgers). No Phaser,
 // no Math.random: a veteran is rebuilt from its saved growths and traits, never rolled.
 //
-//   run.ngPlus = { v: 1, members: [{ id, uid, keptUids }], lordKits: [record], echo } | null
+//   run.ngPlus = { v: 1, members: [{ id, uid, keptUids, allCopies? }], lordKits: [record], echo } | null
 //
 // `members` are the Barracks records playing this run (a brought veteran, or a lord whose
 // kit came back), by the record id and the unit's run uid; `keptUids` the kept items that
-// rode with it (not one left home, nor a one-per-run weapon the run already had), so the
-// run's end can read each one as it is then (forged, worn, used) or find it gone; `lordKits` the Barracks lords not in the starting roster, kept for a third lord who
+// rode with it (not one left home), so the run's end can read each one as it is then (forged,
+// worn, used) or find it gone; `allCopies` marks a kit placed whole (a build before 2026-12-28
+// could push out a second personal weapon). `lordKits`: the Barracks lords not in the starting
+// roster, kept for a third lord who
 // joins later; `echo` the run's Echo, the rides of every member counted as it joins
 // (engine/NgPlusEcho.js: the enemies' scaling). A kept weapon's forges above the act's limit
 // sleep and wake act by act (engine/KeptForges.js); the Barracks always stores them awake.
@@ -37,7 +39,7 @@ import {
   swornOathSkillId,
 } from './SkillSlots.js';
 import { everFallenUnits } from './LaidToRest.js';
-import { isDuplicateLegendary, recordLegendaryGrant } from './LegendaryOwnership.js';
+import { recordLegendaryGrant } from './LegendaryOwnership.js';
 import { isSignatureWeapon } from './SignatureWeapons.js';
 import { findCommander } from './Commander.js';
 import { serializeUnit } from './UnitSerialization.js';
@@ -73,6 +75,8 @@ export function sanitizeNgPlusRun(raw) {
       id: entry.id,
       uid: entry.uid,
       keptUids: [...new Set((Array.isArray(entry.keptUids) ? entry.keptUids : []).filter(isId))],
+      // Its kit was placed whole; without the mark, an older build's (NgPlusState.displacedSignatureUids).
+      ...(entry.allCopies === true ? { allCopies: true } : {}),
     });
   }
   const lordKits = (Array.isArray(raw.lordKits) ? raw.lordKits : [])
@@ -87,11 +91,11 @@ export function isNgPlusRun(run) {
   return Boolean(run?.ngPlus && run.ngPlus.v === NG_PLUS_RUN_VERSION);
 }
 
-/** Drop a fresh copy of the lord's signature weapon when the kit brings the kept one. */
-function makeRoomForSignature(unit, kept) {
+/** Drop a fresh copy of the lord's signature weapon when the kit brings a kept one (`keptUids`). */
+function makeRoomForSignature(unit, kept, keptUids) {
   if (!isSignatureWeapon(kept)) return;
   const fresh = (unit.inventory || []).find(
-    (item) => item !== kept && item?.signatureOf === kept.signatureOf,
+    (item) => item?.signatureOf === kept.signatureOf && !keptUids.has(item.uid),
   );
   if (!fresh) return;
   const wasEquipped = unit.weapon === fresh || unit.weapon?.uid === fresh.uid;
@@ -157,7 +161,7 @@ function placeKeptItem(run, unit, item, { toConvoy = false, keptUids = new Set()
       copy,
       keptForgeAwakeLimit(run.currentAct || 'act1', keptForgeAwakeTable(run.gameData)),
     );
-    makeRoomForSignature(unit, copy);
+    makeRoomForSignature(unit, copy, keptUids);
     if (toConvoy && run.addToConvoy(copy)) {
       // Stored, not lost: a convoy copy is still the kept uid, read at the run's end.
     } else {
@@ -198,10 +202,9 @@ function equipPackSkills(run, unit, equip) {
 /**
  * A record's kept skills and items put on the unit (never a second copy of an item held),
  * set out as its Pack says (NgPlusState.packOf: the weapon held, the items in the convoy, the
- * skills equipped). An item left home stays in the Barracks, and so does a one-per-run weapon
- * the run already has (another member's kept copy, or one found before this lord joined): the
- * run holds one. A second kept copy of the lord's own weapon stays home too (the held one, else
- * the first, rides). Returns the uids of the kept items riding with the unit, the ones the run's
+ * skills equipped). An item left home stays in the Barracks; every other kept copy rides, a
+ * second of the same legend or of the lord's own weapon too (the owner's call, 2026-12-28:
+ * one-per-run is a rule for drops). Returns the uids of the kept items riding with the unit, the ones the run's
  * end reads again.
  */
 function applyKit(run, unit, record) {
@@ -219,15 +222,9 @@ function applyKit(run, unit, record) {
     ...items.filter((item) => item?.uid !== pack.wield),
   ];
   const keptUids = new Set(items.map((item) => item?.uid));
-  let signatureRides = false;
   for (const item of ordered) {
     if (!isId(item?.uid)) continue;
-    if (isSignatureWeapon(item)) {
-      if (signatureRides) continue;
-      signatureRides = true;
-    }
     if (!held.has(item.uid)) {
-      if (isDuplicateLegendary(run, item)) continue;
       placeKeptItem(run, unit, item, {
         toConvoy: pack.convoy.includes(item.uid),
         keptUids,
@@ -337,7 +334,12 @@ export function startNgPlusRun(run, start) {
     kits.delete(unit.name);
     const keptUids = applyKit(run, unit, record);
     ngPlus.echo += recordEcho(record);
-    ngPlus.members.push({ id: record.id, uid: run.assignUnitUid(unit), keptUids });
+    ngPlus.members.push({
+      id: record.id,
+      uid: run.assignUnitUid(unit),
+      keptUids,
+      allCopies: true,
+    });
   }
   ngPlus.lordKits = [...kits.values()];
   for (const raw of start.veterans || []) {
@@ -349,7 +351,12 @@ export function startNgPlusRun(run, start) {
     ngPlus.echo += recordEcho(record);
     const saved = serializeUnit(unit);
     run.roster.push(saved);
-    ngPlus.members.push({ id: record.id, uid: run.assignUnitUid(saved), keptUids });
+    ngPlus.members.push({
+      id: record.id,
+      uid: run.assignUnitUid(saved),
+      keptUids,
+      allCopies: true,
+    });
   }
   run.ensurePortraitVariants?.();
   return ngPlus;
@@ -365,7 +372,12 @@ export function applyNgPlusThirdLord(run, unit) {
   const keptUids = applyKit(run, unit, record);
   // The third lord's Echo counts from their arrival (the maps made from then on).
   run.ngPlus.echo = (run.ngPlus.echo || 0) + recordEcho(record);
-  run.ngPlus.members.push({ id: record.id, uid: run.assignUnitUid(unit), keptUids });
+  run.ngPlus.members.push({
+    id: record.id,
+    uid: run.assignUnitUid(unit),
+    keptUids,
+    allCopies: true,
+  });
   return true;
 }
 
@@ -560,6 +572,7 @@ export function ngPlusRunEnd(run, summary) {
       refresh.push({
         id: member.id,
         keptUids: [...member.keptUids],
+        allCopies: member.allCopies === true,
         keptItems: member.keptUids
           .map((uid) => held.get(uid))
           .filter(Boolean)
