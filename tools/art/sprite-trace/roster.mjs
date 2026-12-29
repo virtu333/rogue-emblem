@@ -1,3 +1,4 @@
+import { SIZE_FITS } from './size-fits.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { LINES } from '../portrait-variants/catalog.mjs';
 import { PERSON_FITS } from './person-fits.mjs';
@@ -34,6 +35,8 @@ const G = (name) => `docs/art/sprite-candidates-2026-09-25/sources/${name}.png`;
 //       pixel grid (the Lieutenant, slim, after his portrait and the opening film's sheet;
 //       the generated figure under him: prompts.json there)
 const H = (name) => `docs/art/sprite-candidates-2026-12-27/sources/${name}.png`;
+// the Archmage after his portrait, 2026-12-29 (docs/art/sprite-candidates-2026-12-29)
+const H2 = (name) => `docs/art/sprite-candidates-2026-12-29/sources/${name}.png`;
 
 // Mount overrides (normalised boxes): the horse / pegasus body is its own material so
 // faction and corruption treatments leave a white pegasus white and a bay horse bay.
@@ -747,7 +750,13 @@ const GENERATED = {
     rects: RED_BLADE,
     keep: ['metal', 'armor', 'linen'],
   },
-  boss_archmage: {},
+  // drawn after his portrait: no beard, a grey face, a plum robe with patterned bands, and the
+  // height of the other bosses (he stood 80 px among 70s)
+  boss_archmage: {
+    src: H2('boss_archmage'),
+    main: 'purple',
+    keep: ['trim', 'metal', 'armor', 'linen'],
+  },
   boss_warchief: {},
   boss_berserker_king: {},
 };
@@ -863,6 +872,9 @@ for (const [cls, kind] of HOODED_SOLDIERS)
     hooded: true,
     poseFrom: `${cls}_e`,
   };
+
+// --- size (size-fits.mjs) ---------------------------------------------------------------------
+for (const [id, scale] of Object.entries(SIZE_FITS)) ROSTER.sources[id].scale = scale;
 
 /** Named bosses (enemies.json bosses): runtime key boss_<name> -> source. */
 export const BOSSES = {

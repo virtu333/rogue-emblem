@@ -12,6 +12,8 @@ import { findPerson } from './person.mjs';
 import { paint } from './paint.mjs';
 import { DENSITY } from './place.mjs';
 import { PERSON_MARKS } from '../person-marks.mjs';
+import { withHeadOf } from './headSize.mjs';
+import { HEAD_FITS } from '../head-fits.mjs';
 import { ROSTER, bakeEntries, peopleForClass } from '../roster.mjs';
 
 const sheets = new Map();
@@ -50,7 +52,15 @@ export async function traceId(id, { density = DENSITY } = {}) {
   if (traces.has(k)) return traces.get(k);
   const { native, pitch } = await loadNative(id);
   const aspect = pitch && pitch.x ? pitch.y / pitch.x : 1;
-  const t = traceNative(native, ROSTER.sources[id], { density, aspect });
+  const recipe = ROSTER.sources[id];
+  const fit = HEAD_FITS[id];
+  const figure = fit?.figure ? { ...recipe, scaleBias: fit.figure } : recipe;
+  const t = traceNative(native, figure, { density, aspect });
+  if (fit) {
+    const scale = t.sprite.meta.scale * fit.by;
+    const small = traceNative(native, { ...recipe, scale }, { density, aspect });
+    t.sprite = withHeadOf(t.sprite, small.sprite, fit);
+  }
   traces.set(k, t);
   return t;
 }

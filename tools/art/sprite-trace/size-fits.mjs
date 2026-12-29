@@ -1,0 +1,18 @@
+// Figures that stood more than a tenth above or below the others of their kind (2026-12-29).
+// The build keeps a drawing within 12 % of map size pixel for pixel (lib/trace.mjs EXACT), and
+// measures a body with its raised sword or its banner, so a few designs landed well off their
+// neighbours. `id: scale` = the scale from the source drawing, in place of the height rule's.
+export const SIZE_FITS = {
+  // too tall: 84 px among riders of 73
+  rowan_promoted__black_banner: 0.87,
+  // too small
+  myrmidon_a: 0.3,
+  myrmidon_b: 0.31,
+  myrmidon_e: 0.33,
+  soldier_a: 0.64,
+  soldier_b: 0.64,
+  knight_e: 1.15,
+  cavalier_e: 1.12,
+  cleric_e: 1.1,
+  boss_the_emperor_g: 1.13,
+};
