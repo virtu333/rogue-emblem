@@ -275,7 +275,7 @@ describe('CompendiumOverlay', () => {
       });
       const meta = lines.find((l) => l.includes('Act 1'));
       expect(meta).toContain('Cavalier');
-      expect(meta).toContain('Lv3');
+      expect(meta).toContain('Level 3');
       expect(lines.some((l) => l.includes(lore))).toBe(true);
     });
 
@@ -290,7 +290,7 @@ describe('CompendiumOverlay', () => {
         lore: 'It was here before the ritual. The ritual only taught it our names.',
       });
       // Modes by their names, not their ids.
-      expect(entity.some((l) => l.includes('[Nightfall/Black Sun]'))).toBe(true);
+      expect(entity.some((l) => l === 'Met on: Nightfall, Black Sun')).toBe(true);
 
       const klass = linesOf('foes', {
         name: 'Myrmidon',
@@ -299,8 +299,8 @@ describe('CompendiumOverlay', () => {
         _kind: 'class',
         lore: 'Sword schools of the frontier teach speed first; armor is for the wealthy.',
       });
-      expect(klass.some((l) => l.includes('Class') && l.includes('base'))).toBe(true);
-      expect(klass.some((l) => l.includes('['))).toBe(false);
+      expect(klass).toContain('Base class · Infantry');
+      expect(klass.some((l) => l.includes('Met on'))).toBe(false);
     });
 
     it('a boss is found by a word of its lore', () => {
@@ -403,8 +403,12 @@ describe('CompendiumOverlay', () => {
         (w) => w.type === 'Scroll' && !w.skillId && w.teachesWeaponArtId,
       );
       expect(artScroll).toBeTruthy();
-      const teaches = linesOf('weapons', artScroll).find((l) => l.startsWith('Teaches:'));
-      expect(teaches).toContain(artScroll.teachesWeaponArtId);
+      const art = gameData.weaponArts.arts.find((a) => a.id === artScroll.teachesWeaponArtId);
+      const lines = linesOf('weapons', artScroll);
+      // By its name, never its id, and with what the art does.
+      expect(lines).toContain(`Weapon art: ${art.name}`);
+      expect(lines.some((l) => l.startsWith(`Cost: ${art.hpCost} HP`))).toBe(true);
+      expect(lines.join('\n')).not.toContain(art.id);
     });
 
     it('a class lists its weapon proficiencies when stored as a string', () => {
@@ -428,8 +432,7 @@ describe('CompendiumOverlay', () => {
     it('a lord names their weapon, not the first character of promotionWeapons', () => {
       const lord = gameData.lords.find((l) => typeof l.weapon === 'string');
       expect(lord).toBeTruthy();
-      const line = linesOf('lords', lord).find((l) => l.startsWith('Skill:'));
-      expect(line).toContain(`Weapon: ${lord.weapon}`);
+      expect(linesOf('lords', lord)).toContain(`Wields: ${lord.weapon}`);
     });
 
     it('every entry of every category has a name and some text', () => {

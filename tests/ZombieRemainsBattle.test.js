@@ -49,6 +49,7 @@ function displayObject(seed = {}) {
   for (const method of [
     'setOrigin',
     'setDepth',
+    'setVisible',
     'setStrokeStyle',
     'setColor',
     'on',

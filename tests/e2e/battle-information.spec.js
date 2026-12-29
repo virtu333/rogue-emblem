@@ -97,7 +97,14 @@ test('hidden inspection cannot open or cycle to enemies; status staff reach refr
   // collapsed Battle details, so the caster behind the violet outline can be found.
   await expect(hud.locator('.mb-summary .mb-gear')).toHaveText('Sleep · Range 3-5 · 3/3 uses');
   await expect(hud.locator('.mb-summary .mb-gear')).toBeVisible();
-  await expect(hud).toContainText('Purple outline: status staff');
+  // What the violet outline means waits behind Danger's ⓘ in Battle details.
+  await hud.locator('.mb-battle-info > summary').click();
+  await hud.getByRole('button', { name: 'About Danger', exact: true }).click();
+  const about = page.getByRole('dialog', { name: 'Danger', exact: true });
+  await expect(about).toContainText('Purple outline');
+  await expect(about).toContainText('a status staff can reach');
+  await page.keyboard.press('Escape');
+  await expect(about).toBeHidden();
   expect(
     await page.evaluate(() =>
       window.__emblemRogueGame.scene.getScene('Battle').dangerZoneCache.some((t) => t.statusThreat),
@@ -312,7 +319,7 @@ test('all exchange affixes are readable in a phone forecast and enemy inspection
     await s._attackFlow().showForecast(attacker, enemy);
   });
   const forecast = page.getByRole('dialog', { name: /Combat forecast/i });
-  await expect(forecast).toContainText('Venomous · +5 after combat if it hits; cannot kill');
+  await expect(forecast).toContainText('Toxic · +5 after combat if it hits; cannot kill');
   await expect(forecast).toContainText(
     'Corrosive · -2 DEF after combat if it hits; stacks across combats',
   );
@@ -440,7 +447,7 @@ test('first-time full affix rules fit the canvas forecast before confirmation', 
     enemy.row = attacker.row;
     await s.showForecast(attacker, enemy);
     const o = s._forecastOverlay;
-    const text = o.displayObjects.filter((t) => /^(Venomous|Corrosive|Deathburst) ·/.test(t.text));
+    const text = o.displayObjects.filter((t) => /^(Toxic|Corrosive|Deathburst) ·/.test(t.text));
     return {
       text: text.map((t) => t.text),
       top: o.displayObjects[0].getBounds().top,

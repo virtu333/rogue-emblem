@@ -87,6 +87,52 @@ export function attributesHelp() {
   ];
 }
 
+/** The battle panel's Danger button (its colours: DangerZoneOverlay). */
+export const DANGER_HELP = [
+  { lead: 'Danger marks every tile the enemies you can see could strike next turn.' },
+  {
+    title: 'The button',
+    points: [
+      { term: 'Tap', text: 'to show it, again for just its outline, a third time to hide it.' },
+      { term: 'Hold', text: 'to pin it. A pinned Danger stays up until the battle ends.' },
+    ],
+  },
+  {
+    title: 'The colours',
+    points: [
+      { term: 'Darker red', text: 'more enemies can reach.' },
+      { term: 'Purple outline', text: 'a status staff can reach.' },
+      {
+        term: 'Dashed band',
+        text: 'the Entity can’t strike there, but it counters a blow from it.',
+      },
+    ],
+  },
+];
+
+export const CONDITIONS_HELP = [
+  'A condition’s count goes down each time this unit’s side starts its turn.',
+];
+
+export const TEMPERAMENT_HELP = [
+  'How this unit talks: what they say when they grow, promote or fall. No effect in battle.',
+];
+
+export const ABILITIES_HELP = [
+  { lead: 'Abilities are actions a unit takes in battle, like Shove, Dance, Steal or Blink.' },
+  { points: ['They have three slots of their own, apart from the five skill slots.'] },
+];
+
+export const BENCH_HELP = [
+  { lead: 'A skill learned with its slots full waits here. It is never lost.' },
+  {
+    points: [
+      'Between battles, bench a skill to make room for another.',
+      'Personal, lord and class skills always stay equipped.',
+    ],
+  },
+];
+
 export const WEAPON_ARTS_HELP = [
   { lead: 'An art powers up one attack and costs HP.' },
   {
@@ -182,6 +228,7 @@ export function convoyHelp({ weapons, consumables }) {
         },
         { term: 'Store', text: 'moves a carried item into the convoy.' },
         { term: 'Withdraw', text: 'gives an item to the unit shown (tap it to pick another).' },
+        { term: 'Use', text: 'heals, boosters and seals work on that unit straight from here.' },
         {
           term: 'Trade',
           text: 'swaps a convoy item for a carried one when the unit’s bag is full.',

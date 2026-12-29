@@ -212,6 +212,65 @@ for (const { fit, ...viewport } of phoneSizes([
   });
 }
 
+test('an arrow says the road goes on above, while Guidance is Full', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openRoute(page, { width: 375, height: 667 });
+  const arrow = page.locator('.re-loom-up');
+  await expect(arrow).toBeVisible();
+  // At the top beam, inside the loom, and never in a knot's way.
+  const box = await arrow.boundingBox();
+  const view = await page.locator('.re-node-scroll').boundingBox();
+  expect(box.y).toBeGreaterThanOrEqual(view.y);
+  expect(box.y + box.height).toBeLessThan(view.y + 40);
+  const hit = await page.evaluate(
+    ([x, y]) => !document.elementFromPoint(x, y)?.closest('.re-loom-up'),
+    [box.x + box.width / 2, box.y + box.height / 2],
+  );
+  expect(hit).toBe(true);
+
+  // Nothing above: no arrow.
+  const scroller = page.locator('.re-node-scroll');
+  await scroller.evaluate((el) => (el.scrollTop = 0));
+  await expect(arrow).toBeHidden();
+  await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await expect(arrow).toBeVisible();
+
+  // Turned down to Light behind the pause menu: gone when the route comes back.
+  await page.getByRole('button', { name: 'Menu', exact: true }).tap();
+  await expect(page.locator('.re-node-map')).toBeHidden();
+  await page.evaluate(() => window.__emblemRogueGame.registry.get('settings').setGuidance('light'));
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.re-node-map')).toBeVisible();
+  await expect(page.locator('.re-loom-wrap')).toHaveClass(/more-up/);
+  await expect(arrow).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('an inspected stop lights the stops that follow it, its label out of the way', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  const route = await openRoute(page, { width: 390, height: 844 });
+  const choice = route.locator('.re-node.is-live').last();
+  await choice.tap();
+  const id = await choice.getAttribute('data-node');
+  const follows = await page.evaluate((id) => {
+    const rm = window.__emblemRogueGame.scene.getScene('NodeMap').runManager;
+    return rm.nodeMap.nodes.find((n) => n.id === id).edges;
+  }, id);
+  expect(follows.length).toBeGreaterThan(0);
+  const lit = () =>
+    route.locator('.re-node.is-next').evaluateAll((els) => els.map((el) => el.dataset.node).sort());
+  expect(await lit()).toEqual([...follows].sort());
+  // The label would lie over the roads out; the other choices keep theirs.
+  await expect(choice.locator('.re-loom-label')).toBeHidden();
+  await expect(route.locator('.re-node.is-live').first().locator('.re-loom-label')).toBeVisible();
+  // Picking a stop further on moves the light with it.
+  await route.locator(`.re-node[data-node="${follows[0]}"]`).tap();
+  expect(await lit()).not.toContain(follows[0]);
+  expect(errors).toEqual([]);
+});
+
 test('turning the phone keeps the selection and the browsing place', async ({ page }) => {
   const errors = collectErrors(page);
   const route = await openRoute(page, { width: 375, height: 667 });

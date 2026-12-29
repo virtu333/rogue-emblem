@@ -49,40 +49,8 @@ describe('Shop item detail formatting', () => {
         },
       },
     );
-    expect(weaponText).toContain('Mt: 8');
-    expect(weaponText).toContain('Wt: 3');
-    expect(weaponText).toContain('Special: Poison');
-  });
-  it('includes weapon art lines in weapon detail text', () => {
-    const text = NodeMapScene.prototype._getShopItemDetailText.call(
-      {
-        gameData: {
-          weaponArts: {
-            arts: [
-              {
-                id: 'bow_curved_shot',
-                name: 'Arcing Shot',
-                combatMods: { rangeBonus: 1, hitBonus: 15 },
-              },
-            ],
-          },
-        },
-      },
-      {
-        type: 'weapon',
-        item: {
-          name: 'Iron Bow',
-          type: 'Bow',
-          might: 6,
-          hit: 85,
-          crit: 0,
-          weight: 5,
-          range: '2',
-          weaponArtId: 'bow_curved_shot',
-        },
-      },
-    );
-    expect(text).toContain('Art: Arcing Shot - Hit +15, Range +1');
+    // A weapon's numbers and arts are drawn, not written: the text is its rule alone.
+    expect(weaponText).toBe('Poison');
   });
   it('formats detail text for scroll entries with skill descriptions', () => {
     const skills = [
@@ -130,26 +98,6 @@ describe('Shop item detail formatting', () => {
       },
     );
     expect(text).toBe('Cure conditions & restore 15 HP (1 use)');
-  });
-  it('includes weapon type in detail text', () => {
-    const text = NodeMapScene.prototype._getShopItemDetailText.call(
-      {},
-      {
-        type: 'weapon',
-        item: {
-          name: 'Iron Sword',
-          type: 'Sword',
-          might: 5,
-          hit: 90,
-          crit: 0,
-          weight: 5,
-          range: '1',
-        },
-      },
-    );
-    const lines = text.split('\n');
-    expect(lines[0]).toBe('Sword');
-    expect(lines[1]).toContain('Mt: 5');
   });
 });
 

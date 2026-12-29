@@ -10,6 +10,9 @@ import { installMenuDom, press, makeEmitter } from './helpers/menuDom.js';
 import { loadGameData } from './testData.js';
 import { RosterOverlay } from '../src/ui/RosterOverlay.js';
 import { RunManager } from '../src/engine/RunManager.js';
+import { applyForge } from '../src/engine/ForgeSystem.js';
+import { applyImbue, getImbueById } from '../src/engine/ImbueSystem.js';
+import { lullForges } from '../src/engine/KeptForges.js';
 import { createRecruitUnit } from '../src/engine/UnitManager.js';
 import { InputAction } from '../src/utils/InputActions.js';
 import {
@@ -306,6 +309,114 @@ describe('the Equipment page', () => {
     const { sheet } = open(run, { tab: 'gear' });
     expect(card(sheet, 'Iron Sword').textContent).toContain('Weapon art: Precise Cut');
     expect(card(sheet, 'Steel Sword').textContent).not.toContain('Weapon art:');
+  });
+});
+
+describe('what an item card says', () => {
+  const gear = (items) => {
+    const run = makeRun();
+    const unit = run.roster[0];
+    unit.inventory = items;
+    unit.weapon = null;
+    return open(run, { tab: 'gear' }).sheet;
+  };
+  const tiles = (node) =>
+    Object.fromEntries(
+      node
+        .querySelectorAll('.rd-tile')
+        .map((tile) => [tile.children[0].textContent, tile.children[1].textContent]),
+    );
+  const lines = (node) => node.children.filter((n) => n.tagName === 'P').map((p) => p.textContent);
+
+  const forges = (node) => {
+    const fold = node.querySelector('.forge-card');
+    return {
+      title: fold.querySelector('.fold-title').textContent,
+      count: fold.querySelector('.fold-glance').textContent,
+      stats: Object.fromEntries(
+        fold
+          .querySelectorAll('.rd-tile')
+          .map(({ children: [label, value, pips] }) => [
+            label.textContent,
+            [value.textContent, pips.getAttribute('aria-label')],
+          ]),
+      ),
+    };
+  };
+
+  it('a weapon that strikes twice says so in a sentence, not only on its tag', () => {
+    expect(lines(card(gear([weaponNamed('Twinsworn')]), 'Twinsworn'))).toContain(
+      'Each of its attacks strikes twice in a row, attacking or countering.',
+    );
+  });
+
+  it("a staff's reach and uses stand in tiles, over what it does, once", () => {
+    const solace = card(gear([weaponNamed('Solace')]), 'Solace');
+    expect(tiles(solace)).toEqual({ Range: '1', Uses: '2/2' });
+    expect(lines(solace)).toEqual(['Heals MAG + 10 HP']);
+  });
+
+  it('an imbue reads as a rule; the forges fold into a card of what each stat gained', () => {
+    const sword = weaponNamed('Steel Sword');
+    applyForge(sword, 'might');
+    applyForge(sword, 'weight');
+    applyImbue(sword, getImbueById(gameData.imbues, 'venom'));
+    const shown = card(gear([sword]), sword.name);
+    expect(lines(shown)).toHaveLength(1);
+    expect(lines(shown)[0]).toMatch(/^Venomous Foe loses \d+ HP/);
+    expect(forges(shown)).toEqual({
+      title: 'Forges',
+      count: '2/15',
+      stats: {
+        Might: ['+1', '1 of 5 forged'],
+        Hit: ['\u2013', '0 of 5 forged'],
+        Crit: ['\u2013', '0 of 5 forged'],
+        Weight: ['\u22121', '1 of 5 forged'],
+      },
+    });
+  });
+
+  it("an NG+ weapon's sleeping forges take their slots without being counted as gained", () => {
+    const sword = weaponNamed('Silver Sword');
+    for (const stat of ['might', 'might', 'crit']) applyForge(sword, stat);
+    lullForges(sword, 1);
+    const shown = forges(card(gear([sword]), sword.name));
+    expect(shown.count).toBe('3/15 · 2 asleep');
+    expect(shown.stats.Might).toEqual(['+1', '1 of 5 forged, 1 asleep']);
+    expect(shown.stats.Crit).toEqual(['\u2013', '0 of 5 forged, 1 asleep']);
+  });
+
+  it('a tap opens every comparison on the page, forges apart, and the next hero keeps it', () => {
+    const run = makeRun();
+    for (const unit of run.roster.slice(0, 2)) {
+      unit.proficiencies = [{ type: 'Sword', rank: 'Prof' }];
+      const forged = weaponNamed('Steel Sword');
+      applyForge(forged, 'might');
+      unit.inventory = [weaponNamed('Iron Sword'), forged, weaponNamed('Silver Sword')];
+      unit.weapon = unit.inventory[0];
+    }
+    const { sheet } = open(run, { tab: 'gear' });
+    const state = (kind) => sheet.root.querySelectorAll(kind).map((fold) => fold.open);
+    const tap = (n) => sheet.root.querySelectorAll('.mr-compare')[n].querySelector('summary');
+    expect(state('.mr-compare')).toEqual([false, false]);
+    tap(1).click();
+    expect(state('.mr-compare')).toEqual([true, true]);
+    expect(state('.forge-card')).toEqual([false]);
+    sheet.index = 1;
+    sheet.render();
+    expect(state('.mr-compare')).toEqual([true, true]);
+    tap(0).click();
+    expect(state('.mr-compare')).toEqual([false, false]);
+    sheet.render();
+    expect(state('.mr-compare')).toEqual([false, false]);
+  });
+
+  it('several weapon arts each fold out, with the shared rules offered once', () => {
+    const sword = weaponNamed('Silver Sword');
+    sword.weaponArtIds = ['sword_precise_cut', 'sword_seal_speed', 'sword_poison_strike'];
+    const silver = card(gear([sword]), 'Silver Sword');
+    expect(silver.querySelectorAll('.item-art-details')).toHaveLength(3);
+    expect(silver.querySelectorAll('.item-art-help')).toHaveLength(1);
   });
 });
 

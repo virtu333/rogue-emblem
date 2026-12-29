@@ -2,7 +2,7 @@
 // (docs/specs/prologue-chapter.md §9, "Tests"): P1's guided steps tried on the wrong
 // tiles first and its forecast cancelled again and again; P2 with Gaspar taking every
 // kill (the chip lesson ignored: the chapter still completes and veteran_kills is never
-// marked practised); the fork's Chapel (Heal all), the roster lesson's Withdraw skipped
+// marked practised); the fork's Chapel (Heal all, a blessing), the roster lesson's Withdraw skipped
 // and the lesson dropped, so Tamsin leaves unarmed: the departure asks, Continue anyway
 // goes on; P3 with Tamsin's greyed Attack ("Unarmed"), every Soldier felled before
 // anyone Talks (the rout waits on Sera: the battle stays playable, the objective and the
@@ -49,10 +49,11 @@ test('the Chapel road the wrong way round: nudges, cancelled forecasts, Gaspar t
   expect(afterP2.prologue.chaptersCompleted).toEqual(['p1_banner_at_dawn', 'p2_old_hands']);
   expect(afterP2.prologue.practised).not.toContain('veteran_kills');
 
-  // The Chapel: Heal all, then the roster lesson with Withdraw skipped and the lesson
+  // The Chapel: Heal all and Field Medic, then the roster lesson with Withdraw skipped and the lesson
   // dropped. Tamsin leaves unarmed; her bow waits in the convoy.
-  await forkStop(d, 'chapel', { lesson: 'skip-withdraw' });
+  await forkStop(d, 'chapel', { lesson: 'skip-withdraw', blessing: 'Field Medic' });
   const atChapel = await slotRun(page);
+  expect(atChapel.activeBlessings.map((b) => b.id)).toEqual(['field_medic']);
   expect(atChapel.roster.find((u) => u.name === 'Tamsin').weapon ?? null).toBeNull();
   expect(atChapel.convoy.weapons.map((w) => w.name)).toEqual(['Iron Bow']);
   expect(atChapel.roster.find((u) => u.name === 'Edric').currentHP).toBe(
@@ -130,9 +131,9 @@ test('the Chapel road the wrong way round: nudges, cancelled forecasts, Gaspar t
   // The watchtower: Scavenge this time.
   await watchtower(d, { choice: 'scavenge' });
 
-  // P4 without Tamsin. Clear the guard and the Fighter, then Gaspar holds the step
+  // P4 with everyone; Tamsin, unarmed since the Chapel, keeps where she stands. Clear the guard and the Fighter, then Gaspar holds the step
   // below the gate and never strikes Varro: his counter on the enemy phase does it.
-  await enterP4(d, { deploy: ['Gaspar', 'Sera'] });
+  await enterP4(d);
   const below = { col: 9, row: 1 };
   let fellOnEnemyPhase = null;
   for (let n = 0; n < 20 && (await varroAlive(page)); n++) {
@@ -167,7 +168,11 @@ test('the Chapel road the wrong way round: nudges, cancelled forecasts, Gaspar t
       const all = await page.evaluate(() =>
         window.__emblemRogueGame.scene.getScene('Battle').playerUnits.every((u) => u.hasActed),
       );
-      if (!all) await d.endTurn();
+      if (!all) {
+        await d.endTurn();
+        // He stood when the turn ended, and endTurn waits through the enemy phase.
+        if (!(await varroAlive(page))) fellOnEnemyPhase = true;
+      }
     }
   }
   expect(fellOnEnemyPhase, 'Varro fell on the enemy phase').toBe(true);

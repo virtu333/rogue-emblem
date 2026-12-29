@@ -5,7 +5,13 @@ import { promotionPathContent, projectUnit } from './growthContent.js';
 import { growthCeremonies } from './GrowthCeremonyController.js';
 import { MenuSurface, element as el, button } from './MenuSurface.js';
 import { ChoicePicker } from './ChoicePicker.js';
-import { serviceCard, serviceFace, serviceHeading, serviceIcon } from './serviceCards.js';
+import {
+  serviceArtIcon,
+  serviceCard,
+  serviceFace,
+  serviceHeading,
+  serviceIcon,
+} from './serviceCards.js';
 import { blessingTarotCard } from './choiceCards.js';
 import { blessingCardContent } from './choiceContent.js';
 import { MobileRosterSheet } from './MobileRosterSheet.js';
@@ -180,7 +186,11 @@ export class ChurchMenu {
     body.append(
       applyServiceVignette(this.surface.root, ruins ? 'ruins' : 'church', {
         title: serviceTitle(this.scene),
-        kicker: ruins ? RUINS_KICKER[path] || RUINS_KICKER.none : 'Heal · Revive · Promote',
+        kicker: ruins
+          ? RUINS_KICKER[path] || RUINS_KICKER.none
+          : isPrologueRun(run) // nobody there is near a promotion
+            ? 'Heal · Revive · Bless'
+            : 'Heal · Revive · Promote',
         still: prefersStill(this.scene),
         backdrop: true,
       }),
@@ -225,7 +235,7 @@ export class ChurchMenu {
           this.finish(healRosterAtChurch(run));
         },
         {
-          icon: serviceIcon('Heal'),
+          icon: serviceArtIcon('heal-all'),
           name: 'Heal all',
           line: [
             'Every unit back to full HP.',

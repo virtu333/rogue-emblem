@@ -127,12 +127,10 @@ test('refreshes mid-teaching: the reward, P3 as it opens, the Vision grant, P4 a
   const hints = await seenHints(page);
   expect(new Set(hints).size).toBe(hints.length);
 
-  // P4: deployed and formed, its first turn just open: a refresh brings its goal back.
+  // P4: the army formed, its first turn just open: a refresh brings its goal back.
   await watchtower(d);
   await travel(d, 'prologue_5');
   await activeScene(page, 'Battle');
-  const deploy = await d.dialog('Deploy units');
-  await d.click(deploy.getByRole('button', { name: 'Deploy', exact: true }));
   await d.drain(
     () =>
       Boolean(document.querySelector('[aria-label="Formation"]')) &&
@@ -145,16 +143,15 @@ test('refreshes mid-teaching: the reward, P3 as it opens, the Vision grant, P4 a
   await refreshAndResume(d);
   await d.idle();
   await expect(coach(page)).toContainText('Defeat Captain Varro, then Seize the gate');
-  // The deploy screen's note is the only one that stopped play, and it was read once.
-  expect(d.notes()).toHaveLength(1);
-  expect(d.notes()[0]).toContain('Edric always fights.');
+  // No field note stopped play.
+  expect(d.notes()).toEqual([]);
   expect(d.lines().filter((l) => l.includes('There is no border.'))).toHaveLength(1);
   expect(await page.locator('[aria-label="Formation"]').count()).toBe(0);
   const p4 = await page.evaluate(() => {
     const b = window.__emblemRogueGame.scene.getScene('Battle');
     return { chapter: b.battleParams.prologueChapter, units: b.playerUnits.length, turn: b.turnManager.turnNumber }; // prettier-ignore
   });
-  expect(p4).toEqual({ chapter: 'p4_quarry_gate', units: 3, turn: 1 });
+  expect(p4).toEqual({ chapter: 'p4_quarry_gate', units: 4, turn: 1 });
   const p4Hints = await seenHints(page);
   expect(new Set(p4Hints).size).toBe(p4Hints.length);
   expect(errors).toEqual([]);

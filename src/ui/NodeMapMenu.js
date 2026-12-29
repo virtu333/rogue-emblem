@@ -33,6 +33,8 @@ import { contractChipModel, owedContractChipModel } from './eventMenuModel.js';
 import { riteChipModel } from './riteModel.js';
 import { riteNoteContent } from './RiteView.js';
 import { showRunGold } from './countUp.js';
+import { guidanceLevelOf } from './guidanceGate.js';
+import { createMoreAboveArrow } from './moreAboveArrow.js';
 
 const ECLIPSE_TOAST_MS = 4200;
 // How long an event's change to the route (a new road, a redrawn place) stays ringed.
@@ -105,7 +107,11 @@ export class NodeMapMenu {
               document.activeElement.click();
           });
         this.ownsInput = !hidden;
-        if (!hidden) this._syncRosterFlag();
+        if (!hidden) {
+          this._syncRosterFlag();
+          // Guidance may have changed in Settings while the route was covered.
+          this._syncScrollHint();
+        }
         // Glints and vision dashes only run while the route can be seen.
         this.routeGraph?.setActive(!hidden);
         if (!hidden)
@@ -245,7 +251,10 @@ export class NodeMapMenu {
     this.scroll.append(this.routeGraph.graph);
     const frame = element('div', null, 're-loom-frame');
     frame.setAttribute('aria-hidden', 'true');
-    wrap.append(this.scroll, frame);
+    // Upright, a small arrow says the road goes on above (loom.css shows it only then).
+    this.loomWrap = wrap;
+    wrap.append(this.scroll, frame, createMoreAboveArrow());
+    this._syncScrollHint();
 
     // Pane order (README): Menu/Roster, inspect card, Travel, lord chips. Upright the
     // sheet reads card, Travel, then Menu/Roster beside the lords (_orderSheet).
@@ -642,6 +651,11 @@ export class NodeMapMenu {
       toast.remove();
       if (this._toast === toast) this._toast = null;
     }, ECLIPSE_TOAST_MS);
+  }
+
+  /** The "more above" arrow is a coaching aid: Guidance Full only. */
+  _syncScrollHint() {
+    this.loomWrap?.classList.toggle('is-guided', guidanceLevelOf(this.scene) === 'full');
   }
 
   /** Roster wears a gold mark while a unit has a new skill on its bench. */

@@ -280,7 +280,7 @@ describe('the bench in the roster', () => {
     };
     return { sheet, unit, run, buttons, press };
   }
-  const LESSON = /New: a unit keeps every skill it learns/;
+  const LESSON = /A unit keeps every skill it learns/;
   const callout = (sheet) => sheet.root.querySelector('.mr-bench-callout');
 
   it('new bench news heads the pane, flags the unit, and is taught once per save', () => {
@@ -317,9 +317,11 @@ describe('the bench in the roster', () => {
     expect(sheet.root.textContent).toContain(`Skills · ${MAX_SKILLS}/${MAX_SKILLS}`);
     expect(sheet.root.textContent).toContain(`Abilities · 0/${MAX_ABILITIES}`);
     expect(sheet.root.textContent).toContain('Oath · 1/1');
-    // The Oath's card says it stays, with no Bench button.
+    // The Oath's card says it stays (and why, on hover), with no Bench button.
     const oathCard = sheet.root.querySelectorAll('.mr-card').find((c) => c.textContent.includes('Shieldwall')); // prettier-ignore
-    expect(oathCard.textContent).toContain('An Oath has its own slot');
+    const oathNote = oathCard.querySelector('.mr-skill-locked');
+    expect(oathNote.textContent).toBe('Always equipped');
+    expect(oathNote.title).toContain('An Oath has its own slot');
     expect(oathCard.querySelectorAll('button').map((b) => b.textContent)).not.toContain('Bench');
     expect(sheet.root.textContent).toContain(`Bench · ${unit.benchedSkills.length}`);
     // Locked skills say so instead of offering Bench.
@@ -341,6 +343,42 @@ describe('the bench in the roster', () => {
     expect(unit.benchedSkills).not.toContain('colossus');
     expect(saveServiceRun).toHaveBeenCalled();
     expect(sheet.root.textContent).toContain('Juggernaut in, Umbra to the bench.');
+    sheet.destroy();
+  });
+
+  it('a skill card tags its kind; empty Abilities and Bench say so in a line behind an ⓘ', () => {
+    const { run, unit } = promotedAtCap();
+    unit.skills = ['charisma', 'canto'];
+    unit.benchedSkills = [];
+    const { sheet } = open({ tab: 'skills', setup: { run, unit } });
+    const card = (name) =>
+      sheet.root.querySelectorAll('.mr-skill-card').find((c) => c.textContent.includes(name));
+    const kindOf = (name) => card(name).querySelector('.mr-skill-kind').textContent;
+    expect(kindOf('Charisma')).toBe('Aura');
+    expect(kindOf('Canto')).toBe('Passive');
+    // The effect stands alone: the kind is not run into its sentence.
+    const effect = data.skills.find((s) => s.id === 'charisma').description;
+    expect(card('Charisma').querySelector('.mr-does').textContent).toBe(effect);
+
+    const empties = sheet.root.querySelectorAll('.mr-empty').map((n) => n.textContent);
+    expect(empties).toEqual(expect.arrayContaining(['No abilities yet.', 'Bench is empty.']));
+    // What the paragraphs used to say is one tap away.
+    const infos = sheet.root
+      .querySelectorAll('.re-info-btn')
+      .map((b) => b.getAttribute('aria-label'));
+    expect(infos.some((t) => /abilities/i.test(t))).toBe(true);
+    expect(infos.some((t) => /bench/i.test(t))).toBe(true);
+    sheet.destroy();
+  });
+
+  it('the convoy card shows its counts and leaves the how-to to its ⓘ', () => {
+    const { sheet } = open({ tab: 'convoy' });
+    const card = sheet.root
+      .querySelectorAll('.mr-card')
+      .find((c) => c.textContent.includes('Shared convoy'));
+    expect(card.textContent).toMatch(/Weapons \d+\/\d+ · Consumables \d+\/\d+/);
+    expect(card.querySelectorAll('p')).toHaveLength(1);
+    expect(card.querySelectorAll('.re-info-btn')).toHaveLength(1);
     sheet.destroy();
   });
 
@@ -368,7 +406,10 @@ describe('the bench in the roster', () => {
     const unit = run.roster.find((u) => u.specialCharId);
     const { sheet, buttons } = open({ tab: 'skills', setup: { run, unit } });
     expect(sheet.root.textContent).toContain('Measured Step');
-    expect(sheet.root.textContent).toContain('Personal skills can’t be benched.');
+    // The note stands where Bench would, its reason one hover (or the bench's ⓘ) away.
+    const notes = sheet.root.querySelectorAll('.mr-skill-locked');
+    expect(notes.map((n) => n.textContent)).toContain('Always equipped');
+    expect(notes.map((n) => n.title)).toContain('Personal skills can’t be benched.');
     expect(buttons()).not.toContain('Bench');
     sheet.destroy();
   });

@@ -17,6 +17,7 @@ function fakeElement(tag) {
     },
   });
   node.append = (...kids) => node.children.push(...kids);
+  node.classList = { add: (name) => (node.className += ` ${name}`) };
   return node;
 }
 
@@ -51,6 +52,26 @@ describe('rail threat line', () => {
     expect(classes(clear)).toEqual(['mb-threat-line']);
   });
 
+  it('keeps "none target you" calm inside the alarm, and never "1 targets you"', () => {
+    vi.stubGlobal('document', { createElement: fakeElement });
+    const calm = (aimed) =>
+      threatPreviewLine({ ...result(2, 0), aimed })
+        .children.filter((c) => c.className?.includes('is-calm'))
+        .map((c) => c.textContent);
+    expect(calm(0)).toEqual(['· none target you']);
+    expect(calm(1)).toEqual([]);
+  });
+
+  it('is a caution when foes reach but none would come, an alarm once one would or a ballista can', () => {
+    vi.stubGlobal('document', { createElement: fakeElement });
+    const unaimed = (more) =>
+      classes(threatPreviewLine({ ...result(2, 0), ...more })).includes('is-unaimed');
+    expect(unaimed({ aimed: 0 })).toBe(true);
+    expect(unaimed({ aimed: 1 })).toBe(false);
+    expect(unaimed({})).toBe(false);
+    expect(unaimed({ aimed: 0, hazards: [{ type: 'ballista' }] })).toBe(false);
+  });
+
   it('a long line breaks only between whole clauses, never inside one', () => {
     vi.stubGlobal('document', { createElement: fakeElement });
     const line = threatPreviewLine(result(0, 2, true));
@@ -60,7 +81,7 @@ describe('rail threat line', () => {
     expect(line.children.map((c) => (typeof c === 'string' ? c : c.className))).toEqual([
       'mb-threat-clause',
       ' ',
-      'mb-threat-clause',
+      'mb-threat-clause is-calm',
     ]);
     expect(line.children.filter((c) => typeof c !== 'string').map((c) => c.textContent)).toEqual([
       'Only 2 staves can reach',

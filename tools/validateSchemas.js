@@ -104,6 +104,7 @@ const prologueResult = validatePrologueConfig(readData('prologue.json'), {
   enemies: readData('enemies.json'),
   specialChars: readData('specialChars.json'),
   dialogue: readData('dialogue.json'),
+  blessings: readData('blessings.json'),
 });
 if (prologueResult.valid) {
   console.log('  OK  prologue.json (engine validator)');

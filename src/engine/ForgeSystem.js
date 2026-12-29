@@ -190,6 +190,15 @@ export function forgeStatProgressText(weapon, stat) {
   return `${getStatForgeCount(weapon, stat) + asleep}/${FORGE_STAT_CAP}${asleepText(asleep)}`;
 }
 
+/** One stat's forge slots: on the weapon now, asleep, and how many there can be. */
+export function forgeStatSlots(weapon, stat) {
+  return {
+    awake: getStatForgeCount(weapon, stat),
+    asleep: dormantOf(weapon, stat),
+    max: FORGE_STAT_CAP,
+  };
+}
+
 /** Why a weapon at its forge limit takes no more: "Fully forged (15/15 · 13 asleep)." */
 export function forgeFullText(weapon) {
   if (!isForgeableType(weapon)) return 'This item cannot be forged.';
@@ -349,6 +358,21 @@ export function reapplyForgeStep(weapon, step) {
   return true;
 }
 
+/** One forge fewer: the level and the name, and no forge record left on an unforged weapon. */
+function dropForgeLevel(weapon) {
+  const level = Math.max(0, (weapon._forgeLevel || 0) - 1);
+  weapon.name = weapon._baseName || weapon.name;
+  if (level > 0) {
+    weapon._forgeLevel = level;
+    weapon.name = `${weapon.name} +${level}`;
+    return;
+  }
+  delete weapon._forgeLevel;
+  delete weapon._baseName;
+  delete weapon._forgeBonuses;
+  delete weapon._forgeHistory;
+}
+
 /**
  * Remove one forge level from a weapon, mutating it in place.
  * Reverses exact last forge when history exists, otherwise uses safe legacy fallback.
@@ -379,22 +403,36 @@ export function deforgeWeapon(weapon) {
   weapon._forgeBonuses[stat] -= bonus;
   removeStatBonus(weapon, stat, bonus);
 
-  const nextLevel = Math.max(0, (weapon._forgeLevel || 0) - 1);
-  weapon._forgeLevel = nextLevel;
   weapon.price = Math.max(0, (weapon.price || 0) - Math.max(0, Math.trunc(Number(step.cost) || 0)));
-
-  if (nextLevel <= 0) {
-    weapon.name = weapon._baseName || weapon.name;
-    delete weapon._forgeLevel;
-    delete weapon._baseName;
-    delete weapon._forgeBonuses;
-    delete weapon._forgeHistory;
-  } else {
-    const baseName = weapon._baseName || weapon.name;
-    weapon.name = `${baseName} +${nextLevel}`;
-  }
+  dropForgeLevel(weapon);
 
   return { success: true, refundedCost: Math.max(0, Math.trunc(Number(step.cost) || 0)), stat };
+}
+
+/**
+ * Take one forge of `stat` off a weapon that no longer has room for it (its catalog number
+ * changed under it: LegendaryRelicMigration), freeing the slot. A sleeping one goes first, else
+ * the latest made. The price stays, so what it cost is not lost. An awake one gives its bonus
+ * back; `stat` is not floored here, since the caller is settling that number. Returns false when
+ * the weapon has none.
+ */
+export function dropForgeOf(weapon, stat) {
+  const asleep = dormantSteps(weapon).findLastIndex((step) => step?.stat === stat);
+  const awakeKept = keptForgeBase(weapon) - dormantSteps(weapon).length;
+  let kept = true;
+  if (asleep >= 0) {
+    weapon._dormantForges.splice(asleep, 1);
+    if (!weapon._dormantForges.length) delete weapon._dormantForges;
+  } else if (getStatForgeCount(weapon, stat) > 0) {
+    const index = (weapon._forgeHistory || []).findLastIndex((step) => step?.stat === stat);
+    if (index >= 0) weapon._forgeHistory.splice(index, 1);
+    kept = index < awakeKept; // kept forges come first in the history, then the run's
+    weapon._forgeBonuses[stat] -= FORGE_BONUSES[stat];
+    weapon[stat] -= FORGE_BONUSES[stat];
+    dropForgeLevel(weapon);
+  } else return false;
+  if (kept && weapon._keptForgeBase > 0) weapon._keptForgeBase -= 1;
+  return true;
 }
 
 /**

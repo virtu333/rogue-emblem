@@ -197,13 +197,14 @@ describe("Saint's Reliquary: staves heal 5 more and reach a tile further", () =>
   it('the roster card says how far the staff reaches, the Reliquary counted', () => {
     // Failure: the roster's card reads the catalog's range ("Range 1") while the heal in
     // battle reaches a tile further.
-    const cardText = (run) => {
+    const reach = (run) => {
       const heal = staff('Heal');
       const healer = unit('Cleric', 'player', 0, 0, { inventory: [heal], weapon: heal });
-      return MobileRosterSheet.prototype.itemDescription.call({ run }, heal, healer);
+      const rows = MobileRosterSheet.prototype.itemStatRows.call({ run }, heal, healer);
+      return rows.find((row) => row.label === 'Range').value;
     };
-    expect(cardText(runHolding(['saints_reliquary']))).toMatch(/^Staff · Range 1–2 · Uses /);
-    expect(cardText(runHolding([]))).toMatch(/^Staff · Range 1 · Uses /);
+    expect(reach(runHolding(['saints_reliquary']))).toBe('1-2');
+    expect(reach(runHolding([]))).toBe('1');
   });
 
   it('every reader of a staff passes the options (tests/StaffBlessingBoundary.test.js scans)', () => {

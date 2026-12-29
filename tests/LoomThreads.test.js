@@ -158,11 +158,12 @@ describe('Loom weave: horizontal is unchanged', () => {
       timeMs: 1234,
       falls: [{ id: 'e2', start: 1000 }],
     });
-    // Golden digests recorded from the pre-portrait renderer (origin/main 1dfd3ee9).
+    // Golden digests recorded from the pre-portrait renderer (origin/main 1dfd3ee9); fx
+    // re-recorded when the inspected stop's onward roads joined it (d2 has one).
     expect({ plain: digest(plain.log), eclipse: digest(dark.log), fx: digest(fx.log) }).toEqual({
       plain: 'b1b495771c5da40a',
       eclipse: 'c99c9dd8f8bd81d0',
-      fx: '5703e7b6e2ae06d7',
+      fx: '12af3b2aa196f545',
     });
   });
 });

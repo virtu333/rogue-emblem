@@ -227,8 +227,9 @@
   }
 }
 
-/* ───────── The unlock card: a small notice in the top corner; click-through (a tap meant
-   for the HUD under it reaches the HUD), never pauses play. */
+/* ───────── The unlock card: a small notice in the top corner, swiped away up or to either
+   side. Only a card takes the pointer (never the space around or between them), never
+   pauses play. */
 .ach-toasts {
   position: absolute;
   top: max(8px, env(safe-area-inset-top));
@@ -270,6 +271,11 @@
   box-shadow: 0 4px 14px var(--re-void);
   color: var(--re-text);
   animation: ach-toast-in 220ms ease-out both;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
 }
 .ach-toast[data-tier='bronze'] {
   --ach-toast-tier: var(--re-tier-bronze);

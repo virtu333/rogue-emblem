@@ -76,7 +76,7 @@ const SYNC_ACTIONS = [
   'clearCoach',
 ];
 // Tips raised here wait for a playable player turn (the phase banner, turn-start effects).
-const DEFERRED_EVENTS = new Set(['battleStart', 'turnStart', 'deployed']);
+const DEFERRED_EVENTS = new Set(['battleStart', 'turnStart']);
 // A tip raised by these is about one unit's moment: it steps aside (unread, unless it
 // was already read) when that unit moves again or acts, another unit is selected, or
 // the phase changes. Other tips stay until read, dismissed or replaced.
@@ -151,8 +151,6 @@ export class PrologueController {
     this.created = true;
     const scene = this.scene;
     this.seedFoeHp();
-    // The deploy screen's note (P4) was read before this controller existed.
-    for (const id of scene._prologueDeployTaught || []) this.taught.add(id);
     if (hasDOMHost()) {
       this.coach = new PrologueCoach(scene, {
         onFold: (folded) => this.onCoachFolded(folded),
@@ -169,14 +167,6 @@ export class PrologueController {
       this.flushDeferred();
     };
     scene.events?.on?.('update', this._tick);
-    // The deploy screen was confirmed before this controller existed (P4's deploy
-    // lesson is practised by that choice, never by the battle merely starting; an
-    // auto-deploy or a resumed battle confirms nothing).
-    const deployed = scene._deployConfirmation;
-    // Read once: a controller made again on this scene confirms nothing new.
-    scene._deployConfirmation = null;
-    if (deployed && typeof deployed === 'object')
-      void this.emit({ type: 'deployed', count: Number(deployed.count) || 0 });
     return this;
   }
 
@@ -207,6 +197,9 @@ export class PrologueController {
 
   /** The chapter's actions for an event (the beat state advances; `once` beats spend). */
   match(event, options = {}) {
+    // A player who acts before the banner's delay is up: the scheduled reveal finds the
+    // battle busy and never runs, so their first action brings the strip up instead.
+    if (this.started && !['battleStart', 'turnStart'].includes(event.type)) this.showCoach();
     if (this.destroyed || !this.chapter) return [];
     // What the Guidance setting hides says nothing: a hidden tip never takes the
     // decision's one slot (oneNote) from a beat that will show.
@@ -218,6 +211,10 @@ export class PrologueController {
     });
     this.beatState = state;
     return actions;
+  }
+
+  showCoach() {
+    if (this.coach && !this.coach.revealed) this.coach.reveal();
   }
 
   /** Match and run. Resolves true when a line held the screen. */

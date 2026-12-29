@@ -717,14 +717,13 @@ for (const viewport of phoneSizes([SE, IPHONE_13])) {
       expect(h.x + h.width <= t.x + 0.5 || h.y + h.height <= t.y + 0.5).toBe(true);
       for (const name of ['Trade…', 'Store', 'Equip'])
         await expectTappable(sheet.getByRole('button', { name, exact: true }).first());
-      // #118: About this item opens the picture beside (or over) its story, in the card.
+      // #118: About this item opens the story, inside the card.
       const card = sheet
         .getByRole('article')
         .filter({ has: page.getByRole('heading', { name: /^Rapier/ }) });
       await card.getByText('About this item', { exact: true }).tap();
-      const about = card.locator('.mr-about');
+      const about = card.locator('.mr-lore');
       await expect(about).toBeVisible();
-      await expect(about.locator('.mr-lore')).toBeVisible();
       const [aboutBox, cardBox] = [await about.boundingBox(), await card.boundingBox()];
       expect(aboutBox.x + aboutBox.width).toBeLessThanOrEqual(cardBox.x + cardBox.width + 0.5);
       await expect(card.locator('.re-item-keys')).toBeVisible();

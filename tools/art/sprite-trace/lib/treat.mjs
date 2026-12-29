@@ -32,13 +32,13 @@ const TUNING = {
   metal: { centre: 2.6, pull: 0.4, gain: 1, free: true },
   armor: { centre: 1.9, pull: 0.6, gain: 0.9, free: true },
   glow: { centre: 2, pull: 0.5, gain: 1 },
-  hair: { centre: 1.9, pull: 1, gain: 1, near: [16, 28] },
-  skin: { centre: 3, pull: 1, gain: 1, near: [12, 20] },
+  hair: { centre: 1.9, pull: 1, gain: 1 },
+  skin: { centre: 3, pull: 1, gain: 1 },
 };
 
 /**
  * Build a render palette for a state.
- * base: { ramps: {slot: ramp}, eye } from traceNative.
+ * base: { ramps: {slot: ramp}, eye } from traceNative, and `like` from findPerson.
  * opts: { faction, keepMain, keep: [slot names the faction swap leaves alone (a named
  * boss's gold trim or plate)], identity: { hair, skin, accent } (ramp names), grade }
  */

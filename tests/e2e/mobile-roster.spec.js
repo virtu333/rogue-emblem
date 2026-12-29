@@ -114,6 +114,35 @@ test('long roster and gear stay scrollable without covering Close', async ({ pag
   await close.tap();
   await expect(sheet).toHaveCount(0);
 });
+test('one tap opens every comparison and the tapped one stays under the finger', async ({
+  page,
+}) => {
+  const sheet = await roster(page);
+  await page.evaluate(() => {
+    const s = window.__emblemRogueGame.scene.getScene('NodeMap');
+    const unit = s.runManager.roster[0];
+    unit.proficiencies = [{ type: 'Sword', rank: 'Mast' }];
+    unit.inventory = ['Iron Sword', 'Steel Sword', 'Silver Sword', 'Twinsworn'].map((name) =>
+      structuredClone(s.gameData.weapons.find((w) => w.name === name)),
+    );
+    unit.weapon = unit.inventory[0];
+  });
+  await openRosterUnit(sheet, null, { tap: true });
+  await sheet.getByRole('button', { name: 'Equipment', exact: true }).tap();
+  const folds = sheet.locator('.mr-compare');
+  const open = () => folds.evaluateAll((all) => all.map((fold) => fold.open));
+  const line = folds.nth(2).locator('summary');
+  await line.scrollIntoViewIfNeeded();
+  expect(await open()).toEqual([false, false, false]);
+  const before = (await line.boundingBox()).y;
+  await line.tap();
+  await expect.poll(open).toEqual([true, true, true]);
+  // The two above it opened as well: without the scroll it would have moved down by both.
+  expect(Math.abs((await line.boundingBox()).y - before)).toBeLessThan(2);
+  await line.tap();
+  await expect.poll(open).toEqual([false, false, false]);
+});
+
 test('battle roster is read-only and releases focus when closed', async ({ page }) => {
   await page.goto('/?devScene=battle&preset=battle_smoke&seed=42');
   await waitForGame(page);
@@ -315,20 +344,15 @@ for (const viewport of phoneSizes([
     await expect(
       sheet.getByRole('heading', { name: 'Special · Set in His Ways', exact: true }),
     ).toHaveCount(1);
-    await expect(
-      sheet.getByRole('heading', { name: 'Temperament · Wry', exact: true }),
-    ).toHaveCount(1);
+    await expect(sheet.getByRole('heading', { name: /^Temperament · Wry/ })).toHaveCount(1);
     expect(await sheet.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
     await sheet.getByRole('button', { name: 'Skills', exact: true }).tap();
     await expect(sheet.getByText('Measured Step', { exact: true })).toHaveCount(1);
-    await expect(
-      sheet.getByText(
-        'Passive · Use remaining movement after a noncombat action. Not after fighting.',
-        {
-          exact: true,
-        },
-      ),
-    ).toHaveCount(1);
+    const step = sheet.locator('.mr-skill-card').filter({ hasText: 'Measured Step' });
+    await expect(step.locator('.mr-skill-kind')).toHaveText('Passive');
+    await expect(step.locator('.mr-does')).toHaveText(
+      'Use remaining movement after a noncombat action. Not after fighting.',
+    );
     await page.screenshot({ path: `/tmp/gaspar-roster-${viewport.width}.png` });
   });
 

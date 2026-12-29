@@ -6,7 +6,7 @@ they are lower on power but can reduce enemy movement by 1 or something".
 | Tome | Tier | Mt | Hit | Wt | Price | Found | The fire tome of its tier |
 |---|---|---|---|---|---|---|---|
 | Hoarfrost | Steel | 5 | 90 | 3 | 1,200 | Act I and II loot and shops | Wildfire 7 / 85 / 4 |
-| Deepwinter | Silver | 8 | 85 | 5 | 2,200 | Act III and IV loot and shops | Conflagration 10 / 80 / 6 |
+| Deepwinter | Silver | 8 | 85 | 5 | 2,200 | Act III and IV loot and shops | Conflagration 10 / 80 / 5 |
 
 ## The slow
 

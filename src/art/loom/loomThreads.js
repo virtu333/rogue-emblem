@@ -848,6 +848,27 @@ export function drawLoomFx(
     ctx.restore();
   }
 
+  // The roads on from the inspected stop: pale thread, still and thinner than the
+  // gold of the roads that can be walked now.
+  const onward = selectedId ? model.onwardEdges(selectedId) : [];
+  if (onward.length) {
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (const e of onward) {
+      const pts = paths.get(`${e.from}>${e.to}`);
+      if (!pts?.length) continue;
+      ctx.globalAlpha = 0.85;
+      ctx.strokeStyle = C.ink0;
+      ctx.lineWidth = 4;
+      strand(ctx, pts, () => 0);
+      ctx.globalAlpha = 0.75;
+      ctx.strokeStyle = C.gold6;
+      ctx.lineWidth = 1.6;
+      strand(ctx, pts, () => 0);
+    }
+    ctx.restore();
+  }
+
   // Glints travel from the party toward each reachable choice.
   const glints = model.edges
     .filter((e) => e.kind === 'live')

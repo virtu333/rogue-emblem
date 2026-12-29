@@ -396,7 +396,7 @@ describe('the held list, the card and the Compendium say Earned', () => {
           data.blessings.blessings.find((b) => b.id === 'ember_lantern'),
         )
         .map(String);
-      expect(texts).toContain('Earned');
+      expect(texts).toContain('Earned blessing');
       expect(texts.some((t) => /Tier/.test(t))).toBe(false);
       const entries = compendiumEntries(
         view(),

@@ -1,0 +1,43 @@
+/* Battle details (battleDetails.js): the item details' text levels, in the panel over the map. */
+.bd-panel {
+  color: var(--re-text);
+  font: 14px/1.45 var(--re-body);
+}
+.mb-battle-info[open] > .bd-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.bd-panel > .rd-fact + .rd-fact {
+  margin-top: -6px;
+}
+.bd-panel > * {
+  flex: none;
+}
+.bd-panel :is(p, dl, dd, h3, h4) {
+  margin: 0;
+}
+.bd-section {
+  display: grid;
+  gap: 8px;
+}
+.bd-title {
+  font: 700 16px/1.3 var(--re-body);
+  color: var(--re-accent-text);
+  overflow-wrap: anywhere;
+}
+.bd-panel .rd-tiles {
+  max-width: 420px;
+}
+.bd-panel .rd-fact {
+  grid-template-columns: 5em minmax(0, 1fr);
+}
+.bd-danger {
+  padding-top: 4px;
+  border-top: 1px solid var(--re-line-soft);
+}
+.bd-heading {
+  display: flex;
+  align-items: center;
+  font: 600 14px/1.3 var(--re-body);
+}

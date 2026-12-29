@@ -260,7 +260,7 @@ describe('every place that lists a foe’s gear names its staff', () => {
 
   // Playtest (2026-10-13): a Mage's Unit Details named its Hush Staff on the Stats tab,
   // but the Equipment tab listed only Wildfire, "Equipment · 1/5".
-  it('the phone Unit Details Equipment tab lists and counts it: uses and range, then "spent"', () => {
+  it('the phone Unit Details Equipment tab lists and counts it: its own uses and range, whatever the Magic', () => {
     installFakeDom(vi);
     _resetInputFocus();
     const gearTab = (unit) => {
@@ -283,6 +283,7 @@ describe('every place that lists a foe’s gear names its staff', () => {
         .map((h) => [
           h.textContent,
           h.parentNode?.parentNode?.querySelectorAll('p').map((p) => p.textContent),
+          h.parentNode?.parentNode?.querySelectorAll('dd').map((d) => d.textContent),
         ]);
       sheet.destroy();
       return { heading, cards };
@@ -294,15 +295,23 @@ describe('every place that lists a foe’s gear names its staff', () => {
       expect(tab.cards.map(([name]) => name)).toEqual(
         expect.arrayContaining([expect.stringContaining('Wildfire'), 'Hush Staff']),
       );
-      expect(tab.cards.find(([name]) => name === 'Hush Staff')[1]).toContain(
-        'Status staff · Range 3-7 · 2/2 uses',
-      );
-      spendStaffUse(mage.statusStaff);
-      spendStaffUse(mage.statusStaff);
-      tab = gearTab(mage);
-      expect(tab.cards.find(([name]) => name === 'Hush Staff')[1]).toContain(
-        'Status staff · Range 3-7 · spent',
-      );
+      // Player staves gain casts at 8, 14 and 20 Magic; a foe's status staff never does, and
+      // the AI stops at the staff's own count. The card says what it does, spent or not.
+      const cards = [
+        ['Hush Staff', 2, '3-7', /^Silences target/],
+        ['Lullaby Staff', 1, '3-5', /^Puts target to sleep/],
+      ];
+      for (const [name, casts, range, rule] of cards)
+        for (const magic of [4, 8, 14, 20]) {
+          const foe = armed(caster('Mage', 6, 4, name));
+          foe.stats.MAG = magic;
+          for (let left = casts; left >= 0; left--) {
+            const [, lines, tiles] = gearTab(foe).cards.find(([title]) => title === name);
+            expect(tiles, `${name}, ${magic} Magic`).toEqual([range, `${left}/${casts}`]);
+            expect(lines.filter((line) => rule.test(line))).toHaveLength(1);
+            spendStaffUse(foe.statusStaff);
+          }
+        }
       tab = gearTab(armed(caster('Plain', 1, 1, null)));
       expect(tab.heading).toBe('Equipment · 1/5');
       expect(tab.cards.some(([name]) => /Staff/.test(name))).toBe(false);

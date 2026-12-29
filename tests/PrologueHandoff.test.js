@@ -52,8 +52,8 @@ describe('the handoff copy', () => {
     expect(text).not.toMatch(/only when/);
     // A fallen ally: down until a Church revives them, for gold.
     expect(text).toMatch(/Fallen allies stay down until a Church revives them for gold\./);
-    // What starts over: the army, levels, items, gold.
-    expect(text).toMatch(/fresh army, with levels, items and gold reset/);
+    // What starts over: the army, levels, items, gold, blessings.
+    expect(text).toMatch(/fresh army, with levels, items, gold and blessings reset/);
     // What stays: Valor, Supply and the Home Base upgrades.
     expect(text).toMatch(/Stays Valor and Supply you earn, and the Home Base upgrades they buy\./);
     // Vision lasts the run.

@@ -67,8 +67,9 @@ for (const view of VIEWS) {
       await expect(sheet.locator('details.item-art-details[open] > summary')).toHaveText(
         'Weapon art: Starfall Volley',
       );
-      await expect(sheet).toContainText('Cost 7 HP');
-      await expect(sheet).toContainText('Special: Extended range');
+      await expect(sheet.locator('.wa-card')).toContainText('Costs 7 HP');
+      // The bow's own numbers read as boxes, its reach among them.
+      await expect(sheet.locator('.rd-tile').filter({ hasText: 'Range' })).toHaveText('Range2-3');
       await expect(sheet).toContainText('No one in your army can wield it yet.');
       await expect(sheet).toContainText('Strung the night the stars came down');
       // The sheet fits the screen: nothing spills sideways.

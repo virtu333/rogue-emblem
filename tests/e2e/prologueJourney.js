@@ -158,9 +158,9 @@ export async function playP2(d, { gasparKills = false } = {}) {
  * Tamsin joins on arrival; the roster lesson runs from the service's Roster button:
  * `lesson` 'core' (Withdraw, then Equip, then Done on the offer) or 'skip-withdraw'
  * (Skip lesson at Withdraw: Tamsin stays unarmed). Leaves the service on the route
- * map.
+ * map. `blessing`: the name of the chapel's blessing to take.
  */
-export async function forkStop(d, node, { lesson = 'core', healAll = true } = {}) {
+export async function forkStop(d, node, { lesson = 'core', healAll = true, blessing = null } = {}) {
   const { page } = d;
   const id = node === 'market' ? 'prologue_2a' : 'prologue_2b';
   const route = page.locator('.re-node-map');
@@ -173,6 +173,13 @@ export async function forkStop(d, node, { lesson = 'core', healAll = true } = {}
   expect(d.log.some((e) => e.name === 'Tamsin joins your army')).toBe(true);
   if (node === 'chapel' && healAll)
     await d.click(service.getByRole('button', { name: /^Heal all/ }));
+  if (blessing) {
+    await d.click(service.locator('.church-blessing', { hasText: new RegExp(blessing, 'i') }));
+    const confirm = await d.dialog(`Take ${blessing}?`);
+    await expect(confirm).toContainText('It lasts until the prologue ends.');
+    await d.click(confirm.getByRole('button', { name: 'Take the blessing', exact: true }));
+    await expect(service.locator('.church-blessing')).toHaveCount(0);
+  }
   await d.click(service.getByRole('button', { name: 'Roster', exact: true }));
   const roster = await d.dialog('Manage roster');
   const strip = roster.getByRole('region', { name: 'Roster lesson', exact: true });
@@ -266,9 +273,8 @@ export async function talkToSera(d, { side = [1, 0] } = {}) {
 }
 
 /**
- * P4 from the watchtower: Rest (or Scavenge), travel to the gate, the deploy screen
- * (`deploy`: names to pick beyond the commander, or null for the default lineup), the
- * formation (Start battle as suggested), up to the first player turn.
+ * P4 from the watchtower: Rest (or Scavenge), travel to the gate, the formation with the
+ * whole army (Start battle as suggested), up to the first player turn.
  */
 export async function watchtower(d, { choice = 'rest' } = {}) {
   const { page } = d;
@@ -300,21 +306,10 @@ export async function watchtower(d, { choice = 'rest' } = {}) {
   await toRoute(d);
 }
 
-export async function enterP4(d, { deploy = null } = {}) {
+export async function enterP4(d) {
   const { page } = d;
   await travel(d, 'prologue_5');
   await activeScene(page, 'Battle');
-  const screen = await d.dialog('Deploy units');
-  if (deploy) {
-    // Clear the optional picks, then choose exactly these.
-    await d.click(screen.getByRole('button', { name: 'Clear optional selections', exact: true }));
-    for (const name of deploy) {
-      const row = screen.locator('.re-party-row', { hasText: name });
-      await d.click(row);
-      await expect(row).toHaveAttribute('aria-pressed', 'true');
-    }
-  }
-  await d.click(screen.getByRole('button', { name: 'Deploy', exact: true }));
   await d.drain(
     () =>
       Boolean(document.querySelector('[aria-label="Formation"]')) &&

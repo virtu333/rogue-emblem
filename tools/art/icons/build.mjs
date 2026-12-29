@@ -5,6 +5,7 @@
 // packs each size into one palette PNG atlas (20 columns, catalog order) and writes the
 // runtime manifest src/ui/itemIconManifest.json (ids -> atlas cell, socket, rim; atlas
 // sizes and hashes; the approved painted heroes). Deterministic: same data, same bytes.
+// The church's service icons (lib/serviceIcons.mjs) go to src/ui/serviceIcons.json.
 //
 //   node tools/art/icons/build.mjs          write assets/ + public/assets/ + manifest
 //   node tools/art/icons/build.mjs --check  exit 1 if anything on disk is stale
@@ -15,6 +16,7 @@ import { renderIcon } from './lib/pixelIcon.mjs';
 import { MATERIALS } from './lib/palette.mjs';
 import { iconEntries, iconAliases, loadData, SOCKETS, RIMS } from './lib/catalog.mjs';
 import { encodeIndexed } from './lib/png.mjs';
+import { buildServiceIcons } from './lib/serviceIcons.mjs';
 import prettier from 'prettier';
 
 export const SIZES = [16, 32, 48];
@@ -22,6 +24,7 @@ export const SIZES = [16, 32, 48];
 export const COLUMNS = 20;
 export const ATLAS_DIRS = ['assets/ui/items', 'public/assets/ui/items'];
 export const MANIFEST = 'src/ui/itemIconManifest.json';
+export const SERVICE_ICONS = 'src/ui/serviceIcons.json';
 const HERO_SELECTIONS = 'tools/art/icons/hero/selections.json';
 
 const sha = (buf) => createHash('sha256').update(buf).digest('hex').slice(0, 16);
@@ -124,10 +127,12 @@ async function main() {
   }
   const manifest = buildManifest(built, pngs, readHeroes());
   // Written in the repo's prettier style so format:check stays green.
-  const json = await prettier.format(JSON.stringify(manifest), {
-    ...(await prettier.resolveConfig(MANIFEST)),
-    parser: 'json',
-  });
+  const pretty = async (value, file) =>
+    prettier.format(JSON.stringify(value), {
+      ...(await prettier.resolveConfig(file)),
+      parser: 'json',
+    });
+  const json = await pretty(manifest, MANIFEST);
   const stale = [];
   const write = (file, buf) => {
     const same = fs.existsSync(file) && fs.readFileSync(file).equals(Buffer.from(buf));
@@ -141,6 +146,7 @@ async function main() {
   for (const dir of ATLAS_DIRS)
     for (const size of SIZES) write(path.join(dir, `atlas-${size}.png`), pngs[size]);
   write(MANIFEST, json);
+  write(SERVICE_ICONS, await pretty(buildServiceIcons(), SERVICE_ICONS));
   if (check && stale.length) {
     console.error(
       `stale item icon outputs (run node tools/art/icons/build.mjs):\n  ${stale.join('\n  ')}`,

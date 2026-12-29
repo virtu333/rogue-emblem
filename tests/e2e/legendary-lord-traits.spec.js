@@ -39,11 +39,14 @@ test('legendary traits and recovered staves are readable in the mobile roster an
   await roster.getByText('Legendary · Overflowing Grace', { exact: true }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: '/tmp/legendary-trait-mobile.png' });
   await roster.getByRole('button', { name: 'Equipment', exact: true }).click();
-  await expect(roster).toContainText('Refills after battle');
-  const staffSummary = roster.getByText(/Staff · Range .*Refills after battle/);
-  await staffSummary.scrollIntoViewIfNeeded();
-  const summary = await staffSummary.innerText();
-  const [, remaining, maximum] = summary.match(/Uses (\d+)\/(\d+)/);
+  // Her staff's uses stand in a tile: spent before the battle, full after it.
+  const uses = roster
+    .locator('.mr-item-card', { hasText: 'Staff' })
+    .first()
+    .locator('.rd-tile', { hasText: 'Uses' })
+    .locator('dd');
+  await uses.scrollIntoViewIfNeeded();
+  const [, remaining, maximum] = (await uses.innerText()).match(/(\d+)\/(\d+)/);
   expect(remaining).toBe(maximum);
   expect(await roster.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
   await page.screenshot({ path: '/tmp/legendary-staff-mobile.png' });

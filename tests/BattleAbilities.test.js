@@ -90,6 +90,9 @@ function setupActionMenuHarness(scene) {
       setDepth() {
         return this;
       },
+      setVisible() {
+        return this;
+      },
       setStrokeStyle() {
         return this;
       },

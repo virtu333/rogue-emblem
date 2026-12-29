@@ -298,6 +298,15 @@ test('heal rows preview HP, Back cancels, and repeated taps spend only one staff
   });
   let row = hud.getByRole('group', { name: 'Heal targets' }).getByRole('button');
   await expect(row).toContainText('HP 12/20 → 18/20 (+6)');
+  // The bar under it: 12 of 20 HP, then the 6 the heal gives back, as drawn.
+  const drawn = await row.locator('.re-health').evaluate((bar) => {
+    const box = bar.getBoundingClientRect();
+    const gain = bar.querySelector('.re-health-gain').getBoundingClientRect();
+    return [gain.left - box.left, gain.width, gain.height].map((v, i) =>
+      i < 2 ? Math.round((v / box.width) * 20) : v > 3,
+    );
+  });
+  expect(drawn).toEqual([12, 6, true]);
   await expect(hud).not.toContainText('Cancel to go back');
   await hud.getByRole('button', { name: 'Back', exact: true }).click();
   expect(

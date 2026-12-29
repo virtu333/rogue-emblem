@@ -176,10 +176,10 @@ const STATIC_HELP_TABS = [
           columns('Name', 'Avo', 'Def', 'Notes'),
           row('Plain', '0', '0', 'Open ground'),
           row('Forest', '+20', '+1', 'Slows cavalry'),
-          row('Mountain', '+30', '+2', 'Infantry only'),
+          row('Mountain', '+30', '+2', 'Foot and fliers only'),
           row('Fort', '+20', '+2', 'Heals 10% HP/turn'),
           row('Throne', '+15', '+3', 'Heals 10% HP/turn'),
-          row('River', '+10', '0', 'Slows most units'),
+          row('Water', '+10', '0', 'Fliers only'),
           row('Wall', '--', '--', 'Impassable'),
           row('Village', '+10', '+1', 'Gold and supplies'),
           p('Healing shrinks each turn a unit rests.'),
@@ -256,7 +256,7 @@ const STATIC_HELP_TABS = [
           term('MAG 8+', '+1 use'),
           term('MAG 14+', '+2 uses'),
           term('MAG 20+', '+3 uses'),
-          term('Warp', 'MAG 16/22 instead, max 3'),
+          term('Fold Staff', 'MAG 16/22 instead, max 3'),
           p('Heal amount = MAG + staff heal base.'),
           p('When uses run out, unit auto-switches to a combat weapon.'),
         ],
@@ -294,8 +294,10 @@ const STATIC_HELP_TABS = [
           term('Thrown, Wind gust, Range', 'Its reach.'),
           term('Uses MAG', 'A magic sword (MAG vs RES).'),
           term('+5 DEF (etc.)', 'Bonus while equipped.'),
-          term('One per run', 'Once you hold it, no copy turns up again that run.'),
           p('The line above says what it is: Silver Lance, Legend Sword.'),
+          p(
+            'Legend and Epic weapons are one of a kind: once you hold one, no copy turns up again that run.',
+          ),
         ],
       },
       {
@@ -326,10 +328,6 @@ const STATIC_HELP_TABS = [
           term('Ruin', 'Axe, ignores triangle penalty'),
           term('Daybreak', 'Sword, x3 vs dragons, undead'),
           term('Breachbolt', 'Tome, range 3-10 (limited shots, refilled each battle)'),
-          head('Random Legendary'),
-          p(
-            'One unique weapon generated per run: random type, name, and bonus effect. Found in the Act 3 rare loot pool.',
-          ),
         ],
       },
     ],
@@ -340,7 +338,7 @@ const STATIC_HELP_TABS = [
       {
         title: 'Skill Types',
         lines: [
-          term('Passive', 'Always active (Crit+15, etc.)'),
+          term('Passive', 'Always active (Cold Eye, etc.)'),
           term('Aura', 'Buffs nearby allies (Charisma)'),
           head('On-Attack: proc on hit'),
           p('Reclaim, Umbra, Constellation, Flurry, Fell Stroke'),
@@ -453,7 +451,7 @@ const STATIC_HELP_TABS = [
           head('2. Scroll Items'),
           p('Use a Scroll to teach its skill. Found as rare loot drops.'),
           head('3. Class Innate'),
-          p('Promoted classes gain a free skill (e.g. Swordmaster gets Crit+15).'),
+          p('Promoted classes gain a free skill (e.g. Swordmaster gets Cold Eye).'),
         ],
       },
       {

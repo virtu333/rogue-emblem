@@ -17,16 +17,42 @@
 // Fan Shot it does not know, which leaves a bow with no innate art. Stats change by delta, so a forge (or
 // wear) step the copy carries is kept. A run's random legendary is its own weapon and is
 // never touched.
+//
+// The balance pass of December 2026 changed one number each on Twinsworn, Wakelight, Pilgrim's
+// Lamp, Conflagration and Crownlight, and nothing else on them: an old copy is one whose number,
+// before its own forge and wear steps, is still the old catalog's (`catalogStat`). A Weight forge
+// the lighter weapon has no weight left for comes off, its slot free (`dropSpentWeightForges`).
 
+import { FORGE_BONUSES } from '../utils/constants.js';
 import { stripItemNameSuffix } from '../utils/itemNames.js';
+import { dropForgeOf } from './ForgeSystem.js';
 import { getWeaponArtBindings } from './WeaponArtSystem.js';
+import { wearStatDelta } from './WeaponWear.js';
+
+const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /** A weapon's art slots (WeaponArtSystem's MAX_WEAPON_ART_SLOTS, RosterArtCommands' cap). */
 const MAX_ART_SLOTS = 3;
 
 /**
- * What the rework changed on each relic, frozen: a later catalog edit needs its own marker
- * and entry, never an edit here. `marker(item)` says the copy is from before the rework.
+ * The number the catalog gave this copy: what it has now, less its own forge and wear steps.
+ * Null for a forged copy that never recorded what its forges added.
+ */
+function catalogStat(item, stat) {
+  if ((Number(item._forgeLevel) || 0) > 0 && !isRecord(item._forgeBonuses)) return null;
+  return item[stat] - (Number(item._forgeBonuses?.[stat]) || 0) - wearStatDelta(item, stat);
+}
+
+/** A weapon on which only one stat changed, from `from` to `to`. */
+const statChange = (type, stat, from, to) => ({
+  type,
+  marker: (item) => catalogStat(item, stat) === from,
+  statDeltas: { [stat]: to - from },
+});
+
+/**
+ * What changed on each weapon, frozen: a later catalog edit needs its own marker and entry,
+ * never an edit here. `marker(item)` says the copy is from before the change.
  */
 const RELIC_CHANGES = Object.freeze({
   Oathblade: {
@@ -49,9 +75,12 @@ const RELIC_CHANGES = Object.freeze({
     },
     innateArt: { from: 'legend_starfall_volley', to: 'legend_hermit_fan' },
   },
+  Twinsworn: statChange('Sword', 'might', 11, 8),
+  Wakelight: statChange('Light', 'might', 5, 7),
+  "Pilgrim's Lamp": statChange('Light', 'might', 5, 7),
+  Conflagration: statChange('Tome', 'weight', 6, 5),
+  Crownlight: statChange('Light', 'weight', 5, 4),
 });
-
-const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /** The relic a saved item is a copy of: forge suffix and imbue word removed. */
 function relicFor(node) {
@@ -64,9 +93,27 @@ function relicFor(node) {
   return null;
 }
 
+/**
+ * A weapon made lighter has room for fewer Weight forges: a Crownlight forged to nothing at 5
+ * carries five, and at 4 a forge refuses the fifth ("Already at minimum weight."). One with no
+ * weight left to take comes off, so the copy is one the new catalog can be forged into. Left on
+ * and floored at 0, it came back as weight whenever a kept weapon's forges went to sleep
+ * (KeptForges.lullForges), and the copy read as an old one again at the next load.
+ */
+function dropSpentWeightForges(node) {
+  const asleep = () =>
+    (Array.isArray(node._dormantForges) ? node._dormantForges : []).filter(
+      (step) => step?.stat === 'weight',
+    ).length;
+  while (node.weight + asleep() * FORGE_BONUSES.weight < 0 && dropForgeOf(node, 'weight'));
+  node.weight = Math.max(0, node.weight);
+}
+
 function applyRelicChange(node, change) {
   for (const [stat, delta] of Object.entries(change.statDeltas || {})) {
-    if (Number.isFinite(node[stat])) node[stat] += delta;
+    if (!Number.isFinite(node[stat])) continue;
+    node[stat] += delta;
+    if (stat === 'weight') dropSpentWeightForges(node);
   }
   if (change.special && node.special === change.special.from) node.special = change.special.to;
   if (change.innateArt) {
@@ -89,7 +136,7 @@ function applyRelicChange(node, change) {
 }
 
 /**
- * Bring every saved copy of a reworked relic up to the rework, in place, once. Returns the
+ * Bring every saved copy of a changed weapon up to the change, in place, once. Returns the
  * number of items changed.
  */
 export function migrateSavedLegendaryRelics(saved) {

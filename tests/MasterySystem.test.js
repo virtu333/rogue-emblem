@@ -125,7 +125,7 @@ describe('MasterySystem — threshold & trait deltas', () => {
 describe('MasterySystem — perk lookup & trait amplification', () => {
   it('returns the class-family perk', () => {
     const perk = getMasteryPerk({ className: 'Knight' }, classes, traits);
-    expect(perk.name).toBe('Bulwark');
+    expect(perk.name).toBe('Rampart');
     expect(perk.mods).toEqual({ defBonus: 2 });
     expect(perk.classMods).toEqual({ defBonus: 2 });
     expect(perk.multiplier).toBe(1);
@@ -138,7 +138,7 @@ describe('MasterySystem — perk lookup & trait amplification', () => {
 
   it('Reckless no longer touches the class perk', () => {
     const perk = getMasteryPerk({ className: 'Knight', traits: ['reckless'] }, classes, traits);
-    expect(perk.name).toBe('Bulwark');
+    expect(perk.name).toBe('Rampart');
     expect(perk.mods).toEqual({ defBonus: 2 });
   });
 
@@ -169,7 +169,7 @@ describe('MasterySystem — combat mods', () => {
     const u = { className: 'Archer', classBattles: { Archer: 8 } };
     const { mods, activated } = getMasteryCombatMods(u, classes, traits);
     expect(mods).toEqual({ hitBonus: 10, critBonus: 5 });
-    expect(activated).toEqual({ id: 'mastery', name: 'Deadeye' });
+    expect(activated).toEqual({ id: 'mastery', name: 'Marksmanship' });
   });
 
   it('un-mastered unit contributes nothing', () => {

@@ -241,15 +241,6 @@ describe('validatePrologueConfig', () => {
       expect(errorsAfter((p) => (beatOf(p3(p), 'p3_range').distance = 2))).toEqual([
         `${P3}.${at(shipped('p3_seer_on_the_road'), 'p3_range')}: trigger "afterMove" takes no condition "distance"`,
       ]);
-      // A deployed beat needs a deploy screen to confirm: P4 has one, P1 has none.
-      const p4 = (p) => p.chapters.find((c) => c.id === 'p4_quarry_gate');
-      expect(beatOf(shipped('p4_quarry_gate'), 'p4_deployed')).toMatchObject({ on: 'deployed' });
-      expect(errorsAfter((p) => delete p4(p).deploy)).toContain(
-        `chapters[3] (p4_quarry_gate).${at(shipped('p4_quarry_gate'), 'p4_deployed')}: "deployed" needs this chapter's deploy rule (nothing to confirm)`,
-      );
-      expect(errorsAfter((p) => (p1(p).beats[0].on = 'deployed'))).toContain(
-        `${P1}.beats[0]: "deployed" needs this chapter's deploy rule (nothing to confirm)`,
-      );
     });
 
     it('basicForecast is a flag', () => {
@@ -483,25 +474,10 @@ describe('validatePrologueConfig', () => {
     const p4 = (p) => p.chapters.find((c) => c.id === 'p4_quarry_gate');
     const node = (p, id) => p.route.nodes.find((n) => n.id === id);
 
-    it('a deploy rule needs more units than spawns, a min within the spawns, a note id', () => {
-      // Without the rule the roster has nowhere to choose from, and the beat its
-      // confirmation raises (p4_deployed) has nothing to confirm.
-      expect(errorsAfter((p) => delete p4(p).deploy)).toEqual([
-        `${P4}.roster has more units than playerSpawns (and no deploy rule)`,
-        `${P4}.beats[1]: "deployed" needs this chapter's deploy rule (nothing to confirm)`,
+    it('every unit of the roster has a start tile', () => {
+      expect(errorsAfter((p) => p4(p).playerSpawns.pop())).toEqual([
+        `${P4}.roster has more units than playerSpawns`,
       ]);
-      expect(errorsAfter((p) => (p4(p).deploy.min = 4))).toEqual([
-        `${P4}.deploy.min must be an integer from 1 to the spawn count (3)`,
-      ]);
-      expect(errorsAfter((p) => (p4(p).deploy.note = 'Read me'))).toEqual([
-        `${P4}.deploy.note must be a note id`,
-      ]);
-      expect(errorsAfter((p) => (p4(p).deploy.max = 3))).toEqual([
-        `${P4}.deploy has unknown field "max"`,
-      ]);
-      expect(errorsAfter((p) => (p4(p).roster = p4(p).roster.slice(0, 3)))).toContain(
-        `${P4}.deploy: the roster fits its spawns (nothing to choose)`,
-      );
     });
 
     it('formation tiles are free, passable, on the map and never the throne', () => {
@@ -556,6 +532,20 @@ describe('validatePrologueConfig', () => {
         `${at}.stats.HP must be an integer >= 1`,
         `${at}.stats.MOV must be an integer >= 1`,
         `${at}.stats.DEF must be an integer >= 0`,
+      ]);
+    });
+
+    it("a church's blessings are 1-3 distinct tier 1 ids, on a church only", () => {
+      const at = 'route.nodes[3] (prologue_2b)';
+      const set = (id, blessings) => errorsAfter((p) => (node(p, id).blessings = blessings));
+      expect(set('prologue_2b', ['arsenal_pact'])).toEqual([
+        `${at}.blessings: "arsenal_pact" is not a tier 1 blessing`,
+      ]);
+      expect(set('prologue_2b', ['field_medic', 'field_medic'])).toEqual([
+        `${at}.blessings must be an array of 1 to 3 distinct blessing ids`,
+      ]);
+      expect(set('prologue_2a', ['field_medic'])).toEqual([
+        'route.nodes[2] (prologue_2a): only a church node has blessings',
       ]);
     });
 

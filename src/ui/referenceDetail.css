@@ -1,0 +1,116 @@
+/* A Compendium entry in parts (referenceDetail.js). Four looks, one per kind of text: numbers
+   in tiles, what it does in full ink, labels and requirements dim, the story in italics. */
+.re-reference-detail.has-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  white-space: normal;
+}
+.re-reference-detail.has-parts > * {
+  flex: none;
+}
+.re-reference-detail.has-parts :is(p, dl, dd, h3, h4) {
+  margin: 0;
+}
+.rd-head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.rd-head .re-reference-art {
+  float: none;
+  margin: 0;
+}
+.rd-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.rd-title > h3 {
+  font-size: 20px;
+  line-height: 1.2;
+}
+.rd-title > .re-item-keys {
+  margin: 0;
+}
+/* What it is: the same words and weight as an item's base line (itemKeywords.css). */
+.rd-title p.rd-kicker,
+.rd-title .re-item-base {
+  flex: 1 0 100%;
+  font: 600 13px/1.3 var(--re-body);
+  letter-spacing: 0.02em;
+  color: var(--re-parchment-dim);
+}
+.rd-title p.rd-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px 12px;
+  font: 13px/1.35 var(--re-body);
+  color: var(--re-muted);
+}
+.has-parts .rd-label {
+  font: 600 13px/1.4 var(--re-body);
+  color: var(--re-muted);
+}
+.rd-titled {
+  display: grid;
+  gap: 5px;
+}
+/* The roster's combat tiles (rosterHero.css): a small label over each number. */
+.rd-tiles {
+  display: grid;
+  grid-template-columns: repeat(var(--rd-columns, 6), minmax(0, 1fr));
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.rd-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 7px 1px 6px;
+  background: linear-gradient(180deg, var(--re-raised), var(--re-sunken));
+  box-shadow: inset 0 0 0 1px var(--re-line-soft);
+}
+.rd-tile > dt {
+  font: 600 11px/1 var(--re-body);
+  color: var(--re-muted);
+}
+.rd-tile > dd {
+  font: 700 17px/1 var(--re-body);
+  color: var(--re-text);
+  white-space: nowrap;
+}
+.rd-tile.is-long > dd {
+  font-size: 14px;
+  line-height: 17px;
+}
+@media (max-width: 360px) {
+  .rd-tile.is-long > dd {
+    font-size: 12px;
+  }
+}
+.rd-text {
+  line-height: 1.45;
+}
+.rd-fact {
+  display: grid;
+  grid-template-columns: 7.2em minmax(0, 1fr);
+  gap: 8px;
+  line-height: 1.4;
+}
+.rd-fact.is-wide {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+/* The story, in the shop's voice for it: italics behind an ember rule. */
+.has-parts p.rd-lore {
+  padding-left: 10px;
+  border-left: 2px solid var(--re-ember-deep);
+  font-style: italic;
+  line-height: 1.45;
+  color: var(--re-parchment-dim);
+}

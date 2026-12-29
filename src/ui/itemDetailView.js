@@ -7,15 +7,19 @@ import { shopRequirementLabel } from './itemDecisionText.js';
 import { comparisonFragment, equipmentComparisonSegments } from './equipmentComparison.js';
 import { appendItemArtDetails } from './ItemArtDetails.js';
 import { itemKeywordRow } from './itemKeywordChips.js';
+import { foldCard } from './foldCard.js';
+import { forgeCard } from './forgeCard.js';
 import { itemHero } from './itemIcons.js';
 import { element as el } from './MenuSurface.js';
-import { skillScrollText, weaponArtScrollText } from './weaponArtDisplay.js';
-import { getWeaponArtTooltipLines } from './WeaponArtVisibility.js';
-import { itemBaseLine } from '../engine/ItemKeywords.js';
+import { weaponRuleText, weaponStatRows } from './referenceDetailModel.js';
+import { namedRule, statTiles } from './referenceDetail.js';
+import { weaponArtCard } from './weaponArtCard.js';
+import { skillScrollText, weaponArtScrollIntro } from './weaponArtDisplay.js';
+import { isCombatWeapon, itemBaseLine } from '../engine/ItemKeywords.js';
+import { playerBattleUses } from '../engine/WeaponUses.js';
 import { canEquip } from '../engine/UnitManager.js';
 import { classChangeItemTag } from '../engine/TwistedBoons.js';
 import { whetstoneTag } from '../engine/SmithsExile.js';
-import { forgeStatusLine, getForgeDisplayInfo } from '../engine/ForgeSystem.js';
 import { isWorn, wearDisplay } from '../engine/WeaponWear.js';
 import {
   getImbueDisplayInfo,
@@ -35,10 +39,11 @@ export function wearDisplayText(weapon) {
 
 /**
  * What an item does, as plain lines: an accessory's effect, a consumable's use and
- * uses, a scroll's lesson, a stone's forge, or a weapon's numbers, special and arts.
- * `entry` is a shop entry or `{ item }`; `arts` is the weapon-art catalog.
+ * uses, a scroll's lesson, a stone's forge, a staff's rule and reach, or a weapon's rule
+ * ('' where its numbers and tags say it all; appendItemDetail draws those and its arts).
+ * `entry` is a shop entry or `{ item }`.
  */
-export function itemDetailText(entry, gameData = {}, arts = gameData?.weaponArts?.arts || []) {
+export function itemDetailText(entry, gameData = {}) {
   const item = entry?.item || {};
   const entryType = entry?.type || item.type;
 
@@ -58,7 +63,7 @@ export function itemDetailText(entry, gameData = {}, arts = gameData?.weaponArts
     return item.special || 'Consumable';
   }
 
-  if (item.teachesWeaponArtId) return weaponArtScrollText(item, gameData?.weaponArts?.arts || []);
+  if (item.teachesWeaponArtId) return weaponArtScrollIntro(item, gameData?.weaponArts?.arts || []);
 
   if (entryType === 'scroll' || item.type === 'Scroll')
     return skillScrollText(item, gameData?.skills || []);
@@ -75,19 +80,10 @@ export function itemDetailText(entry, gameData = {}, arts = gameData?.weaponArts
     return 'Forge item';
   }
 
-  const mt = Number.isFinite(Number(item.might)) ? Number(item.might) : 0;
-  const hit = Number.isFinite(Number(item.hit)) ? Number(item.hit) : 0;
-  const crt = Number.isFinite(Number(item.crit)) ? Number(item.crit) : 0;
-  const wt = Number.isFinite(Number(item.weight)) ? Number(item.weight) : 0;
-  const rng = item.range ?? '1';
-
-  const lines = [];
-  if (item.type) lines.push(item.type);
-  lines.push(`Mt: ${mt}   Hit: ${hit}   Crt: ${crt}`);
-  lines.push(`Wt: ${wt}   Rng: ${rng}`);
-  if (item.special) lines.push(`Special: ${item.special}`);
-  lines.push(...getWeaponArtTooltipLines(item, arts));
-  return lines.join('\n');
+  // A staff strikes nothing: its reach is the only number that matters.
+  if (item.type === 'Staff')
+    return [item.special, `Range ${item.range ?? 1}`].filter(Boolean).join('\n');
+  return weaponRuleText(item);
 }
 
 /**
@@ -98,7 +94,6 @@ export function itemDetailText(entry, gameData = {}, arts = gameData?.weaponArts
  * @param {object} options.gameData
  * @param {object[]} [options.roster]  units to compare it with (who can equip it)
  * @param {object} [options.run]  the run (a staff's uses count its blessings)
- * @param {object} [options.compareOptions]  equipmentComparison options
  * @param {string} [options.detailText]  what it does; defaults to itemDetailText
  * @param {string} [options.name]  the heading; defaults to the item's display name
  * @param {boolean} [options.showName]  false when the container's own title names it
@@ -114,7 +109,6 @@ export function appendItemDetail(
     gameData = {},
     roster = [],
     run = null,
-    compareOptions = {},
     detailText,
     name,
     showName = true,
@@ -143,28 +137,27 @@ export function appendItemDetail(
   if (exiled) title.append(el('p', exiled, 'shop-meta'));
   head.append(itemHero(item, { size: 96 }), title);
   copy.append(head);
-  const text = detailText ?? itemDetailText({ item }, gameData);
   // What it does reads beside the picture, so a phone shows it without scrolling.
-  title.append(
-    el(
-      'p',
-      // The kicker already names the type; drop it from the numbers' first line.
-      text
-        .replace(new RegExp(`^${item.type}\\n`), '')
-        .replace(/\bMt:/g, 'Might:')
-        .replace(/\bCrt:/g, 'Crit:')
-        .replace(/\bWt:/g, 'Weight:')
-        .replace(/\bRng:/g, 'Range:'),
-      'shop-mechanics',
-    ),
-  );
+  const does = el('div', null, 'shop-mechanics');
+  if (isCombatWeapon(item))
+    does.append(statTiles(weaponStatRows(item, { uses: playerBattleUses(item) }), { columns: 3 }));
+  const text = detailText ?? itemDetailText({ item }, gameData);
+  if (text) does.append(el('p', text));
+  title.append(does);
   if (usage) title.append(el('p', usage, 'shop-usage'));
+  // A scroll is about the art it teaches; a weapon's own arts fold away below its story.
+  const taught = (gameData?.weaponArts?.arts || []).find((a) => a.id === item.teachesWeaponArtId);
+  if (taught) copy.append(weaponArtCard(taught));
   if (item.lore) copy.append(el('p', item.lore, 'shop-lore'));
   appendItemArtDetails(copy, item, gameData?.weaponArts?.arts || [], { openHelp });
   if (expanded) for (const art of copy.querySelectorAll('.item-art-details')) art.open = true;
+  const forges = forgeCard(item);
+  if (forges) {
+    forges.open = expanded;
+    copy.append(forges);
+  }
   if (item.might != null || item.type === 'Staff') {
-    const comparisons = el('details');
-    comparisons.append(el('summary', 'Compare with your roster'));
+    const comparisons = foldCard('Compare with your roster', []);
     const able = roster.filter((u) => canEquip(u, item));
     for (const unit of able)
       comparisons.append(
@@ -172,7 +165,7 @@ export function appendItemDetail(
           'p',
           comparisonFragment([
             { text: `${unit.name}: `, better: null },
-            ...equipmentComparisonSegments(unit, item, unit.weapon, { ...compareOptions, run }),
+            ...equipmentComparisonSegments(unit, item, unit.weapon, { run }),
           ]),
         ),
       );
@@ -181,21 +174,7 @@ export function appendItemDetail(
     comparisons.open = expanded;
     copy.append(comparisons);
   }
-  const forge = getForgeDisplayInfo(item);
-  if (forge.level)
-    copy.append(
-      el(
-        'p',
-        `Forge ${forge.level} · ${Object.entries(forge.bonuses)
-          .filter(([, v]) => v)
-          .map(([k, v]) => `${v > 0 ? '+' : ''}${v} ${k}`)
-          .join(' · ')}`,
-      ),
-    );
-  // How many forge slots are spent, an NG+ weapon's sleeping forges included (they take a slot).
-  const forgeStatus = forgeStatusLine(item);
-  if (forgeStatus) copy.append(el('p', forgeStatus));
   if (isWorn(item)) copy.append(el('p', wearDisplayText(item), 'shop-wear'));
   const imbue = getImbueDisplayInfo(item, gameData?.imbues);
-  if (imbue) copy.append(el('p', `${imbue.name}: ${imbue.description}`));
+  if (imbue) copy.append(namedRule(imbue.name, imbue.description));
 }
