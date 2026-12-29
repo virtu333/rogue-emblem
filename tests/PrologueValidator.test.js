@@ -83,6 +83,15 @@ describe('validatePrologueConfig', () => {
   });
 
   describe('authored kits', () => {
+    it("a unit's face is a person drawn in its class, never a lord's", () => {
+      expect(errorsAfter((p) => (p.units.Tamsin.portrait = 'fighter_a'))).toEqual([
+        'units.Tamsin.portrait "fighter_a" has no drawing as Archer',
+      ]);
+      expect(errorsAfter((p) => (p.units.Edric.portrait = 'archer_c'))).toEqual([
+        'units.Edric.portrait: a lord has a portrait of their own',
+      ]);
+    });
+
     it("an enemy's weapon exists", () => {
       expect(errorsAfter((p) => (p1(p).enemies[0].weapon = 'Iron Axxe'))).toEqual([
         `${P1}.enemies[0] (a).weapon "Iron Axxe" is not in weapons.json`,

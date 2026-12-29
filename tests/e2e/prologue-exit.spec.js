@@ -404,6 +404,8 @@ test('desktop: the Quarry Gate replays from the chapter select: its formation, t
       chapter: s.battleParams.prologueChapter,
       units: s.playerUnits.length,
       gaspar: s.playerUnits.find((u) => u.name === 'Gaspar')?.weapon?.name ?? null,
+      // One face here too, though a replay has no run to pick it.
+      tamsin: s._getPortraitKey(s.playerUnits.find((u) => u.name === 'Tamsin')),
       varro: s.enemyUnits.find((u) => u.isBoss)?.name ?? null,
       par: s.turnPar,
       activeSlot: s.registry.get('activeSlot') ?? null,
@@ -414,6 +416,7 @@ test('desktop: the Quarry Gate replays from the chapter select: its formation, t
     chapter: 'p4_quarry_gate',
     units: 4,
     gaspar: 'Iron Sword',
+    tamsin: expect.stringContaining('generic_archer__archer_c'),
     varro: 'Captain Varro',
     par: 10,
     activeSlot: null,

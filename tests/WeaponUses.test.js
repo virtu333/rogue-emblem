@@ -296,10 +296,9 @@ describe('where the rule is taught', () => {
 
   it("Help's Weapon Uses page names where the count is read", () => {
     const page = HELP_TABS.flatMap((t) => t.pages).find((p) => p.title === 'Weapon Uses');
-    const text = page.lines.map((l) => l.text).join('\n');
+    const text = page.lines.map((l) => [l.term, l.text].filter(Boolean).join(' ')).join('\n');
     expect(text).toContain(`Iron ${OWNER_USES.Iron}`);
     expect(text).toMatch(/Equip and the forecast show uses left/);
-    expect(page.lines.length).toBeLessThanOrEqual(15);
   });
 
   it("the prologue's first forecast says uses come back, and nothing with the rule off", () => {

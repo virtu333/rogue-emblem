@@ -231,16 +231,16 @@ describe('VillageController', () => {
 
     it('the Terrain help lists the village with its data numbers and the visit rule', () => {
       const page = HELP_TABS.find((t) => t.label === 'Terrain').pages[0];
-      const texts = page.lines.map((l) => l.text);
-      const row = texts.find((t) => t.startsWith('Village'));
-      const [, avo, def] = row.match(/^Village\s+\+(\d+)\s+\+(\d+)/);
+      const at = page.lines.findIndex((l) => l.cells?.[0] === 'Village');
+      const [, avo, def] = page.lines[at].cells;
       expect(Number(avo)).toBe(Number(village.avoidBonus));
       expect(Number(def)).toBe(Number(village.defBonus));
-      const note = texts.slice(texts.indexOf(row) + 1).join(' ');
+      const note = page.lines
+        .slice(at + 1)
+        .map((l) => l.text)
+        .join(' ');
       expect(note).toContain("end any unit's action on it");
       expect(note).toContain('Wait works');
-      // The help overlay's page budget (see HelpContentInput.test.js).
-      for (const text of texts) expect(text.length).toBeLessThanOrEqual(42);
     });
   });
 
