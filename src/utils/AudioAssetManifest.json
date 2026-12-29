@@ -1,5 +1,5 @@
 {
-  "revision": "b327b60acabc68645826d7bea42cdf3f82449c2817b36ab7ee2d58f66eeb015b",
+  "revision": "91c633de79c1b813f1a52ae34b7b03d9509f82000e849808336e292d6b54b085",
   "entries": {
     "music_battle_act1": {
       "url": "assets/audio/versioned/music/music_battle_act1-f9f91e86d64fdbc100e9534bc029ada011b5fbe657ff231c7bc44e6211724493.mp3",
@@ -749,6 +749,10 @@
     "sfx_sword": {
       "url": "assets/audio/versioned/sfx/sfx_sword-de2b5a9700b576a2f24c9a27c0f29fa7a201fc8d2d9966d47dcc8758d48ddc85.mp3",
       "sha256": "de2b5a9700b576a2f24c9a27c0f29fa7a201fc8d2d9966d47dcc8758d48ddc85"
+    },
+    "sfx_sword_sinks": {
+      "url": "assets/audio/versioned/sfx/sfx_sword_sinks-e327ea2c60413ce54f25073995c30699e231cc1e720802be36f0cbd188c04e5b.mp3",
+      "sha256": "e327ea2c60413ce54f25073995c30699e231cc1e720802be36f0cbd188c04e5b"
     },
     "sfx_thunder": {
       "url": "assets/audio/versioned/sfx/sfx_thunder-cc4b5c6e7adde746965bf69c0152bea7973b4e8504e171fa8179511672a0c605.mp3",

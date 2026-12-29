@@ -2,6 +2,8 @@
 // before his battle and after his fall (hallOfMirrors.js paints them, ui/BossPictures.js shows
 // them). How beats work: pictureBeats.js.
 
+import { SINK_MS, STRIKES } from './fallingSword.js';
+
 /** How long one mirror takes to crack and fall; `break*` runs 0 to 1 over it. */
 export const BREAK_MS = 1700;
 /** The part of that in which it only cracks. */
@@ -26,6 +28,8 @@ export const MIRROR_REST = Object.freeze({
   break7: 0, // the great one
   stark: 0, // the blow: two tones only
   gone: 0, // he is not there anymore
+  fall: 0, // his sword, left standing: 1 lies in the water
+  sunk: 0, // and from its splash (0) until the water is still again (1)
   beyond: 0, // the light of what is behind the last mirror, over the hall
   quake: 0,
 });
@@ -123,12 +127,17 @@ const TOLD = {
 };
 
 // His last words are said. The last mirror goes, and he with it; behind it is what he hid.
+// His sword is left standing on its point, and does not stand long.
+const LEANS = FALLS + 1150;
+const TOPPLES = 1300;
+const LANDS = Math.round(LEANS + TOPPLES * STRIKES);
 const LAST = {
   hold: 7600,
   still: 2600,
   buzz: [
     ['heavy', FALLS],
     ['medium', FALLS + 260],
+    ['light', LANDS],
   ],
   moves: [
     breaks(7, 0),
@@ -137,6 +146,8 @@ const LAST = {
     ['gone', 1, FALLS + 420, 10, 'linear'],
     ['quake', 1, FALLS, 30, 'linear'],
     ['quake', 0, FALLS + 60, 700, 'both'],
+    ['fall', 1, LEANS, TOPPLES, 'linear'],
+    ['sunk', 1, LANDS, SINK_MS, 'linear'],
     ['beyond', 0.56, FALLS + 400, 10, 'linear'],
     ['beyond', 1, FALLS + 480, 2400, 'both'],
   ],
@@ -147,6 +158,7 @@ const opensOn = (sfx) => ({
   sfx: [
     ['sfx_mirror_break_last', FALLS],
     [sfx, FALLS + 420],
+    ['sfx_sword_sinks', LANDS],
   ],
 });
 

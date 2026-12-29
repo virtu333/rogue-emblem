@@ -12,7 +12,8 @@
 //   5. on some screen he, his reflection or the eye is off it, or under the dialogue;
 //   6. his fall shows a mirror still whole, or the same light on every road;
 //   7. a Rite that was broken wakes as much as one that was answered;
-//   8. a plate was rebuilt but not synced, or its size, colors or cache key no longer match.
+//   8. his sword is left standing in the last picture, jumps there, or leaves a mark behind;
+//   9. a plate was rebuilt but not synced, or its size, colors or cache key no longer match.
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -144,7 +145,7 @@ describe('the beats', () => {
 const MIRROR_NAMES = MIRROR_PLATES.names;
 const EYE_NAMES = ['shut', 'open', 'iris', 'stair'];
 const PLATES = {
-  mirrors: { info: MIRROR_PLATES, names: MIRROR_NAMES, budget: 620, size: (set) => ({ w: MIRROR_PLATES.sizes[set], h: MIRROR_PLATES.sizes[set] }) }, // prettier-ignore
+  mirrors: { info: MIRROR_PLATES, names: MIRROR_NAMES, budget: 620, size: (set, name) => MIRROR_PLATES[name]?.[set] ?? { w: MIRROR_PLATES.sizes[set], h: MIRROR_PLATES.sizes[set] } }, // prettier-ignore
   eye: { info: EYE_PLATES, names: EYE_NAMES, budget: 320, size: (set, name) => EYE_PLATES[set][name] }, // prettier-ignore
 };
 const decoded = new Map();
@@ -304,6 +305,7 @@ const MOMENTS = [
   ['mirrors', stateAt(FALLEN, ['shatter'], 2600), {}],
   ['mirrors', stateAt(FALLEN, ['shatter', 'lastDay'], 500), { beyond: 'day' }],
   ['mirrors', stateAt(FALLEN, ['shatter', 'lastDoor'], 1400), { beyond: 'door' }],
+  ['mirrors', stateAt(FALLEN, ['shatter', 'lastDay'], 3000), { beyond: 'day' }], // the splash
   ['eye', EYE_REST, {}],
   ['eye', stateAt(EYE, ['wake'], 4000), {}],
   ['eye', stateAt(EYE, ['wake'], 7000), { band: 'answered' }],
@@ -319,7 +321,7 @@ describe('the painters', () => {
 
   it('leave no pixel empty on any screen', () => {
     for (const box of SCREENS)
-      for (const [kind, state, o] of [MOMENTS[2], MOMENTS[4], MOMENTS[7]]) {
+      for (const [kind, state, o] of [MOMENTS[2], MOMENTS[4], MOMENTS[5], MOMENTS[8]]) {
         const { at } = paint(kind, state, { box, ...o });
         let empty = 0;
         for (let y = 0; y < box.h; y++) for (let x = 0; x < box.w; x++) if (at(x, y)[3] !== 255) empty++; // prettier-ignore
@@ -332,7 +334,7 @@ describe('the painters', () => {
       const a = paint(kind, state, { ...o, still: true, ms: 1000 });
       expect(same(a, paint(kind, state, { ...o, still: true, ms: 9000 })), kind).toBe(true);
     }
-    for (const [kind, state] of [MOMENTS[0], MOMENTS[6]])
+    for (const [kind, state] of [MOMENTS[0], MOMENTS[7]])
       expect(same(paint(kind, state, { ms: 1000 }), paint(kind, state, { ms: 9000 }))).toBe(false);
   });
 });
@@ -411,6 +413,90 @@ describe('the hall of mirrors', () => {
       expect(over(day, water, luma), box.name).toBeGreaterThan(over(standing, water, luma) + 15);
       const warm = ([r, , b]) => r - b;
       expect(over(door, glass, warm), box.name).toBeGreaterThan(over(standing, glass, warm) + 10);
+    }
+  });
+});
+
+describe('his sword, when he is gone', () => {
+  const ROADS = { day: 'lastDay', door: 'lastDoor' };
+  const at = (road, ms) => stateAt(SCENES[road], ['shatter', ROADS[road]], ms);
+  /** Where the sword is at a moment: what differs from the same hall with no sword in it. */
+  const swordOn = (box, road) => {
+    const { set } = hallLayout(box.w, box.h, MIRROR_PLATES.sizes);
+    const plates = platesFor('mirrors', set);
+    const none = { ...plates, [set]: { ...plates[set], sword: null } };
+    let state = null;
+    const film = (o) => filmOf('mirrors', null, { box, still: true, beyond: road, state: () => state, ...o }); // prettier-ignore
+    const [withIt, without] = [film({}), film({ plates: none })];
+    return (ms) => {
+      state = at(road, ms);
+      const a = new Uint32Array(withIt(0).data.buffer);
+      const b = new Uint32Array(without(0).data.buffer);
+      const spot = { n: 0, x0: Infinity, x1: -1, y0: Infinity, y1: -1 };
+      for (let i = 0; i < a.length; i++) {
+        if (a[i] === b[i]) continue;
+        const x = i % box.w;
+        const y = (i - x) / box.w;
+        spot.n++;
+        spot.x0 = Math.min(spot.x0, x);
+        spot.x1 = Math.max(spot.x1, x);
+        spot.y0 = Math.min(spot.y0, y);
+        spot.y1 = Math.max(spot.y1, y);
+      }
+      return spot;
+    };
+  };
+
+  it('stands a moment, falls to one side, and nothing of it is left at the end', () => {
+    for (const road of Object.keys(ROADS))
+      for (const box of [PHONE, SIDEWAYS]) {
+        const name = `${road} on ${box.name}`;
+        const swordAt = swordOn(box, road);
+        const alone = swordAt(1000);
+        expect(alone.y1 - alone.y0, name).toBeGreaterThan((alone.x1 - alone.x0) * 4);
+        const over = swordAt(2700);
+        expect(over.x1, name).toBeGreaterThan(alone.x1 + (alone.y1 - alone.y0) * 0.2);
+        expect(over.y0, name).toBeGreaterThan(alone.y0 + (alone.y1 - alone.y0) * 0.2);
+        expect(swordAt(30_000).n, name).toBe(0);
+      }
+  });
+
+  it('is on every screen from where it stands to where it falls', () => {
+    for (const box of SCREENS) {
+      const swordAt = swordOn(box, 'day');
+      for (const ms of [1000, 2300, 2650]) {
+        const { n, x0, x1, y0 } = swordAt(ms);
+        expect(n, `${box.name} at ${ms}`).toBeGreaterThan(60);
+        expect(x0 > 0 && x1 < box.w - 1 && y0 > 0, `${box.name} at ${ms}`).toBe(true);
+      }
+    }
+  });
+
+  it('the plates behind it hold no trace of it: gold water where the blade stood', () => {
+    // Before a morning the water there is bright; the blade and its reflection were dark.
+    const { at: pixel } = paint('mirrors', at('day', 30_000), { still: true, beyond: 'day' });
+    const L = hallLayout(PHONE.w, PHONE.h, MIRROR_PLATES.sizes);
+    const mean = (x0, y0, y1) => {
+      let sum = 0;
+      for (let y = y0; y < y1; y++)
+        for (let x = x0; x < x0 + 6; x++) sum += luma(pixel(x - L.camX, y - L.camHim));
+      return sum / (6 * (y1 - y0));
+    };
+    for (const [y0, y1] of [[422, 446], [510, 560]]) // prettier-ignore
+      expect(Math.abs(mean(319, y0, y1) - (mean(309, y0, y1) + mean(329, y0, y1)) / 2)).toBeLessThan(12); // prettier-ignore
+  });
+
+  it('is heard as it lands, not before', () => {
+    for (const name of ['lastDay', 'lastDoor', 'lastDayAgain', 'lastDoorAgain']) {
+      const beat = MIRROR_BEATS[name];
+      const [, lands] = beat.sfx.find(([sfx]) => sfx === 'sfx_sword_sinks');
+      const [, , leans, over] = beat.moves.find(([key]) => key === 'fall');
+      const [, , gone] = beat.moves.find(([key]) => key === 'gone');
+      const [, , sinks] = beat.moves.find(([key]) => key === 'sunk');
+      expect(leans, name).toBeGreaterThan(gone);
+      expect(lands, name).toBeGreaterThan(leans + over * 0.9);
+      expect(lands, name).toBeLessThanOrEqual(leans + over);
+      expect(Math.abs(sinks - lands), name).toBeLessThan(2);
     }
   });
 });

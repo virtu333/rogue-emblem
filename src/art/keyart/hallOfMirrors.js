@@ -11,6 +11,7 @@
 import { bayer, clamp, makeCanvas, makeNoise, mulberry32, smooth } from './plateKit.js';
 import { fillTable, rgbOf, toward, u32 } from './pixelColor.js';
 import { BREAK_MS, CRACKING } from './mirrorBeats.js';
+import { createFallingSword } from './fallingSword.js';
 
 const FULL = 684; // every measure below is in plate px of the larger plates
 const MIDDLE = 342;
@@ -31,6 +32,8 @@ const HIM = 8; // the region he stands or kneels in; 1 to 7 are the mirrors', 0 
 // prettier-ignore
 const KNEELS = [[338, 397], [347, 399], [352, 405], [355, 407], [360, 409], [367, 416], [370, 421], [371, 428], [371, 432], [373, 436], [372, 438], [374, 444], [376, 451], [378, 458], [383, 467], [391, 469], [397, 470], [409, 473], [414, 474], [428, 477], [438, 481], [424, 481], [406, 482], [415, 485], [401, 486], [384, 484], [365, 483], [365, 488], [353, 488], [353, 483], [341, 482], [339, 486], [327, 486], [326, 483], [322, 483], [322, 487], [319, 487], [319, 483], [302, 482], [284, 485], [277, 485], [280, 482], [261, 483], [247, 482], [256, 478], [267, 475], [279, 471], [286, 468], [292, 468], [297, 463], [302, 461], [305, 458], [309, 450], [311, 443], [315, 434], [316, 430], [309, 434], [306, 433], [307, 425], [310, 422], [313, 416], [317, 411], [318, 407], [319, 406], [319, 400], [318, 399], [318, 397], [322, 397], [322, 406], [324, 407], [330, 405], [331, 403], [334, 399]];
 const KNEES = 485;
+// Where his sword stands in the water: before a morning, or before the door.
+const SWORD = { x: 321, day: 486, door: 488.5 };
 // Standing, what of him is before the glass: his head, then his shoulders.
 const STANDS = [{ y: 360, half: 10 }, { y: 379, half: 22 }]; // prettier-ignore
 const STARK = { day: [255, 246, 224], door: [246, 190, 104] };
@@ -140,7 +143,7 @@ function cutGlass(g, k, rng) {
  * @param {number} o.width   plate px
  * @param {number} o.height
  * @param {object} o.plates  { info: MIRROR_PLATES, tall|wide: { whole, half, turned, broken,
- *   day|door } }, each { w, h, px } with 0 clear and i + 1 a color of the palette
+ *   day|door, sword } }, each { w, h, px } with 0 clear and i + 1 a color of the palette
  * @param {() => object} o.state  mirrorBeats state
  * @param {'day'|'door'} [o.beyond]  what is behind the great mirror
  */
@@ -281,6 +284,24 @@ export function createHallOfMirrors({
         y * N + Math.floor((MIDDLE - half) * k),
         y * N + Math.ceil((MIDDLE + half) * k),
       );
+  // His cloak on the water: rings pass round it.
+  const cloth = new Uint8Array(N * N);
+  if (set[beyond])
+    for (let y = Math.floor(446 * k); y < 490 * k; y++)
+      for (let x = Math.floor(224 * k); x < 460 * k; x++) {
+        const [r, g, b] = palette[after[y * N + x] - 1];
+        if (r > g * 1.75 && b < r * 0.85) cloth[y * N + x] = 1;
+      }
+  const sword =
+    set.sword &&
+    createFallingSword({
+      sprite: set.sword,
+      axis: plates.info.sword[L.set].axis,
+      palette: plates.info.palette,
+      scale: k,
+      light: beyond === 'day' ? [255, 240, 196] : [226, 206, 250],
+      rng: mulberry32(seed * 31 + 11),
+    });
   const black = u32(...INK);
   const pale = u32(...STARK[beyond]);
   const edge = u32(232, 226, 255);
@@ -516,6 +537,32 @@ export function createHallOfMirrors({
     }
   }
 
+  /** Nobody holds it anymore: it stands, falls, and is gone in the water. */
+  function paintSword(s, t, camX, camY) {
+    if (!sword || s.gone < 0.5 || s.stark > 0.5) return;
+    const shift = -L.camX - camX;
+    const plateAt = (x, y) => clamp(y + camY, 0, N - 1) * N + clamp(x - shift, 0, N - 1);
+    sword.paint({
+      px,
+      W,
+      H,
+      x: SWORD.x * k + shift,
+      y: SWORD[beyond] * k - camY,
+      fall: s.fall,
+      sunk: s.sunk,
+      sway: (y) => {
+        if (still) return 0;
+        const row = clamp(y + camY, 0, N - 1);
+        const w = wet[row * N + Math.round(SWORD.x * k)];
+        return Math.round(Math.sin(t * 1.25 + row * 0.42 + drift[row]) * w * 0.3);
+      },
+      water: (x, y) => {
+        const i = plateAt(x, y);
+        return wet[i] > 0 && !cloth[i];
+      },
+    });
+  }
+
   return {
     layout: L,
     render(ctx, timeMs) {
@@ -533,6 +580,7 @@ export function createHallOfMirrors({
       paintSun(s, t, camX, camY);
       for (let n = 0; n < GLASS.length; n++) paintPieces(s, n, camX, camY);
       paintLight(s, t, camX, camY);
+      paintSword(s, t, camX, camY);
       bctx.putImageData(image, 0, 0);
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(canvas, 0, 0);

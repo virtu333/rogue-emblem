@@ -70,6 +70,7 @@ const SCENE_CUES = [
   'sfx_mirror_break_last',
   'sfx_mirror_day',
   'sfx_mirror_door',
+  'sfx_sword_sinks',
   'sfx_eye_wakes',
   'sfx_eye_finds',
   'sfx_eyes_open',

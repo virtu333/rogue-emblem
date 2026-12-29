@@ -21,7 +21,8 @@ const MIRRORS = {
   folder: 'mirrors',
   info: MIRROR_PLATES,
   setFor: (w, h) => hallLayout(w, h, MIRROR_PLATES.sizes).set,
-  plate: (set) => {
+  plate: (set, name) => {
+    if (name === 'sword') return { ...MIRROR_PLATES.sword[set], palette: MIRROR_PLATES.palette };
     const side = MIRROR_PLATES.sizes[set];
     return { w: side, h: side, palette: MIRROR_PLATES.palette };
   },
@@ -34,7 +35,7 @@ const EYE = {
   plate: (set, name) => ({ ...EYE_PLATES[set][name], palette: EYE_PLATES.palette }),
 };
 const BEFORE = ['whole', 'half', 'turned'];
-const after = (beyond) => [...BEFORE, 'broken', beyond];
+const after = (beyond) => [...BEFORE, 'broken', beyond, 'sword'];
 
 /** The plates' size for the screen as it is held now. */
 function setNow(art) {

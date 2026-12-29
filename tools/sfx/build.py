@@ -725,6 +725,26 @@ def sfx_mirror_door():
     return snes_air(soften(sig, 1.3)) * attack(t[::-1], 1.4), -21.5
 
 
+def sfx_sword_sinks():
+    """A sword nobody holds, falling flat into still water: the slap of the blade, steel ringing
+    until the water closes on it, and what it leaves coming up."""
+    rng = np.random.default_rng(142)
+    dur = 1.45
+    t = t_axis(dur)
+    slap = svf(noise(rng, dur), 950.0, 0.7, 'bp') * exp_decay(t, 0.1) * attack(t, 0.003) * 1.5
+    slap += svf(noise(rng, dur), 3600.0, 0.7, 'hp') * exp_decay(t, 0.16) * attack(t, 0.006) * 0.55
+    slap += glide(t, 190.0, 92.0) * exp_decay(t, 0.16) * 0.7
+    # The ring goes dull as it sinks: its top is gone first.
+    ring = metal(t, 587.33, (1.0, 2.32, 3.86, 5.61), (0.75, 0.5, 0.32, 0.2), (0.55, 0.6, 0.4, 0.22))
+    ring = svf(ring, 700.0 + 5200.0 * exp_decay(t, 0.3), 0.7, 'lp') * attack(t, 0.004)
+    sig = slap + ring * 0.75
+    sig += _splash(rng, dur, 0.03, 0.22, 0.5)
+    blip_t = t_axis(0.06)
+    for at, f in ((0.62, 330.0), (0.74, 410.0), (0.83, 370.0), (1.0, 520.0), (1.17, 460.0)):
+        place(sig, glide(blip_t, f, f * 1.8) * attack(blip_t, 0.004) * exp_decay(blip_t, 0.05), at, 0.3)
+    return snes_air(soften(sig, 1.4)) * attack(t[::-1], 0.3), -23.5
+
+
 def sfx_eye_wakes():
     """The wall was never a wall: it heaves, a breath goes through it, and wet lids part in
     two pulls (eyeBeats.js `wake`, from 1.3 s)."""
@@ -814,7 +834,7 @@ CUES = {
                sfx_menu_close, sfx_steal, sfx_turn, sfx_chime, sfx_loot, sfx_page, sfx_ward_break,
                sfx_hammerfall, sfx_quake, sfx_mirror_stir, sfx_cloak_turn, sfx_mirror_break_far,
                sfx_mirror_break, sfx_mirror_break_last, sfx_mirror_day, sfx_mirror_door,
-               sfx_eye_wakes, sfx_eye_finds, sfx_eyes_open, sfx_eyes_few)
+               sfx_sword_sinks, sfx_eye_wakes, sfx_eye_finds, sfx_eyes_open, sfx_eyes_few)
 }
 # A living picture's cue may last as long as what it is heard with.
 LONG = {name for name in CUES if name.startswith(('sfx_mirror', 'sfx_eye'))}

@@ -445,7 +445,7 @@ describe('the plates', () => {
     warmBossPicture(makeScene({ battleParams: GATE }));
     await vi.dynamicImportSettled();
     const tall = (names) => names.map((name) => `mirrors/tall-${name}`);
-    expect(asked).toEqual(tall(['whole', 'half', 'turned', 'broken', 'door']));
+    expect(asked).toEqual(tall(['whole', 'half', 'turned', 'broken', 'door', 'sword']));
     asked = [];
     vi.unstubAllGlobals();
     page({ width: 844, height: 390 });
