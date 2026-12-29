@@ -440,18 +440,18 @@ for (const viewport of phoneSizes([SE, IPHONE_13])) {
         return node.id;
       });
       const menu = page.getByRole('dialog', { name: 'Colosseum', exact: true });
-      await expectTappable(menu.getByRole('button', { name: 'Arena', exact: true }));
-      await expectTappable(menu.getByRole('button', { name: 'Mercenary board', exact: true }));
-      await menu.getByRole('button', { name: 'Arena', exact: true }).tap();
-      const units = page.getByRole('dialog', { name: 'Arena · Choose fighter', exact: true });
-      // #141: an unarmed unit cannot enter, and the screen says why.
-      await expect(units.getByRole('button', { name: /^Sera ·/ })).toBeDisabled();
+      // One page: the fighters first, the mercenaries' faces under them.
       await expect(
-        units.getByText('Sera has no weapon to fight with.', { exact: true }),
+        menu.getByRole('region', { name: 'Mercenary board' }).locator('.rb-pick'),
+      ).toHaveCount(3);
+      // #141: an unarmed unit cannot enter, and the screen says why.
+      await expect(menu.getByRole('button', { name: /^Sera ·/ })).toBeDisabled();
+      await expect(
+        menu.getByText('Sera has no weapon to fight with.', { exact: true }),
       ).toBeVisible();
       await expectClean(page, '.service-menu');
       await page.screenshot({ path: info.outputPath(`arena-units-${size}.png`) });
-      await units.getByRole('button', { name: /^Edric ·/ }).tap();
+      await menu.getByRole('button', { name: /^Edric ·/ }).tap();
       await page.getByRole('button', { name: /^Bronze/ }).tap();
       const forecast = page.getByRole('dialog', { name: 'Arena · Combat forecast', exact: true });
       const cards = forecast.locator('.service-card');
@@ -483,7 +483,7 @@ for (const viewport of phoneSizes([SE, IPHONE_13])) {
       expect(slot.gold).toBe(live.gold);
     });
 
-    test('mercenary board (choice.css): the hire screen fits and Confirm hire is in reach', async ({
+    test('mercenary board (choice.css): the hire screen fits and its button is in reach', async ({
       page,
     }) => {
       await bootRoute(page);
@@ -493,17 +493,24 @@ for (const viewport of phoneSizes([SE, IPHONE_13])) {
         window.__arena = new ColosseumOverlay(s, s.runManager, s.gameData);
         window.__arena.show(s.runManager.getAvailableNodes()[0], () => {});
       });
-      await page.getByRole('button', { name: 'Mercenary board', exact: true }).tap();
-      const board = page.getByRole('dialog', { name: 'Mercenary board', exact: true });
+      const board = page.getByRole('region', { name: 'Mercenary board', exact: true });
+      await board.scrollIntoViewIfNeeded();
       await expectNoSidewaysScroll(page, '.service-menu');
       await page.screenshot({
         path: test.info().outputPath(`merc-board-${page.viewportSize().width}.png`),
       });
-      await board.locator('.re-menu-body button').first().tap();
-      const hire = page.getByRole('dialog', { name: /^Hire / });
-      await expect(hire).toContainText('Hire cost:');
+      const cost = await page.evaluate(() => window.__arena._mercCandidates[0].hireCost);
+      const first = board.locator('.rb-pick').first();
+      const name = (await first.locator('.rb-name').textContent()).trim();
+      await first.tap();
+      const hire = page.getByRole('dialog', { name: 'Hire a mercenary', exact: true });
       await expectNoSidewaysScroll(page, '.service-menu');
-      await expectTappable(hire.getByRole('button', { name: 'Confirm hire', exact: true }));
+      await expectTappable(
+        hire.getByRole('button', {
+          name: `Hire ${name} for ${cost.toLocaleString('en-US')} gold`,
+          exact: true,
+        }),
+      );
       await page.screenshot({
         path: test.info().outputPath(`merc-hire-${page.viewportSize().width}.png`),
       });

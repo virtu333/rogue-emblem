@@ -203,7 +203,7 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES.slice(0, 2))) {
       await expectPortraitUi(page);
       await enter(page, 'Colosseum');
       const menu = page.getByRole('dialog', { name: 'Colosseum', exact: true });
-      await expect(menu.locator('.arena-bouts-left')).toHaveText('Bouts left here: 5');
+      await expect(menu.locator('.arena-bouts-left')).toHaveText('5 bouts left');
       await expectSingleLine(menu.locator('.arena-bouts-left'));
       await expectNoSidewaysScroll(page, '.service-menu');
       await page.screenshot({ path: info.outputPath('arena.png') });

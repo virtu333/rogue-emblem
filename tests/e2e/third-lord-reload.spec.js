@@ -33,7 +33,7 @@ const frames = (page, n = 2) =>
 const savedRun = (page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('emblem_rogue_slot_1_run')));
 const cardsOf = (dialog) =>
-  dialog.locator('.ch-card').evaluateAll((cards) => cards.map((c) => c.getAttribute('aria-label')));
+  dialog.locator('.rb-pick').evaluateAll((cards) => cards.map((c) => c.getAttribute('aria-label')));
 
 /**
  * The third won battle, won like a player, up to the lord arrival cards. Returns what
@@ -109,8 +109,8 @@ test('a reload before choosing the third lord offers the same cards, with the re
   expect(await cardsOf(arrival)).toEqual(offered); // not lost, not re-rolled
   await expect(arrival.getByRole('button', { name: 'Reroll', exact: true })).toBeVisible();
 
-  await arrival.locator('.ch-card').last().tap();
-  await arrival.getByRole('button', { name: 'Welcome', exact: true }).tap();
+  await arrival.locator('.rb-pick').last().tap();
+  await arrival.getByRole('button', { name: /^Welcome / }).tap();
   await expect(page.getByRole('dialog', { name: 'Battle rewards', exact: true })).toBeVisible({
     timeout: 20_000,
   });

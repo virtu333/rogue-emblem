@@ -138,11 +138,14 @@ export async function expectSingleLine(locator) {
   expect(n).toBeGreaterThan(0);
   for (let i = 0; i < n; i++) {
     const info = await locator.nth(i).evaluate((el) => {
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      const tops = new Set(
-        [...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top)),
-      );
+      // The words only: a picture beside them (a Leave button's arrow) is not a line.
+      const words = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const tops = new Set();
+      while (words.nextNode()) {
+        const range = document.createRange();
+        range.selectNodeContents(words.currentNode);
+        for (const r of range.getClientRects()) if (r.width > 0) tops.add(Math.round(r.top));
+      }
       return { lines: tops.size, text: el.textContent.trim() };
     });
     expect(info.lines, `"${info.text}" on one line`).toBeLessThanOrEqual(1);

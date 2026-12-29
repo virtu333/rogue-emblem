@@ -252,7 +252,15 @@ async function openMercBoard(page, preview) {
     };
     window.arena.show(s.runManager.getAvailableNodes()[0], () => {});
   });
-  await page.getByRole('button', { name: 'Mercenary board', exact: true }).click();
+  // Upright the mercenaries' faces stand on the colosseum's own page; sideways the board opens.
+  const upright = page.getByRole('region', { name: 'Mercenary board', exact: true });
+  const open = page.getByRole('button', { name: 'Mercenary board', exact: true });
+  await expect(upright.or(open)).toBeVisible();
+  if (await upright.isVisible()) {
+    await expect(upright.locator('.rb-pick').first()).toBeVisible();
+    return upright;
+  }
+  await open.click();
   const board = page.getByRole('dialog', { name: 'Mercenary board', exact: true });
   await expect(board.locator('.ch-card').first()).toBeVisible();
   return board;
@@ -581,26 +589,32 @@ for (const phone of phoneSizes(PHONES))
       expect(errors).toEqual([]);
     });
 
-    test('mercenary board and contract: rows, then Confirm hire under the thumb', async ({
-      page,
-    }, info) => {
+    test('mercenaries: faces to compare, then the hire under the thumb', async ({ page }, info) => {
       test.setTimeout(120_000);
       const errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
       await boot(page, { portrait: true });
       const board = await openMercBoard(page, false);
-      await expectPortraitDraft(page, board, '.ch-card', '.ch-name');
-      await page.screenshot({ path: info.outputPath(`mercenary-board-${phone.width}.png`) });
-      const last = board.locator('.ch-card').last();
+      const last = board.locator('.rb-pick').last();
       await last.scrollIntoViewIfNeeded();
-      const name = (await last.locator('.ch-name').textContent()).trim();
-      const index = (await board.locator('.ch-card').count()) - 1;
+      await page.screenshot({ path: info.outputPath(`mercenary-board-${phone.width}.png`) });
+      const index = (await board.locator('.rb-pick').count()) - 1;
       const cost = await page.evaluate((i) => window.arena._mercCandidates[i].hireCost, index);
-      await last.tap();
-      const contract = page.getByRole('dialog', { name: `Hire ${name}`, exact: true });
-      await expect(contract).toContainText(`Hire cost: ${cost} G`);
-      await expectPortraitDraft(page, contract, '.ch-card', '.ch-name');
-      const hire = contract.getByRole('button', { name: 'Confirm hire', exact: true });
+      const price = cost.toLocaleString('en-US');
+      await expect(last.locator('.rb-price')).toHaveText(price);
+      // Another face first: the tap opens it in full, and the last one takes its place.
+      await board.locator('.rb-pick').first().tap();
+      const contract = page.getByRole('dialog', { name: 'Hire a mercenary', exact: true });
+      expect(await expectRecruitBoard(page, contract, 'Hire')).toBe(index + 1);
+      const pick = contract.locator('.rb-pick').last();
+      await pick.tap();
+      await expect(pick).toHaveAttribute('aria-pressed', 'true');
+      await expect(contract.locator('.rb-pick[aria-pressed="true"]')).toHaveCount(1);
+      const name = (await pick.locator('.rb-name').textContent()).trim();
+      const hire = contract.getByRole('button', {
+        name: `Hire ${name} for ${price} gold`,
+        exact: true,
+      });
       await expectTappable(page, hire);
       await page.screenshot({ path: info.outputPath(`mercenary-contract-${phone.width}.png`) });
       await hire.tap();
@@ -779,7 +793,6 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES))
   test.describe(`upright shell ${viewport.width}x${viewport.height}`, () => {
     test.use(uprightPhone(viewport));
     // A short phone (375x667) scrolls every long list; taller ones may fit it.
-    const short = viewport.height < 700;
 
     test('difficulty terms and blessings: soft edges, the chosen card clear, the place kept', async ({
       page,
@@ -838,6 +851,7 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES))
       const recruit = await openBossRecruit(page);
       // What does not fit under the faces fades where it goes on.
       await expectSoftEdges(recruit.locator('.rb-detail'), 'boss recruit');
+      await recruit.locator('.rb-detail').evaluate((el) => (el.scrollTop = 0));
       const recruitButton = recruit.getByRole('button', { name: /^Recruit / });
       await expectInsideSafeArea(page, '[aria-label="Boss recruit"] button');
       await tappable(recruitButton);
@@ -847,20 +861,22 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES))
 
       const lords = await openLordArrival(page);
       await expectSoftEdges(lords.locator('.rb-detail'), 'lord arrival');
+      await lords.locator('.rb-detail').evaluate((el) => (el.scrollTop = 0));
       await expectInsideSafeArea(page, '[aria-label="Lord arrival"] button');
       await tappable(lords.getByRole('button', { name: /^Welcome / }));
       expect(errors).toEqual([]);
     });
 
-    test('mercenary board and a long contract fade where they continue', async ({ page }, info) => {
+    test('a long mercenary contract fades where it continues, its button in the safe area', async ({
+      page,
+    }, info) => {
       test.setTimeout(120_000);
       const errors = pageErrors(page);
       await boot(page, { seeded: true });
       await emulateSafeArea(page, NOTCH_PORTRAIT);
       const board = await openMercBoard(page, false);
       await expectPortraitUi(page);
-      await expectSoftEdges(board.locator('.ch-draft'), 'mercenary board');
-      await expectInsideSafeArea(page, '[aria-label="Mercenary board"] .re-header button');
+      await expectInsideSafeArea(page, '[aria-label="Colosseum"] .re-header button');
       // The longest skills in the data make the contract taller than any phone.
       await page.evaluate(() => {
         const unit = window.arena._mercCandidates[0].unit;
@@ -875,21 +891,13 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES))
           ]),
         ];
       });
-      const first = board.locator('.ch-card').first();
-      const name = (await first.locator('.ch-name').textContent()).trim();
-      await first.tap();
-      const contract = page.getByRole('dialog', { name: `Hire ${name}`, exact: true });
-      await expect(contract.locator('.ch-terms')).toContainText('Umbra');
-      // The card and the terms each hold their whole text (the contract scrolls).
-      for (const part of ['.ch-contract .ch-card', '.ch-terms'])
-        expect(
-          await contract.locator(part).evaluate((el) => el.scrollHeight - el.clientHeight),
-          `${part} holds its text`,
-        ).toBeLessThanOrEqual(1);
-      const contractScrolls = await expectSoftEdges(contract.locator('.ch-contract'), 'contract');
-      if (short) expect(contractScrolls, 'the long contract scrolls on a short phone').toBe(true);
-      const hire = contract.getByRole('button', { name: 'Confirm hire', exact: true });
-      await expectFrameInSafeArea(page, `[aria-label="Hire ${name}"]`, hire);
+      await board.locator('.rb-pick').first().tap();
+      const contract = page.getByRole('dialog', { name: 'Hire a mercenary', exact: true });
+      const detail = contract.locator('.rb-detail');
+      await expect(detail).toContainText('Umbra');
+      expect(await expectSoftEdges(detail, 'contract'), 'the long contract scrolls').toBe(true);
+      const hire = contract.getByRole('button', { name: /^Hire .+ for [\d,]+ gold$/ });
+      await expectFrameInSafeArea(page, '[aria-label="Hire a mercenary"]', hire);
       await page.screenshot({ path: info.outputPath(`shell-contract-${viewport.width}.png`) });
       expect(errors).toEqual([]);
     });
