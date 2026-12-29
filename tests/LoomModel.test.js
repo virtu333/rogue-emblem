@@ -678,3 +678,22 @@ describe('the colosseum card names what a mercenary costs', () => {
     ).toBe(false);
   });
 });
+
+describe('the roads on from an inspected stop', () => {
+  const targets = (model, id) => model.onwardEdges(id).map((e) => e.to);
+
+  it('lists only the stops that directly follow a stop still ahead', () => {
+    const model = midModel();
+    // A choice within reach, and a stop further on.
+    expect(targets(model, 'act1_4_2').sort()).toEqual(['act1_5_2', 'act1_5_3']);
+    expect(targets(model, 'act1_5_2')).toEqual(['act1_6_2']);
+  });
+
+  it("adds nothing to the party's own gold roads, to frayed ones, or with nothing picked", () => {
+    const model = midModel();
+    expect(targets(model, model.current)).toEqual([]);
+    expect(model.nodeState('act1_3_0')).toBe('cut');
+    expect(targets(model, 'act1_3_0')).toEqual([]);
+    expect(targets(model, undefined)).toEqual([]);
+  });
+});
