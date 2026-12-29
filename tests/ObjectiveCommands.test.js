@@ -6,7 +6,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('phaser', () => ({ default: { Scene: class {} } }));
 import { readFileSync } from 'node:fs';
 import { MobileBattleHUD } from '../src/ui/MobileBattleHUD.js';
-import { isObjectiveCommand, OBJECTIVE_COMMAND_IDS } from '../src/ui/battleMenuModel.js';
+import {
+  commandColor,
+  isObjectiveCommand,
+  OBJECTIVE_COMMAND_IDS,
+} from '../src/ui/battleMenuModel.js';
+import { UI_PALETTE } from '../src/utils/uiStyles.js';
 
 function fakeElement(tag) {
   const node = {
@@ -80,6 +85,18 @@ describe('the phone rail', () => {
     }
     for (const id of ['item', 'equip', 'trade', 'staff', 'wait', 'seize'])
       expect(buttonFor(id, id).className, id).not.toContain('mb-primary');
+  });
+
+  it('tints Staff while it can be used, apart from the gold and the winning green', () => {
+    const staff = buttonFor('staff', 'Staff (2/3)');
+    expect(staff.className).toContain('mb-staff-command');
+    expect(staff.className).not.toMatch(/mb-primary|mb-win-command/);
+    expect(buttonFor('staff', 'Staff', true).className).not.toContain('mb-staff-command');
+    expect(buttonFor('item', 'Item').className).not.toContain('mb-staff-command');
+    // The canvas menu has text colours only: all four must differ.
+    const row = (id, disabled = false) => commandColor({ id, disabled }, UI_PALETTE);
+    expect(new Set([row('staff'), row('attack'), row('seize'), row('item')]).size).toBe(4);
+    expect(row('staff', true)).toBe(UI_PALETTE.muted);
   });
 
   it('names each button by its command, so the prologue coach points at Attack and never at Talk', () => {

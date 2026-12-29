@@ -51,6 +51,7 @@ import {
   canUseDanger,
   isKeyCommand,
   isObjectiveCommand,
+  isStaffCommand,
 } from './battleMenuModel.js';
 import { formatWeaponArtEffects, weaponArtUsesText } from './weaponArtDisplay.js';
 import { weaponArtRunOptions } from '../engine/WeaponArtSystem.js';
@@ -221,13 +222,20 @@ export function threatPreviewLine(result) {
     'span',
     tone === 'clear' ? 'mb-threat-line' : `mb-threat-line mb-threat-line--${tone}`,
   );
+  // In reach, but nobody would go for this unit here: a caution, not an alarm.
+  if (tone === 'reached' && result.aimed === 0 && !result.hazards?.length)
+    line.classList.add('is-unaimed');
   threatSummaryText(result)
     .split(' · ')
     .forEach((clause, i) => {
       if (i) line.append(' ');
-      // Threat sight's good news stays calm inside an alarmed line.
-      const calm = clause.startsWith('none target') ? ' is-calm' : '';
-      line.append(el('span', `mb-threat-clause${calm}`, i ? `· ${clause}` : clause));
+      // The good news and the aside about fog stay calm inside an alarmed line.
+      const calm = /^(none target|fog may)/.test(clause) ? ' is-calm' : '';
+      const span = el('span', `mb-threat-clause${calm}`);
+      // The dot is a box of its own, so a line that starts with one can hide it (CSS).
+      if (i) span.append(el('span', 'mb-threat-dot', '· '));
+      span.append(clause);
+      line.append(span);
     });
   line.dataset.threatCount = String(result?.count ?? 0);
   return line;
@@ -1783,6 +1791,7 @@ export class MobileBattleHUD {
         isKeyCommand(item) ? 'mb-primary' : '',
         // Seize and Escape win the battle: they wear the exits' green (cohesion.css).
         isObjectiveCommand(item) ? 'mb-win-command' : '',
+        isStaffCommand(item) ? 'mb-staff-command' : '',
         expanded ? 'is-expanded' : '',
         className,
       ]

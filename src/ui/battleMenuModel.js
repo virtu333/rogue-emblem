@@ -41,10 +41,16 @@ export function isKeyCommand(row) {
   return Boolean(row) && !row.disabled && KEY_COMMAND_IDS.includes(row.id);
 }
 
+/** Staff, while it can be used: the pale green of a heal, quieter than the gold. */
+export function isStaffCommand(row) {
+  return Boolean(row) && !row.disabled && row.id === 'staff';
+}
+
 /** A command row's text colour on the canvas menu. */
 export function commandColor(row, palette) {
   if (row.disabled) return palette.muted;
   if (isObjectiveCommand(row)) return palette.good;
+  if (isStaffCommand(row)) return palette.hpGain;
   return isKeyCommand(row) ? palette.accentText : palette.text;
 }
 

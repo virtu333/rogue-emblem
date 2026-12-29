@@ -425,9 +425,26 @@
 .mb-terrain .mb-threat-clause {
   white-space: nowrap;
 }
+/* Every clause opens on the width of a dot, and that strip is clipped off the line's left
+   edge: a dot shows between two clauses and never at the start of a wrapped line. */
+.mb-terrain .mb-threat-line {
+  --dot: 7px;
+  margin-left: calc(var(--dot) * -1);
+  clip-path: inset(0 0 0 var(--dot));
+}
+.mb-terrain .mb-threat-clause:first-child {
+  padding-left: var(--dot);
+}
+.mb-terrain .mb-threat-dot {
+  display: inline-block;
+  width: var(--dot);
+}
 .mb-terrain .mb-threat-line--reached {
   color: var(--re-threat-edge);
   font-weight: 700;
+}
+.mb-terrain .mb-threat-line--reached.is-unaimed {
+  color: var(--re-warn);
 }
 .mb-terrain .mb-threat-clause.is-calm {
   color: var(--re-muted);
