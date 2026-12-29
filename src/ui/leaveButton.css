@@ -1,5 +1,7 @@
 /* The way out: steel blue with an arrow, never the colour of a command (leaveButton.js). */
-:is(header, footer) > button.re-leave {
+:is(header, footer) > button.re-leave,
+.re-header > .re-btn.re-leave,
+.mu-screen .mu-header > button.re-leave {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -7,6 +9,12 @@
   background: var(--re-leave);
   border-color: var(--re-leave-line);
   color: var(--re-leave-ink);
+}
+.mu-screen .mu-header > button.re-leave {
+  flex-shrink: 0;
+  gap: 8px;
+  padding: 6px 12px 6px 9px;
+  white-space: nowrap;
 }
 .re-leave .mg-glyph {
   width: 18px;

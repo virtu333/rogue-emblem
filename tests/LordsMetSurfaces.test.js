@@ -9,6 +9,7 @@ import { loadGameData } from './testData.js';
 import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js';
 import { getMetaKey } from '../src/engine/SlotManager.js';
 import { MobileHomeBase } from '../src/ui/MobileHomeBase.js';
+import { CampCourt } from '../src/ui/CampCourt.js';
 import { HomeBaseScene } from '../src/scenes/HomeBaseScene.js';
 import { CompendiumOverlay } from '../src/ui/CompendiumOverlay.js';
 import { compendiumEntries } from '../src/ui/ReferenceMenu.js';
@@ -53,16 +54,18 @@ function allText(el) {
   return parts.join(' ');
 }
 
-describe('phone home base: Starting lords', () => {
-  function render(meta, role = 'commander') {
+describe('Home base: the lords in the camp', () => {
+  function open(meta) {
     installFakeDom(vi);
     const home = Object.create(MobileHomeBase.prototype);
     Object.assign(home, {
       meta,
-      role,
+      role: 'commander',
+      seen: null,
       tab: 'lords',
       visible: true,
-      onboarding: [],
+      onboarding: null,
+      camp: new CampCourt(),
       root: document.createElement('section'),
       scene: {
         gameData,
@@ -71,49 +74,75 @@ describe('phone home base: Starting lords', () => {
       },
     });
     home.render();
-    return home.root;
+    return home;
   }
-  const cardNames = (root) =>
-    root.querySelectorAll('.mh-lord').map((b) => b.querySelector('strong').textContent);
-
-  const pairNames = (root) =>
-    root.querySelectorAll('.mh-role').map((b) => b.querySelector('strong').textContent);
+  const render = (meta) => open(meta).root;
   const texts = (root, sel) => root.querySelectorAll(sel).map((n) => n.textContent);
+  const camp = (root) => texts(root, '.mh-stand-name');
+  const tapLord = (home, name) =>
+    home.root
+      .querySelectorAll('.mh-stand')
+      .find((b) => b.dataset.focus === `lord-${name}`)
+      .click();
+  const card = (root) => root.querySelector('.mu-detail');
+  const buttons = (root) =>
+    root
+      .querySelector('.mu-actions')
+      .querySelectorAll('button')
+      .map((b) => b.textContent);
 
-  it('a new save shows Edric and Sera as its pair, ready to read, and nobody greyed out', () => {
-    for (const [role, change] of [
-      ['commander', 'who leads'],
-      ['partner', 'your partner'],
-    ]) {
-      const root = render(newSave(), role);
-      expect(pairNames(root)).toEqual(['Edric', 'Sera']);
-      expect(texts(root, '.mh-role span')).toEqual(['Commander', 'Partner']);
-      expect(root.querySelectorAll('.mh-role').map((b) => b.disabled ?? false)).toEqual([
-        false,
-        false,
-      ]);
-      expect(cardNames(root)).toEqual([]);
-      // With nobody else to put forward there is nothing to unlock yet: one line says how it goes.
-      expect(allText(root)).not.toContain('Unlock ');
-      expect(root.querySelector('.mh-more-lords').textContent).toBe(
-        `More lords join as you meet them. You can change ${change} in Upgrades.`,
-      );
-    }
+  it('a new save has Edric and Sera at the fire, the commander in front of you, nothing greyed out', () => {
+    const root = render(newSave());
+    expect(camp(root)).toEqual(['Edric', 'Sera']);
+    expect(texts(card(root), 'h2')).toEqual(['Edric']);
+    expect(card(root).textContent).toContain('Commander · Lord');
+    expect(root.querySelectorAll('button').filter((b) => b.disabled)).toEqual([]);
+    // One dark shape for each lord still to meet, and the words for whoever can't see them.
+    expect(root.querySelectorAll('.mh-unmet')).toHaveLength(UNMET_ON_A_NEW_SAVE.length);
+    expect(texts(root, '.mh-more-lords')).toEqual(['More lords join as you meet them.']);
+    // Nobody else to put forward, so nothing is said about unlocking it, and no numbers yet.
+    expect(allText(root)).not.toContain('Banner of Command');
+    expect(root.querySelector('.mh-stats')).toBe(null);
   });
 
-  it('a lord met before the upgrade is greyed, with what opens the place', () => {
-    for (const [role, upgrade] of [
-      ['commander', 'Banner of Command'],
-      ['partner', 'Chosen Companions'],
-    ]) {
-      const root = render(newSave(['Cael']), role);
-      expect(cardNames(root)).toEqual(['Cael']);
-      expect(root.querySelectorAll('.mh-lord').map((b) => b.disabled)).toEqual([true]);
-      expect(allText(root)).toContain(`Unlock ${upgrade} in Upgrades`);
-    }
+  it('a lord met before the upgrade stands there to read, and says what lets them lead', () => {
+    const home = open(newSave(['Cael']));
+    expect(camp(home.root)).toEqual(['Edric', 'Sera', 'Cael']);
+    tapLord(home, 'Cael');
+    expect(texts(card(home.root), 'h2')).toEqual(['Cael']);
+    expect(texts(home.root, '.mh-locked')).toEqual([
+      'Banner of Command, in Upgrades, lets another lord lead.',
+    ]);
+    expect(buttons(home.root)).not.toContain('Lead the run');
+    expect(home.meta.getCommanderName?.() ?? 'Edric').toBe('Edric');
   });
 
-  it('the page tabs hold pages only; the pair stands apart, on the two pages it belongs to', () => {
+  it('a lord is given a place from their own card, and the card then says so', () => {
+    const home = open(metaWith(['Cael', 'Voss']));
+    tapLord(home, 'Voss');
+    expect(buttons(home.root)).toEqual(expect.arrayContaining(['Lead the run', 'Join as partner']));
+    const press = (label) =>
+      home.root
+        .querySelectorAll('button')
+        .find((b) => b.textContent === label)
+        .click();
+    press('Join as partner');
+    expect(home.scene._getHealedLordSelection()).toMatchObject({
+      commander: 'Edric',
+      partner: 'Voss',
+    });
+    expect(card(home.root).textContent).toContain('Partner · Ranger');
+    // A partner can still take the lead; the two then change places.
+    expect(buttons(home.root)).not.toContain('Join as partner');
+    press('Lead the run');
+    const { commander, partner } = home.scene._getHealedLordSelection();
+    expect(commander).toBe('Voss');
+    expect(partner).not.toBe('Voss');
+    expect(card(home.root).textContent).toContain('Commander · Ranger');
+    expect(buttons(home.root)).not.toContain('Lead the run');
+  });
+
+  it('the page tabs hold pages only', () => {
     const root = render(newSave());
     const labels = root.querySelector('.mu-tabs').querySelectorAll('button');
     expect(labels.map((b) => b.textContent)).toEqual(['Lords', 'Skills', 'Wardrobe']);
@@ -122,33 +151,28 @@ describe('phone home base: Starting lords', () => {
       'Starting skills',
       null,
     ]);
-    expect(root.querySelector('.mu-tabs').querySelectorAll('.mh-role')).toEqual([]);
   });
 
   it('no unmet lord leaves a trace', () => {
-    for (const role of ['commander', 'partner']) {
-      const root = render(metaWith([]), role);
-      const text = allText(root);
-      for (const name of UNMET_ON_A_NEW_SAVE) {
-        expect(text).not.toContain(name);
-        expect(text.toLowerCase()).not.toContain(`lord_${name.toLowerCase()}`);
-      }
-      expect(root.querySelector('.mh-more-lords')?.textContent).toBe(
-        'More lords join as you meet them.',
-      );
-    }
+    const root = render(metaWith([]));
+    const said = [
+      allText(root),
+      ...root.querySelectorAll('button').map((b) => b.getAttribute('aria-label') || ''),
+      ...root.querySelectorAll('button').map((b) => b.dataset.focus || ''),
+    ].join(' ');
+    for (const name of UNMET_ON_A_NEW_SAVE)
+      expect(said.toLowerCase()).not.toContain(name.toLowerCase());
+    expect(root.querySelector('.mh-more-lords')).not.toBe(null);
   });
 
-  it('a met lord appears (lords.json order) and every lord once all are met', () => {
-    // The one already in the place is above, never listed again; the partner may take command.
-    expect(cardNames(render(metaWith(['Cael'])))).toEqual(['Sera', 'Cael']);
-    expect(cardNames(render(metaWith(['Cael']), 'partner'))).toEqual(['Cael']);
+  it('every lord stands in the camp once all are met, each once', () => {
     const root = render(metaWith(ALL));
-    expect(cardNames(root)).toEqual(ALL.filter((n) => n !== 'Edric'));
+    expect([...camp(root)].sort()).toEqual([...ALL].sort());
     expect(root.querySelector('.mh-more-lords')).toBe(null);
+    expect(root.querySelectorAll('.mh-unmet')).toEqual([]);
   });
 
-  it('shows who the chosen lord is, and what a friend the save has met says of them', () => {
+  it('shows who the open lord is, and what a friend the save has met says of them', () => {
     const [edric, voss] = ['Edric', 'Voss'].map((n) => gameData.lords.find((l) => l.name === n));
     const fresh = allText(render(metaWith([])));
     expect(fresh).toContain(edric.bio);
@@ -157,9 +181,9 @@ describe('phone home base: Starting lords', () => {
       [['Voss'], false], // Rowan speaks of Voss, and this save has not met Rowan
       [['Voss', 'Rowan'], true],
     ]) {
-      const meta = metaWith(met);
-      expect(meta.setCommander('Voss')).toBe(true);
-      const text = allText(render(meta));
+      const home = open(metaWith(met));
+      tapLord(home, 'Voss');
+      const text = allText(home.root);
       expect(text).toContain(voss.bio);
       expect(text.includes(voss.remark.line)).toBe(says);
     }

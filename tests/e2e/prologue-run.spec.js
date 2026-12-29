@@ -533,8 +533,8 @@ test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the
   );
   // The grant is spendable currency: Upgrades shows both balances.
   await page.getByRole('button', { name: 'Upgrades', exact: true }).click();
-  await expect(page.locator('.mu-currency', { hasText: 'Valor 50' })).toBeVisible();
-  await expect(page.locator('.mu-currency', { hasText: 'Supply 35' })).toBeVisible();
+  await expect(page.locator('.mu-upgrades .mu-purse', { hasText: '50 Valor' })).toBeVisible();
+  await expect(page.locator('.mu-upgrades .mu-purse', { hasText: '35 Supply' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'Begin Run', exact: true })).toBeVisible();
   // Begin Run: the first real run takes the fast path, with the prologue's route note.

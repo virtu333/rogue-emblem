@@ -21,12 +21,16 @@ describe('modal input ownership', () => {
     expect(sceneAction).toHaveBeenCalledTimes(1);
   });
   it('Home Base cancel leaves the scene only when allowExit permits it', () => {
-    const home = { tab: 'skills', render: vi.fn(), transition: vi.fn() };
-    expect(MobileHomeBase.prototype.back.call(home, { allowExit: false })).toBe(true);
+    const home = Object.assign(Object.create(MobileHomeBase.prototype), {
+      tab: 'skills',
+      render: vi.fn(),
+      transition: vi.fn(),
+    });
+    expect(home.back({ allowExit: false })).toBe(true);
     expect(home.tab).toBe('lords');
-    expect(MobileHomeBase.prototype.back.call(home, { allowExit: false })).toBe(false);
+    expect(home.back({ allowExit: false })).toBe(false);
     expect(home.transition).not.toHaveBeenCalled();
-    expect(MobileHomeBase.prototype.back.call(home, { allowExit: true })).toBe(true);
+    expect(home.back({ allowExit: true })).toBe(true);
     expect(home.transition).toHaveBeenCalledWith('Title');
   });
 });

@@ -7,7 +7,7 @@ import { findCommander } from '../engine/Commander.js';
 import { isStandaloneScriptedBattle } from '../engine/ScriptedBattle.js';
 import { previewObjectives } from '../engine/ObjectivePreview.js';
 import { deploySlots, deployUnitCard, objectiveHeading, syncDeployCard } from './deployView.js';
-import { menuGlyph } from './menuGlyphs.js';
+import { dressLeaveButton } from './leaveButton.js';
 import { MobileRosterSheet } from './MobileRosterSheet.js';
 import { getStaticCombatStats } from '../engine/Combat.js';
 import { lentSkillLine } from '../engine/AccessorySkillNames.js';
@@ -303,9 +303,7 @@ export function showDeploymentMenu(owner, roster, limits, onConfirm, initialName
   surface.root.classList.add('dp-menu');
   const back = surface.header.querySelector('button');
   back.textContent = 'Back';
-  back.classList.add('re-leave');
-  const arrow = menuGlyph('back');
-  if (arrow) back.prepend(arrow);
+  dressLeaveButton(back);
   surface.header.prepend(back);
   const rosterButton = button('Roster', () => {
     if (busy || (owner.inspector && !owner.inspector.destroyed)) return;

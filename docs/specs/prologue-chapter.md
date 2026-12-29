@@ -1398,7 +1398,7 @@ its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
   return; no grant, no meta write.
 - **Home Base after the prologue:** one line (`PROLOGUE_HOME_BASE_NOTE`, hint
   `homebase_prologue_grant`), "Spend your first Valor and Supply in Upgrades, then Begin Run.",
-  in place of the `homebase_intro` and `homebase_begin` notes (spent with it): the handoff has
+  in place of the `homebase_intro` note (spent with it): the handoff has
   just said what stays between runs and what ends one. Begin Run goes through
   `HomeBaseScene.startRunFromHomeBase` (desktop button and `MobileHomeBase`), which reads
   `routeForBeginRun`.

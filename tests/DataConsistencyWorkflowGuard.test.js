@@ -45,7 +45,7 @@ describe('data consistency workflow guards', () => {
 
     expect(guardUnlock).toBeTruthy();
     expect(guardSkill).toBeTruthy();
-    expect(guardUnlock.description).toBe('Unlocks Guard (+2 DEF/RES when adjacent to an ally)');
+    expect(guardUnlock.description).toBe('+2 DEF and RES while beside an ally.');
     expect(guardSkill.description).toBe('+2 DEF/RES when adjacent to an ally');
   });
 
