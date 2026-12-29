@@ -66,10 +66,10 @@ export function attachSwipeAway(el, { still, onPress, onRelease, onSwipe }) {
     el.style.transform = `translate(${x}px, ${y}px)`;
   };
   const speedAt = (event) => {
+    // Measured to the release itself: a quick gesture may bring no move event at all.
     // A finger that rested before lifting is not a flick, however it moved earlier.
     const from = drag.samples.find((s) => event.timeStamp - s.t <= SPEED_WINDOW_MS);
-    const last = drag.samples[drag.samples.length - 1];
-    if (!from || from === last) return { vx: 0, vy: 0 };
+    if (!from) return { vx: 0, vy: 0 };
     const ms = Math.max(1, event.timeStamp - from.t);
     return { vx: (event.clientX - from.x) / ms, vy: (event.clientY - from.y) / ms };
   };
