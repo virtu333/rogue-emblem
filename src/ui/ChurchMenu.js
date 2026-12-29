@@ -180,7 +180,11 @@ export class ChurchMenu {
     body.append(
       applyServiceVignette(this.surface.root, ruins ? 'ruins' : 'church', {
         title: serviceTitle(this.scene),
-        kicker: ruins ? RUINS_KICKER[path] || RUINS_KICKER.none : 'Heal · Revive · Promote',
+        kicker: ruins
+          ? RUINS_KICKER[path] || RUINS_KICKER.none
+          : isPrologueRun(run) // nobody there is near a promotion
+            ? 'Heal · Revive · Bless'
+            : 'Heal · Revive · Promote',
         still: prefersStill(this.scene),
         backdrop: true,
       }),

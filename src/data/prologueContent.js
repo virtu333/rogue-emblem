@@ -159,8 +159,12 @@ export const PROLOGUE_SERVICE_LINES = Object.freeze({
   ruinsWares: 'Old stores, marked up: ruins charge more than a market does.',
 });
 
-/** Why the chapel's blessings are greyed in the prologue (ChurchVow.churchBlessingBlock). */
-export const PROLOGUE_BLESSING_BLOCK = 'Blessings begin with your first run.';
+/** The chapel's vow lines in the prologue, where nobody is near a promotion (ChurchVow). */
+export const PROLOGUE_BLESSING_LINES = Object.freeze({
+  offer: 'Take one blessing. It lasts until the prologue ends.',
+  taken: 'Your blessing is chosen. It lasts until the prologue ends.',
+  confirm: 'It lasts until the prologue ends.',
+});
 
 /**
  * Travelling on from the fork with Tamsin unarmed (engine/PrologueDeparture): a
@@ -301,7 +305,7 @@ export function prologueHandoffContent({ lead = '', won = false, commander = 'Ed
       },
       {
         term: 'Starts over',
-        text: 'each run: a fresh army, with levels, items and gold reset.',
+        text: 'each run: a fresh army, with levels, items, gold and blessings reset.',
       },
       {
         term: 'Stays',

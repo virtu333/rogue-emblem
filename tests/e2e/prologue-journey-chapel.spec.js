@@ -2,7 +2,7 @@
 // (docs/specs/prologue-chapter.md §9, "Tests"): P1's guided steps tried on the wrong
 // tiles first and its forecast cancelled again and again; P2 with Gaspar taking every
 // kill (the chip lesson ignored: the chapter still completes and veteran_kills is never
-// marked practised); the fork's Chapel (Heal all), the roster lesson's Withdraw skipped
+// marked practised); the fork's Chapel (Heal all, a blessing), the roster lesson's Withdraw skipped
 // and the lesson dropped, so Tamsin leaves unarmed: the departure asks, Continue anyway
 // goes on; P3 with Tamsin's greyed Attack ("Unarmed"), every Soldier felled before
 // anyone Talks (the rout waits on Sera: the battle stays playable, the objective and the
@@ -49,10 +49,11 @@ test('the Chapel road the wrong way round: nudges, cancelled forecasts, Gaspar t
   expect(afterP2.prologue.chaptersCompleted).toEqual(['p1_banner_at_dawn', 'p2_old_hands']);
   expect(afterP2.prologue.practised).not.toContain('veteran_kills');
 
-  // The Chapel: Heal all, then the roster lesson with Withdraw skipped and the lesson
+  // The Chapel: Heal all and Field Medic, then the roster lesson with Withdraw skipped and the lesson
   // dropped. Tamsin leaves unarmed; her bow waits in the convoy.
-  await forkStop(d, 'chapel', { lesson: 'skip-withdraw' });
+  await forkStop(d, 'chapel', { lesson: 'skip-withdraw', blessing: 'Field Medic' });
   const atChapel = await slotRun(page);
+  expect(atChapel.activeBlessings.map((b) => b.id)).toEqual(['field_medic']);
   expect(atChapel.roster.find((u) => u.name === 'Tamsin').weapon ?? null).toBeNull();
   expect(atChapel.convoy.weapons.map((w) => w.name)).toEqual(['Iron Bow']);
   expect(atChapel.roster.find((u) => u.name === 'Edric').currentHP).toBe(
