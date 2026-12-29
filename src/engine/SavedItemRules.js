@@ -21,6 +21,7 @@ export function migrateSavedItemRules(saved, gameData = null) {
   migrateSavedPerBattleWeapons(saved, gameData);
   // Staves with a use rule of their own (the Fold Staff) take the catalog's.
   migrateSavedStaffUseRules(saved, gameData);
-  // Legendaries saved before the rework take its changes (Oathblade, Hermit's Bow).
+  // Legendaries saved before the rework take its changes (Oathblade, Hermit's Bow), and the
+  // weapons whose Might or Weight the December 2026 balance pass changed take the new number.
   migrateSavedLegendaryRelics(saved);
 }

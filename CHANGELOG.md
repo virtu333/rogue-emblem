@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Weapon Balance (Dec 29, 2026)
+
+- **Twinsworn** has 8 Might (was 11). It still strikes twice, attacking and answering.
+- **Wakelight** and **Pilgrim's Lamp** have 7 Might (was 5).
+- **Conflagration** weighs 5 (was 6) and **Crownlight** 4 (was 5).
+- These change every copy you own, in runs already under way. Forges on a copy are kept.
+
 ### Ability Slots and Five Legendary Arts Reworked (Oct 11, 2026)
 
 - **Abilities have slots of their own.** A unit equips up to 5 skills and, apart from them, up

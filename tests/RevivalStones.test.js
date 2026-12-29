@@ -281,10 +281,10 @@ describe('the exchange ends when a stone breaks (Q1)', () => {
   });
 
   it('a brave weapon does not make its second hit on the new bar', () => {
-    // Twinsworn: STR 8 + Might 11 - DEF 4 = 15 per hit. 10 HP: the first hit breaks the bar.
+    // Twinsworn: STR 11 + Might 8 - DEF 4 = 15 per hit. 10 HP: the first hit breaks the bar.
     // A second hit on the refilled 20 HP would leave 5; there is none.
     // (The foe's 5 LCK cancels Twinsworn's 5 Crit, so every hit is a plain 15.)
-    const atk = striker({ STR: 8 }, { weapon: weapon('Twinsworn') });
+    const atk = striker({ STR: 11 }, { weapon: weapon('Twinsworn') });
     const b = boss({ hp: 10, stones: 1, stats: { LCK: 5 } });
     const result = fight(atk, b, ctx());
     expect(strikes(result)).toHaveLength(1);
@@ -301,7 +301,7 @@ describe('the exchange ends when a stone breaks (Q1)', () => {
 
   it('a brave weapon whose second hit breaks the bar ends the exchange there', () => {
     // 20 HP: hit 15 -> 5, hit 15 would fell it: the stone breaks on hit two, no counter.
-    const atk = striker({ STR: 8 }, { weapon: weapon('Twinsworn') });
+    const atk = striker({ STR: 11 }, { weapon: weapon('Twinsworn') });
     const result = fight(atk, boss({ hp: 20, stones: 1, stats: { LCK: 5 } }), ctx());
     expect(strikes(result).map((e) => e.targetHPAfter)).toEqual([5, 20]);
     expect(result.attackerHP).toBe(30);

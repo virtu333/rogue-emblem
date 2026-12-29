@@ -117,7 +117,7 @@ const SCENARIOS = {
     ctx: (a, d) => ctxFor(a, d),
   }),
   brave_attacker: (hp) => ({
-    atk: unit('Atk', 'player', { STR: 7, SPD: 14 }, { weapon: weapon('Twinsworn') }),
+    atk: unit('Atk', 'player', { STR: 10, SPD: 14 }, { weapon: weapon('Twinsworn') }),
     def: unit('Def', 'enemy', { HP: hp }, { weapon: weapon('Iron Sword') }),
     ctx: (a, d) => ctxFor(a, d),
   }),

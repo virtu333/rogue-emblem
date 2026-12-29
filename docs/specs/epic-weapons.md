@@ -120,7 +120,7 @@ A `mods` rule's `per` may also be `battleKill` (`_epicBattleKills`, the same ste
 | Tallyblade | Sword | Every 4 kills: +1 Mt, +5 Crit or +5 Hit, uncapped | Starts Iron-weak | II–IV |
 | Gorgemaw | Axe | 15 Mt | −15% max HP each turn start after a turn without a kill | III–IV |
 | Hollowsong | Tome | Conflagration + 3 | +1 Eclipse shadow per battle it struck in | III–IV |
-| Wakelight | Light | +2 fog vision; a foe it hits stays shown for the phase | Low Might | II–IV |
+| Wakelight | Light | +2 fog vision; a foe it hits stays shown for the phase | Might 7, a Steel tome's | II–IV |
 
 ### Daybreak (relic sword, Act III+ `legendaryWeapon`)
 

@@ -247,9 +247,9 @@ describe('in the exchange (Combat.rollStrike)', () => {
   });
 
   it("a brave weapon's second hit never lands on the held unit", () => {
-    // Twinsworn (Might 11) at STR 8: 8 + 11 - 4 = 15 a hit; its 5 Crit meets Edric's 5 LCK.
+    // Twinsworn (Might 8) at STR 11: 11 + 8 - 4 = 15 a hit; its 5 Crit meets Edric's 5 LCK.
     // 10 HP: the first hit is held at 1, the second is not rolled and nothing counters.
-    const brave = () => foe({ stats: { STR: 8 }, weapon: weapon('Twinsworn') });
+    const brave = () => foe({ stats: { STR: 11 }, weapon: weapon('Twinsworn') });
     const state = banner();
     const result = fight(brave(), edric({ hp: 10, stats: { LCK: 5 } }), ctx(state));
     expect(hps(result)).toEqual([['attacker', 1]]);
