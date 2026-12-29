@@ -315,15 +315,13 @@ for (const viewport of phoneSizes([
     await expect(
       sheet.getByRole('heading', { name: 'Special · Set in His Ways', exact: true }),
     ).toHaveCount(1);
-    await expect(
-      sheet.getByRole('heading', { name: 'Temperament · Wry', exact: true }),
-    ).toHaveCount(1);
+    await expect(sheet.getByRole('heading', { name: /^Temperament · Wry/ })).toHaveCount(1);
     expect(await sheet.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
     await sheet.getByRole('button', { name: 'Skills', exact: true }).tap();
     await expect(sheet.getByText('Measured Step', { exact: true })).toHaveCount(1);
     const step = sheet.locator('.mr-skill-card').filter({ hasText: 'Measured Step' });
     await expect(step.locator('.mr-skill-kind')).toHaveText('Passive');
-    await expect(step.locator('p')).toHaveText(
+    await expect(step.locator('.mr-does')).toHaveText(
       'Use remaining movement after a noncombat action. Not after fighting.',
     );
     await page.screenshot({ path: `/tmp/gaspar-roster-${viewport.width}.png` });

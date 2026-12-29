@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { loadGameData } from './testData.js';
 import {
   buildPrologueBattleConfig,
+  buildPrologueRoster,
   buildPrologueUnit,
   buildPrologueUnits,
   forecastConcepts,
@@ -12,6 +13,8 @@ import {
   prologueUnitRng,
 } from '../src/engine/Prologue.js';
 import { createBattleRng } from '../src/engine/BattleRng.js';
+import { assignPortraitVariant } from '../src/engine/PortraitVariants.js';
+import { portraitIdForUnit } from '../src/ui/portraitArt.js';
 import { validateBattleConfig } from '../src/engine/MapGenerator.js';
 import {
   canEquip,
@@ -394,6 +397,15 @@ describe('prologueBeatsFor', () => {
 });
 
 describe('buildPrologueUnit', () => {
+  it('Tamsin has one face: a chapter replay (no run, so no run seed) shows the join card person', () => {
+    const chapter = data.prologue.chapters.find((c) => c.id === 'p4_quarry_gate');
+    const tamsin = buildPrologueRoster(data.prologue, data, chapter).find(
+      (u) => u.name === 'Tamsin',
+    );
+    assignPortraitVariant(tamsin, { seed: undefined }); // what placing her on the map does
+    expect(portraitIdForUnit(tamsin, data)).toBe('generic_archer__archer_c');
+  });
+
   const edricSpec = () => structuredClone(data.prologue.units.Edric);
 
   it('Edric is built as authored, without a draw from Math.random', () => {

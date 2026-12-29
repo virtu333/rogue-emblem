@@ -129,6 +129,9 @@
 .mr-card p.mr-does {
   color: var(--re-text);
 }
+.mr-skill-card .mr-card-head {
+  margin-bottom: 7px;
+}
 /* When the skill acts ("Aura"), across from its name. */
 .mr-card .mr-skill-kind {
   flex: none;

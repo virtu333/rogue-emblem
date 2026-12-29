@@ -1,0 +1,49 @@
+/* Help pages (ui/helpBlocks.js). */
+.re-reference-detail h4 {
+  margin: var(--re-s3) 0 var(--re-s1);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--re-accent-text);
+}
+.re-reference-detail h3 + h4 {
+  margin-top: var(--re-s1);
+}
+.re-help-terms {
+  display: grid;
+  grid-template-columns: fit-content(42%) minmax(0, 1fr);
+  gap: var(--re-s1) var(--re-s3);
+  margin: 0 0 var(--re-s2);
+}
+.re-help-terms dt {
+  color: var(--re-accent-text);
+  font-weight: 700;
+}
+.re-help-terms dd {
+  margin: 0;
+  color: var(--re-text);
+}
+.re-help-items {
+  margin: 0 0 var(--re-s2);
+  padding-left: 1.2em;
+  color: var(--re-text);
+}
+.re-help-table {
+  width: 100%;
+  margin: 0 0 var(--re-s2);
+  border-collapse: collapse;
+  color: var(--re-text);
+  font-variant-numeric: tabular-nums;
+}
+.re-help-table th,
+.re-help-table td {
+  padding: 3px var(--re-s2) 3px 0;
+  text-align: left;
+  vertical-align: baseline;
+}
+.re-help-table th {
+  color: var(--re-accent-text);
+  border-bottom: 1px solid var(--re-line);
+}
+.re-help-table td {
+  border-bottom: 1px solid var(--re-line-soft);
+}

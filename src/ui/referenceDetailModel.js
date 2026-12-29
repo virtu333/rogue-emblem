@@ -43,7 +43,6 @@ const TAG_SAYS_IT_ALL = new Set([
   'longRange',
   'noDisadvantage',
   'counter',
-  'alone',
   'equipped',
   'perBattle',
   'onePerRun',
