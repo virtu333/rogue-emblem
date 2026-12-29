@@ -16,26 +16,7 @@
 // beyond the canvas of makeCanvas.
 
 import { bayer, clamp, makeCanvas, makeNoise, mulberry32, smooth } from './plateKit.js';
-
-const LITTLE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
-const u32 = LITTLE
-  ? (r, g, b) => ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0
-  : (r, g, b) => ((r << 24) | (g << 16) | (b << 8) | 255) >>> 0;
-const rgbOf = (hex) => {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-};
-const red = LITTLE ? (c) => c & 255 : (c) => c >>> 24;
-const green = LITTLE ? (c) => (c >>> 8) & 255 : (c) => (c >>> 16) & 255;
-const blue = LITTLE ? (c) => (c >>> 16) & 255 : (c) => (c >>> 8) & 255;
-const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
-/** `c` moved toward (r, g, b) by k. */
-const toward = (c, r, g, b, k) =>
-  u32(
-    (red(c) + (r - red(c)) * k) | 0,
-    (green(c) + (g - green(c)) * k) | 0,
-    (blue(c) + (b - blue(c)) * k) | 0,
-  );
+import { fillTable as fill, mix, rgbOf, toward, u32 } from './pixelColor.js';
 
 const CREAM = rgbOf('#fff4d6');
 const FIRE = rgbOf('#f0913c');
@@ -346,12 +327,6 @@ export function createHollowSunEnding({
     hollowShade: new Uint32Array(palettes.hollow.length + 1),
     apart: new Uint32Array(palettes.apart.length + 1),
     apartFlash: new Uint32Array(palettes.apart.length + 1),
-  };
-  const fill = (table, palette, f) => {
-    for (let i = 0; i < palette.length; i++) {
-      const [r, g, b] = f(palette[i]);
-      table[i + 1] = u32(clamp(r, 0, 255) | 0, clamp(g, 0, 255) | 0, clamp(b, 0, 255) | 0);
-    }
   };
   fill(lut.hollow, palettes.hollow, (c) => c);
   fill(lut.hollowShade, palettes.hollow, ([r, g, b]) => [r * 0.42, g * 0.4, b * 0.56]);

@@ -16,6 +16,7 @@ import { normalizeContract } from '../engine/Contracts.js';
 import { DEV_EVENT_FIXTURES } from './devEventFixtures.js';
 import { withDevSetPiece } from './devSetPieceFixtures.js';
 import { applyDevDescent, withDevDescent } from './devDescentFixtures.js';
+import { isGateBossParams } from '../engine/Descent.js';
 import { findSetPiece, setPieceDeployCap } from '../engine/SetPieces.js';
 import { addReviewArmy } from './devReviewArmy.js';
 import { COMBAT_LOADOUT_PRESETS } from './devRoutes.js';
@@ -486,6 +487,11 @@ function pickBattleNode(runManager, nodeType = null) {
       nodes.find((node) => node?.id === runManager.nodeMap?.bossNodeId) ||
       nodes.find((node) => node?.type === NODE_TYPES.BOSS);
     if (boss) return boss;
+  }
+  // devNode=gate: the Lieutenant holding the door on the Descent's longer road.
+  if (nodeType === 'gate') {
+    const gate = (runManager.nodeMap?.nodes || []).find((n) => isGateBossParams(n?.battleParams));
+    if (gate) return gate;
   }
   // devNode=recruit: the act's first recruit knot (the Loom preview's own battle).
   if (nodeType === NODE_TYPES.RECRUIT) {

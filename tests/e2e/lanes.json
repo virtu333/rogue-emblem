@@ -62,6 +62,7 @@
         "enemy-phase-pacing.spec.js",
         "threat-pins.spec.js",
         "ceremonies.spec.js",
+        "boss-pictures.spec.js",
         "zombie-remains.spec.js",
         "xp-gauge.spec.js",
         "entity-rally.spec.js"

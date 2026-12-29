@@ -63,6 +63,21 @@ describe('dev startup helpers', () => {
     );
   });
 
+  it('devNode=gate routes to the Lieutenant’s door on the Descent, never the act’s last battle', () => {
+    const route = (node) => {
+      const config = parseDevStartupConfig(
+        `?devScene=battle&preset=late_act&seed=42&descent=1&difficulty=hard&devNode=${node}`,
+        { devMode: true },
+      );
+      return buildDevStartupRoute(loadGameData(), createRegistry(), config);
+    };
+    const gate = route('gate');
+    expect(gate.key).toBe('Battle');
+    expect(gate.data.battleParams).toMatchObject({ bossRole: 'gate', bossName: 'The Lieutenant' });
+    expect(gate.data.isBoss).toBe(true);
+    expect(route('boss').data.battleParams.bossRole).toBe('finale');
+  });
+
   it('devNode=recruit routes into a recruit battle with its previewed recruit', () => {
     const config = parseDevStartupConfig(
       '?devScene=battle&preset=battle_smoke&seed=42&devNode=recruit',

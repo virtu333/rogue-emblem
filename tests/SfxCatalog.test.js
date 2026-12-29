@@ -13,7 +13,7 @@
 //   8. a sound hook draws on Math.random (the battle stream).
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -61,6 +61,21 @@ const NEW_CUES = [
   'sfx_hammerfall',
   'sfx_quake',
 ];
+/** Heard alone, in a living picture (ui/BossPictures.js): as long as what they are heard with. */
+const SCENE_CUES = [
+  'sfx_mirror_stir',
+  'sfx_cloak_turn',
+  'sfx_mirror_break_far',
+  'sfx_mirror_break',
+  'sfx_mirror_break_last',
+  'sfx_mirror_day',
+  'sfx_mirror_door',
+  'sfx_sword_sinks',
+  'sfx_eye_wakes',
+  'sfx_eye_finds',
+  'sfx_eyes_open',
+  'sfx_eyes_few',
+];
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -72,7 +87,7 @@ describe('the SFX catalog and its files', () => {
   it('lists each key once, in one list', () => {
     expect(new Set(ALL_SFX).size).toBe(ALL_SFX.length);
     expect(ALL_SFX.length).toBe(ESSENTIAL_SFX.length + COMBAT_SFX.length + UI_SFX.length);
-    for (const key of NEW_CUES) expect(ALL_SFX).toContain(key);
+    for (const key of [...NEW_CUES, ...SCENE_CUES]) expect(ALL_SFX).toContain(key);
   });
 
   it.each(ALL_SFX)('%s ships in assets/, public/ and the hashed manifest', (key) => {
@@ -98,7 +113,7 @@ describe('the SFX catalog and its files', () => {
   it('registers every cue the generator writes, and the generator writes every coded cue', () => {
     const source = readFileSync(join(ROOT, 'tools/sfx/build.py'), 'utf8');
     const generated = [...source.matchAll(/^def (sfx_\w+)\(\):/gm)].map((m) => m[1]);
-    expect(generated.sort()).toEqual([...NEW_CUES].sort());
+    expect(generated.sort()).toEqual([...NEW_CUES, ...SCENE_CUES].sort());
   });
 
   it('keeps the coded cues short and small (the boot budget and the app download)', () => {
@@ -106,6 +121,11 @@ describe('the SFX catalog and its files', () => {
       const bytes = readFileSync(join(ROOT, 'assets/audio/sfx', `${key}.mp3`)).length;
       expect(bytes, key).toBeLessThan(12 * 1024);
     }
+    const scenes = SCENE_CUES.map(
+      (key) => statSync(join(ROOT, 'assets/audio/sfx', `${key}.mp3`)).size,
+    );
+    expect(Math.max(...scenes)).toBeLessThan(42 * 1024);
+    expect(scenes.reduce((a, b) => a + b)).toBeLessThan(220 * 1024);
   });
 });
 

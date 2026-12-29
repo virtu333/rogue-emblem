@@ -39,6 +39,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 OUT = os.path.join(ROOT, 'assets', 'audio', 'sfx')
 SR = 44100
+LONG_MP3_QUALITY = 6  # the long ones, as the music's loops
 MP3_QUALITY = 4  # LAME VBR, as the shipping sfx and the music (tools/music/engine/render.py)
 
 
@@ -526,12 +527,317 @@ def sfx_quake():
     return snes_air(soften(sig, 1.8)), -21.0
 
 
+# ── the living pictures' cues (ui/BossPictures.js) ───────────────────────────
+# Longer than the rest (`LONG`): each plays alone, over music turned nearly off. Where one
+# has a pitch it is D, the key of the victory track and of the Entity's theme.
+
+def _shards(rng, dur: float, start: float, spread: float, count: int, low: float, high: float,
+            level: float) -> np.ndarray:
+    """Glass pieces ringing as they strike, most of them early."""
+    out = silence(dur)
+    ping_t = t_axis(0.16)
+    for _ in range(count):
+        late = rng.random() ** 1.5
+        f = rng.uniform(low, high)
+        ring = rng.uniform(0.05, 0.16)
+        ping = (partial(ping_t, f, ring) + partial(ping_t, f * 1.51, ring * 0.6, 0.45)
+                + partial(ping_t, f * 2.32, ring * 0.35, 0.2))
+        place(out, ping, start + spread * late, level * rng.uniform(0.3, 1.0) * (1.1 - 0.7 * late))
+    return out
+
+
+def _splash(rng, dur: float, at: float, spread: float, level: float) -> np.ndarray:
+    """Pieces going into still water: a spray of noise, and the bubbles they leave."""
+    out = silence(dur)
+    spray = svf(noise(rng, 0.5), 1500.0, 0.8, 'bp')
+    spray_t = t_axis(0.5)
+    for i in range(5):
+        env = attack(spray_t, 0.012) * exp_decay(spray_t, rng.uniform(0.16, 0.34))
+        place(out, np.roll(spray, i * 3000) * env, at + spread * rng.random(),
+              level * rng.uniform(0.5, 1.0))
+    drop_t = t_axis(0.07)
+    for _ in range(int(16 * spread / 0.5)):
+        f = rng.uniform(420.0, 1150.0)
+        drop = glide(drop_t, f, f * rng.uniform(1.5, 2.1)) * attack(drop_t, 0.004)
+        place(out, drop * exp_decay(drop_t, 0.06), at + 0.05 + (spread + 0.25) * rng.random(),
+              level * rng.uniform(0.15, 0.5))
+    return out
+
+
+def _wet(rng, seconds: float, f0: float, f1: float) -> np.ndarray:
+    """Something wet parting: a noise band sliding up in small sticky pulls."""
+    t = t_axis(seconds)
+    slide = f0 * (f1 / f0) ** (t / seconds)
+    wobble = 1 + 0.35 * np.sin(2 * np.pi * 23.0 * t + 2.0 * np.sin(2 * np.pi * 5.3 * t))
+    sticky = 0.35 + 0.65 * np.clip(np.sin(2 * np.pi * (14.0 * t + 9.0 * t * t)), 0, 1) ** 2
+    band = svf(noise(rng, seconds), slide * wobble, 4.5, 'bp')
+    return band * sticky * attack(t, 0.08) * attack(t[::-1], 0.12)
+
+
+def sfx_mirror_stir():
+    """A great pane of glass moving like water: a rubbed-glass tone that swells and wavers,
+    slower and slower, with a few drops falling off it."""
+    rng = np.random.default_rng(131)
+    dur = 1.45
+    t = t_axis(dur)
+    waver = 0.6 * np.sin(2 * np.pi * np.cumsum(9.0 - 4.2 * t) / SR)
+    sig = np.zeros_like(t)
+    for f, amp in ((587.33, 0.7), (880.0, 1.0), (1318.51, 0.5), (1760.0, 0.32), (2349.32, 0.14)):
+        bend = f * (1 + 0.006 * waver)
+        sig += amp * np.sin(2 * np.pi * np.cumsum(bend) / SR + f) * (0.72 + 0.28 * waver)
+    sig *= bell_curve(t, 0.42, 0.42, 0.46)
+    sig += svf(noise(rng, dur), 2600.0, 3.0, 'bp') * bell_curve(t, 0.35, 0.3, 0.3) * 0.5
+    drop_t = t_axis(0.09)
+    for at, f in ((0.5, 720.0), (0.78, 980.0), (1.12, 640.0)):
+        drop = glide(drop_t, f, f * 1.9) * attack(drop_t, 0.004) * exp_decay(drop_t, 0.08)
+        place(sig, drop, at, 0.7)
+    return snes_air(sig), -27.0
+
+
+def sfx_cloak_turn():
+    """A man in a heavy cloak turning round in shallow water: cloth, a plate's small knock,
+    one foot set down."""
+    rng = np.random.default_rng(132)
+    dur = 0.95
+    t = t_axis(dur)
+    flutter = 0.7 + 0.3 * np.sin(2 * np.pi * 15.0 * t + 1.7 * np.sin(2 * np.pi * 4.1 * t))
+    sweep = 380.0 + 620.0 * bell_curve(t, 0.24, 0.24, 0.2)
+    cloth = svf(noise(rng, dur), sweep, 1.0, 'bp')
+    sig = cloth * bell_curve(t, 0.22, 0.22, 0.2) * flutter * 1.5
+    place(sig, metal(t_axis(0.12), 740.0, (1.0, 1.83, 2.61), (0.07, 0.05, 0.04), (1.0, 0.6, 0.35)),
+          0.3, 0.1)
+    sig += _splash(rng, dur, 0.4, 0.12, 0.75)
+    place(sig, partial(t_axis(0.2), 104.0, 0.14), 0.4, 0.5)
+    return snes_air(soften(sig, 1.2)), -25.0
+
+
+def sfx_mirror_break_far():
+    """A mirror breaking at the far end of the hall: the same as near by, small and dull,
+    and once again from the walls."""
+    rng = np.random.default_rng(133)
+    dur = 1.4
+    t = t_axis(dur)
+    dry = svf(noise(rng, dur), 3400.0, 0.8, 'bp') * exp_decay(t, 0.12) * 0.9
+    dry += partial(t, 210.0, 0.12, 0.5)
+    dry += _shards(rng, dur, 0.02, 0.5, 26, 1900.0, 4600.0, 0.3)
+    dry += _splash(rng, dur, 0.42, 0.3, 0.32)
+    sig = dry.copy()
+    place(sig, dry, 0.13, 0.42)
+    place(sig, dry, 0.31, 0.2)
+    return svf(sig, 4200.0, 0.6, 'lp') * attack(t[::-1], 0.35), -26.0
+
+
+def sfx_mirror_break():
+    """A tall mirror giving way: the crack, the pane coming down in pieces, and the water
+    taking them."""
+    rng = np.random.default_rng(134)
+    dur = 1.75
+    t = t_axis(dur)
+    sig = svf(noise(rng, dur), 5200.0, 0.8, 'hp') * exp_decay(t, 0.16)
+    sig += svf(noise(rng, dur), 1700.0, 0.9, 'bp') * exp_decay(t, 0.11) * 0.9
+    sig += partial(t, 168.0, 0.16, 0.8) + partial(t, 96.0, 0.2, 0.5)
+    sig += metal(t, 1174.66, (1.0, 1.58, 2.24, 3.02, 4.1), (0.8, 0.6, 0.45, 0.34, 0.24),
+                 (0.3, 0.3, 0.24, 0.2, 0.14))
+    sig += _shards(rng, dur, 0.03, 0.75, 46, 2100.0, 7000.0, 0.4)
+    sig += _splash(rng, dur, 0.55, 0.42, 0.55)
+    return snes_air(soften(sig, 1.5)) * attack(t[::-1], 0.3), -22.5
+
+
+def sfx_mirror_break_last():
+    """The greatest of them, and what stood in it: a blow you feel, the whole pane at once,
+    and a long ring over the water when it is gone."""
+    rng = np.random.default_rng(135)
+    dur = 3.1
+    t = t_axis(dur)
+    boom_t = t_axis(0.9)
+    boom = glide(boom_t, 128.0, 36.7) * exp_decay(boom_t, 0.75) * attack(boom_t, 0.003)
+    sig = place(silence(dur), boom, 0.0, 1.3)
+    sig += svf(noise(rng, dur), 330.0, 0.8, 'bp') * exp_decay(t, 0.3) * 2.0
+    sig += svf(noise(rng, dur), 4600.0, 0.8, 'hp') * exp_decay(t, 0.26) * 1.0
+    sig += svf(noise(rng, dur), 1500.0, 0.8, 'bp') * exp_decay(t, 0.18) * 1.1
+    sig += _shards(rng, dur, 0.04, 1.15, 92, 1700.0, 7200.0, 0.42)
+    sig += _splash(rng, dur, 0.7, 0.75, 0.6)
+    # What rings on is a D: every pane had one note.
+    ring = bell(t, 587.33, 3.2, (1.0, 1.5, 2.0, 3.0, 4.02), (0.5, 0.4, 0.42, 0.22, 0.12), beat=0.7)
+    sig += ring * attack(t, 0.02) * 0.6
+    return snes_air(soften(sig, 2.0)) * attack(t[::-1], 0.9), -18.5
+
+
+def _air(t: np.ndarray, notes, seed: int, swell: float) -> np.ndarray:
+    """A held chord of soft voices, each a pair a hair apart, coming in one after another."""
+    rng = np.random.default_rng(seed)
+    out = np.zeros_like(t)
+    for i, (f, amp) in enumerate(notes):
+        late = np.clip(t - 0.16 * i, 0, None)
+        for det, share in ((-0.0018, 1.0), (0.0021, 0.45)):
+            phase = rng.uniform(0, 6.28)
+            tone = (np.sin(2 * np.pi * f * (1 + det) * t + phase)
+                    + 0.28 * np.sin(4 * np.pi * f * (1 + det) * t + 2 * phase)
+                    + 0.1 * np.sin(6 * np.pi * f * (1 + det) * t + 3 * phase))
+            out += amp * share * tone * attack(late, swell)
+    return out
+
+
+def sfx_mirror_day():
+    """Daylight let into the hall: a warm chord opens (D, with its sixth and ninth on top), wind
+    comes over grass, and two birds, a long way off."""
+    rng = np.random.default_rng(136)
+    dur = 5.2
+    t = t_axis(dur)
+    chord = _air(t, ((146.83, 0.35), (220.0, 0.5), (293.66, 0.7), (369.99, 0.8), (440.0, 0.6),
+                     (587.33, 0.6), (739.99, 0.45), (987.77, 0.24), (1318.51, 0.16)), 1361, 1.1)
+    sig = chord * 0.3
+    wind = svf(noise(rng, dur), 620.0 + 260.0 * np.sin(2 * np.pi * 0.31 * t), 0.9, 'bp')
+    sig += wind * attack(t, 1.3) * (0.75 + 0.25 * np.sin(2 * np.pi * 0.47 * t + 1.0)) * 0.5
+    chirp_t = t_axis(0.085)
+    for start, notes in ((1.55, (3520.0, 4186.0, 3730.0, 4434.0)), (2.75, (3951.0, 3322.0, 3951.0)),
+                         (3.35, (3520.0, 4186.0, 3730.0))):
+        for i, f in enumerate(notes):
+            pitch = f * (1 + 0.05 * np.sin(2 * np.pi * 34 * chirp_t))
+            trill = np.sin(2 * np.pi * np.cumsum(pitch) / SR)
+            place(sig, trill * np.hanning(len(chirp_t)), start + 0.105 * i, 0.17)
+    return snes_air(sig * attack(t[::-1], 2.2)), -23.0
+
+
+def sfx_mirror_door():
+    """The door that was behind it all: iron taking its weight, then the hum of what is
+    below, two notes too close together (D and the flat above it)."""
+    rng = np.random.default_rng(137)
+    dur = 5.0
+    t = t_axis(dur)
+    hum = np.zeros_like(t)
+    for f, amp in ((73.42, 0.4), (77.78, 0.3), (146.83, 0.6), (155.56, 0.45), (293.66, 0.7),
+                   (311.13, 0.5), (440.0, 0.4), (587.33, 0.3), (622.25, 0.22)):
+        saw = sum(np.sin(2 * np.pi * f * k * t + k) / k for k in (1, 2, 3, 4))
+        hum += amp * saw
+    hum = svf(hum, 420.0 + 1300.0 * bell_curve(t, 1.9, 1.7, 1.6), 0.8, 'lp')
+    sig = hum * bell_curve(t, 1.7, 1.6, 1.9) * 0.4
+    # Iron settling: one dull knock, and a groan that bends down.
+    knock = metal(t_axis(0.9), 98.0, (1.0, 2.37, 3.6, 5.1, 7.3), (0.8, 0.6, 0.45, 0.3, 0.2),
+                  (0.7, 0.8, 0.6, 0.4, 0.2))
+    place(sig, knock, 0.05, 1.3)
+    groan_t = t_axis(1.5)
+    pitch = 196.0 * (0.74 + 0.08 * np.sin(2 * np.pi * 1.3 * groan_t)) ** (groan_t / 1.5)
+    rasp = np.sign(np.sin(2 * np.pi * np.cumsum(pitch) / SR)) * (0.6 + 0.4 * noise(rng, 1.5))
+    place(sig, svf(rasp, 820.0, 2.2, 'bp') * bell_curve(groan_t, 0.5, 0.5, 0.45), 0.35, 0.9)
+    # Air drawn in through the gap.
+    sig += svf(noise(rng, dur), 900.0 - 100.0 * t, 1.6, 'bp') * bell_curve(t, 2.2, 1.9, 1.4) * 0.8
+    return snes_air(soften(sig, 1.3)) * attack(t[::-1], 1.4), -21.5
+
+
+def sfx_sword_sinks():
+    """A sword nobody holds, falling flat into still water: the slap of the blade, steel ringing
+    until the water closes on it, and what it leaves coming up."""
+    rng = np.random.default_rng(142)
+    dur = 1.45
+    t = t_axis(dur)
+    slap = svf(noise(rng, dur), 950.0, 0.7, 'bp') * exp_decay(t, 0.1) * attack(t, 0.003) * 1.5
+    slap += svf(noise(rng, dur), 3600.0, 0.7, 'hp') * exp_decay(t, 0.16) * attack(t, 0.006) * 0.55
+    slap += glide(t, 190.0, 92.0) * exp_decay(t, 0.16) * 0.7
+    # The ring goes dull as it sinks: its top is gone first.
+    ring = metal(t, 587.33, (1.0, 2.32, 3.86, 5.61), (0.75, 0.5, 0.32, 0.2), (0.55, 0.6, 0.4, 0.22))
+    ring = svf(ring, 700.0 + 5200.0 * exp_decay(t, 0.3), 0.7, 'lp') * attack(t, 0.004)
+    sig = slap + ring * 0.75
+    sig += _splash(rng, dur, 0.03, 0.22, 0.5)
+    blip_t = t_axis(0.06)
+    for at, f in ((0.62, 330.0), (0.74, 410.0), (0.83, 370.0), (1.0, 520.0), (1.17, 460.0)):
+        place(sig, glide(blip_t, f, f * 1.8) * attack(blip_t, 0.004) * exp_decay(blip_t, 0.05), at, 0.3)
+    return snes_air(soften(sig, 1.4)) * attack(t[::-1], 0.3), -23.5
+
+
+def sfx_eye_wakes():
+    """The wall was never a wall: it heaves, a breath goes through it, and wet lids part in
+    two pulls (eyeBeats.js `wake`, from 1.3 s)."""
+    rng = np.random.default_rng(138)
+    dur = 4.0
+    t = t_axis(dur)
+    heave = attack(t, 0.2) * (0.45 + 0.55 * np.exp(-((t - 0.45) / 0.5) ** 2) + 0.35 * t / dur)
+    deep = svf(svf(noise(rng, dur), 95.0, 0.9, 'lp'), 40.0, 0.7, 'hp')
+    sig = deep / np.max(np.abs(deep)) * heave * 0.35
+    body = svf(noise(rng, dur), 270.0 + 40.0 * t, 1.3, 'bp')
+    shake = 0.6 + 0.4 * np.sin(2 * np.pi * (15.0 - 2.0 * t) * t)
+    sig += body / np.max(np.abs(body)) * heave * shake * (0.95 - 0.12 * t)
+    # The breath: in through something very large.
+    breath = svf(noise(rng, dur), 420.0 + 380.0 * bell_curve(t, 2.3, 2.0, 0.9), 1.4, 'bp')
+    sig += breath * bell_curve(t, 2.5, 2.1, 0.8) * 0.7
+    place(sig, _wet(rng, 0.75, 330.0, 900.0), 1.0, 6.0)
+    place(sig, _wet(rng, 1.0, 300.0, 1500.0), 2.15, 8.0)
+    # A growl gathers under it: D and the flat above it, coming closer.
+    growl = sum(a * np.sin(2 * np.pi * f * k * t + k) / k
+                for f, a in ((73.42, 0.5), (77.78, 0.4), (146.83, 0.7), (155.56, 0.6),
+                             (293.66, 0.5), (311.13, 0.4))
+                for k in (1, 2, 3))
+    sig += svf(growl, 260.0 + 260.0 * t, 0.9, 'lp') * attack(t, 3.0) * 0.26
+    place(sig, _wet(rng, 0.3, 900.0, 1700.0), 3.32, 5.0)  # it looks about
+    return snes_air(soften(sig, 1.4)) * attack(t[::-1], 0.35), -21.5
+
+
+def sfx_eye_finds():
+    """It has found you: a snap of wet, the bottom dropping out, and a cluster of low voices
+    that does not resolve."""
+    rng = np.random.default_rng(139)
+    dur = 2.4
+    t = t_axis(dur)
+    sig = place(silence(dur), _wet(rng, 0.14, 1900.0, 800.0), 0.0, 6.0)
+    hit_t = t_axis(dur - 0.12)
+    drop_t = t_axis(1.0)
+    hit = glide(drop_t, 146.83, 34.0) * exp_decay(drop_t, 0.9) * attack(drop_t, 0.003)
+    place(sig, hit, 0.12, 1.4)
+    place(sig, svf(noise(rng, 0.5), 480.0, 0.7, 'bp') * exp_decay(t_axis(0.5), 0.3), 0.12, 2.8)
+    voices = np.zeros_like(hit_t)
+    for f, amp in ((146.83, 0.6), (155.56, 0.55), (220.0, 0.5), (311.13, 0.7), (440.0, 0.6),
+                   (466.16, 0.55), (622.25, 0.4), (880.0, 0.25), (932.33, 0.22)):
+        wob = 1 + 0.004 * np.sin(2 * np.pi * 4.7 * hit_t + f)
+        phase = 2 * np.pi * np.cumsum(f * wob) / SR
+        voices += amp * sum(np.sin(k * phase + k) / k for k in (1, 2, 3, 4))
+    voices = svf(voices, 700.0 + 2600.0 * np.exp(-hit_t / 0.4), 0.8, 'lp')
+    place(sig, voices * exp_decay(hit_t, 2.3) * attack(hit_t, 0.012), 0.12, 0.42)
+    return snes_air(soften(sig, 1.7)) * attack(t[::-1], 0.7), -18.5
+
+
+def _eyes(seed: int, count: int, gather: float):
+    """Small wet eyes opening, more and more of them, all done at once 2.1 s in."""
+    rng = np.random.default_rng(seed)
+    dur, end = 2.16, 2.1
+    t = t_axis(dur)
+    sig = np.zeros_like(t)
+    pop_t = t_axis(0.055)
+    for i in range(count):
+        at = end * ((i + rng.random()) / count) ** 0.62 * 0.985
+        f = rng.uniform(320.0, 1050.0)
+        pop = glide(pop_t, f, f * rng.uniform(1.9, 3.0))
+        pop *= attack(pop_t, 0.003) * exp_decay(pop_t, 0.05)
+        pop += svf(noise(rng, 0.055), f * 3.4, 3.0, 'bp') * exp_decay(pop_t, 0.022) * 1.1
+        place(sig, pop, at, rng.uniform(0.25, 0.8) * (0.6 + 0.4 * at / end))
+    rise = (t / end) ** 2.2
+    hiss = svf(noise(rng, dur), 700.0 + 1500.0 * t / end, 2.2, 'bp')
+    sig += hiss * rise * gather
+    growl = sum(np.sin(2 * np.pi * f * k * t + k) / k
+                for f in (155.56, 293.66, 311.13, 466.16) for k in (1, 2, 3))
+    sig += svf(growl, 300.0 + 1100.0 * rise, 0.9, 'lp') * rise * gather * 0.4
+    return snes_air(soften(sig, 1.3)) * np.clip((end - t) / 0.012, 0, 1)
+
+
+def sfx_eyes_open():
+    """Hundreds of eyes opening over the wall, gathering, and stopping dead: all at you."""
+    return _eyes(140, 150, 0.6), -21.5
+
+
+def sfx_eyes_few():
+    """A few small eyes opening here and there: the circle was broken, and little woke."""
+    return _eyes(141, 11, 0.06), -27.0
+
+
 CUES = {
     fn.__name__: fn
     for fn in (sfx_miss, sfx_nodamage, sfx_shatter, sfx_purchase, sfx_equip, sfx_menu_open,
                sfx_menu_close, sfx_steal, sfx_turn, sfx_chime, sfx_loot, sfx_page, sfx_ward_break,
-               sfx_hammerfall, sfx_quake)
+               sfx_hammerfall, sfx_quake, sfx_mirror_stir, sfx_cloak_turn, sfx_mirror_break_far,
+               sfx_mirror_break, sfx_mirror_break_last, sfx_mirror_day, sfx_mirror_door,
+               sfx_sword_sinks, sfx_eye_wakes, sfx_eye_finds, sfx_eyes_open, sfx_eyes_few)
 }
+# A living picture's cue may last as long as what it is heard with.
+LONG = {name for name in CUES if name.startswith(('sfx_mirror', 'sfx_eye'))}
 
 
 # ── writing and checking ─────────────────────────────────────────────────────
@@ -545,9 +851,9 @@ def write_wav(path: str, x: np.ndarray) -> None:
         w.writeframes(pcm.tobytes())
 
 
-def encode_mp3(wav_path: str, mp3_path: str) -> None:
+def encode_mp3(wav_path: str, mp3_path: str, quality: int = MP3_QUALITY) -> None:
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav_path, '-map_metadata', '-1',
-                    '-fflags', '+bitexact', '-c:a', 'libmp3lame', '-q:a', str(MP3_QUALITY),
+                    '-fflags', '+bitexact', '-c:a', 'libmp3lame', '-q:a', str(quality),
                     '-ar', str(SR), '-ac', '1', mp3_path], check=True)
 
 
@@ -573,7 +879,7 @@ def check(name: str, x: np.ndarray, mp3: np.ndarray, loudness: float) -> str:
     if edge > 1e-4:
         problems.append(f'end sample {edge:.5f}: a click')
     dur = len(x) / SR
-    if dur > 1.5:
+    if dur > (5.5 if name in LONG else 1.5):
         problems.append(f'{dur:.2f} s is too long')
     if problems:
         raise SystemExit(f'{name}: ' + '; '.join(problems))
@@ -589,7 +895,7 @@ def build(names, wav_dir=None) -> None:
             wav = os.path.join(wav_dir or tmp, f'{name}.wav')
             write_wav(wav, x)
             mp3 = os.path.join(OUT, f'{name}.mp3')
-            encode_mp3(wav, mp3)
+            encode_mp3(wav, mp3, LONG_MP3_QUALITY if name in LONG else MP3_QUALITY)
             report = check(name, x, decode(mp3), loudness)
             print(f'{name:16s} {report} · {os.path.getsize(mp3)} bytes')
 

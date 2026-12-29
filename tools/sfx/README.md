@@ -28,6 +28,11 @@ peak headroom; a cue that cannot reach its loudness under that ceiling is refuse
 `-q:a 4`, as the shipping sfx), the MP3 is decoded and checked: loudness, peak, length,
 DC offset and silent first and last samples.
 
+The cues of the living pictures around a boss battle (`LONG`: `sfx_mirror_*`, `sfx_eye*`) may
+last up to 5.5 s, since each plays alone over music turned nearly off. They are encoded at
+`-q:a 6`, as the music's loops. Keep a low sound's strength between 300 and 1300 Hz: a phone's
+speaker plays almost nothing under that, so a rumble made only of lows is silence there.
+
 ## Adding a cue
 
 1. Write `def sfx_<name>():` in `build.py` returning `(signal, loudness)` and add it to

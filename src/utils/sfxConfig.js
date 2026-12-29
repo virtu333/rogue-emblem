@@ -42,6 +42,19 @@ export const UI_SFX = [
   'sfx_loot',
   'sfx_page',
   'sfx_quake',
+  // The living pictures around a boss (ui/BossPictures.js).
+  'sfx_mirror_stir',
+  'sfx_cloak_turn',
+  'sfx_mirror_break_far',
+  'sfx_mirror_break',
+  'sfx_mirror_break_last',
+  'sfx_mirror_day',
+  'sfx_mirror_door',
+  'sfx_sword_sinks',
+  'sfx_eye_wakes',
+  'sfx_eye_finds',
+  'sfx_eyes_open',
+  'sfx_eyes_few',
 ];
 
 export const ALL_SFX = Object.freeze([...ESSENTIAL_SFX, ...COMBAT_SFX, ...UI_SFX]);

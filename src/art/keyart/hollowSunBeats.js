@@ -3,10 +3,12 @@
 // `ending.scenes[].beats` says which line of dialogue each beat belongs to). Pure: the
 // clock is handed in, nothing here draws.
 //
-// The picture is a handful of numbers (`REST`), and a beat is a list of moves of those
-// numbers: [key, to, after ms, over ms, ease]. A player who taps on before a beat is done
-// never sees a jump: its moves go on, and the next beat's bend them on their way.
-// Playing the day backward (`rewind`) is only a beat whose moves end that morning.
+// How beats and their moves work is pictureBeats.js. Playing the day backward (`rewind`) is
+// only a beat whose moves end that morning.
+
+import { createPicturePlayer, lengthOf } from './pictureBeats.js';
+
+export { EASES, HURRY_MS } from './pictureBeats.js';
 
 /** The picture before anything is wrong: the hour the gate is won, later the same day. */
 export const REST = Object.freeze({
@@ -26,13 +28,6 @@ export const REST = Object.freeze({
   near: 0, // the slow camera on the ridge
   thread: 0, // Sera's thread, from her hand to around the sun
   gold: 0, // the light of the morning it leads back to
-});
-
-export const EASES = Object.freeze({
-  linear: (f) => f,
-  in: (f) => f * f * f,
-  out: (f) => 1 - (1 - f) ** 3,
-  both: (f) => (f < 0.5 ? 4 * f * f * f : 1 - (-2 * f + 2) ** 3 / 2),
 });
 
 /**
@@ -147,77 +142,9 @@ export const BEATS = Object.freeze({
   },
 });
 
-/** A wordless beat a tap cut short still arrives, this fast. */
-export const HURRY_MS = 350;
+/** When the last move of `name` is over, in ms from its start. */
+export const beatLength = (name) => lengthOf(BEATS[name]);
 
-const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
-
-/** When the last move of `beat` is over, in ms from its start. */
-export function beatLength(name) {
-  const beat = BEATS[name];
-  return beat ? Math.max(0, ...beat.moves.map(([, , after, over]) => after + over)) : 0;
-}
-
-/**
- * The picture's state over time.
- * @param {object} o
- * @param {() => number} o.now  ms
- * @param {() => boolean} [o.still]  Reduce motion: every value is already at its end
- */
-export function createBeatPlayer({ now, still = () => false }) {
-  const base = { ...REST };
-  const tracks = {}; // key -> [{ at, ms, to, ease }], by when they start
-  let shot = 'fens';
-  let shotAt = -Infinity;
-
-  const read = (key, t) => {
-    let v = base[key];
-    for (const seg of tracks[key] || []) {
-      if (still()) v = seg.to;
-      else if (t < seg.at) break;
-      else v += (seg.to - v) * EASES[seg.ease](clamp01((t - seg.at) / Math.max(1, seg.ms)));
-    }
-    return v;
-  };
-  /** Moves that are over become the ground the next ones start from. */
-  const settle = (t) => {
-    for (const [key, list] of Object.entries(tracks))
-      while (list.length && t >= list[0].at + list[0].ms) base[key] = list.shift().to;
-  };
-
-  return {
-    /** Begin a beat; returns its record from BEATS, or null for an unknown name. */
-    play(name) {
-      const beat = Object.hasOwn(BEATS, name) ? BEATS[name] : null;
-      if (!beat) return null;
-      const t = now();
-      settle(t);
-      for (const [key, to, after, over, ease] of beat.moves) {
-        // A tap ahead of time: what an earlier beat had not begun by then is not wanted now.
-        const list = (tracks[key] || []).filter((seg) => seg.at < t + after);
-        tracks[key] = [...list, { at: t + after, ms: over, to, ease }];
-      }
-      if (beat.shot && beat.shot !== shot) {
-        shot = beat.shot;
-        shotAt = t;
-      }
-      return beat;
-    },
-    /** A tap during a held beat: everything still moving arrives in HURRY_MS. */
-    finish() {
-      const t = now();
-      for (const [key, list] of Object.entries(tracks)) {
-        if (!list.length) continue;
-        base[key] = read(key, t);
-        tracks[key] = [{ at: t, ms: HURRY_MS, to: list[list.length - 1].to, ease: 'both' }];
-      }
-    },
-    /** The state at this moment: every key of REST, `shot`, and ms since the last cut. */
-    state() {
-      const t = now();
-      const out = { shot, sinceCut: still() ? Infinity : t - shotAt };
-      for (const key of Object.keys(REST)) out[key] = read(key, t);
-      return out;
-    },
-  };
-}
+/** The picture's state over time (createPicturePlayer, with this picture's beats). */
+export const createBeatPlayer = ({ now, still }) =>
+  createPicturePlayer({ beats: BEATS, rest: REST, shot: 'fens', now, still });
