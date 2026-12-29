@@ -290,7 +290,7 @@ test('battle rewards: rarity-framed cards with art, for whom, and an elite secon
   // For whom: the Steel Sword names the wielder who gains the most attack.
   await expect(cards.first().locator('.ch-forwhom')).toContainText(/For \w+/);
   await expect(cards.first().locator('.ch-forwhom')).toContainText(/Atk \d+ → \d+/);
-  await expect(cards.last()).toContainText(/Take \d+ gold instead/);
+  await expect(cards.last()).toContainText(/\d+ gold.*Pass on the remaining rewards/);
   await snap(page, info, 'rewards');
   // Claim the gold bundle straight away (second card), then the elite pick remains.
   const goldIndex = await page.evaluate(() =>
@@ -301,8 +301,8 @@ test('battle rewards: rarity-framed cards with art, for whom, and an elite secon
   test.skip(goldIndex < 0, 'this roll has no gold bundle');
   await cards.nth(goldIndex).tap();
   await expect(cards.nth(goldIndex)).toHaveAttribute('aria-pressed', 'true');
-  await dialog.getByRole('button', { name: 'Choose reward', exact: true }).tap();
-  await expect(dialog.getByRole('button', { name: 'Choose reward', exact: true })).toBeVisible();
+  await dialog.locator('[data-focus="claim"]').tap();
+  await expect(dialog.locator('[data-focus="claim"]')).toBeVisible();
   await expect(cards.nth(goldIndex)).toBeDisabled();
   await expect(cards.nth(goldIndex).locator('.ch-stamp')).toHaveText('Claimed');
   await expect(dialog.locator('button[aria-pressed="true"]')).toBeFocused();
@@ -427,25 +427,35 @@ test('a blessing price opens whole: the footer ⓘ and a press-and-hold on the c
   await expect(other).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('difficulty banners: locked modes say why, the terms read beneath', async ({ page }, info) => {
+test('difficulty banners: locked modes say why, the terms and the other rules can be read', async ({
+  page,
+}, info) => {
   await settings(page);
   await page.goto('/?devScene=difficulty&mobilePreview=1');
   await waitForScene(page, 'DifficultySelect');
   const dialog = page.getByRole('dialog', { name: 'Choose difficulty', exact: true });
   await expect(dialog).toBeVisible();
   expect(await expectDraftInView(page, dialog, '.ch-banner')).toBe(4);
-  await expect(dialog.locator('article')).toContainText('the terms');
   await dialog.getByRole('button', { name: /^Nightfall/ }).tap();
   await expect(dialog.locator('.ch-banner[data-mode="hard"]')).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  await expect(dialog.locator('article')).toContainText('Win on Dusk to unlock');
-  // Each rung says where its road ends.
-  await expect(dialog.locator('article .ch-road')).toHaveText(
-    'The road: Acts I–IV, then the Entity.',
+  await expect(dialog.locator('.ch-banner[data-mode="hard"] .ch-lock')).toHaveText(
+    'Win on Dusk to unlock',
   );
-  await expect(dialog.locator('.ch-banner[data-mode="hard"] .ch-lock')).toBeVisible();
+  // Each rung says where its road ends, and what it pays once it is open.
+  await expect(
+    dialog.getByRole('img', { name: 'The road: Acts I to IV, then the Entity.' }),
+  ).toBeVisible();
+  await expect(dialog.locator('.dt-cell', { hasText: 'boss level' })).toContainText('+3');
+  await expect(dialog.locator('.dt-cell', { hasText: 'Valor, Supply' })).toContainText('+50%');
+  // The rest of its rules open in a window, whose Close comes back here.
+  await dialog.getByRole('button', { name: /more rules$/ }).tap();
+  const rules = page.getByRole('dialog', { name: 'Nightfall: more rules', exact: true });
+  await expect(rules).toContainText('Church promotions limited to 3 per visit');
+  await rules.getByRole('button', { name: 'Close', exact: true }).tap();
+  await expect(rules).toHaveCount(0);
   await expect(dialog.getByRole('button', { name: 'Confirm', exact: true })).toBeDisabled();
   await snap(page, info, 'difficulty-hard');
 });
@@ -478,9 +488,7 @@ for (const { width, height, touch, preview } of phoneSizes([
       const rewards = page.getByRole('dialog', { name: 'Battle rewards', exact: true });
       await expect(rewards).toBeVisible();
       await expectDraftInView(page, rewards, '.reward-card');
-      await expect(
-        rewards.getByRole('button', { name: 'Choose reward', exact: true }),
-      ).toBeInViewport();
+      await expect(rewards.locator('[data-focus="claim"]')).toBeInViewport();
       await snap(page, info, `rewards-${width}`);
     });
   });

@@ -5,15 +5,16 @@
 // the shared ones. EventController owns the lifecycle (open, Fight, Continue, close).
 //
 // Pages (eventView().phase):
-//   choosing  kicker, title, the event's counters ("Torches 2/3"), the steps taken so far
-//             (the one just taken in full, the older ones behind a toggle), the page's intro,
-//             one large button per choice (label, hint, what it can do, cost seal, the reason
-//             when greyed, and under it the roster tells: a unit's face and line). A choice
-//             opens a confirmation (a unit picker with faces for a choice that needs a target).
-//             What it can do is every result it may have on this rung (EventChoicePreview):
-//             never which one the seed holds, never the odds. A multi-page event comes back
-//             here, on its next page, after each step that has one.
-//   outcome   what happened: the outcome text, one line per result (chip, text, detail);
+//   choosing  the title, the event's counters ("Torches 2/3"), the steps taken so far (the one
+//             just taken in full, the older ones behind a toggle), the page's intro, one large
+//             button per choice (label, hint, what it can do, cost seal, the reason when greyed),
+//             an ⓘ that explains its terms, and under it the roster tells: a unit's face and
+//             line. A choice opens a confirmation (eventConfirm.js: each outcome as the things it
+//             touches), or a unit picker with faces for one that needs a target. What it can do
+//             is every result it may have on this rung (EventChoicePreview): never which one the
+//             seed holds. A multi-page event comes back here, on its next page, after each step
+//             that has one.
+//   outcome   what happened: the outcome text, one line per result (picture, text, detail);
 //             Continue, or only Fight while a battle is owed.
 //   victory   the fight was won: the spoils' text and result lines; Continue.
 //   spoils    the fight was won but the spoils could not be taken (view.spoilsOwed): what
@@ -21,15 +22,17 @@
 //             spoils. Nothing is lost until the player says so.
 //
 // ESC / the header button: before choosing, or while a fight or its spoils are owed, it
-// returns to the route map with the event still current (re-entry reopens this page);
-// after choosing it is Continue.
+// returns to the route map with the event still current (re-entry reopens this page); after
+// choosing, ESC is the page's own Continue and the header has no button to say it twice.
 
 import { MenuSurface, element as el, button } from './MenuSurface.js';
 import { ChoicePicker } from './ChoicePicker.js';
 import { MobileRosterSheet } from './MobileRosterSheet.js';
 import { unitPortrait } from './unitPortrait.js';
-import { itemIcon } from './itemIcons.js';
 import { createEventBand } from './eventBand.js';
+import { dressLeaveButton } from './leaveButton.js';
+import { eventConfirmContent } from './eventConfirm.js';
+import { eventResultList } from './eventResults.js';
 import { saveServiceRun } from './serviceSave.js';
 import { canShowRunNote, markNoteSeen } from './guidanceGate.js';
 import { guidanceText } from '../engine/Guidance.js';
@@ -45,8 +48,7 @@ import {
   eventCostSeal,
   eventCounterModel,
   eventGearWarning,
-  eventPreviewLines,
-  eventPreviewText,
+  eventPreviewNotes,
   eventResultLines,
   eventTargetLine,
   eventTellModel,
@@ -95,14 +97,23 @@ export class EventMenu {
     if (heading) heading.textContent = 'Event';
     this.closeButton = this.surface.header.querySelector('button');
     this.gold = el('span', '', 'shop-gold');
-    this.surface.header.insertBefore(this.gold, this.surface.header.lastChild);
+    this.surface.header.prepend(this.closeButton);
+    this.surface.header.append(this.gold);
+    // A tap anywhere else puts an open explanation away.
+    this.surface.root.addEventListener?.('pointerdown', (event) => {
+      if (this.notes && !event.target.closest?.('.ev-notes, .ev-info')) this.closeNotes();
+    });
     this.render();
     this.focusPrimary();
   }
 
-  /** ESC and the header button: the map, or Continue once something was chosen. */
+  /** ESC and the header button: an open explanation first, then the map (or Continue once chosen). */
   requestClose() {
     if (this.child || this.destroyed) return;
+    if (this.notes) {
+      this.closeNotes({ refocus: true });
+      return;
+    }
     const view = eventView(this.run, this.nodeId);
     if (!view || view.phase === 'choosing' || view.canFight || view.spoilsOwed) this.c.closeToMap();
     else this.c.continueEvent();
@@ -120,10 +131,14 @@ export class EventMenu {
     const scroll = body.scrollTop;
     body.replaceChildren();
     this.primary = null;
+    this.notes = null;
     const run = this.run;
     showRunGold(this.gold, run);
     const view = eventView(run, this.nodeId);
     this.closeButton.textContent = eventCloseLabel(view);
+    // Once something is chosen the page's own Continue is the way on: said once.
+    this.closeButton.hidden = Boolean(view?.canLeave);
+    dressLeaveButton(this.closeButton);
     if (!view) {
       this.renderUnknown(body);
       return;
@@ -242,10 +257,8 @@ export class EventMenu {
 
   hero(view) {
     const hero = el('header', null, 'ev-hero');
-    hero.append(
-      el('p', view.dark ? 'DARK OMEN' : 'EVENT', 'ev-kicker'),
-      el('h3', view.title, 'ev-title'),
-    );
+    if (view.dark) hero.append(el('p', 'DARK OMEN', 'ev-kicker'));
+    hero.append(el('h3', view.title, 'ev-title'));
     return hero;
   }
 
@@ -269,14 +282,12 @@ export class EventMenu {
       b.append(main);
       const seal = eventCostSeal(choice.cost);
       if (seal) b.append(el('span', seal, 'ev-seal'));
-      const tells = this.tellsFor(choice);
-      if (!tells) {
-        list.append(b);
-        continue;
-      }
-      // The voice stands under the choice it speaks to; the button stays the one control.
       const row = el('div', null, 'ev-choice-row');
-      row.append(b, tells);
+      row.append(b);
+      this.appendNotes(row, b, choice);
+      // The voice stands under the choice it speaks to; the button stays the one control.
+      const tells = this.tellsFor(choice);
+      if (tells) row.append(tells);
       list.append(row);
     }
     body.append(list);
@@ -285,22 +296,60 @@ export class EventMenu {
 
   /**
    * What a choice can do (EventChoicePreview, through the view): one row per result it may have,
-   * led by its chance ("70%") or its word ("Pass", "Fail", "Test"), with a blessing's, a burden's or a
-   * contract's terms in small type under it. Spans, not a list: it sits inside the button.
+   * led by its chance ("70%") or its word ("Pass", "Fail", "Test"). What the words mean is the ⓘ's
+   * (appendNotes). Spans, not a list: it sits inside the button.
    */
   previewFor(choice) {
-    const lines = eventPreviewLines(choice.preview);
-    if (!lines.length) return null;
+    if (!choice.preview?.length) return null;
     const box = el('span', null, 'ev-preview');
     box.dataset.preview = choice.id;
-    for (const line of lines) {
-      const row = el('span', null, `ev-preview-line${line.lead ? ` is-${line.kind}` : ''}`);
-      if (line.lead) row.append(el('span', `${line.lead}:`, 'ev-preview-lead'));
-      row.append(el('span', line.text, 'ev-preview-text'));
+    for (const line of choice.preview) {
+      const row = el('span', null, `ev-preview-line${line.tone ? ` is-${line.tone}` : ''}`);
+      if (line.lead) row.append(el('b', line.lead, 'ev-preview-lead'));
+      row.append(el('span', line.text, `ev-preview-text${line.lead ? '' : ' is-alone'}`));
       box.append(row);
-      for (const detail of line.details) box.append(el('span', detail, 'ev-preview-detail'));
     }
     return box;
+  }
+
+  /** The ⓘ on a choice whose words need explaining, and the note it opens over the page. */
+  appendNotes(row, choiceButton, choice) {
+    const notes = eventPreviewNotes(choice.preview);
+    if (!notes.length) return;
+    choiceButton.classList.add('has-info');
+    const info = button(null, () => this.toggleNotes(row, info, notes), 're-info-btn ev-info');
+    info.setAttribute('aria-label', `Explain ${notes.map(({ term }) => term).join(', ')}`);
+    info.setAttribute('aria-expanded', 'false');
+    const glyph = el('span', 'i', 're-info-glyph');
+    glyph.setAttribute('aria-hidden', 'true');
+    info.append(glyph);
+    row.append(info);
+  }
+
+  toggleNotes(row, info, notes) {
+    const closing = this.notes?.info === info;
+    this.closeNotes();
+    if (closing) return;
+    const box = el('dl', null, 'ev-notes');
+    box.setAttribute('role', 'note');
+    for (const { term, text } of notes) {
+      const entry = el('div', null, 'ev-note');
+      entry.append(el('dt', term), el('dd', text));
+      box.append(entry);
+    }
+    info.setAttribute('aria-expanded', 'true');
+    row.append(box);
+    this.notes = { info, box };
+    box.scrollIntoView?.({ block: 'nearest' });
+  }
+
+  closeNotes({ refocus = false } = {}) {
+    if (!this.notes) return;
+    const { info, box } = this.notes;
+    this.notes = null;
+    box.remove();
+    info.setAttribute('aria-expanded', 'false');
+    if (refocus) info.focus({ preventScroll: true });
   }
 
   /** The roster tells under a choice: each a unit's face and what it says (never a number). */
@@ -327,6 +376,7 @@ export class EventMenu {
   /** A choice opens its confirmation: the unit picker (with faces), or a plain confirm. */
   pick(choice, page = this.shown?.page ?? null) {
     if (this.child || !this.surface) return;
+    this.closeNotes();
     if (choice.gearLost?.length) this.warnGearLost(choice, page);
     else this.askChoice(choice, page);
   }
@@ -372,7 +422,7 @@ export class EventMenu {
         choices: rows,
         initialChoice: first(rows),
         label: (row) => row.name,
-        describe: (row) => eventTargetLine(row),
+        describe: (row) => eventTargetLine(row, choice.preview),
         blocked: (row) => (row.ok ? '' : row.reason || 'Not this one.'),
         face: (row) => this.face(row.unit),
         confirmLabel: label,
@@ -395,15 +445,7 @@ export class EventMenu {
       confirmation: true,
       confirmLabel: label,
       label: (c) => c.label,
-      describe: (c) =>
-        [
-          c.hint,
-          eventPreviewText(c.preview),
-          eventCostSeal(c.cost) ? `It costs ${eventCostSeal(c.cost)}.` : '',
-          'This cannot be undone.',
-        ]
-          .filter(Boolean)
-          .join(' '),
+      content: (c) => eventConfirmContent(c, { run: this.run, face: (unit) => this.face(unit) }),
       blocked: () => '',
       apply: (c) => this.commit(c, null, page),
     });
@@ -456,6 +498,7 @@ export class EventMenu {
     this.surface.root.inert = true;
     this.child = new ChoicePicker({
       scene: this.scene,
+      sheet: true,
       ...options,
       onClose: () => {
         this.child = null;
@@ -567,35 +610,10 @@ export class EventMenu {
     this.appendResults(body, eventResultLines(results, { gameData: this.scene.gameData }));
   }
 
-  /** One row per result line: a chip (and an item's icon or a new unit's face), the words, a detail. */
   appendResults(parent, lines) {
-    if (!lines.length) return;
-    const list = el('ul', null, 'ev-results');
-    list.setAttribute('aria-label', 'What came of it');
-    for (const line of lines) {
-      const item = el('li', null, `ev-result is-${line.tone}`);
-      item.dataset.kind = line.kind;
-      const lead = el('span', null, 'ev-lead');
-      if (line.item) {
-        try {
-          lead.append(itemIcon(line.item, { size: 32 }));
-        } catch {
-          /* a picture is decoration: the line reads without it */
-        }
-      }
-      if (line.unit) {
-        // Someone joined: their face leads the line (the line reads without it).
-        const face = this.face(findRosterUnit(this.run, line.unit.uid || line.unit.name));
-        if (face) lead.append(face);
-      }
-      lead.append(el('span', line.chip, 'ev-chip'));
-      const text = el('span', null, 'ev-result-text');
-      text.append(el('strong', line.text, 'ev-result-line'));
-      if (line.detail) text.append(el('small', line.detail, 'ev-result-detail'));
-      item.append(lead, text);
-      list.append(item);
-    }
-    parent.append(list);
+    const faceOf = ({ uid, name }) => this.face(findRosterUnit(this.run, uid || name));
+    const list = eventResultList(lines, { faceOf });
+    if (list) parent.append(list);
   }
 
   /** The recorded event is not in this build's catalog: the only way on is to walk past. */

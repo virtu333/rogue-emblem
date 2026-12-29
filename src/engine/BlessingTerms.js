@@ -14,17 +14,14 @@ const BURDEN_TERMS = [
   { id: 'wounded', term: 'Lingering Injury', pattern: /\blingering injury\b/i },
 ];
 
+export const SHADOW_TERM =
+  "The Eclipse's measure, the run's clock. More shadow raises enemy levels and lets route nodes fall to the dark.";
+export const VISION_TERM =
+  'A Vision charge rewinds a battle to an earlier turn. Each act boss you defeat grants one more.';
+
 const OTHER_TERMS = [
-  {
-    term: 'Shadow',
-    pattern: /\bshadow\b/i,
-    text: "The Eclipse's measure, the run's clock. More shadow raises enemy levels and lets route nodes fall to the dark.",
-  },
-  {
-    term: 'Vision',
-    pattern: /\bvision\b/i,
-    text: 'A Vision charge rewinds a battle to an earlier turn. Each act boss you defeat grants one more.',
-  },
+  { term: 'Shadow', pattern: /\bshadow\b/i, text: SHADOW_TERM },
+  { term: 'Vision', pattern: /\bvision\b/i, text: VISION_TERM },
 ];
 
 const PACT_TEXT = 'A pact is a fixed price: this blessing always costs exactly this.';

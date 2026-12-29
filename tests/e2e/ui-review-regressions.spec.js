@@ -45,11 +45,14 @@ test('setup owns keyboard/gamepad actions and initially confirms forward', async
   // the canvas scene never receives them as difficulty changes.
   await page.keyboard.press('ArrowRight');
   await expect(difficulty.getByRole('button', { name: 'Back', exact: true })).toBeFocused();
-  await expect(difficulty.locator('article')).not.toContainText('Win on First Light');
+  await expect(difficulty.locator('article')).toHaveAccessibleName('First Light: the terms');
   await action(page, 'navigate', { dx: -1, dy: 0 });
   await expect(difficulty.getByRole('button', { name: 'Confirm', exact: true })).toBeFocused();
   await difficulty.getByRole('button', { name: /^Dusk/ }).tap();
-  await expect(difficulty.locator('article')).toContainText('Win on First Light to unlock');
+  await expect(difficulty.locator('article')).toHaveAccessibleName('Dusk: the terms');
+  await expect(difficulty.getByRole('button', { name: /^Dusk/ })).toContainText(
+    'Win on First Light to unlock',
+  );
   await expect(difficulty.getByRole('button', { name: 'Confirm', exact: true })).toBeDisabled();
   await difficulty.getByRole('button', { name: /^First Light/ }).tap();
   await expect(difficulty.getByRole('button', { name: 'Confirm', exact: true })).toBeEnabled();

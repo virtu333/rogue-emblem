@@ -1,9 +1,15 @@
 import { inputHint } from '../utils/inputHint.js';
 import { InputAction } from '../utils/InputActions.js';
 import { MenuSurface, element, button } from './MenuSurface.js';
+import { dressLeaveButton } from './leaveButton.js';
+import './choiceSheet.css';
 
 // Presentation shared by unit, class and item choices. Eligibility belongs to
 // each operation and is checked again immediately before applying a choice.
+//
+// `content` draws the selected choice as a node instead of the confirmation's name and line.
+// `sheet` is the quieter dress: a sheet from the screen's foot on an upright phone and a window
+// sized to its content elsewhere, with Back beside the way on.
 export class ChoicePicker {
   constructor({
     scene,
@@ -16,10 +22,12 @@ export class ChoicePicker {
     onClose,
     confirmation = false,
     initialChoice = null,
-    closeLabel = 'Close',
+    sheet = false,
+    closeLabel = sheet ? 'Back' : 'Close',
     confirmLabel = 'Confirm',
     preview = null,
     face = null,
+    content = null,
   }) {
     Object.assign(this, {
       choices,
@@ -33,12 +41,20 @@ export class ChoicePicker {
       confirmation,
       preview,
       face,
+      content,
+      sheet,
     });
     this.choices = Array.isArray(choices) ? choices : [];
     this.selected = this.choices.includes(initialChoice) ? initialChoice : this.choices[0];
     this.surface = new MenuSurface(scene, title, () => this.close(), { modal: true });
     this.surface.root.classList.add('re-choice-picker');
-    this.surface.header.querySelector('button').textContent = closeLabel;
+    this.closeButton = this.surface.header.querySelector('button');
+    this.closeButton.textContent = closeLabel;
+    if (sheet) {
+      this.surface.root.classList.add('is-sheet');
+      this.surface.root.classList.toggle('is-confirming', confirmation);
+      dressLeaveButton(this.closeButton);
+    }
     if (preview) {
       this.surface.root.classList.add('has-preview');
       const scrollDetail = (direction) => {
@@ -60,6 +76,10 @@ export class ChoicePicker {
     this.render();
     const selectedRow = this.surface.body.querySelector('[aria-pressed="true"]');
     if (selectedRow) selectedRow.focus();
+    else this.focusConfirm();
+  }
+  focusConfirm() {
+    if (this.sheet && !this.confirmButton.disabled) this.confirmButton.focus();
     else this.surface.focusContent();
   }
   render(message = '') {
@@ -92,7 +112,9 @@ export class ChoicePicker {
       row.setAttribute('aria-pressed', String(this.selected === choice));
       list.append(row);
     }
-    if (this.confirmation && this.selected) {
+    if (this.confirmation && this.selected && this.content)
+      list.append(this.content(this.selected));
+    else if (this.confirmation && this.selected) {
       list.append(
         element('h3', this.label(this.selected)),
         element('p', this.describe(this.selected)),
@@ -101,6 +123,7 @@ export class ChoicePicker {
     this.status = element('p', message || (this.choices.length ? '' : 'No available choices.'));
     this.status.setAttribute('role', 'status');
     const confirm = button(this.confirmLabel, () => this.confirm(), 're-btn re-btn--primary');
+    this.confirmButton = confirm;
     confirm.disabled = !this.selected || !!this.blocked(this.selected) || this.busy;
     if (this.preview) {
       const content = element('div', null, 're-choice-content');
@@ -114,7 +137,11 @@ export class ChoicePicker {
       const hint = inputHint(this.scene, 'Scroll details · Page Up/Down or controller L/R', null);
       if (hint) body.append(element('small', hint));
     } else body.append(list);
-    body.append(this.status, confirm);
+    if (this.sheet) {
+      const foot = element('div', null, 're-choice-foot');
+      foot.append(this.closeButton, confirm);
+      body.append(this.status, foot);
+    } else body.append(this.status, confirm);
     list.scrollTop = listScroll;
   }
   async confirm() {
@@ -122,7 +149,7 @@ export class ChoicePicker {
     const reason = this.blocked(this.selected);
     if (reason) {
       this.render(reason);
-      this.surface.focusContent();
+      this.focusConfirm();
       return;
     }
     this.busy = true;
@@ -134,9 +161,9 @@ export class ChoicePicker {
       if (result?.ok === false) {
         this.busy = false;
         this.surface.root.removeAttribute('aria-busy');
-        this.surface.header.querySelector('button').disabled = false;
+        this.closeButton.disabled = false;
         this.render(result.reason);
-        this.surface.focusContent();
+        this.focusConfirm();
       } else {
         this.busy = false;
         this.close();
@@ -145,9 +172,9 @@ export class ChoicePicker {
       this.busy = false;
       if (!this.closed) {
         this.surface.root.removeAttribute('aria-busy');
-        this.surface.header.querySelector('button').disabled = false;
+        this.closeButton.disabled = false;
         this.render('Could not apply this choice. Please try again.');
-        this.surface.focusContent();
+        this.focusConfirm();
       }
       console.error('Choice application failed', error);
     }

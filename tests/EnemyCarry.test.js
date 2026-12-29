@@ -14,11 +14,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('phaser', () => ({ default: { Scene: class {} } }));
 
 import { generateBattle } from '../src/engine/MapGenerator.js';
-import {
-  generateModifierSummary,
-  resolveDifficultyMode,
-  validateDifficultyConfig,
-} from '../src/engine/DifficultyEngine.js';
+import { resolveDifficultyMode, validateDifficultyConfig } from '../src/engine/DifficultyEngine.js';
 import {
   assignEnemyCarry,
   buildCarriedItem,
@@ -34,6 +30,7 @@ import { RunManager } from '../src/engine/RunManager.js';
 import { HeadlessBattle } from './harness/HeadlessBattle.js';
 import { installSeed, restoreMathRandom } from '../sim/lib/SeededRNG.js';
 import { loadGameData } from './testData.js';
+import { modifierLines } from './helpers/modifierLines.js';
 
 const data = loadGameData();
 afterEach(() => {
@@ -453,7 +450,7 @@ describe('carried into battle (the harness as the scene)', () => {
 
 describe('the difficulty summary', () => {
   it('names the first act that fields carriers and the rung max', () => {
-    const lines = (id) => generateModifierSummary(data.difficulty.modes[id]);
+    const lines = (id) => modifierLines(data.difficulty.modes[id]);
     expect(lines('normal')).toContain('Foes carry items a Thief can steal from Act 2+ (max 1/battle)'); // prettier-ignore
     expect(lines('dusk')).toContain('Foes carry items a Thief can steal from Act 1+ (max 1/battle)'); // prettier-ignore
     expect(lines('hard')).toContain('Foes carry items a Thief can steal from Act 1+ (max 2/battle)'); // prettier-ignore

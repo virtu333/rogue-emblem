@@ -204,9 +204,9 @@ export function actOverrideFor(modifiers, key, act) {
   return Number.isFinite(value) ? value : undefined;
 }
 
-/** "Act I: enemy stats +1, +1 extra enemy per map" lines for a rung's act overrides. */
-function actOverrideSummary(mode) {
-  const lines = [];
+/** "Act I: enemy stats +1, +1 extra enemy per map" rules for a rung's act overrides. */
+function actOverrideRules(mode) {
+  const rules = [];
   for (const act of ENEMY_ACT_GATE_ORDER) {
     const over = mode?.actOverrides?.[act];
     if (!isObject(over)) continue;
@@ -228,9 +228,14 @@ function actOverrideSummary(mode) {
       const value = actOverrideFor(mode, key, act);
       return value === undefined || !(value > mode[key]);
     });
-    lines.push(`${actLabel(act) || act}${eases ? ' eases in' : ''}: ${parts.join(', ')}`);
+    const name = `${actLabel(act) || act}${eases ? ' eases in' : ''}`;
+    rules.push({
+      group: 'foes',
+      text: `${name}: ${parts.join(', ')}`,
+      ...(eases ? { caption: name } : {}),
+    });
   }
-  return lines;
+  return rules;
 }
 
 const recruitAffixExclusions = (config, id) =>
@@ -255,79 +260,90 @@ function routLadderGaps(routLadder) {
   return gaps.length > 0 ? [Math.min(...gaps), Math.max(...gaps)] : null;
 }
 
+/** "+15%" / "−20%": how far a multiplier stands from 1. */
+function percentFromOne(multiplier) {
+  const n = Math.round((multiplier - 1) * 100);
+  return n < 0 ? `−${-n}%` : `+${n}%`;
+}
+
 /**
- * Compare a difficulty mode against DIFFICULTY_DEFAULTS and return human-readable
- * modifier summary lines. Normal mode (matching defaults) returns an empty array.
- * `stoneKinds` limits the Revival Stones line to the kinds the rung's road meets
+ * What a rung changes against DIFFICULTY_DEFAULTS, one rule per change, in reading order; a
+ * mode that matches the defaults has none. Each is `{ group, text }` (`group`: foes, bosses,
+ * maps or army) and may carry
+ *   cell     `{ row: 'foes' | 'you' | 'pay', value: '+1', label: 'per map' }`: one of the few
+ *            numbers the rungs are compared by, which the difficulty screen sets out as a
+ *            table (its other rules wait behind "more rules");
+ *   caption  the few words that must stand beside those numbers ("Act I eases in").
+ * `stoneKinds` limits the Revival Stones rule to the kinds the rung's road meets
  * (RevivalStoneRoad.stoneKindsOnRoad); omitted, every kind with a count is listed.
  */
-export function generateModifierSummary(
-  mode,
-  defaults = DIFFICULTY_DEFAULTS,
-  { stoneKinds = null } = {},
-) {
+export function modifierRules(mode, defaults = DIFFICULTY_DEFAULTS, { stoneKinds = null } = {}) {
   if (!mode || typeof mode !== 'object') return [];
-  const lines = [];
-  if (mode.enemyStatBonus > (defaults.enemyStatBonus || 0)) {
-    lines.push(`Enemy stats +${mode.enemyStatBonus}`);
-  }
+  const rules = [];
+  const add = (group, text, cell = null) => rules.push({ group, text, ...(cell ? { cell } : {}) });
+  const foes = (value, label) => ({ row: 'foes', value: `+${value}`, label });
   if (mode.enemyCountBonus > (defaults.enemyCountBonus || 0)) {
-    lines.push(`+${mode.enemyCountBonus} extra enemies per map`);
+    const n = mode.enemyCountBonus;
+    add('foes', `+${n} extra ${n === 1 ? 'enemy' : 'enemies'} per map`, foes(n, 'per map'));
   }
   if (mode.enemyLevelBonus > (defaults.enemyLevelBonus || 0)) {
-    lines.push(`Enemy levels +${mode.enemyLevelBonus}`);
+    add('foes', `Enemy levels +${mode.enemyLevelBonus}`, foes(mode.enemyLevelBonus, 'level'));
   }
   if (mode.bossLevelBonus > (defaults.bossLevelBonus || 0)) {
-    lines.push(`Boss levels +${mode.bossLevelBonus}`);
+    add('bosses', `Boss levels +${mode.bossLevelBonus}`, foes(mode.bossLevelBonus, 'boss level'));
+  }
+  if (mode.enemyStatBonus > (defaults.enemyStatBonus || 0)) {
+    add('foes', `Enemy stats +${mode.enemyStatBonus}`, foes(mode.enemyStatBonus, 'stats'));
   }
   if (mode.enemyCountBase > (defaults.enemyCountBase || 0)) {
-    lines.push(`Enemies scale as if you field at least ${mode.enemyCountBase} units`);
+    add('foes', `Enemies scale as if you field at least ${mode.enemyCountBase} units`);
   }
   // Right under the enemy lines it qualifies, so "Enemy stats +2" never reads as Act I's.
-  lines.push(...actOverrideSummary(mode));
+  rules.push(...actOverrideRules(mode));
   if (mode.enemySkillChance > (defaults.enemySkillChance || 0)) {
-    lines.push(`+${Math.round(mode.enemySkillChance * 100)}% enemy skill chance`);
+    add('foes', `+${Math.round(mode.enemySkillChance * 100)}% enemy skill chance`);
   }
   if (mode.goldMultiplier !== (defaults.goldMultiplier ?? 1) && mode.goldMultiplier < 1) {
-    lines.push(`${Math.round(mode.goldMultiplier * 100)}% gold earned`);
-  }
-  if (mode.shopPriceMultiplier > (defaults.shopPriceMultiplier ?? 1)) {
-    lines.push(`Shop prices +${Math.round((mode.shopPriceMultiplier - 1) * 100)}%`);
+    const value = percentFromOne(mode.goldMultiplier);
+    add('army', `${value} gold earned`, { row: 'you', value, label: 'gold' });
   }
   if (mode.xpMultiplier !== (defaults.xpMultiplier ?? 1) && mode.xpMultiplier < 1) {
-    lines.push(`${Math.round(mode.xpMultiplier * 100)}% XP earned`);
+    const value = percentFromOne(mode.xpMultiplier);
+    add('army', `${value} XP earned`, { row: 'you', value, label: 'XP' });
+  }
+  if (mode.shopPriceMultiplier > (defaults.shopPriceMultiplier ?? 1)) {
+    const value = percentFromOne(mode.shopPriceMultiplier);
+    add('army', `Shop prices ${value}`, { row: 'you', value, label: 'prices' });
+  }
+  if (mode.currencyMultiplier !== (defaults.currencyMultiplier ?? 1) && mode.currencyMultiplier) {
+    const value = percentFromOne(mode.currencyMultiplier);
+    add('army', `${value} Valor and Supply`, { row: 'pay', value, label: 'Valor, Supply' });
   }
   if (mode.specialXpMultiplier < (defaults.specialXpMultiplier ?? 1.3)) {
-    lines.push(
+    add(
+      'army',
       mode.specialXpMultiplier > 1
         ? `Boss and elite XP bonus +${Math.round((mode.specialXpMultiplier - 1) * 100)}%`
         : 'No boss or elite XP bonus',
     );
   }
   if (mode.xpUnderdogCap < (defaults.xpUnderdogCap ?? 6)) {
-    lines.push(`Stronger foes add at most +${mode.xpUnderdogCap} levels to XP`);
+    add('army', `Stronger foes add at most +${mode.xpUnderdogCap} levels to XP`);
   }
   if (mode.fogChanceBonus > (defaults.fogChanceBonus || 0)) {
-    lines.push(`+${Math.round(mode.fogChanceBonus * 100)}% fog chance`);
+    add('maps', `+${Math.round(mode.fogChanceBonus * 100)}% fog chance`);
   }
   if (mode.villageAmbushChance > (defaults.villageAmbushChance || 0)) {
-    lines.push(`${Math.round(mode.villageAmbushChance * 100)}% shop ambush chance`);
-  }
-  // Above the default it pays back ("+25% meta currency"); below it is a term of the
-  // run, worded like gold and XP ("80% meta currency").
-  if (mode.currencyMultiplier > (defaults.currencyMultiplier ?? 1)) {
-    lines.push(`+${Math.round((mode.currencyMultiplier - 1) * 100)}% meta currency`);
-  } else if (mode.currencyMultiplier < (defaults.currencyMultiplier ?? 1)) {
-    lines.push(`${Math.round(mode.currencyMultiplier * 100)}% meta currency`);
+    add('maps', `${Math.round(mode.villageAmbushChance * 100)}% shop ambush chance`);
   }
   if (mode.extendedLevelingEnabled && !defaults.extendedLevelingEnabled) {
-    lines.push('Extended leveling past Lv 20');
+    add('army', 'Extended leveling past Lv 20');
   }
   if (mode.enemyPoisonChance > (defaults.enemyPoisonChance || 0)) {
-    lines.push(`+${Math.round(mode.enemyPoisonChance * 100)}% enemy poison chance`);
+    add('foes', `+${Math.round(mode.enemyPoisonChance * 100)}% enemy poison chance`);
   }
   if (mode.enemyEquipTierShift > (defaults.enemyEquipTierShift || 0)) {
-    lines.push(`Enemy weapon tier +${mode.enemyEquipTierShift}`);
+    add('foes', `Enemy weapon tier +${mode.enemyEquipTierShift}`);
   }
   if (mode.statusStaffConfig) {
     const cfg = mode.statusStaffConfig;
@@ -337,32 +353,34 @@ export function generateModifierSummary(
       const kinds = Array.isArray(cfg.kinds) ? cfg.kinds : null;
       const name =
         kinds?.length === 1 ? `${kinds[0][0].toUpperCase()}${kinds[0].slice(1)}` : 'Status';
-      lines.push(`${name} staves from Act ${actNum}+ (max ${cfg.maxPerBattle}/battle)`);
+      add('foes', `${name} staves from Act ${actNum}+ (max ${cfg.maxPerBattle}/battle)`);
     }
   }
   if (Number.isFinite(mode.churchPromotionLimit) && mode.churchPromotionLimit >= 0) {
-    lines.push(`Church promotions limited to ${mode.churchPromotionLimit} per visit`);
+    add('army', `Church promotions limited to ${mode.churchPromotionLimit} per visit`);
   }
   if (Number.isFinite(mode.growthBonusMultiplier) && mode.growthBonusMultiplier < 1) {
-    lines.push(`Growth bonuses ×${mode.growthBonusMultiplier}`);
+    add('army', `Growth bonuses ×${mode.growthBonusMultiplier}`);
   }
   const ladderGaps = routLadderGaps(mode.routLadder);
   if (ladderGaps) {
     const [lo, hi] = ladderGaps;
-    lines.push(`Rout maps: reinforcement waves every ${lo === hi ? lo : `${lo}–${hi}`} turns`);
+    add('maps', `Rout maps: reinforcement waves every ${lo === hi ? lo : `${lo}–${hi}`} turns`);
   }
   if (mode.holdShare && Object.values(mode.holdShare).some((n) => n > 0)) {
-    lines.push('Part of each seize and escape garrison holds its ground until disturbed');
+    add('maps', 'Part of each seize and escape garrison holds its ground until disturbed');
   }
   const seizeOffset = mode.objectiveParOffset?.seize;
   if (Number.isInteger(seizeOffset) && seizeOffset < 0) {
     const n = -seizeOffset;
-    lines.push(
+    add(
+      'maps',
       `Seize maps: par ${n} turn${n === 1 ? '' : 's'} tighter, never below a walk to the throne`,
     );
   }
   if (mode.templateWavesRaisePar === false) {
-    lines.push(
+    add(
+      'maps',
       'Map reinforcement waves no longer extend par; village bandits and keep garrisons still do',
     );
   }
@@ -371,7 +389,8 @@ export function generateModifierSummary(
     const firstAct = ['act1', 'act2', 'act3', 'act4'].find((a) => cfg[a] > 0);
     if (firstAct && cfg.maxPerBattle > 0) {
       const actNum = firstAct.replace('act', '');
-      lines.push(
+      add(
+        'foes',
         `Foes carry items a Thief can steal from Act ${actNum}+ (max ${cfg.maxPerBattle}/battle)`,
       );
     }
@@ -388,18 +407,18 @@ export function generateModifierSummary(
       (kind) => stones[kind] > 0 && (!stoneKinds || stoneKinds.includes(kind)),
     ).map((kind) => `${label[kind]} ${stones[kind]}`);
     if (parts.length > 0)
-      lines.push(`Revival Stones (a boss refills when felled): ${parts.join(', ')}`);
+      add('bosses', `Revival Stones (a boss refills when felled): ${parts.join(', ')}`);
   }
-  lines.push(...entityKitSummaryLines(mode.entityKit));
+  for (const line of entityKitSummaryLines(mode.entityKit)) add('bosses', line);
   if (mode.siegeWeaponConfig) {
     const cfg = mode.siegeWeaponConfig;
     const firstAct = ['act1', 'act2', 'act3', 'act4'].find((a) => cfg[a] > 0);
     if (firstAct) {
       const actNum = firstAct.replace('act', '');
-      lines.push(`Siege magic from Act ${actNum}+ (max ${cfg.maxPerBattle}/battle)`);
+      add('foes', `Siege magic from Act ${actNum}+ (max ${cfg.maxPerBattle}/battle)`);
     }
   }
-  return lines;
+  return rules;
 }
 
 function isObject(value) {

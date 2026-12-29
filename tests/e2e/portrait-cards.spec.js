@@ -351,10 +351,13 @@ async function expectTappable(page, control) {
 /** Footer: every control shown tappable, on at most two rows, the primary on the last. (A
  *  scroll control is hidden while its details fit: scrollEdgeCue's hideWhileFits.) */
 async function expectFooter(page, footer, primaryName) {
-  const buttons = footer.locator(':scope > button:not([hidden])');
+  const buttons = footer.locator(':scope > button:visible');
   const n = await buttons.count();
   for (let i = 0; i < n; i++) await expectTappable(page, buttons.nth(i));
-  const primary = footer.getByRole('button', { name: primaryName, exact: true });
+  const primary = footer.getByRole('button', {
+    name: primaryName,
+    exact: typeof primaryName === 'string',
+  });
   await expectTappable(page, primary);
   const rows = await buttons.evaluateAll((els) => {
     const tops = [...new Set(els.map((el) => Math.round(el.getBoundingClientRect().top)))];
@@ -509,19 +512,13 @@ for (const phone of phoneSizes(PHONES))
       await openBattle(page, false);
       const rewards = await openRewards(page);
       expect(await expectPortraitDraft(page, rewards, '.reward-card', '.ch-reward-name')).toBe(5);
-      await expectFooter(page, rewards.locator('.ch-rewards-footer'), 'Choose reward');
+      await expectFooter(page, rewards.locator('.ch-rewards-footer'), /^Take /);
       // The header: title, gold, tools and the earnings note, none breaking mid-word.
       await expectSingleLine(rewards.locator('.mu-header h1, .mu-header .reward-tools button'));
       for (const b of await rewards.locator('.mu-header button').all())
         await expectTappable(page, b);
-      const note = rewards.locator('.mu-header > .mu-help');
-      if (await note.count()) {
-        const box = await note.boundingBox();
-        expect(box.x + box.width).toBeLessThanOrEqual(phone.width + 0.5);
-        expect(
-          await note.locator('summary').evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
-        ).toBe(true);
-      }
+      const purse = await rewards.locator('.mu-currency').boundingBox();
+      expect(purse.x + purse.width).toBeLessThanOrEqual(phone.width + 0.5);
       await expectNoSidewaysScroll(page, rewards);
 
       // Tap the Gale Blade (below the fold on a short phone), choose, apply.
@@ -532,7 +529,7 @@ for (const phone of phoneSizes(PHONES))
       await expect(blade).toHaveAttribute('aria-pressed', 'true');
       await expect(blade).toBeInViewport({ ratio: 0.99 });
       await page.screenshot({ path: info.outputPath(`rewards-${phone.width}.png`) });
-      await rewards.getByRole('button', { name: 'Choose reward', exact: true }).tap();
+      await rewards.locator('[data-focus="claim"]').tap();
       const apply = rewards.getByRole('button', { name: 'Apply reward', exact: true });
       await expect(apply).toBeVisible();
       await expectTappable(page, apply);
@@ -751,7 +748,7 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES))
     // A short phone (375x667) scrolls every long list; taller ones may fit it.
     const short = viewport.height < 700;
 
-    test('difficulty terms and blessings: soft edges, the chosen card clear, the place kept', async ({
+    test('difficulty terms and blessings: soft edges, every rule reached, the place kept', async ({
       page,
     }, info) => {
       test.setTimeout(120_000);
@@ -763,13 +760,18 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES))
       const roomy = viewport.height - insets.top - insets.bottom >= 800;
       const setup = await openDifficulty(page, false);
       await expectPortraitUi(page);
-      // Black Sun's terms are the longest: they scroll in their panel and fade there.
+      // Black Sun's terms are the longest: the banners and the terms are one list, which fades
+      // where it scrolls, and the way to the other rules is reached in it.
       await setup.locator('.ch-banner[data-mode="lunatic"]').tap();
-      const terms = setup.locator('.ch-banner-detail');
-      await expect(terms).toContainText('Black Sun');
-      const scrolls = await expectSoftEdges(terms, 'Black Sun terms');
-      if (viewport.height <= 700)
-        expect(scrolls, 'Black Sun terms scroll on a short phone').toBe(true);
+      const rungs = setup.locator('.ch-rungs');
+      const more = setup.getByRole('button', { name: /more rules$/ });
+      await expectSoftEdges(rungs, 'rungs and terms');
+      await more.scrollIntoViewIfNeeded();
+      await more.tap();
+      const rules = page.getByRole('dialog', { name: 'Black Sun: more rules', exact: true });
+      await expect(rules).toContainText('Enemy weapon tier +1');
+      await rules.getByRole('button', { name: 'Close', exact: true }).tap();
+      await expect(rules).toHaveCount(0);
       await expectFrameInSafeArea(
         page,
         '[aria-label="Choose difficulty"]',
@@ -914,8 +916,11 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES))
       const list = rewards.locator('.ch-draft');
       // Opens at the very top: the tall chosen scroll's first line is not in a fade.
       await expect
-        .poll(() => listEdges(list))
-        .toMatchObject({ scrollTop: 0, top: false, bottom: true });
+        .poll(async () => {
+          const e = await listEdges(list);
+          return { scrollTop: e.scrollTop, top: e.top, bottomAsNeeded: e.bottom === e.max > 1 };
+        })
+        .toEqual({ scrollTop: 0, top: false, bottomAsNeeded: true });
       await expect(rewards.locator('.reward-card').first()).toHaveAttribute('aria-pressed', 'true');
 
       // The lore, whole, between the list and the footer.
@@ -935,7 +940,7 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES))
       await expectFrameInSafeArea(
         page,
         '[aria-label="Battle rewards"]',
-        rewards.getByRole('button', { name: 'Choose reward', exact: true }),
+        rewards.locator('[data-focus="claim"]'),
       );
       await noSideways(page, '.ch-reward-screen');
       await page.screenshot({ path: info.outputPath(`shell-rewards-${viewport.width}.png`) });
@@ -943,7 +948,7 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES))
       // The dominated skip: quiet while set aside, full once chosen; then it pays.
       const skip = rewards.locator('.reward-card.is-dominated');
       await expect(skip).toHaveCount(1);
-      await expect(skip.locator('.ch-reward-name')).toHaveText(`Take ${skipGold} gold instead`);
+      await expect(skip.locator('.ch-reward-name')).toHaveText(`${skipGold} gold`);
       const quiet = () => skip.locator('.ch-plate').evaluate((el) => getComputedStyle(el).filter);
       expect(await quiet()).toMatch(/saturate/);
       await skip.scrollIntoViewIfNeeded();
@@ -951,7 +956,7 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES))
       await expect(skip).toHaveAttribute('aria-pressed', 'true');
       await expectChosenClear(list, skip, 'skip gold');
       expect(await quiet()).toBe('none');
-      const take = rewards.getByRole('button', { name: 'Take gold', exact: true });
+      const take = rewards.locator('[data-focus="claim"]');
       await tappable(take);
       const before = await page.evaluate(
         () => window.__emblemRogueGame.scene.getScene('Battle').runManager.gold,
@@ -965,7 +970,7 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES))
       expect(errors).toEqual([]);
     });
 
-    test('reward recipients: the detail under a short list, Apply on the bottom row, a long roster keeps its place', async ({
+    test('reward recipients: the detail under a short list, Apply right above the doors out, a long roster keeps its place', async ({
       page,
     }, info) => {
       test.setTimeout(120_000);
@@ -991,7 +996,7 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES))
         el.scrollTop = Math.round((low + high) / 2);
         return el.scrollTop;
       });
-      await rewards.getByRole('button', { name: 'Choose reward', exact: true }).tap();
+      await rewards.locator('[data-focus="claim"]').tap();
       const apply = rewards.getByRole('button', { name: 'Apply reward', exact: true });
       await expect(apply).toBeVisible();
 
@@ -1008,6 +1013,7 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES))
             listScrolls: list.scrollHeight > list.clientHeight + 1,
             copy: box(document.querySelector('.ch-reward-screen .mu-copy')),
             apply: box(document.querySelector('.ch-reward-screen .mu-actions .mu-buy')),
+            doors: box(document.querySelector('.ch-reward-screen .reward-tools')),
             pageScrolls: document.documentElement.scrollHeight > innerHeight,
             vh: innerHeight,
           };
@@ -1017,10 +1023,11 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES))
       if (!l.listScrolls)
         expect(l.copy.top - l.lastRow.bottom, 'no gap above the detail').toBeLessThanOrEqual(16);
       expect(l.apply.top).toBeGreaterThanOrEqual(l.copy.bottom);
-      expect(
-        l.vh - NOTCH_PORTRAIT.bottom - l.apply.bottom,
-        'Apply on the bottom row',
-      ).toBeLessThanOrEqual(12);
+      expect(l.doors.top - l.apply.bottom, 'Apply right above the doors out').toBeLessThanOrEqual(
+        12,
+      );
+      expect(l.doors.top).toBeGreaterThanOrEqual(l.apply.bottom);
+      expect(l.vh - NOTCH_PORTRAIT.bottom - l.doors.bottom).toBeLessThanOrEqual(12);
       await expectFrameInSafeArea(page, '[aria-label="Battle rewards"]', apply);
       await noSideways(page, '.ch-reward-screen');
       await page.screenshot({ path: info.outputPath(`shell-recipient-${viewport.width}.png`) });
@@ -1047,7 +1054,7 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES))
             consumables: [],
           });
       });
-      await rewards.getByRole('button', { name: 'Choose reward', exact: true }).tap();
+      await rewards.locator('[data-focus="claim"]').tap();
       await expect(apply).toBeVisible();
       l = await layout();
       expect(l.listScrolls).toBe(true);
@@ -1168,11 +1175,11 @@ const MAIN = {
       [425, 80, 198],
     ],
     rewards: [
-      [17, 81.4, 116.4],
-      [139.4, 85.4, 116.4],
-      [261.8, 85.4, 116.4],
-      [384.2, 85.4, 116.4],
-      [506.6, 85.4, 116.4],
+      [17, 71, 116.4],
+      [139.4, 75, 116.4],
+      [261.8, 75, 116.4],
+      [384.2, 75, 116.4],
+      [506.6, 75, 116.4],
     ],
     mercs: [
       [17, 117, 198],
@@ -1341,7 +1348,7 @@ for (const { width, height, preview } of [
       await openBattle(page, preview);
       const rewards = await openRewards(page);
       await rewards.locator('.reward-card').nth(2).click();
-      await rewards.getByRole('button', { name: 'Choose reward', exact: true }).click();
+      await rewards.locator('[data-focus="claim"]').click();
       await expect(
         rewards.getByRole('button', { name: 'Apply reward', exact: true }),
       ).toBeVisible();

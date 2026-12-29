@@ -127,8 +127,8 @@ test.describe('phone', () => {
   });
 });
 
-// With New Game+ bought and the Knots open the footer holds six controls (the terms' scroll
-// pair, Army upgrades, New Game+, Knots, Confirm). Failure: on a phone held sideways the row
+// With New Game+ bought and the Knots open the footer holds up to six controls (the terms'
+// scroll pair, Army upgrades, New Game+, Knots, Confirm). Failure: on a phone held sideways the row
 // ran past the screen's edge, Confirm cut on an iPhone 13 (its notch's safe areas) and gone
 // altogether at 568x320, where the player could not start the run.
 for (const [width, height, insets] of phoneSizes([
@@ -159,8 +159,24 @@ for (const [width, height, insets] of phoneSizes([
     const footer = page.locator('.ch-footer');
     await expect(footer.locator('[data-focus="ngplus"]')).toBeVisible();
     await expect(footer.locator('[data-focus="omens"]')).toBeVisible();
-    // Black Sun's terms are long enough to scroll on each of these: the pair is shown.
-    await expect(footer.getByRole('button', { name: 'Scroll details down' })).toBeVisible();
+    // Terms that do not fit scroll, and then the arrows are there for them.
+    const scrolls = await page
+      .locator('.ch-banner-detail')
+      .evaluate((el) => el.scrollHeight - el.clientHeight > 1);
+    await expect(footer.getByRole('button', { name: 'Scroll details down' })).toBeVisible({
+      visible: scrolls,
+    });
+    // Failure: the footer's second row took the banners' height and cut the rungs' names off.
+    for (const words of await page
+      .locator('.ch-banner :is(.ch-banner-name, .ch-banner-reward)')
+      .all())
+      expect(
+        await words.evaluate((el) => {
+          const plate = el.closest('.ch-plate').getBoundingClientRect();
+          const box = el.getBoundingClientRect();
+          return Math.max(plate.top - box.top, box.bottom - plate.bottom);
+        }),
+      ).toBeLessThanOrEqual(0);
     expect(await footer.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
     for (const control of await footer.locator('button:visible').all())
       await expectWholeInViewport(control);

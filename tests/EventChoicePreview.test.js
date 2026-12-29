@@ -13,7 +13,9 @@
 //   5. a shadow change is promised while the Eclipse is off (it would do nothing), or a story
 //      flag is said;
 //   6. a fallback (what happens when the outcome's effect has nothing to work on) is hidden;
-//   7. the page does not draw it inside the choice, or the confirmation leaves it out.
+//   7. the page does not draw it inside the choice, its terms go unexplained, or the
+//      confirmation leaves something out (tests/EventConfirm.test.js holds the drawing);
+//   8. an HP share is previewed as another number than the one the choice then takes.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import './harness/JourneyTestSetup.js';
 import { JourneyStorage } from './harness/RunDriver.js';
@@ -51,7 +53,10 @@ const preview = (run, eventId, choiceId, extra = {}) =>
     event: eventById(eventId),
     ...extra,
   });
-const words = (lines) => lines.map((l) => `${l.lead}: ${l.text} ${l.details.join(' ')}`).join('\n');
+const noteText = (notes) => notes.map((n) => `${n.term}: ${n.text}`);
+const words = (lines) =>
+  lines.map((l) => `${l.lead}: ${l.text} ${noteText(l.notes).join(' ')}`).join('\n');
+const CONTRACT_LEADS = ['Kept', 'Broken'];
 
 /** Every choice of every page of every face of every event. */
 function everyChoice() {
@@ -96,6 +101,11 @@ describe('what a choice can do: one line per result that can happen here', () =>
             lines.map((l) => l.lead).filter((l) => l !== ''),
             where,
           ).toEqual(['Test', 'Pass', 'Fail']);
+          continue;
+        }
+        if (choice.outcomes.some((o) => o.effects?.some((e) => e.type === 'contract'))) {
+          // A bargain's two ends are both said: what keeping it pays, what breaking it costs.
+          expect(lines.map((l) => l.lead).filter(Boolean), where).toEqual(CONTRACT_LEADS);
           continue;
         }
         const outcomeLines = lines.filter((l) => percentOf(l) !== null);
@@ -174,7 +184,7 @@ describe('what a choice can do: one line per result that can happen here', () =>
     const first = newRun({ difficulty: 'normal' });
     const black = newRun({ difficulty: 'lunatic' });
     expect(words(preview(first, 'turncoat', 'take'))).not.toMatch(/Hunted/);
-    expect(words(preview(black, 'turncoat', 'take'))).toMatch(/35%: Burden: Hunted/);
+    expect(words(preview(black, 'turncoat', 'take'))).toMatch(/35%: Hunted/);
     expect(words(preview(first, 'cartographer', 'ask'))).not.toMatch(/becomes a battle/);
     expect(words(preview(black, 'cartographer', 'ask'))).toMatch(
       /30%: A place ahead becomes a battle/,
@@ -189,7 +199,7 @@ describe('what a choice can do: one line per result that can happen here', () =>
     expect(preview(run, 'toll_bridge', 'pay')).toEqual([]);
     const dawn = preview(run, 'twin_altar', 'dawn');
     expect(dawn.map((l) => [l.lead, l.text])).toEqual([
-      ['80%', 'A random Tier I blessing'],
+      ['80%', 'Random Tier I blessing'],
       ['20%', 'Nothing happens'],
     ]);
   });
@@ -197,28 +207,39 @@ describe('what a choice can do: one line per result that can happen here', () =>
   it("the choice's own effects are a line of their own, before the outcomes", () => {
     const lines = preview(newRun(), 'wounded_courier', 'tend');
     expect(lines.map((l) => [l.lead, l.text])).toEqual([
-      ['', 'Spends a use of Poultice'],
+      ['', 'Spends a Poultice use'],
       ['70%', '+1 Vision'],
       // { base: -50, perAct: -50 } in Act I.
-      ['30%', '−100 G'],
+      ['30%', '−100 gold'],
     ]);
   });
 
   it("the Wandering Smith's choices say what they do", () => {
     const run = newRun();
-    expect(words(preview(run, 'wandering_smith', 'mend'))).toMatch(
-      /Repairs every worn weapon the chosen unit carries/,
+    expect(preview(run, 'wandering_smith', 'mend')[0].text).toBe(
+      "Chosen unit's worn weapons are repaired",
     );
-    const temper = words(preview(run, 'wandering_smith', 'temper'));
-    expect(temper).toMatch(/70%: Chosen unit's equipped weapon gets a free forge on a random stat/);
-    expect(temper).toMatch(/One of \+1 Might, \+5 Hit, \+5 Crit or −1 Wt/);
-    expect(temper).toMatch(/30%: Chosen unit's equipped weapon takes a wear step/);
-    expect(temper).toMatch(/if the weapon can't wear: chosen unit loses 15% of max HP/);
-    const covenant = baseData.blessings.blessings.find((b) => b.id === 'smiths_covenant');
-    const sworn = preview(run, 'wandering_smith', 'covenant');
-    expect(sworn).toEqual([
-      { lead: '', text: "Earned blessing: Smith's Covenant", details: [covenant.description] },
+    const temper = preview(run, 'wandering_smith', 'temper');
+    expect(temper.map((l) => [l.lead, l.tone, l.text])).toEqual([
+      ['70%', 'good', 'Chosen unit gets a free forge'],
+      ['30%', 'bad', "Chosen unit's weapon gets a flaw"],
     ]);
+    expect(noteText(temper[0].notes)).toEqual([
+      'Free forge: One of +1 Might, +5 Hit, +5 Crit or −1 Weight, at random, on the weapon they have equipped.',
+    ]);
+    // A flaw is a forge step undone, and what stands in for a weapon that can take none is said.
+    expect(noteText(temper[1].notes)).toEqual([
+      'Flaw: One random flaw: −1 Might, −5 Hit, −5 Crit or +1 Weight. A village forge repairs it.',
+      "If the weapon can't take a flaw: Chosen unit −15% HP instead.",
+    ]);
+    const covenant = baseData.blessings.blessings.find((b) => b.id === 'smiths_covenant');
+    const [sworn, ...rest] = preview(run, 'wandering_smith', 'covenant');
+    expect(rest).toEqual([]);
+    expect(sworn).toMatchObject({
+      lead: '',
+      text: "Blessing: Smith's Covenant",
+      notes: [{ term: "Smith's Covenant", text: covenant.description }],
+    });
   });
 });
 
@@ -231,13 +252,23 @@ describe('the preview never tells the seed', () => {
       const here = choicePreview(a, choice, ctx);
       expect(choicePreview(b, choice, ctx), `${event.id}/${choice.id}`).toEqual(here);
       // The chance leads of a gamble are the one number said; the words never are.
-      const said = words(here.map((l) => (percentOf(l) === null ? l : { ...l, lead: '' })));
+      // (Nor are a skill's or a blessing's own words, which say their proc rates.)
+      const catalog = new Set(
+        [...baseData.skills, ...baseData.blessings.blessings].map((entry) => entry.description),
+      );
+      const said = words(
+        here.map((l) => ({
+          ...l,
+          lead: percentOf(l) === null ? l.lead : '',
+          notes: l.notes.filter((n) => !catalog.has(n.text)),
+        })),
+      );
       for (const outcome of choice.outcomes || []) {
         for (const secret of [outcome.text, outcome.fallbackText].filter(Boolean))
           expect(said).not.toContain(secret);
       }
       expect(said).not.toMatch(
-        /odds|chance|probab|likely|usually|rarely|\d+\s?%(?! of (max HP|each victory's gold))/i,
+        /odds|chance|probab|likely|usually|rarely|\d+\s?%(?! (HP|of each victory's gold))/i,
       );
     }
   });
@@ -268,7 +299,7 @@ describe('the numbers are the ones the engine applies', () => {
       const node = arriveAs(run, 'twin_altar');
       const said = preview(run, 'twin_altar', 'offerings')[0].text;
       const expected = offerings.byAct.act1; // Act I
-      expect(said).toContain(`+${expected} G`);
+      expect(said).toContain(`+${expected} gold`);
       const result = chooseEventOption(run, node.id, 'offerings');
       expect(result.results.find((r) => r.kind === 'gold').value).toBe(expected);
     }
@@ -284,9 +315,9 @@ describe('the numbers are the ones the engine applies', () => {
       const lines = preview(run, 'collectors', 'slip');
       const owed = choiceOf('collectors', 'slip').outcomes[0].effects[0].params.owed;
       const sum = owed.base + owed.perAct;
-      expect(lines[0].text).toBe(`Burden: Debt (${sum} G)`);
-      expect(lines[0].details[0]).toBe(
-        `Debt: ${sum} G owed: the lender takes ${share}% of each victory's gold until it is paid.`,
+      expect(lines[0].text).toBe(`Debt of ${sum} gold`);
+      expect(noteText(lines[0].notes)[0]).toBe(
+        `Debt: The lender takes ${share}% of each victory's gold until it is paid.`,
       );
       expect(chooseEventOption(run, node.id, 'slip').ok).toBe(true);
       const debt = run.burdens.find((b) => b.id === 'debt');
@@ -300,56 +331,53 @@ describe('the numbers are the ones the engine applies', () => {
     const debts = choiceOf('moneylender', 'borrow').outcomes.map(
       (o) => o.effects[1].params.owed.base + o.effects[1].params.owed.perAct,
     );
-    expect(lines.map((l) => l.text)).toEqual(
-      debts.map((sum) => `+500 G · Burden: Debt (${sum} G)`),
-    );
+    expect(lines.map((l) => l.text)).toEqual(debts.map((sum) => `+500 gold, Debt of ${sum} gold`));
   });
 
   it("an HP share reads the rung's own figure (fording on Nightfall)", () => {
     expect(preview(newRun({ difficulty: 'normal' }), 'toll_bridge', 'ford')[0].text).toBe(
-      'Each unit loses 20% of max HP',
+      'Everyone −20% HP',
     );
     expect(preview(newRun({ difficulty: 'hard' }), 'toll_bridge', 'ford')[0].text).toBe(
-      'Each unit loses 30% of max HP',
+      'Everyone −30% HP',
     );
   });
 
   it("a burden's count is the rung's (Ill Omen: 2 victories on First Light, 3 above)", () => {
     const detail = (difficulty) =>
-      preview(newRun({ difficulty }), 'plague_village', 'loot')[0].details.join(' ');
+      noteText(preview(newRun({ difficulty }), 'plague_village', 'loot')[0].notes)[0];
     expect(detail('normal')).toBe('Ill Omen: +1 shadow on each of the next 2 victories.');
     expect(detail('hard')).toBe('Ill Omen: +1 shadow on each of the next 3 victories.');
   });
 
   it("a weapon names the tier the act's pool draws from", () => {
     const run = newRun();
-    expect(preview(run, 'abandoned_armory', 'racks')[0].text).toBe(
-      'An Iron weapon someone can use',
-    );
+    expect(preview(run, 'abandoned_armory', 'racks')[0].text).toBe('Iron weapon');
     run.actIndex = run.actSequence.indexOf('act3');
     expect(run.currentAct).toBe('act3');
-    expect(preview(run, 'abandoned_armory', 'racks')[0].text).toBe(
-      'A Silver weapon someone can use',
-    );
+    expect(preview(run, 'abandoned_armory', 'racks')[0].text).toBe('Silver weapon');
   });
 
   it('a fight says its foes, an elite and what winning gives', () => {
     const run = newRun();
     expect(preview(run, 'collectors', 'fight')[0].text).toBe(
-      "An elite fight (foes +1 level) · win: +700 G, earned blessing: Thief's Lantern",
+      "An elite fight, foes +1 level. Win: +700 gold, blessing: Thief's Lantern",
     );
     expect(preview(run, 'old_faces', 'ride')[0].text).toMatch(
-      /^A fight · a Mercenary, Soldier, Fighter or Archer to Talk into joining · win: /,
+      /^A fight\. A Mercenary, Soldier, Fighter or Archer there can join you\. Win: /,
     );
   });
 
   it('a contract says its goal and both its terms', () => {
-    const [line] = preview(newRun(), 'merc_contract', 'par');
-    expect(line.text).toBe('Contract: Under par');
-    expect(line.details).toEqual([
-      'Win the next battle by turn par or sooner.',
-      'If kept: +450 G. If broken: Debt (350 G).',
-      "Debt: 350 G owed: the lender takes 25% of each victory's gold until it is paid.",
+    const lines = preview(newRun(), 'merc_contract', 'par');
+    expect(lines.map((l) => [l.lead, l.tone, l.text])).toEqual([
+      ['Kept', 'good', '+450 gold'],
+      ['Broken', 'bad', 'Debt of 350 gold'],
+    ]);
+    expect(noteText(lines.flatMap((l) => l.notes))).toEqual([
+      'Contract: Win the next battle by turn par or sooner.',
+      "Par: A battle's target turn count, shown as you fight.",
+      "Debt: The lender takes 25% of each victory's gold until it is paid.",
     ]);
   });
 });
@@ -357,16 +385,14 @@ describe('the numbers are the ones the engine applies', () => {
 describe('a check, the Eclipse, flags and fallbacks', () => {
   it('a check names whose stats it reads and both its sides, and no number', () => {
     const spar = preview(newRun(), 'old_swordmaster', 'spar');
-    expect(spar[0]).toEqual({
+    expect(spar[0]).toMatchObject({
       lead: 'Test',
-      text: "The chosen unit's SKL + SPD (higher is better)",
-      details: [],
+      text: "Chosen unit's SKL + SPD",
+      notes: [{ term: 'Test', text: 'Higher is better.' }],
     });
     expect(spar.map((l) => l.lead)).toEqual(['Test', 'Pass', 'Fail']);
     expect(spar[2].text).toBe('Chosen unit drops to 1 HP');
-    expect(preview(newRun(), 'toll_bridge', 'bluff')[0].text).toBe(
-      "Your army's best LCK (higher is better)",
-    );
+    expect(preview(newRun(), 'toll_bridge', 'bluff')[0].text).toBe("Your army's best LCK");
   });
 
   it('a shadow change is said only while the Eclipse runs', () => {
@@ -375,21 +401,22 @@ describe('a check, the Eclipse, flags and fallbacks', () => {
     expect(preview(run, 'chained_shelf', 'burn')[0].text).toBe('−4 shadow');
     run.isEclipseActive = () => false;
     expect(preview(run, 'chained_shelf', 'burn')).toEqual([]);
-    expect(preview(run, 'twin_altar', 'offerings')[0].text).toBe('+250 G');
+    expect(preview(run, 'twin_altar', 'offerings')[0].text).toBe('+250 gold');
   });
 
   it('a story flag is never said', () => {
-    expect(preview(newRun(), 'wounded_courier', 'sell').map((l) => l.text)).toEqual(['+250 G']);
+    expect(preview(newRun(), 'wounded_courier', 'sell').map((l) => l.text)).toEqual(['+250 gold']);
   });
 
-  it("a fallback says when it stands in, and 'just' when it is part of the outcome", () => {
+  it("a fallback is a note that says when it stands in, and 'Just' when it is part of the outcome", () => {
     const run = newRun();
-    expect(preview(run, 'old_swordmaster', 'spar')[1].text).toMatch(
-      /\(if nothing is left to learn: just a Steel weapon for the chosen unit\)$/,
-    );
-    expect(preview(run, 'cartographer', 'guide')[0].text).toBe(
-      'A new road opens from here (if no road can be added: your gold back)',
-    );
+    const pass = preview(run, 'old_swordmaster', 'spar')[1];
+    expect(pass.text).toBe('Chosen unit learns a sword, lance or axe skill, Steel weapon');
+    expect(noteText(pass.notes)).toContain('If nothing is left to learn: Just the Steel weapon.');
+    expect(pass.fallback).toEqual(pass.notes.find((n) => n.term.startsWith('If nothing')));
+    const [guide] = preview(run, 'cartographer', 'guide');
+    expect(guide.text).toBe('A new road opens from here');
+    expect(noteText(guide.notes)).toEqual(['If no road can be added: Your gold back instead.']);
   });
 
   it('the Echo names the fallen ally the event recorded', () => {
@@ -399,7 +426,7 @@ describe('a check, the Eclipse, flags and fallbacks', () => {
     const node = arriveAs(run, 'the_echo');
     const view = eventView(run, node.id);
     expect(view.choices.find((c) => c.id === 'rest').preview[0].text).toBe(
-      'Rook is laid to rest (can never be revived) · −6 shadow',
+      'Rook can never be revived, −6 shadow',
     );
   });
 });
@@ -415,14 +442,14 @@ describe('the Sunken Mine hoard in Act IV', () => {
 
   it('promises an epic only while one is left, and says what comes if no one can use it', () => {
     const open = hoard([]);
-    expect(open.text).toBe('An epic weapon someone can use');
-    expect(open.details).toEqual(['If no one left can use one, an accessory instead.']);
+    expect(open.text).toBe('Epic weapon');
+    expect(noteText(open.notes)[0]).toMatch(/If no one left can use one, an accessory instead\.$/);
   });
 
   it('promises the accessory once the run owns every epic', () => {
     const everyEpic = baseData.weapons.filter((w) => w.tier === 'Epic').map((w) => w.name);
     const spent = hoard(everyEpic);
-    expect(spent.text).toMatch(/^An accessory/);
+    expect(spent.text).toMatch(/ accessory$/);
     expect(spent.text).not.toMatch(/epic/i);
   });
 });
@@ -443,30 +470,27 @@ describe('the Echo under a pact that forbids revival', () => {
 });
 
 describe('the page', () => {
-  it('draws each choice its preview inside its button, and the confirmation says it', () => {
+  it('draws each choice its preview inside its button, and an ⓘ for what the words mean', () => {
     const d = new EventDriver({ eventId: 'wandering_smith' });
     d.open();
     const temper = d.choice('temper');
     const text = nodeText(temper);
-    expect(text).toContain("70%: Chosen unit's equipped weapon gets a free forge on a random stat");
-    expect(text).toContain("30%: Chosen unit's equipped weapon takes a wear step");
-    expect(text).toContain('One of +1 Might, +5 Hit, +5 Crit or −1 Wt.');
+    expect(text).toContain('70% Chosen unit gets a free forge');
+    expect(text).toContain("30% Chosen unit's weapon gets a flaw");
+    // What a flaw is waits behind the ⓘ, named for a screen reader.
+    expect(text).not.toContain('One random flaw');
+    const row = d.body.all().find((n) => n.children?.includes?.(temper));
+    const info = row.children[1];
+    expect(info.classList.contains('ev-info')).toBe(true);
+    expect(info.attributes['aria-label']).toMatch(/^Explain Free forge, Flaw/);
     // The view's preview is the one the page drew.
     const view = eventView(d.run, d.node.id);
     for (const line of view.choices.find((c) => c.id === 'temper').preview)
       expect(text).toContain(line.text);
-    // A choice with nothing to say draws no preview box.
-    expect(
-      d
-        .choice('leave')
-        .all()
-        .some((n) => n.className === 'ev-preview'),
-    ).toBe(false);
-    // A plain choice's confirmation repeats what it does.
-    d.press(d.choice('covenant'));
-    const describeText = d.picker.describe(d.picker.choices[0]);
-    expect(describeText).toContain("Earned blessing: Smith's Covenant.");
-    expect(describeText).toContain('This cannot be undone.');
+    // A choice with nothing to say draws no preview box and no ⓘ.
+    const leave = d.choice('leave');
+    expect(leave.all().some((n) => n.className === 'ev-preview')).toBe(false);
+    expect(d.body.all().find((n) => n.children?.includes?.(leave)).children).toHaveLength(1);
   });
 });
 

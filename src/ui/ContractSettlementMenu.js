@@ -17,7 +17,8 @@
 import { MenuSurface, element as el, button } from './MenuSurface.js';
 import { ChoicePicker } from './ChoicePicker.js';
 import { MobileRosterSheet } from './MobileRosterSheet.js';
-import { itemIcon } from './itemIcons.js';
+import { dressLeaveButton } from './leaveButton.js';
+import { eventResultList } from './eventResults.js';
 import { createEventBand } from './eventBand.js';
 import { saveServiceRun } from './serviceSave.js';
 import {
@@ -51,7 +52,8 @@ export class ContractSettlementMenu {
     if (heading) heading.textContent = 'Contract';
     this.closeButton = this.surface.header.querySelector('button');
     this.gold = el('span', '', 'shop-gold');
-    this.surface.header.insertBefore(this.gold, this.surface.header.lastChild);
+    this.surface.header.prepend(this.closeButton);
+    this.surface.header.append(this.gold);
     this.render();
     this.focusPrimary();
   }
@@ -78,6 +80,9 @@ export class ContractSettlementMenu {
     showRunGold(this.gold, this.run);
     const view = this.view();
     this.closeButton.textContent = contractSettlementCloseLabel(view);
+    // Once settled the page's own Continue is the way on: said once.
+    this.closeButton.hidden = Boolean(view) && view.phase !== 'owed';
+    dressLeaveButton(this.closeButton);
     if (!view) {
       this.renderGone(body);
       return;
@@ -146,7 +151,8 @@ export class ContractSettlementMenu {
   /** What arrived (or that it was given up), then Continue. */
   renderDone(body, view) {
     body.append(el('p', view.headline, 'ev-chosen ev-won'));
-    this.appendResults(body, view.lines || []);
+    const arrived = eventResultList(view.lines || []);
+    if (arrived) body.append(arrived);
     const actions = el('div', null, 'ev-actions');
     this.primary = button(
       'Continue',
@@ -187,6 +193,7 @@ export class ContractSettlementMenu {
       title: 'Give up the reward?',
       choices: [{ id: 'forfeit' }],
       confirmation: true,
+      sheet: true,
       confirmLabel: 'Give up the reward',
       closeLabel: 'Keep it owed',
       label: () => 'Give up the reward',
@@ -202,32 +209,6 @@ export class ContractSettlementMenu {
         this.focusPrimary();
       },
     });
-  }
-
-  /** One row per result line: a chip (and an item's icon), the words, a detail. */
-  appendResults(parent, lines) {
-    if (!lines.length) return;
-    const list = el('ul', null, 'ev-results');
-    list.setAttribute('aria-label', 'What came of it');
-    for (const line of lines) {
-      const item = el('li', null, `ev-result is-${line.tone}`);
-      item.dataset.kind = line.kind;
-      const lead = el('span', null, 'ev-lead');
-      if (line.item) {
-        try {
-          lead.append(itemIcon(line.item, { size: 32 }));
-        } catch {
-          /* a picture is decoration: the line reads without it */
-        }
-      }
-      lead.append(el('span', line.chip, 'ev-chip'));
-      const text = el('span', null, 'ev-result-text');
-      text.append(el('strong', line.text, 'ev-result-line'));
-      if (line.detail) text.append(el('small', line.detail, 'ev-result-detail'));
-      item.append(lead, text);
-      list.append(item);
-    }
-    parent.append(list);
   }
 
   /** The roster, to make room; what it changed is saved and the page asks the engine again. */

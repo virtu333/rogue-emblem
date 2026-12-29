@@ -33,7 +33,6 @@ import {
 import { guidanceText } from '../src/engine/Guidance.js';
 import { addUnit, arriveAs, baseData, fallAlly, newRun } from './eventKit.js';
 import { eventTriples, routesToPages, walkRoute, meetCounterBounds } from './eventWalk.js';
-import { RESULT_CHIPS } from '../src/ui/eventMenuModel.js';
 import { applyWear } from '../src/engine/WeaponWear.js';
 import { pageOf } from '../src/engine/EventSystem.js';
 import { createRite } from '../src/engine/Rite.js';
@@ -75,11 +74,10 @@ function driver(eventId, options = {}) {
 }
 
 describe('the choosing page', () => {
-  it('shows the kicker, the title, the intro and one button per choice with its hint', () => {
+  it('shows the title, the intro and one button per choice with its hint', () => {
     const d = driver('old_swordmaster');
     const event = eventById('old_swordmaster');
     const text = d.text();
-    expect(text).toContain('EVENT');
     expect(text).toContain(event.title);
     expect(text).toContain(event.intro);
     for (const choice of event.choices) {
@@ -89,8 +87,9 @@ describe('the choosing page', () => {
       if (choice.hint) expect(nodeText(b)).toContain(choice.hint);
       expect(b.disabled).toBe(false);
     }
-    // The header button keeps the event open.
-    expect(d.menu.closeButton.textContent).toBe('Close');
+    // The header button leads to the map and keeps the event open; the page has no other way out.
+    expect(d.menu.closeButton.textContent).toBe('Map');
+    expect(d.menu.closeButton.hidden).toBe(false);
   });
 
   it("never shows which outcome is coming or a check's chance; a gamble's odds are its leads (every event)", () => {
@@ -104,15 +103,11 @@ describe('the choosing page', () => {
       const text = d.text();
       for (const secret of secretsOf(event))
         expect(text, `${event.id}: ${secret}`).not.toContain(secret);
-      // The first-event tip says the odds are shown; nothing else on the page talks of chance.
-      const page = text.replace(/ with the odds when it is a gamble\./, '.');
-      expect(page, event.id).not.toMatch(/odds|chance|probab/i);
-      // A percentage is a share of max HP or of a victory's gold, or the lead of one outcome
-      // of a gamble ("70%:"); never a check's chance.
+      expect(text, event.id).not.toMatch(/odds|chance|probab/i);
+      // A percentage is a share of HP, or the lead of one outcome of a gamble (a text of its own);
+      // never a check's chance.
       for (const [percent] of text.matchAll(/\d+\s?%[^|]{0,24}/g))
-        expect(percent, `${event.id}: ${percent}`).toMatch(
-          /^\d+%:\s*$|% of (max HP|each victory's gold)/,
-        );
+        expect(percent, `${event.id}: ${percent}`).toMatch(/^\d+%\s*$|^\d+% HP/);
       d.controller.destroy();
     }
   });
@@ -189,7 +184,7 @@ describe('the choosing page', () => {
     d.menu.child.onClose();
     expect(d.menu.child).toBeNull();
     // The page was redrawn and the roster's changes saved.
-    expect(d.text()).toContain('EVENT');
+    expect(d.text()).toContain(eventById('abandoned_armory').title);
     expect(d.saved().roster.length).toBe(d.run.roster.length);
   });
 });
@@ -218,7 +213,8 @@ describe('choosing', () => {
     // It opens on someone who can, and each row has a face slot.
     expect(picker.initialChoice.ok).toBe(true);
     expect(typeof picker.face).toBe('function');
-    expect(picker.describe(brant)).toBe('Fighter · Lv 1');
+    // The row says who they are and what the choice reads or changes, for this unit.
+    expect(picker.describe(brant)).toMatch(/^Fighter · Lv 1/);
     expect(picker.confirmLabel).toBe('Choose');
     // A greyed row cannot be confirmed (the picker's own guard), and nothing was chosen.
     expect(() => d.confirm(picker.choices.indexOf(iona))).toThrow(iona.reason);
@@ -238,17 +234,19 @@ describe('choosing', () => {
     expect(d.text()).toContain('You chose: Ask her to teach · Brant');
   });
 
-  it('a choice with no unit to pick opens a plain confirmation that says it cannot be undone', () => {
+  it('a choice with no unit to pick opens a confirmation: its name, its price, what it brings', () => {
     const d = driver('twin_altar');
     d.press(d.choice('dawn'));
     const picker = d.picker;
     expect(picker.confirmation).toBe(true);
     expect(picker.title).toBe('Pray to the Dawn');
     expect(picker.confirmLabel).toBe('Choose · 200 G');
-    const words = picker.describe(picker.choices[0]);
-    expect(words).toContain('It costs 200 G.');
-    expect(words).toContain('This cannot be undone.');
-    expect(words).toContain(eventById('twin_altar').choices[0].hint);
+    const words = nodeText(picker.content(picker.choices[0]));
+    expect(words).toContain('80% Random Tier I blessing');
+    expect(words).toContain('20% Nothing happens');
+    // The price is the button's, the flavour stays on the page: said once.
+    expect(words).not.toMatch(/200|cost/);
+    expect(words).not.toContain(eventById('twin_altar').choices[0].hint);
   });
 
   it('backing out of the confirmation changes nothing, in the run or the save', () => {
@@ -285,7 +283,8 @@ describe('choosing', () => {
     const saved = d.saved().eventStateByNodeId[d.node.id];
     expect(saved).toMatchObject({ choiceId: 'rest', outcomeId: 'rested' });
     expect(saved.text).toBe(eventState(d.run, d.node.id).text);
-    expect(d.menu.closeButton.textContent).toBe('Continue');
+    // The page's own Continue is the one way on.
+    expect(d.menu.closeButton.hidden).toBe(true);
     const text = d.text();
     expect(text).toContain('You chose: Rest in the barracks');
     expect(text).toContain('Real beds. Lumpy, but real.');
@@ -295,7 +294,7 @@ describe('choosing', () => {
 });
 
 describe('the outcome page', () => {
-  it('lists every result as a line with its chip, tone and detail (gold, item, hp, shadow, burden)', () => {
+  it('lists every result as a line with its tone and detail (gold, item, hp, shadow, burden)', () => {
     const run = newRun({ gold: 0 });
     // Debt: gold in hand and a burden; chosen through the page.
     const d = new EventDriver({ run, eventId: 'moneylender' });
@@ -411,12 +410,8 @@ describe('every shipped outcome renders a clean page', () => {
       }
       expect(text).toContain(probe.text);
       const lines = d.body.all().filter((n) => n.classList?.contains('ev-result'));
-      // A line for every record the page words (a flag and a battle marker are not news). A
-      // record kind with no chip yet is not worded by this build of the page (the Phase 2
-      // records are the page's own task: tests/EventPhase2D.test.js pins which).
-      const news = probe.results.filter(
-        (r) => !['flag', 'battle'].includes(r.kind) && RESULT_CHIPS[r.kind],
-      );
+      // A line for every record (a flag and a battle marker are not news).
+      const news = probe.results.filter((r) => !['flag', 'battle'].includes(r.kind));
       const silent = news.filter(
         (r) =>
           (r.kind === 'shadow' && !r.value && !r.actValue) || (r.kind === 'vision' && !r.value),
@@ -425,7 +420,8 @@ describe('every shipped outcome renders a clean page', () => {
       // One way on: Fight while a battle is owed, else Continue.
       const owed = d.buttons().filter((b) => ['Fight', 'Continue'].includes(nodeText(b)));
       expect(owed.map(nodeText)).toEqual([probe.battle ? 'Fight' : 'Continue']);
-      expect(d.menu.closeButton.textContent).toBe(probe.battle ? 'Close' : 'Continue');
+      expect(d.menu.closeButton.hidden).toBe(!probe.battle);
+      expect(d.menu.closeButton.textContent).toBe(probe.battle ? 'Map' : 'Continue');
       d.controller.destroy();
       return;
     }
@@ -482,12 +478,13 @@ describe('Continue and ESC', () => {
     expect(d.scene.checkActComplete).toHaveBeenCalledTimes(1);
   });
 
-  it('the header button follows the page: Close, then Continue', () => {
+  it('the header button leads to the map until a choice is made, then leaves it to Continue', () => {
     const d = driver('quiet_road');
-    expect(d.menu.closeButton.textContent).toBe('Close');
+    expect(d.menu.closeButton.textContent).toBe('Map');
+    expect(d.menu.closeButton.hidden).toBe(false);
     d.choose('press_on');
-    expect(d.menu.closeButton.textContent).toBe('Continue');
-    d.menu.closeButton.onclick();
+    expect(d.menu.closeButton.hidden).toBe(true);
+    d.press('Continue');
     expect(d.nodeNow.completed).toBe(true);
   });
 
@@ -528,7 +525,8 @@ describe('a refresh at each step', () => {
     expect(d.run.burdens).toEqual(burdens);
     expect(d.run.eventLog).toHaveLength(1);
     expect(d.choice('borrow')).toBeUndefined(); // never the choices again
-    expect(d.menu.closeButton.textContent).toBe('Continue');
+    expect(d.menu.closeButton.hidden).toBe(true);
+    expect(d.button('Continue')).toBeTruthy();
   });
 
   it('with a fight owed: the outcome page with only Fight', () => {
@@ -537,7 +535,7 @@ describe('a refresh at each step', () => {
     d.reload();
     d.open();
     expect(d.buttons().map(nodeText)).toEqual(expect.arrayContaining(['Fight', 'Roster']));
-    expect(d.menu.closeButton.textContent).toBe('Close');
+    expect(d.menu.closeButton.textContent).toBe('Map');
     expect(d.buttons().map(nodeText)).not.toContain('Continue');
     expect(d.text()).toContain('There is no way around this fight.');
   });
@@ -549,7 +547,7 @@ describe('a fight', () => {
     d.choose('door');
     expect(d.text()).toContain('Someone was still home.');
     expect(d.buttons().map(nodeText)).not.toContain('Continue');
-    expect(d.menu.closeButton.textContent).toBe('Close');
+    expect(d.menu.closeButton.textContent).toBe('Map');
     // The engine will not let the node be left either.
     expect(d.controller.continueEvent()).toBe(false);
     d.esc();
@@ -590,7 +588,7 @@ describe('a fight', () => {
       'The door gives way to a cellar cache nobody had touched. Weapons, and a strongbox.',
     );
     expect(text).toContain('Gained 250 G');
-    expect(d.menu.closeButton.textContent).toBe('Continue');
+    expect(d.menu.closeButton.hidden).toBe(true);
     expect(d.run.pendingEventNodeId).toBeNull();
     // A refresh on the victory page: it reopens (Continue was not pressed), nothing is paid again.
     d.reload();

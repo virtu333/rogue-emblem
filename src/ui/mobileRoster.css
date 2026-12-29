@@ -211,46 +211,6 @@
 .mr-card .mr-wear {
   color: var(--re-bad);
 }
-/* "Compared with <equipped>": a label column and old → new with the change. */
-/* Open, the rows say it. */
-.mr-compare[open] .fold-glance {
-  display: none;
-}
-.mr-compare-rows {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 4px 14px;
-  margin: 0;
-}
-.mr-compare-rows dt {
-  color: var(--re-muted);
-}
-.mr-compare-rows dd {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 6px;
-  margin: 0;
-  color: var(--re-text);
-  overflow-wrap: anywhere;
-}
-.mr-compare-rows .mr-compare-from,
-.mr-compare-rows .mr-compare-arrow,
-.mr-compare-rows .mr-compare-same {
-  color: var(--re-muted);
-}
-.mr-compare-rows .mr-compare-to {
-  font-weight: 600;
-}
-.mr-compare .mr-compare-delta {
-  font-weight: 600;
-}
-.mr-compare .mr-up {
-  color: var(--re-good);
-}
-.mr-compare .mr-down {
-  color: var(--re-bad);
-}
 .mr-sheet footer {
   color: var(--re-muted);
   font-size: 12px;

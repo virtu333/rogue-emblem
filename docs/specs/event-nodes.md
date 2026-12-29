@@ -475,29 +475,42 @@ Intro: *Nothing on this road but birdsong and an old well. Nobody complains.*
   `EventController` (lifecycle, like `ChurchController`): open, choose, target pick
   (`ChoicePicker` with unit faces, filtered rows greyed with the reason), outcome page,
   Fight (event battle), Continue (leave → `markNodeComplete`, save, `checkActComplete`).
-- Layout: kicker `EVENT`, title in Cinzel, intro, choices as large buttons: label, optional
-  hint line, what the choice can do (below), cost seal (`150 G`), requirement reason when
-  blocked. Odds are shown only as a weighted choice's outcome percentages (§10); a check's chance never. Outcome page: the outcome text, then each result as a line with its icon
-  (gold, skill learned/benched, item and recipient, HP, shadow, Vision, burden).
-- **Choice previews** (owner decision 2026-10-10, replacing "no outcome previews"):
-  `engine/EventChoicePreview.js` `choicePreview(run, choice, { catalog, event, state })`, read
-  by `eventView` as `choices[].preview` and drawn under the hint (`EventMenu.previewFor`; the
-  plain confirmation repeats it). Built from the choice's data, so it can never disagree with
-  what is applied: one line per outcome that can happen on this rung (`outcomeWeight > 0`, so
-  a weight-0 outcome of another rung is never listed), led by its chance ("70%: …", "30%: …") when there are
-  several (the roller's own `outcomeWeight` for the rung, so `weightByRung` holds from its rung
-  up; whole percentages by largest remainder, so they sum to 100; outcomes that read the same
-  are one line and their chances add; one outcome shows no percentage); the choice's own effects (a Vulnerary spent, a torch) on a line of their own; a
-  check as "Test: the chosen unit's SKL + SPD (higher is better)" then "Pass" / "Fail"; an
-  outcome's fallback in brackets with the condition that brings it ("if nothing is left to
-  learn: …"); a blessing's, burden's or contract's terms in small type. Amounts are the
-  planner's: gold for the act (a reward is never rung-scaled), HP and burden figures for the
-  rung, a weapon pool's tier for the act. A shadow change is said only while the Eclipse runs;
-  story flags never. Which outcome the seed holds, a check's chance and a
-  tell's tilt are never shown (a check reads "Pass" / "Fail" with no percentage, tilted or not):
-  the preview is the same for every seed
-  (`tests/EventChoicePreview.test.js`). A choice whose only outcome does nothing (Leave, a
+- Layout (docs/ui-principles.md): the header holds the way back to the map ("Map", or "Back to
+  map" while spoils are owed) and the purse; then the painting with the title in Cinzel (a kicker only
+  for DARK OMEN), the intro, and the choices as large buttons: label, optional hint line, what the
+  choice can do (below), cost seal (`150 G`), requirement reason when blocked. An ⓘ on a choice
+  explains its terms over the page (one note open at a time; a second tap, a press elsewhere or Back
+  closes it, never the page). Once chosen, the page's own Continue (or Fight) is the one way on and
+  the header button is gone. Outcome page: the outcome text, then each result as a line with its
+  picture (the item's icon, the new unit's face) and its tone on the row's edge.
+- **Choice previews** (owner decision 2026-10-10, replacing "no outcome previews"; shortened and
+  given an ⓘ and a drawn confirmation 2026-12-29): `engine/EventChoicePreview.js`
+  `choicePreview(run, choice, { catalog, event, state })`, read by `eventView` as
+  `choices[].preview`: `[{ lead, tone, text, notes, parts, fallback? }]`. Built from the choice's
+  data, so it can never disagree with what is applied: one line per outcome that can happen on this
+  rung (`outcomeWeight > 0`, so a weight-0 outcome of another rung is never listed), led by its
+  chance ("70%", "30%") when there are several (the roller's own `outcomeWeight` for the rung, so
+  `weightByRung` holds from its rung up; whole percentages by largest remainder, so they sum to 100;
+  outcomes that read the same are one line and their chances add; one outcome shows no percentage);
+  the choice's own effects (a Poultice spent, a torch) on a line of their own; a check as "Test"
+  (whose stats) then "Pass" / "Fail"; a lone contract as "Kept" / "Broken".
+  `text` is the outcome in a few words ("Worn Steel weapon", "Commander −40% HP"), tinted good or bad
+  only where that tells the outcomes apart. `notes` say what the words mean (a flaw, shadow,
+  Vision, a burden's terms, a skill, a blessing) and what stands in when an effect has nothing to
+  work on ("If nothing is left to learn: …"): the choice's ⓘ, and in words on the confirmation.
+  Amounts are the planner's: gold for the act (a reward is never rung-scaled), HP and burden figures
+  for the rung, a weapon pool's tier for the act. A shadow change is said only while the Eclipse runs;
+  story flags never. Which outcome the seed holds, a check's chance and a tell's tilt are never shown
+  (a check reads "Pass" / "Fail" with no percentage, tilted or not): the preview is the same for
+  every seed (`tests/EventChoicePreview.test.js`). A choice whose only outcome does nothing (Leave, a
   toll paid) shows no preview. Roster tells (`reveals`) still say which result is coming.
+- **The confirmation** (`ui/eventConfirm.js`, in `ChoicePicker`'s `sheet` dress: from the screen's
+  foot upright, a window elsewhere, Back beside the confirm): a row per outcome with its chance, and
+  each effect as the thing it touches: the item's icon, the commander's face with "HP 20 → 12",
+  everyone whose HP would change (`EventEffects.hpEffectPreview`, the numbers `applyHp` then
+  leaves), the unit whose stat a check reads; its note under it. A fight splits in two rows, the fight
+  and "Win". The price is on the button ("Choose · 200 G"), once. The unit picker's rows say the
+  figure the choice reads or spends for that unit ("SKL + SPD 16"). Tests: `tests/EventConfirm.test.js`.
 - Must work at 640×480 and phone landscape/portrait (`html.portrait-ui` rules inside
   `@media (orientation: portrait)`), keyboard/gamepad focus, `escPriority`, `uiDepths`,
   design tokens only (`check:ui-theme`). ESC before choosing returns to the route map with
@@ -510,9 +523,8 @@ Intro: *Nothing on this road but birdsong and an old well. Nobody complains.*
   page with Fight).
 - Burden chips on the route map (§7).
 - Guidance: `guide_first_event` (essential, once per slot, never in the prologue), as the
-  menu's status line on the first event: *"An event: choose how to meet it. Each choice lists
-  everything it can bring, with the odds when it is a gamble."* (revised with the
-  choice previews and again with the odds, 2026-10-10).
+  menu's status line on the first event: *"An event: choose how to meet it. ⓘ explains a choice's
+  terms."*
 - Music: the route-map track continues.
 
 ## 11. Sims and harness

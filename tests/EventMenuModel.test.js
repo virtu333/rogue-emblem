@@ -6,7 +6,6 @@
 // skill id shown raw when the catalog knows it, or a line that prints "undefined".
 import { describe, expect, it } from 'vitest';
 import {
-  RESULT_CHIPS,
   eventCloseLabel,
   eventConfirmLabel,
   eventCostSeal,
@@ -31,7 +30,6 @@ const only = (record) => {
 describe('eventResultLines', () => {
   it('gold: a gain is good, a loss is bad, a paid cost says Paid, an empty purse says so', () => {
     expect(only({ kind: 'gold', value: 150, requested: 150 })).toMatchObject({
-      chip: 'GOLD',
       tone: 'good',
       text: 'Gained 150 G',
     });
@@ -61,7 +59,6 @@ describe('eventResultLines', () => {
       worn: ['might', 'hit'],
     });
     expect(edric).toMatchObject({
-      chip: 'ITEM',
       tone: 'good',
       text: 'Steel Sword -2 to Edric',
       detail: 'Worn: Dulled −' + '1 Might · Bent −' + '5 Hit',
@@ -75,7 +72,6 @@ describe('eventResultLines', () => {
   it('skill: by catalog name, the bench and the fallen ally named', () => {
     expect(only({ kind: 'skill', unit: 'Rowan', skillId: 'vantage', benched: false })).toEqual({
       kind: 'skill',
-      chip: 'SKILL',
       tone: 'good',
       text: 'Rowan learned Forestall',
     });
@@ -108,7 +104,6 @@ describe('eventResultLines', () => {
       targeted: 2,
     });
     expect(army).toMatchObject({
-      chip: 'HP',
       tone: 'good',
       text: 'The army recovers 10 HP',
       detail: 'Edric +6 · Sera +4',
@@ -142,7 +137,6 @@ describe('eventResultLines', () => {
 
   it('shadow: more is bad, less is good, the capped meter falls back to the act, places that fell', () => {
     expect(only({ kind: 'shadow', value: 3, actValue: 3, requested: 3, fell: [] })).toMatchObject({
-      chip: 'SHADOW',
       tone: 'bad',
       text: 'The Hollow Sun darkens: +3 shadow',
     });
@@ -166,7 +160,7 @@ describe('eventResultLines', () => {
   });
 
   it('vision, blessing, burden, laid to rest, a spent use and a stat each say what they are', () => {
-    expect(only({ kind: 'vision', value: 1 })).toMatchObject({ chip: 'VISION', text: 'Vision +1' });
+    expect(only({ kind: 'vision', value: 1 })).toMatchObject({ text: 'Vision +1' });
     expect(only({ kind: 'vision', value: -1 })).toMatchObject({
       tone: 'bad',
       text: 'Vision −' + '1',
@@ -180,7 +174,7 @@ describe('eventResultLines', () => {
         description: 'Fewer misses.',
         tier: 1,
       }),
-    ).toMatchObject({ chip: 'BLESSING', text: 'Blessing: Steady Hands', detail: 'Fewer misses.' });
+    ).toMatchObject({ text: 'Blessing: Steady Hands', detail: 'Fewer misses.' });
     expect(
       only({
         kind: 'burden',
@@ -190,13 +184,11 @@ describe('eventResultLines', () => {
         detail: '450 G owed',
       }),
     ).toMatchObject({
-      chip: 'BURDEN',
       tone: 'bad',
       text: 'Burden: Debt',
       detail: 'The lender takes a share. 450 G owed.',
     });
     expect(only({ kind: 'layToRest', name: 'Rook' })).toMatchObject({
-      chip: 'CAIRN',
       text: 'Rook is laid to rest',
       detail: 'They can no longer be revived.',
     });
@@ -207,7 +199,6 @@ describe('eventResultLines', () => {
       'Spent 2 uses of Poultice (the convoy)',
     );
     expect(only({ kind: 'stat', unit: 'Rowan', stat: 'SKL', value: 1 })).toMatchObject({
-      chip: 'STAT',
       tone: 'good',
       text: 'Rowan: +1 SKL',
     });
@@ -224,13 +215,12 @@ describe('eventResultLines', () => {
     ).toEqual([]);
     expect(only({ kind: 'note', of: 'item', text: 'The spoils had nowhere to go.' })).toMatchObject(
       {
-        chip: 'NOTE',
         text: 'The spoils had nowhere to go.',
       },
     );
   });
 
-  it('keeps the order of the records, and every chip is a short pixel word', () => {
+  it('keeps the order of the records', () => {
     const out = lines([
       { kind: 'gold', value: -100, requested: -100, cost: true },
       { kind: 'blessing', id: 'a', name: 'A', description: '', tier: 1 },
@@ -238,7 +228,6 @@ describe('eventResultLines', () => {
       { kind: 'vision', value: 1 },
     ]);
     expect(out.map((l) => l.kind)).toEqual(['gold', 'blessing', 'vision']);
-    for (const chip of Object.values(RESULT_CHIPS)) expect(chip).toMatch(/^[A-Z]{2,8}$/);
     for (const line of out) {
       expect(JSON.stringify(line)).not.toMatch(/undefined|NaN|\[object/);
     }
@@ -254,12 +243,13 @@ describe('the page words', () => {
     expect(eventConfirmLabel({ cost: 0 })).toBe('Choose');
   });
 
-  it('the header button keeps the event open before a choice or while a fight is owed', () => {
-    expect(eventCloseLabel({ phase: 'choosing', canFight: false })).toBe('Close');
-    expect(eventCloseLabel({ phase: 'outcome', canFight: true })).toBe('Close');
+  it('the header button leads to the map before a choice or while a fight is owed', () => {
+    expect(eventCloseLabel({ phase: 'choosing', canFight: false })).toBe('Map');
+    expect(eventCloseLabel({ phase: 'outcome', canFight: true })).toBe('Map');
+    expect(eventCloseLabel({ phase: 'victory', spoilsOwed: true })).toBe('Back to map');
     expect(eventCloseLabel({ phase: 'outcome', canFight: false })).toBe('Continue');
     expect(eventCloseLabel({ phase: 'victory', canFight: false })).toBe('Continue');
-    expect(eventCloseLabel(null)).toBe('Close');
+    expect(eventCloseLabel(null)).toBe('Map');
   });
 
   it('a target row reads class and level, or its reason when greyed', () => {

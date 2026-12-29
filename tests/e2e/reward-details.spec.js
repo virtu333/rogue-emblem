@@ -64,7 +64,7 @@ for (const view of VIEWS) {
       const sheet = page.getByRole('dialog', { name: 'Starfall', exact: true });
       await expect(sheet).toBeVisible();
       // The weapon art reads open: its cost and effect, not just its name.
-      await expect(sheet.locator('details.item-art-details[open] > summary')).toHaveText(
+      await expect(sheet.locator('details.item-art-details[open] .fold-title')).toHaveText(
         'Weapon art: Starfall Volley',
       );
       await expect(sheet.locator('.wa-card')).toContainText('Costs 7 HP');

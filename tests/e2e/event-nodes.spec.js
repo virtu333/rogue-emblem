@@ -170,8 +170,7 @@ for (const size of SIZES) {
       await enterFromRoute(page);
       const dialog = page.getByRole('dialog', { name: 'The Drill Yard', exact: true });
       await expect(dialog).toBeVisible();
-      // The page: kicker, title, intro, every choice; the first event's note; no result yet.
-      await expect(dialog.locator('.ev-kicker')).toHaveText('EVENT');
+      // The page: title, intro, every choice; the first event's note; no result yet.
       await expect(dialog.locator('.ev-title')).toHaveText('The Drill Yard');
       await expect(dialog.locator('.ev-intro')).toContainText('TWO HOURS. NO EXCUSES.');
       await expect(dialog.locator('.ev-status')).toContainText('An event: choose how to meet it');
@@ -190,8 +189,9 @@ for (const size of SIZES) {
       // A choice asks to be confirmed first; backing out changes nothing.
       await dialog.getByRole('button', { name: /^Rest in the barracks/ }).click();
       const confirm = page.getByRole('dialog', { name: 'Rest in the barracks', exact: true });
-      await expect(confirm).toContainText('This cannot be undone.');
-      await confirm.getByRole('button', { name: 'Close', exact: true }).click();
+      await expect(confirm).toContainText('Everyone +');
+      await expectFits(page, '.re-choice-picker');
+      await confirm.getByRole('button', { name: 'Back', exact: true }).click();
       await expect(confirm).toHaveCount(0);
       expect(await record(page)).toMatchObject({
         live: { choiceId: null },
@@ -207,7 +207,7 @@ for (const size of SIZES) {
         /The army recovers \d+ HP/,
       );
       await expect(dialog.getByRole('button', { name: 'Drill until dark' })).toHaveCount(0);
-      await expect(dialog.getByRole('button', { name: 'Continue', exact: true })).toHaveCount(2); // header + the page's own
+      await expect(dialog.getByRole('button', { name: 'Continue', exact: true })).toHaveCount(1);
       const chosen = await record(page);
       expect(chosen.saved).toMatchObject({ choiceId: 'rest', completed: false, log: 1 });
       expect(chosen.live.hp).toBeGreaterThan(5);

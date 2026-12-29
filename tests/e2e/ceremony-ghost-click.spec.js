@@ -7,7 +7,7 @@
 //   1. a church promotion rite tapped over the church's Leave button: the click
 //      left the church, completing the node, and the run went back to the route map;
 //   2. the boss recruit's "joins your army" card tapped over the rewards screen's
-//      View map button: the click left the pending reward for the Act 2 route map.
+//      View map button (since moved below the card): the click left the pending reward for the Act 2 route map.
 // Each waits on game state (never on time): the tap is held until the ceremony is
 // gone, released, and the page's own click log says when the click has happened.
 import { test, expect } from '@playwright/test';
@@ -172,7 +172,9 @@ async function winBossBattleToDraft(page) {
   return { armyBefore, savedAtVictory };
 }
 
-test('the boss recruit join card tapped over View map stays on the rewards', async ({ page }) => {
+test('the boss recruit join card tapped over a spoil stays on the rewards, that spoil unpicked', async ({
+  page,
+}) => {
   const errors = pageErrors(page);
   const { armyBefore } = await winBossBattleToDraft(page);
   await page
@@ -186,11 +188,12 @@ test('the boss recruit join card tapped over View map stays on the rewards', asy
   const shownAt = await page.evaluate(() => performance.now());
   await page.waitForFunction((t) => performance.now() - t > 600, shownAt);
 
-  // The rewards screen is built under the finger; View map sits where it always does
-  // on this phone, and the check below fails loudly if the layout ever moves it.
-  const viewMapAt = { x: 319, y: 309 };
+  // The rewards screen is built under the finger: a spoil sits where the card was tapped (View
+  // map is on the bottom edge, below the card), and the check below fails loudly if the layout
+  // ever moves it.
+  const spoilAt = { x: 319, y: 404 };
   const rewards = page.getByRole('dialog', { name: 'Battle rewards', exact: true });
-  await touchThrough(page, viewMapAt, () => expect(rewards).toBeVisible());
+  await touchThrough(page, spoilAt, () => expect(rewards).toBeVisible());
 
   const state = await page.evaluate(() => {
     const battle = window.__emblemRogueGame.scene.getScene('Battle');
@@ -203,10 +206,15 @@ test('the boss recruit join card tapped over View map stays on the rewards', asy
   expect(state).toMatchObject({ scene: 'Battle', rewardPending: true });
   expect(state.army).toBe(armyBefore + 1); // the boss recruit did join
   await expect(rewards).toBeVisible();
-  const viewMap = await rewards
-    .getByRole('button', { name: 'View map', exact: true })
-    .boundingBox();
-  expect(inside(viewMap, viewMapAt)).toBe(true); // the finger really was over View map
+  const spoils = await rewards.locator('.reward-card').evaluateAll((cards) =>
+    cards.map((card) => {
+      const { x, y, width, height } = card.getBoundingClientRect();
+      return { picked: card.getAttribute('aria-pressed'), x, y, width, height };
+    }),
+  );
+  // The finger really was over a spoil, one it would have picked.
+  expect(spoils.findIndex((box) => inside(box, spoilAt))).toBeGreaterThan(0);
+  expect(spoils.map((box) => box.picked === 'true')).toEqual(spoils.map((_, i) => i === 0));
   expect(errors).toEqual([]);
 });
 

@@ -259,7 +259,7 @@ async function winBattle(page) {
 async function claimReward(page, errors) {
   const rewards = page.getByRole('dialog', { name: 'Battle rewards', exact: true });
   await expect(rewards).toBeVisible({ timeout: 30_000 });
-  const claim = rewards.getByRole('button', { name: 'Choose reward', exact: true });
+  const claim = rewards.locator('[data-focus="claim"]');
   await uprightStep(page, errors, claim);
   const choice = await page.evaluate(() => {
     const c = window.__emblemRogueGame.scene.getScene('Battle')._lootController;

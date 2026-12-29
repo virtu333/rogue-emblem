@@ -38,6 +38,10 @@ export class PresentationNode {
     }
   }
   prepend(...nodes) {
+    for (const node of nodes) {
+      node?.remove?.();
+      if (node && typeof node === 'object') node.parent = this;
+    }
     this.children.unshift(...nodes);
   }
   replaceChildren(...nodes) {

@@ -169,7 +169,7 @@ test('controller reaches Compendium filters, long details and close', async ({ p
   await expect(menu).toHaveCount(0);
 });
 
-test('controller reaches difficulty secondary actions and detail scrolling on phone', async ({
+test('controller reaches difficulty secondary actions and the other rules on phone', async ({
   page,
 }) => {
   await boot(page);
@@ -183,10 +183,19 @@ test('controller reaches difficulty secondary actions and detail scrolling on ph
   await expect(menu.getByRole('button', { name: 'Army upgrades: On', exact: true })).toBeFocused();
   await padFocus(page, 'Nightfall');
   await pad(page, 'CONFIRM');
-  await padFocus(page, 'Scroll details down');
-  await pad(page, 'CONFIRM');
-  expect(await menu.locator('article').evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   expect(await menu.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  // The rung's other rules open in a window of their own, longer than a sideways phone.
+  const more = menu.getByRole('button', { name: /more rules$/ });
+  await padFocus(page, (await more.textContent()).trim());
+  await pad(page, 'CONFIRM');
+  const rules = page.getByRole('dialog', { name: 'Nightfall: more rules', exact: true });
+  await padFocus(page, 'Read below');
+  await pad(page, 'CONFIRM');
+  expect(await rules.locator('.re-scroll').evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  // Cancel closes the window first, then the screen.
+  await pad(page, 'CANCEL');
+  await expect(rules).toHaveCount(0);
+  await expect(more).toBeFocused();
   await pad(page, 'CANCEL');
   await waitForScene(page, 'HomeBase');
 });
