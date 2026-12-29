@@ -4,7 +4,7 @@
   height: fit-content;
   max-height: min(560px, 100% - 16px);
   max-width: 520px;
-  padding: 16px 16px 14px;
+  padding: 16px 16px max(14px, env(safe-area-inset-bottom));
   background: var(--re-panel);
   border-color: var(--re-gilt);
 }

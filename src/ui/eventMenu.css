@@ -369,7 +369,7 @@
 /* Its containing block is the choice's own grid area, so it hangs from the choice's foot. */
 .ev-notes {
   position: absolute;
-  z-index: 2;
+  z-index: var(--re-depth-lab);
   grid-area: 1 / 1;
   top: calc(100% - 4px);
   right: 0;
