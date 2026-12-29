@@ -1433,7 +1433,7 @@ its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
   |---|---|
   | Losing your commander | ends the run. Edric leads your first run. |
   | Fallen allies | stay down until a Church revives them for gold. |
-  | Starts over | each run: a fresh army, with levels, items and gold reset. |
+  | Starts over | each run: a fresh army, with levels, items, gold and blessings reset. |
   | Stays | Valor and Supply you earn, and the Home Base upgrades they buy. |
   | Vision | charges last the whole run. Spend them on the turn that went wrong. |
 
