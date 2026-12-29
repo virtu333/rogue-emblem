@@ -93,6 +93,31 @@ for (const width of [640, 844])
     await page.screenshot({ path: `test-results/mobile-upgrades-${width}.png` });
   });
 
+test('each price and its note end on the same right edge', async ({ page }) => {
+  await boot(page);
+  // A new save's Economy tab holds every kind of row: a note wider than its price ("Good first
+  // buy", "Tap for requirements") and one narrower ("Tier 0 / 2").
+  await page.getByRole('button', { name: 'Economy', exact: true }).tap();
+  const rows = await page.locator('.mu-row:not(.is-blocked)').evaluateAll((els) =>
+    els.map((el) => {
+      const right = (node) => {
+        const words = document.createRange();
+        words.selectNodeContents(node);
+        return words.getBoundingClientRect().right;
+      };
+      const note = el.querySelector('small');
+      return {
+        note: note.textContent,
+        gap: right(note) - right(el.querySelector('.mu-row-state')),
+      };
+    }),
+  );
+  const notes = rows.map((r) => r.note);
+  for (const note of ['Good first buy', 'Tap for requirements', 'Tier 0 / 2'])
+    expect(notes).toContain(note);
+  for (const { note, gap } of rows) expect(Math.abs(gap), note).toBeLessThan(1);
+});
+
 test('unaffordable, maxed and milestone-locked upgrades explain their state', async ({ page }) => {
   await boot(page);
   await page.evaluate(() => {

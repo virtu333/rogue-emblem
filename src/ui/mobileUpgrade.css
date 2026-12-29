@@ -130,6 +130,8 @@
   font-size: 13px;
 }
 .mu-row-state {
+  /* On the row's right edge, whatever the note under it is as wide as. */
+  justify-self: end;
   font-size: 11px;
   color: var(--re-text);
 }
