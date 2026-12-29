@@ -6,10 +6,11 @@
 // The picture is a handful of numbers (`REST`), and a beat is a list of moves of those
 // numbers: [key, to, after ms, over ms, ease]. A player who taps on before a beat is done
 // never sees a jump: its moves go on, and the next beat's bend them on their way.
-// Playing the whole thing backward (`rewind`) is only a beat whose moves end at dawn.
+// Playing the day backward (`rewind`) is only a beat whose moves end that morning.
 
-/** The picture at dawn, before anything is wrong. */
+/** The picture before anything is wrong: the hour the gate is won, later the same day. */
 export const REST = Object.freeze({
+  early: 0, // the hour: that day's light, or the morning's the thread leads back to
   light: 0, // lights between the far stones, "where no village stands"
   ring: 0, // the ring of light, open to closed
   column: 0, // the pale column, from the stones up to the sun
@@ -24,7 +25,7 @@ export const REST = Object.freeze({
   crack: 0, // the land coming apart, from the stones toward us
   near: 0, // the slow camera on the ridge
   thread: 0, // Sera's thread, from her hand to around the sun
-  gold: 0, // the morning it leads back to
+  gold: 0, // the light of the morning it leads back to
 });
 
 export const EASES = Object.freeze({
@@ -122,7 +123,7 @@ export const BEATS = Object.freeze({
       ['quake', 0.2, 1300, 2600, 'both'],
     ],
   },
-  // No words: her thread, and the same morning run backward to its start.
+  // No words: her thread, and the day run backward to the morning she reached him.
   rewind: {
     hold: 4300,
     still: 1200,
@@ -137,10 +138,11 @@ export const BEATS = Object.freeze({
       ['gust', 0, 1500, 900, 'both'],
       ['drain', 0, 1500, 1100, 'both'],
       ['eat', 0, 1700, 1000, 'out'],
+      ['early', 1, 1900, 950, 'both'],
       ['ring', 0, 1700, 600, 'both'],
       ['light', 0, 2100, 500, 'both'],
       ['column', 0, 0, 1, 'linear'],
-      ['gold', 1, 2900, 1200, 'both'],
+      ['gold', 1, 3000, 1150, 'both'],
     ],
   },
 });

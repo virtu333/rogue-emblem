@@ -1735,7 +1735,11 @@ and the sun. No words were added; the picture shows what the lines say, as they 
   to the army's feet, and the ring takes fire on the `eclipse` bell. `stir` (what they fed turns
   over under the stones), `ridge` (the pale man before a huge hollow sun), `apart` (the Marches
   split, light in the cracks), and after the last line `rewind`, 4.3 s: Sera's gold thread winds
-  round the sun and the same morning runs backward into light, which the handoff follows.
+  round the sun and the day runs backward to its dawn and into light, which the handoff follows.
+- **The hour.** The gate is won in clear daylight, later on the day Tamsin's bow burned ("this
+  morning"); dawn is only where the thread leads back to ("from the morning I reached you"). The
+  land is painted at dawn, so `byDay` in the painter turns its colors and its sky to day
+  (`early` 0) and the rewind lets them go back (`early` 1).
 - **The rules.** A wordless moment ends at a tap. A fast reader never sees a jump: a new beat
   bends what is still moving. A line left out (a hero not in the army) leaves its beat to the
   next line (`endingScript`); skipped or already seen lines still show the beats, a moment each.

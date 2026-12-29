@@ -1,12 +1,14 @@
 // hollowSunEnding.js — the living picture of the prologue's ending: the four heroes from
 // behind at the quarry gate, looking east while the sun goes hollow; the pale man on his
-// ridge; the Marches coming apart; and the same morning run backward by Sera's thread.
+// ridge; the Marches coming apart; and the day run backward to its morning by Sera's thread.
 //
 // Two shots, painted for the box they are given (keyArtBackdrop `fit: 'compose'`). The land
 // and the figures are pixel plates traced from paintings (tools/art/hollow-sun/build.py):
 // the land three times over, at dawn, hollow and broken, aligned to the pixel, so a pixel
-// can change world on its own and a shadow can cross the country. Sky, sun, light, birds,
-// wind and thread are drawn here. What the picture shows is a plain state object
+// can change world on its own and a shadow can cross the country. The gate is won later that
+// day (Tamsin's bow burned "this morning"), so the dawn plate is shown in daylight (`byDay`)
+// until the thread leads back to the morning. Sky, sun, light, birds, wind and thread are
+// drawn here. What the picture shows is a plain state object
 // (hollowSunBeats.js); the painter keeps none of its own but the last cut's dissolve.
 //
 // Everything is one Uint32 buffer, a few color tables rebuilt per frame and per-pixel maps
@@ -26,6 +28,7 @@ const rgbOf = (hex) => {
 const red = LITTLE ? (c) => c & 255 : (c) => c >>> 24;
 const green = LITTLE ? (c) => (c >>> 8) & 255 : (c) => (c >>> 16) & 255;
 const blue = LITTLE ? (c) => (c >>> 16) & 255 : (c) => (c >>> 8) & 255;
+const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 /** `c` moved toward (r, g, b) by k. */
 const toward = (c, r, g, b, k) =>
   u32(
@@ -42,6 +45,22 @@ const PALE = rgbOf('#e9dcff');
 const UNLIGHT = rgbOf('#9c62d6');
 const GOLD = rgbOf('#f3cb6c');
 const BONE = rgbOf('#fff0bd');
+
+/** The sky of a clear day, top to skyline. */
+const DAY_SKY = Object.freeze([
+  '#6283b2', '#6687b5', '#6b8cb8', '#7191bb', '#7796be', '#7e9cc1', '#85a2c5', '#8da8c8', '#95afcb',
+  '#9db5ce', '#a5bcd1', '#adc2d4', '#b5c8d6', '#bdced8', '#c5d3da', '#ccd8db', '#d3dcdb', '#d9dfda',
+  '#dee2d9', '#e2e4d8',
+]); // prettier-ignore
+
+/** A color of the dawn plate by day: greener, clearer, and the gold gone from the water. */
+function byDay([r, g, b]) {
+  const l = 0.3 * r + 0.59 * g + 0.11 * b;
+  const gilt = smooth(0, 44, r - b) * smooth(116, 190, l);
+  const day = [r * 1.07 + 3, g * 1.14 + 5, b * 1.02 + 1];
+  const water = [l * 0.96, l * 1.04, l * 1.11];
+  return day.map((v, i) => clamp(v + (water[i] - v) * gilt, 0, 255));
+}
 
 const MARGIN = 6; // the shake moves the picture this far at most
 const STONES = Object.freeze({ x: 342, y: 21 }); // the ring's middle, on the land plates
@@ -309,12 +328,14 @@ export function createHollowSunEnding({
   const dawnSky = Array.from({ length: SKY_BANDS }, (_, i) =>
     rgbOf(sampleRamp(info.land.dawnSky, i)),
   );
+  const daySky = DAY_SKY.map(rgbOf);
   const deadSky = Array.from({ length: SKY_BANDS }, (_, i) =>
     rgbOf(sampleRamp(info.land.hollowSky, i)),
   );
   const skyLut = new Uint32Array(SKY_BANDS * SKY_RINGS);
   const palettes = {
     dawn: info.land.dawn.palette.map(rgbOf),
+    day: info.land.dawn.palette.map((hex) => byDay(rgbOf(hex))),
     hollow: info.land.hollow.palette.map(rgbOf),
     apart: info.land.apart.palette.map(rgbOf),
   };
@@ -418,7 +439,7 @@ export function createHollowSunEnding({
       // The color leaves from around the sun outward.
       const k = smooth(0, 1, clamp(s.drain * 1.9 - (ring / SKY_RINGS) * 0.9, 0, 1));
       for (let b = 0; b < SKY_BANDS; b++) {
-        const a = dawnSky[b];
+        const a = mix(daySky[b], dawnSky[b], s.early);
         const z = deadSky[b];
         skyLut[ring * SKY_BANDS + b] = u32(
           (a[0] * dim + (z[0] - a[0] * dim) * k) | 0,
@@ -432,7 +453,7 @@ export function createHollowSunEnding({
   }
 
   /**
-   * The sun, whole to hollow. Morning: a cream disc in a pale halo. The black grows from
+   * The sun, whole to hollow. Whole: a cream disc in a pale halo. The black grows from
    * its middle, never quite round while it feeds, and leaves a ring; then the ring burns.
    */
   function paintSun(disc, s, t) {
@@ -519,10 +540,11 @@ export function createHollowSunEnding({
   }
 
   function paintLand(s, t) {
-    // The dawn plate darkens as the sun is eaten; the broken one breathes.
+    // The daylit land darkens as the sun is eaten; the broken one breathes.
     const dim = 1 - 0.42 * s.eat;
     const grey = 0.34 * s.eat;
-    fill(lut.dawn, palettes.dawn, ([r, g, b]) => {
+    const live = palettes.day.map((c, i) => mix(c, palettes.dawn[i], s.early));
+    fill(lut.dawn, live, ([r, g, b]) => {
       const l = 0.3 * r + 0.59 * g + 0.11 * b;
       return [
         (r + (l - r) * grey) * dim,

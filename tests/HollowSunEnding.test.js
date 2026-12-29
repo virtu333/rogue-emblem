@@ -5,7 +5,8 @@
 //   1. a beat the data may name does not exist, moves a value nobody reads, or asks for a
 //      sound, cue or buzz the game has not got (silence, or a throw mid-ending);
 //   2. a player who taps through sees the picture jump, or ends somewhere a slow reader does not;
-//   3. the rewind leaves something of the ruin standing in the restored morning;
+//   3. the rewind leaves something of the ruin standing in the restored morning, or shows no
+//      morning at all: the gate is won later that day, and she goes back to when it began;
 //   4. Reduce motion shows a half-done moment, or keeps moving;
 //   5. the painter draws on Math.random (the battle stream), or differs between two runs;
 //   6. on some screen the sun is off it, behind a hero, or someone is missing or added;
@@ -121,10 +122,27 @@ describe('the beats', () => {
     const s = player.state();
     expect(s.shot).toBe('fens');
     // What it does not undo: her own thread and its light, birds long gone, the ridge's camera.
-    const { thread, gold, birds, near, ...morning } = REST;
-    expect([thread, gold, birds, near]).toEqual([0, 0, 0, 0]);
-    for (const [key, at] of Object.entries(morning)) expect(s[key], key).toBe(at);
-    expect(s).toMatchObject({ thread: 1, gold: 1 });
+    // And it does not stop at the hour the gate was won: it goes on back to the morning.
+    const { thread, gold, birds, near, early, ...whole } = REST;
+    expect([thread, gold, birds, near, early]).toEqual([0, 0, 0, 0, 0]);
+    for (const [key, at] of Object.entries(whole)) expect(s[key], key).toBe(at);
+    expect(s).toMatchObject({ thread: 1, gold: 1, early: 1 });
+  });
+
+  it('the morning is seen, over a whole sun, before the light takes the picture', () => {
+    let now = 0;
+    const player = createBeatPlayer({ now: () => now });
+    for (const name of SCRIPT) {
+      now += 6000;
+      player.play(name);
+    }
+    let seen = 0;
+    for (let ms = 0; ms < BEATS.rewind.hold; ms += 10) {
+      now += 10;
+      const s = player.state();
+      if (s.early > 0.9 && s.gold < 0.2 && s.eat < 0.05 && s.drain < 0.05) seen += 10;
+    }
+    expect(seen).toBeGreaterThan(400);
   });
 
   it('under Reduce motion every beat is already done, and a cut is a cut', () => {
@@ -267,20 +285,44 @@ describe('the painter', () => {
       }
   });
 
-  it('a bright sun at dawn, a black one in a ring of fire when it is hollow', () => {
+  it('the gate is won by day; only the thread leads back to a warm dawn', () => {
+    for (const size of [
+      [293, 633],
+      [633, 293],
+    ]) {
+      // prettier-ignore
+      const day = at([]);
+      // How much redder than blue the sky is, low on both sides of the sun.
+      const warmth = (p) => {
+        const pad = (p.w - size[0]) / 2;
+        let sum = 0;
+        for (let n = 0; n < 200; n++) {
+          const x = pad + ((n % 2 ? size[0] - 2 : 2) + (n % 2 ? -n / 20 : n / 20)) | 0; // prettier-ignore
+          const y = pad + p.scene.layout.landTop - 4 - (n % 12);
+          const i = (y * p.w + x) * 4;
+          sum += p.data[i] - p.data[i + 2];
+        }
+        return sum / 200;
+      };
+      expect(warmth(paint(day, { size })), `${size} by day`).toBeLessThan(15);
+      expect(warmth(paint({ ...day, early: 1 }, { size })), `${size} at dawn`).toBeGreaterThan(40);
+    }
+  });
+
+  it('a bright sun by day, a black one in a ring of fire when it is hollow', () => {
     for (const size of [
       [293, 633],
       [633, 293],
       [426, 320],
     ]) {
       // prettier-ignore
-      const dawn = paint(at([]), { size, ms: 0 });
+      const whole = paint(at([]), { size, ms: 0 });
       const hollow = paint(at(['hollow']), { size, ms: 0 });
-      const { sun } = dawn.scene.layout;
-      const pad = (dawn.w - size[0]) / 2;
+      const { sun } = whole.scene.layout;
+      const pad = (whole.w - size[0]) / 2;
       const [x, y] = [sun.x + pad, sun.y + pad];
       expect(sun.y - sun.r, `${size} the sun is on the screen`).toBeGreaterThan(0);
-      expect(lumaAt(dawn, x, y)).toBeGreaterThan(220);
+      expect(lumaAt(whole, x, y)).toBeGreaterThan(220);
       expect(lumaAt(hollow, x, y)).toBeLessThan(20);
       // The ring of the hollow sun is the brightest thing on the screen.
       let ring = 0;
@@ -296,7 +338,7 @@ describe('the painter', () => {
         for (let i = 0; i < 400; i++) sum += lumaAt(p, (i * 37) % p.w, p.h - 40 - ((i * 13) % 60));
         return sum / 400;
       };
-      expect(land(hollow)).toBeLessThan(land(dawn) * 0.75);
+      expect(land(hollow)).toBeLessThan(land(whole) * 0.75);
     }
   });
 
