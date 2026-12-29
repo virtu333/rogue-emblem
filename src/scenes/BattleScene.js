@@ -6462,6 +6462,7 @@ export class BattleScene extends Phaser.Scene {
             item: button._menuItem,
             description: button._menuDescription,
             note: button._menuNote || null,
+            art: button._menuArt || null,
             button,
             disabled: Boolean(button._menuDisabled),
             color: button._menuColor || UI_PALETTE.text,

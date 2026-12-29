@@ -541,10 +541,10 @@ export function driver(page, { touch = false } = {}) {
       expect(await current()).toBe(name);
     },
 
-    /** Cancel the open forecast: the phone's Cancel, Escape on desktop. */
+    /** Cancel the open forecast: the phone's Back, Escape on desktop. */
     async cancelForecast() {
       if (touch) {
-        await page.getByRole('dialog', { name: 'Combat forecast' }).getByRole('button', { name: 'Cancel', exact: true }).tap(); // prettier-ignore
+        await page.getByRole('dialog', { name: 'Combat forecast' }).getByRole('button', { name: 'Back', exact: true }).tap(); // prettier-ignore
       } else await page.keyboard.press('Escape');
       await expect
         .poll(() =>

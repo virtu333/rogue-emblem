@@ -115,7 +115,7 @@ test('Weapon art forecast cancel has no cost; confirmed combat charges once', as
   await tapTile(page, 4, 3);
   await expect(page.getByRole('button', { name: 'Confirm attack', exact: true })).toBeVisible();
   await page.screenshot({ path: 'test-results/combat-art-forecast.png' });
-  await page.getByRole('button', { name: 'Cancel', exact: true }).tap();
+  await page.locator('[data-forecast-role="cancel"]').tap();
   expect((await unit(page, 'Edric')).hp).toBe(before.hp);
   await tapTile(page, 4, 3);
   await page.getByRole('button', { name: 'Confirm attack', exact: true }).tap();

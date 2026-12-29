@@ -248,7 +248,7 @@ export function forecastTeachingHints(forecast, attackerHP) {
   if (counterRisk(forecast, attackerHP) && !forecast?.attacker?.banner)
     hints.push({
       id: 'battle_counter_risk',
-      text: 'Check your HP after any art cost. Enemy hits and critical hits can make this exchange lethal; Cancel lets you choose another plan.',
+      text: 'Check your HP after any art cost. Enemy hits and critical hits can make this exchange lethal; Back lets you choose another plan.',
     });
   if (!forecast.defender.canCounter)
     hints.push({

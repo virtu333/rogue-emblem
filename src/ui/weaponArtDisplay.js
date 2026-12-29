@@ -345,6 +345,21 @@ export function weaponArtUsesText(unit, art, turnNumber, options = {}) {
   return parts.join(' · ') || 'No usage limit';
 }
 
+/** The same limits, said only once some are spent: "1 of 3 left" · "used this turn". */
+export function weaponArtUsesLeftText(unit, art, turnNumber, options = {}) {
+  const usage = unit?._battleWeaponArtUsage || {};
+  const parts = [];
+  const mapLimit = getEffectiveWeaponArtMapLimit(unit, art, options);
+  const mapUsed = usage.map?.[art.id] || 0;
+  if (mapLimit > 0 && mapUsed > 0)
+    parts.push(`${Math.max(0, mapLimit - mapUsed)} of ${mapLimit} left this battle`);
+  const turnLimit = Number(art?.perTurnLimit) || 0;
+  const turnUsed = usage.turnKey === String(turnNumber) ? usage.turn?.[art.id] || 0 : 0;
+  if (turnLimit > 0 && turnUsed > 0)
+    parts.push(`${Math.max(0, turnLimit - turnUsed)} of ${turnLimit} left this turn`);
+  return parts.join(' · ');
+}
+
 const RANK_NAMES = { Prof: 'Proficient', Mast: 'Master rank' };
 
 /** What using the art takes: `{ hp: '5 HP', limits: ['3 per battle', '1 per turn'] }`. */

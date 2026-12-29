@@ -286,7 +286,7 @@ test.describe('phone attack flow (844×390)', () => {
     await expect(dialog.locator('.mb-ally .mb-weapon')).toContainText('Iron Bow');
     await page.screenshot({ path: info.outputPath('phone-forecast-bow.png') });
 
-    await dialog.getByRole('button', { name: 'Cancel', exact: true }).tap();
+    await dialog.getByRole('button', { name: 'Back', exact: true }).tap();
     await expect(dialog).toHaveCount(0);
     expect(await state(page)).toBe('SELECTING_TARGET');
     await expect(targets.locator('.mb-target-focused')).toContainText(
@@ -332,7 +332,7 @@ test.describe('phone attack flow (844×390)', () => {
     const dialog = page.getByRole('dialog', { name: 'Combat forecast' });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('group', { name: 'Weapon' })).toContainText('Iron Sword');
-    await dialog.getByRole('button', { name: 'Cancel', exact: true }).tap();
+    await dialog.getByRole('button', { name: 'Back', exact: true }).tap();
     expect(await state(page)).toBe('SELECTING_TARGET');
     expect(errors).toEqual([]);
   });

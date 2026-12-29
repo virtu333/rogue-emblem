@@ -88,7 +88,7 @@ test('phone keyboard reads all forecast content and Escape cancels exactly once'
   page.on('pageerror', (e) => errors.push(e.message));
   await openForecast(page);
   const dialog = page.getByRole('dialog', { name: 'Combat forecast' });
-  await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
+  await expect(dialog.getByRole('button', { name: 'Back', exact: true })).toBeFocused();
   // Reading order: header scroll controls, the weapon stepper, then the footer.
   await page.keyboard.press('Shift+Tab');
   await expect(dialog.getByRole('button', { name: 'Next weapon' })).toBeFocused();
@@ -170,7 +170,7 @@ test('controller owns forecast reading, weapon rebuild, overlay recovery and one
   await pad(page, 'CANCEL');
   await expect(dialog).toBeVisible();
   expect(await owner(page)).toBe('forecast');
-  await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
+  await expect(dialog.getByRole('button', { name: 'Back', exact: true })).toBeFocused();
   // The weapon stepper sits with the weapon; Confirm follows Cancel.
   await pad(page, 'NAVIGATE', { dy: 1 });
   await expect(dialog.getByRole('button', { name: 'Confirm attack' })).toBeFocused();
