@@ -3,7 +3,7 @@
 //
 // What can go wrong here that the unit tests cannot see: the tab never opens, a secret shows
 // its name, a row runs past the phone's width, the card never shows, shows a card per
-// retroactive achievement, takes a tap meant for what is under it, or never leaves.
+// retroactive achievement, takes a tap meant for what is around it, can't be swiped away, or never leaves.
 import { test, expect } from '@playwright/test';
 import { waitForScene } from './helpers.js';
 
@@ -92,7 +92,7 @@ test('upright phone: the tab fits the width and scrolls', async ({ page }, info)
   await page.screenshot({ path: info.outputPath('achievements-phone-secrets.png') });
 });
 
-test('the unlock card: one per achievement, one for the past, click-through, then gone', async ({
+test('the unlock card: one per achievement, one for the past, then gone', async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -107,11 +107,11 @@ test('the unlock card: one per achievement, one for the past, click-through, the
   await expect(cards.nth(0).locator('.ach-toast-name')).toHaveText('First Blood');
   await expect(cards.nth(1).locator('.ach-toast-heading')).toHaveText('Achievement · Silver');
   await page.screenshot({ path: info.outputPath('achievement-card.png') });
-  // A tap where the card stands reaches what is under it.
-  const box = await cards.nth(0).boundingBox();
+  // Only the cards take the pointer: the gap between two reaches what is under it.
+  const [a, b] = [await cards.nth(0).boundingBox(), await cards.nth(1).boundingBox()];
   const hit = await page.evaluate(
-    ([x, y]) => document.elementFromPoint(x, y)?.closest('.ach-toast') !== null,
-    [box.x + box.width / 2, box.y + box.height / 2],
+    ([x, y]) => document.elementFromPoint(x, y)?.closest('.ach-toasts') !== null,
+    [a.x + a.width / 2, (a.y + a.height + b.y) / 2],
   );
   expect(hit).toBe(false);
   await expect(cards).toHaveCount(0, { timeout: 10_000 });
@@ -125,3 +125,40 @@ test('the unlock card: one per achievement, one for the past, click-through, the
   await expect(cards.first()).toHaveAttribute('data-tier', 'gold');
   await page.screenshot({ path: info.outputPath('achievement-card-retro.png') });
 });
+
+for (const [way, [dx, dy]] of Object.entries({ up: [0, -70], left: [-120, 4], right: [120, -4] })) {
+  test(`upright phone: the unlock card swipes away ${way}`, async ({ browser }, info) => {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    const page = await context.newPage();
+    await page.goto('/?devScene=title');
+    await waitForScene(page, 'Title');
+    await page.evaluate(async () => {
+      const { announceAchievements } = await import('/src/engine/AchievementStore.js');
+      announceAchievements(['first_blood']);
+    });
+    const card = page.locator('.ach-toast');
+    await expect(card).toHaveCount(1);
+    // Let the entrance finish, so the finger lands where the card rests.
+    await card.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    await page.screenshot({ path: info.outputPath(`achievement-swipe-${way}.png`) });
+    const box = await card.boundingBox();
+    const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    // Real touches, as a phone sends them: the browser makes the pointer events.
+    const cdp = await context.newCDPSession(page);
+    const touch = (type, at) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [at] : [] });
+    const gone = Date.now();
+    await touch('touchStart', from);
+    for (let step = 1; step <= 6; step++)
+      await touch('touchMove', { x: from.x + (dx * step) / 6, y: from.y + (dy * step) / 6 });
+    await touch('touchEnd');
+    // Well inside the 4.2 s the card would otherwise hold.
+    await expect(card).toHaveCount(0, { timeout: 2000 });
+    expect(Date.now() - gone).toBeLessThan(3500);
+    await context.close();
+  });
+}
