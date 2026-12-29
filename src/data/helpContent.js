@@ -710,8 +710,8 @@ const STATIC_HELP_TABS = [
         title: 'Meta-Progression',
         lines: [
           p('Two currencies earned each run:'),
-          term('Valor (gold)', 'Hero upgrades: Lord Bonuses, Equipment, Skills'),
-          term('Supply (cyan)', 'Army upgrades: Recruit Stats, Economy, Battalion'),
+          term('Valor', 'Hero upgrades: Lords, Equipment, Skills'),
+          term('Supply', 'Army upgrades: Recruits, Economy, Battalion'),
           p('Both earn the same amount per run.'),
           p('Later acts pay more per battle; a finished run pays the most.'),
           p('Spend at the Home Base. Upgrades persist across all runs.'),
