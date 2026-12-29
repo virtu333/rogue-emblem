@@ -15,7 +15,7 @@ import { stripItemNameSuffix, weaponCatalogNames } from '../utils/itemNames.js';
 const isLegend = (item) =>
   (item?.tier === 'Legend' && item.type !== 'Staff') || item?.tier === 'Epic';
 
-/** True for a weapon a run's loot and shops give at most once (its card says "One per run"). */
+/** True for a weapon a run's loot and shops give at most once (Help's Weapon Tags page says so). */
 export const isOnePerRunWeapon = (item) => Boolean(item) && isLegend(item);
 
 /**

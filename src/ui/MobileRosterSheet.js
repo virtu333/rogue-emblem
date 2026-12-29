@@ -8,7 +8,6 @@ import {
 import { skipsClassProgression } from '../engine/SpecialCharacterPolicy.js';
 import { rosterDeploySlots } from '../engine/BattleDeployCount.js';
 import { saveServiceRun } from './serviceSave.js';
-import { skillScrollText, weaponArtScrollText } from './weaponArtDisplay.js';
 import { appendItemArtDetails } from './ItemArtDetails.js';
 import { itemUsageText, usedItemText } from '../engine/ItemUsage.js';
 import { goldPouchValue } from '../engine/GoldPouch.js';
@@ -28,21 +27,24 @@ import {
 import { bindCancelablePress } from '../utils/cancelablePress.js';
 import { ignoreRepeatedActivation } from '../utils/domInputBoundary.js';
 import { DOM_UI_DEPTHS } from '../utils/uiDepths.js';
-import { formatPerkMods, MASTERY_HELP } from './rosterDisplay.js';
+import { formatPerkMods, MASTERY_HELP, rankRequirementText } from './rosterDisplay.js';
 import { ContextHelp, helpPreview } from './ContextHelp.js';
 import {
+  ABILITIES_HELP,
   attributesHelp,
+  BENCH_HELP,
   combatBaselineHelp,
+  CONDITIONS_HELP,
   convoyHelp,
   DEEDS_HELP,
   SCROLLS_HELP,
+  TEMPERAMENT_HELP,
   WEAPON_ARTS_HELP,
 } from './helpTopics.js';
 import { attachInfo, holdTip } from './infoAffordance.js';
 import { decorateDisclosure } from './disclosure.js';
-import { forgeStatusLine, getForgeDisplayInfo } from '../engine/ForgeSystem.js';
+import { getForgeDisplayInfo } from '../engine/ForgeSystem.js';
 import { isWorn, wearCount, wearLine } from '../engine/WeaponWear.js';
-import { dormantForgeLine } from '../engine/KeptForges.js';
 import { composeWeaponName, itemDisplayName, stripItemNameSuffix } from '../utils/itemNames.js';
 import {
   accessorySkillAlreadyKnown,
@@ -60,7 +62,7 @@ import {
 import { traitLines, markLine } from './traitContent.js';
 import { calculateAvoid } from '../engine/Combat.js';
 import { rosterArtBlock, bindRosterArt } from '../engine/RosterArtCommands.js';
-import { CONSUMABLE_MAX, INVENTORY_MAX, MAX_ABILITIES, MAX_SKILLS } from '../utils/constants.js';
+import { CONSUMABLE_MAX, INVENTORY_MAX } from '../utils/constants.js';
 import {
   ABILITY_SLOT,
   OATH_SLOT,
@@ -102,12 +104,18 @@ import {
 import { equippedBadgeElement } from './equippedBadge.js';
 import { weaponComparisonRows } from './equipmentComparison.js';
 import { itemKeywordRow } from './itemKeywordChips.js';
-import { itemKeywords, itemBaseLine, perBattleUsesText } from '../engine/ItemKeywords.js';
+import { isCombatWeapon, weaponUsesShort } from '../engine/ItemKeywords.js';
+import { skillKindText, weaponRuleText, weaponStatRows } from './referenceDetailModel.js';
+import { foldCard } from './foldCard.js';
+import { forgeCard } from './forgeCard.js';
+import { namedRule, statTiles } from './referenceDetail.js';
+import { weaponArtCard } from './weaponArtCard.js';
 import { getStaticCombatStats } from '../engine/Combat.js';
 import {
   getWeaponArtIds,
   getWeaponArtBindings,
   canUseWeaponArt,
+  getEffectiveWeaponArtHpCost,
   isWeaponArtCompatibleWithWeapon,
   weaponArtRunOptions,
 } from '../engine/WeaponArtSystem.js';
@@ -170,7 +178,7 @@ import { pushInputScope, popInputScope, hasInputFocus } from '../utils/inputFocu
 import { InputAction } from '../utils/InputActions.js';
 import { hasDOMHost, DOM_INPUT_EVENTS } from '../utils/domUI.js';
 import { unitTemperament } from './unitVoiceDisplay.js';
-import { itemIcon, itemHero } from './itemIcons.js';
+import { itemIcon } from './itemIcons.js';
 import { LEVEL_UP_CUE_WAIT_MS, playCue } from './ceremonyMusic.js';
 import { portraitListLayout } from './portraitListLayout.js';
 import { PrologueRosterCoach, rosterTradeEvents } from './PrologueRosterCoach.js';
@@ -205,18 +213,16 @@ function el(tag, text, cls) {
   return node;
 }
 
-const COMPARE_LABELS = { art: 'Weapon art' };
 const signed = (n) => (n > 0 ? `+${n}` : `\u2212${-n}`);
+const deltaText = (row) =>
+  el('span', signed(row.delta), `mr-compare-delta ${row.better ? 'mr-up' : 'mr-down'}`);
 
 /**
- * "Compared with <equipped>": one row per stat, old → new with the change
- * (green better, red worse); an unchanged number shows once, marked "same".
+ * "Compared with <equipped>", a card that folds: one row per stat, old → new with the change
+ * (green better, red worse); an unchanged number shows once, marked "same". Closed, it still
+ * tells the first number that changes.
  */
-function comparisonTable(equippedName, rows) {
-  const box = el('section', null, 'mr-compare');
-  box.setAttribute('aria-label', `Compared with ${equippedName}`);
-  const title = el('p', 'Compared with ', 'mr-compare-title');
-  title.append(el('strong', equippedName));
+function comparisonCard(equippedName, rows, folds) {
   const list = el('dl', null, 'mr-compare-rows');
   for (const row of rows) {
     const value = el('dd');
@@ -228,15 +234,19 @@ function comparisonTable(equippedName, rows) {
         el('span', '\u2192', 'mr-compare-arrow'),
         el('span', String(row.to), 'mr-compare-to'),
       );
-      if (row.delta != null)
-        value.append(
-          el('span', signed(row.delta), `mr-compare-delta ${row.better ? 'mr-up' : 'mr-down'}`),
-        );
+      if (row.delta != null) value.append(deltaText(row));
     }
-    list.append(el('dt', COMPARE_LABELS[row.id] || row.label), value);
+    list.append(el('dt', row.label), value);
   }
-  box.append(title, list);
-  return box;
+  const changed = rows.find((row) => row.delta !== 0);
+  const glance = el('span', changed ? `${changed.label} ` : 'Same numbers');
+  if (changed) glance.append(changed.delta == null ? String(changed.to) : deltaText(changed));
+  return foldCard(['Compared with ', el('strong', equippedName)], list, {
+    glance,
+    ...folds,
+    className: 'mr-compare',
+    key: 'compare',
+  });
 }
 
 // One presentation for read-only battle inspection and between-battle management.
@@ -275,6 +285,8 @@ export class MobileRosterSheet {
       onClose,
       terrainForUnit,
     });
+    // The comparisons fold and unfold together, as the forges do, and the next hero's the same.
+    this.folds = { folds: new Set(), page: () => this.body };
     this.tab = 'stats';
     this.view = overview && !startInDetail && units?.length ? 'overview' : 'detail';
     this.previousFocus = document.activeElement;
@@ -734,7 +746,7 @@ export class MobileRosterSheet {
       node.setAttribute('aria-hidden', 'true');
     card.append(info);
   }
-  card(title, description = '', item = null, { keys = null } = {}) {
+  card(title, description = '', item = null, { keys = null, stats = null } = {}) {
     const c = el('article', null, 'mr-card');
     if (item) {
       // Item cards lead with the item's socketed icon, then what it is and its rules.
@@ -744,9 +756,14 @@ export class MobileRosterSheet {
       c.append(head);
       if (keys) c.append(keys);
     } else c.append(el('h4', title));
-    if (description) c.append(el('p', description));
+    if (stats) c.append(statTiles(stats));
+    if (description) c.append(el('p', description, 'mr-does'));
     this.body.append(c);
     return c;
+  }
+  /** A section with nothing in it: one quiet line. What the section is for is its ⓘ's. */
+  empty(text) {
+    this.body.append(el('p', text, 'mr-empty'));
   }
   stats(unit) {
     if (unit.specialCharId) {
@@ -755,9 +772,11 @@ export class MobileRosterSheet {
     }
     const conditions = statusDescriptions(unit);
     if (conditions.length)
-      this.card(
+      this.explain(
+        this.card('Conditions', conditions.join('\n')),
+        'conditions',
         'Conditions',
-        `${conditions.join('\n')}\nDurations count down when this unit’s side starts its turn.`,
+        CONDITIONS_HELP,
       );
     const reach = entityReachInfo(unit);
     if (reach) this.card('Reach', reach.text);
@@ -847,11 +866,11 @@ export class MobileRosterSheet {
       if (mark) this.card(`Mark · ${mark.name}`, mark.text);
       // Flavor only: how this recruit talks (level-ups, promotion, last words).
       const temperament = unit.isLord ? null : unitTemperament(this.scene, unit);
-      if (temperament)
-        this.card(
-          `Temperament · ${temperament}`,
-          'Colors what they say when they grow, promote or fall. No effect in battle.',
-        ).classList.add('mr-flavor');
+      if (temperament) {
+        const card = this.card(`Temperament · ${temperament}`);
+        card.classList.add('mr-flavor');
+        this.explain(card, 'temperament', 'Temperament', TEMPERAMENT_HELP);
+      }
       // Who they are (traits, temperament), then what they have done.
       if (unit.faction === 'player') this.deeds(unit);
     }
@@ -867,7 +886,7 @@ export class MobileRosterSheet {
     const list = deedsForDisplay(unit, this.gameData.deeds);
     const heading = el('h3', list.length ? `Deeds · ${list.length}` : 'Deeds');
     this.body.append(heading);
-    if (list.length) this.explain(heading, 'deeds', 'Deeds', DEEDS_HELP);
+    this.explain(heading, 'deeds', 'Deeds', DEEDS_HELP);
     const tally = deedTallyText(unit);
     if (tally) this.body.append(el('p', `This march: ${tally}`, 'mr-deed-tally'));
     // Choices are run state: only the manage view (between battles) makes them.
@@ -888,7 +907,7 @@ export class MobileRosterSheet {
     };
     if (!list.length) {
       this.deedOath(unit, { manage, choose, folds, fold });
-      this.card('No deeds yet', 'Titles come from what a unit does in battle, not from a list.');
+      this.empty('No deeds yet.');
       return;
     }
     const chosenTitle = unit.deeds?.chosenTitle ?? null;
@@ -1051,7 +1070,7 @@ export class MobileRosterSheet {
       el('h4', `New on ${unit.name}'s bench: ${names.join(', ')}`),
       el(
         'p',
-        `It arrived with ${benchArrivalPhrase(fresh, this.gameData.skills)} full, so it waits on the bench. Swap it in on Skills.`,
+        `It arrived with ${benchArrivalPhrase(fresh, this.gameData.skills)} full, so it waits on the bench.`,
       ),
     );
     // Told once per save; it stays up for as long as this sheet is open.
@@ -1062,7 +1081,7 @@ export class MobileRosterSheet {
       box.append(
         el(
           'p',
-          `New: a unit keeps every skill it learns. ${MAX_SKILLS} skills and ${MAX_ABILITIES} abilities go into battle; the rest wait on its bench, and you can swap them between battles. Personal and class skills can’t be benched.`,
+          'A unit keeps every skill it learns. Between battles you can swap which ones it takes.',
           'mr-callout-lesson',
         ),
       );
@@ -1079,6 +1098,21 @@ export class MobileRosterSheet {
   skillLine(id) {
     const skill = this.gameData.skills?.find((s) => s.id === id);
     return `${skill?.trigger === 'passive-aura' ? 'Passive aura · ' : skill?.trigger === 'passive' ? 'Passive · ' : ''}${skill?.description || ''}`;
+  }
+  /** A skill's card: its name, when it acts as a tag across from it, and its effect. */
+  skillCard(id) {
+    const skill = this.gameData.skills?.find((s) => s.id === id);
+    const c = this.card(this.skillName(id), skill?.description || '');
+    c.classList.add('mr-skill-card');
+    // Under Abilities every card is a battle command: the heading has said so.
+    const kind = skill?.trigger === 'action' ? '' : skillKindText(skill);
+    if (kind) {
+      const head = el('div', null, 'mr-card-head');
+      const name = c.querySelector('h4');
+      name.replaceWith(head);
+      head.append(name, el('small', kind, 'mr-skill-kind'));
+    }
+    return c;
   }
   skillName(id) {
     return this.gameData.skills?.find((s) => s.id === id)?.name || id;
@@ -1129,26 +1163,23 @@ export class MobileRosterSheet {
     for (const kind of [SKILL_SLOT, ABILITY_SLOT, OATH_SLOT]) {
       const ids = equippedOfKind(unit, kind, this.gameData.skills);
       if (kind === OATH_SLOT && !ids.length) continue;
-      this.body.append(
-        el(
-          'h3',
-          `${slotTitleOf(kind)} · ${ids.length}/${slotCapOf(kind)}`,
-          kind === SKILL_SLOT ? undefined : 'mr-section',
-        ),
+      const heading = el(
+        'h3',
+        `${slotTitleOf(kind)} · ${ids.length}/${slotCapOf(kind)}`,
+        kind === SKILL_SLOT ? undefined : 'mr-section',
       );
-      if (!ids.length)
-        this.card(
-          kind === ABILITY_SLOT ? 'No abilities' : 'No skills',
-          kind === ABILITY_SLOT
-            ? 'Abilities are actions a unit takes in battle: Shove, Dance, Steal, Blink and the like.'
-            : 'No skills equipped yet.',
-        );
+      this.body.append(heading);
+      if (kind === ABILITY_SLOT) this.explain(heading, 'abilities', 'Abilities', ABILITIES_HELP);
+      if (!ids.length) this.empty(kind === ABILITY_SLOT ? 'No abilities yet.' : 'No skills yet.');
       for (const id of ids) {
-        const c = this.card(this.skillName(id), this.skillLine(id));
+        const c = this.skillCard(id);
         if (!manage) continue;
-        if (locked.has(id))
-          c.append(el('small', benchSkillBlock(unit, id, this.gameData), 'mr-skill-locked'));
-        else
+        if (locked.has(id)) {
+          // Where the others have Bench; the reason is the bench's ⓘ and this line's title.
+          const note = el('small', 'Always equipped', 'mr-skill-locked');
+          note.title = benchSkillBlock(unit, id, this.gameData);
+          c.append(note);
+        } else
           c.append(
             this.button('Bench', () =>
               this.render(
@@ -1168,15 +1199,13 @@ export class MobileRosterSheet {
     }
     const bench = benchedSkillsOf(unit);
     if (bench.length || manage) {
-      this.body.append(el('h3', `Bench · ${bench.length}`, 'mr-section'));
-      if (!bench.length)
-        this.card(
-          'Bench is empty',
-          'Skills learned with their slots full wait here, never lost. Bench a skill to make room for another.',
-        );
+      const heading = el('h3', `Bench · ${bench.length}`, 'mr-section');
+      this.body.append(heading);
+      this.explain(heading, 'the bench', 'Bench', BENCH_HELP);
+      if (!bench.length) this.empty('Bench is empty.');
     }
     for (const id of bench) {
-      const c = this.card(this.skillName(id), this.skillLine(id));
+      const c = this.skillCard(id);
       if (fresh.has(id)) {
         c.classList.add('mr-bench-new');
         c.querySelector('h4')?.append(el('small', 'New', 'mr-new-tag'));
@@ -1191,10 +1220,19 @@ export class MobileRosterSheet {
     for (const weapon of inventoryDisplayOrder(unit)) {
       for (const id of getWeaponArtIds(weapon)) {
         const art = this.gameData.weaponArts?.arts?.find((a) => a.id === id);
-        this.card(
-          `${art?.name || id} · ${weapon.name}`,
-          `${formatWeaponArtEffects(art, { weapon })} · ${weaponArtCostText(unit, art, weaponArtRunOptions(this.scene.runManager))}`,
-        );
+        const card = this.card(`${art?.name || id} · ${weapon.name}`);
+        if (art)
+          card.append(
+            weaponArtCard(art, {
+              weapon,
+              titled: false,
+              hpCost: getEffectiveWeaponArtHpCost(
+                unit,
+                art,
+                weaponArtRunOptions(this.scene.runManager),
+              ),
+            }),
+          );
         // A battle's own units read their art's state now; the run's (managed) units, the
         // Roster opened before turn 1 included, read the between-battles view.
         if (
@@ -1209,7 +1247,7 @@ export class MobileRosterSheet {
             actorFaction: unit.faction,
             ...weaponArtRunOptions(this.scene.runManager),
           });
-          this.body.lastElementChild.append(
+          card.append(
             el(
               'small',
               `${check.ok ? 'Ready' : (check.reason || 'Unavailable').replaceAll('_', ' ')} · ${weaponArtUsesText(unit, art, this.scene.turnManager.turnNumber, weaponArtRunOptions(this.scene.runManager))}`,
@@ -1222,25 +1260,25 @@ export class MobileRosterSheet {
             prof &&
             ({ Prof: 0, Mast: 1 }[prof.rank || 'Prof'] ?? -1) >=
               ({ Prof: 0, Mast: 1 }[required] ?? 0);
-          this.body.lastElementChild.append(
-            el(
-              'small',
-              !isWeaponArtCompatibleWithWeapon(art, weapon)
-                ? 'Incompatible weapon type.'
-                : `${qualifies ? 'Meets' : 'Needs'} ${weapon.type} ${required} · Battle usage resets for the next map.`,
-            ),
-          );
+          // Only what stands in the way: an art the unit can use needs no note.
+          const block = !isWeaponArtCompatibleWithWeapon(art, weapon)
+            ? 'Incompatible weapon type.'
+            : qualifies
+              ? ''
+              : `${rankRequirementText(weapon.type, required)}.`;
+          if (block) card.append(el('small', block, 'mr-warn'));
         }
         count++;
       }
     }
-    if (count) this.explain(artsHeading, 'weapon arts', 'Weapon arts', WEAPON_ARTS_HELP);
-    if (!count) this.card('No weapon arts', 'No arts bound to carried weapons.');
+    this.explain(artsHeading, 'weapon arts', 'Weapon arts', WEAPON_ARTS_HELP);
+    if (!count) this.empty('No weapon arts yet.');
     if (this.run) {
       const scrolls = this.run.scrolls || [];
       const heading = el('h3', `Team scrolls · ${scrolls.length}`);
       this.body.append(heading);
-      if (scrolls.length) this.explain(heading, 'scrolls', 'Scrolls', SCROLLS_HELP);
+      this.explain(heading, 'scrolls', 'Scrolls', SCROLLS_HELP);
+      if (!scrolls.length) this.empty('No scrolls yet.');
       // Skill scrolls, then art scrolls, each under its own name: Blink is a skill.
       const groups = [
         ['Skill scrolls', scrolls.filter((s) => !s.teachesWeaponArtId)],
@@ -1250,14 +1288,17 @@ export class MobileRosterSheet {
         if (!list.length) continue;
         this.body.append(el('h4', `${title} · ${list.length}`, 'mr-scroll-group'));
         for (const scroll of list) {
-          const card = this.card(
-            scroll.name,
-            scroll.teachesWeaponArtId
-              ? weaponArtScrollText(scroll, this.gameData.weaponArts?.arts || [])
-              : skillScrollText(scroll, this.gameData.skills),
-            scroll,
+          // What it teaches; how a scroll is used is its button's and the heading's ⓘ.
+          const skill = this.gameData.skills?.find((s) => s.id === scroll.skillId);
+          const taught = (this.gameData.weaponArts?.arts || []).find(
+            (art) => art.id === scroll.teachesWeaponArtId,
           );
-          card.classList.add('mr-scroll-description');
+          const card = this.card(scroll.name, skill?.description || '', scroll);
+          if (taught) card.append(weaponArtCard(taught));
+          else if (skill)
+            card
+              .querySelector('.mr-card-head')
+              .append(el('small', skillKindText(skill), 'mr-skill-kind'));
           this.aboutItem(card, scroll);
           if (!scroll.teachesWeaponArtId)
             card.append(this.button('Teach…', () => this.teachScroll(scroll)));
@@ -1652,12 +1693,6 @@ export class MobileRosterSheet {
     });
   }
   itemDescription(item, unit) {
-    // A foe's status staff: the uses and range every other surface shows for it.
-    if (item && item === unit?.statusStaff) {
-      const info = statusStaffInfo(unit);
-      if (info)
-        return `Status staff · Range ${item.range} · ${info.uses > 0 ? `${info.uses}/${item.uses} uses` : 'spent'}`;
-    }
     if (item.type === 'Accessory') {
       const detail = formatAccessoryDetail(item, { skills: this.gameData.skills });
       // In battle, a worn Gemini Ring says what its set gives now (the field's partners).
@@ -1670,15 +1705,27 @@ export class MobileRosterSheet {
     }
     if (item.type === 'Consumable')
       return `${getConsumableDescription(item)} · ${formatUses(item)}`;
-    if (item.type === 'Staff') {
-      const staffOptions = staffRunOptions(this.run, unit);
-      const range = getEffectiveStaffRange(item, unit, staffOptions);
-      return `Staff · Range ${range.min === range.max ? range.max : `${range.min}–${range.max}`} · Uses ${getStaffRemainingUses(item, unit, staffOptions)}/${getStaffMaxUses(item, unit, staffOptions)}${item.perBattleUses ? ' · Refills after battle' : ''}`;
-    }
-    // The keyword row above already names the type ("Silver Sword").
-    const kind = itemBaseLine(item) ? '' : `${item.type} · `;
-    const uses = perBattleUsesText(item, unit);
-    return `${kind}Might ${item.might ?? '—'} · Hit ${item.hit ?? '—'} · Crit ${item.crit ?? '—'} · Weight ${item.weight ?? '—'} · Range ${item.range ?? '—'}${uses ? ` · ${uses}` : ''}`;
+    if (item.type === 'Staff') return item.special || '';
+    // A weapon's numbers stand in tiles (itemCard): what is left to say is its rule.
+    return weaponRuleText(item);
+  }
+  /** The numbers an item's card stands in tiles: a weapon's, a staff's reach and uses. */
+  itemStatRows(item, unit) {
+    if (isCombatWeapon(item)) return weaponStatRows(item, { uses: weaponUsesShort(item, unit) });
+    if (item.type !== 'Staff') return null;
+    const rows = ({ min, max }, left, most) => [
+      { label: 'Range', value: min === max ? `${max}` : `${min}-${max}` },
+      { label: 'Uses', value: `${left}/${most}` },
+    ];
+    // A foe's status staff casts its own number of times: Magic adds none.
+    const foes = item === unit?.statusStaff ? statusStaffInfo(unit) : null;
+    if (foes) return rows(foes, foes.uses, item.uses);
+    const options = staffRunOptions(this.run, unit);
+    return rows(
+      getEffectiveStaffRange(item, unit, options),
+      getStaffRemainingUses(item, unit, options),
+      getStaffMaxUses(item, unit, options),
+    );
   }
   itemCard(item, unit) {
     const forge = getForgeDisplayInfo(item);
@@ -1692,30 +1739,18 @@ export class MobileRosterSheet {
       hasAccessorySkill(item) ? itemDisplayName(item, this.gameData.skills) : displayName,
       this.itemDescription(item, unit),
       item,
-      { keys: itemKeywordRow(item, { displayName }) },
+      {
+        keys: itemKeywordRow(item, { displayName }),
+        stats: this.itemStatRows(item, unit),
+      },
     );
     const equipped = !!unit && (item === unit.weapon || item === unit.accessory);
     if (equipped) c.querySelector('h4')?.append(equippedBadgeElement());
-    if (Object.values(forge.bonuses).some(Boolean))
-      c.append(
-        el(
-          'p',
-          `Forge: ${Object.entries(forge.bonuses)
-            .filter(([, v]) => v)
-            .map(([k, v]) => `${k} ${v > 0 ? '+' : ''}${v}`)
-            .join(' · ')}`,
-        ),
-      );
-    // Forge slots spent, sleeping ones included, so a fully forged weapon reads as one; an NG+
-    // kept weapon whose forges are still asleep says when they wake (engine/KeptForges.js).
-    const forgeStatus = forgeStatusLine(item);
-    if (forgeStatus) c.append(el('p', forgeStatus));
-    const dormant = dormantForgeLine(item);
-    if (dormant) c.append(el('p', dormant));
+    // An imbue is a rule of the weapon, as its own is: it reads as one.
+    const imbue = getImbueDisplayInfo(item, this.gameData.imbues);
+    if (imbue) c.append(namedRule(imbue.name, imbue.description, 'mr-does'));
     // Wear, by name: a worn weapon says what it lost and that a village forge mends it.
     if (isWorn(item)) c.append(el('p', wearLine(item), 'mr-wear'));
-    const imbue = getImbueDisplayInfo(item, this.gameData.imbues);
-    if (imbue) c.append(el('p', `${imbue.name}: ${imbue.description}`));
     // How much this very item has been used ("Used in 14 strikes · 3 kills").
     const usage = itemUsageText(item);
     if (usage) c.append(el('p', usage, 'mr-usage'));
@@ -1723,22 +1758,23 @@ export class MobileRosterSheet {
     // The ring lends a skill the unit already has equipped: it adds nothing.
     if (unit && accessorySkillAlreadyKnown(unit, item))
       c.append(el('p', 'Already known: this unit has the skill, so the accessory adds nothing.'));
-    // A special the tags already state isn't repeated; staves and flavour keep theirs.
-    if (item.special && !itemKeywords(item).length) c.append(el('p', item.special));
+    // A weapon's or a staff's rule is under its numbers.
+    if (item.special && !isCombatWeapon(item) && item.type !== 'Staff')
+      c.append(el('p', item.special));
     if (item.description) c.append(el('p', item.description));
+    const forges = forgeCard(item, { ...this.folds, key: 'forges' });
+    if (forges) c.append(forges);
     appendItemArtDetails(c, item, this.gameData.weaponArts?.arts || [], {
       openHelp: (title, blocks) => this.showHelp(title, blocks),
     });
     this.aboutItem(c, item);
     return c;
   }
-  // The item's picture beside its story, one tap away (the hero decodes only when opened).
+  // The item's story, one tap away. Its picture stays at the card's head only.
   aboutItem(card, item) {
     if (!item?.lore) return;
     const d = el('details');
-    const about = el('div', null, 'mr-about');
-    about.append(itemHero(item, { size: 96 }), el('p', item.lore, 'mr-lore'));
-    d.append(el('summary', 'About this item'), about);
+    d.append(el('summary', 'About this item'), el('p', item.lore, 'mr-lore'));
     card.append(d);
   }
   action(card, label, unit, item, action) {
@@ -1883,12 +1919,9 @@ export class MobileRosterSheet {
         item.type !== 'Staff'
       ) {
         // The shop and reward screen compare with the same helper, so all three agree.
-        const rows = weaponComparisonRows(unit, item, unit.weapon, {
-          arts: this.gameData?.weaponArts?.arts || [],
-          imbues: this.gameData?.imbues,
-        });
+        const rows = weaponComparisonRows(unit, item, unit.weapon);
         // Beside the item's numbers, above its art and lore disclosures.
-        const table = comparisonTable(unit.weapon.name, rows);
+        const table = comparisonCard(unit.weapon.name, rows, this.folds);
         const first = Array.from(c.children || []).find((n) => n.tagName === 'DETAILS');
         if (first) c.insertBefore(table, first);
         else c.append(table);
@@ -1930,16 +1963,14 @@ export class MobileRosterSheet {
         this.discardButton(c, unit, item, 'bag');
       }
     }
-    if (!unit.consumables?.length)
-      this.card('No consumables', 'Withdraw supplies from the convoy between battles.');
+    if (!unit.consumables?.length) this.empty('None carried.');
     this.body.append(
       el('h3', `Accessories · ${unit.accessory ? 1 : 0}/1 equipped`, 'mr-gear-section'),
     );
     // The equipped accessory is an item card like any other: its name, its picture and
     // its story (it used to be a generic "Equipped accessory" card).
-    const a = unit.accessory
-      ? this.itemCard(unit.accessory, unit)
-      : this.card('No accessory', 'No accessory equipped.');
+    const a = unit.accessory ? this.itemCard(unit.accessory, unit) : null;
+    if (!a) this.empty('No accessory equipped.');
     if (this.run) {
       if (unit.accessory) {
         a.append(
@@ -1997,15 +2028,7 @@ export class MobileRosterSheet {
       'Shared convoy',
       `Weapons ${counts.weapons}/${caps.weapons} · Consumables ${counts.consumables}/${caps.consumables}`,
     );
-    // Plain words for new players: what the convoy is and what Store / Withdraw do,
-    // with the longer explanation one gesture away (ⓘ / press and hold).
-    shared.append(
-      el(
-        'p',
-        'Storage shared by the whole army between battles. Store puts a carried item here; Withdraw gives it to the unit below, or Trade… swaps it when their bag is full. Heals, boosters and seals can be used from here on that unit.',
-        'mr-convoy-explain',
-      ),
-    );
+    // What the convoy is and what Store / Withdraw do: ⓘ, or press and hold.
     this.explain(
       shared,
       'the convoy',
@@ -2059,8 +2082,7 @@ export class MobileRosterSheet {
       // The live convoy item, not the snapshot: a duplicate is told apart by identity.
       this.discardButton(c, unit, live[index], 'convoy');
     });
-    if (!items.weapons.length && !items.consumables.length)
-      this.card('Convoy is empty', 'Store carried items here to share them with your roster.');
+    if (!items.weapons.length && !items.consumables.length) this.empty('Convoy is empty.');
   }
   // Compact explanation: ⓘ in the heading plus press-and-hold on the card.
   explain(target, topic, title, paragraphs, preview = helpPreview(paragraphs)) {

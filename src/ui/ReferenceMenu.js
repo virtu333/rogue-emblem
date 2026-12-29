@@ -6,8 +6,9 @@ import { itemBaseLine, isCombatWeapon } from '../engine/ItemKeywords.js';
 import { itemHero, itemIcon } from './itemIcons.js';
 import { portraitListLayout, watchPortraitListLayout } from './portraitListLayout.js';
 import { trackScrollEdges } from './scrollEdgeCue.js';
+import { appendReferenceDetail } from './referenceDetail.js';
+import { detailLines } from './referenceDetailModel.js';
 import { resolveWeaponArtIds } from './WeaponArtVisibility.js';
-import { weaponArtDetailLines } from './weaponArtDisplay.js';
 import { appendHelpBlocks } from './helpBlocks.js';
 import { LOCKED_LINE, LOCKED_NAME, lockedSummary } from './compendiumLocked.js';
 
@@ -276,34 +277,38 @@ export class ReferenceMenu {
     if (selected) {
       if (selected.locked) detail.classList.add('is-locked');
       // Items and blessings lead with their picture, as in the shop; the text wraps beside it.
-      if (selected.art)
-        detail.append(
-          itemHero(selected.art.subject, {
+      const hero = selected.art
+        ? itemHero(selected.art.subject, {
             size: 96,
             kind: selected.art.kind,
             className: 're-reference-art',
-          }),
-        );
-      detail.append(element('h3', selected.name));
+          })
+        : null;
       const keys = selected.item ? itemKeywordRow(selected.item) : null;
-      if (keys) detail.append(keys);
-      // Upright, the full-width detail reads as paragraphs, not the canvas-era
-      // 40-character line breaks (landscape keeps the lines as authored). Prose is
-      // already whole paragraphs.
-      // Help pages arrive as blocks; their `lines` are only what search reads.
-      if (selected.blocks) appendHelpBlocks(detail, selected.blocks);
-      const lines = selected.blocks
-        ? []
-        : portrait && !selected.prose
-          ? reflowLines(selected.lines)
-          : selected.lines;
-      lines.forEach((line, i) => {
-        // A prose paragraph may open on a short bold lead, so a page can be skimmed.
-        const lead = selected.prose ? selected.leads?.[i] : null;
-        const p = element('p', lead ? null : line);
-        if (lead) p.append(element('strong', lead, 're-lead'), ` ${line}`);
-        detail.append(p);
-      });
+      if (selected.detail)
+        appendReferenceDetail(detail, { name: selected.name, detail: selected.detail, hero, keys });
+      else {
+        if (hero) detail.append(hero);
+        detail.append(element('h3', selected.name));
+        if (keys) detail.append(keys);
+        // Upright, the full-width detail reads as paragraphs, not the canvas-era
+        // 40-character line breaks (landscape keeps the lines as authored). Prose is
+        // already whole paragraphs.
+        // Help pages arrive as blocks; their `lines` are only what search reads.
+        if (selected.blocks) appendHelpBlocks(detail, selected.blocks);
+        const lines = selected.blocks
+          ? []
+          : portrait && !selected.prose
+            ? reflowLines(selected.lines)
+            : selected.lines;
+        lines.forEach((line, i) => {
+          // A prose paragraph may open on a short bold lead, so a page can be skimmed.
+          const lead = selected.prose ? selected.leads?.[i] : null;
+          const p = element('p', lead ? null : line);
+          if (lead) p.append(element('strong', lead, 're-lead'), ` ${line}`);
+          detail.append(p);
+        });
+      }
     } else
       detail.append(
         element(
@@ -316,11 +321,13 @@ export class ReferenceMenu {
           're-empty',
         ),
       );
-    for (const el of [
-      ...this.list.querySelectorAll('strong,small'),
-      ...detail.querySelectorAll('h3,h4,p,li,dt,dd,th,td'),
-    ])
-      this.highlight(el);
+    // An entry drawn in parts marks each piece of text on its own, never a row whole.
+    const texts = selected?.detail
+      ? [...detail.querySelectorAll('h3,h4,p,dt,dd,span,strong')].filter(
+          (el) => !el.children.length,
+        )
+      : [...detail.querySelectorAll('h3,h4,p,li,dt,dd,th,td')];
+    for (const el of [...this.list.querySelectorAll('strong,small'), ...texts]) this.highlight(el);
     if (portrait && showDetail) {
       // Upright: the open entry leads with Back to the list.
       const back = button('‹ Back', () => this.showList(), 're-btn re-reference-back');
@@ -401,15 +408,15 @@ function artCarriers(controller, arts) {
   return byArt;
 }
 
-/** "Carried by: Starfall, Hermit's Bow" for a legendary's art; unmet weapons stay unnamed. */
-function artCarrierLines(controller, view, art, arts) {
+/** "Starfall, Hermit's Bow": who carries a legendary's art; unmet weapons stay unnamed. */
+function artCarrierText(controller, view, art, arts) {
   const carriers = artCarriers(controller, arts).get(art.id) || [];
-  if (!carriers.length) return [];
+  if (!carriers.length) return '';
   const met = carriers.filter((weapon) => !view._isLocked?.('weapons', weapon));
   const unmet = carriers.length - met.length;
   const names = met.map((weapon) => weapon.name);
   if (unmet) names.push(unmet === 1 ? 'a weapon not found yet' : `${unmet} weapons not found yet`);
-  return [`Carried by: ${names.join(', ')}`];
+  return names.join(', ');
 }
 
 /**
@@ -438,32 +445,10 @@ export function compendiumEntries(controller, tab, filter, tabKey = null) {
     const art = artKind ? { subject: item, kind: artKind } : null;
     if (item.referenceLines)
       return { name: item.name, summary: item.type, lines: item.referenceLines, art };
-    const lines = view._entryLines(key, item).filter(Boolean).map(String);
-    // A weapon's own arts (the legendaries'), read as the shop and rewards read them.
-    if (key === 'weapons')
-      for (const id of resolveWeaponArtIds(item, arts)) {
-        const weaponArt = arts.find((entry) => entry.id === id);
-        if (weaponArt)
-          lines.push(
-            `Weapon art: ${weaponArt.name}`,
-            ...weaponArtDetailLines(weaponArt, { weapon: item }),
-          );
-      }
-    // A legendary's art names the weapons that carry it, once they have been met.
-    if (key === 'weaponArts') lines.push(...artCarrierLines(controller, view, item, arts));
-    if ((controller.gameData.lords || []).includes(item)) {
-      // What the lord can do, its legendary trait included, then who they are.
-      const story = item.bio ? lines.splice(lines.indexOf(item.bio)) : [];
-      for (const trait of controller.gameData.traits || []) {
-        if (trait.lordName === item.name && trait.rarity === 'legendary')
-          lines.push(
-            `Legendary trait: ${trait.name}`,
-            trait.description,
-            '5% chance on a new lord; Valor upgrades raise this to 10% / 15%. Replaces the ordinary trait.',
-          );
-      }
-      lines.push(...story);
-    }
+    const detail = view._entryDetail(key, item, {
+      // A legendary's art names the weapons that carry it, once they have been met.
+      carriedBy: key === 'weaponArts' ? artCarrierText(controller, view, item, arts) : '',
+    });
     // Weapons list as what they are and their rules ("Silver Sword · Crit 30").
     const summary = isCombatWeapon(item)
       ? [itemBaseLine(item), itemKeywordText(item)].filter(Boolean).join(' · ')
@@ -474,7 +459,8 @@ export function compendiumEntries(controller, tab, filter, tabKey = null) {
       name: item.name || 'Unknown',
       item,
       summary,
-      lines: lines.filter((line) => line !== item.name),
+      detail,
+      lines: detail ? detailLines(detail) : view._entryLines(key, item).filter(Boolean),
       art,
     };
   });

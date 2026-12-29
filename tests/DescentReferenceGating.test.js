@@ -210,22 +210,26 @@ describe('the Compendium', () => {
   });
 
   it('never finds a hidden entry by search', () => {
-    // Every category searched, as a player would look for the word.
+    // Every category searched, as a player would look for the word: the names it finds.
     const hit = (gameData, word) => {
       const overlay = new CompendiumOverlay(menuScene(), gameData, vi.fn());
       overlay.show();
       const menu = overlay.domMenu;
-      const found = TAB_DEFS.some((_, i) => {
+      const found = TAB_DEFS.flatMap((_, i) => {
         menu.selectTab(i);
         menu.setQuery(word);
-        return menu.list.querySelectorAll('.re-row').length > 0;
+        return menu.list
+          .querySelectorAll('.re-row')
+          .map((r) => r.querySelector('strong').textContent);
       });
       overlay.hide();
       return found;
     };
-    expect(hit(dark, 'greycord')).toBe(false);
-    expect(hit(dark, 'hollowed')).toBe(false);
-    expect(hit(dark, 'circle adept')).toBe(false);
-    expect(hit(lit, 'hollowed')).toBe(true);
+    expect(hit(dark, 'greycord')).toEqual([]);
+    expect(hit(dark, 'hollowed')).toEqual([]);
+    // Divine Flare's own rule names the class it strikes harder, as it does in the shop and in
+    // battle; the class itself has no entry.
+    expect(hit(dark, 'circle adept')).toEqual(['Divine Flare']);
+    expect(hit(lit, 'hollowed')).toContain('Hollowed');
   });
 });

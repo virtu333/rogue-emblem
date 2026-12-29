@@ -182,7 +182,32 @@
   overflow-wrap: anywhere;
 }
 .shop-mechanics {
+  margin: 8px 0 0;
+}
+.shop-mechanics > p {
   white-space: pre-line;
+}
+/* A short phone, either way up, shows only a hand's width of the pane: each number beside
+   its label, so all of them stay in view with what follows. */
+@media (max-height: 420px), (max-width: 500px) and (max-height: 700px) {
+  .shop-mechanics {
+    margin-top: 6px;
+  }
+  .shop-mechanics .rd-tiles {
+    gap: 3px;
+  }
+  .shop-mechanics .rd-tile {
+    flex-direction: row;
+    justify-content: center;
+    align-items: baseline;
+    padding: 4px 1px;
+  }
+  .shop-mechanics .rd-tile > dd {
+    font-size: 14px;
+  }
+}
+.shop-copy > .wa-card {
+  margin: 0 0 12px;
 }
 /* Every disclosure in the item copy is a full tap target (Compare with your roster).
    The item's story is no longer a disclosure: it reads as a quote under the picture. */

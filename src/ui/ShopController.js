@@ -23,9 +23,7 @@ import { ruinsServiceBlock } from '../engine/RuinsCommands.js';
 import { MUSIC, getMusicKey, pickTrack } from '../utils/musicConfig.js';
 import { showImportantHint, showMinorHint } from './HintDisplay.js';
 import { UI_PALETTE } from '../utils/uiStyles.js';
-function getWeaponArtCatalogForScene(scene) {
-  return scene?._getWeaponArtCatalog?.() || scene?.gameData?.weaponArts?.arts || [];
-}
+
 export class ShopController {
   constructor(scene) {
     this.scene = scene;
@@ -259,8 +257,7 @@ export class ShopController {
   }
 
   _getShopItemDetailText(entry) {
-    const scene = this.scene;
-    return itemDetailText(entry, scene.gameData, getWeaponArtCatalogForScene(scene));
+    return itemDetailText(entry, this.scene.gameData);
   }
 
   _saveShopState() {

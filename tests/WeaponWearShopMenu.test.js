@@ -23,6 +23,10 @@ const button = (label) =>
       n.tag === 'button' &&
       (label instanceof RegExp ? label.test(n.textContent) : n.textContent === label),
   );
+// A number on the card's tiles, by its label.
+const number = (label) =>
+  nodes().find((n) => n.classList.contains('rd-tile') && n.children[0].textContent === label)
+    ?.children[1].textContent;
 const rowText = (row) => row.all().map((n) => n.textContent).join(' '); // prettier-ignore
 const forgeLimit = () =>
   SHOP_FORGE_LIMITS[d.run.currentAct] + (d.run.blessingRuntimeModifiers?.forgeLimitDelta || 0);
@@ -74,8 +78,8 @@ it('lists the worn weapon on the forge tab with Repair and its cost instead of t
 it('a repair spends the cost and one forge use, mends the stat and updates the card', () => {
   const steel = d.data.weapons.find((w) => w.name === 'Steel Sword');
   openForge();
-  expect(text()).toContain(`Might: ${steel.might - 1}`);
-  expect(text()).toContain(`Hit: ${steel.hit - 5} `);
+  expect(number('Might')).toBe(String(steel.might - 1));
+  expect(number('Hit')).toBe(String(steel.hit - 5));
   const gold = d.run.gold;
   button('Repair · 125 G').onclick();
   // The confirm names the weapon and states the same price the button showed.
@@ -90,7 +94,7 @@ it('a repair spends the cost and one forge use, mends the stat and updates the c
   d.assertPersisted('repair');
   d.menu.child?.close?.();
   d.menu.render();
-  expect(text()).toContain(`Hit: ${steel.hit}`);
+  expect(number('Hit')).toBe(String(steel.hit));
   expect(text()).toContain('Worn 1/3 · Dulled −1 Might');
   expect(button('Repair · 200 G')).toBeTruthy();
 });
