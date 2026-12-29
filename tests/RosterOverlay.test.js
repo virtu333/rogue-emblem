@@ -386,22 +386,29 @@ describe('what an item card says', () => {
     expect(shown.stats.Crit).toEqual(['\u2013', '0 of 5 forged, 1 asleep']);
   });
 
-  it('a comparison the player opened is open again once the page is redrawn', () => {
+  it('a tap opens every comparison on the page, forges apart, and the next hero keeps it', () => {
     const run = makeRun();
-    const unit = run.roster[0];
-    unit.inventory = [weaponNamed('Iron Sword'), weaponNamed('Steel Sword')];
-    unit.weapon = unit.inventory[0];
+    for (const unit of run.roster.slice(0, 2)) {
+      unit.proficiencies = [{ type: 'Sword', rank: 'Prof' }];
+      const forged = weaponNamed('Steel Sword');
+      applyForge(forged, 'might');
+      unit.inventory = [weaponNamed('Iron Sword'), forged, weaponNamed('Silver Sword')];
+      unit.weapon = unit.inventory[0];
+    }
     const { sheet } = open(run, { tab: 'gear' });
-    const fold = () => sheet.root.querySelector('.mr-compare');
-    expect(fold().open).toBe(false);
-    fold().open = true;
-    fold().dispatchEvent({ type: 'toggle' });
+    const state = (kind) => sheet.root.querySelectorAll(kind).map((fold) => fold.open);
+    const tap = (n) => sheet.root.querySelectorAll('.mr-compare')[n].querySelector('summary');
+    expect(state('.mr-compare')).toEqual([false, false]);
+    tap(1).click();
+    expect(state('.mr-compare')).toEqual([true, true]);
+    expect(state('.forge-card')).toEqual([false]);
+    sheet.index = 1;
     sheet.render();
-    expect(fold().open).toBe(true);
-    fold().open = false;
-    fold().dispatchEvent({ type: 'toggle' });
+    expect(state('.mr-compare')).toEqual([true, true]);
+    tap(0).click();
+    expect(state('.mr-compare')).toEqual([false, false]);
     sheet.render();
-    expect(fold().open).toBe(false);
+    expect(state('.mr-compare')).toEqual([false, false]);
   });
 
   it('several weapon arts each fold out, with the shared rules offered once', () => {

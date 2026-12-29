@@ -1,4 +1,8 @@
 /* foldCard.js: a card of one line that opens. */
+.mr-content:has(.fold-card) {
+  /* foldTogether keeps the tapped line in place itself. */
+  overflow-anchor: none;
+}
 .fold-card {
   margin: 8px 0;
   background: var(--re-panel);

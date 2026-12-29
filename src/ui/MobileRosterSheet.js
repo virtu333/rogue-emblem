@@ -243,8 +243,8 @@ function comparisonCard(equippedName, rows, folds) {
   if (changed) glance.append(changed.delta == null ? String(changed.to) : deltaText(changed));
   return foldCard(['Compared with ', el('strong', equippedName)], list, {
     glance,
+    ...folds,
     className: 'mr-compare',
-    folds,
     key: 'compare',
   });
 }
@@ -285,8 +285,8 @@ export class MobileRosterSheet {
       onClose,
       terrainForUnit,
     });
-    // The kinds of fold (comparison, forges) the player has open: the next card opens the same.
-    this.folds = new Set();
+    // The comparisons fold and unfold together, as the forges do, and the next hero's the same.
+    this.folds = { folds: new Set(), page: () => this.body };
     this.tab = 'stats';
     this.view = overview && !startInDetail && units?.length ? 'overview' : 'detail';
     this.previousFocus = document.activeElement;
@@ -1762,7 +1762,7 @@ export class MobileRosterSheet {
     if (item.special && !isCombatWeapon(item) && item.type !== 'Staff')
       c.append(el('p', item.special));
     if (item.description) c.append(el('p', item.description));
-    const forges = forgeCard(item, { folds: this.folds, key: 'forges' });
+    const forges = forgeCard(item, { ...this.folds, key: 'forges' });
     if (forges) c.append(forges);
     appendItemArtDetails(c, item, this.gameData.weaponArts?.arts || [], {
       openHelp: (title, blocks) => this.showHelp(title, blocks),
