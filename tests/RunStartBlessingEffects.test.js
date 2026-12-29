@@ -1053,6 +1053,30 @@ describe('gifts of items, skills and forging', () => {
     }
   });
 
+  it('starting_weapon_tier: with every bag full the weapon goes to the convoy, or is counted lost', () => {
+    const packed = () => {
+      const rm = freshRun();
+      for (const u of rm.roster)
+        while (u.inventory.length < 5)
+          u.inventory.push(structuredClone(data.weapons.find((w) => w.name === 'Iron Sword')));
+      return rm;
+    };
+    const roomy = packed();
+    const [name] = applyOne(roomy, 'starting_weapon_tier', { tier: 'Silver', count: 1 }).details
+      .grantedToConvoy;
+    expect(roomy.convoy.weapons.map((w) => w.name)).toContain(name);
+    expect(data.weapons.find((w) => w.name === name).tier).toBe('Silver');
+
+    const full = packed();
+    const { weapons } = full.getConvoyCapacities();
+    while (full.convoy.weapons.length < weapons)
+      full.convoy.weapons.push(structuredClone(data.weapons.find((w) => w.name === 'Iron Sword')));
+    const lost = applyOne(full, 'starting_weapon_tier', { tier: 'Silver', count: 1 }).details;
+    expect(lost.overflow).toBe(1);
+    expect(lost.grantedToConvoy).toBeUndefined();
+    expect(full.convoy.weapons).toHaveLength(weapons);
+  });
+
   it('starting_weapon_tier: no tier or a 0 count is skipped; a tier nobody can wield grants none', () => {
     for (const params of [{ count: 1 }, { tier: 'Silver', count: 0 }, { tier: '' }]) {
       const rm = freshRun();

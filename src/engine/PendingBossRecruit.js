@@ -34,7 +34,7 @@ export function prepareBossRecruit(run, data) {
   );
   if (!candidates?.length) return null;
   // Each candidate shows (and keeps, once chosen) a face the army lacks.
-  run.assignPortraitVariants?.(candidates);
+  run.assignPortraitVariants?.(candidates.map((c) => c.unit));
   run.pendingBossRecruit = {
     version: 1,
     nodeId: run.currentNodeId ?? null,

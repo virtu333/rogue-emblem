@@ -107,6 +107,7 @@ function applyStartingWeaponTier(run, blessingId, effect) {
 
   let granted = 0;
   const grantedWeapons = [];
+  const waiting = []; // what a unit with a full bag would have taken
   const allWeapons = Array.isArray(run.gameData?.weapons) ? run.gameData.weapons : [];
   for (const unit of run.roster) {
     if (granted >= count) break;
@@ -121,18 +122,26 @@ function applyStartingWeaponTier(run, blessingId, effect) {
         canEquip(unit, w),
     );
     if (!candidate) continue;
-    if (!addToInventory(unit, candidate)) continue;
+    if (!addToInventory(unit, candidate)) {
+      waiting.push(candidate);
+      continue;
+    }
     const addedWeapon = unit.inventory[unit.inventory.length - 1];
     if (addedWeapon && canEquip(unit, addedWeapon)) equipWeapon(unit, addedWeapon);
     granted++;
     grantedWeapons.push({ unit: unit.name, weapon: addedWeapon?.name || candidate.name });
   }
+  // Every bag full (an NG+ army back with its kept weapons): the convoy takes it.
+  const left = waiting.slice(0, count - granted);
+  const convoyed = left.filter((weapon) => run.addToConvoy(weapon));
 
   run._recordBlessingEvent('run_start', blessingId, effect, {
     requestedTier,
     requestedCount: count,
     grantedCount: granted,
     grantedWeapons,
+    ...(convoyed.length ? { grantedToConvoy: convoyed.map((w) => w.name) } : {}),
+    ...(left.length > convoyed.length ? { overflow: left.length - convoyed.length } : {}),
   });
   return;
 }

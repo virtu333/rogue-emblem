@@ -154,7 +154,7 @@ export const WEAPON_ARTS_HELP = [
     title: 'In combat',
     points: [
       'An art follows up only with 10 more Attack Speed than the foe, as a plain strike.',
-      'Area and long-reach arts never follow up. Multi-strike arts use their own count.',
+      'Area and long-reach arts never follow up. An art of many strikes can, after its last one.',
       { term: 'On hit', text: 'happens after combat, if any strike landed.' },
       'The foe still counters before you step, push or swap.',
       'Moves need an adjacent target and a free tile; Root stops them.',

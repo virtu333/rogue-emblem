@@ -14,8 +14,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { loadGameData } from '../testData.js';
-import { ClaimingRunDriver } from '../sim/ClaimingRunDriver.js';
-import { installStatefulSeed, restoreStatefulRandom } from '../../sim/lib/StatefulRNG.js';
+import { restoreStatefulRandom } from '../../sim/lib/StatefulRNG.js';
+import { playedSaves } from './playedSaves.js';
 import { RunManager } from '../../src/engine/RunManager.js';
 import { ITEM_NAMES_REVISION, ITEM_RENAMES } from '../../src/engine/ItemNameMigration.js';
 import { expandTimelinePatches } from '../../src/engine/BattleTimeline.js';
@@ -108,42 +108,6 @@ function putOldNamesBack(saved, touched) {
   return old;
 }
 
-/** Real runs, saved whenever the driver gives the run something to hold and after each node. */
-async function playedSaves({ seed, difficultyId }) {
-  const saves = [];
-  installStatefulSeed(seed);
-  // The run's own seed too: left out, startRun takes the clock's and every test run differs.
-  const driver = new ClaimingRunDriver(data, {
-    invincibility: true,
-    runOptions: { difficultyId, runSeed: seed },
-  });
-  driver.init();
-  const run = driver.runManager;
-  const take = () => saves.push(copy(run.toJSON()));
-  // Rewards and recruits come and go inside one node, so they are caught as they are set.
-  for (const key of ['pendingBattleReward', 'pendingBossRecruit', 'contractOwed']) {
-    let held = run[key];
-    Object.defineProperty(run, key, {
-      enumerable: true,
-      configurable: true,
-      get: () => held,
-      set(value) {
-        held = value;
-        if (value) take();
-      },
-    });
-  }
-  const afterNode = driver._afterNode.bind(driver);
-  driver._afterNode = (...args) => {
-    const result = afterNode(...args);
-    take();
-    return result;
-  };
-  await driver.run();
-  restoreStatefulRandom();
-  return saves;
-}
-
 /** Every renamed item back under its old name loads as the run it was. */
 function expectSameRun(saved, touched) {
   const old = putOldNamesBack(saved, touched);
@@ -161,7 +125,7 @@ describe('a renamed item', () => {
       // Takes a start gift that hands out a scroll since renamed (Gale Cut).
       [64, 'hard'],
     ])
-      for (const saved of await playedSaves({ seed, difficultyId })) {
+      for (const saved of await playedSaves(data, { seed, difficultyId })) {
         // Nobody falls in these runs, so one of the army stands in for the fallen.
         saved.fallenUnits = [{ ...copy(saved.roster[0]), name: 'Fallen' }];
         expectSameRun(saved, touched);

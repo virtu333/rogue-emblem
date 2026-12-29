@@ -287,6 +287,12 @@ const STATIC_HELP_TABS = [
             'Reverses the triangle; it loses to what its type usually beats.',
           ),
           term('x3 vs Armored (etc.)', 'Triple might against that kind of enemy.'),
+          term(
+            'x3 vs Dark',
+            'Dark Knights, Warlocks, Necromancers, Circle Adepts, Zombies, Revenants, dragons and the Entity.',
+          ),
+          term('Every bow', 'Triple might against fliers.'),
+          term('Every Light tome', 'Triple might against Zombies and Revenants.'),
           term('Poison N', 'Target loses N HP after combat if the weapon hit.'),
           term('Drains HP', 'Heals for damage dealt.'),
           term('−1 Move on hit', 'Slows its target for a turn; hits do not add up.'),

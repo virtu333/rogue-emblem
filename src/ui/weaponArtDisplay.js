@@ -146,7 +146,7 @@ export function weaponArtEffectRows(art) {
   for (const e of effects.postCombatMove || [])
     onHit(
       {
-        advance: `step ${tiles(e.distance)} toward the target`,
+        advance: `step ${tiles(e.distance)} toward the target (into its place only if it fell)`,
         retreat: `step back ${tiles(e.distance)}`,
         swap: 'swap places with the target',
         push: `push the target back ${tiles(e.distance)} (only when next to it)`,
