@@ -12,6 +12,9 @@
 //                   beats and joins name the unit; it is also the unit's name.
 //                     lord        a lords.json name (built by createLordUnit), or
 //                     className   a classes.json class (a generic unit, e.g. Tamsin)
+//                     portrait    optional, a className unit's face: a person in
+//                                 src/data/portraitVariants.json drawn in its class.
+//                                 Without one the run seed picks, and a replay has none
 //                     level       integer >= 1
 //                     stats       optional, every stat incl. MOV (authored, final)
 //                     growths     optional, every XP stat (authored, final)
@@ -238,6 +241,7 @@ import { validateBattleConfig } from './MapGenerator.js';
 import { shopEntryTypeForItem } from './LootSystem.js';
 import { actShopPrice } from './ShopEconomy.js';
 import { prologueChapterOf } from './ScriptedBattle.js';
+import { portraitPeopleForClass } from './PortraitVariants.js';
 import { applyVulneraryRecipe } from './VulneraryRecipe.js';
 
 export const PROLOGUE_TEMPLATE_PREFIX = 'prologue:';
@@ -374,6 +378,7 @@ const JOIN_KEYS = new Set(['line', 'needs', 'lineIfGranted']);
 const UNIT_KEYS = new Set([
   'lord',
   'className',
+  'portrait',
   'level',
   'stats',
   'growths',
@@ -973,6 +978,7 @@ export function buildPrologueUnit(
       name: name || spec.className,
       rng,
     });
+    if (spec.portrait) unit.portraitVariant = spec.portrait;
   }
 
   if (Array.isArray(spec.proficiencies))
@@ -1151,6 +1157,11 @@ function validateUnits(units, gameData, errors) {
       if (!classData) errors.push(`${where}.className "${spec.className}" is not in classes.json`);
     } else {
       errors.push(`${where} needs a lord or a className`);
+    }
+    if (spec.portrait !== undefined) {
+      if (spec.lord) errors.push(`${where}.portrait: a lord has a portrait of their own`);
+      else if (!portraitPeopleForClass(spec.className).includes(spec.portrait))
+        errors.push(`${where}.portrait "${spec.portrait}" has no drawing as ${spec.className}`);
     }
     if (!isInt(spec.level) || spec.level < 1) errors.push(`${where}.level must be an integer >= 1`);
     if (spec.stats !== undefined) {
