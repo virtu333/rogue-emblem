@@ -63,9 +63,9 @@ describe('an effect for some acts only, in play', () => {
     const run = atAct(runWithEvents([event()]), act);
     const node = arriveAs(run, 'solo');
     const preview = JSON.stringify(eventView(run, node.id).choices[0].preview);
-    if (paid) expect(preview).toContain(`+${paid} G`);
+    if (paid) expect(preview).toContain(`+${paid} gold`);
     for (const other of [100, 300].filter((g) => g !== paid))
-      expect(preview).not.toContain(`+${other} G`);
+      expect(preview).not.toContain(`+${other} gold`);
     const gold = run.gold;
     expect(chooseEventOption(run, node.id, 'go').ok).toBe(true);
     expect(run.gold - gold).toBe(paid);

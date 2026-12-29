@@ -1,0 +1,79 @@
+/* The quieter choice window (ChoicePicker `sheet`): sized to what it says, the way back in steel
+   blue beside the way on. On an upright phone it rises from the screen's foot, under the thumb. */
+.re-screen.re-compact-menu.re-choice-picker.is-sheet {
+  height: fit-content;
+  max-height: min(560px, 100% - 16px);
+  max-width: 520px;
+  padding: 16px 16px 14px;
+  background: var(--re-panel);
+  border-color: var(--re-gilt);
+}
+.re-choice-picker.is-sheet .re-header {
+  padding: 0 0 10px;
+  border: 0;
+  background: none;
+}
+.re-choice-picker.is-sheet .re-header h2 {
+  margin: 0;
+  font: 700 19px / 1.2 var(--re-display);
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--re-parchment);
+  overflow-wrap: anywhere;
+}
+.re-choice-picker.is-sheet .re-menu-body {
+  flex: 0 1 auto;
+  gap: 0;
+  padding: 0;
+}
+.re-choice-picker.is-sheet [role='status'] {
+  margin: 8px 0 0;
+  color: var(--re-warn);
+}
+.re-choice-picker.is-sheet [role='status']:empty {
+  display: none;
+}
+.re-choice-foot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  flex-shrink: 0;
+  padding-top: 14px;
+}
+.re-choice-foot > .re-btn {
+  min-height: 48px;
+}
+.re-choice-foot > .re-leave {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 10px;
+  background-color: var(--re-leave);
+  border-color: var(--re-leave-line);
+  color: var(--re-leave-ink);
+}
+.re-choice-picker.is-sheet.is-confirming .re-choice-list > p {
+  margin: 0;
+  color: var(--re-parchment-dim);
+  line-height: 1.45;
+}
+.re-choice-picker.is-sheet.is-confirming .re-choice-list > h3 {
+  margin: 0 0 6px;
+}
+
+@media (orientation: portrait) {
+  html.portrait-ui .re-screen.re-compact-menu.re-choice-picker.is-sheet {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    max-height: calc(100% - max(48px, env(safe-area-inset-top)));
+    margin: 0;
+    padding: 18px 16px max(14px, env(safe-area-inset-bottom));
+    border-width: 2px 0 0;
+    outline: none;
+  }
+  /* The corner brackets frame a window; a sheet has only its top edge. */
+  html.portrait-ui .re-choice-picker.is-sheet::after {
+    content: none;
+  }
+}

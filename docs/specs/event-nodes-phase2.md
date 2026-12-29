@@ -583,8 +583,7 @@ act change.
 - **Records the page cannot word yet** (`eventMenuModel.eventResultLines` returns no line for them; the engine
   tests prove their shapes): `forge`, `wear`, `mend`, `join`, `contract`, `route`, `counter`; an `item` record
   with `pooled: true` (say "to the accessory pool"); a `battle` record's `elite` and `recruit` (the Fight page
-  could say "A green ally is in the fight" / "An elite battle"). `tests/EventMenu.test.js` counts lines only for
-  kinds in `RESULT_CHIPS`, so adding a chip for one starts counting it.
+  could say "A green ally is in the fight" / "An elite battle"). (All of them have words since 2E.)
 - **A greyed choice with a custom `reason`** is the road requirement's: "She walks the road a while and finds no
   road to add." (the guide is greyed on most maps).
 - **Tells** appear on *Feel your way out* (every page of the Mine) and on the Plague Village's first dose.
@@ -604,7 +603,7 @@ by `EventEveryChoice` and `EventMenu` (every page, choice and outcome, rung-only
 
 The UI half of Phase 2: every surface the engine of 2A–2C gave a record to, built against the engine
 API and tested with fixture events (the shipped 2D content uses the same shapes). No engine rule
-changed; the words of a result record are `engine/EventResultWords.js` (`describeResult`; `eventMenuModel.js` adds the chip and the kind, the contract band takes the same text). What was built, and
+changed; the words of a result record are `engine/EventResultWords.js` (`describeResult`; `eventMenuModel.js` adds the kind, the contract band takes the same text). What was built, and
 what the build settled or changed against the text of §2E:
 
 **Pages (EventMenu).** The choosing page reads, top to bottom: the head, the status line, the
@@ -634,7 +633,8 @@ already writes the speaker's name into the line (`{name}`); a line that does not
 under it (`eventTellModel`, `caption`). Shown only on the choosing page (the view carries them only
 then), never the outcome a tell reveals, never a number.
 
-**Results** (`eventResultLines`): a line for every kind the engine records. New chips and words:
+**Results** (`eventResultLines`): a line for every kind the engine records. (The pixel-word chip each
+line led with, named in capitals below, was dropped 2026-12-29: the words already say it.) New words:
 `counter` (COUNT: "Torches −1", "2 left"; "Torches: none to spend" for a delta of 0), `join` (JOIN: "Hale
 joins the army", "Archer · Lv 4", **the new unit's face** leads the row), `contract` (CONTRACT: "Contract:
 Under par", the goal's line, "Kept: +600 G. Broken: Debt 300 G."), `route` (ROAD: "A new road opens to a
