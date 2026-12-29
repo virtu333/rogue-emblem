@@ -127,6 +127,21 @@ const GLYPHS = Object.freeze({
     '............',
     '............',
   ],
+  // No Vision left: the same eye, closed.
+  eyeShut: [
+    '............',
+    '............',
+    '............',
+    '............',
+    '............',
+    'l..........s',
+    '.gg......gs.',
+    '..gggggggs..',
+    '.g..g..g..s.',
+    '....s..s....',
+    '............',
+    '............',
+  ],
   // Redraw road: a quill over a dotted road.
   quill: [
     '.........lll',

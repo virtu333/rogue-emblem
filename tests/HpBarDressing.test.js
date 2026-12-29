@@ -1,7 +1,14 @@
 // The dressing of the map HP bars: the case, the lit edge and the chunk a blow just took.
 // It only reads the bars' rectangles, so each test names a way it could show the wrong HP.
 import { describe, expect, it, vi } from 'vitest';
-import { HP_BAR_STYLE as STYLE, followTrail, freshTrail, planHpBar } from '../src/ui/hpBarModel.js';
+import {
+  HP_BAR_STYLE as STYLE,
+  followGain,
+  followTrail,
+  freshGain,
+  freshTrail,
+  planHpBar,
+} from '../src/ui/hpBarModel.js';
 import { HpBarDressing, attachHpBarDressing } from '../src/ui/HpBarDressing.js';
 
 const after = STYLE.holdMs + STYLE.drainMs;
@@ -36,7 +43,45 @@ describe('followTrail', () => {
   });
 });
 
+describe('followGain', () => {
+  it('lights what a heal gave back, holds it, then settles it into the bar', () => {
+    let step = followGain(freshGain(0.4), 0.9, 1000);
+    expect(step.gainFrom).toBe(0.4);
+    step = followGain(step.gain, 0.9, 1000 + STYLE.holdMs + STYLE.drainMs / 2);
+    expect(step.gainFrom).toBeGreaterThan(0.4);
+    expect(step.gainFrom).toBeLessThan(0.9);
+    step = followGain(step.gain, 0.9, 1000 + after);
+    expect(step).toEqual({ gain: freshGain(0.9), gainFrom: 0.9 });
+  });
+
+  it('adds a second heal to the first, and a blow puts the light out', () => {
+    const first = followGain(freshGain(0.2), 0.5, 0);
+    const second = followGain(first.gain, 0.8, 50);
+    expect(second.gainFrom).toBe(0.2);
+    expect(followGain(second.gain, 0.6, 60)).toEqual({ gain: freshGain(0.6), gainFrom: 0.6 });
+  });
+
+  it('stays dark while a Revival Stone refills the bar from empty, frame by frame', () => {
+    let gain = followGain(freshGain(0.3), 0, 0).gain;
+    for (let i = 1; i <= 20; i++) {
+      const step = followGain(gain, i / 20, i * 16);
+      expect(step.gainFrom).toBe(i / 20);
+      gain = step.gain;
+    }
+    // A heal later on is lit again.
+    const hurt = followGain(gain, 0.5, 1000).gain;
+    expect(followGain(hurt, 0.7, 1200).gainFrom).toBe(0.5);
+  });
+});
+
 describe('planHpBar', () => {
+  it('lights the healed end of the fill, or the empty part a planned heal would fill', () => {
+    const bar = { x: 10, y: 20, width: 26, height: 4 };
+    expect(planHpBar(bar, 1, 1, { gainFrom: 0.5 }).gain).toEqual([[23, 20, 13, 4]]);
+    expect(planHpBar(bar, 0.5, 0.5, { healTo: 1 }).gain).toEqual([[23, 20, 13, 4]]);
+    expect(planHpBar(bar, 0.5, 0.5).gain).toEqual([]);
+  });
+
   it('puts the lost chunk right after the fill, inside the bar', () => {
     const plan = planHpBar({ x: 10, y: 20, width: 26, height: 4 }, 0.5, 1);
     expect(plan.gleam).toEqual([[10, 20, 13, 1]]);
@@ -128,6 +173,41 @@ describe('HpBarDressing', () => {
       scene.enemyUnits[0].hpBar.fill.width = 13;
       dressing.update(16);
       expect(scene.layers[1].rects).toHaveLength(reduceMotion ? 0 : 1);
+    }
+  });
+
+  it('shows each heal target what the staff would give back, and only while choosing', () => {
+    const scene = fakeScene();
+    const staff = { type: 'Staff', healBase: 5 };
+    const hurt = { ...unit(0.5), currentHP: 10, stats: { HP: 20 } };
+    const other = { ...unit(0.5), currentHP: 10, stats: { HP: 20 } };
+    Object.assign(scene, {
+      playerUnits: [hurt, other],
+      healTargets: [hurt],
+      selectedUnit: { stats: { MAG: 0 }, weapon: staff },
+      getActiveHealStaff: () => staff,
+      battleState: 'SELECTING_HEAL_TARGET',
+    });
+    const dressing = new HpBarDressing(scene);
+    dressing.update(0);
+    const lit = () => scene.layers.flatMap((g) => g.rects).filter((r) => r[4] === STYLE.gain);
+    // 10 to 15 of 20 HP: a quarter of the 26 px bar, past its half.
+    expect(lit().map((r) => r.slice(0, 4))).toEqual([[100, 48, 7, 4]]);
+    scene.battleState = 'PLAYER_IDLE';
+    dressing.update(16);
+    expect(lit()).toEqual([]);
+  });
+
+  it('lights a heal as it lands, and not under Reduce motion', () => {
+    for (const reduceMotion of [false, true]) {
+      const scene = fakeScene({ reduceMotion });
+      scene.playerUnits = [unit(0.5)];
+      const dressing = new HpBarDressing(scene);
+      dressing.update(0);
+      scene.playerUnits[0].hpBar.fill.width = 26;
+      dressing.update(16);
+      const lit = scene.layers.flatMap((g) => g.rects).filter((r) => r[4] === STYLE.gain);
+      expect(lit).toHaveLength(reduceMotion ? 0 : 1);
     }
   });
 

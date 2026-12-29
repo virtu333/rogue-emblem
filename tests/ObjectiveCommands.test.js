@@ -73,6 +73,22 @@ describe('the phone rail', () => {
     expect(buttonFor('seize', 'Seize', true).className).not.toContain('mb-win-command');
   });
 
+  it('fills Talk, Attack, Unweave and Capture with gold while they can be used, never the rest', () => {
+    for (const id of ['talk', 'attack', 'unweave', 'capture']) {
+      expect(buttonFor(id, id).className, id).toContain('mb-primary');
+      expect(buttonFor(id, id, true).className, `greyed ${id}`).not.toContain('mb-primary');
+    }
+    for (const id of ['item', 'equip', 'trade', 'staff', 'wait', 'seize'])
+      expect(buttonFor(id, id).className, id).not.toContain('mb-primary');
+  });
+
+  it('names each button by its command, so the prologue coach points at Attack and never at Talk', () => {
+    expect(buttonFor('talk', 'Talk').dataset.command).toBe('talk');
+    const css = readFileSync(new URL('../src/ui/prologueCoach.css', import.meta.url), 'utf8');
+    expect(css).toContain("[data-coach-target='attack'] .mb-actions [data-command='attack']");
+    expect(css).not.toContain('.mb-primary');
+  });
+
   it('styles mb-win-command from the palette tokens (the exits are drawn in good green)', () => {
     const css = readFileSync(new URL('../src/ui/cohesion.css', import.meta.url), 'utf8');
     const rule =

@@ -104,8 +104,24 @@
   background: var(--re-select);
 }
 
-.re-health:has(.re-health-projection) {
+.re-health:has(.re-health-projection, .re-health-gain) {
   position: relative;
+}
+/* What a heal would give back: lit past the HP the unit has, breathing while it is only a
+   plan. Lighter than every HP band, so it reads on a green bar too. */
+.re-health-gain {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--re-hp-gain);
+}
+:where(html:not(.re-still)) .re-health-gain {
+  animation: re-health-gain 1.4s ease-in-out infinite;
+}
+@keyframes re-health-gain {
+  50% {
+    opacity: 0.55;
+  }
 }
 .re-health-projection {
   position: absolute;

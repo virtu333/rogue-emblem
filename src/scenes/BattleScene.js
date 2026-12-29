@@ -96,13 +96,14 @@ import { findShoveTargets as shoveTargetsOf } from '../engine/ForcedMovement.js'
 import {
   CANTO_CONFIRM_STATE,
   canUseDanger,
-  isObjectiveCommand,
+  commandColor,
   isUnitMenuState,
   inCommandOrder,
   menuRow,
   railOwnsMenus,
   rowText,
 } from '../ui/battleMenuModel.js';
+import { addFocusPlate } from '../ui/menuFocusPlate.js';
 import { revivalStoneCount } from '../engine/RevivalStones.js';
 import { applyDueHybridOverrides } from '../engine/TerrainPhases.js';
 import RevivalStoneController from '../ui/RevivalStoneController.js';
@@ -6338,11 +6339,7 @@ export class BattleScene extends Phaser.Scene {
         // No Visit command exists: Wait says when ending here visits the village.
         note: id === 'wait' ? this._villageController?.getWaitNote(unit) || null : null,
         disabled: blocked,
-        color: blocked
-          ? UI_PALETTE.muted
-          : isObjectiveCommand({ id })
-            ? UI_PALETTE.good
-            : UI_PALETTE.text,
+        color: commandColor({ id, disabled: blocked }, UI_PALETTE),
         invoke: () => {
           if (blocked || isSleeping(unit)) return;
           const audio = this.registry.get('audio');
@@ -6402,7 +6399,12 @@ export class BattleScene extends Phaser.Scene {
         { hitWidth: menuWidth - 10, hitHeight: itemHeight, disabled: row.disabled },
       );
       text._rowId = row.id;
-      this.actionMenu.push(text);
+      const plate = addFocusPlate(this, text, {
+        x: menuPos.x + menuWidth / 2,
+        width: menuWidth - 6,
+        height: itemHeight - 2,
+      });
+      this.actionMenu.push(plate, text);
     });
     this._pinToScreen(this.actionMenu);
   }
@@ -6485,9 +6487,13 @@ export class BattleScene extends Phaser.Scene {
             this._mobileBattleHud.focusMenuItem(item);
           } else {
             entry.button?.setColor?.(UI_PALETTE.accentText);
+            entry.button?._focusPlate?.setVisible(true);
           }
         },
-        onBlur: () => entry.button?.setColor?.(entry.button._menuColor || UI_PALETTE.text),
+        onBlur: () => {
+          entry.button?.setColor?.(entry.button._menuColor || UI_PALETTE.text);
+          entry.button?._focusPlate?.setVisible(false);
+        },
       };
       return item;
     });

@@ -29,6 +29,26 @@ export function isObjectiveCommand(row) {
 }
 
 /**
+ * The commands worth noticing before any other: striking a foe, and the chances that exist
+ * only where the unit stands now (a recruit to Talk to, a circle to Unweave, an enemy
+ * ballista to Capture). Both menus draw them in gold: the canvas row's text, the rail
+ * button's fill (`mb-primary`).
+ */
+export const KEY_COMMAND_IDS = Object.freeze(['attack', 'talk', 'unweave', 'capture']);
+
+/** Is this row one of them (and is it choosable)? */
+export function isKeyCommand(row) {
+  return Boolean(row) && !row.disabled && KEY_COMMAND_IDS.includes(row.id);
+}
+
+/** A command row's text colour on the canvas menu. */
+export function commandColor(row, palette) {
+  if (row.disabled) return palette.muted;
+  if (isObjectiveCommand(row)) return palette.good;
+  return isKeyCommand(row) ? palette.accentText : palette.text;
+}
+
+/**
  * A unit's commands in the order they matter: what wins the battle or can be done only
  * here, then what the unit does to a foe or for an ally, then its gear and small moves,
  * Wait last. An id not named here keeps its place among the middle ones.

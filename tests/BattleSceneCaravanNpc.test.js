@@ -24,6 +24,9 @@ function makeDisplayObject(seed = {}) {
     setDepth() {
       return this;
     },
+    setVisible() {
+      return this;
+    },
     setStrokeStyle() {
       return this;
     },

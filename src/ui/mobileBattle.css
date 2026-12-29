@@ -313,12 +313,6 @@
   color: var(--re-text);
   cursor: pointer;
 }
-.mb-battle-info pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font: inherit;
-  margin: 8px 0;
-}
 .mb-battle-info summary {
   -webkit-tap-highlight-color: transparent;
 }
@@ -434,6 +428,10 @@
 .mb-terrain .mb-threat-line--reached {
   color: var(--re-threat-edge);
   font-weight: 700;
+}
+.mb-terrain .mb-threat-clause.is-calm {
+  color: var(--re-muted);
+  font-weight: 400;
 }
 /* Only status staves can reach: a warning in the status eyes' violet, never the
    muted "safe" line. */

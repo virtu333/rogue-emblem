@@ -41,6 +41,9 @@ function makeDisplayObject(seed = {}) {
     setDepth() {
       return this;
     },
+    setVisible() {
+      return this;
+    },
     setStrokeStyle() {
       return this;
     },
@@ -60,6 +63,9 @@ function makeHandlerCapturingObject(seed = {}) {
       return this;
     },
     setDepth() {
+      return this;
+    },
+    setVisible() {
       return this;
     },
     setStrokeStyle() {
@@ -873,6 +879,9 @@ describe('BattleScene weapon detail tooltip', () => {
           setDepth() {
             return this;
           },
+          setVisible() {
+            return this;
+          },
           setPosition() {
             return this;
           },
@@ -890,12 +899,18 @@ describe('BattleScene weapon detail tooltip', () => {
         setDepth() {
           return this;
         },
+        setVisible() {
+          return this;
+        },
       }),
       container: () => ({
         setOrigin() {
           return this;
         },
         setDepth() {
+          return this;
+        },
+        setVisible() {
           return this;
         },
         setPosition() {

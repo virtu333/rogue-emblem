@@ -51,6 +51,16 @@ describe('rail threat line', () => {
     expect(classes(clear)).toEqual(['mb-threat-line']);
   });
 
+  it('keeps "none target you" calm inside the alarm, and never "1 targets you"', () => {
+    vi.stubGlobal('document', { createElement: fakeElement });
+    const calm = (aimed) =>
+      threatPreviewLine({ ...result(2, 0), aimed })
+        .children.filter((c) => c.className?.includes('is-calm'))
+        .map((c) => c.textContent);
+    expect(calm(0)).toEqual(['· none target you']);
+    expect(calm(1)).toEqual([]);
+  });
+
   it('a long line breaks only between whole clauses, never inside one', () => {
     vi.stubGlobal('document', { createElement: fakeElement });
     const line = threatPreviewLine(result(0, 2, true));

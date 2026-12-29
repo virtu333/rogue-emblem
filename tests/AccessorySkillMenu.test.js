@@ -78,6 +78,9 @@ function setupActionMenuHarness(scene) {
       setDepth() {
         return this;
       },
+      setVisible() {
+        return this;
+      },
       setInteractive() {
         return this;
       },
@@ -93,6 +96,9 @@ function setupActionMenuHarness(scene) {
     rectangle: vi.fn(() => ({
       destroy() {},
       setDepth() {
+        return this;
+      },
+      setVisible() {
         return this;
       },
       setStrokeStyle() {
