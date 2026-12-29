@@ -336,7 +336,5 @@ describe('Gaspar the Veteran help page', () => {
       (p) => p.title === 'Gaspar the Veteran',
     );
     expect(page.lines.map((l) => l.text).join(' ')).toMatch(/earns little XP/);
-    expect(page.lines.length).toBeLessThanOrEqual(15);
-    for (const line of page.lines) expect(line.text.length).toBeLessThanOrEqual(42);
   });
 });

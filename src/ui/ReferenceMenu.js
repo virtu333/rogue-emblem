@@ -9,6 +9,7 @@ import { trackScrollEdges } from './scrollEdgeCue.js';
 import { appendReferenceDetail } from './referenceDetail.js';
 import { detailLines } from './referenceDetailModel.js';
 import { resolveWeaponArtIds } from './WeaponArtVisibility.js';
+import { appendHelpBlocks } from './helpBlocks.js';
 import { LOCKED_LINE, LOCKED_NAME, lockedSummary } from './compendiumLocked.js';
 
 // A shared readable list/detail browser. Providers retain filtering/unlock rules.
@@ -293,7 +294,13 @@ export class ReferenceMenu {
         // Upright, the full-width detail reads as paragraphs, not the canvas-era
         // 40-character line breaks (landscape keeps the lines as authored). Prose is
         // already whole paragraphs.
-        const lines = portrait && !selected.prose ? reflowLines(selected.lines) : selected.lines;
+        // Help pages arrive as blocks; their `lines` are only what search reads.
+        if (selected.blocks) appendHelpBlocks(detail, selected.blocks);
+        const lines = selected.blocks
+          ? []
+          : portrait && !selected.prose
+            ? reflowLines(selected.lines)
+            : selected.lines;
         lines.forEach((line, i) => {
           // A prose paragraph may open on a short bold lead, so a page can be skimmed.
           const lead = selected.prose ? selected.leads?.[i] : null;
@@ -319,7 +326,7 @@ export class ReferenceMenu {
       ? [...detail.querySelectorAll('h3,h4,p,dt,dd,span,strong')].filter(
           (el) => !el.children.length,
         )
-      : [...detail.querySelectorAll('h3,p')];
+      : [...detail.querySelectorAll('h3,h4,p,li,dt,dd,th,td')];
     for (const el of [...this.list.querySelectorAll('strong,small'), ...texts]) this.highlight(el);
     if (portrait && showDetail) {
       // Upright: the open entry leads with Back to the list.

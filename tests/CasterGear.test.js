@@ -322,8 +322,8 @@ describe('data and summary', () => {
     const texts = HELP_TABS.flatMap((tab) => tab.pages || [tab]).flatMap((page) =>
       (page.lines || []).map((l) => l.text),
     );
-    expect(texts).toContain(`Sleep (${RUNG_LABEL[firstRung('sleep')]}):`);
-    expect(texts).toContain(`Silence (${RUNG_LABEL[firstRung('silence')]}):`);
+    expect(texts).toContain(`Sleep (${RUNG_LABEL[firstRung('sleep')]})`);
+    expect(texts).toContain(`Silence (${RUNG_LABEL[firstRung('silence')]})`);
   });
 
   it('the summary names the staff kinds and the first act', () => {

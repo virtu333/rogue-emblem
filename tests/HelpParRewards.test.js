@@ -14,7 +14,7 @@ const turnBonus = load('turnBonus.json');
 function pageLines(title) {
   const page = HELP_TABS.find((t) => t.label === 'Goals')?.pages.find((p) => p.title === title);
   expect(page, title).toBeTruthy();
-  return page.lines.map((l) => l.text);
+  return page.lines.map((l) => l.text ?? l.cells.join(' | '));
 }
 
 const bracket = (rating) => turnBonus.brackets.find((b) => b.rating === rating);
@@ -27,14 +27,11 @@ describe('More Info: Par & Turn Ratings', () => {
     expect(bracket('S').threshold).toBe(-3);
     expect(bracket('A').threshold).toBe(0);
     expect(bracket('B').threshold).toBe(3);
-    expect(lines).toContain(
-      `  S  3+ turns under par · EXP x${turnBonus.parXpMultipliers.S.toFixed(2)}`,
-    );
-    expect(lines).toContain(`  A  par or under · EXP x${turnBonus.parXpMultipliers.A.toFixed(2)}`);
-    expect(lines).toContain(
-      `  B  1-3 turns over · EXP x${turnBonus.parXpMultipliers.B.toFixed(2)}`,
-    );
-    expect(lines).toContain(`  C  4+ turns over · EXP x${turnBonus.parXpMultipliers.C.toFixed(2)}`);
+    const xp = (rating) => `x${turnBonus.parXpMultipliers[rating].toFixed(2)}`;
+    expect(lines).toContain(`S | 3+ turns under par | ${xp('S')}`);
+    expect(lines).toContain(`A | par or under | ${xp('A')}`);
+    expect(lines).toContain(`B | 1-3 turns over | ${xp('B')}`);
+    expect(lines).toContain(`C | 4+ turns over | ${xp('C')}`);
   });
 
   it("names every objective whose base par starts above a rout's", () => {
@@ -99,10 +96,10 @@ describe('More Info: Par Rewards', () => {
             GOLD_PAR_BONUS_MULTIPLIER,
         ),
       );
-      expect(lines).toContain(`  ${rating}  ${golds.join(' · ')}`);
+      expect(lines).toContain([rating, ...golds].join(' | '));
     }
     expect(bracket('C').bonusMultiplier).toBe(0);
-    expect(lines).toContain('  C  nothing');
+    expect(lines).toContain('C | 0 | 0 | 0 | 0 | 0');
   });
 
   it('states when late pressure starts, how it steps and where it bottoms out', () => {

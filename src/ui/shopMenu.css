@@ -187,9 +187,9 @@
 .shop-mechanics > p {
   white-space: pre-line;
 }
-/* A short sideways phone shows only a hand's width of the pane: each number beside its
-   label, so all of them stay in view with the picture. */
-@media (max-height: 420px) {
+/* A short phone, either way up, shows only a hand's width of the pane: each number beside
+   its label, so all of them stay in view with what follows. */
+@media (max-height: 420px), (max-width: 500px) and (max-height: 700px) {
   .shop-mechanics {
     margin-top: 6px;
   }
