@@ -13,8 +13,18 @@ test('horizontal route retains selection and scroll through roster on landscape 
   await expect(route).toBeVisible();
   const scroll = page.locator('.re-node-scroll');
   expect(await scroll.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
-  const future = route.locator('.re-node.is-future').first();
-  expect(await future.evaluate((e) => Number(getComputedStyle(e).opacity))).toBeLessThan(0.7);
+  // Futures stay dim; the stops right after the selected one sit a step brighter, but
+  // never as bright as a stop that can be picked now.
+  const opacity = (selector) =>
+    route
+      .locator(selector)
+      .first()
+      .evaluate((e) => Number(getComputedStyle(e).opacity));
+  const dim = await opacity('.re-node.is-future:not(.is-next)');
+  const next = await opacity('.re-node.is-next');
+  expect(dim).toBeLessThan(0.7);
+  expect(next).toBeGreaterThan(dim);
+  expect(next).toBeLessThan(await opacity('.re-node.is-live'));
   const nodes = route.locator('.re-node');
   expect(
     await nodes.first().evaluate((e) => e.getBoundingClientRect().width),
