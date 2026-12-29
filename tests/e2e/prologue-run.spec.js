@@ -89,6 +89,17 @@ async function continueNote(page, text) {
   }).toPass();
 }
 
+/** In the page: how many black pixels lie between two bright ones down the picture's middle. */
+function hollowSunSpan() {
+  const canvas = document.querySelector('.ce-picture-stage canvas');
+  const { data } = canvas.getContext('2d').getImageData(canvas.width >> 1, 0, 1, canvas.height);
+  const luma = Array.from({ length: canvas.height }, (_, y) => data[y * 4] + data[y * 4 + 1] + data[y * 4 + 2]); // prettier-ignore
+  const top = luma.findIndex((v) => v > 560);
+  const black = luma.findIndex((v, y) => y > top && v < 60);
+  const end = luma.findIndex((v, y) => y > black && v > 560);
+  return top < 0 || black < 0 || end < 0 ? 0 : end - black;
+}
+
 async function readLine(page, speaker, text) {
   const line = page.getByRole('dialog', { name: speaker, exact: true });
   await expect(line).toContainText(text);
@@ -493,8 +504,13 @@ test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the
   await readLine(page, 'Sera', 'The ring has closed.');
   await readLine(page, 'Tamsin', 'the ground is moving!');
   await readLine(page, 'Edric', 'Something is eating the sun.');
+  await expect(page.getByRole('dialog', { name: 'Sera', exact: true })).toContainText('The Hollow Sun.'); // prettier-ignore
+  await expect.poll(() => page.evaluate(hollowSunSpan)).toBeGreaterThan(30);
   await readLine(page, 'Sera', 'The Hollow Sun.');
-  await expect(page.locator('.ce-veil-layer--hollow_sun .ce-hollow-sun')).toHaveCount(1);
+  // The living picture stands under the lines, never the plain veil.
+  await expect(page.locator('.ce-hollow-sun')).toHaveCount(0);
+  const picture = page.locator('.ce-picture-stage.re-keyart-ready canvas');
+  await expect(picture).toHaveCount(1);
   await readLine(page, 'Gaspar', 'A pale man, watching us.');
   await readLine(page, 'Sera', 'He never runs.');
   await readLine(page, 'Edric', 'Sera, tell me what to do.');

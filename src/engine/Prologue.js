@@ -119,14 +119,19 @@
 //                   Who joins the run's roster, committed with that chapter's victory
 //                   (RunManager.completeBattle) or on arrival at that node.
 //   ending          null | { music?, scenes: [{ dialogue, cue?, shake?, veil?, card?,
-//                   won? }], titleCard }
+//                   won?, beats?, after? }], titleCard }
 //                   the ending the last chapter hands to (PrologueEnding): its scenes in
 //                   order, each a dialogue.json `prologue` key with an optional stinger
 //                   (`cue`, a musicConfig stinger name), a camera shudder (`shake`), a
 //                   screen veil (`veil`: 'hollow_sun' | 'thread') and a title card held
 //                   over its lines (`card`: 'complete', PROLOGUE COMPLETE); `won: true`
 //                   plays the scene only when the last chapter was won (never after a
-//                   skip); `music` is the track it plays under (an existing one); then
+//                   skip); `beats` is what the living picture under the lines does,
+//                   one entry per line (null, a beat, or several in order), and `after`
+//                   the beat that follows the last line (ENDING_BEATS; what each shows is
+//                   art/keyart/hollowSunBeats.js): `cue`, `shake` and 'hollow_sun' are
+//                   then only for a device that can't show the picture;
+//                   `music` is the track it plays under (an existing one); then
 //                   the handoff screen, which `titleCard` leads. (A legacy
 //                   { dialogue, titleCard } is one scene.)
 //   boss            null | { name, className, level, weapon, epithet, lore? } (P4's Varro;
@@ -364,6 +369,18 @@ const CHAPTER_KEYS = new Set([
 ]);
 const ENDING_VEILS = Object.freeze(['hollow_sun', 'thread']);
 const ENDING_CARDS = Object.freeze(['complete']);
+/** The living picture's beats (art/keyart/hollowSunBeats.js BEATS, held equal by a test). */
+export const ENDING_BEATS = Object.freeze([
+  'light',
+  'ring',
+  'quake',
+  'bite',
+  'hollow',
+  'stir',
+  'ridge',
+  'apart',
+  'rewind',
+]);
 const ROUTE_NODE_KEYS = new Set([
   'id',
   'row',
@@ -2136,11 +2153,11 @@ function validateEnding(ending, gameData, errors) {
     ending.scenes.forEach((scene, i) => {
       const at = `ending.scenes[${i}]`;
       if (!isPlainObject(scene)) {
-        errors.push(`${at} must be { dialogue, cue?, shake?, veil?, card?, won? }`);
+        errors.push(`${at} must be { dialogue, cue?, shake?, veil?, card?, won?, beats?, after? }`);
         return;
       }
       for (const key of Object.keys(scene))
-        if (!['dialogue', 'cue', 'shake', 'veil', 'card', 'won'].includes(key))
+        if (!['dialogue', 'cue', 'shake', 'veil', 'card', 'won', 'beats', 'after'].includes(key))
           errors.push(`${at} has unknown field "${key}"`);
       validateLineKey(`${at}.dialogue`, scene.dialogue, gameData, errors);
       if (scene.cue !== undefined && !isId(scene.cue))
@@ -2153,6 +2170,20 @@ function validateEnding(ending, gameData, errors) {
         errors.push(`${at}.card must be one of ${ENDING_CARDS.join(', ')}`);
       if (scene.won !== undefined && typeof scene.won !== 'boolean')
         errors.push(`${at}.won must be true or false`);
+      if (scene.beats !== undefined) {
+        const lines = gameData?.dialogue?.prologue?.[scene.dialogue];
+        if (!Array.isArray(scene.beats))
+          errors.push(`${at}.beats must be a list, one entry a line`);
+        else {
+          if (Array.isArray(lines) && lines.length !== scene.beats.length)
+            errors.push(`${at}.beats has ${scene.beats.length} entries for ${lines.length} lines`);
+          for (const beat of scene.beats.flat())
+            if (beat !== null && !ENDING_BEATS.includes(beat))
+              errors.push(`${at}.beats has unknown beat "${beat}"`);
+        }
+      }
+      if (scene.after !== undefined && (!scene.beats || !ENDING_BEATS.includes(scene.after)))
+        errors.push(`${at}.after must be a beat, in a scene with beats`);
     });
   if (
     ending.music !== undefined &&

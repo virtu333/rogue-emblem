@@ -636,6 +636,37 @@ export class CeremonyController {
     };
   }
 
+  /**
+   * A living picture over the whole screen, under any dialogue, until closed (the
+   * prologue's ending: ui/HollowSunPicture.js paints on `stage`). It takes input only
+   * while a wordless moment is held (`hold`, resolving 'skipped' when a tap ended it).
+   */
+  showPicture(name) {
+    const layer = this._open({
+      frame: 'screen',
+      className: `ce-picture-layer ce-picture-layer--${name}`,
+      animate: !this.prefs().reducedMotion,
+    });
+    if (!layer) return null;
+    const stage = el('div', 'ce-picture-stage');
+    stage.setAttribute('aria-hidden', 'true');
+    layer.root.append(stage);
+    const hold = async (ms) => {
+      const hint = skipHint();
+      layer.root.classList.add('is-blocking');
+      layer.root.append(hint);
+      this._block(1);
+      try {
+        return await this._holdUntilSkip(layer, ms, 'The Hollow Sun');
+      } finally {
+        this._block(-1);
+        hint.remove();
+        layer.root.classList.remove('is-blocking');
+      }
+    };
+    return { root: layer.root, stage, hold, destroy: () => void this._close(layer, 0) };
+  }
+
   destroy() {
     if (this.destroyed) return;
     this.destroyed = true;

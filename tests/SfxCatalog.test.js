@@ -59,6 +59,7 @@ const NEW_CUES = [
   'sfx_page',
   'sfx_ward_break',
   'sfx_hammerfall',
+  'sfx_quake',
 ];
 
 afterEach(() => {

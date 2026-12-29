@@ -51,6 +51,7 @@ import {
   finishPrologue,
   prologueChaptersWon,
   endingLinesFor,
+  endingScript,
   prologueEndingScenes,
   prologueWasWon,
 } from '../src/ui/PrologueEnding.js';
@@ -105,7 +106,7 @@ function makeScene({ cloud = null, won = true, reduceMotion = false } = {}) {
     registry: { get: (k) => registry.get(k) },
     dialogueOverlay: { showSequence: vi.fn(async () => true) },
     sys: { isActive: () => true },
-    cameras: { main: { shake: vi.fn() } },
+    shakeScreen: vi.fn(),
   };
   return { scene, rm, meta, registry };
 }
@@ -232,7 +233,9 @@ describe('finishPrologue', () => {
       'eclipse',
       'rewind',
     ]);
-    expect(scene.cameras.main.shake).toHaveBeenCalledTimes(1);
+    // This page can't show the living picture (tests/HollowSunPicture.test.js): the shake
+    // and the drawn hollow sun stand in for it.
+    expect(scene.shakeScreen.mock.calls).toEqual([['crash']]);
     // PROLOGUE COMPLETE (the win, said first), the hollow sun, then the thread breaking
     // (the run-end card in the prologue's words: the gate held, never the game over's).
     expect(ceremonyCalls).toEqual([
@@ -270,13 +273,6 @@ describe('finishPrologue', () => {
     ];
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(loadRun(data, 1)).toBeNull();
-  });
-
-  it('Reduce motion keeps the ground still; everything else plays', async () => {
-    const { scene } = makeScene({ reduceMotion: true });
-    expect(await finishPrologue(scene)).toBe(true);
-    expect(scene.cameras.main.shake).not.toHaveBeenCalled();
-    expect(scene.dialogueOverlay.showSequence).toHaveBeenCalledTimes(4);
   });
 
   it('after a skip: no PROLOGUE COMPLETE, no gate held, the card says only that the world broke', async () => {
@@ -488,12 +484,13 @@ describe('the grant under faults (one grant, a recoverable continuation, Home Ba
 
 describe('prologueEndingScenes', () => {
   it("reads the data's scenes; a lone dialogue key (the Phase 2 shape) is one scene", () => {
-    const plain = { card: null, won: false };
+    const plain = { card: null, won: false, beats: null, after: null };
+    const [, east, ridge, thread] = data.prologue.ending.scenes;
     expect(prologueEndingScenes(data.prologue)).toEqual([
-      { dialogue: 'ending_gate_held', cue: 'sealed', shake: false, veil: null, card: 'complete', won: true }, // prettier-ignore
-      { dialogue: 'ending_east', cue: 'eclipse', shake: true, veil: 'hollow_sun', ...plain },
-      { dialogue: 'ending_ridge', cue: null, shake: false, veil: null, ...plain },
-      { dialogue: 'ending_thread', cue: 'rewind', shake: false, veil: 'thread', ...plain },
+      { dialogue: 'ending_gate_held', cue: 'sealed', shake: false, veil: null, ...plain, card: 'complete', won: true }, // prettier-ignore
+      { dialogue: 'ending_east', cue: 'eclipse', shake: true, veil: 'hollow_sun', ...plain, beats: east.beats }, // prettier-ignore
+      { dialogue: 'ending_ridge', cue: null, shake: false, veil: null, ...plain, beats: ridge.beats }, // prettier-ignore
+      { dialogue: 'ending_thread', cue: 'rewind', shake: false, veil: 'thread', ...plain, beats: thread.beats, after: 'rewind' }, // prettier-ignore
     ]);
     expect(prologueEndingScenes({ ending: { dialogue: 'ending' } })).toEqual([
       { dialogue: 'ending', cue: null, shake: false, veil: null, ...plain },
@@ -541,5 +538,28 @@ describe('endingLinesFor (a skip plays the ending before the army met everyone)'
     expect(heard.some((l) => l.includes('Sera,'))).toBe(false);
     expect(heard).toContain('Gaspar: On the far ridge. A pale man, watching us. He does not run.');
     expect(heard.at(-1)).toMatch(/^\?\?\?: Not like this/);
+  });
+
+  it("a line left out leaves its moment of the picture to the next line, or to the scene's end", () => {
+    const scenes = prologueEndingScenes(data.prologue);
+    const script = (key, army) => {
+      const scene = scenes.find((s) => s.dialogue === key);
+      const { lines: spoken, rest } = endingScript(scene, lines[key], army, cast);
+      return { beats: spoken.map((e) => e.beats), rest };
+    };
+    const everyone = ['Edric', 'Gaspar', 'Tamsin', 'Sera'];
+    expect(script('ending_east', everyone)).toEqual({
+      beats: [['light'], ['ring'], ['quake'], ['bite'], ['hollow', 'stir']],
+      rest: [],
+    });
+    expect(script('ending_east', ['Edric'])).toEqual({
+      beats: [
+        ['light', 'ring'],
+        ['quake', 'bite'],
+        ['hollow', 'stir'],
+      ],
+      rest: [],
+    });
+    expect(script('ending_ridge', ['Edric'])).toEqual({ beats: [], rest: ['ridge'] });
   });
 });

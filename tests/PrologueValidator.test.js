@@ -603,6 +603,33 @@ describe('validatePrologueConfig', () => {
       ]);
     });
 
+    it("the ending's living picture: one entry a line, beats it knows, `after` only beside them", () => {
+      const at = data.prologue.ending.scenes.findIndex((s) => s.dialogue === 'ending_east');
+      const lines = withLines.dialogue.prologue.ending_east.length;
+      const after = (change) => errorsAfter((p) => change(p.ending.scenes[at]), withLines);
+      expect(after((s) => s.beats.pop())).toEqual([
+        `ending.scenes[${at}].beats has ${lines - 1} entries for ${lines} lines`,
+      ]);
+      expect(after((s) => (s.beats[0] = 'nova'))).toEqual([
+        `ending.scenes[${at}].beats has unknown beat "nova"`,
+      ]);
+      expect(after((s) => (s.beats[0] = ['light', 'nova']))).toEqual([
+        `ending.scenes[${at}].beats has unknown beat "nova"`,
+      ]);
+      expect(after((s) => (s.beats = 'light'))).toEqual([
+        `ending.scenes[${at}].beats must be a list, one entry a line`,
+      ]);
+      expect(after((s) => (s.after = 'nova'))).toEqual([
+        `ending.scenes[${at}].after must be a beat, in a scene with beats`,
+      ]);
+      expect(
+        after((s) => {
+          delete s.beats;
+          s.after = 'rewind';
+        }),
+      ).toEqual([`ending.scenes[${at}].after must be a beat, in a scene with beats`]);
+    });
+
     it("forecastOpened may name the target's terrain (the throne lesson)", () => {
       const throne = (p) => p4(p).beats.find((b) => b.id === 'p4_throne');
       expect(throne(data.prologue)).toMatchObject({ targetTerrain: 'Throne' });
