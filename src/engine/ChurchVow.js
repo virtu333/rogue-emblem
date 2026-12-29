@@ -7,8 +7,8 @@
 // burden of the player's choice, never Debt, and never a Lingering Injury, which Heal all mends without a
 // vow: docs/specs/event-nodes-phase2.md §2B). The first
 // promotion, the chosen blessing or the cleansed burden commits the vow; the other sides then
-// stay closed for this church. A church only: never the Ruins' sanctuary, never the
-// prologue. The vow is kept
+// stay closed for this church. A church only: never the Ruins' sanctuary. The prologue's
+// chapel offers a Blessing alone, from the list its route names. The vow is kept
 // on the run (RunManager.churchVowByNodeId, saved), like the Ruins' one path, so
 // leaving, re-entering or reloading never opens the other side. Pure: no Phaser, no
 // DOM. The offer is hashed from the run seed and the node, never the battle RNG.
@@ -39,7 +39,7 @@ import {
   HEALED_BURDENS,
   isCleansable,
 } from './Burdens.js';
-import { PROLOGUE_BLESSING_BLOCK } from '../data/prologueContent.js';
+import { PROLOGUE_BLESSING_LINES } from '../data/prologueContent.js';
 
 export { CHURCH_VOWS };
 
@@ -124,6 +124,7 @@ export function churchVowLine(vow) {
 export function churchVowStatusLine(run, nodeId, { offersCleanse = false } = {}) {
   const vows = churchVows(run, nodeId);
   const left = churchVowsLeft(run, nodeId);
+  if (isPrologueRun(run)) return PROLOGUE_BLESSING_LINES[vows.length ? 'taken' : 'offer'];
   if (vows.length > 0 && left <= 0) return churchVowLine(vows);
   if (vows.length > 0)
     return `${vows.length === 1 ? 'Your vow here was' : 'Your vows here were'} ${vowNames(vows)}. Twin Chapel: ${left === 1 ? 'one more vow is' : `${left} more vows are`} open, each a different one.`;
@@ -147,10 +148,12 @@ const VOW_WILL_CLOSE = Object.freeze({
 });
 
 /**
- * Twin Chapel's line for a vow's confirmation: what making `vow` here leaves open. Null when the
+ * Twin Chapel's line for a vow's confirmation: what making `vow` here leaves open (in the
+ * prologue, how long the blessing lasts). Null when the
  * church takes one vow (the menu keeps its own line) or `vow` is already made.
  */
 export function churchVowCommitNote(run, nodeId, vow) {
+  if (isPrologueRun(run)) return PROLOGUE_BLESSING_LINES.confirm;
   if (churchVowCapacity(run) <= 1) return null;
   const made = churchVows(run, nodeId);
   if (made.includes(vow)) return null;
@@ -249,10 +252,18 @@ export function takeSanctumBlessing(run, nodeId, blessingId, gameData) {
  * The minor blessings this altar offers: tier 1, none the run already holds, in an
  * order hashed from the run seed and the node (the same offer on every visit). An Old Sanctum
  * whose vow offers earned blessings offers these instead (sanctumBlessingOffers), never both.
+ * The prologue's chapel offers its route node's authored `blessings`, in that order.
  */
 export function churchBlessingOffers(run, nodeId, gameData) {
   if (sanctumEntry(run, nodeId)) return [];
   const held = new Set(run?.getActiveBlessingIds?.() || []);
+  if (isPrologueRun(run)) {
+    const node = gameData?.prologue?.route?.nodes?.find((n) => n?.id === nodeId);
+    return (node?.blessings || [])
+      .filter((id) => !held.has(id))
+      .map((id) => gameData?.blessings?.blessings?.find((b) => b.id === id))
+      .filter(Boolean);
+  }
   const pool = (gameData?.blessings?.blessings || []).filter(
     (b) => b?.tier === 1 && !isEarnedBlessing(b) && !held.has(b.id),
   );
@@ -278,8 +289,6 @@ export function churchVowBlock(run, nodeId, vow) {
 
 /** Why this blessing cannot be taken here: '' when it can. */
 export function churchBlessingBlock(run, nodeId, blessingId, gameData) {
-  // The prologue's chapel shows the altar, greyed: blessings start with the first run.
-  if (isPrologueRun(run)) return PROLOGUE_BLESSING_BLOCK;
   if (churchVows(run, nodeId).includes('blessing')) return 'This altar has already blessed you.';
   const reason = churchVowBlock(run, nodeId, 'blessing');
   if (reason) return reason;

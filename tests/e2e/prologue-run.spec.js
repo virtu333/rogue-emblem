@@ -504,7 +504,7 @@ test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the
   for (const rule of [
     'Losing your commander',
     'stay down until a Church revives them for gold',
-    'levels, items and gold reset',
+    'levels, items, gold and blessings reset',
     'Home Base upgrades they buy',
     'charges last the whole run',
   ])

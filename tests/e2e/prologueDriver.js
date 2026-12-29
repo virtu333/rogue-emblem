@@ -484,8 +484,27 @@ export function driver(page, { touch = false } = {}) {
       await d.acted(name);
     },
 
-    /** Wait until `name` has acted (or left the field) and the board is idle again. */
+    /**
+     * Wait until `name` has acted (or left the field) and the board is idle again. A rider
+     * who stopped short of a full move is offered the rest (Canto): the extra move is
+     * finished where the rider stands, as a player would (Esc, or the phone's Finish here).
+     */
     async acted(name) {
+      const riding = await d
+        .drain((n) => {
+          const b = window.__emblemRogueGame?.scene?.getScene('Battle');
+          if (!b || window.__sceneState?.activeScene !== 'Battle') return true;
+          if (b.battleState === 'BATTLE_END' || b.turnManager.currentPhase !== 'player')
+            return true;
+          if (b.battleState === 'CANTO_MOVING' && b.selectedUnit?.name === n) return true;
+          const u = b.playerUnits.find((x) => x.name === n);
+          return (!u || u.hasActed) && b.battleState === 'PLAYER_IDLE';
+        }, name)
+        .then(() => d.battleState());
+      if (riding?.state === 'CANTO_MOVING' && riding.selected === name) {
+        if (touch) await page.getByRole('button', { name: 'Finish here', exact: true }).tap();
+        else await page.keyboard.press('Escape');
+      }
       await d.drain((n) => {
         const b = window.__emblemRogueGame?.scene?.getScene('Battle');
         if (!b || window.__sceneState?.activeScene !== 'Battle') return true;

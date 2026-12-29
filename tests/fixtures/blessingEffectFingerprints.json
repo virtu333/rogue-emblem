@@ -1,6 +1,6 @@
 {
-  "generatedFrom": "2da25ca675e03215df875dee730cd66043dd205d",
-  "dataHash": "b82d18e8cd86bfcb",
+  "generatedFrom": "4d5f5c512ba6fd1f43957bfb295b2beee816730f",
+  "dataHash": "8c561dc770c87beb",
   "caseCount": 747,
   "cases": {
     "dispatch: null effect": "11338d71ef43432e | no state change; events none; draws 0",
@@ -207,7 +207,7 @@
     "run_start_max_hp_bonus scope=undefined value=4": "aa54a698ab694bf1 | changed blessingHistory, roster (+7 paths); events run_start_max_hp_bonus; draws 0",
     "run_start_max_hp_bonus scope=undefined value=-3": "6930f60917440fd0 | changed blessingHistory, roster (+7 paths); events run_start_max_hp_bonus; draws 0",
     "starting_weapon_tier {\"tier\":\"Silver\",\"count\":1}": "201544ad350ff522 | changed blessingHistory, roster (+26 paths); events starting_weapon_tier; items 1; draws 1",
-    "starting_weapon_tier {\"tier\":\"Silver\",\"count\":3}": "b24ba6e1aa6e4850 | changed blessingHistory, roster (+86 paths); events starting_weapon_tier; items 3; draws 3",
+    "starting_weapon_tier {\"tier\":\"Silver\",\"count\":3}": "37ce9cbec83adea9 | changed blessingHistory, roster (+86 paths); events starting_weapon_tier; items 3; draws 3",
     "starting_weapon_tier {\"tier\":\"Steel\"}": "47ef7c69edee0e3d | changed blessingHistory, roster (+26 paths); events starting_weapon_tier; items 1; draws 1",
     "starting_weapon_tier {\"tier\":\"Iron\",\"count\":2}": "53e69d5c06b65c96 | changed blessingHistory, roster (+28 paths); events starting_weapon_tier; items 2; draws 2",
     "starting_weapon_tier {\"tier\":\"Legend\",\"count\":1}": "6758d996e0e6e02e | changed blessingHistory, roster (+35 paths); events starting_weapon_tier; items 1; draws 1",

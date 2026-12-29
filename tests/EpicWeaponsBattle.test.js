@@ -228,8 +228,8 @@ describe.each(WORLDS)('Epic weapons through %s', (_label, makeWorld) => {
     const foe = makeFoe('Target', 1);
     const world = makeWorld([edric], [foe, bystander()]);
     await world.attack(edric, foe);
-    // MAG 12 + 5 - RES 3 = 14.
-    expect(foe.currentHP).toBe(46);
+    // MAG 12 + 7 - RES 3 = 16.
+    expect(foe.currentHP).toBe(44);
     expect(edric.currentHP).toBe(23);
   });
 
@@ -378,8 +378,8 @@ describe.each(WORLDS)('Epic weapons through %s', (_label, makeWorld) => {
     const foe = makeFoe('Target', 2);
     const world = makeWorld([edric], [foe, bystander()]);
     await world.attack(edric, foe);
-    // MAG 12 + 5 - RES 3 = 14.
-    expect(foe.currentHP).toBe(46);
+    // MAG 12 + 7 - RES 3 = 16.
+    expect(foe.currentHP).toBe(44);
     expect(world.revealed).toEqual([{ col: 2, row: 0 }]);
     const sage = makeEdric('Hollowsong');
     const other = makeFoe('Other', 2);

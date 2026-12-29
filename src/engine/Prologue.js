@@ -99,12 +99,13 @@
 //                   No reinforcements, bandits or fog: a chapter has no keys for them.
 //   route           null | { title, nodes: [...], edges: [...] }: the literal route map
 //                   of the prologue run (buildPrologueNodeMap). A node is { id, row,
-//                   col?, chapter? | type?, title?, preview?, stock?, lines? }: a chapter
+//                   col?, chapter? | type?, title?, preview?, stock?, blessings?, lines? }: a chapter
 //                   node fights that chapter (type 'battle', or 'boss' when given), a
 //                   service node has a type ('shop' | 'church' | 'ruins'). `preview` is the
 //                   route card's line for it; a shop's or a ruins' `stock` is its fixed
 //                   wares (item names, catalogue prices; buildPrologueShopStock; the ruins
-//                   mark them up as any ruins does); `lines` is a dialogue.json `prologue`
+//                   mark them up as any ruins does); a church's `blessings` are the tier 1
+//                   ids its altar offers, in order (ChurchVow.churchBlessingOffers); `lines` is a dialogue.json `prologue`
 //                   key spoken once on arrival (the watchtower's vision; PrologueArrival).
 //                   Edges go from a row to the next. Row 0
 //                   is the first chapter alone; the prologue ends when the chapter node
@@ -380,6 +381,7 @@ const ROUTE_NODE_KEYS = new Set([
   'title',
   'preview',
   'stock',
+  'blessings',
   'lines',
 ]);
 const NPC_KEYS = new Set(['unit', 'className', 'col', 'row', 'line']);
@@ -2053,6 +2055,18 @@ function validateRoute(route, prologue, gameData, errors) {
           const item = findItem(gameData, name);
           if (!item) errors.push(`${at}.stock: unknown item "${name}"`);
           else if (!(item.data.price > 0)) errors.push(`${at}.stock: "${name}" has no price`);
+        }
+    }
+    if (node.blessings !== undefined) {
+      if (node.type !== NODE_TYPES.CHURCH) errors.push(`${at}: only a church node has blessings`);
+      const ids = node.blessings;
+      if (!Array.isArray(ids) || !ids.length || ids.length > 3 || new Set(ids).size !== ids.length)
+        errors.push(`${at}.blessings must be an array of 1 to 3 distinct blessing ids`);
+      else
+        for (const id of ids) {
+          const blessing = (gameData?.blessings?.blessings || []).find((b) => b?.id === id);
+          if (blessing?.tier !== 1 || blessing.earned === true)
+            errors.push(`${at}.blessings: "${id}" is not a tier 1 blessing`);
         }
     }
     if (node.chapter !== undefined) {

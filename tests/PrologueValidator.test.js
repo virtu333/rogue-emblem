@@ -535,6 +535,20 @@ describe('validatePrologueConfig', () => {
       ]);
     });
 
+    it("a church's blessings are 1-3 distinct tier 1 ids, on a church only", () => {
+      const at = 'route.nodes[3] (prologue_2b)';
+      const set = (id, blessings) => errorsAfter((p) => (node(p, id).blessings = blessings));
+      expect(set('prologue_2b', ['arsenal_pact'])).toEqual([
+        `${at}.blessings: "arsenal_pact" is not a tier 1 blessing`,
+      ]);
+      expect(set('prologue_2b', ['field_medic', 'field_medic'])).toEqual([
+        `${at}.blessings must be an array of 1 to 3 distinct blessing ids`,
+      ]);
+      expect(set('prologue_2a', ['field_medic'])).toEqual([
+        'route.nodes[2] (prologue_2a): only a church node has blessings',
+      ]);
+    });
+
     it('a ruins node may hold the stock; a node’s lines must have lines', () => {
       expect(node(data.prologue, 'prologue_4').type).toBe('ruins');
       expect(errorsAfter((p) => node(p, 'prologue_4').stock.push('Moon Bow'))).toEqual([
