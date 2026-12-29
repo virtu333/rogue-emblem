@@ -644,7 +644,7 @@ export class ChurchMenu {
           icon: sun,
           name: 'Kindle the sun',
           sub: `Now ${phase} · ${shadow} shadow`,
-          line: `Lifts ${amount} shadow from the Eclipse, once per chapel.`,
+          line: `Lifts ${amount} shadow from the Eclipse, once per church.`,
           warn: reason,
           price: goldAmount(price),
           disabled: !!reason,

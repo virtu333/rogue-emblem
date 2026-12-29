@@ -19,7 +19,6 @@ import {
   fitDraft,
   keepDraftScroll,
   sealChoice,
-  softList,
   statLegend,
   unitCardLabel,
   unitChoiceCard,
@@ -211,16 +210,14 @@ export function showArrivalMenu(
         }),
       ),
     );
-    const detail = softList(
-      recruitDetail({
-        gameData: owner.gameData,
-        unit: selected.unit,
-        content: content[candidates.indexOf(selected)],
-        count: candidates.length,
-        hints,
-        openDetails: () => openDetails(surface.body.querySelector('.re-info-btn')),
-      }),
-    );
+    const detail = recruitDetail({
+      gameData: owner.gameData,
+      unit: selected.unit,
+      content: content[candidates.indexOf(selected)],
+      count: candidates.length,
+      hints,
+      openDetails: () => openDetails(surface.body.querySelector('.re-info-btn')),
+    });
     const footer = element('div', null, 'rb-footer');
     const words = element('div', null, 'rb-exits');
     words.append(...exits);

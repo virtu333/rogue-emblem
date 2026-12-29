@@ -10,6 +10,7 @@ import {
   choicePortrait,
   cueStrip,
   lineNode,
+  softList,
   unitCardLabel,
   weaponRow,
 } from './choiceCards.js';
@@ -138,5 +139,5 @@ export function recruitDetail({ gameData, unit, content, count, hints, openDetai
   }
   const weapon = heldWeapon(unit, gameData);
   if (weapon) panel.append(weapon);
-  return panel;
+  return softList(panel);
 }

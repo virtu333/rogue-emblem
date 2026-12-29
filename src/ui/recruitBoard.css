@@ -77,11 +77,15 @@
     box-shadow: 0 0 18px var(--re-accent);
   }
 
-  /* ── The picked one */
+  /* ── The picked one. Its ⓘ reaches past the text's edge, as in every title: the page and the
+     scroller both leave it that room. */
+  html.portrait-ui :is(.ch-arrival, .arena-board-upright) .re-menu-body {
+    margin-right: -12px;
+    padding-right: 12px;
+  }
   html.portrait-ui .rb-detail {
     flex: 1 1 auto;
     min-height: 0;
-    /* The ⓘ reaches past the text's edge, as in every title: room for it inside the scroller. */
     margin-right: -12px;
     padding: 6px 12px 16px 0;
     overflow-y: auto;

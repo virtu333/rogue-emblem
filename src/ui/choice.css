@@ -1749,8 +1749,8 @@
   /* Soft edges, as a card's own reading has (softList in choiceCards.js): a list
      that scrolls dissolves under the header and above the footer only while there
      is more that way, so a card is never hard-sliced and the next one is
-     announced. Drafts, the mercenary contract (one scroll upright), the
-     difficulty terms and a reward's list of recipients. */
+     announced. Drafts, a recruit in full, the difficulty terms and a reward's list of
+     recipients. */
   html.portrait-ui .ch-soft {
     /* DRAFT_FADE_PX in choiceCards.js: a chosen card is brought clear of it. */
     --ch-fade: 28px;
@@ -1962,27 +1962,6 @@
   html.portrait-ui .ch-banner-detail {
     flex: 1 1 auto;
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  /* The mercenary contract: the card, then its terms, in one scroll. The card's
-   traits read in full in the terms, so the card folds them away. */
-  html.portrait-ui .ch-contract {
-    grid-template-columns: minmax(0, 1fr);
-    /* Rows as tall as what they hold: a long contract scrolls, it never squeezes
-       its terms panel shorter than its text. */
-    grid-auto-rows: max-content;
-    align-content: start;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  html.portrait-ui .ch-contract .ch-draft {
-    overflow: visible;
-  }
-  html.portrait-ui .ch-contract .ch-card .ch-lines {
-    display: none;
-  }
-  html.portrait-ui .ch-terms {
-    overflow: visible;
   }
 
   /* Footer: the quiet lead on its own line, the controls on at most two rows,

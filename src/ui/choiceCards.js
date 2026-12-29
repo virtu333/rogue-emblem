@@ -192,17 +192,6 @@ export function softList(node) {
   return fadeScroll(node, { rows: true });
 }
 
-/**
- * The upright mercenary contract (card and terms) scrolls as one; its menu
- * (ArenaMenu) builds it and calls fitDraft once it is in the document, which
- * softens its edges here.
- */
-function softenContracts(root) {
-  const regions = [...root.querySelectorAll('.ch-contract:not(.ch-soft)')];
-  if (root.matches?.('.ch-contract:not(.ch-soft)')) regions.push(root);
-  for (const region of regions) softList(region);
-}
-
 // ── Pieces ───────────────────────────────────────────────────────────────
 
 /**
@@ -391,7 +380,6 @@ export function unitCardLabel(content, suffix = '') {
  */
 export function fitDraft(root, selector = '.ch-name', { min = 12 } = {}) {
   if (!hasDocument() || !root?.querySelectorAll) return () => {};
-  softenContracts(root);
   let frame = 0;
   const fit = () => {
     frame = 0;

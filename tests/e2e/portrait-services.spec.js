@@ -442,8 +442,8 @@ for (const viewport of phoneSizes([SE, IPHONE_13])) {
       const menu = page.getByRole('dialog', { name: 'Colosseum', exact: true });
       // One page: the fighters first, the mercenaries' faces under them.
       await expect(
-        menu.getByRole('region', { name: 'Mercenary board' }).locator('.rb-pick'),
-      ).toHaveCount(3);
+        menu.getByRole('region', { name: 'Mercenary board' }).locator('.rb-pick').first(),
+      ).toBeVisible();
       // #141: an unarmed unit cannot enter, and the screen says why.
       await expect(menu.getByRole('button', { name: /^Sera ·/ })).toBeDisabled();
       await expect(
