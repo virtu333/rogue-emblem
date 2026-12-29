@@ -87,12 +87,10 @@ describe('camp plate (Home Base)', () => {
     });
   });
 
-  it('is shown only upright, and never takes a tap', () => {
-    const css = readFileSync(new URL('../src/ui/mobileUpgrade.css', import.meta.url), 'utf8');
-    const base = css.match(/\n\.mh-camp \{([^}]*)\}/);
-    expect(base?.[1]).toMatch(/display:\s*none/);
-    const upright = css.match(/html\.portrait-ui \.mh-screen \.mh-camp \{([^}]*)\}/);
-    expect(upright?.[1]).toMatch(/display:\s*block/);
-    expect(upright?.[1]).toMatch(/pointer-events:\s*none/);
+  it('fills the camp behind the lords, and never takes a tap', () => {
+    const css = readFileSync(new URL('../src/ui/homeBase.css', import.meta.url), 'utf8');
+    const base = css.match(/\n\.mh-camp \{([^}]*)\}/)?.[1];
+    expect(base).toMatch(/inset:\s*0/);
+    expect(base).toMatch(/pointer-events:\s*none/);
   });
 });

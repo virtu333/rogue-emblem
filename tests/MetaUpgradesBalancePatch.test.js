@@ -9,7 +9,7 @@ describe('meta upgrades rebalance patch guards', () => {
     {
       id: 'battle_gold',
       costs: [125, 325],
-      description: '+10% battle gold per level',
+      description: 'Extra gold from every battle.',
       effects: [{ battleGoldMultiplier: 0.1 }, { battleGoldMultiplier: 0.2 }],
     },
     { id: 'vision_charges_2', costs: [200] },

@@ -87,4 +87,29 @@ describe('opt-in seen story skipping', () => {
     expect(history).toHaveLength(200);
     expect(history.at(-1)).toBe('story-204');
   });
+  it('waits for the moment before a line, never past "Skip conversation" nor for seen lines', async () => {
+    const { overlay } = fixture(true);
+    const story = ['one', 'two', 'three'].map((line) => ({ speaker: 'Sera', line }));
+    const met = [];
+    let open;
+    const beforeLine = vi.fn((i) => {
+      met.push(`before ${i}`);
+      if (i === 1) return new Promise((resolve) => (open = resolve));
+      return undefined;
+    });
+    overlay._showEntry = vi.fn(async (speaker, line, portrait, auto, { onSkip }) => {
+      met.push(line);
+      if (line === 'two') onSkip();
+      return true;
+    });
+    const showing = overlay.showSequence(story, { ...options, beforeLine });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(met).toEqual(['before 0', 'one', 'before 1']);
+    open();
+    expect(await showing).toBe(true);
+    expect(met).toEqual(['before 0', 'one', 'before 1', 'two']);
+    // Seen now: left out whole, and its moments with it.
+    await overlay.showSequence(story, { ...options, beforeLine });
+    expect(beforeLine).toHaveBeenCalledTimes(2);
+  });
 });

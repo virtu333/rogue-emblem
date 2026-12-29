@@ -174,13 +174,14 @@ describe('the run card model', () => {
 });
 
 describe('the menu glyphs', () => {
-  it('are 12x12 maps in the three bronze tones', () => {
+  it('are 12x12 maps, in the three bronze tones but for the two currencies', () => {
+    const coloured = new Set(['valor', 'supply']);
     expect(MENU_GLYPH_NAMES.length).toBeGreaterThan(0);
     for (const name of MENU_GLYPH_NAMES) {
       const runs = menuGlyphRuns(name);
       expect(runs.length, name).toBeGreaterThan(0);
       for (const run of runs) {
-        expect(['l', 'g', 's']).toContain(run.tone);
+        if (!coloured.has(name)) expect(['l', 'g', 's'], name).toContain(run.tone);
         expect(run.x + run.w, name).toBeLessThanOrEqual(12);
         expect(run.y, name).toBeLessThan(12);
       }

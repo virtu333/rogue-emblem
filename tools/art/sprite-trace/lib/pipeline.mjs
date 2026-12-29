@@ -8,8 +8,10 @@ import { paletteFor, unlightGrade, splitImage } from './treat.mjs';
 import { idleFrames } from './motion.mjs';
 import { finishHooded } from './hood.mjs';
 import { hashString, addHeadband, makeBald } from './identity.mjs';
+import { findPerson } from './person.mjs';
 import { paint } from './paint.mjs';
 import { DENSITY } from './place.mjs';
+import { PERSON_MARKS } from '../person-marks.mjs';
 import { ROSTER, bakeEntries, peopleForClass } from '../roster.mjs';
 
 const sheets = new Map();
@@ -60,17 +62,24 @@ export async function traceId(id, { density = DENSITY } = {}) {
 export async function bakeFrames(entry, { density = DENSITY } = {}) {
   const t = await traceId(entry.source, { density });
   const grade = entry.faction === 'corrupted' ? unlightGrade() : entry.grade || null;
-  const { swaps, ...palette } = paletteFor(t, {
-    faction: entry.faction,
-    keepMain: entry.keepMain,
-    keep: ROSTER.sources[entry.source]?.keep || null,
-    identity: entry.identity,
-    grade,
-  });
-  let sprite = t.sprite;
-  if (entry.identity?.band) sprite = addHeadband(sprite);
+  // a recruit wears another person's hair and skin
+  const found = entry.identity
+    ? findPerson(t.sprite, PERSON_MARKS[entry.source])
+    : { sprite: t.sprite };
+  const { swaps, ...palette } = paletteFor(
+    { ...t, like: found.like },
+    {
+      faction: entry.faction,
+      keepMain: entry.keepMain,
+      keep: ROSTER.sources[entry.source]?.keep || null,
+      identity: entry.identity,
+      grade,
+    },
+  );
+  let { sprite } = found;
+  if (entry.identity?.band) sprite = addHeadband(sprite, PERSON_MARKS[entry.source]?.brow);
   // after the band, so a circlet stays on the scalp
-  if (entry.identity?.bald) sprite = makeBald(sprite);
+  if (entry.identity?.bald) sprite = makeBald(sprite, found.like);
   const painted = paint(sprite, { ramps: t.ramps, swaps });
   sprite = painted.sprite;
   palette.paint = painted.paint;

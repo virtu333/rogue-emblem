@@ -73,6 +73,13 @@ Now the sprite **is** the portrait person:
   crown, boxes, a colour-family filter for the class sheets' vivid red hair); checked with
   `dev/slots-sheet.mjs`, `dev/slot-probe.mjs` and `dev/person-sheet.mjs`. Enemy, lord and
   boss sprites are byte-identical to before.
+- **The face is marked by hand** (2026-12-29). From 2026-12-26 the recolour measured a
+  drawing's own skin and hair inside the tracer's automatic head box and repainted only what
+  was near that colour; the box had landed on a hand, a spear head or a breastplate in about a
+  dozen designs, so 55 recruits kept the drawing's red hair or pale face.
+  `person-marks.mjs` now holds each design's face, `lib/person.mjs` finds the whole head of
+  hair and the bare skin from it, and all of both is repainted. Look at
+  `dev/person-marks-sheet.mjs` after changing either.
 - **Promotion** keeps the person and adds the gold circlet, as before.
 - **NPCs** (a recruitable villager) wear their person in verdigris, so recruitment no longer
   changes the figure. They are not baked (another 175 sprites, ~13 MB decoded): the bake
@@ -85,6 +92,8 @@ Now the sprite **is** the portrait person:
   and reclass counterparts) to the portrait person, every baked person sprite's recorded
   identity (manifest `person`) to the catalogue, the catalogue's ramps to its own words,
   promotion / preview / reclass / recruitment, and the fallbacks.
+  `tests/RecruitSpriteColours.test.js` reads the atlas pixels themselves: the marked face is
+  in the person's skin, the head in their hair, and no red strands are left in other hair.
 
 [`people_contact.png`](people_contact.png): every class, each person's PC-98 portrait next to
 the sprite that ships (read from the atlas), and the runtime NPC recolour of eight of them.

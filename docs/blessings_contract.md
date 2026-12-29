@@ -112,9 +112,10 @@
    revision. `startRun` and `startPrologue` stamp it too, so a new run is never migrated; the
    prologue is never migrated. Any held entry migrates, whether taken at the shrine, a church
    or an event. Revision 1 converts Steady Hands, Frugal Smith, Terrain Mastery, Pilgrim Coin,
-   Coin of Fate and Quartermaster Cache (docs/specs/blessings-v3.md, "As built"). A new
-   revision adds a rule to that module and bumps the constant; figures in a rule are frozen at
-   its revision.
+   Coin of Fate and Quartermaster Cache (docs/specs/blessings-v3.md, "As built"). Revision 2
+   narrows a saved Focused Curriculum to the starting lords (a growth a lord already has stays).
+   A new revision adds a rule to that module and bumps the constant; figures in a rule are
+   frozen at its revision.
 
 ## 9. Replay Metadata Contract
 1. Replay metadata is additive and optional.

@@ -31,10 +31,11 @@ import {
   prologueBeatsFor,
   forecastConcepts,
   buildPrologueRoster,
+  prologueFinalNodeId,
   prologueProtectedNames,
 } from '../engine/Prologue.js';
 import { isStandaloneScriptedBattle, prologueChapterOf } from '../engine/ScriptedBattle.js';
-import { finishPrologue, offerSkipRetry } from './PrologueEnding.js';
+import { finishPrologue, offerSkipRetry, warmEndingPicture } from './PrologueEnding.js';
 import { prologueBattleLaunchData } from '../utils/firstRunFastPath.js';
 import { enemyThreatTiles, isThreatSourceVisible } from '../engine/ThreatForecast.js';
 import { PrologueCoach } from './PrologueCoach.js';
@@ -1447,6 +1448,8 @@ export class PrologueController {
     this.taught.add('battle_first_turn');
     if (this.run) {
       this.recordChapterWon();
+      const { prologue } = scene.gameData || {};
+      if (scene.nodeId && scene.nodeId === prologueFinalNodeId(prologue)) warmEndingPicture(scene);
       return;
     }
     await showImportantHint(

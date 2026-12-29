@@ -17,7 +17,7 @@ test('deployment locks commander, preserves selections through roster and confir
     });
   });
   const dialog = page.getByRole('dialog', { name: 'Deploy units', exact: true });
-  await expect(dialog.getByRole('button', { name: 'Deploy', exact: true })).toBeDisabled();
+  await expect(dialog.getByRole('button', { name: 'Choose 1 more', exact: true })).toBeDisabled();
   await dialog.getByRole('button', { name: /Edric/ }).tap({ force: true });
   await expect(dialog).toContainText('1 / 2 selected');
   await dialog.getByRole('button', { name: /Sera/ }).tap();
@@ -141,8 +141,8 @@ test('remembered deployment restores survivors, keeps commander, and can clear o
   await expect(dialog).toContainText('2 / 2 selected');
   await dialog.getByRole('button', { name: 'Clear optional selections', exact: true }).tap();
   await expect(dialog).toContainText('1 / 2 selected');
-  await expect(dialog.getByRole('button', { name: 'Deploy', exact: true })).toBeDisabled();
-  await dialog.getByRole('button', { name: 'Same as last battle', exact: true }).tap();
+  await expect(dialog.getByRole('button', { name: 'Choose 1 more', exact: true })).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Last team', exact: true }).tap();
   await expect(dialog).toContainText('2 / 2 selected');
   await page.screenshot({ path: info.outputPath('deployment-memory.png') });
   await dialog.getByRole('button', { name: 'Deploy', exact: true }).tap();
@@ -185,6 +185,10 @@ test('a roster past the old cap deploys ten, and stops at the max', async ({ pag
   await reserves.last().tap({ force: true });
   await expect(reserves.last()).toHaveAttribute('aria-pressed', 'false');
   await expect(dialog).toContainText('10 / 10 selected');
+  // The screen says why the press did nothing.
+  await expect(dialog.getByRole('alert')).toHaveText(
+    'All 10 places are taken. Tap someone to leave them out.',
+  );
   const deploy = dialog.getByRole('button', { name: 'Deploy', exact: true });
   await expect(deploy).toBeEnabled();
   await deploy.scrollIntoViewIfNeeded();
@@ -193,4 +197,51 @@ test('a roster past the old cap deploys ten, and stops at the max', async ({ pag
   await deploy.tap();
   await expect(dialog).toHaveCount(0);
   expect(await page.evaluate(() => window.deployedNames.length)).toBe(10);
+});
+
+test('upright, ten places keep to one row and every card shows its whole text', async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await boot(page);
+  await page.evaluate(() => {
+    const s = window.__emblemRogueGame.scene.getScene('Battle');
+    const base = s.runManager.roster;
+    const named = [
+      // The longest names and classes the game has.
+      ['Rosamund', 'Wyvern Lord'],
+      ['Constance', 'Pegasus Knight'],
+      ['Benedetta', 'Light Priestess'],
+      ['Emmeline', 'Swordmaster'],
+    ].map(([name, className]) => ({
+      ...structuredClone(base[base.length - 1]),
+      name,
+      className,
+      isLord: false,
+    }));
+    s.runManager.roster = [...base, ...named];
+    s.runManager.lastDeployment = [];
+    s.showDeployScreen(s.runManager.roster, { min: 4, max: 10 }, () => {});
+  });
+  const dialog = page.getByRole('dialog', { name: 'Deploy units', exact: true });
+  await expect(dialog.locator('.dp-slot')).toHaveCount(10);
+  await page.screenshot({ path: info.outputPath('deployment-upright.png') });
+  const seen = await dialog.evaluate((el) => ({
+    slotRows: new Set([...el.querySelectorAll('.dp-slot')].map((s) => s.offsetTop)).size,
+    columns: new Set([...el.querySelectorAll('.dp-unit')].map((c) => c.offsetLeft)).size,
+    // Text cut off at its own edge, or poking out of its card.
+    cut: [...el.querySelectorAll('.dp-unit')]
+      .filter((card) => {
+        const box = card.getBoundingClientRect();
+        return [...card.querySelectorAll('strong, small, .dp-life')].some((text) => {
+          const t = text.getBoundingClientRect();
+          return (
+            text.scrollWidth > text.clientWidth + 1 || t.bottom > box.bottom || t.top < box.top
+          );
+        });
+      })
+      .map((card) => card.querySelector('strong').textContent),
+  }));
+  expect(seen).toEqual({ slotRows: 1, columns: 2, cut: [] });
+  await expect(dialog.getByRole('button', { name: 'Choose 3 more', exact: true })).toBeInViewport();
 });

@@ -1985,7 +1985,7 @@ export class MetaProgressionManager {
         return {
           success: false,
           reason: 'blocked_by_dependent',
-          detail: `${dep.name} requires this at Lv${dep.requiredLevel}`,
+          detail: `${dep.name} needs tier ${dep.requiredLevel} of this.`,
         };
       }
     }

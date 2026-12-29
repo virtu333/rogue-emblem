@@ -7,15 +7,16 @@
 // scene).
 //
 // The scenes (presentation only, every piece optional): the music turns to
-// `ending.music`; each scene may sound a ceremony cue (`cue`, in the key of the
-// track), shake the camera (`shake`; never under Reduce motion), hold a title card over
-// its lines (`card: 'complete'`: PROLOGUE COMPLETE, the win said before the world
-// breaks), lay a veil over the field (`veil`: 'hollow_sun' darkens the sky around a
-// hollow sun, 'thread' is the run end's card as THE THREAD BREAKS, which then stays up
-// to the handoff) and play its lines. A `won` scene plays only when the last chapter
-// was won, never after a skip. Then the handoff screen (ui/PrologueHandoff): the rules
-// that hold from the first run on. No new art or music: the cues, the cards and the
-// track are the run's own.
+// `ending.music`, and a living picture goes up for as long as the ending lasts
+// (ui/HollowSunPicture: the view east from the gate, this army from behind). Each scene
+// may play the picture's `beats` (one entry per line, shown as that line comes; some hold
+// the picture alone for a few seconds first) and one `after` its lines, hold a title card
+// over its lines (`card: 'complete'`: PROLOGUE COMPLETE, the win said before the world
+// breaks), leave the run end's card up as THE THREAD BREAKS (`veil: 'thread'`) and sound a
+// ceremony cue (`cue`, in the key of the track). Where the picture can't be shown, a scene
+// with beats falls back to its own `cue`, `shake` and the drawn `veil: 'hollow_sun'`. A
+// `won` scene plays only when the last chapter was won, never after a skip. Then the
+// handoff screen (ui/PrologueHandoff): the rules that hold from the first run on.
 //
 // Order: presentation first, then the one meta write, then the save is cleared. A
 // refresh during the lines leaves the run save in place, so the route map reaches
@@ -159,6 +160,8 @@ export function prologueEndingScenes(prologue) {
       veil: typeof s.veil === 'string' ? s.veil : null,
       card: typeof s.card === 'string' ? s.card : null,
       won: s.won === true,
+      beats: Array.isArray(s.beats) ? s.beats : null,
+      after: typeof s.after === 'string' ? s.after : null,
     }))
     .filter((s) => s.dialogue || s.cue || s.shake || s.veil || s.card);
 }
@@ -191,33 +194,43 @@ export function endingLinesFor(entries, army, cast) {
   return out;
 }
 
+/**
+ * A scene as this army plays it: its lines, each with the picture's beats that lead to it.
+ * A line left out leaves its beats to the next one (the ground shakes whoever is there to
+ * say so); `rest` are those after the last line.
+ */
+export function endingScript(ending, entries, army, cast) {
+  const lines = [];
+  let rest = [];
+  (Array.isArray(entries) ? entries : []).forEach((entry, i) => {
+    rest.push(...[ending.beats?.[i]].flat().filter(Boolean));
+    const [line] = endingLinesFor([entry], army, cast);
+    if (!line) return;
+    lines.push({ ...line, beats: rest });
+    rest = [];
+  });
+  return { lines, rest };
+}
+
 /** Every named speaker of the ending's scenes (the cast endingLinesFor checks). */
 function endingCast(scene, scenes) {
   const lines = scene.gameData?.dialogue?.prologue || {};
   return scenes.flatMap((s) => (Array.isArray(lines[s.dialogue]) ? lines[s.dialogue] : []).map((e) => e?.speaker)); // prettier-ignore
 }
 
-function reduceMotion(scene) {
-  return Boolean(scene.registry?.get?.('settings')?.getReduceMotion?.());
-}
-
-/** One scene: cue, shake, card, veil, lines. Returns the veil it left up, if any. */
+/** One scene: cue, card, veil, its lines with the picture's beats. Returns the veil it left up, if any. */
 async function playEndingScene(
   scene,
   ending,
   ceremonies,
   cast,
-  { won = false, chapters = 0 } = {},
+  { won = false, chapters = 0, picture = null } = {},
 ) {
   const live = () => scene.sys?.isActive?.() !== false;
-  if (ending.cue) void playCue(scene, ending.cue, { waitMs: 400, duck: 0.35 });
-  if (ending.shake && !reduceMotion(scene)) {
-    try {
-      scene.cameras?.main?.shake?.(700, 0.006);
-    } catch {
-      /* presentation only */
-    }
-  }
+  // The picture's beats carry their own sound and shaking.
+  const painted = Boolean(picture && ending.beats);
+  if (ending.cue && !painted) void playCue(scene, ending.cue, { waitMs: 400, duck: 0.35 });
+  if (ending.shake && !painted) scene.shakeScreen?.('crash');
   // A title card held over this scene's lines, then gone before the next scene.
   let card = null;
   if (ending.card === 'complete' && ceremonies) {
@@ -228,7 +241,7 @@ async function playEndingScene(
     }
   }
   let veil = null;
-  if (ending.veil && ceremonies) {
+  if (ending.veil && ceremonies && !(painted && ending.veil === 'hollow_sun')) {
     try {
       veil =
         ending.veil === 'thread'
@@ -238,27 +251,45 @@ async function playEndingScene(
       veil = null;
     }
   }
-  const army = (scene.runManager?.roster || []).map((u) => u?.name);
-  const entries = endingLinesFor(
+  const { lines, rest } = endingScript(
+    ending,
     ending.dialogue ? scene.gameData?.dialogue?.prologue?.[ending.dialogue] : null,
-    army,
+    armyNames(scene),
     cast,
   );
-  if (live() && entries.length && scene.dialogueOverlay?.showSequence) {
+  let shown = 0; // lines whose beats have played
+  if (live() && lines.length && scene.dialogueOverlay?.showSequence) {
     scene._storyDialogueActive = true;
+    const options = { category: 'prologue', key: ending.dialogue };
+    if (painted)
+      options.beforeLine = (i) => {
+        shown = i + 1;
+        return picture.play(lines[i].beats);
+      };
     try {
       await scene.dialogueOverlay.showSequence(
-        entries.map((e) => ({
+        lines.map((e) => ({
           speaker: e.speaker,
           line: e.line,
           portrait: prologueSpeakerPortrait(scene, e.speaker),
         })),
-        { category: 'prologue', key: ending.dialogue },
+        options,
       );
     } catch {
       /* a line is presentation: the ending goes on without it */
     } finally {
       scene._storyDialogueActive = false;
+    }
+  }
+  if (painted && live()) {
+    // What the lines didn't get to: they were skipped, seen before, or nobody is there to
+    // say them. With no line shown at all the picture tells it alone, a moment for each.
+    const left = [...lines.slice(shown).flatMap((e) => e.beats), ...rest];
+    await picture.play(left, { alone: shown === 0 });
+    if (ending.after && live()) {
+      await veil?.close?.();
+      veil = null;
+      await picture.play(ending.after);
     }
   }
   if (card) {
@@ -271,6 +302,31 @@ async function playEndingScene(
     }
   }
   return veil;
+}
+
+const armyNames = (scene) => (scene.runManager?.roster || []).map((u) => u?.name);
+
+/** The last chapter is won: fetch the ending's picture while its loot is chosen. */
+export function warmEndingPicture(scene) {
+  if (!hasDOMHost()) return;
+  if (!prologueEndingScenes(scene.gameData?.prologue).some((s) => s.beats)) return;
+  import('./HollowSunPicture.js')
+    .then((m) => m.prefetchHollowSunPlates(armyNames(scene)))
+    .catch(() => {});
+}
+
+/** The living picture under the scenes that play beats, or null when it can't be shown. */
+async function openEndingPicture(scene, scenes, ceremonies, music) {
+  if (!ceremonies || !scenes.some((s) => s.beats)) return null;
+  try {
+    const { HollowSunPicture } = await import('./HollowSunPicture.js');
+    const picture = new HollowSunPicture(scene, ceremonies, { army: armyNames(scene), music });
+    if (await picture.open()) return picture;
+    picture.destroy();
+  } catch {
+    /* presentation only: the drawn veil stands in */
+  }
+  return null;
 }
 
 /** The ending's scenes, then its title card (presentation only, never a write). */
@@ -289,6 +345,7 @@ export async function presentPrologueEnding(scene) {
   const ceremonies =
     hasDOMHost() && CeremonyController.available() ? new CeremonyController(scene) : null;
   const veils = [];
+  let picture = null;
   try {
     // A skip plays the ending too: then its won-only scenes stay out, and the cards
     // say only that the world broke.
@@ -296,9 +353,10 @@ export async function presentPrologueEnding(scene) {
     const chapters = prologueChaptersWon(scene.runManager).length;
     const scenes = prologueEndingScenes(prologue).filter((s) => won || !s.won);
     const cast = endingCast(scene, scenes);
+    picture = await openEndingPicture(scene, scenes, ceremonies, music);
     for (const ending of scenes) {
       if (!live()) return;
-      const veil = await playEndingScene(scene, ending, ceremonies, cast, { won, chapters });
+      const veil = await playEndingScene(scene, ending, ceremonies, cast, { won, chapters, picture }); // prettier-ignore
       if (veil) veils.push(veil);
     }
     if (!live()) return;
@@ -314,8 +372,9 @@ export async function presentPrologueEnding(scene) {
       /* presentation only */
     }
   } finally {
-    // The veils stay up under the title card; Home Base follows at once.
+    // The picture and the veils stay up under the title card; Home Base follows at once.
     veils.length = 0;
+    picture?.destroy();
     ceremonies?.destroy();
   }
 }

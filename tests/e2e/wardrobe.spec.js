@@ -35,10 +35,10 @@ test('buy an outfit, wear it, take it off; a locked lord cannot buy', async ({ p
   expect(await valor(page)).toBe(before - 6000);
   await expect(page.locator('[data-focus="wd-Edric"]')).toContainText('Wearing');
 
-  // The starting pair shows him in it.
+  // His card shows him in it.
   await page.locator('[data-focus="lords"]').tap();
   await expect(
-    page.locator('[data-focus="commander"] [data-portrait-id="lord_edric__ashen_crown"]'),
+    page.locator('.mh-identity [data-portrait-id="lord_edric__ashen_crown"]'),
   ).toBeVisible();
 
   // Back to the own look.
@@ -47,8 +47,6 @@ test('buy an outfit, wear it, take it off; a locked lord cannot buy', async ({ p
   await page.locator('[data-focus="wd-wear-own-Edric"]').tap();
   await expect(page.locator('[data-focus="wd-Edric"]')).toContainText('Owned');
   await page.locator('[data-focus="lords"]').tap();
-  await expect(
-    page.locator('[data-focus="commander"] [data-portrait-id="lord_edric"]'),
-  ).toBeVisible();
+  await expect(page.locator('.mh-identity [data-portrait-id="lord_edric"]')).toBeVisible();
   expect(await valor(page)).toBe(before - 6000);
 });

@@ -82,6 +82,21 @@ const GLYPHS = Object.freeze({
     '.lgggggs....',
     '.ssssss.....',
   ],
+  // Achievements: a two-handled cup.
+  cup: [
+    '............',
+    '..llllllll..',
+    'll.lgggggs.s',
+    'l..lgggggs.s',
+    'l..lgggggs.s',
+    '.l.lgggggss.',
+    '..llgggggs..',
+    '....lggs....',
+    '.....gs.....',
+    '.....gs.....',
+    '...lllgss...',
+    '..lggggggs..',
+  ],
   // Back to Map: an arrow home.
   back: [
     '............',
@@ -157,11 +172,75 @@ const GLYPHS = Object.freeze({
     'l.ll.ll.ll.l',
     '............',
   ],
+  // The battle's objective: a banner on its pole.
+  banner: [
+    '............',
+    '..lgggg.....',
+    '..lggggggg..',
+    '..lgssgggg..',
+    '..lgssssgg..',
+    '..lsssssss..',
+    '..l...ssss..',
+    '..l.........',
+    '..l.........',
+    '..g.........',
+    '..g.........',
+    '..s.........',
+  ],
+  // The commander: a crown.
+  crown: [
+    '............',
+    '.....l......',
+    '.....g......',
+    'l...lgg...l.',
+    'lg..lgg..lg.',
+    'lgg.lggs.lgs',
+    'lgggllggsggs',
+    'lgglgggsgggs',
+    'lggggggggggs',
+    '.sssssssss..',
+    '.lgggggggs..',
+    '.sssssssss..',
+  ],
+  // Valor: a gilt medal under a crimson ribbon.
+  valor: [
+    '..rRr..rRr..',
+    '..rRr..rRr..',
+    '...rRrrRd...',
+    '...dRrrRd...',
+    '....dRRd....',
+    '....yooo....',
+    '...yooooo...',
+    '..yoo.yoob..',
+    '..yooyyoob..',
+    '..oooyooob..',
+    '...oooobb...',
+    '....obbb....',
+  ],
+  // Supply: a crate bound in verdigris.
+  supply: [
+    '............',
+    '.tttttttttv.',
+    '.tvvvvvvvvV.',
+    '.VVVVVVVVVk.',
+    '.tV.vvvv.Vk.',
+    '.tvV.vv.VVk.',
+    '.tvvV..VvVk.',
+    '.tvvV..VvVk.',
+    '.tvV.vv.VVk.',
+    '.tV.vvvv.Vk.',
+    '.VVVVVVVVVk.',
+    '.kkkkkkkkkk.',
+  ],
 });
 
 export const MENU_GLYPH_NAMES = Object.freeze(Object.keys(GLYPHS));
 
-const TONES = Object.freeze({ l: 'mg-l', g: 'mg-g', s: 'mg-s' });
+// The bronze three, and the two currencies' own colours (purse.css): money is a thing, so it
+// keeps its colours where a menu action's picture stays bronze.
+const TONES = Object.freeze(
+  Object.fromEntries([...'lgsrRdyobtvVk'].map((tone) => [tone, `mg-${tone}`])),
+);
 
 /**
  * One glyph's runs: [{ x, y, w, tone }], a rect per run of one tone on a row. Pure, so a
