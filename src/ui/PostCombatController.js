@@ -12,6 +12,7 @@ import { PendingRewardController } from './PendingRewardController.js';
 import { hasDOMHost } from '../utils/domUI.js';
 import { isPrologueRun, isStandaloneScriptedBattle } from '../engine/ScriptedBattle.js';
 import { finishPrologue, offerPrologueLeaveRetry } from './PrologueEnding.js';
+import { dropBossPicture, presentBossFall } from './BossPictures.js';
 import {
   serializeUnit,
   getActTransitionKey,
@@ -346,7 +347,7 @@ export class PostCombatController {
           }
           const fall = bossFall || this.recordBossFall();
           if (fall) {
-            await scene._showStoryDialogueOnce(`boss_defeat_${fall.bossName}`, fall.entries);
+            await presentBossFall(scene, fall);
             if (!isCurrentBattleSession(scene, session)) return;
           }
         } catch (err) {
@@ -422,18 +423,19 @@ export class PostCombatController {
     if (!scene.isBoss || !scene._bossName || !scene.runManager) return null;
     const bossName = scene._resolveBossDialogueName(scene._bossName);
     const meta = scene.registry.get('meta');
+    const past = buildNarrativeContext({
+      meta,
+      runManager: scene.runManager,
+      bossName,
+      battleParams: scene.battleParams,
+      gameData: scene.gameData,
+    });
     const entries = selectDialogueEntries(
       scene.gameData?.dialogue?.bossEncounters?.[bossName]?.defeat,
-      buildNarrativeContext({
-        meta,
-        runManager: scene.runManager,
-        bossName,
-        battleParams: scene.battleParams,
-        gameData: scene.gameData,
-      }),
+      past,
     );
     if (!isPrologueRun(scene.runManager)) meta?.recordBossSlain?.(bossName);
-    return { bossName, entries };
+    return { bossName, entries, again: past.bossSlainCount > 0 };
   }
 
   async transitionAfterBattle() {
@@ -585,6 +587,7 @@ export class PostCombatController {
     } catch (err) {
       if (!isCurrentBattleSession(scene, session)) return;
       scene.isTransitioningOut = false;
+      dropBossPicture(scene);
       scene.reportLootError('transitionAfterBattle', err, {
         isElite: scene.isElite,
         battleState: scene.battleState,

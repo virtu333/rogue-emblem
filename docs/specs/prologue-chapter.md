@@ -1747,8 +1747,9 @@ and the sun. No words were added; the picture shows what the lines say, as they 
 - **How it is drawn.** `art/keyart/hollowSunEnding.js` paints about 290 x 633 pixels upright
   (633 x 293 sideways) at whole device pixels, 30 a second, from eight small paletted PNGs
   (`assets/ui/moments/hollow-sun`, about 220 KB, loaded only for this; fetched as the last
-  chapter is won). `ui/HollowSunPicture.js` mounts it on a ceremony layer
-  (`CeremonyController.showPicture`) with its sound and haptics. If the plates are not there
+  chapter is won). `ui/HollowSunPicture.js` is this picture as a `ui/LivingPicture.js`
+  (`docs/specs/living-pictures.md`), on a ceremony layer (`CeremonyController.showPicture`) with
+  its sound and haptics. If the plates are not there
   in 2.5 s the ending falls back to the scene's own `cue`, `shake` and the drawn `hollow_sun`
   veil.
 - **The plates.** Traced from five paintings by `tools/art/hollow-sun/build.py`, which also

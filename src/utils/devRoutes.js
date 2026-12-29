@@ -220,7 +220,9 @@ export function parseDevStartupConfig(search, options = {}) {
         ? NODE_TYPES.BOSS
         : params.get('devNode') === 'recruit'
           ? NODE_TYPES.RECRUIT
-          : null,
+          : params.get('devNode') === 'gate'
+            ? 'gate' // the Descent's Lieutenant at his door (with `&descent=1`)
+            : null,
     // Eclipse review route overrides (only present when given).
     ...(parseSeed(params.get('shadow')) != null ? { shadow: parseSeed(params.get('shadow')) } : {}),
     ...(parseSeed(params.get('actShadow')) != null

@@ -449,6 +449,7 @@ import { CeremonyController } from '../ui/CeremonyController.js';
 import { ReinforcementPresenter } from '../ui/ReinforcementPresenter.js';
 import { createStatusBadge, STATUS_BADGE_SPACING } from '../ui/StatusBadges.js';
 import { BossPresenceController } from '../ui/BossPresenceController.js';
+import { bossLinesKey, openBossPicture, warmBossPicture } from '../ui/BossPictures.js';
 import { battleOpensOnBossCard, noticeTone, shouldShowFelled } from '../ui/ceremonyContent.js';
 import { ProcBannerController } from '../ui/ProcBannerController.js';
 import { presentAreaBlow, presentAreaMiss } from '../ui/areaArtCast.js';
@@ -1803,6 +1804,7 @@ export class BattleScene extends Phaser.Scene {
       this._bossName = this._resolveBossDialogueName(
         this.enemyUnits.find((unit) => unit.isBoss)?.name || null,
       );
+      warmBossPicture(this);
 
       // Merchant Caravan: spawn from battleConfig.caravanSpawn if rolled for
       // this node (resume restores it from the suspend checkpoint instead).
@@ -2370,18 +2372,21 @@ export class BattleScene extends Phaser.Scene {
       }
 
       if (this._prologue) await playPrologueOpening(this);
-      await this._presentBossEncounter();
+      // The Lieutenant and the thing below are met in a picture of their own (BossPictures).
+      const picture = await openBossPicture(this);
+      if (!isCurrentBattleSession(this, session)) return;
+      await this._presentBossEncounter({ card: !picture?.isCard });
       if (!isCurrentBattleSession(this, session)) return;
 
       if (this.isBoss && this._bossName && this.runManager) {
         const bossName = this._resolveBossDialogueName(this._bossName);
-        const dialogueKey = `boss_pre_${bossName}`;
+        const dialogueKey = bossLinesKey(bossName);
         // preBattle entries + the commander's reply (loop-aware bosses only)
         const entries = (this._battleBeats ||= new BattleBeatsController(
           this,
         )).getBossPreBattleEntries(bossName);
         try {
-          await this._showStoryDialogueOnce(dialogueKey, entries);
+          await this._showStoryDialogueOnce(dialogueKey, picture?.linesOver(entries) ?? entries);
           if (!isCurrentBattleSession(this, session)) return;
           await this._showStoryDialogueOnce(
             'lieutenant_vision',
@@ -2404,6 +2409,10 @@ export class BattleScene extends Phaser.Scene {
           if (!isCurrentBattleSession(this, session)) return;
           console.warn('[BattleScene] vigil entry dialogue failed:', err);
         }
+      }
+      if (picture) {
+        await picture.close();
+        if (!isCurrentBattleSession(this, session)) return;
       }
 
       // Start the battle (or pick a suspended one back up mid-turn)
@@ -2515,14 +2524,14 @@ export class BattleScene extends Phaser.Scene {
    * and, on a fresh boss battle only, the encounter card before the
    * pre-battle lines. Never replays on resume/reload.
    */
-  async _presentBossEncounter() {
+  async _presentBossEncounter({ card = true } = {}) {
     this._bossPresence?.destroy();
     this._bossPresence = new BossPresenceController(this).create();
     // Resume: the bar is raised silently once the checkpoint is fully restored.
     if (this._resumeCheckpoint) return;
     // Back from the formation's Roster: the card was shown when the battle was entered.
     if (this._formationReturn) return;
-    if (!this.runManager || !battleOpensOnBossCard(this)) return;
+    if (!card || !this.runManager || !battleOpensOnBossCard(this)) return;
     try {
       await this._getCeremonies().showBossIntro({
         unit: (this.enemyUnits || []).find((unit) => unit.isBoss),

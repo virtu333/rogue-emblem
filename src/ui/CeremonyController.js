@@ -68,6 +68,7 @@ export class CeremonyController {
   constructor(scene) {
     this.scene = scene;
     this._layers = new Set();
+    this._pictures = new Set();
     this._unbinders = new Set();
     this._blocking = 0;
     this._clock = new CeremonyClock(scene);
@@ -175,6 +176,8 @@ export class CeremonyController {
     const t = this.timing('bossIntro');
     const entity = content.kind === 'entity';
     const layer = this._open({
+      // Over a living picture the card is its title: the whole screen, no bust (ceremony.css).
+      frame: this._pictures.size ? 'screen' : 'map',
       className: `ce-boss-layer${entity ? ' ce-boss-layer--entity' : ''}`,
       blocking: true,
       label: entity ? 'Something stirs' : `${content.name}, ${content.epithet}`,
@@ -637,11 +640,12 @@ export class CeremonyController {
   }
 
   /**
-   * A living picture over the whole screen, under any dialogue, until closed (the
-   * prologue's ending: ui/HollowSunPicture.js paints on `stage`). It takes input only
-   * while a wordless moment is held (`hold`, resolving 'skipped' when a tap ended it).
+   * A living picture over the whole screen, under any dialogue, until closed
+   * (ui/LivingPicture.js paints on `stage`). It takes input only while a wordless moment is
+   * held (`hold`, resolving 'skipped' when a tap ended it), which a screen reader hears as
+   * `label`.
    */
-  showPicture(name) {
+  showPicture(name, label = 'A scene') {
     const layer = this._open({
       frame: 'screen',
       className: `ce-picture-layer ce-picture-layer--${name}`,
@@ -651,20 +655,25 @@ export class CeremonyController {
     const stage = el('div', 'ce-picture-stage');
     stage.setAttribute('aria-hidden', 'true');
     layer.root.append(stage);
+    this._pictures.add(layer);
+    const close = (ms = 0) => {
+      this._pictures.delete(layer);
+      return this._close(layer, ms);
+    };
     const hold = async (ms) => {
       const hint = skipHint();
       layer.root.classList.add('is-blocking');
       layer.root.append(hint);
       this._block(1);
       try {
-        return await this._holdUntilSkip(layer, ms, 'The Hollow Sun');
+        return await this._holdUntilSkip(layer, ms, label);
       } finally {
         this._block(-1);
         hint.remove();
         layer.root.classList.remove('is-blocking');
       }
     };
-    return { root: layer.root, stage, hold, destroy: () => void this._close(layer, 0) };
+    return { root: layer.root, stage, hold, close, destroy: () => void close() };
   }
 
   destroy() {
@@ -676,6 +685,7 @@ export class CeremonyController {
     this._clock.cancelAll();
     for (const layer of [...this._layers]) layer.destroy();
     this._layers.clear();
+    this._pictures.clear();
     this._blocking = 0;
     this.scene = null;
   }

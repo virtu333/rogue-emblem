@@ -1170,10 +1170,11 @@
   }
 }
 
-/* ─────────────────────────────────────────────── The living picture (the same ending) */
-/* art/keyart/hollowSunEnding.js on a canvas at whole device pixels, under the dialogue and
-   the title cards (CeremonyController.showPicture). The dialogue drops its scrim, and a
-   card's own ground gives way to a wash behind its words alone. */
+/* ─────────────────────────────────────────────── The living pictures */
+/* A painter of art/keyart/ on a canvas at whole device pixels, under the dialogue and the
+   cards (CeremonyController.showPicture: this ending, the Lieutenant's mirrors, the eye
+   below). The dialogue drops its scrim, and a card's own ground gives way to a wash behind
+   its words alone. */
 .ce-picture-stage {
   position: absolute;
   inset: 0;
@@ -1186,6 +1187,44 @@
 }
 #game-wrapper:has(> .ce-picture-layer) > .re-dialogue {
   background: transparent;
+}
+/* A boss's card is the picture's title: he is in it already, so no bust; his name lies
+   across the foot of it. */
+.ce-picture-layer ~ .ce-boss-layer .ce-dim {
+  background: linear-gradient(0deg, rgba(7, 6, 11, 0.72), rgba(7, 6, 11, 0) 58%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.ce-picture-layer ~ .ce-boss-layer .ce-boss:not(.ce-boss--entity) .ce-boss-bust {
+  display: none;
+}
+.ce-picture-layer ~ .ce-boss-layer .ce-boss:not(.ce-boss--entity) .ce-boss-band {
+  left: 0;
+  right: 0;
+  top: auto;
+  bottom: calc(9% + var(--ce-safe-b));
+  background: linear-gradient(
+    90deg,
+    rgba(7, 6, 11, 0.2),
+    rgba(7, 6, 11, 0.86) 24%,
+    rgba(20, 8, 15, 0.9) 50%,
+    rgba(7, 6, 11, 0.86) 76%,
+    rgba(7, 6, 11, 0.2)
+  );
+  border-image: linear-gradient(90deg, transparent, var(--ce-blood-3) 24% 76%, transparent) 1;
+  box-shadow: none;
+}
+.ce-picture-layer ~ .ce-boss-layer .ce-boss:not(.ce-boss--entity) .ce-boss-text {
+  left: calc(16px + var(--ce-safe-l));
+  right: calc(16px + var(--ce-safe-r));
+  align-items: center;
+  text-align: center;
+}
+.ce-picture-layer ~ .ce-boss-layer .ce-boss-text .ce-hairline {
+  transform-origin: 50% 50%;
+}
+.ce-picture-layer ~ .ce-boss-layer .ce-boss-text .ce-hairline::after {
+  left: 50%;
 }
 .ce-picture-layer ~ .ce-story-layer.has-lines {
   background: none;
