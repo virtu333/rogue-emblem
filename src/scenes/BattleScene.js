@@ -285,7 +285,7 @@ import {
   TERRAIN,
   LAVA_CRACK_DAMAGE,
 } from '../utils/constants.js';
-import { displayEdge, hasRoomRightOf } from '../utils/boardOrientation.js';
+import { displayEdge, displayFootprint, hasRoomRightOf } from '../utils/boardOrientation.js';
 import { getHPBarColor, UI_PALETTE, UI_HEX } from '../utils/uiStyles.js';
 import { generateBattle, reconcileRecruitSpawnTile } from '../engine/MapGenerator.js';
 import {
@@ -3434,12 +3434,13 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /**
-   * Units lower on the map draw over units above them so 48px overhang
-   * sprites overlap naturally. Stays within [10, 11) — below labels (11)
-   * and HP bars (12/13).
+   * Units drawn lower on the screen draw over units above them, so overhanging sprites
+   * overlap naturally (an upright phone turns the board: the drawn row, not the map's).
+   * Stays within [10, 11) — below labels (11) and HP bars (12/13).
    */
   _unitGraphicDepth(unit) {
-    return 10 + Math.min(unit.row ?? 0, 90) * 0.01;
+    const { row } = displayFootprint(this.grid?.board, unit.col, unit.row);
+    return 10 + Math.min(row ?? 0, 90) * 0.01;
   }
 
   updateUnitPosition(unit) {

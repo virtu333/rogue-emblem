@@ -8,7 +8,9 @@ import {
   freshGain,
   freshTrail,
   planHpBar,
+  unitsWithHeadBelow,
 } from '../src/ui/hpBarModel.js';
+import { createBoardTransform } from '../src/utils/boardOrientation.js';
 import { HpBarDressing, attachHpBarDressing } from '../src/ui/HpBarDressing.js';
 
 const after = STYLE.holdMs + STYLE.drainMs;
@@ -96,6 +98,45 @@ describe('planHpBar', () => {
   });
 });
 
+const standing = (col, row, more = {}) => ({
+  col,
+  row,
+  graphic: { visible: true, alpha: 1, depth: 10 + row * 0.01 },
+  ...more,
+});
+
+describe('unitsWithHeadBelow', () => {
+  it('names the unit above, not the one below it, beside it or two tiles away', () => {
+    const [above, below, beside, far] = [
+      standing(3, 1),
+      standing(3, 2),
+      standing(4, 1),
+      standing(3, 4),
+    ];
+    expect([...unitsWithHeadBelow([above, below, beside, far])]).toEqual([above]);
+  });
+
+  it('reads the board as it is drawn: an upright phone turns it', () => {
+    // Turned so column 0 is at the bottom, the unit with the higher column stands above.
+    const [above, below, underOnTheMap] = [standing(4, 2), standing(3, 2), standing(3, 3)];
+    const board = createBoardTransform(16, 10, 'ccw');
+    expect([...unitsWithHeadBelow([above, below, underOnTheMap], board)]).toEqual([above]);
+  });
+
+  it('gives away no unit the fog hides, and none in the player’s hand', () => {
+    for (const graphic of [{ visible: false, alpha: 1 }, { visible: true, alpha: 0 }, null])
+      expect(unitsWithHeadBelow([standing(3, 1), standing(3, 2, { graphic })]).size).toBe(0);
+  });
+
+  it('measures a big body from its own bottom edge', () => {
+    const guardian = standing(5, 5, { footprint: { width: 2, height: 2 } });
+    expect(unitsWithHeadBelow([guardian, standing(6, 7)]).has(guardian)).toBe(true);
+    expect(unitsWithHeadBelow([guardian, standing(7, 7)]).size).toBe(0);
+    const over = standing(6, 4);
+    expect([...unitsWithHeadBelow([guardian, over])]).toEqual([over]);
+  });
+});
+
 function fakeScene({ reduceMotion = false } = {}) {
   const handlers = {};
   const layers = [];
@@ -115,7 +156,7 @@ function fakeScene({ reduceMotion = false } = {}) {
           scene: {},
           rects: [],
           clears: 0,
-          setDepth: () => g,
+          setDepth: (d) => ((g.depth = d), g),
           clear: () => ((g.rects = []), g.clears++),
           fillStyle: (color, alpha) => (g.style = [color, alpha]),
           fillRect: (...r) => g.rects.push([...r, ...g.style]),
@@ -196,6 +237,77 @@ describe('HpBarDressing', () => {
     scene.battleState = 'PLAYER_IDLE';
     dressing.update(16);
     expect(lit()).toEqual([]);
+  });
+
+  describe('with someone right below', () => {
+    const part = (y, width, depth) => {
+      const p = box(width, { y, depth });
+      p.setDepth = (d) => ((p.depth = d), p);
+      return p;
+    };
+    const placed = (col, row, ratio = 1) =>
+      standing(col, row, {
+        hpBar: { bg: part(row * 32 + 28, 26, 12), fill: part(row * 32 + 28, 26 * ratio, 13) },
+      });
+    /** The depths of what is drawn of the bar whose box starts at `top`, lowest first. */
+    const drawnAt = (scene, top) =>
+      scene.layers
+        .filter((g) => g.rects.some((r) => r[1] === top || r[1] === top - 1))
+        .map((g) => g.depth)
+        .sort((a, b) => a - b);
+
+    it('puts the whole bar over its own unit and behind the one below, whose bar stays on top', () => {
+      const scene = fakeScene();
+      const [above, below] = [placed(3, 1), placed(3, 2)];
+      scene.enemyUnits = [above, below];
+      new HpBarDressing(scene).update(0);
+      const [ink, light] = drawnAt(scene, 58);
+      const order = [above.graphic, { depth: ink }, above.hpBar.bg, above.hpBar.fill];
+      const depths = [...order, { depth: light }, below.graphic].map((o) => o.depth);
+      expect(depths).toEqual([...depths].sort((a, b) => a - b));
+      expect(new Set(depths).size).toBe(6);
+      expect(above.hpBar.bg.y).toBe(60);
+      expect([below.hpBar.bg.depth, below.hpBar.fill.depth]).toEqual([12, 13]);
+    });
+
+    it('comes back over everything once that unit is gone', () => {
+      const scene = fakeScene();
+      const [above, below] = [placed(3, 1), placed(3, 2)];
+      scene.enemyUnits = [above, below];
+      const dressing = new HpBarDressing(scene);
+      dressing.update(0);
+      scene.enemyUnits = [above];
+      dressing.update(16);
+      expect([above.hpBar.bg.depth, above.hpBar.fill.depth]).toEqual([12, 13]);
+      expect(Math.min(...drawnAt(scene, 58))).toBeGreaterThan(11);
+    });
+
+    it('stays over every head while it shows a blow', () => {
+      const scene = fakeScene();
+      const [above, below] = [placed(3, 1), placed(3, 2)];
+      scene.playerUnits = [above];
+      scene.enemyUnits = [below];
+      const dressing = new HpBarDressing(scene);
+      dressing.update(0);
+      above.hpBar.fill.width = 13;
+      dressing.update(16);
+      expect(above.hpBar.bg.depth).toBe(12);
+      dressing.update(16 + after);
+      expect(above.hpBar.bg.depth).toBeLessThan(below.graphic.depth);
+    });
+
+    it('goes back to the plain bars when the drawing fails', () => {
+      const scene = fakeScene();
+      const above = placed(3, 1);
+      scene.enemyUnits = [above, placed(3, 2)];
+      scene.add.graphics = () => {
+        throw new Error('no context');
+      };
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      new HpBarDressing(scene).update(0);
+      warn.mockRestore();
+      expect([above.hpBar.bg.depth, above.hpBar.fill.depth]).toEqual([12, 13]);
+    });
   });
 
   it('lights a heal as it lands, and not under Reduce motion', () => {

@@ -6,6 +6,7 @@ vi.mock('phaser', () => ({
   },
 }));
 
+import { createBoardTransform } from '../src/utils/boardOrientation.js';
 import { BattleScene } from '../src/scenes/BattleScene.js';
 
 function makeUnit(overrides = {}) {
@@ -667,5 +668,20 @@ describe('BattleScene movement recovery', () => {
     expect(positions.has('0,0')).toBe(true);
     expect(positions.has('2,2')).toBe(false);
     expect(positions.has('3,1')).toBe(false);
+  });
+});
+
+describe('which unit is drawn in front', () => {
+  it('is the one lower on the screen, on a turned board too', () => {
+    const depth = (board, unit) =>
+      BattleScene.prototype._unitGraphicDepth.call({ grid: { board } }, unit);
+    const [nearer, farther] = [
+      { col: 3, row: 2 },
+      { col: 4, row: 2 },
+    ];
+    const upright = createBoardTransform(16, 10, 'ccw');
+    expect(depth(upright, nearer)).toBeGreaterThan(depth(upright, farther));
+    const wide = createBoardTransform(16, 10);
+    expect(depth(wide, { col: 4, row: 3 })).toBeGreaterThan(depth(wide, nearer));
   });
 });
