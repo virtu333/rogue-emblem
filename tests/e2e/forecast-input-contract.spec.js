@@ -104,10 +104,14 @@ test('phone keyboard reads all forecast content and Escape cancels exactly once'
     width: document.documentElement.scrollWidth,
     viewport: innerWidth,
     bottom: e.getBoundingClientRect().bottom,
-    heights: [...e.querySelectorAll('button')].map((b) => b.getBoundingClientRect().height),
+    // The how-to-read ⓘ belongs to the upright sheet: hidden here.
+    heights: [...e.querySelectorAll('button')]
+      .filter((b) => b.offsetParent)
+      .map((b) => b.getBoundingClientRect().height),
   }));
   expect(metrics.width).toBeLessThanOrEqual(metrics.viewport);
   expect(metrics.bottom).toBeLessThanOrEqual(375);
+  expect(metrics.heights.length).toBeGreaterThanOrEqual(6);
   expect(metrics.heights.every((h) => h >= 44)).toBe(true);
   await page.screenshot({ path: '/tmp/forecast-input-tests/keyboard-scroll.png' });
   await page.keyboard.press('Escape');
