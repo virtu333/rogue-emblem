@@ -309,6 +309,8 @@
     grid-area: 6 / 3 / span 3 / 5;
     align-self: center;
     margin: 0 0 0 52px;
+    /* Over the rows' lines, which would run through the words. */
+    background: var(--re-panel);
     color: var(--re-muted);
     font-size: 14px;
     line-height: 1.3;
