@@ -53,12 +53,14 @@ describe('a weapon', () => {
     expect(rule(draw(axe))).toEqual([axe.special]);
   });
 
-  it('a condition a tag gives in full is not repeated under it', () => {
-    const copy = draw(weapon("Hermit's Bow"));
+  it('"Alone" on a tag gets its exact condition in words; a tag that says it all does not', () => {
+    const bow = weapon("Hermit's Bow");
+    const copy = draw(bow);
     expect(copy.querySelectorAll('.re-item-tag').map((t) => t.textContent)).toContain(
       'Alone: +4 STR, +4 SPD',
     );
-    expect(rule(copy)).toEqual([]);
+    expect(rule(copy)).toEqual(['+4 STR, +4 SPD if no adjacent allies']);
+    expect(rule(draw(weapon('Javelin')))).toEqual([]);
   });
 
   it('every weapon with a rule says it, on a tag or in words', () => {
