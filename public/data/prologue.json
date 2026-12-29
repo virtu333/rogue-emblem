@@ -113,7 +113,10 @@
       "id": "p1_banner_at_dawn",
       "node": "prologue_0",
       "title": "Banner at Dawn",
-      "opening": { "dialogue": "p1_opening", "place": "The Border Marches" },
+      "opening": {
+        "dialogue": "p1_opening",
+        "place": "The Border Marches"
+      },
       "objective": "rout",
       "roster": [
         "Edric"
@@ -818,10 +821,6 @@
       "rosterEquip": {
         "old_knight": "Iron Sword"
       },
-      "deploy": {
-        "min": 2,
-        "note": "p4_deploy"
-      },
       "formation": {
         "tiles": [
           {
@@ -864,6 +863,10 @@
         {
           "col": 0,
           "row": 4
+        },
+        {
+          "col": 0,
+          "row": 3
         }
       ],
       "enemies": [
@@ -937,15 +940,14 @@
           ]
         },
         {
-          "id": "p4_deployed",
-          "on": "deployed",
+          "id": "p4_lance",
+          "on": "forecastOpened",
           "once": true,
+          "unit": "Gaspar",
+          "concept": "disadvantage",
           "do": [
             {
-              "markLesson": {
-                "id": "deploy",
-                "kind": "practised"
-              }
+              "tip": "p4_lance"
             }
           ]
         },

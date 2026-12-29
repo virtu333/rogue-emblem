@@ -1,11 +1,11 @@
 // Prologue P4, "The Quarry Gate" (docs/specs/prologue-chapter.md §6 P4, §8): the harness
-// owns the final tiles and numbers. Four units for three spawns (the first deploy screen;
-// Edric always fields), then the first formation; Captain Varro, the prologue's own
+// owns the final tiles and numbers. The whole army of four takes the field, the first
+// formation; Captain Varro, the prologue's own
 // boss, holds the throne (a Fighter at level 1 with the boss bonus and STR 7, an Iron
 // Axe), a Fighter guards the gate's approach and another comes for the army. Seize:
 // Varro falls, then a lord takes the gate. Played through the real engine (HeadlessBattle
 // on the locked config) from the replay's canned roster and from P3's real end states
-// (both policies), after the watchtower's Rest, with every deploy the screen allows, and
+// (both policies), after the watchtower's Rest, with all four and with each three of them, and
 // before the boss's enrage turn. The watchtower's Scavenge (HP carries) is
 // PrologueP4Scavenge.test.js.
 import { afterEach, describe, expect, it } from 'vitest';
@@ -35,6 +35,7 @@ import {
   report,
   PROTECTED,
   DEPLOYS,
+  WHOLE_ARMY,
 } from './prologueP4Policies.js';
 import { finishPhase, moveAndWait } from './prologueP3Policies.js';
 import { buildPrologueRoster } from '../../src/engine/Prologue.js';
@@ -43,16 +44,15 @@ afterEach(() => restoreMathRandom());
 
 const terrain = (name) => data.terrain.find((t) => t.name === name);
 const weapon = (name) => data.weapons.find((w) => w.name === name);
-const RECOMMENDED = ['Edric', 'Gaspar', 'Sera'];
 const label = (deploy) => deploy.join('+');
 // Measured floors (the spec's §6 P4 table records the numbers): the seeds the sword wins
-// over the lance, and the seeds a reckless play loses with each three-unit deploy.
-const LANCE_GAP = 8;
-const RECKLESS_LOSSES = { 'Edric+Gaspar+Sera': 5, 'Edric+Gaspar+Tamsin': 4, 'Edric+Tamsin+Sera': 25 }; // prettier-ignore
+// over the lance, and the seeds a reckless play loses with each army.
+const LANCE_GAP = 20;
+const RECKLESS_LOSSES = { 'Edric+Gaspar+Tamsin+Sera': 5, 'Edric+Gaspar+Sera': 5, 'Edric+Gaspar+Tamsin': 4, 'Edric+Tamsin+Sera': 25 }; // prettier-ignore
 
 describe('Prologue P4: The Quarry Gate', () => {
   it("the spec's numbers hold: Varro's kit and stats, the throne, his blows, par 10 and enrage on 12", () => {
-    const battle = startP4(prologue.seed, { deploy: RECOMMENDED });
+    const battle = startP4(prologue.seed, { deploy: WHOLE_ARMY });
     const v = boss(battle);
     // The prologue's own boss: in no act pool, a level 1 Fighter with the boss bonus,
     // and the STR and SKL the chapter is tuned on (authored: `stats` on his spawn).
@@ -99,25 +99,25 @@ describe('Prologue P4: The Quarry Gate', () => {
     for (const id of ['k', 'a']) expect(enemy(battle, id).stats).toEqual(fighter);
   });
 
-  it('the deploy screen: four units, three spawns, Edric fields first, nearest the road the Fighter comes by', () => {
+  it('four units, four start tiles: everyone fields, Edric nearest the road the Fighter comes by', () => {
     expect(chapter.roster).toEqual(['Edric', 'old_knight', 'Tamsin', 'Sera']);
     expect(chapter.playerSpawns).toEqual([
       { col: 0, row: 6 },
       { col: 0, row: 5 },
       { col: 0, row: 4 },
+      { col: 0, row: 3 },
     ]);
-    expect(chapter.deploy).toEqual({ min: 2, note: 'p4_deploy' });
+    expect(startP4(prologue.seed).playerUnits.map((u) => u.name)).toEqual(WHOLE_ARMY);
     const roster = buildPrologueRoster(prologue, data, chapter);
     expect(roster.map((u) => `${u.name} L${u.level}`)).toEqual(['Edric L3', 'Gaspar L1', 'Tamsin L1', 'Sera L2']); // prettier-ignore
-    // The replay's Gaspar holds his sword (what the roster lesson and the deploy note
+    // The replay's Gaspar holds his sword (what the roster lesson and the lance tip
     // have the run's Gaspar do): swords beat axes.
     expect(roster.find((u) => u.name === 'Gaspar').weapon.name).toBe('Iron Sword');
     expect(roster.find((u) => u.name === 'Tamsin').weapon.name).toBe('Iron Bow');
-    // Every fielded unit is protected (its fall restarts the chapter at the deploy screen).
+    // Every fielded unit is protected (its fall restarts the chapter).
     expect([...PROTECTED()].sort()).toEqual(['Edric', 'Gaspar', 'Sera', 'Tamsin']);
-    // The deploy screen fields in roster order, so the commander takes the first spawn:
-    // the bottom one, on the row the Fighter walks in by. The last unit picked (Sera or
-    // Tamsin) stands furthest from it.
+    // The army fields in roster order, so the commander takes the first spawn: the bottom
+    // one, on the row the Fighter walks in by. The last (Sera or Tamsin) stands furthest.
     for (const deploy of DEPLOYS) {
       const battle = startP4(prologue.seed, { deploy });
       const at = (name) => {
@@ -128,13 +128,12 @@ describe('Prologue P4: The Quarry Gate', () => {
       const chaser = enemy(battle, 'a');
       expect(chaser.row).toBe(6);
       const last = deploy.at(-1);
-      if (last !== 'Edric' && deploy.length === 3)
-        expect(at(last), label(deploy)).toEqual({ col: 0, row: 4 });
+      expect(at(last), label(deploy)).toEqual({ col: 0, row: 7 - deploy.length });
     }
   });
 
   it("Sera's Glimmer from 2 tiles hits Varro on the throne and draws no counter", () => {
-    const battle = startP4(prologue.seed, { deploy: RECOMMENDED });
+    const battle = startP4(prologue.seed, { deploy: WHOLE_ARMY });
     const v = boss(battle);
     const s = unit(battle, 'Sera');
     const seat = terrain('Throne');
@@ -149,11 +148,11 @@ describe('Prologue P4: The Quarry Gate', () => {
   });
 
   it("the gate's guard holds its post until someone comes within 3 tiles; the other Fighter comes", async () => {
-    const battle = startP4(prologue.seed, { deploy: RECOMMENDED });
+    const battle = startP4(prologue.seed, { deploy: WHOLE_ARMY });
     const post = (id) => ({ col: enemy(battle, id).col, row: enemy(battle, id).row });
     const posts = { k: post('k'), a: post('a') };
     // Everyone waits on the spawns: the guard holds, Varro keeps the throne, `a` comes.
-    for (const name of RECOMMENDED) {
+    for (const name of WHOLE_ARMY) {
       battle.selectUnit(name);
       moveAndWait(battle, unit(battle, name));
     }
@@ -165,7 +164,7 @@ describe('Prologue P4: The Quarry Gate', () => {
     const gaspar = unit(battle, 'Gaspar');
     Object.assign(gaspar, { col: 9, row: 6 });
     expect(gridDistance(9, 6, posts.k.col, posts.k.row)).toBe(3);
-    for (const name of RECOMMENDED) {
+    for (const name of WHOLE_ARMY) {
       battle.selectUnit(name);
       moveAndWait(battle, unit(battle, name));
     }
@@ -178,8 +177,8 @@ describe('Prologue P4: The Quarry Gate', () => {
   });
 
   it('the intended play wins with every deploy, before the enrage turn (Rest)', async () => {
-    const replay = await tally(intended, null, { deploy: RECOMMENDED });
-    report(`intended, replay, ${label(RECOMMENDED)}`, replay);
+    const replay = await tally(intended, null, { deploy: WHOLE_ARMY });
+    report(`intended, replay, ${label(WHOLE_ARMY)}`, replay);
     expect(replay.wins).toBeGreaterThanOrEqual(SEEDS * 0.95);
     expect(replay.enraged).toBe(0);
     for (const deploy of DEPLOYS.slice(1)) {
@@ -216,17 +215,19 @@ describe('Prologue P4: The Quarry Gate', () => {
     }
   }, 1800000);
 
-  it("the deploy note's sword matters: Gaspar on his lance against the axes loses the naive play seeds", async () => {
-    // Without the note's habit (the lance P3's naive play leaves in his hand), the naive
-    // play loses more seeds: the reason the note says it and the replay holds the sword.
-    const ends = (await p3EndStates({ policy: 'naive' })).map((u) => afterWatchtower(u));
+  it("the lance tip's sword matters: Gaspar on his lance against the axes loses the naive play seeds", async () => {
+    // Without the tip's habit (the lance P3's naive play leaves in his hand), the naive
+    // play loses more seeds: the reason the tip says it and the replay holds the sword.
+    const ends = (await p3EndStates({ policy: 'naive' })).map((u) =>
+      afterWatchtower(u, { rest: false }),
+    );
     expect(ends.every((r) => r.find((u) => u.name === 'Gaspar').weapon.name === 'Steel Lance')).toBe(true); // prettier-ignore
     const bare = Object.assign((b, u, tiles) => naive(b, u, tiles), { orderFor: naive.orderFor });
-    const deploy = ['Edric', 'Gaspar', 'Tamsin'];
+    const deploy = WHOLE_ARMY;
     const lance = await tally(bare, ends, { seeds: 100, deploy });
-    report(`naive after naive P3, Rest, ${label(deploy)}, Gaspar on his lance`, lance);
+    report(`naive after naive P3, Scavenge, ${label(deploy)}, Gaspar on his lance`, lance);
     const sword = await tally(naive, ends, { seeds: 100, deploy });
-    report(`naive after naive P3, Rest, ${label(deploy)}, Gaspar on his sword`, sword);
+    report(`naive after naive P3, Scavenge, ${label(deploy)}, Gaspar on his sword`, sword);
     expect(sword.wins).toBeGreaterThan(lance.wins + LANCE_GAP);
     // The habit itself: a lance against axes gives way to a carried sword.
     const roster = structuredClone(ends[0]);
@@ -235,16 +236,16 @@ describe('Prologue P4: The Quarry Gate', () => {
     expect(roster.find((u) => u.name === 'Edric').weapon.name).toBe('Iron Sword');
   }, 600000);
 
-  it('safety: with the recommended deploy no run of hits and crits can kill Edric where the intended play leaves him', async () => {
+  it('safety: with the whole army no run of hits and crits can kill Edric where the intended play leaves him', async () => {
     const guard = (b, seed) => {
       const u = unit(b, 'Edric');
       if (!u || !boss(b)) return;
       const worst = exposure(b, u, u, { crits: true });
       expect(worst, `seed ${seed}, turn ${b.turnManager.turnNumber}`).toBeLessThan(u.currentHP);
     };
-    await tally(intended, null, { seeds: 100, deploy: RECOMMENDED, onPhaseEnd: guard });
+    await tally(intended, null, { seeds: 100, deploy: WHOLE_ARMY, onPhaseEnd: guard });
     const ends = (await p3EndStates({ policy: 'intended' })).map((u) => afterWatchtower(u));
-    await tally(intended, ends, { seeds: 100, deploy: RECOMMENDED, onPhaseEnd: guard });
+    await tally(intended, ends, { seeds: 100, deploy: WHOLE_ARMY, onPhaseEnd: guard });
   }, 600000);
 
   it('the chapter still needs positioning: reckless play loses units, and Gaspar alone falls', async () => {
@@ -253,13 +254,13 @@ describe('Prologue P4: The Quarry Gate', () => {
     // nearest foe from the cheapest tile) loses a share of seeds with every deploy, and
     // Gaspar riding at the garrison alone falls in a share of them.
     const rested = (await p3EndStates({ policy: 'intended' })).map((u) => afterWatchtower(u));
-    for (const deploy of DEPLOYS.slice(0, 3)) {
+    for (const deploy of DEPLOYS) {
       const t = await tally(reckless, rested, { seeds: 100, deploy });
       report(`reckless after intended P3, Rest, ${label(deploy)}`, t);
       expect(t.total - t.wins, label(deploy)).toBeGreaterThanOrEqual(RECKLESS_LOSSES[label(deploy)]); // prettier-ignore
     }
     for (const roster of [null, rested]) {
-      const t = await tally(gasparAlone, roster, { seeds: 100, deploy: RECOMMENDED });
+      const t = await tally(gasparAlone, roster, { seeds: 100, deploy: WHOLE_ARMY });
       report(`Gaspar alone, ${roster ? 'after intended P3, Rest' : 'replay'}`, t);
       expect(t.deaths.Gaspar || 0).toBeGreaterThanOrEqual(5);
     }
