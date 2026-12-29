@@ -3,7 +3,19 @@ import { ARENA_VISIT_SPENT_REASON, getAvailableTiers } from '../engine/Colosseum
 import { arenaMaxRounds } from '../engine/ArenaBout.js';
 import { getDisplayLevel } from '../engine/UnitManager.js';
 import { applyServiceVignette, prefersStill } from './itemMoments.js';
-import { serviceCard, serviceFace, serviceIcon } from './serviceCards.js';
+import { arenaLanding, hireBlock, mercenaryBoard } from './arenaUpright.js';
+import { dressLeaveButton } from './leaveButton.js';
+import { portraitListLayout, watchPortraitListLayout } from './portraitListLayout.js';
+import { statTiles } from './referenceDetail.js';
+import {
+  goldAmount,
+  goldText,
+  serviceCard,
+  serviceFace,
+  serviceHealth,
+  serviceIcon,
+  serviceInfo,
+} from './serviceCards.js';
 import { achievementMedal } from './AchievementsTab.js';
 import { formatCritChance, formatHitChance, formatStrikes } from './forecastDisplay.js';
 import { candidateCards } from './choiceContent.js';
@@ -72,11 +84,46 @@ export class ArenaMenu {
         backdrop: true,
       }),
     );
-    this.surface.header.querySelector('button').textContent = 'Back';
+    this.wayOut('Back');
     this.surface.header.insertBefore(
-      el('span', `${controller.runManager.gold} G`, 'shop-gold'),
+      el('span', goldText(controller.runManager.gold), 'shop-gold'),
       this.surface.header.lastChild,
     );
+  }
+  /** The header's button: the way out, under this screen's word for it. */
+  wayOut(label) {
+    dressLeaveButton(this.surface.header.querySelector('button'), label);
+  }
+  /** The words over the page, shorter than the dialog's own name ("Arena · Choose tier"). */
+  heading(words) {
+    const title = this.surface.header.querySelector('h2');
+    if (title) title.textContent = words;
+  }
+  /** Upright and sideways are laid out apart: draw the screen again when the phone turns. */
+  redrawOnTurn(redraw) {
+    this.unwatch = watchPortraitListLayout(() => {
+      const c = this.c;
+      if (!this.surface.destroyed && !c._sheet && !c._earnedPick) redraw();
+    });
+  }
+  /** A fighter's row by name, whatever it shows. */
+  fighterLabel(u) {
+    const used = this.c._fightsPerUnit[u.name] || 0;
+    return `${u.name} · ${u.className} · Lv ${getDisplayLevel(u)} · HP ${u.currentHP}/${u.stats.HP} · Fights ${used}/${this.c._maxFights}`;
+  }
+  /** One fighter's face, name and health; `detail` stands under them. */
+  fighter(u, { className = '', sub = '' } = {}) {
+    const row = el('div', null, `arena-side ${className}`.trim());
+    const slot = el('span', null, 'svc-icon');
+    slot.setAttribute('aria-hidden', 'true');
+    const face = serviceFace(this.c.scene, this.c.gameData, u);
+    if (face) slot.append(face);
+    const words = el('div', null, 'svc-text');
+    words.append(el('h3', u.name, 'svc-name'));
+    if (sub) words.append(el('span', sub, 'svc-sub'));
+    words.append(serviceHealth(u));
+    row.append(slot, words);
+    return row;
   }
   text(text) {
     this.surface.body.append(el('p', text));
@@ -115,6 +162,7 @@ export class ArenaMenu {
     return this;
   }
   destroy() {
+    this.unwatch?.();
     this.surface.destroy();
   }
   /** View map / Roster, as the shop and church offer; `back` redraws this screen. */
@@ -132,11 +180,15 @@ export class ArenaMenu {
   }
   static menu(c) {
     const m = new ArenaMenu(c, 'Colosseum', () => c.leave());
-    m.surface.header.querySelector('button').textContent = 'Leave';
-    m.text(c._saveWarning || 'Fight results and hires save immediately.');
-    m.text(
-      'Train your fighters or hire a mercenary. Arena defeats leave your fighter with at least 1 HP.',
-    );
+    m.wayOut('Leave');
+    m.redrawOnTurn(() => c._showMenu());
+    if (portraitListLayout()) {
+      c._rollMercenaries();
+      arenaLanding(m, c, mercContent(c));
+      m.tools(() => c._showMenu());
+      return m.focus();
+    }
+    if (c._saveWarning) m.text(c._saveWarning);
     m.boutsLeft();
     // A spent visit closes the arena (the crowd's reason shows); the board stays open.
     m.action(
@@ -146,7 +198,7 @@ export class ArenaMenu {
       {
         icon: serviceIcon('Iron Sword'),
         name: 'Arena',
-        line: 'Send a fighter against a challenger for gold and XP.',
+        line: 'Send a fighter for gold and XP. A defeat leaves them at 1 HP.',
         className: 'arena-enter',
       },
     );
@@ -160,12 +212,14 @@ export class ArenaMenu {
     return m.focus();
   }
   static units(c) {
+    if (portraitListLayout()) return ArenaMenu.menu(c);
     const m = new ArenaMenu(c, 'Arena · Choose fighter', () => c._showMenu());
+    m.redrawOnTurn(() => c._showUnitSelect());
     m.boutsLeft();
     for (const u of c.runManager.roster) {
       const used = c._fightsPerUnit[u.name] || 0;
       m.action(
-        `${u.name} · ${u.className} · Lv ${getDisplayLevel(u)} · HP ${u.currentHP}/${u.stats.HP} · Fights ${used}/${c._maxFights}`,
+        m.fighterLabel(u),
         () => {
           c._selectedUnit = u;
           c._showTierSelect();
@@ -175,7 +229,8 @@ export class ArenaMenu {
           icon: serviceFace(c.scene, c.gameData, u),
           name: u.name,
           sub: `${u.className} · Lv ${getDisplayLevel(u)}`,
-          line: `HP ${u.currentHP}/${u.stats.HP} · Fights ${used}/${c._maxFights}`,
+          extra: serviceHealth(u),
+          line: used ? `Fights ${used}/${c._maxFights}` : '',
           className: 'arena-fighter',
         },
       );
@@ -186,11 +241,15 @@ export class ArenaMenu {
   }
   static tiers(c, message) {
     const m = new ArenaMenu(c, 'Arena · Choose tier', () => c._showUnitSelect());
-    m.text(`${c._selectedUnit.name} · HP ${c._selectedUnit.currentHP}/${c._selectedUnit.stats.HP}`);
-    m.action(`${c._selectedUnit.name}'s details`, () =>
-      c._openSheet({ run: c.runManager, unit: c._selectedUnit }, () => c._showTierSelect(message)),
+    m.heading('Choose a tier');
+    const u = c._selectedUnit;
+    const fighter = m.fighter(u, { sub: `${u.className} · Lv ${getDisplayLevel(u)}` });
+    serviceInfo(fighter, `${u.name}'s details`, () =>
+      c._openSheet({ run: c.runManager, unit: u }, () => c._showTierSelect(message)),
     );
+    m.surface.body.append(fighter);
     if (message) m.text(message);
+    m.text('The price is the entry fee. A win gives it back.');
     m.boutsLeft();
     // The Mercenary Ledger (an earned blessing) halves every fee: say so once, above the tiers.
     if (getAvailableTiers(c._actId, c._colosseumData).some(([, t]) => c._entryFee(t) < t.entryFee))
@@ -210,8 +269,8 @@ export class ArenaMenu {
           icon: achievementMedal(name),
           name: title,
           sub: `XP ×${tier.xpMultiplier}`,
-          line: `Win +${tier.goldReward} G · a loss forfeits the fee`,
-          price: `${fee} G`,
+          line: `Win ${goldAmount(tier.goldReward)} gold`,
+          price: goldAmount(fee),
           className: 'arena-tier',
         },
       );
@@ -220,6 +279,8 @@ export class ArenaMenu {
   }
   static forecast(c, forecast, odds = null) {
     const m = new ArenaMenu(c, 'Arena · Combat forecast', () => c._showTierSelect());
+    m.surface.root.classList.add('arena-forecast');
+    m.heading('Combat forecast');
     const grid = el('div', null, 'service-columns');
     for (const [u, f, weapon] of [
       [c._selectedUnit, forecast.attacker, c._fighterWeapon],
@@ -227,12 +288,16 @@ export class ArenaMenu {
     ]) {
       const card = el('article', null, 'service-card');
       card.append(
-        el('h3', u.name),
-        el('p', `${u.className} · Lv ${getDisplayLevel(u)} · HP ${u.currentHP}/${u.stats.HP}`),
-        el('p', weapon?.name || 'Unarmed'),
-        el(
-          'p',
-          `Each round: Damage ${f.damage} · Hits ${formatStrikes(f.attackCount)} · Hit ${formatHitChance(f.hit)} · Crit ${formatCritChance(f.crit)}`,
+        m.fighter(u, { sub: `${u.className} · Lv ${getDisplayLevel(u)}` }),
+        el('p', weapon?.name || 'Unarmed', 'arena-weapon'),
+        statTiles(
+          [
+            { label: 'Damage', value: f.damage },
+            { label: 'Hits', value: formatStrikes(f.attackCount) },
+            { label: 'Hit', value: formatHitChance(f.hit) },
+            { label: 'Crit', value: formatCritChance(f.crit) },
+          ],
+          { columns: 4 },
         ),
       );
       grid.append(card);
@@ -244,16 +309,31 @@ export class ArenaMenu {
     m.boutsLeft();
     const tier = c._selectedTier;
     const rounds = arenaMaxRounds(c._colosseumData);
-    m.text(
-      `Rounds repeat until one fighter falls. Entry ${c._entryFee(tier)} G, paid now. Win: +${tier.goldReward} G and your fee back, with full XP. Lose: the fee is gone and your fighter is left at 1 HP. Between rounds you may yield: the fee is gone, your fighter keeps its HP. After ${rounds} rounds it is a draw: the fee comes back, with a little XP. HP lost here stays lost after the arena.`,
-    );
-    m.action('Fight', () => c._executeFight());
+    const fee = goldText(c._entryFee(tier));
+    const terms = el('dl', null, 'arena-terms');
+    for (const [term, words] of [
+      ['Entry', `${fee}, paid now`],
+      ['Win', `${goldText(tier.goldReward)} and the fee back, full XP`],
+      ['Lose', `the fee is gone; ${c._selectedUnit.name} is left at 1 HP`],
+      ['Draw', `after ${rounds} rounds: the fee back, a little XP`],
+      ['Yield', 'between rounds: the fee is gone, HP is kept'],
+    ])
+      terms.append(el('dt', term), el('dd', words));
+    m.surface.body.append(terms);
+    m.text('Rounds go on until one fighter falls. HP lost here stays lost.');
+    const fight = button('Fight', () => {
+      if (!m.surface.destroyed) c._executeFight();
+    });
+    fight.className = 're-btn re-btn--primary';
+    const footer = el('footer', null, 'service-footer');
+    footer.append(fight);
+    m.surface.root.append(footer);
     return m.focus();
   }
   /** Between rounds: the round just fought, then fight on or yield. */
   static round(c, { round, maxRounds, lines, fee }) {
     const m = new ArenaMenu(c, `Arena · Round ${round}`, () => c._yieldBout());
-    m.surface.header.querySelector('button').textContent = 'Yield';
+    m.wayOut('Yield');
     for (const line of lines) if (line.text) m.text(line.text);
     m.text(`Round ${round} of ${maxRounds}. Both fighters stand.`);
     m.action('Next round', () => c._fightRound());
@@ -263,7 +343,7 @@ export class ArenaMenu {
   static log(c, lines, outcome, tier) {
     const next = () => c._showResult(outcome, tier);
     const m = new ArenaMenu(c, 'Arena · Combat result', next);
-    m.surface.header.querySelector('button').textContent = 'Continue';
+    m.wayOut('Continue');
     for (const line of lines) if (line.text) m.text(line.text);
     m.action('Continue', next);
     return m.focus();
@@ -280,7 +360,7 @@ export class ArenaMenu {
     );
     const u = c._selectedUnit;
     m.text(`${u.name} · HP ${u.currentHP}/${u.stats.HP}`);
-    m.text(c._saveWarning || 'Fight results and hires save immediately.');
+    if (c._saveWarning) m.text(c._saveWarning);
     m.text(`Gold ${reward.goldDelta >= 0 ? '+' : ''}${reward.goldDelta} · XP +${reward.xpGained}`);
     // The EXP bar: the battle gauge's gilt bar, filled by the overlay (fillXpGauge) once.
     if (xpRecord && canRenderCeremony()) {
@@ -317,9 +397,11 @@ export class ArenaMenu {
     return m.focus();
   }
   static mercs(c) {
+    if (portraitListLayout()) return ArenaMenu.menu(c);
     const m = new ArenaMenu(c, 'Mercenary board', () => c._showMenu());
+    m.redrawOnTurn(() => c._showMercBrowse());
     m.draft();
-    m.text('Hire one mercenary per visit. Choose a card to review the contract.');
+    m.text('One hire per visit.');
     const candidates = c._mercCandidates;
     if (candidates.length) {
       const content = mercContent(c);
@@ -353,17 +435,18 @@ export class ArenaMenu {
     return m.focus();
   }
   static hire(c, index) {
+    if (portraitListLayout()) {
+      const m = new ArenaMenu(c, 'Hire a mercenary', () => c._showMercBrowse());
+      const { redraw } = mercenaryBoard(m, c, mercContent(c), index);
+      m.redrawOnTurn(redraw);
+      return m.focus();
+    }
     const { unit: u, hireCost } = c._mercCandidates[index];
     const m = new ArenaMenu(c, `Hire ${u.name}`, () => c._showMercBrowse());
+    m.redrawOnTurn(() => c._showMercConfirm(index));
     m.draft();
     const content = mercContent(c)[index];
-    const reason = u._hired
-      ? 'Already hired.'
-      : c._mercHired
-        ? 'One hire per visit.'
-        : c.runManager.gold < hireCost
-          ? 'Not enough gold.'
-          : '';
+    const reason = hireBlock(c, { unit: u, hireCost });
     const contract = el('div', null, 'ch-contract');
     const row = draftRow(1, 'ch-hire');
     row.append(

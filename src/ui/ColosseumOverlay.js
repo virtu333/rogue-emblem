@@ -633,72 +633,73 @@ export class ColosseumOverlay {
 
   _showMercBrowse() {
     this._clearScreen();
+    this._rollMercenaries();
+    this.nativeMenu = ArenaMenu.mercs(this);
+  }
 
-    // Generate candidates once per visit
-    if (!this._mercCandidates) {
-      this._mercGenerationFailed = false;
-      try {
-        this._mercCandidates = generateMercenaryCandidates(
-          this._actId,
-          this._getLordLevel(),
-          this.gameData.recruits,
-          this.gameData.classes,
-          this.gameData.weapons,
-          this.gameData.skills,
-          this._getDifficultyId(),
-          this._colosseumData,
-          Math.random,
-          this.gameData.traits || null,
-          // Never a name already in the army, among the fallen, used this run, or
-          // promised by a recruit node still ahead (the Loom shows who waits there).
-          [
-            ...(this.runManager.getTakenUnitNames?.() ||
-              this.runManager.roster.map((unit) => unit.name)),
-          ],
-          // Mercenaries get the recruit meta upgrades (stat/growth, Skilled Recruits).
-          this.runManager.getEffectiveMetaEffects?.() ?? this.runManager.metaEffects ?? null,
-          // Their Mark roll: own stream keyed by run seed and name (UnitManager.createRecruitUnit).
-          { runSeed: this.runManager.runSeed, marksData: this.gameData.marks || null },
-          // Nomad's Pact: mercenaries join higher too (never below 0).
-          { recruitLevelBonus: Math.max(0, this.runManager.getRecruitLevelBonus?.() || 0) },
-        );
-      } catch (err) {
-        console.error('[ColosseumOverlay] Failed to generate mercenary candidates:', err);
-        this._mercGenerationFailed = true;
-        this._mercCandidates = [];
-      }
-
-      // Filter out malformed candidates before rendering.
-      const rawCandidates = this._mercCandidates;
-      if (!Array.isArray(rawCandidates)) {
-        console.error('[ColosseumOverlay] Invalid mercenary candidate payload (non-array).');
-        this._mercGenerationFailed = true;
-        this._mercCandidates = [];
-      } else {
-        this._mercCandidates = rawCandidates.filter(
-          (c) => c?.unit?.name && c?.unit?.stats && typeof c?.hireCost === 'number',
-        );
-        if (rawCandidates.length > 0 && this._mercCandidates.length === 0) {
-          console.error('[ColosseumOverlay] All mercenary candidates were malformed.');
-          this._mercGenerationFailed = true;
-        }
-      }
-
-      // Each mercenary shows (and keeps, once hired) a face the army lacks.
-      this.runManager?.assignPortraitVariants?.(this._mercCandidates.map((c) => c.unit));
-
-      // Apply Master of Arms to generated merc candidates
-      if (this.runManager?.metaEffects?.masterOfArms && this._mercCandidates.length > 0) {
-        for (const entry of this._mercCandidates) {
-          if (entry?.unit) {
-            grantMasterOfArmsWeapons(entry.unit, this.gameData.weapons);
-          }
-        }
-      }
-      this._persistVisit();
+  /** The visit's mercenaries: rolled once, the first time they are shown, and saved. */
+  _rollMercenaries() {
+    if (this._mercCandidates) return;
+    this._mercGenerationFailed = false;
+    try {
+      this._mercCandidates = generateMercenaryCandidates(
+        this._actId,
+        this._getLordLevel(),
+        this.gameData.recruits,
+        this.gameData.classes,
+        this.gameData.weapons,
+        this.gameData.skills,
+        this._getDifficultyId(),
+        this._colosseumData,
+        Math.random,
+        this.gameData.traits || null,
+        // Never a name already in the army, among the fallen, used this run, or
+        // promised by a recruit node still ahead (the Loom shows who waits there).
+        [
+          ...(this.runManager.getTakenUnitNames?.() ||
+            this.runManager.roster.map((unit) => unit.name)),
+        ],
+        // Mercenaries get the recruit meta upgrades (stat/growth, Skilled Recruits).
+        this.runManager.getEffectiveMetaEffects?.() ?? this.runManager.metaEffects ?? null,
+        // Their Mark roll: own stream keyed by run seed and name (UnitManager.createRecruitUnit).
+        { runSeed: this.runManager.runSeed, marksData: this.gameData.marks || null },
+        // Nomad's Pact: mercenaries join higher too (never below 0).
+        { recruitLevelBonus: Math.max(0, this.runManager.getRecruitLevelBonus?.() || 0) },
+      );
+    } catch (err) {
+      console.error('[ColosseumOverlay] Failed to generate mercenary candidates:', err);
+      this._mercGenerationFailed = true;
+      this._mercCandidates = [];
     }
 
-    this.nativeMenu = ArenaMenu.mercs(this);
+    // Filter out malformed candidates before rendering.
+    const rawCandidates = this._mercCandidates;
+    if (!Array.isArray(rawCandidates)) {
+      console.error('[ColosseumOverlay] Invalid mercenary candidate payload (non-array).');
+      this._mercGenerationFailed = true;
+      this._mercCandidates = [];
+    } else {
+      this._mercCandidates = rawCandidates.filter(
+        (c) => c?.unit?.name && c?.unit?.stats && typeof c?.hireCost === 'number',
+      );
+      if (rawCandidates.length > 0 && this._mercCandidates.length === 0) {
+        console.error('[ColosseumOverlay] All mercenary candidates were malformed.');
+        this._mercGenerationFailed = true;
+      }
+    }
+
+    // Each mercenary shows (and keeps, once hired) a face the army lacks.
+    this.runManager?.assignPortraitVariants?.(this._mercCandidates.map((c) => c.unit));
+
+    // Apply Master of Arms to generated merc candidates
+    if (this.runManager?.metaEffects?.masterOfArms && this._mercCandidates.length > 0) {
+      for (const entry of this._mercCandidates) {
+        if (entry?.unit) {
+          grantMasterOfArmsWeapons(entry.unit, this.gameData.weapons);
+        }
+      }
+    }
+    this._persistVisit();
   }
 
   _showMercConfirm(candidateIdx) {

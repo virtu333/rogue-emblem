@@ -823,6 +823,7 @@ for (const [width, height] of [
         'Magic',
         'Resistance',
         'Luck',
+        'Move',
       ]);
       await expectStatGridReadable(page);
     });

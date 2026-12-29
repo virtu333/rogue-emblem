@@ -616,11 +616,11 @@ describe("Kingmaker's Oath: free church promotions +2 to the class's best stat; 
   });
 
   it('the church shows the promotion as free while it is held (heading, note, price)', () => {
-    // Failure: the heading still reads "2000 G" over a promotion that costs nothing.
+    // Failure: the heading does not say why, over a promotion that costs nothing.
     const rm = take(freshRun(), 'kingmakers_oath');
     expect(churchPromoteHeading(rm)).toBe("Promote · Free (Kingmaker's Oath)");
     expect(churchPromoteNote(addRecruit(rm), rm)).toMatch(/^Free \(Kingmaker's Oath\): \+2/);
-    expect(churchPromoteHeading(freshRun())).toMatch(/2000 G · lords 3500 G/);
+    expect(churchPromoteHeading(freshRun())).toBe('Promote');
   });
 
   it('a Sovereign Seal is refused from the bag and from the convoy; the reclass seals still work', () => {

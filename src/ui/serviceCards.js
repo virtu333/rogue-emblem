@@ -8,6 +8,8 @@
 // its line is the button's description. A presentation node (the journeys' menus, which have
 // no layout) keeps the label as its own text, so their scripted presses find it by its words.
 import { element as el, button } from './MenuSurface.js';
+import { attachInfo } from './infoAffordance.js';
+import { createHealthBar } from './healthBar.js';
 import { itemIcon } from './itemIcons.js';
 import { unitPortrait } from './unitPortrait.js';
 import serviceArt from './serviceIcons.json';
@@ -55,7 +57,7 @@ export function serviceFace(scene, gameData, unit) {
  * One service as a card.
  * @param {string} label the accessible name (the screen's old button label)
  * @param {Function} action
- * @param {{ icon?: Node|null, name: string, sub?: string,
+ * @param {{ icon?: Node|null, name: string, sub?: string, extra?: Node|null,
  *   line?: string|{text: string, className?: string}|Array<string|{text: string, className?: string}>,
  *   warn?: string, price?: string, priceTone?: 'free'|'gold'|'none', className?: string,
  *   disabled?: boolean }} face
@@ -89,6 +91,7 @@ export function serviceCard(label, action, face) {
     described.push(node.id);
     text.append(node);
   }
+  if (face.extra) text.append(face.extra);
   layer.append(icon, text);
   if (face.price) layer.append(el('span', face.price, `svc-price is-${face.priceTone || 'gold'}`));
   card.append(layer);
@@ -98,7 +101,49 @@ export function serviceCard(label, action, face) {
   return card;
 }
 
-/** A section's heading: a gilt lozenge, its words and a rule fading right. */
-export function serviceHeading(text, className = '') {
-  return el('h3', text, `svc-sec ${className}`.trim());
+/**
+ * A section's heading: a gilt lozenge, its words and a rule fading right. `aside` says what is
+ * left of it ("2 of 2 left") at the far edge.
+ */
+export function serviceHeading(text, { aside = '' } = {}) {
+  const heading = el('h3', text, 'svc-sec');
+  if (!aside) return heading;
+  const row = el('div', null, 'svc-sec-row');
+  row.append(heading, el('span', aside, 'svc-aside'));
+  return row;
 }
+
+/** An ⓘ at the end of `row`, named `label`: a unit's whole sheet beside its card. */
+export function serviceInfo(row, label, open) {
+  if (typeof globalThis.document?.createElement !== 'function') {
+    row.append(button(label, open)); // a presentation tree has no ⓘ to dress
+    return;
+  }
+  attachInfo(row, { title: label, heading: row, open }).setAttribute('aria-label', label);
+}
+
+/** A unit's health in a service card: the bar and its numbers. */
+export function serviceHealth(unit) {
+  const row = el('span', null, 'svc-hp');
+  const bar = drawn(() => createHealthBar(unit));
+  if (bar) row.append(bar);
+  row.append(el('span', `${unit.currentHP}/${unit.stats.HP}`, 'svc-hp-num'));
+  return row;
+}
+
+/** Who a heal reaches: the hurt units' faces over their health, never the whole army. */
+export function serviceHurt(scene, gameData, units) {
+  const strip = el('span', null, 'svc-hurt');
+  for (const unit of units) {
+    const slot = el('span', null, 'svc-hurt-unit');
+    const face = serviceFace(scene, gameData, unit);
+    if (face) slot.append(face);
+    slot.append(serviceHealth(unit));
+    strip.append(slot);
+  }
+  return strip;
+}
+
+/** "1,700": gold as the service screens and the shop show it. */
+export const goldAmount = (gold) => Number(gold || 0).toLocaleString('en-US');
+export const goldText = (gold) => `${goldAmount(gold)} gold`;

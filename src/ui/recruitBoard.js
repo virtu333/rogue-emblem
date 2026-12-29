@@ -27,9 +27,18 @@ import { weaponArtCard } from './weaponArtCard.js';
 /** Faces at 96 px, 64 on a short phone (recruitBoard.css frames each size). */
 const SHORT_FACE = [['(max-height: 700px)', 64]];
 
-/** A candidate to pick: face, name, class. The picked one is lit. */
-export function recruitPick({ scene, gameData, unit, content, selected, onSelect }) {
-  const pick = choiceButton(unitCardLabel(content), onSelect, 'rb-pick');
+/** A candidate to pick: face, name, class, and a mercenary's price. The picked one is lit. */
+export function recruitPick({
+  scene,
+  gameData,
+  unit,
+  content,
+  selected,
+  onSelect,
+  extra = '',
+  price = '',
+}) {
+  const pick = choiceButton(unitCardLabel(content, extra), onSelect, 'rb-pick');
   pick.setAttribute('aria-pressed', String(Boolean(selected)));
   const face = element('span', null, 'rb-face-slot');
   const portrait = choicePortrait(scene, gameData, unit, { media: SHORT_FACE });
@@ -39,6 +48,7 @@ export function recruitPick({ scene, gameData, unit, content, selected, onSelect
     element('strong', content.name, 'rb-name'),
     element('span', content.className, 'rb-class'),
   );
+  if (price) pick.append(element('span', price, 'rb-price'));
   return pick;
 }
 

@@ -48,7 +48,7 @@ async function twoVows(page, { preview }) {
   const line = church.locator('.church-vow-line');
   await expect(church.getByRole('heading', { name: 'Your vows here', exact: true })).toBeVisible();
   await expect(line).toHaveText(
-    'Promote your units, take a blessing or lift a burden: two different vows per church (Twin Chapel). The first promotion, the blessing or the cleansing makes each.',
+    'Promote your units, take a blessing or lift a burden: two different vows per church (Twin Chapel).',
   );
 
   // First vow: a blessing. Its confirmation says a second vow stays open.

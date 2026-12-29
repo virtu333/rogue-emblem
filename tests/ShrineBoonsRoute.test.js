@@ -498,11 +498,11 @@ describe('Twin Chapel: each church accepts two vows', () => {
   it('the vow line counts the vows the run really has (three with a second extra)', () => {
     const rm = hold(startRun(), 'twin_chapel');
     expect(churchVowStatusLine(rm, church)).toBe(
-      'Promote your units, or take a blessing: two different vows per church (Twin Chapel). The first promotion, the blessing or the cleansing makes each.',
+      'Promote your units, or take a blessing: two different vows per church (Twin Chapel).',
     );
     rm.blessingRuntimeModifiers.extraChurchVows = 2;
     expect(churchVowStatusLine(rm, church)).toBe(
-      'Promote your units, or take a blessing: three different vows per church (Twin Chapel). The first promotion, the blessing or the cleansing makes each.',
+      'Promote your units, or take a blessing: three different vows per church (Twin Chapel).',
     );
     commitChurchVow(rm, church, 'promote');
     commitChurchVow(rm, church, 'blessing');

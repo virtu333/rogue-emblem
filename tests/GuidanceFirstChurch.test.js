@@ -73,9 +73,9 @@ describe('a church lists only the services someone here can use', () => {
 
   it('nobody fallen, nobody ready to promote: neither section, and the vow comes first', () => {
     const quiet = headings(church({ roster: [edric(3)] }));
-    expect(quiet.slice(0, 2)).toEqual(['Services', 'Your vow here']);
+    expect(quiet.slice(0, 2)).toEqual(['Your vow here', 'Blessing · Free']);
     expect(quiet.join()).not.toMatch(/Revive|Promot/);
-    expect(headings(church({ ruins: true, ruinsPath: 'rest' }))).toEqual(['Services']);
+    expect(headings(church({ ruins: true, ruinsPath: 'rest' }))).toEqual([]);
   });
 
   it('a Dancer, whose one promotion is closed, is not listed to promote', () => {
@@ -87,10 +87,10 @@ describe('a church lists only the services someone here can use', () => {
 
   it('each section is there once it has someone in it', () => {
     const busy = headings(church({ roster: [edric(10)], fallenUnits: [edric(4)] }));
-    expect(busy.slice(0, 2)).toEqual(['Services', 'Revive fallen ally']);
+    expect(busy.slice(0, 2)).toEqual(['Revive', 'Your vow here']);
     expect(busy.join()).toMatch(/Promot/);
     expect(headings(church({ ruins: true, ruinsPath: 'rest', fallenUnits: [edric(4)] }))).toContain(
-      'Revive fallen ally',
+      'Revive',
     );
   });
 });
