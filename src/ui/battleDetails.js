@@ -3,18 +3,16 @@
 // details' parts (referenceDetail.css), so the two read alike: numbers in tiles, labels dim,
 // the place's story in italics, and an explanation only behind its ⓘ.
 //
-// Nothing here repeats a line the panel already shows (terrain, threat, HP, weapon). The
-// turn, par and Vision are listed only while the panel's own header gives way to a unit.
+// Nothing here repeats a line the panel already shows (terrain, threat, HP, weapon), nor the
+// unit's own numbers, which its details page has. The turn, par and Vision are listed only while the panel's own header gives way to a unit.
 
 import { carriedItemInfo, wardInfo } from '../engine/BattleInformation.js';
-import { getDisplayLevel } from '../engine/UnitManager.js';
 import { compactBattleObjective } from './battleSidebarDisplay.js';
 import { canUseDanger } from './battleMenuModel.js';
 import { DANGER_HELP } from './helpTopics.js';
 import { attachInfo } from './infoAffordance.js';
 import { battlePlace } from './placeDisplay.js';
 import { statTiles } from './referenceDetail.js';
-import { showsXp, xpBarFacts } from './xpBar.js';
 import './battleDetails.css';
 
 const MAX_PINS = 5;
@@ -55,12 +53,14 @@ export function battleDetailsModel(scene, unit, { headerHidden = false } = {}) {
   if (boss) facts.push(fact('boss', 'Boss', boss));
   const contract = scene._contractHud?.model?.();
   if (contract) facts.push(fact('contract', '', contract.title));
+  // What a unit carries or is warded by has no line of its own in the panel.
+  for (const info of [carriedItemInfo(unit), wardInfo(unit)])
+    if (info?.text) facts.push(fact('unit', unit.name, info.text));
 
   return {
     place,
     battle,
     facts,
-    unit: unitModel(scene, unit),
     danger: canUseDanger(scene)
       ? {
           pinned: Boolean(scene.keepDangerVisible),
@@ -71,22 +71,6 @@ export function battleDetailsModel(scene, unit, { headerHidden = false } = {}) {
         }
       : null,
   };
-}
-
-function unitModel(scene, unit) {
-  if (!unit) return null;
-  const tiles = [{ label: 'Level', value: String(getDisplayLevel(unit)) }];
-  if (showsXp(unit)) {
-    const extended = scene.runManager?.getDifficultyModifier?.('extendedLevelingEnabled', false);
-    tiles.push({
-      label: 'EXP',
-      value: xpBarFacts(unit, { extendedLevelingEnabled: extended === true }).value,
-    });
-  }
-  const move = unit.mov ?? unit.stats?.MOV;
-  if (Number.isFinite(move)) tiles.push({ label: 'Move', value: String(move) });
-  const notes = [carriedItemInfo(unit)?.text, wardInfo(unit)?.text].filter(Boolean);
-  return { name: unit.name, tiles, notes };
 }
 
 function el(tag, className, text) {
@@ -107,7 +91,7 @@ const FACT_CLASS = { boss: 'mb-boss-line', contract: 'mb-contract-detail' };
  */
 export function appendBattleDetails(panel, model, { button, togglePin, openHelp }) {
   panel.classList.add('has-parts', 'bd-panel');
-  const { place, battle, facts, unit, danger } = model;
+  const { place, battle, facts, danger } = model;
   if (place.title) {
     const head = el('div', 'bd-section');
     head.append(el('h3', 'bd-title', place.title));
@@ -120,12 +104,6 @@ export function appendBattleDetails(panel, model, { button, togglePin, openHelp 
     if (label) row.append(el('span', 'rd-label', label));
     row.append(el('span', '', text));
     panel.append(row);
-  }
-  if (unit) {
-    const block = el('div', 'bd-section bd-unit');
-    block.append(statTiles(unit.tiles, { title: unit.name, columns: unit.tiles.length }));
-    for (const note of unit.notes) block.append(el('p', 'rd-text', note));
-    panel.append(block);
   }
   if (danger) {
     const block = el('div', 'bd-section bd-danger');

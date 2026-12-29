@@ -63,7 +63,6 @@ describe('battleDetailsModel', () => {
       headerHidden: true,
     });
     expect(values(model.battle)).toEqual({ Turn: '2', Vision: '2' });
-    expect(model.unit).toBeNull();
   });
 
   it('keeps what the panel never says: pressure, the boss, the contract', () => {
@@ -82,11 +81,12 @@ describe('battleDetailsModel', () => {
     });
   });
 
-  it('gives a foe a level and what it carries, never EXP', () => {
+  it('says what a unit carries, by name, and nothing for one that carries nothing', () => {
     const foe = edric({ name: 'Thief', faction: 'enemy', carriedItem: { name: 'Elixir' } });
-    const { tiles, notes } = battleDetailsModel(battle(), foe).unit;
-    expect(values(tiles)).toEqual({ Level: '3', Move: '5' });
-    expect(notes).toEqual(['Carrying: Elixir']);
+    expect(battleDetailsModel(battle(), foe).facts).toEqual([
+      { id: 'unit', label: 'Thief', text: 'Carrying: Elixir' },
+    ]);
+    expect(battleDetailsModel(battle(), edric()).facts).toEqual([]);
   });
 
   it('offers no Danger control while Danger can’t be used', () => {
@@ -117,10 +117,20 @@ describe('the panel', () => {
     return { panel, actions };
   };
 
-  it('repeats neither the terrain, the threat, the HP nor the weapon', () => {
+  it('repeats neither the terrain, the threat nor the unit’s own numbers', () => {
     const text = draw(battle(), edric()).panel.textContent;
     expect(text).toContain('Two Camps');
-    for (const repeated of ['Plain', 'Threat', 'HP', 'Iron Sword', 'Tap Danger'])
+    for (const repeated of [
+      'Plain',
+      'Threat',
+      'HP',
+      'Iron Sword',
+      'Tap Danger',
+      'Level',
+      'EXP',
+      'Move',
+      'Edric',
+    ])
       expect(text).not.toContain(repeated);
   });
 
