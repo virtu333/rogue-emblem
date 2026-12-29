@@ -723,9 +723,8 @@ Object.assign(ROSTER.sources, {
 const GENERATED = {
   kira: {},
   kira_promoted: {},
-  voss: {},
-  // the auto head box lands on the bow tip: box the head
-  voss_promoted: { head: [0.36, 0.05, 0.66, 0.28] },
+  voss: { src: H2('voss'), exact: true, hair: 'brown' },
+  voss_promoted: { src: H2('voss_promoted'), exact: true, hair: 'brown' },
   cael: {},
   cael_promoted: {},
   sera_promoted: {},
@@ -777,7 +776,7 @@ export const LORDS = [
   ],
   ['sera', 'sera', 'sera_promoted_g', '09-22 candidate; map-size redraw of the Light Priestess'],
   ['kira', 'kira_g', 'kira_promoted_g', 'map-size redraws of the rebuilt plum-coated tactician'],
-  ['voss', 'voss_g', 'voss_promoted_g', 'map-size redraws of the bearded hooded ranger'],
+  ['voss', 'voss_g', 'voss_promoted_g', 'drawn from his portraits: swept-back brown hair, stubble'],
   ['rowan', 'rowan_s', 'rowan_promoted_s', 'class sheets: same ginger cavalier, faces survive'],
   ['astrid', 'astrid_g', 'astrid_promoted_g', 'map-size redraws: pale-haired rider, lance level'],
   ['cael', 'cael_g', 'cael_promoted_g', 'map-size redraws of the helmeted veteran'],
@@ -789,19 +788,24 @@ export const LORDS = [
 // source's; the cloth family follows the outfit. A tier with no chosen source yet is not
 // baked, and the game falls back to the lord's own figure (ui/TracedSprites.tracedKeyFor).
 const O = (name) => `docs/art/sprite-candidates-2026-10-27/sources/${name}.png`;
-// redrawn slimmer after his portrait (owner, 2026-12-29: "too rotund in this outfit"); the grey
-// cloak down his back is cloth, so it trails in an attack
+// drawn anew from the outfits' portraits at one source pixel per sprite pixel (owner, 2026-12-29:
+// the first ones were "too rotund", their faces "don't look like how they should")
 const REDRAWN = {
   edric__ashen_crown: {
     src: H2('edric__ashen_crown'),
+    exact: true,
     rects: [
-      {
-        slot: 'sub',
-        box: [0, 0.4, 0.17, 0.93],
-        from: ['armor', 'metal', 'leather', 'trim', 'main'],
-      },
+      { slot: 'skin', box: [0.45, 0.14, 0.6, 0.27], from: ['trim', 'accent', 'glow', 'leather'] },
+      { slot: 'hair', box: [0, 0, 1, 0.25], from: ['main', 'sub', 'leather', 'accent'] },
     ],
   },
+  edric_promoted__ashen_crown: {
+    src: H2('edric_promoted__ashen_crown'),
+    exact: true,
+    rects: [{ slot: 'hair', box: [0, 0, 1, 0.27], from: ['main', 'sub', 'leather', 'accent'] }],
+  },
+  voss__winter_ranger: { src: H2('voss__winter_ranger'), exact: true },
+  voss_promoted__winter_ranger: { src: H2('voss_promoted__winter_ranger'), exact: true },
 };
 const OUTFIT_FITS = {
   edric__ashen_crown: { main: 'red', muteTrim: false },

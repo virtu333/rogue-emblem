@@ -1,6 +1,6 @@
 // Pixels put right by hand on a finished trace: a head or a jaw redrawn after the portrait where
-// the source drawing has the person wrong (owner, 2026-12-29: "Voss looks too old and too
-// bearded relative to reference art"). Rows of letters are easier to read and to change than a
+// the source drawing has the person wrong (owner, 2026-12-29: "This war chief head is still
+// too big"). Rows of letters are easier to read and to change than a
 // second source picture, and the rest of the figure stays the drawing's own. Pure.
 import { SLOT } from './slots.mjs';
 import { rgbToLab } from './color.mjs';

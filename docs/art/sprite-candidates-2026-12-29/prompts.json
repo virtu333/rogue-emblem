@@ -8,12 +8,68 @@
     "at": "2026-12-29"
   },
   "edric__ashen_crown": {
-    "from": "docs/art/sprite-candidates-2026-10-27/sources/edric__ashen_crown.png",
+    "model": "gpt_image_2_6",
     "refs": [
-      "assets/portraits/pc98/192/lord_edric__ashen_crown.png",
-      "docs/art/sprite-candidates-2026-09-22 (his own slim figure)"
+      "assets/portraits/pc98/192/lord_edric__ashen_crown.png (face)",
+      "assets/sprites/traced: lord_edric (style, pose)",
+      "docs/art/sprite-candidates-2026-10-27/sources/edric__ashen_crown.png (outfit)"
     ],
-    "edited": "outline thinned, body narrowed by about a fifth and legs lengthened, reduced to 38 x 68, then hair, circlet, face and scarf painted by hand on that grid; no picture was generated",
+    "prompt": "the young man of the portrait as a map sprite in the blackened plate with burnt-orange edges, the torn cape blowing to the right, sword low at the left; then redrawn on a strict coarse grid (80 by 80 art pixels on the canvas, the figure about 66 tall), one-pixel dark outline, few large shapes, no finer pixels, transparent background",
+    "edited": "brought to its own pixel grid, the doubled outline and specks taken off; pupil and mouth given their own dark brown",
+    "at": "2026-12-29"
+  },
+  "edric_promoted__ashen_crown": {
+    "model": "gpt_image_2_6",
+    "refs": [
+      "edric__ashen_crown (the drawing above: face, grid)",
+      "assets/portraits/pc98/192/lord_edric_promoted__ashen_crown.png (face, crown)",
+      "docs/art/sprite-candidates-2026-10-27/sources/edric_promoted__ashen_crown.png (outfit, pose)"
+    ],
+    "prompt": "the same young man after his promotion: the headband becomes a thin iron thorn crown, full blackened plate, the sword low across his legs; redrawn on a strict coarse grid (80 by 80 art pixels on the canvas, the figure about 66 tall), one-pixel dark outline, few large shapes, no finer pixels, transparent background",
+    "edited": "brought to its own pixel grid, the doubled outline and specks taken off; two hair rows and five body rows out, to 74 px; pupil and mouth in dark brown",
+    "at": "2026-12-29"
+  },
+  "voss": {
+    "model": "gpt_image_2_6",
+    "refs": [
+      "assets/portraits/pc98/192/lord_voss.png (face)",
+      "docs/art/sprite-candidates-2026-09-25/sources/voss.png (outfit, pose)"
+    ],
+    "prompt": "the ranger of the portrait as a map sprite: swept-back brown hair in a small tail, short stubble, no full beard, his green mantle, bow, quiver and greatsword; then redrawn on a strict coarse grid (80 by 80 art pixels on the canvas, the figure about 66 tall), one-pixel dark outline, few large shapes, no finer pixels, transparent background",
+    "edited": "brought to its own pixel grid, the doubled outline and specks taken off; brow and pupil in dark brown, stubble along the jaw",
+    "at": "2026-12-29"
+  },
+  "voss_promoted": {
+    "model": "gpt_image_2_6",
+    "refs": [
+      "voss (the drawing above: face, grid)",
+      "assets/portraits/pc98/192/lord_voss_promoted.png (face, outfit)",
+      "docs/art/sprite-candidates-2026-09-25/sources/voss_promoted.png (outfit)"
+    ],
+    "prompt": "the same man after his promotion, a grey streak at the front of his hair, dark steel plate over chainmail; redrawn on a strict coarse grid (80 by 80 art pixels on the canvas, the figure about 66 tall), one-pixel dark outline, few large shapes, no finer pixels, transparent background",
+    "edited": "brought to its own pixel grid, the doubled outline and specks taken off; his head is the first drawing's, and single body rows that match their neighbours are out, to 75 px",
+    "at": "2026-12-29"
+  },
+  "voss__winter_ranger": {
+    "model": "gpt_image_2_6",
+    "refs": [
+      "voss (the drawing above: face, grid)",
+      "assets/portraits/pc98/192/lord_voss__winter_ranger.png (face, outfit)",
+      "docs/art/sprite-candidates-2026-10-27/sources/voss__winter_ranger.png (outfit)"
+    ],
+    "prompt": "the same man in his winter outfit: white fur mantle, cream quilted coat, sheathed sword, birch bow; redrawn on a strict coarse grid (80 by 80 art pixels on the canvas, the figure about 66 tall), one-pixel dark outline, few large shapes, no finer pixels, transparent background",
+    "edited": "brought to its own pixel grid, the doubled outline and specks taken off; his head is the first drawing's, and single body rows that match their neighbours are out, to 75 px",
+    "at": "2026-12-29"
+  },
+  "voss_promoted__winter_ranger": {
+    "model": "gpt_image_2_6",
+    "refs": [
+      "voss (the drawing above: face, grid)",
+      "assets/portraits/pc98/192/lord_voss_promoted__winter_ranger.png (face, outfit)",
+      "docs/art/sprite-candidates-2026-10-27/sources/voss_promoted__winter_ranger.png (outfit)"
+    ],
+    "prompt": "the same man in the grander winter outfit: fur collar, grey cloak, steel shoulders and knees, bare head; redrawn on a strict coarse grid (80 by 80 art pixels on the canvas, the figure about 66 tall), one-pixel dark outline, few large shapes, no finer pixels, transparent background",
+    "edited": "brought to its own pixel grid, the doubled outline and specks taken off; his head is the first drawing's, and single body rows that match their neighbours are out, to 75 px",
     "at": "2026-12-29"
   }
 }

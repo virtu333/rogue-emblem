@@ -4,11 +4,12 @@ import { traceId } from './pipeline.mjs';
 import { rigOf } from './rig.mjs';
 import { DENSITY } from './place.mjs';
 import { bakeEntries, poseFor, ROSTER } from '../roster.mjs';
-import { CAST_MARKS, WEAPON_MARKS } from '../weapon-marks.mjs';
+import { CAST_MARKS, LOOSE_ROWS, WEAPON_MARKS } from '../weapon-marks.mjs';
 
 /** The rig of one source drawing. */
 export async function rigRecord(source, pose = null) {
   const { sprite } = await traceId(source);
+  const loose = LOOSE_ROWS[source];
   return {
     source,
     ...rigOf(sprite, {
@@ -17,6 +18,7 @@ export async function rigRecord(source, pose = null) {
       mark: WEAPON_MARKS[source] ?? null,
       cast: CAST_MARKS[source] ?? null,
     }),
+    ...(loose ? { loose } : {}),
   };
 }
 
