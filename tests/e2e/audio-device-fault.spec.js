@@ -78,7 +78,7 @@ test('an audio device refusal during reward selection is not a runtime error', a
   expect(seen.resumes).toBeGreaterThan(0);
   expect(seen.faults).toContain('Failed to start the audio device');
 
-  await rewards.getByRole('button', { name: 'Choose reward', exact: true }).tap();
+  await rewards.locator('[data-focus="claim"]').tap();
   await rewards.getByRole('button', { name: 'Continue', exact: true }).tap();
   await rewards.getByRole('button', { name: 'Continue', exact: true }).tap();
   await rewards.getByRole('button', { name: 'Apply reward', exact: true }).tap();

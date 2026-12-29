@@ -1,0 +1,218 @@
+/* rewardChosen.js: the battle rewards upright, a list of spoils over the chosen one. Sideways
+   and on a computer the cards say it all, so these parts stay away. */
+.rw-line,
+.rw-chosen {
+  display: none;
+}
+
+@media (orientation: portrait) {
+  /* The doors out (Roster, Menu, View map) are words on the bottom edge, clear of the choice. */
+  html.portrait-ui .ch-reward-screen {
+    padding-bottom: calc(max(4px, env(safe-area-inset-bottom)) + var(--re-tap) + 4px);
+  }
+  html.portrait-ui .ch-reward-screen .mu-header h1,
+  html.portrait-ui .ch-reward-screen .mu-header button {
+    flex: none;
+    white-space: nowrap;
+  }
+  html.portrait-ui .ch-reward-screen .mu-header {
+    min-height: var(--re-tap);
+  }
+  html.portrait-ui .ch-reward-screen .mu-header h1 {
+    font-size: 13px;
+  }
+  html.portrait-ui .ch-reward-screen .mu-currency {
+    font-size: 14px;
+  }
+  /* The ⓘ's whole tap area stays inside the header, clear of a notch. */
+  html.portrait-ui .ch-reward-screen .mu-currency > .re-info-btn {
+    margin-block: 0;
+  }
+  html.portrait-ui .ch-reward-screen .reward-tools {
+    position: absolute;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(4px, env(safe-area-inset-bottom));
+    left: max(12px, env(safe-area-inset-left));
+    gap: 0;
+  }
+  html.portrait-ui .ch-reward-screen .reward-tools button {
+    flex: 1 1 0;
+    min-width: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--re-muted);
+  }
+
+  /* A spoil: its icon, its name and what it gives, between hairlines. The icon's frame and
+     colour are its tier. */
+  html.portrait-ui .ch-reward-screen .ch-rewards {
+    flex: 0 1 auto;
+    gap: 0;
+    min-height: 130px;
+    padding: 0;
+  }
+  html.portrait-ui .ch-reward-screen .ch-reward,
+  html.portrait-ui .ch-reward-screen .ch-reward[aria-pressed='true'] {
+    transform: none;
+    filter: none;
+    opacity: 1;
+  }
+  html.portrait-ui .ch-reward-screen .ch-reward .ch-plate {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 3px 14px;
+    min-height: 62px;
+    padding: 7px 10px;
+    clip-path: none;
+    background: none;
+    box-shadow: inset 0 -1px 0 var(--re-line-soft);
+    animation: none;
+  }
+  html.portrait-ui .ch-reward-screen .ch-reward[aria-pressed='true'] .ch-plate {
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--re-ember-deep) 55%, transparent),
+      transparent 90%
+    );
+    box-shadow:
+      inset 2px 0 0 var(--re-accent),
+      inset 0 -1px 0 var(--re-line-soft);
+  }
+  html.portrait-ui .ch-reward-screen .ch-reward:not(:focus-visible) .ch-plate::after {
+    content: none;
+  }
+  html.portrait-ui .ch-reward-screen .ch-reward-top {
+    display: contents;
+  }
+  html.portrait-ui .ch-reward-screen .ch-item-art {
+    grid-row: 1 / span 2;
+  }
+  html.portrait-ui
+    .ch-reward-screen
+    .ch-reward
+    :is(.ch-rarity, .re-item-keys, .ch-lines, .ch-forwhom) {
+    display: none;
+  }
+  html.portrait-ui .ch-reward-screen .ch-reward-name {
+    align-self: end;
+    font-size: 15px;
+  }
+  html.portrait-ui .ch-reward-screen .rw-line {
+    display: -webkit-box;
+    align-self: start;
+    grid-column: 2;
+    overflow: hidden;
+    font: 13px/1.3 var(--re-body);
+    color: var(--re-muted);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  /* The chosen row says all of it. */
+  html.portrait-ui .ch-reward-screen [aria-pressed='true'] .rw-line {
+    display: block;
+  }
+  html.portrait-ui .ch-reward-screen .ch-reward .ch-stamp {
+    top: 20px;
+  }
+
+  /* The chosen spoil. */
+  html.portrait-ui .ch-reward-screen .ch-notes {
+    flex: 0 1 auto;
+    max-height: 52%;
+    margin-top: auto;
+    padding: 12px 4px 8px;
+    border-top: 1px solid var(--re-line);
+    background: none;
+    box-shadow: none;
+    font: 14px/1.4 var(--re-body);
+    scrollbar-width: none;
+  }
+  /* More of it below: the last line fades. */
+  html.portrait-ui .ch-reward-screen .ch-notes.is-more-below {
+    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 22px), transparent);
+    mask-image: linear-gradient(180deg, #000 calc(100% - 22px), transparent);
+  }
+  html.portrait-ui .rw-chosen {
+    display: block;
+  }
+  html.portrait-ui .rw-chosen > h2 {
+    margin: 0;
+    font: 700 20px/1.2 var(--re-display);
+    color: var(--re-text);
+  }
+  html.portrait-ui .rw-chosen > :not(h2) {
+    margin: 10px 0 0;
+  }
+  html.portrait-ui .rw-chosen > .wa-card {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+  /* The scroll's own story is enough. */
+  html.portrait-ui .rw-chosen .wa-lore {
+    display: none;
+  }
+  html.portrait-ui .rw-chosen .fold-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  html.portrait-ui .rw-chosen .fold-title > .mr-unit-face {
+    width: 28px;
+    height: 28px;
+    flex: none;
+  }
+  html.portrait-ui .rw-chosen > .fold-card + .fold-card {
+    margin-top: 6px;
+  }
+  html.portrait-ui .rw-whom {
+    color: var(--re-muted);
+  }
+  html.portrait-ui .rw-whom b {
+    font-weight: 600;
+    color: var(--re-text);
+  }
+  html.portrait-ui .rw-whom.is-bad b {
+    color: var(--re-bad);
+  }
+  html.portrait-ui .ch-reward-screen .ch-notes .ch-reward-lore {
+    margin: 10px 0 0;
+    padding: 0;
+    border: 0;
+    color: var(--re-muted);
+  }
+  html.portrait-ui .ch-reward-screen .ch-notes > .item-art-heading {
+    margin: 14px 0 6px;
+  }
+  html.portrait-ui .ch-reward-screen .ch-notes .fold-card > .item-art-help {
+    padding-inline: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--re-muted);
+  }
+  /* The ⓘ beside the name opens the same sheet, "How scrolls work" with it. */
+  html.portrait-ui .ch-reward-screen .ch-notes > .item-art-help,
+  html.portrait-ui .ch-rewards-footer .ch-details {
+    display: none;
+  }
+}
+
+/* A short phone: tighter rows, so the chosen spoil still reads whole. */
+@media (orientation: portrait) and (max-height: 700px) {
+  html.portrait-ui .ch-reward-screen .ch-reward .ch-plate {
+    min-height: 54px;
+    padding-block: 4px;
+  }
+  html.portrait-ui .ch-reward-screen .ch-notes {
+    flex-shrink: 0;
+    max-height: 60%;
+    padding: 8px 4px 6px;
+  }
+  html.portrait-ui .rw-chosen > :not(h2),
+  html.portrait-ui .ch-reward-screen .ch-notes .ch-reward-lore {
+    margin-top: 6px;
+  }
+}

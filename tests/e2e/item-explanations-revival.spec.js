@@ -126,9 +126,7 @@ test('Scouring Fire reward explains the scroll before claiming', async ({ page }
   await expect(rewards).toContainText('Roster → Skills → Bind to weapon');
   await expect(rewards).toContainText('Cost: 6 HP · 2 per battle');
   expect(await rewards.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
-  await expect(
-    rewards.getByRole('button', { name: 'Choose reward', exact: true }),
-  ).toBeInViewport();
+  await expect(rewards.locator('[data-focus="claim"]')).toBeInViewport();
   await page.screenshot({ path: info.outputPath('seraphim-scroll.png') });
   expect(errors).toEqual([]);
 });

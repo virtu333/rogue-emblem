@@ -124,11 +124,11 @@ export async function playP1(d, { wrongWay = false, cancels = 0 } = {}) {
   await fightOut(d, ['Edric']);
 }
 
-/** The battle rewards: a card, then Choose reward (or Take gold for the skip). */
+/** The battle rewards: a card, then the gold Take button. */
 export async function claimReward(d, label = /^150 gold/) {
   const rewards = await d.dialog('Battle rewards');
   await d.click(rewards.getByRole('button', { name: label }));
-  await d.click(rewards.getByRole('button', { name: 'Choose reward', exact: true }));
+  await d.click(rewards.locator('[data-focus="claim"]'));
   await expect(rewards).toHaveCount(0);
 }
 

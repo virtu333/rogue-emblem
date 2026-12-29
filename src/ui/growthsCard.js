@@ -6,7 +6,7 @@ import './growthsCard.css';
 
 export const GROWTH_TIERS = { high: 60, mid: 30 };
 
-const STAT_NAMES = {
+export const STAT_NAMES = {
   HP: 'HP',
   STR: 'Strength',
   MAG: 'Magic',
