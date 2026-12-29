@@ -10,6 +10,7 @@ Rogue Dawn (formerly "Emblem Rogue" / "Rogue Emblem") is a browser-based tactica
 **Roadmap:** `ROADMAP.md` (long-term vision + architecture notes + actionable implementation waves)
 **Mobile Controls:** `docs/mobile-controls-spec.md` (HTML overlay, landscape, context-sensitive buttons)
 **Portrait mode:** `docs/portrait-battles.md` (upright play on phones, on by default; Settings → Portrait mode or `?portrait=0` turns it off; iPad app stays landscape. `html.portrait-ui` keys every portrait layout, and every such rule sits inside `@media (orientation: portrait)` (`tests/PortraitCssGating.test.js`); battles turn the board by a Grid presentation transform and orientation switches re-open from the battle checkpoint; upright browser specs live in the `portrait` e2e lane and share `tests/e2e/portraitHelpers.js`)
+**UI principles:** `docs/ui-principles.md` (read before adding or changing any screen: core first, say it once, words for places and pictures for things, nothing asks for attention, space before boxes)
 **iOS Port:** `docs/ios-port-spec.md` (Capacitor wrapper, deferred until mobile web stable)
 **Android app:** `docs/android-development.md` (Capacitor `android/`, same app ID; system Back is the input bus's Cancel (`utils/androidBackButton.js`), tablets locked landscape in `MainActivity`; Google Play builds and uploads from `.github/workflows/play.yml`)
 
@@ -319,6 +320,8 @@ export default class NewController {
 ```
 
 ## UI Polish Guidelines
+
+What a screen should show, and how quietly: `docs/ui-principles.md`. The rest of this section is about layout.
 
 Text overflow, clipping, and layout issues are a recurring problem. Follow these rules for all UI work:
 

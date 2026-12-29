@@ -129,7 +129,6 @@ describe('recording a battle action', () => {
       }
       expect(shed).toBe(true);
     },
-    30_000, // every save is copied, recorded twice and compared: 3 to 5 s on a CI runner
   );
 
   it('hands out states and frames that can be edited without touching the history', () => {
