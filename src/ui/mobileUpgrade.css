@@ -72,25 +72,6 @@
   flex-shrink: 0;
   min-width: 80px;
 }
-/* Army upgrades: the tabs sit under the currency they spend. */
-.mu-tab-group {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  flex-shrink: 0;
-}
-.mu-tab-group + .mu-tab-group {
-  border-left: 1px solid var(--re-line-soft);
-  padding-left: 6px;
-}
-.mu-tab-currency {
-  font-size: 11px;
-  color: var(--re-muted);
-  white-space: nowrap;
-}
-.mu-tab-group:has(button[aria-pressed='true']) .mu-tab-currency {
-  color: var(--re-accent-text);
-}
 .mu-screen button[aria-pressed='true'] {
   border-color: var(--re-focus);
   background: var(--re-selected);
@@ -109,179 +90,6 @@
   min-height: 0;
   padding: 0 4px 8px 0;
 }
-.mu-group {
-  font:
-    var(--re-pf-10, 10px)/1.5 'Press Start 2P',
-    monospace;
-  color: var(--re-muted);
-  margin: 8px 0;
-}
-.mu-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px;
-  text-align: left;
-  width: 100%;
-  margin-bottom: 6px;
-  min-height: 64px !important;
-  touch-action: pan-y !important;
-}
-.mu-row strong {
-  font-size: 13px;
-}
-.mu-row-state {
-  /* On the row's right edge, whatever the note under it is as wide as. */
-  justify-self: end;
-  font-size: 11px;
-  color: var(--re-text);
-}
-.mu-row small {
-  font-size: 11px;
-  text-align: right;
-  color: var(--re-muted);
-}
-/* A save that owns nothing yet: the few good first buys, and the tabs that hold them. */
-.mu-row .mu-row-first {
-  color: var(--re-accent-text);
-}
-.mu-tabs button.has-first-pick::after {
-  content: '';
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-left: 6px;
-  vertical-align: middle;
-  background: var(--re-accent);
-  transform: rotate(45deg);
-}
-/* An upgrade waiting on another names it under its own name (the gems move right). */
-.mu-row.is-blocked .mu-row-state {
-  color: var(--re-muted);
-}
-.mu-row.is-blocked .mu-pips {
-  grid-column: 3;
-  grid-row: 2;
-  justify-content: flex-end;
-}
-.mu-row .mu-row-needs {
-  grid-column: 2;
-  grid-row: 2;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  text-align: left;
-  color: var(--re-warn);
-}
-.mu-pips {
-  display: flex;
-  gap: 3px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-/* Pips are gems: dark sockets that fill steel as tiers are bought, gilt at max. */
-.mu-pips {
-  gap: 5px;
-  padding-left: 2px;
-}
-.mu-pips i {
-  width: 7px;
-  height: 7px;
-  transform: rotate(45deg);
-  background: var(--re-sunken);
-  box-shadow: 0 0 0 1px var(--re-line);
-}
-.mu-pips .filled {
-  background: var(--re-info);
-  box-shadow: 0 0 0 1px var(--re-line-strong);
-}
-.mu-pips.maxed .filled {
-  background: var(--re-accent);
-  box-shadow: 0 0 0 1px var(--re-accent-text);
-}
-/* A repeatable upgrade's tiers past its listed gems ("+2"). */
-.mu-pips .mu-pips-more {
-  font: 700 10px / 1 var(--re-body);
-  color: var(--re-info);
-}
-.mu-pips .ignite {
-  background: var(--re-accent-text);
-  box-shadow:
-    0 0 0 1px var(--re-ember-pale),
-    0 0 6px var(--ia-glow-ember);
-}
-/* Rows: the upgrade's icon beside its name, cost and tier. */
-.mu-list .mu-row {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 10px;
-}
-.mu-row > .ia-icon {
-  grid-row: span 2;
-}
-.ia-icon.is-locked .ia-glyph {
-  filter: brightness(0) saturate(0);
-  opacity: 0.75;
-}
-.mu-head {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 4px;
-}
-.mu-detail .mu-head h2 {
-  margin: 0;
-}
-/* The purchase moment: the new tier stamped across the detail in Cinzel. */
-.mu-stamp {
-  position: absolute;
-  right: 2px;
-  top: 2px;
-  padding: 2px 10px;
-  font: 700 16px/1.2 var(--re-display);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--re-accent-text);
-  border: 2px solid var(--re-accent);
-  background: var(--ia-ink-0);
-  transform: rotate(-6deg);
-  box-shadow: 0 0 10px var(--ia-glow-ember);
-  pointer-events: none;
-}
-.ia-icon.is-flare .ia-socket {
-  filter: drop-shadow(0 0 6px var(--ia-glow-ember));
-}
-:where(html:not(.re-still)) .mu-screen:not(.ia-still) .mu-stamp {
-  animation: mu-stamp 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
-}
-:where(html:not(.re-still)) .mu-screen:not(.ia-still) .mu-pips .ignite {
-  animation: mu-ignite 900ms ease-out both;
-}
-:where(html:not(.re-still)) .mu-screen:not(.ia-still) .ia-icon.is-flare .ia-socket {
-  animation: mu-flare 900ms ease-out both;
-}
-@keyframes mu-stamp {
-  0% {
-    opacity: 0;
-    transform: rotate(-14deg) scale(1.6);
-  }
-  100% {
-    opacity: 1;
-    transform: rotate(-6deg) scale(1);
-  }
-}
-@keyframes mu-ignite {
-  0% {
-    background: var(--re-ember-pale);
-    box-shadow: 0 0 14px var(--ia-glow-ember);
-  }
-}
-@keyframes mu-flare {
-  0% {
-    filter: drop-shadow(0 0 14px var(--ia-glow-ember)) brightness(1.6);
-  }
-}
 .mu-detail h2 {
   font-size: 18px;
   line-height: 1.2;
@@ -297,11 +105,6 @@
   font-size: 12px;
   color: var(--re-muted);
 }
-.mu-effects {
-  color: var(--re-info);
-  border-block: 1px solid var(--re-line-soft);
-  padding: 8px 0;
-}
 .mu-requirements {
   color: var(--re-warn);
   font-size: 12px;
@@ -314,9 +117,6 @@
 .mu-screen .mu-buy {
   background: var(--re-accent);
   border-color: var(--re-accent);
-}
-.mu-refund-info {
-  font-size: 12px;
 }
 .mu-status {
   font-size: 11px;
@@ -372,9 +172,8 @@
   mask-image: linear-gradient(180deg, transparent, #000 18px, #000 calc(100% - 18px), transparent);
 }
 
-/* Phones held sideways (844x390): the detail column has about 220 px. A small head
-   (MobileUpgradeMenu picks the 32 px icon through compactDetailLayout), the effects on
-   one line and the actions on one row leave the copy the room its last line needed. */
+/* Phones held sideways (844x390): the detail column has about 220 px. A small head and the
+   actions on one row leave the copy the room its last line needed. */
 @media (orientation: landscape) and (max-height: 500px) {
   :is(.mh-screen, .mu-upgrades) .mu-detail h2 {
     font-size: 16px;
@@ -382,25 +181,6 @@
   }
   :is(.mh-screen, .mu-upgrades) .mu-detail p {
     margin: 5px 0;
-  }
-  .mh-screen .mh-identity {
-    gap: 10px;
-    margin-bottom: 4px;
-  }
-  .mh-screen .mh-identity .mh-portrait {
-    width: 48px;
-    height: 48px;
-  }
-  .mu-upgrades .mu-effects {
-    padding: 4px 0;
-    white-space: normal;
-  }
-  .mu-upgrades .mu-effects > span {
-    display: inline-block;
-  }
-  .mu-upgrades .mu-effects > span + span::before {
-    content: '→ ';
-    color: var(--re-muted);
   }
   :is(.mh-screen, .mu-upgrades) .mu-actions {
     display: flex;
@@ -415,9 +195,6 @@
   :is(.mh-screen, .mu-upgrades) .mu-actions > p {
     flex-basis: 100%;
     margin: 0;
-  }
-  .mh-screen .mu-actions > span {
-    flex: 0 1 auto;
   }
 }
 @media (max-width: 680px) {
@@ -435,12 +212,6 @@
   }
   .mu-detail h2 {
     font-size: 16px;
-  }
-  .mu-row {
-    padding: 8px 6px !important;
-  }
-  .mu-row-state {
-    font-size: 10px;
   }
   .mu-split {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
@@ -473,18 +244,13 @@ html.mobile-preview .mu-screen {
   }
 }
 
-/* Lords and Skills: the starting pair stands over the list, out of its scroll. */
-.mh-screen .mu-split:has(> .mh-pair) {
-  grid-template-rows: auto minmax(0, 1fr);
-}
-.mh-screen .mu-split:has(> .mh-pair) > .mu-detail {
-  grid-area: 1 / 2 / 3 / 3;
-}
-.mh-pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  min-width: 0;
+/* A row of a pick list: Home Base's Barracks and skills, a reward's targets (choice.css). */
+.mh-portrait {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  background: var(--re-sunken);
 }
 .mh-lord {
   display: grid;
@@ -495,79 +261,12 @@ html.mobile-preview .mu-screen {
   margin-bottom: 6px;
   min-height: 74px;
 }
-.mh-role {
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
-  gap: 0 8px;
-  min-width: 0;
-  min-height: 58px;
-  text-align: left;
-}
-.mh-role .mh-portrait {
-  grid-row: span 2;
-  width: 40px;
-  height: 40px;
-}
-/* Narrow sideways phones: "Commander" keeps its whole word. */
-@media (max-width: 680px) and (orientation: landscape) {
-  .mh-screen .mh-role {
-    grid-template-columns: 30px minmax(0, 1fr);
-    gap: 0 6px;
-    padding-inline: 6px;
-  }
-  .mh-role .mh-portrait {
-    width: 30px;
-    height: 30px;
-  }
-}
-.mh-role :is(strong, span) {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.mh-portrait {
-  width: 48px;
-  height: 48px;
-  object-fit: contain;
-  image-rendering: pixelated;
-  background: var(--re-sunken);
-}
 .mh-lord .mh-portrait {
   grid-row: span 2;
 }
-/* "More lords join as you meet them": spans the upright two-card grid. */
-.mh-more-lords {
-  grid-column: 1 / -1;
-  margin: 4px 0 0;
-}
-/* The camp plate (CampPlateHost.js): upright Home Base only, see the portrait block. */
-.mh-camp {
-  display: none;
-}
-.mh-lord span,
-.mh-role span {
+.mh-lord span {
   font-size: 12px;
   color: var(--re-muted);
-}
-.mh-identity {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-.mh-identity .mh-portrait {
-  flex-shrink: 0;
-  width: 64px;
-  height: 64px;
-}
-.mh-bio {
-  max-width: 62ch;
-  margin: 8px 0 4px;
-}
-.mh-remark {
-  max-width: 62ch;
-  font-style: italic;
 }
 .mh-skill {
   display: flex;
@@ -787,67 +486,12 @@ html.mobile-preview .mu-screen {
     white-space: nowrap;
   }
 
-  /* Home base: title and its three doors on one row, balances under them. */
-  html.portrait-ui .mh-screen .mu-header {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 8px;
-  }
-  html.portrait-ui .mh-screen .mu-header h1 {
-    flex: 1 1 0;
-    margin: 0;
-  }
-  html.portrait-ui .mh-screen .mu-header::before {
-    content: '';
-    flex: 0 0 100%;
-    order: 1;
-  }
-  html.portrait-ui .mh-screen .mu-header .mu-currency {
-    order: 2;
-    margin-right: 8px;
-  }
-
-  /* Home base: the pages share one row (three, four with NG+), the starting pair under it. */
-  html.portrait-ui .mh-screen .mu-tabs {
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-  }
-  html.portrait-ui .mh-screen .mu-split:has(> .mh-pair) {
-    grid-template-rows: auto minmax(0, 1fr) auto;
-  }
-  html.portrait-ui .mh-screen .mu-split:has(> .mh-pair) > .mu-detail {
-    grid-area: auto;
-  }
-  /* Lords: two compact cards per row, so the whole court shows above the detail. */
-  html.portrait-ui .mh-screen .mu-list:has(:is(.mh-lord, .mh-camp)) {
+  /* The Wardrobe: two compact cards per row, so the whole court shows above the detail. */
+  html.portrait-ui .mh-screen .mu-list:has(.mh-lord) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-content: start;
     gap: 6px;
-  }
-  /* The room under the court holds the camp: an inert plate, never a tap target. */
-  html.portrait-ui .mh-screen .mu-list:has(.mh-camp) {
-    grid-template-rows: repeat(var(--mh-rows, 1), auto) minmax(0, 1fr);
-  }
-  html.portrait-ui .mh-screen .mh-camp {
-    display: block;
-    position: relative;
-    grid-column: 1 / -1;
-    min-height: 0;
-    margin-top: 2px;
-    overflow: hidden;
-    border: 1px solid var(--re-line);
-    border-radius: 4px;
-    background: var(--re-sunken);
-    pointer-events: none;
-  }
-  /* The biography's room is the court's and the camp's here: the friend's remark stands for it
-     (the Compendium holds the whole text). */
-  html.portrait-ui .mh-screen .mh-bio {
-    display: none;
-  }
-  html.portrait-ui .mh-screen .mh-camp.mh-camp-small {
-    visibility: hidden;
   }
   html.portrait-ui .mh-screen .mh-lord {
     grid-template-columns: 40px minmax(0, 1fr);
@@ -865,117 +509,5 @@ html.mobile-preview .mu-screen {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  html.portrait-ui .mh-screen .mh-identity .mh-portrait {
-    width: 48px;
-    height: 48px;
-  }
-
-  /* Army upgrades: title and Home base on one row, balances under them. */
-  html.portrait-ui .mu-upgrades .mu-header {
-    display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr) auto;
-    column-gap: 12px;
-    row-gap: 2px;
-  }
-  html.portrait-ui .mu-upgrades .mu-header h1 {
-    grid-column: 1 / 4;
-    grid-row: 1;
-    margin: 0;
-  }
-  html.portrait-ui .mu-upgrades .mu-header button {
-    grid-column: 4;
-    grid-row: 1;
-  }
-  html.portrait-ui .mu-upgrades .mu-header .mu-currency {
-    grid-row: 2;
-  }
-  /* One row per currency: its name, then the three tabs it pays for. */
-  html.portrait-ui .mu-upgrades .mu-tabs {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
-  }
-  html.portrait-ui .mu-upgrades .mu-tab-group {
-    display: grid;
-    grid-template-columns: 7ch repeat(3, minmax(0, 1fr));
-    gap: 6px;
-  }
-  html.portrait-ui .mu-upgrades .mu-tab-group + .mu-tab-group {
-    border-left: 0;
-    padding-left: 0;
-  }
-  /* The upgrade list is the thing being browsed: leave it the larger share. The detail
-     is a compact sheet: a small icon beside the name, the effect lines, then help and
-     requirements scrolling under a fade, Buy (and Refund beside it) pinned below. */
-  html.portrait-ui .mu-upgrades .mu-detail {
-    max-height: clamp(150px, 26dvh, 240px);
-    padding: 8px 10px 10px;
-  }
-  /* What stands in the way (a prerequisite, not enough currency) comes first. */
-  html.portrait-ui .mu-upgrades .mu-copy {
-    display: flex;
-    flex-direction: column;
-  }
-  html.portrait-ui .mu-upgrades .mu-copy > * {
-    order: 2;
-    flex-shrink: 0;
-  }
-  html.portrait-ui .mu-upgrades .mu-copy > .mu-head {
-    order: 0;
-  }
-  html.portrait-ui .mu-upgrades .mu-copy > .mu-requirements {
-    order: 1;
-  }
-  html.portrait-ui .mu-upgrades .mu-head {
-    gap: 8px;
-    margin-bottom: 2px;
-  }
-  html.portrait-ui .mu-upgrades .mu-detail h2 {
-    font-size: 16px;
-  }
-  html.portrait-ui .mu-upgrades .mu-detail p {
-    margin: 4px 0;
-  }
-  html.portrait-ui .mu-upgrades .mu-effects {
-    padding: 4px 0;
-    white-space: normal;
-  }
-  html.portrait-ui .mu-upgrades .mu-effects > span {
-    display: inline-block;
-  }
-  html.portrait-ui .mu-upgrades .mu-effects > span + span::before {
-    content: '→ ';
-    color: var(--re-muted);
-  }
-  html.portrait-ui .mu-upgrades .mu-copy {
-    padding-bottom: 8px;
-  }
-  html.portrait-ui .mu-upgrades .mu-actions {
-    display: flex;
-    flex-wrap: wrap;
-    margin-top: 4px;
-  }
-  html.portrait-ui .mu-upgrades .mu-actions button {
-    flex: 1 1 0;
-    min-width: 0;
-  }
-  html.portrait-ui .mu-upgrades .mu-actions .mu-refund-info {
-    flex: 1 0 100%;
-    margin: 0;
-  }
-  html.portrait-ui .mu-upgrades .mu-row {
-    min-height: 56px !important;
-    margin-bottom: 4px;
-    padding: 6px 8px !important;
-  }
-  html.portrait-ui .mu-upgrades .mu-group {
-    margin: 4px 0 6px;
-  }
-}
-
-/* A short upright phone has no room for the remark either: it would push the lords out of view. */
-@media (orientation: portrait) and (max-height: 759px) {
-  html.portrait-ui .mh-screen .mh-remark {
-    display: none;
   }
 }

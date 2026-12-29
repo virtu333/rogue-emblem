@@ -34,7 +34,8 @@ const wentTo = () => vi.mocked(transitionToSceneWithBlockedRetry).mock.calls.map
 /** Step the pad's focus until it rests on the named button. */
 function step(name) {
   for (let i = 0; i < 80; i++) {
-    if (nameOf(dom.doc.activeElement) === name) return;
+    const el = dom.doc.activeElement;
+    if (nameOf(el) === name || el.getAttribute('aria-label') === name) return;
     press(InputAction.NAVIGATE, { dy: 1 });
   }
   throw new Error(`The d-pad never reached ${name}`);
@@ -101,7 +102,7 @@ describe('Home Base by pad', () => {
 });
 
 describe('Home Base: a first visit', () => {
-  it('says what the currencies are for and what to do next, while the hints are unread', () => {
+  it('says what the currencies are for, once', () => {
     const lines = (seen, prologue = 'none') => {
       const asked = new Set(seen);
       const hints = { shouldShow: (key) => !asked.has(key) && Boolean(asked.add(key)) };
@@ -118,10 +119,8 @@ describe('Home Base: a first visit', () => {
       return text;
     };
     expect(lines([])).toContain('Spend Valor and Supply');
-    expect(lines(['homebase_intro'])).toContain('then Begin Run');
-    expect(lines(['homebase_intro'])).not.toContain('Spend Valor');
-    expect(lines(['homebase_intro', 'homebase_begin'])).toBe('');
-    // After the prologue one line stands for all of them; the handoff screen said the rest.
+    expect(lines(['homebase_intro'])).toBe('');
+    // After the prologue its own line stands for it; the handoff screen said the rest.
     expect(lines([], 'complete')).toContain(PROLOGUE_HOME_BASE_NOTE);
     expect(lines([], 'complete')).not.toMatch(/across runs|starting lords|between runs/);
   });
@@ -218,22 +217,31 @@ describe("Home Base: the phone's Back and Menu", () => {
 });
 
 describe('Home Base: an upgrade still hidden behind a milestone', () => {
-  it('shows ???, its requirements and no name, value or purchase', () => {
-    const hidden = gameData.metaUpgrades.find((u) => meta.isMilestoneLocked(u));
+  it('has no row, and its list ends on how many wait and for what', () => {
+    const sealed = gameData.metaUpgrades.filter((u) => meta.isMilestoneLocked(u));
+    const { category } = sealed[0];
+    const here = sealed.filter((u) => u.category === category);
     buttonNamed(scene.mobileHome.root, 'Upgrades').click();
-    upgrades().selectCategory(hidden.category);
-    const row = () => upgrades().root.querySelector(`[data-upgrade="${hidden.id}"]`);
-    expect(row().querySelector('strong').textContent).toBe('???');
-    row().click();
-    const detail = upgrades().root.querySelector('.mu-detail');
-    expect(detail.querySelector('h2').textContent).toBe('Unknown upgrade');
-    const missing = meta.getPrerequisiteInfo(hidden.id).missing;
-    expect(missing.length).toBeGreaterThan(0);
-    expect(detail.querySelector('.mu-requirements').textContent).toBe(
-      `Requires:\n${missing.join('\n')}`,
+    upgrades().selectCategory(category);
+    const { root } = upgrades();
+    for (const upgrade of here) {
+      expect(root.querySelector(`[data-upgrade="${upgrade.id}"]`), upgrade.id).toBeNull();
+      expect(nameOf(root)).not.toContain(upgrade.name);
+    }
+    const lines = root.querySelectorAll('.mu-later').map((line) => line.textContent);
+    const waiting = lines.reduce(
+      (sum, line) => sum + Number(line.match(/^(\d+) more after/)[1]),
+      0,
     );
-    expect(detail.querySelector('.mu-effects')).toBeNull();
-    expect(detail.querySelector('.mu-buy').disabled).toBe(true);
-    expect(nameOf(upgrades().root)).not.toContain(hidden.name);
+    expect(waiting).toBe(here.length);
+  });
+
+  it('shows once its milestone is reached', () => {
+    const sealed = gameData.metaUpgrades.find((u) => meta.isMilestoneLocked(u));
+    for (const milestone of sealed.requires.milestones) meta.milestones.add(milestone);
+    buttonNamed(scene.mobileHome.root, 'Upgrades').click();
+    upgrades().selectCategory(sealed.category);
+    const row = upgrades().root.querySelector(`[data-upgrade="${sealed.id}"]`);
+    expect(row.querySelector('strong').textContent).toBe(sealed.name);
   });
 });

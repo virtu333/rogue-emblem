@@ -218,6 +218,6 @@ describe("Hero's Call", () => {
   it('gives +5% a tier', () => {
     const heros = data.metaUpgrades.find((u) => u.id === 'heros_call');
     expect(heros.effects.map((e) => e.lordRecruitChanceBonus)).toEqual([0.05, 0.1, 0.15]);
-    expect(heros.description).toBe('+5% lord recruit chance per tier');
+    expect(heros.brief).toBe('{value} chance a recruit is a lord');
   });
 });
