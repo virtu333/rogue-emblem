@@ -67,7 +67,6 @@ export function dealNgPlusRun(data, seed) {
     }
   };
   const weapon = (item) => {
-    if (rng() < 0.7) OLD_COPY[item.name]?.(item);
     if (rng() < 0.25 && canImbue(item)) applyImbue(item, pick(data.imbues.imbues));
     if (rng() < 0.8) forge(item, int(16));
     else if (rng() < 0.5) {
@@ -77,7 +76,12 @@ export function dealNgPlusRun(data, seed) {
     return item;
   };
   const changed = combat.filter((w) => OLD_COPY[w.name]);
-  const keptWeapon = () => carriedCopy(weapon(own(pick(pick([changed, legends, plain])))));
+  // Only the Barracks holds copies from before a rule changed: what a run finds is today's.
+  const aged = (item) => {
+    if (rng() < 0.7) OLD_COPY[item.name]?.(item);
+    return item;
+  };
+  const keptWeapon = () => carriedCopy(weapon(aged(own(pick(pick([changed, legends, plain]))))));
   const consumable = () => own(pick(data.consumables.filter((c) => c.uses > 0)));
   const accessory = () => {
     const item = own(pick(data.accessories.filter((a) => !a.retired)));
