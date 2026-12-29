@@ -108,7 +108,7 @@ test('rewards expose tier icons and return from roster/settings without losing c
   await expect(page.getByRole('dialog', { name: 'Settings', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Resume', exact: true }).tap();
-  await expect(rewards.getByRole('button', { name: 'Choose reward', exact: true })).toBeEnabled();
+  await expect(rewards.locator('[data-focus="claim"]')).toBeEnabled();
   await page.screenshot({ path: 'test-results/reward-flair-live.png' });
   expect(errors).toEqual([]);
 });

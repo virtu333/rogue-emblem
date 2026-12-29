@@ -80,8 +80,12 @@
   height: 28px;
   filter: drop-shadow(0 1px 0 var(--ce-ink-0)) drop-shadow(0 0 2px var(--ce-ink-0));
 }
+/* At the portrait's corner on every screen: desktop recruit cards stand theirs beside the
+   portrait (choice.css), where this card has its HP and EXP. */
 .mr-hero-figure > .ch-sprite {
   --ch-sprite-w: 40px;
+  right: -4px;
+  bottom: -3px;
 }
 
 /* ── Identity: kicker, name, epithet, class, level and HP, EXP, marks and MOV */

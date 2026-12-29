@@ -327,7 +327,7 @@ for (const view of VIEWS) {
               .gameData.accessories.find((a) => a.name === "Gambler's Coin").lore,
         ),
       );
-      await dialog.getByRole('button', { name: 'Choose reward', exact: true }).click();
+      await dialog.locator('[data-focus="claim"]').click();
       await expect(dialog.locator('.reward-hero .ia-hero')).toHaveAttribute(
         'data-icon-id',
         'gamblers-coin',

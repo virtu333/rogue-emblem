@@ -417,6 +417,13 @@ describe('what an item card says', () => {
     const silver = card(gear([sword]), 'Silver Sword');
     expect(silver.querySelectorAll('.item-art-details')).toHaveLength(3);
     expect(silver.querySelectorAll('.item-art-help')).toHaveLength(1);
+    // One heading for them all; each line is the art's name and its price.
+    expect(silver.querySelectorAll('.item-art-heading')).toHaveLength(1);
+    expect(
+      silver
+        .querySelectorAll('.item-art-details')
+        .map((art) => art.querySelector('summary').textContent),
+    ).toEqual(['Precise Cut−2 HP', 'Hamstring−6 HP', 'Poison Strike−5 HP']);
   });
 });
 

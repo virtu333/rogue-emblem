@@ -290,7 +290,7 @@ test('battle rewards: rarity-framed cards with art, for whom, and an elite secon
   // For whom: the Steel Sword names the wielder who gains the most attack.
   await expect(cards.first().locator('.ch-forwhom')).toContainText(/For \w+/);
   await expect(cards.first().locator('.ch-forwhom')).toContainText(/Atk \d+ → \d+/);
-  await expect(cards.last()).toContainText(/Take \d+ gold instead/);
+  await expect(cards.last()).toContainText(/\d+ gold.*Pass on the remaining rewards/);
   await snap(page, info, 'rewards');
   // Claim the gold bundle straight away (second card), then the elite pick remains.
   const goldIndex = await page.evaluate(() =>
@@ -301,8 +301,8 @@ test('battle rewards: rarity-framed cards with art, for whom, and an elite secon
   test.skip(goldIndex < 0, 'this roll has no gold bundle');
   await cards.nth(goldIndex).tap();
   await expect(cards.nth(goldIndex)).toHaveAttribute('aria-pressed', 'true');
-  await dialog.getByRole('button', { name: 'Choose reward', exact: true }).tap();
-  await expect(dialog.getByRole('button', { name: 'Choose reward', exact: true })).toBeVisible();
+  await dialog.locator('[data-focus="claim"]').tap();
+  await expect(dialog.locator('[data-focus="claim"]')).toBeVisible();
   await expect(cards.nth(goldIndex)).toBeDisabled();
   await expect(cards.nth(goldIndex).locator('.ch-stamp')).toHaveText('Claimed');
   await expect(dialog.locator('button[aria-pressed="true"]')).toBeFocused();
@@ -478,9 +478,7 @@ for (const { width, height, touch, preview } of phoneSizes([
       const rewards = page.getByRole('dialog', { name: 'Battle rewards', exact: true });
       await expect(rewards).toBeVisible();
       await expectDraftInView(page, rewards, '.reward-card');
-      await expect(
-        rewards.getByRole('button', { name: 'Choose reward', exact: true }),
-      ).toBeInViewport();
+      await expect(rewards.locator('[data-focus="claim"]')).toBeInViewport();
       await snap(page, info, `rewards-${width}`);
     });
   });
