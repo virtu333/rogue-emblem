@@ -193,6 +193,16 @@
     padding: 6px;
   }
 }
+/* The narrowest phones: the longest names still fit, in a phone's wider system font too. */
+@media (max-width: 340px) {
+  .dp-unit.re-row {
+    gap: 5px;
+    padding: 6px 5px;
+  }
+  .dp-unit strong {
+    font-size: 13px;
+  }
+}
 @media (orientation: landscape) and (max-height: 540px) {
   .dp-menu .re-menu-body {
     display: grid;

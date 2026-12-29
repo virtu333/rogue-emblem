@@ -208,10 +208,11 @@ test('upright, ten places keep to one row and every card shows its whole text', 
     const s = window.__emblemRogueGame.scene.getScene('Battle');
     const base = s.runManager.roster;
     const named = [
-      ['Bartholomew', 'Wyvern Lord'],
-      ['Persephone', 'Pegasus Knight'],
-      ['Winifred', 'Light Priestess'],
-      ['Aldous', 'Swordmaster'],
+      // The longest names and classes the game has.
+      ['Rosamund', 'Wyvern Lord'],
+      ['Constance', 'Pegasus Knight'],
+      ['Benedetta', 'Light Priestess'],
+      ['Emmeline', 'Swordmaster'],
     ].map(([name, className]) => ({
       ...structuredClone(base[base.length - 1]),
       name,
