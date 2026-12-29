@@ -6,7 +6,8 @@
 // tip or did the thing.
 import { describe, expect, it } from 'vitest';
 import { loadGameData } from './testData.js';
-import { prologueBeatsFor, prologueNoteBudget } from '../src/engine/Prologue.js';
+import { forecastConcepts, prologueBeatsFor, prologueNoteBudget } from '../src/engine/Prologue.js';
+import { getCombatForecast } from '../src/engine/Combat.js';
 import { NOTE_HINT_IDS, PRACTISED_HINT_IDS, PROLOGUE_NOTES } from '../src/data/prologueContent.js';
 import { TUTORIAL_HINT_IDS } from '../src/ui/prologueLessons.js';
 import { readFileSync } from 'fs';
@@ -17,6 +18,8 @@ const P1 = chapter('p1_banner_at_dawn');
 const P2 = chapter('p2_old_hands');
 const P3 = chapter('p3_seer_on_the_road');
 const P4 = chapter('p4_quarry_gate');
+const ANY_STATS = { HP: 18, STR: 7, MAG: 0, SKL: 7, SPD: 7, DEF: 5, RES: 2, LCK: 3, MOV: 5 };
+const arm = (name) => structuredClone(data.weapons.find((w) => w.name === name));
 const src = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8');
 
 /** The tips one event raises (the event as the controller raises it). */
@@ -26,11 +29,6 @@ function tips(ch, event, state = {}, oneNote = false) {
 }
 
 describe('each chapter says little, and never stops play to say it', () => {
-  it("the one blocking note in the prologue is the deploy screen's", () => {
-    for (const ch of data.prologue.chapters)
-      expect(prologueNoteBudget(ch).blocking, ch.id).toEqual(ch === P4 ? ['p4_deploy'] : []);
-  });
-
   it('the tips are exactly these, and P1 has two', () => {
     expect(prologueNoteBudget(P1).tips).toEqual(['battle_triangle', 'p1_weapon_uses']);
     expect(prologueNoteBudget(P2).tips).toEqual([
@@ -47,16 +45,11 @@ describe('each chapter says little, and never stops play to say it', () => {
       'p3_aura',
       'p3_rewind',
     ]);
-    expect(prologueNoteBudget(P4).tips).toEqual(['p4_throne']);
+    expect(prologueNoteBudget(P4).tips).toEqual(['p4_lance', 'p4_throne']);
   });
 
-  it('every tip a chapter or the deploy screen names has copy, and no copy is orphaned', () => {
-    const named = new Set(
-      data.prologue.chapters.flatMap((ch) => {
-        const b = prologueNoteBudget(ch);
-        return [...b.blocking, ...b.tips];
-      }),
-    );
+  it('every tip a chapter names has copy, and no copy is orphaned', () => {
+    const named = new Set(data.prologue.chapters.flatMap((ch) => prologueNoteBudget(ch).tips));
     expect([...named].sort()).toEqual(Object.keys(PROLOGUE_NOTES).sort());
   });
 
@@ -114,11 +107,18 @@ describe('a tip fires only in its situation', () => {
     expect(turn(4, { wounded: true, afterRewind: true })).toEqual([]);
   });
 
-  it('P4: nothing at the start but the goal; the throne only while Varro holds it', () => {
-    expect(P4.deploy.note).toBe('p4_deploy');
+  it('P4: nothing at the start but the goal; the throne only while Varro holds it, the sword only for a lance against an axe', () => {
     expect(tips(P4, { type: 'battleStart' })).toEqual([]);
     expect(tips(P4, { type: 'forecastOpened', unit: 'Edric', target: 'v', targetTerrain: 'Plain' }, {}, true)).toEqual([]); // prettier-ignore
     expect(tips(P4, { type: 'forecastOpened', unit: 'Edric', target: 'v', targetTerrain: 'Throne' }, {}, true)).toEqual(['p4_throne']); // prettier-ignore
+    const gaspar = (weapon) => {
+      const unit = { name: 'Gaspar', faction: 'player', weapon, stats: { ...ANY_STATS }, currentHP: 18, skills: [], proficiencies: [] }; // prettier-ignore
+      const foe = { ...unit, name: 'Fighter', faction: 'enemy', weapon: arm('Iron Axe') };
+      const concepts = forecastConcepts(getCombatForecast(unit, weapon, foe, foe.weapon, 1, null, null)); // prettier-ignore
+      return tips(P4, { type: 'forecastOpened', unit: 'Gaspar', target: 'a', concepts }, {}, true);
+    };
+    expect(gaspar(arm('Steel Lance'))).toEqual(['p4_lance']);
+    expect(gaspar(arm('Iron Sword'))).toEqual([]);
   });
 });
 
@@ -126,7 +126,6 @@ describe('what the prologue leaves unsaid is taught in Act 1, where it matters',
   it('every hint a tip or a practised lesson stands in for has an Act 1 teacher', () => {
     const teachers = {
       battle_danger_zone: 'scenes/BattleScene.js',
-      battle_deploy: null, // no in-run note: the deploy screen says it
       battle_forecast: 'scenes/BattleScene.js',
       battle_no_counter: 'ui/forecastDisplay.js',
       battle_par: 'scenes/BattleScene.js',

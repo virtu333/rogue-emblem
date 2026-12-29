@@ -130,9 +130,9 @@ test('the Chapel road the wrong way round: nudges, cancelled forecasts, Gaspar t
   // The watchtower: Scavenge this time.
   await watchtower(d, { choice: 'scavenge' });
 
-  // P4 without Tamsin. Clear the guard and the Fighter, then Gaspar holds the step
+  // P4 with everyone; Tamsin, unarmed since the Chapel, keeps where she stands. Clear the guard and the Fighter, then Gaspar holds the step
   // below the gate and never strikes Varro: his counter on the enemy phase does it.
-  await enterP4(d, { deploy: ['Gaspar', 'Sera'] });
+  await enterP4(d);
   const below = { col: 9, row: 1 };
   let fellOnEnemyPhase = null;
   for (let n = 0; n < 20 && (await varroAlive(page)); n++) {
@@ -167,7 +167,11 @@ test('the Chapel road the wrong way round: nudges, cancelled forecasts, Gaspar t
       const all = await page.evaluate(() =>
         window.__emblemRogueGame.scene.getScene('Battle').playerUnits.every((u) => u.hasActed),
       );
-      if (!all) await d.endTurn();
+      if (!all) {
+        await d.endTurn();
+        // He stood when the turn ended, and endTurn waits through the enemy phase.
+        if (!(await varroAlive(page))) fellOnEnemyPhase = true;
+      }
     }
   }
   expect(fellOnEnemyPhase, 'Varro fell on the enemy phase').toBe(true);

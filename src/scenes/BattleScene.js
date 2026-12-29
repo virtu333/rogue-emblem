@@ -381,10 +381,8 @@ import {
 import {
   buildPrologueBattleConfig,
   buildPrologueNpcUnit,
-  prologueDeployRule,
   battleRequiredRecruits,
 } from '../engine/Prologue.js';
-import { showPrologueDeployNote } from '../ui/PrologueDeployNote.js';
 import {
   isScriptedBattle,
   isStandaloneScriptedBattle,
@@ -629,9 +627,6 @@ export class BattleScene extends Phaser.Scene {
     this.pendingHybridOverrideTiles = [];
     // A prologue chapter's teaching (PrologueController), created with the HUD.
     this._prologue = null;
-    // This battle's deploy screen confirmation (create), read once by PrologueController. Phaser
-    // reuses the scene: a later battle with no deploy screen must not inherit an earlier one's.
-    this._deployConfirmation = null;
     this._storyDialogueActive = false;
     this._ceremonies = null;
     this._bossPresence = null;
@@ -684,22 +679,12 @@ export class BattleScene extends Phaser.Scene {
     // Determine deploy limits for this act (+ meta upgrade bonus): the act's limits are
     // deployLimitsForParams, the rule the route map's scout reads too.
     // A re-entered battle deploys no more units than its locked map has spawns
-    // (resolveDeployLimits). A prologue chapter with a deploy rule (P4) fields one unit per
-    // authored spawn and at least its own minimum, in the run and in a replay alike.
-    const chapter = prologueChapterOf(this.battleParams, this.gameData);
-    const deployRule = prologueDeployRule(chapter);
-    const chapterSpawns = chapter?.playerSpawns?.length || 0;
-    const limits = deployRule
-      ? {
-          min: Math.min(deployRule.min, chapterSpawns),
-          max: chapterSpawns,
-          lockedTo: null,
-        }
-      : runDeployLimits(this.runManager, deployLimitsForParams(this.battleParams), {
-          lockedSpawnCount: isStandaloneScriptedBattle(this.battleParams, this.runManager)
-            ? null
-            : this.runManager?.getLockedSpawnCount?.(this.nodeId),
-        });
+    // (resolveDeployLimits).
+    const limits = runDeployLimits(this.runManager, deployLimitsForParams(this.battleParams), {
+      lockedSpawnCount: isStandaloneScriptedBattle(this.battleParams, this.runManager)
+        ? null
+        : this.runManager?.getLockedSpawnCount?.(this.nodeId),
+    });
 
     this._deployLimits = limits; // the formation's minimum: past it, a waiting unit sits out
     // Back from the formation's Roster: the same army again, without asking twice.
@@ -720,11 +705,9 @@ export class BattleScene extends Phaser.Scene {
       this.beginBattle(this.roster);
     } else {
       // Roster exceeds max -- show deploy selection
-      this.showDeployScreen(this.roster, limits, (selectedRoster) => {
-        // The choice was made here (a prologue chapter's deploy lesson reads it).
-        this._deployConfirmation = { count: selectedRoster.length };
-        this.beginBattle(selectedRoster);
-      });
+      this.showDeployScreen(this.roster, limits, (selectedRoster) =>
+        this.beginBattle(selectedRoster),
+      );
     }
 
     // Opportunistic preload -- cache RunComplete chunk while player fights.
@@ -3193,8 +3176,6 @@ export class BattleScene extends Phaser.Scene {
     const overlay = new DeployScreenOverlay(this, this.runManager, this.gameData);
     this._deployOverlay = overlay;
     overlay.show(roster, limits, onConfirm, initialSelectedNames);
-    // A prologue chapter's first deploy screen opens with its note (P4).
-    showPrologueDeployNote(this, limits);
   }
 
   // --- Unit rendering ---

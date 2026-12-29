@@ -114,14 +114,14 @@ describe("the scout is the battle's own map", () => {
     expect(scoutBattle(rm, node).deployCount).toBe(scoutDeployCount(rm, node));
   });
 
-  it('counts the deploy bonus (Tactical Advantage, a blessing), as the deploy screen does', () => {
+  it('counts the deploy bonus (Broad Front, a blessing), as the deploy screen does', () => {
     // Failure: the scout sizes foes for the act's bare cap while the deploy screen opens the
     // bonus slots too (the bonus is 0 in every run above, so they could not tell).
     const rm = runHolding(['seers_eye']);
     const node = battleNodes(rm).find((n) => n.type === 'battle');
     const extra = rm.roster[1];
     for (let i = 0; i < 8; i++) rm.roster.push({ ...structuredClone(extra), name: `X${i}` });
-    rm.metaEffects = { ...(rm.metaEffects || {}), deployBonus: 1 }; // Tactical Advantage
+    rm.metaEffects = { ...(rm.metaEffects || {}), deployBonus: 1 }; // Broad Front
     rm.blessingRuntimeModifiers.deployCapDelta = 1;
     expect(rm.getDeployBonus()).toBe(2);
     expect(scoutDeployCount(rm, node)).toBe(6);

@@ -1,10 +1,10 @@
 // Prologue P4's policies and helpers (docs/specs/prologue-chapter.md §6 P4, §8), shared by
 // its proofs (PrologueP4.test.js, PrologueP4Scavenge.test.js). P4 is entered from P3's real
 // end states (the run's own army, at the levels P1-P3 leave it) after the watchtower's Rest
-// (healed) or Scavenge (HP carries), with any deploy the screen allows, or from the
+// (healed) or Scavenge (HP carries), with the whole army or any three of it, or from the
 // replay's canned roster.
 // The naive play: the nearest enemy with the equipped weapon from the cheapest tile, plus
-// only what the notes say (the deploy note's sword against axes, heal the hurt, drink at
+// only what the notes say (the lance tip's sword against axes, heal the hurt, drink at
 // 60%, no strike into a counter that kills, switch to the weapon that shows ×2 on the
 // forecast, a lord leaves the foe whose weapon beats his to someone else to open, the
 // commander pulls back at half HP, Sera and Tamsin keep out of reach where they can, strike
@@ -34,15 +34,16 @@ export const CHAPTER_ID = 'p4_quarry_gate';
 export const chapter = prologue.chapters.find((c) => c.id === CHAPTER_ID) || null;
 export const PARAMS = { act: 'act1', objective: 'seize', difficultyId: 'normal' };
 export const SEEDS = 300;
+export const WHOLE_ARMY = ['Edric', 'Gaspar', 'Tamsin', 'Sera'];
 /**
- * The deploys the proofs play (the screen allows any two or three with Edric): every
- * three-unit deploy, and Edric with Gaspar alone. Sera is the only healer.
+ * The armies the proofs play: all four, as the chapter fields them, and each three with
+ * Edric (the formation lets the player leave one waiting). Sera is the only healer.
  */
 export const DEPLOYS = [
+  WHOLE_ARMY,
   ['Edric', 'Gaspar', 'Sera'],
   ['Edric', 'Gaspar', 'Tamsin'],
   ['Edric', 'Tamsin', 'Sera'],
-  ['Edric', 'Gaspar'],
 ];
 
 let current = chapter
@@ -66,7 +67,7 @@ export const onThrone = (battle, u) => Boolean(u) && same(u, throne(battle));
 
 /**
  * P4's army: a roster (P3's end state, or the replay's), with the units named in
- * `deploy` fielded in that order (the deploy screen's choice; Edric always first).
+ * `deploy` fielded in that order (Edric always first).
  */
 export function startP4(
   seed,
@@ -423,8 +424,8 @@ gasparAlone.orderFor = reckless.orderFor;
 gasparAlone.prepare = equipAgainstAxes;
 
 /**
- * The deploy note (in the run): Varro's men carry axes and swords beat axes, so Roster
- * equips before deploying. A fielded unit holding a weapon axes beat, and carrying one
+ * The lance tip (in the run): Varro's men carry axes and swords beat axes, so the sword
+ * comes out. A fielded unit holding a weapon axes beat, and carrying one
  * that beats axes, equips that one.
  */
 export function equipAgainstAxes(units) {

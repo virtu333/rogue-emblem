@@ -143,6 +143,29 @@ describe('swiping a card away', () => {
     expect(toasts()).toBe(0);
   });
 
+  // A browser may deliver no move at all for a quick gesture: the release alone must count.
+  it.each([
+    ['goes on a quick flick', 20, 0],
+    ['stays after the same distance slowly', 200, 1],
+  ])('with no move event, %s', (_what, ms, left) => {
+    const [card] = show();
+    const fire = (type, clientX, timeStamp) =>
+      card.dispatchEvent(
+        new FakeEvent(type, {
+          pointerId: 1,
+          button: 0,
+          isPrimary: true,
+          clientX,
+          clientY: 100,
+          timeStamp,
+        }),
+      );
+    fire('pointerdown', 200, 1000);
+    fire('pointerup', 220, 1000 + ms);
+    vi.advanceTimersByTime(300);
+    expect(toasts()).toBe(left);
+  });
+
   it('waits under a finger past its time, and leaves once let go', () => {
     const [card] = show();
     drag(card, [], { end: null });

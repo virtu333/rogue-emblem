@@ -42,7 +42,7 @@ describe('resolveDeployLimits', () => {
       max: 7,
       lockedTo: null,
     });
-    // Tactical Advantage and the Scout Blessing together.
+    // Broad Front and the Scout Blessing together.
     expect(resolveDeployLimits({ base: { min: 5, max: 8 }, deployBonus: 2 })).toEqual({
       min: 5,
       max: 10,
@@ -112,7 +112,7 @@ describe('rosterDeploySlots', () => {
     expect(rosterDeploySlots(run({ act: 'finalBoss' })).slots).toBe(8);
   });
 
-  it('adds the deploy bonus (Tactical Advantage, Scout Blessing)', () => {
+  it('adds the deploy bonus (Broad Front, Scout Blessing)', () => {
     expect(rosterDeploySlots(run({ act: 'act2', bonus: 2 }))).toMatchObject({
       slots: 7,
       bonus: 2,
