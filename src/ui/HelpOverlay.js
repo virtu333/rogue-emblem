@@ -1,6 +1,7 @@
 import { ReferenceMenu } from './ReferenceMenu.js';
 import { inputHint } from '../utils/inputHint.js';
 import { helpTabsFor } from '../data/helpContent.js';
+import { helpBlockFor, helpBlockText } from './helpBlocks.js';
 
 // HelpOverlay — the tabbed reference (the title's and the pause menu's Help).
 export class HelpOverlay {
@@ -21,13 +22,16 @@ export class HelpOverlay {
       'Help',
       this.tabs,
       (tab) =>
-        this.tabs[tab].pages.map((page) => ({
-          name: inputHint(this.scene, page.title, page.mobileTitle ?? page.title),
-          lines: page.lines.map((line) =>
-            inputHint(this.scene, line.text, line.mobileText ?? line.text),
-          ),
-          tags: [...(this.tabs[tab].tags || []), ...(page.tags || [])],
-        })),
+        this.tabs[tab].pages.map((page) => {
+          const mobile = inputHint(this.scene, false, true);
+          const blocks = page.lines.map((line) => helpBlockFor(line, mobile));
+          return {
+            name: inputHint(this.scene, page.title, page.mobileTitle ?? page.title),
+            blocks,
+            lines: blocks.map(helpBlockText),
+            tags: [...(this.tabs[tab].tags || []), ...(page.tags || [])],
+          };
+        }),
       () => this.hide(),
       { searchAllTabs: true },
     );
