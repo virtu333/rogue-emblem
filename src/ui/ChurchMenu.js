@@ -5,7 +5,13 @@ import { promotionPathContent, projectUnit } from './growthContent.js';
 import { growthCeremonies } from './GrowthCeremonyController.js';
 import { MenuSurface, element as el, button } from './MenuSurface.js';
 import { ChoicePicker } from './ChoicePicker.js';
-import { serviceCard, serviceFace, serviceHeading, serviceIcon } from './serviceCards.js';
+import {
+  serviceArtIcon,
+  serviceCard,
+  serviceFace,
+  serviceHeading,
+  serviceIcon,
+} from './serviceCards.js';
 import { blessingTarotCard } from './choiceCards.js';
 import { blessingCardContent } from './choiceContent.js';
 import { MobileRosterSheet } from './MobileRosterSheet.js';
@@ -225,7 +231,7 @@ export class ChurchMenu {
           this.finish(healRosterAtChurch(run));
         },
         {
-          icon: serviceIcon('Heal'),
+          icon: serviceArtIcon('heal-all'),
           name: 'Heal all',
           line: [
             'Every unit back to full HP.',

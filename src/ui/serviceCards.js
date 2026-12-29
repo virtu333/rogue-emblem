@@ -10,6 +10,7 @@
 import { element as el, button } from './MenuSurface.js';
 import { itemIcon } from './itemIcons.js';
 import { unitPortrait } from './unitPortrait.js';
+import serviceArt from './serviceIcons.json';
 
 let lineIds = 0;
 
@@ -25,6 +26,18 @@ function drawn(make) {
 /** An item's icon (an atlas cell named by the item), bare, for a card's left edge. */
 export function serviceIcon(itemName) {
   return drawn(() => itemIcon(itemName, { size: 32, socket: false, className: 'svc-icon-art' }));
+}
+
+/** A service's own picture (tools/art/icons/lib/serviceIcons.mjs), 32 px, for a card's left edge. */
+export function serviceArtIcon(id) {
+  if (!serviceArt[id]) return null;
+  return drawn(() => {
+    const icon = el('span', null, 'svc-icon-art svc-art');
+    icon.dataset.serviceIcon = id;
+    icon.setAttribute('aria-hidden', 'true');
+    icon.style.backgroundImage = `url("${serviceArt[id]}")`;
+    return icon;
+  });
 }
 
 /**
