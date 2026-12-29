@@ -95,11 +95,6 @@ export class ShopMenu {
     return this.scene.runManager;
   }
   /** Catalogs the equip comparison names arts and imbues from. */
-  compareOptions() {
-    const data = this.scene.gameData || {};
-    // `run`: a staff's uses for a unit count the run's blessing uses (Saint's Reserve).
-    return { arts: data.weaponArts?.arts || [], imbues: data.imbues, run: this.run || null };
-  }
   open() {
     if (this.surface || this.destroyed) return;
     const s = this.scene;
@@ -347,7 +342,6 @@ export class ShopMenu {
       gameData: this.scene.gameData,
       roster: this.run.roster,
       run: this.run,
-      compareOptions: this.compareOptions(),
       detailText: this.controller._getShopItemDetailText(row.entry || { item }),
       name: this.shown(item),
       // How much this very item has been used, beside its numbers (a sale decides on it).
@@ -560,7 +554,7 @@ export class ShopMenu {
         if (supply || !canEquip(unit, entry.item)) return head;
         return comparisonFragment([
           { text: `${head} · `, better: null },
-          ...equipmentComparisonSegments(unit, entry.item, unit.weapon, this.compareOptions()),
+          ...equipmentComparisonSegments(unit, entry.item, unit.weapon, { run: this.run || null }),
         ]);
       },
       blocked: (unit) => {

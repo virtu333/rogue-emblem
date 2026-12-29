@@ -7,10 +7,12 @@ import { shopRequirementLabel } from './itemDecisionText.js';
 import { comparisonFragment, equipmentComparisonSegments } from './equipmentComparison.js';
 import { appendItemArtDetails } from './ItemArtDetails.js';
 import { itemKeywordRow } from './itemKeywordChips.js';
+import { foldCard } from './foldCard.js';
+import { forgeCard } from './forgeCard.js';
 import { itemHero } from './itemIcons.js';
 import { element as el } from './MenuSurface.js';
 import { weaponRuleText, weaponStatRows } from './referenceDetailModel.js';
-import { statTiles } from './referenceDetail.js';
+import { namedRule, statTiles } from './referenceDetail.js';
 import { weaponArtCard } from './weaponArtCard.js';
 import { skillScrollText, weaponArtScrollIntro } from './weaponArtDisplay.js';
 import { isCombatWeapon, itemBaseLine } from '../engine/ItemKeywords.js';
@@ -18,7 +20,6 @@ import { playerBattleUses } from '../engine/WeaponUses.js';
 import { canEquip } from '../engine/UnitManager.js';
 import { classChangeItemTag } from '../engine/TwistedBoons.js';
 import { whetstoneTag } from '../engine/SmithsExile.js';
-import { forgeStatusLine, getForgeDisplayInfo } from '../engine/ForgeSystem.js';
 import { isWorn, wearDisplay } from '../engine/WeaponWear.js';
 import {
   getImbueDisplayInfo,
@@ -93,7 +94,6 @@ export function itemDetailText(entry, gameData = {}) {
  * @param {object} options.gameData
  * @param {object[]} [options.roster]  units to compare it with (who can equip it)
  * @param {object} [options.run]  the run (a staff's uses count its blessings)
- * @param {object} [options.compareOptions]  equipmentComparison options
  * @param {string} [options.detailText]  what it does; defaults to itemDetailText
  * @param {string} [options.name]  the heading; defaults to the item's display name
  * @param {boolean} [options.showName]  false when the container's own title names it
@@ -109,7 +109,6 @@ export function appendItemDetail(
     gameData = {},
     roster = [],
     run = null,
-    compareOptions = {},
     detailText,
     name,
     showName = true,
@@ -152,9 +151,13 @@ export function appendItemDetail(
   if (item.lore) copy.append(el('p', item.lore, 'shop-lore'));
   appendItemArtDetails(copy, item, gameData?.weaponArts?.arts || [], { openHelp });
   if (expanded) for (const art of copy.querySelectorAll('.item-art-details')) art.open = true;
+  const forges = forgeCard(item);
+  if (forges) {
+    forges.open = expanded;
+    copy.append(forges);
+  }
   if (item.might != null || item.type === 'Staff') {
-    const comparisons = el('details');
-    comparisons.append(el('summary', 'Compare with your roster'));
+    const comparisons = foldCard('Compare with your roster', []);
     const able = roster.filter((u) => canEquip(u, item));
     for (const unit of able)
       comparisons.append(
@@ -162,7 +165,7 @@ export function appendItemDetail(
           'p',
           comparisonFragment([
             { text: `${unit.name}: `, better: null },
-            ...equipmentComparisonSegments(unit, item, unit.weapon, { ...compareOptions, run }),
+            ...equipmentComparisonSegments(unit, item, unit.weapon, { run }),
           ]),
         ),
       );
@@ -171,21 +174,7 @@ export function appendItemDetail(
     comparisons.open = expanded;
     copy.append(comparisons);
   }
-  const forge = getForgeDisplayInfo(item);
-  if (forge.level)
-    copy.append(
-      el(
-        'p',
-        `Forge ${forge.level} · ${Object.entries(forge.bonuses)
-          .filter(([, v]) => v)
-          .map(([k, v]) => `${v > 0 ? '+' : ''}${v} ${k}`)
-          .join(' · ')}`,
-      ),
-    );
-  // How many forge slots are spent, an NG+ weapon's sleeping forges included (they take a slot).
-  const forgeStatus = forgeStatusLine(item);
-  if (forgeStatus) copy.append(el('p', forgeStatus));
   if (isWorn(item)) copy.append(el('p', wearDisplayText(item), 'shop-wear'));
   const imbue = getImbueDisplayInfo(item, gameData?.imbues);
-  if (imbue) copy.append(el('p', `${imbue.name}: ${imbue.description}`));
+  if (imbue) copy.append(namedRule(imbue.name, imbue.description));
 }

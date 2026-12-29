@@ -35,7 +35,6 @@ const artById = (gameData, id) => (gameData?.weaponArts?.arts || []).find((a) =>
  */
 const TAG_SAYS_IT_ALL = new Set([
   'crit',
-  'brave',
   'effective',
   'sunder',
   'thrown',
@@ -45,7 +44,6 @@ const TAG_SAYS_IT_ALL = new Set([
   'counter',
   'equipped',
   'perBattle',
-  'onePerRun',
 ]);
 
 /** The weapon's rule in a sentence, or '' where its numbers and tags already say it. */

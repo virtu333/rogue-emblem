@@ -294,8 +294,10 @@ const STATIC_HELP_TABS = [
           term('Thrown, Wind gust, Range', 'Its reach.'),
           term('Uses MAG', 'A magic sword (MAG vs RES).'),
           term('+5 DEF (etc.)', 'Bonus while equipped.'),
-          term('One per run', 'Once you hold it, no copy turns up again that run.'),
           p('The line above says what it is: Silver Lance, Legend Sword.'),
+          p(
+            'Legend and Epic weapons are one of a kind: once you hold one, no copy turns up again that run.',
+          ),
         ],
       },
       {

@@ -84,6 +84,15 @@
   color: var(--re-text);
   white-space: nowrap;
 }
+.rd-tile.is-long > dd {
+  font-size: 14px;
+  line-height: 17px;
+}
+@media (max-width: 360px) {
+  .rd-tile.is-long > dd {
+    font-size: 12px;
+  }
+}
 .rd-text {
   line-height: 1.45;
 }

@@ -448,13 +448,6 @@
   box-shadow: none;
 }
 
-/* Item explanations are visible tap targets, including inside rewards/roster. */
-.item-art-details summary {
-  min-height: var(--re-tap);
-  padding: 10px 0;
-  cursor: pointer;
-  color: var(--re-accent);
-}
 /* "How weapon arts work": the shared rules, one tap away. */
 .item-art-help {
   min-height: var(--re-tap);

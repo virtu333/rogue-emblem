@@ -212,20 +212,9 @@
   color: var(--re-bad);
 }
 /* "Compared with <equipped>": a label column and old → new with the change. */
-.mr-card .mr-compare {
-  margin: 10px 0 6px;
-  padding: 8px 10px;
-  border: 1px solid var(--re-line-soft);
-  border-radius: 2px;
-  background: var(--re-panel);
-}
-.mr-card .mr-compare-title {
-  margin: 0 0 6px;
-  color: var(--re-muted);
-}
-.mr-card .mr-compare-title strong {
-  color: var(--re-text);
-  font-weight: 600;
+/* Open, the rows say it. */
+.mr-compare[open] .fold-glance {
+  display: none;
 }
 .mr-compare-rows {
   display: grid;
@@ -253,13 +242,13 @@
 .mr-compare-rows .mr-compare-to {
   font-weight: 600;
 }
-.mr-compare-rows .mr-compare-delta {
+.mr-compare .mr-compare-delta {
   font-weight: 600;
 }
-.mr-compare-rows .mr-up {
+.mr-compare .mr-up {
   color: var(--re-good);
 }
-.mr-compare-rows .mr-down {
+.mr-compare .mr-down {
   color: var(--re-bad);
 }
 .mr-sheet footer {
