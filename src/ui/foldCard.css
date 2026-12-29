@@ -1,0 +1,99 @@
+/* foldCard.js: a card of one line that opens. */
+.mr-content:has(.fold-card) {
+  /* foldTogether keeps the tapped line in place itself. */
+  overflow-anchor: none;
+}
+.fold-card {
+  margin: 8px 0;
+  background: var(--re-panel);
+  box-shadow: inset 0 0 0 1px var(--re-line-soft);
+  border-radius: 2px;
+}
+.fold-card > summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: var(--re-tap);
+  padding: 6px 12px;
+  color: var(--re-text);
+  list-style: none;
+  cursor: pointer;
+}
+.fold-card > summary::-webkit-details-marker {
+  display: none;
+}
+.fold-card > summary::before {
+  content: '';
+  flex: none;
+  width: 0;
+  height: 0;
+  border: 4px solid transparent;
+  border-left: 6px solid var(--re-muted);
+  border-right: 0;
+}
+.fold-card[open] > summary::before {
+  transform: rotate(90deg);
+}
+.fold-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fold-glance {
+  flex: none;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--re-muted);
+}
+.fold-card[open] {
+  padding-bottom: 12px;
+}
+.fold-card > :not(summary) {
+  margin: 0 12px;
+}
+.fold-card > :not(summary) + * {
+  margin-top: 10px;
+}
+
+/* A weapon art's fold carries the art card's edge and colour; the card inside sheds its own. */
+.fold-card.item-art-details {
+  box-shadow:
+    inset 0 0 0 1px var(--re-line-soft),
+    inset 2px 0 0 var(--re-accent);
+}
+.fold-card.item-art-details > summary {
+  color: var(--re-accent);
+}
+.fold-card > .wa-card {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* Forges (forgeCard.js): what each stat gained, over its five slots. */
+.fold-card > .forge-stats {
+  --rd-columns: 4;
+}
+.forge-stat.is-bare > dd {
+  color: var(--re-muted);
+}
+.forge-pips {
+  display: flex;
+  gap: 3px;
+  margin-top: 2px;
+}
+.forge-pips > i {
+  width: 6px;
+  height: 6px;
+  box-shadow: inset 0 0 0 1px var(--re-line);
+}
+.forge-pips > i.is-awake {
+  background: var(--re-gold);
+  box-shadow: none;
+}
+/* Asleep: taken, but not on the weapon yet. */
+.forge-pips > i.is-asleep {
+  box-shadow: inset 0 0 0 1px var(--re-gold);
+}
+.fold-card > .forge-note {
+  color: var(--re-muted);
+}

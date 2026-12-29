@@ -1419,7 +1419,7 @@
   },
   {
     "id": "deploy_limit",
-    "name": "Tactical Advantage",
+    "name": "Broad Front",
     "description": "+1 deploy slot in all acts",
     "category": "capacity",
     "maxLevel": 1,
@@ -1670,7 +1670,7 @@
   {
     "id": "lethal_armory_killer",
     "name": "Lethal Armory II",
-    "description": "Recruits can also have a 25% chance at a Killer weapon",
+    "description": "Recruits can also have a 25% chance at a Keen (high Crit) weapon",
     "category": "capacity",
     "maxLevel": 1,
     "costs": [
@@ -1919,7 +1919,7 @@
   {
     "id": "starting_accessory",
     "name": "Battle Trinket",
-    "description": "Edric starts with an accessory",
+    "description": "Your commander starts with an accessory",
     "category": "starting_equipment",
     "maxLevel": 3,
     "costs": [

@@ -21,6 +21,11 @@ test('Church heal, roster, map, promotion cancellation and arena forecast/reward
     s.handleChurch(s.runManager.getAvailableNodes()[0]);
   });
   let church = page.getByRole('dialog', { name: 'Church', exact: true });
+  // Heal all wears its own picture (the church font), drawn at its native size, not a staff.
+  const healIcon = church.locator('.church-heal .svc-icon > *');
+  await expect(healIcon).toHaveAttribute('data-service-icon', 'heal-all');
+  await expect(healIcon).toHaveCSS('background-image', /^url\("data:image\/png;base64,/);
+  await expect(healIcon).toHaveCSS('width', '32px');
   await church.getByRole('button', { name: 'Heal all · Free', exact: true }).tap();
   await expect(church.getByRole('status')).toHaveText('All units healed.');
   expect(

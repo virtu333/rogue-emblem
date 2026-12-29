@@ -19,7 +19,7 @@ for (const size of phoneSizes(SIZES)) {
   test.describe(`shop comparison ${size.name}`, () => {
     test.use({ viewport: size.viewport, hasTouch: size.mobile, isMobile: size.mobile });
 
-    test('Witchfire over Wildfire shows its crit and Mire art', async ({ page }, info) => {
+    test('Witchfire over Wildfire shows its crit', async ({ page }, info) => {
       test.setTimeout(60_000);
       const errors = collectErrors(page);
       await page.goto(`/?devScene=nodemap${size.mobile ? '&mobilePreview=1' : ''}`);
@@ -61,7 +61,6 @@ for (const size of phoneSizes(SIZES)) {
       await shop.getByText('Compare with your roster', { exact: true }).click();
       const line = shop.locator('details p').filter({ hasText: 'Ottoline: If equipped:' });
       await expect(line).toContainText(crit);
-      await expect(line).toContainText('Art none → Mire');
       await line.scrollIntoViewIfNeeded();
       expect(await fits(line)).toBe(true);
       expect(await fits(shop)).toBe(true);
@@ -71,7 +70,6 @@ for (const size of phoneSizes(SIZES)) {
       const picker = page.getByRole('dialog', { name: 'Give Witchfire to', exact: true });
       const choice = picker.getByRole('button', { name: /^Ottoline/ });
       await expect(choice).toContainText(crit);
-      await expect(choice).toContainText('Art none → Mire');
       await choice.scrollIntoViewIfNeeded();
       expect(await fits(choice)).toBe(true);
       expect(await fits(picker)).toBe(true);

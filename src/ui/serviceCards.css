@@ -62,6 +62,12 @@
   max-height: 100%;
   image-rendering: pixelated;
 }
+/* A service's own picture (serviceIcons.json): drawn at 32 px, shown at 32. */
+.svc-art {
+  width: 32px;
+  height: 32px;
+  background: center / 32px 32px no-repeat;
+}
 /* A unit's face fills its socket (the PC-98 portrait at the svc-face slot). */
 .svc-icon > :is(img, canvas, .pc98-portrait, .mr-unit-face) {
   width: 40px;

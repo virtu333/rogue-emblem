@@ -1,0 +1,82 @@
+/* A weapon art's card (weaponArtCard.js), wherever an item is read. */
+.wa-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 10px 12px 11px;
+  background: var(--re-sunken);
+  box-shadow:
+    inset 0 0 0 1px var(--re-line-soft),
+    inset 2px 0 0 var(--re-accent);
+}
+.wa-card :is(p, dl, dd, h4) {
+  margin: 0;
+}
+.wa-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.wa-name {
+  min-width: 0;
+}
+.wa-card p.wa-label {
+  font: 600 11px/1.3 var(--re-body);
+  color: var(--re-muted);
+}
+.wa-name > h4 {
+  font: 600 16px/1.25 var(--re-body);
+  color: var(--re-accent-text);
+}
+.wa-card p.wa-cost {
+  flex: none;
+  display: grid;
+  justify-items: end;
+  gap: 1px;
+  font: 12px/1.3 var(--re-body);
+  color: var(--re-muted);
+}
+/* Alone on its line (the page already names the art), it reads across. */
+.wa-card p.wa-cost:only-child {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.wa-cost > strong {
+  font: 700 15px/1.2 var(--re-body);
+  color: var(--re-bad);
+}
+.wa-bonuses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.wa-bonus {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 14px;
+  color: var(--re-parchment-dim);
+}
+.wa-bonus > strong {
+  font: 700 17px/1.2 var(--re-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--re-text);
+}
+.wa-rows {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 5px 12px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.wa-rows > dt {
+  color: var(--re-muted);
+}
+.wa-card p.wa-lore {
+  font-size: 14px;
+  line-height: 1.4;
+  font-style: italic;
+  color: var(--re-muted);
+}

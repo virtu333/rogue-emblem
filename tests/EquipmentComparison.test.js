@@ -2,7 +2,8 @@
 // might, hit and weight as the wielder's Wildfire, but +30 crit and the Mire
 // weapon art) compared as only "Attack 20 → 20 · AS 3 → 3". The roster showed
 // the crit. The shop, the reward screen and the roster now share one helper
-// that adds a row for each meaningful difference, and only those.
+// that adds a row for each number that differs, and only those. Arts and rules are
+// on the item's own card, in full, and never a row (Dave, 2026-12-29).
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 
 vi.mock('phaser', () => ({ default: { Scene: class {} } }));
@@ -21,7 +22,6 @@ import { _resetInputFocus } from '../src/utils/inputFocus.js';
 import { loadGameData } from './testData.js';
 
 const gameData = loadGameData();
-const arts = gameData.weaponArts.arts;
 const weapon = (name, extra = {}) => ({
   ...structuredClone(gameData.weapons.find((w) => w.name === name)),
   ...extra,
@@ -41,7 +41,7 @@ const fighter = (equipped) => ({
 });
 
 describe('equipmentComparison (shop and reward screen)', () => {
-  it('Witchfire over Wildfire shows the crit and the added Mire art', () => {
+  it('Witchfire over Wildfire shows the crit, and leaves the Mire art to its card', () => {
     const wildfire = weapon('Wildfire');
     const witchfire = weapon('Witchfire', { weaponArtIds: ['magic_mire'] });
     // Same might/hit/weight: data guard so the test keeps meaning what it says.
@@ -49,20 +49,20 @@ describe('equipmentComparison (shop and reward screen)', () => {
       expect(witchfire[k], k).toEqual(wildfire[k]);
     // Attack = MAG 10 + 7 might; AS = SPD 8 - (4 weight - STR 0 / 5);
     // Crit = SKL 10 / 2 + weapon crit (0, then 30).
-    expect(plain(equipmentComparison(caster(wildfire), witchfire, undefined, { arts }))).toBe(
-      'If equipped: Attack 17 → 17 · Attack speed 4 → 4 · Crit 5 → 35 · Art none → Mire',
+    expect(plain(equipmentComparison(caster(wildfire), witchfire))).toBe(
+      'If equipped: Attack 17 → 17 · Attack speed 4 → 4 · Crit 5 → 35',
     );
   });
 
   it('identical weapons add no extra rows', () => {
     const wildfire = weapon('Wildfire', { weaponArtIds: ['magic_mire'] });
     const copy = structuredClone(wildfire);
-    expect(plain(equipmentComparison(caster(wildfire), copy, undefined, { arts }))).toBe(
+    expect(plain(equipmentComparison(caster(wildfire), copy))).toBe(
       'If equipped: Attack 17 → 17 · Attack speed 4 → 4',
     );
   });
 
-  it('names changes to hit, range, a different art and a special effect', () => {
+  it('names changes to hit and range; a different art or rule adds no row', () => {
     const blade = {
       name: 'Plain Blade',
       type: 'Sword',
@@ -82,15 +82,12 @@ describe('equipmentComparison (shop and reward screen)', () => {
       special: 'Poison: target loses 5 HP after combat',
       weaponArtIds: ['magic_mire'],
     };
-    const hex = arts.find((a) => a.id === 'sword_hexblade').name;
     // Attack = STR 10 + 5; AS = SPD 7 - max(0, 5 - 10 / 5); Hit = hit + SKL*2 + LCK.
-    expect(weaponComparisonParts(fighter(blade), venom, blade, { arts }).map(plain)).toEqual([
+    expect(weaponComparisonParts(fighter(blade), venom, blade).map(plain)).toEqual([
       'Attack 15 → 15',
       'Attack speed 4 → 4',
       'Hit 104 → 94',
       'Range 1 → 1-2',
-      `Art ${hex} → Mire`,
-      'Effect none → Poison 5',
     ]);
   });
 
@@ -180,35 +177,38 @@ describe('roster equipment comparison', () => {
     sheet.render();
     const boxes = sheet.root.querySelectorAll('.mr-compare');
     const box = boxes[0];
-    const title = box?.querySelector('.mr-compare-title')?.textContent;
+    const title = box?.querySelector('.fold-title')?.textContent;
+    const glance = box?.querySelector('.fold-glance')?.textContent;
     const terms = box?.querySelectorAll('dt').map((n) => plain(n.textContent)) || [];
     const values = box
       ?.querySelectorAll('dd')
       .map((n) => n.children.map((c) => plain(c.textContent)));
     const deltas = box
+      ?.querySelector('dl')
       ?.querySelectorAll('.mr-compare-delta')
       .map((n) => [n.textContent, n.className]);
     // It sits above the art and lore disclosures, not under them.
     const card = box?.parentNode;
-    const order = card?.children.map((n) => n.tagName) || [];
+    const folds = card?.children.filter((n) => n.tagName === 'DETAILS') || [];
+    const above = folds.indexOf(box) === 0 && folds.length > 1;
     sheet.destroy();
     expect(boxes.length).toBe(1);
     expect(title).toBe('Compared with Wildfire');
-    // Crit 5 → 35 (SKL 10 / 2, plus Witchfire's 30) and the Mire art it adds.
-    expect(terms).toEqual(['Attack', 'Attack speed', 'Crit', 'Weapon art']);
+    // Folded, it still tells the first number that changes (Attack and its speed stay).
+    expect(box.open).toBeFalsy();
+    expect(glance).toBe('Crit +30');
+    // Crit 5 → 35 (SKL 10 / 2, plus Witchfire's 30); the Mire art has its own disclosure.
+    expect(terms).toEqual(['Attack', 'Attack speed', 'Crit']);
     expect(values).toEqual([
       ['17', 'same'],
       ['4', 'same'],
       ['5', '→', '35', '+30'],
-      ['none', '→', 'Mire'],
     ]);
     expect(deltas).toEqual([['+30', 'mr-compare-delta mr-up']]);
-    expect(order.indexOf('SECTION')).toBeLessThan(order.indexOf('DETAILS'));
+    expect(above).toBe(true);
     // The shop's line says the same changes.
-    const shop = plain(equipmentComparison(mage, witchfire, wildfire, { arts }));
-    expect(shop).toBe(
-      'If equipped: Attack 17 → 17 · Attack speed 4 → 4 · Crit 5 → 35 · Art none → Mire',
-    );
+    const shop = plain(equipmentComparison(mage, witchfire, wildfire));
+    expect(shop).toBe('If equipped: Attack 17 → 17 · Attack speed 4 → 4 · Crit 5 → 35');
   });
 });
 

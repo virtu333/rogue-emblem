@@ -2,7 +2,7 @@
 
 Status: the story is complete (Phases 1-3 built). The prologue runs as a run on a fresh slot:
 P1, the route map, P2, the row-2 fork (Tamsin), P3 (Sera), the Old Watchtower, P4 (the Quarry
-Gate: deploy, formation, seize, the boss, par), the ritual ending, then Home Base with the
+Gate: the whole army, formation, seize, the boss, par), the ritual ending, then Home Base with the
 grant; every chapter replays from the title. The Act 1 follow-through notes (§7) are built.
 Phase 4 (polish) is open. Loop ending approved by the user, 2026-10-04. A design review the
 same day thinned the teaching (blocking notes 29 → 9; one voice and none in the chapters since
@@ -85,7 +85,7 @@ tutorial with two units can't give each unit's role its own moment. A chapter st
   tactical aim ("keep Sera out of reach"), never a tile, and any valid solution counts.
 - **Explain before the commitment it changes.** Counters while the forecast is open, threat
   before End Turn, consumable lifetime before use. Never cover the subject being explained.
-- **Prompts fade.** P1–P3 introduce; P4 introduces only its own new rules (deploy, seize, armor,
+- **Prompts fade.** P1–P3 introduce; P4 introduces only its own new rules (formation, seize, armor,
   par) and coaches nothing already taught. That is the "play independently" check.
 - **Safety keeps the rules honest.** Tune encounters so retaliation and crits can't kill the
   learner (enemy SKL/LCK and placement), rather than bending combat. Any prepared setup is
@@ -128,8 +128,7 @@ before he acts. The forecast teaches it, so no goal or tip may steer away from i
 away. For the same reason nothing tells the player which weapon Gaspar should try in P2, that
 the village can be visited (the action button says so), or to strike Varro from 2 tiles.
 
-**Nothing stops play in a chapter.** The one note that does is the deploy screen's (`p4_deploy`:
-who fights, and what decides it). `validatePrologueConfig` knows no `note` action, and
+**Nothing stops play in a chapter.** `validatePrologueConfig` knows no `note` action, and
 `tests/PrologueDensity.test.js` pins what P1's first turn says.
 
 **What to say:** what is unusual about this game (weapon uses refill after every battle, only a
@@ -158,7 +157,7 @@ the fading in P4.
 **For a player who knows the genre (playtest, 2026-10-10).** The Settings → Guidance level
 thins the prologue without skipping its story (`engine/Guidance.js` `prologueGuidanceAllows`,
 read live, so a change mid-chapter applies to what comes next): **Full** shows everything;
-**Light** drops the tips; **Off** drops the deploy note and the guided steps as well (P1 plays as
+**Light** drops the tips; **Off** drops the guided steps as well (P1 plays as
 after Hide). The spoken lines, joins and the chapters' goals stay. Auto resolves as everywhere
 (Full until the slot finishes a run). Nothing hidden is marked read.
 
@@ -580,7 +579,7 @@ E . . . . . . . . F . .
 - **Objective:** Rout, and Sera must have joined (`requiredRecruits: ["Sera"]`; review,
   2026-10-04). A plain rout ended the moment the third Soldier fell, even with Sera still
   green: the victory flow carried the player units only, `completeBattle` replaced the
-  roster with them, and no join recovered her, so P4's 4-for-3 deploy lesson and the
+  roster with them, and no join recovered her, so P4's army of four and the
   watchtower lines could run without her. Now the one rout predicate
   (`engine/RoutObjective.js` `isRoutComplete`, read by `BattleScene.checkBattleEnd` and
   the harness alike) holds the rout open while a required recruit is outside the army.
@@ -654,34 +653,34 @@ an Act 1 shop and marked up as every ruins is. Its `lines: "watchtower_vision"` 
 replays them. The sanctuary's status line says what the tower holds
 (`PROLOGUE_SERVICE_LINES.ruins`; the wares' line `ruinsWares`).
 
-### P4 — The Quarry Gate (deploy, formation, seize, boss, par)
+### P4 — The Quarry Gate (the whole army, formation, seize, boss, par)
 
 ```
 # # # # # # # # # G # # #      G = the gate (Throne), Varro on it
 # # # # # # # # T T T # #      T = Fort
 . . . . F . . . . . . . .
-. . . . . . . F . k . . .      k = Fighter (guards the gate's approach)
-3 . T . . . . . . . F . .      1-3 = the spawns in deploy order: the commander is 1
+4 . . . . . . F . k . . .      k = Fighter (guards the gate's approach)
+3 . T . . . . . . . F . .      1-4 = the spawns in roster order: the commander is 1
 2 . . . . F . . . . . . .
 1 . . . . T . . a . . . .      a = Fighter (comes for the army, along row 6)
 ```
-(13 × 7, exact in `data/prologue.json`. Spawns (0,6), (0,5), (0,4) in that order; formation
+(13 × 7, exact in `data/prologue.json`. Spawns (0,6), (0,5), (0,4), (0,3) in that order; formation
 spares (1,4), (1,6).)
 
 - **Route preview names the boss:** "Boss · Captain Varro · Fighter · Iron Axe (reach 1)"
-  (`prologueBossLine`, on the loom card). The deploy screen shows no boss, and the boss card
-  plays after deploy, so the route preview is where the deploy choice gets its information.
-- **Deploy screen, first time:** four units (Edric, Gaspar, Tamsin, Sera), three slots, Edric
-  locked, at least two. Its note (`p4_deploy`, once per slot; it marks `battle_deploy` read):
-  "Edric always fights. Choose 2 more. / Swords beat the gate men's axes." It is the
-  prologue's only note that stops play: one decision (who fights) and the fact that decides it.
-- **Formation, first time:** three deployed opens formation placement; everyone already stands in
-  the suggested formation and the panel adds "Whoever stands in front takes the first blow."
-  (`chapter.formation.tiles` gives the spares; `FormationController` opens for a chapter that
-  names them.) The boss card and Varro's lines play over the empty field first, as in any
-  formation battle. The deploy screen fields in roster order, so the commander takes the first
-  spawn, the bottom one on the row the Fighter `a` walks in by, and the last unit picked (Sera
-  or Tamsin) the top one; the formation then opens on `SuggestedFormation`'s placing of them.
+  (`prologueBossLine`, on the loom card); the boss card plays over the empty field.
+- **The whole army fights** (user, 2026-12-29: "you should take your whole party"). Four units,
+  four spawns, so no deploy screen opens and nothing is chosen: the prologue's last battle is the
+  army the player gathered, all of it. A run locks its maps when it starts, so one begun with
+  three spawns gets the fourth on load (`Prologue.refreshPrologueStartTiles`, from
+  `RunManager.fromJSON`; `tests/PrologueRenamedSave.test.js`). Deploy itself is first met in a
+  real run, at its first battle with more units than the cap, where the screen says its own rule.
+- **Formation, first time:** everyone already stands in the suggested formation and the panel adds
+  "Whoever stands in front takes the first blow." (`chapter.formation.tiles` gives the spares;
+  `FormationController` opens for a chapter that names them.) The boss card and Varro's lines play
+  over the empty field first, as in any formation battle. The commander takes the first spawn, the
+  bottom one on the row the Fighter `a` walks in by; the formation then opens on
+  `SuggestedFormation`'s placing of them.
 - **Boss: Captain Varro.** A Fighter at **level 1** with `BOSS_STAT_BONUS` and an Iron Axe,
   his STR and SKL authored (`stats` on his spawn, applied after the boss bonus by
   `EnemySpawnGear.applySpawnLoadout`): HP 24, STR 7, SKL 3, SPD 7, DEF 6, RES 3, LCK 4. The
@@ -715,12 +714,12 @@ spares (1,4), (1,6).)
 - **Objective:** Seize. Defeat Varro, then a lord stands on the gate and chooses Seize (any
   lord; the Seize command raises the chapter's `seize` beat before the victory flow).
 
-**Core:** make a deployment choice, and complete the seize with less guidance.
+**Core:** lead the whole army, and complete the seize with less guidance.
 
 | # | Trigger | Lesson | Weight |
 |---|---|---|---|
-| 1 | Deploy screen | Choose who fights, the axes (above). | note |
-| 2 | Battle start | "Defeat Captain Varro, then Seize the gate" / "Bonus gold if you win by turn 10." (this battle's par) | goal |
+| 1 | Battle start | "Defeat Captain Varro, then Seize the gate" / "Bonus gold if you win by turn 10." (this battle's par) | goal |
+| 2 | First forecast of Gaspar with the lance against an axe | One line in the forecast's notes: "Axes beat lances. A sword would have the edge here." | tip (forecast) |
 | 3 | First forecast against Varro on the throne (`forecastOpened` with `targetTerrain: "Throne"`) | One line in the forecast's notes: "The throne guards Captain Varro and heals him." | tip (forecast) |
 | 4 | Varro below half | His half-health line (existing boss beat). | story |
 | 5 | Varro falls | Edric: "Varro is down. The gate is ours to take, before the column regroups." The strip turns to "Seize the gate" / "Move Edric or another lord onto it, then Seize." and the gate is highlighted. | goal |
@@ -730,11 +729,11 @@ spares (1,4), (1,6).)
 the gate"), with no goals for moving, attacking, healing, weapons or ranges. Choosing Gaspar's
 weapon, striking from 2 tiles and healing are the unprompted reuse of P2 and P3.
 
-**Winnable with any deploy** (`tests/harness/PrologueP4.test.js` after the watchtower's Rest,
+**Winnable** (`tests/harness/PrologueP4.test.js` after the watchtower's Rest,
 `tests/harness/PrologueP4Scavenge.test.js` after its Scavenge; 100 seeds a cell, the entering
 army cycling over 60 P3 end states; a win = seized with nobody falling, before the enrage
 turn). The policies (`tests/harness/prologueP4Policies.js`):
-- **naive:** §8's habits plus what the chapters say: the deploy note's sword against axes, P2's
+- **naive:** §8's habits plus what the chapters say: the lance tip's sword against axes, P2's
   "let Gaspar open the Soldier", heal at 60%, drink at 60%, no strike into a killing counter,
   Edric pulls back at half HP, Tamsin keeps out of reach where she can and Sera out of a tile
   where she could fall, a lord walks to the gate. It strikes Varro from anywhere and with the
@@ -746,59 +745,40 @@ turn). The policies (`tests/harness/prologueP4Policies.js`):
   standing (Edric with a margin of 4), the least exposed such tile first.
 - Both: a non-lord never parks on the gate once Varro falls (the note gives it to a lord).
 
-Floors: Rest, every deploy: intended ≥ 95, naive ≥ 92 (the replay: ≥ 95 for both, 300 seeds
-for the recommended deploy). Scavenge with Sera fielded: intended ≥ 95, naive ≥ 85. Scavenge
-with no healer: intended ≥ 85, naive ≥ 80 (below §8's bar; see below).
+Every cell is the whole army; armies of three are kept in the harness as a margin (they are no
+longer playable, and all of them still hold the floors the tests name).
 
-| After Rest (intended / naive) | Edric+Gaspar+Sera | Edric+Gaspar+Tamsin | Edric+Tamsin+Sera | Edric+Gaspar |
-|---|---|---|---|---|
-| Replay | 300/300 / 100 | 100 / 97 | 100 / 100 | 100 / 95 |
-| Intended P3's end states | 100 / 100 | 100 / 96 | 100 / 100 | 100 / 97 |
-| Naive P3's end states | 100 / 100 | 100 / 96 | 100 / 100 | 100 / 97 |
+| Whole army (intended / naive wins) | After Rest | After Scavenge |
+|---|---|---|
+| Replay | 300/300 / 100 | – |
+| Intended P3's end states | 100 / 100 | 99 / 99 |
+| Naive P3's end states | 100 / 100 | 100 / 93 |
 
-| After Scavenge (intended / naive) | Edric+Gaspar+Sera | Edric+Gaspar+Tamsin | Edric+Tamsin+Sera | Edric+Gaspar |
-|---|---|---|---|---|
-| Intended P3's end states | 100 / 100 | 92 / 84 | 100 / 100 | 93 / 83 |
-| Naive P3's end states | 100 / 95 | 88 / 86 | 100 / 100 | 86 / 88 |
-
-Before this tuning (the same policies' predecessors, 2026-10-04): Edric+Tamsin+Sera won 14/50
-rested; Scavenge without a healer about a third; Scavenge with Sera 87/100.
-
-**Scavenge without a healer stays below §8's bar, on purpose.** Scavenge carries P3's wounds,
-and with Sera benched nothing on the field mends them: Fort and throne heal 10% a turn, and
-Edric's Vulnerary is the army's only other heal. With Edric+Gaspar+Tamsin, 21 of the 100
-seeds after the intended P3 and 41 after the naive one enter crippled: Gaspar at 8 HP or
-less, or Edric at half or less with no Vulnerary. The intended play's losses are almost all
-there (18 of 20); the naive play's are too after the naive P3 (12 of 14), and after the
-intended P3 most are a Gaspar entering at 10-13 HP whom it walks up to the gate's step.
-Lifting those seeds to 85/95 needs a garrison that cannot hurt a wounded Gaspar: tried
-(Varro at STR 6), it does that (the naive play 86 with and without the intended P3), and it
-also lets Gaspar take the gate alone 97 times in 100 and a reckless play with him win 97-100,
-which §2 ("the veteran supports, never solves") and this chapter's lessons rule out. The gap
-is the route's lesson instead: the watchtower's preview says Rest heals the whole army, a
-fall restarts P4 at its deploy screen with Sera on the bench to pick, and the run's own Ruins
-work the same way.
+A fourth foe to match the fourth unit was tried in four forms (2026-12-29) and left out: each
+made the naive play after Scavenge much harsher, and with the same three foes the chapter is as
+fair as it was with three units and Sera among them.
 
 **The chapter still needs positioning.** A reckless play (every unit strikes the nearest foe
 from the cheapest tile, whatever the forecast or the Danger says; nobody heals, drinks or
-pulls back) loses Gaspar in 8 of 100 with Sera, 6 with Tamsin, and loses 33 of 100 without
-Gaspar; Gaspar riding at the garrison alone falls 9 times in 100 from the replay and 12 after
-P3. With the recommended deploy no run of hits and crits can kill Edric where the intended
+pulls back) loses Gaspar in 7 of 100, and Gaspar riding at the garrison alone falls 9 times in
+100 from the replay and 12 after P3. No run of hits and crits can kill Edric where the intended
 play leaves him.
 
-**The deploy note's sword.** Without its habit (the naive play leaving Gaspar on the lance
-P3 handed him) the naive play wins 84/100 with Edric+Gaspar+Tamsin against 96 on the sword:
-why the note says it, and why the replay's Gaspar holds his sword (`rosterEquip`).
+**The lance tip.** Without the sword habit (the naive play leaving Gaspar on the lance P3 handed
+him) the naive play after Scavenge wins 56 of 100 against 93 on the sword: why his first forecast
+with the lance against an axe says it (`p4_lance`, forecast concept `disadvantage`; never said to
+a player who already changed to the sword), and why the replay's Gaspar holds his sword
+(`rosterEquip`). It replaced the deploy note, which said the same and stopped play.
 
 **Deviations from the draft (each a proof result).** Varro is level 1, not 3: at L3 with the
 boss bonus he hit Edric for 12-16 on the throne while Edric did 1-3, and no army P1-P3 can
 build won reliably. The map is 13 × 7 with the gate in the wall's line (the draft's Varro
-"beside the gate" never sat on the throne). The deploy note also teaches equipping against
+"beside the gate" never sat on the throne). The lance tip teaches equipping against
 axes (the draft had no weapon advice, and Gaspar's lance against axes is a loss mode no other
-habit fixed). Sera's line at Varro's fall became Edric's (she may not be deployed); the
+habit fixed). Sera's line at Varro's fall became Edric's; the
 half-health and defeat lines are Varro's.
 
-**Retune for every deploy (2026-10-04).** As first built (Varro at the full boss bonus, STR
+**The garrison's tuning (2026-10-04, when three of the four fought).** As first built (Varro at the full boss bonus, STR
 10; a Soldier at the gate; an Archer and a second guarding Fighter on the road; spawns top
 first) the chapter won 93-97% with Gaspar and failed without him: the throne made Varro a wall
 only Gaspar's sword broke (Tamsin 1 a hit, Edric 3 with an 11-point counter, Sera 5, against a
@@ -809,7 +789,7 @@ a player ever sees. Each change below is a proof result:
   Archer alone lifted Edric+Tamsin+Sera from 7-32% to 40-83% across the cells; with the Soldier kept
   at the gate, Edric+Gaspar+Tamsin after Scavenge won about a third with the naive play (his
   sword against its lance) where the Fighter gives four fifths. Every foe now carries an axe,
-  which the deploy note can say plainly, and par is 10 (enrage still on 12).
+  which one line can say plainly, and par is 10 (enrage still on 12).
 - **Varro's STR 7 and SKL 3.** His blow on a hurt Gaspar holding the step decides most losses
   with Gaspar fielded (at the full bonus, STR 10 and SKL 5, Edric+Gaspar+Tamsin won 59 and 65
   of 100 after Scavenge and fell under 95 rested); at STR 6 Gaspar solos the chapter (above).
@@ -829,7 +809,7 @@ meets (§7).
 | Mechanic | Where (goal = the guide strip's, a gate's included; tip = one line, when it arises) |
 |---|---|
 | Select, move, attack, forecast, end turn, enemy phase, counters | P1 (goals) |
-| Terrain, weapon triangle | P1 (the Fort goal; the triangle a forecast tip there and in P2, and the deploy note's "Swords beat the gate men's axes" in P4) |
+| Terrain, weapon triangle | P1 (the Fort goal; the triangle a forecast tip there and in P2, and the lance tip in P4) |
 | Weapon uses refill | P1 (a tooltip beside the victory band); staves: P3's heal tip |
 | Consumables are permanent | Act 1 (`battle_consumable_supply`) |
 | Holding enemies and reach | the strip, when the foes left will not come |
@@ -852,9 +832,9 @@ meets (§7).
 | HP carries between battles | P3 (whatever P2 left), and Act 1 |
 | Vision and rewind | P3 (tip with Rewind); the handoff ("charges last the whole run") |
 | Ruins: Rest or Scavenge | row 4 |
-| Deploy and formation | P4 (the deploy note, the panel's line) |
+| Formation | P4 (the panel's line). Deploy: a real run's first battle over the cap |
 | Seize, bosses, par | P4 (goals); the throne: a forecast tip |
-| Commander rule (taught, never enforced) | P3's goal, P4's deploy note and goal, the handoff |
+| Commander rule (taught, never enforced) | P3's goal, P4's goal, the handoff |
 | The loop: the run resets, Home Base persists | ending and the handoff |
 | Home Base and meta upgrades | the handoff, then Home Base |
 
@@ -913,9 +893,8 @@ list, not in the prologue:
   actions give the same rolls.
 - **Forgiving.** Each chapter must be winnable by a naive policy (move toward the nearest enemy,
   attack with the equipped weapon) with no named unit falling. The intended play wins with
-  margin. The harness checks both. P4 is checked with every deploy the screen allows, after
-  the watchtower's Rest and its Scavenge; Scavenge with no healer fielded is the recorded
-  exception (§6 P4).
+  margin. The harness checks both. P4 is checked with the whole army (and each three of it), after
+  the watchtower's Rest and its Scavenge (§6 P4).
 - **No named unit is lost.** Any named unit falling restarts the chapter (§6).
 - **No Eclipse shadow, no deeds, no affixes, no run counters.** The prologue doesn't count as a
   run started or finished (`runsStarted`, `runsCompleted`), so Guidance stays on Full for the
@@ -934,7 +913,7 @@ list, not in the prologue:
     prologue" instead
 - **Lessons are recorded, as two facts.** A lesson *shown* marks its HintManager id read on this
   slot (as `applyCompletedTutorialHints` does today), so the first run doesn't repeat the text.
-  A lesson *practised* (the player healed, struck from 2 tiles, chipped for a finish, deployed)
+  A lesson *practised* (the player healed, struck from 2 tiles, chipped for a finish)
   is a separate record on the slot's meta, `prologue.practised: [ids]`. It is for playtest
   analysis and for re-offering a lesson in Act 1 when it was shown but never practised. Skipped
   and cancelled lessons never block progress.
@@ -955,7 +934,7 @@ The schema is documented at the top of `src/engine/Prologue.js`, which is the re
 (Phase 2B): the seed, the grant, authored Edric, Sera and Tamsin, P1–P3, the route through row 3
 (`route`, with row 2's `preview` and `stock`), `joins` (`afterChapter`: Gaspar after P1;
 `atNode`: Tamsin at either fork node), and (Phase 3) row 4's watchtower (`stock`, `lines`), P4
-(`deploy`, `formation`, `rosterEquip`, its boss), `boss` and the `ending`'s scenes.
+(`formation`, `rosterEquip`, its boss), `boss` and the `ending`'s scenes.
 
 ```jsonc
 {
@@ -1305,7 +1284,6 @@ its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
   | `onHoldersWoke` | the AI's callback | blocks simulation (the enemy phase waits) |
   | `onTalk`, `onHealed` | the Talk and Heal presentations, before the action completes | blocks simulation |
   | `onSeize` | the Seize command, before `onVictory` | blocks simulation |
-  | `deployed` (raised by the controller's `create` from the deploy screen's confirmation, `scene._deployConfirmation`: reset in `BattleScene.init`, since Phaser reuses the scene object, and cleared once read) | `beginBattle`, before the first phase | its lesson mark is sync. Never raised by an auto-deploy or a resume: P4's `deploy` is practised by the choice, not by `battleStart` |
   | `onRewound` | `VisionRewindController`, after the board is restored | blocks input only |
   | `onVictory` | `PostCombatController`, after the band | blocks simulation (the victory flow waits) |
   | gate nudges (`rejectSelect`, `rejectMove`, `rejectStep`) | input | decorative |
@@ -1480,9 +1458,8 @@ its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
   - save round-trips of `mode`
 - **Harness:**
   - For each chapter, the intended script wins with margin and a naive policy also wins.
-  - P4 is won before the enrage turn with any deploy, after Rest or Scavenge (built:
-    `tests/harness/PrologueP4.test.js` and `PrologueP4Scavenge.test.js`, the tables in §6 P4;
-    Scavenge without a healer holds a lower floor, as recorded there), a reckless play and
+  - P4 is won before the enrage turn, after Rest or Scavenge (built:
+    `tests/harness/PrologueP4.test.js` and `PrologueP4Scavenge.test.js`, the table in §6 P4), a reckless play and
     Gaspar alone still lose a share.
   - The P1 Fort is outside `b`'s Danger tiles (built, with the rest of P1's harness checks:
     `tests/harness/PrologueP1.test.js`).
@@ -1493,9 +1470,8 @@ its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
     him.
 - **Persistence:**
   - Refresh mid-P1 and mid-P3 resumes the battle. Refresh at the watchtower keeps the vision
-    spoken and the choice (made or open); refresh at P4's deploy screen returns to the map
-    with the gate to travel to; mid-P4 resumes as left; a P4 fall restarts it at its deploy
-    screen; the ending commits once.
+    spoken and the choice (made or open); refresh at P4's formation returns to the map
+    with the gate to travel to; mid-P4 resumes as left; a P4 fall restarts it from its entry; the ending commits once.
   - Refresh on the route map resumes the map.
   - Every named unit's death restarts its chapter and never reaches RunComplete or settlement.
   - `runsStarted` and `runsCompleted` don't move.
@@ -1520,12 +1496,12 @@ its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
   her card and her acting goal), the ending after P3; the refresh-mid-P1 case teaches a step
   and checks Resume Battle brings the coach and the gate back as left.
   Phase 3 extends it: P3's win opens the watchtower (Sera's vision, Rest behind its
-  confirmation), P4's preview names Varro, the deploy note and screen, Varro's lines over the
+  confirmation), P4's preview names Varro, Varro's lines over the
   empty field, the formation (Start battle as suggested), the objective and par in the strip,
   Varro's fall (Edric's line, the strip on the gate), a scripted seize, Varro's last words, the
   ending (its nine lines, the Hollow Sun's veil, THE THREAD IS CUT, the title card, nothing
   written before it is read), Home Base with the grant; a new case seeds a run before the gate
-  and refreshes at the deploy screen and mid-battle. `prologue-exit.spec.js` reads the new
+  and refreshes at the formation and mid-battle. `prologue-exit.spec.js` reads the new
   ending after a P1 skip (Sera unnamed, the unmet left out) and replays the Quarry Gate from
   the chapter select.
 
@@ -1553,12 +1529,12 @@ arrivals, the Vision grant, `failRun` refused, the restart's exact restoration),
 `tests/harness/PrologueP3.test.js` (P2's policies moved to `tests/harness/prologueP2Policies.js`
 so P3 starts from P2's real end states).
 
-**Built in Phase 3** (unit): `PrologueValidator` (deploy, formation, `rosterEquip`, the boss
+**Built in Phase 3** (unit): `PrologueValidator` (formation, `rosterEquip`, the boss
 field by field, the ruins stock and lines, the ending's scenes, `targetTerrain`),
 `RunManagerPrologueMode` (the route through the gate, P4's victory ends the prologue, the
 watchtower and the gate across a refresh), `PrologueArrival` (the vision once, saved first),
 `PrologueControllerP4` (the opening's goal and par, the throne line once and only on the
-throne, Varro's fall, the seize ledger, protection and the restart to the deploy screen, the
+throne, Varro's fall, the seize ledger, protection and the restart, the
 boss line, the epithet fallback, the music fallback), `PrologueEnding` (the scenes in order,
 the cues, the shake and Reduce motion, the veils, the army-aware lines after a skip, a scene
 leaving mid-ending), `CloudSync` (the prologue record merged), `HomeBaseLostPrologue` (the
@@ -1591,7 +1567,7 @@ harness share, the headless regression, the coach's goal, the validator's rules;
 it, the turn-start pipeline under an open line or note), `PrologueSuspendTeaching` (unread
 teaching as data across a reload, hints marked on acknowledgement, cancelled deferred tasks
 settled), `PrologueLessonPredicates` (the chip-then-finish ledger by attack and by counter,
-across a checkpoint; range two at a committed distance of 2; deploy from the confirmation)
+across a checkpoint; range two at a committed distance of 2)
 with `PrologueRosterLesson` performing the real Withdraw and Equip, `PrologueEnding` (the
 grant under faults: a refused lesson record, a throwing meta write, a throwing transition
 after the payment, a crash before the save cleared, two attempts at once). Browser: the
@@ -1612,7 +1588,7 @@ live board (blue range, forecasts, Danger) to choose each unit's move.
 `tests/e2e/prologueJourney.js` plays each chapter on top of it. Specs:
 `prologue-journey-market.spec.js` (New Game's offer to Home Base: P1, P2 the lesson's way,
 the reward card, the Market's roster lesson Withdraw and Equip, P3 Talk first, the
-watchtower's Rest, P4's deploy and formation, Varro felled by the player's own strike, the
+watchtower's Rest, P4's formation, Varro felled by the player's own strike, the
 Seize from Edric's action menu, the ending once, the grant, a refresh paying nothing twice);
 `prologue-journey-chapel.spec.js` (the wrong way round: P1's wrong tiles and a forecast
 cancelled three times, P2 with Gaspar taking every kill (completes, `veteran_kills` never
@@ -1653,7 +1629,7 @@ time is secondary.
 
 **The metrics to collect** (review, 2026-10-04), per player and per chapter:
 - time to the first meaningful action (P1's first committed attack, from Play the Prologue)
-- time spent in mandatory explanations (lines, the deploy note, the handoff: open to dismissed)
+- time spent in mandatory explanations (lines, the handoff: open to dismissed)
 - chapter retries ("Not this thread" restarts) and Vision rewinds
 - mistaken cancellations (a forecast or move backed out of, then the same order given again)
 - tips read (closed, or on screen long enough) against tips shown
@@ -1674,7 +1650,7 @@ estimate (2026-10-04) is built from the harness's own counts, not from people:
 
 At 25–40 seconds an action for a player new to the genre (select, read the blue range, move,
 open and read a forecast, confirm, watch the exchange): 13–21 minutes; the enemy phases 3; about
-37 spoken lines at 4 seconds: 2.5; the notes (then 9 that blocked, now the deploy note alone):
+37 spoken lines at 4 seconds: 2.5; the notes (then 9 that blocked, none now):
 2–3; the route map, the service, the roster lesson, the watchtower, deploy and formation: 5–6;
 level-up cards, recruit cards, the boss card and rewards: 2.5; the ending and the handoff: 2.
 That is 30–38 minutes for a first-timer (20–25 for a player who knows the genre, at 10–15
@@ -1783,4 +1759,5 @@ and the sun. No words were added; the picture shows what the lines say, as they 
 4. **The row-2 fork stays** (Market or Chapel). It is the prologue's only real route choice, and
    whichever service the player skips gets a first-visit note in Act 1.
 5. **Tamsin keeps her name** as a faint loop echo, unless the user asks otherwise.
-6. **Tamsin is the fourth unit** for the deploy lesson.
+6. **Tamsin is the fourth unit.** All four fight at the Quarry Gate (2026-12-29; until then three
+   of the four did, as a deploy lesson).

@@ -86,7 +86,7 @@ afterEach(() => {
 });
 
 describe('roster sheet', () => {
-  it('the equipped accessory is a named item card with its picture and story', () => {
+  it('the equipped accessory is a named item card with its icon and story', () => {
     const { sheet, archer } = rosterSheet();
     archer.accessory = accessory('Forest Charm');
     sheet.tab = 'gear';
@@ -96,7 +96,8 @@ describe('roster sheet', () => {
     const charm = cards.find((c) => c.title.startsWith('Forest Charm'));
     expect(charm).toBeTruthy();
     expect(charm.icon).toBe('forest-charm');
-    expect(charm.hero).toBe('forest-charm');
+    // The icon at the head is its one picture: the story opens without a second one.
+    expect(charm.hero).toBeUndefined();
     expect(charm.about).toBe('About this item');
     expect(charm.lore).toBe(archer.accessory.lore);
     expect(charm.equipped).toBe(true);
@@ -111,7 +112,7 @@ describe('roster sheet', () => {
     sheet.destroy();
   });
 
-  it('pool accessories carry their picture and story; none is marked equipped', () => {
+  it('pool accessories carry their icon and story; none is marked equipped', () => {
     const { run, sheet } = rosterSheet();
     run.accessories = [accessory('Power Ring'), accessory('Mercury Sandals')];
     sheet.tab = 'gear';
@@ -120,7 +121,7 @@ describe('roster sheet', () => {
     for (const item of run.accessories) {
       const card = cards.find((c) => c.title.startsWith(item.name));
       expect(card, item.name).toBeTruthy();
-      expect(card.icon).toBe(card.hero);
+      expect(card.hero, item.name).toBeUndefined();
       expect(card.icon.startsWith('generic-')).toBe(false);
       expect(card.lore).toBe(item.lore);
       expect(card.equipped).toBe(false);
@@ -134,12 +135,13 @@ describe('roster sheet', () => {
     archer.accessory = null;
     sheet.tab = 'gear';
     sheet.render();
-    const titles = sheet.root.querySelectorAll('h4').map((n) => n.textContent);
-    expect(titles).toContain('No accessory');
+    expect(sheet.root.querySelectorAll('.mr-empty').map((n) => n.textContent)).toContain(
+      'No accessory equipped.',
+    );
     sheet.destroy();
   });
 
-  it('team scrolls tell their story beside their seal', () => {
+  it('team scrolls tell their story under their seal', () => {
     const { run, sheet } = rosterSheet();
     const scroll = structuredClone(gameData.weapons.find((w) => w.name === 'Reclaim Scroll'));
     run.scrolls = [scroll];

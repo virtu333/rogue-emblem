@@ -18,12 +18,10 @@ import {
   mergeDiscoveries,
 } from '../engine/CompendiumDiscovery.js';
 import { deedReferenceEntries } from './deedReference.js';
-import { formatUses, getConsumableDescription } from '../utils/consumableText.js';
+import { detailLines, referenceDetail } from './referenceDetailModel.js';
 import { getImbueStoneItems } from '../engine/ImbueSystem.js';
 import { isDescentEnabled, isDescentOnly } from '../engine/DescentSwitch.js';
 import { isClassClosed, isSkillClosed } from '../engine/ClosedContent.js';
-import { playerBattleUses } from '../engine/WeaponUses.js';
-import { formatAccessoryDetail } from '../utils/accessoryText.js';
 
 // Exported for tests.
 export const TAB_DEFS = [
@@ -281,119 +279,32 @@ export class CompendiumOverlay {
   }
 
   /**
-   * What an entry of the tab `key` says, line by line, its lore last. A blank line means the
-   * entry has nothing to say there (compendiumEntries drops it).
+   * What an entry of the tab `key` says, in parts (referenceDetailModel.js), or null for a tab
+   * whose entries are plain lines. `extra` is passed on to the detail (an art's `carriedBy`).
    */
+  _entryDetail(key, item, extra = {}) {
+    const gd = this.gameData;
+    const context = { gameData: gd, ...extra };
+    if (key === 'lords') {
+      context.remark = lordRemarkText(item, gd?.lords, (name) => this._isLordListed(name));
+      context.legendaryTraits = (gd?.traits || []).filter(
+        (trait) => trait.lordName === item.name && trait.rarity === 'legendary',
+      );
+    }
+    if (key === 'foes') context.modeName = (id) => gd?.difficulty?.modes?.[id]?.label || id;
+    return referenceDetail(key, item, context);
+  }
+
+  /** What an entry says line by line: the parts' text, or a plain tab's own lines. */
   _entryLines(key, item) {
-    switch (key) {
-      case 'weapons':
-        return this._weaponLines(item);
-      case 'skills':
-        return [
-          `${item.trigger || ''}${item.activation ? `  ${item.activation}%` : ''}`,
-          item.description,
-        ];
-      case 'weaponArts':
-        return [
-          `${item.weaponType || ''}  ${item.requiredRank || ''}  HP:${item.hpCost ?? '?'}  Act:${item.unlockAct || '?'}`,
-          item.description,
-        ];
-      case 'classes':
-        return this._classLines(item);
-      case 'items':
-        return this._itemLines(item);
-      case 'lords':
-        return this._lordLines(item);
-      case 'blessings':
-        return [
-          item.earned === true ? 'Earned' : `Tier ${item.tier || '?'}`,
-          item.description,
-          item.lore,
-        ];
-      case 'terrain':
-        return this._terrainLines(item);
-      case 'affixes':
-        return [`Tier ${item.tier || '?'}  ${item.trigger || ''}`, item.description];
-      case 'foes':
-        return this._foeLines(item);
-      default:
-        return [];
-    }
-  }
-
-  _weaponLines(item) {
-    const kind = `${item.type}  ${item.tier || ''}  ${item.rankRequired || ''}`;
-    if (item.type === 'Scroll') {
-      const taught = item.skillId || item.teachesWeaponArtId || '?';
-      return [kind, `Teaches: ${taught}  ${item.price || 0}g`, item.lore];
-    }
-    const uses = playerBattleUses(item);
-    const usesText = uses ? `  Uses:${uses}` : '';
-    return [
-      kind,
-      `Mt:${item.might ?? '-'}  Ht:${item.hit ?? '-'}  Cr:${item.crit ?? '-'}  Wt:${item.weight ?? '-'}  Rng:${item.range ?? '-'}${usesText}`,
-      `${item.price || 0}g`,
-      item.lore,
-    ];
-  }
-
-  _classLines(item) {
-    const profs = Array.isArray(item.weaponProficiencies)
-      ? item.weaponProficiencies.join('/')
-      : typeof item.weaponProficiencies === 'string'
-        ? item.weaponProficiencies
-        : '';
-    const promotesTo = [item.promotesTo || []]
-      .flat()
-      .filter((name) => !isClassClosed(name))
-      .join(' / ');
-    const link = promotesTo
-      ? `\u2192 ${promotesTo}`
-      : item.promotesFrom
-        ? `\u2190 ${item.promotesFrom}`
-        : '';
-    return [
-      `${item.tier || ''}  ${item.moveType || ''}  ${profs}`,
-      statLine(item, ['HP', 'STR', 'MAG', 'SKL', 'SPD', 'DEF', 'RES', 'MOV']),
-      link,
-      item.lore,
-    ];
-  }
-
-  _itemLines(item) {
-    let desc = '';
-    // Accessories read as they do in the shop and roster ("+2 Def · +10 Avoid when on a
-    // forest tile"), not as effect codes.
-    if (item.type === 'Accessory') {
-      desc = formatAccessoryDetail(item);
-    } else if (item.effect) {
-      const effectText = getConsumableDescription(item);
-      const usesText = formatUses(item);
-      if (effectText) desc = usesText ? `${effectText} (${usesText})` : effectText;
-      else desc = item.effect || '';
-    } else if (item.forgeStat) {
-      desc = `Forge: ${item.forgeStat}`;
-    } else if (item.imbueId) {
-      desc = `Imbue: ${item.description || 'weapon blessing'}`;
-    }
-    return [`${item.type || ''}  ${item.price || 0}g`, desc, item.lore];
+    if (key === 'terrain') return this._terrainLines(item);
+    const detail = this._entryDetail(key, item);
+    return detail ? detailLines(detail) : [];
   }
 
   /** Has any save on the device met this lord? (The Lords tab lists only those.) */
   _isLordListed(name) {
     return (this._lordsItems || []).some((lord) => lord.name === name);
-  }
-
-  _lordLines(item) {
-    const weapon = item.weapon || item.promotionWeapons || '';
-    return [
-      `${item.class || ''} \u2192 ${item.promotedClass || ''}`,
-      statLine(item, ['HP', 'STR', 'MAG', 'SKL', 'SPD', 'DEF', 'RES', 'LCK', 'MOV']),
-      `Skill: ${item.personalSkill || '-'}  Weapon: ${weapon}`,
-      'One random trait per run. See Roster for the current trait.',
-      item.bio,
-      lordRemarkText(item, this.gameData?.lords, (name) => this._isLordListed(name)),
-    ];
   }
 
   _terrainLines(item) {
@@ -405,20 +316,6 @@ export class CompendiumOverlay {
     ];
   }
 
-  _foeLines(item) {
-    if (item._kind !== 'boss')
-      return [`Class  ${item.tier || ''}  ${item.moveType || ''}`, item.lore];
-    // finalBoss entries are difficulty-gated variants — tag which mode meets them.
-    const modeName = (id) => this.gameData?.difficulty?.modes?.[id]?.label || id;
-    const modeTag = Array.isArray(item.difficultyFilter)
-      ? `  [${item.difficultyFilter.map(modeName).join('/')}]`
-      : '';
-    return [
-      `${item._actLabel || ''}  ${item.className || ''}  Lv${item.level ?? '?'}${modeTag}`,
-      item.lore,
-    ];
-  }
-
   hide() {
     this.domMenu?.destroy();
     this.domMenu = null;
@@ -426,10 +323,4 @@ export class CompendiumOverlay {
     this.visible = false;
     if (wasVisible && this.onClose) this.onClose();
   }
-}
-
-/** "HP:20 STR:6 ...": an entry's base stats, a dash where it lists none. */
-function statLine(item, stats) {
-  const bs = item.baseStats || {};
-  return stats.map((stat) => `${stat}:${bs[stat] ?? '-'}`).join(' ');
 }

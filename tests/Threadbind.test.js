@@ -267,7 +267,7 @@ describe('what the player is told', () => {
       'Aim: pick any tile within your weapon range: rolls to hit the foe on it, and each foe beside it at −50 Hit; no counter',
       'On hit: MAG ÷ 3 damage no defense lowers, now and as each held phase begins (cannot kill)',
       'On hit: root for 1 phase (it cannot move)',
-      'Speed: strikes once however fast you are',
+      'Speed: being faster adds no extra strike',
       'Needs: Light · Master rank',
       threadbind.description,
     ]);

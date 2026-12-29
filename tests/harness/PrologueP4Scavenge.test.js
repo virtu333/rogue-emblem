@@ -1,11 +1,11 @@
 // Prologue P4, "The Quarry Gate", after the watchtower's Scavenge (docs/specs/prologue-
 // chapter.md §6 P4 and §6 "Route map, row 4"): the army enters with the wounds P3 left
-// (HP carries; nothing bought), from P3's real end states (both policies), with every
-// deploy the screen allows, under both policies, before the boss's enrage turn. With a
+// (HP carries; nothing bought), from P3's real end states (both policies), with all
+// four and with each three of them, under both policies, before the boss's enrage turn. With a
 // healer fielded (Sera) the chapter keeps §8's forgiving bar; without one, a share of
 // the entering states leave Edric or Gaspar too hurt to fight and nothing to mend them,
-// and the floors below say what the chapter still guarantees there (a fall restarts P4
-// at its deploy screen, where Sera can be picked).
+// and the floors below say what the chapter still guarantees there (the player left
+// Sera waiting at the formation, and a fall restarts P4 with all four again).
 import { afterEach, describe, expect, it } from 'vitest';
 import { restoreMathRandom } from '../../sim/lib/SeededRNG.js';
 import {

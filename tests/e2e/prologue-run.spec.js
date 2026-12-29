@@ -6,7 +6,7 @@
 // rack) and the roster lesson's Withdraw is done with the real button; P3 opens with
 // Sera green, Edric reaches her and Talks, she acts at once; P3's win opens the
 // watchtower (Sera's vision, then Rest behind its confirmation); P4's route preview
-// names Varro, its deploy screen and formation open the chapter, Varro falls and the
+// names Varro, its formation opens the chapter, Varro falls and the
 // objective turns to the gate; the win plays the ending (the Hollow Sun, the thread cut,
 // the title card) and lands in Home Base with the grant, whose Begin Run takes the
 // first-run fast path. Skip takes
@@ -75,20 +75,6 @@ async function waitForSuspendSave(page) {
   });
 }
 
-/**
- * Read a Field note to its end: a long note ignores Continue for its first half second
- * (HintDisplay's reading guard), so Continue is pressed until this note is gone.
- */
-async function continueNote(page, text) {
-  const note = page.getByRole('dialog', { name: 'Field notes', exact: true }).filter({ hasText: text }); // prettier-ignore
-  await expect(note).toBeVisible();
-  await expect(async () => {
-    if (await note.count())
-      await note.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 1000 }).catch(() => {}); // prettier-ignore
-    await expect(note).toHaveCount(0, { timeout: 1000 });
-  }).toPass();
-}
-
 /** In the page: how many black pixels lie between two bright ones down the picture's middle. */
 function hollowSunSpan() {
   const canvas = document.querySelector('.ce-picture-stage canvas');
@@ -106,7 +92,7 @@ async function readLine(page, speaker, text) {
   await line.getByRole('button', { name: 'Continue', exact: true }).click();
 }
 
-test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the fork joins Tamsin, P3 recruits Sera, the watchtower rests, P4 deploys and falls to the ending, Home Base with the grant', async ({
+test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the fork joins Tamsin, P3 recruits Sera, the watchtower rests, P4 opens with all four and falls to the ending, Home Base with the grant', async ({
   browser,
 }) => {
   const { context, page, errors } = await boot(browser);
@@ -413,26 +399,19 @@ test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the
   );
   await route.getByRole('button', { name: 'Travel', exact: true }).click();
   await waitForScene(page, 'Battle');
-  // The first deploy screen: its note, four units for three slots, Edric locked in.
-  await continueNote(page, 'Edric always fights. Choose 2 more.');
-  const deploy = page.getByRole('dialog', { name: 'Deploy units', exact: true });
-  await expect(deploy).toContainText('Seize: defeat the boss, then capture the throne with a Lord');
-  await expect(deploy).toContainText('Commander · Required');
-  await expect(deploy).toContainText('/ 3 selected');
-  await deploy.getByRole('button', { name: 'Deploy', exact: true }).click();
   // Varro's card and lines over the empty field (he is the prologue's own boss).
   await readLine(page, 'Captain Varro', 'There is no border.');
   await readLine(page, 'Edric', 'Then you will have to cross my people');
   // The first formation: the army stands as suggested, with the lesson line, ready to start.
   const formation = page.getByRole('region', { name: 'Formation', exact: true });
   await expect(formation).toContainText('Whoever stands in front takes the first blow.');
-  await expect(formation).toContainText('3 / 3 placed');
+  await expect(formation).toContainText('4 / 4 placed');
   await formation.getByRole('button', { name: 'Start battle', exact: true }).click();
   await prologueIdle(page);
   const p4 = await battle(page);
   expect(p4).toMatchObject({ mode: 'prologue', chapter: 'p4_quarry_gate', nodeId: 'prologue_5' });
   expect(p4.turnPar).toBeGreaterThan(0);
-  expect(p4.units).toHaveLength(3);
+  expect(p4.units).toHaveLength(4);
   expect(p4.units).toContain('Edric');
   // The chapter opens on its objective and par, in the guide strip.
   await expect(guide).toContainText('Defeat Captain Varro, then Seize the gate');
@@ -486,7 +465,7 @@ test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the
         objective: s.objectiveText?.text || null,
       };
     }),
-  ).toEqual({ gaspar: true, units: 3, objective: 'Seize: Capture throne with a Lord!' });
+  ).toEqual({ gaspar: true, units: 4, objective: 'Seize: Capture throne with a Lord!' });
 
   // The gate seized (scripted): the ending. The win said first (PROLOGUE COMPLETE, the
   // gate held), then the ritual seen from the gate, the Hollow Sun, the pale man on the
@@ -672,7 +651,7 @@ test('a refresh mid-P1 offers Resume Battle (the chapter as left) and Continue f
   await context.close();
 });
 
-test('a refresh at the gate: the deploy screen returns to the route map, a battle under way resumes as left', async ({
+test('a refresh at the gate: the formation returns to the route map, a battle under way resumes as left', async ({
   browser,
 }) => {
   const { context, page, errors } = await boot(browser);
@@ -724,31 +703,17 @@ test('a refresh at the gate: the deploy screen returns to the route map, a battl
   };
   await resume();
   await travelToGate();
-  await continueNote(page, "Swords beat the gate men's axes");
-  const deploy = page.getByRole('dialog', { name: 'Deploy units', exact: true });
-  await expect(deploy).toBeVisible();
-  await expect(deploy.getByRole('button', { name: 'Roster', exact: true })).toBeVisible();
-  // A refresh at the deploy screen: nothing was entered yet, so the map has the gate.
-  expect((await slotRun(page)).battleInProgress ?? null).toBeNull();
-  await resume();
-  await travelToGate();
-  // The deploy note was read on this slot: it never repeats.
-  await expect(deploy).toBeVisible();
-  await expect(page.getByRole('dialog', { name: 'Field notes', exact: true })).toHaveCount(0);
-  // Only the commander is chosen for you (no earlier lineup here): pick Gaspar and Sera.
-  await expect(deploy).toContainText('1 / 3 selected · Minimum 2');
-  await expect(deploy.getByRole('button', { name: 'Deploy', exact: true })).toBeDisabled();
-  for (const name of ['Gaspar', 'Sera']) {
-    const row = deploy.locator('.re-party-row', { hasText: name });
-    await row.click();
-    await expect(row).toHaveAttribute('aria-pressed', 'true');
-  }
-  await expect(deploy).toContainText('3 / 3 selected');
-  await deploy.getByRole('button', { name: 'Deploy', exact: true }).click();
+  // A refresh at the formation: nothing was entered yet, so the map has the gate.
+  const formation = page.getByRole('region', { name: 'Formation', exact: true });
   await readLine(page, 'Captain Varro', 'There is no border.');
   await readLine(page, 'Edric', 'Then you will have to cross my people');
-  const formation = page.getByRole('region', { name: 'Formation', exact: true });
-  // Formation opens with all three placed, so Auto-place has nothing to offer.
+  await expect(formation).toContainText('4 / 4 placed');
+  await resume();
+  await travelToGate();
+  await expect(page.getByRole('dialog', { name: 'Field notes', exact: true })).toHaveCount(0);
+  await readLine(page, 'Captain Varro', 'There is no border.');
+  await readLine(page, 'Edric', 'Then you will have to cross my people');
+  // Formation opens with all four placed, so Auto-place has nothing to offer.
   await expect(formation.getByRole('button', { name: 'Auto-place', exact: true })).toHaveCount(0);
   await formation.getByRole('button', { name: 'Start battle', exact: true }).click();
   await prologueIdle(page);
@@ -794,7 +759,7 @@ test('a refresh at the gate: the deploy screen returns to the route map, a battl
   });
   expect(resumed).toEqual({
     chapter: 'p4_quarry_gate',
-    units: 3,
+    units: 4,
     edric: { ...before, acted: true },
     formation: false,
   });

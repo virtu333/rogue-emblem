@@ -524,7 +524,7 @@
     {
       "id": "rally_cry",
       "lore": "Shouted three times at the shrine door, then again at the first ditch you hold.",
-      "name": "Rally Cry",
+      "name": "First Muster",
       "tier": 2,
       "description": "+3 STR and +3 MAG to all units in Act 1.",
       "weight": 1,
@@ -2362,7 +2362,7 @@
     },
     {
       "id": "shield_wall",
-      "name": "Shield Wall",
+      "name": "Locked Shields",
       "earned": true,
       "weight": 1,
       "sources": [

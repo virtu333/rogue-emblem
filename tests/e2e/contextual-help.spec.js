@@ -52,8 +52,9 @@ test('mastery help preserves roster focus, scroll and data through keyboard/cont
   await expect(help).toHaveCount(0);
   await expect(trigger).toBeFocused();
   await roster.getByRole('button', { name: 'Skills', exact: true }).click();
-  await expect(roster).toContainText('+5 Attack · +10 Hit');
-  await expect(roster).toContainText('HP cost 1 (base 3)');
+  const art = roster.locator('.wa-card').filter({ hasText: 'usually 3 HP' }).first();
+  await expect(art).toContainText('Costs 1 HP');
+  await expect(art.locator('.wa-bonuses')).toHaveText('+5Attack+10Hit');
   expect(
     await page.evaluate(() =>
       JSON.stringify(window.__emblemRogueGame.scene.getScene('NodeMap').runManager.roster),
@@ -79,7 +80,7 @@ test('earned mastery remains visible above rewards after selection changes', asy
   const rewards = page.getByRole('dialog', { name: 'Battle rewards', exact: true });
   await expect(rewards).toBeVisible();
   await expect(rewards.getByRole('status')).toContainText('Edric mastered Lord!');
-  await expect(rewards.getByRole('status')).toContainText('Resolve');
+  await expect(rewards.getByRole('status')).toContainText('Front Rank');
   await rewards.locator('.reward-card').nth(1).click();
   await expect(rewards.getByRole('status')).toContainText('Edric mastered Lord!');
   await rewards.getByRole('button', { name: 'About class mastery', exact: true }).click();

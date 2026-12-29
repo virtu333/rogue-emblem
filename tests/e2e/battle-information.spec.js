@@ -312,7 +312,7 @@ test('all exchange affixes are readable in a phone forecast and enemy inspection
     await s._attackFlow().showForecast(attacker, enemy);
   });
   const forecast = page.getByRole('dialog', { name: /Combat forecast/i });
-  await expect(forecast).toContainText('Venomous · +5 after combat if it hits; cannot kill');
+  await expect(forecast).toContainText('Toxic · +5 after combat if it hits; cannot kill');
   await expect(forecast).toContainText(
     'Corrosive · -2 DEF after combat if it hits; stacks across combats',
   );
@@ -440,7 +440,7 @@ test('first-time full affix rules fit the canvas forecast before confirmation', 
     enemy.row = attacker.row;
     await s.showForecast(attacker, enemy);
     const o = s._forecastOverlay;
-    const text = o.displayObjects.filter((t) => /^(Venomous|Corrosive|Deathburst) ·/.test(t.text));
+    const text = o.displayObjects.filter((t) => /^(Toxic|Corrosive|Deathburst) ·/.test(t.text));
     return {
       text: text.map((t) => t.text),
       top: o.displayObjects[0].getBounds().top,

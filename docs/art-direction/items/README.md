@@ -227,6 +227,7 @@ as a 32px item sheet.
 | Upgrade icons | 72 | Procedural (category + stat + badge); second pass on helms and skills | Same atlases |
 | Sockets, tier rims, card frames, cost seals, stamps, card backs | — | CSS (reliquary tokens) | No assets |
 | Blessing card paintings | 23 | **Generated** (Pro model), PC-98 scene treatment, curated | 192×288 palette PNG, ~4–10 KB each, lazy |
+| Service icons (the church's Heal all) | 1 | Procedural (`lib/serviceIcons.mjs`), 32px, one palette PNG each | Inline in `src/ui/serviceIcons.json`, no atlas cell |
 | Service vignettes | 6 (+ optional night/act variants) | **Generated**, PC-98 scene treatment | 480×270 palette PNG, ~20 KB each, lazy |
 | Legendary hero art (optional) | ~20 Legend weapons | Generated, 96px PC-98 treatment | Only in the reward reveal and the shop hero |
 
