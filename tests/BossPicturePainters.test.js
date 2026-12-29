@@ -246,34 +246,51 @@ const screen = {
 };
 
 const PAINTERS = {
-  mirrors: (box, o) => {
+  mirrors: (box, { noSword = false, ...o }) => {
     const { set } = hallLayout(box.w, box.h, MIRROR_PLATES.sizes);
-    return createHallOfMirrors({ width: box.w, height: box.h, plates: platesFor('mirrors', set), ...o }); // prettier-ignore
+    const plates = platesFor('mirrors', set);
+    if (noSword) plates[set].sword = null;
+    return createHallOfMirrors({ width: box.w, height: box.h, plates, ...o });
   },
   eye: (box, { band = 'spoken', ...o }) => {
     const { set } = eyeLayout(box.w, box.h, EYE_PLATES);
     return createEyeWakes({ width: box.w, height: box.h, plates: platesFor('eye', set), waking: eyeWakingFor(band), ...o }); // prettier-ignore
   },
 };
-/** One moment on one screen, as pixels: `at(x, y)` is a screen pixel's [r, g, b]. */
-function paint(kind, state, { box = PHONE, ms = 4000, still = false, ...o } = {}) {
-  return filmOf(kind, state, { box, still, ...o })(ms);
+/**
+ * A painter for one screen: `(state, ms) => picture`. Most of a picture's time is setting
+ * its painter up, so the last few are kept, as a scene keeps its own through all its beats
+ * (the first test of the painters shows that a picture never depends on the one before).
+ */
+const kept = new Map();
+function painterFor(kind, { box = PHONE, still = false, ...o } = {}) {
+  const key = JSON.stringify([kind, box.name, still, o]);
+  if (!kept.has(key)) {
+    if (kept.size >= 12) kept.delete(kept.keys().next().value);
+    kept.set(key, newPainter(kind, box, still, o));
+  }
+  return kept.get(key);
 }
-/** The same painter at many moments: `(ms) => picture`. */
-function filmOf(kind, state, { box = PHONE, still = false, ...o } = {}) {
+function newPainter(kind, box, still, o) {
+  let state = null;
   const scene = PAINTERS[kind](box, { state: () => state, reducedMotion: still, ...o });
-  return (ms) => {
+  return (now, ms) => {
+    state = now;
     scene.render(screen, ms);
     return look(box);
   };
 }
+/** One moment on one screen, as pixels: `at(x, y)` is a screen pixel's [r, g, b, a]. */
+const paint = (kind, state, { ms = 4000, ...o } = {}) => painterFor(kind, o)(state, ms);
 function look(box) {
   const { image, x: ox, y: oy } = shown;
+  const { width } = image;
+  const data = image.data.slice(); // the painter paints its next picture into the same one
   const at = (x, y) => {
-    const i = ((y - oy) * image.width + x - ox) * 4;
-    return image.data.subarray(i, i + 4);
+    const i = ((y - oy) * width + x - ox) * 4;
+    return data.subarray(i, i + 4);
   };
-  return { box, at, data: image.data.slice() };
+  return { box, at, data };
 }
 const same = (a, b) => Buffer.from(a.data.buffer).equals(Buffer.from(b.data.buffer));
 const luma = ([r, g, b]) => 0.3 * r + 0.59 * g + 0.11 * b;
@@ -285,6 +302,22 @@ const over = (p, [x0, y0, x1, y1], f) => {
     for (let x = Math.max(0, Math.round(x0)); x < Math.min(p.box.w, x1); x += 2, n++)
       sum += f(p.at(x, y));
   return sum / Math.max(1, n);
+};
+/** Where two pictures of one screen differ. */
+const whereDiffer = (p, q) => {
+  const [a, b] = [new Uint32Array(p.data.buffer), new Uint32Array(q.data.buffer)];
+  const spot = { n: 0, x0: Infinity, x1: -1, y0: Infinity, y1: -1 };
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] === b[i]) continue;
+    const x = i % p.box.w;
+    const y = (i - x) / p.box.w;
+    spot.n++;
+    spot.x0 = Math.min(spot.x0, x);
+    spot.x1 = Math.max(spot.x1, x);
+    spot.y0 = Math.min(spot.y0, y);
+    spot.y1 = Math.max(spot.y1, y);
+  }
+  return spot;
 };
 const stateAt = ({ beats, rest }, names, ms = 30_000) => {
   let now = 0;
@@ -302,7 +335,7 @@ const EYE = SCENES.eye;
 const MOMENTS = [
   ['mirrors', MIRROR_REST, {}],
   ['mirrors', stateAt(MIRRORS, ['enter'], 3750), {}],
-  ['mirrors', stateAt(FALLEN, ['shatter'], 2600), {}],
+  ['mirrors', stateAt(FALLEN, ['shatter'], 2600), { beyond: 'day' }],
   ['mirrors', stateAt(FALLEN, ['shatter', 'lastDay'], 500), { beyond: 'day' }],
   ['mirrors', stateAt(FALLEN, ['shatter', 'lastDoor'], 1400), { beyond: 'door' }],
   ['mirrors', stateAt(FALLEN, ['shatter', 'lastDay'], 3000), { beyond: 'day' }], // the splash
@@ -311,29 +344,42 @@ const MOMENTS = [
   ['eye', stateAt(EYE, ['wake'], 7000), { band: 'answered' }],
 ];
 
+/** The same, by the painter that paints them. */
+const BY_PAINTER = {};
+for (const moment of MOMENTS)
+  (BY_PAINTER[[moment[0], ...Object.values(moment[2])].join(', ')] ??= []).push(moment);
+
 describe('the painters', () => {
-  it('never draw on Math.random, and paint the same moment the same way twice', () => {
-    const dice = vi.spyOn(Math, 'random');
-    for (const [kind, state, o] of MOMENTS)
-      expect(same(paint(kind, state, o), paint(kind, state, o)), kind).toBe(true);
-    expect(dice).not.toHaveBeenCalled();
-  });
+  it.each(Object.entries(BY_PAINTER))(
+    '%s: never draws on Math.random, and paints a moment the same way whatever it painted before',
+    (_name, moments) => {
+      const dice = vi.spyOn(Math, 'random');
+      const pictures = (list) => {
+        const [kind, , o] = list[0];
+        const painter = newPainter(kind, PHONE, false, o);
+        // Each moment twice, so a painter with one moment has a past too.
+        return [...list, ...list].map(([, state]) => painter(state, 4000)).slice(list.length);
+      };
+      const there = pictures(moments);
+      const back = pictures([...moments].reverse()).reverse();
+      const first = newPainter(moments[0][0], PHONE, false, moments[0][2])(moments[0][1], 4000);
+      expect(same(first, there[0]), 'the first moment, on a new painter').toBe(true);
+      moments.forEach((_, i) => expect(same(there[i], back[i]), `moment ${i}`).toBe(true));
+      expect(dice).not.toHaveBeenCalled();
+    },
+  );
 
-  it('leave no pixel empty on any screen', () => {
-    for (const box of SCREENS)
-      for (const [kind, state, o] of [MOMENTS[2], MOMENTS[4], MOMENTS[5], MOMENTS[8]]) {
-        const { at } = paint(kind, state, { box, ...o });
-        let empty = 0;
-        for (let y = 0; y < box.h; y++) for (let x = 0; x < box.w; x++) if (at(x, y)[3] !== 255) empty++; // prettier-ignore
-        expect(empty, `${kind} on ${box.name}`).toBe(0);
+  it.each(Object.entries(BY_PAINTER))(
+    '%s: Reduce motion shows one still picture of each moment',
+    (_name, moments) => {
+      for (const [kind, state, o] of moments) {
+        const a = paint(kind, state, { ...o, still: true, ms: 1000 });
+        expect(same(a, paint(kind, state, { ...o, still: true, ms: 9000 })), kind).toBe(true);
       }
-  });
+    },
+  );
 
-  it('Reduce motion shows one still picture of each moment', () => {
-    for (const [kind, state, o] of MOMENTS) {
-      const a = paint(kind, state, { ...o, still: true, ms: 1000 });
-      expect(same(a, paint(kind, state, { ...o, still: true, ms: 9000 })), kind).toBe(true);
-    }
+  it('move while nothing happens, without Reduce motion', () => {
     for (const [kind, state] of [MOMENTS[0], MOMENTS[7]])
       expect(same(paint(kind, state, { ms: 1000 }), paint(kind, state, { ms: 9000 }))).toBe(false);
   });
@@ -361,9 +407,8 @@ describe('the hall of mirrors', () => {
 
   it('the light that slides over the glass never lies on him', () => {
     const him = onScreen(PHONE, [336, 364, 348, 400]).map(Math.round);
-    const film = filmOf('mirrors', { ...MIRROR_REST, tilt: 1 });
     const lookAt = (ms) => {
-      const p = film(ms);
+      const p = paint('mirrors', { ...MIRROR_REST, tilt: 1 }, { ms });
       const of = ([x0, y0, x1, y1]) => {
         const seen = [];
         for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) seen.push(luma(p.at(x, y)));
@@ -417,60 +462,27 @@ describe('the hall of mirrors', () => {
   });
 });
 
+const ROADS = { day: 'lastDay', door: 'lastDoor' };
 describe('his sword, when he is gone', () => {
-  const ROADS = { day: 'lastDay', door: 'lastDoor' };
   const at = (road, ms) => stateAt(SCENES[road], ['shatter', ROADS[road]], ms);
-  /** Where the sword is at a moment: what differs from the same hall with no sword in it. */
-  const swordOn = (box, road) => {
-    const { set } = hallLayout(box.w, box.h, MIRROR_PLATES.sizes);
-    const plates = platesFor('mirrors', set);
-    const none = { ...plates, [set]: { ...plates[set], sword: null } };
-    let state = null;
-    const film = (o) => filmOf('mirrors', null, { box, still: true, beyond: road, state: () => state, ...o }); // prettier-ignore
-    const [withIt, without] = [film({}), film({ plates: none })];
-    return (ms) => {
-      state = at(road, ms);
-      const a = new Uint32Array(withIt(0).data.buffer);
-      const b = new Uint32Array(without(0).data.buffer);
-      const spot = { n: 0, x0: Infinity, x1: -1, y0: Infinity, y1: -1 };
-      for (let i = 0; i < a.length; i++) {
-        if (a[i] === b[i]) continue;
-        const x = i % box.w;
-        const y = (i - x) / box.w;
-        spot.n++;
-        spot.x0 = Math.min(spot.x0, x);
-        spot.x1 = Math.max(spot.x1, x);
-        spot.y0 = Math.min(spot.y0, y);
-        spot.y1 = Math.max(spot.y1, y);
-      }
-      return spot;
-    };
-  };
-
-  it('stands a moment, falls to one side, and nothing of it is left at the end', () => {
-    for (const road of Object.keys(ROADS))
+  it.each(Object.keys(ROADS))(
+    'stands a moment, falls to one side, and nothing of it is left at the end (%s)',
+    (road) => {
       for (const box of [PHONE, SIDEWAYS]) {
-        const name = `${road} on ${box.name}`;
-        const swordAt = swordOn(box, road);
+        const swordAt = (ms) => {
+          const o = { box, beyond: road };
+          const state = at(road, ms);
+          return whereDiffer(paint('mirrors', state, o), paint('mirrors', state, { ...o, noSword: true })); // prettier-ignore
+        };
         const alone = swordAt(1000);
-        expect(alone.y1 - alone.y0, name).toBeGreaterThan((alone.x1 - alone.x0) * 4);
+        expect(alone.y1 - alone.y0, box.name).toBeGreaterThan((alone.x1 - alone.x0) * 4);
         const over = swordAt(2700);
-        expect(over.x1, name).toBeGreaterThan(alone.x1 + (alone.y1 - alone.y0) * 0.2);
-        expect(over.y0, name).toBeGreaterThan(alone.y0 + (alone.y1 - alone.y0) * 0.2);
-        expect(swordAt(30_000).n, name).toBe(0);
+        expect(over.x1, box.name).toBeGreaterThan(alone.x1 + (alone.y1 - alone.y0) * 0.2);
+        expect(over.y0, box.name).toBeGreaterThan(alone.y0 + (alone.y1 - alone.y0) * 0.2);
+        expect(swordAt(30_000).n, box.name).toBe(0);
       }
-  });
-
-  it('is on every screen from where it stands to where it falls', () => {
-    for (const box of SCREENS) {
-      const swordAt = swordOn(box, 'day');
-      for (const ms of [1000, 2300, 2650]) {
-        const { n, x0, x1, y0 } = swordAt(ms);
-        expect(n, `${box.name} at ${ms}`).toBeGreaterThan(60);
-        expect(x0 > 0 && x1 < box.w - 1 && y0 > 0, `${box.name} at ${ms}`).toBe(true);
-      }
-    }
-  });
+    },
+  );
 
   it('the plates behind it hold no trace of it: gold water where the blade stood', () => {
     // Before a morning the water there is bright; the blade and its reflection were dark.
@@ -501,24 +513,8 @@ describe('his sword, when he is gone', () => {
   });
 });
 
+const gold = ([r, g, b]) => (r > 150 && r > b + 70 && g > b ? 1 : 0);
 describe('the eye below', () => {
-  const gold = ([r, g, b]) => (r > 150 && r > b + 70 && g > b ? 1 : 0);
-
-  it('is dark until it opens, then burns in the middle of every screen above the dialogue', () => {
-    for (const box of SCREENS) {
-      const { scale, cropX, cropY } = eyeLayout(box.w, box.h, EYE_PLATES);
-      const x = 417 * scale - cropX;
-      const y = 222 * scale - cropY;
-      expect(x > box.w * 0.25 && x < box.w * 0.75, `${box.name} across`).toBe(true);
-      expect(y > box.h * 0.15 && y < box.h * 0.6, `${box.name} down`).toBe(true);
-      const iris = [x - 55 * scale, y - 60 * scale, x + 55 * scale, y + 60 * scale];
-      const asleep = paint('eye', EYE_REST, { box });
-      const awake = paint('eye', stateAt(EYE, ['wake']), { box });
-      expect(over(asleep, iris, gold), box.name).toBe(0);
-      expect(over(awake, iris, gold), box.name).toBeGreaterThan(0.12);
-    }
-  });
-
   it('the more the Voices got to say, the more of it wakes', () => {
     const awake = stateAt(EYE, ['wake']);
     for (const box of [PHONE, SIDEWAYS]) {
@@ -544,5 +540,41 @@ describe('the eye below', () => {
       // A road without a Rite sees what most roads see.
       expect(lit(null), box.name).toEqual(spoken);
     }
+  });
+});
+
+// A test for each screen: together they paint some seventy pictures.
+describe.each(SCREENS.map((box) => [box.name, box]))('on a %s screen', (_name, box) => {
+  it('no pixel is left empty', () => {
+    for (const [kind, state, o] of [MOMENTS[2], MOMENTS[4], MOMENTS[5], MOMENTS[8]]) {
+      const { at } = paint(kind, state, { box, ...o });
+      let empty = 0;
+      for (let y = 0; y < box.h; y++)
+        for (let x = 0; x < box.w; x++) if (at(x, y)[3] !== 255) empty++;
+      expect(empty, kind).toBe(0);
+    }
+  });
+
+  it('his sword is seen from where it stands to where it falls', () => {
+    for (const ms of [1000, 2300, 2650]) {
+      const state = stateAt(FALLEN, ['shatter', 'lastDay'], ms);
+      const o = { box, beyond: 'day' };
+      // Sunk, nothing of it is left ("his sword" above): the difference is the sword.
+      const { n, x0, x1, y0 } = whereDiffer(paint('mirrors', state, o), paint('mirrors', { ...state, fall: 1, sunk: 1 }, o)); // prettier-ignore
+      expect(n, `at ${ms}`).toBeGreaterThan(60);
+      expect(x0 > 0 && x1 < box.w - 1 && y0 > 0, `at ${ms}`).toBe(true);
+    }
+  });
+
+  it('the eye is dark until it opens, then burns in the middle, above the dialogue', () => {
+    const { scale, cropX, cropY } = eyeLayout(box.w, box.h, EYE_PLATES);
+    const x = 417 * scale - cropX;
+    const y = 222 * scale - cropY;
+    expect(x > box.w * 0.25 && x < box.w * 0.75, 'across').toBe(true);
+    expect(y > box.h * 0.15 && y < box.h * 0.6, 'down').toBe(true);
+    const iris = [x - 55 * scale, y - 60 * scale, x + 55 * scale, y + 60 * scale];
+    const o = { box, band: 'answered' };
+    expect(over(paint('eye', EYE_REST, o), iris, gold)).toBe(0);
+    expect(over(paint('eye', stateAt(EYE, ['wake']), o), iris, gold)).toBeGreaterThan(0.12);
   });
 });
