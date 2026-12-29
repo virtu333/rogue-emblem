@@ -28,7 +28,7 @@ export const GENERATED_HELP_TABS = [
             "text": ""
           },
           {
-            "text": "Effective weapons triple weapon Might against matching targets, before defense",
+            "text": "Effective weapons multiply weapon Might (usually x3) against matching targets, before defense",
             "color": "#ff6666"
           },
           {
@@ -100,7 +100,7 @@ export const GENERATED_HELP_TABS = [
             "color": "#66ddff"
           },
           {
-            "text": "Venomous (on-attack)",
+            "text": "Toxic (on-attack)",
             "color": "#66ddff"
           },
           {
@@ -127,7 +127,7 @@ export const GENERATED_MECHANICS_REFERENCE = {
     "atkFormula": "Atk = Weapon Might + STR/MAG + combat bonuses",
     "asFormula": "AS = SPD - max(Weapon Wt - floor(STR / 5), 0) + SPD bonuses",
     "doublingRule": "Double attack if your AS is at least foe AS + 5",
-    "effectiveDamageRule": "Effective weapons triple weapon Might against matching targets, before defense"
+    "effectiveDamageRule": "Effective weapons multiply weapon Might (usually x3) against matching targets, before defense"
   },
   "weaponRanks": {
     "displayOrder": [
@@ -357,7 +357,7 @@ export const GENERATED_MECHANICS_REFERENCE = {
     },
     {
       "id": "venomous",
-      "name": "Venomous",
+      "name": "Toxic",
       "trigger": "on-attack",
       "description": "After combat, if it landed a hit, deals 5 more damage once to its target. Cannot kill: leaves at least 1 HP.",
       "effects": "poisonDamage:5"

@@ -22,7 +22,7 @@ export const GRADE_BARS = Object.freeze([
   },
   {
     key: 'resolve',
-    label: 'Resolve',
+    label: 'Cohesion',
     max: 20,
     help: 'Your worst single battle: the share of the units you sent in that came out alive. One bloodbath drags it down, so retreat or rewind rather than lose a third of your force.',
   },

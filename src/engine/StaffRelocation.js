@@ -118,7 +118,7 @@ export function findRelocateTargets(
 }
 
 /**
- * The line that says what to tap while a Warp/Rescue staff is aimed.
+ * The line that says what to tap while a Deliverance or Fold Staff is aimed (kinds `rescue` / `warp`).
  * Step 1 (no ally yet): which ally to pick. Step 2: where the chosen ally lands.
  */
 export function relocatePrompt(staff, caster, ally = null) {
@@ -126,8 +126,8 @@ export function relocatePrompt(staff, caster, ally = null) {
   if (!kind) return null;
   if (!ally) {
     return kind === 'rescue'
-      ? 'Rescue: tap a green ally to bring them to your side. Back cancels.'
-      : 'Warp: tap a green ally beside you to send away. Back cancels.';
+      ? 'Tap a green ally to bring them to your side. Back cancels.'
+      : 'Tap a green ally beside you to send away. Back cancels.';
   }
   const beside = caster?.name ? `beside ${caster.name}` : 'beside the caster';
   return kind === 'rescue'

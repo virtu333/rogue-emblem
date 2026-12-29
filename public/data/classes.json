@@ -65,7 +65,7 @@
     "role": "Slow tank, very high DEF",
     "description": "All armor, no hurry. Soaks enormous punishment, then fails to catch anything that runs.",
     "masteryPerk": {
-      "name": "Bulwark",
+      "name": "Rampart",
       "mods": {
         "defBonus": 2
       }
@@ -204,7 +204,7 @@
     "role": "Ranged physical (2 range)",
     "description": "Deadly at two tiles, dead weight at one.",
     "masteryPerk": {
-      "name": "Deadeye",
+      "name": "Marksmanship",
       "mods": {
         "hitBonus": 10,
         "critBonus": 5
@@ -521,7 +521,7 @@
     "role": "Balanced all-rounder",
     "description": "No wasted stat, no glaring gap. The sellsword you can slot anywhere and trust.",
     "masteryPerk": {
-      "name": "Veteran",
+      "name": "Seasoned",
       "mods": {
         "hitBonus": 5,
         "critBonus": 5
@@ -557,7 +557,7 @@
     "weaponProficiencies": "Lances (P)",
     "role": "Steady lance infantry",
     "description": "A spear that learned to stand in a line: sturdier than a sellsword, quicker than a knight, and hard to push back.",
-    "masteryPerk": { "name": "Shield Wall", "mods": { "defBonus": 1, "hitBonus": 5 } },
+    "masteryPerk": { "name": "Close Order", "mods": { "defBonus": 1, "hitBonus": 5 } },
     "growthRanges": {
       "HP": "70-85",
       "STR": "45-60",
@@ -908,7 +908,7 @@
     "role": "Balanced leader, Charisma aura",
     "description": "Steadies nearby allies with a Charisma aura and only sharpens as the war grinds on.",
     "masteryPerk": {
-      "name": "Resolve",
+      "name": "Front Rank",
       "mods": {
         "atkBonus": 1,
         "defBonus": 1
@@ -946,7 +946,7 @@
     "role": "Magical tactician, Foresight range bonus",
     "description": "Reads the field farther through fog and answers it with magic.",
     "masteryPerk": {
-      "name": "Foresight",
+      "name": "Board Sense",
       "mods": {
         "avoidBonus": 5,
         "hitBonus": 5
@@ -984,7 +984,7 @@
     "role": "Tanky melee, Resolve at low HP",
     "description": "Hard to drop and harder once wounded \u2014 Resolve sharpens him as the blood runs.",
     "masteryPerk": {
-      "name": "Pathfinder",
+      "name": "Trailcraft",
       "mods": {
         "spdBonus": 1,
         "hitBonus": 5
@@ -1144,7 +1144,7 @@
     "role": "Mounted lancer, charge bonus",
     "description": "The farther he charges, the harder he lands; deadly reach across open ground.",
     "masteryPerk": {
-      "name": "Vanguard",
+      "name": "Spearhead",
       "mods": {
         "atkBonus": 1,
         "defBonus": 1

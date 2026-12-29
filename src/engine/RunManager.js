@@ -250,6 +250,7 @@ import {
   isSpecialRosterKey,
   prologueChapterForNode,
   prologueJoinsAtNode,
+  refreshPrologueStartTiles,
 } from './Prologue.js';
 import { normalizeRosterLesson } from './PrologueRosterLesson.js';
 import {
@@ -5947,6 +5948,8 @@ export class RunManager {
     rm.battleConfigsByNodeId = pruneLockedBattleConfigs(saved.battleConfigsByNodeId, rm.nodeMap, {
       keepNodeId: saved.battleInProgress?.nodeId,
     });
+    if (rm.mode === PROLOGUE_RUN_MODE)
+      refreshPrologueStartTiles(rm.battleConfigsByNodeId, gameData?.prologue);
     rm.shopStateByNodeId = saved.shopStateByNodeId || {};
     // Saves from before the Ruins' choice carry none: no path chosen yet.
     rm.ruinsChoiceByNodeId = sanitizeRuinsChoices(saved.ruinsChoiceByNodeId);

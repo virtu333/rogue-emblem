@@ -20,7 +20,7 @@ test('Stats reference filters, search and long details work on a small phone', a
   await expect(dialog.getByText(/MOV never grows on level-up/)).toBeVisible();
   await dialog.getByRole('button', { name: 'Derived', exact: true }).tap();
   await dialog.getByRole('button', { name: /Attack \(Atk\)/ }).tap();
-  await expect(dialog.getByText(/triple weapon Might/)).toBeVisible();
+  await expect(dialog.getByText(/multiply weapon Might/)).toBeVisible();
   await dialog.getByRole('button', { name: 'Growth', exact: true }).tap();
   await dialog.getByRole('button', { name: /Promotion Growth/ }).tap();
   await expect(dialog.getByText(/When extended leveling is enabled/)).toBeVisible();
