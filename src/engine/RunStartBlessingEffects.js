@@ -19,6 +19,7 @@
 // `run._pickDeterministicBlessingItem`, ...). Pure but for that: no Phaser, no DOM, no `Math.random`.
 
 import { ACT_SEQUENCE, RECRUIT_SKILL_POOL, XP_STAT_NAMES } from '../utils/constants.js';
+import { planHandout } from './ConsumableHandout.js';
 import { applyForge, canForge, canForgeStat, deforgeWeapon } from './ForgeSystem.js';
 import {
   parseAdjacentAllyDefBonus,
@@ -395,17 +396,18 @@ function applyStartingConsumableAll(run, blessingId, effect) {
     });
     return;
   }
-  let granted = 0;
-  let grantedToConvoy = 0;
-  for (const unit of run.roster) {
-    if (addToConsumables(unit, template)) granted++;
-    // A full belt (a returning lord's kept items): theirs waits in the convoy, as a joiner's does.
-    else if (run.addToConvoy(template)) grantedToConvoy++;
+  // A full belt (a returning lord's kept items): theirs waits in the convoy, as a joiner's does.
+  // One with no room in either is lost, and recorded: the church warns of it first.
+  const plan = planHandout(run, template);
+  for (const { unit, to } of plan.places) {
+    if (to === 'belt') addToConsumables(unit, template);
+    else if (to === 'convoy') run.addToConvoy(template);
   }
   run._recordBlessingEvent('run_start', blessingId, effect, {
     itemName,
-    grantedCount: granted,
-    ...(grantedToConvoy ? { grantedToConvoy } : {}),
+    grantedCount: plan.toBelts,
+    ...(plan.toConvoy ? { grantedToConvoy: plan.toConvoy } : {}),
+    ...(plan.lost ? { overflow: plan.lost } : {}),
     rosterSize: run.roster.length,
   });
   return;

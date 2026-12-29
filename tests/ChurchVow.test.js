@@ -10,6 +10,7 @@ import {
   kindleAtChurch,
   reviveAtChurch,
 } from '../src/engine/ChurchCommands.js';
+import { blessingHandout, handoutWarning } from '../src/engine/ConsumableHandout.js';
 import { PROLOGUE_BLESSING_BLOCK } from '../src/data/prologueContent.js';
 import {
   churchBlessingBlock,
@@ -95,6 +96,55 @@ describe('the church vow', () => {
     expect(churchVow(restored, 'c1')).toBe('blessing');
     restored.advanceAct();
     expect(churchVow(restored, 'c1')).toBeNull();
+  });
+});
+
+describe('Field Medic with full bags', () => {
+  /** Every bag full; `free` places left in the convoy. */
+  function packed(free) {
+    const { rm } = run();
+    const poultice = () => structuredClone(rm.getConsumableTemplate('Poultice'));
+    for (const u of rm.roster) u.consumables = [poultice(), poultice(), poultice()];
+    const room = rm.getConvoyCapacities().consumables - free;
+    rm.convoy.consumables = Array.from({ length: room }, poultice);
+    const node = Array.from({ length: 40 }, (_, i) => `c${i}`).find((id) =>
+      churchBlessingOffers(rm, id, data).some((b) => b.id === 'field_medic'),
+    );
+    return { rm, node, all: rm.roster.length };
+  }
+  const medic = data.blessings.blessings.find((b) => b.id === 'field_medic');
+
+  it.each([
+    ['all fit', 9, 0],
+    ['one fits', 1, null],
+    ['none fits', 0, null],
+  ])('%s: warned before, reported after, and the vow holds over a reload', (_, free, none) => {
+    const { rm, node, all } = packed(free);
+    const lost = none ?? all - free;
+    const warning = handoutWarning(blessingHandout(rm, medic));
+    if (lost) expect(warning).toContain(`${lost} of ${all} Poultices would be lost`);
+    else expect(warning).toBe('');
+    const before = rm.convoy.consumables.length;
+    const result = takeChurchBlessing(rm, node, 'field_medic', data);
+    expect(result.ok).toBe(true);
+    const after = RunManager.fromJSON(JSON.parse(JSON.stringify(rm.toJSON())), data);
+    expect(after.convoy.consumables.length - before).toBe(all - lost);
+    expect(after.roster.every((u) => u.consumables.length === 3)).toBe(true);
+    if (lost) expect(result.message).toContain(`No room: ${lost} of ${all} Poultices lost.`);
+    else expect(result.message).not.toContain('lost');
+    expect(churchVow(after, node)).toBe('blessing');
+    expect(after.blessingHistory.at(-1).details.overflow ?? 0).toBe(lost);
+    // A later recruit still gets one, once.
+    const recruit = { ...structuredClone(after.roster[0]), consumables: [] };
+    after.grantRecruitBlessingConsumables(recruit);
+    after.grantRecruitBlessingConsumables(recruit);
+    expect(recruit.consumables.map((c) => c.name)).toEqual(['Poultice']);
+  });
+
+  it('room made in one bag takes one more off the warning', () => {
+    const { rm, all } = packed(0);
+    rm.roster[1].consumables.pop();
+    expect(blessingHandout(rm, medic)).toMatchObject({ toBelts: 1, toConvoy: 0, lost: all - 1 });
   });
 });
 

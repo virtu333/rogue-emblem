@@ -6149,7 +6149,7 @@ export class RunManager {
         rm.blessingRuntimeModifiers = structuredClone(rm.blessingRuntimeModifiers);
         rm.blessingHistory = structuredClone(rm.blessingHistory);
         delete rm.blessingRuntimeModifiers.terrainCombatBonuses; // retired with its blessing
-        if (rm.mode !== PROLOGUE_RUN_MODE) migrateHeldBlessingBoons(rm);
+        if (rm.mode !== PROLOGUE_RUN_MODE) migrateHeldBlessingBoons(rm, rm.blessingBoonRevision);
         rm.blessingBoonRevision = BLESSING_BOON_REVISION;
       }
     };
