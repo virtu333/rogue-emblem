@@ -6,7 +6,7 @@ import { accessoryStatEffects } from '../engine/GeminiRing.js';
 import { isCombatWeapon } from '../engine/ItemKeywords.js';
 import { formatAccessoryDetail } from '../utils/accessoryText.js';
 import { formatBundleUses, getConsumableDescription } from '../utils/consumableText.js';
-import { STAT_NAMES } from './growthsCard.js';
+import { STAT_NAMES } from './rosterHeroModel.js';
 import { rewardDetailText } from './rewardDetailText.js';
 import { weaponArtBonuses, weaponArtEffectRows, weaponArtStrikeRules } from './weaponArtDisplay.js';
 

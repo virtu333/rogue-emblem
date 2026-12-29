@@ -1,7 +1,6 @@
-// The boss's reward unit picker gives no advice (playtest 2026-09-29, row 12): no
-// "Your army lacks …" cue, no "Best in draft / Grows fastest" legend or marks, and
-// the Full unit details sheet shows no hold tip. The lord arrival and the arena's
-// mercenary board keep theirs.
+// The boss's reward unit picker gives no advice (playtest 2026-09-29, row 12): no "Best in draft /
+// Grows fastest" legend or marks, and the Full unit details sheet shows no hold tip. The lord
+// arrival and the arena's mercenary board keep theirs.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('phaser', () => ({ default: { Scene: class {} } }));
@@ -23,8 +22,6 @@ function recruit(className, name) {
   return createRecruitUnit({ name, className, level: 5 }, cls, gameData.weapons, null, null, null, gameData.classes); // prettier-ignore
 }
 
-// A sword and an axe army: a Cleric, a Knight and an Archer would each fill a gap.
-const roster = () => [recruit('Myrmidon', 'Ayla'), recruit('Fighter', 'Brom')];
 const candidates = () =>
   [recruit('Cleric', 'Cora'), recruit('Knight', 'Dain'), recruit('Archer', 'Esk')].map((unit) => ({
     unit,
@@ -67,7 +64,6 @@ function open(title, options) {
       scene: { isActive: () => true },
     },
     gameData,
-    runManager: { roster: roster() },
   };
   showArrivalMenu(owner, title, candidates(), () => {}, options);
   return { owner, root: owner.domMenu.root };
@@ -76,19 +72,14 @@ function open(title, options) {
 const labels = (root) => root.querySelectorAll('.ch-card').map((c) => c.getAttribute('aria-label'));
 
 describe('arrival menus', () => {
-  it('boss recruit: no roster cue, no legend, no best/grows marks, nothing spoken', () => {
+  it('boss recruit: no legend, no best/grows marks, nothing spoken', () => {
     const { root } = open('Boss recruit', { skip: true, hints: false });
     expect(root.querySelectorAll('.ch-card')).toHaveLength(3);
-    expect(root.querySelectorAll('.ch-cue')).toHaveLength(0);
     expect(root.querySelectorAll('.ch-legend')).toHaveLength(0);
     expect(root.querySelectorAll('.is-best')).toHaveLength(0);
     expect(root.querySelectorAll('.is-grows')).toHaveLength(0);
-    expect(root.textContent).not.toContain('Your army lacks');
     expect(root.textContent).not.toContain('Best in draft');
-    for (const label of labels(root)) {
-      expect(label).not.toMatch(/lacks/);
-      expect(label).not.toMatch(/Best /);
-    }
+    for (const label of labels(root)) expect(label).not.toMatch(/Best /);
     for (const cell of root.querySelectorAll('.ch-stat'))
       expect(cell.getAttribute('title')).not.toMatch(/best of the draft|grows fast/);
   });
@@ -104,18 +95,11 @@ describe('arrival menus', () => {
     owner.inspector.destroy();
   });
 
-  it('lord arrival keeps its cue, legend, marks and hold tip', () => {
+  it('lord arrival keeps its legend, marks and hold tip', () => {
     const { owner, root } = open('Lord arrival', {});
-    // A sword and an axe army: each candidate fills a gap.
-    expect(root.querySelectorAll('.ch-cue').map((c) => c.textContent)).toEqual([
-      'Your army lacks a healer',
-      'Your army lacks armor',
-      'Your army lacks an archer',
-    ]);
     expect(root.querySelectorAll('.ch-legend')).toHaveLength(1);
     expect(root.querySelectorAll('.is-best').length).toBeGreaterThan(0);
     expect(root.querySelectorAll('.is-grows').length).toBeGreaterThan(0);
-    expect(labels(root).some((l) => l.includes('Your army lacks a healer'))).toBe(true);
     expect(labels(root).some((l) => / · Best /.test(l))).toBe(true);
     root
       .querySelectorAll('button')
@@ -127,12 +111,10 @@ describe('arrival menus', () => {
 });
 
 describe('candidateCards hints', () => {
-  it('the arena default keeps the cue and marks; hints:false drops exactly those', () => {
+  it('the arena default keeps the marks; hints:false drops exactly those', () => {
     const units = candidates().map((c) => c.unit);
-    const withHints = candidateCards(units, { roster: roster(), gameData });
-    const without = candidateCards(units, { roster: roster(), gameData, hints: false });
-    expect(withHints[0].cue).toEqual({ role: 'healer', text: 'Your army lacks a healer' });
-    expect(without.map((c) => c.cue)).toEqual([null, null, null]);
+    const withHints = candidateCards(units, { gameData });
+    const without = candidateCards(units, { gameData, hints: false });
     const marks = (cards) =>
       cards.flatMap((c) => [c.board.hp, ...c.board.stats]).filter((r) => r.best || r.grows);
     expect(marks(withHints).length).toBeGreaterThan(0);
@@ -141,7 +123,6 @@ describe('candidateCards hints', () => {
     const strip = (cards) =>
       cards.map((c) => ({
         ...c,
-        cue: null,
         board: {
           ...c.board,
           hp: { ...c.board.hp, best: false, grows: false },

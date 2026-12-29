@@ -1,7 +1,7 @@
 // The Roster's unit page header (rosterHeroModel.js says what it shows): the recruit card's
 // look, so a unit reads the same in the draft and in the army. The portrait with its crest and
 // idle map sprite, the kicker, the name in the ceremonial face, the class, level and HP with the
-// EXP row and weapon marks; on the Stats tab the combat stats and Move as bars. Other tabs
+// EXP row and weapon marks; on the Stats tab the attributes with their growths, and Move. Other tabs
 // draw it compact (no sprite, marks or stats), so identity stays in view without a large card
 // repeated over every list. The hooks other code and specs read stay: `.mr-summary`, its h3
 // (the name), `.mr-portrait`, `.mr-crest`, `.mr-epithet`, `.re-health`, `.re-xp-row`,
@@ -20,29 +20,41 @@ function el(tag, text, className) {
   return node;
 }
 
-/** The stats as `dl.mr-stats`: one row per stat, its label, value and bar. */
+/** The stats as `dl.mr-stats`: one row per stat, its label, value and growth (a bar and its %). */
 export function heroStatList(rows) {
   const list = el('dl', null, 'mr-stats mr-hero-stats');
+  if (!rows.some((row) => row.growth)) list.classList.add('is-plain');
   for (const row of rows) {
-    const item = el(
-      'div',
-      null,
-      `mr-stat${row.best ? ' is-best' : ''}${row.grows ? ' is-grows' : ''}`,
-    );
+    const item = el('div', null, `mr-stat${row.best ? ' is-best' : ''}`);
     item.dataset.stat = row.stat;
     item.title = row.title;
-    const bar = el('span', null, 'mr-stat-bar');
-    bar.setAttribute('aria-hidden', 'true');
-    const fill = el('span', null, 'mr-stat-fill');
-    fill.style.setProperty('--mr-fill', row.ratio.toFixed(3));
-    bar.append(fill);
-    const value = el('dd', String(row.value));
-    // The grows mark is drawn after the label; a reader hears it once, with the value.
-    if (row.grows) value.setAttribute('aria-label', `${row.value}, grows fast`);
-    item.append(el('dt', row.name), value, bar);
+    item.append(el('dt', row.name), el('dd', String(row.value)));
+    if (row.growth) {
+      const bar = el('span', null, 'mr-stat-bar');
+      bar.setAttribute('aria-hidden', 'true');
+      const fill = el('span', null, `mr-stat-fill is-${row.growth.tier}`);
+      fill.style.setProperty('--mr-fill', row.growth.fill.toFixed(3));
+      bar.append(fill);
+      const growth = el('dd', `${row.growth.value}%`, 'mr-stat-growth');
+      growth.setAttribute('aria-label', `${row.growth.value}% growth`);
+      item.append(bar, growth);
+    }
     list.append(item);
   }
   return list;
+}
+
+/** What the bars and the gold are, in one line; null when the list shows neither. */
+function heroStatLegend(rows) {
+  const line = el('p', null, 'mr-stat-legend');
+  if (rows.some((row) => row.growth))
+    line.append(el('span', 'chance to rise each level', 'mr-legend-growth'));
+  if (rows.some((row) => row.best)) {
+    const best = el('span');
+    best.append(el('b', 'Gold'), ' best in the army');
+    line.append(best);
+  }
+  return line.children.length ? line : null;
 }
 
 /**
@@ -114,7 +126,11 @@ export function rosterHero({
     id.append(meta);
   }
   hero.append(id);
-  if (stats) hero.append(heroStatList(model.stats));
+  if (stats) {
+    hero.append(heroStatList(model.stats));
+    const legend = unit?.faction === 'enemy' ? null : heroStatLegend(model.stats);
+    if (legend) hero.append(legend);
+  }
   return hero;
 }
 

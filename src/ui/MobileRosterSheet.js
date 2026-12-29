@@ -127,7 +127,6 @@ import {
   getSkillDisplayNames,
 } from '../engine/UnitManager.js';
 import { unitPortrait } from './unitPortrait.js';
-import { growthsCard } from './growthsCard.js';
 import {
   masteryTrackElement,
   numberTiles,
@@ -578,7 +577,7 @@ export class MobileRosterSheet {
       body.append(hero);
       for (const id of unit.affixes || []) {
         const affix = this.gameData.affixes?.affixes?.find((a) => a.id === id);
-        this.card(affix?.name || id, affix?.description || '');
+        this.card(affix?.name || id, affix?.description || '').classList.add('mr-affix-card');
       }
       const stonesLine = revivalStonesLine(unit);
       if (stonesLine) this.card(stonesLine, REVIVAL_STONE_DESCRIPTION);
@@ -761,14 +760,14 @@ export class MobileRosterSheet {
     const carrying = carriedItemInfo(unit);
     if (carrying) this.card('Carrying', carrying.text);
     const terrain = this.terrainForUnit?.(unit);
-    // The attributes are the hero's stat bars; their ⓘ sits in that list's corner.
+    // The attributes and their growths are the hero's stat list; their ⓘ sits in that list's corner.
     const grid = this.body.querySelector('.mr-hero-stats');
     if (grid)
       this.explain(
         grid,
         'attributes',
         'Attributes',
-        attributesHelp(),
+        attributesHelp(unit.faction === 'enemy' ? null : unit.growths),
         'What each attribute does in combat and on the map.',
       );
     const combat = getStaticCombatStats(unit, unit.weapon);
@@ -838,7 +837,7 @@ export class MobileRosterSheet {
         this.card(
           `${trait.legendary ? 'Legendary · ' : trait.special ? 'Special · ' : ''}${trait.name}`,
           trait.text,
-        ).classList.add('mr-trait-card');
+        ).classList.add('mr-trait-card', ...(trait.legendary ? ['is-legend'] : []));
       // One Mark line under the traits (docs/specs/phase3.md 3C).
       const mark = markLine(unit, this.gameData);
       if (mark) this.card(`Mark · ${mark.name}`, mark.text).classList.add('mr-mark-card');
@@ -852,7 +851,6 @@ export class MobileRosterSheet {
       // Who they are (traits, temperament), then what they have done.
       if (unit.faction === 'player') this.deeds(unit);
     }
-    if (unit.growths && unit.faction !== 'enemy') this.body.append(growthsCard(unit.growths));
   }
   // Deeds & Epithets: the title this unit goes by in full, its other deeds folded
   // under one line until the player opens them, the run's tallies and its Oath (the

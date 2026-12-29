@@ -31,12 +31,11 @@ import { recruitLine } from './growthContent.js';
 import { buildXpGauge } from './XpGaugeController.js';
 import { canRenderCeremony } from './ceremonyDom.js';
 
-// Mercenary cards compare the whole board (best-of-board marks, roster cue).
+// Mercenary cards compare the whole board (best-of-board marks).
 function mercContent(c) {
   return candidateCards(
     c._mercCandidates.map(({ unit }) => unit),
     {
-      roster: c.runManager.roster,
       gameData: c.gameData,
       temperamentOf: (unit) => unitTemperament(c.scene, unit),
     },
@@ -470,7 +469,6 @@ export class ArenaMenu {
       el('p', `Roster ${c.runManager.roster.length} · One hire per visit`),
     );
     if (reason) terms.append(el('p', reason, 'ch-terms-warn'));
-    if (content?.cue) terms.append(el('p', content.cue.text, 'ch-terms-cue'));
     // The card's lines may fade on a phone; the contract reads them in full.
     if (content?.lines?.length) {
       terms.append(el('h3', 'Traits and skills'));

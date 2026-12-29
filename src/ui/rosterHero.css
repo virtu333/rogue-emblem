@@ -152,17 +152,17 @@
 .mr-hero-meta > .ch-weapons {
   flex: 0 1 auto;
 }
-/* ── The seven stats: label, value, a bar against the unit's side; the body down the left
-   column (Strength, Skill, Speed, Defense), Magic, Resistance and Luck down the right
-   (rosterHeroModel HERO_STAT_ORDER, column by column). Its basis is what two columns need
-   (a label, a value and a 16 px bar each, the gap, the ⓘ's corner), so where the identity
-   leaves less room the stats take the next line rather than squeeze the columns together. */
+/* ── The attributes: label, value, then the growth as a bar and its percentage; the body down
+   the left column (HP to Defense), Magic, Resistance, Luck and Move down the right
+   (rosterHeroModel HERO_STAT_ORDER, column by column). Its basis is what two columns need (a
+   label, a value, a 16 px bar and a percentage each, the gap, the ⓘ's corner), so where the
+   identity leaves less room the stats take the next line rather than squeeze the columns. */
 .mr-sheet .mr-hero .mr-hero-stats {
   position: relative;
   display: grid;
-  flex: 1 1 310px;
+  flex: 1 1 380px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(4, auto);
+  grid-template-rows: repeat(5, auto);
   grid-auto-flow: column;
   gap: 5px 16px;
   align-self: center;
@@ -177,7 +177,7 @@
 }
 .mr-stat {
   display: grid;
-  grid-template-columns: 6.6em 2.4ch minmax(16px, 1fr);
+  grid-template-columns: 6.6em 2.4ch minmax(16px, 1fr) 3.6ch;
   gap: 6px;
   align-items: center;
   min-width: 0;
@@ -194,6 +194,11 @@
   color: var(--re-text);
   text-align: right;
 }
+.mr-sheet .mr-stat > .mr-stat-growth {
+  font: 12px / 1.1 var(--re-body);
+  color: var(--re-muted);
+}
+/* Green is growth, as on the recruit cards: bright for what rises most, quiet for the rest. */
 .mr-stat-bar {
   position: relative;
   height: 4px;
@@ -206,30 +211,42 @@
   inset: 0;
   transform-origin: 0 50%;
   transform: scaleX(var(--mr-fill, 0));
-  background: var(--re-line-strong);
+  background: var(--re-good);
+  opacity: 0.7;
+}
+.mr-stat-fill.is-high {
+  opacity: 1;
+}
+.mr-stat-fill.is-low {
+  opacity: 0.45;
 }
 /* The unit leads its side in this stat. */
-.mr-sheet .mr-stat.is-best > dd,
-.mr-stat.is-best > dt {
+.mr-sheet .mr-stat.is-best > dd:not(.mr-stat-growth) {
   color: var(--re-accent-text);
 }
-.mr-stat.is-best .mr-stat-fill {
-  background: var(--re-ember-fill-deep, var(--re-accent));
-}
-/* Grows fast: the recruit card's verdigris chevron after the label. */
 .mr-sheet .mr-stat[data-stat='MOV'] > dd {
   color: var(--re-info);
 }
-.mr-stat.is-grows > dt::after {
+.mr-stat-legend {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  margin: 0;
+  font: 12px / 1.3 var(--re-body);
+  color: var(--re-muted);
+}
+.mr-stat-legend b {
+  color: var(--re-accent-text);
+}
+.mr-legend-growth::before {
   content: '';
   display: inline-block;
-  width: 0;
-  height: 0;
-  margin-left: 3px;
-  vertical-align: 1px;
-  border-left: 3px solid transparent;
-  border-right: 3px solid transparent;
-  border-bottom: 5px solid var(--re-good);
+  width: 18px;
+  height: 4px;
+  margin-right: 6px;
+  vertical-align: 3px;
+  background: var(--re-good);
 }
 
 /* ── In battle: five number tiles, a label over each value */

@@ -243,13 +243,6 @@ export function lineNode(line) {
   return node;
 }
 
-/** A thin cue strip ("Your army lacks a healer"): verdigris, never a command. */
-export function cueStrip(text, tone = 'good') {
-  const cue = span(null, `ch-cue is-${tone}`);
-  cue.append(span(null, 'ch-cue-mark'), span(text, 'ch-cue-text'));
-  return cue;
-}
-
 /**
  * One candidate card. `content` comes from choiceContent.candidateCards.
  * `label` is the card's accessible name (and its text in the scripted
@@ -347,7 +340,6 @@ export function unitChoiceCard({
   if (content.role) lines.append(span(content.role, 'ch-role'));
   for (const line of content.lines) lines.append(lineNode(line));
   plate.append(lines);
-  if (content.cue) plate.append(cueStrip(content.cue.text));
   card.append(plate);
   if (seal) card.append(priceSeal(seal));
   if (stamp) card.append(span(stamp, 'ch-stamp'));
@@ -355,8 +347,8 @@ export function unitChoiceCard({
 }
 
 /**
- * The spoken summary of a candidate card: name, class, level, HP, the
- * stats it leads the draft in, and the roster cue.
+ * The spoken summary of a candidate card: name, class, level, HP and the
+ * stats it leads the draft in.
  */
 export function unitCardLabel(content, suffix = '') {
   const best = [content.board.hp, ...content.board.stats].filter((r) => r.best).map((r) => r.stat);
@@ -365,7 +357,6 @@ export function unitCardLabel(content, suffix = '') {
     `${content.className} · Lv ${content.level ?? '?'}`,
     `HP ${content.board.hp.current}/${content.board.hp.max}`,
     best.length ? `Best ${best.join(', ')}` : '',
-    content.cue?.text || '',
     suffix,
   ]
     .filter(Boolean)

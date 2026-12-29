@@ -184,10 +184,10 @@ async function expectStacked(page, listSel, detailSel) {
 
 /**
  * The unit page's stat bars (the hero card, rosterHero.js): no label or value text runs into
- * another's, each label stays left of its value and each bar right of it, all inside the list.
- * Two columns filled top to bottom: the body down the left (Strength, Skill, Speed, Defense:
- * the owner's playtest read the left column as the body stats), Magic, Resistance and Luck
- * down the right. HP and Move are the card's facts line and its MOV mark.
+ * another's, each label stays left of its value and each growth bar between it and its
+ * percentage, all inside the list. Two columns filled top to bottom: the body down the left (HP,
+ * Strength, Skill, Speed, Defense: the owner's playtest read the left column as the body stats),
+ * Magic, Resistance, Luck and Move (which never grows) down the right.
  */
 async function expectStatGridReadable(page) {
   const grid = await measure(page, () => {
@@ -201,20 +201,23 @@ async function expectStatGridReadable(page) {
     const rows = [...g.querySelectorAll('.mr-stat')];
     const dts = rows.map((row) => text(row.querySelector('dt')));
     const dds = rows.map((row) => text(row.querySelector('dd')));
-    const bars = rows.map((row) => row.querySelector('.mr-stat-bar').getBoundingClientRect());
+    const bars = [...g.querySelectorAll('.mr-stat-bar')].map((b) => b.getBoundingClientRect());
+    const growths = [...g.querySelectorAll('.mr-stat-growth')].map(text);
     const box = g.getBoundingClientRect();
     const hero = document.querySelector('.mr-summary');
     return {
       dts,
       dds,
+      growths,
       bars: bars.map((b) => ({ left: b.left, right: b.right, width: b.width })),
       box: { left: box.left, right: box.right },
       facts: hero.querySelector('.mr-hero-facts')?.textContent || '',
     };
   });
-  expect(grid.dts.length).toBe(8);
-  expect(grid.dds.length).toBe(8);
-  const all = [...grid.dts, ...grid.dds];
+  expect(grid.dts.length).toBe(9);
+  expect(grid.dds.length).toBe(9);
+  expect(grid.growths.length).toBe(8);
+  const all = [...grid.dts, ...grid.dds, ...grid.growths];
   for (let i = 0; i < all.length; i++)
     for (let j = i + 1; j < all.length; j++) {
       const a = all[i];
@@ -227,13 +230,18 @@ async function expectStatGridReadable(page) {
   grid.dts.forEach((dt, i) => {
     expect(dt.right, `${dt.label} runs into its value`).toBeLessThanOrEqual(grid.dds[i].left);
     expect(dt.left).toBeGreaterThanOrEqual(grid.box.left);
+    if (dt.label === 'Move') return;
     expect(grid.bars[i].left, `${dt.label}'s bar starts after its value`).toBeGreaterThanOrEqual(
       grid.dds[i].right,
     );
     expect(grid.bars[i].width, `${dt.label}'s bar is drawn`).toBeGreaterThanOrEqual(12);
-    expect(grid.bars[i].right).toBeLessThanOrEqual(grid.box.right + 0.5);
+    expect(grid.bars[i].right, `${dt.label}'s bar ends before its %`).toBeLessThanOrEqual(
+      grid.growths[i].left,
+    );
+    expect(grid.growths[i].right).toBeLessThanOrEqual(grid.box.right + 0.5);
   });
   expect(grid.dts.map((dt) => dt.label)).toEqual([
+    'HP',
     'Strength',
     'Skill',
     'Speed',
@@ -245,7 +253,7 @@ async function expectStatGridReadable(page) {
   ]);
   const at = (label) => grid.dts.find((dt) => dt.label === label);
   for (const column of [
-    ['Strength', 'Skill', 'Speed', 'Defense'],
+    ['HP', 'Strength', 'Skill', 'Speed', 'Defense'],
     ['Magic', 'Resistance', 'Luck', 'Move'],
   ])
     for (let i = 1; i < column.length; i++) {
@@ -257,11 +265,10 @@ async function expectStatGridReadable(page) {
       ).toBeLessThanOrEqual(1);
       expect(lower.top).toBeGreaterThan(upper.top);
     }
-  expect(
-    Math.abs(at('Magic').top - at('Strength').top),
-    'Magic shares the Strength row',
-  ).toBeLessThanOrEqual(1);
-  expect(at('Magic').left).toBeGreaterThan(grid.bars[0].right);
+  expect(Math.abs(at('Magic').top - at('HP').top), 'Magic shares the HP row').toBeLessThanOrEqual(
+    1,
+  );
+  expect(at('Magic').left).toBeGreaterThan(grid.growths[0].right);
   expect(grid.facts).toMatch(/HP \d+\/\d+$/);
 }
 
@@ -810,6 +817,7 @@ for (const [width, height] of [
       await expectClassInert(page, 'roster');
       // Sideways the stat bars keep the upright order: the body down the left column.
       await expect(page.locator('.mr-stats dt')).toHaveText([
+        'HP',
         'Strength',
         'Skill',
         'Speed',

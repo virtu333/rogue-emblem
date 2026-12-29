@@ -4,9 +4,8 @@
 // rewards, blessings, difficulty) compare their options side by side. This
 // module turns units, rewards, blessings and difficulty modes into plain
 // content: stats against the other candidates (the best of the draft marked),
-// growth hints, weapon ranks, trait and skill lines, a quiet "your army lacks"
-// cue computed from the roster, a reward's "for whom", a blessing's boon and
-// cost. Presentation only: it never mutates a unit, a reward or the run, never
+// growth hints, weapon ranks, trait and skill lines, a reward's "for whom", a
+// blessing's boon and cost. Presentation only: it never mutates a unit, a reward or the run, never
 // reads Math.random, and every engine helper it calls is a read.
 import { staffRunOptions } from '../engine/StaffBlessings.js';
 import { rankRequirementText } from './rosterDisplay.js';
@@ -153,65 +152,12 @@ export function choiceEpithet(unit) {
   return epithetText(unit);
 }
 
-// ── Roster needs ─────────────────────────────────────────────────────────
-
-/**
- * Army roles a unit covers. Order is the priority a gap is named in: a
- * healer before a flier before a caster, and so on.
- */
-export const ROSTER_ROLES = Object.freeze([
-  { id: 'healer', lacks: 'a healer', test: (u) => hasWeapon(u, 'Staff') },
-  { id: 'flier', lacks: 'a flier', test: (u) => u?.moveType === 'Flying' },
-  { id: 'magic', lacks: 'a mage', test: (u) => hasWeapon(u, 'Tome') || hasWeapon(u, 'Light') },
-  { id: 'archer', lacks: 'an archer', test: (u) => hasWeapon(u, 'Bow') },
-  { id: 'cavalry', lacks: 'cavalry', test: (u) => u?.moveType === 'Cavalry' },
-  { id: 'armor', lacks: 'armor', test: (u) => u?.moveType === 'Armored' },
-  {
-    id: 'dancer',
-    lacks: 'a dancer',
-    test: (u) => Array.isArray(u?.skills) && u.skills.includes('dance'),
-  },
-]);
-
-// A weapon role needs the rank and a weapon of that type to use it: a Ranger
-// carrying only a sword is not the army's archer, nor a Sage with only a tome its healer.
-function hasWeapon(unit, type) {
-  if (!Array.isArray(unit?.proficiencies) || !unit.proficiencies.some((p) => p?.type === type))
-    return false;
-  if (unit.weapon?.type === type) return true;
-  return Array.isArray(unit.inventory) && unit.inventory.some((item) => item?.type === type);
-}
-
-export function unitRoles(unit) {
-  return ROSTER_ROLES.filter((role) => role.test(unit)).map((role) => role.id);
-}
-
-/** Role ids nobody in the (living) roster covers. */
-export function rosterGaps(roster) {
-  const units = (Array.isArray(roster) ? roster : []).filter(Boolean);
-  return ROSTER_ROLES.filter((role) => !units.some((u) => role.test(u))).map((r) => r.id);
-}
-
-/**
- * The quiet cue for one candidate: the highest-priority gap it would fill,
- * or null. Never ranks candidates against each other, never says "pick".
- */
-export function candidateCue(unit, roster) {
-  if (!unit) return null;
-  const gaps = new Set(rosterGaps(roster));
-  const role = ROSTER_ROLES.find((r) => gaps.has(r.id) && r.test(unit));
-  return role ? { role: role.id, text: `Your army lacks ${role.lacks}` } : null;
-}
-
 /**
  * Everything a candidate card shows, for a set of candidates side by side.
- * `hints: false` (the boss reward) leaves out the advice: no roster cue, no
- * best-in-draft or grows-fast marks.
+ * `hints: false` (the boss reward) leaves out the advice: no best-in-draft or
+ * grows-fast marks.
  */
-export function candidateCards(
-  units,
-  { roster = [], gameData = {}, temperamentOf = null, hints = true } = {},
-) {
+export function candidateCards(units, { gameData = {}, temperamentOf = null, hints = true } = {}) {
   const list = Array.isArray(units) ? units : [];
   const board = candidateStatBoard(list, { marks: hints });
   const classes = gameData.classes || [];
@@ -242,7 +188,6 @@ export function candidateCards(
       board: board[i],
       weapons: weaponMarks(unit),
       lines: unitLines(unit, gameData),
-      cue: hints ? candidateCue(unit, roster) : null,
     };
   });
 }

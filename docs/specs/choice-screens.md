@@ -56,7 +56,7 @@ four frames at the battlefield's own 260 ms cadence; others: first frame), kicke
 `Lv · HP` with bar, weapon seals with rank letters (P / M), `MOV`; the stat chart (STR MAG SKL SPD
 DEF RES LCK): bars against the draft's highest value, the draft's best in ember gold, a verdigris
 chevron on the unit's two fastest growths (≥ 40%); then the class role, trait and skill lines
-(name + one line of effect) in a scroll with soft fade edges; and at the foot the roster cue.
+(name + one line of effect) in a scroll with soft fade edges.
 
 **Roster cue** (`candidateCue`): the highest-priority role nobody in the current roster covers
 that this candidate would — healer (Staff), flier, mage (Tome/Light), archer (Bow), cavalry,

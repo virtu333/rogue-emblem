@@ -100,12 +100,11 @@ describe('the recruit board, upright', () => {
     expect(taken).toEqual(['Dain']);
   });
 
-  it('a boss reward gives no advice; a lord’s arrival marks the best and what the army lacks', () => {
+  it('a boss reward gives no advice; a lord’s arrival marks the best', () => {
     const boss = open('Boss recruit', { skip: true, hints: false }).root;
     expect(boss.querySelectorAll('.is-best, .is-grows, .rb-legend, .ch-cue')).toHaveLength(0);
     const { root, units } = open('Lord arrival', {});
     root.querySelectorAll('.rb-pick')[1].click();
-    expect(root.querySelector('.ch-cue').textContent).toBe('Your army lacks armor');
     const best = Math.max(...units.map((u) => u.stats.DEF));
     expect(units[1].stats.DEF).toBe(best);
     expect(stat(root, 'Defense').classList.contains('is-best')).toBe(true);

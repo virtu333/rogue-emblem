@@ -1084,10 +1084,10 @@
 }
 .re-loom-recruit-traits strong {
   font-weight: 700;
-  color: var(--re-parchment);
+  color: var(--ce-unlight-5);
 }
 .re-loom-recruit-traits li.is-legendary strong {
-  color: var(--re-accent-text);
+  color: var(--re-rarity-legend);
 }
 .re-loom-screen .re-loom-recruit-mark {
   margin: 3px 0 0;

@@ -174,9 +174,16 @@ export const WARDED_FORECAST_NOTE = 'Warded: no damage until its ward breaks';
  * attacker side say that confirming switches weapons: the forecast only plans the
  * weapon, and it is equipped on confirm (a staff user's weapon art, or any weapon
  * cycled to in the forecast), and, with the attacking `unit`, how many uses it has left
- * this battle.
+ * this battle. `tabled`: the rows of forecastEffects.js already say the Thorns, the cloak,
+ * the ward, the drain and the poison.
  */
-export function forecastNotes(forecast, attacking, attackerHP, weapons = null) {
+export function forecastNotes(
+  forecast,
+  attacking,
+  attackerHP,
+  weapons = null,
+  { tabled = false } = {},
+) {
   const projection = forecastProjection(forecast);
   const notes = [];
   const { planned, equipped, unit } = weapons || {};
@@ -195,12 +202,20 @@ export function forecastNotes(forecast, attacking, attackerHP, weapons = null) {
   const striker = attacking ? forecast.attacker : forecast.defender;
   if (attacking && laterStrikesDiffer(striker))
     notes.push(`Later strikes: ${formatHitChance(striker.hit)} (Keen Eye lifts the first)`);
-  if (striker?.ward) notes.push(`${WARD_NAME}: the first hit that would deal more than 1 deals 1`);
+  if (striker?.ward && !tabled)
+    notes.push(`${WARD_NAME}: the first hit that would deal more than 1 deals 1`);
   if (!attacking) notes.push(slowNote(forecast));
   const briar = Math.max(0, Number(striker?.briar) || 0);
   const thorns = (Number(striker?.thornsReflect) || 0) - briar;
-  if (thorns > 0) notes.push(`Thorns: −${thorns} HP per hit landed (leaves at least 1)`);
-  if (briar > 0) notes.push(`Briar Cloak: −${briar} HP per hit landed (leaves at least 1)`);
+  if (thorns > 0 && !tabled) notes.push(`Thorns: −${thorns} HP per hit landed (leaves at least 1)`);
+  if (briar > 0 && !tabled)
+    notes.push(`Briar Cloak: −${briar} HP per hit landed (leaves at least 1)`);
+  if (!tabled) {
+    const heal = Number(striker?.healPerHit) || 0;
+    if (heal > 0) notes.push(`Drain: +${heal} HP per hit landed`);
+    const poison = Number(striker?.poisonTaken) || 0;
+    if (poison > 0) notes.push(`Poison: −${poison} HP after combat if hit (leaves at least 1)`);
+  }
   if (attacking) {
     notes.push(triangleText(forecast), counterRisk(forecast, attackerHP));
     // An area art's reach (AreaPreview.areaForecastLines): known units only.

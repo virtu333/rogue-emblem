@@ -114,7 +114,7 @@
   }
   html.portrait-battle-capable
     .mb-forecast
-    :is(.mb-forecast-side, .mb-forecast-who, .mb-stats, .mb-stepper, .mb-step-value) {
+    :is(.mb-forecast-side, .mb-forecast-who, .mb-stats, .mb-effects, .mb-stepper, .mb-step-value) {
     display: contents;
   }
   html.portrait-battle-capable .battlefield-lab .mb-forecast .mb-portrait {
@@ -253,7 +253,7 @@
     transform: scaleX(-1);
   }
 
-  html.portrait-battle-capable .mb-forecast .mb-stats > div {
+  html.portrait-battle-capable .mb-forecast :is(.mb-stats, .mb-effects) > div {
     grid-column: 1 / -1;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -270,15 +270,19 @@
   html.portrait-battle-capable .mb-forecast .mb-stats > .mb-stat-crit {
     grid-row: 8;
   }
-  html.portrait-battle-capable .mb-forecast .mb-stats > .mb-stat-speed {
-    grid-row: 9;
+  /* Thorns, a drain, poison: a row each (from 9), then Attack speed. */
+  html.portrait-battle-capable .mb-forecast .mb-effects > div {
+    grid-row: calc(9 + var(--mb-row));
   }
-  html.portrait-battle-capable .mb-forecast .mb-stats dt {
+  html.portrait-battle-capable .mb-forecast .mb-stats > .mb-stat-speed {
+    grid-row: 19;
+  }
+  html.portrait-battle-capable .mb-forecast :is(.mb-stats, .mb-effects) dt {
     grid-area: 1 / 2;
     font-size: 14px;
     white-space: nowrap;
   }
-  html.portrait-battle-capable .mb-forecast .mb-stats > div > dd {
+  html.portrait-battle-capable .mb-forecast :is(.mb-stats, .mb-effects) > div > dd {
     grid-area: 1 / 1;
     color: var(--re-text);
     font-size: 21px;
@@ -290,11 +294,11 @@
     font-size: 16px;
     font-weight: 600;
   }
-  html.portrait-battle-capable .mb-forecast .mb-enemy .mb-stats > div {
+  html.portrait-battle-capable .mb-forecast .mb-enemy :is(.mb-stats, .mb-effects) > div {
     grid-column: 3 / 5;
     border-top-color: transparent;
   }
-  html.portrait-battle-capable .mb-forecast .mb-enemy .mb-stats dt {
+  html.portrait-battle-capable .mb-forecast .mb-enemy :is(.mb-stats, .mb-effects) dt {
     position: absolute;
     width: 1px;
     white-space: nowrap;
@@ -302,9 +306,18 @@
     overflow: hidden;
     clip-path: inset(50%);
   }
-  html.portrait-battle-capable .mb-forecast .mb-enemy .mb-stats > div > dd {
+  html.portrait-battle-capable .mb-forecast .mb-enemy :is(.mb-stats, .mb-effects) > div > dd {
     grid-area: 1 / 1 / auto / -1;
     text-align: right;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-effects > div > dd {
+    font-size: 16px;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-effects > .is-loss > dd {
+    color: var(--re-bad);
+  }
+  html.portrait-battle-capable .mb-forecast .mb-effects > .is-gain > dd {
+    color: var(--re-good);
   }
   /* A foe that can't strike back says why where its numbers would stand. */
   html.portrait-battle-capable .mb-forecast .mb-no-counter {
@@ -326,13 +339,13 @@
     display: flex;
   }
   html.portrait-battle-capable .mb-forecast .mb-more-numbers {
-    grid-row: 10;
+    grid-row: 20;
     margin-top: 0;
   }
 
   /* What else bears on the fight, a side at a time under its name. */
   html.portrait-battle-capable .mb-forecast .mb-forecast-notes {
-    grid-area: 11 / 1 / auto / -1;
+    grid-area: 21 / 1 / auto / -1;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -341,7 +354,7 @@
     border-top: 1px solid var(--re-line-soft);
   }
   html.portrait-battle-capable .mb-forecast .mb-enemy .mb-forecast-notes {
-    grid-row: 12;
+    grid-row: 22;
   }
   html.portrait-battle-capable
     .mb-forecast
@@ -362,12 +375,12 @@
     margin: 2px 0;
   }
   html.portrait-battle-capable .mb-forecast .mb-forecast-sides > :is(.mb-detail, details) {
-    grid-area: 14 / 1 / auto / -1;
+    grid-area: 24 / 1 / auto / -1;
     padding-top: 10px;
     border-top: 1px solid var(--re-line-soft);
   }
   html.portrait-battle-capable .mb-forecast .mb-forecast-sides > .mb-how-to-read {
-    grid-row: 13;
+    grid-row: 23;
   }
 
   /* A skill that changes the numbers (details.mb-modifier, "Reclaim", "Umbra"…): its name in
@@ -391,12 +404,22 @@
     flex: none;
     width: 6px;
     height: 6px;
-    border-right: 2px solid var(--re-accent);
-    border-bottom: 2px solid var(--re-accent);
+    border-right: 2px solid currentcolor;
+    border-bottom: 2px solid currentcolor;
     transform: rotate(-45deg);
   }
   html.portrait-battle-capable .mb-forecast details.mb-modifier[open] > summary::before {
     transform: rotate(45deg);
+  }
+  /* Colour names the kind, as on the recruit and roster pages. */
+  html.portrait-battle-capable .mb-forecast details.mb-modifier.is-skill > summary {
+    color: var(--re-accent-text);
+  }
+  html.portrait-battle-capable .mb-forecast details.mb-modifier.is-trait > summary {
+    color: var(--ce-unlight-5);
+  }
+  html.portrait-battle-capable .mb-forecast details.mb-modifier.is-mark > summary {
+    color: var(--re-mark);
   }
   html.portrait-battle-capable .mb-forecast details.mb-modifier > summary:focus-visible {
     outline: 2px solid var(--re-gold);

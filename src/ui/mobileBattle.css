@@ -236,6 +236,43 @@
   font-weight: 700;
   margin: 0;
 }
+/* A foe's affix is red, here and on its page. */
+.mb-affix > .mb-notice {
+  color: var(--re-bad);
+}
+/* More than one strike: the multiplier stands apart from the damage it multiplies. */
+.mb-strikes.is-many {
+  margin-left: 0.2em;
+  color: var(--re-accent-text);
+}
+/* Thorns, a drain, poison…: what this side loses or regains (forecastEffects.js), in a line. */
+.mb-effects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+.mb-effects > div {
+  display: flex;
+  gap: 5px;
+}
+.mb-effects > .is-empty {
+  display: none;
+}
+.mb-effects dt {
+  color: var(--re-muted);
+}
+.mb-effects dd {
+  margin: 0;
+  font-weight: 700;
+}
+.mb-effects > .is-loss dd {
+  color: var(--re-bad);
+}
+.mb-effects > .is-gain dd {
+  color: var(--re-good);
+}
 .mb-notice {
   color: var(--re-warn);
   font-size: 13px;

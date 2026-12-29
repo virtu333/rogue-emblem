@@ -54,6 +54,12 @@ import {
   isObjectiveCommand,
   isStaffCommand,
 } from './battleMenuModel.js';
+import {
+  damageStrikes,
+  forecastEffectRows,
+  forecastEffectsElement,
+  TABLED_AFFIXES,
+} from './forecastEffects.js';
 import { formatWeaponArtEffects, weaponArtUsesLeftText } from './weaponArtDisplay.js';
 import { fillWeaponArtRow, weaponArtTitle } from './weaponArtRow.js';
 import { weaponArtRunOptions } from '../engine/WeaponArtSystem.js';
@@ -191,6 +197,11 @@ function triangleMark(forecast, attacking) {
   mark.setAttribute('role', 'img');
   mark.setAttribute('aria-label', favoured ? 'Triangle advantage' : 'Triangle disadvantage');
   return mark;
+}
+
+/** What a number's helper is, for its colour: a trait, a Mark, else a skill. */
+function modifierKind({ id = '' } = {}) {
+  return id.startsWith('trait_') ? 'trait' : id.startsWith('mark_') ? 'mark' : 'skill';
 }
 
 function appendHealthBarsBadge(line, unit) {
@@ -875,11 +886,9 @@ export class MobileBattleHUD {
       ]) {
         const pair = el('div', `mb-stat-${kind}`);
         pair.dataset.stat = kind;
-        // A lone strike's "×1" is said by its absence upright, where there is also room for
-        // the whole of "Attack speed" (portraitForecast.css).
-        const lone = kind === 'damage' && /^\d+×1$/.test(value);
-        const number = el('dd', '', lone ? value.slice(0, -2) : value);
-        if (lone) number.append(el('span', 'mb-single-hit', '×1'));
+        // Upright there is room for the whole of "Attack speed" (portraitForecast.css).
+        const number = el('dd', '', kind === 'damage' ? '' : value);
+        if (kind === 'damage') number.append(...damageStrikes(value));
         const term = el('dt', '', kind === 'speed' ? '' : name);
         if (kind === 'speed')
           term.append(
@@ -891,6 +900,11 @@ export class MobileBattleHUD {
       }
       side.append(stats);
     }
+    const effects = forecastEffectsElement(
+      forecastEffectRows(config.forecast, this.scene.gameData?.affixes),
+      attacking ? 'attacker' : 'defender',
+    );
+    if (effects) side.append(effects);
     if (!attacking && config.targetCount >= 2 && config.targetIndex >= 0)
       side.append(this.forecastStepper('target', config));
     if (attacking && !config.weaponArt && config.validWeapons.length > 1)
@@ -909,11 +923,13 @@ export class MobileBattleHUD {
     const notes = el('div', 'mb-forecast-notes');
     if (attacking && config.weaponArt) notes.append(this.forecastArt(unit, config));
     const triangle = triangleText(config.forecast);
-    for (const note of forecastNotes(config.forecast, attacking, afterCost, {
-      planned: weapon,
-      equipped: config.equippedWeapon,
-      unit: config.attacker,
-    }).filter((n) => !n.startsWith('If all hits land:') && n !== usesNote))
+    for (const note of forecastNotes(
+      config.forecast,
+      attacking,
+      afterCost,
+      { planned: weapon, equipped: config.equippedWeapon, unit: config.attacker },
+      { tabled: true },
+    ).filter((n) => !n.startsWith('If all hits land:') && n !== usesNote))
       // Why it can't strike back stands where its numbers would.
       if (note.startsWith('Cannot counter')) {
         side.append(el('p', 'mb-notice mb-no-counter', note));
@@ -935,7 +951,7 @@ export class MobileBattleHUD {
       if (attacking && skill.name === config.weaponArt?.name) continue; // Its own block above.
       const detail = forecastModifierText(skill, unit, this.scene.gameData);
       if (detail) {
-        const disclosure = el('details', 'mb-detail mb-modifier');
+        const disclosure = el('details', `mb-detail mb-modifier is-${modifierKind(skill)}`);
         disclosure.append(el('summary', '', skill.name), el('p', '', detail));
         notes.append(disclosure);
       } else notes.append(el('p', 'mb-detail', skill.name));
@@ -947,7 +963,12 @@ export class MobileBattleHUD {
       const disclosure = el('details', 'mb-detail mb-affix');
       disclosure.open = Boolean(note.showDescription);
       disclosure.append(
-        el('summary', 'mb-notice', `${note.name} · ${note.text}`),
+        // The table says what these do here; the rest say it on their own line.
+        el(
+          'summary',
+          'mb-notice',
+          TABLED_AFFIXES.has(note.affixId) ? note.name : `${note.name} · ${note.text}`,
+        ),
         el('p', '', note.description),
       );
       notes.append(disclosure);

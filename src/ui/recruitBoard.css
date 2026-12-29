@@ -1,7 +1,7 @@
 /* recruitBoard.js: a boss's recruits or an arriving lord on an upright phone, faces to pick from
    over the picked one in full. Built only while the phone is upright. Colour names the kind:
    blue for level and reach, violet for traits, gold for skills and the best of the draft, green
-   for growth and what the army lacks. */
+   for growth. */
 @media (orientation: portrait) {
   html.portrait-ui .ch-arrival.is-upright .re-menu-body {
     gap: 0;
@@ -151,10 +151,6 @@
   }
   html.portrait-ui .rb-legend-grows::before {
     margin-right: 5px;
-  }
-  html.portrait-ui .rb-detail > .ch-cue {
-    margin-top: 8px;
-    font-size: 14px;
   }
   html.portrait-ui .rb-lines {
     margin-top: 10px;

@@ -538,6 +538,20 @@
 }
 
 /* Flavor (Temperament): reads as character, not a rule — quieter than trait cards. */
+/* Colour names the kind, as on the recruit cards: violet a trait, gold a skill, its own a Mark,
+   red a foe's affix. */
+.mr-sheet .mr-card.mr-affix-card h4 {
+  color: var(--re-bad);
+}
+.mr-sheet .mr-card.mr-trait-card h4 {
+  color: var(--ce-unlight-5);
+}
+.mr-sheet .mr-card.mr-trait-card.is-legend h4 {
+  color: var(--re-rarity-legend);
+}
+.mr-sheet .mr-card.mr-mark-card h4 {
+  color: var(--re-mark);
+}
 .mr-card.mr-flavor {
   background: transparent;
   border-style: dashed;

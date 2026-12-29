@@ -84,12 +84,12 @@ export function describeUnit(gameData, unit, scene = null) {
 }
 
 // Boss recruit and lord arrival: the draft. Candidates stand side by side as
-// cards (portrait, crest, idling sprite, stats against each other, traits,
-// the roster cue), or upright as faces over the picked one in full
+// cards (portrait, crest, idling sprite, stats against each other,
+// traits), or upright as faces over the picked one in full
 // (recruitBoard.js); confirm seals the picked one and hands the
 // unit to the caller, whose join ceremony follows. `resolve` is the same
 // one-shot command as before; nothing here touches the run. `hints: false`
-// (the boss reward) shows the units without advice: no roster cue, no
+// (the boss reward) shows the units without advice: no
 // best-in-draft / grows-fastest marks or legend, no hold tip in the details.
 export function showArrivalMenu(
   owner,
@@ -139,7 +139,6 @@ export function showArrivalMenu(
     );
   const units = candidates.map((c) => c.unit);
   const content = candidateCards(units, {
-    roster: owner.runManager?.roster || owner.scene?.runManager?.roster || [],
     gameData: owner.gameData,
     temperamentOf: (unit) => unitTemperament(owner.scene, unit),
     hints,

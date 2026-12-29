@@ -233,13 +233,13 @@
     margin: calc((var(--re-tap) - 22px) / -2) -10px 0 0;
   }
   html.portrait-ui .mr-stat {
-    grid-template-columns: minmax(0, 1fr) 2.2ch minmax(24px, 44px);
-    gap: 8px;
+    grid-template-columns: auto 1fr minmax(24px, 36px) 3.6ch;
+    gap: 7px;
   }
   html.portrait-ui .mr-stat > dt {
     font-size: 14px;
   }
-  html.portrait-ui .mr-sheet .mr-stat > dd {
+  html.portrait-ui .mr-sheet .mr-stat > dd:not(.mr-stat-growth) {
     font-size: 17px;
   }
 
@@ -266,14 +266,11 @@
   html.portrait-ui .mr-sheet .mr-card h4 {
     font: 600 15px / 1.35 var(--re-body);
   }
-  html.portrait-ui .mr-sheet .mr-card:not(.mr-item-card, .mr-skill-card) h4 {
+  html.portrait-ui
+    .mr-sheet
+    .mr-card:not(.mr-item-card, .mr-skill-card, .mr-trait-card, .mr-mark-card, .mr-affix-card)
+    h4 {
     color: var(--re-text);
-  }
-  html.portrait-ui .mr-sheet .mr-card.mr-trait-card h4 {
-    color: var(--ce-unlight-5);
-  }
-  html.portrait-ui .mr-sheet .mr-card.mr-mark-card h4 {
-    color: var(--re-mark);
   }
   html.portrait-ui .mr-sheet .mr-item-card h4 {
     font-size: 16px;
@@ -323,20 +320,6 @@
 
   html.portrait-ui .mr-sheet .mr-content > button {
     margin: 4px 0 14px;
-  }
-  html.portrait-ui .mr-growths > summary::before {
-    content: '';
-    border: 4px solid transparent;
-    border-left: 6px solid var(--re-muted);
-    border-right: 0;
-  }
-  html.portrait-ui .mr-growths[open] > summary::before {
-    transform: rotate(90deg);
-  }
-  html.portrait-ui .mr-growths-title {
-    font: 600 15px / 1.35 var(--re-body);
-    text-transform: none;
-    color: var(--re-text);
   }
   html.portrait-ui .mr-pip {
     max-width: none;

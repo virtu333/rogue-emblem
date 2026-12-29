@@ -99,7 +99,7 @@ test('boss recruit: three candidates side by side, compared, chosen and sworn on
   // the cards' spoken labels say neither (the lord arrival and the arena keep them).
   await expect(dialog.locator('.is-best, .is-grows, .ch-cue, .ch-legend')).toHaveCount(0);
   for (const label of await cards.evaluateAll((els) => els.map((el) => el.ariaLabel || '')))
-    expect(label).not.toMatch(/Best |lacks/);
+    expect(label).not.toMatch(/Best /);
   await expect(cards.nth(0)).toHaveAttribute('aria-pressed', 'true');
   await snap(page, info, 'boss-first');
 

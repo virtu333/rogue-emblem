@@ -1,8 +1,9 @@
 // The Roster's unit page leads with the recruit card's look (docs/art-direction/choice-screens):
 // the portrait, the kicker, the name, the class, level and HP and the weapon marks, then the
-// seven combat stats and Move as bars. This module is the pure part: what each piece says.
+// attributes, each with its growth as a bar, and Move. This module is the pure part: what each piece says.
 // The DOM is rosterHero.js; the sheet is MobileRosterSheet.
 
+import { levelUpFallbackStat } from '../engine/UnitManager.js';
 import { candidateStatBoard, CHOICE_STATS, unitMov, weaponMarks } from './choiceContent.js';
 
 export const STAT_NAMES = Object.freeze({
@@ -17,10 +18,11 @@ export const STAT_NAMES = Object.freeze({
   MOV: 'Move',
 });
 
-// The stat list's order, down two columns: the body down the left (Strength, Skill, Speed,
-// Defense: the owner's playtest read the left column as the body stats), magic and luck down
-// the right (Magic beside Strength, then Resistance, Luck), and Move last beside Defense.
+// The stat list's order, down two columns: the body down the left (HP, Strength, Skill, Speed,
+// Defense: the owner's playtest read the left column as the body stats), then Magic, Resistance,
+// Luck and Move down the right.
 export const HERO_STAT_ORDER = Object.freeze([
+  'HP',
   'STR',
   'SKL',
   'SPD',
@@ -31,6 +33,9 @@ export const HERO_STAT_ORDER = Object.freeze([
   'MOV',
 ]);
 
+// A growth's bar: bright from the first, quiet below the second.
+export const GROWTH_TIERS = Object.freeze({ high: 60, mid: 30 });
+
 // Mastery draws one pip per battle up to this many; a longer track is a bar.
 export const MASTERY_PIP_LIMIT = 12;
 
@@ -40,7 +45,7 @@ const num = (value) => {
 };
 
 /**
- * The units a stat bar is measured against: the shown unit's own side, so an enemy is
+ * The units a stat is measured against: the shown unit's own side, so an enemy is
  * never "the best of the army". The unit itself is always in the group.
  */
 export function statGroup(unit, units = []) {
@@ -58,39 +63,46 @@ export function heroKicker(unit) {
   ].filter(Boolean);
 }
 
+/** A growth (the chance the stat rises on a level-up): { value, fill: 0-1, tier }. */
+export function growthOf(growths, stat) {
+  if (growths?.[stat] == null) return null;
+  const value = num(growths[stat]);
+  const tier = value >= GROWTH_TIERS.high ? 'high' : value >= GROWTH_TIERS.mid ? 'mid' : 'low';
+  return { value, fill: Math.max(0, Math.min(1, value / 100)), tier };
+}
+
+/** The stat a level-up raises when every roll fails, by name. */
+export function growthFallbackName(growths) {
+  const stat = levelUpFallbackStat(growths);
+  return STAT_NAMES[stat] || stat;
+}
+
 /**
- * Eight stat rows in HERO_STAT_ORDER, each with its bar against the unit's side
- * (`ratio`: the side's highest value, at least 10), `best` when the unit alone leads its
- * side in that stat (never with fewer than two units) and `grows` for its fastest-growing
- * stats. `title` is the row's tooltip.
+ * The stat rows in HERO_STAT_ORDER: the value, `best` when the unit leads its side in that stat
+ * (never with fewer than two units) and `growth` (growthOf; null for a foe, whose growths
+ * nobody knows, and for Move). `title` is the row's tooltip.
  */
 export function heroStatRows(unit, units = []) {
   const group = statGroup(unit, units);
   const board = candidateStatBoard(group)[group.indexOf(unit)];
+  const growths = unit?.faction === 'enemy' ? null : unit?.growths;
   return HERO_STAT_ORDER.map((stat) => {
-    // Move is ground covered, not a stat a unit leads its side in: no mark, a bar out of ten.
+    const name = STAT_NAMES[stat];
+    // Move is ground covered, not a stat a unit leads its side in: never marked.
     if (stat === 'MOV') {
       const mov = unitMov(unit);
-      const ratio = Math.max(0, Math.min(1, mov / 10));
-      const name = STAT_NAMES.MOV;
-      return { stat, name, value: mov, ratio, best: false, grows: false, title: `${name} ${mov}` };
+      return { stat, name, value: mov, best: false, growth: null, title: `${name} ${mov}` };
     }
-    const row = board?.stats?.[CHOICE_STATS.indexOf(stat)] || {
-      stat,
-      value: num(unit?.stats?.[stat]),
-      ratio: 0,
-    };
-    const name = STAT_NAMES[stat];
-    const notes = [row.grows ? 'grows fast' : '', row.best ? 'highest on its side' : ''];
-    return {
-      stat,
-      name,
-      value: row.value,
-      ratio: row.ratio,
-      best: Boolean(row.best),
-      grows: Boolean(row.grows),
-      title: [`${name} ${row.value}`, ...notes.filter(Boolean)].join(' · '),
-    };
+    const row = stat === 'HP' ? board?.hp : board?.stats?.[CHOICE_STATS.indexOf(stat)];
+    const value = row ? row.value : num(unit?.stats?.[stat]);
+    const best = Boolean(row?.best);
+    const growth = growthOf(growths, stat);
+    const title = [
+      `${name} ${value}`,
+      growth ? `${growth.value}% chance to rise on a level-up` : '',
+      best ? 'highest on its side' : '',
+    ];
+    return { stat, name, value, best, growth, title: title.filter(Boolean).join(' · ') };
   });
 }
 

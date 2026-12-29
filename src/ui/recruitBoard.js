@@ -8,7 +8,6 @@ import { playerBattleUses } from '../engine/WeaponUses.js';
 import {
   choiceButton,
   choicePortrait,
-  cueStrip,
   lineNode,
   softList,
   unitCardLabel,
@@ -113,7 +112,7 @@ function heldWeapon(unit, gameData) {
  * @param {object} options.unit
  * @param {object} options.content its choiceContent.candidateCards entry
  * @param {number} options.count how many stand in the draft
- * @param {boolean} options.hints best and growth marks, the roster cue (off for a boss's reward)
+ * @param {boolean} options.hints best and growth marks (off for a boss's reward)
  * @param {() => void} options.openDetails the unit's whole sheet, behind the ⓘ
  */
 export function recruitDetail({ gameData, unit, content, count, hints, openDetails }) {
@@ -131,7 +130,6 @@ export function recruitDetail({ gameData, unit, content, count, hints, openDetai
   info.setAttribute('aria-label', 'Full unit details');
   panel.append(statBoard(content.board));
   if (hints && count > 1) panel.append(legend(count));
-  if (content.cue) panel.append(cueStrip(content.cue.text));
   if (content.lines.length) {
     const lines = element('div', null, 'rb-lines');
     for (const line of content.lines) lines.append(lineNode(line));
