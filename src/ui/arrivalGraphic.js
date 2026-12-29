@@ -88,7 +88,7 @@ function drawUnitMarker(scene, unit) {
   const graphic = scene.add
     .rectangle(pos.x, pos.y, span - 8, span - 8, color)
     .setStrokeStyle(2, 0x000000)
-    .setDepth(10 + Math.min(unit.row ?? 0, 90) * 0.01);
+    .setDepth(scene._unitGraphicDepth?.(unit) ?? 10);
   const bg = scene.add.rectangle(pos.x, barY, barWidth, 3, 0x000000).setDepth(12);
   const fill = scene.add
     .rectangle(pos.x, barY, barWidth, 3, UI_HEX.dangerLine)

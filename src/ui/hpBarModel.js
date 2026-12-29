@@ -5,6 +5,8 @@
 // them readable: an inked case, a lit top edge, and the chunk a blow just took, which stays
 // pale for a beat and then drains away.
 
+import { displayFootprint } from '../utils/boardOrientation.js';
+import { footprintSize } from '../engine/EntitySystem.js';
 import { UI_HEX } from '../utils/uiStyles.js';
 
 export const HP_BAR_STYLE = Object.freeze({
@@ -18,6 +20,31 @@ export const HP_BAR_STYLE = Object.freeze({
   holdMs: 300,
   drainMs: 420,
 });
+
+/**
+ * The units with someone drawn on the tile right below them, whose head their bar would
+ * cover. Tiles are the board's as it is drawn (an upright phone's is turned). A unit the
+ * player cannot see never counts.
+ */
+export function unitsWithHeadBelow(units, board = null) {
+  const drawn = units
+    .filter((u) => u && isDrawn(u.graphic))
+    .map((unit) => {
+      const { width: size } = footprintSize(unit);
+      return { unit, size, ...displayFootprint(board, unit.col, unit.row, size) };
+    });
+  const taken = new Set();
+  for (const { col, row, size } of drawn)
+    for (let i = 0; i < size; i++) taken.add(cellKey(col + i, row)); // its top edge
+  const out = new Set();
+  for (const { unit, col, row, size } of drawn)
+    for (let i = 0; i < size; i++) if (taken.has(cellKey(col + i, row + size))) out.add(unit);
+  return out;
+}
+
+const cellKey = (col, row) => row * 1000 + col;
+const isDrawn = (graphic) =>
+  Boolean(graphic) && graphic.visible !== false && (graphic.alpha ?? 1) > 0.02;
 
 /** A bar with nothing lost: `shown` is the ratio the fill last had. */
 export function freshTrail(ratio) {

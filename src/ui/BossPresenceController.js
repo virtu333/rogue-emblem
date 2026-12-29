@@ -41,6 +41,7 @@ const FELLED_FADE_MS = 900;
 export const BOSS_BAR_REFILL_MS = 400;
 // Above unit HP bars (12/13) and affix pips (14); below labels/HUD.
 export const BOSS_BAR_DEPTH = 14.5;
+const BEHIND_NEXT_ROW = 0.0085; // over its own sprite's depth, under the next row's
 const BAR_H = 4; // fill height (ordinary bars are 3)
 const NEXT_BAR_ALPHA = 0.55; // the bar beneath, shown through the drained part
 
@@ -370,6 +371,13 @@ export class BossPresenceController {
       if (boss.hpBar.fill && boss.hpBar.fill.alpha !== 0) boss.hpBar.fill.setAlpha?.(0);
       g.setPosition(anchor.x, anchor.y + 1);
       this.glow?.setPosition?.(anchor.x, anchor.y + 1);
+      // A head right below goes in front of it, as of every bar (HpBarDressing.js).
+      const { depth = null } = boss.hpBar;
+      const over = depth === null ? BOSS_BAR_DEPTH : depth + BEHIND_NEXT_ROW;
+      if (g.depth !== over) {
+        g.setDepth?.(over);
+        this.glow?.setDepth?.(depth === null ? over - 0.05 : over - 0.001);
+      }
       shown = boss.graphic?.visible !== false && anchor.visible !== false;
     } else shown = v.felled; // the fallen boss's bar drains where it stood
     if (g.visible !== shown) g.setVisible(shown);

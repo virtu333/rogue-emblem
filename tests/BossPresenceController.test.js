@@ -136,6 +136,25 @@ describe('BossPresenceController (world bar on the boss)', () => {
     expect(scene.boss.hpBar.bg.alpha).toBe(1);
   });
 
+  it('lets the head right below in front, as its unit’s bar does, and comes back over all', () => {
+    const scene = makeScene();
+    const presence = new BossPresenceController(scene).create();
+    presence.sync({ silent: true });
+    const [bar, glow] = scene.made;
+    Object.assign(scene.boss.hpBar, { depth: 10.04 });
+    scene.events.emit('postupdate');
+    expect(bar.y).toBe(157);
+    for (const part of [bar, glow]) {
+      expect(part.depth).toBeGreaterThan(10.04);
+      expect(part.depth).toBeLessThan(10.05);
+    }
+    Object.assign(scene.boss.hpBar, { depth: null });
+    scene.events.emit('postupdate');
+    expect([bar.y, bar.depth]).toEqual([157, BOSS_BAR_DEPTH]);
+    expect(glow.depth).toBeLessThan(BOSS_BAR_DEPTH);
+    presence.destroy();
+  });
+
   it('damage shows a gold chunk that drains after a beat; other units never move it', () => {
     const scene = makeScene();
     const presence = new BossPresenceController(scene).create();
