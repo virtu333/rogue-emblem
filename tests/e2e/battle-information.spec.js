@@ -97,7 +97,14 @@ test('hidden inspection cannot open or cycle to enemies; status staff reach refr
   // collapsed Battle details, so the caster behind the violet outline can be found.
   await expect(hud.locator('.mb-summary .mb-gear')).toHaveText('Sleep · Range 3-5 · 3/3 uses');
   await expect(hud.locator('.mb-summary .mb-gear')).toBeVisible();
-  await expect(hud).toContainText('Purple outline: status staff');
+  // What the violet outline means waits behind Danger's ⓘ in Battle details.
+  await hud.locator('.mb-battle-info > summary').click();
+  await hud.getByRole('button', { name: 'About Danger', exact: true }).click();
+  const about = page.getByRole('dialog', { name: 'Danger', exact: true });
+  await expect(about).toContainText('Purple outline');
+  await expect(about).toContainText('a status staff can reach');
+  await page.keyboard.press('Escape');
+  await expect(about).toBeHidden();
   expect(
     await page.evaluate(() =>
       window.__emblemRogueGame.scene.getScene('Battle').dangerZoneCache.some((t) => t.statusThreat),

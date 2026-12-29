@@ -102,6 +102,7 @@ const stubObject = () => {
     on: () => o,
     setColor: () => o,
     setDepth: () => o,
+    setVisible: () => o,
     setOrigin: () => o,
     setStrokeStyle: () => o,
     setInteractive: () => o,

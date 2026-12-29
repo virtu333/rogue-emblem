@@ -58,6 +58,21 @@
     color: var(--re-void);
   }
 }
+/* Staff heals or helps: a breath of the heal's green on an ordinary button, quieter than the
+   gold commands (battleMenuModel.isStaffCommand). */
+.mobile-battle-hud .mb-button.mb-staff-command {
+  background-color: color-mix(in srgb, var(--re-verdigris-deep) 38%, var(--re-raised));
+  border-color: color-mix(in srgb, var(--re-good) 55%, var(--re-line));
+  color: var(--re-hp-gain);
+}
+.mobile-battle-hud .mb-button.mb-staff-command:not(:disabled):active {
+  background-color: var(--re-verdigris-deep);
+}
+@media (hover: hover) {
+  .mobile-battle-hud .mb-button.mb-staff-command:not(:disabled):hover {
+    background-color: var(--re-verdigris-deep);
+  }
+}
 /* The focus ring is gold (--re-focus), 3.00:1 on the exits' deep green but 1.15:1 on the
    light green of a pressed or hovered button. A focused win command in that state wears
    a void ring instead (10.12:1 on --re-good). It covers both focus sources: the keyboard's

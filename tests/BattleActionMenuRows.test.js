@@ -16,6 +16,7 @@ import { InputController } from '../src/ui/InputController.js';
 import { openMenuCommand } from '../src/ui/battleMenuModel.js';
 import { applyCondition } from '../src/engine/StatusConditionSystem.js';
 import { loadGameData } from './testData.js';
+import { MenuFocusController } from '../src/ui/MenuFocusController.js';
 import { UI_PALETTE } from '../src/utils/uiStyles.js';
 import { readFileSync } from 'node:fs';
 
@@ -32,6 +33,10 @@ function displayObject(seed = {}) {
       return this;
     },
     setDepth() {
+      return this;
+    },
+    setVisible(visible) {
+      this.visible = visible;
       return this;
     },
     setStrokeStyle() {
@@ -163,6 +168,20 @@ describe('a unit’s action menu as rows', () => {
     expect(seize?.text).toBe('Seize');
     expect(seize._menuColor).toBe(UI_PALETTE.good);
     expect(rows.find((row) => row._rowId === 'wait')._menuColor).toBe(UI_PALETTE.text);
+  });
+
+  it('on desktop: Attack is drawn in gold, and the focused row wears a plate of its own', () => {
+    const { scene, unit } = menuScene({ rail: false });
+    scene._menuFocus = new MenuFocusController(scene);
+    scene.showActionMenu(unit);
+    const row = (id) => canvasRows(scene).find((r) => r._rowId === id);
+    expect(row('attack')._menuColor).toBe(UI_PALETTE.accentText);
+    expect(row('equip')._menuColor).toBe(UI_PALETTE.text);
+    // Gold text alone no longer says where the focus is.
+    const lit = () => canvasRows(scene).filter((r) => r._focusPlate.visible);
+    expect(lit().map((r) => r._rowId)).toEqual(['attack']);
+    scene._menuFocus.move(1);
+    expect(lit().map((r) => r._rowId)).toEqual(['item']);
   });
 
   it('activating a rail command runs it: Equip opens the equip menu, Wait ends the action', () => {

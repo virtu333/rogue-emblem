@@ -7,7 +7,11 @@ export function hpTextColor(ratio) {
   return color === HP_BAR_COLORS.medium ? 'var(--re-warn)' : 'var(--re-bad)';
 }
 
-export function createHealthBar(unit, projectedHP = null) {
+/**
+ * A unit's HP bar. `projectedHP` hatches what a planned fight would take; `healedHP` lights
+ * what a planned heal would give back (healTargetPreview's `to`).
+ */
+export function createHealthBar(unit, projectedHP = null, { healedHP = null } = {}) {
   const max = Math.max(1, Number(unit.stats?.HP) || 1);
   const current = Math.max(0, Math.min(max, Number(unit.currentHP) || 0));
   const ratio = current / max;
@@ -36,6 +40,16 @@ export function createHealthBar(unit, projectedHP = null) {
       'aria-valuetext',
       `${current} of ${max} HP; estimated ${remaining} HP if all hits land without critical hits or skill procs`,
     );
+  }
+  if (Number.isFinite(healedHP) && healedHP > current) {
+    const after = Math.min(max, healedHP);
+    const gain = document.createElement('span');
+    gain.className = 're-health-gain';
+    gain.style.left = `${ratio * 100}%`;
+    gain.style.width = `${((after - current) / max) * 100}%`;
+    gain.setAttribute('aria-hidden', 'true');
+    bar.append(gain);
+    bar.setAttribute('aria-valuetext', `${current} of ${max} HP; ${after} after the heal`);
   }
   return bar;
 }

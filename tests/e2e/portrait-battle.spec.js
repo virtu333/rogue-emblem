@@ -675,6 +675,19 @@ for (const viewport of [
     await expect.poll(() => detailsPanel(page)).toEqual(expected);
     if (viewport.width === 390)
       await page.screenshot({ path: testInfo.outputPath('portrait-battle-details.png') });
+
+    // How Danger works waits behind its ⓘ; closing it lands back on the open details.
+    const about = panel.getByRole('button', { name: 'About Danger', exact: true });
+    await about.tap();
+    const help = page.getByRole('dialog', { name: 'Danger', exact: true });
+    await expect(help).toContainText('Purple outline');
+    await help
+      .getByRole('button', { name: /Close|Back/ })
+      .first()
+      .tap();
+    await expect(help).toBeHidden();
+    await expect(panel).toBeVisible();
+    await expect(about).toBeFocused();
   });
 }
 test('an upright battle stays upright through its rewards', async ({ page }) => {
@@ -763,7 +776,8 @@ test('upright help pop-ups show their whole answer', async ({ page }) => {
       rosterIndex: 0,
     });
   });
-  const infos = page.locator('.re-info-btn');
+  // The roster sheet's own: the battle rail behind it keeps one in its closed Battle details.
+  const infos = page.locator('.mr-sheet .re-info-btn');
   await expect(infos.first()).toBeVisible();
   const count = await infos.count();
   expect(count).toBeGreaterThan(1);

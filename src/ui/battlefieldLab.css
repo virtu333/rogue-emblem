@@ -137,13 +137,6 @@ html.touch-ui .battlefield-lab .mobile-battle-hud {
   max-height: 90%;
   overflow: auto;
 }
-.battlefield-lab .mb-battle-info[open] pre {
-  white-space: pre-wrap;
-  font-size: 12px;
-}
-.battlefield-lab .mb-battle-info[open] .mb-button {
-  margin-top: 6px;
-}
 .battlefield-lab .mobile-battle-hud {
   position: relative;
 }

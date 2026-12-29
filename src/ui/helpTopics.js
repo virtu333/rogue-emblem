@@ -87,6 +87,29 @@ export function attributesHelp() {
   ];
 }
 
+/** The battle panel's Danger button (its colours: DangerZoneOverlay). */
+export const DANGER_HELP = [
+  { lead: 'Danger marks every tile the enemies you can see could strike next turn.' },
+  {
+    title: 'The button',
+    points: [
+      { term: 'Tap', text: 'to show it, again for just its outline, a third time to hide it.' },
+      { term: 'Hold', text: 'to pin it. A pinned Danger stays up until the battle ends.' },
+    ],
+  },
+  {
+    title: 'The colours',
+    points: [
+      { term: 'Darker red', text: 'more enemies can reach.' },
+      { term: 'Purple outline', text: 'a status staff can reach.' },
+      {
+        term: 'Dashed band',
+        text: 'the Entity can’t strike there, but it counters a blow from it.',
+      },
+    ],
+  },
+];
+
 export const CONDITIONS_HELP = [
   'A condition’s count goes down each time this unit’s side starts its turn.',
 ];

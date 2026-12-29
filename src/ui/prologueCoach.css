@@ -142,7 +142,7 @@
 
 /* The rail command the coach points at carries a gilt pulse. */
 .mobile-battle-hud[data-coach-target='end-turn'] .mb-end-turn,
-.mobile-battle-hud[data-coach-target='attack'] .mb-actions .mb-primary {
+.mobile-battle-hud[data-coach-target='attack'] .mb-actions [data-command='attack'] {
   outline: 2px solid var(--re-accent-text);
   outline-offset: 2px;
   animation: re-coach-target 1.1s ease-in-out infinite;
