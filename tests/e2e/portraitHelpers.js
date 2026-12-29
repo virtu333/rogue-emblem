@@ -166,6 +166,8 @@ export async function clippedText(page, rootSelector) {
         if (!hasText) continue;
         const cs = getComputedStyle(el);
         if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+        // Kept for a screen reader alone (a 1px box): nothing on screen to cut off.
+        if (el.clientWidth <= 1 && el.clientHeight <= 1) continue;
         const hides = /hidden|clip/.test(cs.overflowX) || /hidden|clip/.test(cs.overflow);
         const over = el.scrollWidth - el.clientWidth;
         if (!hides || over <= 1) continue;
