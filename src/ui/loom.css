@@ -625,10 +625,12 @@
   --icon-filter: grayscale(0.35) brightness(0.8);
 }
 
-/* the stops that directly follow the inspected one: still dim futures, told apart by
-   the road to them and a rim one shade lighter, so they never read as pickable now */
+/* the stops that directly follow the inspected one: halfway between a dim future and
+   a stop that can be picked now */
 .re-node.is-next {
-  --rim: color-mix(in srgb, var(--re-line-strong) 45%, var(--re-line-dim));
+  --rim: var(--re-line-strong);
+  --icon-filter: grayscale(0.25) brightness(0.95);
+  opacity: 0.84;
 }
 
 /* selection — the inspect ring */
