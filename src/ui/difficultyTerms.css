@@ -167,8 +167,9 @@
   .dt-row {
     padding-block: 4px 2px;
   }
-  .dt-row[data-row='you'] .dt-cells {
-    grid-template-columns: 1fr 1fr 1fr 1.6fr;
+  .dt-row .dt-cells {
+    grid-template-columns: repeat(3, max-content) minmax(0, 1fr);
+    gap: 0 14px;
   }
   .dt-row > .dt-note {
     display: none;
@@ -180,21 +181,32 @@
   }
 }
 
-/* The shortest phones sideways (568x320): the terms take the height they need, and the banners
-   keep their names and what they pay. */
+/* The banners keep their names and what they pay; terms longer than what is left scroll. */
+@media (orientation: landscape) and (max-height: 420px) {
+  .ch-banners {
+    flex: 1 0 96px;
+  }
+  .ch-banner-detail {
+    flex: 0 1 auto;
+  }
+  .ch-banner .ch-banner-name {
+    font-size: 16px;
+    white-space: nowrap;
+  }
+  .ch-banner :is(.ch-banner-tag, .ch-threads) {
+    display: none;
+  }
+}
+
+/* The shortest phones sideways (568x320). */
 @media (orientation: landscape) and (max-height: 340px) {
   .ch-banner-detail {
     --dt-label: 34px;
-    flex: 0 0 auto;
     gap: 0 14px;
     padding-inline: 10px;
   }
   .dt-row .dt-cells {
-    grid-template-columns: 1fr 1fr 1.3fr 1fr;
-    gap: 0 4px;
-  }
-  .dt-row[data-row='you'] .dt-cells {
-    grid-template-columns: 1fr 1fr 1fr 1.9fr;
+    gap: 0 9px;
   }
   .dt-cell dd {
     font-size: 14px;
@@ -202,15 +214,14 @@
   .dt-cell dt {
     font-size: 11px;
   }
-  .ch-banner :is(.ch-banner-tag, .ch-threads) {
-    display: none;
+  .ch-banners {
+    flex-basis: 80px;
   }
   .ch-banner.has-sky .ch-plate {
     padding: 8px 4px 14px;
   }
   .ch-banner .ch-banner-name {
     font-size: 15px;
-    white-space: nowrap;
   }
   .ch-banner :is(.ch-banner-reward, .ch-lock) {
     font-size: 11px;

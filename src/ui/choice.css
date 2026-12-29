@@ -656,6 +656,34 @@
 .ch-run-footer > .ch-footer-lead {
   flex-basis: 0;
 }
+/* A short phone held sideways has no height for a second row: the switches take two lines
+   each instead, and Confirm stays beside them. */
+@media (orientation: landscape) and (max-height: 420px) {
+  .ch-footer.ch-run-footer {
+    flex-wrap: nowrap;
+  }
+  .ch-run-footer > .re-btn {
+    flex: 0 1 auto;
+    min-width: 44px;
+    padding-inline: 10px;
+    font-size: 12px;
+    line-height: 1.2;
+    text-wrap: balance;
+    overflow-wrap: normal;
+  }
+  .ch-footer.ch-run-footer > .re-btn--primary {
+    flex: none;
+    min-width: 92px;
+  }
+}
+@media (orientation: landscape) and (max-height: 340px) {
+  .ch-footer.ch-run-footer {
+    gap: 6px;
+  }
+  .ch-run-footer > .re-btn {
+    padding-inline: 7px;
+  }
+}
 @media (orientation: landscape) {
   .ch-run-footer .re-scroll-word {
     display: none;
