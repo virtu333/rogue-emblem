@@ -1,8 +1,19 @@
 {
   "boss_archmage": {
     "from": "docs/art/sprite-candidates-2026-09-25/sources/boss_archmage.png",
-    "refs": ["assets/portraits/pc98/192/boss_archmage.png"],
+    "refs": [
+      "assets/portraits/pc98/192/boss_archmage.png"
+    ],
     "edited": "recoloured after his portrait, reduced to 59 x 66 by the tracer (0.84), then face, hair, hand, bands and clasps painted by hand on that grid; no picture was generated",
+    "at": "2026-12-29"
+  },
+  "edric__ashen_crown": {
+    "from": "docs/art/sprite-candidates-2026-10-27/sources/edric__ashen_crown.png",
+    "refs": [
+      "assets/portraits/pc98/192/lord_edric__ashen_crown.png",
+      "docs/art/sprite-candidates-2026-09-22 (his own slim figure)"
+    ],
+    "edited": "outline thinned, body narrowed by about a fifth and legs lengthened, reduced to 38 x 68, then hair, circlet, face and scarf painted by hand on that grid; no picture was generated",
     "at": "2026-12-29"
   }
 }

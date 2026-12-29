@@ -15,4 +15,6 @@ export const SIZE_FITS = {
   cavalier_e: 1.12,
   cleric_e: 1.1,
   boss_the_emperor_g: 1.13,
+  // a smaller head took his height (repaints.mjs)
+  boss_warchief_g: 0.83,
 };

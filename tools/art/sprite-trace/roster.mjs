@@ -789,6 +789,20 @@ export const LORDS = [
 // source's; the cloth family follows the outfit. A tier with no chosen source yet is not
 // baked, and the game falls back to the lord's own figure (ui/TracedSprites.tracedKeyFor).
 const O = (name) => `docs/art/sprite-candidates-2026-10-27/sources/${name}.png`;
+// redrawn slimmer after his portrait (owner, 2026-12-29: "too rotund in this outfit"); the grey
+// cloak down his back is cloth, so it trails in an attack
+const REDRAWN = {
+  edric__ashen_crown: {
+    src: H2('edric__ashen_crown'),
+    rects: [
+      {
+        slot: 'sub',
+        box: [0, 0.4, 0.17, 0.93],
+        from: ['armor', 'metal', 'leather', 'trim', 'main'],
+      },
+    ],
+  },
+};
 const OUTFIT_FITS = {
   edric__ashen_crown: { main: 'red', muteTrim: false },
   kira__field_marshal: { main: 'red' },
@@ -823,6 +837,7 @@ for (const [lord, base, promoted] of LORDS)
         ...(mounted && rects ? { rects } : {}),
         ...OUTFIT_FITS[fitKey],
         src: O(id),
+        ...REDRAWN[id],
         // the lord's own weapon and attack pose (poseFor)
         poseFrom: source,
       };

@@ -238,5 +238,8 @@ drawing within an eighth of map size is kept pixel for pixel and a raised sword 
 - `head-fits.mjs` and `lib/headSize.mjs`: a figure is traced twice and wears the smaller
   trace's head. The outlines are by hand.
 - The Archmage was repainted after his portrait (`docs/art/sprite-candidates-2026-12-29`).
-- Marks (`person-marks.mjs`, `weapon-marks.mjs`) are in the finished picture's pixels, so a
-  figure given another size needs its marks moved, then `cli.mjs bake` and `cli.mjs rigs`.
+- `repaints.mjs` and `lib/repaint.mjs`: heads painted by hand on the finished picture where the
+  drawing had the person wrong: the Warchief's shaved head, Voss's stubble in place of a beard.
+- Edric in the Ashen Crown was redrawn slimmer (narrower body, longer legs) from the same drawing.
+- Marks (`person-marks.mjs`, `weapon-marks.mjs`) and repaints are in the finished picture's pixels, so a
+  figure given another size needs them moved, then `cli.mjs bake` and `cli.mjs rigs`.

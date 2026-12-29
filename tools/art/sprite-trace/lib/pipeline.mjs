@@ -14,6 +14,8 @@ import { DENSITY } from './place.mjs';
 import { PERSON_MARKS } from '../person-marks.mjs';
 import { withHeadOf } from './headSize.mjs';
 import { HEAD_FITS } from '../head-fits.mjs';
+import { repaint } from './repaint.mjs';
+import { REPAINTS } from '../repaints.mjs';
 import { ROSTER, bakeEntries, peopleForClass } from '../roster.mjs';
 
 const sheets = new Map();
@@ -61,6 +63,7 @@ export async function traceId(id, { density = DENSITY } = {}) {
     const small = traceNative(native, { ...recipe, scale }, { density, aspect });
     t.sprite = withHeadOf(t.sprite, small.sprite, fit);
   }
+  if (REPAINTS[id]) t.sprite = repaint(t.sprite, REPAINTS[id]);
   traces.set(k, t);
   return t;
 }

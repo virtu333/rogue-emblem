@@ -66,7 +66,7 @@ export const WEAPON_MARKS = {
     gone: [[27, 45, 41, 55]],
   }),
   cael_promoted__old_guard: false,
-  edric__ashen_crown: line([62.4, 65.2], [86.3, 81.8], 1.9, { box: [[80, 74, 95, 84]] }),
+  edric__ashen_crown: line([58, 64], [82.5, 83], 2, { from: [60, 66] }),
   voss__winter_ranger: false,
   voss_promoted__winter_ranger: false,
   kira_g: false,
