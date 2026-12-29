@@ -226,3 +226,17 @@ python3 tools/art/sprite-trace/dev/people-contact.py docs/art-direction/sprites-
 node tools/art/sprite-trace/dev/capture-game.mjs OUT --cast all --chunk 0/6 --atmosphere act1 \
   --maps river_crossing --viewports 844x390 --dprs 3 --variants traced --cells 11x5
 ```
+
+## Sizes and heads (2026-12-29)
+
+The owner found the Archmage far too big and Kira's, Voss's and Cael's heads a little too big.
+Every figure was measured against others of its kind; the build had let them drift, because a
+drawing within an eighth of map size is kept pixel for pixel and a raised sword counts as height.
+
+- `size-fits.mjs`: the scale of each figure that stood more than about an eighth off its kind.
+  `tests/TracedSpriteMass.test.js` holds every shipped figure to its kind's height.
+- `head-fits.mjs` and `lib/headSize.mjs`: a figure is traced twice and wears the smaller
+  trace's head. The outlines are by hand.
+- The Archmage was repainted after his portrait (`docs/art/sprite-candidates-2026-12-29`).
+- Marks (`person-marks.mjs`, `weapon-marks.mjs`) are in the finished picture's pixels, so a
+  figure given another size needs its marks moved, then `cli.mjs bake` and `cli.mjs rigs`.

@@ -750,8 +750,8 @@ const GENERATED = {
     rects: RED_BLADE,
     keep: ['metal', 'armor', 'linen'],
   },
-  // drawn after his portrait: no beard, a grey face, a plum robe with patterned bands, and the
-  // height of the other bosses (he stood 80 px among 70s)
+  // drawn after his portrait: no beard, a grey face, a plum robe with patterned bands, and
+  // a little over the height of other mages (he stood 80 px where most bosses stand 70)
   boss_archmage: {
     src: H2('boss_archmage'),
     main: 'purple',

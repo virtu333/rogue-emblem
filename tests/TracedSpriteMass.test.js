@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import rigs from '../src/art/spriteRig/rigs.json';
 import { traceId } from '../tools/art/sprite-trace/lib/pipeline.mjs';
 import { ROSTER } from '../tools/art/sprite-trace/roster.mjs';
 import { DENSITY, KINDS, fitScale } from '../tools/art/sprite-trace/lib/place.mjs';
@@ -104,5 +105,22 @@ describe('map sprites keep to their kind’s size budget', () => {
       expectHeightRule(t);
       expect(bodyArea(t.sprite)).toBeGreaterThan(budget('mounted'));
     }
+  });
+});
+
+// Owner review, 2026-12-29: the Archmage stood a head over the infantry round him, a promoted
+// outfit over its fellow riders, and the Myrmidons a head under.
+describe('map sprites stand as tall as others of their kind', () => {
+  // px of the 128 px cell from the crown to the soles, a raised weapon left out
+  const TALL = { infantry: 67, mage: 59, heavy: 70, mounted: 73, flyer: 65, crouch: 55, boss: 71 };
+
+  it('within an eighth, every shipped figure', () => {
+    const off = rigs.bodies
+      .map(({ source, body: [top, , soles] }) => {
+        const usual = TALL[ROSTER.sources[source].kind];
+        return [source, soles - top, usual];
+      })
+      .filter(([, tall, usual]) => usual && (tall / usual < 0.87 || tall / usual > 1.12));
+    expect(off).toEqual([]);
   });
 });

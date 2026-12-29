@@ -1,0 +1,8 @@
+{
+  "boss_archmage": {
+    "from": "docs/art/sprite-candidates-2026-09-25/sources/boss_archmage.png",
+    "refs": ["assets/portraits/pc98/192/boss_archmage.png"],
+    "edited": "recoloured after his portrait, reduced to 59 x 66 by the tracer (0.84), then face, hair, hand, bands and clasps painted by hand on that grid; no picture was generated",
+    "at": "2026-12-29"
+  }
+}
