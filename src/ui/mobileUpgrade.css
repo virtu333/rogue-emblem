@@ -182,14 +182,6 @@
   :is(.mh-screen, .mu-upgrades) .mu-detail p {
     margin: 5px 0;
   }
-  .mh-screen .mh-identity {
-    gap: 10px;
-    margin-bottom: 4px;
-  }
-  .mh-screen .mh-identity .mh-portrait {
-    width: 48px;
-    height: 48px;
-  }
   :is(.mh-screen, .mu-upgrades) .mu-actions {
     display: flex;
     flex-wrap: wrap;
@@ -203,9 +195,6 @@
   :is(.mh-screen, .mu-upgrades) .mu-actions > p {
     flex-basis: 100%;
     margin: 0;
-  }
-  .mh-screen .mu-actions > span {
-    flex: 0 1 auto;
   }
 }
 @media (max-width: 680px) {
@@ -255,18 +244,13 @@ html.mobile-preview .mu-screen {
   }
 }
 
-/* Lords and Skills: the starting pair stands over the list, out of its scroll. */
-.mh-screen .mu-split:has(> .mh-pair) {
-  grid-template-rows: auto minmax(0, 1fr);
-}
-.mh-screen .mu-split:has(> .mh-pair) > .mu-detail {
-  grid-area: 1 / 2 / 3 / 3;
-}
-.mh-pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  min-width: 0;
+/* A row of a pick list: Home Base's Barracks and skills, a reward's targets (choice.css). */
+.mh-portrait {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  background: var(--re-sunken);
 }
 .mh-lord {
   display: grid;
@@ -277,79 +261,12 @@ html.mobile-preview .mu-screen {
   margin-bottom: 6px;
   min-height: 74px;
 }
-.mh-role {
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
-  gap: 0 8px;
-  min-width: 0;
-  min-height: 58px;
-  text-align: left;
-}
-.mh-role .mh-portrait {
-  grid-row: span 2;
-  width: 40px;
-  height: 40px;
-}
-/* Narrow sideways phones: "Commander" keeps its whole word. */
-@media (max-width: 680px) and (orientation: landscape) {
-  .mh-screen .mh-role {
-    grid-template-columns: 30px minmax(0, 1fr);
-    gap: 0 6px;
-    padding-inline: 6px;
-  }
-  .mh-role .mh-portrait {
-    width: 30px;
-    height: 30px;
-  }
-}
-.mh-role :is(strong, span) {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.mh-portrait {
-  width: 48px;
-  height: 48px;
-  object-fit: contain;
-  image-rendering: pixelated;
-  background: var(--re-sunken);
-}
 .mh-lord .mh-portrait {
   grid-row: span 2;
 }
-/* "More lords join as you meet them": spans the upright two-card grid. */
-.mh-more-lords {
-  grid-column: 1 / -1;
-  margin: 4px 0 0;
-}
-/* The camp plate (CampPlateHost.js): upright Home Base only, see the portrait block. */
-.mh-camp {
-  display: none;
-}
-.mh-lord span,
-.mh-role span {
+.mh-lord span {
   font-size: 12px;
   color: var(--re-muted);
-}
-.mh-identity {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-.mh-identity .mh-portrait {
-  flex-shrink: 0;
-  width: 64px;
-  height: 64px;
-}
-.mh-bio {
-  max-width: 62ch;
-  margin: 8px 0 4px;
-}
-.mh-remark {
-  max-width: 62ch;
-  font-style: italic;
 }
 .mh-skill {
   display: flex;
@@ -569,67 +486,12 @@ html.mobile-preview .mu-screen {
     white-space: nowrap;
   }
 
-  /* Home base: title and its three doors on one row, balances under them. */
-  html.portrait-ui .mh-screen .mu-header {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 8px;
-  }
-  html.portrait-ui .mh-screen .mu-header h1 {
-    flex: 1 1 0;
-    margin: 0;
-  }
-  html.portrait-ui .mh-screen .mu-header::before {
-    content: '';
-    flex: 0 0 100%;
-    order: 1;
-  }
-  html.portrait-ui .mh-screen .mu-header .mu-currency {
-    order: 2;
-    margin-right: 8px;
-  }
-
-  /* Home base: the pages share one row (three, four with NG+), the starting pair under it. */
-  html.portrait-ui .mh-screen .mu-tabs {
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-  }
-  html.portrait-ui .mh-screen .mu-split:has(> .mh-pair) {
-    grid-template-rows: auto minmax(0, 1fr) auto;
-  }
-  html.portrait-ui .mh-screen .mu-split:has(> .mh-pair) > .mu-detail {
-    grid-area: auto;
-  }
-  /* Lords: two compact cards per row, so the whole court shows above the detail. */
-  html.portrait-ui .mh-screen .mu-list:has(:is(.mh-lord, .mh-camp)) {
+  /* The Wardrobe: two compact cards per row, so the whole court shows above the detail. */
+  html.portrait-ui .mh-screen .mu-list:has(.mh-lord) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-content: start;
     gap: 6px;
-  }
-  /* The room under the court holds the camp: an inert plate, never a tap target. */
-  html.portrait-ui .mh-screen .mu-list:has(.mh-camp) {
-    grid-template-rows: repeat(var(--mh-rows, 1), auto) minmax(0, 1fr);
-  }
-  html.portrait-ui .mh-screen .mh-camp {
-    display: block;
-    position: relative;
-    grid-column: 1 / -1;
-    min-height: 0;
-    margin-top: 2px;
-    overflow: hidden;
-    border: 1px solid var(--re-line);
-    border-radius: 4px;
-    background: var(--re-sunken);
-    pointer-events: none;
-  }
-  /* The biography's room is the court's and the camp's here: the friend's remark stands for it
-     (the Compendium holds the whole text). */
-  html.portrait-ui .mh-screen .mh-bio {
-    display: none;
-  }
-  html.portrait-ui .mh-screen .mh-camp.mh-camp-small {
-    visibility: hidden;
   }
   html.portrait-ui .mh-screen .mh-lord {
     grid-template-columns: 40px minmax(0, 1fr);
@@ -647,16 +509,5 @@ html.mobile-preview .mu-screen {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  html.portrait-ui .mh-screen .mh-identity .mh-portrait {
-    width: 48px;
-    height: 48px;
-  }
-}
-
-/* A short upright phone has no room for the remark either: it would push the lords out of view. */
-@media (orientation: portrait) and (max-height: 759px) {
-  html.portrait-ui .mh-screen .mh-remark {
-    display: none;
   }
 }

@@ -1,0 +1,583 @@
+/* Home Base (MobileHomeBase.js; docs/ui-principles.md): the camp and the lord in front of you,
+   apart by space and hairlines. Loads after styles.css, whose mobileUpgrade.css holds the frame
+   this shares with Upgrades and the reward screens. */
+
+/* ───────── Header and the way to Upgrades */
+.mu-screen button.mh-cup {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--re-tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  clip-path: none;
+}
+.mh-cup .mg-glyph {
+  width: 24px;
+  height: 24px;
+}
+.mh-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  flex-shrink: 0;
+}
+/* Sideways the pages stand over the camp and the door over the card, as the split below. */
+.mh-bar > .mu-tabs {
+  order: -1;
+  gap: 0;
+}
+.mu-screen button.mh-door {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 12px;
+  text-align: left;
+}
+.mh-door > strong {
+  flex: 1;
+  font: 600 16px/1 var(--re-body);
+}
+.mh-purses {
+  display: flex;
+  gap: 14px;
+}
+.mh-chevron {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border: solid var(--re-line-strong);
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+
+/* ───────── The camp */
+.mh-screen .mu-list {
+  position: relative;
+}
+.mu-screen.mh-screen .mu-list.is-camp {
+  display: flex;
+  padding: 0;
+  overflow: hidden;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.mh-court {
+  --fig: 128px;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--re-line);
+  background: var(--re-sunken);
+}
+/* The plate is paint: the people in front of it are the buttons. */
+.mh-camp {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.mh-camp.mh-camp-small {
+  visibility: hidden;
+}
+/* A sprite: --fig is its whole square, of which the canvas holds the drawn part. */
+.re-figure {
+  display: block;
+  width: calc(var(--fig) * var(--fig-w));
+  height: calc(var(--fig) * var(--fig-h));
+  margin-left: calc(var(--fig) * var(--fig-x) * 2);
+  pointer-events: none;
+}
+.mh-unmet {
+  --fig: 84px;
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  transform: translate(-50%, -100%);
+}
+.mu-screen .mh-court > button.mh-stand {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  min-width: var(--re-tap);
+  min-height: var(--re-tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  clip-path: none;
+  transform: translate(-50%, -100%);
+}
+.mu-screen .mh-court > button.mh-stand.is-spare {
+  --fig: 84px;
+  z-index: 1;
+}
+/* The ground under them: their shadow, and the ring of whoever's card is open. */
+.mh-stand::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 13px;
+  width: calc(var(--fig) * 0.54);
+  height: calc(var(--fig) * 0.12);
+  border-radius: 50%;
+  background: rgba(5, 4, 9, 0.5);
+  transform: translateX(-50%);
+}
+.mh-stand[aria-pressed='true']::before {
+  background: rgba(220, 160, 68, 0.22);
+  box-shadow: 0 0 0 2px var(--re-accent-text);
+}
+.mh-stand > .re-figure {
+  position: relative;
+}
+.mh-stand-name {
+  position: relative;
+  padding-top: 3px;
+  font: 600 13px/1.2 var(--re-body);
+  color: var(--re-parchment);
+  text-shadow:
+    0 1px 2px var(--re-sunken),
+    0 0 5px var(--re-sunken),
+    0 0 2px var(--re-sunken);
+}
+.mh-stand[aria-pressed='true'] > .mh-stand-name {
+  color: var(--re-accent-text);
+}
+
+/* ───────── The open lord's card */
+.mu-screen.mh-screen .mu-detail {
+  border: 0;
+  padding: 0 4px 4px;
+  background: none;
+  box-shadow: none;
+}
+.mh-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.mh-identity .mh-portrait {
+  flex: none;
+  width: 64px;
+  height: 64px;
+}
+.mu-screen.mh-screen .mu-detail h2 {
+  margin: 0;
+  font: 700 20px/1.2 var(--re-display);
+  color: var(--re-parchment);
+}
+.mu-screen.mh-screen .mu-detail p.mh-line {
+  margin: 3px 0 0;
+  font-size: 13px;
+  line-height: 1.25;
+  color: var(--re-muted);
+}
+.mh-personal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid var(--re-line-soft);
+}
+.mh-personal strong {
+  font: 600 15px/1.2 var(--re-body);
+}
+.mu-screen.mh-screen .mu-detail .mh-personal p {
+  margin: 3px 0 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.re-reach {
+  flex: none;
+  width: 42px;
+  height: 42px;
+}
+.re-reach .is-self {
+  fill: var(--re-accent-text);
+}
+.re-reach .is-lit {
+  fill: var(--re-info);
+  fill-opacity: 0.6;
+}
+.re-reach .is-far {
+  fill: var(--re-line-soft);
+}
+/* The numbers lords are compared by, once this save chooses who leads (principle 6). */
+.mh-stats {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+  margin: 12px 0 0;
+}
+/* The weapon cards' words for the same thing. */
+.mu-screen.mh-screen .mu-detail p.mh-against {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--re-muted);
+}
+.mh-against b {
+  font-weight: 600;
+  color: var(--re-text);
+}
+.mh-against + .mh-stats {
+  margin-top: 6px;
+}
+.mh-stats > div {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  padding: 5px 0 4px;
+  border: 1px solid var(--re-line-soft);
+  background: var(--re-sunken);
+}
+.mh-stats dt {
+  font: 600 10px/1.1 var(--re-body);
+  color: var(--re-muted);
+}
+.mh-stats dd {
+  display: grid;
+  justify-items: center;
+  margin: 0;
+  font: 700 15px/1.15 var(--re-body);
+  font-variant-numeric: tabular-nums;
+}
+.mh-stats small {
+  font: 600 11px/1.15 var(--re-body);
+}
+.mh-stats .is-more {
+  color: var(--re-good);
+}
+.mh-stats .is-less {
+  color: var(--re-warn);
+}
+.mu-screen.mh-screen .mu-detail p.mh-bio {
+  display: none;
+  max-width: 62ch;
+  margin: 12px 0 0;
+  line-height: 1.5;
+}
+.mu-screen.mh-screen .mu-detail p.mh-remark {
+  max-width: 62ch;
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  font-style: italic;
+  color: var(--re-muted);
+}
+.mu-screen.mh-screen .mu-detail p.mh-locked {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--re-muted);
+}
+
+/* ───────── What to do: change the pair, then the one gold button */
+.mh-choices {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.mu-screen.mh-screen .mu-actions {
+  display: grid;
+  gap: 2px;
+  margin-top: 12px;
+}
+.mu-screen.mh-screen .mu-buy {
+  min-height: 48px;
+  font: 700 16px/1 var(--re-body);
+}
+.mu-screen .mu-actions > button.mh-second {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  clip-path: none;
+  font: 500 14px/1 var(--re-body);
+  color: var(--re-muted);
+}
+.mh-screen .mu-status:empty {
+  display: none;
+}
+.mh-screen .mu-status:not(:empty) {
+  font-size: 13px;
+  color: var(--re-text);
+}
+
+/* The Wardrobe's and NG+'s own buttons: gold only once they can be paid, as in Upgrades. */
+.mu-screen.mh-screen .mu-copy .mu-buy {
+  text-align: center;
+}
+.mu-screen.mh-screen .mu-copy .mu-buy:disabled {
+  opacity: 1;
+  border: 1px solid var(--re-line);
+  background: none;
+  box-shadow: none;
+  color: var(--re-muted);
+  font-weight: 500;
+}
+
+/* ───────── Skills: who carries what, over what there is to carry */
+.mh-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+.mh-screen .mu-split:has(> .mh-pair) {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.mh-screen .mu-split:has(> .mh-pair) > .mu-detail {
+  grid-area: 1 / 2 / 3 / 3;
+}
+.mu-screen button.mh-role {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 10px;
+  min-width: 0;
+  padding: 7px 8px;
+  text-align: left;
+}
+.mh-role .mh-portrait {
+  grid-row: span 2;
+}
+.mh-role strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mh-slots {
+  display: flex;
+  gap: 4px;
+  height: 24px;
+}
+.mh-slots .ia-icon {
+  zoom: 0.75;
+}
+.mh-slot {
+  width: 22px;
+  height: 22px;
+  margin: 1px;
+  border: 1px dashed var(--re-line-strong);
+  border-radius: 50%;
+}
+.mu-screen.mh-screen button.mh-skill {
+  margin: 0;
+  padding: 10px 10px 10px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--re-line-soft);
+  background: none;
+  box-shadow: none;
+  clip-path: none;
+}
+.mu-screen.mh-screen button.mh-skill[aria-pressed='true'] {
+  background: linear-gradient(90deg, var(--re-selected), transparent);
+  box-shadow: inset 2px 0 0 var(--re-accent);
+}
+.mh-screen .mh-skill:has(> .mh-skill-words) {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.mh-skill > .ia-icon {
+  flex: none;
+}
+.mh-skill-words {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.mh-skill-words strong {
+  font: 600 15px/1.15 var(--re-body);
+}
+.mu-screen.mh-screen .mh-skill-words > span {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--re-muted);
+}
+.mh-skill > .mh-portrait {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+.mh-empty {
+  margin: 0;
+  padding: 14px 8px;
+  font-size: 13px;
+  color: var(--re-muted);
+}
+
+/* ───────── Phones held sideways: a small card, its button always in sight */
+@media (orientation: landscape) and (max-height: 500px) {
+  .mh-court {
+    --fig: 104px;
+  }
+  .mh-unmet,
+  .mu-screen .mh-court > button.mh-stand.is-spare {
+    --fig: 72px;
+  }
+  .mh-identity .mh-portrait {
+    width: 56px;
+    height: 56px;
+  }
+  .mh-personal,
+  .mh-stats,
+  .mu-screen.mh-screen .mu-detail :is(p.mh-remark, p.mh-locked, p.mh-against) {
+    margin-top: 8px;
+  }
+  .mh-personal {
+    padding-top: 8px;
+  }
+  .mu-screen.mh-screen .mu-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    margin-top: 8px;
+  }
+  .mu-screen.mh-screen .mu-actions > .mh-choices {
+    flex: 1 0 100%;
+    margin: 0;
+  }
+  .mu-screen.mh-screen .mu-buy {
+    min-height: var(--re-tap);
+  }
+  /* The other mode's door goes up beside the cup, where a wide header has room. */
+  .mu-screen .mu-actions > button.mh-second {
+    position: absolute;
+    top: max(10px, env(safe-area-inset-top));
+    right: calc(max(12px, env(safe-area-inset-right)) + var(--re-tap) + 8px);
+  }
+}
+/* Lead, join and Begin Run to one row, so a lord's numbers stay in sight. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 660px) {
+  .mu-screen.mh-screen .mu-actions {
+    flex-wrap: nowrap;
+  }
+  .mu-screen.mh-screen .mu-actions > .mh-choices {
+    flex: 2 1 0;
+  }
+  .mh-choices > button {
+    padding-inline: 4px;
+  }
+  .mh-stats dd {
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
+  }
+}
+/* The columns mobileUpgrade.css gives the split below at these widths. */
+@media (max-width: 680px) {
+  .mh-bar {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  }
+}
+/* The smallest phones: the pictures name the purses. */
+@media (orientation: landscape) and (max-width: 680px), (max-width: 389px) {
+  .mh-screen .mu-purse-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+/* Tablets and desktops. */
+@media (min-width: 1000px) and (min-height: 640px) {
+  .mh-court {
+    --fig: 192px;
+  }
+  .mh-unmet,
+  .mu-screen .mh-court > button.mh-stand.is-spare {
+    --fig: 128px;
+  }
+  .mu-screen.mh-screen .mu-detail p.mh-bio {
+    display: block;
+  }
+}
+
+/* ───────── Upright: door, pages, camp, card */
+@media (orientation: portrait) {
+  html.portrait-ui .mu-screen.mh-screen .mu-header h1 {
+    font-size: 13px;
+  }
+  html.portrait-ui .mh-bar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  html.portrait-ui .mh-bar > .mu-tabs {
+    order: 0;
+    display: flex;
+  }
+  html.portrait-ui .mu-screen.mh-screen .mh-door {
+    min-height: 50px;
+  }
+  html.portrait-ui .mu-screen.mh-screen .mu-detail {
+    max-height: none;
+    padding: 4px 2px 0;
+  }
+  /* The camp keeps a height a person can be tapped at; a long card scrolls over its button. */
+  html.portrait-ui .mh-screen .mu-split:has(> .is-camp) {
+    grid-template-rows: minmax(136px, 1fr) minmax(0, max-content);
+  }
+  html.portrait-ui .mh-screen .mu-split:has(> .mh-pair) {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  html.portrait-ui .mh-screen .mu-split:has(> .mh-pair) > .mu-detail {
+    grid-area: auto;
+  }
+  /* The pair above the list is the lord's card here. */
+  html.portrait-ui .mh-screen .mu-split:has(> .mh-pair) :is(.mh-identity, .mh-personal) {
+    display: none;
+  }
+}
+/* A short upright phone keeps the camp: the remark is a tap away in the Compendium. */
+@media (orientation: portrait) and (max-height: 759px) {
+  html.portrait-ui .mh-court {
+    --fig: 104px;
+  }
+  html.portrait-ui .mh-unmet,
+  html.portrait-ui .mu-screen .mh-court > button.mh-stand.is-spare {
+    --fig: 72px;
+  }
+  html.portrait-ui .mu-screen.mh-screen p.mh-remark {
+    display: none;
+  }
+  html.portrait-ui .mh-personal,
+  html.portrait-ui .mu-screen.mh-screen .mu-detail :is(p.mh-against, p.mh-locked) {
+    margin-top: 9px;
+  }
+}
+/* Shorter still: both ways on share a row. */
+@media (orientation: portrait) and (max-height: 700px) {
+  html.portrait-ui .mu-screen.mh-screen .mu-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    margin-top: 8px;
+  }
+  html.portrait-ui .mu-screen.mh-screen .mu-actions > .mh-choices {
+    flex: 1 0 100%;
+    margin: 0;
+  }
+  html.portrait-ui .mu-screen.mh-screen .mu-buy {
+    flex: 1 1 0;
+  }
+}

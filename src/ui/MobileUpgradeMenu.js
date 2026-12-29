@@ -21,6 +21,7 @@ import {
   upgradeStat,
 } from './upgradeModel.js';
 import './upgradeMenu.css';
+import './wordTabs.css';
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const roman = (n) => ROMAN[n] || String(n);
 const categories = [
@@ -197,7 +198,7 @@ export class MobileUpgradeMenu {
     this.header.replaceChildren(close, node('h1', '', 'Upgrades'));
     this.tabs.replaceChildren();
     for (const group of CURRENCY_TAB_GROUPS) {
-      const box = node('div', 'mu-tab-group');
+      const box = node('div', 'mu-tab-group re-word-tabs');
       box.dataset.currency = group.currency;
       box.setAttribute('role', 'group');
       box.setAttribute('aria-label', `Spend ${currencyName(group.currency)}`);

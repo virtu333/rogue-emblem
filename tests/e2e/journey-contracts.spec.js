@@ -75,10 +75,12 @@ test('starting skills retain usable focus and rapid/held Escape returns one step
   const id = (await choice.getAttribute('data-focus')).slice('skill-'.length);
   await choice.focus();
   await page.keyboard.press('Enter');
-  await expect(page.locator(`[data-focus="remove-${id}"]`)).toBeFocused();
+  await expect(page.locator(`[data-focus="skill-${id}"]`)).toBeFocused();
+  await expect(choice).toHaveAttribute('aria-pressed', 'true');
   // Avoid a rendering-frame delay between removal and Escape: this previously leaked
   // the Enter keyup and let Phaser replay the following Escape through two menus.
   await page.keyboard.press('Enter');
+  await expect(choice).toHaveAttribute('aria-pressed', 'false');
   await expect(choice).toBeFocused();
   await page.keyboard.down('Escape');
   await page.keyboard.down('Escape');

@@ -34,7 +34,8 @@ const wentTo = () => vi.mocked(transitionToSceneWithBlockedRetry).mock.calls.map
 /** Step the pad's focus until it rests on the named button. */
 function step(name) {
   for (let i = 0; i < 80; i++) {
-    if (nameOf(dom.doc.activeElement) === name) return;
+    const el = dom.doc.activeElement;
+    if (nameOf(el) === name || el.getAttribute('aria-label') === name) return;
     press(InputAction.NAVIGATE, { dy: 1 });
   }
   throw new Error(`The d-pad never reached ${name}`);
@@ -101,7 +102,7 @@ describe('Home Base by pad', () => {
 });
 
 describe('Home Base: a first visit', () => {
-  it('says what the currencies are for and what to do next, while the hints are unread', () => {
+  it('says what the currencies are for, once', () => {
     const lines = (seen, prologue = 'none') => {
       const asked = new Set(seen);
       const hints = { shouldShow: (key) => !asked.has(key) && Boolean(asked.add(key)) };
@@ -118,10 +119,8 @@ describe('Home Base: a first visit', () => {
       return text;
     };
     expect(lines([])).toContain('Spend Valor and Supply');
-    expect(lines(['homebase_intro'])).toContain('then Begin Run');
-    expect(lines(['homebase_intro'])).not.toContain('Spend Valor');
-    expect(lines(['homebase_intro', 'homebase_begin'])).toBe('');
-    // After the prologue one line stands for all of them; the handoff screen said the rest.
+    expect(lines(['homebase_intro'])).toBe('');
+    // After the prologue its own line stands for it; the handoff screen said the rest.
     expect(lines([], 'complete')).toContain(PROLOGUE_HOME_BASE_NOTE);
     expect(lines([], 'complete')).not.toMatch(/across runs|starting lords|between runs/);
   });

@@ -1,5 +1,5 @@
-// Home Base's Starting skills tab: what it says after Remove is what the save holds.
-// So is what its lords pages say after a commander or partner is chosen.
+// Home Base's Skills tab: what it shows after a skill is taken back is what the save holds.
+// So is what a lord's card says after a commander or partner is chosen.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('phaser', () => ({ default: { Scene: class {} } }));
@@ -32,7 +32,7 @@ function openSkills() {
     role: 'commander',
     tab: 'skills',
     visible: true,
-    onboarding: [],
+    onboarding: null,
     root: document.createElement('section'),
     scene: {
       gameData,
@@ -44,58 +44,65 @@ function openSkills() {
   return { home, meta };
 }
 
-const removeButton = (home) =>
-  home.root.querySelectorAll('button').find((b) => b.dataset.focus === 'remove-sol');
-const pageText = (home) => home.root.textContent;
+const skillButton = (home) =>
+  home.root.querySelectorAll('button').find((b) => b.dataset.focus === 'skill-sol');
+const held = (home) => skillButton(home).getAttribute('aria-pressed') === 'true';
+const said = (home) => home.root.querySelector('.mu-status').textContent;
 const savedSkills = () =>
   new MetaProgressionManager(gameData.metaUpgrades, getMetaKey(1)).getSkillAssignments();
+const refuseSaves = () =>
+  storage.setItem.mockImplementation(() => {
+    throw new DOMException('full', 'QuotaExceededError');
+  });
 
-describe('Home Base: removing a starting skill', () => {
-  it('says so once the removal is saved', () => {
+describe('Home Base: taking a starting skill back', () => {
+  it('shows it free once that is saved', () => {
     const { home } = openSkills();
-    removeButton(home).onclick();
-    expect(pageText(home)).toContain('Skill removed.');
-    expect(removeButton(home)).toBeUndefined();
+    expect(held(home)).toBe(true);
+    skillButton(home).onclick();
+    expect(held(home)).toBe(false);
+    expect(said(home)).toBe('Reclaim taken back.');
     expect(savedSkills()).toEqual({});
   });
 
   it('says it could not when the device refuses the save, and the skill stays', () => {
     const { home, meta } = openSkills();
-    storage.setItem.mockImplementation(() => {
-      throw new DOMException('full', 'QuotaExceededError');
-    });
-    removeButton(home).onclick();
-    expect(pageText(home)).not.toContain('Skill removed.');
-    expect(pageText(home)).toContain('Unable to remove this skill.');
-    expect(removeButton(home)).toBeDefined();
+    refuseSaves();
+    skillButton(home).onclick();
+    expect(said(home)).toBe('Unable to change Reclaim. Please try again.');
+    expect(held(home)).toBe(true);
     expect(meta.getSkillAssignments()).toEqual({ Edric: ['sol'] });
     expect(savedSkills()).toEqual({ Edric: ['sol'] });
   });
 });
 
 describe('Home Base: choosing a starting lord', () => {
-  const lordButton = (home) =>
-    home.root.querySelectorAll('button').find((b) => /^lord-/.test(b.dataset.focus || ''));
-
   it('says so when the device refuses the save, for the commander and the partner', () => {
-    for (const role of ['commander', 'partner']) {
+    for (const [action, role] of [
+      ['lead', 'commander'],
+      ['join', 'partner'],
+    ]) {
       storage = installFakeStorage();
       const { home, meta } = openSkills();
       meta.getCommanderChoiceTier = () => 2; // both picks unlocked
       meta.hasMetLord = () => true;
-      Object.assign(home, { role, tab: 'lords', camp: null });
-      home.render(role);
-      const { focus } = lordButton(home).dataset;
-      const name = focus.slice('lord-'.length);
-      storage.setItem.mockImplementation(() => {
-        throw new DOMException('full', 'QuotaExceededError');
-      });
-      lordButton(home).onclick();
-      expect(pageText(home), role).toContain(`Unable to select ${name}.`);
-      expect(lordButton(home).dataset.focus, role).toBe(focus);
+      Object.assign(home, { tab: 'lords', seen: 'Voss' });
+      home.render();
+      const choose = () =>
+        home.root
+          .querySelectorAll('button')
+          .find((b) => b.dataset.focus === action)
+          .onclick();
+      const holds = () => home.scene._getHealedLordSelection()[role];
+      const before = holds();
+      refuseSaves();
+      choose();
+      expect(said(home), role).toBe('Unable to choose Voss. Please try again.');
+      expect(holds(), role).toBe(before);
       storage = installFakeStorage();
-      lordButton(home).onclick();
-      expect(pageText(home), role).toContain(`${name} selected.`);
+      choose();
+      expect(holds(), role).toBe('Voss');
+      expect(said(home), role).toMatch(/^Voss (leads the run|joins as partner)\.$/);
     }
   });
 });

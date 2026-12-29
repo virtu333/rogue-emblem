@@ -78,11 +78,14 @@ async function expectTabsOnOneLineAndVisible(page, selector, expectedCount) {
     page,
     (sel) =>
       [...document.querySelectorAll(sel)].map((el) => {
+        // Lines of words: an icon beside a label sits a pixel off them and is no line.
         const range = document.createRange();
-        range.selectNodeContents(el);
-        const lineTops = new Set(
-          [...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top)),
-        );
+        const lineTops = new Set();
+        const words = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        while (words.nextNode()) {
+          range.selectNodeContents(words.currentNode);
+          for (const r of range.getClientRects()) if (r.width > 0) lineTops.add(Math.round(r.top));
+        }
         const r = el.getBoundingClientRect();
         return {
           label: el.textContent,
@@ -346,37 +349,28 @@ for (const viewport of phoneSizes(PORTRAIT_VIEWPORTS)) {
     test.use({ viewport });
     test.beforeEach(async ({ page }) => portraitMode(page));
 
-    test('home base: stacked lords over a detail with Begin Run in reach', async ({ page }) => {
+    test('home base: the camp over the open lord, with Begin Run in reach', async ({ page }) => {
       await openHome(page);
       await expectNoSidewaysScroll(page, '.mh-screen');
       await expectTabsOnOneLineAndVisible(page, '.mh-screen .mu-tabs button', 3);
       await expectStacked(page, '.mh-screen .mu-list', '.mh-screen .mu-detail');
-      // A new save shows Edric and Sera side by side, whole, and a line saying more lords come.
-      const pair = page.locator('.mh-role');
-      await expect(pair).toHaveCount(2);
-      expect(await pair.evaluateAll((cards) => new Set(cards.map((c) => c.offsetTop)).size)).toBe(
-        1,
-      );
-      expect(await clippedText(page, '.mh-pair')).toEqual([]);
-      const lords = page.locator('.mh-lord');
-      await expect(lords).toHaveCount(0);
-      await expect(page.locator('.mh-more-lords')).toBeVisible();
-      // The rest of the court (all met; none can lead yet) sits two to a row; any card the list
-      // scrolls to is whole, and scrolling the list never pushes Begin Run off screen.
+      const lords = page.locator('.mh-stand');
+      await expect(lords).toHaveCount(2);
+      // Every lord met: each stands whole in the camp under a name, and a tap opens their card,
+      // whose own words never push Begin Run off screen.
       await page.evaluate(() => {
         const s = window.__emblemRogueGame.scene.getScene('HomeBase');
         s.meta.recordLordsMet(s.gameData.lords.map((l) => l.name));
         s.mobileHome.render();
       });
-      await expect(lords).toHaveCount(5);
-      await expect(page.locator('.mh-more-lords')).toHaveCount(0);
-      expect(await lords.evaluateAll((cards) => new Set(cards.map((c) => c.offsetTop)).size)).toBe(
-        3,
-      );
-      for (const card of await lords.all()) {
-        await card.scrollIntoViewIfNeeded();
-        // (0.95: sub-pixel rounding at the list's scrolled edge)
-        await expect(card).toBeInViewport({ ratio: 0.95 });
+      await expect(lords).toHaveCount(7);
+      expect(await clippedText(page, '.mh-court')).toEqual([]);
+      for (const name of await page.locator('.mh-stand-name').allTextContents()) {
+        const lord = page.locator(`[data-focus="lord-${name}"]`);
+        await expect(lord.locator('.mh-stand-name')).toBeInViewport({ ratio: 1 });
+        await lord.tap();
+        await expect(page.locator('.mh-screen .mu-detail h2')).toHaveText(name);
+        await expectReachable(page.getByRole('button', { name: 'Begin Run', exact: true }));
       }
       await expectReachable(page.getByRole('button', { name: 'Begin Run', exact: true }));
       await expectReachable(page.getByRole('button', { name: 'Upgrades', exact: true }));
@@ -709,7 +703,7 @@ const KEY_BOXES = {
     '.mu-tabs button',
     '.mu-list',
     '.mu-detail',
-    '.mh-role',
+    '.mh-stand',
     '.mu-buy',
   ],
   upgrades: ['.mu-header', '.mu-purse', '.mu-tabs button', '.mu-list', '.mu-detail', '.mu-buy'],

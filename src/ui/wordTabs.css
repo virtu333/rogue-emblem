@@ -1,0 +1,28 @@
+/* Tabs as words, a gold line under the open one (docs/ui-principles.md, 3 and 5). Put
+   `re-word-tabs` on the buttons' own row. The doubled class outranks the kit's framed buttons
+   (reliquary.css) whichever loads first. */
+.mu-screen .re-word-tabs.re-word-tabs > button {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 7px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  clip-path: none;
+  font: 500 14px/1 var(--re-body);
+  color: var(--re-muted);
+  white-space: nowrap;
+}
+.mu-screen .re-word-tabs.re-word-tabs > button[aria-pressed='true'] {
+  background: none;
+  color: var(--re-text);
+  font-weight: 700;
+}
+.mu-screen .re-word-tabs.re-word-tabs > button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 8px 4px;
+  height: 2px;
+  background: var(--re-accent);
+}

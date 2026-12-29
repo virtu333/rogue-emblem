@@ -625,7 +625,7 @@ test.describe('home base after a finished run, upright', () => {
     await expect(base).toBeVisible();
     await expectPortraitUi(page);
     await expectNoSidewaysScroll(page, '.mh-screen');
-    await expectInsideSafeArea(page, '.mh-screen button:not(.mh-lord)');
+    await expectInsideSafeArea(page, '.mh-screen button');
     // The upright layout: the lords over a full-width detail, not two narrow columns.
     const [lords, detail] = await Promise.all(
       ['.mh-screen .mu-list', '.mh-screen .mu-detail'].map((s) => page.locator(s).boundingBox()),

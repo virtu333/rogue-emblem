@@ -22,32 +22,6 @@
   flex-shrink: 0;
   margin-right: 8px;
 }
-.mu-screen.mu-upgrades .mu-tab-group > button {
-  position: relative;
-  flex: 1 1 auto;
-  min-width: 0;
-  padding: 0 7px;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  clip-path: none;
-  font: 500 14px/1 var(--re-body);
-  color: var(--re-muted);
-  white-space: nowrap;
-}
-.mu-screen.mu-upgrades .mu-tab-group > button[aria-pressed='true'] {
-  background: none;
-  color: var(--re-text);
-  font-weight: 700;
-}
-.mu-screen.mu-upgrades .mu-tab-group > button[aria-pressed='true']::after {
-  content: '';
-  position: absolute;
-  inset: auto 8px 4px;
-  height: 2px;
-  background: var(--re-accent);
-}
-
 /* The list, a hairline between it and the chosen upgrade. Positioned, so words kept for a
    screen reader scroll with their row instead of stretching the screen. */
 .mu-upgrades .mu-list {

@@ -82,6 +82,21 @@ const GLYPHS = Object.freeze({
     '.lgggggs....',
     '.ssssss.....',
   ],
+  // Achievements: a two-handled cup.
+  cup: [
+    '............',
+    '..llllllll..',
+    'll.lgggggs.s',
+    'l..lgggggs.s',
+    'l..lgggggs.s',
+    '.l.lgggggss.',
+    '..llgggggs..',
+    '....lggs....',
+    '.....gs.....',
+    '.....gs.....',
+    '...lllgss...',
+    '..lggggggs..',
+  ],
   // Back to Map: an arrow home.
   back: [
     '............',
