@@ -848,7 +848,7 @@ export function drawLoomFx(
     ctx.restore();
   }
 
-  // The roads on from the inspected stop: pale thread, still and thinner than the
+  // The roads on from the inspected stop: faint pale thread, still and thinner than the
   // gold of the roads that can be walked now.
   const onward = selectedId ? model.onwardEdges(selectedId) : [];
   if (onward.length) {
@@ -861,9 +861,9 @@ export function drawLoomFx(
       ctx.strokeStyle = C.ink0;
       ctx.lineWidth = 4;
       strand(ctx, pts, () => 0);
-      ctx.globalAlpha = 0.75;
+      ctx.globalAlpha = 0.55;
       ctx.strokeStyle = C.gold6;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.3;
       strand(ctx, pts, () => 0);
     }
     ctx.restore();
