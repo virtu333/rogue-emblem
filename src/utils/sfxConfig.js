@@ -30,7 +30,7 @@ export const COMBAT_SFX = [
 ];
 
 /**
- * Menu and service cues: never waited on at boot. The title's warm-up fetches them
+ * Menu, service and story cues: never waited on at boot. The title's warm-up fetches them
  * (utils/assetWarmup.js); until it has, each plays its fallback below, or nothing.
  */
 export const UI_SFX = [
@@ -41,6 +41,7 @@ export const UI_SFX = [
   'sfx_chime',
   'sfx_loot',
   'sfx_page',
+  'sfx_quake',
 ];
 
 export const ALL_SFX = Object.freeze([...ESSENTIAL_SFX, ...COMBAT_SFX, ...UI_SFX]);
