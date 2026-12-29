@@ -43,9 +43,8 @@ import {
 } from './helpTopics.js';
 import { attachInfo, holdTip } from './infoAffordance.js';
 import { decorateDisclosure } from './disclosure.js';
-import { forgeStatusLine, getForgeDisplayInfo } from '../engine/ForgeSystem.js';
+import { getForgeDisplayInfo } from '../engine/ForgeSystem.js';
 import { isWorn, wearCount, wearLine } from '../engine/WeaponWear.js';
-import { dormantForgeLine } from '../engine/KeptForges.js';
 import { composeWeaponName, itemDisplayName, stripItemNameSuffix } from '../utils/itemNames.js';
 import {
   accessorySkillAlreadyKnown,
@@ -106,12 +105,9 @@ import { equippedBadgeElement } from './equippedBadge.js';
 import { weaponComparisonRows } from './equipmentComparison.js';
 import { itemKeywordRow } from './itemKeywordChips.js';
 import { isCombatWeapon, weaponUsesShort } from '../engine/ItemKeywords.js';
-import {
-  forgeBonusText,
-  skillKindText,
-  weaponRuleText,
-  weaponStatRows,
-} from './referenceDetailModel.js';
+import { skillKindText, weaponRuleText, weaponStatRows } from './referenceDetailModel.js';
+import { foldCard } from './foldCard.js';
+import { forgeCard } from './forgeCard.js';
 import { namedRule, statTiles } from './referenceDetail.js';
 import { weaponArtCard } from './weaponArtCard.js';
 import { getStaticCombatStats } from '../engine/Combat.js';
@@ -218,16 +214,15 @@ function el(tag, text, cls) {
 }
 
 const signed = (n) => (n > 0 ? `+${n}` : `\u2212${-n}`);
+const deltaText = (row) =>
+  el('span', signed(row.delta), `mr-compare-delta ${row.better ? 'mr-up' : 'mr-down'}`);
 
 /**
- * "Compared with <equipped>": one row per stat, old → new with the change
- * (green better, red worse); an unchanged number shows once, marked "same".
+ * "Compared with <equipped>", a card that folds: one row per stat, old → new with the change
+ * (green better, red worse); an unchanged number shows once, marked "same". Closed, it still
+ * tells the first number that changes.
  */
-function comparisonTable(equippedName, rows) {
-  const box = el('section', null, 'mr-compare');
-  box.setAttribute('aria-label', `Compared with ${equippedName}`);
-  const title = el('p', 'Compared with ', 'mr-compare-title');
-  title.append(el('strong', equippedName));
+function comparisonCard(equippedName, rows, folds) {
   const list = el('dl', null, 'mr-compare-rows');
   for (const row of rows) {
     const value = el('dd');
@@ -239,15 +234,19 @@ function comparisonTable(equippedName, rows) {
         el('span', '\u2192', 'mr-compare-arrow'),
         el('span', String(row.to), 'mr-compare-to'),
       );
-      if (row.delta != null)
-        value.append(
-          el('span', signed(row.delta), `mr-compare-delta ${row.better ? 'mr-up' : 'mr-down'}`),
-        );
+      if (row.delta != null) value.append(deltaText(row));
     }
     list.append(el('dt', row.label), value);
   }
-  box.append(title, list);
-  return box;
+  const changed = rows.find((row) => row.delta !== 0);
+  const glance = el('span', changed ? `${changed.label} ` : 'Same numbers');
+  if (changed) glance.append(changed.delta == null ? String(changed.to) : deltaText(changed));
+  return foldCard(['Compared with ', el('strong', equippedName)], list, {
+    glance,
+    className: 'mr-compare',
+    folds,
+    key: 'compare',
+  });
 }
 
 // One presentation for read-only battle inspection and between-battle management.
@@ -286,6 +285,8 @@ export class MobileRosterSheet {
       onClose,
       terrainForUnit,
     });
+    // The kinds of fold (comparison, forges) the player has open: the next card opens the same.
+    this.folds = new Set();
     this.tab = 'stats';
     this.view = overview && !startInDetail && units?.length ? 'overview' : 'detail';
     this.previousFocus = document.activeElement;
@@ -1748,13 +1749,6 @@ export class MobileRosterSheet {
     // An imbue is a rule of the weapon, as its own is: it reads as one.
     const imbue = getImbueDisplayInfo(item, this.gameData.imbues);
     if (imbue) c.append(namedRule(imbue.name, imbue.description, 'mr-does'));
-    // Forge slots spent, sleeping ones included, so a fully forged weapon reads as one, and what
-    // they gave; an NG+ kept weapon whose forges are still asleep says when they wake
-    // (engine/KeptForges.js).
-    const forged = [forgeStatusLine(item), forgeBonusText(forge.bonuses)].filter(Boolean);
-    if (forged.length) c.append(el('p', forged.join(' · ')));
-    const dormant = dormantForgeLine(item);
-    if (dormant) c.append(el('p', dormant));
     // Wear, by name: a worn weapon says what it lost and that a village forge mends it.
     if (isWorn(item)) c.append(el('p', wearLine(item), 'mr-wear'));
     // How much this very item has been used ("Used in 14 strikes · 3 kills").
@@ -1768,6 +1762,8 @@ export class MobileRosterSheet {
     if (item.special && !isCombatWeapon(item) && item.type !== 'Staff')
       c.append(el('p', item.special));
     if (item.description) c.append(el('p', item.description));
+    const forges = forgeCard(item, { folds: this.folds, key: 'forges' });
+    if (forges) c.append(forges);
     appendItemArtDetails(c, item, this.gameData.weaponArts?.arts || [], {
       openHelp: (title, blocks) => this.showHelp(title, blocks),
     });
@@ -1925,7 +1921,7 @@ export class MobileRosterSheet {
         // The shop and reward screen compare with the same helper, so all three agree.
         const rows = weaponComparisonRows(unit, item, unit.weapon);
         // Beside the item's numbers, above its art and lore disclosures.
-        const table = comparisonTable(unit.weapon.name, rows);
+        const table = comparisonCard(unit.weapon.name, rows, this.folds);
         const first = Array.from(c.children || []).find((n) => n.tagName === 'DETAILS');
         if (first) c.insertBefore(table, first);
         else c.append(table);

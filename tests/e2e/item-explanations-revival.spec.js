@@ -235,7 +235,7 @@ test('desktop: item-art links preview on hover, hide on leave, and still click t
     true,
   );
   const tip = page.getByRole('tooltip');
-  const summary = shop.getByText('Weapon art: Mire', { exact: true });
+  const summary = shop.locator('summary', { hasText: 'Weapon art: Mire' });
   const details = shop.locator('.item-art-details');
 
   // The art's sheet previews on hover, wired for assistive tech, and goes on leave.

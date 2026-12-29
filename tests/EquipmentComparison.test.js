@@ -177,20 +177,26 @@ describe('roster equipment comparison', () => {
     sheet.render();
     const boxes = sheet.root.querySelectorAll('.mr-compare');
     const box = boxes[0];
-    const title = box?.querySelector('.mr-compare-title')?.textContent;
+    const title = box?.querySelector('.fold-title')?.textContent;
+    const glance = box?.querySelector('.fold-glance')?.textContent;
     const terms = box?.querySelectorAll('dt').map((n) => plain(n.textContent)) || [];
     const values = box
       ?.querySelectorAll('dd')
       .map((n) => n.children.map((c) => plain(c.textContent)));
     const deltas = box
+      ?.querySelector('dl')
       ?.querySelectorAll('.mr-compare-delta')
       .map((n) => [n.textContent, n.className]);
     // It sits above the art and lore disclosures, not under them.
     const card = box?.parentNode;
-    const order = card?.children.map((n) => n.tagName) || [];
+    const folds = card?.children.filter((n) => n.tagName === 'DETAILS') || [];
+    const above = folds.indexOf(box) === 0 && folds.length > 1;
     sheet.destroy();
     expect(boxes.length).toBe(1);
     expect(title).toBe('Compared with Wildfire');
+    // Folded, it still tells the first number that changes (Attack and its speed stay).
+    expect(box.open).toBeFalsy();
+    expect(glance).toBe('Crit +30');
     // Crit 5 → 35 (SKL 10 / 2, plus Witchfire's 30); the Mire art has its own disclosure.
     expect(terms).toEqual(['Attack', 'Attack speed', 'Crit']);
     expect(values).toEqual([
@@ -199,7 +205,7 @@ describe('roster equipment comparison', () => {
       ['5', '→', '35', '+30'],
     ]);
     expect(deltas).toEqual([['+30', 'mr-compare-delta mr-up']]);
-    expect(order.indexOf('SECTION')).toBeLessThan(order.indexOf('DETAILS'));
+    expect(above).toBe(true);
     // The shop's line says the same changes.
     const shop = plain(equipmentComparison(mage, witchfire, wildfire));
     expect(shop).toBe('If equipped: Attack 17 → 17 · Attack speed 4 → 4 · Crit 5 → 35');

@@ -71,14 +71,6 @@ export function weaponStatRows(item, { uses = null } = {}) {
   ].map(([label, value]) => ({ label, value: String(value ?? '-') }));
 }
 
-/** What a weapon's forges gave it: "+1 Might, +5 Crit"; '' for an unforged one. */
-export function forgeBonusText(bonuses) {
-  return Object.entries(bonuses || {})
-    .filter(([, bonus]) => bonus)
-    .map(([stat, bonus]) => `${bonus > 0 ? '+' : '\u2212'}${Math.abs(bonus)} ${capitalized(stat)}`)
-    .join(', ');
-}
-
 function weaponDetail(item, gameData) {
   if (item.type === 'Scroll') return scrollDetail(item, gameData);
   const needs = item.rankRequired ? rankRequirementText(item.type, item.rankRequired) : '';

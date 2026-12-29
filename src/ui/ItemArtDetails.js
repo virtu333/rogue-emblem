@@ -1,4 +1,5 @@
 import { resolveWeaponArtIds } from './WeaponArtVisibility.js';
+import { foldCard } from './foldCard.js';
 import { weaponArtCard } from './weaponArtCard.js';
 import { SCROLLS_HELP, WEAPON_ARTS_HELP } from './helpTopics.js';
 import { button } from './MenuSurface.js';
@@ -33,14 +34,10 @@ export function appendItemArtDetails(parent, item, catalog = [], { openHelp } = 
   for (const id of resolveWeaponArtIds(item, catalog)) {
     const art = catalog.find((entry) => entry.id === id);
     if (!art) continue;
-    const details = document.createElement('details');
-    details.className = 'item-art-details';
-    const summary = document.createElement('summary');
-    summary.textContent = `Weapon art: ${art.name}`;
-    details.append(summary);
     // The disclosure names the art, so its card doesn't.
     const card = () => weaponArtCard(art, { weapon: item, titled: false });
-    details.append(card());
+    const details = foldCard(`Weapon art: ${art.name}`, card(), { className: 'item-art-details' });
+    const summary = details.querySelector('summary');
     // Open, the card is already on screen: only a closed disclosure previews itself.
     bindHoverPreview(
       summary,

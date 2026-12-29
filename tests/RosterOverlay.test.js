@@ -12,6 +12,7 @@ import { RosterOverlay } from '../src/ui/RosterOverlay.js';
 import { RunManager } from '../src/engine/RunManager.js';
 import { applyForge } from '../src/engine/ForgeSystem.js';
 import { applyImbue, getImbueById } from '../src/engine/ImbueSystem.js';
+import { lullForges } from '../src/engine/KeptForges.js';
 import { createRecruitUnit } from '../src/engine/UnitManager.js';
 import { InputAction } from '../src/utils/InputActions.js';
 import {
@@ -327,6 +328,22 @@ describe('what an item card says', () => {
     );
   const lines = (node) => node.children.filter((n) => n.tagName === 'P').map((p) => p.textContent);
 
+  const forges = (node) => {
+    const fold = node.querySelector('.forge-card');
+    return {
+      title: fold.querySelector('.fold-title').textContent,
+      count: fold.querySelector('.fold-glance').textContent,
+      stats: Object.fromEntries(
+        fold
+          .querySelectorAll('.rd-tile')
+          .map(({ children: [label, value, pips] }) => [
+            label.textContent,
+            [value.textContent, pips.getAttribute('aria-label')],
+          ]),
+      ),
+    };
+  };
+
   it('a weapon that strikes twice says so in a sentence, not only on its tag', () => {
     expect(lines(card(gear([weaponNamed('Twinsworn')]), 'Twinsworn'))).toContain(
       'Each of its attacks strikes twice in a row, attacking or countering.',
@@ -339,15 +356,52 @@ describe('what an item card says', () => {
     expect(lines(solace)).toEqual(['Heals MAG + 10 HP']);
   });
 
-  it('forges and an imbue take a line each', () => {
+  it('an imbue reads as a rule; the forges fold into a card of what each stat gained', () => {
     const sword = weaponNamed('Steel Sword');
     applyForge(sword, 'might');
     applyForge(sword, 'weight');
     applyImbue(sword, getImbueById(gameData.imbues, 'venom'));
-    const said = lines(card(gear([sword]), sword.name));
-    expect(said).toHaveLength(2);
-    expect(said[0]).toMatch(/^Venomous Foe loses \d+ HP/);
-    expect(said[1]).toBe('Forges 2/15 · +1 Might, \u22121 Weight');
+    const shown = card(gear([sword]), sword.name);
+    expect(lines(shown)).toHaveLength(1);
+    expect(lines(shown)[0]).toMatch(/^Venomous Foe loses \d+ HP/);
+    expect(forges(shown)).toEqual({
+      title: 'Forges',
+      count: '2/15',
+      stats: {
+        Might: ['+1', '1 of 5 forged'],
+        Hit: ['\u2013', '0 of 5 forged'],
+        Crit: ['\u2013', '0 of 5 forged'],
+        Weight: ['\u22121', '1 of 5 forged'],
+      },
+    });
+  });
+
+  it("an NG+ weapon's sleeping forges take their slots without being counted as gained", () => {
+    const sword = weaponNamed('Silver Sword');
+    for (const stat of ['might', 'might', 'crit']) applyForge(sword, stat);
+    lullForges(sword, 1);
+    const shown = forges(card(gear([sword]), sword.name));
+    expect(shown.count).toBe('3/15 · 2 asleep');
+    expect(shown.stats.Might).toEqual(['+1', '1 of 5 forged, 1 asleep']);
+    expect(shown.stats.Crit).toEqual(['\u2013', '0 of 5 forged, 1 asleep']);
+  });
+
+  it('a comparison the player opened is open again once the page is redrawn', () => {
+    const run = makeRun();
+    const unit = run.roster[0];
+    unit.inventory = [weaponNamed('Iron Sword'), weaponNamed('Steel Sword')];
+    unit.weapon = unit.inventory[0];
+    const { sheet } = open(run, { tab: 'gear' });
+    const fold = () => sheet.root.querySelector('.mr-compare');
+    expect(fold().open).toBe(false);
+    fold().open = true;
+    fold().dispatchEvent({ type: 'toggle' });
+    sheet.render();
+    expect(fold().open).toBe(true);
+    fold().open = false;
+    fold().dispatchEvent({ type: 'toggle' });
+    sheet.render();
+    expect(fold().open).toBe(false);
   });
 
   it('several weapon arts each fold out, with the shared rules offered once', () => {

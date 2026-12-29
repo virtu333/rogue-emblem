@@ -7,9 +7,11 @@ import { shopRequirementLabel } from './itemDecisionText.js';
 import { comparisonFragment, equipmentComparisonSegments } from './equipmentComparison.js';
 import { appendItemArtDetails } from './ItemArtDetails.js';
 import { itemKeywordRow } from './itemKeywordChips.js';
+import { foldCard } from './foldCard.js';
+import { forgeCard } from './forgeCard.js';
 import { itemHero } from './itemIcons.js';
 import { element as el } from './MenuSurface.js';
-import { forgeBonusText, weaponRuleText, weaponStatRows } from './referenceDetailModel.js';
+import { weaponRuleText, weaponStatRows } from './referenceDetailModel.js';
 import { namedRule, statTiles } from './referenceDetail.js';
 import { weaponArtCard } from './weaponArtCard.js';
 import { skillScrollText, weaponArtScrollIntro } from './weaponArtDisplay.js';
@@ -18,7 +20,6 @@ import { playerBattleUses } from '../engine/WeaponUses.js';
 import { canEquip } from '../engine/UnitManager.js';
 import { classChangeItemTag } from '../engine/TwistedBoons.js';
 import { whetstoneTag } from '../engine/SmithsExile.js';
-import { forgeStatusLine, getForgeDisplayInfo } from '../engine/ForgeSystem.js';
 import { isWorn, wearDisplay } from '../engine/WeaponWear.js';
 import {
   getImbueDisplayInfo,
@@ -150,9 +151,13 @@ export function appendItemDetail(
   if (item.lore) copy.append(el('p', item.lore, 'shop-lore'));
   appendItemArtDetails(copy, item, gameData?.weaponArts?.arts || [], { openHelp });
   if (expanded) for (const art of copy.querySelectorAll('.item-art-details')) art.open = true;
+  const forges = forgeCard(item);
+  if (forges) {
+    forges.open = expanded;
+    copy.append(forges);
+  }
   if (item.might != null || item.type === 'Staff') {
-    const comparisons = el('details');
-    comparisons.append(el('summary', 'Compare with your roster'));
+    const comparisons = foldCard('Compare with your roster', []);
     const able = roster.filter((u) => canEquip(u, item));
     for (const unit of able)
       comparisons.append(
@@ -169,10 +174,6 @@ export function appendItemDetail(
     comparisons.open = expanded;
     copy.append(comparisons);
   }
-  // How many forge slots are spent, an NG+ weapon's sleeping forges included (they take a
-  // slot), and what they gave.
-  const forged = [forgeStatusLine(item), forgeBonusText(getForgeDisplayInfo(item).bonuses)];
-  if (forged.some(Boolean)) copy.append(el('p', forged.filter(Boolean).join(' · ')));
   if (isWorn(item)) copy.append(el('p', wearDisplayText(item), 'shop-wear'));
   const imbue = getImbueDisplayInfo(item, gameData?.imbues);
   if (imbue) copy.append(namedRule(imbue.name, imbue.description));

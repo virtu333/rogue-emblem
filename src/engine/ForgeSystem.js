@@ -190,6 +190,15 @@ export function forgeStatProgressText(weapon, stat) {
   return `${getStatForgeCount(weapon, stat) + asleep}/${FORGE_STAT_CAP}${asleepText(asleep)}`;
 }
 
+/** One stat's forge slots: on the weapon now, asleep, and how many there can be. */
+export function forgeStatSlots(weapon, stat) {
+  return {
+    awake: getStatForgeCount(weapon, stat),
+    asleep: dormantOf(weapon, stat),
+    max: FORGE_STAT_CAP,
+  };
+}
+
 /** Why a weapon at its forge limit takes no more: "Fully forged (15/15 · 13 asleep)." */
 export function forgeFullText(weapon) {
   if (!isForgeableType(weapon)) return 'This item cannot be forged.';
