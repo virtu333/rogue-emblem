@@ -4545,7 +4545,7 @@
     },
     {
       "id": "act4_boss_intent_bastion",
-      "name": "Boss Intent Bastion",
+      "name": "Emperor's Bastion",
       "bossOnly": true,
       "fogChance": 0.1,
       "acts": [

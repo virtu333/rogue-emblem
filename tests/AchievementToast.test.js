@@ -1,6 +1,6 @@
 // The unlock card's manners: it waits for a story card, then says its piece once.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { installFakeDom } from './helpers/fakeDom.js';
+import { FakeEvent, installFakeDom } from './helpers/fakeDom.js';
 
 let announce;
 vi.mock('../src/engine/AchievementStore.js', () => ({
@@ -11,6 +11,7 @@ vi.mock('../src/engine/AchievementStore.js', () => ({
 }));
 const { installAchievementToasts, TOAST_HOLD_MS } = await import('../src/ui/AchievementToast.js');
 const { achievementEntries } = await import('../src/engine/Achievements.js');
+const { swipeDirection } = await import('../src/ui/swipeAway.js');
 
 const id = achievementEntries()[0].id;
 let playSFX;
@@ -73,5 +74,105 @@ describe('achievement cards', () => {
     vi.advanceTimersByTime(TOAST_HOLD_MS + 300);
     expect(toasts()).toBe(1);
     expect(playSFX).toHaveBeenCalledTimes(1);
+  });
+});
+
+/** A finger on a card: down, through the points (ms apart), then up or cancelled. */
+function drag(toast, points, { ms = 200, end = 'pointerup' } = {}) {
+  let t = 1000;
+  const fire = (type, [x, y]) => {
+    const event = new FakeEvent(type, {
+      pointerId: 1,
+      button: 0,
+      isPrimary: true,
+      clientX: 200 + x,
+      clientY: 100 + y,
+      timeStamp: t,
+    });
+    toast.dispatchEvent(event);
+  };
+  fire('pointerdown', [0, 0]);
+  for (const point of points) {
+    t += ms;
+    fire('pointermove', point);
+  }
+  t += 10;
+  if (end) fire(end, points.at(-1) || [0, 0]);
+}
+
+describe('swiping a card away', () => {
+  const show = (count = 1) => {
+    announce(
+      achievementEntries()
+        .slice(0, count)
+        .map((e) => e.id),
+    );
+    vi.advanceTimersByTime(1);
+    return host.querySelectorAll('.ach-toast');
+  };
+
+  it.each([
+    ['left', [-90, 6]],
+    ['right', [90, -6]],
+    ['up', [4, -50]],
+  ])('goes when carried %s, long before its time', (_way, point) => {
+    const [card] = show();
+    drag(card, [point]);
+    vi.advanceTimersByTime(300);
+    expect(toasts()).toBe(0);
+  });
+
+  it.each([
+    ['downward', [[0, 90]]],
+    ['only a little way', [[-20, 0]]],
+    [
+      'out and back again',
+      [
+        [90, 0],
+        [3, 0],
+      ],
+    ],
+    ['nowhere (a tap)', []],
+  ])('stays when carried %s, and still leaves on time', (_way, points) => {
+    const [card] = show();
+    drag(card, points);
+    vi.advanceTimersByTime(300);
+    expect(toasts()).toBe(1);
+    expect(card.style.transform || 'translate(0px, 0px)').toBe('translate(0px, 0px)');
+    vi.advanceTimersByTime(TOAST_HOLD_MS + 300);
+    expect(toasts()).toBe(0);
+  });
+
+  it('waits under a finger past its time, and leaves once let go', () => {
+    const [card] = show();
+    drag(card, [], { end: null });
+    vi.advanceTimersByTime(TOAST_HOLD_MS * 3);
+    expect(toasts()).toBe(1);
+    card.dispatchEvent(new FakeEvent('pointercancel', { pointerId: 1 }));
+    vi.advanceTimersByTime(300);
+    expect(toasts()).toBe(0);
+  });
+
+  it('brings on the next card, and the thrown card never counts twice', () => {
+    const [first] = show(5);
+    drag(first, [[-90, 0]]);
+    vi.advanceTimersByTime(300);
+    expect(toasts()).toBe(3); // two that stayed and the fourth
+    // Past the thrown card's own clock: a second removal would let a fifth and sixth in.
+    vi.advanceTimersByTime(TOAST_HOLD_MS - 300);
+    expect(toasts()).toBeLessThanOrEqual(3);
+  });
+});
+
+describe('what counts as a swipe', () => {
+  it('takes a short quick flick, but not the same distance slowly', () => {
+    expect(swipeDirection({ dx: 20, dy: 0, vx: 1 })).toBe('right');
+    expect(swipeDirection({ dx: 20, dy: 0, vx: 0.1 })).toBe(null);
+    expect(swipeDirection({ dx: 0, dy: -18, vy: -1 })).toBe('up');
+    expect(swipeDirection({ dx: 0, dy: -18, vy: -0.1 })).toBe(null);
+  });
+  it('never throws on a flick back toward where it came from, or downward', () => {
+    expect(swipeDirection({ dx: 20, dy: 0, vx: -1 })).toBe(null);
+    expect(swipeDirection({ dx: 0, dy: 200, vy: 3 })).toBe(null);
   });
 });

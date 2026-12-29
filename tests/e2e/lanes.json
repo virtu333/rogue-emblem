@@ -229,7 +229,7 @@
     },
     {
       "name": "prologue",
-      "description": "The prologue: the first thread as a run (offer, P1, P2, the fork, P3, the watchtower, P4's deploy and gate, the ending, Home Base), its exits and restarts, the P1 lessons, the title's chapter select; the whole thread played through ordinary input on both fork roads, the falls, the refreshes mid-teaching and the skips part-way",
+      "description": "The prologue: the first thread as a run (offer, P1, P2, the fork, P3, the watchtower, P4's formation and gate, the ending, Home Base), its exits and restarts, the P1 lessons, the title's chapter select; the whole thread played through ordinary input on both fork roads, the falls, the refreshes mid-teaching and the skips part-way",
       "specs": [
         "prologue-run.spec.js",
         "prologue-exit.spec.js",

@@ -62,7 +62,7 @@ export function resolveDeployLimits({
   deployCut = 0,
   lockedSpawnCount = null,
 } = {}) {
-  // A deploy bonus (Tactical Advantage, Scout Blessing) opens more slots; it never
+  // A deploy bonus (Broad Front, Scout Blessing) opens more slots; it never
   // raises the number of units a battle requires.
   const bonus = Math.trunc(Number(deployBonus) || 0);
   let min = Math.max(1, base.min);
