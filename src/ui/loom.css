@@ -380,6 +380,10 @@
 .re-loom-wrap.more-right .re-loom-frame::after {
   opacity: 0.85;
 }
+/* "The road goes on above": upright only (below), with Guidance on Full. */
+.re-loom-up {
+  display: none;
+}
 .re-loom.re-node-graph {
   position: relative;
   height: 100%;
@@ -619,6 +623,13 @@
 .re-node.is-boss.is-future,
 .re-node.is-boss.is-cut {
   --icon-filter: grayscale(0.35) brightness(0.8);
+}
+
+/* the stops that directly follow the inspected one: lit, with a thin pale rim */
+.re-node.is-next {
+  --rim: var(--re-parchment-dim);
+  --icon-filter: none;
+  opacity: 1;
 }
 
 /* selection — the inspect ring */
@@ -1308,6 +1319,11 @@ html:not(.touch-ui):not(.mobile-preview) .re-loom-card {
     top: auto;
     bottom: calc(50% + var(--medal, 40px) / 2 + 4px);
   }
+  /* A label above its medal would lie over the roads out of the inspected stop. Its
+     ring marks it and the card names it. */
+  html.portrait-ui .re-loom--vertical .re-node.is-selected .re-loom-label {
+    display: none;
+  }
   html.portrait-ui .re-loom-screen .re-node-scroll {
     overflow-x: hidden;
     overflow-y: auto;
@@ -1341,6 +1357,31 @@ html:not(.touch-ui):not(.mobile-preview) .re-loom-card {
   html.portrait-ui .re-loom-wrap.more-up .re-loom-frame::before,
   html.portrait-ui .re-loom-wrap.more-down .re-loom-frame::after {
     opacity: 0.85;
+  }
+  /* A small pixel arrow on the top beam. It never takes a tap: a knot under it
+     stays tappable. */
+  html.portrait-ui .re-loom-wrap.is-guided.more-up .re-loom-up {
+    display: block;
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    width: 20px;
+    height: 16px;
+    margin-left: -10px;
+    pointer-events: none;
+    fill: var(--re-gold);
+    stroke: var(--re-void);
+    stroke-width: 2px;
+    paint-order: stroke;
+    overflow: visible;
+  }
+  :where(html:not(.re-still)) .re-loom-up {
+    animation: re-loom-up 1.4s ease-in-out infinite;
+  }
+  @keyframes re-loom-up {
+    50% {
+      transform: translateY(-3px);
+    }
   }
 
   /* The sheet. */

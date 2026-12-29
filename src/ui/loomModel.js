@@ -158,6 +158,15 @@ export function buildLoomModel({
     );
   }
 
+  /**
+   * The roads out of an inspected node to the stops that directly follow it, where
+   * those are still ahead. The party's own roads are already gold ('live'), a walked
+   * or frayed one leads nowhere new: neither is listed.
+   */
+  function onwardEdges(id) {
+    return edges.filter((e) => e.from === id && e.kind === 'future');
+  }
+
   /** 1 near the party; futures fade to a floor two-and-a-bit rows out. */
   function rowFade(row) {
     const d = row - (frontierRow + LOOM_DISSOLVE_ROWS);
@@ -191,6 +200,7 @@ export function buildLoomModel({
     edgeKind,
     canReach,
     visionEdges,
+    onwardEdges,
     rowFade,
     nodeOpacity,
     dissolveRow: frontierRow + LOOM_DISSOLVE_ROWS,

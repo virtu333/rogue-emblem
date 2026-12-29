@@ -282,7 +282,9 @@ export function createRouteGraph({
   let cancelFalls = null;
 
   function applySelection() {
+    const next = new Set(model.onwardEdges(selected).map((e) => e.to));
     for (const [id, b] of buttons) {
+      b.classList.toggle('is-next', next.has(id));
       b.setAttribute('aria-pressed', String(id === selected));
       b.classList.toggle('is-selected', id === selected);
     }
