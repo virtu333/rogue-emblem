@@ -265,7 +265,7 @@ describe('every enemy does what its attack preview said', () => {
           for (const kind of Object.keys(seenInAll)) seenInAll[kind] += result.seen[kind];
         }
       expect(wrong).toEqual([]);
-    });
+    }, 60_000); // about 2 s on most CI runners, over 5 on a slow one
 
   it('and the battles held enough of each kind of action to mean it', () => {
     // A change that quietly empties the boards would leave the tests above green.
