@@ -477,7 +477,7 @@ the lesson.
   (never a stop; the first route map after P1 has one node to tap and no note). Each node's card reads its authored `preview` (≤ 160 characters) in place of
   the generic service line (`describeLoomNode`): the Market's "Spend your gold on fixed stock: no
   restock here. The crossing's watch archer waits at either stop.", the Chapel's "Heal the whole
-  army for free; revive the fallen for gold. …". The other service is taught at its first Act 1
+  army for free and take a blessing; revive the fallen for gold. …". The other service is taught at its first Act 1
   visit (§11, phase 3).
 - **The Market** sells its authored `stock` (Vulnerary, Vulnerary, Iron Sword, Iron Lance,
   Javelin; 1–8 priced items, shop nodes only, validated): `buildPrologueShopStock` prices each as
@@ -485,8 +485,12 @@ the lesson.
   random Act 1 draw, and no Restock (`ShopController.canReroll` is false in the prologue run;
   the menu hides the button). Its status line: "This market's stock is fixed while you're here.
   Every shop node stocks its own. Gold also pays for revivals and promotions."
-- **The Chapel:** Heal all (free) and revival (for gold) work as in a run. The blessing altar is
-  shown, every offer greyed with "Blessings begin with your first run." (`churchBlessingBlock`).
+- **The Chapel:** Heal all (free) and revival (for gold) work as in a run. The altar gives one free
+  blessing of the three the route node names (`blessings`: Field Medic, Blessed Vigor, Keen Eye;
+  tier 1 ids, church nodes only, validated; `churchBlessingOffers`), for the rest of the prologue
+  run only: the first real run starts without it. Advance Pay is left out, since the only shop
+  after the chapel is the watchtower's. The page never speaks of promotion, which nobody is near
+  (`PROLOGUE_BLESSING_LINES`). It was greyed until 2026-12-29; the owner asked for it opened.
   No Kindle: the Eclipse is off in the prologue, so the Kindle row never draws. Its status line
   says the same.
 - **Tamsin joins on arrival, at either node** (`joins.atNode`: both nodes; an arrival join needs a
@@ -1352,7 +1356,7 @@ its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
   (`describeLoomNode`), and the loom header reads "Prologue · The Quarry Road"
   (`loomHeader`'s `act` / `title` overrides). The boss preview line: done (P4's
   `prologueBossLine`).
-- ~~The Chapel's blessing service greyed in prologue mode.~~ Done (`churchBlessingBlock`).
+- ~~The Chapel's blessing service greyed in prologue mode.~~ Opened 2026-12-29 (§6, row 2).
 
 ### Title, slot, routing and meta (built, Phase 2A)
 
@@ -1407,7 +1411,7 @@ its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
   |---|---|
   | Losing your commander | ends the run. Edric leads your first run. |
   | Fallen allies | stay down until a Church revives them for gold. |
-  | Starts over | each run: a fresh army, with levels, items and gold reset. |
+  | Starts over | each run: a fresh army, with levels, items, gold and blessings reset. |
   | Stays | Valor and Supply you earn, and the Home Base upgrades they buy. |
   | Vision | charges last the whole run. Spend them on the turn that went wrong. |
 
@@ -1516,7 +1520,7 @@ replay roster and Sera, the new conditions, P3's beats in order), `PrologueValid
 rules), `PrologueRosterLesson` (the ledger: every step, any order, auto-complete and auto-skip,
 the robust trade, persistence), `PrologueRosterCoach` (the strip in the roster sheet: each step
 on the real button, Skip lesson, once, the desktop entry), `PrologueArrival`,
-`ShopControllerPrologue`, `ChurchVow` (the greyed altar, no Kindle, revival), `LoomModel` (the
+`ShopControllerPrologue`, `ChurchVow` (the prologue altar, no Kindle, revival), `LoomModel` (the
 preview), `Guidance` (the reasons in a chapter), `PrologueControllerP3` (Talk, protection, the
 notes, the Vision grant, the rewind exercise, resume, failed skips),
 `BattleSuspendController` (teaching state in the checkpoint), `SlotPickerContinueRouting` and

@@ -158,9 +158,9 @@ export async function playP2(d, { gasparKills = false } = {}) {
  * Tamsin joins on arrival; the roster lesson runs from the service's Roster button:
  * `lesson` 'core' (Withdraw, then Equip, then Done on the offer) or 'skip-withdraw'
  * (Skip lesson at Withdraw: Tamsin stays unarmed). Leaves the service on the route
- * map.
+ * map. `blessing`: the name of the chapel's blessing to take.
  */
-export async function forkStop(d, node, { lesson = 'core', healAll = true } = {}) {
+export async function forkStop(d, node, { lesson = 'core', healAll = true, blessing = null } = {}) {
   const { page } = d;
   const id = node === 'market' ? 'prologue_2a' : 'prologue_2b';
   const route = page.locator('.re-node-map');
@@ -173,6 +173,13 @@ export async function forkStop(d, node, { lesson = 'core', healAll = true } = {}
   expect(d.log.some((e) => e.name === 'Tamsin joins your army')).toBe(true);
   if (node === 'chapel' && healAll)
     await d.click(service.getByRole('button', { name: /^Heal all/ }));
+  if (blessing) {
+    await d.click(service.locator('.church-blessing', { hasText: new RegExp(blessing, 'i') }));
+    const confirm = await d.dialog(`Take ${blessing}?`);
+    await expect(confirm).toContainText('It lasts until the prologue ends.');
+    await d.click(confirm.getByRole('button', { name: 'Take the blessing', exact: true }));
+    await expect(service.locator('.church-blessing')).toHaveCount(0);
+  }
   await d.click(service.getByRole('button', { name: 'Roster', exact: true }));
   const roster = await d.dialog('Manage roster');
   const strip = roster.getByRole('region', { name: 'Roster lesson', exact: true });
