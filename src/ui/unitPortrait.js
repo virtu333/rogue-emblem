@@ -27,6 +27,10 @@ const PC98_SLOTS = Object.freeze({
   // crowded army's faces 48px, 40px sideways.
   'rs-face': { size: 64, media: [[PAUSE_SIDEWAYS_QUERY, 48]] },
   'rs-face-small': { size: 48, media: [[PAUSE_SIDEWAYS_QUERY, 40]] },
+  // The deploy screen: a unit's card, and the faces in its slots (32px once there are eight).
+  'dp-face': { size: 48 },
+  'dp-slot-face': { size: 40 },
+  'dp-slot-face-small': { size: 32 },
   // The Entity rally's speaker card (rallyCard.css): 64px, 96px on a large desktop.
   'rc-face': { size: 64, media: [[ROSTER_DESKTOP_QUERY, 96]] },
 });

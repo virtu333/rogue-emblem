@@ -142,6 +142,36 @@ const GLYPHS = Object.freeze({
     'l.ll.ll.ll.l',
     '............',
   ],
+  // The battle's objective: a banner on its pole.
+  banner: [
+    '............',
+    '..lgggg.....',
+    '..lggggggg..',
+    '..lgssgggg..',
+    '..lgssssgg..',
+    '..lsssssss..',
+    '..l...ssss..',
+    '..l.........',
+    '..l.........',
+    '..g.........',
+    '..g.........',
+    '..s.........',
+  ],
+  // The commander: a crown.
+  crown: [
+    '............',
+    '.....l......',
+    '.....g......',
+    'l...lgg...l.',
+    'lg..lgg..lg.',
+    'lgg.lggs.lgs',
+    'lgggllggsggs',
+    'lgglgggsgggs',
+    'lggggggggggs',
+    '.sssssssss..',
+    '.lgggggggs..',
+    '.sssssssss..',
+  ],
 });
 
 export const MENU_GLYPH_NAMES = Object.freeze(Object.keys(GLYPHS));
