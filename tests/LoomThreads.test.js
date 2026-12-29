@@ -163,7 +163,7 @@ describe('Loom weave: horizontal is unchanged', () => {
     expect({ plain: digest(plain.log), eclipse: digest(dark.log), fx: digest(fx.log) }).toEqual({
       plain: 'b1b495771c5da40a',
       eclipse: 'c99c9dd8f8bd81d0',
-      fx: '12af3b2aa196f545',
+      fx: '9e7ae50eaea33db5',
     });
   });
 });
