@@ -186,7 +186,8 @@ locked look), except the count.
 - Sound: one short chime composed for it (bronze/silver share one, gold and Black Sun get
   a fuller one), keyed to the current track like the stingers, ducking the music lightly.
 - Reduced motion: a fade, no slide. Never takes input focus, never blocks a tap on the
-  board (click-through except the card itself).
+  board (click-through except the card itself). A card is swiped away up or to either side
+  (`ui/swipeAway.js`); one under a finger stays until it is let go.
 - Icons: the item atlas is full (360 cells), so achievements get their own small sheet
   (69 cells, 32x32, same palette), or reuse existing icons where one fits. Art pass is its
   own step.
