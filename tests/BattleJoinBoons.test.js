@@ -366,10 +366,10 @@ describe("Captain's Whistle reaches a unit that joins on turn 1", () => {
   });
 });
 
-// ── The act's stat cards (Rally Cry, the Act 1 DEF prices) ─────────────────
+// ── The act's stat cards (First Muster, the Act 1 DEF prices) ─────────────────
 
 describe('An act-scoped "all units" stat card reaches a Talk recruit once, rewind or not', () => {
-  it('a Talk recruit in Act 1 takes Rally Cry’s +3 STR / +3 MAG; the act’s end takes it back', () => {
+  it('a Talk recruit in Act 1 takes First Muster’s +3 STR / +3 MAG; the act’s end takes it back', () => {
     const rm = hold(startRun(), 'rally_cry');
     const { battle, node } = battleOf(rm);
     const { lord, npc } = placeRecruit(battle, 'Fighter', 'Joiner');

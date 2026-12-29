@@ -65,7 +65,7 @@ export const XP_MIN = 1;
 export const XP_DEFEND_SURVIVE = XP_MIN;
 export const XP_STAT_NAMES = ['HP', 'STR', 'MAG', 'SKL', 'SPD', 'DEF', 'RES', 'LCK'];
 
-// Deploy limits by act. Deploy bonuses (Tactical Advantage, Scout Blessing) raise the
+// Deploy limits by act. Deploy bonuses (Broad Front, Scout Blessing) raise the
 // max only (resolveDeployLimits), so a battle deploys at most max + 2 units.
 export const DEPLOY_LIMITS = {
   act1: { min: 3, max: 4 },

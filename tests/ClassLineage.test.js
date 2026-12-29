@@ -74,7 +74,7 @@ describe('class lineage', () => {
     duelist.classBattles = { Soldier: 6, Myrmidon: 50, Duelist: 2 };
     expect(getBaseClassName(duelist, classes)).toBe('Soldier');
     expect(getMasteryProgress(duelist, classes)).toBe(8);
-    expect(getMasteryPerk(duelist, classes).name).toBe('Shield Wall');
+    expect(getMasteryPerk(duelist, classes).name).toBe('Close Order');
     const myrmidon = promoted('Myrmidon', 'Duelist');
     myrmidon.classBattles = { Soldier: 6, Myrmidon: 5, Duelist: 2 };
     expect(getMasteryProgress(myrmidon, classes)).toBe(7);

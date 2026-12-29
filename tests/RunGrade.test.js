@@ -70,7 +70,7 @@ describe('RunLedger', () => {
   });
 });
 
-describe('Resolve counts the force that fought, not the bench', () => {
+describe('Cohesion counts the force that fought, not the bench', () => {
   const crowd = (n) => Array.from({ length: n }, (_, i) => ({ name: `U${i}` }));
   it('4 deployed, 16 benched, 3 deaths is 1 of 4, not 17 of 20', () => {
     const rm = { runLedger: createRunLedger(T0) };

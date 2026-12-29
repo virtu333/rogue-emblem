@@ -171,7 +171,7 @@ export function setPieceMapBounds(setPiece) {
 
 /**
  * The largest army a run can field: an act's deploy max (8 from Act IV) plus every deploy bonus
- * at once (Tactical Advantage +1, Scout Blessing +1, The Levy +2). A set piece may seat that many.
+ * at once (Broad Front +1, Scout Blessing +1, The Levy +2). A set piece may seat that many.
  */
 export const SET_PIECE_MAX_DEPLOY = 12;
 
