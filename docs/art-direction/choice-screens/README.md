@@ -86,8 +86,17 @@ face-down card beside Confirm; the chosen blessing's lore reads in the footer.
 ![Banners](after/difficulty-844x390.webp)
 
 Hanging banners with a swallow tail: taut threads per rank, the mode's colour along the top,
-the name in Cinzel, a tagline, what pays back (`+50% meta currency`) and, when locked, a lock
-and why. The chosen mode's full terms read beneath.
+the name in Cinzel, a tagline, what pays back (`+50% Valor and Supply`) and, when locked, a lock
+and why (what it would pay then stands with the terms).
+
+The chosen rung's terms (`ui/difficultyTerms.js`, content `choiceContent.difficultyBannerContent`)
+show only what the rungs are compared by: the road drawn act by act to whoever waits at its end,
+**Foes** (per map, level, boss level, stats) and **You** (gold, XP, prices), each number always in
+its own column. Every other rule waits behind "N more rules", grouped under Foes, Bosses, Maps
+and Your army; three or fewer (First Light) are read in place. The numbers and the rules are one
+list, `DifficultyEngine.modifierRules`: a rule with a `cell` is a number, one with a `caption`
+says the few words that must stand beside them ("Act I eases in"). The pictures here show the
+older list of terms.
 
 ## Desktop and large phones
 
@@ -116,7 +125,8 @@ Hunter's Volley Scroll) instead of shrinking it to a 90 px column.
 - **Blessings:** the shrine painting as a strip on the left with the tier numeral; name, boon
   and cost on the right, the cost always in view.
 - **Difficulty:** each banner a pennant pointing on (name and threads, then tagline, reward,
-  lock); the terms read beneath.
+  lock); the terms stand beneath, and the two scroll as one list. On a short phone only the
+  chosen rung keeps its tagline.
 - **Footer:** the lead on its own line, the controls wrapping onto at most two rows, the
   primary action (Confirm, Recruit, Welcome, Choose reward) last, on the bottom row under the
   thumb. The list scrolls; the header and footer never do.

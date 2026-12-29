@@ -6,7 +6,6 @@ import { describe, expect, it } from 'vitest';
 import {
   DIFFICULTY_DEFAULTS,
   DIFFICULTY_IDS,
-  generateModifierSummary,
   validateDifficultyConfig,
 } from '../src/engine/DifficultyEngine.js';
 import { RunManager } from '../src/engine/RunManager.js';
@@ -18,6 +17,7 @@ import {
 } from '../src/engine/UnitManager.js';
 import { installSeed, restoreMathRandom } from '../sim/lib/SeededRNG.js';
 import { loadGameData } from './testData.js';
+import { modifierLines } from './helpers/modifierLines.js';
 
 const data = loadGameData();
 const cls = (name) => data.classes.find((c) => c.name === name);
@@ -56,13 +56,13 @@ describe('the retired classStatBonuses config', () => {
 
   it('leaves no per-class line on any difficulty card', () => {
     for (const id of DIFFICULTY_IDS) {
-      const lines = generateModifierSummary(data.difficulty.modes[id]);
+      const lines = modifierLines(data.difficulty.modes[id]);
       expect(lines.filter((l) => /^Enemy [A-Z][a-z]+ stats/.test(l))).toEqual([]);
       expect(lines.every((l) => l.trim().length > 0 && !/[,;:-]\s*$/.test(l))).toBe(true);
     }
     // The flat bonus the old line sat beside is still advertised on the rungs that apply it.
-    expect(generateModifierSummary(data.difficulty.modes.hard)).toContain('Enemy stats +1');
-    expect(generateModifierSummary(data.difficulty.modes.lunatic)).toContain('Enemy stats +2');
+    expect(modifierLines(data.difficulty.modes.hard)).toContain('Enemy stats +1');
+    expect(modifierLines(data.difficulty.modes.lunatic)).toContain('Enemy stats +2');
   });
 
   it('ignores a stale key in a difficulty config object', () => {

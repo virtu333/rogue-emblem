@@ -46,8 +46,8 @@ rung above it earns clearly more (owner retune, 2026-10-07; before it the ladder
 | Black Sun (`lunatic`) | 2.0× |
 
 A run snapshots its rung's modifiers when it starts, so a run already in progress keeps the rate it
-began with. The difficulty select lists First Light's rate with the run's terms ("80% meta
-currency") and a higher rung's bonus as what it pays back ("+15% meta currency").
+began with. The difficulty select shows a higher rung's bonus on its banner ("+15% Valor and
+Supply") and First Light's rate, or a locked rung's, with the terms ("−20% Valor, Supply").
 
 This applies to all Valor and Supply sources (boss kills, act completions, enemy kills, bonus objectives). The multiplier is displayed on the difficulty selector tooltip and on the RunCompleteScene summary.
 

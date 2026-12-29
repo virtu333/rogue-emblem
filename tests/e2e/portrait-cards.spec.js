@@ -751,7 +751,7 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES))
     // A short phone (375x667) scrolls every long list; taller ones may fit it.
     const short = viewport.height < 700;
 
-    test('difficulty terms and blessings: soft edges, the chosen card clear, the place kept', async ({
+    test('difficulty terms and blessings: soft edges, every rule reached, the place kept', async ({
       page,
     }, info) => {
       test.setTimeout(120_000);
@@ -763,13 +763,18 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES))
       const roomy = viewport.height - insets.top - insets.bottom >= 800;
       const setup = await openDifficulty(page, false);
       await expectPortraitUi(page);
-      // Black Sun's terms are the longest: they scroll in their panel and fade there.
+      // Black Sun's terms are the longest: the banners and the terms are one list, which fades
+      // where it scrolls, and the way to the other rules is reached in it.
       await setup.locator('.ch-banner[data-mode="lunatic"]').tap();
-      const terms = setup.locator('.ch-banner-detail');
-      await expect(terms).toContainText('Black Sun');
-      const scrolls = await expectSoftEdges(terms, 'Black Sun terms');
-      if (viewport.height <= 700)
-        expect(scrolls, 'Black Sun terms scroll on a short phone').toBe(true);
+      const rungs = setup.locator('.ch-rungs');
+      const more = setup.getByRole('button', { name: /more rules$/ });
+      await expectSoftEdges(rungs, 'rungs and terms');
+      await more.scrollIntoViewIfNeeded();
+      await more.tap();
+      const rules = page.getByRole('dialog', { name: 'Black Sun: more rules', exact: true });
+      await expect(rules).toContainText('Enemy weapon tier +1');
+      await rules.getByRole('button', { name: 'Close', exact: true }).tap();
+      await expect(rules).toHaveCount(0);
       await expectFrameInSafeArea(
         page,
         '[aria-label="Choose difficulty"]',

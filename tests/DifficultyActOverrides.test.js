@@ -7,7 +7,6 @@ import {
   ACT_OVERRIDE_KEYS,
   DIFFICULTY_IDS,
   actOverrideFor,
-  generateModifierSummary,
   validateDifficultyConfig,
 } from '../src/engine/DifficultyEngine.js';
 import { RunManager } from '../src/engine/RunManager.js';
@@ -16,6 +15,7 @@ import { installSeed, restoreMathRandom } from '../sim/lib/SeededRNG.js';
 import { loadGameData } from './testData.js';
 import { battleConfigForNode } from './sim/RunSimulationDriver.js';
 import { GameDriver } from './harness/GameDriver.js';
+import { modifierLines } from './helpers/modifierLines.js';
 
 const data = loadGameData();
 const node = (act, row = 2) => ({
@@ -119,17 +119,17 @@ describe('Black Sun Act I', () => {
   });
 
   it('says so on the difficulty card', () => {
-    const lines = generateModifierSummary(data.difficulty.modes.lunatic);
+    const lines = modifierLines(data.difficulty.modes.lunatic);
     expect(lines).toContain('Enemy stats +2');
     expect(lines).toContain(
       'Act I eases in: enemy stats +1, +1 extra enemy per map, enemies scale as if you field at least 5 units',
     );
     for (const id of ['normal', 'dusk'])
-      expect(generateModifierSummary(data.difficulty.modes[id]).join('\n')).not.toMatch(/eases in/);
+      expect(modifierLines(data.difficulty.modes[id]).join('\n')).not.toMatch(/eases in/);
   });
 
   it('sits right under the enemy lines it qualifies', () => {
-    const lines = generateModifierSummary(data.difficulty.modes.lunatic);
+    const lines = modifierLines(data.difficulty.modes.lunatic);
     const actOne = lines.findIndex((l) => l.startsWith('Act I eases in'));
     expect(lines[actOne - 1]).toBe('Enemies scale as if you field at least 6 units');
     expect(actOne).toBeGreaterThan(lines.indexOf('Enemy stats +2'));
@@ -140,7 +140,7 @@ describe('Black Sun Act I', () => {
       ...data.difficulty.modes.lunatic,
       actOverrides: { act2: { enemyStatBonus: 3 } },
     };
-    expect(generateModifierSummary(mode)).toContain('Act II: enemy stats +3');
+    expect(modifierLines(mode)).toContain('Act II: enemy stats +3');
   });
 });
 
@@ -192,7 +192,7 @@ describe('Nightfall Act I', () => {
   });
 
   it('says so on the difficulty card', () => {
-    const lines = generateModifierSummary(data.difficulty.modes.hard);
+    const lines = modifierLines(data.difficulty.modes.hard);
     expect(lines).toContain('Enemy stats +1');
     expect(lines).toContain('Act I eases in: no enemy stat bonus');
   });

@@ -24,7 +24,8 @@ import {
   weaponMarks,
 } from '../src/ui/choiceContent.js';
 import { itemIconId } from '../src/ui/itemIcons.js';
-import { generateModifierSummary } from '../src/engine/DifficultyEngine.js';
+import { DIFFICULTY_IDS } from '../src/engine/DifficultyEngine.js';
+import { rungModifierRules } from '../src/engine/RevivalStoneRoad.js';
 
 let data;
 beforeAll(() => {
@@ -382,24 +383,79 @@ describe('blessings and difficulty', () => {
     const plain = data.blessings.blessings.find((x) => !x.pact && x.tier >= 2);
     expect(blessingCardContent({ ...plain, rolledCost: { label: 'x' } }).costLabel).toBe('Cost');
   });
-  it("lists First Light's lower meta currency with the terms, not with what pays back", () => {
-    const summary = generateModifierSummary(data.difficulty.modes.normal);
-    const content = difficultyBannerContent({ id: 'normal', label: 'First Light', summary }, 0);
-    expect(content.harder).toContain('80% meta currency');
-    expect(content.rewards.some((l) => /meta currency/.test(l))).toBe(false);
+  /** A rung as the difficulty screen builds it (DifficultySelectScene._buildModes). */
+  const rung = (id, extra = {}) => {
+    const mode = data.difficulty.modes[id];
+    return {
+      id,
+      label: mode.label,
+      acts: mode.actsIncluded,
+      roadEnd: mode.roadEnd,
+      rules: rungModifierRules(data, id),
+      locked: false,
+      ...extra,
+    };
+  };
+  const cells = (list) => list.map((c) => `${c.value} ${c.label}`);
+
+  it('sets out what the rungs are compared by, each number under the same heading', () => {
+    // Written by hand from difficulty.json.
+    const dusk = difficultyBannerContent(rung('dusk'), 1);
+    expect(cells(dusk.foes)).toEqual(['+1 per map', '+1 level', '+2 boss level']);
+    expect(cells(dusk.you)).toEqual(['−5% gold', '−10% XP', '+8% prices']);
+    expect(dusk.foesNote).toBe('');
+    const night = difficultyBannerContent(rung('hard'), 2);
+    expect(cells(night.foes)).toEqual(['+1 per map', '+1 level', '+3 boss level', '+1 stats']);
+    expect(cells(night.you)).toEqual(['−10% gold', '−20% XP', '+15% prices']);
+    // Act I has no stat bonus there: the numbers never stand without saying so.
+    expect(night.foesNote).toBe('Act I eases in');
   });
-  it('splits a mode into what grows harder and what pays back', () => {
-    const mode = data.difficulty.modes.lunatic;
-    const summary = generateModifierSummary(mode);
-    const content = difficultyBannerContent(
-      { id: 'lunatic', label: 'Lunatic', summary, locked: true, lockReason: 'Beat Hard' },
-      2,
-    );
-    expect(content.rank).toBe(3);
-    expect(content.rewards.some((l) => /meta currency/.test(l))).toBe(true);
-    expect(content.harder.some((l) => /meta currency/.test(l))).toBe(false);
-    expect(content.harder.length + content.rewards.length).toBe(summary.length);
-    expect(content).toMatchObject({ locked: true, lockReason: 'Beat Hard', tagline: expect.any(String) }); // prettier-ignore
+
+  it('says what a rung pays once: on its banner, or with the terms when the banner cannot', () => {
+    expect(difficultyBannerContent(rung('dusk'), 1).reward).toBe('+15% Valor and Supply');
+    expect(difficultyBannerContent(rung('hard'), 2).reward).toBe('+50% Valor and Supply');
+    // Locked: the banner says how to open it.
+    const locked = difficultyBannerContent(rung('lunatic', { locked: true, lockReason: 'Win' }), 3);
+    expect(locked).toMatchObject({ reward: '', locked: true, lockReason: 'Win', rank: 4 });
+    expect(cells(locked.you).at(-1)).toBe('+100% Valor, Supply');
+    // First Light pays less: a term of the run, never a boast on its banner.
+    const first = difficultyBannerContent(rung('normal'), 0);
+    expect(first.reward).toBe('');
+    expect(cells(first.you)).toEqual(['−20% Valor, Supply']);
+  });
+
+  it('draws the road from the acts the rung walks to who waits at the end', () => {
+    const road = (id) => difficultyBannerContent(rung(id), 0).road;
+    expect(road('normal')).toEqual({
+      acts: ['I', 'II', 'III'],
+      end: 'the Lieutenant',
+      label: 'The road: Acts I to III, then the Lieutenant.',
+    });
+    expect(road('dusk')).toMatchObject({ acts: ['I', 'II', 'III', 'IV'], end: 'the Lieutenant' });
+    expect(road('hard').label).toBe('The road: Acts I to IV, then the Entity.');
+    expect(road('lunatic').end).toBe('the Entity');
+  });
+
+  it('loses no rule: each is a number, a line on the terms, or a line behind "more rules"', () => {
+    for (const id of DIFFICULTY_IDS) {
+      const mode = rung(id);
+      const content = difficultyBannerContent(mode, 0);
+      const told = mode.rules.filter((r) => r.cell).map((r) => r.text);
+      const shown = [...content.lines, ...content.more.flatMap((g) => g.lines)];
+      expect([...told, ...shown].sort(), id).toEqual(mode.rules.map((r) => r.text).sort());
+      const numbers = content.foes.length + content.you.length + (content.reward ? 1 : 0);
+      expect(numbers, id).toBe(told.length);
+      expect(content.moreCount, id).toBe(content.more.flatMap((g) => g.lines).length);
+    }
+    // First Light's two are read where they are; the rest open under four headings.
+    expect(difficultyBannerContent(rung('normal'), 0)).toMatchObject({ moreCount: 0, more: [] });
+    expect(difficultyBannerContent(rung('normal'), 0).lines).toHaveLength(2);
+    expect(difficultyBannerContent(rung('lunatic'), 3).more.map((g) => g.title)).toEqual([
+      'Foes',
+      'Bosses',
+      'Maps',
+      'Your army',
+    ]);
   });
 });
 
