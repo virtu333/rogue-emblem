@@ -10,11 +10,12 @@ import {
   kindleAtChurch,
   reviveAtChurch,
 } from '../src/engine/ChurchCommands.js';
-import { PROLOGUE_BLESSING_BLOCK } from '../src/data/prologueContent.js';
 import {
   churchBlessingBlock,
   churchBlessingOffers,
   churchVow,
+  churchVowCommitNote,
+  churchVowStatusLine,
   takeChurchBlessing,
 } from '../src/engine/ChurchVow.js';
 import { loadGameData } from './testData.js';
@@ -108,21 +109,44 @@ describe("Harrow's Chapel (the prologue run)", () => {
     return rm;
   }
 
-  it('the altar is shown greyed: every blessing says it begins with the first run', () => {
+  const ids = (rm) => churchBlessingOffers(rm, 'prologue_2b', data).map((b) => b.id);
+
+  it('gives one of its three blessings, kept over a reload; the others close', () => {
     const rm = prologueRun();
-    rm.gold = 99999;
-    const offers = churchBlessingOffers(rm, 'prologue_2b', data);
-    expect(offers.length).toBeGreaterThan(0);
-    for (const offer of offers) {
-      expect(churchBlessingBlock(rm, 'prologue_2b', offer.id, data)).toBe(PROLOGUE_BLESSING_BLOCK);
+    expect(ids(rm)).toEqual(['field_medic', 'blessed_vigor', 'steady_hands']);
+    for (const id of ids(rm)) expect(churchBlessingBlock(rm, 'prologue_2b', id, data)).toBe('');
+    expect(takeChurchBlessing(rm, 'prologue_2b', 'coin_of_fate', data).ok).toBe(false);
+    const edric = rm.roster.find((u) => u.name === 'Edric');
+    const hp = edric.stats.HP;
+    expect(takeChurchBlessing(rm, 'prologue_2b', 'blessed_vigor', data).ok).toBe(true);
+    expect(edric.stats.HP).toBe(hp + 4);
+    const again = RunManager.fromJSON(JSON.parse(JSON.stringify(rm.toJSON())), data);
+    expect(again.getActiveBlessingIds()).toEqual(['blessed_vigor']);
+    expect(again.roster.find((u) => u.name === 'Edric').stats.HP).toBe(hp + 4);
+    expect(takeChurchBlessing(again, 'prologue_2b', 'field_medic', data).ok).toBe(false);
+  });
+
+  it('Field Medic hands a Poultice to everyone there', () => {
+    const rm = prologueRun();
+    rm.arriveAtPrologueNode('prologue_2b');
+    const count = (u) => (u.consumables || []).filter((c) => c.name === 'Poultice').length;
+    const before = rm.roster.map(count);
+    takeChurchBlessing(rm, 'prologue_2b', 'field_medic', data);
+    expect(rm.roster.map((u) => u.name)).toEqual(['Edric', 'Gaspar', 'Tamsin']);
+    expect(rm.roster.map(count)).toEqual(before.map((n) => n + 1));
+  });
+
+  it('says how long it lasts and never speaks of promotion', () => {
+    const rm = prologueRun();
+    const lines = [churchVowStatusLine(rm, 'prologue_2b')];
+    lines.push(churchVowCommitNote(rm, 'prologue_2b', 'blessing'));
+    takeChurchBlessing(rm, 'prologue_2b', 'steady_hands', data);
+    lines.push(churchVowStatusLine(rm, 'prologue_2b'));
+    for (const line of lines) {
+      expect(line).toContain('until the prologue ends');
+      expect(line).not.toMatch(/promot/i);
     }
-    const before = rm.getActiveBlessingIds();
-    expect(takeChurchBlessing(rm, 'prologue_2b', offers[0].id, data)).toEqual({
-      ok: false,
-      reason: PROLOGUE_BLESSING_BLOCK,
-    });
-    expect(rm.getActiveBlessingIds()).toEqual(before);
-    expect(churchVow(rm, 'prologue_2b')).toBeNull();
+    expect(lines[2]).not.toBe(lines[0]);
   });
 
   it('no Kindle (the Eclipse sleeps), and revival still works for gold', () => {
