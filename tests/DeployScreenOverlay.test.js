@@ -69,6 +69,15 @@ function open({
         .filter((r) => r.getAttribute('aria-pressed') === 'true')
         .map((r) => r.querySelector('strong').textContent),
     deployed: () => onConfirm.mock.calls[0][0].map((u) => u.name),
+    // The places on the field, left to right: who took it, or what an open one is.
+    slots: () =>
+      root
+        .querySelectorAll('.dp-slot')
+        .map((s) => s.unit?.name ?? (s.classList.contains('is-needed') ? 'needed' : 'open')),
+    note: () => {
+      const line = root.querySelector('.dp-note');
+      return line.hidden ? '' : line.textContent;
+    },
   };
 }
 
@@ -100,12 +109,36 @@ describe('DeployScreenOverlay', () => {
   });
 
   it('Edric is always chosen and cannot be left out', () => {
-    const { row, chosen } = open();
+    const { row, chosen, note } = open();
     expect(row('Edric').textContent).toContain('Commander · Required');
     expect(row('Edric').getAttribute('aria-disabled')).toBe('true');
     expect(chosen()).toEqual(['Edric']);
     row('Edric').click();
     expect(chosen()).toEqual(['Edric']);
+    expect(note()).toBe('Your commander always fights.');
+    row('Sera').click();
+    expect(note()).toBe('');
+  });
+
+  it('the places show who took them, in roster order, and which the battle still needs', () => {
+    const { row, slots } = open({ limits: { min: 2, max: 4 } });
+    expect(slots()).toEqual(['Edric', 'needed', 'open', 'open']);
+    row('Brom').click();
+    expect(slots()).toEqual(['Edric', 'Brom', 'open', 'open']);
+    row('Sera').click();
+    expect(slots()).toEqual(['Edric', 'Sera', 'Brom', 'open']);
+    row('Brom').click();
+    row('Sera').click();
+    expect(slots()).toEqual(['Edric', 'needed', 'open', 'open']);
+  });
+
+  it('a card shows how hurt its unit is', () => {
+    const roster = units('Edric', 'Sera');
+    roster[1].currentHP = 6;
+    const { row } = open({ roster });
+    expect(row('Sera').querySelector('.dp-life').textContent).toBe('6');
+    expect(row('Sera').querySelector('.re-health-fill').style.width).toMatch(/^33\.3/);
+    expect(row('Edric').querySelector('.re-health-fill').style.width).toBe('100%');
   });
 
   it('pressing a row toggles that unit', () => {
@@ -127,23 +160,50 @@ describe('DeployScreenOverlay', () => {
   });
 
   it('Deploy is blocked below the minimum', () => {
-    const { root, onConfirm, overlay } = open({ limits: { min: 2, max: 3 } });
-    expect(buttonNamed(root, 'Deploy').disabled).toBe(true);
+    const { root, row, onConfirm, overlay } = open({ limits: { min: 2, max: 3 } });
+    // The button says what is missing.
+    const deploy = buttonNamed(root, 'Choose 1 more');
+    expect(deploy.disabled).toBe(true);
     // Even a press that reaches the handler starts nothing.
-    buttonNamed(root, 'Deploy').click();
+    deploy.click();
     expect(onConfirm).not.toHaveBeenCalled();
     expect(overlay._closed).toBe(false);
+    row('Sera').click();
+    expect(deploy.textContent).toBe('Deploy');
+    expect(deploy.disabled).toBe(false);
   });
 
   it('never takes more than the maximum', () => {
-    const { root, row, deployed } = open({
+    const { root, row, deployed, note } = open({
       roster: units('Edric', 'Sera', 'Brom', 'Thorn'),
       limits: { min: 1, max: 2 },
     });
     row('Sera').click();
+    expect(note()).toBe('');
     row('Brom').click();
+    expect(note()).toBe('All 2 places are taken. Tap someone to leave them out.');
     press(root, 'Deploy');
     expect(deployed()).toEqual(['Edric', 'Sera']);
+  });
+
+  it('Last team brings back who fought last, and is offered only once someone has', () => {
+    const roster = units('Edric', 'Sera', 'Brom');
+    const runManager = { roster, getRoster: () => roster, lastDeployment: ['Edric', 'Brom'] };
+    const { root, row, chosen } = open({ roster, runManager });
+    row('Sera').click();
+    press(root, 'Clear optional selections');
+    expect(chosen()).toEqual(['Edric']);
+    press(root, 'Last team');
+    expect(chosen()).toEqual(['Edric', 'Brom']);
+    expect(buttonNamed(open().root, 'Last team')).toBeNull();
+  });
+
+  it('Back says so when the route map does not come up', async () => {
+    transitionToSceneMock.mockResolvedValue(false);
+    const { root, note, overlay } = open();
+    press(root, 'Back');
+    await vi.waitFor(() => expect(note()).toBe('Could not return to map. Try again.'));
+    expect(overlay._closed).toBe(false);
   });
 
   it('Back goes to the route map and closes once the map is up', async () => {

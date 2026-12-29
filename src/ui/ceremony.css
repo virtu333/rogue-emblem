@@ -1170,6 +1170,65 @@
   }
 }
 
+/* ─────────────────────────────────────────────── The living picture (the same ending) */
+/* art/keyart/hollowSunEnding.js on a canvas at whole device pixels, under the dialogue and
+   the title cards (CeremonyController.showPicture). The dialogue drops its scrim, and a
+   card's own ground gives way to a wash behind its words alone. */
+.ce-picture-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 1100ms ease-in-out;
+}
+.ce-picture-stage.re-keyart-ready {
+  opacity: 1;
+}
+#game-wrapper:has(> .ce-picture-layer) > .re-dialogue {
+  background: transparent;
+}
+.ce-picture-layer ~ .ce-story-layer.has-lines {
+  background: none;
+}
+/* Behind a card's words the sky deepens, as far down as the words go and no further. The
+   wash is the card's first child; the words are lifted over it. */
+.ce-picture-layer ~ .ce-story-layer.has-lines :is(.ce-runend, .ce-runend > *) {
+  position: relative;
+}
+.ce-picture-layer ~ .ce-story-layer.has-lines .ce-runend::before {
+  content: '';
+  position: absolute;
+  top: -20vh;
+  bottom: calc(-26px * var(--ce-scale));
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  background: linear-gradient(
+    0deg,
+    rgba(24, 16, 44, 0),
+    rgba(24, 16, 44, 0.56) calc(40px * var(--ce-scale)),
+    rgba(14, 10, 30, 0.86)
+  );
+  animation: ce-fade 900ms ease-out both;
+}
+/* A night sky needs less of it, and the sun's fire shows through. */
+.ce-picture-layer ~ .ce-story-layer.has-lines .ce-runend:not(.ce-runend--holds)::before {
+  opacity: 0.6;
+}
+.ce-picture-layer ~ .ce-story-layer.has-lines :is(.ce-runend-sub, .ce-runend-meta) {
+  color: var(--ce-ivory);
+  text-shadow:
+    0 1px 0 var(--ce-ink-0),
+    0 0 4px var(--ce-ink-0),
+    0 0 10px rgba(7, 6, 11, 0.95);
+}
+/* On the shortest phones the speaker's name plate would sit on the card's last line. */
+@media (max-height: 340px) {
+  .ce-picture-layer ~ .ce-story-layer.has-lines .ce-runend-meta {
+    display: none;
+  }
+}
+
 /* ─────────────────────────────────────────────── Motion */
 @keyframes ce-fade {
   from {

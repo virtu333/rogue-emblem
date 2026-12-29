@@ -493,11 +493,44 @@ def sfx_hammerfall():
     return snes_air(soften(sig, 2.6)), -21.0
 
 
+def sfx_quake():
+    """The ground moving underfoot: a rumble that swells and rolls, stone grinding on stone,
+    loose pebbles jumping. The middle of it sits at 150 to 500 Hz, where a phone still speaks."""
+    rng = np.random.default_rng(127)
+    dur = 1.16
+    t = t_axis(dur)
+    # The swell: in fast, two rolls, away slowly.
+    roll = 0.72 + 0.28 * np.sin(2 * np.pi * 3.1 * t - 0.9) * np.exp(-t / 1.1)
+    env = attack(t, 0.09) * np.exp(-np.maximum(t - 0.4, 0) / 0.26) * roll
+    # The deep of it: noise under 82 Hz, and a sine that sags with it.
+    deep = svf(svf(noise(rng, dur), 82.0, 0.9, 'lp'), 38.0, 0.7, 'hp')
+    sig = deep / np.max(np.abs(deep)) * 0.5
+    sig += glide(t, 74.0, 52.0) * 0.26
+    # The body a small speaker can carry: a band of noise shaken 17 times a second.
+    body = svf(noise(rng, dur), 230.0 - 70.0 * np.clip(t / dur, 0, 1), 1.1, 'bp')
+    shake = 0.55 + 0.45 * np.sin(2 * np.pi * 17.0 * t + 1.4 * np.sin(2 * np.pi * 2.3 * t))
+    sig += body / np.max(np.abs(body)) * shake * 1.25
+    # Stone grinding on stone, in short pulls.
+    grind = svf(noise(rng, dur), 620.0, 2.4, 'bp')
+    pulls = np.zeros_like(t)
+    for at, wide in ((0.14, 0.09), (0.37, 0.12), (0.61, 0.1), (0.84, 0.1)):
+        pulls += np.exp(-((t - at) / wide) ** 2)
+    sig += grind / np.max(np.abs(grind)) * pulls * 0.55
+    sig *= env
+    # Pebbles jump while it lasts.
+    tick_t = t_axis(0.04)
+    for _ in range(30):
+        at = 0.06 + 0.9 * rng.random() ** 1.3
+        tick = svf(noise(rng, 0.04), rng.uniform(1300.0, 3400.0), 2.4, 'bp')
+        place(sig, tick * exp_decay(tick_t, 0.02), at, rng.uniform(0.05, 0.16) * (1.15 - at))
+    return snes_air(soften(sig, 1.8)), -21.0
+
+
 CUES = {
     fn.__name__: fn
     for fn in (sfx_miss, sfx_nodamage, sfx_shatter, sfx_purchase, sfx_equip, sfx_menu_open,
                sfx_menu_close, sfx_steal, sfx_turn, sfx_chime, sfx_loot, sfx_page, sfx_ward_break,
-               sfx_hammerfall)
+               sfx_hammerfall, sfx_quake)
 }
 
 

@@ -995,9 +995,11 @@ The schema is documented at the top of `src/engine/Prologue.js`, which is the re
             "epithet": "Keeper of the Quarry Gate", "lore": "…" },
   "ending": { "music": "music_explore_deep",
               "scenes": [ { "dialogue": "ending_gate_held", "card": "complete", "cue": "sealed", "won": true },
-                          { "dialogue": "ending_east", "cue": "eclipse", "shake": true, "veil": "hollow_sun" },
-                          { "dialogue": "ending_ridge" },
-                          { "dialogue": "ending_thread", "cue": "rewind", "veil": "thread" } ],
+                          { "dialogue": "ending_east", "cue": "eclipse", "shake": true, "veil": "hollow_sun",
+                            "beats": ["light", "ring", "quake", "bite", ["hollow", "stir"]] },
+                          { "dialogue": "ending_ridge", "beats": ["ridge", null] },
+                          { "dialogue": "ending_thread", "cue": "rewind", "veil": "thread",
+                            "beats": ["apart", null, null], "after": "rewind" } ],
               "titleCard": "Every run is a thread Sera weaves. …" }
 }
 ```
@@ -1680,19 +1682,18 @@ minutes, change it.
   introduced him (`firstRunAfterPrologue`: the run being played counts, as the cold open's
   `maxRunsStarted: 1` reads it); every later run introduces him as before.
 
-**The ending as built (Phase 3; the win said first, review 2026-10-04).** `ui/PrologueEnding.js`
-plays `prologue.ending.scenes` with existing tools only: the music crossfades to
+**The ending as built (Phase 3; the win said first, review 2026-10-04; the living picture,
+2026-12-29).** `ui/PrologueEnding.js` plays `prologue.ending.scenes` over the living picture
+described below: the music crossfades to
 `music_explore_deep` (the Entity's road: the route map before the final boss, the thing the
 ritual wakes); scene 0 (`won: true`: only when P4 was won, never after a skip): the `sealed`
 cue and the gold run-end card PROLOGUE COMPLETE ("The Quarry Gate is held", "4 chapters won";
 `card: 'complete'`, `prologueCompleteCard`, held over its lines for its reading window, then
 gone), Gaspar ("The gate is yours, Edric. Well fought."), Edric ("Everyone is still standing.
-I counted twice."), Tamsin; scene 1 ("the ritual seen far off in the east"): the `eclipse`
-cue, a camera shake (none under Reduce motion), the `hollow_sun` veil (CSS: the sky darkens
-from the east around a sun gone dark, ringed in pale fire; `CeremonyController.showVeil`),
-Gaspar, Sera, Tamsin, Edric, Sera; scene 2: the pale man on the far ridge (Gaspar, Sera);
-scene 3: the `rewind` cue and the run-end card in the prologue's words, never the game
-over's: THE THREAD BREAKS, "The gate held. The world did not.", "Prologue complete · Sera
+I counted twice."), Tamsin; scene 1 ("the ritual seen far off in the east"): Gaspar, Sera,
+Tamsin, Edric, Sera, with the sun going out before her last line; scene 2: the pale man on
+the far ridge (Gaspar, Sera); scene 3: the run-end card in the prologue's words, never the
+game over's: THE THREAD BREAKS, "The gate held. The world did not.", "Prologue complete · Sera
 weaves again" (after a skip: "The world did not hold", "Prologue · Sera weaves again";
 `prologueThreadCard`), Edric, then Sera: "No sword could stop this from here, Edric. It was
 never yours to stop." and "Not like this. I know this road now. Again, from the morning I
@@ -1701,6 +1702,41 @@ by your hand."), the one meta write, Home Base. The player won; the world broke 
 story's reasons, and every piece of the ending says so. A skip plays the ending before the
 army met everyone: a cast member not in the army never speaks or is named, and Sera's lines
 marked `unmet: "???"` are a voice not yet met (`endingLinesFor`).
+
+**The hollow sun (2026-12-29).** The ending used to play over the darkened battle map with a
+CSS disc for the sun. It now plays over one picture for as long as it lasts: the view east from
+the quarry gate, this army from behind (only those in it stand there), the fens, the old stones
+and the sun. No words were added; the picture shows what the lines say, as they are said.
+
+- **What happens.** A scene's `beats` has one entry per line (`data/prologue.json`), and the
+  beats are `art/keyart/hollowSunBeats.js` `BEATS`: `light` in the fens, the `ring` closing and
+  its column rising, the `quake` with birds leaving, the first `bite` out of the middle of the
+  sun; then `hollow`, 5.2 s with no words: the rest of the sun goes, a shadow crosses the land
+  to the army's feet, and the ring takes fire on the `eclipse` bell. `stir` (what they fed turns
+  over under the stones), `ridge` (the pale man before a huge hollow sun), `apart` (the Marches
+  split, light in the cracks), and after the last line `rewind`, 4.3 s: Sera's gold thread winds
+  round the sun and the day runs backward to its dawn and into light, which the handoff follows.
+- **The hour.** The gate is won in clear daylight, later on the day Tamsin's bow burned ("this
+  morning"); dawn is only where the thread leads back to ("from the morning I reached you"). The
+  land is painted at dawn, so `byDay` in the painter turns its colors and its sky to day
+  (`early` 0) and the rewind lets them go back (`early` 1).
+- **The rules.** A wordless moment ends at a tap. A fast reader never sees a jump: a new beat
+  bends what is still moving. A line left out (a hero not in the army) leaves its beat to the
+  next line (`endingScript`); skipped or already seen lines still show the beats, a moment each.
+  Reduce motion shows each beat as one still picture. No draw on `Math.random`.
+- **How it is drawn.** `art/keyart/hollowSunEnding.js` paints about 290 x 633 pixels upright
+  (633 x 293 sideways) at whole device pixels, 30 a second, from eight small paletted PNGs
+  (`assets/ui/moments/hollow-sun`, about 220 KB, loaded only for this; fetched as the last
+  chapter is won). `ui/HollowSunPicture.js` mounts it on a ceremony layer
+  (`CeremonyController.showPicture`) with its sound and haptics. If the plates are not there
+  in 2.5 s the ending falls back to the scene's own `cue`, `shake` and the drawn `hollow_sun`
+  veil.
+- **The plates.** Traced from five paintings by `tools/art/hollow-sun/build.py`, which also
+  writes `art/keyart/hollowSunPlates.js` (sizes, palettes, the URLs' cache key). The three
+  landscapes are one painting repainted, so they line up to the pixel. The paintings are kept
+  outside the repo (the project's review folder, `reviews/hollow-sun-reveal/paintings`).
+- **Tests.** `HollowSunEnding` (beats, plates, painter), `HollowSunPicture` (the whole ending over
+  it, taps, skips, missing heroes, failed plates).
 
 ## 11. Phases
 

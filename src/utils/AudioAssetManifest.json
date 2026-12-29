@@ -1,5 +1,5 @@
 {
-  "revision": "fb5dbb0eaa64647b6e38afc445e50bfed890af8f36a88c6726f16d693a299f18",
+  "revision": "8474463a6a6bc0105eb8a80594bc372709c6e14655f2524d5f5a3c977f4099c1",
   "entries": {
     "music_battle_act1": {
       "url": "assets/audio/versioned/music/music_battle_act1-f9f91e86d64fdbc100e9534bc029ada011b5fbe657ff231c7bc44e6211724493.mp3",
@@ -689,6 +689,10 @@
     "sfx_purchase": {
       "url": "assets/audio/versioned/sfx/sfx_purchase-a926f013de6ebf1b40bd4d9b6658ef18608ad669caede8d52d7735c6de5f952c.mp3",
       "sha256": "a926f013de6ebf1b40bd4d9b6658ef18608ad669caede8d52d7735c6de5f952c"
+    },
+    "sfx_quake": {
+      "url": "assets/audio/versioned/sfx/sfx_quake-63a21eca5d6e00c6b341f4cff5139521c2513a723ddaf9e5333c9e12dd475e15.mp3",
+      "sha256": "63a21eca5d6e00c6b341f4cff5139521c2513a723ddaf9e5333c9e12dd475e15"
     },
     "sfx_shatter": {
       "url": "assets/audio/versioned/sfx/sfx_shatter-d32fdedae9e0e517c37abf8901fae861730bd956ddf68d339a5908c8ef331826.mp3",

@@ -20,9 +20,8 @@ const median = (v) => v.sort((a, b) => a - b)[v.length >> 1];
  *           far the figure's own middle tone is pulled there (0..1); contrast against the
  *           drawing's; `free` takes only the ramp's hue and lets the light run past its
  *           ends (steel keeps its glints); `dull` only dims the drawing's own colour ([light, chroma]);
- *           `like` is the material's middle colour (Lab) in this drawing and
- *           `near` the distances from it over which the recolour fades out, so a cream trim
- *           filed as skin stays cream
+ *           `like` is the material's middle colour (Lab) in this drawing, where the median
+ *           of its pixels is not it (a face, not the arms)
  * The returned sprite's shades name their rest pixel (lib/indexed.mjs OWN).
  */
 export function paint(sprite, { ramps, swaps = {} }) {
@@ -42,20 +41,13 @@ export function paint(sprite, { ramps, swaps = {} }) {
   const maps = {};
   for (const [s, swap] of Object.entries(swaps)) {
     if (!bySlot[s]) continue;
-    const near = swap.near && swap.like;
     const Ls = rampLab(swap.axis || swap.ramp).map((c) => c[0]);
     const mid = swap.like ? swap.like[0] : median(bySlot[s]);
     const goal = lightnessAt(Ls, swap.centre ?? 2);
     maps[s] = {
       ramp: swap.ramp,
-      // 1 for the material's own colour, falling to 0 for a pixel that only shares its label
-      weight: (lab) => {
-        // black folds and lines inside a coloured cloth stay black
-        if (swap.chroma) return Math.hypot(lab[1], lab[2]) >= swap.chroma ? 1 : 0;
-        if (!near) return 1;
-        const d = Math.hypot((lab[1] - swap.like[1]) * 1.5, lab[2] - swap.like[2]);
-        return Math.max(0, Math.min(1, (swap.near[1] - d) / (swap.near[1] - swap.near[0])));
-      },
+      // black folds and lines inside a coloured cloth stay black
+      takes: (lab) => !swap.chroma || Math.hypot(lab[1], lab[2]) >= swap.chroma,
       dull: swap.dull,
       free: swap.free,
       light: (L) => mid + (goal - mid) * (swap.pull ?? 1) + (L - mid) * (swap.gain ?? 1),
@@ -75,20 +67,13 @@ export function paint(sprite, { ramps, swaps = {} }) {
     const map = maps[s];
     const shade = map ? map.shade(labs[i][0]) : snapTone(own[s] ? shadeAtL(own[s], labs[i][0]) : 0);
     out.shade[i] = OWN * (rgb.length + 1) + shade;
-    const k = map ? map.weight(labs[i]) : 0;
     if (map?.dull) {
       const [l, c] = map.dull;
       rgb.push(labToRgb([labs[i][0] * l, labs[i][1] * c, labs[i][2] * c]));
-    } else if (k && map.free) {
+    } else if (map?.free) {
       const [, a, b] = rgbToLab(toneOf(map.ramp, shade));
-      const to = [Math.max(2, Math.min(96, map.light(labs[i][0]))), a, b];
-      rgb.push(labToRgb(labs[i].map((v, c) => v + (to[c] - v) * k)));
-    } else if (k === 1) rgb.push(toneOf(map.ramp, shade));
-    else if (!k) rgb.push(labToRgb(labs[i]));
-    else {
-      const to = rgbToLab(toneOf(map.ramp, shade));
-      rgb.push(labToRgb(labs[i].map((v, c) => v + (to[c] - v) * k)));
-    }
+      rgb.push(labToRgb([Math.max(2, Math.min(96, map.light(labs[i][0]))), a, b]));
+    } else rgb.push(map?.takes(labs[i]) ? toneOf(map.ramp, shade) : labToRgb(labs[i]));
     tone.push(shade);
   }
   return { sprite: out, paint: { rgb, tone } };

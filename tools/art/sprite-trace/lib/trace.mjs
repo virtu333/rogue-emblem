@@ -111,20 +111,6 @@ function muteTrim(sp) {
     }
 }
 
-/** A material's middle colour (Lab) on the head, or undefined when the head shows none. */
-function middleColour(seg, slot) {
-  const [x0, y0, x1, y1] = seg.head;
-  const seen = [[], [], []];
-  for (let p = 0; p < seg.w * seg.h; p++) {
-    const x = p % seg.w,
-      y = (p / seg.w) | 0;
-    if (seg.slot[p] !== slot || x < x0 || x >= x1 || y < y0 || y >= y1) continue;
-    for (let c = 0; c < 3; c++) seen[c].push(seg.lab[p * 3 + c]);
-  }
-  if (seen[0].length < 4) return undefined;
-  return seen.map((v) => v.sort((a, b) => a - b)[v.length >> 1]);
-}
-
 /**
  * Trace a native figure into an IndexedSprite placed in its texture.
  * recipe: segmentation recipe + { kind, scaleBias? } ; opts: { density }
@@ -256,6 +242,5 @@ export function traceNative(native, recipe = {}, { density = DENSITY, aspect = 1
   const ramps = {};
   for (const [sl, r] of Object.entries(srcRamps))
     ramps[sl] = recipe.condition === false ? r : conditionRamp(r, +sl);
-  const like = { skin: middleColour(seg, SLOT.skin), hair: middleColour(seg, SLOT.hair) };
-  return { sprite: placed, ramps, srcRamps, seg, prep, eye, like };
+  return { sprite: placed, ramps, srcRamps, seg, prep, eye };
 }
