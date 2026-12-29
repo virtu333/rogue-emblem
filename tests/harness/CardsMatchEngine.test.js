@@ -29,7 +29,11 @@ const data = loadGameData();
 const named = (name) => structuredClone(data.weapons.find((w) => w.name === name));
 const MAGIC = new Set(['Tome', 'Light', 'Breath']);
 
-const LORE = data.weaponArts.arts.map((a) => a.description).filter(Boolean);
+// Flavour, and the weapon's own name: nothing on them is a rule.
+const LORE = [
+  ...data.weaponArts.arts.map((a) => a.description),
+  ...data.weapons.flatMap((w) => [w.name, w.lore]),
+].filter(Boolean);
 
 beforeEach(() => installFakeDom(vi));
 afterEach(() => vi.unstubAllGlobals());
