@@ -70,6 +70,7 @@
 .mh-court {
   --fig: 128px;
   position: relative;
+  isolation: isolate;
   flex: 1;
   min-width: 0;
   min-height: 0;
@@ -106,7 +107,7 @@
   position: absolute;
   left: var(--x);
   top: var(--y);
-  z-index: 2;
+  z-index: var(--re-depth-lab);
   display: grid;
   justify-items: center;
   min-width: var(--re-tap);
@@ -120,7 +121,7 @@
 }
 .mu-screen .mh-court > button.mh-stand.is-spare {
   --fig: 84px;
-  z-index: 1;
+  z-index: auto;
 }
 /* The ground under them: their shadow, and the ring of whoever's card is open. */
 .mh-stand::before {
