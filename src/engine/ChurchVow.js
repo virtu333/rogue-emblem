@@ -136,10 +136,8 @@ export function churchVowStatusLine(run, nodeId, { offersCleanse = false } = {})
     : `Promote your units, or take ${blessing}`;
   const capacity = churchVowCapacity(run);
   if (capacity > 1)
-    return `${choices}: ${VOW_COUNT_WORDS[capacity] || capacity} different vows per church (Twin Chapel). The first promotion, the blessing or the cleansing makes each.`;
-  return offersCleanse
-    ? `${choices}: one vow per church. The first promotion, the blessing or the cleansing makes it.`
-    : `${choices}: one vow per church. The first promotion or the blessing makes it.`;
+    return `${choices}: ${VOW_COUNT_WORDS[capacity] || capacity} different vows per church (Twin Chapel).`;
+  return `${choices}: one vow per church.`;
 }
 
 const VOW_WILL_CLOSE = Object.freeze({

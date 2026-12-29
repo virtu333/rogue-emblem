@@ -1,0 +1,234 @@
+/* recruitBoard.js: a boss's recruits or an arriving lord on an upright phone, faces to pick from
+   over the picked one in full. Built only while the phone is upright. Colour names the kind:
+   blue for level and reach, violet for traits, gold for skills and the best of the draft, green
+   for growth. */
+@media (orientation: portrait) {
+  html.portrait-ui .ch-arrival.is-upright .re-menu-body {
+    gap: 0;
+  }
+  html.portrait-ui .ch-arrival.is-upright > .re-header h2 {
+    font-size: 13px;
+    text-transform: none;
+    color: var(--re-parchment);
+  }
+
+  /* ── The faces: the picked one is lit and underlined */
+  html.portrait-ui .rb-picks {
+    flex: none;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding-top: 4px;
+    border-bottom: 1px solid var(--re-line);
+  }
+  html.portrait-ui .rb-pick {
+    position: relative;
+    flex: 1 1 0;
+    max-width: 150px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 0 10px;
+    border: 0;
+    background: none;
+    color: var(--re-muted);
+    font: 12px/1.3 var(--re-body);
+    text-align: center;
+    touch-action: manipulation;
+  }
+  html.portrait-ui .rb-face-slot {
+    display: block;
+    width: 98px;
+    height: 98px;
+    border: 1px solid var(--re-line);
+    background: var(--re-sunken);
+    opacity: 0.7;
+  }
+  html.portrait-ui .rb-face-slot :is(img, picture) {
+    display: block;
+    width: 96px;
+    height: 96px;
+    image-rendering: pixelated;
+  }
+  html.portrait-ui .rb-name {
+    max-width: 100%;
+    margin-top: 7px;
+    font: 700 15px/1.2 var(--re-display);
+    color: var(--re-text);
+    overflow-wrap: anywhere;
+  }
+  html.portrait-ui .rb-pick[aria-pressed='true'] .rb-face-slot {
+    border-color: var(--re-accent);
+    opacity: 1;
+  }
+  html.portrait-ui .rb-pick[aria-pressed='true'] .rb-name {
+    color: var(--re-accent-text);
+  }
+  html.portrait-ui .rb-pick[aria-pressed='true']::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 2px;
+    background: var(--re-accent);
+  }
+  html.portrait-ui .rb-pick.is-sworn .rb-face-slot {
+    border-color: var(--re-ember-pale);
+    box-shadow: 0 0 18px var(--re-accent);
+  }
+
+  /* ── The picked one. Its ⓘ reaches past the text's edge, as in every title: the page and the
+     scroller both leave it that room. */
+  html.portrait-ui :is(.ch-arrival, .arena-board-upright) .re-menu-body {
+    margin-right: -12px;
+    padding-right: 12px;
+  }
+  html.portrait-ui .rb-detail {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin-right: -12px;
+    padding: 6px 12px 16px 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    font: 14px/1.4 var(--re-body);
+    color: var(--re-muted);
+  }
+  html.portrait-ui .rb-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: var(--re-tap);
+  }
+  html.portrait-ui .rb-head > .re-info-btn {
+    margin-left: auto;
+  }
+  html.portrait-ui .rb-level {
+    flex: none;
+    font-weight: 600;
+    color: var(--re-info);
+  }
+  html.portrait-ui .rb-head .ch-weapons {
+    flex: none;
+    gap: 10px;
+  }
+  html.portrait-ui .rb-head .ch-weapon {
+    gap: 4px;
+  }
+  html.portrait-ui .rb-head .ch-weapon-rank {
+    align-self: center;
+    margin: 0;
+    font: 600 13px/1 var(--re-body);
+  }
+  html.portrait-ui .rb-manner {
+    min-width: 0;
+    font-size: 13px;
+  }
+  html.portrait-ui .rb-stats :is(.is-best > dt, .is-best > dd) {
+    color: var(--re-accent-text);
+  }
+  html.portrait-ui .rb-stats .is-grows > dt::after,
+  html.portrait-ui .rb-legend-grows::before {
+    content: '▲';
+    font-size: 8px;
+    vertical-align: 1px;
+    color: var(--re-good);
+  }
+  html.portrait-ui .rb-stats .is-grows > dt::after {
+    margin-left: 2px;
+  }
+  html.portrait-ui .rb-stats .is-move > dd {
+    color: var(--re-info);
+  }
+  html.portrait-ui .rb-legend {
+    display: flex;
+    gap: 18px;
+    margin: 8px 0 0;
+    font-size: 12px;
+  }
+  html.portrait-ui .rb-legend b {
+    color: var(--re-accent-text);
+  }
+  html.portrait-ui .rb-legend-grows::before {
+    margin-right: 5px;
+  }
+  html.portrait-ui .rb-lines {
+    margin-top: 10px;
+    border-top: 1px solid var(--re-line-soft);
+  }
+  html.portrait-ui .rb-lines > .ch-line {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--re-line-soft);
+  }
+  html.portrait-ui .rb-lines .ch-line-text {
+    margin-left: 4px;
+  }
+  html.portrait-ui .rb-weapon {
+    padding-top: 12px;
+  }
+  html.portrait-ui .rb-weapon > * {
+    margin: 8px 0 0;
+  }
+  html.portrait-ui .rb-weapon > .rb-weapon-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+  }
+  html.portrait-ui .rb-weapon h4 {
+    margin: 0;
+    font: 600 15px/1.3 var(--re-body);
+    color: var(--re-text);
+  }
+  html.portrait-ui .rb-weapon p {
+    margin-bottom: 0;
+  }
+  html.portrait-ui .rb-weapon-head p {
+    margin: 0;
+  }
+
+  /* ── One gold button; the other ways out are words */
+  html.portrait-ui .rb-footer {
+    flex: none;
+    padding-top: 8px;
+  }
+  html.portrait-ui .rb-footer > .re-btn {
+    width: 100%;
+  }
+  html.portrait-ui .rb-footer > .ch-feedback:not(:empty) {
+    display: block;
+    padding-bottom: 8px;
+    font: 13px/1.35 var(--re-body);
+    text-align: center;
+  }
+  html.portrait-ui .rb-exits {
+    display: flex;
+    justify-content: center;
+  }
+  html.portrait-ui .rb-exits .re-btn {
+    border: 0;
+    background: none;
+    box-shadow: none;
+    clip-path: none;
+    font: 500 14px/1.3 var(--re-body);
+    color: var(--re-muted);
+  }
+}
+
+/* A short phone: smaller faces, so the numbers and the first traits are in view. */
+@media (orientation: portrait) and (max-height: 700px) {
+  html.portrait-ui .rb-face-slot {
+    width: 66px;
+    height: 66px;
+  }
+  html.portrait-ui .rb-face-slot :is(img, picture) {
+    width: 64px;
+    height: 64px;
+  }
+  html.portrait-ui .rb-pick {
+    padding-bottom: 7px;
+  }
+  html.portrait-ui .rb-name {
+    margin-top: 5px;
+  }
+}

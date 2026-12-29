@@ -1,0 +1,355 @@
+/* The church, the ruins and the colosseum on an upright phone (serviceCards.js): the place's
+   painting, then rows on hairlines with their prices down the edge. Words for headings and
+   tools, faces and health bars for people. Landscape phones and desktop never see these rules. */
+.svc-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.svc-row > .svc-card {
+  flex: 1;
+  min-width: 0;
+}
+.svc-sec-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.svc-sec-row > h3 {
+  flex: 1;
+}
+.svc-aside {
+  flex: none;
+  color: var(--re-muted);
+  font: var(--re-t-small);
+}
+.svc-hp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.svc-hp > .re-health {
+  flex: 1;
+  min-width: 0;
+  max-width: 180px;
+}
+.svc-hp-num {
+  flex: none;
+  color: var(--re-muted);
+  font: var(--re-t-small);
+  font-variant-numeric: tabular-nums;
+}
+.svc-hurt {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px 14px;
+  margin-top: 6px;
+}
+.svc-hurt-unit {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.svc-hurt-unit > .svc-unit-face,
+.svc-hurt-unit > .svc-unit-face > img {
+  display: block;
+  width: 40px;
+  height: 40px;
+}
+.svc-hurt-unit > .svc-hp {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+}
+.svc-hurt-unit > .svc-hp > .re-health {
+  flex: none;
+  order: 1;
+}
+
+/* A bout's two sides, and what each ending costs. */
+.arena-side {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.arena-side > .svc-text {
+  flex: 1;
+}
+.service-menu .arena-side h3 {
+  margin: 0;
+}
+.service-menu .arena-weapon {
+  margin: 10px 0 6px;
+  color: var(--re-text);
+}
+.arena-terms {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 14px;
+  margin: 8px 0;
+}
+.arena-terms > dt {
+  color: var(--re-text);
+  font-weight: 600;
+}
+.arena-terms > dd {
+  margin: 0;
+  color: var(--re-muted);
+}
+
+@media (orientation: portrait) {
+  /* ── The way out first, the place, the purse at the far edge (portraitShop.css's header) */
+  html.portrait-ui .service-menu > .re-header > .re-leave {
+    order: -1;
+    padding: 9px 14px 9px 10px;
+  }
+  html.portrait-ui .service-menu > .re-header h2 {
+    font-size: 12px;
+    text-transform: none;
+    color: var(--re-parchment);
+  }
+  html.portrait-ui .service-menu > .re-header .shop-gold {
+    font-weight: 600;
+    color: var(--re-text);
+  }
+  html.portrait-ui .service-menu .re-menu-body {
+    gap: 0;
+  }
+  /* The heading says what the painting shows. */
+  html.portrait-ui .service-menu .ia-band .ia-band-caption {
+    display: none;
+  }
+  html.portrait-ui .service-menu .re-menu-body > p {
+    margin: 8px 0;
+    color: var(--re-muted);
+  }
+  html.portrait-ui .service-menu .re-menu-body > p.svc-status {
+    color: var(--re-good);
+  }
+
+  /* ── Headings: plain words, what is left of it at the edge */
+  html.portrait-ui .service-menu h3.svc-sec {
+    margin: 0;
+    padding: 20px 0 6px;
+    font: 600 16px/1.3 var(--re-body);
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--re-text);
+  }
+  html.portrait-ui .service-menu h3.svc-sec::before,
+  html.portrait-ui .service-menu h3.svc-sec::after {
+    display: none;
+  }
+  html.portrait-ui .service-menu .svc-aside {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--re-muted);
+  }
+  html.portrait-ui .service-menu p:is(.svc-note, .svc-vow) {
+    margin: 0;
+    padding: 0 0 6px;
+    border: 0;
+    background: none;
+    font: 13px/1.4 var(--re-body);
+    color: var(--re-muted);
+  }
+
+  /* ── Rows */
+  html.portrait-ui .service-menu .re-btn.svc-card {
+    min-height: 64px;
+    padding: 9px 0;
+    border: 0;
+    background: none;
+    box-shadow: inset 0 -1px 0 var(--re-line-soft);
+    clip-path: none;
+  }
+  html.portrait-ui .svc-row {
+    box-shadow: inset 0 -1px 0 var(--re-line-soft);
+  }
+  html.portrait-ui .service-menu .svc-row > .re-btn.svc-card {
+    box-shadow: none;
+  }
+  html.portrait-ui .service-menu .svc-name {
+    font-size: 15px;
+    color: var(--re-text);
+  }
+  html.portrait-ui .service-menu .svc-price {
+    min-width: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    clip-path: none;
+    outline: 0;
+    font-size: 15px;
+    color: var(--re-accent-text);
+  }
+  html.portrait-ui .service-menu .svc-card:disabled .svc-price {
+    color: var(--re-muted);
+  }
+
+  /* ── Heal everyone: no picture of its own, the faces are the picture */
+  html.portrait-ui .church-heal .svc-face-layer {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+  html.portrait-ui .church-heal .svc-icon {
+    display: none;
+  }
+  html.portrait-ui .church-heal .svc-hurt {
+    /* Under the price too: the strip takes the whole row. */
+    width: calc(100% + 44px);
+  }
+  html.portrait-ui .service-menu .church-heal .svc-name {
+    font-size: 16px;
+  }
+
+  /* ── The altar's blessings: paintings side by side, what each gives under it */
+  html.portrait-ui .svc-tarots {
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    gap: 12px;
+    padding: 8px 0 4px;
+  }
+  html.portrait-ui .svc-tarot-slot > .ch-card.ch-tarot,
+  html.portrait-ui .svc-tarot-slot > .ch-card.ch-tarot .ch-plate {
+    min-height: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    clip-path: none;
+    filter: none;
+  }
+  html.portrait-ui .svc-tarot-slot > .ch-tarot .ch-plate {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 0;
+  }
+  html.portrait-ui .svc-tarot-slot > .ch-tarot .ch-plate::before,
+  html.portrait-ui .svc-tarot-slot > .ch-tarot .ch-plate::after,
+  html.portrait-ui .svc-tarot-slot > .ch-tarot::before,
+  html.portrait-ui .svc-tarot-slot > .ch-tarot::after {
+    display: none;
+  }
+  html.portrait-ui .svc-tarot-slot > .ch-tarot .ia-card-art {
+    position: relative;
+    inset: auto;
+    flex: none;
+    width: 100%;
+    height: 132px;
+    box-shadow: inset 0 0 0 1px var(--re-line);
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  html.portrait-ui .svc-tarot-slot > .ch-tarot.has-art .ch-plate > .ch-sun,
+  html.portrait-ui .svc-tarot-slot > .ch-tarot .ch-boon-k,
+  html.portrait-ui .svc-tarot-slot > .ch-tarot .ch-cost.is-none {
+    display: none;
+  }
+  html.portrait-ui .svc-tarot-slot > .ch-tarot .ch-tarot-name {
+    font-size: 14px;
+    text-align: left;
+  }
+  html.portrait-ui .svc-tarot-slot > .ch-tarot :is(.ch-boon, .ch-cost) {
+    display: block;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+  }
+  html.portrait-ui .svc-tarot-slot > .ch-tarot .ch-lines {
+    max-height: none;
+    overflow: visible;
+    font: 13px/1.35 var(--re-body);
+    color: var(--re-muted);
+  }
+
+  /* ── The colosseum: fighters two across, then who is for hire */
+  html.portrait-ui .arena-fighters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 18px;
+  }
+  html.portrait-ui .arena-fighters .svc-face-layer {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 10px;
+  }
+  html.portrait-ui .arena-fighters .svc-text {
+    gap: 3px;
+  }
+  html.portrait-ui .service-menu .arena-bouts-left {
+    margin: 0;
+  }
+  html.portrait-ui .arena-mercs .rb-picks {
+    border: 0;
+  }
+  html.portrait-ui .arena-mercs .rb-face-slot {
+    opacity: 1;
+  }
+  html.portrait-ui .rb-price {
+    margin-top: 3px;
+    font: 600 15px/1.3 var(--re-body);
+    color: var(--re-accent-text);
+  }
+  html.portrait-ui .arena-hire {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+  html.portrait-ui .arena-board-upright .re-menu-body {
+    overflow: hidden;
+  }
+  html.portrait-ui .arena-board-upright .ia-band {
+    display: none;
+  }
+  html.portrait-ui .rb-quote {
+    margin: 14px 0 0;
+    font-style: italic;
+  }
+
+  /* ── A bout */
+  html.portrait-ui .service-menu .arena-side {
+    padding: 12px 0;
+  }
+  html.portrait-ui .service-menu .service-columns {
+    gap: 0;
+  }
+  html.portrait-ui .service-menu .service-card {
+    padding: 0 0 14px;
+    border: 0;
+    border-bottom: 1px solid var(--re-line-soft);
+    background: none;
+  }
+  html.portrait-ui .service-menu .arena-weapon {
+    margin-top: 0;
+  }
+  html.portrait-ui .service-menu .arena-odds {
+    margin: 14px 0 6px;
+    font: italic 14px/1.4 var(--re-body);
+    color: var(--re-text);
+  }
+  html.portrait-ui .service-menu .service-footer {
+    border: 0;
+  }
+  /* The numbers and the terms fit without the painting; the page before said the bouts left. */
+  html.portrait-ui .arena-forecast :is(.ia-band, .arena-bouts-left) {
+    display: none;
+  }
+
+  /* ── The tools are words, at the foot of the page */
+  html.portrait-ui .service-menu .shop-tools {
+    margin-top: auto;
+    padding-top: 12px;
+  }
+  html.portrait-ui .service-menu .shop-tools .re-btn {
+    border: 0;
+    background: none;
+    box-shadow: none;
+    clip-path: none;
+    font: 500 14px / 1.3 var(--re-body);
+    color: var(--re-muted);
+  }
+}

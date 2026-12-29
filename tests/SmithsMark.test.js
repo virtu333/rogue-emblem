@@ -415,7 +415,7 @@ describe("Smith's Mark in the shop menu", () => {
 
   it('shows "Free" on every stat of the first forge and the real price once it is spent', () => {
     openForge();
-    expect(text()).toContain('The first costs up to 1,000 G less.');
+    expect(text()).toContain('The first costs up to 1,000 gold less.');
     button('Choose forge').onclick();
     const { choices, describe: describeChoice, apply } = d.menu.child.options;
     expect(choices).toHaveLength(4);
@@ -479,8 +479,8 @@ describe("Smith's Mark in the shop menu", () => {
     applyWear(weapon, 'might');
     applyWear(weapon, 'hit');
     openForge();
-    expect(button('Repair · Free')).toBeTruthy();
-    button('Repair · Free').onclick();
+    expect(button('Repair for free')).toBeTruthy();
+    button('Repair for free').onclick();
     expect(d.menu.child.options.describe(true)).toContain("Free (Smith's Mark) and one shop forge");
     expect(d.menu.child.options.describe(true)).not.toMatch(/\d+ gold/);
     expect(d.menu.child.options.apply(true).ok).toBe(true);
@@ -488,8 +488,8 @@ describe("Smith's Mark in the shop menu", () => {
     expect(d.scene.shopForgesUsed).toBe(1);
     d.menu.child?.close?.();
     d.menu.render();
-    expect(button(/^Repair · \d+ G$/)).toBeTruthy();
-    expect(button('Repair · 200 G')).toBeTruthy();
+    expect(button(/^Repair for \d+ gold$/)).toBeTruthy();
+    expect(button('Repair for 200 gold')).toBeTruthy();
   });
 
   it('the next shop is free again, and re-entering the same shop remembers the spent use', async () => {
@@ -519,7 +519,7 @@ describe("Smith's Mark in the shop menu", () => {
     d.shop.handleShop(d.run.nodeMap.nodes.at(-1));
     expect(d.scene.shopForgesUsed).toBe(0);
     openForge();
-    expect(text()).toContain('The first costs up to 1,000 G less.');
+    expect(text()).toContain('The first costs up to 1,000 gold less.');
     d.service = null;
   });
 });

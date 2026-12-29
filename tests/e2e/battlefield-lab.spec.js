@@ -91,7 +91,7 @@ test('real touch movement, attack cancellation, combat and next turn remain play
   await page.getByRole('button', { name: 'Attack', exact: true }).tap();
   await tapTile(page, 10, 3);
   await expect(page.getByRole('dialog', { name: 'Combat forecast' })).toBeVisible();
-  await page.getByRole('button', { name: 'Cancel', exact: true }).tap();
+  await page.locator('[data-forecast-role="cancel"]').tap();
   await expect(page.getByRole('dialog', { name: 'Combat forecast' })).toHaveCount(0);
   await tapTile(page, 10, 3);
   await expect(page.getByRole('dialog', { name: 'Combat forecast' })).toBeVisible();

@@ -151,7 +151,7 @@ describe('the fee and the visit, held', () => {
       true,
     );
     press(scene, startsWith('Gold'));
-    expect(texts(scene).some((t) => t.includes('Entry 100 G, paid now.'))).toBe(true);
+    expect(texts(scene)).toContain('100 gold, paid now');
     const before = run.gold;
     press(scene, 'Fight');
     // Won at once: the prize and the fee PAID come back, never the full fee.

@@ -112,6 +112,9 @@ describe('help topics', () => {
       'Movement',
     ]);
     expect(points.find((p) => p.term === 'Strength').text).toBe('Physical attack power.');
+    // A unit whose growths show: what its bars are, and what a level that rolls nothing gives.
+    const growths = { HP: 40, STR: 75, SPD: 49 };
+    expect(attributesHelp(growths)[1].tip).toMatch(/chance to rise.*Strength still gains 1/);
   });
 
   it('previews read the first line of structured help', () => {

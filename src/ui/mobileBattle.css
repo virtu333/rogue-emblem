@@ -177,8 +177,8 @@
     .mb-stat-crit,
     .mb-stat-speed,
     .mb-stats ~ .mb-weapon,
-    .mb-stats ~ .mb-detail,
-    .mb-stats ~ .mb-notice:not(.mb-lesson)
+    .mb-stats ~ .mb-forecast-notes > :not(.mb-lesson),
+    .mb-stats ~ .mb-forecast-notes:not(:has(> .mb-lesson))
   ) {
   display: none;
 }
@@ -236,6 +236,43 @@
   font-weight: 700;
   margin: 0;
 }
+/* A foe's affix is red, here and on its page. */
+.mb-affix > .mb-notice {
+  color: var(--re-bad);
+}
+/* More than one strike: the multiplier stands apart from the damage it multiplies. */
+.mb-strikes.is-many {
+  margin-left: 0.2em;
+  color: var(--re-accent-text);
+}
+/* Thorns, a drain, poison…: what this side loses or regains (forecastEffects.js), in a line. */
+.mb-effects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+.mb-effects > div {
+  display: flex;
+  gap: 5px;
+}
+.mb-effects > .is-empty {
+  display: none;
+}
+.mb-effects dt {
+  color: var(--re-muted);
+}
+.mb-effects dd {
+  margin: 0;
+  font-weight: 700;
+}
+.mb-effects > .is-loss dd {
+  color: var(--re-bad);
+}
+.mb-effects > .is-gain dd {
+  color: var(--re-good);
+}
 .mb-notice {
   color: var(--re-warn);
   font-size: 13px;
@@ -255,6 +292,66 @@
   background: var(--re-action);
   color: var(--re-action-ink);
   border: 1px solid var(--re-accent-text);
+}
+.mb-upright-only,
+.mb-forecast .re-info-btn.mb-upright-only {
+  display: none;
+}
+/* Back out of the forecast: steel blue with an arrow, as every button that leaves. */
+.mb-forecast .mb-forecast-footer .mb-button.mb-leave {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--re-leave);
+  border-color: var(--re-leave-line);
+  color: var(--re-leave-ink);
+}
+.mb-leave .mg-glyph {
+  width: 18px;
+  height: 18px;
+  /* The arrow is drawn a pixel high in its box. */
+  margin-top: 3px;
+}
+.mb-leave :is(.mg-l, .mg-g) {
+  fill: var(--re-leave-ink);
+}
+.mb-leave .mg-s {
+  fill: var(--re-leave-line);
+}
+.mb-forecast-art strong {
+  color: var(--re-text);
+}
+/* A weapon art's row (weaponArtRow.js): name and price on one line, what it does under. */
+.mobile-battle-hud .mb-button.mb-art-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0 10px;
+  text-align: left;
+}
+.mb-art-row .mb-art-name {
+  font-weight: 600;
+}
+:is(.mb-art-row, .mb-forecast-art) .mb-art-cost {
+  color: var(--re-bad);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mb-art-row:disabled .mb-art-cost {
+  color: inherit;
+}
+.mb-art-row .mb-item-summary {
+  grid-column: 1 / -1;
+  margin-top: 1px;
+  color: var(--re-muted);
+}
+.mb-art-row .mb-art-limit {
+  color: var(--re-warn);
+}
+.mb-art-row[aria-current='true'] {
+  box-shadow: inset 3px 0 0 var(--re-accent);
 }
 .mb-primary:active {
   background: var(--re-accent-text);

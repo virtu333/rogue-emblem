@@ -270,8 +270,8 @@ The gauge needs the XP **before** the gain, and nothing records it today.
 - **The unit list cards:** a 2px EXP line under the HP row of each card. Players can see
   at a glance who is near a level, for example when picking who takes a kill or who goes
   to the arena. See decision 3 in §6.
-- **Upright:** the summary has no portrait rules today and the row fits the strip
-  layout's width. Pin it in the `portrait-lists.spec.js` geometry checks.
+- **Upright** (`portraitRoster.css`): HP and EXP share three columns (label, bar, number),
+  so both bars run the same width, past 160px. `portrait-lists.spec.js` pins the geometry.
 
 ### 3.2 Smaller places
 

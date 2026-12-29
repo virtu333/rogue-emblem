@@ -56,12 +56,7 @@ four frames at the battlefield's own 260 ms cadence; others: first frame), kicke
 `Lv · HP` with bar, weapon seals with rank letters (P / M), `MOV`; the stat chart (STR MAG SKL SPD
 DEF RES LCK): bars against the draft's highest value, the draft's best in ember gold, a verdigris
 chevron on the unit's two fastest growths (≥ 40%); then the class role, trait and skill lines
-(name + one line of effect) in a scroll with soft fade edges; and at the foot the roster cue.
-
-**Roster cue** (`candidateCue`): the highest-priority role nobody in the current roster covers
-that this candidate would — healer (Staff), flier, mage (Tome/Light), archer (Bow), cavalry,
-armor, dancer — as a quiet verdigris line "Your army lacks a flier". Never ranks candidates, never
-says "pick".
+(name + one line of effect) in a scroll with soft fade edges.
 
 **Selection:** the chosen card lifts 4 px on an ember rim (gold thread along its top, warm
 plate, brighter portrait); the others step back (0.84 opacity, desaturated figure) but stay

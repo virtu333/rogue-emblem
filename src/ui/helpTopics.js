@@ -4,11 +4,12 @@ import { getStaticCombatStats, isStaff, usesMagic } from '../engine/Combat.js';
 import { STAT_DESCRIPTIONS } from '../data/helpContent.js';
 import { DOUBLE_ATTACK_SPD_THRESHOLD } from '../utils/constants.js';
 import { terrainRuleLines } from '../engine/BattleInformation.js';
+import { growthFallbackName } from './rosterHeroModel.js';
 
 const signed = (n) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
 
 /**
- * The roster's "Combat baseline" card, explained. `avoid` is the unit's Avoid on its
+ * The roster's "In battle" card, explained. `avoid` is the unit's Avoid on its
  * current tile (the card shows the same number).
  */
 export function combatBaselineHelp(unit, { avoid, onTile = avoid != null } = {}) {
@@ -75,7 +76,7 @@ export function combatBaselineHelp(unit, { avoid, onTile = avoid != null } = {})
 }
 
 /** What each attribute does (roster stat grid). */
-export function attributesHelp() {
+export function attributesHelp(growths = null) {
   return [
     {
       points: Object.entries(STAT_DESCRIPTIONS).map(([stat, description]) => {
@@ -83,7 +84,11 @@ export function attributesHelp() {
         return { term: stat === 'HP' ? 'HP' : name, text: rest.join('. ') || description };
       }),
     },
-    { tip: 'Growths set each attribute’s chance to rise on a level-up.' },
+    {
+      tip: growths
+        ? `The bar and its percentage are the chance to rise on a level-up. If nothing rises, ${growthFallbackName(growths)} still gains 1.`
+        : 'Growths set each attribute’s chance to rise on a level-up.',
+    },
   ];
 }
 

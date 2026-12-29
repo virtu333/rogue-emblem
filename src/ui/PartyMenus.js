@@ -26,6 +26,8 @@ import {
   unitChoiceCard,
 } from './choiceCards.js';
 import { unitTemperament } from './unitVoiceDisplay.js';
+import { portraitListLayout, watchPortraitListLayout } from './portraitListLayout.js';
+import { recruitDetail, recruitPick } from './recruitBoard.js';
 
 export function describeUnit(gameData, unit, scene = null) {
   const box = element('div');
@@ -82,11 +84,12 @@ export function describeUnit(gameData, unit, scene = null) {
 }
 
 // Boss recruit and lord arrival: the draft. Candidates stand side by side as
-// cards (portrait, crest, idling sprite, stats against each other, traits,
-// the roster cue); selection lifts a card, confirm seals it and hands the
+// cards (portrait, crest, idling sprite, stats against each other,
+// traits), or upright as faces over the picked one in full
+// (recruitBoard.js); confirm seals the picked one and hands the
 // unit to the caller, whose join ceremony follows. `resolve` is the same
 // one-shot command as before; nothing here touches the run. `hints: false`
-// (the boss reward) shows the units without advice: no roster cue, no
+// (the boss reward) shows the units without advice: no
 // best-in-draft / grows-fastest marks or legend, no hold tip in the details.
 export function showArrivalMenu(
   owner,
@@ -100,9 +103,11 @@ export function showArrivalMenu(
   let selected = candidates[0];
   let done = false;
   let sealing = false;
+  let unwatch = null;
   const finish = (unit) => {
     if (done || surface.destroyed) return;
     done = true;
+    unwatch?.();
     resolve(unit);
   };
   const decline = () => {
@@ -116,26 +121,97 @@ export function showArrivalMenu(
   });
   owner.domMenu = surface;
   surface.root.classList.add('ch-arrival');
+  surface.header.querySelector('h2').textContent = lord ? 'Choose a lord' : 'Choose a recruit';
   if (choiceReducedMotion(owner.scene)) surface.root.classList.add('is-still');
   surface.header.querySelector('button').remove();
-  if (skip) surface.header.append(button('Skip recruit', decline));
+  // The other ways out: in the header beside the cards, words under the gold button upright.
+  const exits = [];
+  if (skip) exits.push(button('Take nobody', decline));
   if (reroll)
-    surface.header.append(
+    exits.push(
       button('Reroll', () => {
         if (!done && !sealing) {
           done = true;
+          unwatch?.();
           reroll();
         }
       }),
     );
   const units = candidates.map((c) => c.unit);
   const content = candidateCards(units, {
-    roster: owner.runManager?.roster || owner.scene?.runManager?.roster || [],
     gameData: owner.gameData,
     temperamentOf: (unit) => unitTemperament(owner.scene, unit),
     hints,
   });
-  const render = () => {
+  const PICKED = ':is(.ch-card, .rb-pick)[aria-pressed="true"]';
+  const focusPicked = () => surface.body.querySelector(PICKED)?.focus({ preventScroll: true });
+  const pick = (candidate) => {
+    if (sealing || done) return;
+    if (selected !== candidate) owner.scene?.registry?.get?.('audio')?.playSFX?.('sfx_cursor');
+    selected = candidate;
+    render();
+    focusPicked();
+  };
+  const openDetails = (opener) => {
+    if (sealing || (owner.inspector && !owner.inspector.destroyed)) return;
+    surface.root.inert = true;
+    owner.inspector = new MobileRosterSheet({
+      scene: owner.scene,
+      gameData: owner.gameData,
+      units,
+      index: candidates.indexOf(selected),
+      run: null,
+      tips: hints,
+      onClose: () => {
+        owner.inspector.destroy();
+        surface.root.inert = false;
+        (opener?.isConnected ? opener : surface.body.querySelector(PICKED))?.focus();
+      },
+    });
+  };
+  const confirmButton = (label, row) =>
+    button(
+      label,
+      () => {
+        if (sealing || done) return;
+        sealing = true;
+        for (const b of surface.root.querySelectorAll('button')) b.disabled = true;
+        owner.scene?.registry?.get?.('audio')?.playSFX?.('sfx_confirm');
+        sealChoice(row, row.querySelector(PICKED), choiceReducedMotion(owner.scene), () =>
+          finish(selected.unit),
+        );
+      },
+      're-btn re-btn--primary',
+    );
+  const renderUpright = () => {
+    const row = element('div', null, 'rb-picks');
+    candidates.forEach((candidate, i) =>
+      row.append(
+        recruitPick({
+          scene: owner.scene,
+          gameData: owner.gameData,
+          unit: candidate.unit,
+          content: content[i],
+          selected: selected === candidate,
+          onSelect: () => pick(candidate),
+        }),
+      ),
+    );
+    const detail = recruitDetail({
+      gameData: owner.gameData,
+      unit: selected.unit,
+      content: content[candidates.indexOf(selected)],
+      count: candidates.length,
+      hints,
+      openDetails: () => openDetails(surface.body.querySelector('.re-info-btn')),
+    });
+    const footer = element('div', null, 'rb-footer');
+    const words = element('div', null, 'rb-exits');
+    words.append(...exits);
+    footer.append(feedback, confirmButton(`${confirmLabel} ${selected.unit.name}`, row), words);
+    surface.body.replaceChildren(row, detail, footer);
+  };
+  const renderCards = () => {
     const scrollTop = draftScrollTop(surface.body);
     const row = draftRow(candidates.length, 'ch-candidates');
     candidates.forEach((candidate, i) => {
@@ -146,63 +222,35 @@ export function showArrivalMenu(
         content: content[i],
         selected: selected === candidate,
         label: unitCardLabel(content[i]),
-        onSelect: () => {
-          if (sealing || done) return;
-          if (selected !== candidate)
-            owner.scene?.registry?.get?.('audio')?.playSFX?.('sfx_cursor');
-          selected = candidate;
-          render();
-          surface.body
-            .querySelector('.ch-card[aria-pressed="true"]')
-            ?.focus({ preventScroll: true });
-        },
+        onSelect: () => pick(candidate),
       });
       row.append(card);
     });
-    const confirm = button(
-      confirmLabel,
-      () => {
-        if (sealing || done) return;
-        sealing = true;
-        for (const b of surface.root.querySelectorAll('button')) b.disabled = true;
-        owner.scene?.registry?.get?.('audio')?.playSFX?.('sfx_confirm');
-        sealChoice(
-          row,
-          row.querySelector('.ch-card[aria-pressed="true"]'),
-          choiceReducedMotion(owner.scene),
-          () => finish(selected.unit),
-        );
-      },
-      're-btn re-btn--primary',
-    );
-    const inspect = button('Full unit details', () => {
-      if (sealing || (owner.inspector && !owner.inspector.destroyed)) return;
-      surface.root.inert = true;
-      owner.inspector = new MobileRosterSheet({
-        scene: owner.scene,
-        gameData: owner.gameData,
-        units,
-        index: candidates.indexOf(selected),
-        run: null,
-        tips: hints,
-        onClose: () => {
-          owner.inspector.destroy();
-          surface.root.inert = false;
-          inspect.focus();
-        },
-      });
-    });
-    const { footer, lead } = draftFooter(inspect, confirm);
+    surface.header.append(...exits);
+    const inspect = button('Full unit details', () => openDetails(inspect));
+    const { footer, lead } = draftFooter(inspect, confirmButton(confirmLabel, row));
     if (hints) lead.append(statLegend());
     lead.append(feedback);
     surface.body.replaceChildren(row, footer);
     keepDraftScroll(row, scrollTop);
-    stopFit?.();
     stopFit = fitDraft(row);
   };
   let stopFit = null;
+  const render = () => {
+    stopFit?.();
+    stopFit = null;
+    const upright = portraitListLayout();
+    surface.root.classList.toggle('is-upright', upright);
+    if (upright) renderUpright();
+    else renderCards();
+  };
   render();
-  surface.body.querySelector('.ch-card[aria-pressed="true"]')?.focus({ preventScroll: true });
+  focusPicked();
+  // Turned while it is up: the same pick, drawn the other way (an open sheet stays over it).
+  unwatch = watchPortraitListLayout(() => {
+    if (surface.destroyed) unwatch();
+    else if (!sealing && !done) render();
+  });
 }
 
 /**

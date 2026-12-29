@@ -305,16 +305,26 @@
 .mr-card > .wa-card {
   margin: 8px 0;
 }
-/* About this item: its story. */
+/* The item's story, opened by the ⓘ at the card's head. */
 .mr-card p.mr-lore {
-  margin: 0 0 8px;
+  margin: 8px 0 0;
   font-style: italic;
   color: var(--re-parchment-dim);
 }
-.mr-card .mr-equipped::before {
-  content: '◆ ';
+.mr-card-head > .mr-equipped {
+  flex: none;
+  margin: 0 0 0 auto;
 }
-
+.mr-card-head > .re-info-btn {
+  margin-left: auto;
+}
+.mr-card-head > .mr-equipped + .re-info-btn {
+  margin-left: 0;
+}
+.mr-card h4 > .mr-with {
+  font-weight: 400;
+  color: var(--re-muted);
+}
 /* Faces identify roster members; battlefield sprites keep their own tile scale. */
 .mr-units .mr-unit-card {
   display: flex;
@@ -528,6 +538,20 @@
 }
 
 /* Flavor (Temperament): reads as character, not a rule — quieter than trait cards. */
+/* Colour names the kind, as on the recruit cards: violet a trait, gold a skill, its own a Mark,
+   red a foe's affix. */
+.mr-sheet .mr-card.mr-affix-card h4 {
+  color: var(--re-bad);
+}
+.mr-sheet .mr-card.mr-trait-card h4 {
+  color: var(--ce-unlight-5);
+}
+.mr-sheet .mr-card.mr-trait-card.is-legend h4 {
+  color: var(--re-rarity-legend);
+}
+.mr-sheet .mr-card.mr-mark-card h4 {
+  color: var(--re-mark);
+}
 .mr-card.mr-flavor {
   background: transparent;
   border-style: dashed;

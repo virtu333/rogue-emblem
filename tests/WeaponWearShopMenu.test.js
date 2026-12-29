@@ -68,7 +68,7 @@ it('lists the worn weapon on the forge tab with Repair and its cost instead of t
   const row = rowText(nodes().find((n) => n.classList.contains('shop-row')));
   expect(row).toContain('Steel Sword -2');
   expect(row).toContain('Worn 2/3');
-  expect(button('Repair · 125 G')).toBeTruthy();
+  expect(button('Repair for 125 gold')).toBeTruthy();
   expect(button('Choose forge')).toBeUndefined();
   // Named wear, by step, on the card.
   expect(text()).toContain('Worn 2/3 · Dulled −1 Might · Bent −5 Hit');
@@ -81,7 +81,7 @@ it('a repair spends the cost and one forge use, mends the stat and updates the c
   expect(number('Might')).toBe(String(steel.might - 1));
   expect(number('Hit')).toBe(String(steel.hit - 5));
   const gold = d.run.gold;
-  button('Repair · 125 G').onclick();
+  button('Repair for 125 gold').onclick();
   // The confirm names the weapon and states the same price the button showed.
   expect(d.menu.child.options.title).toBe('Repair Steel Sword -2?');
   expect(d.menu.child.options.describe(true)).toContain('Bent: restores +5 Hit');
@@ -96,7 +96,7 @@ it('a repair spends the cost and one forge use, mends the stat and updates the c
   d.menu.render();
   expect(number('Hit')).toBe(String(steel.hit));
   expect(text()).toContain('Worn 1/3 · Dulled −1 Might');
-  expect(button('Repair · 200 G')).toBeTruthy();
+  expect(button('Repair for 200 gold')).toBeTruthy();
 });
 
 it('a second confirmation of the same repair cannot mend two steps', () => {
@@ -114,11 +114,11 @@ it('a second confirmation of the same repair cannot mend two steps', () => {
 it('is disabled, with the gold missing named, when the purse is short', () => {
   d.run.gold = 100;
   openForge();
-  expect(button('Repair · 125 G').disabled).toBe(true);
-  expect(text()).toContain('Not enough gold: 25 G short.');
+  expect(button('Repair for 125 gold').disabled).toBe(true);
+  expect(text()).toContain('25 gold short.');
   d.run.gold = 125;
   d.menu.render();
-  expect(button('Repair · 125 G').disabled).toBe(false);
+  expect(button('Repair for 125 gold').disabled).toBe(false);
 });
 
 it('is disabled when the shop has no forge uses left; a repair spends the same counter forging does', () => {

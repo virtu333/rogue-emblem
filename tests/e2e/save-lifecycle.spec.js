@@ -175,7 +175,7 @@ test('shop: a purchase survives backgrounding mid-visit and a reload', async ({ 
   await expect(shop).toBeVisible();
   const vulnerary = shop.locator('.shop-stock button', { hasText: 'Poultice' }).first();
   await vulnerary.tap();
-  await shop.getByRole('button', { name: /^Buy · \d+ G$/ }).tap();
+  await shop.getByRole('button', { name: /^Buy for [\d,]+ gold$/ }).tap();
   const picker = page.getByRole('dialog', { name: /^Give Poultice to$/ });
   await picker.getByRole('button', { name: /^Convoy/ }).tap();
   await picker.getByRole('button', { name: 'Confirm', exact: true }).tap();

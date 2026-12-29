@@ -71,8 +71,8 @@ function cardParts(card) {
     icon: all.find((n) => n.classList?.contains('ia-icon'))?.dataset.iconId,
     hero: all.find((n) => n.classList?.contains('ia-hero'))?.dataset.iconId,
     lore: all.find((n) => n.classList?.contains('mr-lore'))?.textContent,
-    about: text('SUMMARY'),
-    equipped: all.some((n) => n.classList?.contains('re-equipped-badge')),
+    about: all.some((n) => n.getAttribute?.('aria-label') === 'About this item'),
+    equipped: all.some((n) => n.classList?.contains('mr-equipped')),
   };
 }
 
@@ -98,7 +98,7 @@ describe('roster sheet', () => {
     expect(charm.icon).toBe('forest-charm');
     // The icon at the head is its one picture: the story opens without a second one.
     expect(charm.hero).toBeUndefined();
-    expect(charm.about).toBe('About this item');
+    expect(charm.about).toBe(true);
     expect(charm.lore).toBe(archer.accessory.lore);
     expect(charm.equipped).toBe(true);
     // Its effect reads as an accessory, not as a weapon with blank stats.
@@ -106,7 +106,7 @@ describe('roster sheet', () => {
       .querySelectorAll('.mr-item-card')
       .find((c) => cardParts(c).title.startsWith('Forest Charm'))
       ._descendants()
-      .find((n) => n.tagName === 'P').textContent;
+      .find((n) => n.tagName === 'P' && !n.hidden).textContent;
     expect(detail).toContain('+2 Def');
     expect(detail).not.toContain('Might');
     sheet.destroy();

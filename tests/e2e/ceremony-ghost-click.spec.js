@@ -179,7 +179,7 @@ test('the boss recruit join card tapped over a spoil stays on the rewards, that 
   const { armyBefore } = await winBossBattleToDraft(page);
   await page
     .getByRole('dialog', { name: 'Boss recruit', exact: true })
-    .getByRole('button', { name: 'Recruit', exact: true })
+    .getByRole('button', { name: /^Recruit / })
     .tap();
 
   const join = page.locator('.gr-join-layer');
@@ -226,7 +226,7 @@ test('a reload before choosing the boss recruit offers the same draft, once', as
   expect(savedAtVictory.offered).toBeGreaterThan(0);
   const draft = page.getByRole('dialog', { name: 'Boss recruit', exact: true });
   const offered = await draft
-    .locator('.ch-card')
+    .locator('.rb-pick')
     .evaluateAll((cards) => cards.map((card) => card.getAttribute('aria-label')));
   expect(offered.length).toBeGreaterThan(0);
 
@@ -250,11 +250,11 @@ test('a reload before choosing the boss recruit offers the same draft, once', as
   await expect(draft).toBeVisible();
   expect(
     await draft
-      .locator('.ch-card')
+      .locator('.rb-pick')
       .evaluateAll((cards) => cards.map((card) => card.getAttribute('aria-label'))),
   ).toEqual(offered);
 
-  await draft.getByRole('button', { name: 'Recruit', exact: true }).tap();
+  await draft.getByRole('button', { name: /^Recruit / }).tap();
   const rewards = page.getByRole('dialog', { name: 'Battle rewards', exact: true });
   // The join card leaves by itself or on a tap; the rewards follow it.
   await expect(rewards).toBeVisible({ timeout: 20_000 });

@@ -31,11 +31,11 @@ it('keyboard and controller tab changes route through the same native menu', () 
 });
 it('restock Back changes nothing; confirm spends once and persists', async () => {
   const gold = d.run.gold;
-  await d.step({ type: 'press', label: /^Restock ·/ });
+  await d.step({ type: 'press', label: /^Restock for/ });
   const apply = d.shop.nativeMenu.child.options.apply;
   await d.step({ type: 'back' });
   expect(d.run.gold).toBe(gold);
-  await d.step({ type: 'press', label: /^Restock ·/ });
+  await d.step({ type: 'press', label: /^Restock for/ });
   await d.step({ type: 'confirm', index: 0 });
   expect(d.run.gold).toBeLessThan(gold);
   const after = d.run.gold;
@@ -238,11 +238,12 @@ it('a stock out of reach says so: short rows, a greyed Buy and how much gold is 
     nodes()
       .map((n) => n.textContent)
       .join(' | ');
-  const buy = () => nodes().find((n) => n.tag === 'button' && n.textContent === 'Buy · 1690 G');
+  const buy = () =>
+    nodes().find((n) => n.tag === 'button' && n.textContent === 'Buy for 1,690 gold');
   expect(buy().disabled).toBe(true);
   expect(buy().classList.contains('shop-buy--short')).toBe(true);
-  expect(text()).toContain('Not enough gold: 529 G short.');
-  expect(text()).toContain('Nothing here is within 1161 G.');
+  expect(text()).toContain('529 gold short.');
+  expect(text()).toContain('Nothing here is within 1,161 gold.');
   expect(
     nodes()
       .find((n) => n.classList.contains('shop-row'))
@@ -261,8 +262,8 @@ it('a stock out of reach says so: short rows, a greyed Buy and how much gold is 
     nodes()
       .filter((n) => n.classList.contains('shop-price'))
       .map((n) => n.textContent),
-  ).toEqual(['1690 G', '500 G']);
-  const cheapBuy = nodes().find((n) => n.tag === 'button' && n.textContent === 'Buy · 500 G');
+  ).toEqual(['1,690', '500']);
+  const cheapBuy = nodes().find((n) => n.tag === 'button' && n.textContent === 'Buy for 500 gold');
   expect(cheapBuy.disabled).toBe(false);
   expect(cheapBuy.classList.contains('shop-buy--short')).toBe(false);
 });
@@ -287,7 +288,7 @@ it('a shop without Restock (the prologue market, a caravan) never offers one in 
 
   vi.spyOn(d.shop, 'canReroll').mockReturnValue(false);
   menu.render();
-  expect(text()).toContain('Nothing here is within 100 G. Sell or leave.');
+  expect(text()).toContain('Nothing here is within 100 gold. Sell or leave.');
   expect(text()).not.toMatch(/restock/i);
   expect(restockButton()).toBe(false);
   d.scene.shopBuyItems = [];
@@ -328,16 +329,17 @@ it("sell rows tag someone's only weapon or staff and say how much each item was 
       .all()
       .filter((n) => n.classList.contains('shop-risk'))
       .map((n) => [n.textContent, n.classList.contains('is-hard') ? 'hard' : 'soft']);
-  const subOf = (row) => row.all().find((n) => n.tag === 'span' && /\+\d+ G/.test(n.textContent));
+  const saidOf = (row, cls) => row.all().find((n) => n.classList.contains(cls)).textContent;
+  const subOf = (row) => [saidOf(row, 'shop-row-line'), saidOf(row, 'shop-price')];
   // Edric's only weapon and Mae's only staff.
   expect(tagsOf(rowOf(sword))).toEqual([['Only weapon', 'hard']]);
-  expect(subOf(rowOf(sword)).textContent).toMatch(/^Edric · \+\d+ G · 14 strikes$/);
+  expect(subOf(rowOf(sword))).toEqual(['Edric · 14 strikes', expect.stringMatching(/^\+\d+$/)]);
   expect(tagsOf(rowOf(heal))).toEqual([['Only staff', 'hard']]);
-  expect(subOf(rowOf(heal)).textContent).toMatch(/^Mae · \+\d+ G · 9 casts$/);
+  expect(subOf(rowOf(heal))).toEqual(['Mae · 9 casts', expect.stringMatching(/^\+\d+$/)]);
   // The convoy's lance belongs to no one: no tag, and no use yet.
   const lance = d.run.convoy.weapons[0];
   expect(tagsOf(rowOf(lance))).toEqual([]);
-  expect(subOf(rowOf(lance)).textContent).toMatch(/^Convoy · \+\d+ G$/);
+  expect(subOf(rowOf(lance))).toEqual(['Convoy', expect.stringMatching(/^\+\d+$/)]);
   // The detail pane says it in full, with the warning the confirm repeats.
   const text = nodes().map((n) => n.textContent);
   expect(text).toContain('Used in 14 strikes · 3 kills');

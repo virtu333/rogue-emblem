@@ -78,7 +78,7 @@ for (const mobile of [false, true])
       expect(expected.projection).not.toBeNull();
       if (mobile) {
         const dialog = page.getByRole('dialog', { name: 'Combat forecast', exact: true });
-        await expect(dialog).toContainText('Damage × hits');
+        await expect(dialog).toContainText('Damage');
         await expect(dialog.locator('.mb-ally [data-stat=damage] dd')).toHaveText(/\d+×2/);
         await expect(dialog.locator('.mb-enemy [data-stat=damage] dd')).toHaveText(/\d+×1/);
         await expect(dialog).toContainText('HP estimate: if all hits land; no crits/procs.');

@@ -6,12 +6,17 @@ import { growthCeremonies } from './GrowthCeremonyController.js';
 import { MenuSurface, element as el, button } from './MenuSurface.js';
 import { blessingHandout, handoutWarning } from '../engine/ConsumableHandout.js';
 import { ChoicePicker } from './ChoicePicker.js';
+import { dressLeaveButton } from './leaveButton.js';
 import {
+  goldAmount,
+  goldText,
   serviceArtIcon,
   serviceCard,
   serviceFace,
   serviceHeading,
+  serviceHurt,
   serviceIcon,
+  serviceInfo,
 } from './serviceCards.js';
 import { blessingTarotCard } from './choiceCards.js';
 import { blessingCardContent } from './choiceContent.js';
@@ -70,13 +75,7 @@ import { isSanctum } from '../engine/SanctumPass.js';
 import { describeBurdens, woundHealLine } from '../engine/Burdens.js';
 import { kingmakerOf } from '../engine/TwistedBoons.js';
 import { createEclipseSunCanvas } from '../art/eclipse/eclipseSun.js';
-import {
-  CHURCH_PROMOTE_COST_LORD,
-  CHURCH_PROMOTE_COST_RECRUIT,
-  CHURCH_REVIVE_LIMIT,
-  RUINS_SHOP_MARKUP,
-  INVENTORY_MAX,
-} from '../utils/constants.js';
+import { CHURCH_REVIVE_LIMIT, RUINS_SHOP_MARKUP, INVENTORY_MAX } from '../utils/constants.js';
 import { applyServiceVignette, prefersStill } from './itemMoments.js';
 import { LEVEL_UP_CUE_WAIT_MS, playCue } from './ceremonyMusic.js';
 import { isPrologueRun } from '../engine/ScriptedBattle.js';
@@ -111,10 +110,9 @@ const starterLine = (unit, gameData) => {
   const weapon = reviveStarterWeapon(unit, gameData?.weapons || [], INVENTORY_MAX);
   return weapon ? ` Comes back carrying ${withIndefiniteArticle(weapon.name)}.` : '';
 };
-/** The church's promotion heading: its prices, or "Free" while Kingmaker's Oath is held. */
+/** The church's promotion heading (each row has its price), or why Kingmaker's Oath makes it free. */
 export function churchPromoteHeading(run) {
-  if (kingmakerOf(run)) return "Promote · Free (Kingmaker's Oath)";
-  return `Promote · ${CHURCH_PROMOTE_COST_RECRUIT} G · lords ${CHURCH_PROMOTE_COST_LORD} G`;
+  return kingmakerOf(run) ? "Promote · Free (Kingmaker's Oath)" : 'Promote';
 }
 
 /** What promoting this unit here costs, as the confirm button says it. */
@@ -164,7 +162,7 @@ export class ChurchMenu {
       if (!this.child) this.c.leaveChurchNode();
     });
     this.surface.root.classList.add('service-menu');
-    this.surface.header.querySelector('button').textContent = 'Leave';
+    dressLeaveButton(this.surface.header.querySelector('button'), 'Leave');
     this.gold = el('span', '', 'shop-gold');
     this.surface.header.insertBefore(this.gold, this.surface.header.lastChild);
     this.render();
@@ -196,7 +194,7 @@ export class ChurchMenu {
         backdrop: true,
       }),
     );
-    showRunGold(this.gold, run);
+    showRunGold(this.gold, run, goldText);
     const status = el('p', this.status, 'svc-status');
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
@@ -222,9 +220,9 @@ export class ChurchMenu {
       body.scrollTop = scroll;
       return;
     }
-    body.append(serviceHeading('Services'));
     // A lingering injury is mended by this heal, with no vow: say so where the player looks for a cure.
     const woundLine = woundHealLine(run, { nodeId: ruins ? nodeId : null });
+    const hurt = run.roster.filter((unit) => unit.currentHP < unit.stats.HP);
     body.append(
       serviceCard(
         'Heal all · Free',
@@ -237,11 +235,12 @@ export class ChurchMenu {
         },
         {
           icon: serviceArtIcon('heal-all'),
-          name: 'Heal all',
+          name: 'Heal everyone',
           line: [
-            'Every unit back to full HP.',
+            !hurt.length && 'Everyone is at full health.',
             woundLine && { text: woundLine, className: 'church-wound-line' },
           ],
+          extra: hurt.length ? serviceHurt(this.scene, this.scene.gameData, hurt) : null,
           price: 'Free',
           priceTone: 'free',
           className: 'church-heal',
@@ -252,28 +251,21 @@ export class ChurchMenu {
     const reviveBlock = (u) =>
       ruins ? ruinsReviveBlock(run, nodeId, u) : churchReviveBlock(run, u, nodeId);
     // A service with nobody to serve leaves no section: what can be done stays in view.
-    if (run.fallenUnits.length) body.append(serviceHeading('Revive fallen ally'));
-    if (ruins && run.fallenUnits.length)
+    if (run.fallenUnits.length) {
+      const left = ruins ? null : churchRevivesLeft(run, nodeId);
       body.append(
-        el(
-          'p',
-          ruinsReviveSpent(run, nodeId)
-            ? RUINS_REVIVE_SPENT_LINE
-            : 'The ruins give back only one of the fallen, and they return injured.',
-          'svc-note ruins-revive-rule',
-        ),
+        serviceHeading('Revive', {
+          aside: left > 0 ? `${left} of ${CHURCH_REVIVE_LIMIT} left` : '',
+        }),
       );
-    else if (run.fallenUnits.length) {
-      const left = churchRevivesLeft(run, nodeId);
-      body.append(
-        el(
-          'p',
-          left > 0
-            ? `This church revives up to ${CHURCH_REVIVE_LIMIT} of the fallen · ${left} left.`
-            : CHURCH_REVIVE_LIMIT_LINE,
-          'svc-note church-revive-rule',
-        ),
-      );
+      let rule;
+      if (!ruins) rule = left > 0 ? '' : CHURCH_REVIVE_LIMIT_LINE;
+      else if (ruinsReviveSpent(run, nodeId)) rule = RUINS_REVIVE_SPENT_LINE;
+      else rule = 'The ruins give back only one of the fallen, and they return injured.';
+      if (rule)
+        body.append(
+          el('p', rule, `svc-note ${ruins ? 'ruins-revive-rule' : 'church-revive-rule'}`),
+        );
     }
     if (run.fallenUnits.some((u) => reviveCostFor(run, u).discounted))
       body.append(el('p', REVIVE_DISCOUNT_LINE, 'svc-note church-revive-rule'));
@@ -310,20 +302,18 @@ export class ChurchMenu {
           icon: serviceFace(this.scene, this.scene.gameData, unit),
           name: unit.name,
           sub: `${unit.className} · Lv ${getDisplayLevel(unit)}`,
-          line: cost.discounted ? `Full price ${cost.full} G` : '',
+          line: cost.discounted ? `Full price ${goldAmount(cost.full)}` : '',
           warn: reason,
-          price: `${cost.price} G`,
+          price: goldAmount(cost.price),
           disabled: !!reason,
           className: 'church-revive',
         },
       );
-      body.append(b);
-      const info = button(
-        `${unit.name}'s details`,
-        () => this.fallenDetails(unit),
-        're-btn church-fallen-details svc-more',
-      );
-      body.append(info);
+      // Who they were, behind an ⓘ beside the card (a button can't hold one).
+      const row = el('div', null, 'svc-row');
+      row.append(b);
+      serviceInfo(row, `${unit.name}'s details`, () => this.fallenDetails(unit));
+      body.append(row);
     }
     if (!ruins) {
       // One vow per church (two with Twin Chapel): Promotion, a Blessing or Cleansing (ChurchVow).
@@ -347,9 +337,9 @@ export class ChurchMenu {
             icon: serviceFace(this.scene, this.scene.gameData, unit),
             name: unit.name,
             sub: `${unit.className} · Lv ${level}`,
-            line: reason ? '' : 'Choose a promoted class.',
             warn: reason,
-            price: churchPromotePriceText(unit, run),
+            price:
+              churchPromoteCost(unit, run) > 0 ? goldAmount(churchPromoteCost(unit, run)) : 'Free',
             priceTone: churchPromoteCost(unit, run) > 0 ? 'gold' : 'free',
             disabled: !!reason,
             className: 'church-promote',
@@ -662,9 +652,9 @@ export class ChurchMenu {
           icon: sun,
           name: 'Kindle the sun',
           sub: `Now ${phase} · ${shadow} shadow`,
-          line: `Lift ${amount} shadow from the Eclipse. Once per chapel.`,
+          line: `Lifts ${amount} shadow from the Eclipse, once per church.`,
           warn: reason,
-          price: `${price} G`,
+          price: goldAmount(price),
           disabled: !!reason,
           className: 're-kindle',
         },

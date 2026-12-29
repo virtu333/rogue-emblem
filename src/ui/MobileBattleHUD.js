@@ -32,6 +32,7 @@ import {
   formatCritChance,
   formatSideHit,
   formatDamageStrikes,
+  triangleText,
 } from './forecastDisplay.js';
 import {
   ballistaInfo,
@@ -53,7 +54,14 @@ import {
   isObjectiveCommand,
   isStaffCommand,
 } from './battleMenuModel.js';
-import { formatWeaponArtEffects, weaponArtUsesText } from './weaponArtDisplay.js';
+import {
+  damageStrikes,
+  forecastEffectRows,
+  forecastEffectsElement,
+  TABLED_AFFIXES,
+} from './forecastEffects.js';
+import { formatWeaponArtEffects, weaponArtUsesLeftText } from './weaponArtDisplay.js';
+import { fillWeaponArtRow, weaponArtTitle } from './weaponArtRow.js';
 import { weaponArtRunOptions } from '../engine/WeaponArtSystem.js';
 import { ignoreRepeatedActivation } from '../utils/domInputBoundary.js';
 import { DOM_INPUT_EVENTS } from '../utils/domUI.js';
@@ -170,7 +178,30 @@ function usesCount(unit) {
  */
 function forecastUsesTag(weapon, unit) {
   const short = weaponUsesShort(weapon, unit);
-  return short ? el('span', 'mb-weapon-uses', `${short} uses`) : null;
+  if (!short) return null;
+  // Upright, a weapon with every use left says nothing (portraitBattle.css).
+  const [left, max] = short.split('/');
+  return el('span', `mb-weapon-uses${left === max ? ' is-full' : ''}`, `${short} uses`);
+}
+
+/** The weapon triangle beside a side's weapon, upright: ▲ favoured, ▼ against, or null. */
+function triangleMark(forecast, attacking) {
+  const bonus = forecast?.display?.triangle;
+  if (!triangleText(forecast)) return null;
+  const favoured = bonus.damage > 0 === attacking;
+  const mark = el(
+    'span',
+    `mb-triangle mb-upright-only ${favoured ? 'is-up' : 'is-down'}`,
+    favoured ? '▲' : '▼',
+  );
+  mark.setAttribute('role', 'img');
+  mark.setAttribute('aria-label', favoured ? 'Triangle advantage' : 'Triangle disadvantage');
+  return mark;
+}
+
+/** What a number's helper is, for its colour: a trait, a Mark, else a skill. */
+function modifierKind({ id = '' } = {}) {
+  return id.startsWith('trait_') ? 'trait' : id.startsWith('mark_') ? 'mark' : 'skill';
 }
 
 function appendHealthBarsBadge(line, unit) {
@@ -605,7 +636,17 @@ export class MobileBattleHUD {
     for (const point of forecastReadingPoints(config.forecast))
       forecastNote.append(el('li', '', point));
     forecastNote.style.gridColumn = '1 / -1';
-    const explanation = el('details', 'mb-detail');
+    // Upright, the footer's ⓘ opens it, and it carries the lines the sheet itself leaves out.
+    const triangle = triangleText(config.forecast);
+    if (triangle)
+      forecastNote.prepend(
+        el('li', 'mb-upright-only', `▲▼ ${triangle} for ${config.attacker.name}`),
+      );
+    if (forecastProjection(config.forecast))
+      forecastNote.prepend(
+        el('li', 'mb-upright-only', 'HP after: if all hits land, with no crits or skill effects.'),
+      );
+    const explanation = el('details', 'mb-detail mb-how-to-read');
     explanation.append(el('summary', '', 'How to read this forecast'), forecastNote);
     explanation.style.gridColumn = '1 / -1';
     sides.append(explanation);
@@ -619,12 +660,15 @@ export class MobileBattleHUD {
       );
     panel.append(sides);
     const footer = el('div', 'mb-forecast-footer');
-    const cancel = this.button('Cancel', () =>
-      this.scene.requestCancel({ allowPause: false, cancelAction: true }),
+    const cancel = this.button(
+      'Back',
+      () => this.scene.requestCancel({ allowPause: false, cancelAction: true }),
+      'mb-leave',
     );
+    cancel.prepend(menuGlyph('back'));
     cancel.dataset.forecastRole = 'cancel';
     const confirm = this.button(
-      'Confirm attack',
+      'Attack',
       () => {
         if (this.forecast !== config || this.scene.battleState !== 'SHOWING_FORECAST') return;
         this.scene.confirmForecastCombat();
@@ -632,7 +676,19 @@ export class MobileBattleHUD {
       'mb-primary',
     );
     confirm.dataset.forecastRole = 'confirm';
-    footer.append(cancel, confirm);
+    confirm.setAttribute('aria-label', 'Confirm attack');
+    const info = this.button('', () => {
+      explanation.open = !explanation.open;
+      info.setAttribute('aria-expanded', String(explanation.open));
+      this.forecastScroll?.update?.();
+      if (explanation.open) explanation.scrollIntoView({ block: 'nearest' });
+    });
+    info.className = 're-info-btn mb-upright-only';
+    info.append(el('span', 're-info-glyph', 'i'));
+    info.setAttribute('aria-label', 'How to read this forecast');
+    info.dataset.forecastRole = 'explain';
+    info.setAttribute('aria-expanded', 'false');
+    footer.append(cancel, confirm, info);
     panel.append(footer);
     this.bindForecastSwipe(sides, config);
     // The backdrop intercepts taps; only the explicit confirm action commits.
@@ -781,7 +837,14 @@ export class MobileBattleHUD {
     // The name and HP line share a wrapper: `display: contents` on the landscape sheet
     // (unchanged layout); the upright sheet sets them on one row (portraitBattle.css).
     const who = el('div', 'mb-forecast-who');
-    who.append(el('h3', '', unit.name));
+    // A word too long for half an upright sheet sets smaller, never breaks.
+    const longWord =
+      Math.max(
+        ...String(unit.name)
+          .split(/\s+/)
+          .map((word) => word.length),
+      ) > 8;
+    who.append(el('h3', longWord ? 'is-long' : '', unit.name));
     side.append(who);
     const projection = forecastProjection(config.forecast);
     const hpAfter = projection ? (attacking ? projection.attackerHP : projection.defenderHP) : null;
@@ -816,24 +879,40 @@ export class MobileBattleHUD {
       // Each kind of number has its own shape: damage plain and largest,
       // strikes as a multiplier, chances as percentages.
       for (const [name, value, kind] of [
-        ['Damage × hits', formatDamageStrikes(info), 'damage'],
+        ['Damage', formatDamageStrikes(info), 'damage'],
         ['Hit', formatSideHit(info), 'hit'],
         ['Crit', formatCritChance(info.crit), 'crit'],
         ['AS', `${info.as}`, 'speed'],
       ]) {
         const pair = el('div', `mb-stat-${kind}`);
         pair.dataset.stat = kind;
-        pair.append(el('dt', '', name), el('dd', '', value));
+        // Upright there is room for the whole of "Attack speed" (portraitForecast.css).
+        const number = el('dd', '', kind === 'damage' ? '' : value);
+        if (kind === 'damage') number.append(...damageStrikes(value));
+        const term = el('dt', '', kind === 'speed' ? '' : name);
+        if (kind === 'speed')
+          term.append(
+            el('span', 'mb-sideways-only', name),
+            el('span', 'mb-upright-only', 'Attack speed'),
+          );
+        pair.append(term, number);
         stats.append(pair);
       }
       side.append(stats);
     }
+    const effects = forecastEffectsElement(
+      forecastEffectRows(config.forecast, this.scene.gameData?.affixes),
+      attacking ? 'attacker' : 'defender',
+    );
+    if (effects) side.append(effects);
     if (!attacking && config.targetCount >= 2 && config.targetIndex >= 0)
       side.append(this.forecastStepper('target', config));
     if (attacking && !config.weaponArt && config.validWeapons.length > 1)
       side.append(this.forecastStepper('weapon', config));
     else {
       const label = el('div', 'mb-weapon', weapon?.name || 'Unarmed');
+      const mark = weapon && triangleMark(config.forecast, attacking);
+      if (mark) label.append(mark);
       if (attacking && weapon && weapon === config.equippedWeapon)
         label.append(equippedBadgeElement());
       const uses = attacking && forecastUsesTag(weapon, config.attacker);
@@ -841,71 +920,87 @@ export class MobileBattleHUD {
       side.append(label);
     }
     const usesNote = attacking && plannedWeaponUsesNote(weapon, config.attacker);
-    for (const note of forecastNotes(config.forecast, attacking, afterCost, {
-      planned: weapon,
-      equipped: config.equippedWeapon,
-      unit: config.attacker,
-    }).filter((n) => !n.startsWith('If all hits land:') && n !== usesNote))
-      side.append(el('p', `mb-notice${note === info.lessonNote ? ' mb-lesson' : ''}`, note));
+    const notes = el('div', 'mb-forecast-notes');
+    if (attacking && config.weaponArt) notes.append(this.forecastArt(unit, config));
+    const triangle = triangleText(config.forecast);
+    for (const note of forecastNotes(
+      config.forecast,
+      attacking,
+      afterCost,
+      { planned: weapon, equipped: config.equippedWeapon, unit: config.attacker },
+      { tabled: true },
+    ).filter((n) => !n.startsWith('If all hits land:') && n !== usesNote))
+      // Why it can't strike back stands where its numbers would.
+      if (note.startsWith('Cannot counter')) {
+        side.append(el('p', 'mb-notice mb-no-counter', note));
+      } else
+        notes.append(
+          el(
+            'p',
+            `mb-notice${note === info.lessonNote ? ' mb-lesson' : ''}${note === triangle ? ' mb-triangle-note' : ''}`,
+            note,
+          ),
+        );
     if (
       weapon &&
       (attacking || info.canCounter) &&
       getEffectivenessMultiplier(weapon, opponent) > 1
     )
-      side.append(el('p', 'mb-notice', 'Effective damage'));
+      notes.append(el('p', 'mb-notice', 'Effective damage'));
     for (const skill of info.skills || []) {
+      if (attacking && skill.name === config.weaponArt?.name) continue; // Its own block above.
       const detail = forecastModifierText(skill, unit, this.scene.gameData);
       if (detail) {
-        const disclosure = el('details', 'mb-detail mb-modifier');
+        const disclosure = el('details', `mb-detail mb-modifier is-${modifierKind(skill)}`);
         disclosure.append(el('summary', '', skill.name), el('p', '', detail));
-        side.append(disclosure);
-      } else side.append(el('p', 'mb-detail', skill.name));
+        notes.append(disclosure);
+      } else notes.append(el('p', 'mb-detail', skill.name));
     }
     if (hasEffectiveSkill(unit, 'miracle', { weapon }))
-      side.append(el('p', 'mb-detail', `Reprieve: ${unit._miracleUsed ? 'used' : 'ready'}`));
-    if (attacking && config.weaponArt) {
-      const cost = this.scene._formatWeaponArtCostLabel(unit, config.weaponArt);
-      const after = this.scene._getWeaponArtHpAfterCost(unit, config.weaponArt);
-      side.append(
-        el(
-          'p',
-          'mb-notice',
-          `${config.weaponArt.name} · HP cost ${cost} (${unit.currentHP} → ${after})`,
-        ),
-      );
-    }
-    if (attacking && config.weaponArt) {
-      side.append(
-        el(
-          'p',
-          'mb-detail',
-          formatWeaponArtEffects(config.weaponArt, { weapon: forecastWeapon(config) }),
-        ),
-      );
-      side.append(
-        el(
-          'p',
-          'mb-detail',
-          weaponArtUsesText(
-            unit,
-            config.weaponArt,
-            this.scene.turnManager?.turnNumber,
-            weaponArtRunOptions(this.scene.runManager),
-          ),
-        ),
-      );
-    }
-    if (attacking && config.gamblerLine) side.append(el('p', 'mb-notice', config.gamblerLine));
+      notes.append(el('p', 'mb-detail', `Reprieve: ${unit._miracleUsed ? 'used' : 'ready'}`));
+    if (attacking && config.gamblerLine) notes.append(el('p', 'mb-notice', config.gamblerLine));
     for (const note of info.affixNotes || []) {
       const disclosure = el('details', 'mb-detail mb-affix');
       disclosure.open = Boolean(note.showDescription);
       disclosure.append(
-        el('summary', 'mb-notice', `${note.name} · ${note.text}`),
+        // The table says what these do here; the rest say it on their own line.
+        el(
+          'summary',
+          'mb-notice',
+          TABLED_AFFIXES.has(note.affixId) ? note.name : `${note.name} · ${note.text}`,
+        ),
         el('p', '', note.description),
       );
-      side.append(disclosure);
+      notes.append(disclosure);
     }
+    // Upright, each side's notes run the sheet's width under its name (portraitBattle.css).
+    notes.dataset.who = unit.name;
+    side.append(notes);
     return side;
+  }
+
+  /** The planned weapon art: its name and price, then what it does, then uses once some are spent. */
+  forecastArt(unit, config) {
+    const art = config.weaponArt;
+    const cost = this.scene._formatWeaponArtCostLabel(unit, art);
+    const after = this.scene._getWeaponArtHpAfterCost(unit, art);
+    const block = el('div', 'mb-forecast-art');
+    const head = el('p', 'mb-notice');
+    head.append(el('strong', '', art.name));
+    if (after !== unit.currentHP)
+      head.append(' ', el('span', 'mb-art-cost', `−${cost} HP (${unit.currentHP} → ${after})`));
+    block.append(
+      head,
+      el('p', 'mb-detail', formatWeaponArtEffects(art, { weapon: forecastWeapon(config) })),
+    );
+    const uses = weaponArtUsesLeftText(
+      unit,
+      art,
+      this.scene.turnManager?.turnNumber,
+      weaponArtRunOptions(this.scene.runManager),
+    );
+    if (uses) block.append(el('p', 'mb-detail', uses));
+    return block;
   }
 
   /**
@@ -938,10 +1033,14 @@ export class MobileBattleHUD {
     if (weaponKind) {
       const weapon = forecastWeapon(config);
       const list = config.validWeapons;
-      current.append(el('span', 'mb-step-name', weapon?.name || 'Unarmed'));
-      if (weapon && weapon === config.equippedWeapon) current.append(equippedBadgeElement());
+      const chosen = el('span', 'mb-step-weapon');
+      chosen.append(el('span', 'mb-step-name', weapon?.name || 'Unarmed'));
+      const mark = weapon && triangleMark(config.forecast, true);
+      if (mark) chosen.append(mark);
+      if (weapon && weapon === config.equippedWeapon) chosen.append(equippedBadgeElement());
       const uses = forecastUsesTag(weapon, config.attacker);
-      if (uses) current.append(uses);
+      if (uses) chosen.append(uses);
+      current.append(chosen);
       current.append(
         el('span', 'mb-step-count', `${Math.max(1, list.indexOf(weapon) + 1)}/${list.length}`),
       );
@@ -1318,6 +1417,11 @@ export class MobileBattleHUD {
       'in-submenu',
       state === 'UNIT_ACTION_MENU' && Boolean(this.menu) && Boolean(s.inEquipMenu),
     );
+    // The art list, upright, takes the header's place: the unit and tile say nothing new.
+    this.root.classList.toggle(
+      'in-arts',
+      isUnitMenuState(state) && Boolean(this.menu?.items?.some((item) => item.art)),
+    );
     this.root.classList.toggle(
       'is-acting',
       unitFocusedRail({ state, selected: Boolean(s.selectedUnit), menu: Boolean(this.menu) }),
@@ -1474,6 +1578,7 @@ export class MobileBattleHUD {
       if (s._inputController?.isSelectionMenu()) {
         this.body.append(el('p', 'mb-detail', 'Tap a blue tile to move.'));
       }
+      if (menu.items.some((item) => item.art)) this.body.append(weaponArtTitle(menu.unit));
       const list = el('div', s.inEquipMenu ? 'mb-actions mb-submenu' : 'mb-actions');
       if (
         s.inEquipMenu &&
@@ -1810,7 +1915,8 @@ export class MobileBattleHUD {
     if (item.item?.name && item.item.type)
       button.prepend(itemIcon(item.item, { size: 16, className: 'mb-item-icon' }));
     if (equippedRow) button.append(equippedBadgeElement());
-    if (item.description) button.append(el('small', 'mb-item-summary', item.description));
+    if (item.art) fillWeaponArtRow(button, item.art);
+    else if (item.description) button.append(el('small', 'mb-item-summary', item.description));
     else if (item.note) {
       // A note (Wait on an intact village) informs without renaming the command:
       // the button is still announced and found as its label.

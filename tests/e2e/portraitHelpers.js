@@ -138,11 +138,14 @@ export async function expectSingleLine(locator) {
   expect(n).toBeGreaterThan(0);
   for (let i = 0; i < n; i++) {
     const info = await locator.nth(i).evaluate((el) => {
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      const tops = new Set(
-        [...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top)),
-      );
+      // The words only: a picture beside them (a Leave button's arrow) is not a line.
+      const words = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const tops = new Set();
+      while (words.nextNode()) {
+        const range = document.createRange();
+        range.selectNodeContents(words.currentNode);
+        for (const r of range.getClientRects()) if (r.width > 0) tops.add(Math.round(r.top));
+      }
       return { lines: tops.size, text: el.textContent.trim() };
     });
     expect(info.lines, `"${info.text}" on one line`).toBeLessThanOrEqual(1);
@@ -166,6 +169,8 @@ export async function clippedText(page, rootSelector) {
         if (!hasText) continue;
         const cs = getComputedStyle(el);
         if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+        // Kept for a screen reader alone (a 1px box): nothing on screen to cut off.
+        if (el.clientWidth <= 1 && el.clientHeight <= 1) continue;
         const hides = /hidden|clip/.test(cs.overflowX) || /hidden|clip/.test(cs.overflow);
         const over = el.scrollWidth - el.clientWidth;
         if (!hides || over <= 1) continue;

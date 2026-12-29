@@ -60,13 +60,13 @@ test.describe('Accessory UI smoke', () => {
     const status = shop.getByRole('status');
 
     await shop.locator('.shop-row', { hasText: 'Reclaim Scroll' }).click();
-    await shop.getByRole('button', { name: 'Buy · 100 G', exact: true }).click();
+    await shop.getByRole('button', { name: 'Buy for 100 gold', exact: true }).click();
     const confirm = page.getByRole('dialog', { name: 'Buy Reclaim Scroll?', exact: true });
     await confirm.getByRole('button', { name: 'Confirm', exact: true }).click();
     await expect(status).toContainText('Reclaim Scroll → Scroll pool.');
 
     await shop.locator('.shop-row', { hasText: 'Fatethread Pendant' }).click();
-    await shop.getByRole('button', { name: 'Buy · 100 G', exact: true }).click();
+    await shop.getByRole('button', { name: 'Buy for 100 gold', exact: true }).click();
     const picker = page.getByRole('dialog', {
       name: 'Buy and equip Fatethread Pendant',
       exact: true,

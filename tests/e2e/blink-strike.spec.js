@@ -106,8 +106,8 @@ test.describe('on the phone', () => {
     expect(await edric(page)).toMatchObject({ col: 3, row: 3, acted: false, usage: 0 });
     await page.screenshot({ path: 'test-results/blink-strike-forecast-phone.png' });
 
-    // Cancel: back to the foe, then the destinations, then the menu: nothing changed.
-    await page.getByRole('button', { name: 'Cancel', exact: true }).tap();
+    // Back: to the foe, then the destinations, then the menu: nothing changed.
+    await page.locator('[data-forecast-role="cancel"]').tap();
     expect(await state(page)).toBe('SELECTING_ABILITY_TILE');
     expect(await battle(page, (s) => s._pendingAbility.step)).toBe('target');
     await page.keyboard.press('Escape');

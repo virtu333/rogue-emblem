@@ -42,7 +42,17 @@ export { sceneReduceMotion as choiceReducedMotion } from '../utils/motionRoot.js
  * <picture>, so rotation and resize never resample the dither). Null when there
  * is none.
  */
-export function choicePortrait(scene, gameData, unit) {
+export function choicePortrait(
+  scene,
+  gameData,
+  unit,
+  {
+    media = [
+      [ROSTER_DESKTOP_QUERY, 192],
+      [CHOICE_SMALL_QUERY, 64],
+    ],
+  } = {},
+) {
   if (!hasDocument() || !unit) return null;
   try {
     const id = portraitIdForUnit(unit, gameData || scene?.gameData || {});
@@ -52,10 +62,7 @@ export function choicePortrait(scene, gameData, unit) {
       size: 96,
       faction: portraitFaction(unit, id),
       className: 'ch-portrait',
-      media: [
-        [ROSTER_DESKTOP_QUERY, 192],
-        [CHOICE_SMALL_QUERY, 64],
-      ],
+      media,
     });
     const img = node.tagName === 'PICTURE' ? node.querySelector('img') : node;
     img?.addEventListener('error', () => node.remove(), { once: true });
@@ -185,17 +192,6 @@ export function softList(node) {
   return fadeScroll(node, { rows: true });
 }
 
-/**
- * The upright mercenary contract (card and terms) scrolls as one; its menu
- * (ArenaMenu) builds it and calls fitDraft once it is in the document, which
- * softens its edges here.
- */
-function softenContracts(root) {
-  const regions = [...root.querySelectorAll('.ch-contract:not(.ch-soft)')];
-  if (root.matches?.('.ch-contract:not(.ch-soft)')) regions.push(root);
-  for (const region of regions) softList(region);
-}
-
 // ── Pieces ───────────────────────────────────────────────────────────────
 
 /**
@@ -238,19 +234,13 @@ export function weaponRow(marks) {
   return row;
 }
 
-function lineNode(line) {
+/** A trait (violet), a Mark or a skill (gold, under its glyph): its name, then what it does. */
+export function lineNode(line) {
   const node = span(null, `ch-line is-${line.kind}`);
   if (hasDocument() && line.kind === 'skill') node.append(skillGlyph(line.id, 'ch-line-glyph'));
   node.append(element('b', line.name));
   if (line.text) node.append(span(` ${line.text}`, 'ch-line-text'));
   return node;
-}
-
-/** A thin cue strip ("Your army lacks a healer"): verdigris, never a command. */
-export function cueStrip(text, tone = 'good') {
-  const cue = span(null, `ch-cue is-${tone}`);
-  cue.append(span(null, 'ch-cue-mark'), span(text, 'ch-cue-text'));
-  return cue;
 }
 
 /**
@@ -350,7 +340,6 @@ export function unitChoiceCard({
   if (content.role) lines.append(span(content.role, 'ch-role'));
   for (const line of content.lines) lines.append(lineNode(line));
   plate.append(lines);
-  if (content.cue) plate.append(cueStrip(content.cue.text));
   card.append(plate);
   if (seal) card.append(priceSeal(seal));
   if (stamp) card.append(span(stamp, 'ch-stamp'));
@@ -358,8 +347,8 @@ export function unitChoiceCard({
 }
 
 /**
- * The spoken summary of a candidate card: name, class, level, HP, the
- * stats it leads the draft in, and the roster cue.
+ * The spoken summary of a candidate card: name, class, level, HP and the
+ * stats it leads the draft in.
  */
 export function unitCardLabel(content, suffix = '') {
   const best = [content.board.hp, ...content.board.stats].filter((r) => r.best).map((r) => r.stat);
@@ -368,7 +357,6 @@ export function unitCardLabel(content, suffix = '') {
     `${content.className} · Lv ${content.level ?? '?'}`,
     `HP ${content.board.hp.current}/${content.board.hp.max}`,
     best.length ? `Best ${best.join(', ')}` : '',
-    content.cue?.text || '',
     suffix,
   ]
     .filter(Boolean)
@@ -383,7 +371,6 @@ export function unitCardLabel(content, suffix = '') {
  */
 export function fitDraft(root, selector = '.ch-name', { min = 12 } = {}) {
   if (!hasDocument() || !root?.querySelectorAll) return () => {};
-  softenContracts(root);
   let frame = 0;
   const fit = () => {
     frame = 0;

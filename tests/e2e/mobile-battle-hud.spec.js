@@ -147,7 +147,7 @@ test('forecast requires explicit confirmation, keeps engine numbers and cancels 
     `${expected.damage}×${expected.hits}`,
   );
   await page.screenshot({ path: 'test-results/mobile-battle-forecast.png' });
-  await dialog.getByRole('button', { name: 'Cancel', exact: true }).tap();
+  await dialog.getByRole('button', { name: 'Back', exact: true }).tap();
   await expect(dialog).toHaveCount(0);
   await expect
     .poll(() => page.evaluate(() => window.__sceneState.battle.state))

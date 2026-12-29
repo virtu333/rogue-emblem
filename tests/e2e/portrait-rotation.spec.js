@@ -311,7 +311,7 @@ async function openForecast(page) {
 async function expectForecastUsable(page, forecast) {
   await expectNoSidewaysScroll(page);
   await expect(forecast).toBeInViewport({ ratio: 1 });
-  for (const name of [/^Confirm attack/, /^Cancel$/]) {
+  for (const name of [/^Confirm attack/, /^Back$/]) {
     const button = forecast.getByRole('button', { name });
     await expect(button).toBeInViewport({ ratio: 1 });
     const onTop = await button.evaluate((el) => {

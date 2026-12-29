@@ -510,41 +510,63 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES)) {
       );
       const dialog = page.getByRole('dialog', { name: 'Combat forecast' });
       await expect(dialog).toBeVisible();
-      const layout = () =>
+      // One table: each number on one line across both sides, yours left and the foe's
+      // right, its name between them, every row in view unscrolled.
+      const readTable = () =>
         page.evaluate(() => {
           const sheet = document.querySelector('.mb-forecast');
-          const sides = sheet.querySelector('.mb-forecast-sides');
-          const box = sides.getBoundingClientRect();
-          return [...sheet.querySelectorAll('.mb-forecast-side')].map((side) => {
-            const r = side.getBoundingClientRect();
-            const cells = [...side.querySelectorAll('.mb-stats > div')].map((d) =>
-              d.getBoundingClientRect(),
-            );
-            return {
-              top: r.top,
-              bottom: r.bottom,
-              width: r.width,
-              sidesWidth: box.width,
-              statTops: cells.map((c) => Math.round(c.top)),
-              numbersInView: cells.every(
-                (c) => c.top >= box.top - 0.5 && c.bottom <= box.bottom + 0.5,
-              ),
-            };
-          });
+          const box = sheet.querySelector('.mb-forecast-sides').getBoundingClientRect();
+          const cell = (side, stat, tag) =>
+            sheet
+              .querySelector(`.${side} [data-stat="${stat}"] ${tag}`)
+              .getBoundingClientRect()
+              .toJSON();
+          return {
+            left: box.left,
+            right: box.right,
+            rows: ['damage', 'hit', 'crit', 'speed'].map((stat) => {
+              const [mine, name, theirs] = [
+                cell('mb-ally', stat, 'dd'),
+                cell('mb-ally', stat, 'dt'),
+                cell('mb-enemy', stat, 'dd'),
+              ];
+              return {
+                mine,
+                name,
+                theirs,
+                inView: [mine, theirs].every(
+                  (r) => r.height > 0 && r.top >= box.top - 0.5 && r.bottom <= box.bottom + 0.5,
+                ),
+              };
+            }),
+          };
         });
-      let [mine, theirs] = await layout();
-      // Stacked: each side spans the sheet; the enemy's reply sits under the attack.
-      expect(Math.abs(mine.width - mine.sidesWidth)).toBeLessThan(1);
-      expect(theirs.top).toBeGreaterThanOrEqual(mine.bottom);
-      // Damage × hits, Hit, Crit, AS on one row per side, both sides in view unscrolled.
-      for (const side of [mine, theirs]) {
-        expect(side.statTops.length).toBe(4);
-        expect(new Set(side.statTops).size).toBe(1);
-        expect(side.numbersInView).toBe(true);
-      }
+      const expectOneTable = (table, { inView = true } = {}) => {
+        let above = -Infinity;
+        for (const { mine, name, theirs, inView: seen } of table.rows) {
+          expect(Math.abs(mine.top - theirs.top)).toBeLessThan(1);
+          expect(mine.top).toBeGreaterThan(above);
+          above = mine.bottom - 1;
+          expect(mine.left).toBeLessThan(name.left);
+          expect(name.right).toBeLessThan(theirs.right);
+          const middle = (name.left + name.right) / 2;
+          expect(Math.abs(middle - (table.left + table.right) / 2)).toBeLessThan(1);
+          if (inView) expect(seen).toBe(true);
+        }
+      };
+      expectOneTable(await readTable());
       await expectSingleLine(dialog.locator('.mb-stats dt'));
-      await expectSingleLine(dialog.locator('.mb-forecast-side .mb-hp'));
-      for (const name of ['Cancel', 'Confirm attack'])
+      // HP before and after are two sizes of type: on one line, they overlap top to bottom.
+      const hpOnOneLine = await dialog.locator('.mb-forecast-side .mb-hp').evaluateAll((lines) =>
+        lines.map((line) => {
+          const range = document.createRange();
+          range.selectNodeContents(line);
+          const rects = [...range.getClientRects()].filter((r) => r.width > 0);
+          return Math.max(...rects.map((r) => r.top)) < Math.min(...rects.map((r) => r.bottom));
+        }),
+      );
+      expect(hpOnOneLine).toEqual([true, true]);
+      for (const name of ['Back', 'Confirm attack'])
         await expectTappable(dialog.getByRole('button', { name, exact: true }));
       if (safe)
         await expectInsideSafeArea(
@@ -554,8 +576,8 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES)) {
         );
       expect(await clippedText(page, '.mb-forecast')).toEqual([]);
       await expectNoSidewaysScroll(page);
-      // Read above / Read below stand only while the sheet has more to read: hidden when it
-      // all fits (Nov 9 review, 3.4), back as soon as the text outgrows the box.
+      // Read above / Read below wait for a keyboard or pad (a thumb scrolls the sheet), and
+      // only while it has more to read (Nov 9 review, 3.4).
       const sides = dialog.locator('.mb-forecast-sides');
       // By marker, not role: a hidden button leaves the accessibility tree.
       const scrollControls = dialog.locator('button[data-scroll-control]');
@@ -565,7 +587,20 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES)) {
         await expect(control).toBeVisible({ visible: await overflowing() });
       await sides.evaluate((el) => (el.style.maxHeight = '120px'));
       await expect.poll(overflowing).toBe(true);
-      for (const control of await scrollControls.all()) await expect(control).toBeVisible();
+      for (const control of await scrollControls.all()) {
+        await expect(control).toBeVisible();
+        await control.focus();
+        await expectTappable(control);
+      }
+      await dialog.locator('[data-forecast-role="cancel"]').focus();
+      // The footer's ⓘ opens what the sheet leaves out: how the numbers are read.
+      const explain = dialog.getByRole('button', { name: 'How to read this forecast' });
+      await expectTappable(explain);
+      await expect(dialog.locator('.mb-reading')).toBeHidden();
+      await explain.tap();
+      await expect(dialog.locator('.mb-reading')).toContainText('if all hits land');
+      await explain.tap();
+      await expect(dialog.locator('.mb-reading')).toBeHidden();
       await sides.evaluate((el) => (el.style.maxHeight = ''));
 
       // The longest names, a planned weapon switch ("Confirming equips …") and skills that
@@ -606,10 +641,9 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES)) {
       await sol.tap();
       await expect(dialog.locator('details.mb-modifier[open] > p')).toContainText('heal');
       expect(await clippedText(page, '.mb-forecast')).toEqual([]);
-      [mine, theirs] = await layout();
-      expect(theirs.top).toBeGreaterThanOrEqual(mine.bottom);
+      expectOneTable(await readTable(), { inView: false });
 
-      // A weapon art: its HP cost, effect and uses read whole on the attack side.
+      // A weapon art: its HP cost and effect read whole on the attack side.
       await closeAll(page);
       await battle(
         page,
@@ -623,10 +657,20 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES)) {
          s._setSelectedWeaponArt(u, 'sword_wrath_strike', u.weapon);
          return s.showForecast(u, e);`,
       );
-      await expect(dialog.getByText(/^Grim Stroke · HP cost \d+ \(\d+ → \d+\)$/)).toBeVisible();
-      await expect(dialog.getByText(/map uses left/)).toBeVisible();
+      const art = dialog.locator('.mb-ally .mb-forecast-art');
+      await expect(art.locator('.mb-notice')).toHaveText(/^Grim Stroke −\d+ HP \(\d+ → \d+\)$/);
+      await expect(art).toContainText('+5 Attack');
+      // Its uses speak only once some are spent.
+      await expect(art).not.toContainText('left this battle');
+      await battle(
+        page,
+        `const u = s.selectedUnit;
+         u._battleWeaponArtUsage = { map: { sword_wrath_strike: 1 } };
+         s._mobileBattleHud.showForecast(s._mobileBattleHud.forecast);`,
+      );
+      await expect(art).toContainText('2 of 3 left this battle');
       expect(await clippedText(page, '.mb-forecast')).toEqual([]);
-      for (const name of ['Cancel', 'Confirm attack'])
+      for (const name of ['Back', 'Confirm attack'])
         await expectTappable(dialog.getByRole('button', { name, exact: true }));
       expect(errors).toEqual([]);
     });
@@ -1176,7 +1220,7 @@ test.describe('prologue forecast lessons upright', () => {
       expect(await clippedText(page, '.mb-forecast')).toEqual([]);
       for (const button of [
         more,
-        ...['Cancel', 'Confirm attack'].map((name) =>
+        ...['Back', 'Confirm attack'].map((name) =>
           forecast.getByRole('button', { name, exact: true }),
         ),
       ])
@@ -1185,7 +1229,7 @@ test.describe('prologue forecast lessons upright', () => {
     }
     await expectNoSidewaysScroll(page);
     expect(await hintSeen('battle_triangle')).toBe(false);
-    await forecast.getByRole('button', { name: 'Cancel', exact: true }).tap();
+    await forecast.getByRole('button', { name: 'Back', exact: true }).tap();
     await expect.poll(() => hintSeen('battle_triangle')).toBe(true);
   });
 });

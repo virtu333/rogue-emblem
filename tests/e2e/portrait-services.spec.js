@@ -5,7 +5,7 @@
 //
 // Ways this can fail, a test (or an assertion group) each:
 //   1. a two-column split stays upright and squeezes the list or the detail;
-//   2. a footer tool breaks mid-label ("Restock · 150 / G") or a primary action (Buy,
+//   2. a footer tool breaks mid-label ("Restock for / 150") or a primary action (Buy,
 //      Sell, Choose forge, Rest, Fight, Replace) is under 44px, covered or off-screen;
 //   3. comparison rows, forge previews, keyword chips, warnings or the full-bag copy
 //      are clipped or scroll the page sideways;
@@ -210,14 +210,15 @@ for (const viewport of phoneSizes([SE, IPHONE_13])) {
       ]);
       await expectShopLayout(page, shop, insets);
       await page.screenshot({ path: info.outputPath(`shop-buy-${size}.png`) });
-      // The roster comparison shows without scrolling the pane: the story closes it
-      // (at 375x667 the lore hid it below the fold, review of build 24).
+      // The first comparison shows without scrolling the pane (at 375x667 the story once hid
+      // it below the fold, review of build 24): the story sits beside the picture.
       // Polled: the painting and fonts settle the pane's layout after it opens.
       const compare = () =>
         shop.locator('.shop-copy').evaluate((copy) => {
           const pane = copy.getBoundingClientRect();
           const summary = copy.querySelector('details > summary').getBoundingClientRect();
           const lore = copy.querySelector('.shop-lore')?.getBoundingClientRect();
+          const art = copy.querySelector('.ia-hero').getBoundingClientRect();
           return {
             scrolled: copy.scrollTop,
             // Its label's line (centred in the 44px row) sits inside the pane, above the
@@ -226,23 +227,23 @@ for (const viewport of phoneSizes([SE, IPHONE_13])) {
               summary.top >= pane.top - 0.5 &&
               summary.top + summary.height / 2 + 9 <= pane.bottom &&
               summary.top + summary.height / 2 <= pane.bottom - 8,
-            beforeLore: !lore || summary.bottom <= lore.top + 0.5,
+            besidePicture: !lore || (lore.left >= art.right && lore.bottom <= summary.top + 0.5),
           };
         });
-      await expect.poll(compare).toEqual({ scrolled: 0, inPane: true, beforeLore: true });
+      await expect.poll(compare).toEqual({ scrolled: 0, inPane: true, besidePicture: true });
 
       // The Rapier's keyword chips (#130) and the roster comparison (#139) fit.
       await press(shop.locator('.shop-row').filter({ hasText: 'Rapier' }));
       await expect(shop.locator('.shop-detail .re-item-keys')).toBeVisible();
-      await shop.getByText('Compare with your roster', { exact: true }).tap();
-      const line = shop.locator('.shop-copy details p').filter({ hasText: 'Edric: If equipped:' });
-      await expect(line).toContainText('Attack');
-      await line.scrollIntoViewIfNeeded();
+      const edricCard = shop.locator('.rw-compare').filter({ hasText: 'Edric' });
+      await edricCard.locator('summary').tap();
+      await expect(edricCard.locator('.mr-compare-rows')).toContainText('Attack speed');
+      await edricCard.locator('.mr-compare-rows').scrollIntoViewIfNeeded();
       await expectShopLayout(page, shop, insets);
 
       // Buy the Steel Sword for Edric: the picker row carries the comparison.
       await press(shop.locator('.shop-row').filter({ hasText: 'Steel Sword' }));
-      const buy = shop.getByRole('button', { name: 'Buy · 1000 G', exact: true });
+      const buy = shop.getByRole('button', { name: 'Buy for 1,000 gold', exact: true });
       await expectTappable(buy);
       await buy.tap();
       const give = page.getByRole('dialog', { name: 'Give Steel Sword to', exact: true });
@@ -266,7 +267,7 @@ for (const viewport of phoneSizes([SE, IPHONE_13])) {
       await expect(shop.locator('.shop-warning')).toHaveText('Leaves Sera unarmed.');
       await expectShopLayout(page, shop, insets);
       await page.screenshot({ path: info.outputPath(`shop-sell-${size}.png`) });
-      await shop.getByRole('button', { name: 'Sell · 350 G', exact: true }).tap();
+      await shop.getByRole('button', { name: 'Sell for 350 gold', exact: true }).tap();
       const sell = page.getByRole('dialog', { name: 'Sell Glimmer?', exact: true });
       await expect(sell).toContainText('Leaves Sera unarmed.');
       await expectTappable(sell.getByRole('button', { name: 'Confirm', exact: true }));
@@ -314,7 +315,7 @@ for (const viewport of phoneSizes([SE, IPHONE_13])) {
         edric.weapon = edric.inventory[0];
       });
       const shop = await openShop(page, [['Steel Sword', 1000]]);
-      await shop.getByRole('button', { name: 'Buy · 1000 G', exact: true }).tap();
+      await shop.getByRole('button', { name: 'Buy for 1,000 gold', exact: true }).tap();
       const give = page.getByRole('dialog', { name: 'Give Steel Sword to', exact: true });
       const edricRow = give.getByRole('button', { name: /^Edric/ });
       await expect(edricRow).toContainText(
@@ -344,7 +345,7 @@ for (const viewport of phoneSizes([SE, IPHONE_13])) {
       });
       expect(band.box - band.rows, 'empty space under the stock').toBeLessThanOrEqual(24);
       await page.screenshot({ path: info.outputPath(`caravan-${size}.png`) });
-      await shop.getByRole('button', { name: 'Buy · 300 G', exact: true }).tap();
+      await shop.getByRole('button', { name: 'Buy for 300 gold', exact: true }).tap();
       const give = page.getByRole('dialog', { name: 'Give Poultice to', exact: true });
       await give.getByRole('button', { name: /^Edric/ }).tap();
       await give.getByRole('button', { name: 'Confirm', exact: true }).tap();
@@ -439,18 +440,18 @@ for (const viewport of phoneSizes([SE, IPHONE_13])) {
         return node.id;
       });
       const menu = page.getByRole('dialog', { name: 'Colosseum', exact: true });
-      await expectTappable(menu.getByRole('button', { name: 'Arena', exact: true }));
-      await expectTappable(menu.getByRole('button', { name: 'Mercenary board', exact: true }));
-      await menu.getByRole('button', { name: 'Arena', exact: true }).tap();
-      const units = page.getByRole('dialog', { name: 'Arena · Choose fighter', exact: true });
-      // #141: an unarmed unit cannot enter, and the screen says why.
-      await expect(units.getByRole('button', { name: /^Sera ·/ })).toBeDisabled();
+      // One page: the fighters first, the mercenaries' faces under them.
       await expect(
-        units.getByText('Sera has no weapon to fight with.', { exact: true }),
+        menu.getByRole('region', { name: 'Mercenary board' }).locator('.rb-pick').first(),
+      ).toBeVisible();
+      // #141: an unarmed unit cannot enter, and the screen says why.
+      await expect(menu.getByRole('button', { name: /^Sera ·/ })).toBeDisabled();
+      await expect(
+        menu.getByText('Sera has no weapon to fight with.', { exact: true }),
       ).toBeVisible();
       await expectClean(page, '.service-menu');
       await page.screenshot({ path: info.outputPath(`arena-units-${size}.png`) });
-      await units.getByRole('button', { name: /^Edric ·/ }).tap();
+      await menu.getByRole('button', { name: /^Edric ·/ }).tap();
       await page.getByRole('button', { name: /^Bronze/ }).tap();
       const forecast = page.getByRole('dialog', { name: 'Arena · Combat forecast', exact: true });
       const cards = forecast.locator('.service-card');
@@ -482,7 +483,7 @@ for (const viewport of phoneSizes([SE, IPHONE_13])) {
       expect(slot.gold).toBe(live.gold);
     });
 
-    test('mercenary board (choice.css): the hire screen fits and Confirm hire is in reach', async ({
+    test('mercenary board (choice.css): the hire screen fits and its button is in reach', async ({
       page,
     }) => {
       await bootRoute(page);
@@ -492,17 +493,24 @@ for (const viewport of phoneSizes([SE, IPHONE_13])) {
         window.__arena = new ColosseumOverlay(s, s.runManager, s.gameData);
         window.__arena.show(s.runManager.getAvailableNodes()[0], () => {});
       });
-      await page.getByRole('button', { name: 'Mercenary board', exact: true }).tap();
-      const board = page.getByRole('dialog', { name: 'Mercenary board', exact: true });
+      const board = page.getByRole('region', { name: 'Mercenary board', exact: true });
+      await board.scrollIntoViewIfNeeded();
       await expectNoSidewaysScroll(page, '.service-menu');
       await page.screenshot({
         path: test.info().outputPath(`merc-board-${page.viewportSize().width}.png`),
       });
-      await board.locator('.re-menu-body button').first().tap();
-      const hire = page.getByRole('dialog', { name: /^Hire / });
-      await expect(hire).toContainText('Hire cost:');
+      const cost = await page.evaluate(() => window.__arena._mercCandidates[0].hireCost);
+      const first = board.locator('.rb-pick').first();
+      const name = (await first.locator('.rb-name').textContent()).trim();
+      await first.tap();
+      const hire = page.getByRole('dialog', { name: 'Hire a mercenary', exact: true });
       await expectNoSidewaysScroll(page, '.service-menu');
-      await expectTappable(hire.getByRole('button', { name: 'Confirm hire', exact: true }));
+      await expectTappable(
+        hire.getByRole('button', {
+          name: `Hire ${name} for ${cost.toLocaleString('en-US')} gold`,
+          exact: true,
+        }),
+      );
       await page.screenshot({
         path: test.info().outputPath(`merc-hire-${page.viewportSize().width}.png`),
       });
@@ -638,20 +646,21 @@ for (const viewport of phoneSizes([SE, IPHONE_13])) {
       await expect(market).toBeVisible();
       await expectSaved(page, (run) => expect(run.ruins[id]).toBe('scavenge'));
       await expectShopLayout(page, market, insets);
-      // The markup note sits inside the detail's padding, not against its border.
-      const inset = await market
+      // The markup note lines up with the item's picture under it.
+      const offset = await market
         .locator('.shop-detail > p', { hasText: 'Ruins prices include' })
         .evaluate((p) => {
           const range = document.createRange();
           range.selectNodeContents(p);
-          return range.getBoundingClientRect().left - p.parentElement.getBoundingClientRect().left;
+          const picture = p.parentElement.querySelector('.ia-hero').getBoundingClientRect();
+          return Math.abs(range.getBoundingClientRect().left - picture.left);
         });
-      expect(inset).toBeGreaterThanOrEqual(8);
+      expect(offset).toBeLessThanOrEqual(1);
       await page.screenshot({ path: info.outputPath(`ruins-market-${size}.png`) });
       const gold = (await saved(page)).live.gold;
       await market.locator('.shop-row').filter({ hasText: 'Poultice' }).first().tap();
-      const buy = market.getByRole('button', { name: /^Buy · \d+ G$/ });
-      const price = Number((await buy.textContent()).match(/(\d+) G/)[1]);
+      const buy = market.getByRole('button', { name: /^Buy for [\d,]+ gold$/ });
+      const price = Number((await buy.textContent()).replace(/\D/g, ''));
       await buy.tap();
       const give = page.getByRole('dialog', { name: 'Give Poultice to', exact: true });
       await give.locator('.re-btn--primary').tap();
@@ -676,7 +685,7 @@ for (const viewport of phoneSizes([SE, IPHONE_13])) {
     test.use(phoneContext(viewport));
     test.describe.configure({ timeout: 90_000 });
 
-    test('equipment, the unarmed warning, About this item and the convoy note fit', async ({
+    test("equipment, the unarmed warning, an item's story and the convoy note fit", async ({
       page,
     }, info) => {
       const errors = pageErrors(page);
@@ -717,11 +726,11 @@ for (const viewport of phoneSizes([SE, IPHONE_13])) {
       expect(h.x + h.width <= t.x + 0.5 || h.y + h.height <= t.y + 0.5).toBe(true);
       for (const name of ['Trade…', 'Store', 'Equip'])
         await expectTappable(sheet.getByRole('button', { name, exact: true }).first());
-      // #118: About this item opens the story, inside the card.
+      // #118: the ⓘ opens the item's story, inside the card.
       const card = sheet
         .getByRole('article')
         .filter({ has: page.getByRole('heading', { name: /^Rapier/ }) });
-      await card.getByText('About this item', { exact: true }).tap();
+      await card.getByRole('button', { name: 'About this item', exact: true }).tap();
       const about = card.locator('.mr-lore');
       await expect(about).toBeVisible();
       const [aboutBox, cardBox] = [await about.boundingBox(), await card.boundingBox()];

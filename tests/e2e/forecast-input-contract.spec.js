@@ -88,7 +88,7 @@ test('phone keyboard reads all forecast content and Escape cancels exactly once'
   page.on('pageerror', (e) => errors.push(e.message));
   await openForecast(page);
   const dialog = page.getByRole('dialog', { name: 'Combat forecast' });
-  await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
+  await expect(dialog.getByRole('button', { name: 'Back', exact: true })).toBeFocused();
   // Reading order: header scroll controls, the weapon stepper, then the footer.
   await page.keyboard.press('Shift+Tab');
   await expect(dialog.getByRole('button', { name: 'Next weapon' })).toBeFocused();
@@ -104,10 +104,14 @@ test('phone keyboard reads all forecast content and Escape cancels exactly once'
     width: document.documentElement.scrollWidth,
     viewport: innerWidth,
     bottom: e.getBoundingClientRect().bottom,
-    heights: [...e.querySelectorAll('button')].map((b) => b.getBoundingClientRect().height),
+    // The how-to-read ⓘ belongs to the upright sheet: hidden here.
+    heights: [...e.querySelectorAll('button')]
+      .filter((b) => b.offsetParent)
+      .map((b) => b.getBoundingClientRect().height),
   }));
   expect(metrics.width).toBeLessThanOrEqual(metrics.viewport);
   expect(metrics.bottom).toBeLessThanOrEqual(375);
+  expect(metrics.heights.length).toBeGreaterThanOrEqual(6);
   expect(metrics.heights.every((h) => h >= 44)).toBe(true);
   await page.screenshot({ path: '/tmp/forecast-input-tests/keyboard-scroll.png' });
   await page.keyboard.press('Escape');
@@ -170,7 +174,7 @@ test('controller owns forecast reading, weapon rebuild, overlay recovery and one
   await pad(page, 'CANCEL');
   await expect(dialog).toBeVisible();
   expect(await owner(page)).toBe('forecast');
-  await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
+  await expect(dialog.getByRole('button', { name: 'Back', exact: true })).toBeFocused();
   // The weapon stepper sits with the weapon; Confirm follows Cancel.
   await pad(page, 'NAVIGATE', { dy: 1 });
   await expect(dialog.getByRole('button', { name: 'Confirm attack' })).toBeFocused();

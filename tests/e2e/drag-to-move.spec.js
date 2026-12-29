@@ -289,12 +289,11 @@ for (const size of phoneSizes([
           },
           plan.name,
         );
-      // The forecast's Cancel, then the rail's Back, as a player leaves an attack.
+      // The forecast's Back, then the rail's, as a player leaves an attack.
       const back = async () => {
         const forecastUp = (await forecast()).state === 'SHOWING_FORECAST';
         const root = forecastUp ? page.getByRole('dialog') : battleRail(page);
-        const name = forecastUp ? 'Cancel' : 'Back';
-        await root.getByRole('button', { name, exact: true }).tap({ timeout: 2000 });
+        await root.getByRole('button', { name: 'Back', exact: true }).tap({ timeout: 2000 });
       };
       for (const side of plan.sides) {
         await dragUnit(page, [plan.from, side, plan.foe]);

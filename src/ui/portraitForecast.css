@@ -1,0 +1,451 @@
+/* Upright phones: the attack forecast and the weapon arts (MobileBattleHUD.js,
+   weaponArtRow.js). Sideways and on a computer both keep mobileBattle.css's layout. */
+@media (orientation: portrait) {
+  /* The weapon arts: one plain list under its own heading, a line between rows, in the room
+     the unit and its tile leave (both are on the board, and the heading names who pays). */
+  html.portrait-battle-capable
+    .battlefield-lab
+    .mobile-battle-hud.in-arts
+    > :is(.mb-summary, .mb-terrain-slot) {
+    display: none;
+  }
+  html.portrait-battle-capable .battlefield-lab .mobile-battle-hud .mb-art-title {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 4px 10px 8px;
+    border-bottom: 1px solid var(--re-line-soft);
+  }
+  html.portrait-battle-capable .battlefield-lab .mobile-battle-hud .mb-art-title h2 {
+    flex: 1;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: var(--re-text);
+    font: 600 17px/1.2 var(--re-display);
+    text-transform: none;
+  }
+  html.portrait-battle-capable .mobile-battle-hud .mb-art-unit {
+    color: var(--re-muted);
+  }
+  html.portrait-battle-capable .mobile-battle-hud .mb-art-hp {
+    font-weight: 700;
+  }
+  html.portrait-battle-capable .battlefield-lab .mobile-battle-hud.in-arts .mb-actions.mb-submenu {
+    gap: 0;
+  }
+  html.portrait-battle-capable
+    .battlefield-lab
+    .mobile-battle-hud
+    .mb-actions.mb-submenu
+    > .mb-button.mb-art-row {
+    padding: 8px 10px;
+    border: 0;
+    border-bottom: 1px solid var(--re-line-soft);
+    background: none;
+    box-shadow: none;
+    clip-path: none;
+  }
+  html.portrait-battle-capable
+    .battlefield-lab
+    .mobile-battle-hud
+    .mb-actions.mb-submenu
+    > .mb-button.mb-art-row[aria-current='true'] {
+    background: linear-gradient(90deg, var(--re-select), transparent);
+    box-shadow: inset 3px 0 0 var(--re-accent);
+  }
+
+  /* The forecast: a bottom sheet the width of the screen. Back and Attack sit under the
+     thumb, and the top of the map (where the target usually stands upright) stays in view. */
+  html.portrait-battle-capable .mb-forecast-backdrop {
+    align-items: end;
+    padding: max(10px, env(safe-area-inset-top)) 0 0;
+    background: linear-gradient(180deg, transparent 0, transparent 30%, var(--re-scrim) 60%);
+  }
+  html.portrait-battle-capable .battlefield-lab .mb-forecast {
+    width: 100%;
+    max-height: min(82dvh, 100%);
+    padding: 14px max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom))
+      max(16px, env(safe-area-inset-left));
+    border: 0;
+    border-top: 2px solid var(--re-gilt);
+    box-shadow: none;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-upright-only {
+    display: inline;
+  }
+  html.portrait-battle-capable .mb-forecast li.mb-upright-only {
+    display: list-item;
+  }
+  html.portrait-battle-capable .mb-forecast .re-info-btn.mb-upright-only {
+    display: inline-grid;
+  }
+  /* A thumb scrolls the sheet, whose rows fade at the edge while there is more; the scroll
+     buttons wait for a keyboard or a pad to reach them. */
+  html.portrait-battle-capable .mb-forecast > header:not(:focus-within) {
+    position: absolute;
+    width: 1px;
+    white-space: nowrap;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  /* Said elsewhere on the sheet, or behind the footer's ⓘ. */
+  html.portrait-battle-capable .mb-forecast > header h2,
+  html.portrait-battle-capable .mb-forecast .mb-projection-assumption,
+  html.portrait-battle-capable .mb-forecast .mb-eyebrow,
+  html.portrait-battle-capable .mb-forecast .mb-sideways-only,
+  html.portrait-battle-capable .mb-forecast .mb-triangle-note,
+  html.portrait-battle-capable .mb-forecast .mb-single-hit,
+  html.portrait-battle-capable .mb-forecast .mb-weapon-uses.is-full,
+  html.portrait-battle-capable .mb-forecast .mb-weapon .re-equipped-badge,
+  html.portrait-battle-capable .mb-forecast .mb-how-to-read:not([open]),
+  html.portrait-battle-capable .mb-forecast .mb-how-to-read > summary {
+    display: none;
+  }
+
+  /* One table for both fighters, read across: yours on the left, the foe's on the right,
+     the numbers' names between them. The sides and their wrappers give up their boxes, so
+     every part sits in the sheet's own four columns. */
+  html.portrait-battle-capable .battlefield-lab .mb-forecast .mb-forecast-sides {
+    grid-template-columns: 48px minmax(0, 1fr) minmax(0, 1fr) 48px;
+    gap: 0 10px;
+    align-content: start;
+  }
+  html.portrait-battle-capable
+    .mb-forecast
+    :is(.mb-forecast-side, .mb-forecast-who, .mb-stats, .mb-effects, .mb-stepper, .mb-step-value) {
+    display: contents;
+  }
+  html.portrait-battle-capable .battlefield-lab .mb-forecast .mb-portrait {
+    float: none;
+    width: 48px;
+    height: 48px;
+    margin: 0;
+    grid-area: 1 / 1 / span 2;
+  }
+  html.portrait-battle-capable .battlefield-lab .mb-forecast .mb-enemy .mb-portrait {
+    grid-area: 1 / 4 / span 2;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-forecast-side h3 {
+    grid-area: 1 / 2;
+    align-self: end;
+    min-width: 0;
+    margin: 0;
+    color: var(--re-text);
+    font: 600 17px/1.2 var(--re-display);
+  }
+  html.portrait-battle-capable .mb-forecast .mb-forecast-side h3.is-long {
+    font-size: 14px;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-enemy h3 {
+    grid-area: 1 / 3;
+    text-align: right;
+  }
+  html.portrait-battle-capable .mb-forecast :is(.mb-weapon, .mb-step-weapon) {
+    grid-area: 2 / 2;
+    min-width: 0;
+    margin: 2px 0 0;
+    color: var(--re-muted);
+    font: 400 14px/1.25 var(--re-body);
+    text-align: left;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-enemy .mb-weapon {
+    grid-area: 2 / 3;
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-start;
+    align-items: baseline;
+    text-align: right;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-weapon-uses {
+    display: block;
+    margin: 0;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-step-weapon .re-equipped-badge {
+    margin: 0;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-triangle {
+    margin: 0 5px;
+    font-size: 12px;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-triangle.is-up {
+    color: var(--re-good);
+  }
+  html.portrait-battle-capable .mb-forecast .mb-triangle.is-down {
+    color: var(--re-bad);
+  }
+
+  /* Arrows to try another weapon (left) or another foe (right), under each fighter. */
+  html.portrait-battle-capable .mb-forecast .mb-step {
+    grid-row: 3;
+    width: 44px;
+    margin-top: 8px;
+  }
+  html.portrait-battle-capable
+    .mb-forecast
+    :is(.mb-weapon-switch .mb-step-count, .mb-target-switch .mb-step-name) {
+    grid-row: 3;
+    align-self: center;
+    justify-self: center;
+    margin: 8px 0 0;
+    color: var(--re-muted);
+    font: 400 13px/1.2 var(--re-body);
+    text-align: center;
+    text-transform: none;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-weapon-switch > .mb-step {
+    grid-column: 1;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-weapon-switch > .mb-step:last-child {
+    grid-column: 2;
+    justify-self: end;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-weapon-switch .mb-step-count {
+    grid-column: 1 / 3;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-weapon-switch .mb-step-count::before {
+    content: 'Weapon ' / '';
+  }
+  html.portrait-battle-capable .mb-forecast .mb-target-switch > .mb-step {
+    grid-column: 3;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-target-switch > .mb-step:last-child {
+    grid-column: 4;
+    justify-self: end;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-target-switch .mb-step-name {
+    grid-column: 3 / 5;
+  }
+
+  /* HP now and after, over a bar each; the foe's bar runs the other way. */
+  html.portrait-battle-capable .mb-forecast .mb-hp {
+    grid-area: 4 / 1 / auto / span 2;
+    align-self: end;
+    margin: 12px 0 4px;
+    color: var(--re-muted);
+    font: 600 14px/1.2 var(--re-body);
+    font-variant-numeric: tabular-nums;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-enemy .mb-hp {
+    grid-column: 3 / 5;
+    text-align: right;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-hp-after {
+    color: var(--re-text);
+    font-size: 21px;
+    line-height: 1;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-hp-after.mb-hp-ko {
+    color: var(--re-bad);
+  }
+  html.portrait-battle-capable .mb-forecast .mb-hp-after.mb-hp-held {
+    color: var(--re-warn);
+    font-size: 15px;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-forecast-side > .re-health {
+    grid-area: 5 / 1 / auto / span 2;
+    width: auto;
+    margin: 0 0 10px;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-enemy > .re-health {
+    grid-column: 3 / 5;
+    transform: scaleX(-1);
+  }
+
+  html.portrait-battle-capable .mb-forecast :is(.mb-stats, .mb-effects) > div {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    min-height: 36px;
+    border-top: 1px solid var(--re-line-soft);
+  }
+  html.portrait-battle-capable .mb-forecast .mb-stats > .mb-stat-damage {
+    grid-row: 6;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-stats > .mb-stat-hit {
+    grid-row: 7;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-stats > .mb-stat-crit {
+    grid-row: 8;
+  }
+  /* Thorns, a drain, poison: a row each (from 9), then Attack speed. */
+  html.portrait-battle-capable .mb-forecast .mb-effects > div {
+    grid-row: calc(9 + var(--mb-row));
+  }
+  html.portrait-battle-capable .mb-forecast .mb-stats > .mb-stat-speed {
+    grid-row: 19;
+  }
+  html.portrait-battle-capable .mb-forecast :is(.mb-stats, .mb-effects) dt {
+    grid-area: 1 / 2;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  html.portrait-battle-capable .mb-forecast :is(.mb-stats, .mb-effects) > div > dd {
+    grid-area: 1 / 1;
+    color: var(--re-text);
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-stats > .mb-stat-speed > dd {
+    color: var(--re-muted);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-enemy :is(.mb-stats, .mb-effects) > div {
+    grid-column: 3 / 5;
+    border-top-color: transparent;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-enemy :is(.mb-stats, .mb-effects) dt {
+    position: absolute;
+    width: 1px;
+    white-space: nowrap;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  html.portrait-battle-capable .mb-forecast .mb-enemy :is(.mb-stats, .mb-effects) > div > dd {
+    grid-area: 1 / 1 / auto / -1;
+    text-align: right;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-effects > div > dd {
+    font-size: 16px;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-effects > .is-loss > dd {
+    color: var(--re-bad);
+  }
+  html.portrait-battle-capable .mb-forecast .mb-effects > .is-gain > dd {
+    color: var(--re-good);
+  }
+  /* A foe that can't strike back says why where its numbers would stand. */
+  html.portrait-battle-capable .mb-forecast .mb-no-counter {
+    grid-area: 6 / 3 / span 3 / 5;
+    align-self: center;
+    margin: 0 0 0 52px;
+    /* Over the rows' lines, which would run through the words. */
+    background: var(--re-panel);
+    color: var(--re-muted);
+    font-size: 14px;
+    line-height: 1.3;
+    text-align: right;
+  }
+  /* The prologue's short forecast keeps each fighter's weapon under its name. */
+  html.portrait-battle-capable .mb-forecast.is-basic .mb-ally .mb-stats ~ .mb-weapon {
+    display: block;
+  }
+  html.portrait-battle-capable .mb-forecast.is-basic .mb-enemy .mb-stats ~ .mb-weapon {
+    display: flex;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-more-numbers {
+    grid-row: 20;
+    margin-top: 0;
+  }
+
+  /* What else bears on the fight, a side at a time under its name. */
+  html.portrait-battle-capable .mb-forecast .mb-forecast-notes {
+    grid-area: 21 / 1 / auto / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 16px;
+    padding: 8px 0;
+    border-top: 1px solid var(--re-line-soft);
+  }
+  html.portrait-battle-capable .mb-forecast .mb-enemy .mb-forecast-notes {
+    grid-row: 22;
+  }
+  html.portrait-battle-capable
+    .mb-forecast
+    .mb-forecast-notes:not(:has(> :not(.mb-triangle-note))) {
+    display: none;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-forecast-notes::before {
+    content: attr(data-who) / '';
+    flex: 0 0 100%;
+    color: var(--re-muted);
+    font-size: 12px;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-forecast-notes > :is(p, div, details[open]) {
+    flex: 0 0 100%;
+    margin: 2px 0;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-forecast-art > p {
+    margin: 2px 0;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-forecast-sides > :is(.mb-detail, details) {
+    grid-area: 24 / 1 / auto / -1;
+    padding-top: 10px;
+    border-top: 1px solid var(--re-line-soft);
+  }
+  html.portrait-battle-capable .mb-forecast .mb-forecast-sides > .mb-how-to-read {
+    grid-row: 23;
+  }
+
+  /* A skill that changes the numbers (details.mb-modifier, "Reclaim", "Umbra"…): its name in
+     a 44px row, several to a line; opening one explains what it does here. */
+  html.portrait-battle-capable .mb-forecast details.mb-modifier > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--re-tap);
+    color: var(--re-text);
+    font: 600 13px/1.25 var(--re-body);
+    cursor: pointer;
+    list-style: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html.portrait-battle-capable .mb-forecast details.mb-modifier > summary::-webkit-details-marker {
+    display: none;
+  }
+  html.portrait-battle-capable .mb-forecast details.mb-modifier > summary::before {
+    content: '';
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-right: 2px solid currentcolor;
+    border-bottom: 2px solid currentcolor;
+    transform: rotate(-45deg);
+  }
+  html.portrait-battle-capable .mb-forecast details.mb-modifier[open] > summary::before {
+    transform: rotate(45deg);
+  }
+  /* Colour names the kind, as on the recruit and roster pages. */
+  html.portrait-battle-capable .mb-forecast details.mb-modifier.is-skill > summary {
+    color: var(--re-accent-text);
+  }
+  html.portrait-battle-capable .mb-forecast details.mb-modifier.is-trait > summary {
+    color: var(--ce-unlight-5);
+  }
+  html.portrait-battle-capable .mb-forecast details.mb-modifier.is-mark > summary {
+    color: var(--re-mark);
+  }
+  html.portrait-battle-capable .mb-forecast details.mb-modifier > summary:focus-visible {
+    outline: 2px solid var(--re-gold);
+    outline-offset: -2px;
+  }
+  html.portrait-battle-capable .mb-forecast details.mb-modifier > p {
+    margin: 0 0 6px 14px;
+    color: var(--re-muted);
+    font-size: 12px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  html.portrait-battle-capable .mb-forecast > .mb-forecast-footer:last-child {
+    align-items: center;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-forecast-footer .mb-button {
+    min-height: 50px;
+    font-size: 16px;
+  }
+  html.portrait-battle-capable .battlefield-lab .mb-forecast .mb-forecast-footer .mb-leave {
+    flex: 0 0 auto;
+    width: auto;
+    padding-inline: 16px;
+  }
+  html.portrait-battle-capable .mb-forecast .mb-forecast-footer .re-info-btn {
+    margin: 0 -8px 0 0;
+  }
+}

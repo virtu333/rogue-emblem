@@ -155,16 +155,6 @@
   html.portrait-ui .rw-chosen .wa-lore {
     display: none;
   }
-  html.portrait-ui .rw-chosen .fold-title {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  html.portrait-ui .rw-chosen .fold-title > .mr-unit-face {
-    width: 28px;
-    height: 28px;
-    flex: none;
-  }
   html.portrait-ui .rw-chosen > .fold-card + .fold-card {
     margin-top: 6px;
   }

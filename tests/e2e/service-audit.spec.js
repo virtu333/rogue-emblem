@@ -140,10 +140,10 @@ test('Church heal, roster, map, promotion cancellation and arena forecast/reward
   await page.setViewportSize({ width: 375, height: 667 });
   expect(await hire.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
   // Portrait mode is on by default on a phone: turned upright, the hire screen itself
-  // shows (no rotate prompt), Confirm hire still in view; then turn back.
+  // shows (no rotate prompt), its button naming the price and still in view; then turn back.
   await expect(page.locator('html')).toHaveClass(/\bportrait-ui\b/);
   await expect(page.getByRole('button', { name: 'Use landscape', exact: true })).toBeHidden();
-  await expect(hire.getByRole('button', { name: 'Confirm hire', exact: true })).toBeInViewport();
+  await expect(hire.getByRole('button', { name: /^Hire .+ for [\d,]+ gold$/ })).toBeInViewport();
   await page.setViewportSize({ width: 667, height: 375 });
   await expect(page.getByRole('button', { name: 'Use landscape', exact: true })).toBeHidden();
   await hire.getByRole('button', { name: 'Back', exact: true }).tap();

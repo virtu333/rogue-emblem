@@ -326,7 +326,9 @@ describe('what an item card says', () => {
         .querySelectorAll('.rd-tile')
         .map((tile) => [tile.children[0].textContent, tile.children[1].textContent]),
     );
-  const lines = (node) => node.children.filter((n) => n.tagName === 'P').map((p) => p.textContent);
+  // What the card says before a tap: the story waits behind its ⓘ.
+  const lines = (node) =>
+    node.children.filter((n) => n.tagName === 'P' && !n.hidden).map((p) => p.textContent);
 
   const forges = (node) => {
     const fold = node.querySelector('.forge-card');

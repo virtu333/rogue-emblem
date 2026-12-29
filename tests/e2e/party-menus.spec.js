@@ -102,7 +102,7 @@ test('arrival details reuse roster and cancel skips only optional recruits', asy
   const dialog = page.getByRole('dialog', { name: 'Boss recruit', exact: true });
   await dialog.getByRole('button', { name: 'Full unit details', exact: true }).tap();
   const inspect = page.getByRole('dialog', { name: 'Inspect roster', exact: true });
-  await expect(inspect).toContainText('Combat');
+  await expect(inspect).toContainText('In battle');
   await inspect.getByRole('button', { name: 'Close', exact: true }).tap();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);

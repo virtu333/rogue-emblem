@@ -152,25 +152,17 @@
 .mr-hero-meta > .ch-weapons {
   flex: 0 1 auto;
 }
-.mr-hero-mov {
-  margin-left: auto;
-  flex: none;
-  font: 600 11px / 1 var(--re-body);
-  letter-spacing: 0.04em;
-  color: var(--re-info);
-}
-
-/* ── The seven stats: label, value, a bar against the unit's side; the body down the left
-   column (Strength, Skill, Speed, Defense), Magic, Resistance and Luck down the right
-   (rosterHeroModel HERO_STAT_ORDER, column by column). Its basis is what two columns need
-   (a label, a value and a 16 px bar each, the gap, the ⓘ's corner), so where the identity
-   leaves less room the stats take the next line rather than squeeze the columns together. */
+/* ── The attributes: label, value, then the growth as a bar and its percentage; the body down
+   the left column (HP to Defense), Magic, Resistance, Luck and Move down the right
+   (rosterHeroModel HERO_STAT_ORDER, column by column). Its basis is what two columns need (a
+   label, a value, a 16 px bar and a percentage each, the gap, the ⓘ's corner), so where the
+   identity leaves less room the stats take the next line rather than squeeze the columns. */
 .mr-sheet .mr-hero .mr-hero-stats {
   position: relative;
   display: grid;
-  flex: 1 1 310px;
+  flex: 1 1 380px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(4, auto);
+  grid-template-rows: repeat(5, auto);
   grid-auto-flow: column;
   gap: 5px 16px;
   align-self: center;
@@ -185,7 +177,7 @@
 }
 .mr-stat {
   display: grid;
-  grid-template-columns: 6.6em 2.4ch minmax(16px, 1fr);
+  grid-template-columns: 6.6em 2.4ch minmax(16px, 1fr) 3.6ch;
   gap: 6px;
   align-items: center;
   min-width: 0;
@@ -202,6 +194,11 @@
   color: var(--re-text);
   text-align: right;
 }
+.mr-sheet .mr-stat > .mr-stat-growth {
+  font: 12px / 1.1 var(--re-body);
+  color: var(--re-muted);
+}
+/* Green is growth, as on the recruit cards: bright for what rises most, quiet for the rest. */
 .mr-stat-bar {
   position: relative;
   height: 4px;
@@ -214,40 +211,55 @@
   inset: 0;
   transform-origin: 0 50%;
   transform: scaleX(var(--mr-fill, 0));
-  background: var(--re-line-strong);
+  background: var(--re-good);
+  opacity: 0.7;
+}
+.mr-stat-fill.is-high {
+  opacity: 1;
+}
+.mr-stat-fill.is-low {
+  opacity: 0.45;
 }
 /* The unit leads its side in this stat. */
-.mr-sheet .mr-stat.is-best > dd,
-.mr-stat.is-best > dt {
+.mr-sheet .mr-stat.is-best > dd:not(.mr-stat-growth) {
   color: var(--re-accent-text);
 }
-.mr-stat.is-best .mr-stat-fill {
-  background: var(--re-ember-fill-deep, var(--re-accent));
+.mr-sheet .mr-stat[data-stat='MOV'] > dd {
+  color: var(--re-info);
 }
-/* Grows fast: the recruit card's verdigris chevron after the label. */
-.mr-stat.is-grows > dt::after {
+.mr-stat-legend {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  margin: 0;
+  font: 12px / 1.3 var(--re-body);
+  color: var(--re-muted);
+}
+.mr-stat-legend b {
+  color: var(--re-accent-text);
+}
+.mr-legend-growth::before {
   content: '';
   display: inline-block;
-  width: 0;
-  height: 0;
-  margin-left: 3px;
-  vertical-align: 1px;
-  border-left: 3px solid transparent;
-  border-right: 3px solid transparent;
-  border-bottom: 5px solid var(--re-good);
+  width: 18px;
+  height: 4px;
+  margin-right: 6px;
+  vertical-align: 3px;
+  background: var(--re-good);
 }
 
-/* ── Combat baseline: six number tiles, a label over each value */
+/* ── In battle: five number tiles, a label over each value */
 .mr-tiles {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
   margin: 2px 0 0;
   font-variant-numeric: tabular-nums;
 }
 .mr-tile {
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: column;
   align-items: center;
   gap: 3px;
   min-width: 0;
@@ -258,9 +270,8 @@
     inset 0 1px 0 var(--ch-sheen);
 }
 .mr-tile > dt {
-  font: var(--re-pf-8, 8px) / 1 var(--re-pixel);
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  font: 12px / 1.2 var(--re-body);
+  white-space: nowrap;
   color: var(--re-muted);
 }
 .mr-sheet .mr-tile > dd {
@@ -315,20 +326,19 @@
   margin: 0;
 }
 .mr-sheet p.mr-mastery-count {
-  font: 600 13px / 1.3 var(--re-body);
-  color: var(--re-text);
+  margin-left: auto;
+  font: 13px / 1.3 var(--re-body);
+  color: var(--re-muted);
   font-variant-numeric: tabular-nums;
 }
-/* The perk still to earn is a dashed chip; once active it is lit (the unit's own: gold). */
 .mr-sheet p.mr-mastery-perk {
-  padding: 3px 8px;
-  border: 1px dashed var(--re-line-strong);
-  font: 12px / 1.3 var(--re-body);
+  font: 13px / 1.3 var(--re-body);
   color: var(--re-muted);
 }
-.mr-sheet p.mr-mastery-perk.is-active {
-  border: 1px solid var(--re-gilt);
-  background: var(--re-sunken);
+.mr-mastery-perk > strong {
+  color: var(--re-text);
+}
+.mr-mastery-perk.is-active > strong {
   color: var(--re-accent-text);
 }
 
@@ -391,7 +401,7 @@
 }
 
 /* A wide pane (sideways phones, desktop): the HP bar, the EXP row and the marks run on, so
-   MOV sits at the identity's far edge and the card has no empty corner. Upright keeps the
+   the card has no empty corner. Upright keeps the
    220 px column (the EXP bar stays within 160 px there: docs/specs/exp-bars.md §3.1). */
 @media (min-width: 701px) {
   .mr-sheet .mr-hero:not(.is-compact) .mr-hero-id > .re-health,
@@ -416,9 +426,6 @@
   }
   .mr-sheet .mr-hero:not(.is-compact) .mr-hero-id {
     flex-basis: 180px;
-  }
-  .mr-tiles {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 

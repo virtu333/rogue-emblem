@@ -53,20 +53,22 @@ for (const size of phoneSizes(SIZES)) {
         return mage.stats.SKL;
       });
       // Static crit = floor(SKL / 2) + weapon crit: Wildfire 0, Witchfire 30.
-      const crit = `Crit ${Math.floor(skl / 2)} → ${Math.floor(skl / 2) + 30}`;
+      const base = Math.floor(skl / 2);
+      const crit = `Crit ${base} → ${base + 30}`;
 
       const shop = page.locator('.shop-menu');
       await expect(shop).toBeVisible();
       await shop.locator('.shop-row').filter({ hasText: 'Witchfire' }).click();
-      await shop.getByText('Compare with your roster', { exact: true }).click();
-      const line = shop.locator('details p').filter({ hasText: 'Ottoline: If equipped:' });
-      await expect(line).toContainText(crit);
-      await line.scrollIntoViewIfNeeded();
-      expect(await fits(line)).toBe(true);
+      const card = shop.locator('.rw-compare').filter({ hasText: 'Ottoline' });
+      await card.locator('summary').click();
+      const row = card.locator('.mr-compare-rows');
+      await expect(row).toContainText(`Crit${base}→${base + 30}+30`);
+      await row.scrollIntoViewIfNeeded();
+      expect(await fits(row)).toBe(true);
       expect(await fits(shop)).toBe(true);
       await page.screenshot({ path: info.outputPath('shop-compare.png') });
 
-      await shop.getByRole('button', { name: 'Buy · 3306 G', exact: true }).click();
+      await shop.getByRole('button', { name: 'Buy for 3,306 gold', exact: true }).click();
       const picker = page.getByRole('dialog', { name: 'Give Witchfire to', exact: true });
       const choice = picker.getByRole('button', { name: /^Ottoline/ });
       await expect(choice).toContainText(crit);

@@ -114,19 +114,19 @@ test('a fresh prologue says one short thing at a time, in the guide strip or the
       .locator('.mb-forecast-side')
       .first()
       .locator('.mb-stats > div:visible dt')
-      .allTextContents();
-  expect(await stats()).toEqual(['Damage × hits', 'Hit']);
+      .allInnerTexts();
+  expect(await stats()).toEqual(['Damage', 'Hit']);
   expect(await forecast.locator('..').evaluate((e) => e.inert)).toBe(false);
   await expect(otherVoices).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('forecast.png') });
   // The rest is one press away, and one press back.
   await forecast.getByRole('button', { name: 'More numbers', exact: true }).tap();
-  expect(await stats()).toEqual(['Damage × hits', 'Hit', 'Crit', 'AS']);
+  expect(await stats()).toEqual(['Damage', 'Hit', 'Crit', 'AS']);
   await forecast.getByRole('button', { name: 'Fewer numbers', exact: true }).tap();
-  expect(await stats()).toEqual(['Damage × hits', 'Hit']);
+  expect(await stats()).toEqual(['Damage', 'Hit']);
   // Read when the player cancels (or confirms), never when merely shown.
   expect(await hintSeen('battle_triangle')).toBe(false);
-  await forecast.getByRole('button', { name: 'Cancel', exact: true }).tap();
+  await forecast.getByRole('button', { name: 'Back', exact: true }).tap();
   await expect.poll(() => hintSeen('battle_triangle')).toBe(true);
 
   // The win says the other thing a player of similar games would get wrong.

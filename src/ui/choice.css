@@ -20,8 +20,6 @@
   --ch-glow-soft: rgba(220, 160, 68, 0.2); /* ember 4 */
   --ch-sheen: rgba(255, 240, 189, 0.16); /* ember 6 */
   --ch-shade: rgba(7, 6, 11, 0.55); /* ink 0 */
-  --ch-verd-glow: rgba(134, 178, 123, 0.45); /* verdigris 4 */
-  --ch-blood-glow: rgba(204, 64, 56, 0.35); /* blood 4 */
   --ch-sprite-w: 48px;
   --ch-fig: 96px;
 }
@@ -525,50 +523,6 @@
   vertical-align: -2px;
 }
 
-/* The roster cue: a verdigris thread, a quiet fact. */
-.ch-cue {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  padding-top: 5px;
-  border-top: 1px solid var(--re-line-soft);
-  font: 11px/1.3 var(--re-body);
-  color: var(--re-good);
-  min-width: 0;
-}
-.ch-cue-mark {
-  flex: none;
-  width: 12px;
-  height: 2px;
-  background: var(--re-good);
-  box-shadow: 0 0 6px var(--ch-verd-glow);
-}
-.ch-cue-text {
-  min-width: 0;
-}
-.ch-cue.is-bad {
-  color: var(--re-bad);
-}
-.ch-cue.is-bad .ch-cue-mark {
-  background: var(--re-bad);
-  box-shadow: 0 0 6px var(--ch-blood-glow);
-}
-.ch-cue.is-muted {
-  color: var(--re-muted);
-}
-.ch-cue.is-muted .ch-cue-mark {
-  background: var(--re-line-strong);
-  box-shadow: none;
-}
-.ch-cue.is-gold {
-  color: var(--re-accent-text);
-}
-.ch-cue.is-gold .ch-cue-mark {
-  background: var(--re-accent);
-  box-shadow: 0 0 6px var(--ch-glow);
-}
-
 /* Price seal (mercenaries): a gold coin line at the foot of the plate. */
 .ch-seal {
   display: flex;
@@ -833,9 +787,6 @@
 }
 .ch-terms .ch-terms-warn {
   color: var(--re-warn);
-}
-.ch-terms .ch-terms-cue {
-  color: var(--re-good);
 }
 .ch-terms .ch-terms-line {
   font-size: 12px;
@@ -1615,7 +1566,6 @@
   }
   .ch-class,
   .ch-lines,
-  .ch-cue,
   .ch-footer-lead {
     font-size: 14px;
   }
@@ -1741,8 +1691,8 @@
   /* Soft edges, as a card's own reading has (softList in choiceCards.js): a list
      that scrolls dissolves under the header and above the footer only while there
      is more that way, so a card is never hard-sliced and the next one is
-     announced. Drafts, the mercenary contract (one scroll upright), the
-     difficulty terms and a reward's list of recipients. */
+     announced. Drafts, a recruit in full, the difficulty terms and a reward's list of
+     recipients. */
   html.portrait-ui .ch-soft {
     /* DRAFT_FADE_PX in choiceCards.js: a chosen card is brought clear of it. */
     --ch-fade: 28px;
@@ -1957,27 +1907,6 @@
       color-mix(in srgb, var(--ce-ink-0) 82%, transparent) 46%,
       transparent 74%
     );
-  }
-
-  /* The mercenary contract: the card, then its terms, in one scroll. The card's
-   traits read in full in the terms, so the card folds them away. */
-  html.portrait-ui .ch-contract {
-    grid-template-columns: minmax(0, 1fr);
-    /* Rows as tall as what they hold: a long contract scrolls, it never squeezes
-       its terms panel shorter than its text. */
-    grid-auto-rows: max-content;
-    align-content: start;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  html.portrait-ui .ch-contract .ch-draft {
-    overflow: visible;
-  }
-  html.portrait-ui .ch-contract .ch-card .ch-lines {
-    display: none;
-  }
-  html.portrait-ui .ch-terms {
-    overflow: visible;
   }
 
   /* Footer: the quiet lead on its own line, the controls on at most two rows,

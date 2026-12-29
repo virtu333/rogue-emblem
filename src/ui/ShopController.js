@@ -215,6 +215,7 @@ export class ShopController {
       this.nativeMenu.render(
         scene.runManager.pickNarrativeLine?.(lines, `shop:${act}`) ||
           lines[Math.floor(Math.random() * lines.length)],
+        { flavor: true },
       );
     }
   }

@@ -99,7 +99,7 @@ test('boss recruit: three candidates side by side, compared, chosen and sworn on
   // the cards' spoken labels say neither (the lord arrival and the arena keep them).
   await expect(dialog.locator('.is-best, .is-grows, .ch-cue, .ch-legend')).toHaveCount(0);
   for (const label of await cards.evaluateAll((els) => els.map((el) => el.ariaLabel || '')))
-    expect(label).not.toMatch(/Best |lacks/);
+    expect(label).not.toMatch(/Best /);
   await expect(cards.nth(0)).toHaveAttribute('aria-pressed', 'true');
   await snap(page, info, 'boss-first');
 
@@ -482,7 +482,7 @@ for (const { width, height, touch, preview } of phoneSizes([
       await expectDraftInView(page, recruit, '.ch-card');
       await expect(recruit.getByRole('button', { name: 'Recruit', exact: true })).toBeInViewport();
       await snap(page, info, `boss-${width}`);
-      await recruit.getByRole('button', { name: 'Skip recruit', exact: true }).click();
+      await recruit.getByRole('button', { name: 'Take nobody', exact: true }).click();
       await expect(recruit).toHaveCount(0);
       await page.evaluate(() => window.__emblemRogueGame.scene.getScene('Battle').onVictory());
       const rewards = page.getByRole('dialog', { name: 'Battle rewards', exact: true });

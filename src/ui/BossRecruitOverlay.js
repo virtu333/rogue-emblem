@@ -48,7 +48,7 @@ export class BossRecruitOverlay {
       this._cleanup();
       onComplete(unit);
     };
-    // The boss's reward is the player's own call: no roster cue or draft marks.
+    // The boss's reward is the player's own call: no draft marks.
     showArrivalMenu(this, 'Boss recruit', candidates, resolve, { skip: true, hints: false });
   }
 

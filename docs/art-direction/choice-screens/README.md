@@ -119,7 +119,7 @@ Hunter's Volley Scroll) instead of shrinking it to a 90 px column.
 
 - **Candidates:** the face beside the name, class, HP and weapons; the seven stats in two rows
   of four, the draft's best in gold. The chosen card opens its traits and skills; the others
-  fold them away (stats and the roster cue stay, so the draft is still compared at a glance).
+  fold them away (stats stay, so the draft is still compared at a glance).
 - **Spoils:** the item's art on the left, rarity, name, the first line of what it does and for
   whom on the right; the chosen spoil reads in full.
 - **Blessings:** the shrine painting as a strip on the left with the tier numeral; name, boon

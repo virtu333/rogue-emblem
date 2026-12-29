@@ -1,4 +1,8 @@
-import { formatWeaponArtEffects, weaponArtUsesText } from './weaponArtDisplay.js';
+import {
+  formatWeaponArtEffects,
+  weaponArtUsesLeftText,
+  weaponArtUsesText,
+} from './weaponArtDisplay.js';
 import { TILE_SIZE } from '../utils/constants.js';
 import { hasRoomRightOf } from '../utils/boardOrientation.js';
 import { TOOLTIP_HOVER_DELAY_MS, TOOLTIP_LONG_PRESS_MS } from '../utils/tooltipTiming.js';
@@ -93,7 +97,13 @@ export class WeaponArtController {
       },
       { originX: 0, originY: 0.5, hitWidth: menuWidth - 12, hitHeight: itemHeight },
     );
+    noneText._menuArt = {
+      name: 'Normal attack',
+      effects: unit.weapon?.name || '',
+      selected: !current,
+    };
     scene.actionMenu.push(noneText);
+    const severalWeapons = new Set(choices.map(({ weapon }) => weapon)).size > 1;
 
     choices.forEach(({ weapon, art, canUse, reason }, i) => {
       const rowY = menuPos.y + 6 + (i + 1) * itemHeight + itemHeight / 2;
@@ -157,6 +167,20 @@ export class WeaponArtController {
         },
       );
       text._menuDescription = formatWeaponArtEffects(art, { weapon });
+      text._menuArt = {
+        name: art.name,
+        weaponName: severalWeapons ? weaponName : '',
+        effects: text._menuDescription,
+        cost: this._resolveWeaponArtCostValues(unit, art).effectiveCost,
+        usesLeft: weaponArtUsesLeftText(
+          unit,
+          art,
+          scene.turnManager?.turnNumber,
+          weaponArtRunOptions(scene.runManager),
+        ),
+        reason: canUse ? '' : this._weaponArtReasonLabel(reason),
+        selected: isActive,
+      };
       this._wireWeaponArtTooltip(text, art);
 
       scene.actionMenu.push(text);

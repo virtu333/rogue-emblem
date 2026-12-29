@@ -1,0 +1,11 @@
+/* A comparison that says whose it is: the face, then the name (weaponComparisons.js). */
+.rw-compare .fold-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rw-compare .fold-title > .mr-unit-face {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}

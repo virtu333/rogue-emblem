@@ -103,7 +103,7 @@ for (const view of VIEWS) {
       await expect(shop.locator('.shop-kicker')).toHaveText('Silver Lance');
       await expect(shop.locator('.shop-hero .re-item-tag')).toHaveText(['Crit 30']);
       await expect(shop.locator('.shop-hero .re-item-tag')).toBeInViewport();
-      await expect(rows.nth(0)).toContainText('Lance · Crit 30');
+      await expect(rows.nth(0)).toContainText(/Might \d+ · Hit \d+/);
       await expect(shop.locator('.shop-hero .shop-mechanics')).toBeInViewport();
       await expect(shop.locator('.shop-lore')).toContainText('thumb');
       const box = await hero.boundingBox();
@@ -404,11 +404,10 @@ for (const view of VIEWS) {
       await roster.getByRole('button', { name: 'Equipment', exact: true }).click();
       const card = roster.locator('.mr-item-card').first();
       await expect(card.locator('.mr-card-head .ia-icon')).toBeVisible();
-      // Every item in data has lore; About this item opens it, with no second picture.
-      const about = card.locator('details', { hasText: 'About this item' });
-      await expect(about.locator('.mr-lore')).toBeHidden();
-      await about.locator('summary').click();
-      await expect(about.locator('.mr-lore')).toBeVisible();
+      // Every item in data has lore; its ⓘ opens it, with no second picture.
+      await expect(card.locator('.mr-lore')).toBeHidden();
+      await card.getByRole('button', { name: 'About this item', exact: true }).click();
+      await expect(card.locator('.mr-lore')).toBeVisible();
       await expect(card.locator('.ia-hero')).toHaveCount(0);
       expect(errors).toEqual([]);
     });
@@ -435,11 +434,10 @@ for (const view of VIEWS) {
         'data-icon-id',
         'forest-charm',
       );
-      await expect(charm.locator('.re-equipped-badge')).toHaveCount(1);
+      await expect(charm.locator('.mr-equipped')).toHaveText('Equipped');
       await expect(charm).toContainText('+10 Avoid');
-      const about = charm.locator('details', { hasText: 'About this item' });
-      await about.locator('summary').click();
-      await expect(about.locator('.mr-lore')).toContainText('birch');
+      await charm.getByRole('button', { name: 'About this item', exact: true }).click();
+      await expect(charm.locator('.mr-lore')).toContainText('birch');
       const sandals = roster.locator('.mr-item-card', {
         has: page.locator('h4', { hasText: 'Mercury Sandals' }),
       });

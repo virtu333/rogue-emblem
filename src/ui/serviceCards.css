@@ -238,18 +238,6 @@
   color: var(--re-parchment-dim);
   font-style: italic;
 }
-/* A fallen ally's details: a quiet link-sized row under their card. */
-.service-menu .re-btn.svc-more {
-  align-self: flex-end;
-  min-height: 36px;
-  margin-top: -4px;
-  padding: 4px 12px;
-  border-color: var(--re-line-soft);
-  background: transparent;
-  color: var(--re-parchment-dim);
-  font: var(--re-t-small);
-  font-weight: 600;
-}
 
 /* ── The altar's blessings: the shrine's tarot cards ──────────────────── */
 .svc-tarots {

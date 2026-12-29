@@ -22,7 +22,7 @@ test('mastery help preserves roster focus, scroll and data through keyboard/cont
   const roster = page.locator('.mr-sheet');
   await openRosterUnit(roster);
   await expect(roster).toContainText('0 / 8 battles');
-  await expect(roster).toContainText('Unlock:');
+  await expect(roster).toContainText('once mastered');
   await expect(roster.locator('.mr-prof[data-weapon="Sword"]')).toHaveText('Sword Proficient');
   const before = await page.evaluate(() =>
     JSON.stringify(window.__emblemRogueGame.scene.getScene('NodeMap').runManager.roster),
@@ -30,7 +30,6 @@ test('mastery help preserves roster focus, scroll and data through keyboard/cont
   const trigger = roster.getByRole('button', { name: 'About class mastery', exact: true });
   await trigger.scrollIntoViewIfNeeded();
   await trigger.focus();
-  const scroll = await roster.locator('.mr-content').evaluate((e) => e.scrollTop);
   await trigger.click();
   const help = page.getByRole('dialog', { name: 'Class mastery', exact: true });
   await expect(help).toContainText('benched and fallen units do not');
@@ -40,6 +39,10 @@ test('mastery help preserves roster focus, scroll and data through keyboard/cont
   await help.getByRole('button', { name: 'Read below' }).click();
   expect(await help.locator('.re-menu-body').evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
   await page.setViewportSize({ width: 667, height: 375 });
+  // Read after the resizes: the browser's own scroll anchoring moves the page a little as it
+  // reflows, and it is closing the help that must not.
+  const scroll = await roster.locator('.mr-content').evaluate((e) => e.scrollTop);
+  expect(scroll).toBeGreaterThan(0);
   await page.keyboard.press('Escape');
   await expect(help).toHaveCount(0);
   await expect(trigger).toBeFocused();
@@ -107,13 +110,19 @@ test('help leads with the answer, shows numbers as tiles and sizes to its text',
   await trigger.scrollIntoViewIfNeeded();
   // The card's number tiles are the help's tiles.
   const card = trigger.locator('xpath=ancestor::*[contains(@class,"mr-card")][1]');
-  await expect(card.locator('.mr-tile dt')).toHaveText(['Atk', 'AS', 'Hit', 'Avo', 'Crit', 'Wt']);
+  await expect(card.locator('.mr-tile dt')).toHaveText([
+    'Attack',
+    'Hit',
+    'Crit',
+    'Avoid',
+    'Atk speed',
+  ]);
   const atk = await card.locator('.mr-tile[data-tile="atk"] dd').innerText();
   const hit = await card.locator('.mr-tile[data-tile="hit"] dd').innerText();
   expect(atk).toMatch(/^\d+$/);
   expect(hit).toMatch(/^\d+$/);
   await trigger.click();
-  const help = page.getByRole('dialog', { name: 'Combat baseline', exact: true });
+  const help = page.getByRole('dialog', { name: 'In battle', exact: true });
   await expect(help.locator('.ch-lead')).toContainText(/^Edric with the /);
   await expect(help.locator('.ch-stat')).toHaveCount(6);
   const tile = (label) =>

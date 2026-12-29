@@ -84,6 +84,7 @@ describe('weapon-art run options come from weaponArtRunOptions', () => {
     weaponArtCostText: 2, // (unit, art, options)
     weaponArtHpSuffix: 2, // (unit, art, options)
     weaponArtUsesText: 3, // (unit, art, turnNumber, options)
+    weaponArtUsesLeftText: 3, // (unit, art, turnNumber, options)
   };
 
   // Files that may call these without the run's options, each with the reason. A file listed
