@@ -3,9 +3,9 @@ import { readFileSync } from 'fs';
 import {
   resolveDifficultyMode,
   validateDifficultyConfig,
-  generateModifierSummary,
   DIFFICULTY_CONTRACT_VERSION,
 } from '../src/engine/DifficultyEngine.js';
+import { modifierLines } from './helpers/modifierLines.js';
 
 const difficulty = JSON.parse(readFileSync('data/difficulty.json', 'utf8'));
 
@@ -84,9 +84,9 @@ describe('DifficultyEngine', () => {
     );
   });
 
-  it('generateModifierSummary includes church and growth lines for hard', () => {
+  it('the rules include church and growth lines for hard', () => {
     const hard = resolveDifficultyMode(difficulty, 'hard');
-    const lines = generateModifierSummary(hard.modifiers);
+    const lines = modifierLines(hard.modifiers);
     expect(lines.some((l) => l.includes('Church promotions'))).toBe(true);
     expect(lines.some((l) => l.includes('Growth bonuses'))).toBe(true);
   });
@@ -108,9 +108,9 @@ describe('DifficultyEngine', () => {
     expect(lunatic.modifiers.enemyCountBase).toBeGreaterThan(normal.modifiers.enemyCountBase);
   });
 
-  it('generateModifierSummary includes level and count lines for lunatic', () => {
+  it('the rules include level and count lines for lunatic', () => {
     const lunatic = resolveDifficultyMode(difficulty, 'lunatic');
-    const lines = generateModifierSummary(lunatic.modifiers);
+    const lines = modifierLines(lunatic.modifiers);
     expect(lines.some((l) => l.includes('Enemy levels'))).toBe(true);
     expect(lines.some((l) => l.includes('as if you field at least'))).toBe(true);
   });

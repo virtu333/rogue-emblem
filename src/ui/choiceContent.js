@@ -19,6 +19,7 @@ import { rewardWeaponEligible } from '../engine/LootRewardCommands.js';
 import { weaponComparisonRows } from './equipmentComparison.js';
 import { classChangeItemTag } from '../engine/TwistedBoons.js';
 import { whetstoneTag } from '../engine/SmithsExile.js';
+import { romanNumeral } from '../utils/actNames.js';
 
 /** Stats compared on a candidate card, in reading order (HP sits in the identity). */
 export const CHOICE_STATS = Object.freeze(['STR', 'MAG', 'SKL', 'SPD', 'DEF', 'RES', 'LCK']);
@@ -499,23 +500,66 @@ export const DIFFICULTY_TAGLINES = Object.freeze({
   lunatic: 'Every thread drawn taut',
 });
 
-// Summary lines that pay the player back (the rest make the run harder).
-// A rung that earns less meta currency ("80% meta currency") lists it with the terms.
-const REWARD_LINE = /^\+\d+% meta currency|Extended leveling/i;
+/** The rules behind "more rules", under their headings and in this order. */
+const RULE_GROUPS = Object.freeze([
+  ['foes', 'Foes'],
+  ['bosses', 'Bosses'],
+  ['maps', 'Maps'],
+  ['army', 'Your army'],
+]);
+/** This few rules are read on the terms themselves: no button for two lines. */
+const RULES_IN_PLACE = 3;
 
-/** A difficulty mode's banner: what grows harder, what pays back. */
+/**
+ * A difficulty mode's banner and the terms under it (`mode`: DifficultySelectScene._buildModes).
+ *   reward   what the rung pays over the base rate, for its banner ('' when it pays less, or
+ *            while it is locked: its banner says how to open it)
+ *   road     `{ acts: ['I', 'II', ...], end: 'the Entity', label }`, null without acts
+ *   foes     the rung's number cells (DifficultyEngine.modifierRules), and `foesNote`, the few
+ *            words that must stand with them
+ *   you      the same for the army, ending on the pay the banner leaves out
+ *   more     the other rules, `[{ title, lines }]`, with `moreCount`; three or fewer are
+ *            `lines` instead
+ */
 export function difficultyBannerContent(mode, index = 0) {
-  const summary = Array.isArray(mode?.summary) ? mode.summary : [];
+  const rules = Array.isArray(mode?.rules) ? mode.rules : [];
+  const locked = Boolean(mode?.locked);
+  const cells = (row) => rules.map((r) => r.cell).filter((cell) => cell?.row === row);
+  const pay = cells('pay');
+  const onBanner = !locked && pay.length > 0 && pay[0].value.startsWith('+');
+  const rest = rules.filter((r) => !r.cell);
+  const inPlace = rest.length <= RULES_IN_PLACE;
   return {
     id: mode?.id || '',
     name: String(mode?.label || mode?.name || ''),
     rank: index + 1,
     tagline: DIFFICULTY_TAGLINES[mode?.id] || '',
-    // Where the run ends (difficulty.json `road`): the rungs differ most in this.
-    road: String(mode?.road || ''),
-    harder: summary.filter((line) => !REWARD_LINE.test(line)),
-    rewards: summary.filter((line) => REWARD_LINE.test(line)),
-    locked: Boolean(mode?.locked),
+    reward: onBanner ? `${pay[0].value} Valor and Supply` : '',
+    road: difficultyRoad(mode),
+    foes: cells('foes'),
+    foesNote: rest.find((r) => r.caption)?.caption || '',
+    you: [...cells('you'), ...(onBanner ? [] : pay)],
+    lines: inPlace ? rest.map((r) => r.text) : [],
+    more: inPlace
+      ? []
+      : RULE_GROUPS.map(([group, title]) => ({
+          title,
+          lines: rest.filter((r) => r.group === group).map((r) => r.text),
+        })).filter((g) => g.lines.length > 0),
+    moreCount: inPlace ? 0 : rest.length,
+    locked,
     lockReason: mode?.lockReason || '',
   };
+}
+
+/** The acts a rung's run walks and who waits at their end (difficulty.json `roadEnd`). */
+function difficultyRoad(mode) {
+  const acts = (Array.isArray(mode?.acts) ? mode.acts : [])
+    .map((act) => /^act(\d+)$/.exec(act)?.[1])
+    .filter(Boolean)
+    .map((n) => romanNumeral(n));
+  if (!acts.length) return null;
+  const end = String(mode?.roadEnd || '');
+  const span = acts.length > 1 ? `Acts ${acts[0]} to ${acts.at(-1)}` : `Act ${acts[0]}`;
+  return { acts, end, label: `The road: ${span}${end ? `, then ${end}` : ''}.` };
 }

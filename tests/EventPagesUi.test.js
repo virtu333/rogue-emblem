@@ -372,11 +372,12 @@ describe('tells under a choice', () => {
     expect(textOf(tells[0])).toContain('Mira: That is a tripwire.');
     // The face is the speaker's own.
     expect(tells[0].all().find((n) => n.tag === 'img').dataset.face).toBe('Mira');
-    // The tell sits in the row of "Search", after its button, not "Leave".
-    const rows = byClass(d, 'ev-choice-row');
-    expect(rows).toHaveLength(1);
-    expect(rows[0].children[0].dataset.choice).toBe('search');
-    expect(rows[0].children[1]).toBe(byClass(d, 'ev-tells')[0]);
+    // The tell sits in the row of "Search", under its button, and "Leave" has none.
+    const rowOf = (id) =>
+      byClass(d, 'ev-choice-row').find((row) => row.children[0].dataset.choice === id);
+    expect(rowOf('search').children.at(-1)).toBe(byClass(d, 'ev-tells')[0]);
+    expect(byClass(d, 'ev-tells')).toHaveLength(1);
+    expect(rowOf('leave').children).toHaveLength(1);
     expect(d.choice('leave')).toBeTruthy();
     // It is still one button per choice: the tell is not a second control.
     expect(d.buttons().filter((b) => b.dataset?.choice)).toHaveLength(2);
@@ -385,7 +386,7 @@ describe('tells under a choice', () => {
   it('shows nothing when no one could speak, and nothing once the choice is made', () => {
     const none = stand(thief);
     expect(byClass(none, 'ev-tell')).toHaveLength(0);
-    expect(byClass(none, 'ev-choice-row')).toHaveLength(0);
+    expect(byClass(none, 'ev-tells')).toHaveLength(0);
     const d = stand(thief, [['Thief', 'Mira']]);
     d.choose('search');
     expect(byClass(d, 'ev-tell')).toHaveLength(0);
@@ -408,10 +409,7 @@ describe('tells under a choice', () => {
     const d = stand(thief, [['Thief', 'Mira']]);
     const text = d.text();
     expect(text).not.toContain('A cache.');
-    // The first-event tip says the odds are shown; a tell adds no number of its own.
-    expect(text.replace(/ with the odds when it is a gamble\./, '.')).not.toMatch(
-      /\d+\s?%|odds|chance|probab/i,
-    );
+    expect(text).not.toMatch(/\d+\s?%|odds|chance|probab/i);
   });
 });
 
@@ -432,7 +430,6 @@ describe('the new result kinds', () => {
     const [line] = resultsOf(d);
     expect(line.dataset.kind).toBe('contract');
     const words = textOf(line);
-    expect(words).toContain('CONTRACT');
     expect(words).toContain('Contract: Under par');
     expect(words).toContain('Win the next battle by turn par or sooner.');
     expect(words).toContain('Kept: +600 G. Broken: Debt 300 G.');
@@ -525,7 +522,6 @@ describe('the new result kinds', () => {
       d.choose('draw');
       const [line] = resultsOf(d);
       expect(line.dataset.kind).toBe('route');
-      expect(textOf(line)).toContain('ROAD');
       expect(textOf(line)).toContain(words);
       // The route map is handed the place to ring and the line to say.
       const target = found.hit.op === 'addRoad' ? found.hit.to : found.hit.node;

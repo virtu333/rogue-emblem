@@ -4,7 +4,7 @@
     "normal": {
       "label": "First Light",
       "color": "#95c487",
-      "road": "The road: Acts I–III, then the Lieutenant.",
+      "roadEnd": "the Lieutenant",
       "enemyStatBonus": 0,
       "enemyCountBonus": 0,
       "enemyLevelBonus": 0,
@@ -63,7 +63,7 @@
     "dusk": {
       "label": "Dusk",
       "color": "#d8b95c",
-      "road": "The road: Acts I–IV, then the Lieutenant.",
+      "roadEnd": "the Lieutenant",
       "enemyStatBonus": 0,
       "enemyCountBonus": 1,
       "enemyLevelBonus": 1,
@@ -178,7 +178,7 @@
     "hard": {
       "label": "Nightfall",
       "color": "#e8a44a",
-      "road": "The road: Acts I–IV, then the Entity.",
+      "roadEnd": "the Entity",
       "enemyStatBonus": 1,
       "enemyCountBonus": 1,
       "enemyLevelBonus": 1,
@@ -296,7 +296,7 @@
     "lunatic": {
       "label": "Black Sun",
       "color": "#ec7a5c",
-      "road": "The road: Acts I–IV, then the Entity.",
+      "roadEnd": "the Entity",
       "enemyStatBonus": 2,
       "enemyCountBonus": 2,
       "enemyLevelBonus": 2,

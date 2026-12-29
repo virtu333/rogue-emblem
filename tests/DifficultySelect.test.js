@@ -12,11 +12,12 @@ vi.mock('../src/utils/SceneRouter.js', () => ({
 }));
 
 import { transitionToScene } from '../src/utils/SceneRouter.js';
-import { generateModifierSummary, DIFFICULTY_DEFAULTS } from '../src/engine/DifficultyEngine.js';
+import { DIFFICULTY_DEFAULTS } from '../src/engine/DifficultyEngine.js';
 import { getMetaKey } from '../src/engine/SlotManager.js';
 import { DifficultySelectScene } from '../src/scenes/DifficultySelectScene.js';
 import { loadGameData } from './testData.js';
 import { createFakeStorage } from './helpers/fakeStorage.js';
+import { modifierLines } from './helpers/modifierLines.js';
 
 const gameData = loadGameData();
 
@@ -25,45 +26,45 @@ function buildModes(data, meta) {
   return Object.assign(new DifficultySelectScene(), { gameData: data, meta })._buildModes();
 }
 
-describe('generateModifierSummary', () => {
+describe("a rung's rules", () => {
   it('includes shop ambush chance for Normal mode', () => {
     const normalMode = gameData.difficulty.modes.normal;
-    const result = generateModifierSummary(normalMode);
+    const result = modifierLines(normalMode);
     expect(result.some((l) => l.includes('shop ambush chance'))).toBe(true);
     expect(result.some((l) => l.includes('10%'))).toBe(true);
   });
 
-  it('First Light earns less meta currency and says so as a term, never as a bonus', () => {
-    const result = generateModifierSummary(gameData.difficulty.modes.normal);
-    expect(result).toContain('80% meta currency');
-    expect(result.some((l) => /\+\d+% meta currency/.test(l))).toBe(false);
+  it('First Light earns less Valor and Supply and says so', () => {
+    const result = modifierLines(gameData.difficulty.modes.normal);
+    expect(result).toContain('−20% Valor and Supply');
+    expect(result.some((l) => /\+\d+% Valor/.test(l))).toBe(false);
   });
 
   it('every rung above First Light pays back: Dusk +15%, Nightfall +50%, Black Sun +100%', () => {
     const line = (id) =>
-      generateModifierSummary(gameData.difficulty.modes[id]).find((l) => /meta currency/.test(l));
+      modifierLines(gameData.difficulty.modes[id]).find((l) => /Valor and Supply/.test(l));
     expect([line('dusk'), line('hard'), line('lunatic')]).toEqual([
-      '+15% meta currency',
-      '+50% meta currency',
-      '+100% meta currency',
+      '+15% Valor and Supply',
+      '+50% Valor and Supply',
+      '+100% Valor and Supply',
     ]);
   });
 
   it('returns correct modifier lines for Hard mode', () => {
     const hardMode = gameData.difficulty.modes.hard;
-    const result = generateModifierSummary(hardMode);
+    const result = modifierLines(hardMode);
     expect(result.length).toBeGreaterThan(0);
     expect(result.some((l) => l.includes('Enemy stats +1'))).toBe(true);
-    expect(result.some((l) => l.includes('90% gold earned'))).toBe(true);
-    expect(result.some((l) => l.includes('+50% meta currency'))).toBe(true);
+    expect(result.some((l) => l.includes('−10% gold earned'))).toBe(true);
+    expect(result.some((l) => l.includes('+50% Valor and Supply'))).toBe(true);
     expect(result.some((l) => l.includes('Shop prices +15%'))).toBe(true);
-    expect(result.some((l) => l.includes('80% XP earned'))).toBe(true);
+    expect(result.some((l) => l.includes('−20% XP earned'))).toBe(true);
     expect(result.some((l) => l.includes('20% shop ambush chance'))).toBe(true);
   });
 
   it('includes extended leveling for Lunatic mode', () => {
     const lunaticMode = gameData.difficulty.modes.lunatic;
-    const result = generateModifierSummary(lunaticMode);
+    const result = modifierLines(lunaticMode);
     expect(result.some((l) => l.includes('Extended leveling past Lv 20'))).toBe(true);
     expect(result.some((l) => l.includes('Enemy stats +2'))).toBe(true);
     expect(result.some((l) => l.includes('weapon tier'))).toBe(true);
@@ -71,23 +72,23 @@ describe('generateModifierSummary', () => {
   });
 
   it('returns empty array for null/undefined input', () => {
-    expect(generateModifierSummary(null)).toEqual([]);
-    expect(generateModifierSummary(undefined)).toEqual([]);
+    expect(modifierLines(null)).toEqual([]);
+    expect(modifierLines(undefined)).toEqual([]);
   });
 
   it('handles mode matching defaults (no diff)', () => {
-    const result = generateModifierSummary({ ...DIFFICULTY_DEFAULTS });
+    const result = modifierLines({ ...DIFFICULTY_DEFAULTS });
     expect(result).toEqual([]);
   });
 
   it('detects enemy count bonus', () => {
     const mode = { ...DIFFICULTY_DEFAULTS, enemyCountBonus: 3 };
-    const result = generateModifierSummary(mode);
+    const result = modifierLines(mode);
     expect(result.some((l) => l.includes('+3 extra enemies'))).toBe(true);
   });
 
   it("names the rout ladder on Dusk, Nightfall and Black Sun, and Black Sun's par-neutral waves", () => {
-    const lines = (id) => generateModifierSummary(gameData.difficulty.modes[id]);
+    const lines = (id) => modifierLines(gameData.difficulty.modes[id]);
     const ladder = (gap) => `Rout maps: reinforcement waves every ${gap} turns`;
     const neutral =
       'Map reinforcement waves no longer extend par; village bandits and keep garrisons still do';
@@ -101,13 +102,13 @@ describe('generateModifierSummary', () => {
 
   it('names the hold-position garrisons on Dusk and harder only', () => {
     const line = 'Part of each seize and escape garrison holds its ground until disturbed';
-    const lines = (id) => generateModifierSummary(gameData.difficulty.modes[id]);
+    const lines = (id) => modifierLines(gameData.difficulty.modes[id]);
     expect(lines('normal')).not.toContain(line);
     for (const id of ['dusk', 'hard', 'lunatic']) expect(lines(id)).toContain(line);
   });
 
   it('names the tighter seize par, by its own offset, on Dusk and harder only', () => {
-    const lines = (id) => generateModifierSummary(gameData.difficulty.modes[id]);
+    const lines = (id) => modifierLines(gameData.difficulty.modes[id]);
     const seize = (id) => lines(id).filter((l) => l.startsWith('Seize maps:'));
     expect(seize('normal')).toEqual([]);
     // Written out by hand from difficulty.json's objectiveParOffset.seize.
@@ -116,12 +117,12 @@ describe('generateModifierSummary', () => {
     expect(seize('lunatic')).toEqual(['Seize maps: par 4 turns tighter, never below a walk to the throne']); // prettier-ignore
     // A mode with no seize offset, or a looser one, says nothing.
     const mode = { ...gameData.difficulty.modes.dusk, objectiveParOffset: { seize: 2 } };
-    expect(generateModifierSummary(mode).some((l) => l.startsWith('Seize maps:'))).toBe(false);
+    expect(modifierLines(mode).some((l) => l.startsWith('Seize maps:'))).toBe(false);
   });
 
   it('detects fog chance bonus', () => {
     const mode = { ...DIFFICULTY_DEFAULTS, fogChanceBonus: 0.2 };
-    const result = generateModifierSummary(mode);
+    const result = modifierLines(mode);
     expect(result.some((l) => l.includes('+20% fog chance'))).toBe(true);
   });
 });
@@ -264,7 +265,8 @@ describe('DifficultySelectScene modifier cards', () => {
     const stones = (modes, id) =>
       modes
         .find((m) => m.id === id)
-        .summary.filter((l) => l.startsWith('Revival Stones'))
+        .rules.map((r) => r.text)
+        .filter((l) => l.startsWith('Revival Stones'))
         .join();
     const dark = build({
       ...gameData,

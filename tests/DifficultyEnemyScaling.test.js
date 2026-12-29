@@ -9,15 +9,12 @@ import {
   createPromotedEnemyUnit,
   enemyDifficultyConfigFromParams,
 } from '../src/engine/UnitManager.js';
-import {
-  generateModifierSummary,
-  resolveDifficultyMode,
-  validateDifficultyConfig,
-} from '../src/engine/DifficultyEngine.js';
+import { resolveDifficultyMode, validateDifficultyConfig } from '../src/engine/DifficultyEngine.js';
 import { RunManager } from '../src/engine/RunManager.js';
 import { DEFAULT_ENEMY_PROMOTED_SHARE } from '../src/utils/constants.js';
 import { installSeed, restoreMathRandom } from '../sim/lib/SeededRNG.js';
 import { loadGameData } from './testData.js';
+import { modifierLines } from './helpers/modifierLines.js';
 
 const data = loadGameData();
 const COMBAT_SKILLS = ['sol', 'luna', 'vantage', 'wrath', 'adept', 'guard'];
@@ -124,8 +121,8 @@ describe('boss level bonus', () => {
   });
 
   it('shows on the difficulty card', () => {
-    expect(generateModifierSummary(data.difficulty.modes.dusk)).toContain('Boss levels +2');
-    expect(generateModifierSummary(data.difficulty.modes.normal)).not.toContain('Boss levels +2');
+    expect(modifierLines(data.difficulty.modes.dusk)).toContain('Boss levels +2');
+    expect(modifierLines(data.difficulty.modes.normal)).not.toContain('Boss levels +2');
   });
 });
 

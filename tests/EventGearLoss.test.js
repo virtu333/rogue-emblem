@@ -5,6 +5,7 @@ import './harness/JourneyTestSetup.js';
 import { JourneyStorage } from './harness/RunDriver.js';
 import { EventDriver, nodeText } from './harness/EventDriver.js';
 import { addUnit, fallAlly, newRun } from './eventKit.js';
+import { eventView } from '../src/engine/EventCommands.js';
 import { rosterItemAction } from '../src/engine/RosterInventory.js';
 
 let rosterOptions = null;
@@ -49,16 +50,22 @@ function echo({ free = 0 } = {}) {
   d.open();
   return { d, run };
 }
+/** What a choice's ⓘ explains (the two warnings that follow the choice are tested below). */
+const explained = (d, id) =>
+  eventView(d.run, d.node.id)
+    .choices.find((choice) => choice.id === id)
+    .preview.flatMap((line) => line.notes.map((note) => `${note.term}: ${note.text}`))
+    .join(' ');
 const convoyNames = (run) => run.getConvoyItems().weapons.map((w) => w.name);
 
 describe('the Echo and a full convoy', () => {
   it('names only the gear that does not fit, on both choices that lay the ally to rest', () => {
     const { d } = echo();
     for (const id of ['rest', 'lesson']) {
-      expect(nodeText(d.choice(id))).toContain('Lost for good: Silver Lance.');
-      expect(nodeText(d.choice(id))).not.toContain('Poultice'); // consumables have room
+      expect(explained(d, id)).toContain('No room in the convoy: Lost for good: Silver Lance.');
+      expect(explained(d, id)).not.toContain('Poultice'); // consumables have room
     }
-    expect(nodeText(d.choice('walk_on'))).not.toContain('Lost for good');
+    expect(explained(d, 'walk_on')).not.toContain('Lost for good');
   });
 
   it('warns twice before the gear is lost, and closing either warning loses nothing', () => {

@@ -3,8 +3,8 @@
 // difficulty.json gives every rung a stone count per kind (RevivalStones), but a rung only
 // meets the kinds whose boss stands on its road: Nightfall and Black Sun carry a `lieutenant`
 // count for the Descent's gate, yet while the Descent is dark they end at the Entity and never
-// meet him. The difficulty screen lists only what the road meets (generateModifierSummary's
-// `stoneKinds`), read through this one helper.
+// meet him. The difficulty screen lists only what the road meets (modifierRules' `stoneKinds`),
+// read through this one helper.
 //
 // * actBoss: any of Acts I-III is on the road.
 // * emperor: Act IV is.
@@ -15,7 +15,7 @@
 
 import { REVIVAL_STONE_KINDS } from './RevivalStones.js';
 import { descentRouteIdFor } from './Descent.js';
-import { generateModifierSummary, resolveDifficultyMode } from './DifficultyEngine.js';
+import { modifierRules, resolveDifficultyMode } from './DifficultyEngine.js';
 
 const LIEUTENANT = 'The Lieutenant';
 
@@ -48,8 +48,8 @@ export function stoneKindsOnRoad({ difficultyId, actsIncluded, enemies, descent 
   });
 }
 
-/** The difficulty screen's modifier lines for a rung, its stones limited to what the road meets. */
-export function rungModifierSummary(gameData, difficultyId) {
+/** The difficulty screen's rules for a rung, its stones limited to what the road meets. */
+export function rungModifierRules(gameData, difficultyId) {
   const { modifiers } = resolveDifficultyMode(gameData?.difficulty, difficultyId);
   const mode = gameData?.difficulty?.modes?.[difficultyId] || {};
   const stoneKinds = stoneKindsOnRoad({
@@ -58,5 +58,5 @@ export function rungModifierSummary(gameData, difficultyId) {
     enemies: gameData?.enemies,
     descent: gameData?.descent,
   });
-  return generateModifierSummary(mode, undefined, { stoneKinds });
+  return modifierRules(mode, undefined, { stoneKinds });
 }

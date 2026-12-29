@@ -6,6 +6,8 @@ import { rungSky } from './itemMoments.js';
 import { blessingTerms } from '../engine/BlessingTerms.js';
 import { ContextHelp } from './ContextHelp.js';
 import { ngPlusRunNote, ngPlusToggleLabel } from './ngPlusModel.js';
+import { difficultyRuleBlocks, fillDifficultyTerms } from './difficultyTerms.js';
+import { dressLeaveButton } from './leaveButton.js';
 import { OmensPicker } from './OmensPicker.js';
 import { heatLabel, omensNote } from './omensModel.js';
 import {
@@ -29,7 +31,10 @@ export class RunSetupMenu {
       kind === 'blessing' ? 'Choose a blessing' : 'Choose difficulty',
       () => scene._back(),
     );
-    this.surface.header.lastChild.textContent = 'Back';
+    // The way out comes first and is steel blue, as on every screen (docs/ui-principles.md).
+    const back = this.surface.header.lastChild;
+    back.textContent = 'Back';
+    this.surface.header.prepend(dressLeaveButton(back));
     this.surface.onKey = (event) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return false;
       if (kind !== 'blessing' && event.key.toLowerCase() === 'm') {
@@ -55,6 +60,7 @@ export class RunSetupMenu {
     this.surface.root.classList.add('ch-setup');
     this.surface.root.classList.toggle('is-still', choiceReducedMotion(s));
     const scrollTop = draftScrollTop(this.surface.body);
+    const rungsTop = this.surface.body.querySelector('.ch-rungs')?.scrollTop || 0;
     const footer = element('footer', null, 're-footer ch-footer');
     const lead = element('p', null, 'ch-footer-lead');
     const parts = blessing ? this.blessings(lead) : this.difficulties(footer);
@@ -95,7 +101,8 @@ export class RunSetupMenu {
     footer.append(confirm);
     this.surface.body.replaceChildren(...parts, footer);
     if (blessing) this.watchLeadBoon();
-    keepDraftScroll(parts[0], scrollTop);
+    if (blessing) keepDraftScroll(parts[0], scrollTop);
+    else parts[0].scrollTop = rungsTop;
     this.fitStop?.();
     this.fitStop = fitDraft(this.surface.body, '.ch-banner-name, .ch-tarot-name', { min: 10 });
     if (!this.initialFocusSet) {
@@ -230,6 +237,19 @@ export class RunSetupMenu {
     if (!lines) return;
     this.leadBoonStop = watchClippedBoon(lines, lead.node);
   }
+  /** The rung's rules past the numbers on its terms, in a window of their own. */
+  openRules(content) {
+    if (this.help || this.scene.isTransitioning || !content.moreCount) return;
+    this.help = new ContextHelp(
+      this.scene,
+      this.surface.root,
+      `${content.name}: more rules`,
+      difficultyRuleBlocks(content),
+      () => {
+        this.help = null;
+      },
+    );
+  }
   /** Difficulty as hanging banners, the chosen mode's terms read beneath. */
   difficulties(footer) {
     const s = this.scene;
@@ -266,43 +286,30 @@ export class RunSetupMenu {
       for (let n = 0; n < content.rank; n++) threads.append(element('i'));
       plate.append(threads, element('strong', content.name, 'ch-banner-name'));
       if (content.tagline) plate.append(element('span', content.tagline, 'ch-banner-tag'));
-      // A locked rung says how to open it instead (its reward is in the terms below):
-      // four banners leave no room for both.
+      // A locked rung says how to open it instead; what it pays is in the terms below.
       if (content.locked) plate.append(element('span', content.lockReason, 'ch-lock'));
-      else if (content.rewards.length)
-        plate.append(element('span', content.rewards[0], 'ch-banner-reward'));
+      else if (content.reward) plate.append(element('span', content.reward, 'ch-banner-reward'));
       card.append(plate);
       row.append(card);
     });
     const chosen = difficultyBannerContent(s.modes[s.selectedIndex], s.selectedIndex);
-    // The terms scroll when long (Black Sun upright); their edges fade while there is more.
+    // The terms scroll when the screen is short; their edges fade while there is more.
     const detail = softList(element('article', null, 're-card re-scroll ch-banner-detail'));
-    detail.append(element('h3', `${chosen.name || 'Choose an option'} · the terms`));
-    if (chosen.road) detail.append(element('p', chosen.road, 'ch-road'));
-    const list = (lines, className = '') => {
-      const ul = element('ul', null, className);
-      for (const line of lines) ul.append(element('li', line));
-      return ul;
-    };
-    if (chosen.harder.length) detail.append(list(chosen.harder));
-    if (chosen.rewards.length) detail.append(list(chosen.rewards, 'ch-pays'));
-    if (!chosen.harder.length && !chosen.rewards.length)
-      detail.append(element('p', 'Standard experience with no difficulty modifiers.'));
-    if (chosen.lockReason) detail.append(element('p', chosen.lockReason));
-    const pair = s._noMetaUpgrades
-      ? { commander: 'Edric', partner: 'Sera' }
-      : s.meta?.getLordSelection?.();
-    if (pair)
-      detail.append(
-        element('p', `Commander: ${pair.commander} · Partner: ${pair.partner}`, 're-note'),
-      );
+    detail.setAttribute('aria-label', `${chosen.name}: the terms`);
+    fillDifficultyTerms(detail, chosen, () => this.openRules(chosen));
+    // Said only when the upgrades being off changes who leads: Home Base shows the pair.
+    const pair = s._noMetaUpgrades ? s.meta?.getLordSelection?.() : null;
+    if (pair && (pair.commander !== 'Edric' || pair.partner !== 'Sera'))
+      detail.append(element('p', 'Edric leads with Sera while army upgrades are off.', 're-note'));
     if (s._ngPlusAvailable?.() && s._ngPlus)
       detail.append(element('p', ngPlusRunNote(s.meta, s.gameData), 're-note'));
     const omensLine = s._omensAvailable?.() ? omensNote(s.gameData, s._omenRanks()) : '';
     if (omensLine) detail.append(element('p', omensLine, 're-note'));
     this.detailScroll?.destroy();
     this.detailScroll = appendDetailScrollControls(footer, detail);
-    return [row, detail];
+    const rungs = softList(element('div', null, 'ch-rungs'));
+    rungs.append(row, detail);
+    return [rungs];
   }
   /** The Omens picker over this menu; closing it redraws the menu with the choice kept. */
   openOmens() {

@@ -656,6 +656,34 @@
 .ch-run-footer > .ch-footer-lead {
   flex-basis: 0;
 }
+/* A short phone held sideways has no height for a second row: the switches take two lines
+   each instead, and Confirm stays beside them. */
+@media (orientation: landscape) and (max-height: 420px) {
+  .ch-footer.ch-run-footer {
+    flex-wrap: nowrap;
+  }
+  .ch-run-footer > .re-btn {
+    flex: 0 1 auto;
+    min-width: 44px;
+    padding-inline: 10px;
+    font-size: 12px;
+    line-height: 1.2;
+    text-wrap: balance;
+    overflow-wrap: normal;
+  }
+  .ch-footer.ch-run-footer > .re-btn--primary {
+    flex: none;
+    min-width: 92px;
+  }
+}
+@media (orientation: landscape) and (max-height: 340px) {
+  .ch-footer.ch-run-footer {
+    gap: 6px;
+  }
+  .ch-run-footer > .re-btn {
+    padding-inline: 7px;
+  }
+}
 @media (orientation: landscape) {
   .ch-run-footer .re-scroll-word {
     display: none;
@@ -1403,38 +1431,6 @@
 .ch-banner[data-locked='true'] .ch-banner-name {
   color: var(--re-muted);
 }
-.ch-banner-detail {
-  flex: 1 1 42%;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: 4px 16px;
-  align-content: start;
-  padding: 8px 12px;
-}
-.ch-banner-detail h3 {
-  grid-column: 1 / -1;
-  margin: 0;
-  font: var(--re-pf-8, 8px)/1.5 var(--re-pixel);
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  color: var(--ce-gold-4);
-}
-.ch-banner-detail ul {
-  margin: 0;
-  padding: 0 0 0 14px;
-  font: 12px/1.4 var(--re-body);
-}
-.ch-banner-detail .ch-pays {
-  color: var(--re-accent-text);
-}
-.ch-banner-detail .re-note {
-  grid-column: 1 / -1;
-}
-.ch-banner-detail p {
-  margin: 0;
-}
-
 /* Short landscape phones: every pixel of height goes to the reading. */
 @media (max-height: 420px) {
   /* Five narrow spoils: the tier word sits beside the art; the category
@@ -1657,8 +1653,7 @@
     font-size: 26px;
   }
   .ch-banner-tag,
-  .ch-banner-reward,
-  .ch-banner-detail ul {
+  .ch-banner-reward {
     font-size: 14px;
   }
 }
@@ -1678,7 +1673,7 @@
     grid-auto-rows: minmax(min(100%, 440px), auto);
   }
   .ch-banners {
-    grid-auto-rows: minmax(min(100%, 300px), auto);
+    grid-auto-rows: minmax(min(100%, 400px), auto);
   }
   .ch-reward-top {
     flex-direction: column;
@@ -1710,9 +1705,6 @@
   }
   .ch-threads i {
     width: 24px;
-  }
-  .ch-banner-detail {
-    flex: 0 1 auto;
   }
 }
 
@@ -1947,6 +1939,13 @@
       > :is(.ch-banner-tag, .ch-banner-reward, .ch-lock) {
       grid-column: 1 / -1;
     }
+    /* Only the chosen rung keeps its tagline, so its terms stay in view. */
+    html.portrait-ui .ch-banner.has-sky[aria-pressed='false'] .ch-plate {
+      min-height: 50px;
+    }
+    html.portrait-ui .ch-banner[aria-pressed='false'] .ch-banner-tag {
+      display: none;
+    }
   }
   html.portrait-ui .ch-sky {
     background: var(--ch-sky-wide) right center / cover no-repeat;
@@ -1958,10 +1957,6 @@
       color-mix(in srgb, var(--ce-ink-0) 82%, transparent) 46%,
       transparent 74%
     );
-  }
-  html.portrait-ui .ch-banner-detail {
-    flex: 1 1 auto;
-    grid-template-columns: minmax(0, 1fr);
   }
 
   /* The mercenary contract: the card, then its terms, in one scroll. The card's

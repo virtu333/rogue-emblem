@@ -280,7 +280,7 @@ test.describe('landscape keeps its layout', () => {
     expect(
       await page.evaluate(() => document.documentElement.classList.contains('portrait-ui')),
     ).toBe(false);
-    // The landscape hero keeps its kicker on the title's line.
+    // The landscape hero keeps a Dark Omen's kicker on the title's line.
     const flow = await page.evaluate(
       () => getComputedStyle(document.querySelector('.ev-hero')).flexDirection,
     );
@@ -318,7 +318,13 @@ test.describe('upright event 375x667, a full convoy', () => {
     await enter(page);
     const dialog = page.getByRole('dialog', { name: 'The Echo', exact: true });
     const rest = dialog.getByRole('button', { name: /^Lay them to rest/ });
-    await expect(rest).toContainText('Lost for good: Silver Lance.');
+    // The choice's ⓘ names what would be lost; the choice itself warns twice (below).
+    const explain = dialog.getByRole('button', { name: /^Explain No room in the convoy/ }).first();
+    await explain.tap();
+    await expect(dialog.locator('.ev-notes')).toContainText('Lost for good: Silver Lance.');
+    await expectNoSidewaysScroll(page);
+    await explain.tap();
+    await expect(dialog.locator('.ev-notes')).toHaveCount(0);
     expect(await clippedText(page, '.ev-menu')).toEqual([]);
     const laidToRest = () =>
       page.evaluate(

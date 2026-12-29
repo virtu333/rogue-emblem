@@ -15,16 +15,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('phaser', () => ({ default: { Scene: class {} } }));
 
 import { generateBattle } from '../src/engine/MapGenerator.js';
-import {
-  resolveDifficultyMode,
-  validateDifficultyConfig,
-  generateModifierSummary,
-} from '../src/engine/DifficultyEngine.js';
+import { resolveDifficultyMode, validateDifficultyConfig } from '../src/engine/DifficultyEngine.js';
 import { assignCasterGear } from '../src/engine/CasterGear.js';
 import { HeadlessBattle } from './harness/HeadlessBattle.js';
 import { installSeed, restoreMathRandom } from '../sim/lib/SeededRNG.js';
 import { loadGameData } from './testData.js';
 import { HELP_TABS } from '../src/data/helpContent.js';
+import { modifierLines } from './helpers/modifierLines.js';
 
 const data = loadGameData();
 afterEach(() => restoreMathRandom());
@@ -327,7 +324,7 @@ describe('data and summary', () => {
   });
 
   it('the summary names the staff kinds and the first act', () => {
-    const lines = (id) => generateModifierSummary(data.difficulty.modes[id]);
+    const lines = (id) => modifierLines(data.difficulty.modes[id]);
     expect(lines('dusk')).toContain('Silence staves from Act 3+ (max 1/battle)');
     expect(lines('dusk')).toContain('Siege magic from Act 4+ (max 1/battle)');
     expect(lines('hard')).toContain('Status staves from Act 2+ (max 1/battle)');

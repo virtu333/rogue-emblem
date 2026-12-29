@@ -564,6 +564,12 @@ function planFallenSkill(ctx, effect, index, ledger) {
   return { step: { type: 'skill', unit, skillId, from: ctx.fallenUnit.name } };
 }
 
+/** The commander, or who stands in for one: a list of one (or none). */
+function commanderOf(run, living) {
+  const commander = run.getCommander?.() || living.find((u) => u.isLord) || living[0];
+  return commander ? [commander] : [];
+}
+
 function hpUnits(ctx, effect, index) {
   const { run } = ctx;
   const living = livingUnits(run);
@@ -572,10 +578,8 @@ function hpUnits(ctx, effect, index) {
       return ctx.target ? [ctx.target] : null;
     case 'all':
       return living;
-    case 'commander': {
-      const commander = run.getCommander?.() || living.find((u) => u.isLord) || living[0];
-      return commander ? [commander] : [];
-    }
+    case 'commander':
+      return commanderOf(run, living);
     case 'randomUnit':
       return living.length ? [pickFrom(living, rngFor(ctx, index, 'unit'))] : [];
     default:
@@ -1095,21 +1099,46 @@ export function planChoiceItems(ctx, choice) {
 const pct = (unit, percent) =>
   Math.max(1, Math.round(((Number(unit.stats?.HP) || 0) * percent) / 100));
 
+/** What an `hp` step asks of a unit: HP to give, or to take (applying it stops at full, or at 1). */
+function hpAsked(unit, { mode, percent, value, to }) {
+  if (mode === 'heal')
+    return value ?? (percent != null ? pct(unit, percent) : Number(unit.stats?.HP) || 0);
+  if (to != null) return Math.max(0, (Number(unit.currentHP) || 0) - to);
+  return value ?? (percent != null ? pct(unit, percent) : 0);
+}
+
+/**
+ * Who an `hp` effect reaches and what it would leave each of them at, before it is chosen (the
+ * confirmation's "HP 20 → 12"). Empty for a unit the seed or the player has yet to pick.
+ * @param {object} run
+ * @param {{ scope: string, mode: string, percent: ?number, value: ?number, to: ?number }} hp
+ * @returns {{ unit: object, from: number, to: number }[]}
+ */
+export function hpEffectPreview(run, hp) {
+  const living = livingUnits(run);
+  const units =
+    hp?.scope === 'all' ? living : hp?.scope === 'commander' ? commanderOf(run, living) : [];
+  return units.map((unit) => hpEffectOn(unit, hp));
+}
+
+/** The same for one unit. */
+export function hpEffectOn(unit, hp) {
+  const from = Number(unit.currentHP) || 0;
+  const asked = hpAsked(unit, hp);
+  const to =
+    hp.mode === 'heal'
+      ? Math.min(Number(unit.stats?.HP) || 0, from + asked)
+      : Math.max(1, from - asked);
+  return { unit, from, to: hp.mode === 'heal' ? Math.max(from, to) : Math.min(from, to) };
+}
+
 function applyHp(ctx, step) {
   const units = [];
   let total = 0;
   for (const unit of step.units) {
-    const max = Number(unit.stats?.HP) || 0;
-    let amount;
-    if (step.mode === 'heal') {
-      const want = step.value ?? (step.percent != null ? pct(unit, step.percent) : max);
-      amount = healUnit(unit, want);
-    } else if (step.to != null) {
-      amount = damageUnit(unit, Math.max(0, (Number(unit.currentHP) || 0) - step.to), { floor: 1 });
-    } else {
-      const want = step.value ?? (step.percent != null ? pct(unit, step.percent) : 0);
-      amount = damageUnit(unit, want, { floor: 1 });
-    }
+    const asked = hpAsked(unit, step);
+    const amount =
+      step.mode === 'heal' ? healUnit(unit, asked) : damageUnit(unit, asked, { floor: 1 });
     if (amount > 0) units.push({ name: unit.name, amount });
     total += amount;
   }

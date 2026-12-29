@@ -1,8 +1,16 @@
-/* The Event page (EventMenu.js, docs/specs/event-nodes.md §10): kicker, Cinzel title, the
-   intro, large choice buttons, then the outcome as one line per result. It rides the
-   service menu (shopMenu.css .service-menu) and draws nothing of what a choice brings.
+/* The Event page (EventMenu.js, docs/specs/event-nodes.md §10): Cinzel title, the intro, large
+   choice buttons with what each can bring, then the outcome as one line per result. It rides the
+   service menu (shopMenu.css .service-menu).
    Tokens only: --re-* from uiPalette.json / mobileTheme.css. */
 
+.ev-menu .re-header {
+  gap: 14px;
+  /* As tall without its button (the result page) as with it. */
+  min-height: calc(var(--re-tap) + 10px);
+}
+.ev-menu .re-header > button[hidden] {
+  display: none;
+}
 .ev-menu .re-menu-body {
   gap: var(--re-s3);
   /* The sticky action row below rests on the body's own bottom edge. */
@@ -273,11 +281,10 @@
   flex-direction: column;
   gap: 8px;
 }
-.service-menu .re-menu-body > .ev-choices > .ev-choice,
 .ev-choice {
   display: flex;
   flex-direction: row;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
   min-height: var(--re-tap-row);
@@ -308,39 +315,186 @@
   font-weight: 600;
   color: var(--re-warn);
 }
-/* What a choice can do (EventChoicePreview): every result it may have, never which one or the
-   odds. Under the hint, set off by a rule; a lead word per row, terms in small type. */
+/* What a choice can do (EventChoicePreview): every result it may have, its chance or its word in
+   a column of its own. Colour only tells a gamble's better end from its worse one. */
 .ev-preview {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: 3px;
-  padding-left: 8px;
-  border-left: 2px solid var(--re-gilt-lo);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 10px;
+  margin-top: 4px;
+  font: 500 14px / 1.35 var(--re-body);
+  color: var(--re-text);
+}
+.ev-choice.has-info .ev-preview {
+  padding-right: 30px;
 }
 .ev-preview-line {
-  display: block;
-  font: var(--re-t-small);
-  font-weight: 600;
-  color: var(--re-parchment-dim);
+  display: contents;
 }
 .ev-preview-lead {
-  margin-right: 5px;
-  color: var(--re-accent-text);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--re-parchment-dim);
 }
-.ev-preview-line.is-pass .ev-preview-lead {
+.ev-preview-text.is-alone {
+  grid-column: 1 / -1;
+}
+.ev-preview-line.is-good .ev-preview-lead,
+.ev-out.is-good .ev-out-lead,
+.ev-confirm .is-good:is(span, b) {
   color: var(--re-good);
 }
-.ev-preview-line.is-fail .ev-preview-lead {
-  color: var(--re-warn);
+.ev-preview-line.is-bad .ev-preview-lead,
+.ev-out.is-bad .ev-out-lead,
+.ev-confirm .is-bad:is(span, b) {
+  color: var(--re-bad);
 }
-.ev-preview-detail {
-  display: block;
-  padding-left: 10px;
-  font: var(--re-t-small);
-  font-weight: 400;
+
+/* ───────── The ⓘ on a choice and the note it opens ───────── */
+.ev-menu .ev-choice-row > .ev-info {
+  grid-area: 1 / 1;
+  align-self: end;
+  justify-self: end;
+  margin: 0;
+}
+.ev-info .re-info-glyph {
+  border-color: var(--re-line-strong);
+  background: transparent;
   color: var(--re-muted);
+}
+.ev-info[aria-expanded='true'] .re-info-glyph {
+  border-color: var(--re-accent-text);
+  color: var(--re-accent-text);
+}
+/* Its containing block is the choice's own grid area, so it hangs from the choice's foot. */
+.ev-notes {
+  position: absolute;
+  z-index: var(--re-depth-lab);
+  grid-area: 1 / 1;
+  top: calc(100% - 4px);
+  right: 0;
+  left: 0;
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--re-line-strong);
+  background: var(--re-sunken);
+  box-shadow: 0 10px 26px var(--re-shade);
+  scroll-margin-block: 12px;
+}
+.ev-notes::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  right: 15px;
+  width: 12px;
+  height: 12px;
+  border: solid var(--re-line-strong);
+  border-width: 1px 0 0 1px;
+  background: var(--re-sunken);
+  transform: rotate(45deg);
+}
+.ev-note dt {
+  font: 700 14px / 1.3 var(--re-body);
+  color: var(--re-text);
+}
+.ev-note dd {
+  margin: 2px 0 0;
+  font: 400 14px / 1.4 var(--re-body);
+  color: var(--re-muted);
+}
+
+/* ───────── The confirmation: a row per outcome (eventConfirm.js) ───────── */
+.ev-out {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  padding: 12px 0;
+  border-top: 1px solid var(--re-line-soft);
+}
+.ev-confirm.has-leads > .ev-out {
+  grid-template-columns: 58px minmax(0, 1fr);
+}
+.ev-confirm.has-leads .ev-pieces {
+  grid-column: 2;
+}
+.ev-out-lead {
+  font: 700 20px / 40px var(--re-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--re-parchment-dim);
+}
+/* A word ("Broken") is longer than a chance: smaller, so the column holds either. */
+.ev-out-lead.is-word {
+  font-size: 15px;
+}
+.ev-pieces {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.ev-piece {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 12px;
+  align-items: start;
+}
+/* Once one effect has a picture, every line keeps to the column beside the pictures. */
+.ev-confirm.has-pictures .ev-piece {
+  grid-template-columns: 50px minmax(0, 1fr);
+}
+.ev-confirm.has-pictures .ev-piece > :is(.ev-piece-words, .ev-hp-all) {
+  grid-column: 2;
+}
+.ev-piece .mr-unit-face,
+.ev-piece .ia-icon {
+  justify-self: center;
+}
+.ev-piece-words {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.ev-piece:not(.is-plain) > .ev-piece-words {
+  min-height: 40px;
+}
+.ev-confirm.has-leads .ev-piece:first-child > .ev-piece-words {
+  min-height: 40px;
+}
+.ev-piece-words > b {
+  font: 600 15px / 1.3 var(--re-body);
+  color: var(--re-text);
+}
+.service-menu p.ev-piece-note,
+.ev-piece-note {
+  margin: 3px 0 0;
+  font: 400 13px / 1.4 var(--re-body);
+  color: var(--re-muted);
+}
+.ev-piece-term {
+  color: var(--re-parchment-dim);
+}
+.ev-hp-all {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 6px 10px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ev-hp-unit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ev-hp-figure {
+  font: 500 14px / 1 var(--re-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--re-muted);
+  white-space: nowrap;
+}
+.ev-confirm-hint {
+  font-style: italic;
 }
 
 /* The price: a seal on the right edge, never in the label (the label stays the choice). */
@@ -363,9 +517,13 @@
 
 /* A choice that has someone to say something: the button, and under it each voice. */
 .ev-choice-row {
-  display: flex;
-  flex-direction: column;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
+}
+.ev-choice-row > .ev-choice {
+  grid-area: 1 / 1;
 }
 .ev-tells {
   display: flex;
@@ -464,7 +622,7 @@
 }
 .ev-result {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
   padding: 8px 10px;
   border: 1px solid var(--re-line-soft);
@@ -486,7 +644,7 @@
   flex: 0 0 76px;
   min-width: 0;
 }
-.ev-lead .ia-icon {
+.ev-result > :is(.ia-icon, .mr-unit-face) {
   flex-shrink: 0;
 }
 .ev-chip {
@@ -494,12 +652,6 @@
   letter-spacing: 0.04em;
   color: var(--re-muted);
   white-space: nowrap;
-}
-.ev-result.is-good .ev-chip {
-  color: var(--re-good);
-}
-.ev-result.is-bad .ev-chip {
-  color: var(--re-bad);
 }
 .ev-result-text {
   display: flex;
@@ -585,8 +737,7 @@
   }
 }
 
-/* Upright phones (portrait mode): the choices and the results take the full width, and
-   the seal drops under a long label rather than squeezing it. */
+/* Upright phones (portrait mode): the choices and the results take the full width. */
 @media (orientation: portrait) {
   /* The action row rests on the body's own bottom edge (shopMenu.css pads it by 8px). */
   html.portrait-ui .ev-menu .re-menu-body {
@@ -597,11 +748,7 @@
     font-size: 24px;
   }
   html.portrait-ui .ev-choice {
-    flex-wrap: wrap;
     padding: 12px 14px;
-  }
-  html.portrait-ui .ev-choice-main {
-    flex-basis: 12em;
   }
   html.portrait-ui .ev-lead {
     flex-basis: 64px;

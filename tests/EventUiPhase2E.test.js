@@ -56,7 +56,7 @@ describe('result lines of the new kinds', () => {
   it('a counter says what moved and what is left; none to spend is said plainly', () => {
     expect(
       only({ kind: 'counter', key: 'torches', label: 'Torches', delta: -1, value: 2 }),
-    ).toMatchObject({ chip: 'COUNT', tone: 'plain', text: 'Torches −1', detail: '2 left' });
+    ).toMatchObject({ tone: 'plain', text: 'Torches −1', detail: '2 left' });
     expect(
       only({ kind: 'counter', key: 'torches', label: 'Torches', delta: 2, value: 5 }),
     ).toMatchObject({ tone: 'good', text: 'Torches +2', detail: '5 left' });
@@ -72,7 +72,6 @@ describe('result lines of the new kinds', () => {
       only({ kind: 'join', name: 'Hale', className: 'Archer', level: 4, unitUid: 'u9' }),
     ).toEqual({
       kind: 'join',
-      chip: 'JOIN',
       tone: 'good',
       text: 'Hale joins the army',
       detail: 'Archer · Lv 4',
@@ -92,7 +91,7 @@ describe('result lines of the new kinds', () => {
       reward: ['+400 G'],
       penalty: ['Wound 10%'],
     });
-    expect(line).toMatchObject({ chip: 'CONTRACT', tone: 'plain', text: 'Contract: No losses' });
+    expect(line).toMatchObject({ tone: 'plain', text: 'Contract: No losses' });
     expect(line.detail).toBe(
       'Win the next battle without losing anyone. Kept: +400 G. Broken: Wound 10%.',
     );
@@ -112,7 +111,6 @@ describe('result lines of the new kinds', () => {
     expect(
       only({ kind: 'route', op: 'addRoad', from: 'a', to: 'b', row: 3, col: 1, type: 'shop' }),
     ).toMatchObject({
-      chip: 'ROAD',
       tone: 'good',
       text: 'A new road opens to a village',
       detail: 'The route map shows it. Row 4 of the route.',
@@ -148,7 +146,6 @@ describe('result lines of the new kinds', () => {
 
   it('a note is its own words; a burden is its line and its count as sentences', () => {
     expect(only({ kind: 'note', text: 'The road stays as it was.' })).toMatchObject({
-      chip: 'NOTE',
       text: 'The road stays as it was.',
     });
     expect(eventResultLines([{ kind: 'note', text: '' }])).toEqual([]);
@@ -183,7 +180,6 @@ describe('result lines of the new kinds', () => {
       stat: 'might',
     });
     expect(forged).toMatchObject({
-      chip: 'FORGE',
       tone: 'good',
       text: "Hale's Iron Sword is forged",
       detail: '+1 Might · now Iron Sword +1',
@@ -207,7 +203,7 @@ describe('result lines of the new kinds', () => {
       name: 'Iron Sword -1',
       stat: 'might',
     });
-    expect(worn).toMatchObject({ chip: 'WEAR', tone: 'bad', text: "Hale's Iron Sword is worn" });
+    expect(worn).toMatchObject({ tone: 'bad', text: "Hale's Iron Sword is worn" });
     expect(worn.detail).toMatch(/Dulled/);
     expect(worn.detail).toContain('now Iron Sword -1');
     const mended = only({
@@ -219,7 +215,7 @@ describe('result lines of the new kinds', () => {
         { from: 'Bow -1', to: 'Bow', steps: 1 },
       ],
     });
-    expect(mended).toMatchObject({ chip: 'MEND', tone: 'good', text: "Hale's weapons are mended" });
+    expect(mended).toMatchObject({ tone: 'good', text: "Hale's weapons are mended" });
     expect(mended.detail).toBe('3 wear steps repaired · Iron Sword -2 → Iron Sword · Bow -1 → Bow');
     expect(
       only({

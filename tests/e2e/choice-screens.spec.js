@@ -427,25 +427,35 @@ test('a blessing price opens whole: the footer ⓘ and a press-and-hold on the c
   await expect(other).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('difficulty banners: locked modes say why, the terms read beneath', async ({ page }, info) => {
+test('difficulty banners: locked modes say why, the terms and the other rules can be read', async ({
+  page,
+}, info) => {
   await settings(page);
   await page.goto('/?devScene=difficulty&mobilePreview=1');
   await waitForScene(page, 'DifficultySelect');
   const dialog = page.getByRole('dialog', { name: 'Choose difficulty', exact: true });
   await expect(dialog).toBeVisible();
   expect(await expectDraftInView(page, dialog, '.ch-banner')).toBe(4);
-  await expect(dialog.locator('article')).toContainText('the terms');
   await dialog.getByRole('button', { name: /^Nightfall/ }).tap();
   await expect(dialog.locator('.ch-banner[data-mode="hard"]')).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  await expect(dialog.locator('article')).toContainText('Win on Dusk to unlock');
-  // Each rung says where its road ends.
-  await expect(dialog.locator('article .ch-road')).toHaveText(
-    'The road: Acts I–IV, then the Entity.',
+  await expect(dialog.locator('.ch-banner[data-mode="hard"] .ch-lock')).toHaveText(
+    'Win on Dusk to unlock',
   );
-  await expect(dialog.locator('.ch-banner[data-mode="hard"] .ch-lock')).toBeVisible();
+  // Each rung says where its road ends, and what it pays once it is open.
+  await expect(
+    dialog.getByRole('img', { name: 'The road: Acts I to IV, then the Entity.' }),
+  ).toBeVisible();
+  await expect(dialog.locator('.dt-cell', { hasText: 'boss level' })).toContainText('+3');
+  await expect(dialog.locator('.dt-cell', { hasText: 'Valor, Supply' })).toContainText('+50%');
+  // The rest of its rules open in a window, whose Close comes back here.
+  await dialog.getByRole('button', { name: /more rules$/ }).tap();
+  const rules = page.getByRole('dialog', { name: 'Nightfall: more rules', exact: true });
+  await expect(rules).toContainText('Church promotions limited to 3 per visit');
+  await rules.getByRole('button', { name: 'Close', exact: true }).tap();
+  await expect(rules).toHaveCount(0);
   await expect(dialog.getByRole('button', { name: 'Confirm', exact: true })).toBeDisabled();
   await snap(page, info, 'difficulty-hard');
 });

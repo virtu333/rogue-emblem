@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { generateBattle } from '../src/engine/MapGenerator.js';
 import { resolveDifficultyMode, validateDifficultyConfig } from '../src/engine/DifficultyEngine.js';
 import { RunManager } from '../src/engine/RunManager.js';
-import { rungModifierSummary, stoneKindsOnRoad } from '../src/engine/RevivalStoneRoad.js';
+import { rungModifierRules, stoneKindsOnRoad } from '../src/engine/RevivalStoneRoad.js';
 import { applyEnemySpawnGear } from '../src/engine/EnemySpawnGear.js';
 import {
   REVIVAL_STONE_KINDS,
@@ -82,7 +82,9 @@ describe('difficulty.json revivalStones', () => {
     // The Descent switched off (a copy: the shipped data has it on).
     const dark = { ...data, descent: { ...structuredClone(data.descent), enabled: false } };
     const lines = (id, gameData = dark) =>
-      rungModifierSummary(gameData, id).filter((l) => l.startsWith('Revival Stones'));
+      rungModifierRules(gameData, id)
+        .map((r) => r.text)
+        .filter((l) => l.startsWith('Revival Stones'));
     expect(lines('normal')).toEqual([]);
     // Dusk's road ends at the Lieutenant, so he is listed.
     expect(lines('dusk')).toEqual([

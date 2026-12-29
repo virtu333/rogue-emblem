@@ -2,9 +2,9 @@
 // plain data. Pure: no Phaser, no DOM, no randomness, no game rules. The engine
 // (EventCommands / EventEffects) decides what happened and hands back plain result
 // records; this file only says them, one line per record, so the menu can draw a line
-// with a chip, a tone and a detail without knowing what a "shadow" is. The words of one
+// with a tone and a detail without knowing what a "shadow" is. The words of one
 // record are `engine/EventResultWords.describeResult` (shared with the contract band); this
-// file adds the chip and the kind.
+// file adds the kind.
 //
 // Result records it reads are listed in src/engine/EventEffects.js. Records that are
 // bookkeeping rather than news (`flag`, `battle`) draw no line: the Fight button already
@@ -13,7 +13,8 @@
 import { describeBurdens } from '../engine/Burdens.js';
 import { describeContract, describeOwedContract } from '../engine/Contracts.js';
 import { describeResult, num, plural, sentence, wornText } from '../engine/EventResultWords.js';
-import { choicePreviewText } from '../engine/EventChoicePreview.js';
+import { hpEffectOn } from '../engine/EventEffects.js';
+import { statSum } from '../engine/EventSystem.js';
 import { riteBurdenEntry } from './riteModel.js';
 import { omensPauseEntry } from './omensModel.js';
 import { echoEffectLines, runEcho } from '../engine/NgPlusEcho.js';
@@ -22,50 +23,52 @@ import { echoEffectLines, runEcho } from '../engine/NgPlusEcho.js';
 // contract's victory band; these two are re-exported for the pages that already import them.
 export { sentence, wornText };
 
-/** Every chip the page can wear, by result kind (short pixel words; the line says the rest). */
-export const RESULT_CHIPS = Object.freeze({
-  gold: 'GOLD',
-  item: 'ITEM',
-  skill: 'SKILL',
-  hp: 'HP',
-  shadow: 'SHADOW',
-  vision: 'VISION',
-  blessing: 'BLESSING',
-  burden: 'BURDEN',
-  layToRest: 'CAIRN',
-  consume: 'USED',
-  stat: 'STAT',
-  note: 'NOTE',
-  counter: 'COUNT',
-  join: 'JOIN',
-  contract: 'CONTRACT',
-  route: 'ROAD',
-  forge: 'FORGE',
-  wear: 'WEAR',
-  mend: 'MEND',
-  earnedBlessing: 'EARNED',
-  rite: 'RITE',
-});
+const NO_LINES = Object.freeze([]);
+const linesOf = (preview) =>
+  Array.isArray(preview) ? preview.filter((line) => line?.text) : NO_LINES;
 
 /**
- * A choice's preview (eventView().choices[].preview, EventChoicePreview.choicePreview) as the
- * page draws it: [{ lead, kind, text, details }], `kind` the lead in lower case for the row's
- * class ('either', 'or', 'test', 'pass', 'fail'; '' for no lead). Empty for none.
+ * What the words of a choice's preview mean (EventChoicePreview `notes`), for its ⓘ: each term
+ * once, however many outcomes use it.
+ * @returns {{ term: string, text: string }[]}
  */
-export function eventPreviewLines(preview) {
-  return (Array.isArray(preview) ? preview : [])
-    .filter((line) => line && typeof line.text === 'string' && line.text)
-    .map((line) => ({
-      lead: line.lead || '',
-      kind: /%$/.test(line.lead || '') ? 'odds' : String(line.lead || '').toLowerCase(),
-      text: line.text,
-      details: (line.details || []).filter((d) => typeof d === 'string' && d),
-    }));
+export function eventPreviewNotes(preview) {
+  const seen = new Set();
+  return linesOf(preview)
+    .flatMap((line) => line.notes || [])
+    .filter((note) => note?.text && !seen.has(note.term) && seen.add(note.term));
 }
 
-/** The preview as one paragraph (the confirmation's words): "70%: … 30%: …". */
-export function eventPreviewText(preview) {
-  return choicePreviewText(eventPreviewLines(preview));
+/**
+ * The confirmation's rows: one per outcome, its lead ("45%", "Pass", "Win") and its pieces, each
+ * an effect with its own explanation under it. A fight that is all a choice does splits in two,
+ * the fight and what winning it brings.
+ * @returns {{ lead: string, tone: string, pieces: object[], fallback: ?object }[]}
+ */
+export function eventConfirmRows(preview) {
+  return linesOf(preview).flatMap((line) => {
+    const row = { lead: line.lead, tone: line.tone, fallback: line.fallback || null };
+    const fight = line.lead ? null : line.parts.find((part) => part.fight?.spoils.length);
+    if (!fight) return [{ ...row, pieces: line.parts }];
+    return [
+      { ...row, pieces: line.parts.map((part) => (part === fight ? fight.fight : part)) },
+      { lead: 'Win', tone: 'good', pieces: fight.fight.spoils, fallback: null },
+    ];
+  });
+}
+
+/** A unit's figure in a choice that reads or spends it: "SKL + SPD 17", "HP 20 → 14". */
+export function eventTargetFigure(unit, preview) {
+  if (!unit) return '';
+  for (const { art } of linesOf(preview).flatMap((line) => line.parts || [])) {
+    if (art?.check && art.check.of !== 'bestInArmy')
+      return `${art.check.stats.join(' + ')} ${statSum(unit, art.check.stats)}`;
+    if (art?.hp?.scope === 'target') {
+      const { from, to } = hpEffectOn(unit, art.hp);
+      return from === to ? `HP ${from}` : `HP ${from} → ${to}`;
+    }
+  }
+  return '';
 }
 
 /** "150 G" for a gold cost (the seal on a choice), '' for a free one. */
@@ -94,7 +97,7 @@ export function eventBattleNotes(results) {
 }
 
 /**
- * One line per result record: [{ kind, chip, tone, text, detail?, item?, unit? }]. `tone` is
+ * One line per result record: [{ kind, tone, text, detail?, item?, unit? }]. `tone` is
  * 'good' | 'bad' | 'plain' (the result's colour), `item` the subject for an item icon, `unit` the
  * unit whose face leads a join line ({ uid, name }).
  * Records that say nothing to the player are dropped.
@@ -105,16 +108,16 @@ export function eventResultLines(results, { gameData = null } = {}) {
   const lines = [];
   for (const record of Array.isArray(results) ? results : []) {
     const line = describeResult(record, { gameData });
-    if (line) lines.push({ kind: record.kind, chip: RESULT_CHIPS[record.kind] || '', ...line });
+    if (line) lines.push({ kind: record.kind, ...line });
   }
   return lines;
 }
 
-/** The header button's word for a page (Close keeps the event open; Continue leaves it). */
+/** The header button's word for a page (Map keeps the event open; Continue leaves it). */
 export function eventCloseLabel(view) {
-  if (!view) return 'Close';
+  if (!view) return 'Map';
   if (view.spoilsOwed) return 'Back to map';
-  return view.phase === 'choosing' || view.canFight ? 'Close' : 'Continue';
+  return view.phase === 'choosing' || view.canFight ? 'Map' : 'Continue';
 }
 
 /** The picker's confirm word for a choice: its price when it has one. */
@@ -139,13 +142,14 @@ export function eventGearWarning(lost) {
 export const EVENT_GEAR_LAST_WARNING =
   'You will never get this back. If you want to keep it, close this and make room in the convoy first. This cannot be undone.';
 
-/** A target row's second line in the picker: class and level, the reason when it is greyed. */
-export function eventTargetLine(candidate) {
+/** A target row's second line: class, level and what the choice reads or spends of them; the reason
+ *  when it is greyed. */
+export function eventTargetLine(candidate, preview = null) {
   if (candidate?.ok === false) return candidate.reason || '';
   const unit = candidate?.unit;
   if (!unit) return '';
   const level = unit.level != null ? `Lv ${unit.level}` : '';
-  return [unit.className, level].filter(Boolean).join(' · ');
+  return [unit.className, level, eventTargetFigure(unit, preview)].filter(Boolean).join(' · ');
 }
 
 // ── Pages: the trail, the counters, the tells ──────────────────────────────
