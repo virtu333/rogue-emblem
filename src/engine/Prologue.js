@@ -79,6 +79,7 @@
 //                     playerSpawns  [{ col, row }]
 //                     enemies       [{ id, className, level, col, row, weapon, skills,
 //                                      aiMode?, holdPack?, holdPackSize?, isBoss?, name?,
+//                                      hood? (a look: the class's hooded face),
 //                                      stats? }]
 //                                   `id` names the enemy in beats; weapon/skills are the
 //                                   enemy's whole kit (EnemySpawnGear.applySpawnLoadout).
@@ -220,6 +221,7 @@
 //   clearCoach: true                    the coach goal (one without a gate) is done
 // The ids are resolved by the scene (PrologueController); this module only matches.
 
+import { hoodedFaceFor } from './PortraitVariants.js';
 import { parseAuthoredMap, throneTiles } from './AuthoredMap.js';
 import { LOOT_GOLD_TEAM_XP, NODE_TYPES, TERRAIN, XP_STAT_NAMES } from '../utils/constants.js';
 import { TRAIT_RULES_VERSION } from './TraitSystem.js';
@@ -402,6 +404,7 @@ const ENEMY_KEYS = new Set([
   'isBoss',
   'name',
   'stats',
+  'hood',
 ]);
 const ID_PATTERN = /^[a-z][a-z0-9_]*$/;
 const UNIT_STATS = [...XP_STAT_NAMES, 'MOV'];
@@ -449,6 +452,7 @@ export function buildPrologueBattleConfig(chapter, terrainData) {
     if (isInt(e.holdPackSize)) spawn.holdPackSize = e.holdPackSize;
     if (e.isBoss) spawn.isBoss = true;
     if (e.name) spawn.name = e.name;
+    if (e.hood) spawn.hood = true;
     if (isPlainObject(e.stats)) spawn.stats = { ...e.stats };
     return spawn;
   });
@@ -1764,6 +1768,9 @@ function validateChapter(chapter, index, prologue, gameData, errors, seen) {
         (weapon.type === 'Scroll' || !canEquip(classWielder(classData), weapon))
       ) {
         errors.push(`${at}: a ${enemy.className} can't wield "${enemy.weapon}"`);
+      }
+      if (enemy.hood !== undefined && !(enemy.hood === true && hoodedFaceFor(enemy.className))) {
+        errors.push(`${at}.hood must be true, on a class with a hooded drawing`);
       }
       if (enemy.stats !== undefined) {
         if (!isPlainObject(enemy.stats) || Object.keys(enemy.stats).length === 0) {

@@ -511,6 +511,7 @@
         {
           "id": "s",
           "className": "Soldier",
+          "hood": true,
           "level": 1,
           "col": 5,
           "row": 2,
@@ -520,6 +521,7 @@
         {
           "id": "a",
           "className": "Soldier",
+          "hood": true,
           "level": 1,
           "col": 10,
           "row": 1,
@@ -529,6 +531,7 @@
         {
           "id": "b",
           "className": "Soldier",
+          "hood": true,
           "level": 1,
           "col": 10,
           "row": 2,
