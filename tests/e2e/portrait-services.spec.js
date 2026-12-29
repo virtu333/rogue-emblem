@@ -646,15 +646,16 @@ for (const viewport of phoneSizes([SE, IPHONE_13])) {
       await expect(market).toBeVisible();
       await expectSaved(page, (run) => expect(run.ruins[id]).toBe('scavenge'));
       await expectShopLayout(page, market, insets);
-      // The markup note sits inside the detail's padding, not against its border.
-      const inset = await market
+      // The markup note lines up with the item's picture under it.
+      const offset = await market
         .locator('.shop-detail > p', { hasText: 'Ruins prices include' })
         .evaluate((p) => {
           const range = document.createRange();
           range.selectNodeContents(p);
-          return range.getBoundingClientRect().left - p.parentElement.getBoundingClientRect().left;
+          const picture = p.parentElement.querySelector('.ia-hero').getBoundingClientRect();
+          return Math.abs(range.getBoundingClientRect().left - picture.left);
         });
-      expect(inset).toBeGreaterThanOrEqual(8);
+      expect(offset).toBeLessThanOrEqual(1);
       await page.screenshot({ path: info.outputPath(`ruins-market-${size}.png`) });
       const gold = (await saved(page)).live.gold;
       await market.locator('.shop-row').filter({ hasText: 'Poultice' }).first().tap();
