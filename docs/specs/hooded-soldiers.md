@@ -11,7 +11,8 @@ and AI; no rule, map, save format or random draw knows about the hood.
 | The Glass, his mirror lake (wherever it is fought) | every enemy that has the drawing, reinforcements too |
 | Forest Ambush and Hunter's Woods in Act III, the red woods | every enemy that has the drawing: about two in a battle of ten, among ordinary troops |
 | Any other battle from Act II on | the same, in about one battle in five |
-| Act I, the prologue, the arena | nobody |
+| The prologue's third chapter, The Seer on the Road | all three Soldiers: his men are after Sera |
+| Act I, the rest of the prologue, the arena | nobody |
 
 Eight classes have the drawing: Soldier, Swordmaster, Hero, General, Paladin, Warrior, Sniper
 and Sage (`HOODED_CLASSES`). Everyone else keeps today's look, so a Wyvern Lord at the lake is an
@@ -31,6 +32,10 @@ ordinary one. Bosses and named captains keep their own art.
 - An older client does not know the face and draws one of the class's ordinary ones.
 
 ## Decisions
+
+- **The prologue names its own.** The rule above never dresses a scripted battle; a prologue
+  enemy wears the hood when `data/prologue.json` says `"hood": true`
+  (`EnemySpawnGear.applySpawnLoadout`), so it is the same soldiers every time.
 
 - **Iron plate and a wine-red hood.** The film's armour is violet, which in the game already means
   a corrupted enemy.

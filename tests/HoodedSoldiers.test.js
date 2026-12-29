@@ -15,6 +15,9 @@ import { HOODED_SOLDIERS } from '../tools/art/sprite-trace/roster.mjs';
 import { placeBattlePortrait } from '../src/ui/BattlePortraitVariants.js';
 import { portraitIdForUnit } from '../src/ui/portraitArt.js';
 import { tracedKeyFor } from '../src/ui/TracedSprites.js';
+import { buildPrologueBattleConfig } from '../src/engine/Prologue.js';
+import { applySpawnLoadout } from '../src/engine/EnemySpawnGear.js';
+import { loadGameData } from './testData.js';
 import rigs from '../src/art/spriteRig/rigs.json';
 import manifest from '../src/ui/TracedSpriteManifest.json';
 
@@ -89,6 +92,22 @@ describe('who wears the hood', () => {
     expect(hooded(lake, foe('Wyvern Lord'))).toBe(false);
     expect(hooded(lake, foe('Hero', 'p', { faction: 'player' }))).toBe(false);
     expect(hooded(lake, foe('Hero', 'n', { faction: 'npc' }))).toBe(false);
+  });
+
+  it("puts P3's Soldiers, after Sera, in the hood, and no one else in the prologue", () => {
+    const gameData = loadGameData();
+    for (const chapter of gameData.prologue.chapters) {
+      const config = buildPrologueBattleConfig(chapter, gameData.terrain);
+      const looks = config.enemySpawns.map((spawn) => {
+        const enemy = foe(spawn.className, spawn.authoredId, { inventory: [] });
+        applySpawnLoadout(enemy, { ...spawn, weapon: undefined });
+        placeBattlePortrait(battle({ prologueChapter: chapter.id, act: 'act1' }), enemy);
+        return /__hood/.test(tracedKeyFor(enemy));
+      });
+      const expected = chapter.id === 'p3_seer_on_the_road';
+      expect(looks, chapter.id).toEqual(looks.map(() => expected));
+      if (expected) expect(looks).toHaveLength(3);
+    }
   });
 
   it('dresses nobody by chance: no ordinary draw of a face can pick a hood', () => {
