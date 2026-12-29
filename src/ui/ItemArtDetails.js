@@ -16,7 +16,8 @@ const helpButton = (label, blocks, open) => {
 
 /**
  * An item's weapon arts as disclosures: each opens to its card (weaponArtCard.js). A scroll gets a "How scrolls work" line instead. With `openHelp`
- * ((title, blocks) => void) the shared rules sit one tap away, not on every art.
+ * ((title, blocks) => void) the shared rules sit one tap away, in the first art only: they
+ * are the same for all of them.
  * Native disclosure works with a tap or keyboard; no hover/long-press knowledge required.
  */
 export function appendItemArtDetails(parent, item, catalog = [], { openHelp } = {}) {
@@ -28,6 +29,7 @@ export function appendItemArtDetails(parent, item, catalog = [], { openHelp } = 
       );
     return;
   }
+  let offerHelp = !!openHelp;
   for (const id of resolveWeaponArtIds(item, catalog)) {
     const art = catalog.find((entry) => entry.id === id);
     if (!art) continue;
@@ -45,12 +47,13 @@ export function appendItemArtDetails(parent, item, catalog = [], { openHelp } = 
       () => (details.open ? null : { content: [card()], footer: 'Click to expand' }),
       HOVER,
     );
-    if (openHelp)
+    if (offerHelp)
       details.append(
         helpButton('How weapon arts work', WEAPON_ARTS_HELP, () =>
           openHelp('Weapon arts', WEAPON_ARTS_HELP),
         ),
       );
+    offerHelp = false;
     parent.append(details);
   }
 }

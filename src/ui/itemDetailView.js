@@ -9,8 +9,8 @@ import { appendItemArtDetails } from './ItemArtDetails.js';
 import { itemKeywordRow } from './itemKeywordChips.js';
 import { itemHero } from './itemIcons.js';
 import { element as el } from './MenuSurface.js';
-import { weaponRuleText, weaponStatRows } from './referenceDetailModel.js';
-import { statTiles } from './referenceDetail.js';
+import { forgeBonusText, weaponRuleText, weaponStatRows } from './referenceDetailModel.js';
+import { namedRule, statTiles } from './referenceDetail.js';
 import { weaponArtCard } from './weaponArtCard.js';
 import { skillScrollText, weaponArtScrollIntro } from './weaponArtDisplay.js';
 import { isCombatWeapon, itemBaseLine } from '../engine/ItemKeywords.js';
@@ -93,7 +93,6 @@ export function itemDetailText(entry, gameData = {}) {
  * @param {object} options.gameData
  * @param {object[]} [options.roster]  units to compare it with (who can equip it)
  * @param {object} [options.run]  the run (a staff's uses count its blessings)
- * @param {object} [options.compareOptions]  equipmentComparison options
  * @param {string} [options.detailText]  what it does; defaults to itemDetailText
  * @param {string} [options.name]  the heading; defaults to the item's display name
  * @param {boolean} [options.showName]  false when the container's own title names it
@@ -109,7 +108,6 @@ export function appendItemDetail(
     gameData = {},
     roster = [],
     run = null,
-    compareOptions = {},
     detailText,
     name,
     showName = true,
@@ -162,7 +160,7 @@ export function appendItemDetail(
           'p',
           comparisonFragment([
             { text: `${unit.name}: `, better: null },
-            ...equipmentComparisonSegments(unit, item, unit.weapon, { ...compareOptions, run }),
+            ...equipmentComparisonSegments(unit, item, unit.weapon, { run }),
           ]),
         ),
       );
@@ -171,21 +169,11 @@ export function appendItemDetail(
     comparisons.open = expanded;
     copy.append(comparisons);
   }
-  const forge = getForgeDisplayInfo(item);
-  if (forge.level)
-    copy.append(
-      el(
-        'p',
-        `Forge ${forge.level} · ${Object.entries(forge.bonuses)
-          .filter(([, v]) => v)
-          .map(([k, v]) => `${v > 0 ? '+' : ''}${v} ${k}`)
-          .join(' · ')}`,
-      ),
-    );
-  // How many forge slots are spent, an NG+ weapon's sleeping forges included (they take a slot).
-  const forgeStatus = forgeStatusLine(item);
-  if (forgeStatus) copy.append(el('p', forgeStatus));
+  // How many forge slots are spent, an NG+ weapon's sleeping forges included (they take a
+  // slot), and what they gave.
+  const forged = [forgeStatusLine(item), forgeBonusText(getForgeDisplayInfo(item).bonuses)];
+  if (forged.some(Boolean)) copy.append(el('p', forged.filter(Boolean).join(' · ')));
   if (isWorn(item)) copy.append(el('p', wearDisplayText(item), 'shop-wear'));
   const imbue = getImbueDisplayInfo(item, gameData?.imbues);
-  if (imbue) copy.append(el('p', `${imbue.name}: ${imbue.description}`));
+  if (imbue) copy.append(namedRule(imbue.name, imbue.description));
 }

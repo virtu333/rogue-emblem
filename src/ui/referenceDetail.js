@@ -12,7 +12,8 @@ export function statTiles(rows, { title = '', columns = 0 } = {}) {
     columns || (rows.length > 6 ? Math.ceil(rows.length / 2) : 6),
   );
   for (const { label, value } of rows) {
-    const tile = element('div', null, 'rd-tile');
+    // "20/20" is wider than a small phone's tile at full size.
+    const tile = element('div', null, `rd-tile${String(value).length > 4 ? ' is-long' : ''}`);
     tile.append(element('dt', label), element('dd', value));
     tiles.append(tile);
   }
@@ -20,6 +21,13 @@ export function statTiles(rows, { title = '', columns = 0 } = {}) {
   const block = element('div', null, 'rd-titled');
   block.append(element('p', title, 'rd-label'), tiles);
   return block;
+}
+
+/** A rule under its name ("**Venomous** Foe loses 7 HP ..."): what an imbue adds to a weapon. */
+export function namedRule(name, text, className = '') {
+  const line = element('p', null, className);
+  line.append(element('strong', name), ` ${text}`);
+  return line;
 }
 
 const DRAW = {

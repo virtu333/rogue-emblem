@@ -106,8 +106,13 @@ import { equippedBadgeElement } from './equippedBadge.js';
 import { weaponComparisonRows } from './equipmentComparison.js';
 import { itemKeywordRow } from './itemKeywordChips.js';
 import { isCombatWeapon, weaponUsesShort } from '../engine/ItemKeywords.js';
-import { skillKindText, weaponRuleText, weaponStatRows } from './referenceDetailModel.js';
-import { statTiles } from './referenceDetail.js';
+import {
+  forgeBonusText,
+  skillKindText,
+  weaponRuleText,
+  weaponStatRows,
+} from './referenceDetailModel.js';
+import { namedRule, statTiles } from './referenceDetail.js';
 import { weaponArtCard } from './weaponArtCard.js';
 import { getStaticCombatStats } from '../engine/Combat.js';
 import {
@@ -212,7 +217,6 @@ function el(tag, text, cls) {
   return node;
 }
 
-const COMPARE_LABELS = { art: 'Weapon art' };
 const signed = (n) => (n > 0 ? `+${n}` : `\u2212${-n}`);
 
 /**
@@ -240,7 +244,7 @@ function comparisonTable(equippedName, rows) {
           el('span', signed(row.delta), `mr-compare-delta ${row.better ? 'mr-up' : 'mr-down'}`),
         );
     }
-    list.append(el('dt', COMPARE_LABELS[row.id] || row.label), value);
+    list.append(el('dt', row.label), value);
   }
   box.append(title, list);
   return box;
@@ -1706,13 +1710,21 @@ export class MobileRosterSheet {
     }
     if (item.type === 'Consumable')
       return `${getConsumableDescription(item)} · ${formatUses(item)}`;
-    if (item.type === 'Staff') {
-      const staffOptions = staffRunOptions(this.run, unit);
-      const range = getEffectiveStaffRange(item, unit, staffOptions);
-      return `Staff · Range ${range.min === range.max ? range.max : `${range.min}–${range.max}`} · Uses ${getStaffRemainingUses(item, unit, staffOptions)}/${getStaffMaxUses(item, unit, staffOptions)}${item.perBattleUses ? ' · Refills after battle' : ''}`;
-    }
+    if (item.type === 'Staff') return item.special || '';
     // A weapon's numbers stand in tiles (itemCard): what is left to say is its rule.
     return weaponRuleText(item);
+  }
+  /** The numbers an item's card stands in tiles: a weapon's, a staff's reach and uses. */
+  itemStatRows(item, unit) {
+    if (isCombatWeapon(item)) return weaponStatRows(item, { uses: weaponUsesShort(item, unit) });
+    if (item.type !== 'Staff') return null;
+    const options = staffRunOptions(this.run, unit);
+    const { min, max } = getEffectiveStaffRange(item, unit, options);
+    const left = getStaffRemainingUses(item, unit, options);
+    return [
+      { label: 'Range', value: min === max ? `${max}` : `${min}-${max}` },
+      { label: 'Uses', value: `${left}/${getStaffMaxUses(item, unit, options)}` },
+    ];
   }
   itemCard(item, unit) {
     const forge = getForgeDisplayInfo(item);
@@ -1728,33 +1740,23 @@ export class MobileRosterSheet {
       item,
       {
         keys: itemKeywordRow(item, { displayName }),
-        stats: isCombatWeapon(item)
-          ? weaponStatRows(item, { uses: weaponUsesShort(item, unit) })
-          : null,
+        stats: this.itemStatRows(item, unit),
       },
     );
     const equipped = !!unit && (item === unit.weapon || item === unit.accessory);
     if (equipped) c.querySelector('h4')?.append(equippedBadgeElement());
-    if (Object.values(forge.bonuses).some(Boolean))
-      c.append(
-        el(
-          'p',
-          `Forge: ${Object.entries(forge.bonuses)
-            .filter(([, v]) => v)
-            .map(([k, v]) => `${k} ${v > 0 ? '+' : ''}${v}`)
-            .join(' · ')}`,
-        ),
-      );
-    // Forge slots spent, sleeping ones included, so a fully forged weapon reads as one; an NG+
-    // kept weapon whose forges are still asleep says when they wake (engine/KeptForges.js).
-    const forgeStatus = forgeStatusLine(item);
-    if (forgeStatus) c.append(el('p', forgeStatus));
+    // An imbue is a rule of the weapon, as its own is: it reads as one.
+    const imbue = getImbueDisplayInfo(item, this.gameData.imbues);
+    if (imbue) c.append(namedRule(imbue.name, imbue.description, 'mr-does'));
+    // Forge slots spent, sleeping ones included, so a fully forged weapon reads as one, and what
+    // they gave; an NG+ kept weapon whose forges are still asleep says when they wake
+    // (engine/KeptForges.js).
+    const forged = [forgeStatusLine(item), forgeBonusText(forge.bonuses)].filter(Boolean);
+    if (forged.length) c.append(el('p', forged.join(' · ')));
     const dormant = dormantForgeLine(item);
     if (dormant) c.append(el('p', dormant));
     // Wear, by name: a worn weapon says what it lost and that a village forge mends it.
     if (isWorn(item)) c.append(el('p', wearLine(item), 'mr-wear'));
-    const imbue = getImbueDisplayInfo(item, this.gameData.imbues);
-    if (imbue) c.append(el('p', `${imbue.name}: ${imbue.description}`));
     // How much this very item has been used ("Used in 14 strikes · 3 kills").
     const usage = itemUsageText(item);
     if (usage) c.append(el('p', usage, 'mr-usage'));
@@ -1762,8 +1764,9 @@ export class MobileRosterSheet {
     // The ring lends a skill the unit already has equipped: it adds nothing.
     if (unit && accessorySkillAlreadyKnown(unit, item))
       c.append(el('p', 'Already known: this unit has the skill, so the accessory adds nothing.'));
-    // A weapon's rule is under its numbers; a staff's special is said here.
-    if (item.special && !isCombatWeapon(item)) c.append(el('p', item.special));
+    // A weapon's or a staff's rule is under its numbers.
+    if (item.special && !isCombatWeapon(item) && item.type !== 'Staff')
+      c.append(el('p', item.special));
     if (item.description) c.append(el('p', item.description));
     appendItemArtDetails(c, item, this.gameData.weaponArts?.arts || [], {
       openHelp: (title, blocks) => this.showHelp(title, blocks),
@@ -1920,10 +1923,7 @@ export class MobileRosterSheet {
         item.type !== 'Staff'
       ) {
         // The shop and reward screen compare with the same helper, so all three agree.
-        const rows = weaponComparisonRows(unit, item, unit.weapon, {
-          arts: this.gameData?.weaponArts?.arts || [],
-          imbues: this.gameData?.imbues,
-        });
+        const rows = weaponComparisonRows(unit, item, unit.weapon);
         // Beside the item's numbers, above its art and lore disclosures.
         const table = comparisonTable(unit.weapon.name, rows);
         const first = Array.from(c.children || []).find((n) => n.tagName === 'DETAILS');

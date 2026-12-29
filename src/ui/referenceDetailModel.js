@@ -35,7 +35,6 @@ const artById = (gameData, id) => (gameData?.weaponArts?.arts || []).find((a) =>
  */
 const TAG_SAYS_IT_ALL = new Set([
   'crit',
-  'brave',
   'effective',
   'sunder',
   'thrown',
@@ -45,7 +44,6 @@ const TAG_SAYS_IT_ALL = new Set([
   'counter',
   'equipped',
   'perBattle',
-  'onePerRun',
 ]);
 
 /** The weapon's rule in a sentence, or '' where its numbers and tags already say it. */
@@ -71,6 +69,14 @@ export function weaponStatRows(item, { uses = null } = {}) {
     ['Range', item.range],
     ...(uses ? [['Uses', uses]] : []),
   ].map(([label, value]) => ({ label, value: String(value ?? '-') }));
+}
+
+/** What a weapon's forges gave it: "+1 Might, +5 Crit"; '' for an unforged one. */
+export function forgeBonusText(bonuses) {
+  return Object.entries(bonuses || {})
+    .filter(([, bonus]) => bonus)
+    .map(([stat, bonus]) => `${bonus > 0 ? '+' : '\u2212'}${Math.abs(bonus)} ${capitalized(stat)}`)
+    .join(', ');
 }
 
 function weaponDetail(item, gameData) {

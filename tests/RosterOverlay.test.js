@@ -10,6 +10,8 @@ import { installMenuDom, press, makeEmitter } from './helpers/menuDom.js';
 import { loadGameData } from './testData.js';
 import { RosterOverlay } from '../src/ui/RosterOverlay.js';
 import { RunManager } from '../src/engine/RunManager.js';
+import { applyForge } from '../src/engine/ForgeSystem.js';
+import { applyImbue, getImbueById } from '../src/engine/ImbueSystem.js';
 import { createRecruitUnit } from '../src/engine/UnitManager.js';
 import { InputAction } from '../src/utils/InputActions.js';
 import {
@@ -306,6 +308,54 @@ describe('the Equipment page', () => {
     const { sheet } = open(run, { tab: 'gear' });
     expect(card(sheet, 'Iron Sword').textContent).toContain('Weapon art: Precise Cut');
     expect(card(sheet, 'Steel Sword').textContent).not.toContain('Weapon art:');
+  });
+});
+
+describe('what an item card says', () => {
+  const gear = (items) => {
+    const run = makeRun();
+    const unit = run.roster[0];
+    unit.inventory = items;
+    unit.weapon = null;
+    return open(run, { tab: 'gear' }).sheet;
+  };
+  const tiles = (node) =>
+    Object.fromEntries(
+      node
+        .querySelectorAll('.rd-tile')
+        .map((tile) => [tile.children[0].textContent, tile.children[1].textContent]),
+    );
+  const lines = (node) => node.children.filter((n) => n.tagName === 'P').map((p) => p.textContent);
+
+  it('a weapon that strikes twice says so in a sentence, not only on its tag', () => {
+    expect(lines(card(gear([weaponNamed('Twinsworn')]), 'Twinsworn'))).toContain(
+      'Each of its attacks strikes twice in a row, attacking or countering.',
+    );
+  });
+
+  it("a staff's reach and uses stand in tiles, over what it does, once", () => {
+    const solace = card(gear([weaponNamed('Solace')]), 'Solace');
+    expect(tiles(solace)).toEqual({ Range: '1', Uses: '2/2' });
+    expect(lines(solace)).toEqual(['Heals MAG + 10 HP']);
+  });
+
+  it('forges and an imbue take a line each', () => {
+    const sword = weaponNamed('Steel Sword');
+    applyForge(sword, 'might');
+    applyForge(sword, 'weight');
+    applyImbue(sword, getImbueById(gameData.imbues, 'venom'));
+    const said = lines(card(gear([sword]), sword.name));
+    expect(said).toHaveLength(2);
+    expect(said[0]).toMatch(/^Venomous Foe loses \d+ HP/);
+    expect(said[1]).toBe('Forges 2/15 · +1 Might, \u22121 Weight');
+  });
+
+  it('several weapon arts each fold out, with the shared rules offered once', () => {
+    const sword = weaponNamed('Silver Sword');
+    sword.weaponArtIds = ['sword_precise_cut', 'sword_seal_speed', 'sword_poison_strike'];
+    const silver = card(gear([sword]), 'Silver Sword');
+    expect(silver.querySelectorAll('.item-art-details')).toHaveLength(3);
+    expect(silver.querySelectorAll('.item-art-help')).toHaveLength(1);
   });
 });
 
