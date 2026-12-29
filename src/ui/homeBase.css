@@ -45,6 +45,7 @@
 }
 .mh-purses {
   display: flex;
+  min-width: 0;
   gap: 14px;
 }
 .mh-chevron {
@@ -488,6 +489,15 @@
 @media (max-width: 680px) {
   .mh-bar {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  }
+}
+@media (max-width: 359px) {
+  .mu-screen button.mh-door {
+    gap: 8px;
+    padding: 0 10px;
+  }
+  .mh-purses {
+    gap: 10px;
   }
 }
 /* The smallest phones: the pictures name the purses. */

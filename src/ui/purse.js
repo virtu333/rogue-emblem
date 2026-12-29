@@ -16,10 +16,13 @@ export function purse(meta, currency) {
   const picture = menuGlyph(currency);
   const amount = document.createElement('b');
   showCount(amount, heldOf(meta, currency), { key: `${currency}:${meta.storageKey || ''}` });
-  if (picture) box.append(picture);
+  const sum = document.createElement('span');
+  sum.className = 'mu-purse-sum';
+  if (picture) sum.append(picture);
+  sum.append(amount);
   const name = document.createElement('span');
   name.className = 'mu-purse-name';
   name.textContent = currencyName(currency);
-  box.append(amount, ' ', name);
+  box.append(sum, ' ', name);
   return box;
 }

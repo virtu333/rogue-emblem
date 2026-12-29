@@ -1,8 +1,17 @@
 /* See purse.js. The amount carries the line; its name is there for a first visit. */
-.mu-purse {
+.mu-purse,
+.mu-purse-sum {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+/* A purse too full for its place drops the name to a second line, which is never shown. */
+.mu-purse {
+  flex-wrap: wrap;
+  align-content: flex-start;
+  height: 18px;
+  row-gap: 4px;
+  overflow: hidden;
   font-size: 12px;
   color: var(--re-muted);
   white-space: nowrap;
@@ -16,6 +25,14 @@
 .mu-purse .mg-glyph {
   width: 18px;
   height: 18px;
+}
+@media (max-width: 359px) {
+  .mu-purse-sum {
+    gap: 4px;
+  }
+  .mu-purse b {
+    font-size: 14px;
+  }
 }
 /* The pictures' own colours: a crimson ribbon over a gilt medal, a crate in verdigris. */
 .mg-r {
