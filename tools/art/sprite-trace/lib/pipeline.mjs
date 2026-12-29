@@ -12,6 +12,12 @@ import { findPerson } from './person.mjs';
 import { paint } from './paint.mjs';
 import { DENSITY } from './place.mjs';
 import { PERSON_MARKS } from '../person-marks.mjs';
+import { wearHead, withHeadOf } from './headSize.mjs';
+import { HEADS_FROM, HEAD_FITS } from '../head-fits.mjs';
+import { recolour } from './recolour.mjs';
+import { RECOLOURS } from '../recolours.mjs';
+import { repaint } from './repaint.mjs';
+import { REPAINTS } from '../repaints.mjs';
 import { ROSTER, bakeEntries, peopleForClass } from '../roster.mjs';
 
 const sheets = new Map();
@@ -50,7 +56,22 @@ export async function traceId(id, { density = DENSITY } = {}) {
   if (traces.has(k)) return traces.get(k);
   const { native, pitch } = await loadNative(id);
   const aspect = pitch && pitch.x ? pitch.y / pitch.x : 1;
-  const t = traceNative(native, ROSTER.sources[id], { density, aspect });
+  const recipe = ROSTER.sources[id];
+  const fit = HEAD_FITS[id];
+  const figure = fit?.figure ? { ...recipe, scaleBias: fit.figure } : recipe;
+  const t = traceNative(native, figure, { density, aspect });
+  if (fit) {
+    const scale = t.sprite.meta.scale * fit.by;
+    const small = traceNative(native, { ...recipe, scale }, { density, aspect });
+    t.sprite = withHeadOf(t.sprite, small.sprite, fit);
+  }
+  const face = HEADS_FROM[id];
+  if (face) {
+    const other = await traceId(face.from, { density });
+    t.sprite = wearHead(t.sprite, other.sprite, face);
+  }
+  if (RECOLOURS[id]) t.sprite = recolour(t.sprite, RECOLOURS[id]);
+  if (REPAINTS[id]) t.sprite = repaint(t.sprite, REPAINTS[id]);
   traces.set(k, t);
   return t;
 }

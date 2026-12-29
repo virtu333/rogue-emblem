@@ -7,6 +7,7 @@ import table from '../src/art/spriteRig/rigs.json';
 import { rigFor, rigSprite, boundsOf } from '../src/art/spriteRig/index.js';
 import { indicesOf } from '../src/art/spriteRig/spriteRig.js';
 import { splitAgain, mendSplit } from '../src/art/spriteRig/corruption.js';
+import { streamCloth } from '../src/art/spriteRig/rigPixels.js';
 import { SMEAR_PAD } from '../src/art/spriteRig/smearPad.js';
 import { rigRecord } from '../tools/art/sprite-trace/lib/rigTable.mjs';
 import { splitImage } from '../tools/art/sprite-trace/lib/treat.mjs';
@@ -128,6 +129,21 @@ describe('poses cut from the shipped sprites', () => {
       expect(boundsOf(img), kind).toBeTruthy();
     }
     expect(streak(byKind('bow'))).toBeNull();
+  });
+});
+
+describe('a cloak trailing in a strike', () => {
+  // the crouch lays rows above the waist over rows below it, and each trailed twice: a spike
+  // two rows deep stuck out of Voss's and Edric's backs
+  it('trails no row further than the cloth is meant to', () => {
+    const [w, h, edge] = [40, 40, 20];
+    const img = { w, h, px: new Uint32Array(w * h) };
+    for (let y = 0; y < h; y++) for (let x = edge; x < w; x++) img.px[y * w + x] = 0xff112233;
+    streamCloth(img, { waist: 20 }, [[10, 20]], 5, 2);
+    const back = Array.from({ length: h }, (_, y) =>
+      img.px.subarray(y * w, (y + 1) * w).findIndex(Boolean),
+    );
+    expect(edge - Math.min(...back)).toBe(5);
   });
 });
 

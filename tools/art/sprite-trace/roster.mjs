@@ -1,3 +1,4 @@
+import { SIZE_FITS } from './size-fits.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { LINES } from '../portrait-variants/catalog.mjs';
 import { PERSON_FITS } from './person-fits.mjs';
@@ -34,6 +35,8 @@ const G = (name) => `docs/art/sprite-candidates-2026-09-25/sources/${name}.png`;
 //       pixel grid (the Lieutenant, slim, after his portrait and the opening film's sheet;
 //       the generated figure under him: prompts.json there)
 const H = (name) => `docs/art/sprite-candidates-2026-12-27/sources/${name}.png`;
+// the Archmage after his portrait, 2026-12-29 (docs/art/sprite-candidates-2026-12-29)
+const H2 = (name) => `docs/art/sprite-candidates-2026-12-29/sources/${name}.png`;
 
 // Mount overrides (normalised boxes): the horse / pegasus body is its own material so
 // faction and corruption treatments leave a white pegasus white and a bay horse bay.
@@ -720,9 +723,10 @@ Object.assign(ROSTER.sources, {
 const GENERATED = {
   kira: {},
   kira_promoted: {},
-  voss: {},
+  // his face is another drawing's (head-fits.mjs HEADS_FROM)
+  voss: { hair: 'brown' },
   // the auto head box lands on the bow tip: box the head
-  voss_promoted: { head: [0.36, 0.05, 0.66, 0.28] },
+  voss_promoted: { hair: 'brown', head: [0.36, 0.05, 0.66, 0.28] },
   cael: {},
   cael_promoted: {},
   sera_promoted: {},
@@ -747,7 +751,13 @@ const GENERATED = {
     rects: RED_BLADE,
     keep: ['metal', 'armor', 'linen'],
   },
-  boss_archmage: {},
+  // drawn after his portrait: no beard, a grey face, a plum robe with patterned bands, and
+  // a little over the height of other mages (he stood 80 px where most bosses stand 70)
+  boss_archmage: {
+    src: H2('boss_archmage'),
+    main: 'purple',
+    keep: ['trim', 'metal', 'armor', 'linen'],
+  },
   boss_warchief: {},
   boss_berserker_king: {},
 };
@@ -757,6 +767,9 @@ for (const [id, fit] of Object.entries(GENERATED)) {
   const { figure: _f, figures: _n, head: _h, rects: _r, ...recipe } = base;
   ROSTER.sources[`${id}_g`] = { ...recipe, src: G(id), ...fit };
 }
+
+// Voss's face, drawn from his portraits at one source pixel per sprite pixel; only the head is worn
+ROSTER.sources.voss_face = { ...ROSTER.sources.voss, src: H2('voss'), exact: true, hair: 'brown' };
 
 /** Named lords: [name, base source, promoted source, why]. */
 export const LORDS = [
@@ -768,7 +781,7 @@ export const LORDS = [
   ],
   ['sera', 'sera', 'sera_promoted_g', '09-22 candidate; map-size redraw of the Light Priestess'],
   ['kira', 'kira_g', 'kira_promoted_g', 'map-size redraws of the rebuilt plum-coated tactician'],
-  ['voss', 'voss_g', 'voss_promoted_g', 'map-size redraws of the bearded hooded ranger'],
+  ['voss', 'voss_g', 'voss_promoted_g', 'map-size redraws, the face drawn from his portraits'],
   ['rowan', 'rowan_s', 'rowan_promoted_s', 'class sheets: same ginger cavalier, faces survive'],
   ['astrid', 'astrid_g', 'astrid_promoted_g', 'map-size redraws: pale-haired rider, lance level'],
   ['cael', 'cael_g', 'cael_promoted_g', 'map-size redraws of the helmeted veteran'],
@@ -780,8 +793,17 @@ export const LORDS = [
 // source's; the cloth family follows the outfit. A tier with no chosen source yet is not
 // baked, and the game falls back to the lord's own figure (ui/TracedSprites.tracedKeyFor).
 const O = (name) => `docs/art/sprite-candidates-2026-10-27/sources/${name}.png`;
+// Edric is his own sprite in the outfit's colours (recolours.mjs), so he keeps his age and build (owner,
+// 2026-12-29: the generated one "looks younger and skinnier - maybe too much of each").
+const OWN_SPRITE = {
+  edric__ashen_crown: { ...ROSTER.sources.edric, recolourOf: 'edric' },
+  edric_promoted__ashen_crown: {
+    ...ROSTER.sources.edric_promoted_s,
+    recolourOf: 'edric_promoted_s',
+  },
+};
 const OUTFIT_FITS = {
-  edric__ashen_crown: { main: 'red', muteTrim: false },
+  edric__ashen_crown: {},
   kira__field_marshal: { main: 'red' },
   voss__winter_ranger: { main: null, hair: 'brown' },
   sera__hollow_sun_vestments: { main: null },
@@ -814,6 +836,7 @@ for (const [lord, base, promoted] of LORDS)
         ...(mounted && rects ? { rects } : {}),
         ...OUTFIT_FITS[fitKey],
         src: O(id),
+        ...OWN_SPRITE[id],
         // the lord's own weapon and attack pose (poseFor)
         poseFrom: source,
       };
@@ -863,6 +886,9 @@ for (const [cls, kind] of HOODED_SOLDIERS)
     hooded: true,
     poseFrom: `${cls}_e`,
   };
+
+// --- size (size-fits.mjs) ---------------------------------------------------------------------
+for (const [id, scale] of Object.entries(SIZE_FITS)) ROSTER.sources[id].scale = scale;
 
 /** Named bosses (enemies.json bosses): runtime key boss_<name> -> source. */
 export const BOSSES = {

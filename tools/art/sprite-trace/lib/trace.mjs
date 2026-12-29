@@ -111,6 +111,13 @@ function muteTrim(sp) {
     }
 }
 
+/** A reduction's own mapping plus the placement, as [scale, offset] per axis. */
+function mapping(mapPoint, dx, dy) {
+  const [x0, y0] = mapPoint(0, 0);
+  const [x1, y1] = mapPoint(1, 1);
+  return { x: [x1 - x0, x0 + dx], y: [y1 - y0, y0 + dy] };
+}
+
 /**
  * Trace a native figure into an IndexedSprite placed in its texture.
  * recipe: segmentation recipe + { kind, scaleBias? } ; opts: { density }
@@ -170,9 +177,11 @@ export function traceNative(native, recipe = {}, { density = DENSITY, aspect = 1
   // cleaner than any reduction of them
   const massPx = (KINDS[kind]?.mass ?? Infinity) * density * density;
   const exact =
-    recipe.exact ??
+    (recipe.scale ? false : recipe.exact) ??
     (s >= EXACT[0] && s <= EXACT[1] && Math.abs(asp - 1) < 0.08 && bodyArea <= massPx * EXACT_MASS);
   if (exact) s = 1;
+  // the second, smaller trace a head is taken from (lib/headSize.mjs)
+  if (recipe.scale) s = recipe.scale;
   if (s >= 0.6) prep = prepareNative(seg, { ...peeling, gentle: true });
   const sxy = exact || Math.abs(asp - 1) < 0.02 ? s : { x: s, y: s * asp };
 
@@ -236,6 +245,8 @@ export function traceNative(native, recipe = {}, { density = DENSITY, aspect = 1
     scale: s,
     aspect: asp,
     native: { w, h },
+    // sprite px = drawing px * [0] + [1]
+    map: mapping(red.mapPoint, dx, dy + drawn),
     eye,
     slots: [...new Set(placed.slot)].filter(Boolean).map((i) => SLOTS[i]),
   };

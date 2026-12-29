@@ -226,3 +226,32 @@ python3 tools/art/sprite-trace/dev/people-contact.py docs/art-direction/sprites-
 node tools/art/sprite-trace/dev/capture-game.mjs OUT --cast all --chunk 0/6 --atmosphere act1 \
   --maps river_crossing --viewports 844x390 --dprs 3 --variants traced --cells 11x5
 ```
+
+## Sizes and heads (2026-12-29)
+
+The owner found the Archmage far too big and Kira's, Voss's and Cael's heads a little too big.
+Every figure was measured against others of its kind; the build had let them drift, because a
+drawing within an eighth of map size is kept pixel for pixel and a raised sword counts as height.
+
+- `size-fits.mjs`: the scale of each figure that stood more than about an eighth off its kind.
+  `tests/TracedSpriteMass.test.js` holds every shipped figure to its kind's height.
+- `head-fits.mjs` and `lib/headSize.mjs`: a figure is traced twice and wears the smaller
+  trace's head. The outlines are by hand.
+- The Archmage was repainted after his portrait (`docs/art/sprite-candidates-2026-12-29`).
+- `repaints.mjs` and `lib/repaint.mjs`: heads painted by hand on the finished picture where the
+  drawing had the person wrong: the Warchief's shaved head. It failed on Voss and on Edric in
+  the Ashen Crown ("both faces just don't look like how they should").
+- Those two were then drawn anew from their portraits. The faces were right, but the owner found the
+  figures "too polished compared to our existing sprites", and Edric too young and thin. Measured,
+  half of new Voss's neighbouring pixels were one flat colour, against a quarter to two fifths on the
+  other lords. So the bodies are the ones they had:
+  - `recolours.mjs` and `lib/recolour.mjs`: Edric's Ashen Crown is his own sprite, pixel for pixel,
+    in the outfit's colours; the iron circlet and the burning hem are painted over it
+    (`repaints.mjs`). It takes his rig too (`recolourOf`).
+  - `HEADS_FROM` (`head-fits.mjs`) and `wearHead` (`lib/headSize.mjs`): Voss's four looks wear one
+    head, from the new drawing (`docs/art/sprite-candidates-2026-12-29`), on their old bodies.
+- What made a new face hold: a drawing at map size, 71 to 75 px tall, traced at one source pixel per
+  sprite pixel (`exact: true`), and a pupil in a dark brown of its own, because a pose drops the
+  outline's ink.
+- Marks (`person-marks.mjs`, `weapon-marks.mjs`) and repaints are in the finished picture's pixels, so a
+  figure given another size needs them moved, then `cli.mjs bake` and `cli.mjs rigs`.

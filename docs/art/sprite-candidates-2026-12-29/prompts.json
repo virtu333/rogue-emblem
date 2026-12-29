@@ -1,0 +1,21 @@
+{
+  "boss_archmage": {
+    "from": "docs/art/sprite-candidates-2026-09-25/sources/boss_archmage.png",
+    "refs": [
+      "assets/portraits/pc98/192/boss_archmage.png"
+    ],
+    "edited": "recoloured after his portrait, reduced to 59 x 66 by the tracer (0.84), then face, hair, hand, bands and clasps painted by hand on that grid; no picture was generated",
+    "at": "2026-12-29"
+  },
+  "voss": {
+    "model": "gpt_image_2_6",
+    "refs": [
+      "assets/portraits/pc98/192/lord_voss.png (face)",
+      "docs/art/sprite-candidates-2026-09-25/sources/voss.png (outfit, pose)"
+    ],
+    "prompt": "the ranger of the portrait as a map sprite: swept-back brown hair in a small tail, short stubble, no full beard, his green mantle, bow, quiver and greatsword; then redrawn on a strict coarse grid (80 by 80 art pixels on the canvas, the figure about 66 tall), one-pixel dark outline, few large shapes, no finer pixels, transparent background",
+    "edited": "brought to its own pixel grid, the doubled outline and specks taken off; brow and pupil in dark brown, stubble along the jaw",
+    "at": "2026-12-29",
+    "used": "the head only: all four of Voss's looks wear it on the bodies they had (tools/art/sprite-trace/head-fits.mjs HEADS_FROM)"
+  }
+}

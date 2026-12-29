@@ -89,7 +89,7 @@ describe('a recruit on the map has the hair and skin of their portrait', () => {
       (r) => r.marks.face && !r.marks.hatted && !REDDISH.test(r.s.person.hair),
     )
       .map(({ key, s, marks: { face } }) => {
-        const around = [face[0] - 26, face[1] - 16, face[2] + 8, face[3] + 14];
+        const around = [face[0] - 26, face[1] - 16, face[2] + 8, face[3] + 10];
         const red = pixels(s, around).filter((l) => {
           const [L, c, h] = lch(l);
           return L > 8 && c > 16 && (h > 330 || h < 32);

@@ -17,7 +17,6 @@ const line = (grip, tip, width = 1.6, more = {}) => ({ grip, tip, width, ...more
 
 export const WEAPON_MARKS = {
   // --- lords
-  edric_promoted__ashen_crown: line([56, 62], [86, 80], 2.6, { from: [60, 65] }),
   voss_g: line([50, 57], [92, 80], 3.2, { from: [54, 60] }),
   voss_promoted_g: line([54, 57], [90, 80], 2.8, { from: [57, 60] }),
   sera_promoted_g: line([79, 54], [82, 27], 1.6, { from: [78, 82], box: [[75, 26, 90, 43]] }),
@@ -36,14 +35,14 @@ export const WEAPON_MARKS = {
     ],
     wood: [[89, 63, 106, 76]],
   }),
-  rowan_promoted__black_banner: line([59, 40], [106, 70], 2.3, {
+  rowan_promoted__black_banner: line([59.6, 46.6], [100.5, 72.7], 2, {
     box: [
-      [86, 53, 93, 60],
-      [91, 56, 96, 63],
-      [95, 59, 101, 65],
-      [99, 62, 106, 72],
+      [83, 58, 89, 64],
+      [87, 60, 92, 67],
+      [91, 63, 96, 68],
+      [94, 66, 100, 74],
     ],
-    wood: [[89, 60, 108, 74]],
+    wood: [[86, 64, 102, 76]],
   }),
   rowan__black_banner: false,
   astrid_g: line([79, 61], [96, 68], 2.2, { from: [76, 59] }),
@@ -60,13 +59,12 @@ export const WEAPON_MARKS = {
     box: [[77, 65, 91, 81]],
     gone: [[40, 19, 50, 33]],
   }),
-  cael__old_guard: line([82, 62], [92, 76], 2, {
-    to: [89, 66],
-    box: [[84, 60, 101, 78]],
-    gone: [[29, 47, 42, 56]],
+  cael__old_guard: line([81.8, 60.8], [92.1, 75.2], 2.1, {
+    to: [89, 64.9],
+    box: [[84, 59, 101, 77]],
+    gone: [[27, 45, 41, 55]],
   }),
   cael_promoted__old_guard: false,
-  edric__ashen_crown: line([63, 66], [86, 82], 1.8),
   voss__winter_ranger: false,
   voss_promoted__winter_ranger: false,
   kira_g: false,
@@ -91,7 +89,7 @@ export const WEAPON_MARKS = {
       [38, 29, 46, 50],
     ],
   }),
-  knight_e: line([46, 64], [35, 81], 3.2, { from: [45, 66] }),
+  knight_e: line([42.5, 60.8], [29.9, 80.3], 3.7, { from: [41.4, 63.1] }),
   hero_e: line([46, 58], [31, 78], 3.7, { from: [46, 59] }),
   mage_a: false,
   mage_e: false,
@@ -106,17 +104,17 @@ export const WEAPON_MARKS = {
   necromancer_e: false,
   circle_adept_e: false,
   iron_guardian_e: false,
-  soldier_a: line([47, 57], [43, 22], 1.9, {
-    from: [50, 83],
-    box: [[41, 20, 47, 36]],
-    not: [[53, 64, 80, 89]],
+  soldier_a: line([44.6, 52], [40.1, 13], 2.1, {
+    from: [47.9, 81],
+    box: [[38, 11, 45, 29]],
+    not: [[51, 60, 81, 88]],
   }),
-  soldier_b: line([47, 57], [44, 23], 2.9, {
-    from: [50, 84],
-    box: [[42, 20, 48, 36]],
+  soldier_b: line([45.2, 52.6], [41.8, 14.6], 3.2, {
+    from: [48.5, 82.7],
+    box: [[40, 11, 46, 29]],
     not: [
-      [51, 38, 81, 81],
-      [54, 81, 81, 89],
+      [50, 31, 83, 79],
+      [53, 79, 83, 88],
     ],
   }),
   soldier_e: line([47, 57], [43, 16], 1.9, {
@@ -382,16 +380,19 @@ export const WEAPON_MARKS = {
     ],
   }),
   boss_iron_wall_g: line([40, 49], [39, 13], 1.6, { from: [41, 81], box: [[35, 11, 42, 28]] }),
-  boss_the_emperor_g: line([45, 52], [45, 20], 1.8, { from: [45, 83], box: [[41, 19, 49, 39]] }),
+  boss_the_emperor_g: line([43.1, 47.8], [43.1, 11.6], 2, {
+    from: [43.1, 82.8],
+    box: [[39, 10, 48, 33]],
+  }),
   boss_warchief_g: false,
   boss_knight_commander_g: line([72, 41], [72, 14], 1.5, { box: [[73, 19, 80, 38]] }),
-  boss_archmage_g: line([87, 48], [93, 36], 0.8, { box: [[81, 29, 102, 46]] }),
+  boss_archmage_g: line([82, 55], [87, 46], 0.8, { box: [[76, 40, 95, 53]] }),
   boss_the_lieutenant_g: line([55, 55], [87, 76], 1.2, { from: [57, 56.7] }),
 };
 
 /** Where a spell leaves the body, for the drawings whose foremost hand is not the one casting. */
 export const CAST_MARKS = {
-  kira_promoted_g: [90, 32],
+  kira_promoted_g: [90.5, 30.4],
   mage_b: [83, 44],
   mage_e: [85, 38],
   sage_a: [83, 36],
@@ -401,7 +402,7 @@ export const CAST_MARKS = {
   warlock_b: [84, 35],
   warlock_e: [83, 34],
   necromancer_e: [79, 42],
-  boss_archmage_g: [91, 36],
+  boss_archmage_g: [85, 46],
 };
 
 function bow(grip, path, width, more = {}) {

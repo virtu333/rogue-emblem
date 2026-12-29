@@ -282,16 +282,21 @@ export function leanAt(body, lean, y) {
  */
 export function streamCloth(img, body, rows, amount, crouch = 0) {
   if (!(amount > 0)) return img;
+  // a crouch lowers the rows above the waist onto the ones below it: each row trails once
+  const reaches = new Map();
   for (const [y0, n] of rows)
     for (let k = 0; k < n; k++) {
       const row = y0 + k + (y0 + k < body.waist ? crouch : 0);
-      let x = 0;
-      while (x < img.w && !pixelAt(img, x, row)) x++;
-      if (x >= img.w) continue;
       const reach = Math.round(amount * Math.sin((Math.PI * (k + 1)) / (n + 1)));
-      const c = pixelAt(img, x, row);
-      for (let j = 1; j <= reach; j++) setPixel(img, x - j, row, c);
+      reaches.set(row, Math.max(reach, reaches.get(row) ?? 0));
     }
+  for (const [row, reach] of reaches) {
+    let x = 0;
+    while (x < img.w && !pixelAt(img, x, row)) x++;
+    if (x >= img.w) continue;
+    const c = pixelAt(img, x, row);
+    for (let j = 1; j <= reach; j++) setPixel(img, x - j, row, c);
+  }
   return img;
 }
 
