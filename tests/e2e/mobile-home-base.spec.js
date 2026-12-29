@@ -110,3 +110,40 @@ for (const width of phoneSizes([640, 667, 844], {
     await page.locator('[data-focus="lords"]').tap();
     await page.screenshot({ path: `test-results/mobile-home-${width}.png` });
   });
+// A won save holds five digits of Valor and Supply. Failures: the two amounts and their names
+// pushed the Upgrades row's arrow off an upright phone, and the page scrolled sideways; on the
+// smallest phone held sideways the amounts lost their last digits.
+for (const [width, height] of phoneSizes([
+  [320, 568],
+  [568, 320],
+  [390, 844],
+  [667, 375],
+]))
+  test(`a full purse stays inside its row at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await boot(page);
+    await page.evaluate(() => {
+      const home = window.__emblemRogueGame.scene.getScene('HomeBase');
+      home.meta.totalValor = 88888;
+      home.meta.totalSupply = 88888;
+      home.mobileHome.render();
+    });
+    // How far a purse's amount runs past the box that holds it (0 or less: whole).
+    const cut = (screen) =>
+      screen.locator('.mu-purse').evaluateAll((purses) =>
+        purses.map((purse) => {
+          const box = purse.getBoundingClientRect();
+          return purse.querySelector('.mu-purse-sum').getBoundingClientRect().right - box.right;
+        }),
+      );
+    const home = page.locator('.mh-screen');
+    const door = home.locator('.mh-door');
+    expect(await home.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    expect(await door.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    for (const past of await cut(home)) expect(past).toBeLessThanOrEqual(0.5);
+
+    await door.tap();
+    const upgrades = page.locator('.mu-upgrades');
+    await expect(upgrades.locator('.mu-purse')).toHaveCount(2);
+    for (const past of await cut(upgrades)) expect(past).toBeLessThanOrEqual(0.5);
+  });

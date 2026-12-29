@@ -26,7 +26,7 @@
   width: 18px;
   height: 18px;
 }
-@media (max-width: 359px) {
+@media (max-width: 359px), (orientation: landscape) and (max-width: 620px) {
   .mu-purse-sum {
     gap: 4px;
   }
