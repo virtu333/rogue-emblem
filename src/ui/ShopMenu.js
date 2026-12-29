@@ -7,7 +7,8 @@ import {
 import { appendItemDetail } from './itemDetailView.js';
 import { ContextHelp } from './ContextHelp.js';
 import { equippedBadgeElement } from './equippedBadge.js';
-import { itemKeywordText } from './itemKeywordChips.js';
+import { itemRowLine } from './itemRowLine.js';
+import { dressLeaveButton } from './leaveButton.js';
 import { saveServiceRun } from './serviceSave.js';
 import { MenuSurface, element as el, button } from './MenuSurface.js';
 import { ChoicePicker } from './ChoicePicker.js';
@@ -84,11 +85,16 @@ function creditedCost(price, saved, { short = false } = {}) {
   return short ? `${price} gold (${saved} off)` : `${price} gold (Smith's Mark: ${saved} off)`;
 }
 
+const amount = (gold) => Number(gold).toLocaleString('en-US');
+const goldText = (gold) => `${amount(gold)} gold`;
+
 export class ShopMenu {
   constructor(controller) {
     this.controller = controller;
     this.scene = controller.scene;
     this.status = '';
+    // Which comparisons are open, from one item to the next.
+    this.folds = new Set();
     this.open();
   }
   get run() {
@@ -105,9 +111,10 @@ export class ShopMenu {
         : 'Village';
     this.surface = new MenuSurface(s, title, () => this.leave());
     this.surface.root.classList.add('shop-menu');
-    this.surface.header.querySelector('button').textContent = s._currentShopIsRuins
-      ? 'Return to ruins'
-      : 'Leave';
+    dressLeaveButton(
+      this.surface.header.querySelector('button'),
+      s._currentShopIsRuins ? 'Return to ruins' : 'Leave',
+    );
     this.gold = el('span', '', 'shop-gold');
     this.surface.header.insertBefore(this.gold, this.surface.header.lastChild);
     this.surface.onKey = (event) => {
@@ -156,9 +163,13 @@ export class ShopMenu {
         // An NG+ kept weapon with sleeping forges is listed even at the forge cap: it can wake.
         rows.filter((row) => canForge(row.item) || isWorn(row.item) || hasDormantForges(row.item));
   }
-  render(message) {
+  /** `message`: the status line; `flavor`: it is the shopkeeper's, not a result. */
+  render(message, { flavor = false } = {}) {
     if (!this.surface || this.surface.destroyed) return;
-    if (message != null) this.status = message;
+    if (message != null) {
+      this.status = message;
+      this.flavor = flavor;
+    }
     const body = this.surface.body;
     const scroll =
       this.renderedTab === this.scene.activeShopTab
@@ -184,7 +195,7 @@ export class ShopMenu {
       },
     );
     body.append(band);
-    showRunGold(this.gold, this.run);
+    showRunGold(this.gold, this.run, goldText);
     const tabs = el('nav', null, 'shop-tabs');
     tabs.setAttribute('aria-label', 'Shop sections');
     for (const tab of this.controller._getShopTabs()) {
@@ -226,7 +237,7 @@ export class ShopMenu {
       stock.append(
         el(
           'p',
-          `Nothing here is within ${this.run.gold} G. ${canRestock ? 'Sell, restock or leave.' : 'Sell or leave.'}`,
+          `Nothing here is within ${goldText(this.run.gold)}. ${canRestock ? 'Sell, restock or leave.' : 'Sell or leave.'}`,
           'shop-reason shop-reason--gold',
         ),
       );
@@ -244,36 +255,20 @@ export class ShopMenu {
       if (short(row)) b.classList.add('is-short');
       b.setAttribute('aria-pressed', String(row.item === this.selected));
       const selling = this.scene.activeShopTab === 'sell';
-      const buying = this.scene.activeShopTab === 'buy';
-      const sub = buying
-        ? // A Sovereign Seal under Kingmaker's Oath is sold, marked (TwistedBoons.classChangeItemTag).
-          [row.item.type, itemKeywordText(row.item), classChangeItemTag(this.run, row.item)]
-            .filter(Boolean)
-            .join(' · ')
-        : selling
-          ? // How much it has been used: "Edric · +875 G · 14 strikes".
-            [row.owner, `+${getSellPrice(row.item)} G`, itemUsageShort(row.item)]
-              .filter(Boolean)
-              .join(' · ')
-          : isWorn(row.item)
-            ? `${row.owner} · Worn ${wearCount(row.item)}/${wearDisplay(row.item).max}`
-            : `${row.owner} · Forge ${row.item._forgeLevel || 0}`;
       const name = el('strong', this.shown(row.item));
       if (row.kind === 'inventory' && row.unit?.weapon === row.item)
         name.append(equippedBadgeElement((tag) => el(tag)));
       const text = el('span', null, 'shop-row-text');
-      // A buy row's price is its own span: gold while the purse reaches it, grey when it
-      // doesn't (.shop-price; the row is .is-short).
-      const line = el('span', null);
-      if (buying)
-        line.append(el('span', `${row.entry.price} G`, 'shop-price'), sub ? ` · ${sub}` : '');
-      else line.textContent = sub;
-      text.append(name, line);
+      text.append(name, el('span', this.rowLine(row), 'shop-row-line'));
       // Selling someone's only weapon (or staff, or bow) reads on the row itself,
       // before it is chosen; spares, supplies and the convoy carry no tag.
       const risks = selling ? this.riskTags(row) : null;
       if (risks) text.append(risks);
       b.append(itemIcon(row.item, { size: 32 }), text);
+      // What it costs, or brings: gold while the purse reaches it, grey when it doesn't
+      // (the row is .is-short).
+      const price = this.rowPrice(row);
+      if (price) b.append(el('span', price, 'shop-price'));
       stock.append(b);
     });
     const detail = el('article', null, 'shop-detail ia-pane');
@@ -295,13 +290,13 @@ export class ShopMenu {
     if (chosen) this.details(detail, chosen);
     split.append(stock, detail);
     const footer = el('footer', null, 'shop-footer');
-    const status = el('p', this.status, 'shop-status');
+    const status = el('p', this.status, `shop-status${this.flavor ? ' is-flavor' : ''}`);
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
     const actions = el('div', null, 'shop-tools');
     if (this.scene.activeShopTab === 'buy' && canRestock) {
       const cost = SHOP_REROLL_COST + this.scene.shopRerollCount * SHOP_REROLL_ESCALATION;
-      const reroll = button(`Restock · ${cost} G`, () =>
+      const reroll = button(`Restock for ${amount(cost)}`, () =>
         this.confirm(
           'Restock shop?',
           `Spend ${cost} gold. Existing unpurchased stock is kept after a purchase; remaining slots refill.`,
@@ -331,6 +326,26 @@ export class ShopMenu {
         .find((b) => b.dataset.shopFocus === focus)
         ?.focus();
   }
+  /** What a row says of its item: what it does, or whose it is and how it has been used. */
+  rowLine({ item, entry, owner }) {
+    const tab = this.scene.activeShopTab;
+    if (tab === 'buy')
+      // A Sovereign Seal under Kingmaker's Oath is sold, marked (TwistedBoons.classChangeItemTag).
+      return [
+        itemRowLine({ type: entry.type, item }, this.scene.gameData),
+        classChangeItemTag(this.run, item),
+      ]
+        .filter(Boolean)
+        .join(' · ');
+    if (tab === 'sell') return [owner, itemUsageShort(item)].filter(Boolean).join(' · ');
+    if (isWorn(item)) return `${owner} · Worn ${wearCount(item)}/${wearDisplay(item).max}`;
+    return item._forgeLevel ? `${owner} · Forge ${item._forgeLevel}` : owner;
+  }
+  rowPrice({ item, entry }) {
+    const tab = this.scene.activeShopTab;
+    if (tab === 'buy') return amount(entry.price);
+    return tab === 'sell' ? `+${amount(getSellPrice(item))}` : '';
+  }
   /** An item's display name: an accessory with a bound skill shows it. */
   shown(item) {
     return itemDisplayName(item, this.scene.gameData?.skills);
@@ -339,9 +354,12 @@ export class ShopMenu {
     const { item } = row;
     const copy = el('div', null, 'shop-copy re-scroll');
     appendItemDetail(copy, item, {
+      scene: this.scene,
       gameData: this.scene.gameData,
       roster: this.run.roster,
       run: this.run,
+      folds: { folds: this.folds, page: () => copy },
+      compare: this.scene.activeShopTab !== 'forge',
       detailText: this.controller._getShopItemDetailText(row.entry || { item }),
       name: this.shown(item),
       // How much this very item has been used, beside its numbers (a sale decides on it).
@@ -355,14 +373,14 @@ export class ShopMenu {
     if (tab === 'buy') {
       reason = shopBuyBlock(this.run, this.scene.shopBuyItems, row.entry);
       const b = button(
-        `Buy · ${row.entry.price} G`,
+        `Buy for ${amount(row.entry.price)} gold`,
         () => this.buy(row.entry),
         're-btn re-btn--primary',
       );
       b.disabled = !!reason;
       goldShort = reason === 'Not enough gold.';
       if (goldShort) {
-        reason = `Not enough gold: ${row.entry.price - this.run.gold} G short.`;
+        reason = `${amount(row.entry.price - this.run.gold)} gold short.`;
         b.classList.add('shop-buy--short');
       }
       action.append(b);
@@ -376,7 +394,7 @@ export class ShopMenu {
       const soft = (w) => w.code === TRADE_WARNINGS.leavesNoType;
       const warning = warnings.map(sentence).join(' ');
       const b = button(
-        `Sell · ${getSellPrice(item)} G`,
+        `Sell for ${amount(getSellPrice(item))} gold`,
         () =>
           this.confirm(
             `Sell ${this.shown(item)}?`,
@@ -403,7 +421,7 @@ export class ShopMenu {
       const remaining = Math.max(0, options.forgeLimit - options.forgesUsed);
       const creditNote =
         options.free && remaining > 0
-          ? ` The ${options.forgesUsed > 0 ? 'next' : 'first'} costs up to ${Number(options.credit).toLocaleString('en-US')} G less.`
+          ? ` The ${options.forgesUsed > 0 ? 'next' : 'first'} costs up to ${amount(options.credit)} gold less.`
           : '';
       copy.append(
         el('p', `${remaining} of ${options.forgeLimit} shop forges remaining.${creditNote}`),
@@ -412,7 +430,7 @@ export class ShopMenu {
         // A worn weapon shows Repair in place of the forge stats; it spends a forge use.
         const price = shopRepairPrice(item, options);
         const b = button(
-          options.free && price === 0 ? 'Repair · Free' : `Repair · ${price} G`,
+          options.free && price === 0 ? 'Repair for free' : `Repair for ${amount(price)} gold`,
           () => this.repair(item),
           're-btn re-btn--primary',
         );
@@ -420,7 +438,7 @@ export class ShopMenu {
         b.disabled = !!reason;
         goldShort = reason === 'Not enough gold.';
         if (goldShort) {
-          reason = `Not enough gold: ${price - this.run.gold} G short.`;
+          reason = `${amount(price - this.run.gold)} gold short.`;
           b.classList.add('shop-buy--short');
         }
         action.append(b);
@@ -603,12 +621,15 @@ export class ShopMenu {
     copy.append(el('p', `${sleeping} kept forge${sleeping === 1 ? '' : 's'} sleeping${limit}.`));
     const next = nextDormantForge(weapon);
     const price = wakePrice(weapon, options.discount);
-    const b = button(`Wake ${next.label} · ${price} G`, () => this.wake(weapon), 're-btn');
+    const b = button(
+      `Wake ${next.label} for ${amount(price)} gold`,
+      () => this.wake(weapon),
+      're-btn',
+    );
     b.dataset.shopWake = 'true';
     let reason = shopWakeBlock(this.run, weapon, options);
     b.disabled = !!reason;
-    if (reason === 'Not enough gold.')
-      reason = `Not enough gold: ${price - this.run.gold} G short.`;
+    if (reason === 'Not enough gold.') reason = `${amount(price - this.run.gold)} gold short.`;
     action.append(b);
     return reason;
   }

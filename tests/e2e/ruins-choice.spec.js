@@ -117,8 +117,8 @@ for (const size of phoneSizes(SIZES)) {
       // Buy the stock's Poultice (the shop guarantees one) for its listed price.
       const goldBefore = (await runState(page, id)).gold;
       await market.locator('.shop-row').filter({ hasText: 'Poultice' }).first().click();
-      const buy = market.getByRole('button', { name: /^Buy · \d+ G$/ });
-      const price = Number((await buy.textContent()).match(/(\d+) G/)[1]);
+      const buy = market.getByRole('button', { name: /^Buy for [\d,]+ gold$/ });
+      const price = Number((await buy.textContent()).replace(/\D/g, ''));
       await buy.click();
       const give = page.getByRole('dialog', { name: 'Give Poultice to', exact: true });
       await give.locator('.re-btn--primary').click();

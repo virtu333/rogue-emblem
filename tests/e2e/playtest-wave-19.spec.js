@@ -69,7 +69,7 @@ test('shop accessory can be equipped immediately and tabs reset their list scrol
   });
   const shop = page.getByRole('dialog', { name: 'Village', exact: true });
   await expect(shop).toBeVisible();
-  await shop.getByRole('button', { name: 'Buy · 100 G', exact: true }).click();
+  await shop.getByRole('button', { name: 'Buy for 100 gold', exact: true }).click();
   const picker = page.getByRole('dialog', { name: /^Buy and equip/ });
   await expect(picker).toBeVisible();
   await picker.getByRole('button', { name: 'Confirm', exact: true }).click();

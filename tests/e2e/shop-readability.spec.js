@@ -56,13 +56,13 @@ for (const width of phoneSizes([667, 844], { shapeOf: () => 'sideways' })) {
       await expect(shop.locator('.shop-mechanics')).toContainText('LCK');
       await page.screenshot({ path: `test-results/shop-${width}-details.png` });
       await shop.locator('.shop-row').filter({ hasText: 'Steel Sword' }).last().tap();
-      await shop.getByRole('button', { name: 'Buy · 1000 G', exact: true }).tap();
+      await shop.getByRole('button', { name: 'Buy for 1,000 gold', exact: true }).tap();
       const picker = page.getByRole('dialog', { name: 'Give Steel Sword to', exact: true });
       await picker.getByRole('button', { name: 'Close', exact: true }).tap();
-      await expect(shop.locator('.shop-gold')).toHaveText('10000 G');
-      await shop.getByRole('button', { name: 'Buy · 1000 G', exact: true }).tap();
+      await expect(shop.locator('.shop-gold')).toHaveText('10,000 gold');
+      await shop.getByRole('button', { name: 'Buy for 1,000 gold', exact: true }).tap();
       await picker.getByRole('button', { name: 'Confirm', exact: true }).tap();
-      await expect(shop.locator('.shop-gold')).toHaveText('9000 G');
+      await expect(shop.locator('.shop-gold')).toHaveText('9,000 gold');
       await expect(shop.locator('.shop-status')).toContainText('Steel Sword');
       await shop.getByRole('button', { name: 'Roster', exact: true }).tap();
       const roster = page.getByRole('dialog', { name: 'Manage roster', exact: true });

@@ -528,6 +528,7 @@ export class MobileRewards {
     copy.dataset.rewardIndex = String(index);
     const help = { sheet: null };
     appendItemDetail(copy, choice.item, {
+      scene,
       gameData,
       roster: scene.runManager?.roster || [],
       run: scene.runManager || null,

@@ -210,7 +210,7 @@
 .shop-copy > .wa-card {
   margin: 0 0 12px;
 }
-/* Every disclosure in the item copy is a full tap target (Compare with your roster).
+/* Every disclosure in the item copy is a full tap target (a comparison, a weapon art).
    The item's story is no longer a disclosure: it reads as a quote under the picture. */
 .shop-copy details > summary {
   min-height: var(--re-tap);
@@ -233,12 +233,22 @@
 .shop-reason--gold {
   color: var(--re-warn);
 }
-/* A buy row's price: gold while the purse reaches it, grey when it can't. */
-.shop-row-text .shop-price {
+/* A row's price stands at its far edge: gold while the purse reaches it, grey when it can't. */
+.shop-row .shop-price {
+  margin-left: auto;
+  padding-left: 8px;
+  font-weight: 600;
+  white-space: nowrap;
   color: var(--re-accent);
 }
-.shop-row.is-short .shop-row-text .shop-price {
+.shop-row.is-short .shop-price {
   color: var(--re-muted);
+}
+.shop-row-line {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 /* An unaffordable Buy must not wear the ember fill: at 45% opacity it still read as live. */
 .shop-commit .re-btn--primary.shop-buy--short:disabled {
@@ -269,6 +279,11 @@
   margin: 0;
   color: var(--re-good);
   overflow-wrap: anywhere;
+}
+/* The shopkeeper's own words, not a result. */
+.shop-status.is-flavor {
+  font-style: italic;
+  color: var(--re-muted);
 }
 @media (max-width: 700px) {
   .shop-menu .re-header h2 {
@@ -391,8 +406,8 @@
    Keyed to html.portrait-ui inside a portrait orientation query; landscape phones and
    desktop never see these rules. */
 @media (orientation: portrait) {
-  /* Footer tools size to their labels and keep each on one line ("Restock · 150 G",
-     never "Restock · 150 / G"); a row too narrow wraps whole buttons. */
+  /* Footer tools size to their labels and keep each on one line ("Restock for 150",
+     never "Restock for / 150"); a row too narrow wraps whole buttons. */
   html.portrait-ui .shop-tools .re-btn {
     flex: 1 1 auto;
     white-space: nowrap;
@@ -408,44 +423,6 @@
     scroll-padding-block: 8px;
     padding-bottom: 8px;
   }
-  /* The list takes what its rows need, up to 42% of the split (about the old
-     0.75fr share), so a short stock (a caravan's one or two items) leaves the room to
-     the detail instead of an empty band above it. */
-  html.portrait-ui .shop-split {
-    grid-template-rows: fit-content(42%) minmax(180px, 1fr);
-  }
-  /* What the item does for your army comes before its story: at 375x667 the lore
-     ended cleanly at the fold and "Compare with your roster" sat unseen below it
-     (review, build 24). The quote now closes the pane. */
-  html.portrait-ui .shop-copy {
-    display: flex;
-    flex-direction: column;
-  }
-  html.portrait-ui .shop-copy > * {
-    flex: none;
-  }
-  html.portrait-ui .shop-copy > .shop-lore {
-    order: 1;
-  }
-  html.portrait-ui .shop-copy > details {
-    margin: 0 0 12px;
-  }
-  /* The stock list fades at its lower edge, so a row cut by the fold reads as "more
-     below"; the padding lets the last row clear the fade. */
-  html.portrait-ui .shop-stock {
-    padding-bottom: 16px;
-    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 16px), transparent);
-    mask-image: linear-gradient(180deg, #000 calc(100% - 16px), transparent);
-  }
-
-  /* The price notes over the detail (ruins markup, liberated-village discount) sit
-     inside the pane's padding, not against its border. */
-  html.portrait-ui .shop-detail > p {
-    margin: 0;
-    padding: 8px 12px 0;
-    color: var(--re-muted);
-  }
-
   /* The Ruins choice: the "only one" rule as a banner, then each path as a full-width
      card, its name over what it gives and costs. */
   html.portrait-ui .service-menu .ruins-rule,

@@ -4,16 +4,16 @@
 // detail sheet (long press, Details) both build it here, so they cannot disagree.
 
 import { shopRequirementLabel } from './itemDecisionText.js';
-import { comparisonFragment, equipmentComparisonSegments } from './equipmentComparison.js';
+import { staffUsesFor } from './equipmentComparison.js';
 import { appendItemArtDetails } from './ItemArtDetails.js';
 import { itemKeywordRow } from './itemKeywordChips.js';
-import { foldCard } from './foldCard.js';
 import { forgeCard } from './forgeCard.js';
 import { itemHero } from './itemIcons.js';
 import { element as el } from './MenuSurface.js';
 import { weaponRuleText, weaponStatRows } from './referenceDetailModel.js';
 import { namedRule, statTiles } from './referenceDetail.js';
 import { weaponArtCard } from './weaponArtCard.js';
+import { weaponComparisons } from './weaponComparisons.js';
 import { skillScrollText, weaponArtScrollIntro } from './weaponArtDisplay.js';
 import { isCombatWeapon, itemBaseLine } from '../engine/ItemKeywords.js';
 import { playerBattleUses } from '../engine/WeaponUses.js';
@@ -101,6 +101,9 @@ export function itemDetailText(entry, gameData = {}) {
  * @param {(title: string, blocks: any[]) => void} [options.openHelp]
  * @param {boolean} [options.expanded]  open the weapon arts and the comparison (a sheet
  *   opened to read the item; the shop keeps them folded beside its stock)
+ * @param {object} [options.scene]  for the faces on the comparisons
+ * @param {boolean} [options.compare]  false where nobody is choosing who holds it (a forge)
+ * @param {{ folds: Set, page: () => Element }} [options.folds]  which comparisons are open
  */
 export function appendItemDetail(
   copy,
@@ -115,6 +118,9 @@ export function appendItemDetail(
     usage = '',
     openHelp,
     expanded = false,
+    scene = null,
+    folds,
+    compare = true,
   } = {},
 ) {
   if (!item) return;
@@ -122,12 +128,15 @@ export function appendItemDetail(
   const head = el('div', null, 'shop-hero');
   const title = el('div', null, 'shop-hero-title');
   // What it is ("Silver Lance", "Legend Sword"), then its rules as tags.
+  const shown = name || itemDisplayName(item, gameData?.skills);
   const kicker = itemBaseLine(item) || [item.tier, item.type].filter(Boolean).join(' · ');
-  if (kicker) title.append(el('p', kicker, 'shop-kicker'));
-  if (showName) title.append(el('h3', name || itemDisplayName(item, gameData?.skills)));
+  if (kicker && !(showName && kicker === shown)) title.append(el('p', kicker, 'shop-kicker'));
+  if (showName) title.append(el('h3', shown));
   const keys = itemKeywordRow(item, { baseLine: false, make: (tag) => el(tag) });
   if (keys) title.append(keys);
-  const requirement = shopRequirementLabel(item);
+  // The comparisons below name who can wield it; the rule itself is news only when nobody can.
+  const wielders = roster.filter((unit) => canEquip(unit, item));
+  const requirement = wielders.length ? '' : shopRequirementLabel(item);
   if (requirement) title.append(el('p', requirement, 'shop-meta'));
   // A Sovereign Seal under Kingmaker's Oath: sold and dropped, but it can't be used.
   const banned = run ? classChangeItemTag(run, item) : '';
@@ -149,6 +158,7 @@ export function appendItemDetail(
   const taught = (gameData?.weaponArts?.arts || []).find((a) => a.id === item.teachesWeaponArtId);
   if (taught) copy.append(weaponArtCard(taught));
   if (item.lore) copy.append(el('p', item.lore, 'shop-lore'));
+  if (compare) appendWielders(copy, item, wielders, { scene, gameData, run, folds, expanded });
   appendItemArtDetails(copy, item, gameData?.weaponArts?.arts || [], { openHelp });
   if (expanded) for (const art of copy.querySelectorAll('.item-art-details')) art.open = true;
   const forges = forgeCard(item);
@@ -156,25 +166,25 @@ export function appendItemDetail(
     forges.open = expanded;
     copy.append(forges);
   }
-  if (item.might != null || item.type === 'Staff') {
-    const comparisons = foldCard('Compare with your roster', []);
-    const able = roster.filter((u) => canEquip(u, item));
-    for (const unit of able)
-      comparisons.append(
-        el(
-          'p',
-          comparisonFragment([
-            { text: `${unit.name}: `, better: null },
-            ...equipmentComparisonSegments(unit, item, unit.weapon, { run }),
-          ]),
-        ),
-      );
-    if (!able.length)
-      comparisons.append(el('p', 'No one in your army can wield it yet.', 'shop-meta'));
-    comparisons.open = expanded;
-    copy.append(comparisons);
-  }
   if (isWorn(item)) copy.append(el('p', wearDisplayText(item), 'shop-wear'));
   const imbue = getImbueDisplayInfo(item, gameData?.imbues);
   if (imbue) copy.append(namedRule(imbue.name, imbue.description));
+}
+
+/** Who could use it: what a weapon changes for each, or a staff's uses in each one's hands. */
+function appendWielders(copy, item, able, { scene, gameData, run, folds, expanded }) {
+  const weapon = isCombatWeapon(item);
+  if (!weapon && item.type !== 'Staff') return;
+  if (!able.length) {
+    copy.append(el('p', 'No one in your army can wield it yet.', 'shop-meta'));
+    return;
+  }
+  if (weapon) {
+    const cards = weaponComparisons(item, { scene, gameData, roster: able, folds });
+    if (expanded) for (const card of cards) card.open = true;
+    copy.append(...cards);
+    return;
+  }
+  const uses = able.map((unit) => `${unit.name} ${staffUsesFor(unit, item, run)}`);
+  copy.append(el('p', `Uses each battle: ${uses.join(', ')}`, 'shop-meta'));
 }

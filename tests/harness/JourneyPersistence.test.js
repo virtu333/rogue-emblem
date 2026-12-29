@@ -60,17 +60,17 @@ describe('Journey A1–A2: production lifecycle adapters', () => {
     const d = new RunDriver(storage);
     await d.step(enter('shop'));
     const before = journeySnapshot(d.run);
-    await d.step(press(/^Buy ·/));
+    await d.step(press(/^Buy for/));
     await d.step({ type: 'back' });
     expect(journeySnapshot(d.run)).toEqual(before);
-    await d.step(press(/^Buy ·/));
+    await d.step(press(/^Buy for/));
     // Give ordinary items to convoy; pool items have a one-choice confirm.
     await d.step(confirm(d.menu.child.options.choices.length - 1));
     expect(d.run.gold).toBeLessThan(before.gold);
     await d.step(reload);
     await d.step(enter('shop'));
     await d.step(press('Sell'));
-    await d.step(press(/^Sell ·/));
+    await d.step(press(/^Sell for/));
     await d.step(confirm());
     await d.step(leave);
     await d.step(reload);
@@ -113,7 +113,7 @@ describe('Journey A1–A2: production lifecycle adapters', () => {
     await d.step(reload);
     await d.step(enter('caravan'));
     expect(d.run.activeCaravanShop).toEqual(original);
-    await d.step(press(/^Buy ·/));
+    await d.step(press(/^Buy for/));
     await d.step(confirm(d.menu.child.options.choices.length - 1));
     const remaining = structuredClone(d.run.activeCaravanShop);
     await d.step(reload);
@@ -161,7 +161,7 @@ describe('Journey A1–A2: production lifecycle adapters', () => {
   it('reload with an unconfirmed purchase neither buys nor saves or calls leave', async () => {
     const d = new RunDriver(storage);
     await d.step(enter('shop'));
-    await d.step(press(/^Buy ·/));
+    await d.step(press(/^Buy for/));
     const before = journeySnapshot(d.run);
     const writes = storage.writes;
     const leaveSpy = vi.spyOn(d.shop, 'leaveShopNode');
@@ -199,7 +199,7 @@ describe('Journey A1–A2: production lifecycle adapters', () => {
   it('failed purchase save warns; successful leave retries durability without charging twice', async () => {
     const d = new RunDriver(storage);
     await d.step(enter('shop'));
-    await d.step(press(/^Buy ·/));
+    await d.step(press(/^Buy for/));
     const before = d.run.gold;
     storage.failWrites = true;
     vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -216,7 +216,7 @@ describe('Journey A1–A2: production lifecycle adapters', () => {
   it('unchanged-value transactions and rejected duplicate callbacks cannot corrupt saves', async () => {
     const d = new RunDriver(storage);
     await d.step(enter('shop'));
-    await d.step(press(/^Buy ·/));
+    await d.step(press(/^Buy for/));
     const { apply, choices } = d.menu.child.options;
     const target = choices.at(-1);
     await d.step(confirm(choices.length - 1));

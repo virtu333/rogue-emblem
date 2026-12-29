@@ -4,58 +4,17 @@
 // MobileRewards owns the screen and every command.
 
 import './rewardChosen.css';
-import { canEquip } from '../engine/UnitManager.js';
 import { isCombatWeapon } from '../engine/ItemKeywords.js';
 import { playerBattleUses } from '../engine/WeaponUses.js';
-import { hasAccessorySkill } from '../engine/AccessorySkillNames.js';
-import { accessoryStatEffects } from '../engine/GeminiRing.js';
-import { formatAccessoryDetail } from '../utils/accessoryText.js';
-import { formatBundleUses, getConsumableDescription } from '../utils/consumableText.js';
 import { rewardForWhom } from './choiceContent.js';
-import { comparisonCard } from './comparisonCard.js';
-import { weaponComparisonRows } from './equipmentComparison.js';
-import { STAT_NAMES } from './growthsCard.js';
 import { attachInfo } from './infoAffordance.js';
 import { itemKeywordRow } from './itemKeywordChips.js';
+import { itemRowLine, taughtArt } from './itemRowLine.js';
 import { element } from './MenuSurface.js';
 import { statTiles } from './referenceDetail.js';
 import { weaponRuleText, weaponStatRows } from './referenceDetailModel.js';
-import { rewardDetailText } from './rewardDetailText.js';
-import { unitPortrait } from './unitPortrait.js';
 import { weaponArtCard } from './weaponArtCard.js';
-import { weaponArtBonuses, weaponArtEffectRows, weaponArtStrikeRules } from './weaponArtDisplay.js';
-
-const signed = (n) => (n < 0 ? `\u2212${-n}` : `+${n}`);
-const statName = (stat) => STAT_NAMES[stat] || stat;
-const taughtArt = (item, gameData) =>
-  item?.teachesWeaponArtId
-    ? (gameData?.weaponArts?.arts || []).find((art) => art.id === item.teachesWeaponArtId) || null
-    : null;
-
-function accessoryLine(item, gameData) {
-  const stats = Object.entries(accessoryStatEffects(item) || {}).filter(([, n]) => Number(n));
-  // Stats alone are said in full; a ring with a rule keeps the catalog's own words.
-  if (stats.length && !item.combatEffects && !hasAccessorySkill(item))
-    return `${stats.map(([stat, n]) => `${signed(Number(n))} ${statName(stat)}`).join(', ')} while worn`;
-  return String(
-    formatAccessoryDetail(item, {
-      separator: '; ',
-      statSeparator: ', ',
-      fallback: 'Equip for passive bonus',
-      skills: gameData?.skills,
-    }) || '',
-  );
-}
-
-function artLine(art) {
-  const bonuses = weaponArtBonuses(art).map(({ label, value }) => `${value} ${label}`);
-  const said = [
-    ...bonuses,
-    ...weaponArtStrikeRules(art),
-    ...weaponArtEffectRows(art).map(({ text }) => text),
-  ];
-  return `${art.weaponType || 'Weapon'} art: ${said.slice(0, 2).join(', ') || art.name}`;
-}
+import { weaponComparisons } from './weaponComparisons.js';
 
 /** What a reward gives, in one line for its row. */
 export function rewardRowLine(choice, gameData) {
@@ -63,26 +22,7 @@ export function rewardRowLine(choice, gameData) {
   if (choice.type === 'skip') return 'Instead of an item';
   if (choice.type === 'gold')
     return choice.xpAmount ? 'The whole army shares the XP' : 'Added to your gold';
-  const item = choice.item;
-  if (!item) return '';
-  if (choice.type === 'accessory' || item.type === 'Accessory')
-    return accessoryLine(item, gameData);
-  const art = taughtArt(item, gameData);
-  if (art) return artLine(art);
-  if (item.type === 'Scroll')
-    return (gameData?.skills || []).find((s) => s.id === item.skillId)?.description || '';
-  if (item.type === 'Staff') return item.special || '';
-  if (isCombatWeapon(item)) return `Might ${item.might} · Hit ${item.hit}`;
-  if (item.effect === 'statBoost') return `+${item.value} ${statName(item.stat)} for good`;
-  if (item.type === 'Consumable') {
-    const uses = item.uses > 1 ? formatBundleUses(item, choice.quantity) : '';
-    return [getConsumableDescription(item), uses].filter(Boolean).join(', ');
-  }
-  // A stone: its own rule, without its name and its limits.
-  const lines = String(rewardDetailText(gameData, choice, item) || '')
-    .split('\n')
-    .map((line) => line.trim());
-  return lines.find((line) => line && line !== item.name) || '';
+  return itemRowLine(choice, gameData);
 }
 
 /** Who gains from it, only where the row and the numbers have not said so already. */
@@ -97,21 +37,6 @@ function recipientLine(choice, run) {
   line.append(element('b', whom.who));
   if (whom.detail) line.append(` ${whom.detail}`);
   return line;
-}
-
-/** A weapon beside what each unit that can wield it holds now, biggest change of Attack first. */
-function weaponComparisons(item, { scene, gameData, roster, folds }) {
-  return roster
-    .filter((unit) => Array.isArray(unit?.proficiencies) && canEquip(unit, item))
-    .map((unit) => ({ unit, rows: weaponComparisonRows(unit, item) }))
-    .sort((a, b) => (b.rows[0]?.delta || 0) - (a.rows[0]?.delta || 0))
-    .map(({ unit, rows }) => {
-      const face = unitPortrait(scene, gameData, unit, 'mr-unit-face');
-      const title = [...(face ? [face] : []), element('strong', unit.name)];
-      const card = comparisonCard(title, rows, folds);
-      card.classList.add('rw-compare');
-      return card;
-    });
 }
 
 /**

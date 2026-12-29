@@ -1,0 +1,22 @@
+/* The way out: steel blue with an arrow, never the colour of a command (leaveButton.js). */
+:is(header, footer) > button.re-leave {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--re-leave);
+  border-color: var(--re-leave-line);
+  color: var(--re-leave-ink);
+}
+.re-leave .mg-glyph {
+  width: 18px;
+  height: 18px;
+  /* The arrow is drawn a pixel high in its box. */
+  margin-top: 3px;
+}
+.re-leave :is(.mg-l, .mg-g) {
+  fill: var(--re-leave-ink);
+}
+.re-leave .mg-s {
+  fill: var(--re-leave-line);
+}

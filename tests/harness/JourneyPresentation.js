@@ -50,6 +50,7 @@ export class PresentationNode {
     this.attributes[key] = value;
   }
   focus() {}
+  addEventListener() {}
   remove() {
     if (this.parent) this.parent.children = this.parent.children.filter((node) => node !== this);
     this.parent = null;

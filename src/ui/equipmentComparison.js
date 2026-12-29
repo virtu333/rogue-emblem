@@ -52,17 +52,21 @@ export function weaponComparisonParts(unit, item, before = unit?.weapon) {
   return weaponComparisonRows(unit, item, before).map((row) => change(row.label, row.from, row.to));
 }
 
+/** A staff's uses in this unit's hands, with the run's blessing uses (Saint's Reserve). */
+export function staffUsesFor(unit, item, run) {
+  return getStaffMaxUses(item, unit, staffRunOptions(run, unit));
+}
+
 /**
  * The line `equipmentComparison` says, in pieces `{ text, better }` (`better` true is a gain,
  * false a loss, null neither) so a screen can colour each change. Joined, they are the string.
  */
 export function equipmentComparisonSegments(unit, item, before = unit?.weapon, options = {}) {
   if (!unit || !item) return [];
-  // A staff's uses for this unit, with the run's blessing uses (`options.run`: Saint's Reserve).
   if (item.type === 'Staff')
     return [
       {
-        text: `${getStaffMaxUses(item, unit, staffRunOptions(options.run, unit))} uses per map for ${unit.name} · Uses refresh each battle`,
+        text: `${staffUsesFor(unit, item, options.run)} uses per map for ${unit.name} · Uses refresh each battle`,
         better: null,
       },
     ];

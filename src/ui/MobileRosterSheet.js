@@ -28,7 +28,7 @@ import { bindCancelablePress } from '../utils/cancelablePress.js';
 import { ignoreRepeatedActivation } from '../utils/domInputBoundary.js';
 import { DOM_UI_DEPTHS } from '../utils/uiDepths.js';
 import { formatPerkMods, MASTERY_HELP, rankRequirementText } from './rosterDisplay.js';
-import { menuGlyph } from './menuGlyphs.js';
+import { dressLeaveButton } from './leaveButton.js';
 import { ContextHelp, helpPreview } from './ContextHelp.js';
 import {
   ABILITIES_HELP,
@@ -407,9 +407,8 @@ export class MobileRosterSheet {
   }
   /** The way out: steel blue with an arrow, so it never reads as a command. */
   leaveButton(label, action) {
-    const b = this.button(label, action);
+    const b = dressLeaveButton(this.button(label, action));
     b.classList.add('mr-leave');
-    b.prepend(menuGlyph('back'));
     return b;
   }
   portrait(unit, className) {

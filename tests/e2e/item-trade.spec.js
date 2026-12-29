@@ -456,7 +456,7 @@ for (const vp of phoneSizes(VIEWPORTS)) {
       });
       const shop = page.locator('.shop-menu');
       await expect(shop).toBeVisible();
-      await press(vp, shop.getByRole('button', { name: 'Buy · 1000 G', exact: true }));
+      await press(vp, shop.getByRole('button', { name: 'Buy for 1,000 gold', exact: true }));
       const buy = page.getByRole('dialog', { name: /Steel Sword/ });
       await expect(buy.getByRole('button').filter({ hasText: 'Edric' })).toContainText(
         'Items 5/5 · Full: sent to convoy · trade it in from Roster',

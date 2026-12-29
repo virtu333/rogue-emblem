@@ -5,7 +5,7 @@
 //
 // Ways this can fail, a test (or an assertion group) each:
 //   1. a two-column split stays upright and squeezes the list or the detail;
-//   2. a footer tool breaks mid-label ("Restock · 150 / G") or a primary action (Buy,
+//   2. a footer tool breaks mid-label ("Restock for / 150") or a primary action (Buy,
 //      Sell, Choose forge, Rest, Fight, Replace) is under 44px, covered or off-screen;
 //   3. comparison rows, forge previews, keyword chips, warnings or the full-bag copy
 //      are clipped or scroll the page sideways;
@@ -210,14 +210,15 @@ for (const viewport of phoneSizes([SE, IPHONE_13])) {
       ]);
       await expectShopLayout(page, shop, insets);
       await page.screenshot({ path: info.outputPath(`shop-buy-${size}.png`) });
-      // The roster comparison shows without scrolling the pane: the story closes it
-      // (at 375x667 the lore hid it below the fold, review of build 24).
+      // The first comparison shows without scrolling the pane (at 375x667 the story once hid
+      // it below the fold, review of build 24): the story sits beside the picture.
       // Polled: the painting and fonts settle the pane's layout after it opens.
       const compare = () =>
         shop.locator('.shop-copy').evaluate((copy) => {
           const pane = copy.getBoundingClientRect();
           const summary = copy.querySelector('details > summary').getBoundingClientRect();
           const lore = copy.querySelector('.shop-lore')?.getBoundingClientRect();
+          const art = copy.querySelector('.ia-hero').getBoundingClientRect();
           return {
             scrolled: copy.scrollTop,
             // Its label's line (centred in the 44px row) sits inside the pane, above the
@@ -226,23 +227,23 @@ for (const viewport of phoneSizes([SE, IPHONE_13])) {
               summary.top >= pane.top - 0.5 &&
               summary.top + summary.height / 2 + 9 <= pane.bottom &&
               summary.top + summary.height / 2 <= pane.bottom - 8,
-            beforeLore: !lore || summary.bottom <= lore.top + 0.5,
+            besidePicture: !lore || (lore.left >= art.right && lore.bottom <= summary.top + 0.5),
           };
         });
-      await expect.poll(compare).toEqual({ scrolled: 0, inPane: true, beforeLore: true });
+      await expect.poll(compare).toEqual({ scrolled: 0, inPane: true, besidePicture: true });
 
       // The Rapier's keyword chips (#130) and the roster comparison (#139) fit.
       await press(shop.locator('.shop-row').filter({ hasText: 'Rapier' }));
       await expect(shop.locator('.shop-detail .re-item-keys')).toBeVisible();
-      await shop.getByText('Compare with your roster', { exact: true }).tap();
-      const line = shop.locator('.shop-copy details p').filter({ hasText: 'Edric: If equipped:' });
-      await expect(line).toContainText('Attack');
-      await line.scrollIntoViewIfNeeded();
+      const edricCard = shop.locator('.rw-compare').filter({ hasText: 'Edric' });
+      await edricCard.locator('summary').tap();
+      await expect(edricCard.locator('.mr-compare-rows')).toContainText('Attack speed');
+      await edricCard.locator('.mr-compare-rows').scrollIntoViewIfNeeded();
       await expectShopLayout(page, shop, insets);
 
       // Buy the Steel Sword for Edric: the picker row carries the comparison.
       await press(shop.locator('.shop-row').filter({ hasText: 'Steel Sword' }));
-      const buy = shop.getByRole('button', { name: 'Buy · 1000 G', exact: true });
+      const buy = shop.getByRole('button', { name: 'Buy for 1,000 gold', exact: true });
       await expectTappable(buy);
       await buy.tap();
       const give = page.getByRole('dialog', { name: 'Give Steel Sword to', exact: true });
@@ -266,7 +267,7 @@ for (const viewport of phoneSizes([SE, IPHONE_13])) {
       await expect(shop.locator('.shop-warning')).toHaveText('Leaves Sera unarmed.');
       await expectShopLayout(page, shop, insets);
       await page.screenshot({ path: info.outputPath(`shop-sell-${size}.png`) });
-      await shop.getByRole('button', { name: 'Sell · 350 G', exact: true }).tap();
+      await shop.getByRole('button', { name: 'Sell for 350 gold', exact: true }).tap();
       const sell = page.getByRole('dialog', { name: 'Sell Glimmer?', exact: true });
       await expect(sell).toContainText('Leaves Sera unarmed.');
       await expectTappable(sell.getByRole('button', { name: 'Confirm', exact: true }));
@@ -314,7 +315,7 @@ for (const viewport of phoneSizes([SE, IPHONE_13])) {
         edric.weapon = edric.inventory[0];
       });
       const shop = await openShop(page, [['Steel Sword', 1000]]);
-      await shop.getByRole('button', { name: 'Buy · 1000 G', exact: true }).tap();
+      await shop.getByRole('button', { name: 'Buy for 1,000 gold', exact: true }).tap();
       const give = page.getByRole('dialog', { name: 'Give Steel Sword to', exact: true });
       const edricRow = give.getByRole('button', { name: /^Edric/ });
       await expect(edricRow).toContainText(
@@ -344,7 +345,7 @@ for (const viewport of phoneSizes([SE, IPHONE_13])) {
       });
       expect(band.box - band.rows, 'empty space under the stock').toBeLessThanOrEqual(24);
       await page.screenshot({ path: info.outputPath(`caravan-${size}.png`) });
-      await shop.getByRole('button', { name: 'Buy · 300 G', exact: true }).tap();
+      await shop.getByRole('button', { name: 'Buy for 300 gold', exact: true }).tap();
       const give = page.getByRole('dialog', { name: 'Give Poultice to', exact: true });
       await give.getByRole('button', { name: /^Edric/ }).tap();
       await give.getByRole('button', { name: 'Confirm', exact: true }).tap();
@@ -650,8 +651,8 @@ for (const viewport of phoneSizes([SE, IPHONE_13])) {
       await page.screenshot({ path: info.outputPath(`ruins-market-${size}.png`) });
       const gold = (await saved(page)).live.gold;
       await market.locator('.shop-row').filter({ hasText: 'Poultice' }).first().tap();
-      const buy = market.getByRole('button', { name: /^Buy · \d+ G$/ });
-      const price = Number((await buy.textContent()).match(/(\d+) G/)[1]);
+      const buy = market.getByRole('button', { name: /^Buy for [\d,]+ gold$/ });
+      const price = Number((await buy.textContent()).replace(/\D/g, ''));
       await buy.tap();
       const give = page.getByRole('dialog', { name: 'Give Poultice to', exact: true });
       await give.locator('.re-btn--primary').tap();

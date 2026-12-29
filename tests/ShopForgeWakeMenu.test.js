@@ -58,7 +58,7 @@ it('shows the sleeping forges and a Wake button priced as the next forge', () =>
   openForge();
   expect(text()).toContain('5 kept forges sleeping · 2 of 2 shop wakes left.');
   // The next is crit, its first: 300 G on a Steel weapon.
-  const wake = button('Wake +5 Crit · 300 G');
+  const wake = button('Wake +5 Crit for 300 gold');
   expect(wake).toBeTruthy();
   expect(wake.disabled).toBe(false);
 });
@@ -110,7 +110,7 @@ it('names the gold missing when the purse is short', () => {
   d.run.gold = 100;
   openForge();
   expect(button(/^Wake/).disabled).toBe(true);
-  expect(text()).toContain('Not enough gold: 200 G short.');
+  expect(text()).toContain('200 gold short.');
 });
 
 it("a full weapon's forge picker puts the wake on its own note line", () => {

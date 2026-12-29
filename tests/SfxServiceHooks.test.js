@@ -52,11 +52,11 @@ describe('the shop and the arena', () => {
     const d = new RunDriver(storage);
     const played = listen(d.scene);
     await d.step({ type: 'enter', service: 'shop' });
-    await d.step(press(/^Buy ·/));
+    await d.step(press(/^Buy for/));
     await d.step(confirm(d.menu.child.options.choices.length - 1));
     expect(played).toEqual(['sfx_purchase']);
     await d.step(press('Sell'));
-    await d.step(press(/^Sell ·/));
+    await d.step(press(/^Sell for/));
     await d.step(confirm());
     expect(played).toEqual(['sfx_purchase', 'sfx_gold']);
   });

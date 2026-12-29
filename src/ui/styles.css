@@ -64,6 +64,7 @@
 @import './portraitBattle.css';
 @import './portraitForecast.css';
 @import './portraitRoster.css';
+@import './portraitShop.css';
 @import './portraitMode.css';
 /* The scene-change veil: over everything, click-through. */
 @import './sceneVeil.css';

@@ -103,7 +103,7 @@ for (const view of VIEWS) {
       await expect(shop.locator('.shop-kicker')).toHaveText('Silver Lance');
       await expect(shop.locator('.shop-hero .re-item-tag')).toHaveText(['Crit 30']);
       await expect(shop.locator('.shop-hero .re-item-tag')).toBeInViewport();
-      await expect(rows.nth(0)).toContainText('Lance · Crit 30');
+      await expect(rows.nth(0)).toContainText(/Might \d+ · Hit \d+/);
       await expect(shop.locator('.shop-hero .shop-mechanics')).toBeInViewport();
       await expect(shop.locator('.shop-lore')).toContainText('thumb');
       const box = await hero.boundingBox();
