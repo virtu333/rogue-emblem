@@ -69,7 +69,7 @@ export async function winBossToPick(page, { mobilePreview = true } = {}) {
   await tapMiddle(page);
   const recruit = page.getByRole('dialog', { name: 'Boss recruit', exact: true });
   while (!(await recruit.isVisible())) await dismiss(page);
-  await recruit.getByRole('button', { name: 'Skip recruit', exact: true }).tap();
+  await recruit.getByRole('button', { name: 'Take nobody', exact: true }).tap();
 
   const rewards = page.getByRole('dialog', { name: 'Battle rewards', exact: true });
   await expect(rewards).toBeVisible({ timeout: 30_000 });

@@ -101,14 +101,14 @@ describe('BossRecruitOverlay', () => {
     return { cb, root, cards, card: (name) => cards().find((c) => c.dataset.choiceCard === name) };
   }
 
-  it('shows a card per candidate and Skip recruit, and waits for the player', () => {
+  it('shows a card per candidate and Take nobody, and waits for the player', () => {
     const { cb, root, cards } = offer(
       makeCandidate('Arin', 'Myrmidon'),
       makeCandidate('Bran', 'Fighter'),
       makeCandidate('Cora', 'Archer'),
     );
     expect(cards().map((c) => c.dataset.choiceCard)).toEqual(['Arin', 'Bran', 'Cora']);
-    expect(buttonNamed(root, 'Skip recruit')).toBeTruthy();
+    expect(buttonNamed(root, 'Take nobody')).toBeTruthy();
     expect(cb).not.toHaveBeenCalled();
   });
 
@@ -122,9 +122,9 @@ describe('BossRecruitOverlay', () => {
     expect(cb).toHaveBeenCalledWith(picked.unit);
   });
 
-  it('Skip recruit hands back null', () => {
+  it('Take nobody hands back null', () => {
     const { cb, root } = offer(makeCandidate('Arin', 'Myrmidon'), makeCandidate('Bran', 'Fighter'));
-    press(root, 'Skip recruit');
+    press(root, 'Take nobody');
     expect(cb).toHaveBeenCalledTimes(1);
     expect(cb).toHaveBeenCalledWith(null);
   });
@@ -140,7 +140,7 @@ describe('BossRecruitOverlay', () => {
   it('Skip after a recruit does nothing', () => {
     const arin = makeCandidate('Arin', 'Myrmidon');
     const { cb, root } = offer(arin, makeCandidate('Bran', 'Fighter'));
-    const skip = buttonNamed(root, 'Skip recruit');
+    const skip = buttonNamed(root, 'Take nobody');
     press(root, 'Recruit');
     skip.click();
     expect(cb).toHaveBeenCalledTimes(1);

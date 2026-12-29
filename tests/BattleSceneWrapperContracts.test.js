@@ -293,7 +293,7 @@ describe('BattleScene shim delegation contracts', () => {
 
       BattleScene.prototype.showBossRecruitScreen.call(scene);
 
-      press(scene._bossRecruitOverlay.domMenu.root, 'Skip recruit');
+      press(scene._bossRecruitOverlay.domMenu.root, 'Take nobody');
 
       // Should NOT add any unit to roster
       expect(scene.runManager.roster).toHaveLength(0);

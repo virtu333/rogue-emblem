@@ -322,6 +322,42 @@ async function expectPortraitDraft(page, dialog, card, title) {
   return count;
 }
 
+/**
+ * The recruit board upright: every face whole and tappable in one row, its name uncut; the
+ * picked unit's numbers under them; the gold button and the ways out as words, all in view.
+ */
+async function expectRecruitBoard(page, dialog, verb) {
+  const picks = dialog.locator('.rb-pick');
+  const count = await picks.count();
+  for (let i = 0; i < count; i++) {
+    await expectTappable(page, picks.nth(i));
+    const name = picks.nth(i).locator('.rb-name');
+    await expect(name).not.toBeEmpty();
+    expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await expect(picks.nth(i).locator('.ch-portrait').first()).toBeVisible();
+  }
+  const tops = await picks.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
+  expect(new Set(tops.map(Math.round)).size, 'the faces stand in one row').toBe(1);
+  // HP, the seven stats and Move, none cut off.
+  const tiles = dialog.locator('.rb-stats .rd-tile');
+  await expect(tiles).toHaveCount(9);
+  const cut = await tiles
+    .locator('dt')
+    .evaluateAll((els) =>
+      els.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent),
+    );
+  expect(cut).toEqual([]);
+  await expectTappable(page, dialog.getByRole('button', { name: new RegExp(`^${verb} `) }));
+  for (const exit of await dialog.locator('.rb-exits button').all())
+    await expectTappable(page, exit);
+  await expectTappable(
+    page,
+    dialog.getByRole('button', { name: 'Full unit details', exact: true }),
+  );
+  await expectNoSidewaysScroll(page, dialog);
+  return count;
+}
+
 async function expectNoSidewaysScroll(page, dialog) {
   const widths = await dialog.evaluate((el) => {
     const draft = el.querySelector('.ch-draft');
@@ -462,7 +498,7 @@ for (const phone of phoneSizes(PHONES))
       expect(errors).toEqual([]);
     });
 
-    test('boss recruit and lord arrival: candidates as rows, the chosen one sworn', async ({
+    test('boss recruit and lord arrival: three faces, the picked one in full, sworn once', async ({
       page,
     }, info) => {
       test.setTimeout(120_000);
@@ -472,29 +508,26 @@ for (const phone of phoneSizes(PHONES))
       await openBattle(page, false);
 
       const recruit = await openBossRecruit(page);
-      expect(await expectPortraitDraft(page, recruit, '.ch-card', '.ch-name')).toBe(3);
-      await expectFooter(page, recruit.locator('.ch-footer'), 'Recruit');
-      await expectSingleLine(recruit.locator('.re-header button'));
-      // The chosen card opens its traits; a card set aside folds them.
-      await expect(recruit.locator('.ch-card').first().locator('.ch-lines')).toBeVisible();
-      const last = await tapLastCard(page, recruit, '.ch-card');
-      await expect(last.locator('.ch-lines')).toBeVisible();
-      await expect(recruit.locator('.ch-card').first().locator('.ch-lines')).toBeHidden();
-      await expect(recruit.locator('.ch-card').first().locator('.ch-stats')).toBeVisible();
-      const name = (await last.locator('.ch-name').textContent()).trim();
+      expect(await expectRecruitBoard(page, recruit, 'Recruit')).toBe(3);
+      // Tapping a face opens that unit below it, and the gold button names them.
+      const last = recruit.locator('.rb-pick').last();
+      await last.tap();
+      await expect(last).toHaveAttribute('aria-pressed', 'true');
+      await expect(recruit.locator('.rb-pick[aria-pressed="true"]')).toHaveCount(1);
+      const name = (await last.locator('.rb-name').textContent()).trim();
+      await expect(recruit.locator('.rb-detail .rb-level')).toHaveText(/^Level \d+$/);
       await page.screenshot({ path: info.outputPath(`boss-recruit-${phone.width}.png`) });
-      await recruit.getByRole('button', { name: 'Recruit', exact: true }).tap();
+      await recruit.getByRole('button', { name: `Recruit ${name}`, exact: true }).tap();
       await expect(recruit).toHaveCount(0);
       expect(await page.evaluate(() => window.chosen)).toEqual([name]);
 
       const lords = await openLordArrival(page);
-      await expectPortraitDraft(page, lords, '.ch-card', '.ch-name');
-      await expectFooter(page, lords.locator('.ch-footer'), 'Welcome');
-      await expectSingleLine(lords.locator('.re-header button'));
-      const lord = await tapLastCard(page, lords, '.ch-card');
-      const lordName = (await lord.locator('.ch-name').textContent()).trim();
+      await expectRecruitBoard(page, lords, 'Welcome');
+      const lord = lords.locator('.rb-pick').last();
+      await lord.tap();
+      const lordName = (await lord.locator('.rb-name').textContent()).trim();
       await page.screenshot({ path: info.outputPath(`lord-arrival-${phone.width}.png`) });
-      await lords.getByRole('button', { name: 'Welcome', exact: true }).tap();
+      await lords.getByRole('button', { name: `Welcome ${lordName}`, exact: true }).tap();
       await expect(lords).toHaveCount(0);
       expect((await page.evaluate(() => window.welcomed)).map((n) => n.toUpperCase())).toEqual([
         lordName.toUpperCase(),
@@ -793,7 +826,7 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES))
       expect(errors).toEqual([]);
     });
 
-    test('boss recruit and lord arrival: soft edges and a chosen card clear of them', async ({
+    test('boss recruit and lord arrival: soft edges, every control inside the safe area', async ({
       page,
     }, info) => {
       test.setTimeout(120_000);
@@ -803,29 +836,19 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES))
       await openBattle(page, false);
       await expectPortraitUi(page);
       const recruit = await openBossRecruit(page);
-      const list = recruit.locator('.ch-draft');
-      const scrolls = await expectSoftEdges(list, 'boss recruit');
-      if (short) expect(scrolls, 'three candidates scroll on a short phone').toBe(true);
-      if (scrolls) await tapUnderBottomFade(page, list, '.ch-card', 'boss recruit');
-      await expectFrameInSafeArea(
-        page,
-        '[aria-label="Boss recruit"]',
-        recruit.getByRole('button', { name: 'Recruit', exact: true }),
-      );
+      // What does not fit under the faces fades where it goes on.
+      await expectSoftEdges(recruit.locator('.rb-detail'), 'boss recruit');
+      const recruitButton = recruit.getByRole('button', { name: /^Recruit / });
+      await expectInsideSafeArea(page, '[aria-label="Boss recruit"] button');
+      await tappable(recruitButton);
       await page.screenshot({ path: info.outputPath(`shell-boss-recruit-${viewport.width}.png`) });
-      await recruit.getByRole('button', { name: 'Recruit', exact: true }).tap();
+      await recruitButton.tap();
       await expect(recruit).toHaveCount(0);
 
       const lords = await openLordArrival(page);
-      const lordList = lords.locator('.ch-draft');
-      const lordsScroll = await expectSoftEdges(lordList, 'lord arrival');
-      if (short) expect(lordsScroll, 'three lords scroll on a short phone').toBe(true);
-      if (lordsScroll) await tapUnderBottomFade(page, lordList, '.ch-card', 'lord arrival');
-      await expectFrameInSafeArea(
-        page,
-        '[aria-label="Lord arrival"]',
-        lords.getByRole('button', { name: 'Welcome', exact: true }),
-      );
+      await expectSoftEdges(lords.locator('.rb-detail'), 'lord arrival');
+      await expectInsideSafeArea(page, '[aria-label="Lord arrival"] button');
+      await tappable(lords.getByRole('button', { name: /^Welcome / }));
       expect(errors).toEqual([]);
     });
 

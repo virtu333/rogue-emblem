@@ -30,7 +30,6 @@ test('mastery help preserves roster focus, scroll and data through keyboard/cont
   const trigger = roster.getByRole('button', { name: 'About class mastery', exact: true });
   await trigger.scrollIntoViewIfNeeded();
   await trigger.focus();
-  const scroll = await roster.locator('.mr-content').evaluate((e) => e.scrollTop);
   await trigger.click();
   const help = page.getByRole('dialog', { name: 'Class mastery', exact: true });
   await expect(help).toContainText('benched and fallen units do not');
@@ -40,6 +39,10 @@ test('mastery help preserves roster focus, scroll and data through keyboard/cont
   await help.getByRole('button', { name: 'Read below' }).click();
   expect(await help.locator('.re-menu-body').evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
   await page.setViewportSize({ width: 667, height: 375 });
+  // Read after the resizes: the browser's own scroll anchoring moves the page a little as it
+  // reflows, and it is closing the help that must not.
+  const scroll = await roster.locator('.mr-content').evaluate((e) => e.scrollTop);
+  expect(scroll).toBeGreaterThan(0);
   await page.keyboard.press('Escape');
   await expect(help).toHaveCount(0);
   await expect(trigger).toBeFocused();

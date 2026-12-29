@@ -42,7 +42,17 @@ export { sceneReduceMotion as choiceReducedMotion } from '../utils/motionRoot.js
  * <picture>, so rotation and resize never resample the dither). Null when there
  * is none.
  */
-export function choicePortrait(scene, gameData, unit) {
+export function choicePortrait(
+  scene,
+  gameData,
+  unit,
+  {
+    media = [
+      [ROSTER_DESKTOP_QUERY, 192],
+      [CHOICE_SMALL_QUERY, 64],
+    ],
+  } = {},
+) {
   if (!hasDocument() || !unit) return null;
   try {
     const id = portraitIdForUnit(unit, gameData || scene?.gameData || {});
@@ -52,10 +62,7 @@ export function choicePortrait(scene, gameData, unit) {
       size: 96,
       faction: portraitFaction(unit, id),
       className: 'ch-portrait',
-      media: [
-        [ROSTER_DESKTOP_QUERY, 192],
-        [CHOICE_SMALL_QUERY, 64],
-      ],
+      media,
     });
     const img = node.tagName === 'PICTURE' ? node.querySelector('img') : node;
     img?.addEventListener('error', () => node.remove(), { once: true });
@@ -238,7 +245,8 @@ export function weaponRow(marks) {
   return row;
 }
 
-function lineNode(line) {
+/** A trait (violet), a Mark or a skill (gold, under its glyph): its name, then what it does. */
+export function lineNode(line) {
   const node = span(null, `ch-line is-${line.kind}`);
   if (hasDocument() && line.kind === 'skill') node.append(skillGlyph(line.id, 'ch-line-glyph'));
   node.append(element('b', line.name));

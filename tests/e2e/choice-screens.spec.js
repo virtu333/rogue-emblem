@@ -472,7 +472,7 @@ for (const { width, height, touch, preview } of phoneSizes([
       await expectDraftInView(page, recruit, '.ch-card');
       await expect(recruit.getByRole('button', { name: 'Recruit', exact: true })).toBeInViewport();
       await snap(page, info, `boss-${width}`);
-      await recruit.getByRole('button', { name: 'Skip recruit', exact: true }).click();
+      await recruit.getByRole('button', { name: 'Take nobody', exact: true }).click();
       await expect(recruit).toHaveCount(0);
       await page.evaluate(() => window.__emblemRogueGame.scene.getScene('Battle').onVictory());
       const rewards = page.getByRole('dialog', { name: 'Battle rewards', exact: true });
