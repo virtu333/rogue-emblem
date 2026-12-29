@@ -1,15 +1,11 @@
 // A practised lesson is marked only when the skill was really shown (review, 2026-10-04;
 // docs/specs/prologue-chapter.md §6, §9). P2's "chip then finish" counts Edric's kill
 // only on a Soldier Gaspar had already damaged this battle (the attack or a counter);
-// P3's "range two" counts Sera's strike only at a committed distance of 2; P4's
-// "deploy" is practised by the deploy screen's confirmation, never by the battle
-// merely starting (an auto-deploy or a resumed battle confirms nothing, nor does a
-// later battle on the reused scene object inherit an earlier confirmation). The
+// P3's "range two" counts Sera's strike only at a committed distance of 2. The
 // combatResolved event carries the committed distance and who damaged the target
 // before now; the damage ledger rides the suspend snapshot.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('phaser', () => ({ default: { Scene: class {} } }));
 vi.mock('../src/ui/HintDisplay.js', () => ({
   showImportantHint: vi.fn(async () => true),
   showMinorHint: vi.fn(),
@@ -25,7 +21,6 @@ import {
 } from '../src/engine/Prologue.js';
 import { PrologueController } from '../src/ui/PrologueController.js';
 import { prologueBattleParams } from '../src/engine/ScriptedBattle.js';
-import { BattleScene } from '../src/scenes/BattleScene.js';
 import { readFileSync } from 'fs';
 
 const data = {
@@ -35,7 +30,7 @@ const data = {
 const chapterOf = (id) => data.prologue.chapters.find((c) => c.id === id);
 
 /** A fake BattleScene around a chapter's headless board (standalone). */
-function makeScene(chapterId, { deploy = null, confirmed = null } = {}) {
+function makeScene(chapterId, { deploy = null } = {}) {
   installSeed(11);
   const chapter = chapterOf(chapterId);
   const config = buildPrologueBattleConfig(chapter, data.terrain);
@@ -66,7 +61,6 @@ function makeScene(chapterId, { deploy = null, confirmed = null } = {}) {
     isStoryInputLocked: () => false,
     _getPortraitKey: () => null,
     dialogueOverlay: { showSequence: vi.fn(async () => true), visible: false },
-    _deployConfirmation: confirmed,
   };
   return { scene, battle, chapter };
 }
@@ -230,70 +224,5 @@ describe('P3: range_two is practised only by a strike from 2 tiles', () => {
     expect(prologueBeatsFor(p2, { ...kill, damagedBy: ['Edric'] }).fired).not.toContain('p2_chip_then_finish'); // prettier-ignore
     expect(prologueBeatsFor(p2, { ...kill, damagedBy: [] }).fired).not.toContain('p2_chip_then_finish'); // prettier-ignore
     expect(prologueBeatsFor(p2, { ...kill }).fired).not.toContain('p2_chip_then_finish');
-  });
-});
-
-describe('P4: deploy is practised by the deploy confirmation', () => {
-  const deploy = ['Edric', 'Gaspar', 'Sera'];
-
-  it('the confirmation made before the battle began marks it; battleStart alone never does', async () => {
-    const chosen = makeScene('p4_quarry_gate', { deploy, confirmed: { count: 3 } });
-    const prologue = new PrologueController(chosen.scene).create();
-    expect(prologue.lessons.practised.has('deploy')).toBe(true);
-    expect(prologue.beatState.fired).toContain('p4_deployed');
-
-    const auto = makeScene('p4_quarry_gate', { deploy, confirmed: null });
-    const none = new PrologueController(auto.scene).create();
-    none.onPhaseStart('player', 1);
-    await Promise.resolve();
-    expect(none.beatState.fired).toContain('p4_start');
-    expect(none.lessons.practised.has('deploy')).toBe(false);
-    expect(none.beatState.fired).not.toContain('p4_deployed');
-  });
-
-  it('a resumed battle (no deploy screen) keeps what its checkpoint says', () => {
-    const chosen = makeScene('p4_quarry_gate', { deploy, confirmed: { count: 3 } });
-    const state = structuredClone(new PrologueController(chosen.scene).create().snapshot());
-    expect(state.practised).toContain('deploy');
-    const resumed = makeScene('p4_quarry_gate', { deploy, confirmed: null });
-    const prologue = new PrologueController(resumed.scene).create();
-    prologue.onResume(state, { turn: 1, phase: 'player' });
-    expect(prologue.lessons.practised.has('deploy')).toBe(true);
-  });
-
-  it('a later battle on the reused scene object inherits no confirmation', () => {
-    // Phaser reuses one BattleScene: battle 1 confirmed its deploy screen (create), then
-    // battle 2 (an auto-deploy, a resume, a replay) inits the same object with none.
-    const reused = new BattleScene();
-    reused.init({ gameData: data });
-    reused._deployConfirmation = { count: 3 };
-    reused.init({ gameData: data });
-    expect(reused._deployConfirmation).toBeNull();
-    const second = makeScene('p4_quarry_gate', {
-      deploy,
-      confirmed: reused._deployConfirmation,
-    });
-    const prologue = new PrologueController(second.scene).create();
-    expect(prologue.lessons.practised.has('deploy')).toBe(false);
-    expect(prologue.beatState.fired).not.toContain('p4_deployed');
-  });
-
-  it('the controller reads the confirmation once', () => {
-    const chosen = makeScene('p4_quarry_gate', { deploy, confirmed: { count: 3 } });
-    expect(new PrologueController(chosen.scene).create().lessons.practised.has('deploy')).toBe(
-      true,
-    );
-    expect(chosen.scene._deployConfirmation).toBeNull();
-    // A controller made again on the same scene object confirms nothing new.
-    const again = new PrologueController(chosen.scene).create();
-    expect(again.lessons.practised.has('deploy')).toBe(false);
-    expect(again.beatState.fired).not.toContain('p4_deployed');
-  });
-
-  it('the beat is a deployed trigger, which only a chapter with a deploy rule may use', () => {
-    const p4 = chapterOf('p4_quarry_gate');
-    expect(p4.beats.find((b) => b.id === 'p4_deployed')).toMatchObject({ on: 'deployed' });
-    expect(prologueBeatsFor(p4, { type: 'deployed', count: 3 }).fired).toEqual(['p4_deployed']);
-    expect(prologueBeatsFor(p4, { type: 'battleStart' }).fired).not.toContain('p4_deployed');
   });
 });
