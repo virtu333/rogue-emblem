@@ -47,7 +47,7 @@ export function prepareThirdLord(run, data) {
     draftRng(run),
   );
   if (!result) return null;
-  run.assignPortraitVariants?.(result.candidates);
+  run.assignPortraitVariants?.(result.candidates.map((c) => c.unit));
   run.pendingThirdLord = {
     version: 1,
     nodeId: run.currentNodeId ?? null,

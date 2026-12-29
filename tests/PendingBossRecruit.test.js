@@ -44,6 +44,23 @@ const face = (candidate) => ({
 });
 
 describe('pending boss recruit', () => {
+  it('a recruit keeps the face on its card once it joins and the run is loaded again', () => {
+    const joined = [];
+    for (let seed = 1; seed <= 12; seed++) {
+      const run = new RunManager(gameData);
+      run.startRun({ runSeed: seed, difficultyId: 'normal' });
+      const [pick] = prepareBossRecruit(run, gameData).filter((c) => !c.isLord);
+      if (!pick) continue;
+      const shown = pick.unit.portraitVariant || null;
+      resolveBossRecruit(run, pick.unit);
+      const loaded = RunManager.fromJSON(JSON.parse(JSON.stringify(run.toJSON())), gameData);
+      const unit = loaded.roster.find((u) => u.name === pick.unit.name);
+      joined.push([seed, unit?.portraitVariant || null, shown]);
+    }
+    expect(joined.length).toBeGreaterThan(5);
+    for (const [seed, later, shown] of joined) expect([seed, later]).toEqual([seed, shown]);
+  });
+
   it('rolls a draft that a save and load bring back unchanged', () => {
     const { candidates, scene } = bossVictory();
     expect(candidates.length).toBeGreaterThan(0);
