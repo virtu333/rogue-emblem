@@ -405,15 +405,16 @@ for (const view of VIEWS) {
       await roster.getByRole('button', { name: 'Equipment', exact: true }).click();
       const card = roster.locator('.mr-item-card').first();
       await expect(card.locator('.mr-card-head .ia-icon')).toBeVisible();
-      // Every item in data has lore, so About this item always carries the picture.
+      // Every item in data has lore; About this item opens it, with no second picture.
       const about = card.locator('details', { hasText: 'About this item' });
-      await expect(about.locator('.ia-hero')).toBeHidden();
+      await expect(about.locator('.mr-lore')).toBeHidden();
       await about.locator('summary').click();
-      await expect(about.locator('.ia-hero')).toBeVisible();
+      await expect(about.locator('.mr-lore')).toBeVisible();
+      await expect(card.locator('.ia-hero')).toHaveCount(0);
       expect(errors).toEqual([]);
     });
 
-    test('roster accessories are item cards: name, icon, picture and story', async ({ page }) => {
+    test('roster accessories are item cards: name, icon and story', async ({ page }) => {
       const errors = collectErrors(page);
       await nodeMap(page, view.query);
       await page.evaluate(() => {
@@ -439,7 +440,6 @@ for (const view of VIEWS) {
       await expect(charm).toContainText('+10 Avoid');
       const about = charm.locator('details', { hasText: 'About this item' });
       await about.locator('summary').click();
-      await expect(about.locator('.ia-hero')).toHaveAttribute('data-art', 'painted');
       await expect(about.locator('.mr-lore')).toContainText('birch');
       const sandals = roster.locator('.mr-item-card', {
         has: page.locator('h4', { hasText: 'Mercury Sandals' }),

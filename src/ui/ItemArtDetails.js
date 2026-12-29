@@ -1,5 +1,5 @@
 import { resolveWeaponArtIds } from './WeaponArtVisibility.js';
-import { weaponArtSheet } from './weaponArtDisplay.js';
+import { weaponArtCard } from './weaponArtCard.js';
 import { SCROLLS_HELP, WEAPON_ARTS_HELP } from './helpTopics.js';
 import { button } from './MenuSurface.js';
 import { helpPreviewContent } from './ContextHelp.js';
@@ -14,22 +14,8 @@ const helpButton = (label, blocks, open) => {
   return link;
 };
 
-const sheetRow = (row) => {
-  const p = document.createElement('p');
-  if (row.label) {
-    const label = document.createElement('strong');
-    label.textContent = `${row.label} `;
-    p.append(label, row.text);
-  } else {
-    p.className = 'item-art-flavour';
-    p.textContent = row.text;
-  }
-  return p;
-};
-
 /**
- * An item's weapon arts as disclosures: each opens to its sheet (Cost, Effect, On hit,
- * Needs, flavour). A scroll gets a "How scrolls work" line instead. With `openHelp`
+ * An item's weapon arts as disclosures: each opens to its card (weaponArtCard.js). A scroll gets a "How scrolls work" line instead. With `openHelp`
  * ((title, blocks) => void) the shared rules sit one tap away, not on every art.
  * Native disclosure works with a tap or keyboard; no hover/long-press knowledge required.
  */
@@ -50,17 +36,13 @@ export function appendItemArtDetails(parent, item, catalog = [], { openHelp } = 
     const summary = document.createElement('summary');
     summary.textContent = `Weapon art: ${art.name}`;
     details.append(summary);
-    for (const row of weaponArtSheet(art, { weapon: item })) details.append(sheetRow(row));
-    // Open, the sheet is already on screen: only a closed disclosure previews itself.
+    // The disclosure names the art, so its card doesn't.
+    const card = () => weaponArtCard(art, { weapon: item, titled: false });
+    details.append(card());
+    // Open, the card is already on screen: only a closed disclosure previews itself.
     bindHoverPreview(
       summary,
-      () =>
-        details.open
-          ? null
-          : {
-              content: weaponArtSheet(art, { weapon: item }).map(sheetRow),
-              footer: 'Click to expand',
-            },
+      () => (details.open ? null : { content: [card()], footer: 'Click to expand' }),
       HOVER,
     );
     if (openHelp)

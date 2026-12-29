@@ -31,7 +31,9 @@ test('desktop native roster supports keyboard and gamepad actions without stale 
   await page.keyboard.press('ArrowRight');
   await expect(roster.getByRole('button', { name: 'Skills', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(roster).toContainText('Meets Sword Prof');
+  // An art the unit can use carries no note, only its card.
+  await expect(roster.locator('.mr-card .wa-card').first()).toContainText('Costs');
+  await expect(roster).not.toContainText('Meets');
   await expect(roster).not.toContainText('per map limit');
   await expect(roster).not.toContainText('Ready');
   const action = async (action, payload) =>

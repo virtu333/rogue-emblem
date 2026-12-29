@@ -71,6 +71,9 @@ function keysOf(card) {
     title: all.find((n) => n.tagName === 'H4')?.textContent || '',
     base: all.find((n) => n.classList?.contains('re-item-base'))?.textContent ?? null,
     tags: all.filter((n) => n.classList?.contains('re-item-tag')).map((n) => n.textContent),
+    tiles: all
+      .filter((n) => n.classList?.contains('rd-tile'))
+      .map((n) => n.children.map((c) => c.textContent)),
     paragraphs: all.filter((n) => n.tagName === 'P').map((n) => n.textContent),
   };
 }
@@ -109,8 +112,17 @@ describe('roster sheet', () => {
     expect(reaver.base).toBe('Steel Lance');
     expect(reaver.tags).toEqual(['Beats Axes']);
     expect(reaver.paragraphs.some((p) => p.includes('Reverses weapon triangle'))).toBe(false);
-    // The stat line no longer repeats the type the base line gives.
-    expect(reaver.paragraphs.some((p) => p.startsWith('Might '))).toBe(true);
+    // Its tag names the rule; the sentence a phone can't hover for is written out.
+    expect(reaver.paragraphs.filter((p) => /loses to Swords/.test(p))).toHaveLength(1);
+    // The numbers stand in tiles, a label over each, the holder's uses with them.
+    const { might, hit, crit, weight, range } = weapon('Axehook');
+    expect(reaver.tiles.slice(0, 5)).toEqual([
+      ['Might', String(might)],
+      ['Hit', String(hit)],
+      ['Crit', String(crit)],
+      ['Weight', String(weight)],
+      ['Range', String(range)],
+    ]);
     // A plain weapon whose name says what it is needs no row.
     const iron = cards.find((c) => c.title.startsWith('Iron Lance'));
     expect(iron.base).toBeNull();
@@ -159,10 +171,10 @@ describe('compendium', () => {
     const uses = JSON.parse(readFileSync(new URL('../data/weaponUses.json', import.meta.url)));
     const entries = compendiumEntries(view(), tab('weapons'), 0);
     const linesOf = (name) => entries.find((e) => e.name === name).lines.join('\n');
-    expect(linesOf('Iron Sword')).toContain(`Uses:${uses.byTier.Iron}`);
-    expect(linesOf('Keen Sword')).toContain(`Uses:${uses.byTier.Silver}`);
-    expect(linesOf('Breachbolt')).toContain(`Uses:${weapon('Breachbolt').uses}`);
-    expect(linesOf('Heal')).not.toContain('Uses:');
+    expect(linesOf('Iron Sword')).toContain(`Uses ${uses.byTier.Iron}`);
+    expect(linesOf('Keen Sword')).toContain(`Uses ${uses.byTier.Silver}`);
+    expect(linesOf('Breachbolt')).toContain(`Uses ${weapon('Breachbolt').uses}`);
+    expect(linesOf('Heal')).not.toContain('Uses');
   });
 
   it('other tabs keep their summaries', () => {

@@ -242,15 +242,22 @@ export function weaponArtEffectivenessText(art, weapon = null) {
     .join(' · ');
 }
 
-/**
- * The art's numbers: "+8 Attack · +10 Hit · 3 strikes at 60%". `weapon`, when known, is
- * the weapon the art is used from (its effectiveness stacks with the art's).
- */
-export function weaponArtModsText(art, { weapon = null } = {}) {
+/** The art's flat bonuses, each with its label: [{ label: 'Attack', value: '+8' }]. */
+export function weaponArtBonuses(art) {
   const mods = art?.combatMods || {};
-  const parts = Object.entries(MOD_LABELS)
+  return Object.entries(MOD_LABELS)
     .filter(([key]) => Number.isFinite(mods[key]) && mods[key] !== 0)
-    .map(([key, label]) => `${signed(mods[key])} ${label}`);
+    .map(([key, label]) => ({ label, value: signed(mods[key]) }));
+}
+
+/**
+ * What the art does to the strike besides its flat bonuses, one phrase each ("3 strikes at
+ * 60%", "No counterattack"). `weapon`, when known, is the weapon the art is used from (its
+ * effectiveness stacks with the art's).
+ */
+export function weaponArtStrikeRules(art, { weapon = null } = {}) {
+  const mods = art?.combatMods || {};
+  const parts = [];
   if (mods.damageMultiplier) parts.push(`×${mods.damageMultiplier} damage`);
   if (mods.multiHit)
     parts.push(
@@ -280,7 +287,15 @@ export function weaponArtModsText(art, { weapon = null } = {}) {
   }))
     if (mods[key]) parts.push(label);
   if (mods.vengeance) parts.push('Adds your missing HP to damage');
-  return parts.join(' · ');
+  return parts;
+}
+
+/** The art's numbers in one line: "+8 Attack · +10 Hit · 3 strikes at 60%". */
+export function weaponArtModsText(art, options = {}) {
+  return [
+    ...weaponArtBonuses(art).map(({ label, value }) => `${value} ${label}`),
+    ...weaponArtStrikeRules(art, options),
+  ].join(' · ');
 }
 
 /**
@@ -331,6 +346,20 @@ export function weaponArtUsesText(unit, art, turnNumber, options = {}) {
 
 const RANK_NAMES = { Prof: 'Proficient', Mast: 'Master rank' };
 
+/** What using the art takes: `{ hp: '5 HP', limits: ['3 per battle', '1 per turn'] }`. */
+export function weaponArtCostParts(art) {
+  const limits = [];
+  if (art?.perMapLimit) limits.push(`${art.perMapLimit} per battle`);
+  if (art?.perTurnLimit) limits.push(`${art.perTurnLimit} per turn`);
+  return { hp: `${Math.max(0, Number(art?.hpCost) || 0)} HP`, limits };
+}
+
+/** Who can use the art: "Sword · Master rank". */
+export function weaponArtNeedsText(art) {
+  const types = art.allowedTypes?.length ? art.allowedTypes : [art.weaponType].filter(Boolean);
+  return `${types.join(' / ')} · ${RANK_NAMES[art.requiredRank] || art.requiredRank || 'Proficient'}`;
+}
+
 /**
  * The art's sheet for item details and scrolls, one labelled row each: Cost, Effect,
  * On hit / After combat / On miss / On kill, Needs, then its flavour line (label '').
@@ -339,18 +368,12 @@ const RANK_NAMES = { Prof: 'Proficient', Mast: 'Master rank' };
  */
 export function weaponArtSheet(art, { weapon = null } = {}) {
   if (!art) return [{ label: '', text: 'Weapon art details unavailable.' }];
-  const types = art.allowedTypes?.length ? art.allowedTypes : [art.weaponType].filter(Boolean);
-  const cost = [`${Math.max(0, Number(art.hpCost) || 0)} HP`];
-  if (art.perMapLimit) cost.push(`${art.perMapLimit} per battle`);
-  if (art.perTurnLimit) cost.push(`${art.perTurnLimit} per turn`);
-  const rows = [{ label: 'Cost', text: cost.join(' · ') }];
+  const cost = weaponArtCostParts(art);
+  const rows = [{ label: 'Cost', text: [cost.hp, ...cost.limits].join(' · ') }];
   const mods = weaponArtModsText(art, { weapon });
   if (mods) rows.push({ label: 'Effect', text: mods });
   rows.push(...weaponArtEffectRows(art));
-  rows.push({
-    label: 'Needs',
-    text: `${types.join(' / ')} · ${RANK_NAMES[art.requiredRank] || art.requiredRank || 'Proficient'}`,
-  });
+  rows.push({ label: 'Needs', text: weaponArtNeedsText(art) });
   if (art.description) rows.push({ label: '', text: art.description });
   return rows;
 }
@@ -368,7 +391,8 @@ const SCROLL_USE = {
   skill: 'Use: Roster → Skills → Teach. Kept until taught.',
 };
 
-export function weaponArtScrollText(scroll, catalog = []) {
+/** What an art scroll does and where it is used, without the art itself. */
+export function weaponArtScrollIntro(scroll, catalog = []) {
   const art = catalog.find((a) => a.id === scroll?.teachesWeaponArtId);
   const types = scroll?.allowedWeaponTypes?.length
     ? scroll.allowedWeaponTypes
@@ -378,9 +402,13 @@ export function weaponArtScrollText(scroll, catalog = []) {
   return [
     `Weapon art scroll: binds ${art?.name || 'a weapon art'} to one ${types.length ? `${types.join(' / ')} ` : ''}weapon for this run.`,
     SCROLL_USE.art,
-    '',
-    ...weaponArtDetailLines(art),
   ].join('\n');
+}
+
+/** An art scroll in plain lines: what it does, then the art. */
+export function weaponArtScrollText(scroll, catalog = []) {
+  const art = catalog.find((a) => a.id === scroll?.teachesWeaponArtId);
+  return [weaponArtScrollIntro(scroll, catalog), '', ...weaponArtDetailLines(art)].join('\n');
 }
 
 /**

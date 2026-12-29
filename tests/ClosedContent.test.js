@@ -43,7 +43,7 @@ describe('closed content', () => {
     expect(shown.map((c) => c.name)).toContain('Dancer');
     expect(shown.map((c) => c.name)).not.toContain('Bard');
     for (const cls of shown)
-      expect(compendium()._classLines(cls).join('\n'), cls.name).not.toMatch(/\bBard\b/);
+      expect(compendium()._entryLines('classes', cls).join('\n'), cls.name).not.toMatch(/\bBard\b/);
   });
 
   it('the Compendium leaves Dawn Dance out until a save has met it', () => {

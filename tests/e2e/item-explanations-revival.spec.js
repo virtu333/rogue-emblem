@@ -40,9 +40,9 @@ test('Mire details are tappable in shop and roster; revival previews and saves c
   await shop.getByText('Weapon art: Mire', { exact: true }).tap();
   const details = shop.locator('.item-art-details');
   await expect(details).toHaveAttribute('open', '');
-  // A short sheet: cost, what it does, what it needs; the shared rules sit behind a tap.
-  await expect(details).toContainText('Cost 5 HP · 3 per battle');
-  await expect(details).toContainText('Needs Tome / Light · Proficient');
+  // A short card: cost, limits, what it does; the shared rules sit behind a tap.
+  await expect(details).toContainText('Costs 5 HP');
+  await expect(details).toContainText('3 per battle');
   expect(await details.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
   await page.screenshot({ path: info.outputPath('mire-details.png') });
   await details.getByRole('button', { name: 'How weapon arts work', exact: true }).tap();
@@ -59,7 +59,7 @@ test('Mire details are tappable in shop and roster; revival previews and saves c
   await openRosterUnit(roster, null, { tap: true });
   await roster.getByRole('button', { name: 'Equipment', exact: true }).tap();
   await roster.getByText('Weapon art: Mire', { exact: true }).tap();
-  await expect(roster.locator('.item-art-details')).toContainText('Cost 5 HP');
+  await expect(roster.locator('.item-art-details')).toContainText('Costs 5 HP');
   await closeRoster(roster, 'Close', { tap: true });
   await shop.getByRole('button', { name: 'Leave', exact: true }).tap();
   await page.evaluate(async () => {
@@ -240,7 +240,8 @@ test('desktop: item-art links preview on hover, hide on leave, and still click t
 
   // The art's sheet previews on hover, wired for assistive tech, and goes on leave.
   await summary.hover();
-  await expect(tip).toContainText('Cost 5 HP · 3 per battle');
+  await expect(tip).toContainText('Costs 5 HP');
+  await expect(tip).toContainText('3 per battle');
   await expect(tip).toHaveAttribute('data-footer', 'Click to expand');
   await expect(summary).toHaveAttribute('aria-describedby', (await tip.getAttribute('id')) || '');
   await page.mouse.move(2, 2);

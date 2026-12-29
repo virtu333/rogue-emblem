@@ -42,7 +42,7 @@ for (const width of phoneSizes([667, 844], { shapeOf: () => 'sideways' })) {
       });
       const shop = page.locator('.shop-menu');
       await expect(shop).toBeVisible();
-      await expect(shop.locator('.shop-mechanics')).toContainText('Might: 8');
+      await expect(shop.locator('.shop-mechanics')).toContainText('Might8');
       expect(
         await shop
           .locator('.shop-mechanics')
