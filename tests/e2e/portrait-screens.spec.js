@@ -524,36 +524,30 @@ for (const vp of phoneSizes(PORTRAIT_PHONES)) {
   test.describe(`army upgrades upright ${sizeOf(vp)}`, () => {
     test.use(upright(vp));
 
-    test('the list keeps three rows over a compact detail; Next and Buy stay in view', async ({
+    test('the list keeps its rows over a compact detail; the step and Buy stay in view', async ({
       page,
     }, info) => {
       const errors = pageErrors(page);
       await emulateSafeArea(page);
       const menu = await openUpgrades(page);
       await expectPortraitUi(page);
-      expect(await wholeRows(page)).toBeGreaterThanOrEqual(3);
-      // Current and Next both show, on the detail's visible lines.
-      const effects = await menu.locator('.mu-effects').evaluate((p) => {
-        const copy = p.closest('.mu-copy').getBoundingClientRect();
-        return [...p.children].map((span) => {
-          const r = span.getBoundingClientRect();
-          return {
-            text: span.textContent,
-            whole: r.top >= copy.top - 0.5 && r.bottom <= copy.bottom + 0.5,
-          };
-        });
+      expect(await wholeRows(page)).toBeGreaterThanOrEqual(vp.height < 600 ? 2 : 4);
+      // What the purchase gives shows whole, on the detail's visible lines.
+      const step = await menu.locator('.mu-step').evaluate((el) => {
+        const copy = el.closest('.mu-copy').getBoundingClientRect();
+        const r = el.getBoundingClientRect();
+        return {
+          text: el.textContent,
+          whole: r.top >= copy.top - 0.5 && r.bottom <= copy.bottom + 0.5,
+        };
       });
-      expect(effects.map((e) => e.text)).toEqual(['Current: None', 'Next: +3%']);
-      expect(
-        effects.every((e) => e.whole),
-        'Current and Next in view',
-      ).toBe(true);
+      expect(step).toEqual({ text: '+3%', whole: true });
       const buy = menu.locator('.mu-buy');
       await expectTappable(buy);
       expect(await buy.evaluate((b) => !!b.closest('.mu-list, .mu-copy'))).toBe(false);
       await expectInsideSafeArea(
         page,
-        '.mu-upgrades :is(.mu-header, .mu-tabs, .mu-actions) button, .mu-upgrades .mu-currency',
+        '.mu-upgrades :is(.mu-header, .mu-tabs, .mu-actions) button, .mu-upgrades .mu-purse',
       );
       await expectNoSidewaysScroll(page, '.mu-upgrades');
       // Buying keeps the row chosen and puts Refund beside Buy, both in reach.
@@ -586,19 +580,18 @@ for (const [label, context] of [
       const menu = await openUpgrades(page);
       const agility = menu.locator('[data-upgrade="recruit_spd_flat"]');
       await agility.scrollIntoViewIfNeeded();
-      await expect(agility.locator('.mu-row-needs')).toHaveText('Needs Quick Feet Lv3');
+      await expect(agility.locator('.mu-row-line')).toHaveText('Needs Quick Feet, tier 3');
       // The note fits the row: its height matches an ordinary row's.
       const hardy = menu.locator('[data-upgrade="recruit_hp_growth"]');
       const [a, h] = [await agility.boundingBox(), await hardy.boundingBox()];
       expect(Math.abs(a.height - h.height)).toBeLessThanOrEqual(1);
-      // Three real purchases of Quick Feet meet the requirement: the note gives way.
+      // Three real purchases of Quick Feet meet the requirement: the row says what it gives.
       await menu.locator('[data-upgrade="recruit_spd_growth"]').tap();
       for (let tier = 1; tier <= 3; tier++) {
         await menu.locator('.mu-buy').tap();
         await expect(menu.getByRole('status')).toContainText(`Quick Feet: tier ${tier} purchased.`);
       }
-      await expect(agility.locator('.mu-row-needs')).toHaveCount(0);
-      await expect(agility).toContainText(/Tier 0 \/ \d/);
+      await expect(agility.locator('.mu-row-line')).toHaveText('+1 SPD');
       await agility.tap();
       await expect(menu.locator('.mu-buy')).toBeEnabled();
     });
@@ -1243,18 +1236,17 @@ for (const [label, context] of [
 test.describe('landscape 844x390: upgrade detail fits a phone held sideways', () => {
   test.use(upright({ width: 844, height: 390 }));
 
-  test('the small head, effects on one line, all of it above Buy', async ({ page }) => {
+  test('no large art, the rule and its step on one line, all of it above Buy', async ({ page }) => {
     const menu = await openUpgrades(page);
     await expectPortraitUi(page, false);
-    // The 64px head used to push "Next: +3%" under the Buy bar (Nov 9 review, 3.1).
-    const icon = await menu.locator('.mu-head .ia-icon').boundingBox();
-    expect(icon.width).toBe(40); // 32px art in its socket, as upright
-    const effects = menu.locator('.mu-effects > span');
-    await expect(effects).toHaveText(['Current: None', 'Next: +3%']);
-    const [current, next] = await effects.evaluateAll((spans) =>
-      spans.map((el) => el.getBoundingClientRect().top),
-    );
-    expect(next).toBe(current);
+    // A large head used to push the step under the Buy bar (Nov 9 review, 3.1): the row
+    // already shows the art, so a short screen keeps it out of the detail.
+    await expect(menu.locator('.mu-head .ia-icon')).toHaveCount(0);
+    const [about, step] = await menu
+      .locator('.mu-change > span')
+      .evaluateAll((spans) => spans.map((el) => el.getBoundingClientRect().bottom));
+    await expect(menu.locator('.mu-step')).toHaveText('+3%');
+    expect(Math.abs(step - about)).toBeLessThanOrEqual(2);
     const fit = await menu.locator('.mu-copy').evaluate((copy) => {
       const box = copy.getBoundingClientRect();
       const last = copy.lastElementChild.getBoundingClientRect();

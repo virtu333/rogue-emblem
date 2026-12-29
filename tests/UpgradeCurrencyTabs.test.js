@@ -2,7 +2,8 @@
 // and Supply read the same). The groups come from CATEGORY_CURRENCY, so a category
 // moved to the other currency moves its tab too.
 import { describe, expect, it } from 'vitest';
-import { CURRENCY_TAB_GROUPS, currencyName } from '../src/ui/MobileUpgradeMenu.js';
+import { CURRENCY_TAB_GROUPS } from '../src/ui/MobileUpgradeMenu.js';
+import { currencyName } from '../src/ui/purse.js';
 import { loadGameData } from './testData.js';
 
 const gameData = loadGameData();

@@ -1,0 +1,25 @@
+// The two currencies a run pays, as Home Base and Upgrades show them: the picture, the
+// amount, the name. A purchase counts the amount down from what either screen showed last.
+import { showCount } from './countUp.js';
+import { menuGlyph } from './menuGlyphs.js';
+import './purse.css';
+
+export const currencyName = (currency) => (currency === 'valor' ? 'Valor' : 'Supply');
+
+export const heldOf = (meta, currency) =>
+  currency === 'valor' ? meta.totalValor : meta.totalSupply;
+
+export function purse(meta, currency) {
+  const box = document.createElement('span');
+  box.className = 'mu-purse';
+  box.dataset.currency = currency;
+  const picture = menuGlyph(currency);
+  const amount = document.createElement('b');
+  showCount(amount, heldOf(meta, currency), { key: `${currency}:${meta.storageKey || ''}` });
+  if (picture) box.append(picture);
+  const name = document.createElement('span');
+  name.className = 'mu-purse-name';
+  name.textContent = currencyName(currency);
+  box.append(amount, ' ', name);
+  return box;
+}

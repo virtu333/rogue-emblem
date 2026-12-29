@@ -712,7 +712,7 @@ const KEY_BOXES = {
     '.mh-role',
     '.mu-buy',
   ],
-  upgrades: ['.mu-header', '.mu-currency', '.mu-tabs button', '.mu-list', '.mu-detail', '.mu-buy'],
+  upgrades: ['.mu-header', '.mu-purse', '.mu-tabs button', '.mu-list', '.mu-detail', '.mu-buy'],
   roster: [
     '.mr-sheet > header',
     '.mr-tabs button',

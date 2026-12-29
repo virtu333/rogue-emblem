@@ -1468,7 +1468,7 @@ describe('MetaProgressionManager', () => {
       const result = meta.refundUpgrade('recruit_hp_growth');
       expect(result.success).toBe(false);
       expect(result.reason).toBe('blocked_by_dependent');
-      expect(result.detail).toContain('requires this at Lv3');
+      expect(result.detail).toBe('Recruit Vitality needs tier 3 of this.');
     });
 
     it('allowed when level is above dependent required level', () => {

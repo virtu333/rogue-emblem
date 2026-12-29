@@ -1,6 +1,10 @@
 import { test, expect, devices } from '@playwright/test';
 import { waitForScene } from './helpers.js';
 test.use({ ...devices['iPhone 13'], viewport: { width: 667, height: 375 } });
+/** A row's tiers, as a reader hears its pips: "Tier 1 of 5". */
+const tierOf = (row, name) => row.getByRole('img', { name, exact: true });
+const purse = (page, currency) =>
+  page.locator(`.mu-upgrades .mu-purse[data-currency="${currency}"]`);
 async function boot(page) {
   await page.goto('/?devScene=homebase&mobilePreview=1');
   await waitForScene(page, 'HomeBase');
@@ -21,25 +25,31 @@ test('real purchase, refund fee, selection, scroll and saved reload', async ({ p
   );
   const row = page.locator('[data-upgrade="recruit_hp_growth"]');
   await row.tap();
-  await expect(page.locator('.mu-effects')).toContainText('Next: +3%');
-  await page.getByRole('button', { name: `Buy · ${cost} Supply`, exact: true }).tap();
+  await expect(row).toContainText('+3% HP growth');
+  await expect(page.locator('.mu-step')).toHaveText('+3%');
+  await page.getByRole('button', { name: `Buy for ${cost} Supply`, exact: true }).tap();
   await expect(row).toHaveAttribute('aria-pressed', 'true');
-  await expect(row).toContainText('Tier 1 / 5');
-  await expect(page.locator('.mu-currency.active')).toContainText(String(1000 - cost));
+  await expect(tierOf(row, 'Tier 1 of 5')).toBeVisible();
+  await expect(row).toContainText('+6% HP growth');
+  await expect(page.locator('.mu-step')).toHaveText('+3% to +6%');
+  await expect(purse(page, 'supply')).toHaveText(`${1000 - cost} Supply`);
   await page.reload();
   await waitForScene(page, 'HomeBase');
   await page.getByRole('button', { name: 'Upgrades', exact: true }).tap();
-  await expect(row).toContainText('Tier 1 / 5');
+  await expect(tierOf(row, 'Tier 1 of 5')).toBeVisible();
   await page.getByRole('button', { name: 'Refund one tier', exact: true }).tap();
-  await expect(page.locator('.mu-refund-info')).toContainText('less 20 fee');
+  await expect(page.locator('.mu-refund-info')).toHaveText(
+    `You get ${cost - 20} Supply back: ${cost} less a 20 fee.`,
+  );
   await page.getByRole('button', { name: 'Keep upgrade' }).tap();
-  await expect(row).toContainText('Tier 1 / 5');
+  await expect(tierOf(row, 'Tier 1 of 5')).toBeVisible();
   await page.getByRole('button', { name: 'Refund one tier' }).tap();
   await page.getByRole('button', { name: 'Confirm refund' }).tap();
-  // Nothing is owned again, so the row recommends itself where its tier would read.
-  await expect(row).toContainText('Good first buy');
+  // Nothing is owned again, so the chosen upgrade says it is a good first buy.
+  await expect(tierOf(row, 'Tier 0 of 5')).toBeVisible();
+  await expect(page.locator('.mu-copy')).toContainText('A good first buy.');
   // Refund returns the tier's cost less the flat 20 fee.
-  await expect(page.locator('.mu-currency.active')).toContainText('980');
+  await expect(purse(page, 'supply')).toHaveText('980 Supply');
   await page.evaluate(() => {
     const s = window.__emblemRogueGame.scene.getScene('HomeBase');
     // Unlock recruit_lck_flat, near the foot of the list, so its buy button is live.
@@ -84,12 +94,9 @@ for (const width of [640, 844])
       expect(sizes.sh).toBeLessThanOrEqual(sizes.h);
     }
     await page.getByRole('button', { name: 'Recruits', exact: true }).tap();
-    const locked = page.locator('.mu-row').filter({ hasText: 'Locked' }).first();
-    if (await locked.count()) {
-      await locked.click();
-      await expect(page.locator('.mu-requirements')).toContainText('Requires:');
-      await expect(page.locator('.mu-buy')).toBeDisabled();
-    }
+    await page.locator('[data-upgrade="recruit_hp_flat"]').click();
+    await expect(page.locator('.mu-buy')).toHaveText('Needs Hardy Recruits, tier 3');
+    await expect(page.locator('.mu-buy')).toBeDisabled();
     await page.screenshot({ path: `test-results/mobile-upgrades-${width}.png` });
   });
 
@@ -126,25 +133,25 @@ test('unaffordable, maxed and milestone-locked upgrades explain their state', as
     s.mobileUpgrades.render();
   });
   await expect(page.locator('.mu-buy')).toBeDisabled();
-  await expect(page.locator('.mu-requirements')).toContainText('Not enough Supply');
+  await expect(page.locator('.mu-buy')).toHaveText(/^\d+ more Supply needed$/);
   await page.evaluate(() => {
     const s = window.__emblemRogueGame.scene.getScene('HomeBase');
     s.meta.purchasedUpgrades.recruit_hp_growth = 5;
     s.mobileUpgrades.render();
   });
   await expect(page.locator('.mu-buy')).toHaveText('Fully upgraded');
-  await expect(page.locator('[data-upgrade="recruit_hp_growth"]')).toContainText('MAX');
-  const id = await page.evaluate(() => {
+  await expect(page.locator('[data-upgrade="recruit_hp_growth"] .mu-price')).toHaveText('Max');
+  const sealed = await page.evaluate(() => {
     const s = window.__emblemRogueGame.scene.getScene('HomeBase');
     s.meta.milestones.clear();
-    const u = s.meta.upgradesData.find((u) => u.requires?.milestones?.length);
-    s.mobileUpgrades.selectCategory(u.category);
-    return u.id;
+    s.mobileUpgrades.selectCategory('economy');
+    return s.meta.upgradesData
+      .filter((u) => u.category === 'economy' && u.requires?.milestones?.length)
+      .map((u) => u.id);
   });
-  await page.locator(`[data-upgrade="${id}"]`).click();
-  await expect(page.locator('.mu-detail h2')).toHaveText('Unknown upgrade');
-  await expect(page.locator('.mu-requirements')).toContainText('Requires:');
-  await expect(page.locator('.mu-buy')).toBeDisabled();
+  // What a milestone still seals is one line, not a row of question marks each.
+  for (const id of sealed) await expect(page.locator(`[data-upgrade="${id}"]`)).toHaveCount(0);
+  await expect(page.locator('.mu-later')).toHaveText(`${sealed.length} more after you beat Act I`);
   const buy = await page.locator('.mu-buy').boundingBox();
   expect(buy.y + buy.height).toBeLessThanOrEqual(375);
 });
@@ -163,26 +170,75 @@ test('Branching Threads repeats past its listed tiers: Tier 6, 400 a tier, refun
   const row = page.locator('[data-upgrade="branching_threads"]');
   await row.tap();
   // Tier 4 of the list is not the last tier: no MAX, no "/ 4", the next tier on sale.
-  await expect(row).toContainText('Tier 4');
-  await expect(row).not.toContainText('/ 4');
-  await expect(row).toContainText('400 Supply');
-  await expect(page.locator('.mu-effects')).toContainText(
-    'Next: 5 rerolls per run: battle rewards or level-ups',
-  );
-  await page.getByRole('button', { name: 'Buy · 400 Supply', exact: true }).tap();
-  await page.getByRole('button', { name: 'Buy · 400 Supply', exact: true }).tap();
-  await expect(row).toContainText('Tier 6');
+  await expect(tierOf(row, 'Tier 4')).toBeVisible();
+  await expect(row.locator('.mu-price')).toHaveText('400 Supply');
+  await expect(row).toContainText('5 rerolls per run');
+  await expect(page.locator('.mu-step')).toHaveText('4 rerolls per run to 5 rerolls per run');
+  await page.getByRole('button', { name: 'Buy for 400 Supply', exact: true }).tap();
+  await page.getByRole('button', { name: 'Buy for 400 Supply', exact: true }).tap();
+  await expect(tierOf(row, 'Tier 6')).toBeVisible();
   await expect(row.locator('.mu-pips-more')).toHaveText('+2');
-  await expect(page.locator('.mu-currency.active')).toContainText('1200');
-  await expect(page.locator('.mu-effects')).toContainText('Current: 6 rerolls per run');
+  await expect(purse(page, 'supply')).toHaveText('1200 Supply');
+  await expect(page.locator('.mu-step')).toContainText('6 rerolls per run');
   await page.screenshot({ path: info.outputPath('branching-threads-tier6.png') });
   await page.getByRole('button', { name: 'Refund one tier', exact: true }).tap();
-  await expect(page.locator('.mu-refund-info')).toContainText('Return 400 Supply, less 20 fee');
+  await expect(page.locator('.mu-refund-info')).toHaveText(
+    'You get 380 Supply back: 400 less a 20 fee.',
+  );
   await page.getByRole('button', { name: 'Confirm refund' }).tap();
-  await expect(row).toContainText('Tier 5');
-  await expect(page.locator('.mu-currency.active')).toContainText('1580');
+  await expect(tierOf(row, 'Tier 5')).toBeVisible();
+  await expect(purse(page, 'supply')).toHaveText('1580 Supply');
   const saved = await page.evaluate(() =>
     window.__emblemRogueGame.scene.getScene('HomeBase').meta.getActiveEffects(),
   );
   expect(saved.rewardRerolls).toBe(5);
+});
+
+test('a price is gold only when its purse covers it, and the prices keep one right edge', async ({
+  page,
+}) => {
+  await boot(page);
+  const read = (supply) =>
+    page.evaluate((supply) => {
+      const s = window.__emblemRogueGame.scene.getScene('HomeBase');
+      s.meta.totalSupply = supply;
+      s.mobileUpgrades.render();
+      return [...document.querySelectorAll('.mu-row')].map((row) => {
+        const price = row.querySelector('.mu-price');
+        return {
+          cost: s.meta.getNextCost(row.dataset.upgrade),
+          open: s.meta.getPrerequisiteInfo(row.dataset.upgrade).met,
+          color: getComputedStyle(price).color,
+          right: Math.round(price.getBoundingClientRect().right),
+        };
+      });
+    }, supply);
+  const rows = await read(36);
+  const affordable = rows.filter((r) => r.open && r.cost <= 36);
+  const dear = rows.filter((r) => !r.open || r.cost > 36);
+  expect(affordable.length).toBeGreaterThan(0);
+  expect(dear.length).toBeGreaterThan(0);
+  const gold = new Set(affordable.map((r) => r.color));
+  expect(gold.size).toBe(1);
+  for (const r of dear) expect(gold.has(r.color), `${r.cost}`).toBe(false);
+  // Dave's "75 supply looks misaligned": every price ends on one line, whatever its width.
+  expect(new Set(rows.map((r) => r.right)).size).toBe(1);
+});
+
+test('the leaving button comes first and looks like no other', async ({ page }) => {
+  await boot(page);
+  const home = page.getByRole('button', { name: 'Home base', exact: true });
+  const look = (locator) =>
+    locator.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return `${style.backgroundColor} ${style.backgroundImage}`;
+    });
+  expect(
+    await page
+      .locator('.mu-upgrades button')
+      .first()
+      .evaluate((el) => el.textContent),
+  ).toBe('Home base');
+  expect(await look(home)).not.toBe(await look(page.locator('.mu-tabs button').first()));
+  expect(await look(home)).not.toBe(await look(page.locator('.mu-buy')));
 });

@@ -218,22 +218,31 @@ describe("Home Base: the phone's Back and Menu", () => {
 });
 
 describe('Home Base: an upgrade still hidden behind a milestone', () => {
-  it('shows ???, its requirements and no name, value or purchase', () => {
-    const hidden = gameData.metaUpgrades.find((u) => meta.isMilestoneLocked(u));
+  it('has no row, and its list ends on how many wait and for what', () => {
+    const sealed = gameData.metaUpgrades.filter((u) => meta.isMilestoneLocked(u));
+    const { category } = sealed[0];
+    const here = sealed.filter((u) => u.category === category);
     buttonNamed(scene.mobileHome.root, 'Upgrades').click();
-    upgrades().selectCategory(hidden.category);
-    const row = () => upgrades().root.querySelector(`[data-upgrade="${hidden.id}"]`);
-    expect(row().querySelector('strong').textContent).toBe('???');
-    row().click();
-    const detail = upgrades().root.querySelector('.mu-detail');
-    expect(detail.querySelector('h2').textContent).toBe('Unknown upgrade');
-    const missing = meta.getPrerequisiteInfo(hidden.id).missing;
-    expect(missing.length).toBeGreaterThan(0);
-    expect(detail.querySelector('.mu-requirements').textContent).toBe(
-      `Requires:\n${missing.join('\n')}`,
+    upgrades().selectCategory(category);
+    const { root } = upgrades();
+    for (const upgrade of here) {
+      expect(root.querySelector(`[data-upgrade="${upgrade.id}"]`), upgrade.id).toBeNull();
+      expect(nameOf(root)).not.toContain(upgrade.name);
+    }
+    const lines = root.querySelectorAll('.mu-later').map((line) => line.textContent);
+    const waiting = lines.reduce(
+      (sum, line) => sum + Number(line.match(/^(\d+) more after/)[1]),
+      0,
     );
-    expect(detail.querySelector('.mu-effects')).toBeNull();
-    expect(detail.querySelector('.mu-buy').disabled).toBe(true);
-    expect(nameOf(upgrades().root)).not.toContain(hidden.name);
+    expect(waiting).toBe(here.length);
+  });
+
+  it('shows once its milestone is reached', () => {
+    const sealed = gameData.metaUpgrades.find((u) => meta.isMilestoneLocked(u));
+    for (const milestone of sealed.requires.milestones) meta.milestones.add(milestone);
+    buttonNamed(scene.mobileHome.root, 'Upgrades').click();
+    upgrades().selectCategory(sealed.category);
+    const row = upgrades().root.querySelector(`[data-upgrade="${sealed.id}"]`);
+    expect(row.querySelector('strong').textContent).toBe(sealed.name);
   });
 });

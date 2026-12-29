@@ -1,6 +1,7 @@
 import { ignoreRepeatedActivation } from '../utils/domInputBoundary.js';
 import { DOM_INPUT_EVENTS } from '../utils/domUI.js';
-import { MobileUpgradeMenu, currencyBalances } from './MobileUpgradeMenu.js';
+import { MobileUpgradeMenu } from './MobileUpgradeMenu.js';
+import { purse } from './purse.js';
 import { pushInputScope, popInputScope } from '../utils/inputFocus.js';
 import { InputAction } from '../utils/InputActions.js';
 import {
@@ -234,7 +235,8 @@ export class MobileHomeBase {
     const header = node('header', 'mu-header');
     header.append(
       node('h1', '', 'Home base'),
-      ...currencyBalances(this.meta),
+      purse(this.meta, 'valor'),
+      purse(this.meta, 'supply'),
       this.button('Upgrades', () => {
         this.hide();
         this.scene.mobileUpgrades.open();

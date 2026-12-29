@@ -1,0 +1,389 @@
+/* The Upgrades screen (MobileUpgradeMenu.js; docs/ui-principles.md): rows and pages apart by
+   space and hairlines, a price gold only when it can be paid. Loads after styles.css, whose
+   mobileUpgrade.css holds the frame this shares with Home Base and the reward screens; every
+   rule here is scoped or belongs to this screen alone, so the load order decides nothing. */
+
+.mu-screen.mu-upgrades .mu-header {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+/* A row per currency upright, both on one row sideways: the purse, then its lists as words. */
+.mu-upgrades .mu-tabs {
+  gap: 0 20px;
+  border-bottom: 1px solid var(--re-line-soft);
+}
+.mu-tab-group {
+  display: flex;
+  align-items: center;
+  flex: 1 0 auto;
+}
+.mu-tab-group .mu-purse {
+  flex-shrink: 0;
+  margin-right: 8px;
+}
+.mu-screen.mu-upgrades .mu-tab-group > button {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 7px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  clip-path: none;
+  font: 500 14px/1 var(--re-body);
+  color: var(--re-muted);
+  white-space: nowrap;
+}
+.mu-screen.mu-upgrades .mu-tab-group > button[aria-pressed='true'] {
+  background: none;
+  color: var(--re-text);
+  font-weight: 700;
+}
+.mu-screen.mu-upgrades .mu-tab-group > button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 8px 4px;
+  height: 2px;
+  background: var(--re-accent);
+}
+
+/* The list, a hairline between it and the chosen upgrade. Positioned, so words kept for a
+   screen reader scroll with their row instead of stretching the screen. */
+.mu-upgrades .mu-list {
+  position: relative;
+  border-right: 1px solid var(--re-line-soft);
+  padding-bottom: 0;
+}
+.mu-group {
+  margin: 14px 8px 2px;
+  font: 500 12px/1.2 var(--re-body);
+  color: var(--re-muted);
+}
+.mu-group:first-child {
+  margin-top: 4px;
+}
+.mu-screen.mu-upgrades .mu-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 10px 8px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--re-line-soft);
+  background: none;
+  box-shadow: none;
+  clip-path: none;
+  text-align: left;
+  touch-action: pan-y;
+}
+.mu-screen.mu-upgrades .mu-row[aria-pressed='true'] {
+  background: linear-gradient(90deg, var(--re-selected), transparent);
+  box-shadow: inset 2px 0 0 var(--re-accent);
+}
+.mu-row > .ia-icon {
+  flex: none;
+}
+.mu-row-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.mu-row-text strong {
+  font: 600 15px/1.15 var(--re-body);
+}
+.mu-row-line {
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--re-muted);
+}
+.mu-row-side {
+  flex: none;
+  display: grid;
+  justify-items: end;
+  gap: 7px;
+}
+.mu-price {
+  font: 600 15px/1.15 var(--re-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--re-muted);
+}
+.mu-price.is-ok {
+  color: var(--re-accent-text);
+}
+.mu-row.is-blocked strong {
+  color: var(--re-muted);
+}
+.mu-row.is-blocked > .ia-icon {
+  opacity: 0.5;
+}
+.mu-later {
+  margin: 0;
+  padding: 14px 8px;
+  font-size: 13px;
+  color: var(--re-muted);
+}
+
+/* Tiers: dark sockets that fill steel as they are bought, gilt once all are. */
+.mu-pips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding-inline: 2px;
+}
+.mu-pips i {
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background: var(--re-sunken);
+  box-shadow: 0 0 0 1px var(--re-line);
+}
+.mu-pips .filled {
+  background: var(--re-info);
+  box-shadow: 0 0 0 1px var(--re-line-strong);
+}
+.mu-pips.maxed .filled {
+  background: var(--re-accent);
+  box-shadow: 0 0 0 1px var(--re-accent-text);
+}
+/* A repeatable upgrade's tiers past its listed pips ("+2"). */
+.mu-pips .mu-pips-more {
+  font: 700 10px / 1 var(--re-body);
+  color: var(--re-info);
+}
+.mu-pips .ignite {
+  background: var(--re-accent-text);
+  box-shadow:
+    0 0 0 1px var(--re-ember-pale),
+    0 0 6px var(--ia-glow-ember);
+}
+
+/* The chosen upgrade: its name, what it changes, one button. */
+.mu-screen.mu-upgrades .mu-detail {
+  border: 0;
+  padding: 2px 4px 4px 8px;
+  background: none;
+  box-shadow: none;
+}
+.mu-upgrades .mu-copy {
+  padding-top: 6px;
+}
+.mu-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 28px;
+}
+.mu-screen.mu-upgrades .mu-head h2 {
+  margin: 0;
+  font: 700 20px/1.2 var(--re-display);
+  color: var(--re-parchment);
+}
+.mu-head > .re-info-btn {
+  margin-left: auto;
+}
+.mu-screen.mu-upgrades .mu-change {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin: 6px 0 10px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--re-muted);
+}
+/* A rule that needs its lines keeps them; the step goes beside a short one, under a long. */
+.mu-change > span:first-child {
+  flex: 1 1 auto;
+  max-width: 100%;
+}
+.mu-step {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.mu-step b {
+  color: var(--re-text);
+}
+.mu-to {
+  width: 7px;
+  height: 7px;
+  border: solid var(--re-line-strong);
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+.mu-screen.mu-upgrades .mu-copy .mu-help {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+/* Refund stands beside Buy, never under it: a tier just bought must not move the button a
+   second press is aimed at. */
+.mu-screen.mu-upgrades .mu-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin-top: 4px;
+}
+.mu-screen.mu-upgrades .mu-actions > button {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.mu-screen.mu-upgrades .mu-actions > .mu-plain {
+  flex: 0 1 auto;
+}
+.mu-screen.mu-upgrades .mu-actions > button {
+  min-height: 48px;
+}
+.mu-screen.mu-upgrades .mu-buy {
+  font: 700 16px/1.2 var(--re-body);
+}
+/* Not now: the same place, as a line that says why, never a faded gold button. */
+.mu-screen.mu-upgrades .mu-buy:disabled {
+  opacity: 1;
+  border: 1px solid var(--re-line);
+  background: none;
+  box-shadow: none;
+  color: var(--re-muted);
+  font-weight: 500;
+}
+.mu-screen.mu-upgrades .mu-plain {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  clip-path: none;
+  color: var(--re-muted);
+  font: 500 14px/1 var(--re-body);
+}
+.mu-screen.mu-upgrades .mu-refund-info {
+  flex: 1 0 100%;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.mu-upgrades .mu-status:empty {
+  min-height: 0;
+}
+.mu-upgrades .mu-status:not(:empty) {
+  font-size: 13px;
+  color: var(--re-text);
+}
+
+/* The purchase moment: the new tier stamped over the name in Cinzel, gone a moment later
+   (the pip it lit and the step beside the rule keep the news). */
+.mu-stamp {
+  position: absolute;
+  right: 2px;
+  top: 0;
+  padding: 2px 10px;
+  font: 700 16px/1.2 var(--re-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--re-accent-text);
+  border: 2px solid var(--re-accent);
+  background: var(--ia-ink-0);
+  transform: rotate(-6deg);
+  box-shadow: 0 0 10px var(--ia-glow-ember);
+  pointer-events: none;
+}
+.ia-icon.is-flare .ia-socket {
+  filter: drop-shadow(0 0 6px var(--ia-glow-ember));
+}
+:where(html:not(.re-still)) .mu-screen:not(.ia-still) .mu-stamp {
+  animation: mu-stamp 1500ms linear both;
+}
+:where(html:not(.re-still)) .mu-screen:not(.ia-still) .mu-pips .ignite {
+  animation: mu-ignite 900ms ease-out both;
+}
+:where(html:not(.re-still)) .mu-screen:not(.ia-still) .ia-icon.is-flare .ia-socket {
+  animation: mu-flare 900ms ease-out both;
+}
+@keyframes mu-stamp {
+  0% {
+    opacity: 0;
+    transform: rotate(-14deg) scale(1.6);
+    animation-timing-function: cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+  28%,
+  80% {
+    opacity: 1;
+    transform: rotate(-6deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(-6deg) scale(1);
+  }
+}
+@keyframes mu-ignite {
+  0% {
+    background: var(--re-ember-pale);
+    box-shadow: 0 0 14px var(--ia-glow-ember);
+  }
+}
+@keyframes mu-flare {
+  0% {
+    filter: drop-shadow(0 0 14px var(--ia-glow-ember)) brightness(1.6);
+  }
+}
+
+/* The smallest phones: the pictures name the purses, so every list's name fits. */
+@media (orientation: landscape) and (max-width: 620px) {
+  .mu-upgrades .mu-tabs {
+    gap: 0 10px;
+  }
+}
+@media (orientation: landscape) and (max-width: 620px), (max-width: 359px) {
+  .mu-upgrades .mu-purse-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* Upright: the list over the chosen upgrade, a purse and its three lists to a row. */
+@media (orientation: portrait) {
+  html.portrait-ui .mu-screen.mu-upgrades .mu-header h1 {
+    font-size: 13px;
+  }
+  html.portrait-ui .mu-screen.mu-upgrades .mu-tabs {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-bottom: 4px;
+  }
+  html.portrait-ui .mu-upgrades .mu-tab-group {
+    display: grid;
+    grid-template-columns: 104px repeat(3, minmax(0, 1fr));
+  }
+  html.portrait-ui .mu-upgrades .mu-list {
+    border-right: 0;
+  }
+  html.portrait-ui .mu-upgrades .mu-tab-group .mu-purse {
+    margin-right: 0;
+  }
+  html.portrait-ui .mu-screen.mu-upgrades .mu-tab-group > button {
+    padding-inline: 2px;
+    overflow: visible;
+  }
+  html.portrait-ui .mu-screen.mu-upgrades .mu-detail {
+    max-height: 46dvh;
+    border-top: 1px solid var(--re-line-strong);
+    padding: 12px 4px 4px;
+  }
+  html.portrait-ui .mu-upgrades .mu-change {
+    justify-content: space-between;
+  }
+}
+@media (orientation: portrait) and (max-width: 359px) {
+  html.portrait-ui .mu-upgrades .mu-tab-group {
+    grid-template-columns: 72px repeat(3, minmax(0, 1fr));
+  }
+}
