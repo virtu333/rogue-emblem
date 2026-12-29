@@ -723,8 +723,10 @@ Object.assign(ROSTER.sources, {
 const GENERATED = {
   kira: {},
   kira_promoted: {},
-  voss: { src: H2('voss'), exact: true, hair: 'brown' },
-  voss_promoted: { src: H2('voss_promoted'), exact: true, hair: 'brown' },
+  // his face is another drawing's (head-fits.mjs HEADS_FROM)
+  voss: { hair: 'brown' },
+  // the auto head box lands on the bow tip: box the head
+  voss_promoted: { hair: 'brown', head: [0.36, 0.05, 0.66, 0.28] },
   cael: {},
   cael_promoted: {},
   sera_promoted: {},
@@ -766,6 +768,9 @@ for (const [id, fit] of Object.entries(GENERATED)) {
   ROSTER.sources[`${id}_g`] = { ...recipe, src: G(id), ...fit };
 }
 
+// Voss's face, drawn from his portraits at one source pixel per sprite pixel; only the head is worn
+ROSTER.sources.voss_face = { ...ROSTER.sources.voss, src: H2('voss'), exact: true, hair: 'brown' };
+
 /** Named lords: [name, base source, promoted source, why]. */
 export const LORDS = [
   [
@@ -776,7 +781,7 @@ export const LORDS = [
   ],
   ['sera', 'sera', 'sera_promoted_g', '09-22 candidate; map-size redraw of the Light Priestess'],
   ['kira', 'kira_g', 'kira_promoted_g', 'map-size redraws of the rebuilt plum-coated tactician'],
-  ['voss', 'voss_g', 'voss_promoted_g', 'drawn from his portraits: swept-back brown hair, stubble'],
+  ['voss', 'voss_g', 'voss_promoted_g', 'map-size redraws, the face drawn from his portraits'],
   ['rowan', 'rowan_s', 'rowan_promoted_s', 'class sheets: same ginger cavalier, faces survive'],
   ['astrid', 'astrid_g', 'astrid_promoted_g', 'map-size redraws: pale-haired rider, lance level'],
   ['cael', 'cael_g', 'cael_promoted_g', 'map-size redraws of the helmeted veteran'],
@@ -788,27 +793,17 @@ export const LORDS = [
 // source's; the cloth family follows the outfit. A tier with no chosen source yet is not
 // baked, and the game falls back to the lord's own figure (ui/TracedSprites.tracedKeyFor).
 const O = (name) => `docs/art/sprite-candidates-2026-10-27/sources/${name}.png`;
-// drawn anew from the outfits' portraits at one source pixel per sprite pixel (owner, 2026-12-29:
-// the first ones were "too rotund", their faces "don't look like how they should")
-const REDRAWN = {
-  edric__ashen_crown: {
-    src: H2('edric__ashen_crown'),
-    exact: true,
-    rects: [
-      { slot: 'skin', box: [0.45, 0.14, 0.6, 0.27], from: ['trim', 'accent', 'glow', 'leather'] },
-      { slot: 'hair', box: [0, 0, 1, 0.25], from: ['main', 'sub', 'leather', 'accent'] },
-    ],
-  },
+// Edric is his own sprite in the outfit's colours (recolours.mjs), so he keeps his age and build (owner,
+// 2026-12-29: the generated one "looks younger and skinnier - maybe too much of each").
+const OWN_SPRITE = {
+  edric__ashen_crown: { ...ROSTER.sources.edric, recolourOf: 'edric' },
   edric_promoted__ashen_crown: {
-    src: H2('edric_promoted__ashen_crown'),
-    exact: true,
-    rects: [{ slot: 'hair', box: [0, 0, 1, 0.27], from: ['main', 'sub', 'leather', 'accent'] }],
+    ...ROSTER.sources.edric_promoted_s,
+    recolourOf: 'edric_promoted_s',
   },
-  voss__winter_ranger: { src: H2('voss__winter_ranger'), exact: true },
-  voss_promoted__winter_ranger: { src: H2('voss_promoted__winter_ranger'), exact: true },
 };
 const OUTFIT_FITS = {
-  edric__ashen_crown: { main: 'red', muteTrim: false },
+  edric__ashen_crown: {},
   kira__field_marshal: { main: 'red' },
   voss__winter_ranger: { main: null, hair: 'brown' },
   sera__hollow_sun_vestments: { main: null },
@@ -841,7 +836,7 @@ for (const [lord, base, promoted] of LORDS)
         ...(mounted && rects ? { rects } : {}),
         ...OUTFIT_FITS[fitKey],
         src: O(id),
-        ...REDRAWN[id],
+        ...OWN_SPRITE[id],
         // the lord's own weapon and attack pose (poseFor)
         poseFrom: source,
       };

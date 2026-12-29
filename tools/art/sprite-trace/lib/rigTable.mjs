@@ -4,22 +4,26 @@ import { traceId } from './pipeline.mjs';
 import { rigOf } from './rig.mjs';
 import { DENSITY } from './place.mjs';
 import { bakeEntries, poseFor, ROSTER } from '../roster.mjs';
-import { CAST_MARKS, LOOSE_ROWS, WEAPON_MARKS } from '../weapon-marks.mjs';
+import { HEADS_FROM } from '../head-fits.mjs';
+import { CAST_MARKS, WEAPON_MARKS } from '../weapon-marks.mjs';
 
-/** The rig of one source drawing. */
+/** The rig of one source drawing; a recoloured one has the rig of the drawing it is made from. */
 export async function rigRecord(source, pose = null) {
-  const { sprite } = await traceId(source);
-  const loose = LOOSE_ROWS[source];
-  return {
-    source,
-    ...rigOf(sprite, {
-      pose: pose || poseFor(source),
-      hint: ROSTER.sources[source]?.weaponAt || null,
-      mark: WEAPON_MARKS[source] ?? null,
-      cast: CAST_MARKS[source] ?? null,
-    }),
-    ...(loose ? { loose } : {}),
-  };
+  const drawn = ROSTER.sources[source].recolourOf ?? source;
+  const { sprite } = await traceId(drawn);
+  const rig = rigOf(sprite, {
+    pose: pose || poseFor(source),
+    hint: ROSTER.sources[drawn].weaponAt || null,
+    mark: WEAPON_MARKS[drawn] ?? null,
+    cast: CAST_MARKS[drawn] ?? null,
+  });
+  // a head from another drawing: its hair is not a loose hem
+  const head = HEADS_FROM[source];
+  if (head) {
+    const chin = Math.max(...head.outline.map(([, y]) => y)) + head.by[1];
+    rig.loose = rig.loose.filter(([y]) => y >= chin);
+  }
+  return { source, ...rig };
 }
 
 export async function rigTable() {

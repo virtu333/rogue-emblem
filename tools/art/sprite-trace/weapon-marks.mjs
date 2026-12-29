@@ -17,10 +17,8 @@ const line = (grip, tip, width = 1.6, more = {}) => ({ grip, tip, width, ...more
 
 export const WEAPON_MARKS = {
   // --- lords
-  edric__ashen_crown: line([46, 61], [32.5, 82.5], 2.6, { from: [47, 58] }),
-  edric_promoted__ashen_crown: line([55, 58], [90, 81.5], 2.8, { from: [57, 59] }),
-  voss_g: line([57, 61], [89, 82], 2.8, { from: [58, 62] }),
-  voss_promoted_g: line([55, 62], [89, 82], 2.8, { from: [57, 63] }),
+  voss_g: line([50, 57], [92, 80], 3.2, { from: [54, 60] }),
+  voss_promoted_g: line([54, 57], [90, 80], 2.8, { from: [57, 60] }),
   sera_promoted_g: line([79, 54], [82, 27], 1.6, { from: [78, 82], box: [[75, 26, 90, 43]] }),
   sera_promoted__hollow_sun_vestments: line([74, 56], [78, 31], 1.7, {
     from: [71, 84],
@@ -410,18 +408,3 @@ export const CAST_MARKS = {
 function bow(grip, path, width, more = {}) {
   return { grip, tip: path[0], path, width, ...more };
 }
-
-/**
- * The rows whose back edge is loose cloth, `[y, count]`, for the drawings where the colour rule
- * (lib/rig.mjs looseRows) also takes a pale arrow, a shoulder plate or a forearm for cloth: they
- * would stretch out behind an attack.
- */
-export const LOOSE_ROWS = {
-  voss_g: [[59, 19]],
-  voss_promoted_g: [[61, 18]],
-  voss__winter_ranger: [[56, 24]],
-  voss_promoted__winter_ranger: [[60, 21]],
-  // the cloak blows out in front of the back edge
-  edric__ashen_crown: [],
-  edric_promoted__ashen_crown: [[58, 20]],
-};

@@ -241,12 +241,17 @@ drawing within an eighth of map size is kept pixel for pixel and a raised sword 
 - `repaints.mjs` and `lib/repaint.mjs`: heads painted by hand on the finished picture where the
   drawing had the person wrong: the Warchief's shaved head. It failed on Voss and on Edric in
   the Ashen Crown ("both faces just don't look like how they should").
-- Those two were drawn anew from their portraits, with their promoted looks and Voss's Winter
-  Ranger (`docs/art/sprite-candidates-2026-12-29`, prompts beside them). What made a face hold:
-  a drawing at map size, 71 to 75 px tall, traced at one source pixel per sprite pixel
-  (`exact: true`), and a pupil in a dark brown of its own, because a pose drops the outline's ink.
-  Voss's four looks share one head.
-- `LOOSE_ROWS` (`weapon-marks.mjs`) names the rows of real cloth at a drawing's back edge where the
-  colour rule also took his pale arrows or a shoulder plate, which then stretched in an attack.
+- Those two were then drawn anew from their portraits. The faces were right, but the owner found the
+  figures "too polished compared to our existing sprites", and Edric too young and thin. Measured,
+  half of new Voss's neighbouring pixels were one flat colour, against a quarter to two fifths on the
+  other lords. So the bodies are the ones they had:
+  - `recolours.mjs` and `lib/recolour.mjs`: Edric's Ashen Crown is his own sprite, pixel for pixel,
+    in the outfit's colours; the iron circlet and the burning hem are painted over it
+    (`repaints.mjs`). It takes his rig too (`recolourOf`).
+  - `HEADS_FROM` (`head-fits.mjs`) and `wearHead` (`lib/headSize.mjs`): Voss's four looks wear one
+    head, from the new drawing (`docs/art/sprite-candidates-2026-12-29`), on their old bodies.
+- What made a new face hold: a drawing at map size, 71 to 75 px tall, traced at one source pixel per
+  sprite pixel (`exact: true`), and a pupil in a dark brown of its own, because a pose drops the
+  outline's ink.
 - Marks (`person-marks.mjs`, `weapon-marks.mjs`) and repaints are in the finished picture's pixels, so a
   figure given another size needs them moved, then `cli.mjs bake` and `cli.mjs rigs`.

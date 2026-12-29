@@ -24,6 +24,35 @@ const toDrawing = ({ meta: { map } }, x, y) => [
 ];
 const toSprite = ({ meta: { map } }, [x, y]) => [x * map.x[0] + map.x[1], y * map.y[0] + map.y[1]];
 
+/** Cloth grown into `holes` (pixel indices) from the pixels round them, never from the head's. */
+function growCloth(out, holes, head) {
+  // from below first: a collar rises to the jaw
+  for (const i of head) holes.delete(i);
+  const from = [
+    [0, 1],
+    [-1, 1],
+    [1, 1],
+    [-1, 0],
+    [1, 0],
+  ];
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const i of [...holes].sort((a, b) => b - a)) {
+      const [x, y] = [i % out.w, Math.floor(i / out.w)];
+      const next = from
+        .map(([ox, oy]) => [x + ox, y + oy])
+        .find(([nx, ny]) => {
+          const j = ny * out.w + nx;
+          return !head.has(j) && !holes.has(j) && ![SLOT.empty, SLOT.ink].includes(out.at(nx, ny));
+        });
+      if (!next) continue;
+      out.set(x, y, out.at(...next), out.shadeAt(...next), out.labAt(...next)?.slice());
+      holes.delete(i);
+      grew = true;
+    }
+  }
+}
+
 /**
  * `figure` with the head of `small`, both traced from one drawing.
  * fit: { outline, chin, behind, dabs } in the drawing's pixels: the head's outline, the point the
@@ -52,35 +81,38 @@ export function withHeadOf(figure, small, { outline, chin, behind = null, dabs =
       out.set(x + dx, y + dy, small.at(x, y), small.shadeAt(x, y), small.labAt(x, y));
       head.add((y + dy) * out.w + x + dx);
     }
-  // from below first: a collar rises to the jaw
-  for (const i of head) holes.delete(i);
-  const from = [
-    [0, 1],
-    [-1, 1],
-    [1, 1],
-    [-1, 0],
-    [1, 0],
-  ];
-  for (let grew = true; grew; ) {
-    grew = false;
-    for (const i of [...holes].sort((a, b) => b - a)) {
-      const [x, y] = [i % out.w, Math.floor(i / out.w)];
-      const next = from
-        .map(([ox, oy]) => [x + ox, y + oy])
-        .find(([nx, ny]) => {
-          const j = ny * out.w + nx;
-          return !head.has(j) && !holes.has(j) && ![SLOT.empty, SLOT.ink].includes(out.at(nx, ny));
-        });
-      if (!next) continue;
-      out.set(x, y, out.at(...next), out.shadeAt(...next), out.labAt(...next)?.slice());
-      holes.delete(i);
-      grew = true;
-    }
-  }
+  growCloth(out, holes, head);
   for (const [x, y, dab] of dabs) {
     if (Array.isArray(dab))
       out.set(x, y, out.at(...dab), out.shadeAt(...dab), out.labAt(...dab)?.slice());
     else out.set(x, y, SLOT[dab === 'ink' ? 'ink' : 'eye'], 0, dab === 'ink' ? INK : WHITE);
   }
+  return out;
+}
+
+/**
+ * `figure` wearing the head of another drawing of the same person, pixel for pixel: the body he
+ * had, a face that is his. fit: { outline: the head in `other`, old: the head it replaces, by:
+ * [dx, dy] from one to the other, behind: where what the old head hid is cloth }, all in the
+ * finished sprites' pixels.
+ */
+export function wearHead(figure, other, { outline, old, by: [dx, dy], behind }) {
+  const out = figure.clone();
+  const holes = new Set();
+  const head = new Set();
+  const under = (poly, x, y) => inside(poly, x + 0.5, y + 0.5);
+  for (let y = 0; y < out.h; y++)
+    for (let x = 0; x < out.w; x++) {
+      if (!out.at(x, y) || !under(old, x, y)) continue;
+      out.set(x, y, SLOT.empty, 0);
+      if (under(behind, x, y)) holes.add(y * out.w + x);
+    }
+  for (let y = 0; y < other.h; y++)
+    for (let x = 0; x < other.w; x++) {
+      if (!other.at(x, y) || !under(outline, x, y)) continue;
+      out.set(x + dx, y + dy, other.at(x, y), other.shadeAt(x, y), other.labAt(x, y)?.slice());
+      head.add((y + dy) * out.w + x + dx);
+    }
+  growCloth(out, holes, head);
   return out;
 }

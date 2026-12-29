@@ -35,3 +35,40 @@ export const HEAD_FITS = {
     outline: [[36.5, -1], [60, -1], [60, 19], [56, 21], [55, 25], [47, 25.5], [44, 23.5], [41, 20.5], [39.5, 19], [36.5, 19]],
   },
 };
+
+// Heads taken from another drawing of the same person (lib/headSize.mjs wearHead), in the finished
+// sprites' pixels. Voss keeps the bodies he had, drawn in the same hand as everyone else's, and
+// wears the face drawn from his portraits (owner, 2026-12-29: the new sprites "look too polished
+// compared to our existing sprites").
+const VOSS_HEAD = [
+  [55.5, 12],
+  [77, 12],
+  [77, 25],
+  [74, 26],
+  [74, 31],
+  [70, 33],
+  [66, 33],
+  [64, 31.5],
+  [62, 30],
+  [58, 30],
+  [55.5, 28.5],
+];
+// prettier-ignore
+export const HEADS_FROM = {
+  voss_g: {
+    from: 'voss_face', outline: VOSS_HEAD, by: [-5, 2], behind: box(50, 27, 72, 40),
+    old: [[53, 14], [70.9, 14], [70.9, 23.5], [69, 24], [69, 33], [67, 35], [64, 35], [61.9, 34], [60, 33], [59, 32], [57, 31], [56, 30], [55.9, 28], [53, 27.9]],
+  },
+  voss_promoted_g: {
+    from: 'voss_face', outline: VOSS_HEAD, by: [-3, 1], behind: box(56, 25, 74, 40),
+    old: [[57, 17], [73, 17], [73, 26], [70.9, 26.5], [70, 28], [69.9, 30], [69, 32], [63, 32], [61.9, 30], [60, 29], [59.9, 28], [57, 27.9]],
+  },
+  voss__winter_ranger: {
+    from: 'voss_face', outline: VOSS_HEAD, by: [0, 3], behind: box(55, 33, 79, 43),
+    old: [[57.5, 15], [77, 15], [77, 29.5], [74.5, 30.5], [73.5, 33], [72.5, 35], [70.5, 38], [67, 37], [65, 35.5], [62, 33.5], [60.5, 31.5], [59.5, 29.5], [57.5, 29.5]],
+  },
+  voss_promoted__winter_ranger: {
+    from: 'voss_face', outline: VOSS_HEAD, by: [-1, 3], behind: box(55, 33, 79, 43),
+    old: [[55.5, 15], [75, 15], [76, 28], [74, 29.5], [73, 32.5], [71, 36.5], [66.5, 36.5], [63.5, 35], [60.5, 33.5], [60, 30], [59, 28.5], [55.5, 28.5]],
+  },
+};

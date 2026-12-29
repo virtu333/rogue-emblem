@@ -12,8 +12,10 @@ import { findPerson } from './person.mjs';
 import { paint } from './paint.mjs';
 import { DENSITY } from './place.mjs';
 import { PERSON_MARKS } from '../person-marks.mjs';
-import { withHeadOf } from './headSize.mjs';
-import { HEAD_FITS } from '../head-fits.mjs';
+import { wearHead, withHeadOf } from './headSize.mjs';
+import { HEADS_FROM, HEAD_FITS } from '../head-fits.mjs';
+import { recolour } from './recolour.mjs';
+import { RECOLOURS } from '../recolours.mjs';
 import { repaint } from './repaint.mjs';
 import { REPAINTS } from '../repaints.mjs';
 import { ROSTER, bakeEntries, peopleForClass } from '../roster.mjs';
@@ -63,6 +65,12 @@ export async function traceId(id, { density = DENSITY } = {}) {
     const small = traceNative(native, { ...recipe, scale }, { density, aspect });
     t.sprite = withHeadOf(t.sprite, small.sprite, fit);
   }
+  const face = HEADS_FROM[id];
+  if (face) {
+    const other = await traceId(face.from, { density });
+    t.sprite = wearHead(t.sprite, other.sprite, face);
+  }
+  if (RECOLOURS[id]) t.sprite = recolour(t.sprite, RECOLOURS[id]);
   if (REPAINTS[id]) t.sprite = repaint(t.sprite, REPAINTS[id]);
   traces.set(k, t);
   return t;

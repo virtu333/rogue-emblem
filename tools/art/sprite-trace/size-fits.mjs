@@ -6,6 +6,8 @@ export const SIZE_FITS = {
   // too tall: 84 px among riders of 73
   rowan_promoted__black_banner: 0.87,
   // too small
+  voss__winter_ranger: 0.8,
+  voss_promoted__winter_ranger: 0.79,
   myrmidon_a: 0.3,
   myrmidon_b: 0.31,
   myrmidon_e: 0.33,
