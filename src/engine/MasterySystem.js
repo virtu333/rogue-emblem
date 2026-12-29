@@ -159,7 +159,7 @@ function sanitizePerkMods(mods) {
  * or null when the family has no perk.
  *
  * Traits only ever strengthen the class perk: `masteryPerkMultiplier` scales
- * every mod (Slow Oath doubles it) and tags the name (e.g. "Bulwark ×2").
+ * every mod (Slow Oath doubles it) and tags the name (e.g. "Rampart ×2").
  * `classMods` is the unmodified class perk, for side-by-side display.
  */
 export function getMasteryPerk(unit, classesData, traitsData = null) {

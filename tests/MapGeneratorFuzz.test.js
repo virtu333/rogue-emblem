@@ -14,7 +14,7 @@ const mapTemplates = data.mapTemplates;
 
 const ACTS = ['act1', 'act2', 'act3', 'act4', 'finalBoss'];
 
-// Every deploy bonus a run can stack (Tactical Advantage + the Scout Blessing), read
+// Every deploy bonus a run can stack (Broad Front + the Scout Blessing), read
 // from the data so a new source widens the fuzz: the deploy screen allows the act's
 // max plus all of it (resolveDeployLimits), so every map must place that many units.
 const MAX_DEPLOY_BONUS =

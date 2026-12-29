@@ -15,7 +15,7 @@ keep weapons as easy to classify as FE's are. The brainstorm and the choices are
   | Family | Rule | Weapons |
   |---|---|---|
   | Keen | Crit | Keen Sword, Keen Lance, Keen Axe, Keen Bow (and Jian, the steel crit sword) |
-  | Oath- | Strikes twice | Oathblade, Oathlance, Oathaxe, Oathbow |
+  | Oath- | Strikes twice (all but Oathblade, since `legendary-arts-rework.md`) | Oathblade, Oathlance, Oathaxe, Oathbow |
   | -hook | Beats its own counter (names what it catches) | Bladehook (axe, beats swords), Lancehook (sword, beats lances), Axehook (lance, beats axes) |
   | -bane | Effective against | Mailbane (armour), Horsebane (cavalry) |
   | -brand | Magic sword | Thunderbrand |
@@ -94,8 +94,8 @@ literal translation.
 - **Skills and arts change display names only.** Ids are unchanged, so saved units,
   learned arts and meta assignments are untouched. Examples: Sol → Reclaim, Luna →
   Umbra, Astra → Constellation, Aether → Corona, Critical +15 → Cold Eye (Keen Eye is a
-  blessing), Desperation → Death's Door, Pavise → Shieldwall (Bulwark is the Knight's
-  mastery perk), Colossus → Juggernaut, Flare → Immolation, Fiendish Blow → Hellfire
+  blessing), Desperation → Death's Door, Pavise → Shieldwall (Bulwark is a
+  blessing), Colossus → Juggernaut, Flare → Immolation, Fiendish Blow → Hellfire
   Charge, Lifetaker → Reaper's Due, Speedtaker → Quickening, Warding Blow → Warded
   Advance, Goddess Dance → Dawn Dance; Grounder → Sweep, Nosferatu → Grave Hunger,
   Galeforce Assault → Oathstorm, Pavise Strike → Shieldwall Strike. Canto and Aegis Bolt
@@ -125,6 +125,32 @@ Six paintings changed subject with their names and were redrawn: Mightroot, Wyrm
 Warding Cord, Fatethread Pendant, Sovereign Seal and Poultice. Blessed Vestment and
 Sisters' Mantle went back to the plain folded robes they had before the winged reroll
 (owner's call). The rest kept their pictures under the new ids.
+
+## One name, one thing (2026-12-29)
+
+The player meets skills, arts, class mastery perks, traits, affixes, blessings and Home
+Base upgrades on the same few screens, so two different effects never share a name.
+`tests/NameClashes.test.js` holds every list to it (spacing and case ignored) and names
+the exceptions. The skill, art or class kept its name; the other side moved (display
+names only, ids unchanged):
+
+| What | Was | Is | Clashed with |
+|---|---|---|---|
+| Lord mastery perk | Resolve | Front Rank | Voss's skill |
+| Run grade bar | Resolve | Cohesion | Voss's skill |
+| Tactician mastery perk | Foresight | Board Sense | Kira's skill |
+| Ranger mastery perk | Pathfinder | Trailcraft | the skill |
+| Knight mastery perk | Bulwark | Rampart | the blessing |
+| Soldier mastery perk | Shield Wall | Close Order | the skill Shieldwall |
+| Mercenary mastery perk | Veteran | Seasoned | the deed title "the Veteran" |
+| Archer mastery perk | Deadeye | Marksmanship | the bow art |
+| Chevalier mastery perk | Vanguard | Spearhead | the class |
+| Blessing `rally_cry` | Rally Cry | First Muster | the skill |
+| Blessing `shield_wall` | Shield Wall | Locked Shields | the skill Shieldwall |
+| Upgrade `deploy_limit` | Tactical Advantage | Broad Front | Kira's level 20 skill |
+| Affix `berserker` | Berserker | Savage | the class |
+| Affix `venomous` | Venomous | Toxic | the weapon imbue |
+| Act IV boss map | Boss Intent Bastion | Emperor's Bastion | a working title |
 
 ## Not renamed here
 
