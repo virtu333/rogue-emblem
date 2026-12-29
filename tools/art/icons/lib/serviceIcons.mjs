@@ -11,54 +11,67 @@ import { encodeIndexed } from './png.mjs';
 
 export const SERVICE_ICON_SIZE = 32;
 
-/** A heart of half-width `s` centred on (cx, cy): the classic parametric curve. */
-function heart(cx, cy, s, steps = 60) {
-  const pts = Array.from({ length: steps }, (_, i) => {
-    const t = (i / steps) * 2 * Math.PI;
-    const x = 16 * Math.sin(t) ** 3;
-    const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
-    return [cx + (x / 16) * s, cy - (y / 16) * s];
-  });
-  return { kind: 'poly', pts };
+const poly = (pts) => ({ kind: 'poly', pts });
+const rect = (x, y, w, h) => ({ kind: 'rect', x, y, w, h });
+const ellipse = (cx, cy, rx, ry) => ({ kind: 'ellipse', cx, cy, rx, ry });
+
+/** A four-pointed glint of light rising off the water, `r` from its middle to a point. */
+function mote(x, y, r) {
+  const n = r * 0.28;
+  const pts = [
+    [x, y - r],
+    [x + n, y - n],
+    [x + r, y],
+    [x + n, y + n],
+    [x, y + r],
+    [x - n, y + n],
+    [x - r, y],
+    [x - n, y - n],
+  ];
+  return { shape: poly(pts), mat: 'leaf', level: 4, emissive: true, casts: false };
 }
 
-/** Whole pixels of light at a fixed ramp level (at 32 px a design unit is a pixel). */
-const light = (x, y, w, h, level) => ({
-  shape: { kind: 'rect', x, y, w, h },
-  mat: 'gilt',
-  level,
-  casts: false,
-  noRim: true,
-  keepOrphans: true,
-  inkOutline: true,
-});
-const mirrored = (x, y, w, h, level) => [
-  light(x, y, w, h, level),
-  light(32 - x - w, y, w, h, level),
-];
+// The font stands in a dark socket, so its stone catches more light than an item's would.
+const STONE_LIGHT = [0.22, 0.62];
 
-/** Heal all: a full heart, with the light of the altar all round it. */
+/** Heal all: the church's font, its blessed water alight and rising. */
 function healAll() {
   return {
     parts: [
-      light(15, 1, 2, 3, 4),
-      light(15, 28, 2, 3, 2),
-      ...mirrored(1, 14, 3, 2, 3),
-      // the slanted rays, two steps each: brighter above, where the light falls from
-      ...mirrored(8, 3, 1, 2, 3),
-      ...mirrored(9, 5, 1, 2, 3),
-      ...mirrored(3, 7, 2, 1, 3),
-      ...mirrored(5, 8, 2, 1, 3),
-      ...mirrored(3, 22, 2, 1, 2),
-      ...mirrored(5, 21, 2, 1, 2),
-      ...mirrored(8, 27, 1, 2, 2),
-      ...mirrored(9, 25, 1, 2, 2),
-      { shape: heart(16, 15.8, 9.4), mat: 'rose', shade: 'dome', domeDepth: 4.5 },
-    ],
-    glints: [
-      [10.5, 11.5],
-      [10.5, 12.5],
-      [11.5, 10.5],
+      // foot, stem and bowl
+      { shape: rect(9, 26.5, 14, 2.6), mat: 'stone', shade: 'bevel', thresholds: STONE_LIGHT },
+      {
+        shape: poly([
+          [13, 20],
+          [19, 20],
+          [20, 26.5],
+          [12, 26.5],
+        ]),
+        mat: 'stone',
+        shade: 'cyl',
+        axis: [0, 1],
+        thresholds: STONE_LIGHT,
+      },
+      {
+        shape: poly([
+          [4.5, 14.5],
+          [27.5, 14.5],
+          [25, 19],
+          [20, 22],
+          [12, 22],
+          [7, 19],
+        ]),
+        mat: 'stone',
+        shade: 'dome',
+        thresholds: STONE_LIGHT,
+      },
+      // the pale rim, the water in it and the light lying on the water
+      { shape: ellipse(16, 14.5, 11.8, 3.6), mat: 'stone', level: 4, sep: true },
+      { shape: ellipse(16, 14.6, 9.8, 2.4), mat: 'leaf', level: 3, emissive: true },
+      { shape: { kind: 'capsule', a: [11, 14], b: [17, 14], r: 0.5 }, mat: 'leaf', level: 4 },
+      mote(16, 6, 4.6),
+      mote(9, 9, 2.2),
+      mote(23, 8, 2.6),
     ],
   };
 }
