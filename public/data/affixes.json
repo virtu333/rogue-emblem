@@ -35,7 +35,7 @@
     },
     {
       "id": "venomous",
-      "name": "Venomous",
+      "name": "Toxic",
       "description": "After combat, if it landed a hit, deals 5 more damage once to its target. Cannot kill: leaves at least 1 HP.",
       "tier": 1,
       "trigger": "on-attack",
@@ -118,7 +118,7 @@
     },
     {
       "id": "berserker",
-      "name": "Berserker",
+      "name": "Savage",
       "description": "+5 ATK, -3 DEF. Prioritizes attacking the weakest nearby unit",
       "tier": 1,
       "trigger": "passive",

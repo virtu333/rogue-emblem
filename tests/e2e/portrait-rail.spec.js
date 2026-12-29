@@ -556,7 +556,16 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES)) {
       };
       expectOneTable(await readTable());
       await expectSingleLine(dialog.locator('.mb-stats dt'));
-      await expectSingleLine(dialog.locator('.mb-forecast-side .mb-hp'));
+      // HP before and after are two sizes of type: on one line, they overlap top to bottom.
+      const hpOnOneLine = await dialog.locator('.mb-forecast-side .mb-hp').evaluateAll((lines) =>
+        lines.map((line) => {
+          const range = document.createRange();
+          range.selectNodeContents(line);
+          const rects = [...range.getClientRects()].filter((r) => r.width > 0);
+          return Math.max(...rects.map((r) => r.top)) < Math.min(...rects.map((r) => r.bottom));
+        }),
+      );
+      expect(hpOnOneLine).toEqual([true, true]);
       for (const name of ['Back', 'Confirm attack'])
         await expectTappable(dialog.getByRole('button', { name, exact: true }));
       if (safe)

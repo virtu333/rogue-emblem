@@ -106,11 +106,11 @@ describe('prologue copy', () => {
     }
   });
 
-  it('a tip is one line of at most 90 characters; only the deploy screen has two', () => {
+  it('a tip is one line of at most 90 characters', () => {
     for (const id of Object.keys(PROLOGUE_NOTES)) {
       for (const touch of [true, false]) {
         const lines = prologueNoteText(id, { ...ctx, touch }).split('\n');
-        expect(lines, id).toHaveLength(id === 'p4_deploy' ? 2 : 1);
+        expect(lines, id).toHaveLength(1);
         for (const line of lines) expect(line.length, `${id}: ${line}`).toBeLessThanOrEqual(90);
       }
     }
@@ -141,13 +141,6 @@ describe('prologue copy', () => {
     expect(prologueCoachGoal('p4_objective', {}).detail).toBe('');
     expect(prologueNoteText('nope')).toBe('');
     expect(prologueNudgeText('gate_select', { lord: 'Kira' })).toBe('Select Kira first.');
-  });
-
-  it("P4's deploy note: how many to choose and what the gate's men carry; how to face their captain is the player's", () => {
-    expect(prologueNoteText('p4_deploy', { slots: 3, boss: 'Captain Varro' }).split('\n')).toEqual([
-      'Edric always fights. Choose 2 more.',
-      "Swords beat the gate men's axes.",
-    ]);
   });
 
   it('the handoff names the chapter and sends the player back to the title', () => {

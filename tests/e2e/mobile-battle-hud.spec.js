@@ -174,7 +174,7 @@ test('small phones keep long forecasts scrollable with confirmation visible', as
       attacker: {
         ...config.forecast.attacker,
         affixNotes: Array.from({ length: 10 }, () => ({
-          name: 'Venomous',
+          name: 'Toxic',
           text: 'Extra combat consequence',
           description: 'Read all effects before confirming.',
           showDescription: true,

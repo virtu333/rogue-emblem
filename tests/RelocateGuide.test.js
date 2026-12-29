@@ -134,8 +134,8 @@ describe('relocatePrompt', () => {
   const ally = { name: 'Bramwell' };
 
   it('step 1 asks for the ally, per staff', () => {
-    expect(relocatePrompt(RESCUE, caster)).toMatch(/^Rescue: tap a green ally/);
-    expect(relocatePrompt(WARP, caster)).toMatch(/^Warp: tap a green ally beside you/);
+    expect(relocatePrompt(RESCUE, caster)).toMatch(/^Tap a green ally to bring/);
+    expect(relocatePrompt(WARP, caster)).toMatch(/^Tap a green ally beside you to send/);
   });
 
   it('step 2 names the chosen ally and the gold squares', () => {

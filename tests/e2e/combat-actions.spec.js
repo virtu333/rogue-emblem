@@ -178,11 +178,14 @@ for (const staff of ['Fold Staff', 'Deliverance Staff']) {
     await hud.getByRole('button', { name: /^Staff \(/ }).tap();
     await hud.getByRole('button', { name: new RegExp(staff) }).tap();
     const target = staff === 'Fold Staff' ? [2, 4] : [4, 4];
-    const kind = staff === 'Fold Staff' ? 'Warp' : 'Rescue';
+    const prompt =
+      staff === 'Fold Staff'
+        ? /^Tap a green ally beside you to send away/
+        : /^Tap a green ally to bring them to your side/;
     const moved = staff === 'Fold Staff' ? 'Patient' : 'Utility';
     // Step 1 says what to tap; step 2 names the chosen ally, outlines it in gold
     // and shows its landing squares (playtest 2026-09-28).
-    await expect(hud.getByText(new RegExp(`^${kind}: tap a green ally`))).toBeVisible();
+    await expect(hud.getByText(prompt)).toBeVisible();
     await tapTile(page, ...target);
     await expect(
       hud.getByText(`${moved} chosen. Tap a gold square`, { exact: false }),
@@ -202,7 +205,7 @@ for (const staff of ['Fold Staff', 'Deliverance Staff']) {
     expect(shown.squares).toBe(shown.tiles);
     expect(shown.tiles).toBeGreaterThan(0);
     await page.keyboard.press('Escape');
-    await expect(hud.getByText(new RegExp(`^${kind}: tap a green ally`))).toBeVisible();
+    await expect(hud.getByText(prompt)).toBeVisible();
     expect((await guide()).outlines).toBe(0);
     expect((await unit(page, 'Sera')).acted).toBe(false);
     expect(

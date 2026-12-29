@@ -314,7 +314,7 @@ describe('each price does what it says', () => {
 });
 
 describe('a price that would cost nothing is never offered', () => {
-  // Rally Cry's prices: staff healing, or shadow.
+  // First Muster's prices: staff healing, or shadow.
   const shadowOnly = byId('rally_cry');
   const visionOnly = {
     ...byId('merchant_bane'),

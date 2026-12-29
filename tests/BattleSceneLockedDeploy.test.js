@@ -176,7 +176,7 @@ describe('BattleScene · re-entering a locked battle', () => {
 
   it('a deploy bonus opens Act IV to 10 slots but still requires only 5', () => {
     const rm = realRun();
-    rm.getDeployBonus = () => 2; // Tactical Advantage + Scout Blessing
+    rm.getDeployBonus = () => 2; // Broad Front + Scout Blessing
     const roster = [...rm.roster, ...['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'].map(recruit)];
     expect(roster).toHaveLength(12);
     const scene = makeScene({ runManager: rm, roster, lockedSpawns: 5, act: 'act4' });

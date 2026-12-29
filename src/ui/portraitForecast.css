@@ -72,7 +72,7 @@
     box-shadow: none;
   }
   html.portrait-battle-capable .mb-forecast .mb-upright-only {
-    display: inline-block;
+    display: inline;
   }
   html.portrait-battle-capable .mb-forecast li.mb-upright-only {
     display: list-item;
@@ -85,6 +85,7 @@
   html.portrait-battle-capable .mb-forecast > header:not(:focus-within) {
     position: absolute;
     width: 1px;
+    white-space: nowrap;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
@@ -296,6 +297,7 @@
   html.portrait-battle-capable .mb-forecast .mb-enemy .mb-stats dt {
     position: absolute;
     width: 1px;
+    white-space: nowrap;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);

@@ -36,7 +36,7 @@ async function openForecast(page) {
         attacker: {
           ...config.forecast.attacker,
           affixNotes: Array.from({ length: 12 }, () => ({
-            name: 'Venomous',
+            name: 'Toxic',
             text: 'Long forecast consequence',
             description: 'Read all effects before confirming.',
             showDescription: true,

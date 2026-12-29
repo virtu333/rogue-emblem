@@ -255,7 +255,7 @@ export function completeResolvedAction(scene, continuation, { session } = {}) {
       safeBattlePresentation('Gambit tint', () => restUnitAppearance(scene, ally), { scene });
     }
   } else if (galeforce) {
-    observeHistoryAction(scene, 'refreshed', unit, unit, 'Galeforce');
+    observeHistoryAction(scene, 'refreshed', unit, null, 'acts again after the kill');
     refreshUnitAction(unit);
     safeBattlePresentation('Galeforce tint', () => restUnitAppearance(scene, unit), { scene });
   } else if (unit) {
