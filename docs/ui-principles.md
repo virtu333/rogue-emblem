@@ -47,6 +47,25 @@ press or pick up.
 
 - Yes: rows with a hairline between them.
 - No: a bordered panel holding bordered cards holding bordered chips.
+- Numbers a player reads against each other are the exception: see 6.
+
+## 6. Dense where players compare
+
+Quiet is not empty. Match how much is on the screen to what the player is doing there. A list
+they skim, a place they pass through or a single choice wants little. A screen where they weigh
+one thing against another wants its numbers out, lined up and in the same place every time:
+weapons, a shop's ware against what a unit holds, two sides of a fight, a unit's stats.
+
+- Follow the weapon cards ([PR 546](https://github.com/virtu333/rogue-emblem/pull/546)): Might,
+  Hit, Crit, Weight, Range and Uses in a row of number boxes, the rule in one sentence, then the
+  comparison ("21 → 27 +6"), the forges and each weapon art in cards that fold. A closed card
+  keeps its headline ("Attack +6").
+- Use those parts (`statTiles` in `ui/referenceDetail.js`, `ui/weaponArtCard.js`,
+  `ui/foldCard.js`) wherever a weapon, an item or an art is shown, so it reads the same in the
+  roster, the shop, the rewards and the Compendium.
+- No: numbers cut to look calmer, so the player has to remember them or open two screens.
+- The first five still hold here. Density is numbers and structure, not more sentences or
+  badges.
 
 ## Checking a screen
 
@@ -54,7 +73,8 @@ press or pick up.
 2. Count the words, the small icons and the solid gold buttons, before and after. Words and
    icons should go down. There should be one gold button.
 3. Ask what a new player must know to make this choice. If it is missing, add it. If something
-   else is on the screen, ask what it is for.
+   else is on the screen, ask what it is for. If they are comparing, check that both sides'
+   numbers are there without a tap.
 4. Show the project owner the picture before a visible redesign merges.
 
 Two games worth studying: Into the Breach, whose makers would
