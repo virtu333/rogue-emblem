@@ -86,6 +86,18 @@ describe('traced sprite coverage (every unit the game can spawn)', () => {
     }
   });
 
+  // A lord waits on a recruit map (and Sera in the prologue) as a green NPC. With no key of
+  // their own there, they were drawn with the 48 px placeholder from before the art passes.
+  it('all seven lords, base and promoted, while they wait to be recruited', () => {
+    for (const lord of data.lords) {
+      const base = { name: lord.name, className: lord.class, faction: 'npc', isLord: true };
+      expect(tracedKeyFor({ ...base, tier: 'base' }, sprites)).toBe(`lord_${key(lord.name)}`);
+      expect(
+        tracedKeyFor({ ...base, className: lord.promotedClass, tier: 'promoted' }, sprites),
+      ).toBe(`lord_${key(lord.name)}_promoted`);
+    }
+  });
+
   it('every named boss (enemies.json) has its own sprite', () => {
     const bosses = Object.values(data.enemies.bosses).flat();
     expect(bosses.length).toBeGreaterThanOrEqual(11);
