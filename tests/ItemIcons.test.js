@@ -18,6 +18,8 @@ import {
 import { itemSlug, baseItemName } from '../src/ui/itemIconIds.js';
 import { buildAtlases, SIZES, ATLAS_DIRS } from '../tools/art/icons/build.mjs';
 import { encodeIndexed, decodePng } from '../tools/art/icons/lib/png.mjs';
+import { buildServiceIcons, SERVICE_ICON_SIZE } from '../tools/art/icons/lib/serviceIcons.mjs';
+import serviceIcons from '../src/ui/serviceIcons.json';
 import { ACCESSORY_ICON_REUSE, BLESSING_ICON_REUSE } from '../tools/art/icons/lib/itemGrammar.mjs';
 
 const data = loadGameData();
@@ -177,6 +179,17 @@ describe('item icon atlases are deterministic', () => {
     for (const size of [16, 32])
       expect(sha(again.atlases[size].rgba)).toBe(sha(built.atlases[size].rgba));
   }, 120_000);
+});
+
+describe('service icons (a church card, never an item)', () => {
+  it('the committed pictures are exactly what the specs render, at the size the card shows', () => {
+    expect(buildServiceIcons()).toEqual(serviceIcons);
+    for (const [id, uri] of Object.entries(serviceIcons)) {
+      const png = decodePng(Buffer.from(uri.split(',')[1], 'base64'));
+      expect([png.width, png.height], id).toEqual([SERVICE_ICON_SIZE, SERVICE_ICON_SIZE]);
+      expect(uri.length, `${id} stays small enough to ship inline`).toBeLessThan(1024);
+    }
+  });
 });
 
 describe('itemIcon helper', () => {

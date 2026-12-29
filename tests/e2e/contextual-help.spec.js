@@ -80,7 +80,7 @@ test('earned mastery remains visible above rewards after selection changes', asy
   const rewards = page.getByRole('dialog', { name: 'Battle rewards', exact: true });
   await expect(rewards).toBeVisible();
   await expect(rewards.getByRole('status')).toContainText('Edric mastered Lord!');
-  await expect(rewards.getByRole('status')).toContainText('Resolve');
+  await expect(rewards.getByRole('status')).toContainText('Front Rank');
   await rewards.locator('.reward-card').nth(1).click();
   await expect(rewards.getByRole('status')).toContainText('Edric mastered Lord!');
   await rewards.getByRole('button', { name: 'About class mastery', exact: true }).click();

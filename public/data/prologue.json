@@ -114,7 +114,10 @@
       "id": "p1_banner_at_dawn",
       "node": "prologue_0",
       "title": "Banner at Dawn",
-      "opening": { "dialogue": "p1_opening", "place": "The Border Marches" },
+      "opening": {
+        "dialogue": "p1_opening",
+        "place": "The Border Marches"
+      },
       "objective": "rout",
       "roster": [
         "Edric"
@@ -511,6 +514,7 @@
         {
           "id": "s",
           "className": "Soldier",
+          "hood": true,
           "level": 1,
           "col": 5,
           "row": 2,
@@ -520,6 +524,7 @@
         {
           "id": "a",
           "className": "Soldier",
+          "hood": true,
           "level": 1,
           "col": 10,
           "row": 1,
@@ -529,6 +534,7 @@
         {
           "id": "b",
           "className": "Soldier",
+          "hood": true,
           "level": 1,
           "col": 10,
           "row": 2,
@@ -819,10 +825,6 @@
       "rosterEquip": {
         "old_knight": "Iron Sword"
       },
-      "deploy": {
-        "min": 2,
-        "note": "p4_deploy"
-      },
       "formation": {
         "tiles": [
           {
@@ -865,6 +867,10 @@
         {
           "col": 0,
           "row": 4
+        },
+        {
+          "col": 0,
+          "row": 3
         }
       ],
       "enemies": [
@@ -938,15 +944,14 @@
           ]
         },
         {
-          "id": "p4_deployed",
-          "on": "deployed",
+          "id": "p4_lance",
+          "on": "forecastOpened",
           "once": true,
+          "unit": "Gaspar",
+          "concept": "disadvantage",
           "do": [
             {
-              "markLesson": {
-                "id": "deploy",
-                "kind": "practised"
-              }
+              "tip": "p4_lance"
             }
           ]
         },

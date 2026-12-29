@@ -8,6 +8,7 @@
 import { readFileSync } from 'fs';
 import { describe, expect, it } from 'vitest';
 import { RunManager } from '../src/engine/RunManager.js';
+import { deployLimitsForParams, runDeployLimits } from '../src/engine/BattleDeployCount.js';
 import { prepareBattleRewards } from '../src/engine/PendingBattleRewards.js';
 import { buildPrologueShopStock } from '../src/engine/Prologue.js';
 import { ITEM_RENAMES } from '../src/engine/ItemNameMigration.js';
@@ -29,6 +30,22 @@ function oldNames(node, path = '', out = []) {
     for (const key of Object.keys(node)) oldNames(node[key], `${path}.${key}`, out);
   return out;
 }
+
+it('a prologue begun when P4 fielded three of its four opens it with a start tile for everyone', () => {
+  // The fixture locked P4's map with three start tiles, which would bring back the choice of
+  // who stays behind.
+  expect(oldSave().battleConfigsByNodeId.prologue_5.playerSpawns).toHaveLength(3);
+  const run = RunManager.fromJSON(oldSave(), data);
+  const army = data.prologue.chapters.find((c) => c.id === 'p4_quarry_gate').roster;
+  const { max } = runDeployLimits(run, deployLimitsForParams({ act: 'act1' }), {
+    lockedSpawnCount: run.getLockedSpawnCount('prologue_5'),
+  });
+  expect(max).toBeGreaterThanOrEqual(army.length);
+  // Every start and spare tile is one of its own.
+  const { playerSpawns, formationSpares } = run.battleConfigsByNodeId.prologue_5;
+  const tiles = [...playerSpawns, ...formationSpares].map((t) => `${t.col},${t.row}`);
+  expect(new Set(tiles).size).toBe(tiles.length);
+});
 
 describe.each([
   ['as the old build saved it', {}],
