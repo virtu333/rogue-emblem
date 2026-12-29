@@ -94,8 +94,8 @@ const reload = (rm) => load(rm.toJSON());
 const mods = (rm) => rm.blessingRuntimeModifiers;
 
 describe('the revision', () => {
-  it('is 1 and a new run saves it', () => {
-    expect(BLESSING_BOON_REVISION).toBe(1);
+  it('is 2 and a new run saves it', () => {
+    expect(BLESSING_BOON_REVISION).toBe(2);
     const rm = new RunManager(data);
     rm.startRun({ runSeed: 7001, applyBlessingsAtStart: false });
     expect(rm.toJSON().blessingBoonRevision).toBe(BLESSING_BOON_REVISION);

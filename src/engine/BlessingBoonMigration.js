@@ -23,6 +23,9 @@
 //                     Feb 2026 build); the 250 starts with the next act.
 //   quartermaster_cache  an Elixir per lord              -> an Elixir per act: nothing taken
 //                     back; the delivery starts with the next act.
+//   focused_curriculum  (revision 2) +12 Speed and Skill growth for every lord, one met later
+//                     included -> the starting lords only, as its card always said. What a lord
+//                     already has stays: nothing taken back.
 //   blood_forge, nomad_pact: the effect is the same (their reach widened), nothing to do.
 //
 // Taking back subtracts exactly what the old handler added, so a number another blessing
@@ -39,8 +42,8 @@
 import { ACT_SEQUENCE } from '../utils/constants.js';
 import { isPrologueRun } from './ScriptedBattle.js';
 
-/** Bump when a new migration is added below (and add its rules to `MIGRATIONS`). */
-export const BLESSING_BOON_REVISION = 1;
+/** Bump when a new migration is added below (and add its rules to `RULES`). */
+export const BLESSING_BOON_REVISION = 2;
 
 const KEEN_EYE_FIRST_STRIKE_HIT = 10;
 const STEADY_HANDS_OLD_ACT_HIT = 3;
@@ -55,6 +58,7 @@ const OLD_TERRAIN_MASTERY = Object.freeze({
 });
 const ADVANCE_PAY_RECURRING_GOLD = 250;
 const QUARTERMASTER_ITEM = 'Elixir';
+const FOCUSED_CURRICULUM = Object.freeze({ stats: ['SPD', 'SKL'], value: 12 });
 
 /** A float field minus an old amount, without leaving 0.1 + 0.2 style dust behind. */
 function takeBack(current, amount) {
@@ -295,34 +299,63 @@ function migrateQuartermasterCache(run, modifiers) {
   });
 }
 
-/** Revision 1 (the v3 reworks): blessing id -> the rule that converts its old boon. */
-const REVISION_1 = Object.freeze({
-  steady_hands: migrateSteadyHands,
-  frugal_smith: migrateFrugalSmith,
-  terrain_mastery: migrateTerrainMastery,
-  pilgrim_coin: migratePilgrimCoin,
-  coin_of_fate: migrateCoinOfFate,
-  quartermaster_cache: migrateQuartermasterCache,
+/**
+ * The entry is found by what the blessing logged (its stats and amount), so Forbidden Tome's,
+ * which does mean every lord, keeps its scope.
+ */
+function migrateFocusedCurriculum(run, modifiers) {
+  const list = Array.isArray(modifiers.targetedGrowthsDeltas)
+    ? modifiers.targetedGrowthsDeltas
+    : [];
+  const logged = boonHistory(run, 'focused_curriculum').find(
+    (entry) => entry.effectType === 'targeted_growths_delta' && positiveApplied(entry) > 0,
+  )?.details;
+  const stats = Array.isArray(logged?.stats) ? logged.stats : FOCUSED_CURRICULUM.stats;
+  const value = logged ? positiveApplied({ details: logged }) : FOCUSED_CURRICULUM.value;
+  const entry = list.find(
+    (e) =>
+      e?.scope === 'lords' &&
+      e.value === value &&
+      [...e.stats].sort().join('|') === [...stats].sort().join('|'),
+  );
+  if (!entry) return;
+  entry.scope = 'starting_lords';
+  record(run, 'focused_curriculum', 'targeted_growths_delta', {
+    stats: [...entry.stats],
+    scope: 'starting_lords',
+  });
+}
+
+/** Each rule with the revision that brought it: a save at that revision or later skips it. */
+const RULES = Object.freeze({
+  steady_hands: [1, migrateSteadyHands],
+  frugal_smith: [1, migrateFrugalSmith],
+  terrain_mastery: [1, migrateTerrainMastery],
+  pilgrim_coin: [1, migratePilgrimCoin],
+  coin_of_fate: [1, migrateCoinOfFate],
+  quartermaster_cache: [1, migrateQuartermasterCache],
+  focused_curriculum: [2, migrateFocusedCurriculum],
 });
 
 /**
  * Convert the old boons of every blessing the run holds (taken at the shrine, a church or an
- * event alike) to their v3 form, in place. The caller (RunManager.fromJSON) gates on the saved
+ * event alike) to their current form, in place. The caller (RunManager.fromJSON) gates on the saved
  * revision and stamps the new one; this function itself never runs for the prologue and each
  * rule skips a blessing whose new effect is already on the run, so it is safe to call again.
  * Also drops the retired `terrainCombatBonuses` field.
  * @param {object} run  a RunManager whose activeBlessings, blessingHistory, blessingRuntimeModifiers
  *   and act position are already loaded
+ * @param {number} savedRevision  the revision the save was written at
  * @returns {string[]} the blessing ids migrated
  */
-export function migrateHeldBlessingBoons(run) {
+export function migrateHeldBlessingBoons(run, savedRevision = 0) {
   if (!run || isPrologueRun(run)) return [];
   const modifiers = run.blessingRuntimeModifiers;
   if (!modifiers || typeof modifiers !== 'object') return [];
   const held = new Set(run.getActiveBlessingIds?.() || []);
   const migrated = [];
-  for (const [blessingId, rule] of Object.entries(REVISION_1)) {
-    if (!held.has(blessingId)) continue;
+  for (const [blessingId, [revision, rule]] of Object.entries(RULES)) {
+    if (savedRevision >= revision || !held.has(blessingId)) continue;
     const recorded = (run.blessingHistory || []).length;
     rule(run, modifiers);
     if ((run.blessingHistory || []).length > recorded) migrated.push(blessingId);

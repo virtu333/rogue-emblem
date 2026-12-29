@@ -722,6 +722,22 @@ describe('blessing', () => {
     expect(gaspar.stats.HP).toBe(18); // not a lord
   });
 
+  it('Field Medic with every bag and the convoy full: the result says what was lost', () => {
+    const run = runWithEvents([blessingEvent(1)]);
+    run.activeBlessings = [{ id: 'steady_hands' }, { id: 'blessed_vigor' }];
+    const poultice = () => structuredClone(run.getConsumableTemplate('Poultice'));
+    for (const u of run.roster) u.consumables = [poultice(), poultice(), poultice()];
+    run.convoy.consumables = Array.from(
+      { length: run.getConvoyCapacities().consumables },
+      poultice,
+    );
+    const { results } = chooseEventOption(run, arriveAs(run, 'solo').id, 'go');
+    expect(results.map((r) => r.id || r.text)).toEqual([
+      'field_medic',
+      `No room: ${run.roster.length} of ${run.roster.length} Poultices lost.`,
+    ]);
+  });
+
   it('never an unsafe blessing: not coin_of_fate (gold), never the same one twice', () => {
     const picked = new Set();
     for (let seed = 1; seed <= 40; seed++) {
