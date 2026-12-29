@@ -9,13 +9,14 @@ import { HOW_TO_PLAY_PAGES, helpTabsFor } from '../src/data/helpContent.js';
 import { CompendiumOverlay } from '../src/ui/CompendiumOverlay.js';
 import { isAchievementClosed, isClassClosed, isSkillClosed } from '../src/engine/ClosedContent.js';
 import { achievementEntries } from '../src/engine/Achievements.js';
+import { helpBlockText } from '../src/ui/helpBlocks.js';
 
 const gameData = loadGameData();
 const compendium = () =>
   new CompendiumOverlay({ registry: { get: () => null } }, gameData, () => {});
 const helpText = helpTabsFor(gameData)
   .flatMap((tab) => tab.pages)
-  .flatMap((page) => [page.title, ...page.lines.map((line) => line.text)])
+  .flatMap((page) => [page.title, ...page.lines.map(helpBlockText)])
   .join('\n');
 
 describe('closed content', () => {

@@ -22,6 +22,9 @@ import {
 } from '../src/engine/BattleHistoryPresentation.js';
 import { captureHistoryFrame } from '../src/ui/BattleHistoryRecorder.js';
 
+// Every step is recorded twice and compared whole: about 2 s alone, past the default 5 s on a
+// busy CI runner. Cost is held by counting what is written, never by the clock.
+vi.setConfig({ testTimeout: 60000 });
 const data = loadGameData();
 const plainBytes = (value) => new TextEncoder().encode(JSON.stringify(value)).byteLength;
 

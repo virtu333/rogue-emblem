@@ -12,6 +12,9 @@
 //                   beats and joins name the unit; it is also the unit's name.
 //                     lord        a lords.json name (built by createLordUnit), or
 //                     className   a classes.json class (a generic unit, e.g. Tamsin)
+//                     portrait    optional, a className unit's face: a person in
+//                                 src/data/portraitVariants.json drawn in its class.
+//                                 Without one the run seed picks, and a replay has none
 //                     level       integer >= 1
 //                     stats       optional, every stat incl. MOV (authored, final)
 //                     growths     optional, every XP stat (authored, final)
@@ -50,9 +53,9 @@
 //                                   adds to an authored unit's kit (the items the run
 //                                   would have handed it by then: Tamsin's bow)
 //                     rosterEquip   optional { <unit key>: weapon name }: the carried
-//                                   weapon a replay's unit holds (what the roster lesson
-//                                   and the deploy note have it equip by then: Gaspar's
-//                                   sword against P4's axes)
+//                                   weapon a replay's unit holds (what a player
+//                                   would have it hold by then: Gaspar's sword against
+//                                   P4's axes)
 //                     opening       optional { dialogue, place? }: the prologue run opens the
 //                                   chapter on its title card (`place` under the title) with
 //                                   this dialogue.json `prologue` line set, once a run
@@ -62,11 +65,6 @@
 //                     showPar       optional, default true: false hides the HUD par and
 //                                   turns the par's rules off (no late pressure, no
 //                                   rating); P1-P3 teach without it, P4 teaches it
-//                     deploy        optional { min, note? }: the roster outnumbers the
-//                                   spawns and the deploy screen chooses who fights (at
-//                                   most one per spawn, at least `min`; the commander
-//                                   always deploys). `note` is the field note the screen
-//                                   opens with (prologueContent PROLOGUE_NOTES). P4's.
 //                     formation     optional { tiles: [{ col, row }] }: the chapter opens
 //                                   formation placement (FormationController) with these
 //                                   spare start tiles beside the spawns. P4's.
@@ -76,6 +74,7 @@
 //                     playerSpawns  [{ col, row }]
 //                     enemies       [{ id, className, level, col, row, weapon, skills,
 //                                      aiMode?, holdPack?, holdPackSize?, isBoss?, name?,
+//                                      hood? (a look: the class's hooded face),
 //                                      stats? }]
 //                                   `id` names the enemy in beats; weapon/skills are the
 //                                   enemy's whole kit (EnemySpawnGear.applySpawnLoadout).
@@ -181,9 +180,6 @@
 //   healed          unit, target        a staff heal resolved
 //   rewound                             a Vision rewind was spent and the board restored
 //   seize           unit                a lord seized
-//   deployed                            the deploy screen was confirmed (a chapter with a
-//                                       `deploy` rule; never raised by an auto-deploy or
-//                                       a resumed battle), before battleStart
 //   victory                             the battle is won (a tip here is a tooltip
 //                                       beside the victory band)
 // Condition values: unit/target are unit keys or enemy ids; tile is { col, row };
@@ -218,6 +214,7 @@
 //   clearCoach: true                    the coach goal (one without a gate) is done
 // The ids are resolved by the scene (PrologueController); this module only matches.
 
+import { hoodedFaceFor } from './PortraitVariants.js';
 import { parseAuthoredMap, throneTiles } from './AuthoredMap.js';
 import { LOOT_GOLD_TEAM_XP, NODE_TYPES, TERRAIN, XP_STAT_NAMES } from '../utils/constants.js';
 import { TRAIT_RULES_VERSION } from './TraitSystem.js';
@@ -239,6 +236,7 @@ import { validateBattleConfig } from './MapGenerator.js';
 import { shopEntryTypeForItem } from './LootSystem.js';
 import { actShopPrice } from './ShopEconomy.js';
 import { prologueChapterOf } from './ScriptedBattle.js';
+import { portraitPeopleForClass } from './PortraitVariants.js';
 import { applyVulneraryRecipe } from './VulneraryRecipe.js';
 
 export const PROLOGUE_TEMPLATE_PREFIX = 'prologue:';
@@ -249,7 +247,7 @@ export const PROLOGUE_ROUTE_SERVICE_TYPES = [NODE_TYPES.SHOP, NODE_TYPES.CHURCH,
 export const PROLOGUE_OBJECTIVES = ['rout', 'seize', 'escape'];
 export const PROLOGUE_ENEMY_AI_MODES = ['chase', 'guard', 'hold'];
 export const PROLOGUE_LESSON_KINDS = ['shown', 'practised'];
-export const FORECAST_CONCEPTS = ['triangle', 'doubling', 'noCounter', 'magic', 'uncertainHit'];
+export const FORECAST_CONCEPTS = ['triangle', 'disadvantage', 'doubling', 'noCounter', 'magic', 'uncertainHit']; // prettier-ignore
 
 export const PROLOGUE_TRIGGERS = Object.freeze({
   battleStart: [],
@@ -279,7 +277,6 @@ export const PROLOGUE_TRIGGERS = Object.freeze({
   healed: ['unit', 'target'],
   rewound: [],
   seize: ['unit'],
-  deployed: [],
   victory: [],
 });
 
@@ -354,7 +351,6 @@ const CHAPTER_KEYS = new Set([
   'escapeTiles',
   'loot',
   'beats',
-  'deploy',
   'formation',
 ]);
 const ENDING_VEILS = Object.freeze(['hollow_sun', 'thread']);
@@ -376,6 +372,7 @@ const JOIN_KEYS = new Set(['line', 'needs', 'lineIfGranted']);
 const UNIT_KEYS = new Set([
   'lord',
   'className',
+  'portrait',
   'level',
   'stats',
   'growths',
@@ -399,6 +396,7 @@ const ENEMY_KEYS = new Set([
   'isBoss',
   'name',
   'stats',
+  'hood',
 ]);
 const ID_PATTERN = /^[a-z][a-z0-9_]*$/;
 const UNIT_STATS = [...XP_STAT_NAMES, 'MOV'];
@@ -446,6 +444,7 @@ export function buildPrologueBattleConfig(chapter, terrainData) {
     if (isInt(e.holdPackSize)) spawn.holdPackSize = e.holdPackSize;
     if (e.isBoss) spawn.isBoss = true;
     if (e.name) spawn.name = e.name;
+    if (e.hood) spawn.hood = true;
     if (isPlainObject(e.stats)) spawn.stats = { ...e.stats };
     return spawn;
   });
@@ -506,11 +505,21 @@ export function buildPrologueBattleConfig(chapter, terrainData) {
   };
 }
 
-/** The chapter's deploy rule ({ min, note }) or null: the roster outnumbers its spawns. */
-export function prologueDeployRule(chapter) {
-  const deploy = chapter?.deploy;
-  if (!isPlainObject(deploy) || !isInt(deploy.min)) return null;
-  return { min: deploy.min, note: typeof deploy.note === 'string' ? deploy.note : null };
+/**
+ * A prologue run saves every chapter's map as it starts, so one begun when a chapter had
+ * fewer start tiles (P4 fielded three of its four) takes the authored ones on load, the
+ * formation's spares with them. A resumed battle never reads them: its units stand where
+ * its checkpoint has them.
+ * @param {object} configs - the run's battleConfigsByNodeId (mutated)
+ */
+export function refreshPrologueStartTiles(configs, prologue) {
+  for (const [nodeId, config] of Object.entries(configs || {})) {
+    const chapter = prologueChapterForNode(prologue, nodeId);
+    if (!chapter || config?.prologueChapter !== chapter.id) continue;
+    config.playerSpawns = chapter.playerSpawns.map(({ col, row }) => ({ col, row }));
+    if (prologueOpensFormation(chapter))
+      config.formationSpares = chapter.formation.tiles.map(({ col, row }) => ({ col, row }));
+  }
 }
 
 /** The names a chapter's rout needs in the army before it counts (its NPC, by Talk). */
@@ -549,8 +558,8 @@ export function prologueBossDefinitions(prologue) {
 
 /**
  * The route card's line naming a chapter's boss: "Captain Varro · Fighter · Iron Axe
- * (reach 1)". The deploy screen shows no boss and the boss card plays after deploy, so
- * the route preview is where the deploy choice gets its information. Null without one.
+ * (reach 1)". The boss card plays only once the battle opens, so the route preview is
+ * where a player can prepare for him. Null without one.
  */
 export function prologueBossLine(chapter, weapons = []) {
   const boss = (Array.isArray(chapter?.enemies) ? chapter.enemies : []).find((e) => e?.isBoss);
@@ -776,6 +785,7 @@ export function forecastConcepts(forecast, { weapon = null } = {}) {
   const out = [];
   const triangle = forecast?.display?.triangle;
   if (triangle?.damage || triangle?.hit) out.push('triangle');
+  if (triangle?.damage < 0 || triangle?.hit < 0) out.push('disadvantage');
   if (forecast?.attacker?.doubles || forecast?.defender?.doubles) out.push('doubling');
   if (forecast?.defender && !forecast.defender.canCounter) out.push('noCounter');
   if (weapon && usesMagic(weapon)) out.push('magic');
@@ -886,15 +896,13 @@ export function prologueBeatsFor(
 }
 
 /**
- * What a chapter can put in front of the player, by weight: `blocking` is the deploy
- * screen's note (P4's, the only one that stops play), `tips` the strip's and the
- * forecast's lines. Lines (`dialogue`) are story, counted apart. The prologue's density
- * rule: docs/specs/prologue-chapter.md §2 "One voice".
- * @returns {{ blocking: string[], tips: string[], dialogue: string[] }} copy ids, in order
+ * What a chapter can put in front of the player, by weight: `tips` are the strip's and the forecast's
+ * lines (none stops play). Lines (`dialogue`) are story, counted apart. The prologue's
+ * density rule: docs/specs/prologue-chapter.md §2 "One voice".
+ * @returns {{ tips: string[], dialogue: string[] }} copy ids, in order
  */
 export function prologueNoteBudget(chapter) {
-  const out = { blocking: [], tips: [], dialogue: [] };
-  if (typeof chapter?.deploy?.note === 'string') out.blocking.push(chapter.deploy.note);
+  const out = { tips: [], dialogue: [] };
   for (const beat of Array.isArray(chapter?.beats) ? chapter.beats : []) {
     for (const action of Array.isArray(beat?.do) ? beat.do : []) {
       if (!action || typeof action !== 'object') continue;
@@ -975,6 +983,7 @@ export function buildPrologueUnit(
       name: name || spec.className,
       rng,
     });
+    if (spec.portrait) unit.portraitVariant = spec.portrait;
   }
 
   if (Array.isArray(spec.proficiencies))
@@ -1153,6 +1162,11 @@ function validateUnits(units, gameData, errors) {
       if (!classData) errors.push(`${where}.className "${spec.className}" is not in classes.json`);
     } else {
       errors.push(`${where} needs a lord or a className`);
+    }
+    if (spec.portrait !== undefined) {
+      if (spec.lord) errors.push(`${where}.portrait: a lord has a portrait of their own`);
+      else if (!portraitPeopleForClass(spec.className).includes(spec.portrait))
+        errors.push(`${where}.portrait "${spec.portrait}" has no drawing as ${spec.className}`);
     }
     if (!isInt(spec.level) || spec.level < 1) errors.push(`${where}.level must be an integer >= 1`);
     if (spec.stats !== undefined) {
@@ -1398,8 +1412,6 @@ function validateBeats(where, beats, ctx, errors) {
     if (!allowed) {
       errors.push(`${at}.on "${beat.on}" is not a known trigger`);
     } else {
-      if (beat.on === 'deployed' && !ctx.hasDeploy)
-        errors.push(`${at}: "deployed" needs this chapter's deploy rule (nothing to confirm)`);
       for (const key of beatConditions(beat)) {
         if (!allowed.includes(key)) {
           errors.push(`${at}: trigger "${beat.on}" takes no condition "${key}"`);
@@ -1553,10 +1565,9 @@ function validateChapter(chapter, index, prologue, gameData, errors, seen) {
     }
     if (
       Array.isArray(chapter.playerSpawns) &&
-      chapter.roster.length > chapter.playerSpawns.length &&
-      chapter.deploy === undefined
+      chapter.roster.length > chapter.playerSpawns.length
     ) {
-      errors.push(`${where}.roster has more units than playerSpawns (and no deploy rule)`);
+      errors.push(`${where}.roster has more units than playerSpawns`);
     }
     if (chapter.rosterLevels !== undefined) {
       if (!isPlainObject(chapter.rosterLevels)) {
@@ -1631,22 +1642,6 @@ function validateChapter(chapter, index, prologue, gameData, errors, seen) {
   }
   if (chapter.basicForecast !== undefined && typeof chapter.basicForecast !== 'boolean') {
     errors.push(`${where}.basicForecast must be true or false`);
-  }
-  if (chapter.deploy !== undefined) {
-    const deploy = chapter.deploy;
-    const spawns = Array.isArray(chapter.playerSpawns) ? chapter.playerSpawns.length : 0;
-    if (!isPlainObject(deploy)) errors.push(`${where}.deploy must be { min, note? }`);
-    else {
-      for (const key of Object.keys(deploy))
-        if (key !== 'min' && key !== 'note')
-          errors.push(`${where}.deploy has unknown field "${key}"`);
-      if (!isInt(deploy.min) || deploy.min < 1 || deploy.min > spawns)
-        errors.push(`${where}.deploy.min must be an integer from 1 to the spawn count (${spawns})`);
-      if (deploy.note !== undefined && !isId(deploy.note))
-        errors.push(`${where}.deploy.note must be a note id`);
-      if ((chapter.roster || []).length <= spawns)
-        errors.push(`${where}.deploy: the roster fits its spawns (nothing to choose)`);
-    }
   }
   if (chapter.loot != null) {
     if (!Array.isArray(chapter.loot) || chapter.loot.length === 0 || chapter.loot.length > 3) {
@@ -1755,6 +1750,9 @@ function validateChapter(chapter, index, prologue, gameData, errors, seen) {
         (weapon.type === 'Scroll' || !canEquip(classWielder(classData), weapon))
       ) {
         errors.push(`${at}: a ${enemy.className} can't wield "${enemy.weapon}"`);
+      }
+      if (enemy.hood !== undefined && !(enemy.hood === true && hoodedFaceFor(enemy.className))) {
+        errors.push(`${at}.hood must be true, on a class with a hooded drawing`);
       }
       if (enemy.stats !== undefined) {
         if (!isPlainObject(enemy.stats) || Object.keys(enemy.stats).length === 0) {
@@ -1904,8 +1902,6 @@ function validateChapter(chapter, index, prologue, gameData, errors, seen) {
     villageTile: inBounds(chapter.villageTile) ? chapter.villageTile : null,
     inBounds,
     passable: passableAt,
-    // A `deployed` beat needs a deploy screen to confirm (prologueDeployRule).
-    hasDeploy: isPlainObject(chapter.deploy),
   };
   validateBeats(where, chapter.beats, ctx, errors);
 

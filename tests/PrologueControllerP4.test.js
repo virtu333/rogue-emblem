@@ -4,8 +4,8 @@
 // Varro while he holds the throne explains the throne (one forecast on him off it, or on
 // anyone else, says nothing); Varro's fall turns the coach to the gate; a Seize records
 // the lesson practised. Every fielded named unit is protected, and a fall in the run
-// restarts the chapter from its entry with the whole army, so the deploy screen opens
-// again. Plus the pure pieces: the deploy rule, the formation tiles, the boss line, the
+// restarts the chapter from its entry with the whole army. Plus the pure pieces: a start
+// tile for each of the four, the formation tiles, the boss line, the
 // boss card's epithet for a boss in no act pool, and the music fallback for Varro.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -35,7 +35,6 @@ import {
   buildPrologueRoster,
   prologueBossDefinitions,
   prologueBossLine,
-  prologueDeployRule,
   prologueOpensFormation,
 } from '../src/engine/Prologue.js';
 import { RunManager } from '../src/engine/RunManager.js';
@@ -72,7 +71,7 @@ function p4Run() {
   return { rm, node };
 }
 
-function makeP4({ run = false, deploy = ['Edric', 'Gaspar', 'Sera'], confirmed = true } = {}) {
+function makeP4({ run = false, deploy = ['Edric', 'Gaspar', 'Tamsin', 'Sera'] } = {}) {
   installSeed(5);
   let rm = null;
   let battleParams = prologueBattleParams(p4, { seed: 77 });
@@ -137,9 +136,6 @@ function makeP4({ run = false, deploy = ['Edric', 'Gaspar', 'Sera'], confirmed =
     hideActionMenu: vi.fn(),
     dangerZone: { hide: vi.fn() },
     _battleSession: 1,
-    // The deploy screen's confirmation (BattleScene.create): the chapter's deploy
-    // lesson is practised by that choice. An auto-deploy or a resume confirms nothing.
-    _deployConfirmation: confirmed ? { count: fielded.length } : null,
   };
   const varro = battle.enemyUnits.find((u) => u.isBoss);
   return { scene, battle, rm, hints, meta, varro };
@@ -179,7 +175,19 @@ describe('P4: the quarry gate, beat by beat', () => {
     expect(notes()).toEqual([]);
     expect(showPrologueTip).not.toHaveBeenCalled();
     expect([...prologue.lessons.shown]).toEqual(expect.arrayContaining(['seize', 'par']));
-    expect([...prologue.lessons.practised]).toEqual(['deploy']);
+    expect([...prologue.lessons.practised]).toEqual([]);
+  });
+
+  it('a player who acts before the banner clears still gets the strip', () => {
+    const { scene } = makeP4({ run: true });
+    const prologue = new PrologueController(scene).create();
+    const coach = { revealed: false, reveal: vi.fn(() => (coach.revealed = true)) };
+    prologue.coach = coach;
+    // The scheduled reveal finds the battle busy and never runs.
+    prologue.onPhaseStart('player', 1, { schedule: vi.fn() });
+    expect(coach.revealed).toBe(false);
+    prologue.match({ type: 'unitSelected', unit: 'Gaspar' });
+    expect(coach.revealed).toBe(true);
   });
 
   it('the throne lesson: the first forecast on Varro while he holds the throne, never another', async () => {
@@ -257,7 +265,7 @@ describe('P4: the quarry gate, beat by beat', () => {
     ]);
   });
 
-  it('every fielded unit is protected; a fall restarts the chapter with the whole army (the deploy screen again)', async () => {
+  it('every fielded unit is protected; a fall restarts the chapter with the whole army', async () => {
     const { scene, rm } = makeP4({ run: true });
     const prologue = new PrologueController(scene).create();
     for (const u of scene.playerUnits) expect(prologue.isProtected(u), u.name).toBe(true);
@@ -270,23 +278,21 @@ describe('P4: the quarry gate, beat by beat', () => {
     const [, launch] = restartScene.mock.calls[0];
     expect(launch.nodeId).toBe('prologue_5');
     expect(launch.battleParams.prologueChapter).toBe('p4_quarry_gate');
-    // Four in the army, three spawns: BattleScene opens the deploy screen, never a checkpoint.
+    // Four in the army, a start tile each: nobody is left out, and never a checkpoint.
     expect(launch.roster.map((u) => u.name).sort()).toEqual(['Edric', 'Gaspar', 'Sera', 'Tamsin']); // prettier-ignore
-    expect(launch.roster.length).toBeGreaterThan(p4.playerSpawns.length);
+    expect(launch.roster.length).toBe(p4.playerSpawns.length);
     expect(rm.battleInProgress?.checkpoint ?? null).toBeNull();
   });
 });
 
 describe("P4's pure pieces", () => {
-  it('the deploy rule, the formation, the route line', () => {
-    expect(prologueDeployRule(p4)).toEqual({ min: 2, note: 'p4_deploy' });
+  it('a start tile each, the formation, the route line', () => {
     expect(p4.roster).toHaveLength(4);
-    expect(p4.playerSpawns).toHaveLength(3);
+    expect(p4.playerSpawns).toHaveLength(4);
     expect(prologueOpensFormation(p4)).toBe(true);
     // The formation's spares are its own authored tiles, never the throne.
     expect(config.formationSpares).toEqual(p4.formation.tiles);
     const p3 = data.prologue.chapters.find((c) => c.id === 'p3_seer_on_the_road');
-    expect(prologueDeployRule(p3)).toBeNull();
     expect(prologueOpensFormation(p3)).toBe(false);
     expect(prologueBossLine(p4, data.weapons)).toBe('Captain Varro · Fighter · Iron Axe (reach 1)');
     expect(prologueBossLine(p3, data.weapons)).toBeNull();

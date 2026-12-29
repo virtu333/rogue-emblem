@@ -2,8 +2,8 @@
 // chapter.md §9, "Tests"): New Game's offer, P1's guided steps and its fight, P2 the
 // lesson's way (Gaspar chips the Archer, Edric finishes it), the reward card, the fork's
 // Market (Tamsin's card, the roster lesson's Withdraw and Equip on the real buttons),
-// P3 (Edric Talks to Sera on turn 1, she heals him), the watchtower's Rest, P4's deploy
-// screen and formation, Varro felled by the player's own attack, Edric's Seize on the
+// P3 (Edric Talks to Sera on turn 1, she heals him), the watchtower's Rest, P4's
+// formation with all four, Varro felled by the player's own attack, Edric's Seize on the
 // gate from the action menu, the ending once, the handoff, Home Base with the grant,
 // and a refresh there that pays nothing twice. Nothing calls onVictory, removeUnit,
 // completeBattle or a setter: every step is a click or a key (prologueDriver.js), and
@@ -71,13 +71,11 @@ test('the Market road: New Game to Home Base through ordinary play, Varro to the
   await watchtower(d, { choice: 'rest' });
   expect(d.lines().filter((l) => l.includes('From up here I can see it.'))).toHaveLength(1);
 
-  // P4: the deploy note, the screen, Varro's lines, the formation, the coach's goal.
-  // Edric, Gaspar and Sera: swords for the axes, and a healer.
-  await enterP4(d, { deploy: ['Gaspar', 'Sera'] });
-  // The chapters say everything in the guide strip or the forecast: the only field note
-  // that stops play is the deploy screen's.
-  expect(d.notes()).toHaveLength(1);
-  expect(d.notes()[0]).toContain('Edric always fights. Choose 2 more.');
+  // P4: Varro's lines, the formation with the whole army, the coach's goal.
+  await enterP4(d);
+  expect(await page.evaluate(() => window.__emblemRogueGame.scene.getScene('Battle').playerUnits.map((u) => u.name).sort())).toEqual(['Edric', 'Gaspar', 'Sera', 'Tamsin']); // prettier-ignore
+  // The chapters say everything in the guide strip or the forecast: no field note stops play.
+  expect(d.notes()).toEqual([]);
   await expect(page.getByRole('region', { name: 'Prologue guide', exact: true })).toContainText(
     'Defeat Captain Varro, then Seize the gate',
   );
@@ -108,7 +106,7 @@ test('the Market road: New Game to Home Base through ordinary play, Varro to the
           : { targets: ['v'], minKill: 0.5, caution: 0 };
       return { attack: false, caution: 3, toward: name === 'Sera' ? { col: 8, row: 4 } : { col: 6, row: 3 } }; // prettier-ignore
     };
-    const order = ['Gaspar', 'Sera', 'Edric'];
+    const order = ['Gaspar', 'Tamsin', 'Sera', 'Edric'];
     for (const name of order) {
       const u = await d.unit(name);
       if (!u || u.acted || !(await varroAlive(page))) continue;
@@ -171,7 +169,7 @@ test('the Market road: New Game to Home Base through ordinary play, Varro to the
     'p3_seer_on_the_road',
     'p4_quarry_gate',
   ]);
-  expect(meta.prologue.practised).toEqual(expect.arrayContaining(['seize', 'deploy']));
+  expect(meta.prologue.practised).toEqual(expect.arrayContaining(['seize']));
   expect([meta.totalValor, meta.totalSupply, meta.runsStarted]).toEqual([50, 35, 0]);
   expect(await slotRun(page)).toBeNull();
 

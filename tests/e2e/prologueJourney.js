@@ -273,9 +273,8 @@ export async function talkToSera(d, { side = [1, 0] } = {}) {
 }
 
 /**
- * P4 from the watchtower: Rest (or Scavenge), travel to the gate, the deploy screen
- * (`deploy`: names to pick beyond the commander, or null for the default lineup), the
- * formation (Start battle as suggested), up to the first player turn.
+ * P4 from the watchtower: Rest (or Scavenge), travel to the gate, the formation with the
+ * whole army (Start battle as suggested), up to the first player turn.
  */
 export async function watchtower(d, { choice = 'rest' } = {}) {
   const { page } = d;
@@ -307,21 +306,10 @@ export async function watchtower(d, { choice = 'rest' } = {}) {
   await toRoute(d);
 }
 
-export async function enterP4(d, { deploy = null } = {}) {
+export async function enterP4(d) {
   const { page } = d;
   await travel(d, 'prologue_5');
   await activeScene(page, 'Battle');
-  const screen = await d.dialog('Deploy units');
-  if (deploy) {
-    // Clear the optional picks, then choose exactly these.
-    await d.click(screen.getByRole('button', { name: 'Clear optional selections', exact: true }));
-    for (const name of deploy) {
-      const row = screen.locator('.re-party-row', { hasText: name });
-      await d.click(row);
-      await expect(row).toHaveAttribute('aria-pressed', 'true');
-    }
-  }
-  await d.click(screen.getByRole('button', { name: 'Deploy', exact: true }));
   await d.drain(
     () =>
       Boolean(document.querySelector('[aria-label="Formation"]')) &&

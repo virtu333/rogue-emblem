@@ -19,6 +19,7 @@
 // fixes (P4's Captain Varro). Generated spawns carry none of these, so for them it does
 // nothing.
 import { isStaff } from './Combat.js';
+import { hoodedFaceFor } from './PortraitVariants.js';
 import { canEquip, grantSecondaryWeapons } from './UnitManager.js';
 import { ensureItemUid } from '../utils/itemUid.js';
 import { isDifficultyAtLeast } from './DifficultyEngine.js';
@@ -120,6 +121,8 @@ export function applyEnemySpawnGear(
  *   `defeat` objective's refs, BattleObjectives.js).
  * - `spawn.name`: the unit's name, for a named unit that is not a boss as for a boss (a set
  *   piece slot's `name`: the Vigil's Voices).
+ * - `spawn.hood` (true): the enemy wears its class's hooded face, a look only
+ *   (PortraitVariants.hoodedFaceFor; a class with no drawing keeps its own).
  * - `spawn.stats` ({ <stat>: integer }): those stats replace what the class, level and
  *   a boss's bonus gave (any other stat stays). HP refills to the new maximum and MOV
  *   moves the unit's `mov`. Unknown stats and non-integers are ignored.
@@ -136,6 +139,8 @@ export function applySpawnLoadout(enemy, spawn, { weapons = [], skills = null } 
     enemy.authoredId = spawn.authoredId;
   }
   if (typeof spawn.name === 'string' && spawn.name.trim()) enemy.name = spawn.name;
+  const hood = spawn.hood === true ? hoodedFaceFor(enemy.className) : null;
+  if (hood) enemy.portraitVariant = hood;
   if (typeof spawn.weapon === 'string' && spawn.weapon) {
     const data = (weapons || []).find((w) => w?.name === spawn.weapon);
     if (!data) {

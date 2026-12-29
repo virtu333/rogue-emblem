@@ -3,9 +3,10 @@
 // AchievementStore's notices, which come only after the meta write that holds them landed.
 //
 // A card sits in the top corner over whatever is open (route map, battle, menu) for a few
-// seconds and goes. It is click-through (never takes a tap meant for the HUD below it), never
-// pauses play and takes no input scope. Several at once stack, three at most on screen, the
-// rest waiting their turn. The retroactive pass is one summary card. One chime per notice.
+// seconds and goes, or is swiped away up or to either side (ui/swipeAway.js). The card itself
+// takes the pointer for that (the space around and between cards does not); it never pauses
+// play and takes no input scope. A card under a finger stays until it is let go. Several at
+// once stack, three at most on screen, the rest waiting their turn. The retroactive pass is one summary card. One chime per notice.
 // Reduce motion: no slide, the card simply appears and goes. Timers only: no Phaser tween and
 // never the RNG, so a card shown mid-battle changes nothing in it.
 //
@@ -17,6 +18,7 @@
 import { element } from './MenuSurface.js';
 import { achievementMedal } from './AchievementsTab.js';
 import { unlockCards } from './achievementsModel.js';
+import { attachSwipeAway } from './swipeAway.js';
 import { onAchievementsUnlocked } from '../engine/AchievementStore.js';
 
 export const TOAST_HOLD_MS = 4200;
@@ -117,19 +119,47 @@ export function installAchievementToasts({
       toast.append(achievementMedal(card.tier), text);
       parent.append(toast);
       shown++;
-      setTimer(() => {
-        toast.classList.add('is-leaving');
-        setTimer(
-          () => {
-            toast.remove();
-            shown--;
-            if (!stack?.childElementCount) stack?.remove();
-            showNext();
-          },
-          reducedMotion() ? 0 : TOAST_LEAVE_MS,
-        );
-      }, TOAST_HOLD_MS);
+      present(toast);
     }
+  };
+
+  /** Hold a card on screen, then let it leave: by its own clock, or thrown off by a swipe. */
+  const present = (toast) => {
+    let pressed = false;
+    let due = false;
+    let leaving = false;
+    const drop = () => {
+      toast.remove();
+      shown--;
+      if (!stack?.childElementCount) stack?.remove();
+      showNext();
+    };
+    const leave = () => {
+      leaving = true;
+      // A card once dragged carries inline styles that would hold off its exit animation.
+      for (const property of ['animation', 'transition', 'transform']) toast.style[property] = '';
+      toast.classList.add('is-leaving');
+      setTimer(drop, reducedMotion() ? 0 : TOAST_LEAVE_MS);
+    };
+    attachSwipeAway(toast, {
+      still: reducedMotion,
+      onPress: () => {
+        pressed = true;
+      },
+      onRelease: () => {
+        pressed = false;
+        if (due && !leaving) leave();
+      },
+      onSwipe: () => {
+        if (leaving) return;
+        leaving = true;
+        setTimer(drop, reducedMotion() ? 0 : TOAST_LEAVE_MS);
+      },
+    });
+    setTimer(() => {
+      due = true;
+      if (!pressed && !leaving) leave();
+    }, TOAST_HOLD_MS);
   };
 
   return onAchievementsUnlocked((ids, { retro = false } = {}) => {

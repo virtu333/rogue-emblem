@@ -61,7 +61,7 @@ export const PROLOGUE_COACH = Object.freeze({
 
 /**
  * Tip copy by id (a beat's `tip`): one line in the coach's strip, in the open
- * forecast's notes, or as a tooltip beside the victory band (a `victory` beat's). `p4_deploy` is the deploy screen's own note (PrologueDeployNote).
+ * forecast's notes, or as a tooltip beside the victory band (a `victory` beat's).
  */
 export const PROLOGUE_NOTES = Object.freeze({
   // A tooltip at P1's victory: what a genre player would get wrong is that uses come back
@@ -96,10 +96,8 @@ export const PROLOGUE_NOTES = Object.freeze({
   p3_aura: (ctx) => `Allies next to ${ctx?.npc || 'Sera'} heal 3 HP each turn.`,
   p3_rewind: (ctx) =>
     `${ctx?.ally || 'An ally'} got hurt. Sera's Vision can rewind to an earlier move, once.`,
-  // P4, The Quarry Gate (§6 P4): `slots` counts the commander.
-  p4_deploy: (ctx) =>
-    `${lordOf(ctx)} always fights. Choose ${Math.max(1, (Number(ctx?.slots) || 3) - 1)} more.\n` +
-    "Swords beat the gate men's axes.",
+  // P4, The Quarry Gate (§6 P4): the first forecast that sets Gaspar's lance against an axe.
+  p4_lance: () => 'Axes beat lances. A sword would have the edge here.',
   // A forecast tip (the first forecast against Varro on the throne).
   p4_throne: (ctx) => `The throne guards ${ctx?.boss || 'Varro'} and heals him.`,
 });
@@ -124,7 +122,6 @@ export const NOTE_HINT_IDS = Object.freeze({
   p3_range: ['battle_no_counter'],
   p3_fragile: ['guide_fragile_in_reach'],
   p3_could_fall: ['guide_fragile_in_reach'],
-  p4_deploy: ['battle_deploy'],
 });
 
 /**

@@ -376,7 +376,7 @@ test('desktop: with saves, Prologue offers a new save first and a chapter replay
   await context.close();
 });
 
-test('desktop: the Quarry Gate replays from the chapter select: its deploy screen and formation, the canned army, nothing saved', async ({
+test('desktop: the Quarry Gate replays from the chapter select: its formation, the whole canned army, nothing saved', async ({
   browser,
 }) => {
   const { context, page, errors } = await openTitle(browser, { phone: false, seedSlot: true });
@@ -385,35 +385,15 @@ test('desktop: the Quarry Gate replays from the chapter select: its deploy scree
   await page.getByRole('button', { name: 'Replay a chapter', exact: true }).click();
   await page.getByRole('button', { name: 'The Quarry Gate', exact: true }).click();
   await waitForScene(page, 'Battle');
-  // The deploy note, without the Roster advice (a replay has no roster to open).
+  // Everyone fights: no choice of who stays behind, and no note.
   const note = page.getByRole('dialog', { name: 'Field notes', exact: true });
-  await expect(note).toContainText('Edric always fights. Choose 2 more.');
-  await expect(note).toContainText("Swords beat the gate men's axes");
-  await expect(note).not.toContainText('Roster');
-  await expect(async () => {
-    if (await note.count())
-      await note.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 1000 }).catch(() => {}); // prettier-ignore
-    await expect(note).toHaveCount(0, { timeout: 1000 });
-  }).toPass();
-  const deploy = page.getByRole('dialog', { name: 'Deploy units', exact: true });
-  await expect(deploy).toContainText('/ 3 selected');
-  await expect(deploy.getByRole('button', { name: 'Roster', exact: true })).toHaveCount(0);
-  // Only the commander is chosen for you (no earlier lineup here): pick Gaspar and Sera.
-  await expect(deploy).toContainText('1 / 3 selected · Minimum 2');
-  await expect(deploy.getByRole('button', { name: 'Deploy', exact: true })).toBeDisabled();
-  for (const name of ['Gaspar', 'Sera']) {
-    const row = deploy.locator('.re-party-row', { hasText: name });
-    await row.click();
-    await expect(row).toHaveAttribute('aria-pressed', 'true');
-  }
-  await expect(deploy).toContainText('3 / 3 selected');
-  await deploy.getByRole('button', { name: 'Deploy', exact: true }).click();
   const formation = page.getByRole('region', { name: 'Formation', exact: true });
   await expect(formation).toContainText('Whoever stands in front takes the first blow.');
-  await expect(formation).toContainText('3 / 3 placed'); // ready to start as suggested
+  await expect(formation).toContainText('4 / 4 placed'); // ready to start as suggested
   await formation.getByRole('button', { name: 'Start battle', exact: true }).click();
   await prologueReady(page, { gated: false });
   await expect(note).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Deploy units', exact: true })).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Prologue guide', exact: true })).toContainText(
     'Bonus gold if you win by turn 10.',
   );
@@ -424,6 +404,8 @@ test('desktop: the Quarry Gate replays from the chapter select: its deploy scree
       chapter: s.battleParams.prologueChapter,
       units: s.playerUnits.length,
       gaspar: s.playerUnits.find((u) => u.name === 'Gaspar')?.weapon?.name ?? null,
+      // One face here too, though a replay has no run to pick it.
+      tamsin: s._getPortraitKey(s.playerUnits.find((u) => u.name === 'Tamsin')),
       varro: s.enemyUnits.find((u) => u.isBoss)?.name ?? null,
       par: s.turnPar,
       activeSlot: s.registry.get('activeSlot') ?? null,
@@ -432,8 +414,9 @@ test('desktop: the Quarry Gate replays from the chapter select: its deploy scree
   expect(replay).toEqual({
     run: null,
     chapter: 'p4_quarry_gate',
-    units: 3,
+    units: 4,
     gaspar: 'Iron Sword',
+    tamsin: expect.stringContaining('generic_archer__archer_c'),
     varro: 'Captain Varro',
     par: 10,
     activeSlot: null,

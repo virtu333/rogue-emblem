@@ -83,6 +83,15 @@ describe('validatePrologueConfig', () => {
   });
 
   describe('authored kits', () => {
+    it("a unit's face is a person drawn in its class, never a lord's", () => {
+      expect(errorsAfter((p) => (p.units.Tamsin.portrait = 'fighter_a'))).toEqual([
+        'units.Tamsin.portrait "fighter_a" has no drawing as Archer',
+      ]);
+      expect(errorsAfter((p) => (p.units.Edric.portrait = 'archer_c'))).toEqual([
+        'units.Edric.portrait: a lord has a portrait of their own',
+      ]);
+    });
+
     it("an enemy's weapon exists", () => {
       expect(errorsAfter((p) => (p1(p).enemies[0].weapon = 'Iron Axxe'))).toEqual([
         `${P1}.enemies[0] (a).weapon "Iron Axxe" is not in weapons.json`,
@@ -232,15 +241,6 @@ describe('validatePrologueConfig', () => {
       expect(errorsAfter((p) => (beatOf(p3(p), 'p3_range').distance = 2))).toEqual([
         `${P3}.${at(shipped('p3_seer_on_the_road'), 'p3_range')}: trigger "afterMove" takes no condition "distance"`,
       ]);
-      // A deployed beat needs a deploy screen to confirm: P4 has one, P1 has none.
-      const p4 = (p) => p.chapters.find((c) => c.id === 'p4_quarry_gate');
-      expect(beatOf(shipped('p4_quarry_gate'), 'p4_deployed')).toMatchObject({ on: 'deployed' });
-      expect(errorsAfter((p) => delete p4(p).deploy)).toContain(
-        `chapters[3] (p4_quarry_gate).${at(shipped('p4_quarry_gate'), 'p4_deployed')}: "deployed" needs this chapter's deploy rule (nothing to confirm)`,
-      );
-      expect(errorsAfter((p) => (p1(p).beats[0].on = 'deployed'))).toContain(
-        `${P1}.beats[0]: "deployed" needs this chapter's deploy rule (nothing to confirm)`,
-      );
     });
 
     it('basicForecast is a flag', () => {
@@ -474,25 +474,10 @@ describe('validatePrologueConfig', () => {
     const p4 = (p) => p.chapters.find((c) => c.id === 'p4_quarry_gate');
     const node = (p, id) => p.route.nodes.find((n) => n.id === id);
 
-    it('a deploy rule needs more units than spawns, a min within the spawns, a note id', () => {
-      // Without the rule the roster has nowhere to choose from, and the beat its
-      // confirmation raises (p4_deployed) has nothing to confirm.
-      expect(errorsAfter((p) => delete p4(p).deploy)).toEqual([
-        `${P4}.roster has more units than playerSpawns (and no deploy rule)`,
-        `${P4}.beats[1]: "deployed" needs this chapter's deploy rule (nothing to confirm)`,
+    it('every unit of the roster has a start tile', () => {
+      expect(errorsAfter((p) => p4(p).playerSpawns.pop())).toEqual([
+        `${P4}.roster has more units than playerSpawns`,
       ]);
-      expect(errorsAfter((p) => (p4(p).deploy.min = 4))).toEqual([
-        `${P4}.deploy.min must be an integer from 1 to the spawn count (3)`,
-      ]);
-      expect(errorsAfter((p) => (p4(p).deploy.note = 'Read me'))).toEqual([
-        `${P4}.deploy.note must be a note id`,
-      ]);
-      expect(errorsAfter((p) => (p4(p).deploy.max = 3))).toEqual([
-        `${P4}.deploy has unknown field "max"`,
-      ]);
-      expect(errorsAfter((p) => (p4(p).roster = p4(p).roster.slice(0, 3)))).toContain(
-        `${P4}.deploy: the roster fits its spawns (nothing to choose)`,
-      );
     });
 
     it('formation tiles are free, passable, on the map and never the throne', () => {
