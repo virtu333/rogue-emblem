@@ -63,7 +63,8 @@
   gap: 2px;
   min-width: 0;
 }
-.shop-row-text span {
+/* The equipped "E" keeps its own dark letter and size (attackFlow.css). */
+.shop-row-text span:where(:not(.re-equipped-badge)) {
   color: var(--re-muted);
   font-size: 13px;
 }
