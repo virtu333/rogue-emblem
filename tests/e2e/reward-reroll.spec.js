@@ -34,7 +34,7 @@ const fitsWidth = (locator) => locator.evaluate((el) => el.scrollWidth <= el.cli
 
 test('no Reroll without Branching Threads', async ({ page }) => {
   const dialog = await winWithRerolls(page, 0, '/?devScene=battle&preset=battle_smoke&seed=42');
-  await expect(dialog.getByRole('button', { name: 'Choose reward', exact: true })).toBeVisible();
+  await expect(dialog.locator('[data-focus="claim"]')).toBeVisible();
   await expect(dialog.getByRole('button', { name: /Reroll|rerolls left/ })).toHaveCount(0);
 });
 
@@ -112,7 +112,7 @@ test.describe('phone', () => {
       ctrl.mobileRewards.render();
     });
     await dialog.getByRole('button', { name: /^50 gold/ }).tap();
-    await dialog.getByRole('button', { name: 'Choose reward', exact: true }).tap();
+    await dialog.locator('[data-focus="claim"]').tap();
     await expect(dialog.getByRole('button', { name: 'Reroll (3)', exact: true })).toBeDisabled();
     const saved = await savedRun(page);
     expect(saved.pendingBattleReward.claimed).toEqual([0]);
@@ -225,7 +225,7 @@ test.describe('portrait phone: reroll, reload, claim', () => {
     const index = kinds.indexOf(kind);
     const choice = rerolled.choices[index];
     await again.locator('.reward-card').nth(index).tap();
-    await again.getByRole('button', { name: 'Choose reward', exact: true }).tap();
+    await again.locator('[data-focus="claim"]').tap();
     if (kind === 'kept') {
       const convoy = again.getByRole('button', { name: /Send to Convoy/ });
       if (await convoy.count()) await convoy.first().tap();

@@ -106,7 +106,7 @@ import { weaponComparisonRows } from './equipmentComparison.js';
 import { itemKeywordRow } from './itemKeywordChips.js';
 import { isCombatWeapon, weaponUsesShort } from '../engine/ItemKeywords.js';
 import { skillKindText, weaponRuleText, weaponStatRows } from './referenceDetailModel.js';
-import { foldCard } from './foldCard.js';
+import { comparisonCard } from './comparisonCard.js';
 import { forgeCard } from './forgeCard.js';
 import { namedRule, statTiles } from './referenceDetail.js';
 import { weaponArtCard } from './weaponArtCard.js';
@@ -211,42 +211,6 @@ function el(tag, text, cls) {
   if (text != null) node.textContent = text;
   if (cls) node.className = cls;
   return node;
-}
-
-const signed = (n) => (n > 0 ? `+${n}` : `\u2212${-n}`);
-const deltaText = (row) =>
-  el('span', signed(row.delta), `mr-compare-delta ${row.better ? 'mr-up' : 'mr-down'}`);
-
-/**
- * "Compared with <equipped>", a card that folds: one row per stat, old → new with the change
- * (green better, red worse); an unchanged number shows once, marked "same". Closed, it still
- * tells the first number that changes.
- */
-function comparisonCard(equippedName, rows, folds) {
-  const list = el('dl', null, 'mr-compare-rows');
-  for (const row of rows) {
-    const value = el('dd');
-    if (row.delta === 0) {
-      value.append(el('span', String(row.to)), el('span', 'same', 'mr-compare-same'));
-    } else {
-      value.append(
-        el('span', String(row.from), 'mr-compare-from'),
-        el('span', '\u2192', 'mr-compare-arrow'),
-        el('span', String(row.to), 'mr-compare-to'),
-      );
-      if (row.delta != null) value.append(deltaText(row));
-    }
-    list.append(el('dt', row.label), value);
-  }
-  const changed = rows.find((row) => row.delta !== 0);
-  const glance = el('span', changed ? `${changed.label} ` : 'Same numbers');
-  if (changed) glance.append(changed.delta == null ? String(changed.to) : deltaText(changed));
-  return foldCard(['Compared with ', el('strong', equippedName)], list, {
-    glance,
-    ...folds,
-    className: 'mr-compare',
-    key: 'compare',
-  });
 }
 
 // One presentation for read-only battle inspection and between-battle management.
@@ -1921,7 +1885,11 @@ export class MobileRosterSheet {
         // The shop and reward screen compare with the same helper, so all three agree.
         const rows = weaponComparisonRows(unit, item, unit.weapon);
         // Beside the item's numbers, above its art and lore disclosures.
-        const table = comparisonCard(unit.weapon.name, rows, this.folds);
+        const table = comparisonCard(
+          ['Compared with ', el('strong', unit.weapon.name)],
+          rows,
+          this.folds,
+        );
         const first = Array.from(c.children || []).find((n) => n.tagName === 'DETAILS');
         if (first) c.insertBefore(table, first);
         else c.append(table);

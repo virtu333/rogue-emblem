@@ -26,7 +26,7 @@ test('reward submenu can consult Compendium, resume, and safely cancel leaving',
     r.selected = 0;
     r.render();
   });
-  await rewards.getByRole('button', { name: 'Choose reward', exact: true }).tap();
+  await rewards.locator('[data-focus="claim"]').tap();
   await rewards.getByRole('button', { name: 'Continue', exact: true }).tap();
   await rewards.getByRole('button', { name: 'Continue', exact: true }).tap();
   await expect(rewards.getByRole('button', { name: 'Apply reward', exact: true })).toBeVisible();

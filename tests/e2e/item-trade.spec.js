@@ -512,7 +512,7 @@ for (const vp of phoneSizes(VIEWPORTS)) {
         r.render();
       });
       // The full-bag recipient row names the way out (a UI string).
-      await press(vp, rewards.getByRole('button', { name: 'Choose reward', exact: true }));
+      await press(vp, rewards.locator('[data-focus="claim"]'));
       await expect(rewards.getByRole('button').filter({ hasText: 'Edric' })).toContainText(
         'Bag full: send to convoy, or trade in Roster',
       );

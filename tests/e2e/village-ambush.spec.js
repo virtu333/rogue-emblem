@@ -61,7 +61,7 @@ async function claimGold(page) {
     await gold.tap();
     await expect(gold).toHaveAttribute('aria-pressed', 'true', { timeout: 1000 });
   }).toPass({ timeout: 20_000 });
-  await rewards.getByRole('button', { name: 'Take gold', exact: true }).tap();
+  await rewards.locator('[data-focus="claim"]').tap();
   await expect(rewards).toHaveCount(0);
 }
 

@@ -2,7 +2,7 @@ import { resolveWeaponArtIds } from './WeaponArtVisibility.js';
 import { foldCard } from './foldCard.js';
 import { weaponArtCard } from './weaponArtCard.js';
 import { SCROLLS_HELP, WEAPON_ARTS_HELP } from './helpTopics.js';
-import { button } from './MenuSurface.js';
+import { button, element } from './MenuSurface.js';
 import { helpPreviewContent } from './ContextHelp.js';
 import { bindHoverPreview, FINE_HOVER_MEDIA } from './infoAffordance.js';
 
@@ -16,7 +16,8 @@ const helpButton = (label, blocks, open) => {
 };
 
 /**
- * An item's weapon arts as disclosures: each opens to its card (weaponArtCard.js). A scroll gets a "How scrolls work" line instead. With `openHelp`
+ * An item's weapon arts as disclosures: each names the art and its HP price, and opens to its
+ * card (weaponArtCard.js). A scroll gets a "How scrolls work" line instead. With `openHelp`
  * ((title, blocks) => void) the shared rules sit one tap away, in the first art only: they
  * are the same for all of them.
  * Native disclosure works with a tap or keyboard; no hover/long-press knowledge required.
@@ -31,12 +32,19 @@ export function appendItemArtDetails(parent, item, catalog = [], { openHelp } = 
     return;
   }
   let offerHelp = !!openHelp;
-  for (const id of resolveWeaponArtIds(item, catalog)) {
-    const art = catalog.find((entry) => entry.id === id);
-    if (!art) continue;
+  const arts = resolveWeaponArtIds(item, catalog)
+    .map((id) => catalog.find((entry) => entry.id === id))
+    .filter(Boolean);
+  // Several arts share one heading, so each line is its name and its price.
+  if (arts.length > 1) parent.append(element('p', 'Weapon arts', 'item-art-heading'));
+  for (const art of arts) {
     // The disclosure names the art, so its card doesn't.
     const card = () => weaponArtCard(art, { weapon: item, titled: false });
-    const details = foldCard(`Weapon art: ${art.name}`, card(), { className: 'item-art-details' });
+    const title = arts.length > 1 ? art.name : `Weapon art: ${art.name}`;
+    const details = foldCard(title, card(), {
+      className: 'item-art-details',
+      glance: art.hpCost > 0 ? `\u2212${art.hpCost} HP` : null,
+    });
     const summary = details.querySelector('summary');
     // Open, the card is already on screen: only a closed disclosure previews itself.
     bindHoverPreview(

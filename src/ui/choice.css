@@ -1807,39 +1807,6 @@
     gap: 3px;
   }
 
-  /* Spoils: the item's art on the left, rarity, name, what it does and for whom
-   on the right. A folded spoil keeps the first line of what it does. */
-  html.portrait-ui .ch-reward .ch-plate {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-content: start;
-    gap: 3px 10px;
-  }
-  html.portrait-ui .ch-reward-top {
-    display: contents;
-  }
-  html.portrait-ui .ch-reward .ch-item-art {
-    grid-column: 1;
-    grid-row: 1 / span 4;
-    align-self: start;
-  }
-  html.portrait-ui .ch-reward .ch-plate > :not(.ch-reward-top),
-  html.portrait-ui .ch-reward .ch-rarity {
-    grid-column: 2;
-    min-width: 0;
-  }
-  html.portrait-ui .ch-reward[aria-pressed='false'] .ch-lines p:not(:first-child) {
-    display: none;
-  }
-  html.portrait-ui .ch-reward[aria-pressed='false'] .ch-lines p {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  html.portrait-ui .ch-reward .ch-stamp {
-    top: 8px;
-  }
-
   /* Blessings: the shrine's painting (or the Hollow Sun) on the left; name, boon
    and cost read on the right, the cost always in view. */
   html.portrait-ui .ch-tarot .ch-plate {
@@ -2044,46 +2011,6 @@
     margin-left: 0;
   }
 
-  /* Battle rewards header: the title, the gold and the earnings note on the
-   first row (the note shrinks, never the title), the tools as one row of equal
-   buttons beneath. An opened note reads on its own row at the foot. */
-  html.portrait-ui .ch-reward-screen .mu-header {
-    flex-wrap: wrap;
-    gap: 6px 10px;
-  }
-  html.portrait-ui .ch-reward-screen .mu-header h1,
-  html.portrait-ui .ch-reward-screen .mu-header button {
-    flex: none;
-    white-space: nowrap;
-  }
-  html.portrait-ui .ch-reward-screen .mu-header > .mu-help {
-    order: 1;
-    flex: 1 1 0;
-    min-width: 0;
-    font-size: 11px;
-    line-height: 1.3;
-  }
-  html.portrait-ui .ch-reward-screen .mu-header > .mu-help > summary {
-    min-height: var(--re-tap);
-    padding-block: 7px;
-    overflow-wrap: normal;
-  }
-  html.portrait-ui .ch-reward-screen .mu-header > .mu-currency {
-    order: 2;
-  }
-  html.portrait-ui .ch-reward-screen .mu-header > .mu-help[open] {
-    order: 4;
-    flex-basis: 100%;
-  }
-  html.portrait-ui .ch-reward-screen .reward-tools {
-    order: 3;
-    flex: 1 1 100%;
-    min-width: 0;
-  }
-  html.portrait-ui .ch-reward-screen .reward-tools button {
-    flex: 1 1 0;
-    min-width: 0;
-  }
   /* A reward's recipient step: the list, the chosen one's detail right under it
    (no gap when the list is short), and Apply reward on the bottom row like every
    draft's primary. The detail's frame moves to its copy so the action can leave

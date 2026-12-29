@@ -1,0 +1,67 @@
+/* See purse.js. The amount carries the line; its name is there for a first visit. */
+.mu-purse,
+.mu-purse-sum {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+/* A purse too full for its place drops the name to a second line, which is never shown. */
+.mu-purse {
+  flex-wrap: wrap;
+  align-content: flex-start;
+  height: 18px;
+  row-gap: 4px;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--re-muted);
+  white-space: nowrap;
+}
+.mu-purse b {
+  position: relative;
+  font: 700 16px/1 var(--re-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--re-text);
+}
+.mu-purse .mg-glyph {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 359px), (orientation: landscape) and (max-width: 620px) {
+  .mu-purse-sum {
+    gap: 4px;
+  }
+  .mu-purse b {
+    font-size: 14px;
+  }
+}
+/* The pictures' own colours: a crimson ribbon over a gilt medal, a crate in verdigris. */
+.mg-r {
+  fill: #d8485a;
+}
+.mg-R {
+  fill: #9e2632;
+}
+.mg-d {
+  fill: #5c1320;
+}
+.mg-y {
+  fill: #ffe9a6;
+}
+.mg-o {
+  fill: #e6a63f;
+}
+.mg-b {
+  fill: #94561f;
+}
+.mg-t {
+  fill: #a9e0bf;
+}
+.mg-v {
+  fill: #5fae8c;
+}
+.mg-V {
+  fill: #33705a;
+}
+.mg-k {
+  fill: #173a30;
+}

@@ -33,7 +33,7 @@ test('reload mid-forge keeps the completed battle and the unclaimed reward with 
     return localStorage.getItem('emblem_rogue_slot_1_run');
   });
   expect(saved).toBeTruthy();
-  await dialog.getByRole('button', { name: 'Choose reward', exact: true }).tap();
+  await dialog.locator('[data-focus="claim"]').tap();
   await dialog.getByRole('button', { name: 'Continue', exact: true }).tap();
   await dialog.getByRole('button', { name: 'Continue', exact: true }).tap();
   await expect(dialog.getByRole('button', { name: 'Apply reward', exact: true })).toBeVisible();

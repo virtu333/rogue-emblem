@@ -8,6 +8,17 @@
       "id": { "type": "string", "minLength": 1 },
       "name": { "type": "string", "minLength": 1 },
       "description": { "type": "string" },
+      "brief": {
+        "description": "What the next tier gives, as the Upgrades list says it: one line, or one a tier. {value} is the tier's own number.",
+        "oneOf": [
+          { "type": "string", "minLength": 1, "maxLength": 40 },
+          {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1, "maxLength": 40 }
+          }
+        ]
+      },
       "category": {
         "type": "string",
         "enum": [

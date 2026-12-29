@@ -3,6 +3,7 @@ import './harness/JourneyTestSetup.js';
 import { RunDriver, JourneyStorage } from './harness/RunDriver.js';
 import { loadRun } from '../src/engine/RunManager.js';
 import { twistPriceOf } from '../src/engine/EarnedBlessings.js';
+import { churchBlessingOffers } from '../src/engine/ChurchVow.js';
 import { addBurden } from '../src/engine/Burdens.js';
 import dialogue from '../data/dialogue.json';
 // The unit sheet is a DOM view; record how the church opens it.
@@ -351,4 +352,27 @@ it('the Ruins have no priest: a revival there says no church line', () => {
   d.press(/^Journey Fallen · Fighter · Revive/);
   expect(d.confirm(0).ok).toBe(true);
   expect(flavorShown()).toEqual([]);
+});
+
+it('Field Medic with no room left warns in its confirmation and tells the loss after', () => {
+  const run = d.run;
+  const node = d.node('church');
+  // The altar's offer is hashed from the seed: find one that holds Field Medic.
+  while (!churchBlessingOffers(run, node.id, d.data).some((b) => b.id === 'field_medic'))
+    run.runSeed += 1;
+  const poultice = () => structuredClone(run.getConsumableTemplate('Poultice'));
+  for (const u of run.roster) u.consumables = [poultice(), poultice(), poultice()];
+  run.convoy.consumables = Array.from({ length: run.getConvoyCapacities().consumables }, poultice);
+  const all = run.roster.length;
+  d.enter('church');
+  const card = d.church.nativeMenu.surface.body
+    .all()
+    .find((n) => n.dataset?.blessing === 'field_medic');
+  card.onclick();
+  const { options } = d.church.nativeMenu.child;
+  expect(options.describe(options.choices[0])).toContain(
+    `${all} of ${all} Poultices would be lost. Make room in Roster first.`,
+  );
+  expect(d.confirm(0).ok).toBe(true);
+  expect(bodyText()).toContain(`No room: ${all} of ${all} Poultices lost.`);
 });

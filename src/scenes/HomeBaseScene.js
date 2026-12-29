@@ -59,17 +59,17 @@ const LOOT_CATEGORY_LABELS = {
 };
 
 const STAT_GAMEPLAY_HINTS = {
-  HP: 'Hit Points — how much damage a unit can take.',
-  STR: 'Strength — adds to physical attack damage.',
-  MAG: 'Magic — adds to magical damage and healing.',
-  SKL: 'Skill — improves hit rate, crit chance, and skill activation.',
+  HP: 'Hit Points are the damage a unit can take.',
+  STR: 'Strength adds to physical attack damage.',
+  MAG: 'Magic adds to magical damage and healing.',
+  SKL: 'Skill improves hit rate, crit chance and how often skills fire.',
   // Doubling runs on Atk Spd (SPD less weapon weight past STR / 5), as Combat.canDouble does.
-  SPD: `Speed — improves avoid and Atk Spd. Strike twice when Atk Spd beats the foe's by ${DOUBLE_ATTACK_SPD_THRESHOLD}; heavy weapons lower it.`,
-  DEF: 'Defense — reduces physical damage taken.',
-  RES: 'Resistance — reduces magical damage taken.',
-  LCK: 'Luck — small hit/avoid bonus, reduces enemy crit.',
+  SPD: `Speed improves avoid and Atk Spd. Strike twice when Atk Spd beats the foe's by ${DOUBLE_ATTACK_SPD_THRESHOLD}; heavy weapons lower it.`,
+  DEF: 'Defense reduces physical damage taken.',
+  RES: 'Resistance reduces magical damage taken.',
+  LCK: 'Luck adds a little hit and avoid, and lowers enemy crit.',
 };
-const GROWTH_HINT = 'Growth = % chance to gain +1 at each level-up.';
+const GROWTH_HINT = 'A growth is the chance to gain +1 at each level-up.';
 const FLAT_HINT_RECRUIT = 'Recruits start with this bonus at recruitment.';
 const FLAT_HINT_LORD = 'Lords begin each run with this bonus.';
 
@@ -229,7 +229,7 @@ export class HomeBaseScene extends Phaser.Scene {
     if (effect.extraVulnerary !== undefined) return `+${effect.extraVulnerary}`;
     if (effect.vulneraryUses !== undefined) return `${effect.vulneraryUses} uses`;
     if (effect.rewardRerolls !== undefined)
-      return `${effect.rewardRerolls} ${effect.rewardRerolls === 1 ? 'reroll' : 'rerolls'} per run: battle rewards or level-ups`;
+      return `${effect.rewardRerolls} ${effect.rewardRerolls === 1 ? 'reroll' : 'rerolls'} per run`;
     if (effect.lootWeaponQualityBonus !== undefined) return `+${effect.lootWeaponQualityBonus}%`;
     if (effect.lootWeaponWeightBonus !== undefined) return `+${effect.lootWeaponWeightBonus}%`;
     if (effect.lootCategoryWeightBonuses !== undefined) {
@@ -287,7 +287,7 @@ export class HomeBaseScene extends Phaser.Scene {
       const labels = {
         random: 'Random lord',
         pick3: 'Pick 1 of 3',
-        pick3_reroll: '+ Reroll',
+        pick3_reroll: 'Pick 1 of 3, with a reroll',
         pick_all: 'Pick any lord',
       };
       return labels[effect.thirdLordMode] || 'Enabled';

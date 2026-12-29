@@ -46,6 +46,9 @@ export class DialogueOverlay {
   /**
    * Show a manual-advance story sequence.
    * @param {Array<{speaker?: string|null, portrait?: string|null, line?: string}>} entries
+   * @param {{ category?: string, key?: string, beforeLine?: (i: number) => unknown }} [options]
+   *   `beforeLine`: awaited before line i shows (a moment in the picture behind it).
+   *   Never called for a sequence left out as seen, nor past "Skip conversation".
    * @returns {Promise<void>}
    */
   async showSequence(entries, options = {}) {
@@ -63,6 +66,10 @@ export class DialogueOverlay {
     let completed = true;
     for (let i = 0; i < entries.length; i++) {
       if (this._sequenceSkipRequested || this._destroyed) break;
+      if (options.beforeLine) {
+        await options.beforeLine(i);
+        if (this._destroyed) break;
+      }
       const entry = entries[i] || {};
       const remaining = entries.length - i - 1;
       const acknowledged = await this._showEntry(

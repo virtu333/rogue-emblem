@@ -1,0 +1,227 @@
+/* The deploy screen (deployView.js, PartyMenus.showDeploymentMenu): the objective and its
+   slots over the unit cards, Deploy under them; on a phone held sideways the cards take the
+   right side and everything else the left. */
+.dp-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--re-s2);
+  flex-shrink: 0;
+}
+.dp-goal {
+  display: flex;
+  align-items: center;
+  gap: var(--re-s2);
+  margin: 0;
+  color: var(--re-muted);
+  line-height: 1.35;
+}
+.dp-goal strong {
+  color: var(--re-text);
+}
+.dp-tools {
+  display: flex;
+  gap: 6px;
+}
+.dp-tools .re-btn {
+  white-space: nowrap;
+}
+.dp-slots,
+.dp-locked {
+  grid-column: 1 / -1;
+}
+.dp-locked,
+.dp-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--re-muted);
+}
+
+/* ───────── Slots ───────── */
+.dp-slots {
+  --dp-slot: 40px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.dp-slots.is-small {
+  --dp-slot: 32px;
+  gap: 3px;
+}
+.dp-slot {
+  display: grid;
+  place-items: center;
+  box-sizing: content-box;
+  width: var(--dp-slot);
+  height: var(--dp-slot);
+  background: var(--re-sunken);
+  border: 1px dashed var(--re-line);
+}
+.dp-slot.is-needed {
+  border-color: var(--re-accent);
+}
+.dp-slot.is-taken {
+  border: 1px solid var(--re-line-strong);
+}
+/* Ten small slots fit one row of a 375px phone: the face covers its own edge. */
+.dp-slots.is-small .dp-slot {
+  box-sizing: border-box;
+}
+.dp-slots.is-small .is-taken {
+  border: 0;
+}
+.dp-slot > * {
+  display: block;
+  width: var(--dp-slot);
+  height: var(--dp-slot);
+  image-rendering: pixelated;
+}
+
+/* ───────── Unit cards ───────── */
+.dp-units {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(160px, 50% - 3px), 1fr));
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+}
+.dp-unit.re-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 7px 9px 7px 8px;
+}
+.dp-unit[aria-pressed='true'] {
+  border-color: var(--re-accent);
+}
+/* Out of places: the others step back, still readable, since a swap starts by reading them. */
+.dp-unit.re-party-row[aria-disabled='true']:not([aria-pressed='true']) {
+  opacity: 0.7;
+}
+.dp-figure {
+  position: relative;
+  flex: none;
+  width: 50px;
+  height: 50px;
+  background: var(--re-bg);
+  border: 1px solid var(--re-line);
+}
+.dp-face {
+  display: block;
+  width: 48px;
+  height: 48px;
+  image-rendering: pixelated;
+}
+.dp-level {
+  position: absolute;
+  left: -1px;
+  bottom: -1px;
+  min-width: 18px;
+  padding: 1px 3px;
+  background: var(--re-bg);
+  border: 1px solid var(--re-line);
+  color: var(--re-text);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+}
+.dp-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.dp-unit strong {
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dp-unit small {
+  font-size: 12px;
+  line-height: 1.25;
+  overflow-wrap: normal;
+}
+.dp-life {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+}
+.dp-life .re-health {
+  flex: 1;
+}
+.dp-life b {
+  min-width: 16px;
+  color: var(--re-text);
+  font-size: 12px;
+  text-align: right;
+}
+.dp-crown {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  width: 18px;
+  height: 18px;
+}
+.dp-unit:has(> .dp-crown) strong {
+  padding-right: 18px;
+}
+
+/* ───────── Deploy ───────── */
+.dp-foot {
+  display: grid;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.dp-note {
+  color: var(--re-warn);
+  text-align: center;
+}
+
+@media (max-width: 360px) {
+  .dp-unit.re-row {
+    gap: 7px;
+    padding: 6px;
+  }
+}
+/* The narrowest phones: the longest names still fit, in a phone's wider system font too. */
+@media (max-width: 340px) {
+  .dp-unit.re-row {
+    gap: 5px;
+    padding: 6px 5px;
+  }
+  .dp-unit strong {
+    font-size: 13px;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .dp-menu .re-menu-body {
+    display: grid;
+    grid-template: minmax(0, 1fr) auto / minmax(220px, 34%) minmax(0, 1fr);
+    gap: var(--re-s2) var(--re-s3);
+  }
+  .dp-menu .dp-top {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .dp-menu .dp-slots {
+    gap: 3px;
+  }
+  .dp-menu .dp-tools {
+    order: 1;
+  }
+  .dp-menu .dp-units {
+    grid-area: 1 / 2 / span 2;
+  }
+}

@@ -49,15 +49,15 @@ for (const kind of ['weapon', 'forge', 'imbue', 'booster', 'consumable', 'convoy
         const u = window.__emblemRogueGame.scene.getScene('Battle').runManager.roster[0];
         return [u.name, u.stats.STR];
       });
-      await dialog.getByRole('button', { name: 'Choose reward', exact: true }).tap();
+      await dialog.locator('[data-focus="claim"]').tap();
       await expect(dialog.getByRole('button', { name: new RegExp(`^${name}`) })).toContainText(
         `STR: ${str} → ${str + 2}`,
       );
       await dialog.getByRole('button', { name: 'Back', exact: true }).tap();
     }
-    await dialog.getByRole('button', { name: 'Choose reward', exact: true }).tap();
+    await dialog.locator('[data-focus="claim"]').tap();
     await dialog.getByRole('button', { name: 'Back', exact: true }).tap();
-    await dialog.getByRole('button', { name: 'Choose reward', exact: true }).tap();
+    await dialog.locator('[data-focus="claim"]').tap();
     if (['forge', 'imbue'].includes(kind)) {
       await dialog.getByRole('button', { name: 'Continue', exact: true }).tap();
       await dialog.getByRole('button', { name: 'Continue', exact: true }).tap();
@@ -80,8 +80,8 @@ for (const kind of ['weapon', 'forge', 'imbue', 'booster', 'consumable', 'convoy
     await expect(dialog).toHaveAttribute('aria-busy', 'true');
     await expect(dialog.getByRole('button', { name: 'Back', exact: true })).toBeDisabled();
     await page.evaluate(() => window.finishReward());
-    await expect(dialog.getByRole('button', { name: 'Choose reward', exact: true })).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Choose reward', exact: true })).toBeEnabled();
+    await expect(dialog.locator('[data-focus="claim"]')).toBeVisible();
+    await expect(dialog.locator('[data-focus="claim"]')).toBeEnabled();
     await expect(dialog.locator('button[aria-pressed="true"]')).toBeFocused();
     await page.keyboard.press('ArrowDown');
     expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
@@ -132,7 +132,7 @@ test('a team XP reward names who levelled before the rewards move on', async ({ 
     c.mobileRewards.render();
     return unit.name;
   });
-  await dialog.getByRole('button', { name: 'Choose reward', exact: true }).tap();
+  await dialog.locator('[data-focus="claim"]').tap();
   await expect(dialog.getByRole('heading', { name: 'Team XP', exact: true })).toBeVisible();
   const level = await page.evaluate(() => window.levelBefore);
   await expect(dialog.locator('.reward-notice li').first()).toContainText(

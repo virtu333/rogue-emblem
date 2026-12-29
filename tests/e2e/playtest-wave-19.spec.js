@@ -36,7 +36,7 @@ test('rewards allow inventory management and direct accessory equip', async ({ p
   await roster.getByRole('button', { name: 'Equipment', exact: true }).click();
   await expect(roster.getByRole('button', { name: 'Store', exact: true }).first()).toBeVisible();
   await closeRoster(roster);
-  await rewards.getByRole('button', { name: 'Choose reward', exact: true }).click();
+  await rewards.locator('[data-focus="claim"]').click();
   await expect(rewards.getByRole('button', { name: /Keep in shared pool/ })).toBeVisible();
   await rewards.getByRole('button', { name: 'Apply reward', exact: true }).click();
   expect(

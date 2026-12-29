@@ -65,7 +65,7 @@ test('refreshes mid-teaching: the reward, P3 as it opens, the Vision grant, P4 a
   await d.click(route.getByRole('button', { name: 'Return to rewards', exact: true }));
   const rewards = await d.dialog('Battle rewards');
   await d.click(rewards.getByRole('button', { name: /^150 gold/ }));
-  await d.click(rewards.getByRole('button', { name: 'Choose reward', exact: true }));
+  await d.click(rewards.locator('[data-focus="claim"]'));
   await toRoute(d);
   expect((await slotRun(page)).gold).toBe(goldBefore + 150);
   expect((await slotRun(page)).pendingBattleReward ?? null).toBeNull();

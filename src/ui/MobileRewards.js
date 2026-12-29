@@ -6,7 +6,10 @@ import {
   comparisonFragment,
   equipmentComparisonSegments,
   stackedLines,
+  weaponComparisonRows,
 } from './equipmentComparison.js';
+import { comparisonRows } from './comparisonCard.js';
+import { trackScrollEdges } from './scrollEdgeCue.js';
 import { inventoryDisplayOrder } from '../engine/UnitManager.js';
 import { appendItemArtDetails } from './ItemArtDetails.js';
 import { formatPerkMods, MASTERY_HELP } from './rosterDisplay.js';
@@ -49,6 +52,7 @@ import { forgeStatBlock, forgeStatusLine, forgeWakeNote } from '../engine/ForgeS
 import { pushOverlay, removeOverlay } from '../utils/overlayStack.js';
 import { pushInputScope, popInputScope } from '../utils/inputFocus.js';
 import { InputAction } from '../utils/InputActions.js';
+import { chosenReward, rewardRowLine } from './rewardChosen.js';
 import { playRewardReveal, rewardRevealPending } from './rewardReveal.js';
 import { rewardRerollButtonState } from './rewardRerollButton.js';
 import { itemIcon, itemHero } from './itemIcons.js';
@@ -102,6 +106,8 @@ export class MobileRewards {
     // The spoils turn face up once per battle (the rolled record is already saved).
     this.revealPending = rewardRevealPending(controller.record);
     this.steps = [];
+    // Which kinds of card are folded open under the list (foldCard.js), kept from item to item.
+    this.folds = new Set();
     this.overlayScene = controller.host || scene;
     this.onShutdown = () => this.destroy();
     scene.events.once('shutdown', this.onShutdown);
@@ -244,15 +250,17 @@ export class MobileRewards {
     this.root.classList.toggle('is-still', choiceReducedMotion(this.overlayScene));
     const header = node('header', null, 'mu-header');
     header.append(
-      node('h1', 'Battle rewards'),
-      node('span', `${scene.runManager.gold} gold`, 'mu-currency active'),
+      node('h1', this.title()),
+      node('span', `${scene.runManager.gold.toLocaleString('en-US')} gold`, 'mu-currency active'),
     );
     this.tools(header);
-    if (this.summary) {
-      const earnings = node('details', null, 'mu-help');
-      earnings.append(node('summary', 'Battle earnings · already added'), node('p', this.summary));
-      header.append(earnings);
-    }
+    // What the battle itself paid, already counted in the gold beside it.
+    if (this.summary)
+      attachInfo(header.querySelector('.mu-currency'), {
+        title: 'battle earnings',
+        heading: header.querySelector('.mu-currency'),
+        open: () => this.openHelp('Battle earnings, already added', [this.summary]),
+      });
     const all = [...this.choices, { type: 'skip' }];
     if (!this.controller.isRewardAvailable(this.selected)) {
       const available = all.findIndex((_, i) => this.controller.isRewardAvailable(i));
@@ -264,7 +272,7 @@ export class MobileRewards {
     );
     const label = (c) =>
       c.type === 'skip'
-        ? `Take ${this.skipGold} gold instead`
+        ? `${this.skipGold} gold`
         : (c.item
             ? `${itemDisplayName(c.item, scene.gameData?.skills)}${c.quantity > 1 ? ` ×${c.quantity}` : ''}`
             : '') || `${c.goldAmount || 0} gold${c.xpAmount ? ` + ${c.xpAmount} team XP` : ''}`;
@@ -322,6 +330,7 @@ export class MobileRewards {
       for (const line of text)
         if (line.trim() && !said.has(line.trim())) lines.append(node('p', line));
       plate.append(top, node('strong', label(c), 'ch-reward-name'));
+      plate.append(node('span', rewardRowLine(c, scene.gameData), 'rw-line'));
       if (keys) plate.append(keys);
       plate.append(lines);
       const whom = rewardForWhom(c, scene.runManager);
@@ -343,7 +352,14 @@ export class MobileRewards {
       if (claimed) b.append(node('span', 'Claimed', 'ch-stamp'));
       b.setAttribute(
         'aria-label',
-        [label(c), presentation.label, lottery, whom?.who, whom?.detail, claimed ? 'Claimed' : '']
+        [
+          c.type === 'skip' ? `Take ${this.skipGold} gold instead` : label(c),
+          presentation.label,
+          lottery,
+          whom?.who,
+          whom?.detail,
+          claimed ? 'Claimed' : '',
+        ]
           .filter(Boolean)
           .join(' · '),
       );
@@ -365,31 +381,27 @@ export class MobileRewards {
     // Notes ride under the cards: this battle's news and the chosen item's art.
     const notes = node('section', null, 'ch-notes');
     notes.setAttribute('aria-label', 'Notes');
-    // The chosen item's story, as the shop and roster tell it.
-    if (c?.item?.lore) notes.append(node('p', c.item.lore, 'ch-reward-lore'));
+    // Upright, the list says each spoil in a line and the chosen one is laid out here.
+    if (c)
+      notes.append(
+        chosenReward(c, {
+          name: label(c),
+          scene: this.overlayScene,
+          gameData: scene.gameData,
+          run: scene.runManager,
+          folds: { folds: this.folds, page: () => notes },
+          openDetails: c.item ? () => this.openDetails(this.selected) : null,
+        }),
+      );
     appendItemArtDetails(notes, c?.item, scene.gameData.weaponArts?.arts || [], {
-      openHelp: (title, blocks) => {
-        if (this.child || this.busy) return;
-        this.child = new ContextHelp(this.overlayScene, this.root, title, blocks, () => {
-          this.child = null;
-        });
-      },
+      openHelp: (title, blocks) => this.openHelp(title, blocks),
     });
+    // The chosen item's story comes after everything it does.
+    if (c?.item?.lore) notes.append(node('p', c.item.lore, 'ch-reward-lore'));
     for (const notice of scene.runManager.lastBattleCasualtyNotices || []) {
       notes.append(node('p', notice, 'mu-help'));
     }
-    const openMasteryHelp = () => {
-      if (this.child || this.busy) return;
-      this.child = new ContextHelp(
-        this.overlayScene,
-        this.root,
-        'Class mastery',
-        MASTERY_HELP,
-        () => {
-          this.child = null;
-        },
-      );
-    };
+    const openMasteryHelp = () => this.openHelp('Class mastery', MASTERY_HELP);
     for (const [index, mastery] of (this.masteryNotices || []).entries()) {
       const notice = node('div', null, 'mu-help mu-mastery-notice');
       const line = node(
@@ -411,10 +423,9 @@ export class MobileRewards {
       else bindHold(notice, openMasteryHelp, { enabled: () => !this.child && !this.busy });
     }
     const actions = node('div', null, 'ch-footer ch-rewards-footer');
-    const picks = scene._elitePicksRemaining || 1;
     const lead = node(
       'span',
-      `${this.rerolled && !this.controller.claimed?.size ? 'New choices drawn · ' : ''}Choose ${picks} reward${picks > 1 ? 's' : ''}${scene.isBoss ? ' · the boss’s spoils' : ''}`,
+      this.rerolled && !this.controller.claimed?.size ? 'New choices drawn' : '',
       'mu-help ch-footer-lead',
     );
     lead.setAttribute('aria-live', 'polite');
@@ -440,7 +451,7 @@ export class MobileRewards {
       details.title = 'Press and hold a card, or right-click it, for its details';
       actions.append(details);
     }
-    const claim = this.button(c.type === 'skip' ? 'Take gold' : 'Choose reward', () => {
+    const claim = this.button(`Take ${label(c)}`, () => {
       if (!this.controller.isRewardAvailable(this.selected)) return;
       if (c.type === 'skip' || c.type === 'gold' || c.item?.type === 'Scroll') {
         this.hide();
@@ -454,6 +465,8 @@ export class MobileRewards {
     if (!header.querySelector('.reward-tools')) this.tools(header);
     this.root.append(header, row);
     if (notes.childElementCount) this.root.append(notes);
+    this.notesEdges?.destroy();
+    this.notesEdges = trackScrollEdges(notes);
     this.root.append(actions);
     keepDraftScroll(row, this.draftScroll || 0);
     if (focus)
@@ -466,6 +479,20 @@ export class MobileRewards {
       this.replayReveal = false;
       this.playReveal(row, all);
     }
+  }
+  /** What the screen asks for: one reward, or an elite's and a boss's several. */
+  title() {
+    const picks = this.scene._elitePicksRemaining || 1;
+    if (this.controller.claimed?.size)
+      return picks > 1 ? `Choose ${picks} more` : 'Choose one more';
+    return picks > 1 ? `Choose ${picks} rewards` : 'Choose a reward';
+  }
+  /** A page of help over the rewards; closing it returns here. */
+  openHelp(title, blocks) {
+    if (this.child || this.busy) return;
+    this.child = new ContextHelp(this.overlayScene, this.root, title, blocks, () => {
+      this.child = null;
+    });
   }
   canOpenDetails() {
     return (
@@ -866,20 +893,41 @@ export class MobileRewards {
           rewardRecipientBlockText(bundleTargetBlock(run, item, unit, choice.quantity || 1)),
         describe: (unit) =>
           unit === 'convoy'
-            ? 'Shared storage. Withdraw it to any unit from Roster › Convoy between battles.'
+            ? 'Kept for any unit: withdraw it from the Roster.'
             : booster
               ? `${item.stat}: ${unit.stats[item.stat] || 0} → ${(unit.stats[item.stat] || 0) + item.value}`
               : item.type === 'Consumable'
                 ? `${unit.consumables?.length || 0}/3 consumables${choice.quantity > 1 ? ` · ${choice.quantity} items; overflow goes to convoy` : ''}`
                 : comparisonFragment([
-                    { text: 'Can equip · ', better: null },
-                    ...equipmentComparisonSegments(unit, item, unit.weapon, { run }),
-                    { text: ` · ${unit.inventory?.length || 0}/5 items`, better: null },
+                    ...this.gearChanges(unit, item),
+                    { text: `${unit.inventory?.length || 0}/5 items`, better: null },
                   ]),
+        // A weapon's numbers for the chosen unit, old → new.
+        detail: (unit) =>
+          item.might == null || item.type === 'Staff' || unit === 'convoy'
+            ? null
+            : {
+                lead: [node('p', unit.weapon ? `In place of ${unit.weapon.name}` : 'Unarmed now')],
+                table: comparisonRows(weaponComparisonRows(unit, item)),
+              },
         final: true,
         apply: (unit) => applyRewardBundle(run, item, unit, choice.quantity || 1),
       });
     }
+  }
+  /** What a weapon or staff changes for a unit, each change alone ("Attack +3"), for its row. */
+  gearChanges(unit, item) {
+    if (item.type === 'Staff')
+      return [
+        ...equipmentComparisonSegments(unit, item, unit.weapon, { run: this.scene.runManager }),
+        { text: ' · ', better: null },
+      ];
+    return weaponComparisonRows(unit, item)
+      .filter((row) => row.delta)
+      .flatMap(({ label, delta, better }) => [
+        { text: `${label}\u00a0${delta > 0 ? '+' : '\u2212'}${Math.abs(delta)}`, better },
+        { text: ' · ', better: null },
+      ]);
   }
   weaponStep(item, unit) {
     const apply = (weapon, selection) =>

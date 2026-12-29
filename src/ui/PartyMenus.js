@@ -1,11 +1,13 @@
 import { resolveDeploymentSelection } from '../engine/DeploymentSelection.js';
 import { traitLines, markLine } from './traitContent.js';
 import { MenuSurface, element, button } from './MenuSurface.js';
-import { unitPortrait, withUnitFace } from './unitPortrait.js';
-import { getDisplayLevel, inventoryDisplayOrder } from '../engine/UnitManager.js';
+import { withUnitFace } from './unitPortrait.js';
+import { inventoryDisplayOrder } from '../engine/UnitManager.js';
 import { findCommander } from '../engine/Commander.js';
 import { isStandaloneScriptedBattle } from '../engine/ScriptedBattle.js';
 import { previewObjectives } from '../engine/ObjectivePreview.js';
+import { deploySlots, deployUnitCard, objectiveHeading, syncDeployCard } from './deployView.js';
+import { dressLeaveButton } from './leaveButton.js';
 import { MobileRosterSheet } from './MobileRosterSheet.js';
 import { getStaticCombatStats } from '../engine/Combat.js';
 import { lentSkillLine } from '../engine/AccessorySkillNames.js';
@@ -25,20 +27,6 @@ import {
 } from './choiceCards.js';
 import { unitTemperament } from './unitVoiceDisplay.js';
 
-function unitRow(scene, gameData, unit, action, selected) {
-  const row = button(null, action, 're-btn re-row re-party-row');
-  row.setAttribute('aria-pressed', String(selected));
-  const portrait = unitPortrait(scene, gameData, unit, 'mr-unit-face');
-  if (portrait) row.append(portrait);
-  row.append(
-    element('strong', unit.name),
-    element(
-      'small',
-      `${unit.className} · Lv ${getDisplayLevel(unit)} · HP ${unit.currentHP}/${unit.stats.HP}`,
-    ),
-  );
-  return row;
-}
 export function describeUnit(gameData, unit, scene = null) {
   const box = element('div');
   box.append(
@@ -233,6 +221,10 @@ export function deployObjectiveLine(battleParams, setPieces, mapTemplates = null
   return words[preview?.kind ?? battleParams?.objective] || words.rout;
 }
 
+/**
+ * Who fights, chosen before a battle. The slots say how many places there are and which are
+ * taken, the cards who can take them (deployView.js); the button says what is still missing.
+ */
 export function showDeploymentMenu(owner, roster, limits, onConfirm, initialNames) {
   const { scene, gameData, runManager } = owner;
   let commander = findCommander(roster);
@@ -253,16 +245,17 @@ export function showDeploymentMenu(owner, roster, limits, onConfirm, initialName
             { reason: TRANSITION_REASONS.BACK },
           );
       if (ok) owner._cleanup();
-      else
-        status.textContent = replay
-          ? 'Could not leave. Try again.'
-          : 'Could not return to map. Try again.';
+      else say(replay ? 'Could not leave. Try again.' : 'Could not return to map. Try again.');
     } finally {
       busy = false;
     }
   });
   owner.domMenu = surface;
-  surface.header.querySelector('button').textContent = 'Back';
+  surface.root.classList.add('dp-menu');
+  const back = surface.header.querySelector('button');
+  back.textContent = 'Back';
+  dressLeaveButton(back);
+  surface.header.prepend(back);
   const rosterButton = button('Roster', () => {
     if (busy || (owner.inspector && !owner.inspector.destroyed)) return;
     const names = new Set([...selected].map((unit) => unit.name));
@@ -284,21 +277,34 @@ export function showDeploymentMenu(owner, roster, limits, onConfirm, initialName
         if (commander) selected.add(commander);
         for (const unit of roster)
           if (names.has(unit.name) && selected.size < limits.max) selected.add(unit);
-        render();
+        build();
         rosterButton.focus();
       },
     });
   });
   // A standalone prologue replay has no run (no roster sheet to open, nothing to save).
   if (runManager) surface.header.append(rosterButton);
-  const status = element('p');
-  status.setAttribute('role', 'status');
   const objectiveLine = deployObjectiveLine(
     scene.battleParams,
     gameData?.setPieces,
     gameData?.mapTemplates,
   );
-  const list = element('div', null, 're-scroll re-party-list');
+  const lockedLine = limits.lockedTo
+    ? `This battle's field was set for ${limits.lockedTo} units when you first entered it`
+    : '';
+  // The whole state in words, for a screen reader: the slots and the button show it.
+  const status = element('p', null, 're-visually-hidden');
+  status.setAttribute('role', 'status');
+  // One line under the cards: why a press changed nothing, or why Back did not leave.
+  const note = element('p', null, 'dp-note');
+  note.setAttribute('role', 'alert');
+  const say = (text = '') => {
+    note.textContent = text;
+    note.hidden = !text;
+  };
+  const slots = element('div', null, 'dp-slots');
+  slots.setAttribute('aria-hidden', 'true');
+  const list = element('div', null, 're-scroll re-party-list dp-units');
   const confirm = button(
     'Deploy',
     () => {
@@ -310,53 +316,72 @@ export function showDeploymentMenu(owner, roster, limits, onConfirm, initialName
     },
     're-btn re-btn--primary',
   );
-  const render = () => {
-    list.replaceChildren();
-    status.textContent = `${selected.size} / ${limits.max} selected · Minimum ${limits.min} · ${objectiveLine}${limits.lockedTo ? ` · This battle's field was set for ${limits.lockedTo} units when you first entered it` : ''}`;
-    confirm.disabled = selected.size < limits.min || selected.size > limits.max;
-    for (const unit of roster) {
-      const row = unitRow(
-        scene,
-        gameData,
-        unit,
-        () => {
-          if (busy || unit === commander) return;
-          if (selected.has(unit)) selected.delete(unit);
-          else if (selected.size < limits.max) selected.add(unit);
-          render();
-          list.children[roster.indexOf(unit)]?.focus();
-        },
-        selected.has(unit),
-      );
-      if (unit === commander) row.append(element('small', 'Commander · Required'));
-      row.setAttribute(
-        'aria-disabled',
-        String(unit === commander || (!selected.has(unit) && selected.size >= limits.max)),
-      );
-      list.append(row);
-    }
+  const toggle = (unit) => {
+    if (busy) return;
+    say();
+    if (unit === commander) say('Your commander always fights.');
+    else if (selected.has(unit)) selected.delete(unit);
+    else if (selected.size < limits.max) selected.add(unit);
+    else say(`All ${limits.max} places are taken. Tap someone to leave them out.`);
+    sync();
   };
-  surface.body.style.display = 'flex';
-  surface.body.style.flexDirection = 'column';
-  surface.body.style.gap = '8px';
-  const selectionActions = element('div');
-  selectionActions.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;flex-shrink:0';
-  const restore = button('Same as last battle', () => {
+  /** The state on what is already drawn: a press never redraws a face or moves the focus. */
+  const sync = () => {
+    const missing = limits.min - selected.size;
+    status.textContent = `${selected.size} / ${limits.max} selected · Minimum ${limits.min} · ${objectiveLine}${lockedLine && ` · ${lockedLine}`}`;
+    confirm.disabled = missing > 0 || selected.size > limits.max;
+    confirm.textContent = missing > 0 ? `Choose ${missing} more` : 'Deploy';
+    deploySlots(slots, scene, gameData, {
+      chosen: roster.filter((unit) => selected.has(unit)),
+      limits,
+    });
+    const full = selected.size >= limits.max;
+    roster.forEach((unit, i) =>
+      syncDeployCard(list.children[i], {
+        chosen: selected.has(unit),
+        fixed: unit === commander || (full && !selected.has(unit)),
+      }),
+    );
+  };
+  const build = () => {
+    list.replaceChildren(
+      ...roster.map((unit) =>
+        deployUnitCard(scene, gameData, unit, {
+          isCommander: unit === commander,
+          onPress: () => toggle(unit),
+        }),
+      ),
+    );
+    sync();
+  };
+  const tools = element('div', null, 'dp-tools');
+  if (runManager?.lastDeployment?.length)
+    tools.append(
+      button('Last team', () => {
+        if (busy) return;
+        say();
+        selected.clear();
+        for (const unit of resolveDeploymentSelection(roster, limits, runManager.lastDeployment))
+          selected.add(unit);
+        sync();
+      }),
+    );
+  const clear = button('Clear', () => {
     if (busy) return;
-    selected.clear();
-    for (const unit of resolveDeploymentSelection(roster, limits, runManager?.lastDeployment))
-      selected.add(unit);
-    render();
-  });
-  restore.disabled = !runManager?.lastDeployment?.length;
-  const clear = button('Clear optional selections', () => {
-    if (busy) return;
+    say();
     selected.clear();
     if (commander) selected.add(commander);
-    render();
+    sync();
   });
-  selectionActions.append(restore, clear);
-  surface.body.append(status, selectionActions, list, confirm);
-  render();
-  surface.focusContent();
+  clear.setAttribute('aria-label', 'Clear optional selections');
+  tools.append(clear);
+  const top = element('div', null, 'dp-top');
+  top.append(objectiveHeading(objectiveLine), tools, slots);
+  if (lockedLine) top.append(element('p', `${lockedLine}.`, 'dp-locked'));
+  const foot = element('div', null, 'dp-foot');
+  foot.append(note, confirm);
+  surface.body.append(status, top, list, foot);
+  say();
+  build();
+  list.children[0]?.focus();
 }

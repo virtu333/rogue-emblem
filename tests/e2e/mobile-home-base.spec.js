@@ -9,19 +9,19 @@ async function boot(page) {
 }
 test('lord unlocks, distinct pair, skill limits and persisted loadout', async ({ page }) => {
   await boot(page);
-  // A new save has met Edric and Sera only; the other lords appear once they join.
-  // They are the starting pair, ready to read, and nothing on the page is greyed out.
-  const lordCards = page.locator('.mh-lord');
-  const pair = page.getByRole('group', { name: 'Starting pair', exact: true }).locator('.mh-role');
-  await expect(pair.locator('strong')).toHaveText(['Edric', 'Sera']);
-  await expect(lordCards).toHaveCount(0);
+  // A new save has met Edric and Sera only; the others are dark shapes until they join. The
+  // pair stands at the fire, ready to read, and nothing on the page is greyed out.
+  const camp = page.getByRole('group', { name: 'Lords in camp', exact: true });
+  const inCamp = camp.locator('.mh-stand-name');
+  const card = page.locator('.mh-screen .mu-detail');
+  const lord = (name) => page.locator(`[data-focus="lord-${name}"]`);
+  await expect(inCamp).toHaveText(['Edric', 'Sera']);
+  await expect(camp.locator('.mh-unmet')).toHaveCount(5);
   await expect(page.locator('.mh-screen button:disabled')).toHaveCount(0);
-  await expect(page.locator('.mh-more-lords')).toHaveText(
-    'More lords join as you meet them. You can change who leads in Upgrades.',
-  );
-  await pair.nth(1).tap();
-  await expect(page.locator('.mh-identity h2')).toContainText('Sera');
-  await pair.nth(0).tap();
+  await expect(card.locator('h2')).toHaveText('Edric');
+  await lord('Sera').tap();
+  await expect(card.locator('h2')).toHaveText('Sera');
+  await expect(card).toContainText('Partner');
   // Banner of Command alone does not reveal anyone.
   await page.evaluate(() => {
     const s = window.__emblemRogueGame.scene.getScene('HomeBase');
@@ -31,8 +31,7 @@ test('lord unlocks, distinct pair, skill limits and persisted loadout', async ({
     s.meta._save();
     s.mobileHome.render();
   });
-  // (the partner may take command; the commander is above and never listed twice)
-  await expect(lordCards.locator('strong')).toHaveText(['Sera']);
+  await expect(inCamp).toHaveText(['Edric', 'Sera']);
   const unmetPortraits = await page
     .locator('.mh-screen img')
     .evaluateAll(
@@ -45,26 +44,44 @@ test('lord unlocks, distinct pair, skill limits and persisted loadout', async ({
     s.meta.recordLordsMet(['Kira', 'Voss']);
     s.mobileHome.render();
   });
-  await expect(lordCards.locator('strong')).toHaveText(['Kira', 'Voss', 'Sera']);
-  await page.locator('[data-focus="lord-Kira"]').tap();
-  await expect(page.locator('[data-focus="commander"]')).toContainText('Kira');
-  await page.locator('[data-focus="partner"]').tap();
-  await expect(page.locator('[data-focus="lord-Kira"]')).toHaveCount(0);
-  await page.locator('[data-focus="lord-Voss"]').tap();
+  await expect(inCamp).toHaveText(['Edric', 'Sera', 'Kira', 'Voss']);
+  // A lord takes a place from their own card, and moves to the fire.
+  await lord('Kira').tap();
+  await card.getByRole('button', { name: 'Lead the run', exact: true }).tap();
+  await expect(lord('Kira')).toHaveAttribute('data-role', 'commander');
+  await expect(card).toContainText('Commander');
+  await expect(card.getByRole('button', { name: 'Lead the run', exact: true })).toHaveCount(0);
+  await lord('Voss').tap();
+  await card.getByRole('button', { name: 'Join as partner', exact: true }).tap();
+  await expect(lord('Voss')).toHaveAttribute('data-role', 'partner');
   await page.locator('[data-focus="skills"]').tap();
+  const carries = (role) => page.locator(`[data-focus="${role}"]`);
+  await expect(carries('commander')).toHaveAttribute(
+    'aria-label',
+    'Kira, commander, 0 of 1 starting skill',
+  );
   await page.locator('.mh-skill').first().tap();
-  await expect(page.locator('.mh-slots')).toHaveText('1 / 1 starting slots used');
+  await expect(page.locator('.mh-skill').first()).toHaveAttribute('aria-pressed', 'true');
+  await expect(carries('commander')).toHaveAttribute(
+    'aria-label',
+    'Kira, commander, 1 of 1 starting skill',
+  );
   await expect(page.locator('.mh-skill').nth(1)).toBeDisabled();
   await page.reload();
   await waitForScene(page, 'HomeBase');
-  await expect(lordCards.locator('strong')).toHaveText(['Edric', 'Voss', 'Sera']);
-  await expect(page.locator('[data-focus="commander"]')).toContainText('Kira');
-  await expect(page.locator('[data-focus="partner"]')).toContainText('Voss');
-  await page.locator('[data-focus="partner"]').tap();
+  await expect(lord('Kira')).toHaveAttribute('data-role', 'commander');
+  await expect(lord('Voss')).toHaveAttribute('data-role', 'partner');
+  await expect(inCamp).toHaveText(['Kira', 'Voss', 'Edric', 'Sera']);
   await page.locator('[data-focus="skills"]').tap();
-  await expect(page.locator('.mh-slots')).toHaveText('1 / 1 starting slots used');
-  await page.getByRole('button', { name: /^Remove / }).tap();
-  await expect(page.locator('.mh-slots')).toHaveText('0 / 1 starting slots used');
+  // Tapping what a lord carries takes it back.
+  await expect(page.locator('.mh-skill').first()).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.mh-skill').first().tap();
+  await expect(page.locator('.mh-skill').first()).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.mh-skill').nth(1)).toBeEnabled();
+  await expect(carries('commander')).toHaveAttribute(
+    'aria-label',
+    'Kira, commander, 0 of 1 starting skill',
+  );
   await page.getByRole('button', { name: 'Upgrades', exact: true }).tap();
   await page.getByRole('button', { name: 'Home base', exact: true }).tap();
   await page.getByRole('button', { name: 'Begin Run', exact: true }).tap();
@@ -92,4 +109,41 @@ for (const width of phoneSizes([640, 667, 844], {
     }
     await page.locator('[data-focus="lords"]').tap();
     await page.screenshot({ path: `test-results/mobile-home-${width}.png` });
+  });
+// A won save holds five digits of Valor and Supply. Failures: the two amounts and their names
+// pushed the Upgrades row's arrow off an upright phone, and the page scrolled sideways; on the
+// smallest phone held sideways the amounts lost their last digits.
+for (const [width, height] of phoneSizes([
+  [320, 568],
+  [568, 320],
+  [390, 844],
+  [667, 375],
+]))
+  test(`a full purse stays inside its row at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await boot(page);
+    await page.evaluate(() => {
+      const home = window.__emblemRogueGame.scene.getScene('HomeBase');
+      home.meta.totalValor = 88888;
+      home.meta.totalSupply = 88888;
+      home.mobileHome.render();
+    });
+    // How far a purse's amount runs past the box that holds it (0 or less: whole).
+    const cut = (screen) =>
+      screen.locator('.mu-purse').evaluateAll((purses) =>
+        purses.map((purse) => {
+          const box = purse.getBoundingClientRect();
+          return purse.querySelector('.mu-purse-sum').getBoundingClientRect().right - box.right;
+        }),
+      );
+    const home = page.locator('.mh-screen');
+    const door = home.locator('.mh-door');
+    expect(await home.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    expect(await door.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    for (const past of await cut(home)) expect(past).toBeLessThanOrEqual(0.5);
+
+    await door.tap();
+    const upgrades = page.locator('.mu-upgrades');
+    await expect(upgrades.locator('.mu-purse')).toHaveCount(2);
+    for (const past of await cut(upgrades)) expect(past).toBeLessThanOrEqual(0.5);
   });

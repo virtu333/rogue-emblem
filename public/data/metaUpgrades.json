@@ -562,7 +562,8 @@
   {
     "id": "marked_blood",
     "name": "Marked Blood",
-    "description": "Recruits are more likely to bear a Mark (a rare proc, shown beside their traits): 1 in 6, then 1 in 4",
+    "description": "Recruits are more likely to bear a Mark: a rare extra power, shown beside their traits.",
+    "brief": "{value} recruits bear a Mark",
     "category": "recruit_stats",
     "maxLevel": 2,
     "costs": [
@@ -1161,7 +1162,8 @@
   {
     "id": "starting_gold",
     "name": "War Chest",
-    "description": "+500 starting gold per level",
+    "description": "Gold you start each run with.",
+    "brief": "{value} starting gold",
     "category": "economy",
     "maxLevel": 3,
     "costs": [
@@ -1184,7 +1186,8 @@
   {
     "id": "battle_gold",
     "name": "Plunder",
-    "description": "+10% battle gold per level",
+    "description": "Extra gold from every battle.",
+    "brief": "{value} gold from battles",
     "category": "economy",
     "maxLevel": 2,
     "costs": [
@@ -1203,7 +1206,8 @@
   {
     "id": "starting_vulnerary",
     "name": "Field Supplies",
-    "description": "Extra Poultice for lord at start",
+    "description": "Your commander starts each run with an extra Poultice.",
+    "brief": "Start with an extra Poultice",
     "category": "economy",
     "maxLevel": 1,
     "costs": [
@@ -1219,6 +1223,7 @@
     "id": "apothecary_recipe",
     "name": "Apothecary's Recipe",
     "description": "Every Poultice you get in a run has 3 uses",
+    "brief": "Every Poultice has 3 uses",
     "category": "economy",
     "maxLevel": 1,
     "costs": [
@@ -1241,7 +1246,8 @@
   {
     "id": "loot_quality",
     "name": "Lucky Finds",
-    "description": "Higher chance for upgraded weapon drops. Into a Legend: Act III on, at half the chance.",
+    "description": "A weapon in your loot is more likely to be a better one. From Act III it can become a Legend, at half the chance.",
+    "brief": "{value} chance of a better weapon",
     "category": "economy",
     "maxLevel": 2,
     "costs": [
@@ -1265,7 +1271,8 @@
   {
     "id": "studied_training",
     "name": "Studied Training",
-    "description": "Increases art scroll quality and diversity",
+    "description": "Loot offers scrolls more often, and healing, gold and stat boosters less.",
+    "brief": "More scrolls in your loot",
     "category": "economy",
     "maxLevel": 2,
     "costs": [
@@ -1301,7 +1308,8 @@
   {
     "id": "trinket_collector",
     "name": "Trinket Collector",
-    "description": "Increases accessory quality and diversity",
+    "description": "Loot offers accessories more often, and healing, gold and stat boosters less.",
+    "brief": "More accessories in your loot",
     "category": "economy",
     "maxLevel": 2,
     "costs": [
@@ -1335,7 +1343,8 @@
   {
     "id": "branching_threads",
     "name": "Branching Threads",
-    "description": "Reroll battle loot or a level-up's gains. Tiers past 4 keep selling.",
+    "description": "Reroll battle loot or a level-up's gains. You can keep buying more after the fourth tier.",
+    "brief": "{value}",
     "category": "economy",
     "maxLevel": 4,
     "costs": [
@@ -1368,7 +1377,8 @@
   {
     "id": "heros_call",
     "name": "Hero's Call",
-    "description": "+5% lord recruit chance per tier",
+    "description": "A recruit is more likely to be a lord.",
+    "brief": "{value} chance a recruit is a lord",
     "category": "economy",
     "maxLevel": 3,
     "costs": [
@@ -1396,7 +1406,8 @@
   {
     "id": "trade_contacts",
     "name": "Trade Contacts",
-    "description": "+7% Merchant Caravan spawn chance per tier",
+    "description": "A battle is more likely to hold a Merchant Caravan.",
+    "brief": "{value} chance of a caravan",
     "category": "economy",
     "maxLevel": 2,
     "costs": [
@@ -1421,6 +1432,7 @@
     "id": "deploy_limit",
     "name": "Broad Front",
     "description": "+1 deploy slot in all acts",
+    "brief": "{value} deploy slot",
     "category": "capacity",
     "maxLevel": 1,
     "costs": [
@@ -1441,6 +1453,7 @@
     "id": "vision_charges_2",
     "name": "Prophet's Glimpse",
     "description": "+1 Vision at run start (spend to Rewind)",
+    "brief": "{value}",
     "category": "lord_bonuses",
     "maxLevel": 1,
     "costs": [
@@ -1456,6 +1469,7 @@
     "id": "vision_charges_3",
     "name": "Sera's Revelation",
     "description": "+1 Vision at run start (spend to Rewind)",
+    "brief": "{value}",
     "category": "lord_bonuses",
     "maxLevel": 1,
     "costs": [
@@ -1478,7 +1492,13 @@
   {
     "id": "legendary_heir",
     "name": "Power of Friendship",
-    "description": "A third lord joins your party in Act 1 (after 3 battles)",
+    "description": "A third lord joins your army in Act I, after three battles.",
+    "brief": [
+      "A third lord joins in Act I",
+      "Pick that lord from three",
+      "Reroll the three once",
+      "Pick any lord"
+    ],
     "category": "lord_bonuses",
     "maxLevel": 4,
     "costs": [
@@ -1511,6 +1531,7 @@
     "id": "commander_choice",
     "name": "Banner of Command",
     "description": "Choose which lord leads your army at run start",
+    "brief": "Choose your commander",
     "category": "lord_bonuses",
     "maxLevel": 1,
     "costs": [
@@ -1537,6 +1558,7 @@
     "id": "partner_choice",
     "name": "Chosen Companions",
     "description": "Choose your second starting lord as well",
+    "brief": "Choose your second lord",
     "category": "lord_bonuses",
     "maxLevel": 1,
     "costs": [
@@ -1563,6 +1585,7 @@
     "id": "recruit_skill",
     "name": "Skilled Recruits",
     "description": "Recruits spawn with 1 random combat skill",
+    "brief": "Recruits know a random skill",
     "category": "capacity",
     "maxLevel": 1,
     "costs": [
@@ -1578,6 +1601,7 @@
     "id": "recruit_field_supplies",
     "name": "Field Supplies II",
     "description": "Recruits start with a Poultice",
+    "brief": "Recruits bring a Poultice",
     "category": "capacity",
     "maxLevel": 1,
     "costs": [
@@ -1600,7 +1624,8 @@
   {
     "id": "veteran_recruits",
     "name": "Veteran Recruits",
-    "description": "+8% chance recruits join promoted per tier",
+    "description": "A recruit is more likely to join already promoted.",
+    "brief": "{value} chance a recruit is promoted",
     "category": "capacity",
     "maxLevel": 3,
     "costs": [
@@ -1628,7 +1653,13 @@
   {
     "id": "extra_starting_unit_pool",
     "name": "Vanguard Cadre",
-    "description": "Start with 1 extra random unit from an expanding class pool",
+    "description": "Start with an extra unit, drawn at random from these classes.",
+    "brief": [
+      "Start with an Archer",
+      "Start with an Archer or Knight",
+      "Archer, Knight or Cavalier to start",
+      "Archer, Knight, Cavalier or Paladin"
+    ],
     "category": "capacity",
     "maxLevel": 4,
     "costs": [
@@ -1656,6 +1687,7 @@
     "id": "lethal_armory",
     "name": "Lethal Armory",
     "description": "Recruits can gain one extra Steel weapon",
+    "brief": "Recruits may bring a Steel weapon",
     "category": "capacity",
     "maxLevel": 1,
     "costs": [
@@ -1671,6 +1703,7 @@
     "id": "lethal_armory_killer",
     "name": "Lethal Armory II",
     "description": "Recruits can also have a 25% chance at a Keen (high Crit) weapon",
+    "brief": "Recruits may bring a Keen weapon",
     "category": "capacity",
     "maxLevel": 1,
     "costs": [
@@ -1694,6 +1727,7 @@
     "id": "lethal_armory_silver",
     "name": "Lethal Armory III",
     "description": "Recruits can also have a 25% chance at a Silver weapon",
+    "brief": "Recruits may bring a Silver weapon",
     "category": "capacity",
     "maxLevel": 1,
     "costs": [
@@ -1717,6 +1751,7 @@
     "id": "master_of_arms",
     "name": "Master of Arms",
     "description": "Recruits also carry a plain Iron weapon of each other type they can wield",
+    "brief": "Recruits carry every weapon type",
     "category": "capacity",
     "maxLevel": 1,
     "costs": [
@@ -1736,7 +1771,8 @@
   {
     "id": "recruit_xp",
     "name": "Training Doctrine",
-    "description": "+10% combat XP for non-lord units per tier",
+    "description": "Units that aren't lords earn more XP in battle.",
+    "brief": "{value} XP for recruits",
     "category": "capacity",
     "maxLevel": 2,
     "costs": [
@@ -1756,6 +1792,7 @@
     "id": "recruit_accessory",
     "name": "Outfitted Recruits",
     "description": "Recruits who join your army wear a basic stat ring or charm (Power, Magic, Speed, Shield, Barrier or Skill Ring, Fatethread Pendant, Sisters' Mantle)",
+    "brief": "Recruits wear a ring or charm",
     "category": "capacity",
     "maxLevel": 1,
     "costs": [
@@ -1775,7 +1812,8 @@
   {
     "id": "recruit_weapon_forge",
     "name": "Quartermaster's Craft",
-    "description": "Non-lord recruits join with 1 random forge improvement per tier on each combat weapon",
+    "description": "Recruits who aren't lords join with random forges on each combat weapon.",
+    "brief": "{value} forge on recruits' weapons",
     "category": "capacity",
     "maxLevel": 2,
     "costs": [
@@ -1805,7 +1843,8 @@
   {
     "id": "weapon_forge",
     "name": "Honed Blades",
-    "description": "Every combat weapon both starting lords carry gains 1 random forge improvement per tier",
+    "description": "Every combat weapon your two starting lords carry gains random forges.",
+    "brief": "{value} forge on your lords' weapons",
     "category": "starting_equipment",
     "maxLevel": 3,
     "costs": [
@@ -1829,6 +1868,7 @@
     "id": "weapon_tier",
     "name": "Deadly Arsenal",
     "description": "Your commander's Steel weapon is replaced by their personal weapon",
+    "brief": "Your commander's personal weapon",
     "category": "starting_equipment",
     "maxLevel": 1,
     "costs": [
@@ -1844,6 +1884,7 @@
     "id": "weapon_tier_silver",
     "name": "Deadly Arsenal II",
     "description": "Your commander also starts with a Silver weapon (auto-equipped)",
+    "brief": "Commander also gets a Silver weapon",
     "category": "starting_equipment",
     "maxLevel": 1,
     "costs": [
@@ -1867,6 +1908,7 @@
     "id": "iron_arms",
     "name": "Iron Arms",
     "description": "Every Iron weapon you start with or find carries a random weapon art",
+    "brief": "Iron weapons carry an art",
     "category": "starting_equipment",
     "maxLevel": 1,
     "costs": [
@@ -1882,6 +1924,7 @@
     "id": "steel_arms",
     "name": "Steel Arms",
     "description": "Every Steel weapon you start with or find carries a random weapon art",
+    "brief": "Steel weapons carry an art",
     "category": "starting_equipment",
     "maxLevel": 1,
     "costs": [
@@ -1905,6 +1948,7 @@
     "id": "art_adept",
     "name": "Art Adept",
     "description": "One lord starting weapon gains 1 additional random weapon art",
+    "brief": "One more art on a lord's weapon",
     "category": "starting_skills",
     "maxLevel": 1,
     "costs": [
@@ -1920,6 +1964,7 @@
     "id": "starting_accessory",
     "name": "Battle Trinket",
     "description": "Your commander starts with an accessory",
+    "brief": "Commander wears: {value}",
     "category": "starting_equipment",
     "maxLevel": 3,
     "costs": [
@@ -1943,6 +1988,10 @@
     "id": "staff_upgrade",
     "name": "Healer's Art",
     "description": "Sera starts with a second, stronger staff beside Heal",
+    "brief": [
+      "Sera also carries Solace",
+      "Sera carries Remembrance instead"
+    ],
     "category": "starting_equipment",
     "maxLevel": 2,
     "costs": [
@@ -1962,6 +2011,7 @@
     "id": "starting_reclass_seal",
     "name": "Reclassification Papers",
     "description": "Start each run with 1 Infantry Seal in convoy",
+    "brief": "Start with an Infantry Seal",
     "category": "starting_equipment",
     "maxLevel": 1,
     "costs": [
@@ -1977,6 +2027,7 @@
     "id": "extra_skill_slot",
     "name": "Extra Skill Slot",
     "description": "Each lord can equip a second starting skill (each skill still goes to one lord)",
+    "brief": "Lords start with two skills",
     "category": "starting_skills",
     "maxLevel": 1,
     "costs": [
@@ -1992,6 +2043,7 @@
     "id": "unlock_sol",
     "name": "Reclaim",
     "description": "SKL/2% chance to heal damage dealt",
+    "brief": "Chance to heal by damage dealt",
     "category": "starting_skills",
     "maxLevel": 1,
     "costs": [
@@ -2006,7 +2058,8 @@
   {
     "id": "unlock_luna",
     "name": "Umbra",
-    "description": "SKL% chance on hit to halve the target\u2019s DEF or RES (rounded down). Terrain protection remains.",
+    "description": "SKL% chance on hit to halve the target’s DEF or RES (rounded down). Terrain protection remains.",
+    "brief": "Chance to halve DEF or RES",
     "category": "starting_skills",
     "maxLevel": 1,
     "costs": [
@@ -2022,6 +2075,7 @@
     "id": "unlock_astra",
     "name": "Constellation",
     "description": "SKL/2% chance to strike 5 times at half damage",
+    "brief": "Chance to strike five times",
     "category": "starting_skills",
     "maxLevel": 1,
     "costs": [
@@ -2037,6 +2091,7 @@
     "id": "unlock_vantage",
     "name": "Forestall",
     "description": "Attack first when below 50% HP",
+    "brief": "Strike first below half HP",
     "category": "starting_skills",
     "maxLevel": 1,
     "costs": [
@@ -2052,6 +2107,7 @@
     "id": "unlock_wrath",
     "name": "Seethe",
     "description": "+30 Crit when below 50% HP",
+    "brief": "+30 Crit below half HP",
     "category": "starting_skills",
     "maxLevel": 1,
     "costs": [
@@ -2067,6 +2123,7 @@
     "id": "unlock_adept",
     "name": "Flurry",
     "description": "SPD% chance for follow-up attack",
+    "brief": "Chance of a second attack",
     "category": "starting_skills",
     "maxLevel": 1,
     "costs": [
@@ -2082,6 +2139,7 @@
     "id": "unlock_miracle",
     "name": "Reprieve",
     "description": "LCK% chance to survive lethal hit at 1 HP",
+    "brief": "Chance to survive at 1 HP",
     "category": "starting_skills",
     "maxLevel": 1,
     "costs": [
@@ -2096,7 +2154,8 @@
   {
     "id": "unlock_guard",
     "name": "Guard",
-    "description": "Unlocks Guard (+2 DEF/RES when adjacent to an ally)",
+    "description": "+2 DEF and RES while beside an ally.",
+    "brief": "+2 DEF and RES beside an ally",
     "category": "starting_skills",
     "maxLevel": 1,
     "costs": [
@@ -2111,7 +2170,8 @@
   {
     "id": "unlock_pavise",
     "name": "Shieldwall",
-    "description": "Unlock Shieldwall as an assignable starting skill: SKL% chance to halve physical damage.",
+    "description": "SKL% chance to halve physical damage.",
+    "brief": "Chance to halve physical damage",
     "category": "starting_skills",
     "maxLevel": 1,
     "costs": [
@@ -2126,7 +2186,8 @@
   {
     "id": "unlock_aegis",
     "name": "Spellward",
-    "description": "Unlock Spellward as an assignable starting skill: SKL% chance to halve magical damage.",
+    "description": "SKL% chance to halve magical damage.",
+    "brief": "Chance to halve magical damage",
     "category": "starting_skills",
     "maxLevel": 1,
     "costs": [
@@ -2141,7 +2202,8 @@
   {
     "id": "unlock_renewal",
     "name": "Renewal",
-    "description": "Unlock Renewal as an assignable starting skill: heal 10% max HP at turn start.",
+    "description": "Heal 10% of max HP at the start of each turn.",
+    "brief": "Heal 10% of max HP each turn",
     "category": "starting_skills",
     "maxLevel": 1,
     "costs": [
@@ -2156,7 +2218,8 @@
   {
     "id": "legendary_lord_chance",
     "name": "Legends Awaken",
-    "description": "Legendary lord trait chance: 5% normally, 10% at tier 1, 15% at tier 2. Applies to new runs; replaces the ordinary trait.",
+    "description": "Chance that a lord starts a run with a legendary trait in place of an ordinary one.",
+    "brief": "{value} of a legendary trait",
     "category": "lord_bonuses",
     "maxLevel": 2,
     "costs": [

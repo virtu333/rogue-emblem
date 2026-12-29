@@ -10,7 +10,7 @@ test('desktop rewards use native menus and keep Escape inside the choice', async
   await page.keyboard.press('Escape');
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: /Take .* gold instead/ }).click();
-  await dialog.getByRole('button', { name: 'Take gold', exact: true }).click();
+  await dialog.locator('[data-focus="claim"]').click();
   await expect(dialog).toHaveCount(0);
 });
 
@@ -39,7 +39,7 @@ test('Escape after claiming rewards never opens Settings on the finishing battle
   const dialog = page.getByRole('dialog', { name: 'Battle rewards', exact: true });
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: /Take .* gold instead/ }).click();
-  await dialog.getByRole('button', { name: 'Take gold', exact: true }).click();
+  await dialog.locator('[data-focus="claim"]').click();
   // Escape while the finished battle is still the active scene: the reward dialog is gone
   // and the NodeMap transition has not landed (the window the old canvas-loot check leaked).
   let pressesInBattle = 0;
@@ -86,7 +86,7 @@ test('a skip worth less than a gold card on offer is quieted until that card is 
   await expect(skip).toContainText('The gold reward pays more.');
   await expect(skip).toBeEnabled();
   // Taking the gold card leaves the skip a fair offer for the second pick.
-  await dialog.getByRole('button', { name: 'Choose reward', exact: true }).click();
+  await dialog.locator('[data-focus="claim"]').click();
   await expect(dialog.locator('.ch-stamp')).toHaveText('Claimed');
   await expect(skip).not.toHaveClass(/\bis-dominated\b/);
   await expect(skip).toContainText('Pass on the remaining rewards');

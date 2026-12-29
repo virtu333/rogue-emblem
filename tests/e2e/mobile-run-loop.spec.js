@@ -147,7 +147,7 @@ test('touch run: loadout, battle action, rewards, shop, equipment, next battle a
         ),
       })
       .tap();
-    await page.getByRole('button', { name: 'Choose reward', exact: true }).tap();
+    await page.locator('[data-focus="claim"]').tap();
     await page
       .getByRole('dialog', { name: 'Battle rewards', exact: true })
       .getByRole('button', { name: 'Back', exact: true })
@@ -164,7 +164,7 @@ test('touch run: loadout, battle action, rewards, shop, equipment, next battle a
       () => !!window.__emblemRogueGame.scene.getScene('Battle').settingsOverlay?.visible,
     ),
   ).toBe(false);
-  await page.getByRole('button', { name: 'Take gold', exact: true }).tap();
+  await page.locator('[data-focus="claim"]').tap();
   await waitForScene(page, 'NodeMap');
   await page.waitForTimeout(800);
   await enterNode(page, 'shop');

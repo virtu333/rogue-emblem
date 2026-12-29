@@ -118,8 +118,7 @@ between battles from Roster › Convoy; units only fight with what they carry (5
 to the chosen unit. There is no "retreat"/withdraw-from-battle command (Escape maps let
 non-lords "retreat safely" when the lords exit — that wording is unchanged). The Convoy
 tab now says this in plain words, the desktop convoy panel has one line, and the reward
-picker's "Send to Convoy" reads "Shared storage. Withdraw it to any unit from Roster ›
-Convoy between battles."
+picker's "Send to Convoy" reads "Kept for any unit: withdraw it from the Roster."
 
 ### First-30-minutes audit (844×390, new save)
 

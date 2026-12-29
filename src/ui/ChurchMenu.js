@@ -4,6 +4,7 @@ import { PromotionPathChooser } from './PromotionPathChooser.js';
 import { promotionPathContent, projectUnit } from './growthContent.js';
 import { growthCeremonies } from './GrowthCeremonyController.js';
 import { MenuSurface, element as el, button } from './MenuSurface.js';
+import { blessingHandout, handoutWarning } from '../engine/ConsumableHandout.js';
 import { ChoicePicker } from './ChoicePicker.js';
 import {
   serviceArtIcon,
@@ -520,7 +521,14 @@ export class ChurchMenu {
       block: (x) => churchBlessingBlock(run, nodeId, x.id, gameData),
       take: (x) => takeChurchBlessing(run, nodeId, x.id, gameData),
       describe: (x) =>
-        `${x.description} ${churchVowCommitNote(run, nodeId, 'blessing') ?? 'This is your vow here: this church will promote no one.'}`,
+        [
+          x.description,
+          handoutWarning(blessingHandout(run, x)),
+          churchVowCommitNote(run, nodeId, 'blessing') ??
+            'This is your vow here: this church will promote no one.',
+        ]
+          .filter(Boolean)
+          .join(' '),
     });
   }
   renderTools(body) {

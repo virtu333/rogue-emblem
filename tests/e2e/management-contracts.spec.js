@@ -205,7 +205,7 @@ test('zero-weight reward is blocked without claiming, and a useful stat remains 
     c.mobileRewards.render();
     window.rewardWeaponBefore = JSON.stringify(weapon);
   });
-  await dialog.getByRole('button', { name: 'Choose reward', exact: true }).click();
+  await dialog.locator('[data-focus="claim"]').click();
   await dialog.getByRole('button', { name: 'Continue', exact: true }).click();
   await dialog.getByRole('button', { name: 'Continue', exact: true }).click();
   await dialog.getByRole('button', { name: /-1 Weight/ }).click();
@@ -224,7 +224,7 @@ test('zero-weight reward is blocked without claiming, and a useful stat remains 
   ).toEqual({ changed: false, claimed: 0, picks: 2 });
   await dialog.getByRole('button', { name: /\+1 Might/ }).click();
   await dialog.getByRole('button', { name: 'Apply reward', exact: true }).click();
-  await expect(dialog.getByRole('button', { name: 'Choose reward', exact: true })).toBeVisible();
+  await expect(dialog.locator('[data-focus="claim"]')).toBeVisible();
   expect(
     await page.evaluate(
       () => window.__emblemRogueGame.scene.getScene('Battle')._lootController.claimed.size,

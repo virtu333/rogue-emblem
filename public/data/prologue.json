@@ -1136,15 +1136,19 @@
         "dialogue": "ending_east",
         "cue": "eclipse",
         "shake": true,
-        "veil": "hollow_sun"
+        "veil": "hollow_sun",
+        "beats": ["light", "ring", "quake", "bite", ["hollow", "stir"]]
       },
       {
-        "dialogue": "ending_ridge"
+        "dialogue": "ending_ridge",
+        "beats": ["ridge", null]
       },
       {
         "dialogue": "ending_thread",
         "cue": "rewind",
-        "veil": "thread"
+        "veil": "thread",
+        "beats": ["apart", null, null],
+        "after": "rewind"
       }
     ],
     "titleCard": "Every run is a thread Sera weaves. When one breaks, she weaves again. This one broke in the east, not by your hand."

@@ -63,6 +63,18 @@
 .fold-card.item-art-details > summary {
   color: var(--re-accent);
 }
+.item-art-details > summary > .fold-glance {
+  color: var(--re-bad);
+}
+/* Open, the card's first line says the cost. */
+.item-art-details[open] > summary > .fold-glance {
+  display: none;
+}
+.item-art-heading {
+  margin: 14px 0 6px;
+  font-weight: 600;
+  color: var(--re-text);
+}
 .fold-card > .wa-card {
   padding: 0;
   background: none;

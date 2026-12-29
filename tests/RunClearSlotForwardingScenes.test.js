@@ -317,7 +317,7 @@ describe('Run clear callback forwarding across scenes', () => {
     scene.create();
     // The Home Base the player sees already counts it.
     press(dom.host.querySelector('.mh-screen'), 'Upgrades');
-    expect(dom.host.querySelector('.mu-upgrades').textContent).toContain('Valor 37');
+    expect(dom.host.querySelector('.mu-upgrades').textContent).toContain('37 Valor');
     expect(meta.totalValor).toBe(37);
     expect(meta.totalSupply).toBe(11);
     expect(localStorageMock.getItem('emblem_rogue_slot_2_run')).toBeNull();
