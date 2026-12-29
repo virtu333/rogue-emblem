@@ -10,7 +10,6 @@
   html.portrait-ui .ch-reward-screen {
     padding-bottom: calc(max(4px, env(safe-area-inset-bottom)) + var(--re-tap) + 4px);
   }
-  html.portrait-ui .ch-reward-screen .mu-header h1,
   html.portrait-ui .ch-reward-screen .mu-header button {
     flex: none;
     white-space: nowrap;
@@ -18,8 +17,10 @@
   html.portrait-ui .ch-reward-screen .mu-header {
     min-height: var(--re-tap);
   }
+  /* One line beside a five-figure purse; a longer purse, or a wide system font, takes two. */
   html.portrait-ui .ch-reward-screen .mu-header h1 {
-    font-size: 13px;
+    min-width: 0;
+    font-size: 12px;
   }
   html.portrait-ui .ch-reward-screen .mu-currency {
     font-size: 14px;
@@ -187,6 +188,11 @@
   html.portrait-ui .ch-reward-screen .ch-notes > .item-art-help,
   html.portrait-ui .ch-rewards-footer .ch-details {
     display: none;
+  }
+  /* "Take 1065 gold + 25 team XP" beside a Reroll: two lines rather than past its edge. */
+  html.portrait-ui .mu-screen .ch-rewards-footer .mu-buy {
+    min-width: 0;
+    white-space: normal;
   }
 }
 
