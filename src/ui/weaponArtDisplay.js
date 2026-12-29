@@ -168,7 +168,8 @@ export function weaponArtEffectRows(art) {
     onHit(`root for ${phases(area.binds.phases)} (${STATUS_MEANING.root})`);
   }
   if (art?.noFollowUp === true)
-    rows.push({ label: 'Speed', text: 'strikes once however fast you are' });
+    // Never "strikes once": an art of two strikes (Barrage) gives up its follow-up too.
+    rows.push({ label: 'Speed', text: 'being faster adds no extra strike' });
   const { allyBuff, allyHeal } = getWeaponArtTier5Effects(art);
   if (allyHeal)
     onHit(

@@ -1693,12 +1693,6 @@ export class MobileRosterSheet {
     });
   }
   itemDescription(item, unit) {
-    // A foe's status staff: the uses and range every other surface shows for it.
-    if (item && item === unit?.statusStaff) {
-      const info = statusStaffInfo(unit);
-      if (info)
-        return `Status staff · Range ${item.range} · ${info.uses > 0 ? `${info.uses}/${item.uses} uses` : 'spent'}`;
-    }
     if (item.type === 'Accessory') {
       const detail = formatAccessoryDetail(item, { skills: this.gameData.skills });
       // In battle, a worn Gemini Ring says what its set gives now (the field's partners).
@@ -1719,13 +1713,19 @@ export class MobileRosterSheet {
   itemStatRows(item, unit) {
     if (isCombatWeapon(item)) return weaponStatRows(item, { uses: weaponUsesShort(item, unit) });
     if (item.type !== 'Staff') return null;
-    const options = staffRunOptions(this.run, unit);
-    const { min, max } = getEffectiveStaffRange(item, unit, options);
-    const left = getStaffRemainingUses(item, unit, options);
-    return [
+    const rows = ({ min, max }, left, most) => [
       { label: 'Range', value: min === max ? `${max}` : `${min}-${max}` },
-      { label: 'Uses', value: `${left}/${getStaffMaxUses(item, unit, options)}` },
+      { label: 'Uses', value: `${left}/${most}` },
     ];
+    // A foe's status staff casts its own number of times: Magic adds none.
+    const foes = item === unit?.statusStaff ? statusStaffInfo(unit) : null;
+    if (foes) return rows(foes, foes.uses, item.uses);
+    const options = staffRunOptions(this.run, unit);
+    return rows(
+      getEffectiveStaffRange(item, unit, options),
+      getStaffRemainingUses(item, unit, options),
+      getStaffMaxUses(item, unit, options),
+    );
   }
   itemCard(item, unit) {
     const forge = getForgeDisplayInfo(item);

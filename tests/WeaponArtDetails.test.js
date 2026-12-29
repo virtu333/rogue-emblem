@@ -72,6 +72,17 @@ it('every art reads as a sheet: Cost, Needs and one flavour line with no numbers
     expect(weaponArtDetailLines(art).join('\n'), art.name).not.toMatch(/undefined|NaN/);
   }
 });
+it('an art of several strikes never reads as striking once', () => {
+  const several = arts.filter((art) => art.combatMods?.multiHit?.count > 1);
+  expect(several.filter((art) => art.noFollowUp).map((art) => art.name)).toEqual(
+    expect.arrayContaining(['Piercing Charge', 'Barrage']),
+  );
+  for (const art of several) {
+    const text = weaponArtDetailLines(art).join('\n');
+    expect(text, art.name).toContain(`${art.combatMods.multiHit.count} strikes at`);
+    expect(text, art.name).not.toMatch(/strikes? once|one strike|single strike/i);
+  }
+});
 it('rules every art shares sit behind the weapon arts help, not on each art', () => {
   const help = WEAPON_ARTS_HELP.map((block) => helpBlockText(block)).join('\n');
   expect(help).toContain('follows up only with 10 more Attack Speed than the foe');
