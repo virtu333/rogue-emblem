@@ -29,6 +29,7 @@ import {
   takeableOffered,
 } from './EarnedBlessings.js';
 import { isSanctum } from './SanctumPass.js';
+import { blessingHandout, handoutLoss } from './ConsumableHandout.js';
 import { payChurchTithe } from './ChurchTithe.js';
 import {
   burdenDefFor,
@@ -299,10 +300,14 @@ export function churchBlessingBlock(run, nodeId, blessingId, gameData) {
 export function takeChurchBlessing(run, nodeId, blessingId, gameData) {
   const reason = churchBlessingBlock(run, nodeId, blessingId, gameData);
   if (reason) return { ok: false, reason };
+  const blessing = gameData.blessings.blessings.find((b) => b.id === blessingId);
+  const lost = handoutLoss(blessingHandout(run, blessing)); // read before the belts fill
   if (!run.addBlessingMidRun(blessingId)) return { ok: false, reason: 'Blessing unavailable.' };
   commitChurchVow(run, nodeId, 'blessing');
-  const blessing = gameData.blessings.blessings.find((b) => b.id === blessingId);
-  return { ok: true, message: `${blessing.name}: ${blessing.description}` };
+  return {
+    ok: true,
+    message: `${blessing.name}: ${blessing.description}${lost ? ` ${lost}` : ''}`,
+  };
 }
 
 // ── Cleanse ────────────────────────────────────────────────────────────────

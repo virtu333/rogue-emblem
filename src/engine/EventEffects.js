@@ -105,6 +105,7 @@ import { accessoryDisplayName, bindAccessorySkill, hasAccessorySkill } from './A
 import { CONSUMABLE_MAX, INVENTORY_MAX, NODE_TYPES } from '../utils/constants.js';
 import { unitUidOf } from './UnitIdentity.js';
 import { earnedGrantBlock, eventLedgerKey, grantEarnedBlessing } from './EarnedBlessings.js';
+import { blessingHandout, handoutLoss } from './ConsumableHandout.js';
 import { weaponsNeverWearOf } from './EarnedBoons.js';
 import { applyRiteDelta, riteBand, riteConfigOf, sanitizeRite } from './Rite.js';
 import { arrivalCopy, forgeBlockReason } from './SmithsExile.js';
@@ -1265,6 +1266,7 @@ export function applyStep(ctx, step) {
       return [{ kind: 'vision', value: run.visionChargesRemaining - before }];
     }
     case 'blessing': {
+      const lost = handoutLoss(blessingHandout(run, step.blessing));
       if (!run.addBlessingMidRun(step.blessing.id))
         throw new Error(`Blessing "${step.blessing.id}" could not be taken.`);
       return [
@@ -1275,6 +1277,7 @@ export function applyStep(ctx, step) {
           description: step.blessing.description,
           tier: step.blessing.tier,
         },
+        ...(lost ? [{ kind: 'note', of: 'item', text: lost }] : []),
       ];
     }
     case 'earnedBlessing': {
