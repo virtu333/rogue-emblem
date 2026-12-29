@@ -23,10 +23,19 @@ const unit = (name, stats, extra = {}) => ({
 });
 
 describe('the hero stat list', () => {
-  it('runs the body down the left column and magic, resistance and luck down the right', () => {
+  it('runs the body down the left column and magic, resistance, luck and Move down the right', () => {
     const rows = heroStatRows(unit('Kai', {}), []);
-    // Column-major in a 2x4 grid: left STR SKL SPD DEF, right MAG RES LCK.
-    expect(rows.map((r) => r.stat)).toEqual(['STR', 'SKL', 'SPD', 'DEF', 'MAG', 'RES', 'LCK']);
+    // Column-major in a 2x4 grid: left STR SKL SPD DEF, right MAG RES LCK MOV.
+    expect(rows.map((r) => r.stat)).toEqual([
+      'STR',
+      'SKL',
+      'SPD',
+      'DEF',
+      'MAG',
+      'RES',
+      'LCK',
+      'MOV',
+    ]);
     expect(rows.map((r) => r.name)).toEqual([
       'Strength',
       'Skill',
@@ -35,9 +44,14 @@ describe('the hero stat list', () => {
       'Magic',
       'Resistance',
       'Luck',
+      'Move',
     ]);
-    // HP and Move live in the facts line and the meta row, not the bars.
-    expect(rows.some((r) => r.stat === 'HP' || r.stat === 'MOV')).toBe(false);
+    // HP lives in the facts line, not the bars.
+    expect(rows.some((r) => r.stat === 'HP')).toBe(false);
+    // Move is a bar out of ten, and never marked: a rider does not lead its side in it.
+    const rider = unit('Ona', { MOV: 8 });
+    const move = heroStatRows(rider, [rider, unit('Kai', {})]).find((r) => r.stat === 'MOV');
+    expect(move).toMatchObject({ value: 8, ratio: 0.8, best: false, grows: false });
   });
 
   it('measures a bar against its side, at least 10', () => {
@@ -92,23 +106,24 @@ describe('the hero stat list', () => {
 
 describe('the hero card', () => {
   it('names the unit with its kicker, class and facts', () => {
-    const lord = unit('Edric', {}, { isLord: true, className: 'Lord', currentHP: 13 });
+    const lord = unit('Edric', {}, { isLord: true, className: 'Light Sage', currentHP: 13 });
     const model = rosterHeroModel(lord, { units: [lord], level: 5 });
     expect(model.name).toBe('Edric');
-    expect(model.className).toBe('Lord');
+    expect(model.className).toBe('Light Sage');
     expect(model.kicker).toEqual(['Lord']);
-    expect(model.facts).toBe('Lv 5 · HP 13/20');
+    expect(model.facts).toEqual({ level: 'Lv 5', hp: '13/20' });
     expect(model.hp).toEqual({ current: 13, max: 20, fill: 0.65 });
-    expect(model.mov).toBe(5);
-    expect(model.stats).toHaveLength(7);
+    expect(model.stats).toHaveLength(8);
   });
 
   it('reads full HP when the unit carries no current HP', () => {
-    expect(rosterHeroModel(unit('Kai', {}), { level: 2 }).facts).toBe('Lv 2 · HP 20/20');
+    expect(rosterHeroModel(unit('Kai', {}), { level: 2 }).facts.hp).toBe('20/20');
   });
 
   it('kicker: lord or boss, a move type other than infantry, promoted', () => {
     expect(heroKicker({ isLord: true, moveType: 'Infantry' })).toEqual(['Lord']);
+    // The class line already says it.
+    expect(heroKicker({ isLord: true, className: 'Lord' })).toEqual([]);
     expect(heroKicker({ isBoss: true, moveType: 'Armored', tier: 'promoted' })).toEqual([
       'Boss',
       'Armored',
@@ -120,15 +135,14 @@ describe('the hero card', () => {
 });
 
 describe('the combat tiles', () => {
-  it('shows Atk, AS, Hit, Avo, Crit and Wt in that order', () => {
+  it("shows Attack, Hit, Crit, Avoid and attack speed; the weight is the weapon's own", () => {
     const tiles = combatTiles({ atk: 11, as: 6, hit: 92, crit: 4, weight: 5 }, 21);
     expect(tiles.map((t) => `${t.label} ${t.value}`)).toEqual([
-      'Atk 11',
-      'AS 6',
+      'Attack 11',
       'Hit 92',
-      'Avo 21',
       'Crit 4',
-      'Wt 5',
+      'Avoid 21',
+      'Atk speed 6',
     ]);
   });
 });

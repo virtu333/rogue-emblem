@@ -63,6 +63,7 @@
 /* Portrait battles: upright phone layout, map above a thumb-reach rail. Last. */
 @import './portraitBattle.css';
 @import './portraitForecast.css';
+@import './portraitRoster.css';
 @import './portraitMode.css';
 /* The scene-change veil: over everything, click-through. */
 @import './sceneVeil.css';

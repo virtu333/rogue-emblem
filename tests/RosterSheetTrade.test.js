@@ -82,7 +82,11 @@ function setup({ persist = null, run: withRun = true } = {}) {
 }
 
 const buttons = (root) => root.querySelectorAll('button');
-const buttonTexts = (root) => buttons(root).map((b) => b.textContent);
+// The commands: an item's ⓘ (its story) is not one.
+const buttonTexts = (root) =>
+  buttons(root)
+    .filter((b) => !b.className.includes('re-info-btn'))
+    .map((b) => b.textContent);
 function card(sheet, name) {
   const found = sheet.root
     .querySelectorAll('article')

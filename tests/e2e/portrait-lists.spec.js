@@ -207,11 +207,10 @@ async function expectStatGridReadable(page) {
       bars: bars.map((b) => ({ left: b.left, right: b.right, width: b.width })),
       box: { left: box.left, right: box.right },
       facts: hero.querySelector('.mr-hero-facts')?.textContent || '',
-      mov: hero.querySelector('.mr-hero-mov')?.textContent || '',
     };
   });
-  expect(grid.dts.length).toBe(7);
-  expect(grid.dds.length).toBe(7);
+  expect(grid.dts.length).toBe(8);
+  expect(grid.dds.length).toBe(8);
   const all = [...grid.dts, ...grid.dds];
   for (let i = 0; i < all.length; i++)
     for (let j = i + 1; j < all.length; j++) {
@@ -239,11 +238,12 @@ async function expectStatGridReadable(page) {
     'Magic',
     'Resistance',
     'Luck',
+    'Move',
   ]);
   const at = (label) => grid.dts.find((dt) => dt.label === label);
   for (const column of [
     ['Strength', 'Skill', 'Speed', 'Defense'],
-    ['Magic', 'Resistance', 'Luck'],
+    ['Magic', 'Resistance', 'Luck', 'Move'],
   ])
     for (let i = 1; i < column.length; i++) {
       const upper = at(column[i - 1]);
@@ -260,12 +260,11 @@ async function expectStatGridReadable(page) {
   ).toBeLessThanOrEqual(1);
   expect(at('Magic').left).toBeGreaterThan(grid.bars[0].right);
   expect(grid.facts).toMatch(/HP \d+\/\d+$/);
-  expect(grid.mov).toMatch(/^MOV \d+$/);
 }
 
 /**
  * EXP (docs/specs/exp-bars.md §3.1), upright: the summary's EXP row sits under its HP
- * bar, inside the pane and the screen, its bar no wider than 160px; every unit card's
+ * bar on the same columns, inside the pane and the screen; every unit card's
  * 2px EXP line runs under its HP bar at the same width, inside the card.
  */
 async function expectExpRows(page) {
@@ -277,7 +276,8 @@ async function expectExpRows(page) {
       width: innerWidth,
       pane: { left: pane.left, right: pane.right },
       hp: box(summary.querySelector('.mr-hero-id > .re-health')),
-      row: box(summary.querySelector('.re-xp-row')),
+      label: box(summary.querySelector('.re-xp-label')),
+      number: box(summary.querySelector('.re-xp-value')),
       meter: box(summary.querySelector('.re-xp-row .re-xp')),
       value: summary.querySelector('.re-xp-value')?.textContent,
       cards: [...document.querySelectorAll('.mr-unit-card')].map((card) => ({
@@ -288,11 +288,14 @@ async function expectExpRows(page) {
     };
   });
   expect(facts.value).toMatch(/^(\d+\/100|MAX)$/);
-  expect(facts.row.top, 'EXP row under the HP bar').toBeGreaterThanOrEqual(facts.hp.bottom - 0.5);
-  expect(facts.row.left).toBeGreaterThanOrEqual(facts.pane.left - 0.5);
-  expect(facts.row.right).toBeLessThanOrEqual(Math.min(facts.pane.right, facts.width) + 0.5);
+  expect(facts.meter.top, 'EXP bar under the HP bar').toBeGreaterThanOrEqual(facts.hp.bottom - 0.5);
+  expect(facts.label.left).toBeGreaterThanOrEqual(facts.pane.left - 0.5);
+  expect(facts.label.right).toBeLessThanOrEqual(facts.meter.left);
+  expect(facts.number.left).toBeGreaterThanOrEqual(facts.meter.right);
+  expect(facts.number.right).toBeLessThanOrEqual(Math.min(facts.pane.right, facts.width) + 0.5);
   expect(facts.meter.width).toBeGreaterThan(40);
-  expect(facts.meter.width).toBeLessThanOrEqual(160.5);
+  expect(Math.abs(facts.meter.left - facts.hp.left)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(facts.meter.width - facts.hp.width)).toBeLessThanOrEqual(0.5);
   expect(facts.cards.length).toBeGreaterThan(0);
   for (const { card, hp, line } of facts.cards) {
     expect(line, 'every player card has an EXP line').toBeTruthy();

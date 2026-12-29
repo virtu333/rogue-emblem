@@ -1,6 +1,6 @@
 // The Roster's unit page leads with the recruit card's look (docs/art-direction/choice-screens):
-// the portrait, the kicker, the name, the class, level and HP, the weapon marks and MOV, then
-// the seven combat stats as bars. This module is the pure part: what each piece says.
+// the portrait, the kicker, the name, the class, level and HP and the weapon marks, then the
+// seven combat stats and Move as bars. This module is the pure part: what each piece says.
 // The DOM is rosterHero.js; the sheet is MobileRosterSheet.
 
 import { candidateStatBoard, CHOICE_STATS, unitMov, weaponMarks } from './choiceContent.js';
@@ -19,8 +19,17 @@ export const STAT_NAMES = Object.freeze({
 
 // The stat list's order, down two columns: the body down the left (Strength, Skill, Speed,
 // Defense: the owner's playtest read the left column as the body stats), magic and luck down
-// the right (Magic beside Strength, then Resistance, Luck).
-export const HERO_STAT_ORDER = Object.freeze(['STR', 'SKL', 'SPD', 'DEF', 'MAG', 'RES', 'LCK']);
+// the right (Magic beside Strength, then Resistance, Luck), and Move last beside Defense.
+export const HERO_STAT_ORDER = Object.freeze([
+  'STR',
+  'SKL',
+  'SPD',
+  'DEF',
+  'MAG',
+  'RES',
+  'LCK',
+  'MOV',
+]);
 
 // Mastery draws one pip per battle up to this many; a longer track is a bar.
 export const MASTERY_PIP_LIMIT = 12;
@@ -43,14 +52,14 @@ export function statGroup(unit, units = []) {
 /** The kicker over the name: Lord or Boss, how it moves (infantry unsaid), Promoted. */
 export function heroKicker(unit) {
   return [
-    unit?.isLord ? 'Lord' : unit?.isBoss ? 'Boss' : null,
+    unit?.isLord && unit.className !== 'Lord' ? 'Lord' : unit?.isBoss ? 'Boss' : null,
     unit?.moveType && unit.moveType !== 'Infantry' ? unit.moveType : null,
     unit?.tier === 'promoted' ? 'Promoted' : null,
   ].filter(Boolean);
 }
 
 /**
- * Seven stat rows in HERO_STAT_ORDER, each with its bar against the unit's side
+ * Eight stat rows in HERO_STAT_ORDER, each with its bar against the unit's side
  * (`ratio`: the side's highest value, at least 10), `best` when the unit alone leads its
  * side in that stat (never with fewer than two units) and `grows` for its fastest-growing
  * stats. `title` is the row's tooltip.
@@ -59,6 +68,13 @@ export function heroStatRows(unit, units = []) {
   const group = statGroup(unit, units);
   const board = candidateStatBoard(group)[group.indexOf(unit)];
   return HERO_STAT_ORDER.map((stat) => {
+    // Move is ground covered, not a stat a unit leads its side in: no mark, a bar out of ten.
+    if (stat === 'MOV') {
+      const mov = unitMov(unit);
+      const ratio = Math.max(0, Math.min(1, mov / 10));
+      const name = STAT_NAMES.MOV;
+      return { stat, name, value: mov, ratio, best: false, grows: false, title: `${name} ${mov}` };
+    }
     const row = board?.stats?.[CHOICE_STATS.indexOf(stat)] || {
       stat,
       value: num(unit?.stats?.[stat]),
@@ -88,23 +104,20 @@ export function rosterHeroModel(unit, { units = [], level = unit?.level } = {}) 
     kicker: heroKicker(unit),
     level,
     hp: { current, max, fill: max > 0 ? Math.max(0, Math.min(1, current / max)) : 0 },
-    // The facts line ends on "HP x/y", as the sheet's summary always has.
-    facts: `Lv ${level ?? '?'} · HP ${current}/${max}`,
-    mov: unitMov(unit),
+    facts: { level: `Lv ${level ?? '?'}`, hp: `${current}/${max}` },
     weapons: weaponMarks(unit),
     stats: heroStatRows(unit, units),
   };
 }
 
-/** The combat baseline as six tiles: [{ key, label, value }]. */
+/** What the unit brings to a fight, as five tiles: [{ key, label, value }]. */
 export function combatTiles(combat = {}, avoid = 0) {
   return [
-    { key: 'atk', label: 'Atk', value: num(combat.atk) },
-    { key: 'as', label: 'AS', value: num(combat.as) },
+    { key: 'atk', label: 'Attack', value: num(combat.atk) },
     { key: 'hit', label: 'Hit', value: num(combat.hit) },
-    { key: 'avo', label: 'Avo', value: num(avoid) },
     { key: 'crit', label: 'Crit', value: num(combat.crit) },
-    { key: 'wt', label: 'Wt', value: num(combat.weight) },
+    { key: 'avo', label: 'Avoid', value: num(avoid) },
+    { key: 'as', label: 'Atk speed', value: num(combat.as) },
   ];
 }
 

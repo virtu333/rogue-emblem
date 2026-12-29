@@ -1,7 +1,7 @@
 // The Roster's unit page header (rosterHeroModel.js says what it shows): the recruit card's
 // look, so a unit reads the same in the draft and in the army. The portrait with its crest and
 // idle map sprite, the kicker, the name in the ceremonial face, the class, level and HP with the
-// EXP row, weapon marks and MOV; on the Stats tab the seven combat stats as bars. Other tabs
+// EXP row and weapon marks; on the Stats tab the combat stats and Move as bars. Other tabs
 // draw it compact (no sprite, marks or stats), so identity stays in view without a large card
 // repeated over every list. The hooks other code and specs read stay: `.mr-summary`, its h3
 // (the name), `.mr-portrait`, `.mr-crest`, `.mr-epithet`, `.re-health`, `.re-xp-row`,
@@ -20,7 +20,7 @@ function el(tag, text, className) {
   return node;
 }
 
-/** The seven stats as `dl.mr-stats`: one row per stat, its label, value and bar. */
+/** The stats as `dl.mr-stats`: one row per stat, its label, value and bar. */
 export function heroStatList(rows) {
   const list = el('dl', null, 'mr-stats mr-hero-stats');
   for (const row of rows) {
@@ -94,7 +94,14 @@ export function rosterHero({
     id.append(line);
   }
   id.append(el('p', model.className, 'mr-hero-class'));
-  const facts = el('p', model.facts, 'mr-hero-facts');
+  // "Lv 10 · HP 17/29" in pieces, so upright each stands on the line of what it measures.
+  const facts = el('p', null, 'mr-hero-facts');
+  facts.append(
+    el('span', model.facts.level, 'mr-hero-level'),
+    el('span', ' · ', 'mr-hero-dot'),
+    el('span', 'HP ', 'mr-hero-hp'),
+    el('span', model.facts.hp, 'mr-hero-hp-value'),
+  );
   if (badge) facts.append(' ', el('span', badge, 'mb-hp-bars'));
   id.append(facts);
   if (healthBar) id.append(healthBar);
@@ -103,7 +110,7 @@ export function rosterHero({
     const meta = el('p', null, 'mr-hero-meta');
     const marks = weaponRow(model.weapons);
     marks.setAttribute('aria-hidden', 'true');
-    meta.append(marks, el('span', `MOV ${model.mov}`, 'mr-hero-mov'));
+    meta.append(marks);
     id.append(meta);
   }
   hero.append(id);
@@ -127,7 +134,7 @@ export function numberTiles(tiles) {
  * Class mastery as a track (rosterHeroModel.masteryTrack): one pip per battle, or a bar
  * past the pip limit, then the count and the perk it unlocks (dashed) or has (lit).
  */
-export function masteryTrackElement(track, { perkText = '' } = {}) {
+export function masteryTrackElement(track, { perkName = '', perkText = '' } = {}) {
   const root = el('div', null, `mr-mastery${track.mastered ? ' is-mastered' : ''}`);
   const pips = el('span', null, track.pips ? 'mr-pips' : 'mr-pips is-bar');
   pips.setAttribute('aria-hidden', 'true');
@@ -140,9 +147,9 @@ export function masteryTrackElement(track, { perkText = '' } = {}) {
     pips.append(fill);
   }
   const foot = el('div', null, 'mr-mastery-foot');
-  foot.append(el('p', track.count, 'mr-mastery-count'));
-  if (perkText)
-    foot.append(el('p', perkText, `mr-mastery-perk${track.mastered ? ' is-active' : ''}`));
+  const perk = el('p', null, `mr-mastery-perk${track.mastered ? ' is-active' : ''}`);
+  if (perkName) perk.append(el('strong', perkName), perkText ? ` ${perkText}` : '');
+  foot.append(perk, el('p', track.count, 'mr-mastery-count'));
   root.append(pips, foot);
   return root;
 }

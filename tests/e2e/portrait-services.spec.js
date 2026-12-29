@@ -676,7 +676,7 @@ for (const viewport of phoneSizes([SE, IPHONE_13])) {
     test.use(phoneContext(viewport));
     test.describe.configure({ timeout: 90_000 });
 
-    test('equipment, the unarmed warning, About this item and the convoy note fit', async ({
+    test("equipment, the unarmed warning, an item's story and the convoy note fit", async ({
       page,
     }, info) => {
       const errors = pageErrors(page);
@@ -717,11 +717,11 @@ for (const viewport of phoneSizes([SE, IPHONE_13])) {
       expect(h.x + h.width <= t.x + 0.5 || h.y + h.height <= t.y + 0.5).toBe(true);
       for (const name of ['Trade…', 'Store', 'Equip'])
         await expectTappable(sheet.getByRole('button', { name, exact: true }).first());
-      // #118: About this item opens the story, inside the card.
+      // #118: the ⓘ opens the item's story, inside the card.
       const card = sheet
         .getByRole('article')
         .filter({ has: page.getByRole('heading', { name: /^Rapier/ }) });
-      await card.getByText('About this item', { exact: true }).tap();
+      await card.getByRole('button', { name: 'About this item', exact: true }).tap();
       const about = card.locator('.mr-lore');
       await expect(about).toBeVisible();
       const [aboutBox, cardBox] = [await about.boundingBox(), await card.boundingBox()];

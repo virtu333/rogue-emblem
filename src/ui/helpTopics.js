@@ -8,7 +8,7 @@ import { terrainRuleLines } from '../engine/BattleInformation.js';
 const signed = (n) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
 
 /**
- * The roster's "Combat baseline" card, explained. `avoid` is the unit's Avoid on its
+ * The roster's "In battle" card, explained. `avoid` is the unit's Avoid on its
  * current tile (the card shows the same number).
  */
 export function combatBaselineHelp(unit, { avoid, onTile = avoid != null } = {}) {

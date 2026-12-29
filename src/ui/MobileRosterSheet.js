@@ -28,6 +28,7 @@ import { bindCancelablePress } from '../utils/cancelablePress.js';
 import { ignoreRepeatedActivation } from '../utils/domInputBoundary.js';
 import { DOM_UI_DEPTHS } from '../utils/uiDepths.js';
 import { formatPerkMods, MASTERY_HELP, rankRequirementText } from './rosterDisplay.js';
+import { menuGlyph } from './menuGlyphs.js';
 import { ContextHelp, helpPreview } from './ContextHelp.js';
 import {
   ABILITIES_HELP,
@@ -101,7 +102,6 @@ import {
   benchedSkillsOf,
   inventoryDisplayOrder,
 } from '../engine/UnitManager.js';
-import { equippedBadgeElement } from './equippedBadge.js';
 import { weaponComparisonRows } from './equipmentComparison.js';
 import { itemKeywordRow } from './itemKeywordChips.js';
 import { isCombatWeapon, weaponUsesShort } from '../engine/ItemKeywords.js';
@@ -405,6 +405,13 @@ export class MobileRosterSheet {
     });
     return b;
   }
+  /** The way out: steel blue with an arrow, so it never reads as a command. */
+  leaveButton(label, action) {
+    const b = this.button(label, action);
+    b.classList.add('mr-leave');
+    b.prepend(menuGlyph('back'));
+    return b;
+  }
   portrait(unit, className) {
     return unitPortrait(this.scene, this.gameData, unit, className);
   }
@@ -412,6 +419,7 @@ export class MobileRosterSheet {
   proficiencyCard(unit) {
     const chips = proficiencyChips(unit);
     const card = this.card('Proficiencies', chips.length ? '' : 'None');
+    card.classList.add('mr-prof-card');
     if (chips.length) card.append(proficiencyChipsElement(chips));
     return card;
   }
@@ -456,11 +464,11 @@ export class MobileRosterSheet {
     head.append(title);
     // From the overview, the detail's way out leads back to the grid.
     if (this.hasOverview) {
-      const back = this.button('Back', () => this.back());
+      const back = this.leaveButton('Back', () => this.back());
       back.classList.add('mr-back');
       back.title = 'Back to all units';
       head.append(back);
-    } else head.append(this.button(this.closeLabel, this.onClose));
+    } else head.append(this.leaveButton(this.closeLabel, this.onClose));
     this.root.append(head);
     const layout = el('div', null, 'mr-layout');
     const nav = el('nav', null, 'mr-units');
@@ -472,7 +480,10 @@ export class MobileRosterSheet {
         this.render();
       });
       b.classList.add('mr-unit-card');
-      const face = this.portrait(unit, 'mr-unit-face');
+      const face = this.portrait(unit, 'mr-strip-face');
+      (face?.tagName === 'PICTURE' ? face.querySelector('img') : face)?.classList.add(
+        'mr-unit-face',
+      );
       if (face) b.append(face);
       const info = el('span', null, 'mr-unit-info');
       // Level rides the name row: the class/HP line already wraps at this column
@@ -629,7 +640,7 @@ export class MobileRosterSheet {
       facts.append(cap);
     }
     title.append(facts);
-    head.append(title, this.button(this.closeLabel, this.onClose));
+    head.append(title, this.leaveButton(this.closeLabel, this.onClose));
     this.root.append(head);
     const body = el('div', null, 'mr-overview');
     this.body = body;
@@ -761,15 +772,18 @@ export class MobileRosterSheet {
         attributesHelp(),
         'What each attribute does in combat and on the map.',
       );
-    this.proficiencyCard(unit);
     const combat = getStaticCombatStats(unit, unit.weapon);
     const avoid = terrain ? calculateAvoid(unit, terrain) : unit.stats.SPD * 2 + unit.stats.LCK;
-    const combatCard = this.card('Combat baseline');
+    const combatCard = this.card('In battle');
+    combatCard.classList.add('mr-combat-card');
+    combatCard
+      .querySelector('h4')
+      ?.append(el('span', unit.weapon ? ` with ${unit.weapon.name}` : ' unarmed', 'mr-with'));
     combatCard.append(numberTiles(combatTiles(combat, avoid)));
     this.explain(
       combatCard,
       'combat numbers',
-      'Combat baseline',
+      'In battle',
       combatBaselineHelp(unit, { avoid, onTile: Boolean(terrain) }),
       'Baseline Attack, speed and ratings before a specific enemy, terrain or skills are applied.',
     );
@@ -785,12 +799,12 @@ export class MobileRosterSheet {
       const perk = getMasteryPerk(unit, this.gameData.classes, this.gameData.traits);
       const progress = getMasteryProgress(unit, this.gameData.classes);
       const threshold = getMasteryThreshold(unit, this.gameData.traits);
-      const reward = perk ? `${perk.name} · ${formatPerkMods(perk.mods)}` : 'No class perk';
       const mastery = this.card(mastered ? 'Class mastered ★' : 'Class mastery');
       mastery.classList.add('mr-mastery-card');
       mastery.append(
         masteryTrackElement(masteryTrack({ progress, threshold, mastered, perk }), {
-          perkText: `${mastered ? 'Active' : 'Unlock'}: ${reward}`,
+          perkName: perk?.name || 'No class perk',
+          perkText: perk ? `${formatPerkMods(perk.mods)}${mastered ? '' : ' once mastered'}` : '',
         }),
       );
       this.explain(
@@ -817,6 +831,7 @@ export class MobileRosterSheet {
         helpPreview(MASTERY_HELP),
       );
     }
+    this.proficiencyCard(unit);
     if (unit.faction !== 'enemy') {
       const traits = traitLines(unit, this.gameData);
       if (traits.length) this.body.append(el('h3', 'Traits', 'mr-section'));
@@ -824,10 +839,10 @@ export class MobileRosterSheet {
         this.card(
           `${trait.legendary ? 'Legendary · ' : trait.special ? 'Special · ' : ''}${trait.name}`,
           trait.text,
-        );
+        ).classList.add('mr-trait-card');
       // One Mark line under the traits (docs/specs/phase3.md 3C).
       const mark = markLine(unit, this.gameData);
-      if (mark) this.card(`Mark · ${mark.name}`, mark.text);
+      if (mark) this.card(`Mark · ${mark.name}`, mark.text).classList.add('mr-mark-card');
       // Flavor only: how this recruit talks (level-ups, promotion, last words).
       const temperament = unit.isLord ? null : unitTemperament(this.scene, unit);
       if (temperament) {
@@ -1709,7 +1724,8 @@ export class MobileRosterSheet {
       },
     );
     const equipped = !!unit && (item === unit.weapon || item === unit.accessory);
-    if (equipped) c.querySelector('h4')?.append(equippedBadgeElement());
+    const head = c.querySelector('.mr-card-head');
+    if (equipped) head?.append(el('span', 'Equipped', 'mr-equipped'));
     // An imbue is a rule of the weapon, as its own is: it reads as one.
     const imbue = getImbueDisplayInfo(item, this.gameData.imbues);
     if (imbue) c.append(namedRule(imbue.name, imbue.description, 'mr-does'));
@@ -1718,7 +1734,6 @@ export class MobileRosterSheet {
     // How much this very item has been used ("Used in 14 strikes · 3 kills").
     const usage = itemUsageText(item);
     if (usage) c.append(el('p', usage, 'mr-usage'));
-    if (equipped) c.append(el('p', 'Equipped', 'mr-equipped'));
     // The ring lends a skill the unit already has equipped: it adds nothing.
     if (unit && accessorySkillAlreadyKnown(unit, item))
       c.append(el('p', 'Already known: this unit has the skill, so the accessory adds nothing.'));
@@ -1734,12 +1749,24 @@ export class MobileRosterSheet {
     this.aboutItem(c, item);
     return c;
   }
-  // The item's story, one tap away. Its picture stays at the card's head only.
+  /** The item's story, behind the ⓘ at the card's head: one tap opens it in the card. */
   aboutItem(card, item) {
-    if (!item?.lore) return;
-    const d = el('details');
-    d.append(el('summary', 'About this item'), el('p', item.lore, 'mr-lore'));
-    card.append(d);
+    const head = card.querySelector('.mr-card-head');
+    if (!item?.lore || !head) return;
+    const lore = el('p', item.lore, 'mr-lore');
+    lore.hidden = true;
+    const info = this.button('', () => {
+      lore.hidden = !lore.hidden;
+      info.setAttribute('aria-expanded', String(!lore.hidden));
+    });
+    info.className = 're-info-btn';
+    info.setAttribute('aria-label', 'About this item');
+    info.setAttribute('aria-expanded', 'false');
+    const glyph = el('span', 'i', 're-info-glyph');
+    glyph.setAttribute('aria-hidden', 'true');
+    info.append(glyph);
+    head.append(info);
+    head.after(lore);
   }
   action(card, label, unit, item, action) {
     const reason = rosterItemBlock(this.run, unit, item, action);
@@ -1775,6 +1802,8 @@ export class MobileRosterSheet {
       },
       reason,
     );
+    if (action === 'equip' || action === 'use' || action === 'withdraw')
+      b.className = 'mr-act-main';
     card.append(b);
     if (reason) card.append(el('small', reason));
     else if (warning) {
@@ -1957,16 +1986,16 @@ export class MobileRosterSheet {
         this.body.append(el('h4', 'Available accessories · Shared pool'));
       for (const item of this.run.accessories || []) {
         const c = this.itemCard(item, unit);
-        c.append(
-          this.button('Equip accessory', () => {
-            const refused = rosterAccessoryAction(this.run, unit, item);
-            if (!refused) this.scene.registry.get('audio')?.playSFX('sfx_equip');
-            this.render(
-              refused ||
-                `${itemDisplayName(item, this.gameData.skills)} equipped.${this.persistNow()}`,
-            );
-          }),
-        );
+        const equip = this.button('Equip accessory', () => {
+          const refused = rosterAccessoryAction(this.run, unit, item);
+          if (!refused) this.scene.registry.get('audio')?.playSFX('sfx_equip');
+          this.render(
+            refused ||
+              `${itemDisplayName(item, this.gameData.skills)} equipped.${this.persistNow()}`,
+          );
+        });
+        equip.classList.add('mr-act-main');
+        c.append(equip);
       }
     }
   }
@@ -2071,7 +2100,9 @@ export class MobileRosterSheet {
     });
     // The one-time hold tip stays for this sheet's lifetime (renders rebuild the body).
     // `tips: false` (the boss reward's details) never shows or spends it.
-    if (this.holdTipEl === undefined) this.holdTipEl = this.tips ? holdTip() : null;
+    // An upright phone goes without it: every ⓘ stands in plain sight there.
+    if (this.holdTipEl === undefined)
+      this.holdTipEl = this.tips && !portraitListLayout() ? holdTip() : null;
     if (this.holdTipEl && !this.holdTipEl.isConnected)
       this.body.querySelector('.mr-summary')?.after(this.holdTipEl);
   }
