@@ -398,6 +398,8 @@ test('desktop: the Quarry Gate replays from the chapter select: its deploy scree
   const deploy = page.getByRole('dialog', { name: 'Deploy units', exact: true });
   await expect(deploy).toContainText('/ 3 selected');
   await expect(deploy.getByRole('button', { name: 'Roster', exact: true })).toHaveCount(0);
+  // Tamsin wears her one face here too, though a replay has no run to pick it.
+  await expect(deploy.locator('.re-party-row', { hasText: 'Tamsin' }).locator('img')).toHaveAttribute('src', /generic_archer__archer_c/); // prettier-ignore
   // Only the commander is chosen for you (no earlier lineup here): pick Gaspar and Sera.
   await expect(deploy).toContainText('1 / 3 selected · Minimum 2');
   await expect(deploy.getByRole('button', { name: 'Deploy', exact: true })).toBeDisabled();
