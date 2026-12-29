@@ -1,6 +1,5 @@
 import { terrainAsSeen } from '../art/placeLooks.js';
 import { sceneHealPreview } from './healTargetPreview.js';
-import { visionLabel } from './visionLabel.js';
 import { ContextHelp } from './ContextHelp.js';
 import { contractHelpBlocks } from './contractHudModel.js';
 import { renderFormationPanel, startButton } from './FormationPanel.js';
@@ -12,7 +11,6 @@ import {
   sideObjectiveInputs,
   sidebarCounters,
 } from './battleSidebarDisplay.js';
-import { battlePlace } from './placeDisplay.js';
 import { bindHoldBattleSpeed, canHoldBattleSpeed } from './HoldBattleSpeed.js';
 import { isScriptedBattle } from '../engine/ScriptedBattle.js';
 import { objectiveKindOf } from '../engine/BattleObjectives.js';
@@ -48,13 +46,21 @@ import {
 import { entityReachInfo } from '../engine/EntityReach.js';
 import { guardianCardLines } from '../engine/IronGuardian.js';
 import { bindCancelablePress } from '../utils/cancelablePress.js';
-import { isUnitMenuState, canUseDanger, isObjectiveCommand } from './battleMenuModel.js';
+import {
+  isUnitMenuState,
+  canUseDanger,
+  isKeyCommand,
+  isObjectiveCommand,
+  isStaffCommand,
+} from './battleMenuModel.js';
 import { formatWeaponArtEffects, weaponArtUsesText } from './weaponArtDisplay.js';
 import { weaponArtRunOptions } from '../engine/WeaponArtSystem.js';
 import { ignoreRepeatedActivation } from '../utils/domInputBoundary.js';
 import { DOM_INPUT_EVENTS } from '../utils/domUI.js';
 import { battleItemBrief, battleItemSummary, ITEM_ACTION_NOTE } from './battleItemSummary.js';
 import { BattlefieldLab, battlefieldLabEnabled } from './BattlefieldLab.js';
+import { appendBattleDetails, battleDetailsModel } from './battleDetails.js';
+import { menuGlyph } from './menuGlyphs.js';
 import { createHealthBar, hpTextColor } from './healthBar.js';
 import { healthBarsBadge } from '../engine/RevivalStones.js';
 import { textureImageSource } from './textureImageSource.js';
@@ -216,11 +222,20 @@ export function threatPreviewLine(result) {
     'span',
     tone === 'clear' ? 'mb-threat-line' : `mb-threat-line mb-threat-line--${tone}`,
   );
+  // In reach, but nobody would go for this unit here: a caution, not an alarm.
+  if (tone === 'reached' && result.aimed === 0 && !result.hazards?.length)
+    line.classList.add('is-unaimed');
   threatSummaryText(result)
     .split(' · ')
     .forEach((clause, i) => {
       if (i) line.append(' ');
-      line.append(el('span', 'mb-threat-clause', i ? `· ${clause}` : clause));
+      // The good news and the aside about fog stay calm inside an alarmed line.
+      const calm = /^(none target|fog may)/.test(clause) ? ' is-calm' : '';
+      const span = el('span', `mb-threat-clause${calm}`);
+      // The dot is a box of its own, so a line that starts with one can hide it (CSS).
+      if (i) span.append(el('span', 'mb-threat-dot', '· '));
+      span.append(clause);
+      line.append(span);
     });
   line.dataset.threatCount = String(result?.count ?? 0);
   return line;
@@ -1347,61 +1362,26 @@ export class MobileBattleHUD {
     const details = el('details', 'mb-battle-info');
     details.open = expanded;
     details.append(el('summary', '', 'Battle details'));
-    const place = battlePlace(s.gameData, s.battleConfig, s.battleParams?.act);
-    const info = [
-      place.title,
-      place.lore,
-      s.turnCounterText?.text,
-      visionLabel(s.getVisionChargesRemaining?.() ?? s.runManager?.visionChargesRemaining),
-      s.infoText?.text,
-    ]
-      .filter(Boolean)
-      .join('\n');
     const detailContent = el('div', 'mb-more-content');
-    // The boss's full reading lives here; the map carries only its compact bar.
-    const bossLine = s._bossPresence?.summaryLine?.();
-    if (bossLine) detailContent.append(el('p', 'mb-boss-line', bossLine));
-    // The open contract, with its terms and where it stands.
-    const contractLine = s._contractHud?.model?.();
-    if (contractLine) detailContent.append(el('p', 'mb-contract-detail', contractLine.title));
-    if (s.dangerZone?.visible)
-      detailContent.append(
-        el(
-          'p',
-          '',
-          s.dangerZone.outline
-            ? 'Red outline: enemy reach · Purple outline: status staff'
-            : 'Darker: more enemies · Purple outline: status staff',
-        ),
-      );
-    if (s.dangerZone?.tiles?.some((t) => t.counterThreat))
-      detailContent.append(
-        el('p', '', 'Dashed band: the Entity cannot strike there, but it counters a blow from it'),
-      );
-    if (s.pinnedThreatEnemies?.size >= 5)
-      detailContent.append(
-        el('p', '', '5 ranges pinned. Pinning another enemy replaces the oldest.'),
-      );
-    const carrying = carriedItemInfo(unit);
-    if (carrying) detailContent.append(el('p', '', carrying.text));
-    const ward = wardInfo(unit);
-    if (ward) detailContent.append(el('p', '', ward.text));
-    detailContent.append(el('pre', '', info || 'Tap a tile to inspect terrain.'));
-    if (canUseDanger(s)) {
-      detailContent.append(
-        this.button(
-          s.keepDangerVisible ? 'Unpin global Danger' : 'Keep global Danger visible',
-          () => s.togglePersistentDanger(),
-        ),
-      );
-      detailContent.append(
-        el(
-          'p',
-          '',
-          'Tap Danger once to show it, again for just its outline, a third time to hide it. Hold Danger to pin it. Resets each battle.',
-        ),
-      );
-    }
+    appendBattleDetails(
+      detailContent,
+      battleDetailsModel(s, unit, {
+        // Upright, a unit's own actions take the header's place (portraitBattle.css).
+        headerHidden: upright && this.root.classList.contains('is-acting'),
+      }),
+      {
+        button: (label, action) => this.button(label, action),
+        togglePin: () => s.togglePersistentDanger(),
+        openHelp: (title, blocks) => {
+          this.help = new ContextHelp(s, this.root, title, blocks, () => {
+            this.help = null;
+            this.lastSnapshot = '';
+            this.sync();
+            this.body.querySelector('.bd-danger .re-info-btn')?.focus({ preventScroll: true });
+          });
+        },
+      },
+    );
     details.append(detailContent);
 
     if (this.endTurnPending) {
@@ -1556,6 +1536,7 @@ export class MobileBattleHUD {
           } else s.game.events.emit(`mobile:${action}`);
         });
         if (active != null) button.setAttribute('aria-pressed', String(Boolean(active)));
+        if (action === 'objective') this.dressRewind(button);
         (inspecting && ['roster', 'objective'].includes(action) ? secondary : trio).append(button);
       }
       if (trio.childElementCount) commands.append(trio);
@@ -1577,6 +1558,21 @@ export class MobileBattleHUD {
         );
     }
     if (!this.menu && !this.endTurnPending) this.body.append(details);
+  }
+
+  /**
+   * Rewind is Sera's sight: her open eye in gold while a Vision is left to spend, shut and
+   * dim with none (the button still opens the history).
+   */
+  dressRewind(button) {
+    const s = this.scene;
+    const left = s.getVisionChargesRemaining?.() ?? s.runManager?.visionChargesRemaining ?? 0;
+    const spent = !(left > 0);
+    button.classList.add('mb-rewind');
+    button.classList.toggle('is-spent', spent);
+    if (spent) button.title = 'No Vision left';
+    const eye = menuGlyph(spent ? 'eyeShut' : 'eye');
+    if (eye) button.prepend(eye);
   }
 
   /**
@@ -1631,6 +1627,8 @@ export class MobileBattleHUD {
             : `HP ${preview.from}/${preview.max} → ${preview.to}/${preview.max} (+${preview.amount})`,
         ),
       );
+      if (!preview.conditions)
+        button.append(createHealthBar(target, null, { healedHP: preview.to }));
       list.append(button);
     }
     this.body.append(list);
@@ -1790,9 +1788,10 @@ export class MobileBattleHUD {
         item.onActivate();
       },
       [
-        item.id === 'attack' && !item.disabled ? 'mb-primary' : '',
+        isKeyCommand(item) ? 'mb-primary' : '',
         // Seize and Escape win the battle: they wear the exits' green (cohesion.css).
         isObjectiveCommand(item) ? 'mb-win-command' : '',
+        isStaffCommand(item) ? 'mb-staff-command' : '',
         expanded ? 'is-expanded' : '',
         className,
       ]
@@ -1806,6 +1805,7 @@ export class MobileBattleHUD {
           }
         : null,
     );
+    if (item.id) button.dataset.command = item.id;
     // Weapon and item rows lead with the item's socketed icon, as every menu outside battle does.
     if (item.item?.name && item.item.type)
       button.prepend(itemIcon(item.item, { size: 16, className: 'mb-item-icon' }));

@@ -127,6 +127,50 @@
   overflow-wrap: normal;
 }
 
+/* Rewind wears Sera's eye (dressRewind): gold while a Vision is left, dim with none. Beside
+   the word where the rail is wide, over it in the narrow side rail. */
+.battlefield-lab .mobile-battle-hud .mb-rewind {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0 7px;
+  border-color: color-mix(in srgb, var(--re-gilt) 55%, var(--re-line));
+}
+.mobile-battle-hud .mb-rewind .mg-glyph {
+  width: 18px;
+  height: 18px;
+  margin-block: -3px;
+  flex: none;
+}
+.mobile-battle-hud .mb-rewind.is-spent {
+  border-color: var(--re-line-soft);
+  color: var(--re-muted);
+}
+.mobile-battle-hud .mb-rewind.is-spent .mg-glyph {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+/* A heal target: name and HP on one line where they fit, the bar under both. */
+.battlefield-lab .mobile-battle-hud .mb-heal-targets {
+  grid-template-columns: minmax(0, 1fr);
+}
+.battlefield-lab .mobile-battle-hud .mb-heal-targets > .mb-button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 10px;
+}
+.battlefield-lab .mobile-battle-hud .mb-heal-targets .mb-item-summary {
+  margin: 0;
+}
+.battlefield-lab .mobile-battle-hud .mb-heal-targets .re-health {
+  flex: 1 0 100%;
+  margin: 3px 0 2px;
+}
+
 /* ── Battle details: a quiet 44px row, not a boxed heading ─────────────────── */
 .battlefield-lab .mobile-battle-hud .mb-battle-info summary {
   min-height: var(--re-tap);

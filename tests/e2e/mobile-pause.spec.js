@@ -46,7 +46,8 @@ test('battle information replaces canvas labels and preserves terrain, par and r
     await hud.locator('.mb-command-grid .mb-button').evaluateAll((buttons) =>
       buttons.every((button) => {
         const range = document.createRange();
-        range.selectNodeContents(button);
+        // The label alone: Rewind's eye is a box of its own beside or over it.
+        range.selectNodeContents([...button.childNodes].find((n) => n.nodeType === 3));
         return range.getClientRects().length === 1;
       }),
     ),

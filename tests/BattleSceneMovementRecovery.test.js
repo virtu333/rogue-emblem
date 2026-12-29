@@ -532,6 +532,7 @@ describe('BattleScene movement recovery', () => {
     scene.add = {
       rectangle: vi.fn(() => ({
         setDepth: vi.fn().mockReturnThis(),
+        setVisible: vi.fn().mockReturnThis(),
         setStrokeStyle: vi.fn().mockReturnThis(),
         destroy: vi.fn(),
       })),
@@ -541,6 +542,7 @@ describe('BattleScene movement recovery', () => {
     scene._makeMenuTextButton = vi.fn((_x, _y, label, _style, _color, onClick) => ({
       label,
       onClick,
+      on: vi.fn(),
       destroy: vi.fn(),
     }));
     scene.findAttackTargets = vi.fn(() => []);

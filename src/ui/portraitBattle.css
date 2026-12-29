@@ -311,6 +311,10 @@
     box-sizing: border-box;
   }
 
+  html.portrait-battle-capable .battlefield-lab .mobile-battle-hud .mb-rewind {
+    flex-direction: row;
+  }
+
   /* A unit's commands: three across, so six fit two rows, and every row is filled
      (MobileBattleHUD commandSpans sets each one's share of a six-column grid): two
      commands split the rail, four read as two pairs. Three across left Equip and Item
@@ -347,7 +351,7 @@
     .mb-actions:not(.mb-submenu, .mb-targets, .mb-heal-targets)
     > .mb-button:disabled:has(> .mb-item-summary) {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: center;
     gap: 8px;
     min-height: 34px;
