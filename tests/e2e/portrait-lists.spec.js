@@ -189,7 +189,7 @@ async function expectStacked(page, listSel, detailSel) {
  * Strength, Skill, Speed, Defense: the owner's playtest read the left column as the body stats),
  * Magic, Resistance, Luck and Move (which never grows) down the right.
  */
-async function expectStatGridReadable(page) {
+async function expectStatGridReadable(page, { growths = true } = {}) {
   const grid = await measure(page, () => {
     const g = document.querySelector('.mr-summary .mr-stats');
     const text = (el) => {
@@ -216,7 +216,8 @@ async function expectStatGridReadable(page) {
   });
   expect(grid.dts.length).toBe(9);
   expect(grid.dds.length).toBe(9);
-  expect(grid.growths.length).toBe(8);
+  // A foe's growths are not shown: names and values alone.
+  expect(grid.growths.length).toBe(growths ? 8 : 0);
   const all = [...grid.dts, ...grid.dds, ...grid.growths];
   for (let i = 0; i < all.length; i++)
     for (let j = i + 1; j < all.length; j++) {
@@ -230,7 +231,7 @@ async function expectStatGridReadable(page) {
   grid.dts.forEach((dt, i) => {
     expect(dt.right, `${dt.label} runs into its value`).toBeLessThanOrEqual(grid.dds[i].left);
     expect(dt.left).toBeGreaterThanOrEqual(grid.box.left);
-    if (dt.label === 'Move') return;
+    if (dt.label === 'Move' || !growths) return;
     expect(grid.bars[i].left, `${dt.label}'s bar starts after its value`).toBeGreaterThanOrEqual(
       grid.dds[i].right,
     );
@@ -268,7 +269,7 @@ async function expectStatGridReadable(page) {
   expect(Math.abs(at('Magic').top - at('HP').top), 'Magic shares the HP row').toBeLessThanOrEqual(
     1,
   );
-  expect(at('Magic').left).toBeGreaterThan(grid.growths[0].right);
+  expect(at('Magic').left).toBeGreaterThan((growths ? grid.growths : grid.dds)[0].right);
   expect(grid.facts).toMatch(/HP \d+\/\d+$/);
 }
 
@@ -624,7 +625,7 @@ for (const viewport of phoneSizes(PORTRAIT_VIEWPORTS)) {
       const inspect = page.getByRole('dialog', { name: 'Inspect roster' });
       await expect(inspect).toBeVisible();
       await expectTabsOnOneLineAndVisible(page, '.mr-tabs button', 3);
-      await expectStatGridReadable(page);
+      await expectStatGridReadable(page, { growths: false });
       await expectNoSidewaysScroll(page, '.mr-sheet');
       await page.screenshot({ path: test.info().outputPath(`enemy-${size}.png`) });
       await inspect.getByRole('button', { name: 'Close', exact: true }).tap();

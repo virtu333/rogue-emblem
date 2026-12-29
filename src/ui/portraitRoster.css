@@ -221,7 +221,7 @@
   html.portrait-ui .mr-sheet .mr-hero .mr-hero-stats {
     position: static;
     flex: 1 1 100%;
-    gap: 12px 22px;
+    gap: 12px 16px;
     padding: 16px 0 2px;
   }
   html.portrait-ui .mr-sheet .mr-hero .mr-hero-stats.re-info-card {
@@ -233,8 +233,25 @@
     margin: calc((var(--re-tap) - 22px) / -2) -10px 0 0;
   }
   html.portrait-ui .mr-stat {
-    grid-template-columns: auto 1fr minmax(24px, 36px) 3.6ch;
-    gap: 7px;
+    grid-template-columns: minmax(max-content, 1fr) auto 20px 34px;
+    gap: 6px;
+  }
+  /* Both halves share one set of columns, so names, values and bars line up in any font and
+     the bars take whatever room is left. */
+  @supports (grid-template-columns: subgrid) {
+    html.portrait-ui .mr-sheet .mr-hero .mr-hero-stats {
+      grid-template-columns: repeat(2, auto auto minmax(12px, 1fr) auto);
+      column-gap: 6px;
+    }
+    html.portrait-ui .mr-stat {
+      grid-column: span 4;
+      grid-template-columns: subgrid;
+    }
+    html.portrait-ui
+      .mr-stat:is([data-stat='MAG'], [data-stat='RES'], [data-stat='LCK'], [data-stat='MOV'])
+      > dt {
+      padding-left: 12px;
+    }
   }
   html.portrait-ui .mr-stat > dt {
     font-size: 14px;

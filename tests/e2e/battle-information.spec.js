@@ -319,7 +319,8 @@ test('all exchange affixes are readable in a phone forecast and enemy inspection
     await s._attackFlow().showForecast(attacker, enemy);
   });
   const forecast = page.getByRole('dialog', { name: /Combat forecast/i });
-  await expect(forecast).toContainText('Toxic · +5 after combat if it hits; cannot kill');
+  // Toxic is a row of the table, on the side it takes from.
+  await expect(forecast.locator('.mb-ally .mb-effects')).toHaveText(/Toxic−5 HP after/);
   await expect(forecast).toContainText(
     'Corrosive · -2 DEF after combat if it hits; stacks across combats',
   );
