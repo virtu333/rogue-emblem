@@ -52,4 +52,13 @@ Enemy mages deal about the same with a lighter tome: they are rarely fast enough
 
 `engine/LegendaryRelicMigration.js` gives copies already in a save the new number, by delta, so
 forges and wear stay. An old copy is one whose number before its own forge and wear steps is still
-the old catalog's. Tests: `tests/WeaponBalancePass.test.js`.
+the old catalog's.
+
+A Crownlight forged to no weight at 5 carries five Weight forges, and at 4 there is room for four.
+The fifth comes off: the weapon still weighs nothing, its forge slot is free again, and its price
+stays. Left on, it came back as weight while a kept weapon's forges slept in NG+, and the weapon
+changed on the next load. None of the other four can reach this: Might has no floor, and a
+Conflagration at 5 has room for all five Weight forges.
+
+Tests: `tests/WeaponBalancePass.test.js`, which takes each weapon through two NG+ rides and a
+reload in every act.

@@ -7,7 +7,9 @@
 - **Twinsworn** has 8 Might (was 11). It still strikes twice, attacking and answering.
 - **Wakelight** and **Pilgrim's Lamp** have 7 Might (was 5).
 - **Conflagration** weighs 5 (was 6) and **Crownlight** 4 (was 5).
-- These change every copy you own, in runs already under way. Forges on a copy are kept.
+- These change every copy you own, in runs already under way. Forges on a copy are kept, except
+  that a Crownlight with five Weight forges only needs four now: the fifth comes off, and its
+  forge slot is free again.
 
 ### Ability Slots and Five Legendary Arts Reworked (Oct 11, 2026)
 
