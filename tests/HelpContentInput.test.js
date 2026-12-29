@@ -11,41 +11,52 @@ describe('Input (controls) help content', () => {
   });
 
   it('documents every gamepad verb wired in InputActions', () => {
-    const gamepadLines = inputTab.pages[0].lines.map((line) => line?.text || '').join('\n');
+    const rows = inputTab.pages[0].lines;
+    const bindings = rows.filter((line) => line.kind === 'term').map((line) => line.term);
     // One entry per binding in src/utils/InputActions.js
-    for (const binding of ['D-Pad/Stick', 'A ', 'B ', 'X ', 'Y ', 'LB / RB', 'LT', 'Start']) {
-      expect(gamepadLines).toContain(binding);
-    }
+    expect(bindings).toEqual(['D-Pad/Stick', 'A', 'B', 'X', 'Y', 'LB / RB', 'LT', 'Start']);
     // Verb mapping over letters: warn about the Nintendo A/B swap
-    expect(gamepadLines).toContain('Nintendo');
+    expect(rows.map((line) => line.text).join(' ')).toContain('Nintendo');
   });
 
   it('documents every battle keyboard shortcut bound in BattleScene', () => {
-    const kbLines = inputTab.pages[1].lines.map((line) => line?.text || '').join('\n');
+    const terms = inputTab.pages[1].lines.map((line) => line.term);
     // One entry per keyboard.on('keydown-*') gameplay binding in BattleScene
-    for (const key of ['ESC', 'E ', 'D ', 'O ', 'V ', 'W ', 'R ', 'Left/Right']) {
-      expect(kbLines).toContain(key);
+    for (const key of ['ESC', 'E', 'D', 'O', 'V', 'W', 'R', 'Left/Right', 'Right click']) {
+      expect(terms).toContain(key);
     }
-    expect(kbLines).toContain('Right click');
   });
 
-  it('is searchable via controls/gamepad tags and fits the page line budget', () => {
+  it('is searchable via controls/gamepad tags', () => {
     expect(inputTab.tags).toEqual(expect.arrayContaining(['controls', 'gamepad', 'keyboard']));
-    for (const page of inputTab.pages) {
-      // Overlay budget: ~15 lines per page, ~42 chars per 9px monospace line
-
-      for (const line of page.lines) {
-        expect((line?.text || '').length).toBeLessThanOrEqual(42);
-      }
-    }
   });
 });
 
-// This panel has one shared height regardless of the selected tab.
-it('every help page fits the 15-line panel budget', () => {
+// The screen wraps and aligns (ui/helpBlocks.js): text broken or padded by hand shows as
+// ragged columns and sentences cut in two, on every screen width.
+it('no help page lines text up by hand or breaks a sentence in two', () => {
   for (const tab of HELP_TABS) {
     for (const page of tab.pages) {
-      expect(page.lines.length, `${tab.label}: ${page.title}`).toBeLessThanOrEqual(15);
+      const where = `${tab.label}: ${page.title}`;
+      for (const line of page.lines) {
+        for (const text of [line.term, line.text, line.mobileText, ...(line.cells || [])]) {
+          if (!text) continue;
+          expect(text, where).not.toMatch(/^\s|\s\s|\s$|^-{3}/);
+        }
+        // Generated pages (Adv) space their blocks with empty lines.
+        if (tab.label !== 'Adv') expect(line.text || line.cells, where).toBeTruthy();
+      }
+      // A line that stops mid-clause and one that picks it up were once one sentence.
+      page.lines.forEach((line, i) => {
+        const next = page.lines[i + 1];
+        if (line.kind || next?.kind || !line.text || !next?.text) return;
+        expect(/[,;]$/.test(line.text) || /^[a-z]/.test(next.text), `${where}: ${line.text}`).toBe(
+          false,
+        );
+      });
+      // Every row of a table has its headings' columns.
+      const tables = page.lines.filter((line) => line.cells);
+      for (const row of tables) expect(row.cells, where).toHaveLength(tables[0].cells.length);
     }
   }
 });
