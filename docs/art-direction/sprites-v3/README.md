@@ -79,7 +79,8 @@ Now the sprite **is** the portrait person:
   learns the player → NPC colour swap from both renders of every person and stores it in the
   manifest (`npcSwap`); `TracedSprites.npcTexture` recolours the person's frames into one
   small canvas (about 0.2 MB decoded) the first time a battle shows that NPC. The baked `npc_<class>` stays the
-  fallback.
+  fallback. A lord waiting to be recruited is drawn as that lord, in their own colours (the
+  ring, the flag and the health bar say they are not in the army yet).
 - **Tests**: `tests/TracedPersonSprites.test.js` holds every person × every class (own line
   and reclass counterparts) to the portrait person, every baked person sprite's recorded
   identity (manifest `person`) to the catalogue, the catalogue's ramps to its own words,

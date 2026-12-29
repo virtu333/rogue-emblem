@@ -95,6 +95,21 @@ function playerClassKey(unit, cls, has) {
   return null;
 }
 
+/** A named lord's sprite for their tier (in the worn outfit, once they are in the army), or null. */
+function lordKeyFor(unit, has) {
+  if (!unit.isLord) return null;
+  const base = `lord_${classKey(unit.name)}`;
+  // The Wardrobe: the worn outfit's figure, promoted first once promoted.
+  const outfit = wornOutfitFor(unit);
+  if (outfit) {
+    if (unit.tier === 'promoted' && has(`${base}_promoted__${outfit}`))
+      return `${base}_promoted__${outfit}`;
+    if (has(`${base}__${outfit}`)) return `${base}__${outfit}`;
+  }
+  if (unit.tier === 'promoted' && has(`${base}_promoted`)) return `${base}_promoted`;
+  return has(base) ? base : null;
+}
+
 /**
  * An NPC's person sprite in verdigris: `npc_<class>-<person>`, derived at runtime from the
  * person's player sprite by the manifest's colour swap (npcTexture), so a recruit keeps
@@ -108,10 +123,10 @@ export const isDerivedNpcKey = (key, sprites = manifest.sprites) =>
 
 /**
  * Pure: which baked sprite a unit uses, or null. Named bosses use their own art; enemies
- * with affixes read as corrupted, hooded ones wear their hood; lords use their own sprite per tier; every other
- * player-side unit (recruits, NPCs) wears the sprite of the person its portrait shows,
- * NPCs in verdigris. Every step falls back to the closest traced sprite the manifest has
- * before giving up.
+ * with affixes read as corrupted, hooded ones wear their hood; lords use their own sprite per
+ * tier, also while they wait to be recruited; every other player-side unit (recruits, NPCs)
+ * wears the sprite of the person its portrait shows, NPCs in verdigris. Every step falls back
+ * to the closest traced sprite the manifest has before giving up.
  */
 export function tracedKeyFor(
   unit,
@@ -136,6 +151,9 @@ export function tracedKeyFor(
     return has(`enemy_${cls}`) ? `enemy_${cls}` : null;
   }
   if (unit.faction === 'npc') {
+    // A lord waiting to be recruited is already that lord (no class or person has their art).
+    const lord = lordKeyFor(unit, has);
+    if (lord) return lord;
     const person = displayedPerson(unit);
     const own = person && `npc_${cls}-${person}`;
     if (own && (has(own) || (npcSwap?.length && has(own.slice(4))))) return own;
@@ -144,18 +162,8 @@ export function tracedKeyFor(
   }
   const special = unit.specialCharId ? `special_${unit.specialCharId}` : null;
   if (special && has(special)) return special;
-  if (unit.isLord) {
-    const base = `lord_${classKey(unit.name)}`;
-    // The Wardrobe: the worn outfit's figure, promoted first once promoted.
-    const outfit = wornOutfitFor(unit);
-    if (outfit) {
-      if (unit.tier === 'promoted' && has(`${base}_promoted__${outfit}`))
-        return `${base}_promoted__${outfit}`;
-      if (has(`${base}__${outfit}`)) return `${base}__${outfit}`;
-    }
-    if (unit.tier === 'promoted' && has(`${base}_promoted`)) return `${base}_promoted`;
-    if (has(base)) return base;
-  }
+  const lord = lordKeyFor(unit, has);
+  if (lord) return lord;
   return playerClassKey(unit, cls, has);
 }
 
