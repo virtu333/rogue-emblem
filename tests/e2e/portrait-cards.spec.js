@@ -897,7 +897,9 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES))
       await expect(detail).toContainText('Umbra');
       expect(await expectSoftEdges(detail, 'contract'), 'the long contract scrolls').toBe(true);
       const hire = contract.getByRole('button', { name: /^Hire .+ for [\d,]+ gold$/ });
-      await expectFrameInSafeArea(page, '[aria-label="Hire a mercenary"]', hire);
+      await expectInsideSafeArea(page, '[aria-label="Hire a mercenary"] .re-header button');
+      await expectInsideSafeArea(page, '[aria-label="Hire a mercenary"] .rb-footer button');
+      await tappable(hire);
       await page.screenshot({ path: info.outputPath(`shell-contract-${viewport.width}.png`) });
       expect(errors).toEqual([]);
     });
