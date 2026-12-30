@@ -145,7 +145,7 @@ export const skillKindText = (skill) => SKILL_KINDS[skill?.trigger] || '';
 
 const skillDetail = (item) => ({
   kicker: skillKindText(item),
-  parts: text(item.description),
+  parts: [...text(item.description), ...lore(item.lore)],
 });
 
 function artDetail(item, { carriedBy = '' } = {}) {

@@ -3,6 +3,7 @@
     "id": "charisma",
     "name": "Charisma",
     "description": "Allies within 2 tiles gain +10 Hit, +5 Avoid",
+    "lore": "Edric knows everyone in the column by name. The list he says under his breath at night is longer.",
     "trigger": "passive-aura",
     "range": 2,
     "effects": {
@@ -15,6 +16,7 @@
     "id": "foresight",
     "name": "Foresight",
     "description": "+1 range on Tome attacks",
+    "lore": "As a girl at a toll gate, Kira could count the carts from their dust before they came into view.",
     "trigger": "passive",
     "effects": {
       "tomeRangeBonus": 1
@@ -25,6 +27,7 @@
     "id": "resolve",
     "name": "Resolve",
     "description": "+4 STR/DEF when below 50% HP",
+    "lore": "In Voss's ledger of the dead, under his family's names, he has ruled a line for his own.",
     "trigger": "on-combat-start",
     "condition": "below50",
     "effects": {
@@ -37,6 +40,7 @@
     "id": "renewal_aura",
     "name": "Renewal Aura",
     "description": "Adjacent allies heal 3 HP at start of turn",
+    "lore": "Sera's evening prayer has two words no chapel uses. Someone corrected them in the book she learned from.",
     "trigger": "on-turn-start",
     "range": 1,
     "effects": {
@@ -48,6 +52,7 @@
     "id": "sol",
     "name": "Reclaim",
     "description": "SKL/2% chance to heal damage dealt on hit",
+    "lore": "Verse nine of the dawn office stops one note short. Every choir waits a breath there, then goes on.",
     "trigger": "on-attack",
     "activation": "SKL_HALF"
   },
@@ -55,6 +60,7 @@
     "id": "luna",
     "name": "Umbra",
     "description": "SKL% chance on hit to halve the target’s DEF or RES (rounded down). Terrain protection remains.",
+    "lore": "Almanac, a hundred years old: dark speck on the noon sun. Printer's note beneath: not our ink.",
     "trigger": "on-attack",
     "activation": "SKL"
   },
@@ -62,6 +68,7 @@
     "id": "astra",
     "name": "Constellation",
     "description": "SKL/2% chance to strike 5 times at half damage",
+    "lore": "The first star charts draw a ring of seven. Since the night the stars came down there are five, and a gap.",
     "trigger": "on-attack",
     "activation": "SKL_HALF"
   },
@@ -141,6 +148,7 @@
     "id": "discipline",
     "name": "Discipline",
     "description": "+10 Hit, +5 Avoid",
+    "lore": "The drum pattern was issued by the capital. The paving stones there hum in the same time.",
     "trigger": "passive",
     "effects": {
       "hitBonus": 10,
@@ -152,6 +160,7 @@
     "id": "renewal",
     "name": "Renewal",
     "description": "Recover 10% max HP at start of turn",
+    "lore": "The parish reads its book of names aloud at dusk. The people in it heal a little faster.",
     "trigger": "on-turn-start",
     "effects": {
       "healSelf": 10
@@ -172,6 +181,7 @@
     "id": "spell_harmony",
     "name": "Spell Harmony",
     "description": "If unit initiates combat, +2 Atk per adjacent allied player unit",
+    "lore": "From the last pages of the liturgy: it cannot be fought by one, nor sung down by one.",
     "trigger": "on-combat-start",
     "condition": "initiating",
     "classInnate": "Sage"
@@ -187,6 +197,7 @@
     "id": "miracle",
     "name": "Reprieve",
     "description": "LCK% chance to survive a lethal hit with 1 HP (once per battle)",
+    "lore": "Those it has saved tell it alike: dark water overhead, and a hand coming down through it.",
     "trigger": "on-defend",
     "activation": "LCK"
   },
@@ -236,6 +247,7 @@
     "id": "darting_blow",
     "name": "Quickstep",
     "description": "+6 SPD when initiating combat",
+    "lore": "Margin note in a second hand: he has drawn two left feet. Start on the other one.",
     "trigger": "on-combat-start",
     "condition": "initiating",
     "effects": {
@@ -259,6 +271,7 @@
     "id": "dance",
     "name": "Dance",
     "description": "Grant another ally another action this turn",
+    "lore": "Checkpoints search the carts. The troupes keep the old province names in their steps, one to a turn.",
     "trigger": "action",
     "classInnate": "Dancer"
   },
@@ -266,6 +279,7 @@
     "id": "blink",
     "name": "Blink",
     "description": "Once per battle: teleport to an open tile within 4 spaces",
+    "lore": "Ask Hagen how his cart gets ahead of the army, and he will try to sell you the scroll.",
     "trigger": "action",
     "actionAbility": {
       "kind": "teleport_self",
@@ -277,6 +291,7 @@
     "id": "rally_cry_skill",
     "name": "Rally Cry",
     "description": "Once per battle: allies within 2 tiles gain +2 STR and +2 SPD for 2 phases",
+    "lore": "The first king blew this call at the ford. Veterans still stand up for it, and can't say why.",
     "trigger": "action",
     "actionAbility": {
       "kind": "ally_buff",
@@ -293,6 +308,7 @@
     "id": "healing_circle",
     "name": "Healing Circle",
     "description": "Once per battle: restore 15 HP to self and allies within 2 tiles",
+    "lore": "The words go round the inside of the ring, facing the hurt. Nobody chalks them facing out.",
     "trigger": "action",
     "actionAbility": {
       "kind": "aoe_heal",
@@ -340,6 +356,7 @@
     "id": "great_sacrifice",
     "name": "Great Sacrifice",
     "description": "Once per battle: pay up to 10 HP (never your last); allies within 2 tiles heal that much",
+    "lore": "From the coronation rite: the crown is a debt, and the king pays first.",
     "trigger": "action",
     "actionAbility": {
       "kind": "sacrifice_heal",
@@ -352,6 +369,7 @@
     "id": "goddess_dance",
     "name": "Dawn Dance",
     "description": "Once per battle: every adjacent ally who has acted can act again",
+    "lore": "Danced in a ring at first light, on the longest day. One place in the ring is kept empty.",
     "trigger": "action",
     "actionAbility": {
       "kind": "refresh_adjacent",
@@ -404,6 +422,7 @@
     "id": "commanders_gambit",
     "name": "Commander's Gambit",
     "description": "SKL/2%: Edric + allies within 1 tile act again this turn",
+    "lore": "Gaspar taught it to Edric with pebbles on a flat rock. The boy gave every pebble a name.",
     "trigger": "on-attack",
     "activation": "SKL_HALF",
     "personal": true
@@ -412,6 +431,7 @@
     "id": "tactical_advantage",
     "name": "Tactical Advantage",
     "description": "Adjacent allies gain +3 ATK, DEF and RES, +6 Hit and Avoid, +1 Crit",
+    "lore": "Folded in Kira's coat is a drawing of one board, mid-game. It has been her move since the college closed.",
     "trigger": "passive-aura",
     "range": 1,
     "effects": {
@@ -442,6 +462,7 @@
     "id": "aether",
     "name": "Corona",
     "description": "SKL/2%: strike twice — first Reclaim, then a hit at 1.5x damage",
+    "lore": "Voss's daughter skipped to it: say it at morning, say it at night, the rim round the sun will keep its light.",
     "trigger": "on-attack",
     "activation": "SKL_HALF",
     "personal": true
@@ -450,6 +471,7 @@
     "id": "flare",
     "name": "Immolation",
     "description": "SKL%: negate RES and drain HP equal to damage",
+    "lore": "The liturgy has one prayer that is not for mending. Sera's teachers gave it to her last, at the door.",
     "trigger": "on-attack",
     "activation": "SKL",
     "personal": true
@@ -458,6 +480,7 @@
     "id": "ride_down",
     "name": "Ride Down",
     "description": "+3 ATK when initiating after moving 3+ movement cost",
+    "lore": "Rowan learned it in a paddock, riding at a bucket on a post. He still says the ninth try was skill.",
     "trigger": "on-combat-start",
     "condition": "moved_3_plus_initiating",
     "effects": {
@@ -469,6 +492,7 @@
     "id": "skyward",
     "name": "Skyward",
     "description": "+15 Avoid when not adjacent to any ally",
+    "lore": "Astrid's picket orders, last line: if from that height you see the shape, say nothing, and come down slowly.",
     "trigger": "passive",
     "condition": "no_adjacent_ally",
     "effects": {
@@ -480,6 +504,7 @@
     "id": "intimidate",
     "name": "Intimidate",
     "description": "Attackers suffer -1 STR, -2 MAG, -1 SPD after combat",
+    "lore": "Cael carries a pot of hinge oil in his pack. The gate has been down for years.",
     "trigger": "on-defend",
     "activation": "always",
     "effects": {
@@ -495,6 +520,7 @@
     "id": "divine_charge",
     "name": "Divine Charge",
     "description": "SKL%: after hitting, heal lowest-HP ally within 3 tiles for 50% of damage",
+    "lore": "Rowan says the oath at the gallop, with the line the empire struck out: the strong serve the weak.",
     "trigger": "on-attack",
     "activation": "SKL",
     "effects": {
@@ -509,6 +535,7 @@
     "id": "seraph_strike",
     "name": "Seraph Strike",
     "description": "SKL%: strike targets the lower of DEF or RES",
+    "lore": "In Astrid's clan a child is taught to fall before it is taught to fly.",
     "trigger": "on-attack",
     "activation": "SKL",
     "effects": {
@@ -520,6 +547,7 @@
     "id": "unyielding",
     "name": "Unyielding",
     "description": "Enemies cannot double-attack this unit",
+    "lore": "Cael's orders end when someone gives him the watchword. A few have guessed. He shakes his head.",
     "trigger": "passive",
     "effects": {
       "preventEnemyDouble": true
@@ -554,6 +582,7 @@
     "id": "fury",
     "name": "Fury",
     "description": "Crit rate scales with missing HP (up to +30)",
+    "lore": "Berserk-school register: sixty pupils, no names. They are asked to forget them in the first week.",
     "trigger": "passive",
     "effects": {
       "critScalesWithMissingHP": true,
@@ -611,6 +640,7 @@
     "id": "pathfinder",
     "name": "Pathfinder",
     "description": "Terrain movement costs reduced by 1 (minimum 1)",
+    "lore": "Hunters steer by names: Split Oak, the Widow, Two Crows. East of the fens there are none to steer by.",
     "trigger": "passive",
     "effects": {
       "terrainCostReduction": 1
@@ -632,6 +662,7 @@
     "id": "dragon_scale",
     "name": "Dragon Scale",
     "description": "Reduces incoming damage by 3",
+    "lore": "Fen survey under the last king: fifty standing stones round the water. This spring: forty-one.",
     "trigger": "on-defend",
     "activation": "always",
     "effects": {
@@ -643,6 +674,7 @@
     "id": "unfathomed",
     "name": "Unfathomed",
     "description": "Foes fighting it trigger skills and land crits half as often",
+    "lore": "Soundings at the black lake: thirty fathoms, eighty, no bottom. The line came up dry.",
     "trigger": "passive",
     "classInnate": "Entity"
   },
@@ -650,6 +682,7 @@
     "id": "measured_step",
     "name": "Measured Step",
     "description": "Use remaining movement after a noncombat action. Not after fighting.",
+    "lore": "Years ago Gaspar walked out of a burning hall with a boy on his back. He has not hurried since.",
     "trigger": "passive",
     "cantoRule": "noncombat"
   },
@@ -657,6 +690,7 @@
     "id": "lifetaker",
     "name": "Reaper's Due",
     "description": "Defeating a foe in combat heals 25% of max HP",
+    "lore": "Palace barber's daybook: less grey in His Majesty's hair than last year. Did not remark on it.",
     "trigger": "on-kill",
     "effects": {
       "healPercentMaxHp": 25
@@ -676,6 +710,7 @@
     "id": "uncanny_blow",
     "name": "Uncanny Blow",
     "description": "+30 Hit when initiating combat",
+    "lore": "Margin note in a second hand: the drawing is wrong. He'll go left. I've seen it.",
     "trigger": "on-combat-start",
     "condition": "initiating",
     "effects": {
@@ -696,6 +731,7 @@
     "id": "defiant",
     "name": "Defiant",
     "description": "+4 DEF/RES when at 25% HP or less",
+    "lore": "They held the breach forty days, waiting for leave to fall back. It was sent on the third.",
     "trigger": "on-combat-start",
     "condition": "below25",
     "effects": {
