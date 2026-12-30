@@ -350,15 +350,18 @@ describe('colosseum', () => {
       reward: { goldDelta: 100, xpGained: 60 },
       levelUpInfo: { from: '4', to: '5', ups: [{ newLevel: 5, gains: { STR: 1 } }], learnedSkills: [] }, // prettier-ignore
     };
+    const run = { levelUpNotice: { v: 1, kind: 'level', entries: [] } };
     const overlay = Object.assign(Object.create(ColosseumOverlay.prototype), {
       scene: { events: eventsFor(), registry: { get: () => null }, gameData },
       gameData,
+      runManager: run,
       visible: true,
       _selectedUnit: unit,
       _settleFight: () => {
         order.push('settled+saved');
         return settled;
       },
+      _persistVisit: () => order.push({ saved: run.levelUpNotice }),
       _clearScreen: () => {},
     });
     overlay._showResult('win', {});
@@ -369,6 +372,8 @@ describe('colosseum', () => {
       'settled+saved',
       'result',
       { card: 5, frame: 'screen', depth: DOM_UI_DEPTHS.RITE },
+      // Read to the end: the levels are owed no more, and that is saved.
+      { saved: null },
     ]);
     // Re-showing the same settled result never replays the card.
     overlay._showResult('win', {});
@@ -413,9 +418,11 @@ describe('colosseum', () => {
     const overlay = Object.assign(Object.create(ColosseumOverlay.prototype), {
       scene: { events: eventsFor(), registry: { get: () => null }, gameData },
       gameData,
+      runManager: { levelUpNotice: null },
       visible: true,
       _selectedUnit: unit,
       _settleFight: () => settled,
+      _persistVisit: () => {},
       nativeMenu: null,
     });
     overlay._showResult('win', {});
