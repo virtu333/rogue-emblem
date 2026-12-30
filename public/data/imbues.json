@@ -5,7 +5,7 @@
       "name": "Vampiric",
       "adjective": "Vampiric",
       "description": "Heal 1 HP on each hit that deals damage",
-      "lore": "Soldiers who carried one stopped eating their rations. Nobody asked why.",
+      "lore": "Soldiers who carried one stopped eating their rations.",
       "weight": 10,
       "effect": {
         "type": "combatMods",
@@ -65,7 +65,7 @@
       "stone": {
         "name": "Venomous Imbuing Stone",
         "price": 1000,
-        "lore": "Kept in wax, handled with tongs, sold with a smile."
+        "lore": "Kept in wax, handled with tongs."
       }
     },
     {
@@ -92,7 +92,7 @@
       "name": "Warded",
       "adjective": "Warded",
       "description": "+1 DEF, +2 RES while wielding",
-      "lore": "A chaplain blessed it to defend, and the blade took the word personally.",
+      "lore": "A chaplain blessed it to defend. It turns a little in the hand toward danger.",
       "weight": 10,
       "effect": {
         "type": "combatMods",
