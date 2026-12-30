@@ -39,7 +39,7 @@ The campaign runs through four acts and, on harder roads, into Act V (the Descen
 - GitHub: https://github.com/virtu333/rogue-emblem
 - Design doc: `docs/emblem_rogue_gdd.docx`
 - Roadmap: `ROADMAP.md`
-- Architecture guide: `CLAUDE.md`
+- Architecture guide: `CLAUDE.md`, with each system's rules in `.claude/rules/`
 
 ## Local Development
 

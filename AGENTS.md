@@ -11,8 +11,8 @@ Rogue Dawn (formerly Emblem Rogue) is a browser tactical RPG that combines Fire 
 - Engine: Phaser 3 (HTML5 Canvas)
 - Build/dev: Vite
 - Language: JavaScript ES modules (Node 20.19+)
-- Auth/cloud: Supabase Auth + Postgres with user-scoped RLS
-- Persistence: localStorage save slots with cloud sync fallback
+- Persistence: localStorage save slots
+- Auth/cloud: Supabase, off in every default build (needs `VITE_CLOUD_ENABLED=true`)
 
 ## Repository Map
 - `src/scenes/`: Phaser scene orchestration and lifecycle
@@ -65,6 +65,7 @@ Rogue Dawn (formerly Emblem Rogue) is a browser tactical RPG that combines Fire 
 - Difficulty/system details: `docs/specs/difficulty_spec.md`
 - Mobile/input constraints: `docs/mobile-controls-spec.md`
 - Test strategy and thresholds: `docs/testing_matrix.md`, `docs/harness-thresholds.md`
+- Each system's rules and traps: `.claude/rules/` (the table in `CLAUDE.md` says which file covers what)
 
 ## Maintenance Rule
 Keep this file operational and stable. Avoid volatile counts and deep design dumps here; store detailed evolving specs under `docs/`.

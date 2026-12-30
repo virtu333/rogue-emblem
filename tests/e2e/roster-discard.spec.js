@@ -1,4 +1,4 @@
-// Discard in the roster (CLAUDE.md "Roster Discard"): the roster sheet's Discard on a carried item
+// Discard in the roster (.claude/rules/items.md): the roster sheet's Discard on a carried item
 // and on a convoy item, on a desktop and a landscape phone. Each flow drives the real sheet and its
 // confirmation, then reads the save slot back (loadRun) so a discard that never reached storage, or a
 // Cancel that quietly removed the item, fails here.

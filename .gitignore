@@ -5,7 +5,8 @@ dist/
 .env
 .env.local
 /References/
-.claude/
+.claude/*
+!.claude/rules/
 
 # Local Netlify folder
 .netlify

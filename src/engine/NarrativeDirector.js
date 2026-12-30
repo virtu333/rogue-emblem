@@ -83,7 +83,7 @@ export const KNOWN_WHEN_KEYS = new Set([
   // The Lieutenant's gate on this run's Descent has been won (Nightfall, Black Sun): the glass
   // broke and the door below is open.
   'glassBroken',
-  // Run history (docs: dialogue gotchas in CLAUDE.md). Defeats in a row on this save; on
+  // Run history (docs: .claude/rules/story-and-names.md). Defeats in a row on this save; on
   // the run-end screen the run just lost counts. A number: at least that many.
   'minLossStreak',
   // A unit has fallen (or been laid to rest) on this run; {fallen} names the latest.

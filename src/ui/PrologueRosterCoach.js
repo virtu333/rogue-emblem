@@ -1,6 +1,6 @@
 // PrologueRosterCoach — the row-2 roster lesson inside the roster sheet
 // (docs/specs/prologue-chapter.md §6 "Route map, row 2"; the rules live in
-// engine/PrologueRosterLesson.js). create(sheet) / destroy(), CLAUDE.md's controller
+// engine/PrologueRosterLesson.js). create(sheet) / destroy(), the usual controller
 // pattern: the sheet (MobileRosterSheet — every Roster entry point in a browser: the
 // route map on desktop and phone, the Market's and the Chapel's Roster buttons)
 // mounts the strip on each render and reports each action it applied.
