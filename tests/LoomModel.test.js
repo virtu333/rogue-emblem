@@ -16,6 +16,7 @@ import {
   LOOM_MEDAL_ROOMY,
 } from '../src/ui/loomModel.js';
 import { placesOf } from '../src/engine/PlaceNames.js';
+import { linesFor } from '../src/engine/RoadLines.js';
 import { generateNodeMap } from '../src/engine/NodeMapGenerator.js';
 import { ACT_CONFIG } from '../src/utils/constants.js';
 import { loadGameData } from './testData.js';
@@ -500,13 +501,22 @@ describe('Loom inspect card', () => {
     const card = describeLoomNode(battle, { state: 'live', mapTemplates: templates, dialogue });
     expect(card).toMatchObject({ kind: 'ELITE', place: 'Wendhall', faded: null });
     expect(card.detail).toBe('Rout · Open Field');
-    // It has a line of its own, and no other stop's.
     expect(card.flavor).toBe('Twelve hearths in the long grass, swept clean of leaves.');
     for (const [type, kind] of [
       ['shop', 'SHOP'],
       ['church', 'CHURCH'],
     ])
       expect(describeLoomNode({ id: 's', type }, { state: 'live' }).kind).toBe(kind);
+  });
+
+  it('a stop says its own line on the first visit, then a line of the road that fits it', () => {
+    const { id, lines } = placesOf('act1').find((p) => p.name === 'Slowwater');
+    const node = { id: 'act1_4_1', type: 'battle', place: id, battleParams: { objective: 'rout' } };
+    const said = (placeVisits) =>
+      describeLoomNode(node, { state: 'live', actId: 'act1', dialogue, placeVisits }).flavor;
+    expect(said(0)).toBe(lines[0]);
+    expect(linesFor(dialogue.nodeFlavor.battle.act1, node)).toContain(said(1));
+    expect(said(2)).toBe(lines[0]);
   });
 
   it('the dark leaves a name with letters missing, and says what stood there', () => {

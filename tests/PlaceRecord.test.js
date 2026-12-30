@@ -11,7 +11,7 @@ import { installFakeStorage } from './helpers/fakeStorage.js';
 import { loadGameData } from './testData.js';
 import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js';
 import { getMetaKey } from '../src/engine/SlotManager.js';
-import { placeLine, placeById, placesOf } from '../src/engine/PlaceNames.js';
+import { placeLine, placeById } from '../src/engine/PlaceNames.js';
 import {
   mergePlacesWalked,
   normalizePlacesWalked,
@@ -69,8 +69,13 @@ describe('the visits', () => {
       lines[0],
       lines[1],
     ]);
-    const quiet = placesOf('act1').find((p) => !p.lines);
-    expect(placeLine(quiet, 0)).toBeNull();
+  });
+
+  it('give a place’s only line first, then every other run, with the road’s between', () => {
+    const [only, ...rest] = placeById('drownlow').lines;
+    expect(rest).toEqual([]);
+    const said = [0, 1, 2, 3].map((n) => placeLine(placeById('drownlow'), n));
+    expect(said).toEqual([only, null, only, null]);
   });
 
   it('make a place known: from the battle there on, and in every later run', () => {

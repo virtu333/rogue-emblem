@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test, expect, devices } from '@playwright/test';
 import { waitForScene, collectErrors, closeRoster, stepBeside } from './helpers.js';
 import {
@@ -27,6 +28,7 @@ import { phoneSizes } from './sizes.js';
 test.use({ ...devices['iPhone 13'] });
 
 const PORTRAIT_UI_EVENT = 'emblem-rogue:portrait-ui';
+const PLACES = JSON.parse(readFileSync('data/places.json', 'utf8'));
 
 async function openRoute(page, viewport, { portraitUi = true } = {}) {
   await page.setViewportSize(viewport);
@@ -207,6 +209,45 @@ for (const { fit, ...viewport } of phoneSizes([
     expect(after.clientH).toBe(g.clientH);
     expect(after.pageW).toBeLessThanOrEqual(after.innerW);
     expect(errors).toEqual([]);
+  });
+}
+
+// A place's line used to fade out at the foot of the card on a battle still ahead: the stop's
+// distance took a row of its own above it.
+for (const viewport of phoneSizes([
+  { width: 375, height: 667 },
+  { width: 390, height: 844 },
+])) {
+  test(`${viewport.width}x${viewport.height}: a battle ahead shows its place's line whole`, async ({
+    page,
+  }) => {
+    const route = await openRoute(page, viewport);
+    // The longest line a battle of Act I says, wherever this act's road put its place.
+    const [place, line] = PLACES.acts.act1
+      .filter(({ ground }) => ground !== 'shop' && ground !== 'church')
+      .map(({ id, lines }) => [id, lines[0]])
+      .sort((a, b) => b[1].length - a[1].length)[0];
+    await page.evaluate((id) => {
+      const scene = window.__emblemRogueGame.scene.getScene('NodeMap');
+      const node = scene.runManager.nodeMap.nodes.find(
+        (n) =>
+          n.type === 'battle' &&
+          n.battleParams?.objective === 'rout' &&
+          !n.battleParams.isElite &&
+          document.querySelector(`.re-node.is-future[data-node="${n.id}"]`),
+      );
+      node.place = id;
+      scene.nodeView._select(node.id);
+    }, place);
+    const card = route.locator('.re-loom-card');
+    await expect(card.locator('.re-loom-flavor')).toHaveText(`“${line}”`);
+    await expect(card.locator('.re-loom-state')).toHaveText(/^Possible future/);
+    await expect(card).not.toHaveClass(/is-more-below/);
+    const [box, text] = [
+      await card.boundingBox(),
+      await card.locator('.re-loom-flavor').boundingBox(),
+    ];
+    expect(text.y + text.height).toBeLessThanOrEqual(box.y + box.height);
   });
 }
 

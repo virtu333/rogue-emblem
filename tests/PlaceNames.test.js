@@ -294,6 +294,8 @@ describe('the data', () => {
       [(p) => void (first(p).id = p.acts.act2[0].id), 'id used twice'],
       [(p) => void (first(p).name = 'A Name Too Long For One Line'), 'name missing or over'],
       [(p) => void (first(p).lines[0] = 'x'.repeat(91)), 'over 90'],
+      [(p) => void delete first(p).lines, 'has no line of its own'],
+      [(p) => void (first(p).lines[0] = first(p).lines[1]), 'another place says'],
       [(p) => void (first(p).after[0].needs = ['Edrik']), 'no lord is called Edrik'],
       [(p) => void (first(p).after[0].say[0].speaker = 'Voss'), 'Voss speaks but is not needed'],
       [(p) => void (p.acts.act2[1].number = p.acts.act2[0].number), 'is used twice'],
