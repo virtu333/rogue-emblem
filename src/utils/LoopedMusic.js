@@ -284,6 +284,26 @@ export class LoopedMusic {
     return true;
   }
 
+  /**
+   * Let go of a silent layer so its buffer can be freed; addLayer brings it back in
+   * step. Refused for the primary, the layer being heard and an additive layer.
+   */
+  removeLayer(name) {
+    const entry = this._layers.get(name);
+    if (!entry || this._destroyed) return false;
+    if (name === this._primaryName || name === this.layer || this._additive.has(name)) return false;
+    this._layers.delete(name);
+    try {
+      entry.source?.stop();
+    } catch (_) {}
+    try {
+      entry.source?.disconnect();
+      entry.gain.disconnect();
+    } catch (_) {}
+    entry.source = null;
+    return true;
+  }
+
   stop() {
     const now = this.context.currentTime;
     const param = this._out.gain;

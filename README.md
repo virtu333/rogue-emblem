@@ -6,15 +6,21 @@ A browser-based tactical RPG (formerly "Emblem Rogue" / "Rogue Emblem") combinin
 
 ## Project Status
 
-Feature-complete through 4 acts with full run loop, meta-progression, and 3 difficulty modes. 3,400+ tests across 170+ files. Active development continues on content expansion and balance tuning.
+The campaign runs through four acts and, on harder roads, into Act V (the Descent), with a full run loop and meta-progression. There are over 1,000 test files in the suite, and development continues on content and balance.
+
+**Four roads (difficulty modes):**
+- **First Light** and **Dusk** end at the Lieutenant
+- **Nightfall** and **Black Sun** end at the Entity
 
 **Highlights:**
-- 52 classes (21 base + 30 promoted + 1 boss-tier), 113 weapons, 52 skills, 90 weapon arts
-- 29 accessories, 23 blessings, 12 enemy affixes, 15 terrain types, 16 map templates
-- Normal / Hard / Lunatic difficulty modes
+- A story prologue, then runs across a branching node map: battles, shops, churches, recruits, story events, ruins and a mercenary arena
+- 7 lords, 58 classes, over 100 weapons and staves, 71 skills, 94 weapon arts
+- 39 accessories, 70 blessings, 13 enemy affixes, 20 terrain types, 33 map templates
+- New Game+, opt-in challenge modifiers (Knots), achievements, and Darkest Before Dawn, a real-time survival mode (web only)
+- Procedural maps across grassland, tundra, swamp, volcanic, castle and void settings, plus authored set pieces
+- An original soundtrack ([credits](docs/music-credits.md))
 - Offline play with local saves (3 slots) by default; optional Supabase cloud builds require `VITE_CLOUD_ENABLED=true`
-- Node-map run structure with branching paths, shops, churches, recruit events, colosseum arena
-- Procedural map generation with 4 biomes (grassland, tundra, volcanic, castle)
+- Runs in the browser, with Capacitor builds for iOS and Android
 
 ## Tech Stack
 
@@ -73,7 +79,8 @@ See `docs/testing_matrix.md` for the full test lane matrix and `package.json` fo
 npm run sim:progression   # level/stat progression curves
 npm run sim:matchups      # unit vs unit combat outcomes
 npm run sim:economy       # gold/loot economy analysis
-npm run sim:fullrun       # full 4-act run simulation
+npm run sim:fullrun       # full run simulation
+npm run sim:descent       # Act V balance
 npm run sim:colosseum     # colosseum mercenary balance
 ```
 
@@ -81,7 +88,7 @@ All sim scripts accept `--seed S`, `--trials N`, and `--csv` flags.
 
 ## Data Workflow
 
-- `data/*.json` is the **source of truth** (23 files covering classes, weapons, skills, enemies, terrain, etc.)
+- `data/*.json` is the **source of truth** (classes, weapons, skills, enemies, terrain, etc.)
 - `public/data/*.json` is the generated runtime mirror
 - After editing any data file: `npm run sync-data`
 - CI enforces parity: `npm run check:data-parity`
