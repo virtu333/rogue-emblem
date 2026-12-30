@@ -106,6 +106,7 @@ describe('two copies of a save, wherever they meet', () => {
       runsCompleted: 8,
       milestones: ['beatLunatic'],
       bestRoads: { normal: 4, dusk: 1.2 },
+      placesWalked: { wendhall: [3, 'r1', 1], drownlow: [1, 'r1', 0] },
       deedsEarned: ['kingslayer'],
       seenDialogueKeys: ['old_line'],
       hintState: { seen: ['a_hint'], updatedAt: 5 },
@@ -125,6 +126,7 @@ describe('two copies of a save, wherever they meet', () => {
       purchasedUpgrades: {},
       milestones: ['beatAct1'],
       bestRoads: { normal: 1.5, dusk: 2.4 },
+      placesWalked: { wendhall: [1, 'r2', 2] },
       settledRunIds: ['paid_here'],
       storyFlags: {
         bossSlain: { Warchief: 5 },
@@ -147,6 +149,8 @@ describe('two copies of a save, wherever they meet', () => {
     expect([...meta.milestones].sort()).toEqual(['beatAct1', 'beatLunatic']);
     expect(meta.deedsEarned).toEqual(['kingslayer']);
     expect(meta.bestRoads).toEqual({ normal: 4, dusk: 2.4 });
+    // Of each place the fuller count, and every talk either copy heard.
+    expect(meta.placesWalked).toEqual({ wendhall: [3, 'r1', 2], drownlow: [1, 'r1', 0] });
     expect(meta.seenDialogueKeys).toEqual(['old_line']);
     expect(meta.hintState.seen).toEqual(['a_hint']);
     expect(meta.storyFlags.bossSlain).toEqual({ 'The Emperor': 2, Warchief: 5 });

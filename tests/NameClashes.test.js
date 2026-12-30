@@ -14,6 +14,7 @@ import { GRADE_BARS } from '../src/engine/RunGrade.js';
 import { HELP_TABS } from '../src/data/helpContent.js';
 import { GENERATED_HELP_TABS } from '../src/data/generated/mechanicsHelp.js';
 import { ITEM_RENAMES } from '../src/engine/ItemNameMigration.js';
+import { placesOf } from '../src/engine/PlaceNames.js';
 import { relocatePrompt } from '../src/engine/StaffRelocation.js';
 
 const data = loadGameData();
@@ -56,6 +57,14 @@ add('item', data.weapons);
 add('item', data.accessories);
 add('item', data.consumables);
 add('item', data.whetstones);
+// The route map's places, and the kinds of map they stand on (the card shows both).
+add('place', placesOf());
+add(
+  'battle map',
+  Object.values(data.mapTemplates)
+    .flat()
+    .filter((t) => t?.id && t.name),
+);
 
 // The same name on purpose: both sides are one thing, or one is a nod to the other.
 const SAME_ON_PURPOSE = {

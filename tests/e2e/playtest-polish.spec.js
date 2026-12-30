@@ -276,7 +276,7 @@ test.describe('desktop route rail widens with the window', () => {
       const route = page.locator('.re-node-map');
       await expect(route).toBeVisible();
       await route.locator('.re-node.is-live').first().click();
-      await expect(route.locator('.re-loom-state')).toBeVisible();
+      await expect(route.locator('.re-loom-kind')).toBeVisible();
       const m = await route.evaluate((root) => {
         const side = root.querySelector('.re-node-side');
         const overflowing = [...side.querySelectorAll('*')].filter((el) => {

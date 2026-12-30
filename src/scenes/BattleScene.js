@@ -27,7 +27,7 @@ import {
 import { EQUIPPED_MARKER } from '../ui/equippedBadge.js';
 import { attackSpeedDelta, attackSpeedValue, weaponAttackSpeed } from '../ui/battleItemSummary.js';
 import { PinnedThreatController } from '../ui/PinnedThreatController.js';
-import { battlePlace } from '../ui/placeDisplay.js';
+import { sceneBattlePlace } from '../ui/placeDisplay.js';
 import { levelUpDisplayResults } from '../ui/progressionDisplay.js';
 import { presentationText, isolateBattleTextFactory } from '../utils/presentationText.js';
 import { followCanvasDensity } from '../utils/canvasDensity.js';
@@ -2548,7 +2548,10 @@ export class BattleScene extends Phaser.Scene {
     this._storyDialogueActive = true;
     try {
       await this.dialogueOverlay.showSequence(
-        adaptDialogueEntries(entries, this.runManager?.getStartingLordNames?.()),
+        // A place's talk (engine/PlaceRecord.js) is these lords' own: nobody stands in.
+        options.cast === 'exact'
+          ? entries
+          : adaptDialogueEntries(entries, this.runManager?.getStartingLordNames?.()),
         options,
       );
       if (!isCurrentBattleSession(this, session)) return;
@@ -10934,10 +10937,7 @@ export class BattleScene extends Phaser.Scene {
     const color = phase === 'player' ? UI_PALETTE.info : '#ff9999';
     // The phase's bell, with either banner (sound only: no state, no battle stream).
     this.registry?.get?.('audio')?.playSFX('sfx_turn');
-    const place =
-      turn === 1 && phase === 'player'
-        ? battlePlace(this.gameData, this.battleConfig, this.battleParams?.act).title
-        : '';
+    const place = turn === 1 && phase === 'player' ? sceneBattlePlace(this).title : '';
     this._bossPresence?.sync();
     const band = hasDOMHost() ? this._getCeremonies().showPhase({ phase, turn, place }) : null;
     if (band) {
@@ -11267,6 +11267,7 @@ export class BattleScene extends Phaser.Scene {
   /** Read-only view of this battle for ThreatForecast (danger, pins, threat sight). */
   threatContext() {
     return {
+      skillsData: this.gameData?.skills,
       grid: this.grid,
       enemyUnits: this.enemyUnits || [],
       ballistas: this.ballistas || [],

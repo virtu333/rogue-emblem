@@ -260,7 +260,7 @@ describe('what a choice can do: one line per result that can happen here', () =>
     ]);
     // A flaw is a forge step undone, and what stands in for a weapon that can take none is said.
     expect(noteText(temper[1].notes)).toEqual([
-      'Flaw: One random flaw: −1 Might, −5 Hit, −5 Crit or +1 Weight. A village forge repairs it.',
+      "Flaw: One random flaw: −1 Might, −5 Hit, −5 Crit or +1 Weight. A shop's forge repairs it.",
       "If the weapon can't take a flaw: Chosen unit −15% HP instead.",
     ]);
     const covenant = baseData.blessings.blessings.find((b) => b.id === 'smiths_covenant');

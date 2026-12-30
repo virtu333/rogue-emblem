@@ -29,6 +29,8 @@ import { MUSIC_STINGERS } from '../utils/musicStingers.js';
 
 const RISE_FADE_MS = 1200;
 const SETTLE_FADE_MS = 3000;
+// The calm mix is freed this long after a blow: the rise to full has finished by then.
+const CALM_RELEASE_MS = RISE_FADE_MS + 800;
 const ENRAGE_FADE_MS = 2500;
 const HUM_FADE_MS = 900;
 // how long the hinge cue may take to decode before the finale starts without it
@@ -193,6 +195,9 @@ export default class BattleMusicController {
     const prev = this.state.level;
     this.state = nextIntensity(this.state, { type: 'combat' });
     this._apply(prev, RISE_FADE_MS);
+    // Once blows are traded a battle seldom goes quiet again (about one in ten), so the calm
+    // mix gives its memory back; a quiet round loads it again.
+    if (this.adaptive) this._audio()?.releaseMusicLayer?.('calm', CALM_RELEASE_MS);
   }
 
   /** An exchange of blows has been resolved and its damage applied. */

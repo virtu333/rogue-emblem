@@ -38,7 +38,7 @@ describe('a node that carries its own objectives model', () => {
       actId: 'finalBoss',
       setPieces: data.setPieces,
     });
-    expect(info.objective).toBe('DEFEAT');
+    expect(info.detail).toBe('Defeat');
   });
 
   it('the finale keeps the piece’s own seize; a template node has no model', () => {

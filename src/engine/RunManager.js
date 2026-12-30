@@ -296,6 +296,7 @@ import {
 import { createSpecialCharacter } from './SpecialCharacters.js';
 import { settleGeminiRingsIn } from './GeminiRing.js';
 import * as Ledger from './RunLedger.js';
+import { stampPlaces } from './PlaceNames.js';
 import { sanitizeDefeatContext, settleRoad } from './RunRoad.js';
 import {
   chooseStartGift as takeStartGift,
@@ -1005,6 +1006,7 @@ export class RunManager {
     // A new run follows the current lord odds, counted from its starting lords.
     this._stampLordsAtActStart();
     this.ensureRecruitPreviews();
+    this.ensurePlaces();
     this.shopStateByNodeId = {};
     this.ruinsChoiceByNodeId = {};
     this.ruinsRevivedByNodeId = {};
@@ -2491,8 +2493,9 @@ export class RunManager {
     return base;
   }
 
-  pickNarrativeLine(pool, key) {
-    return pickFresh(pool, key, this.narrativeSeen, this.runSeed);
+  /** `whole`: the pool `pool` is the fitting part of (engine/RoadLines.js), its bag's memory. */
+  pickNarrativeLine(pool, key, whole = pool) {
+    return pickFresh(pool, key, this.narrativeSeen, this.runSeed, whole);
   }
 
   // ── Third Lord (Power of Friendship meta upgrade) ──────────────
@@ -3437,6 +3440,17 @@ export class RunManager {
     return created;
   }
 
+  /** Name the map's stops (engine/PlaceNames.js). Idempotent; the prologue's name themselves. */
+  ensurePlaces() {
+    if (isPrologueRun(this)) return 0;
+    return stampPlaces(this.nodeMap, {
+      runSeed: this.runSeed,
+      actId: this.nodeMap?.actId || this.currentAct,
+      draw: this.routeRedraws,
+      lockedTemplate: (id) => this.battleConfigsByNodeId?.[id]?.templateId,
+    });
+  }
+
   /**
    * Open Roll: meet the other candidate at a recruit node (the loom's "Meet X instead"). The
    * node's preview and alternate change places; refused without the blessing, or once the
@@ -3854,6 +3868,7 @@ export class RunManager {
     const node = this.nodeMap?.nodes?.find((n) => n.id === nodeId);
     if (node) node.encounterLocked = true;
     this._settleCaravanPromise(node);
+    if (node?.type === 'recruit') this.ensurePlaces(); // its ground is known only now
   }
 
   /**
@@ -4676,7 +4691,7 @@ export class RunManager {
     if (!this.isEclipseActive() || !this.nodeMap) return [];
     // applyEclipse reads the act and the shadow from the map and the state themselves.
     const { actId: _actId, shadow: _shadow, ...context } = this._eclipseNodeContext();
-    return applyEclipse({
+    const fallen = applyEclipse({
       ...context,
       state: this.eclipse,
       nodeMap: this.nodeMap,
@@ -4685,6 +4700,8 @@ export class RunManager {
       // Omen Reader: the node types the dark spares (here and on load alike).
       spareTypes: shrineBoonsOf(this).eclipseSpareTypes,
     });
+    if (fallen.length) this.ensurePlaces(); // a fallen recruit stop's ground is known now
+    return fallen;
   }
 
   /**
@@ -4975,6 +4992,7 @@ export class RunManager {
     // draft), so taking one lord never turns another card of the same act into someone else.
     if (this.lordRecruitOdds) this._stampLordsAtActStart();
     this.ensureRecruitPreviews();
+    this.ensurePlaces();
     // Every act opens on a fresh land: act pressure restarts at 0 (the global meter,
     // after any boss relief, carries on).
     this.eclipse = beginActShadow(this.eclipse);
@@ -6198,6 +6216,7 @@ export class RunManager {
     // Recruit previews: legacy maps get theirs now (their own seeded stream; locked
     // encounters keep the recruit their battle already rolled).
     rm.ensureRecruitPreviews();
+    rm.ensurePlaces();
 
     // The Eclipse: legacy saves start their clock now (enabled, shadow 0). Falls are
     // re-applied idempotently; a consistent save changes nothing. The battle being

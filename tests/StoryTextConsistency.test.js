@@ -71,7 +71,10 @@ describe('story text agrees with itself', () => {
   });
 
   it('the capital’s newer curfew notice is the stricter one', () => {
-    const notices = dialogue.nodeFlavor.battle.act4.filter((line) => line.includes('CURFEW'));
+    // (a line kept to some places is `{ line, at }`: engine/RoadLines.js)
+    const notices = dialogue.nodeFlavor.battle.act4
+      .map((entry) => entry.line ?? entry)
+      .filter((line) => line.includes('CURFEW'));
     expect(notices).toHaveLength(1);
     const [line] = notices;
     expect(line.indexOf('DUSK')).toBeGreaterThan(-1);

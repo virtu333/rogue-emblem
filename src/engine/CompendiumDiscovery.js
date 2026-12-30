@@ -249,6 +249,7 @@ function record(meta, found) {
  * @returns {boolean} whether anything was new
  */
 export function recordRunDiscoveries(meta, run) {
+  meta?.recordPlacesWalked?.(run); // the named places it has finished with (PlaceRecord.js)
   return record(meta, discoveriesInRun(run));
 }
 

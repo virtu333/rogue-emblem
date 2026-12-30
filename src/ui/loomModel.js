@@ -10,6 +10,8 @@ import { fallCountdownText } from './eclipseContent.js';
 import { chosenLine } from '../engine/RuinsCommands.js';
 import { isSanctum } from '../engine/SanctumPass.js';
 import { previewObjectives } from '../engine/ObjectivePreview.js';
+import { fadedLetters, placeLine, placeNameView, placeOfNode } from '../engine/PlaceNames.js';
+import { linesFor } from '../engine/RoadLines.js';
 
 export const LOOM_LANES = 5;
 
@@ -376,24 +378,26 @@ const KIND = {
   battle: 'BATTLE',
   church: 'CHURCH',
   boss: 'BOSS',
-  shop: 'VILLAGE',
+  shop: 'SHOP',
   ruins: 'RUINS',
   recruit: 'RECRUIT',
   colosseum: 'COLOSSEUM',
   event: 'EVENT',
 };
 const OBJECTIVE = {
-  rout: ['ROUT', 'Defeat all enemies on the map.'],
-  seize: ['SEIZE', 'Take the throne once its guard falls.'],
-  escape: ['ESCAPE', 'Get every lord to an escape square. Pursuers never stop.'],
+  rout: ['Rout', 'Defeat all enemies on the map.'],
+  seize: ['Seize', 'Take the throne once its guard falls.'],
+  escape: ['Escape', 'Get every lord to an escape square. Pursuers never stop.'],
   // A set piece's defeat map: the node names its targets when its data does (previewObjectives).
-  defeat: ['DEFEAT', 'Defeat the targets. The rest need not fall.'],
+  defeat: ['Defeat', 'Defeat the targets. The rest need not fall.'],
 };
+const objectiveWord = (id) =>
+  OBJECTIVE[id]?.[0] ?? String(id || '').replace(/^./, (letter) => letter.toUpperCase());
 const BATTLE_TYPES = new Set(['battle', 'boss', 'recruit']);
 // What the dark did to each kind of place (the inspect card's body line).
 const ECLIPSED_TEXT = {
   battle: 'The dark fell on this field. Its foes rise stronger; its spoils are elite.',
-  shop: 'The village burned in the dark. Raiders hold the ashes; spoils are elite.',
+  shop: 'The shop burned in the dark. Raiders hold the ashes; spoils are elite.',
   church: 'The chapel was desecrated. Its defilers wait; spoils are elite.',
   recruit: 'The ally you might have met was lost to the dark. Only foes remain.',
   colosseum: 'The arena fell silent. Something else fights there now; spoils are elite.',
@@ -541,6 +545,8 @@ export function describeRecruitPreview(built, { traitLines = null, markLine = nu
 
 /**
  * The inspect card for one node: kind, place, tags, copy and the thread line.
+ * `placeKnown` and `placeVisits` are what the save knows of the place (engine/PlaceRecord.js):
+ * whether an Act II stop goes by its old name, and which of a place's own lines it says.
  * All inputs are existing data; nothing is rolled or revealed beyond what the battle
  * will actually use (fog honours the first-battle rule, levels include the difficulty
  * offset the map generator applies).
@@ -567,6 +573,8 @@ export function describeLoomNode(
     eventChoice = null,
     sanctumStatus = null,
     mercPrices = null,
+    placeKnown = false,
+    placeVisits = 0,
   } = {},
 ) {
   if (!node) return null;
@@ -578,7 +586,7 @@ export function describeLoomNode(
     node.type === 'recruit' && !eclipsed && recruitShownAt(state) ? recruit : null;
   const recruitHidden = node.type === 'recruit' && !eclipsed && !recruitView && state !== 'done';
   // Only real encounters reveal battle details. A service node may carry hidden
-  // battleParams (a village that turns out to be an ambush) and must stay a village.
+  // battleParams (a shop that turns out to be an ambush) and must stay a shop.
   const params = BATTLE_TYPES.has(node.type) ? node.battleParams || null : null;
   const elite = !!params?.isElite;
   // A node that names a set piece with an objectives model plays as its first kind (defeat), not
@@ -586,30 +594,49 @@ export function describeLoomNode(
   const preview = params ? previewObjectives(params, setPieces, mapTemplates) : null;
   const objectiveId = preview?.kind || params?.objective || (node.type === 'boss' ? 'seize' : null);
   const objective = preview
-    ? [
-        OBJECTIVE[preview.kind]?.[0] ?? preview.kind.toUpperCase(),
-        preview.view.primary.map((p) => p.text).join(' '),
-      ]
+    ? [objectiveWord(preview.kind), preview.view.primary.map((p) => p.text).join(' ')]
     : objectiveId
-      ? OBJECTIVE[objectiveId] || [objectiveId.toUpperCase(), '']
+      ? [objectiveWord(objectiveId), OBJECTIVE[objectiveId]?.[1] || '']
       : null;
   const template = params
     ? templateLookup(mapTemplates, node.templateId || params.templateId)
     : null;
-  // An authored node (the prologue's chapters) names itself; others take the template.
+  // An authored node (the prologue's chapters) names itself; a recruit's card leads with who
+  // waits there; any other goes by the place it stands on (engine/PlaceNames.js), and by its
+  // map only where it has none.
   const authoredTitle = typeof node.title === 'string' && node.title.trim() ? node.title : null;
+  const named =
+    darkOmen || (node.type === 'recruit' && !eclipsed) || authoredTitle
+      ? null
+      : placeNameView(node, { known: placeKnown });
+  const fellAs = eclipsed && !darkOmen ? node.eclipse.label || 'Eclipsed' : null;
   const place = darkOmen
     ? null
-    : eclipsed
-      ? node.eclipse.label || 'Eclipsed'
-      : node.type === 'recruit'
-        ? recruitView
-          ? `${recruitView.name}, ${recruitView.isLord ? 'a lord' : 'a potential ally'}`
-          : 'A potential ally'
-        : authoredTitle || template?.name || null;
+    : named
+      ? named.name
+      : eclipsed
+        ? fellAs
+        : node.type === 'recruit'
+          ? recruitView
+            ? `${recruitView.name}, ${recruitView.isLord ? 'a lord' : 'a potential ally'}`
+            : 'A potential ally'
+          : authoredTitle || template?.name || null;
+  // The small line under the name: what was lost there, the goal, the kind of map, and the
+  // empire's number for a place it renumbered.
+  const lost = named && fellAs && node.eclipse.fromType !== 'battle' ? fellAs : null;
+  const detail =
+    [
+      lost,
+      objective && node.type !== 'recruit' ? objective[0] : null,
+      named || eclipsed ? template?.name : null,
+      named?.number,
+    ]
+      .filter(Boolean)
+      .join(' · ') || null;
 
   const tags = [];
-  if (eclipsed) tags.push({ text: 'Eclipsed', tone: 'bad' });
+  // A Dark Omen's own word does not say it: every other fallen stop's kind does.
+  if (darkOmen) tags.push({ text: 'Eclipsed', tone: 'bad' });
   if (Array.isArray(params?.levelRange) && params.levelRange.length === 2) {
     const bonus = Number.isFinite(enemyLevelBonus) ? enemyLevelBonus : 0;
     const [lo, hi] = params.levelRange.map((v) => Math.max(1, v + bonus));
@@ -682,10 +709,11 @@ export function describeLoomNode(
                     objective?.[1] ||
                     '';
   // A visited event keeps its chosen line, not the road's flavour (the card stays short).
-  const pool =
-    state === 'cut' || eclipsed || eventChoice ? null : flavorPool(node, dialogue, actId);
-  const flavor =
-    Array.isArray(pool) && pool.length ? pool[stableIndex(node.id, pool.length)] : null;
+  const quiet = state === 'cut' || eclipsed || !!eventChoice;
+  // A place with a story says its own line; any other stop one of the road's that fits it.
+  const ownLine = quiet || !named ? null : placeLine(placeOfNode(node), placeVisits);
+  const pool = quiet || ownLine ? [] : linesFor(flavorPool(node, dialogue, actId), node);
+  const flavor = ownLine || (pool.length ? pool[stableIndex(node.id, pool.length)] : null);
 
   let stateLine;
   // A kept contract's reward earned here and not delivered holds the party (Contracts.contractRewardOwedAt).
@@ -742,12 +770,13 @@ export function describeLoomNode(
     elite,
     eclipsed,
     warning,
-    templateName: eclipsed ? template?.name || null : null,
-    objective: objective && node.type !== 'recruit' ? objective[0] : null,
+    detail,
     // An authored node names the boss it holds (the prologue's Varro: Prologue.prologueBossLine).
     boss: !eclipsed && typeof node.bossLine === 'string' && node.bossLine ? node.bossLine : null,
     recruit: recruitView,
     place,
+    // The letters left of a name the dark took.
+    faded: named?.faded ? fadedLetters(named.name, named.id) : null,
     lore: template?.lore || null,
     tags,
     text,

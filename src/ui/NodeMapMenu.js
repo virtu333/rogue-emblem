@@ -521,6 +521,8 @@ export class NodeMapMenu {
       actId: rm.nodeMap.actId || rm.currentAct,
       gameData: s.gameData,
       runManager: rm,
+      meta: s.registry?.get?.('meta'),
+      canTravel: true,
       shopOpen,
       isFirstBattle: (node) => available.has(node.id),
       eclipse: this.eclipseView,

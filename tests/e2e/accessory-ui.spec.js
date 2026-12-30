@@ -55,7 +55,7 @@ test.describe('Accessory UI smoke', () => {
       return { scrolls: rm.scrolls?.length || 0, accessories: rm.accessories?.length || 0 };
     });
 
-    const shop = page.getByRole('dialog', { name: 'Village', exact: true });
+    const shop = page.getByRole('dialog', { name: 'Shop', exact: true });
     await expect(shop).toBeVisible();
     const status = shop.getByRole('status');
 

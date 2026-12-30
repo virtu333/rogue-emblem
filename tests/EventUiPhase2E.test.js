@@ -112,7 +112,7 @@ describe('result lines of the new kinds', () => {
       only({ kind: 'route', op: 'addRoad', from: 'a', to: 'b', row: 3, col: 1, type: 'shop' }),
     ).toMatchObject({
       tone: 'good',
-      text: 'A new road opens to a village',
+      text: 'A new road opens to a shop',
       detail: 'The route map shows it. Row 4 of the route.',
     });
     expect(only({ kind: 'route', op: 'addRoad', row: 3, type: 'battle' }).text).toBe(

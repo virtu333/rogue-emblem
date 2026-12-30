@@ -30,7 +30,7 @@
   "eclipsedAffixTier": 1,
   "falls": {
     "battle": { "label": "Eclipsed battle", "noun": "battlefield" },
-    "shop": { "label": "Burned village", "noun": "village" },
+    "shop": { "label": "Burned shop", "noun": "shop" },
     "church": { "label": "Desecrated chapel", "noun": "chapel" },
     "recruit": { "label": "Lost to the dark", "noun": "would-be ally" },
     "colosseum": { "label": "Silent arena", "noun": "arena" },

@@ -279,6 +279,8 @@ export const RUN_FORMAT_FIELDS = Object.freeze({
   }),
   // A route node (any node, done or not: the route is the run's, not one battle's).
   node: Object.freeze({
+    // The stop's name (engine/PlaceNames.js): an older client shows none.
+    place: 'inert',
     authored: 'descent',
     descentKey: 'descent',
     eventPool: 'descent',

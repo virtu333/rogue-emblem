@@ -390,7 +390,7 @@ export function effectPreview(effect, ctx) {
 /** What N wear steps do to a weapon, and who undoes them. */
 function flaws(steps) {
   const each = orList(FORGE_STATS.map(wearStep));
-  return `${steps === 1 ? `One random flaw: ${each}` : `${steps} random flaws, each ${each}`}. A village forge repairs ${steps === 1 ? 'it' : 'them'}.`;
+  return `${steps === 1 ? `One random flaw: ${each}` : `${steps} random flaws, each ${each}`}. A shop's forge repairs ${steps === 1 ? 'it' : 'them'}.`;
 }
 
 /**

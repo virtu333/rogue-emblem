@@ -296,7 +296,7 @@ export function fallCopy(fromType, config) {
 // The loss a toast names first: a lost service stings more than a battlefield.
 const FALL_WEIGHT = { shop: 5, church: 4, recruit: 3, event: 2.5, colosseum: 2, battle: 1 };
 
-/** The player-facing line for a set of falls: "The dark takes the village." */
+/** The player-facing line for a set of falls: "The dark takes the shop." */
 export function fallToastText(nodes, config) {
   const list = (Array.isArray(nodes) ? nodes : []).filter(isNodeEclipsed);
   if (!list.length) return '';

@@ -43,7 +43,7 @@ function eclipsedVillage() {
       isElite: true,
       levelRange: [5, 8],
     },
-    eclipse: { fromType: 'shop', label: 'Burned village', fellAtShadow: 31, seen: true },
+    eclipse: { fromType: 'shop', label: 'Burned shop', fellAtShadow: 31, seen: true },
   };
 }
 
@@ -51,8 +51,8 @@ describe('Loom model · eclipsed knots', () => {
   it('labels eclipsed knots and keeps what they were', () => {
     const node = eclipsedVillage();
     expect(loomShortLabel(node)).toBe('ECLIPSED');
-    expect(nodeLabel(node)).toBe('Burned village');
-    expect(nodeFrame(node, 'act2')).toBe(3); // still a village silhouette
+    expect(nodeLabel(node)).toBe('Burned shop');
+    expect(nodeFrame(node, 'act2')).toBe(3); // still a shop's silhouette
     const battle = {
       ...eclipsedVillage(),
       eclipse: { fromType: 'battle', label: 'Eclipsed battle' },
@@ -68,9 +68,9 @@ describe('Loom model · eclipsed knots', () => {
     });
     expect(card.kind).toBe('ECLIPSED');
     expect(card.eclipsed).toBe(true);
-    expect(card.place).toBe('Burned village');
-    expect(card.tags.map((t) => t.text)).toEqual(['Eclipsed', 'Foes Lv 7–10', 'Loot: pick 2 of 4']);
-    expect(card.text).toMatch(/village burned/);
+    expect(card.place).toBe('Burned shop');
+    expect(card.tags.map((t) => t.text)).toEqual(['Foes Lv 7–10', 'Loot: pick 2 of 4']);
+    expect(card.text).toMatch(/shop burned/);
     expect(card.flavor).toBeNull();
     expect(card.warning).toBeNull();
   });

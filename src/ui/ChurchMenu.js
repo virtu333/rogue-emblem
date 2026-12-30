@@ -76,6 +76,7 @@ import { describeBurdens, woundHealLine } from '../engine/Burdens.js';
 import { kingmakerOf } from '../engine/TwistedBoons.js';
 import { createEclipseSunCanvas } from '../art/eclipse/eclipseSun.js';
 import { CHURCH_REVIVE_LIMIT, RUINS_SHOP_MARKUP, INVENTORY_MAX } from '../utils/constants.js';
+import { headWithPlace, servicePlaceName } from './placeHeading.js';
 import { applyServiceVignette, prefersStill } from './itemMoments.js';
 import { LEVEL_UP_CUE_WAIT_MS, playCue } from './ceremonyMusic.js';
 import { isPrologueRun } from '../engine/ScriptedBattle.js';
@@ -161,6 +162,8 @@ export class ChurchMenu {
     this.surface = new MenuSurface(this.scene, serviceTitle(this.scene), () => {
       if (!this.child) this.c.leaveChurchNode();
     });
+    if (!this.scene._churchRuinsMode)
+      headWithPlace(this.surface, this.scene._churchNode, serviceTitle(this.scene));
     this.surface.root.classList.add('service-menu');
     dressLeaveButton(this.surface.header.querySelector('button'), 'Leave');
     this.gold = el('span', '', 'shop-gold');
@@ -184,7 +187,7 @@ export class ChurchMenu {
     const path = ruins ? ruinsChoice(run, nodeId) : null;
     body.append(
       applyServiceVignette(this.surface.root, ruins ? 'ruins' : 'church', {
-        title: serviceTitle(this.scene),
+        title: (!ruins && servicePlaceName(this.scene._churchNode)) || serviceTitle(this.scene),
         kicker: ruins
           ? RUINS_KICKER[path] || RUINS_KICKER.none
           : isPrologueRun(run) // nobody there is near a promotion
@@ -212,7 +215,7 @@ export class ChurchMenu {
         serviceCard('Browse wares', () => this.browseWares(), {
           icon: serviceIcon('Gold Pouch'),
           name: 'Browse wares',
-          line: `Buy and sell the ruins' stock at +${ruinsMarkupPct()}% over village prices.`,
+          line: `Buy and sell the ruins' stock at +${ruinsMarkupPct()}% over shop prices.`,
           className: 'ruins-wares',
         }),
       );
@@ -554,9 +557,9 @@ export class ChurchMenu {
         path: 'scavenge',
         title: 'Scavenge the ruins?',
         confirmLabel: 'Scavenge',
-        describe: `Buy and sell from the ruins' stock at ${markup}% over village prices. No healing or revival here. This cannot be undone.`,
+        describe: `Buy and sell from the ruins' stock at ${markup}% over shop prices. No healing or revival here. This cannot be undone.`,
         effects: [
-          `Buy and sell the ruins' stock · +${markup}% over village prices`,
+          `Buy and sell the ruins' stock · +${markup}% over shop prices`,
           'No healing or revival here',
         ],
       },

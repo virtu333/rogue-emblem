@@ -457,6 +457,7 @@ function fallNow(run, count, rand) {
     eclipseNode(node, context);
     fell.push(node.id);
   }
+  if (fell.length) run.ensurePlaces?.(); // a fallen recruit stop's ground is known now
   return fell;
 }
 

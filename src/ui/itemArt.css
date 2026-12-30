@@ -434,6 +434,20 @@
       inset 0 -1px 0 var(--re-ember-deep);
   }
   /* Where each painting's subject sits in the 2x strip. */
+  /* The band names the place, so the header over it says only what the place is. */
+  .ia-has-vignette .re-place-heading span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .ia-has-vignette .re-place-heading small {
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: inherit;
+  }
   .ia-band[data-service='forge'] {
     --ia-band-y: 74%;
   }

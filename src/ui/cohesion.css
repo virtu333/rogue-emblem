@@ -113,6 +113,18 @@
   min-width: 0;
   font-size: var(--re-menu-title-size);
 }
+/* A service at a named stop: the place, with what it is under it (placeHeading.js). */
+.re-header h2.re-place-heading {
+  display: grid;
+  gap: 2px;
+  line-height: 1.1;
+}
+.re-place-heading small {
+  font: 600 11px/1.1 var(--re-body);
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--re-muted);
+}
 /* A long title ("Choose weapon for Hawk's Talons Scroll") wraps; the header's
    buttons keep one line ("Close", never "Clos / e"). */
 .re-live-menu .re-header > button {

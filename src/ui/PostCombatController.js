@@ -61,6 +61,9 @@ import { isGateBossParams } from '../engine/Descent.js';
 import { presentEarnedBlessingPick } from './EarnedBlessingPick.js';
 import { EARNED_PICK_SAVE_FAILED } from './earnedBlessingPickModel.js';
 import { showMinorHint } from './HintDisplay.js';
+import { battleNode } from './placeDisplay.js';
+import { placeTalk } from '../engine/PlaceRecord.js';
+import { nextLineFor } from '../engine/RoadLines.js';
 
 // Watchdog: a single RunComplete transition attempt that hangs past this is
 // treated as failed so the retry loop (and ultimately the recovery UI) still runs.
@@ -364,6 +367,9 @@ export class PostCombatController {
         if (scene._newDeeds?.length) await deedsFor(scene).presentVictory();
         if (!isCurrentBattleSession(scene, session)) return;
         if (!isCurrentBattleSession(scene, session) || !scene.scene?.isActive?.()) return;
+        const placeTalkDue = this.placeTalkDue();
+        const placeSpoke = placeTalkDue ? await this.presentPlaceTalk(placeTalkDue) : false;
+        if (!isCurrentBattleSession(scene, session) || !scene.scene?.isActive?.()) return;
         if (prologueRun) {
           // The prologue run: the chapter's last lines, notes and records
           // (PrologueController.onVictory), then its authored loot or the way on
@@ -389,12 +395,18 @@ export class PostCombatController {
               const elitePool =
                 scene.gameData?.dialogue?.eliteVictory?.[act] ||
                 scene.gameData?.dialogue?.eliteVictory?.act3;
-              if (Array.isArray(elitePool) && elitePool.length > 0) {
-                // Picked like every narrative pool (rotation, never the battle RNG: a
-                // draw here, just before loot, let the pool's size shift elite loot).
-                const line =
-                  scene.runManager?.pickNarrativeLine?.(elitePool, `eliteVictory:${act}`) ||
-                  elitePool[0];
+              // Picked like every narrative pool (rotation, never the battle RNG: a draw
+              // here, just before loot, let the pool's size shift elite loot). A place the
+              // army just spoke of says no more.
+              const line = placeSpoke
+                ? null
+                : nextLineFor(
+                    scene.runManager,
+                    elitePool,
+                    `eliteVictory:${act}`,
+                    battleNode(scene),
+                  );
+              if (line) {
                 await scene.dialogueOverlay?.show(null, line, null);
                 if (!isCurrentBattleSession(scene, session)) return;
               }
@@ -414,6 +426,37 @@ export class PostCombatController {
       scene.time.delayedCall(2000, () => {
         restartScene(scene, undefined, { reason: TRANSITION_REASONS.RETRY });
       });
+    }
+  }
+
+  /**
+   * The few words a place holds for a lord who knows it (engine/PlaceRecord.js), once a save, or
+   * null: read with the fight won and saved, never in the prologue nor after the last battle.
+   */
+  placeTalkDue() {
+    const { scene } = this;
+    const run = scene.runManager;
+    if (!run || isPrologueRun(run) || run.isRunComplete?.()) return null;
+    try {
+      const node = battleNode(scene);
+      const talk = placeTalk(node, { meta: scene.registry.get('meta'), run });
+      return talk ? { ...talk, placeId: node.place } : null;
+    } catch (err) {
+      console.warn('[BattleScene] a place’s talk failed:', err);
+      return null;
+    }
+  }
+
+  /** Show it. Heard only once read, so a closed app costs nothing. @returns {Promise<boolean>} */
+  async presentPlaceTalk({ placeId, index, entries }) {
+    const { scene } = this;
+    try {
+      await scene._showStoryDialogueOnce(`place:${placeId}:${index}`, entries, { cast: 'exact' });
+      scene.registry.get('meta')?.recordPlaceTalk?.(placeId, index);
+      return true;
+    } catch (err) {
+      console.warn('[BattleScene] a place’s talk failed:', err);
+      return false;
     }
   }
 

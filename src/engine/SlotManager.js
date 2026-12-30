@@ -1,6 +1,7 @@
 // SlotManager.js — Pure utility module for save slot management
 // No Phaser deps.
 
+import { placeNameHere } from './PlaceNames.js';
 import { HintManager } from './HintManager.js';
 import { ALWAYS_MET_LORD_NAMES, lordNamesInRun, lordsMetOfMetaSave } from './LordsMet.js';
 import {
@@ -352,6 +353,8 @@ export function getSlotSummary(slot, storage = globalThis.localStorage) {
         node?.templateId ||
         node?.battleParams?.templateId;
       summary.templateId = typeof templateId === 'string' ? templateId : null;
+      // The named place a battle was left at (its map's name stands in for a stop with none).
+      summary.place = placeNameHere(run.nodeMap?.nodes?.find((entry) => entry.id === battleNodeId));
       summary.battleIsBoss = bip?.isBoss === true || node?.type === 'boss';
       summary.battleSuspended = Boolean(run.battleInProgress?.checkpoint);
       summary.completedBattles = run.completedBattles || 0;

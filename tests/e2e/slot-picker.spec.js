@@ -257,6 +257,12 @@ async function openPicker(page, { phone, reduceMotion = false }) {
       actIndex: 1,
       completedBattles: 9,
       savedAt: Date.now() - 42 * 60 * 1000,
+      nodeMap: {
+        ...run.nodeMap,
+        nodes: run.nodeMap.nodes.map((node) =>
+          node.id === run.currentNodeId ? { ...node, place: 'the_twins_bridge' } : node,
+        ),
+      },
       battleInProgress: {
         nodeId: null,
         isBoss: false,
@@ -298,7 +304,7 @@ for (const vp of phoneSizes(VIEWPORTS)) {
     const page = await context.newPage();
     const errors = await openPicker(page, vp);
     const menu = page.getByRole('dialog', { name: 'Select save', exact: true });
-    await expect(menu).toContainText('Battle suspended at River Crossing');
+    await expect(menu).toContainText("Battle suspended at The Twins' Bridge");
     await expect(menu).toContainText('Edric');
     await expect(menu).toContainText('42 min ago');
     await expect(menu).toContainText('Home Base');
