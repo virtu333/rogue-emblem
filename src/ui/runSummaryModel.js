@@ -98,7 +98,6 @@ export function runTiles(rm, { result, credits, now } = {}) {
   };
   const detail = (key) => credits?.details?.find((row) => row.key === key)?.value;
   add('battles', 'Battles won', whole(rm?.completedBattles));
-  add('act', 'Act reached', `${whole(rm?.actIndex) + 1} / ${rm?.actSequence?.length || 4}`);
   add('turns', 'Turns', detail('turns'));
   const ledger = rm?.runLedger;
   if (ledger?.parBattles > 0)

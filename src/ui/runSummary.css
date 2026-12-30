@@ -730,3 +730,55 @@
   height: 1px;
   background: linear-gradient(90deg, var(--re-gilt-lo), transparent);
 }
+
+/* ── The run's road, as a thread ── */
+.rs-road {
+  position: relative;
+  width: min(560px, 100%);
+  margin: 6px 0 2px;
+}
+.rs-road canvas {
+  display: block;
+  width: 100%;
+}
+.rs-road-ruler,
+.rs-road-marks {
+  position: relative;
+  height: 12px;
+  font: var(--re-pf-8, 8px) / 12px var(--re-pixel);
+  letter-spacing: 0.06em;
+}
+.rs-road-marks {
+  height: 11px;
+  margin-bottom: -7px;
+}
+.rs-road span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: var(--re-muted);
+  text-shadow: 0 1px 0 var(--re-void);
+}
+.rs-road-ruler {
+  margin: -4px 0 4px;
+}
+.rs-road-marks {
+  text-transform: uppercase;
+}
+.rs-road .is-done {
+  color: #b3702c;
+}
+.rs-road .is-here,
+.rs-road .is-now {
+  color: var(--re-accent-text);
+}
+.rs-road .is-best {
+  color: #c98a45;
+}
+.rs-road-marks span {
+  opacity: 0;
+  transition: opacity 300ms;
+}
+.rs-road.is-spun .rs-road-marks span {
+  opacity: 1;
+}

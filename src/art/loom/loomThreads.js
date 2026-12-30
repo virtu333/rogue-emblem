@@ -141,7 +141,7 @@ function strand(ctx, pts, offset, from = 0, to = Infinity) {
 }
 
 // A plied rope: dark underlay, body, diagonal ply hatch and a thin sheen.
-function rope(ctx, pts, o) {
+export function rope(ctx, pts, o) {
   if (pts.length < 2) return;
   const len = pathLength(pts);
   ctx.save();
@@ -204,7 +204,7 @@ const FRAY_DASHES = [
   [0.9, 3.2],
 ];
 
-function drawThread(ctx, kind, pts, { seedKey, fade = 1, elite = false }) {
+export function drawThread(ctx, kind, pts, { seedKey, fade = 1, elite = false }) {
   const r = mulberry32(hashString(seedKey));
   const ph = r() * 6.28;
   const len = pathLength(pts);
