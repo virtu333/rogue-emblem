@@ -428,6 +428,14 @@ describe('presentation content', () => {
     expect(deedsOfTheMarchRows({ roster: [], fallenUnits: [] })).toEqual([]);
   });
 
+  it('Deeds of the March keeps the title of a unit laid to rest at the Echo', () => {
+    const rested = withDeed(fighter('Bo'), { crits: 3 });
+    const rows = deedsOfTheMarchRows({ roster: [], fallenUnits: [], laidToRest: [rested] });
+    expect(rows.map((r) => [r.name, r.epithet.text, r.fallen])).toEqual([
+      ['Bo', 'the Keen Edge', true],
+    ]);
+  });
+
   it('the {epithet} token names a titled commander, gated by commanderHasEpithet', () => {
     const edric = withDeed({ ...fighter('Edric'), isCommander: true }, bridge);
     const runManager = { roster: [edric], getStartingLordNames: () => ['Edric', 'Sera'] };

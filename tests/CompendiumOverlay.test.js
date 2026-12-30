@@ -152,14 +152,15 @@ describe('CompendiumOverlay', () => {
     expect(later._getItemsForTab(5).length).toBe(gameData.lords.length);
   });
 
-  it('Blessings tab returns every blessing but the retired earned cards (weight 0)', () => {
+  it('Blessings tab returns every blessing but the retired cards (weight 0)', () => {
     const overlay = new CompendiumOverlay(makeScene(), gameData, vi.fn());
     const shown = overlay._getItemsForTab(6);
-    const retired = gameData.blessings.blessings.filter((b) => b.earned === true && b.weight === 0);
-    // Ember Lantern, Captain's Whistle and the old Chronicle, Kingmaker's Oath, Hollow Sun's Favor
-    // and Standard of the Sun.
+    const retired = gameData.blessings.blessings.filter((b) => b.weight === 0);
+    // Ember Lantern, Captain's Whistle, the old Chronicle, Kingmaker's Oath, Hollow Sun's Favor
+    // and Standard of the Sun, and the Armory Stash card a starting gift replaced.
     expect(retired.map((b) => b.id).sort()).toEqual(
       [
+        'armory_stash',
         'captains_whistle',
         'chronicle',
         'ember_lantern',
@@ -170,9 +171,6 @@ describe('CompendiumOverlay', () => {
     );
     expect(shown.length).toBe(gameData.blessings.blessings.length - retired.length);
     for (const b of retired) expect(shown, b.id).not.toContain(b);
-    // A shrine card at weight 0 (the Armory Stash the gift replaced) is no earned card: still shown.
-    const shrineZero = gameData.blessings.blessings.filter((b) => !b.earned && b.weight === 0);
-    for (const b of shrineZero) expect(shown, b.id).toContain(b);
   });
 
   it('Terrain tab returns all terrain from gameData', () => {
