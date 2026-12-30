@@ -17,6 +17,7 @@ import {
 } from './CompendiumDiscovery.js';
 import { lordsMetOfMetaSave, mergeLordNames } from './LordsMet.js';
 import { mergeRunRecords } from './RunRecords.js';
+import { mergeBestRoads } from './RunRoad.js';
 import { mergeSeenDialogueKeys } from '../utils/seenDialogue.js';
 
 export function defaultStoryFlags() {
@@ -320,6 +321,8 @@ const META_SAVE_RULES = Object.freeze({
   ngPlus: (kept, other) => kept.ngPlus ?? other.ngPlus,
   achievements: (kept, other) => mergeAchievementStates(kept.achievements, other.achievements),
   ngPlusInnateGrowths: (kept, other) => kept.ngPlusInnateGrowths ?? other.ngPlusInnateGrowths,
+  // The furthest a run got on each rung (RunRoad.js).
+  bestRoads: (kept, other) => mergeBestRoads(kept.bestRoads, other.bestRoads),
   lordOutfitsWorn: KEPT, // a choice among the kept copy's owned outfits
   savedAt: KEPT,
 });

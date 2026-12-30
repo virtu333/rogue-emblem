@@ -475,7 +475,19 @@ function createVictoryRun(gameData, meta, config) {
   };
   runManager.totalTurns = 95;
   runManager.gold = 2400;
+  if (lost) loseDevRun(runManager, meta, config.best);
   return runManager;
+}
+
+/** The review's lost run: cut by its act's boss, the save's best (`&best=`) beyond it. */
+function loseDevRun(runManager, meta, best) {
+  runManager.nodeMap = runManager._buildActNodeMap();
+  runManager.defeatContext = {
+    defeatedBy: 'Blade Lord',
+    wasBoss: true,
+    nodeId: runManager.nodeMap.bossNodeId,
+  };
+  if (Number.isFinite(best)) meta?.recordRoad?.(runManager.difficultyId, best);
 }
 
 function pickBattleNode(runManager, nodeType = null) {

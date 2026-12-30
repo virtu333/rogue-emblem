@@ -9,6 +9,7 @@ import { runPlayTimeOf } from '../engine/RunLedger.js';
 import { actRegion, runEndContent } from './ceremonyContent.js';
 import { actPhaseName, runEclipseSummary } from './eclipseContent.js';
 import { runCreditsModel } from './runCreditsModel.js';
+import { runRoadModel } from './runRoadModel.js';
 
 /** The plate behind the summary, by the card's tone (art/keyart/runEndVista.js). */
 export const RUN_END_PLATES = Object.freeze({ holds: 'threadHolds', cut: 'threadCut' });
@@ -87,9 +88,10 @@ export function runPartyModel(rm, result) {
 }
 
 /**
- * The run in tiles, `[{ key, label, value }]`: battles won, act reached, turns, battles under
- * par, the fallen and the Eclipse's phase, each only when the run knows it. A row left short
- * takes the time played, so the grid stays whole where it can.
+ * The run in tiles, `[{ key, label, value }]`: battles won, turns, battles under par, the
+ * fallen and the Eclipse's phase, each only when the run knows it. A row left short takes the
+ * time played, so the grid stays whole where it can. How far it got is the road's
+ * (runRoadModel.js).
  */
 export function runTiles(rm, { result, credits, now } = {}) {
   const tiles = [];
@@ -98,7 +100,6 @@ export function runTiles(rm, { result, credits, now } = {}) {
   };
   const detail = (key) => credits?.details?.find((row) => row.key === key)?.value;
   add('battles', 'Battles won', whole(rm?.completedBattles));
-  add('act', 'Act reached', `${whole(rm?.actIndex) + 1} / ${rm?.actSequence?.length || 4}`);
   add('turns', 'Turns', detail('turns'));
   const ledger = rm?.runLedger;
   if (ledger?.parBattles > 0)
@@ -146,6 +147,7 @@ export function runSummaryModel(
       sub: content.sub,
       kicker: [rung, region].filter(Boolean),
     },
+    road: runRoadModel(rm, { result, rewards, rung }),
     party: runPartyModel(rm, result),
     grade: credits.grade,
     rung,

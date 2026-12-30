@@ -295,6 +295,7 @@ import {
 import { createSpecialCharacter } from './SpecialCharacters.js';
 import { settleGeminiRingsIn } from './GeminiRing.js';
 import * as Ledger from './RunLedger.js';
+import { sanitizeDefeatContext, settleRoad } from './RunRoad.js';
 import {
   chooseStartGift as takeStartGift,
   findGift,
@@ -5186,7 +5187,8 @@ export class RunManager {
 
   /**
    * Mark the run as a defeat. `context`: who ended it (`defeatedBy`, `wasBoss`: narrative memory;
-   * retreat callers pass nothing, retreating is not "slain by") and the final board (`terminal`).
+   * retreat callers pass nothing, retreating is not "slain by") the final board (`terminal`), and
+   * where on the road it fell (`nodeId`: RunRoad).
    */
   failRun(context = null) {
     // The prologue never settles a defeat (§8): its falls restart the chapter. A
@@ -5199,13 +5201,7 @@ export class RunManager {
     this.runLedger = Ledger.withTerminalSummary(this.runLedger, context?.terminal);
     this.winStreak = 0;
     this.battleInProgress = null;
-    this.defeatContext =
-      context && typeof context === 'object'
-        ? {
-            defeatedBy: typeof context.defeatedBy === 'string' ? context.defeatedBy : null,
-            wasBoss: context.wasBoss === true,
-          }
-        : null;
+    this.defeatContext = sanitizeDefeatContext(context);
   }
 
   _applySettledRewardsToMeta(meta, summary) {
@@ -5229,6 +5225,7 @@ export class RunManager {
     const pay = (m) => {
       if (runId && m.hasSettledRun?.(runId)) return;
       if (runId) m.markRunSettled?.(runId);
+      summary.road = settleRoad(m, this, summary.result); // before this run's milestones
       m.addValor(summary.valor);
       m.addSupply(summary.supply);
       m.incrementRunsCompleted();
@@ -6089,16 +6086,7 @@ export class RunManager {
     rm.shownDialogueKeys = Array.isArray(saved.shownDialogueKeys)
       ? [...new Set(saved.shownDialogueKeys.filter((key) => typeof key === 'string' && key))]
       : [];
-    rm.defeatContext =
-      saved.defeatContext && typeof saved.defeatContext === 'object'
-        ? {
-            defeatedBy:
-              typeof saved.defeatContext.defeatedBy === 'string'
-                ? saved.defeatContext.defeatedBy
-                : null,
-            wasBoss: saved.defeatContext.wasBoss === true,
-          }
-        : null;
+    rm.defeatContext = sanitizeDefeatContext(saved.defeatContext);
     rm.runLordFalls = Array.isArray(saved.runLordFalls)
       ? saved.runLordFalls.filter((name) => typeof name === 'string' && name)
       : [];

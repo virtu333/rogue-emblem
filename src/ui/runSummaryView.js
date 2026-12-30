@@ -9,6 +9,7 @@ import { unitPortrait } from './unitPortrait.js';
 import { runCreditsSection } from './runCreditsView.js';
 import { mountActVista } from '../art/keyart/actVistaBackdrop.js';
 import { actVistaId } from '../art/keyart/actVista.js';
+import { runRoad } from './runRoadView.js';
 import { showCount } from './countUp.js';
 
 // The purse counts up once it has risen into place (runSummary.css: `.rs-purse` rises at
@@ -59,7 +60,7 @@ function faces(scene, gameData, members, slot, className) {
   return list;
 }
 
-function heroBlock(model, badge) {
+function heroBlock(model, badge, still) {
   const hero = element('header', null, `rs-hero is-${model.tone}`);
   hero.append(element('h2', model.hero.word, 'rs-word'));
   if (model.hero.kicker.length) {
@@ -67,10 +68,7 @@ function heroBlock(model, badge) {
     for (const part of model.hero.kicker) kicker.append(element('span', part));
     hero.append(kicker);
   }
-  const thread = element('div', null, 'rs-thread');
-  thread.setAttribute('aria-hidden', 'true');
-  thread.append(element('span'), element('span'));
-  hero.append(thread);
+  hero.append(runRoad(model.road, { still }));
   if (model.hero.sub) hero.append(element('p', model.hero.sub, 'rs-sub'));
   if (badge) hero.append(element('p', badge, 're-run-note rs-badge'));
   return hero;
@@ -192,7 +190,7 @@ export function renderRunSummary(
   if (people.childElementCount) cols.append(people);
   else cols.classList.add('is-single');
   cols.append(run);
-  menu.body.append(heroBlock(model, badge), cols);
+  menu.body.append(heroBlock(model, badge, still), cols);
   const ledger = ledgerBlock(model);
   if (ledger) menu.body.append(ledger);
   return primary;

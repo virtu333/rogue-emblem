@@ -707,6 +707,23 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES)) {
       await expectNoSidewaysScroll(page, '.re-run-flow .re-menu-body');
       await expect(result.locator('.rs-word')).toHaveText('THE THREAD IS CUT');
       await expectSingleLine(result.locator('.rs-word'));
+      // The road: this run's thread, cut in Act II, painted over every act of the road.
+      const road = result.locator('.rs-road.is-spun');
+      await expect(road).toHaveAttribute('aria-label', /^The road: cut in Act II\./);
+      const drawn = await road.evaluate((el) => {
+        const canvas = el.querySelector('canvas');
+        const px = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+        const box = el.getBoundingClientRect();
+        const spans = [...el.querySelectorAll('.rs-road-ruler span')];
+        return {
+          painted: px.some((v, i) => i % 4 === 3 && v > 200),
+          fits: canvas.getBoundingClientRect().width <= box.width + 1,
+          acts: spans.map((s) => s.textContent),
+          order: spans.map((s) => s.getBoundingClientRect().left),
+        };
+      });
+      expect(drawn).toMatchObject({ painted: true, fits: true, acts: ['I', 'II', 'III', 'IV'] });
+      expect(drawn.order).toEqual([...drawn.order].sort((a, b) => a - b));
       await expect(result.locator('.rs-tile dt').first()).toHaveText('Battles won');
       // The run in tiles, three to a row across the body: each label over its value, both
       // whole inside their tile.

@@ -280,8 +280,6 @@ test('results use each difficulty act count', async ({ page }) => {
       return rm.actSequence.length;
     }, difficulty);
     const summary = page.getByRole('dialog', { name: 'Run complete', exact: true });
-    await expect(
-      summary.locator('dt').filter({ hasText: 'Act reached' }).locator('+ dd'),
-    ).toHaveText(`${count} / ${count}`);
+    await expect(summary.locator('.rs-road-ruler span')).toHaveCount(count);
   }
 });

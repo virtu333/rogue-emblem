@@ -90,47 +90,6 @@
   content: '·';
   margin-right: 0.7em;
 }
-.rs-thread {
-  position: relative;
-  width: min(300px, 78%);
-  height: 10px;
-  margin: 8px 0 2px;
-}
-.rs-thread span {
-  position: absolute;
-  top: 4px;
-  left: 0;
-  width: 47%;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, var(--re-accent));
-  box-shadow: 0 0 8px rgba(220, 160, 68, 0.5);
-  transform-origin: left;
-}
-/* Cut: the far end hangs, frayed. */
-.rs-thread span + span {
-  top: 6px;
-  left: auto;
-  right: 0;
-  transform: rotate(4deg);
-  background: linear-gradient(90deg, var(--re-gilt), transparent);
-  box-shadow: none;
-  opacity: 0.55;
-}
-/* Holds: one unbroken line. */
-.is-holds .rs-thread span:first-child {
-  width: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--re-accent) 20%,
-    var(--re-accent-text) 50%,
-    var(--re-accent) 80%,
-    transparent
-  );
-}
-.is-holds .rs-thread span + span {
-  display: none;
-}
 .rs-sub {
   max-width: 100%;
   margin: 2px 0 0;
@@ -373,6 +332,13 @@
   white-space: nowrap;
   color: var(--re-parchment-dim);
 }
+/* The narrowest phones: the longest label keeps inside its tile. */
+@media (max-width: 345px) {
+  .rs-tile dt {
+    font-size: 7px;
+    letter-spacing: 0;
+  }
+}
 .rs-summary .rs-tile dd {
   margin: 4px 0 0;
   font: 700 20px / 1.1 var(--re-body);
@@ -587,9 +553,6 @@
   .rs-kicker {
     margin-top: 4px;
   }
-  .rs-thread {
-    margin: 4px 0 0;
-  }
   .rs-sub {
     font-size: 13px;
   }
@@ -639,11 +602,6 @@
     opacity: 0;
   }
 }
-@keyframes rs-draw {
-  from {
-    transform: scaleX(0);
-  }
-}
 @keyframes rs-stamp {
   from {
     opacity: 0;
@@ -660,12 +618,6 @@
 }
 .rs-summary .rs-kicker {
   animation: rs-fade 600ms 320ms both;
-}
-.rs-summary .rs-thread span:first-child {
-  animation: rs-draw 1100ms 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-.rs-summary .rs-thread span + span {
-  animation: rs-fade 900ms 900ms both;
 }
 .rs-summary :is(.rs-sub, .rs-badge) {
   animation: rs-fade 600ms 620ms both;
@@ -729,4 +681,56 @@
   flex: 1;
   height: 1px;
   background: linear-gradient(90deg, var(--re-gilt-lo), transparent);
+}
+
+/* ── The run's road, as a thread ── */
+.rs-road {
+  position: relative;
+  width: min(560px, 100%);
+  margin: 6px 0 2px;
+}
+.rs-road canvas {
+  display: block;
+  width: 100%;
+}
+.rs-road-ruler,
+.rs-road-marks {
+  position: relative;
+  height: 12px;
+  font: var(--re-pf-8, 8px) / 12px var(--re-pixel);
+  letter-spacing: 0.06em;
+}
+.rs-road-marks {
+  height: 11px;
+  margin-bottom: -7px;
+}
+.rs-road span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: var(--re-muted);
+  text-shadow: 0 1px 0 var(--re-void);
+}
+.rs-road-ruler {
+  margin: -4px 0 4px;
+}
+.rs-road-marks {
+  text-transform: uppercase;
+}
+.rs-road .is-done {
+  color: #b3702c;
+}
+.rs-road .is-here,
+.rs-road .is-now {
+  color: var(--re-accent-text);
+}
+.rs-road .is-best {
+  color: #c98a45;
+}
+.rs-road-marks span {
+  opacity: 0;
+  transition: opacity 300ms;
+}
+.rs-road.is-spun .rs-road-marks span {
+  opacity: 1;
 }

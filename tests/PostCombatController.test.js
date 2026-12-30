@@ -510,6 +510,26 @@ describe('PostCombatController', () => {
     expect(persistOrder).toBeGreaterThan(failOrder);
   });
 
+  it('onDefeat says where the run fell', () => {
+    const scene = makeScene();
+    Object.assign(scene, {
+      clearInspectionVisuals: vi.fn(),
+      hideActionMenu: vi.fn(),
+      _persistBattleRunState: vi.fn(),
+      transitionToRunCompleteWithRetry: vi.fn(async () => true),
+      nodeId: 'act1_8_2',
+      isBoss: true,
+      _bossName: 'Warchief',
+      _resolveBossDialogueName: (name) => name,
+    });
+    new PostCombatController(scene).onDefeat();
+    expect(scene.runManager.failRun.mock.calls[0][0]).toMatchObject({
+      defeatedBy: 'Warchief',
+      wasBoss: true,
+      nodeId: 'act1_8_2',
+    });
+  });
+
   it('transitionAfterBattle reports error and triggers force fallback when transition throws', async () => {
     const scene = makeScene();
     scene.runManager.isActComplete = vi.fn(() => false);

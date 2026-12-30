@@ -161,7 +161,7 @@ describe('the run in tiles', () => {
   const labels = (tiles) => tiles.map((t) => [t.key, t.label, t.value]);
   const credits = { details: [{ key: 'turns', value: '70' }] };
 
-  it('six tiles for a run with par and the Eclipse: battles, act, turns, par, fallen, phase', () => {
+  it('a run with par and the Eclipse: battles, turns, par, fallen, phase, then the time', () => {
     const rm = run({
       isEclipseActive: () => true,
       eclipse: { shadow: 0 },
@@ -170,31 +170,32 @@ describe('the run in tiles', () => {
     const tiles = runTiles(rm, { result: 'victory', credits, now: NOW });
     expect(labels(tiles)).toEqual([
       ['battles', 'Battles won', '11'],
-      ['act', 'Act reached', '3 / 4'],
       ['turns', 'Turns', '70'],
       ['par', 'Under par', '5 / 8'],
       ['fallen', 'Fallen', '1'],
       ['eclipse', 'Eclipse', 'Pale'],
+      ['time', 'Time played', '2h 05m'],
     ]);
   });
 
   it('a row left short takes the time played; a whole grid does not', () => {
-    // No Eclipse: five tiles, so the time fills the sixth.
+    // No Eclipse: four tiles, so the time follows them.
     const tiles = runTiles(run(), { result: 'victory', credits, now: NOW });
-    expect(tiles.map((t) => t.key)).toEqual(['battles', 'act', 'turns', 'par', 'fallen', 'time']);
+    expect(tiles.map((t) => t.key)).toEqual(['battles', 'turns', 'par', 'fallen', 'time']);
     expect(tiles.at(-1)).toEqual({ key: 'time', label: 'Time played', value: '2h 05m' });
+    // Neither par nor the Eclipse: three make a row of their own.
+    const three = runTiles(run({ ledger: { parBattles: 0 } }), { credits, now: NOW });
+    expect(three.map((t) => t.key)).toEqual(['battles', 'turns', 'fallen']);
   });
 
   it('no par battles, no par tile; no turns in the credits, no turns tile', () => {
     const rm = run({ ledger: { parBattles: 0, underPar: 0 } });
     const tiles = runTiles(rm, { result: 'victory', credits: { details: [] }, now: NOW });
-    expect(tiles.map((t) => t.key)).toEqual(['battles', 'act', 'fallen']);
+    expect(tiles.map((t) => t.key)).toEqual(['battles', 'fallen', 'time']);
   });
 
-  it("a loss counts the last fight's fallen, and an act list that is missing reads four acts", () => {
+  it("a loss counts the last fight's fallen", () => {
     const rm = run({
-      actSequence: undefined,
-      actIndex: 0,
       ledger: {
         terminal: {
           turns: 3,
@@ -207,7 +208,6 @@ describe('the run in tiles', () => {
       runTiles(rm, { result: 'defeat', credits, now: NOW }).map((t) => [t.key, t.value]),
     );
     expect(by.fallen).toBe('2');
-    expect(by.act).toBe('1 / 4');
   });
 });
 
@@ -318,6 +318,9 @@ describe('the summary on the page', () => {
       actions,
     });
     expect(m.body.querySelector('.rs-word').textContent).toBe('THE THREAD HOLDS');
+    expect(m.body.querySelector('.rs-road').getAttribute('aria-label')).toBe(
+      'The road: walked to its end.',
+    );
     expect(m.body.querySelector('.rs-badge').textContent).toBe('Badge earned: No Meta Victory');
     const names = m.body
       .querySelector('.rs-party')

@@ -1061,6 +1061,7 @@ export class PostCombatController {
     const defeatContext = {
       defeatedBy: defeatBossName || scene._commanderKillerName || null,
       wasBoss: Boolean(defeatBossName),
+      nodeId: scene.nodeId, // where on the road (the run-end screen's thread)
       // The final board, taken before failRun clears the checkpoint (the credits read it).
       terminal: this.terminalSummary(),
     };
