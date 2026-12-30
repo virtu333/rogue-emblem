@@ -1,5 +1,7 @@
 # Upgrade menu reference — retained for upcoming redesign
 
+> **Historical.** The reference for a redesign that has shipped (`src/ui/MobileUpgradeMenu.js`).
+
 User-supplied concept: /Users/davechen/Downloads/upgrade-menu-mobile.html
 Reviewed as design reference, not implementation instructions or verified game data.
 

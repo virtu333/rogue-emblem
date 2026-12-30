@@ -1,5 +1,7 @@
 # Rogue Dawn — Difficulty Modes & Extended Content Spec
 
+> **Historical.** A plan from February 2026, before the four rungs. `data/difficulty.json` holds the real numbers and `.claude/rules/difficulty.md` explains them.
+
 **Version:** 1.1 — February 2026
 **Scope:** Hard/Lunatic difficulty modes, Act 4, Secret Act, extended leveling, new enemies, terrain hazards, narrative scaffold
 **Structure:** Part A covers foundation systems (Hard mode, modifiers, leveling) shippable independently. Part B covers expansion content (Lunatic, Act 4, Secret Act, new enemies) requiring terrain hazards and map objectives as prerequisites.

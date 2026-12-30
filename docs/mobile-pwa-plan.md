@@ -1,5 +1,7 @@
 # Mobile Strategy — Decision & Sequencing
 
+> **Historical.** A plan from June 2026, when the game was landscape only. The apps and portrait mode have shipped: see `docs/portrait-battles.md`.
+
 **Date:** 2026-06-19
 **Status:** Active. Supersedes the conflicting resolution guidance in `docs/mobile-controls-spec.md` and `docs/ios-port-spec.md`.
 

@@ -1,5 +1,7 @@
 # Difficulty, Endgame & Narrative — GDD Section (v2 FINAL)
 
+> **Historical.** A design from February 2026. Acts IV and V have shipped, with four difficulty rungs. See `.claude/rules/difficulty.md` and `descent.md` beside it.
+
 > **Ported from:** `References/GDDExpansion/` (Feb 13, 2026)
 > **Implementation status:** Difficulty foundation (Part A) shipped — Normal/Hard selector, `difficulty.json` contract, deterministic modifier plumbing, Hard unlock gating. Narrative framework and Act 4 content are next priority. Secret Act / Lunatic content deferred.
 >

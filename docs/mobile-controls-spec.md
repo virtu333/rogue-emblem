@@ -1,5 +1,7 @@
 # Rogue Dawn — Mobile Virtual Controls Spec
 
+> **Historical.** A plan from February 2026. Touch controls and portrait mode have shipped another way: see `docs/portrait-battles.md` and `.claude/rules/menus.md`.
+
 **Version:** 1.0
 **Date:** 2026-02-13
 **Status:** Draft (Not Implemented)

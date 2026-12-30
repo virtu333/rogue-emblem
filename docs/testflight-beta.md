@@ -1,5 +1,7 @@
 # Mobile beta release
 
+> **Historical.** A log of the September 2026 betas. For making a build today, see `docs/ios-development.md`.
+
 ## Current release candidate — September 29, 2026 (upload pending)
 
 Source: `fd2831f` on `main`, the merged [PR #161](https://github.com/virtu333/rogue-emblem/pull/161). This includes #159's changes and the maintenance merges #153–#160 since build 26. #159 and the superseded rotation-guard proposal #162 are closed.
