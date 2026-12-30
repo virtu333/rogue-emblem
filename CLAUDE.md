@@ -11,6 +11,7 @@ Rogue Dawn (formerly "Emblem Rogue" / "Rogue Emblem") is a browser-based tactica
 **Mobile Controls:** `docs/mobile-controls-spec.md` (HTML overlay, landscape, context-sensitive buttons)
 **Portrait mode:** `docs/portrait-battles.md` (upright play on phones, on by default; Settings → Portrait mode or `?portrait=0` turns it off; iPad app stays landscape. `html.portrait-ui` keys every portrait layout, and every such rule sits inside `@media (orientation: portrait)` (`tests/PortraitCssGating.test.js`); battles turn the board by a Grid presentation transform and orientation switches re-open from the battle checkpoint; upright browser specs live in the `portrait` e2e lane and share `tests/e2e/portraitHelpers.js`)
 **UI principles:** `docs/ui-principles.md` (read before adding or changing any screen: core first, say it once, words for places and pictures for things, nothing asks for attention, space before boxes, dense where players compare)
+**Taste guide:** `docs/taste-guide.md` (guidelines, not hard rules: past feedback on sprites, menus, story and films as craft terms and the fixes that worked; skim it before art, menu, story or film work)
 **iOS Port:** `docs/ios-port-spec.md` (Capacitor wrapper, deferred until mobile web stable)
 **Android app:** `docs/android-development.md` (Capacitor `android/`, same app ID; system Back is the input bus's Cancel (`utils/androidBackButton.js`), tablets locked landscape in `MainActivity`; Google Play builds and uploads from `.github/workflows/play.yml`)
 
