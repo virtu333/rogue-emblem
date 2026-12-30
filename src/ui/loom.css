@@ -802,18 +802,26 @@
   width: 38px;
   height: 38px;
   margin: 2px;
-  box-shadow:
-    0 0 0 2px var(--re-bad),
-    0 0 0 3px var(--re-void);
+  background: none;
+  box-shadow: none;
 }
+/* As on the map: a round medal over a red diamond. Three layers in one box, the ring on top. */
 .re-loom-card-medal.is-elite::before {
   content: '';
   position: absolute;
-  inset: 1px;
+  inset: -1px;
   transform: rotate(45deg);
-  /* the medal's own disc again, over the diamond's middle */
-  background: radial-gradient(circle, var(--re-panel) 19px, var(--re-void) 19px);
-  box-shadow: 0 0 0 2px var(--re-bad);
+  border: 2px solid transparent;
+  background:
+    radial-gradient(
+        circle closest-side,
+        var(--re-panel) 94%,
+        var(--re-bad) 95% 104%,
+        transparent 105%
+      )
+      border-box,
+    linear-gradient(var(--re-void), var(--re-void)) padding-box,
+    linear-gradient(var(--re-bad), var(--re-bad)) border-box;
 }
 .re-loom-card-medal.is-elite > .re-node-art {
   position: relative;
