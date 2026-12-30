@@ -6,6 +6,8 @@ import { resumeLordArrival } from '../ui/LordArrivalResume.js';
 import { EarnedBlessingPick } from '../ui/EarnedBlessingPick.js';
 import { saveServiceRun } from '../ui/serviceSave.js';
 import { descentFlavorLines } from '../ui/loomModel.js';
+import { placeLine, placeNameHere, placeOfNode } from '../engine/PlaceNames.js';
+import { nextLineFor } from '../engine/RoadLines.js';
 import {
   actBossPickDue,
   earnedPickOwed,
@@ -934,7 +936,7 @@ export class NodeMapScene extends Phaser.Scene {
       .setStrokeStyle(2, 0xaa3333)
       .setAlpha(0);
     const label = applyTextResolution(
-      this.add.text(cx, cy, 'The village is under attack!', {
+      this.add.text(cx, cy, `${placeNameHere(node) || 'The shop'} is under attack!`, {
         fontFamily: 'Arial',
         fontSize: '16px',
         color: UI_PALETTE.bad,
@@ -1877,26 +1879,29 @@ export class NodeMapScene extends Phaser.Scene {
       if (!node?.type) return;
       // An event shows its own lines on the road; once it turns into a fight it speaks
       // like any battle.
-      const typeKey = node.isElite
-        ? 'elite'
-        : node.type === 'boss'
-          ? 'boss'
-          : node.type === 'recruit'
-            ? 'recruit'
-            : node.type === NODE_TYPES.EVENT && node.eventBattle !== true
-              ? 'event'
-              : 'battle';
+      const typeKey =
+        !node.eclipse && node.battleParams?.isElite
+          ? 'elite'
+          : node.type === 'boss'
+            ? 'boss'
+            : node.type === 'recruit'
+              ? 'recruit'
+              : node.type === NODE_TYPES.EVENT && node.eventBattle !== true
+                ? 'event'
+                : 'battle';
       const flavor = this.gameData?.dialogue?.nodeFlavor;
       const act = this.runManager?.currentAct || 'act1';
       // A Descent node speaks with its own lines (the stair, the Vigil, the gate).
       const own = node.eclipse ? null : descentFlavorLines(flavor, node);
+      // A place with a story said its own line on the card.
+      if (!node.eclipse && placeLine(placeOfNode(node))) return;
       const pool = flavor?.[typeKey];
       if (!own && !pool) return;
       const lines = own || pool[act] || pool['act3'];
       if (!Array.isArray(lines) || lines.length === 0) return;
       const poolKey = own ? `node:descent:${node.descentKey}` : `node:${act}:${typeKey}`;
-      const line = this.runManager?.pickNarrativeLine?.(lines, poolKey) || lines[0];
-      this.showShopBanner(line, UI_PALETTE.muted);
+      const line = nextLineFor(this.runManager, lines, poolKey, node);
+      if (line) this.showShopBanner(line, UI_PALETTE.muted);
     } catch (_) {
       /* best-effort flavor */
     }

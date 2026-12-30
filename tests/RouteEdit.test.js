@@ -74,6 +74,7 @@ function runForAct(seed, act, effect = ADD_ROAD) {
       fogChanceBonus: 0,
     }),
   );
+  run.ensurePlaces(); // a map in play has its stops named
   return run;
 }
 
@@ -107,8 +108,11 @@ function findStand(act, row, effect, fits = () => true) {
 
 const snapshot = (run) => structuredClone(run.nodeMap);
 const byId = (map, id) => map.nodes.find((n) => n.id === id);
+/** A node without its name (PlaceNames.js): the new kind of stop takes a new one, and the name it
+ *  leaves may go to a stop that had none. */
+const unnamed = ({ place: _place, ...node }) => JSON.stringify(node);
 const changedNodes = (before, after) =>
-  after.nodes.filter((n) => JSON.stringify(n) !== JSON.stringify(byId(before, n.id)));
+  after.nodes.filter((n) => unnamed(n) !== unnamed(byId(before, n.id)));
 
 describe('generating a map is unchanged by the shared builders', () => {
   it('every generated map is valid and keeps the pacing rule (the checkers agree with the generator)', () => {

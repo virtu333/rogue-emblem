@@ -493,7 +493,7 @@ describe('how the route map and the page read it', () => {
     const card = describeLoomNode(node, { state: 'live', actId: 'act2' });
     expect(card.kind).toBe('DARK OMEN');
     expect(card.place).toBeNull();
-    expect(card.objective).toBeNull();
+    expect(card.detail).toBeNull();
     expect(card.text).toMatch(/^The dark took this road, but the story stayed\./);
     expect(card.tags.map((t) => t.text)).toContain('Eclipsed');
     // Walked, it keeps the line of the choice like any visited event.

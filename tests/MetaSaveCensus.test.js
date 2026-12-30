@@ -167,6 +167,14 @@ const CHANGES = {
   recordLordsMet: { run: (m) => m.recordLordsMet(['Astrid']) },
   recordDiscoveries: { run: (m) => m.recordDiscoveries({ items: ['Iron Axe'], skills: ['sol'] }) },
   recordRoad: { run: (m) => m.recordRoad('dusk', 2.4) },
+  recordPlacesWalked: {
+    run: (m) =>
+      m.recordPlacesWalked({
+        runRecordId: 'a_run',
+        nodeMap: { nodes: [{ id: 'n', type: 'battle', place: 'wendhall', completed: true }] },
+      }),
+  },
+  recordPlaceTalk: { run: (m) => m.recordPlaceTalk('wendhall', 0) },
   markDialogueSeen: { run: (m) => m.markDialogueSeen('scene') },
   recordRunEnd: {
     run: (m) => m.recordRunEnd({ result: 'defeat', act: 'act2', lordFalls: ['Kira'] }),

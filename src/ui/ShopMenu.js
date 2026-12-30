@@ -1,3 +1,4 @@
+import { headWithPlace, servicePlaceName } from './placeHeading.js';
 import { forgeImpactSuffix, repairImpactSuffix } from './itemDecisionText.js';
 import {
   comparisonFragment,
@@ -108,8 +109,12 @@ export class ShopMenu {
       ? 'Merchant Caravan'
       : s._currentShopIsRuins
         ? 'Ruins market'
-        : 'Village';
+        : 'Shop';
     this.surface = new MenuSurface(s, title, () => this.leave());
+    // A shop stands at a named place; the caravan and the Ruins' wares are nobody's shop.
+    const place = title === 'Shop' ? s._shopNode : null;
+    headWithPlace(this.surface, place, title);
+    this.title = servicePlaceName(place) || title;
     this.surface.root.classList.add('shop-menu');
     dressLeaveButton(
       this.surface.header.querySelector('button'),
@@ -189,7 +194,7 @@ export class ShopMenu {
         tab: this.scene.activeShopTab,
       }),
       {
-        title: this.surface.header.querySelector('h2')?.textContent || '',
+        title: this.title,
         kicker: tabList.map((t) => t.label).join(' · '),
         still: prefersStill(this.scene),
       },
@@ -283,7 +288,7 @@ export class ShopMenu {
         detail.append(
           el(
             'p',
-            `Liberated village: ${Math.round((1 - AMBUSH_SHOP_DISCOUNT) * 100)}% discount included.`,
+            `You drove the raiders off: ${Math.round((1 - AMBUSH_SHOP_DISCOUNT) * 100)}% discount included.`,
           ),
         );
     }

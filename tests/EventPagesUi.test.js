@@ -512,7 +512,7 @@ describe('the new result kinds', () => {
 
     for (const [found, words, change] of [
       [road, 'A new road opens to a', 'A new road opens ahead.'],
-      [redrawn, 'A place ahead is now a village', 'A place ahead has changed.'],
+      [redrawn, 'A place ahead is now a shop', 'A place ahead has changed.'],
     ]) {
       const run = runWithEvents([event(found.effect)], { seed: found.seed });
       const d = new EventDriver({ run, eventId: null });

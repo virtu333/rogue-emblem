@@ -303,7 +303,7 @@ export const SHOP_FORGE_CREDIT = 1000;
 
 // Worn weapons (a forge below zero, docs/specs/worn-weapons.md). A wear step is the
 // negation of one forge step of its stat (FORGE_BONUSES), so the sizes live there.
-// A worn weapon sells for 15% less of its pre-wear price per step; a Village forge
+// A worn weapon sells for 15% less of its pre-wear price per step; a shop's forge
 // repairs one step for REPAIR_COST_RATIO of the stat's first forge price (tiered like
 // forging), and the repair spends one of the shop's forge uses.
 export const WEAR_PRICE_PENALTY_PER_STEP = 0.15;

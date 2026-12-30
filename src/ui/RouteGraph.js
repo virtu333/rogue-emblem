@@ -42,7 +42,7 @@ const LABELS = {
   battle: 'Battle',
   church: 'Church',
   boss: 'Boss battle',
-  shop: 'Village',
+  shop: 'Shop',
   ruins: 'Ruins',
   recruit: 'Recruit',
   colosseum: 'Colosseum',
@@ -52,7 +52,7 @@ const isEliteBattle = (node) => node?.type === 'battle' && !!node?.battleParams?
 const isEclipsed = (node) => !!node?.eclipse;
 
 export function nodeFrame(node, act) {
-  // A place the dark took keeps its silhouette (a burned village is still a village).
+  // A place the dark took keeps its silhouette (a burned shop is still a shop).
   const was = node?.eclipse?.fromType;
   // Only an event that kept its story wears the Dark Omen: the same lantern post once the Eclipse
   // has it (node.darkOmen, EclipseSystem.eclipseNode). An event that fell to a fight is an eclipsed
@@ -95,9 +95,6 @@ function cssAxis(el) {
   }
 }
 const SVG_NS = 'http://www.w3.org/2000/svg';
-// A hairline fracture entering the rim (the Lieutenant's mark), not a bolt.
-const CRACK_PATH = 'M36.2 4.4 L34.6 9.1 L30.9 10.3 L30.6 13.2 M34.6 9.1 L38.1 10';
-
 // Ember cracks across an eclipsed medal: light leaking through the ink.
 // Two fracture systems entering from the rim (viewBox 46: medal centre 23,23).
 const EMBER_PATHS = [
@@ -119,20 +116,6 @@ function emberSvg() {
       path.setAttribute('class', cls);
       svg.append(path);
     }
-  }
-  return svg;
-}
-
-function crackSvg() {
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('class', 're-loom-crack');
-  svg.setAttribute('viewBox', '0 0 46 46');
-  svg.setAttribute('aria-hidden', 'true');
-  for (const cls of ['re-loom-crack-shadow', 're-loom-crack-line']) {
-    const path = document.createElementNS(SVG_NS, 'path');
-    path.setAttribute('d', CRACK_PATH);
-    path.setAttribute('class', cls);
-    svg.append(path);
   }
   return svg;
 }
@@ -252,7 +235,6 @@ export function createRouteGraph({
       omen.textContent = String(eclipseInfo.omenRank || 1);
       b.append(omen);
     }
-    if (isEliteBattle(n) && !fallen) b.append(crackSvg());
     if (state === 'current') b.append(span('re-loom-here'));
     if (state === 'live') b.append(span('re-loom-label', loomShortLabel(n)));
     const opacity = model.nodeOpacity(n.id);

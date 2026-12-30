@@ -3,11 +3,15 @@ import { narrativeLineKey } from './lineKey.js';
 // Serializable shuffle bag with namespace-local randomness: never consumes combat RNG.
 // `state[key]` is `{ cycle, seen }`; a seen entry is the line itself or its line key
 // (the compact form the save keeps between runs: MetaProgressionManager.getNarrativeSeen),
-// so a bag carried over from earlier runs keeps walking where it left off.
-export function pickFresh(pool, key, state, seed = 0) {
+// so a bag carried over from earlier runs keeps walking where it left off. `whole` is the pool a
+// call picks part of (the lines that fit this stop, of all the act has): the bag remembers the
+// lines heard of the rest too, and only the part goes round again once it is spent.
+export function pickFresh(pool, key, state, seed = 0, whole = pool) {
   if (!Array.isArray(pool) || !pool.length) return null;
-  const unique = [...new Set(pool.filter((value) => typeof value === 'string' && value))];
-  if (!unique.length) return null;
+  const text = (value) => typeof value === 'string' && value;
+  const open = [...new Set(pool.filter(text))];
+  if (!open.length) return null;
+  const unique = [...new Set([...open, ...(Array.isArray(whole) ? whole.filter(text) : [])])];
   const previous = state[key];
   let cycle = Math.max(0, Math.trunc(previous?.cycle) || 0);
   const byKey = new Map(unique.map((value) => [narrativeLineKey(value), value]));
@@ -18,11 +22,11 @@ export function pickFresh(pool, key, state, seed = 0) {
       if (value && !seen.includes(value)) seen.push(value);
     }
   }
-  let remaining = unique.filter((value) => !seen.includes(value));
+  let remaining = open.filter((value) => !seen.includes(value));
   if (!remaining.length) {
     cycle++;
-    seen = [];
-    remaining = unique;
+    seen = seen.filter((value) => !open.includes(value));
+    remaining = open;
   }
   let hash = Number(seed) >>> 0;
   for (const char of `${key}:${cycle}:${seen.length}`)

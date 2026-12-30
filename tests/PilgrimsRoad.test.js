@@ -43,6 +43,8 @@ function mapOf(spec, actId = 'act2') {
 }
 const typeOf = (map, id) => map.nodes.find((n) => n.id === id).type;
 const snapshot = (map) => JSON.stringify(map);
+/** A node without its name: one more shop shifts which names the stops after it are left. */
+const unnamed = ({ place: _place, ...node }) => node;
 
 describe('who may become a shop', () => {
   it('converts an event or a church only, and leaves every other node byte for byte alone', () => {
@@ -355,7 +357,7 @@ describe("Pilgrim's Road on a real run", () => {
       expect(run.nodeMap.nodes).toHaveLength(plain.nodeMap.nodes.length);
       for (const node of run.nodeMap.nodes) {
         if (node.id === made.id) continue;
-        expect(node).toEqual(plain.nodeMap.nodes.find((n) => n.id === node.id));
+        expect(unnamed(node)).toEqual(unnamed(plain.nodeMap.nodes.find((n) => n.id === node.id)));
       }
       // The node-map stream is where it was: the next act's map is the same too (bar its shop).
       plain.advanceAct();
@@ -363,7 +365,7 @@ describe("Pilgrim's Road on a real run", () => {
       const [next] = pilgrims(run);
       for (const node of run.nodeMap.nodes) {
         if (node.id === next?.id) continue;
-        expect(node).toEqual(plain.nodeMap.nodes.find((n) => n.id === node.id));
+        expect(unnamed(node)).toEqual(unnamed(plain.nodeMap.nodes.find((n) => n.id === node.id)));
       }
     }
   });

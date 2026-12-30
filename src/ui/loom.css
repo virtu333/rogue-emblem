@@ -501,28 +501,32 @@
 .re-node.is-sanctum .re-loom-label {
   color: var(--re-gilt);
 }
-.re-loom-crack {
+/* An elite's medal stands on a red diamond: a shape of its own, so it reads as one beside a
+   plain battle however dim the road is. */
+.re-node.is-elite:not(.is-eclipsed) {
+  isolation: isolate;
+  --rim: var(--re-danger-line);
+}
+.re-node.is-elite:not(.is-eclipsed)::before {
+  content: '';
   position: absolute;
+  z-index: -1;
   left: 50%;
   top: 50%;
-  width: calc(var(--medal, 40px) + 6px);
-  height: calc(var(--medal, 40px) + 6px);
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  overflow: visible;
+  width: calc(var(--medal, 40px) * 0.95);
+  height: calc(var(--medal, 40px) * 0.95);
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: var(--re-void);
+  box-shadow: 0 0 0 2px var(--rim);
 }
-.re-loom-crack path {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.re-node.is-elite.is-selected:not(.is-eclipsed)::before {
+  width: calc(var(--medal, 40px) * 1.18);
+  height: calc(var(--medal, 40px) * 1.18);
 }
-.re-loom-crack-shadow {
-  stroke: var(--re-void);
-  stroke-width: 2.6;
-}
-.re-loom-crack-line {
-  stroke: var(--re-hp-low);
-  stroke-width: 1.1;
+/* Its word clears the diamond's tip. Upright the row above is too near for that: there it
+   stands over the tip (below, at the portrait rules). */
+.re-node.is-elite:not(.is-eclipsed) .re-loom-label {
+  transform: translate(-50%, 4px);
 }
 
 /* completed: woven, knotted */
@@ -586,6 +590,14 @@
     0 0 0 2px var(--re-accent-text),
     0 0 0 3px var(--re-void),
     0 0 12px 2px var(--re-ember-glow);
+}
+.re-node.is-elite.is-live:not(.is-eclipsed) {
+  --rim: var(--re-bad);
+}
+.re-node.is-elite.is-live:not(.is-eclipsed):not(.is-selected) .re-loom-medal {
+  box-shadow:
+    0 0 0 2px var(--rim),
+    0 0 0 3px var(--re-void);
 }
 /* possible futures: inspectable, quieter */
 .re-node.is-future {
@@ -762,21 +774,23 @@
   --card-thread: var(--re-line-dim);
 }
 .re-loom-card[data-tone='cut'] {
-  --card-thread: var(--re-blood-deep);
+  --card-thread: var(--re-line-strong);
 }
 .re-loom-card[data-tone='elite'] {
   --card-thread: var(--re-hp-low);
 }
+/* What the stop is comes first: its picture and its kind, then the place's name. */
 .re-loom-card-head {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 12px;
+  margin: 2px 0 0 2px;
 }
 .re-loom-card-medal {
   position: relative;
   flex: none;
-  width: 30px;
-  height: 30px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -785,31 +799,58 @@
     0 0 0 1px var(--card-thread),
     0 0 0 2px var(--re-void);
 }
-.re-loom-card[data-tone='cut'] .re-node-art {
-  filter: grayscale(1) brightness(0.6);
+.re-loom-card-medal.is-elite {
+  width: 38px;
+  height: 38px;
+  margin: 2px;
+  isolation: isolate;
+  box-shadow:
+    0 0 0 2px var(--re-bad),
+    0 0 0 3px var(--re-void);
 }
-.re-loom-card[data-tone='future'] .re-node-art {
-  filter: grayscale(0.4) brightness(0.85);
+.re-loom-card-medal.is-elite::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 1px;
+  transform: rotate(45deg);
+  background: var(--re-void);
+  box-shadow: 0 0 0 2px var(--re-bad);
+}
+.re-loom-card-medal.is-elite::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--re-panel);
 }
 .re-loom-card-titles {
   min-width: 0;
 }
 .re-loom-screen .re-loom-kind {
   margin: 0;
-  font: var(--re-pf-8, 8px)/1.2 var(--re-pixel);
-  letter-spacing: 0.03em;
+  font: 13px/1.2 var(--re-pixel);
+  letter-spacing: 0.02em;
   color: var(--re-accent-text);
 }
 .re-loom-kind-elite {
   color: var(--re-bad);
 }
-.re-loom-kind-muted {
-  color: var(--re-muted);
-}
 .re-loom-screen .re-loom-place {
-  margin: 4px 0 0;
-  font: 600 13px/1.15 var(--re-body);
+  margin: 5px 0 0;
+  font: 600 15px/1.15 var(--re-body);
   color: var(--re-parchment);
+}
+/* A letter the dark took: the room it stood in stays. */
+.re-loom-faded i {
+  font-style: normal;
+  opacity: 0.1;
+}
+.re-loom-screen .re-loom-was {
+  margin: 2px 0 0;
+  font: 12px/1.2 var(--re-body);
+  color: var(--re-muted);
 }
 .re-loom-tags {
   display: flex;
@@ -1229,6 +1270,13 @@
   .re-loom-screen .re-loom-header .re-loom-title {
     font-size: 15px;
   }
+  /* "COLOSSEUM" beside its picture, in a 184px pane. */
+  .re-loom-card-head {
+    gap: 9px;
+  }
+  .re-loom-screen .re-loom-kind {
+    font-size: 11px;
+  }
   .re-loom-screen .re-node-unit img {
     width: 32px;
     height: 32px;
@@ -1246,6 +1294,42 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+/* A phone held sideways: the card is short, so its head is too, and what a stop asks for
+   still shows under it. */
+@media (orientation: landscape) and (max-height: 460px) {
+  .re-loom-card-head {
+    gap: 10px;
+    margin-top: 0;
+  }
+  .re-loom-card-medal {
+    width: 36px;
+    height: 36px;
+  }
+  .re-loom-card-medal.is-elite {
+    width: 32px;
+    height: 32px;
+  }
+  .re-loom-card-medal > :first-child {
+    scale: 0.875;
+  }
+  .re-loom-screen .re-loom-kind {
+    font-size: 11px;
+  }
+  .re-loom-screen .re-loom-place {
+    margin-top: 3px;
+    font-size: 14px;
+  }
+  .re-loom-screen .re-loom-was {
+    margin-top: 1px;
+    font-size: 11.5px;
+  }
+  .re-loom-tags {
+    margin-top: 6px;
+  }
+  .re-loom-screen .re-loom-text {
+    margin-top: 5px;
   }
 }
 /* Desktop pointer: one chip per row with the class name. */
@@ -1266,7 +1350,7 @@ html:not(.touch-ui):not(.mobile-preview) .re-loom-card {
     --re-loom-pane: clamp(204px, 18vw, 300px);
   }
   html:not(.touch-ui):not(.mobile-preview) .re-loom-screen .re-loom-place {
-    font-size: 15px;
+    font-size: 16px;
   }
   html:not(.touch-ui):not(.mobile-preview) .re-loom-screen .re-loom-text {
     font-size: 13.5px;
@@ -1319,6 +1403,11 @@ html:not(.touch-ui):not(.mobile-preview) .re-loom-card {
   html.portrait-ui .re-loom--vertical .re-loom-label {
     top: auto;
     bottom: calc(50% + var(--medal, 40px) / 2 + 4px);
+  }
+  html.portrait-ui .re-loom--vertical .re-node.is-elite:not(.is-eclipsed) .re-loom-label {
+    transform: translate(-50%, 1px);
+    padding: 1px 2px;
+    background: var(--re-void);
   }
   /* A label above its medal would lie over the roads out of the inspected stop. Its
      ring marks it and the card names it. */
@@ -1417,6 +1506,12 @@ html:not(.touch-ui):not(.mobile-preview) .re-loom-card {
   html.portrait-ui .re-loom-screen .re-loom-card {
     display: flex;
     flex-direction: column;
+  }
+  html.portrait-ui .re-loom-screen .re-loom-card-head {
+    gap: 14px;
+  }
+  html.portrait-ui .re-loom-screen .re-loom-kind {
+    font-size: 13px;
   }
   html.portrait-ui .re-loom-screen .re-loom-card > .re-loom-note {
     order: 1;

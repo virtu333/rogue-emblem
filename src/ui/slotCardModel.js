@@ -252,7 +252,8 @@ export function slotCardModel(slot, summary, { gameData = {}, now = Date.now(), 
       }
     : null;
   const portraitId = portraitUnit ? portraitIdForUnit(portraitUnit, gameData) : null;
-  const where = templateName(gameData?.mapTemplates, summary.templateId, gameData?.setPieces);
+  const where =
+    summary.place || templateName(gameData?.mapTemplates, summary.templateId, gameData?.setPieces);
   let status;
   let tone = 'route';
   if (summary.battleSuspended) {

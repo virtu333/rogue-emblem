@@ -245,6 +245,7 @@ function migratePilgrimCoin(run, modifiers) {
       fromRow: here ? here.row + 1 : 0,
       currentNodeId: run.currentNodeId,
     });
+    run.ensurePlaces?.(); // the new shop gets its name on this load, not the next
   }
   record(run, 'pilgrim_coin', 'extra_shop_per_act', {
     tookBack: { items, discount },

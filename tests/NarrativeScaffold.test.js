@@ -934,6 +934,7 @@ describe('Node flavor (Surface 1)', () => {
     expect(scene.runManager.pickNarrativeLine).toHaveBeenLastCalledWith(
       ['the hall of mirrors'],
       'node:descent:gate',
+      ['the hall of mirrors'],
     );
     scene._showNodeFlavor({ type: 'boss', descentKey: 'nowhere' });
     expect(scene.showShopBanner).toHaveBeenLastCalledWith('boss line', '#a89d9f');
@@ -948,7 +949,7 @@ describe('Node flavor (Surface 1)', () => {
         elite: { act1: ['elite line'] },
       },
     });
-    scene._showNodeFlavor({ type: 'battle', isElite: true });
+    scene._showNodeFlavor({ type: 'battle', battleParams: { isElite: true } });
     expect(scene.showShopBanner).toHaveBeenCalledWith('elite line', '#a89d9f');
   });
 

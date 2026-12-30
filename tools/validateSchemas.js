@@ -15,6 +15,7 @@ import { validateRepeatableUpgrades } from '../src/engine/RepeatableUpgrades.js'
 import { validateDifficultyConfig } from '../src/engine/DifficultyEngine.js';
 import { validateNgPlusConfig } from '../src/engine/NgPlusEcho.js';
 import { validateOmensConfig } from '../src/engine/Omens.js';
+import { validatePlacesConfig } from '../src/engine/PlaceValidation.js';
 import { validateAchievementsCatalog } from '../src/engine/Achievements.js';
 import { validateLordOutfitsConfig } from '../src/engine/LordOutfits.js';
 import { validateCrossReferences } from './validateCrossReferences.js';
@@ -260,6 +261,20 @@ if (weaponUsesErrors.length === 0) {
 } else {
   console.error('FAIL  weaponUses.json (engine validator)');
   for (const err of weaponUsesErrors) console.error(`      ${err}`);
+  failed = true;
+}
+
+// The route map's named places and the road lines that fit them (engine/PlaceValidation.js)
+const placesResult = validatePlacesConfig(readData('places.json'), {
+  mapTemplates: mapTemplatesData,
+  lords: readData('lords.json'),
+  dialogue: readData('dialogue.json'),
+});
+if (placesResult.valid) {
+  console.log('  OK  places.json (engine validator)');
+} else {
+  console.error('FAIL  places.json (engine validator)');
+  for (const err of placesResult.errors) console.error(`      ${err}`);
   failed = true;
 }
 
