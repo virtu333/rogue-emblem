@@ -1,7 +1,7 @@
 [
   {
     "name": "Poultice",
-    "lore": "Apply to the wound, not the mouth. Yes, we have to write that down now.",
+    "lore": "Apply to the wound, not the mouth.",
     "type": "Consumable",
     "effect": "heal",
     "value": 10,
@@ -19,7 +19,7 @@
   },
   {
     "name": "Sovereign Seal",
-    "lore": "The crown's own wax. Whoever signs beneath it wakes up promoted, and sore.",
+    "lore": "The crown's own wax. Whoever signs beneath it answers to a new rank by morning.",
     "type": "Consumable",
     "effect": "promote",
     "value": 0,
@@ -108,7 +108,7 @@
   },
   {
     "name": "Infantry Seal",
-    "lore": "Form 9: reassigned to foot. Mount, saddle and dignity returned to stores.",
+    "lore": "Form 9: reassigned to foot. Mount and tack returned to provincial stores.",
     "type": "Consumable",
     "effect": "reclass",
     "subEffect": "infantry",
@@ -146,7 +146,7 @@
   },
   {
     "name": "Gold Pouch",
-    "lore": "Somebody's wages, drawstring still knotted. Spend it, or sell the knot.",
+    "lore": "Somebody's wages, drawstring still knotted.",
     "type": "Consumable",
     "effect": "gold",
     "value": 300,

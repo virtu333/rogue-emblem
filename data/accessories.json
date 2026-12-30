@@ -78,7 +78,7 @@
       "MOV": 1
     },
     "price": 3000,
-    "lore": "Resoled four times. The courier inside them was never caught, or paid."
+    "lore": "Resoled four times. The courier inside them was never caught."
   },
   {
     "name": "Picket Buckler",
@@ -91,7 +91,7 @@
       "negateFlierWeakness": true
     },
     "price": 2500,
-    "lore": "Sky legion issue. The archers have a word for riders without one: supper."
+    "lore": "Sky legion issue, light enough for the saddle. The rim is nicked by arrows."
   },
   {
     "name": "Veteran's Crest",
@@ -156,7 +156,7 @@
       "condition": "above75"
     },
     "price": 2000,
-    "lore": "Favors the unscathed. Its owners tended to be either very good or very new."
+    "lore": "Favors the unscathed. Most who wore it passed it on after their first wound."
   },
   {
     "name": "Forest Charm",
@@ -178,7 +178,7 @@
       "weaponArtCostReduction": 5
     },
     "price": 2500,
-    "lore": "Eases an art's blood-price. The gem-cutter's price, it does not ease at all."
+    "lore": "Eases an art's blood-price. The stone darkens a little each time."
   },
   {
     "name": "Vampire's Bloodshard",
@@ -259,7 +259,7 @@
       }
     },
     "price": 1500,
-    "lore": "'Heads or tails?' 'Yes.' Last words of its previous owner, more or less."
+    "lore": "Both faces are worn smooth. Its owner called every toss by the sound."
   },
   {
     "name": "Vanguard Crest",
@@ -339,7 +339,7 @@
       "moveTypeOverride": "Flying"
     },
     "price": 5000,
-    "lore": "Winged heels out of an old myth. The myth leaves out the archers."
+    "lore": "Winged heels out of an old myth. In the myth, too, an archer brings him down."
   },
   {
     "name": "Phalanx Band",
@@ -353,7 +353,7 @@
       "condition": "adjacent_ally"
     },
     "price": 3500,
-    "lore": "Issued in pairs. If you find one alone, don't ask the quartermaster why."
+    "lore": "Issued in pairs. This one was handed in alone."
   },
   {
     "name": "Gemini Ring",
@@ -435,6 +435,6 @@
       "meleeCounterRange": 2
     },
     "price": 4500,
-    "lore": "The duelist who wore it never stepped in. People stepped in for her."
+    "lore": "The duelist who wore it never stepped in."
   }
 ]
