@@ -1508,8 +1508,14 @@ html:not(.touch-ui):not(.mobile-preview) .re-loom-card {
     display: flex;
     flex-direction: column;
   }
+  /* Close-set: what the stop is, its boss and the Rite's effect on him fit an ordinary
+     phone's card with nothing scrolled away. */
   html.portrait-ui .re-loom-screen .re-loom-card-head {
     gap: 14px;
+    margin-top: 0;
+  }
+  html.portrait-ui .re-loom-screen .re-loom-place {
+    margin-top: 3px;
   }
   html.portrait-ui .re-loom-screen .re-loom-kind {
     font-size: var(--re-pf-13, 13px);
