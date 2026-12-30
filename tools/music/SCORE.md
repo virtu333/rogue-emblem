@@ -220,7 +220,8 @@ Every field battle theme exists as two mixes on one timeline (`<key>` and
 `src/engine/MusicIntensity.js` decides the layer and `src/ui/BattleMusicController.js`
 drives it. A battle opens calm. Any exchange of blows raises it to full, and so does an
 enemy phase in which some enemy can reach a player unit. It settles back to calm only
-after a whole round with no combat and nobody inside the visible threat range.
+after a whole round with no combat and nobody inside the visible threat range. The calm
+mix leaves memory just after the first blow and is loaded again if the battle settles.
 `src/utils/LoopedMusic.js` starts both layers at the same instant with identical loop
 points, so a change of layer is a sample-aligned crossfade: the music never restarts.
 
