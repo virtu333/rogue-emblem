@@ -1,0 +1,25 @@
+---
+paths:
+  - 'src/ui/**/*.css'
+  - 'src/ui/*Menu*.js'
+  - 'src/ui/*Overlay.js'
+  - 'src/ui/*Panel*.js'
+  - 'src/ui/Mobile*.js'
+  - 'src/ui/menuMotion.js'
+  - 'src/utils/uiDepths.js'
+  - 'src/utils/escPriority.js'
+  - 'src/utils/motionRoot.js'
+---
+
+# Menus, layout and motion
+
+What a screen shows, and how quietly: `docs/ui-principles.md`. Text overflow, clipping and stacking are the bugs that keep coming back here, so look at a changed screen with:
+
+- the longest class, weapon and skill names (9px `'Press Start 2P'` is wide: about 8px a character);
+- the 640x480 base size, and upright on a phone (`docs/portrait-battles.md`). `html.portrait-ui` keys every portrait layout, and every such rule sits inside `@media (orientation: portrait)` (`tests/PortraitCssGating.test.js`). Portrait is on by default (Settings → Portrait mode or `?portrait=0` turns it off; the iPad app stays landscape); battles turn the board by a Grid presentation transform, and an orientation switch re-opens from the battle checkpoint. Upright browser specs live in the `portrait` e2e lane and share `tests/e2e/portraitHelpers.js`;
+- a list with no items, one item, and more than fit.
+
+Depths come from `uiDepths.js`, never a literal, and close handlers stack through `escPriority.js` so Escape never leaks to the layer below. Phone controls: `docs/mobile-controls-spec.md`.
+
+- **Motion** in CSS asks the game's Reduce motion, never the device: `:where(html.re-still) .x` for the still form, `:where(html:not(.re-still)) .x` for a motion (`utils/motionRoot.js` mirrors the setting onto `<html>`; `tests/StillRootCss.test.js` refuses `@media (prefers-reduced-motion)` in `src`). Code asks `sceneReduceMotion(scene)` / `reduceMotionOf(settings)` there, never `matchMedia` (`tests/MotionRoot.test.js`). Menu entrances, row stagger and the press sink are `ui/menuMotion.css` (opacity and pseudo-elements only, never a box a test measures); a number that changes (gold, Valor, Supply) goes through `ui/countUp.js` `showCount`, which keeps the final text in the DOM
+- **Scene changes close on a veil** (`utils/sceneVeil.js`, `ui/sceneVeil.css`, `DOM_UI_DEPTHS.VEIL`): `startSceneLazy` closes it beside the next scene's load (no added wait) and opens it once that scene is created; a battle waits for its painted terrain (capped). Never takes input; off under Reduce motion. Tests: `tests/SceneVeil.test.js`.

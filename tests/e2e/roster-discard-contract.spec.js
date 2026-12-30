@@ -1,4 +1,4 @@
-// The motivating case for the roster's Discard (CLAUDE.md "Roster Discard"), as one journey through the
+// The motivating case for the roster's Discard (.claude/rules/items.md), as one journey through the
 // real page reloads: a won contract whose reward is a weapon, with every bag and the convoy full of
 // weapons, is owed and holds the party at the node, where no shop can buy a weapon off it.
 //   fixture (saved to slot 1) -> page reload -> Continue: the contract page opens by itself, Claim waits

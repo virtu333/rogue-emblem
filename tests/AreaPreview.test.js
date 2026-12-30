@@ -1,5 +1,5 @@
-// The area preview reads the board as the player knows it (CLAUDE.md "Previews read what
-// the player knows"; docs/specs/aoe-weapon-arts.md §5). Each pair of worlds differs only
+// The area preview reads the board as the player knows it (battle-presentation.md in
+// .claude/rules, "Previews read what the player knows"; docs/specs/aoe-weapon-arts.md §5). Each pair of worlds differs only
 // by a unit the fog hides, and every preview the player sees must be identical in both.
 // Numbers are worked by hand from catalog stats quoted inline.
 import { describe, expect, it } from 'vitest';

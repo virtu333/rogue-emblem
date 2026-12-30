@@ -1,0 +1,124 @@
+---
+paths:
+  - 'src/art/**'
+  - 'src/ui/*Preview*'
+  - 'src/ui/Combat*.js'
+  - 'src/ui/*Dressing.js'
+  - 'src/ui/Unit*.js'
+  - 'src/ui/Walk*.js'
+  - 'src/ui/hpBarModel.js'
+  - 'src/ui/ThreatSightController.js'
+  - 'src/ui/DangerZoneOverlay.js'
+  - 'src/ui/WeatherController.js'
+  - 'src/ui/AtmosphereController.js'
+  - 'src/ui/ForecastOverlay.js'
+  - 'src/engine/PlayerKnowledge.js'
+  - 'src/engine/UnitHealth.js'
+  - 'src/engine/EntityReach.js'
+  - 'data/weaponArts.json'
+  - 'src/engine/ForecastHits.js'
+  - 'src/engine/LevelUpNotice.js'
+  - 'src/ui/AchievementToast.js'
+  - 'src/ui/ArtMoves.js'
+  - 'src/ui/BattlePresentationCheckpoint.js'
+  - 'src/ui/BoardFrame.js'
+  - 'src/ui/ScreenShakeController.js'
+  - 'src/ui/XpGaugeController.js'
+  - 'src/ui/areaArtCast.js'
+  - 'src/ui/arrivalGraphic.js'
+  - 'src/ui/battleDetails.js'
+  - 'src/ui/boardFrameModel.js'
+  - 'src/ui/combatNumberStyle.js'
+  - 'src/ui/impactFeedback.js'
+  - 'src/ui/rangeDressingModel.js'
+  - 'src/ui/spriteSampling.js'
+  - 'src/ui/unitDragModel.js'
+  - 'src/ui/unitPoses.js'
+  - 'src/ui/walkCycleModel.js'
+  - 'src/ui/xpGaugeModel.js'
+  - 'src/utils/canvasDensity.js'
+  - 'src/utils/haptics.js'
+  - 'src/utils/touchSlop.js'
+  - 'tests/AchievementToast.test.js'
+  - 'tests/ActVista.test.js'
+  - 'tests/ArrivalPresentationFailure.test.js'
+  - 'tests/ArtMoves.test.js'
+  - 'tests/AtmosphereController.test.js'
+  - 'tests/BoardDressing.test.js'
+  - 'tests/CanvasDensity.test.js'
+  - 'tests/CaravanSprite.test.js'
+  - 'tests/CombatBoundaryPresentation.test.js'
+  - 'tests/CombatNumberFloat.test.js'
+  - 'tests/CombatNumberStyle.test.js'
+  - 'tests/CombatStances.test.js'
+  - 'tests/EntityCounterReach.test.js'
+  - 'tests/ForecastEffects.test.js'
+  - 'tests/Haptics.test.js'
+  - 'tests/HealthPresentationInvariance.test.js'
+  - 'tests/HoodedSoldiers.test.js'
+  - 'tests/HpBarDressing.test.js'
+  - 'tests/HpWriteBoundary.test.js'
+  - 'tests/LoomCountry.test.js'
+  - 'tests/MapLighting.test.js'
+  - 'tests/PlaceLooks.test.js'
+  - 'tests/PlayerKnowledgePreviews.test.js'
+  - 'tests/ProcChips.test.js'
+  - 'tests/ScreenShake.test.js'
+  - 'tests/SpriteRig.test.js'
+  - 'tests/SpriteSampling.test.js'
+  - 'tests/UnitDrag.test.js'
+  - 'tests/UnitPoses.test.js'
+  - 'tests/UnitReflections.test.js'
+  - 'tests/UnitShadows.test.js'
+  - 'tests/WalkCycleBattleWiring.test.js'
+  - 'tests/WalkCycleController.test.js'
+  - 'tests/WalkCycleModel.test.js'
+  - 'tests/WeatherConfig.test.js'
+  - 'tests/WeatherController.test.js'
+  - 'tests/e2e/battle-sharpness.spec.js'
+  - 'tests/e2e/drag-to-move.spec.js'
+  - 'tests/e2e/place-looks.spec.js'
+  - 'tools/art/caravan/draw.mjs'
+  - 'tools/art/sprite-trace/weapon-marks.mjs'
+---
+
+# What a battle draws, and what it must not touch
+
+- **Previews read what the player knows.** Anything shown before a commit (blue range, path/slide preview, Danger, pinned/inspected reach, Threat Sight) reads `engine/PlayerKnowledge.js` (via `BattleScene.buildUnitPositionMap()` / `buildOccupiedSet(u, { seenOnly: true })`); only execution and the enemy AI see every unit. A staff never counts as damage reach (`ThreatForecast`). `tests/PlayerKnowledgePreviews.test.js` pairs worlds that differ only by a hidden unit.
+  - **The Entity's two reaches** (`engine/EntityReach.js`, pure): its blows reach `ENTITY_PRIMARY_ATTACK_RANGE` (3) from its 3x3 body but its weapons say 1-4, so `Combat.canCounter` answers from 4 tiles. `enemyThreatTiles` returns a third set, `counter` (Entity only; distances beyond the strike reach where `canCounter` holds for its equipped weapon, read from the weapon's range, never a literal), and `computeDangerTiles(ctx, { counter: true })` (the display callers: `BattleScene.calculateDangerZone` by default) adds those tiles with `counterThreat: true`, `count` 0, `damageThreat` false.
+  - The set is display only: the AI, `HoldActivation` and the sims read `damage`/`status`, `_anyPlayerInDanger` asks without it (a unit in the band is not in danger), and `DangerZoneOverlay` draws it as tier 0 (a faint `threatCounter` wash and a dashed outer edge, no hatch; it is also Threat Sight's `counter` list, a mover whose weapon reaches the Entity from the tile hears "The Entity counters from here"; that reads the combat weapons the mover carries, so `ThreatForecast.moverReachSignature` is in `threatWorldSignature` for every living player unit and in `ThreatSightController.sync`'s key, and a Trade or Equip that changes its reach refreshes the line though the unit never moved).
+  - The Entity's card (`entityReachInfo`: "Strikes within 3 · Counters within 4", in the unit detail, the phone card, the inspect tooltip, the hover line and the roster card) and the forecast's Entity side (`display.entityCounterAt` -> `entityCounterNote`: "Counters from 4 tiles · it strikes within 3") say it too. `tests/EntityCounterReach.test.js`.
+- **A forecast's per-hit words read the hits in turn** (`engine/ForecastHits.js` `forecastLandedHits`): Shielded, the Buckler, an art's follow-up and the foe's last HP make one hit differ from the next. Never print a figure for "a hit" from the first one (`tests/ForecastEffects.test.js`).
+- **HP changes go through `engine/UnitHealth.js`; rendering never changes game state.** `setUnitHP` / `healUnit` / `damageUnit` / `applyCombatHP` keep the rules that ride on HP (HP accessory debt is settled the moment a unit is full or down) whether or not anything is drawn. Scenes and UI never write `currentHP` (`tests/HpWriteBoundary.test.js`); `tests/HealthPresentationInvariance.test.js` resolves the same combat with strikes shown, not shown and bars never drawn and requires identical state. Combat results carry everything that changes HP (Thorns sets `strikerHPAfter`), never the animation.
+  - A unit that joins mid-battle (a reinforcement, a raised Skeleton, a risen Zombie) is on the roster with its battle entity id, history beat and par change before anything is drawn; its sprite, banner, fog refresh and arrival band go through `safeBattlePresentation`, so a draw that throws never stops the rest of the wave, raise or rise, nor the enemy phase; a sprite that fails is cleared and a plain marker (faction colour and HP bar) stands in, and a unit nothing could draw is tried again at the next player turn's checkpoint, which asks for a reload if it still fails, but only over a checkpoint that was written (a refused save keeps the save-retry flow's choices and the offer waits for the next write that lands, `noteDurableSave`); a resume and a Vision rewind redraw the roster the same way (each unit still undrawn is tried again once the restored state is saved), and every redraw, sprite or marker, takes the fog's verdict as it is drawn, so the player never plays against an invisible unit (`ui/arrivalGraphic.js`; `tests/ArrivalPresentationFailure.test.js`: every drawing call failing in turn, the harness's arrivals, the real enemy-phase lifecycle).
+- **XP is applied before it is drawn.** `awardScaledXP` applies every battle gain at once and queues plain records: an EXP gauge (`scene._pendingXpGauges`, `ui/xpGaugeModel.js`) and level-up cards (`_pendingLevelUpPopups`). `presentQueuedProgress` (`ui/BattlePresentationCheckpoint.js`; `presentQueuedLevelUps` is an alias) plays each unit's gauge (`ui/XpGaugeController.js`), then its cards, then the prologue's level-up beat, never over a prologue note. Only pending cards make a boundary a recovery; clear both queues together (rewind, fatal, restart). Spec: `docs/specs/exp-bars.md`.
+  - Levels whose news (and Branching Threads reroll) is not yet read are saved with the run, `run.levelUpNotice` (`engine/LevelUpNotice.js`): Team XP, an arena bout, a victory's last blow; `rewardsOwed(run)` holds the party until it is read, so a refused save or a reload never loses the choice. A player unit's levels from play (battle XP, Team XP, the arena pass `gainExperience({ guard })`) take the streak guard in `UnitManager.levelUp` (an all-miss level and a second thin level in a row go to the closest miss; flag `unit.lastLevelUpThin`), from the same 8 draws: join levels, enemies and mercenaries roll as ever.
+- **Floating combat numbers have one look.** Every number that floats over a unit (a blow, a crit, "No damage", a heal, a drain, a poison, lava or acid tick, a miss, Thorns, a ballista bolt, a Deathburst, the Entity's splash) takes its text, colour, size, depth and motion from `ui/combatNumberStyle.js` (pure) and is drawn by `ui/CombatNumberFloat.js` (`floatCombatNumber`, or `buildCombatNumber` where the flow awaits the number's tween): text through `presentationText`, the spark's Graphics inside `withPresentationRandom`, no emitters, so a float never advances the battle stream; reduced motion is a still hold then a fade (no rise, pop or spark growth). A new float site passes a kind, never its own style (`tests/CombatNumberStyle.test.js`, `tests/CombatNumberFloat.test.js`).
+- **The battle menu's gold is for commands aimed at someone beside the unit** (`battleMenuModel.KEY_COMMAND_IDS`: Attack, Talk, Unweave, Capture, while they can be used), on the rail and the canvas menu alike; Seize and Escape stay green, End turn gold; Staff has a breath of the heal's green, and Rewind only wears a small eye, shut with no Vision left. The coach finds a rail button by `data-command`, never by its colour. Battle details (`ui/battleDetails.js`, a pure model) never repeats a line the rail shows. A heal's restored part is `--re-hp-gain` on the target rows (`createHealthBar(..., { healedHP })`) and on the map bars (`hpBarModel.followGain`, dark for a stone's refill).
+- **Dragging a unit is a way to tap, never a second way to move** (`ui/UnitDragController.js`, rules in the pure `ui/unitDragModel.js`; touch only): a one-finger drag that starts on a unit that can still move carries it (`modeOf`: ready, selected, moved but not acted, Canto, the formation); one that starts anywhere else pans, a second finger pinches, and the drag starts exactly where a tap gives up (`utils/touchSlop.js`). A long press on such a unit opens its details as the finger lifts (`InputController.heldDetails`), so a slow start still becomes a drag; on any other unit it opens them at once.
+  - Picking up is the ordinary selection and a drop calls the tap's own handlers (`handleSelectedClick`, `handleCantoClick`, `FormationController.handleTileTap`), so gates, ambushes, ice, checkpoints and Back need nothing new; a drop on a foe goes to the last tile the finger crossed that reaches it (`InputController.attackByDrag`) and opens the forecast, never an attack; a drop anywhere else puts the unit back. `scene._carriedMove` makes that one move's steps instant (the finger already walked it).
+  - The map stays bare while a unit is carried, as Fire Emblem Heroes keeps it: the unit just above the finger at its own size, its ring alone on its tile, the tile it would stand on lit between four thin corners (over a foe the corners frame the foe, in red); no walk thread and no threat lines (`ThreatSightController.sync` holds them back while `unitDrag.active`), whose words the side panel keeps: only how many foes reach while the finger moves, and who they would attack once it has rested on a tile (`DRAG_REST_MS`) or let go, since the foes' picks are nearly all of the preview's cost. The carried sprite and the landing mark are presentation only.
+  - Tests: `tests/UnitDrag.test.js`, `tests/e2e/drag-to-move.spec.js`.
+- **A move is dressed as a walk, never simulated as one** (`ui/WalkCycleController.js`, rules in the pure `ui/walkCycleModel.js`): map sprites have no walk frames, so while a unit crosses its path the idle frames run at a step cadence (about 100 ms a frame at a Normal 80 ms tile, scaled with the step's own time, so Fast doubles it), the sprite hops 1-2 px per tile (a flier glides, an Ice slide glides: no hop, the frame held), and it lands in a small pooled mote puff of the ground it stops on (`puffFamilyFor` reads the knock-back dust's `dustKeyFor`: dust, leaves, splash, mire, snow, sand, stone, ash).
+  - BattleScene only calls `_walkCycle().step(unit, { ms, slide })` as each tile's tween is made and `.end(unit, { col, row })` when the move ends (`moveUnit`, `handleCantoClick`, `animateEnemyMove`; `end(unit)` with no tile when cut short or failed: no puff); the controller adds no wait, tween or callback to a move. The tween writes y as an absolute each frame, so the hop is added on `postupdate` and taken back exactly (`appliedY` / `baseY`); `g._walkCycle` pauses the map idle loop on a walking unit, and the rest frame and height are restored on end, release, reset, destroy, stale walk (no step for 3 s) and reduced motion.
+  - No hop, cycle or puff under reduced motion or Instant speed (at Instant a player's walked tile, like an enemy's step, is a 1 ms tween: `combatTiming.playerMoveStepDuration`); no puff on low effects, for a flier, or on a tile the player cannot see (`isUnitSeenAt`, so a hidden foe's landing is never shown); the puff's pool is built inside `withPresentationRandom` and its variation is seeded (`createSeededRng`), so Math.random (the battle RNG) is never drawn. Every entry point sits in `safeBattlePresentation`. Tests: `tests/WalkCycleModel.test.js`, `WalkCycleController.test.js`, `WalkCycleBattleWiring.test.js`.
+- **Attack poses are cut from a sprite's own pixels while a battle runs** (`docs/specs/combat-poses.md`; engine `art/spriteRig/`, a pure lazy chunk; frames added by `ui/unitPoses.js`; chosen by `ui/CombatStances.js`, which also turns the two units to face each other): swings aimed sideways, up and down with a blade's streak, hurt, duck and guard, a raised staff. The atlas is not touched; `rigs.json` is one record per drawing (151 for 359 sprites), written by `node tools/art/sprite-trace/cli.mjs rigs` after a re-trace, with `weapon-marks.mjs` for weapons the tracer misses.
+  - The atlas holds idle frames only (four a sprite, 128 px, 28 colours a drawing; `ui/spriteSampling.js` reads every `traced-*` texture pixel by pixel while the canvas has a pixel for each of theirs, else averages them: give a new texture `sampleSprite`, never a filter of its own): with no pose built a unit lunges in its idle frame. Weapon marks are in the 128 px texture's pixels. Fire and light tomes look different by tier (`fxFamilyForWeapon`, never `fxFamily(fxFamilyIdForWeapon(...))` for a strike). Tests: `tests/SpriteRig.test.js`, `UnitPoses.test.js`, `CombatStances.test.js`, `SpriteSampling.test.js`.
+- **Weapon arts are performed in eight shared ways** (`docs/specs/combat-poses.md`, "Weapon arts"; data `art/combatFx/artMoves.js`, played by `ui/ArtMoves.js`, area arts through `ui/areaArtCast.js`): every id in `data/weaponArts.json` needs a line in `ART_FAMILY`. Combat events never carry the art, so the scene hands it to the user's first strike (`animateStrike` `opts.art`, `ProcVisualTheme.withArtActivation`); the art's name, ring, Legendary portrait and own effect all depend on that. Tests: `tests/ArtMoves.test.js`, `ProcChips.test.js`, `CombatBoundaryPresentation.test.js`.
+- **The battle canvas has more pixels than its layout** (`utils/canvasDensity.js`): `followCanvasDensity(scene)` gives the drawing buffer the screen's pixels (up to 2 per CSS px and 2 per layout px, one for each of a sprite's on the whole map) by scaling the viewport and scissor Phaser asks WebGL for; the page still scales the canvas by whole pixels (`pixelated`; a smooth last step blurs every sprite). Everything the game reads stays in layout pixels (`scale.width`, cameras, pointers), so never read `canvas.width` as a game size (use `scene.scale`, or divide by `canvasDensity(game)`). A post pipeline that stands in for the screen sizes its own buffer by the density (`AtmosphereFX.resize`).
+  - Settings → Sharp battles is the switch, live (`sharpBattles`, `'auto'` until the player picks; read it only through `sharpBattlesOn`: off on phones, where the map is shown close, on elsewhere); low effects and software WebGL (CI) keep 640x480 too: a browser spec pins it with `?renderScale=<n>` (`battle-sharpness.spec.js`). Tests: `tests/CanvasDensity.test.js`.
+- **Camera shake is seeded, never Phaser's** (`art/combatFx/screenShake.js` pure plan, `ui/ScreenShakeController.js`): Phaser's `camera.shake` draws Math.random every frame, which is the battle RNG, so it stays banned. A shake (`crit`, `boss`, `crash`, `splash`, `stone`; a few px, at most 400 ms) is a whole-pixel offset list from its own seeded RNG, added to the world camera's matrix on `prerender` (scroll, zoom and position are never written, so nothing needs restoring), only when a separate UI camera exists (so the HUD never moves), off under Reduce motion and Instant speed.
+  - Callers go through `BattleScene.shakeScreen(kind)` (`safeBattlePresentation`); hooks: `critImpact`, a boss blow on a player unit (`ui/impactFeedback.js`), a stone break, a ram's crash beat (`impact: 'crash'`), the Entity's splash.
+  - **Haptics** (`utils/haptics.js` `haptic(kind)`: `@capacitor/haptics` on a native shell whose injected bridge lists the plugin (`nativeCapacitor` + `hasNativePlugin`): its registered interface, imported lazily on the first haptic (importing `@capacitor/core` rewrites `window.Capacitor`, so a browser never loads it), the bridge's `nativePromise` until it lands; every call stateless, a tick a light impact, never `selectionChanged()`; else `navigator.vibrate` (never the plugin's web shim); ticks throttled; never throws; setting `vibration`, shown only where `hapticsSupported()`). Tests: `tests/ScreenShake.test.js`, `tests/Haptics.test.js`.
+- **Weather is presentation only** (`ui/WeatherController.js`, pure `art/weatherConfig.js`): rain for Iron Rain, ash for Ashfall, snow on tundra/Rime Night, embers on volcanic maps, motes in castles and the Throne, unlight in the Deep, none in Ember Dusk, Bleached Rite or a scripted battle. It follows the Atmosphere setting (Full; Reduced, the phone default, about a third as many and slower; Off), is off under Reduce motion or without WebGL, uses a fixed pool stepped on its own seeded RNG (never Math.random, never a Phaser emitter) at `UI_DEPTHS.WEATHER` on the world camera, and turns itself off for the battle on a draw failure. Review: `?weather=<kind>` (dev). Tests: `tests/WeatherConfig.test.js`, `tests/WeatherController.test.js`.
+- **Map lighting is presentation only** (`art/atmosphereConfig.js`, `art/BattleLightLayer.js`, `art/cloudShadows.js` + `art/CloudShadowLayer.js`, wired by `ui/AtmosphereController.js`): about a quarter of outdoor Act I-III battles fall at night (`resolveTimeOfDay`, hashed from the battle's generation seed, never Math.random; never scripted, a castle, Act IV+ or a run's opening map): the act's night grade (Moonrise, Storm Night, Pale Moon) and the `moonlit` lantern layer, fireflies on a clear night, rain kept on Act II's; 15% each fall at dusk or dawn (the hash's next bands, so no night moved): the act's `_dusk` / `_dawn` grade (Last Light, Red Sky, Vesper / Daybreak, Grey Dawn, Pale Dawn), a thin `dusk` / `dawn` light layer and a static low-sun wash (`art/skyWash.js` + `art/SkyWashLayer.js`: warm glow from the sun's screen corner, cool shade in the far one), fireflies at a clear dusk, rain kept on Act II's.
+  - A castle map is lit indoors (`hall` preset by day, its night preset at night): wall sconces on the faces the camera sees (`wallTorchSites`, as drawn, so a portrait board is right) and pillars throwing the nearest sconce's shadow. Daylit Ember Dusk and Bleached Rite outdoors get drifting cloud shadows (a seeded pure plan of time; still under Reduce motion). No vision, fog, AI or difficulty change. Review: `?timeOfDay=night|day|dawn|dusk` (dev); a `?devScene=battle` route is day without it (`devTimeOverride`: its browser specs were written against daylight, and a lit hour's full-screen layers slow CI's software renderer past timing-sensitive specs).
+  - Tests: `tests/MapLighting.test.js`, `tests/AtmosphereController.test.js`.
+- **Place looks are paint and words only** (`art/placeLooks.js`; `docs/specs/place-looks.md`): the Glass is a mirror lake (reflections in place of shadows, `ui/UnitReflections.js`; Floor reads "Still water") and Forest Ambush and Hunter's Woods are red in Act III. The look comes from the map id and act as it is drawn, never saved, and the battle's `biome` is untouched; show a tile's name or note through `terrainAsSeen(scene, terrain)`. Dev: `?place=off|autumn|mirror`. Tests: `tests/PlaceLooks.test.js`, `tests/UnitReflections.test.js`, `place-looks.spec.js`.
+- **Hooded soldiers are a look only** (`docs/specs/hooded-soldiers.md`): eight enemy classes (`PortraitVariants.HOODED_CLASSES`) can wear the opening's hood: all of them at the Glass and in Act III's red woods, and in about one other battle in five from Act II (`art/hoodedSoldiers.js`: hashed, never Math.random; never a boss or Act I; in the prologue only the spawns authored `"hood": true`, P3's three Soldiers). It is stored as the unit's face (`portraitVariant: 'enemy_<class>__hood'`) and the map sprite follows. Dev: `?hooded=all|off`. Tests: `tests/HoodedSoldiers.test.js`.
+- **Board dressing is presentation only** (`ui/RangeDressing.js` + pure `ui/rangeDressingModel.js`, `ui/BoardFrame.js` + `ui/boardFrameModel.js`, `art/terrain/waterMotion.js`; all attached by `paintBattlefieldTerrain`, so BattleScene has no line of it): `Grid` still creates the same highlight rectangles (positions and counts, which tests and controllers read) and the dressing hides them and draws each layer (`move`, `attack`: attack, heal, ability) as one region: a wash, an inner band, a rim over a dark under-stroke, seams; the unit's own tile and pass-through tiles are `quiet` (thin wash, no rim), and an attack fringe shares its border with the move range.
+  - A new range spreads outward from the unit's tile over `revealMs` (`spreadOrder`; at once under Reduce motion). The walk preview is a gold thread (`planPath`: ink, body, stitches, core as whole-pixel rectangles, a knot on the unit's tile, a barbed head), an Ice slide its dashed tail. The frame is a border, a dithered skirt and an inner shade round the map; open water drifts and laps at its banks on an 8 fps overlay at the terrain's art size (its own hash, never Math.random; off under Reduce motion, low effects or Atmosphere off). A drawing failure leaves the grid's flat rectangles. Dev: `?boardDressing=classic`. Tests: `tests/BoardDressing.test.js`.
+  - Each unit casts a pixel shadow from its own silhouette toward the bottom-right, the trees' sun, with a deeper pool at the feet (`ui/UnitShadows.js`, pure `art/unitShadowModel.js`; one texture per sprite frame and facing, followed once a frame like the HP bars, nothing set on a frame where the unit did not change; `?unitShadows=off`; `tests/UnitShadows.test.js`).
+- **HP bars, the run-end scenes and the route map's country are presentation only.** HP bars: `ui/HpBarDressing.js` (pure `ui/hpBarModel.js`; attached by `paintBattlefieldTerrain`) draws the inked case and the pale lost chunk that holds, then drains; the scene still owns each bar's rectangles. Bars never move (owner decision, 2026-12-29); one whose unit has someone drawn right below goes behind that unit's sprite (`hpBar.depth`, which the boss's own bar reads too), so no head is covered, and stays on top only while it shows a blow or a heal.
+  - Run end: `art/keyart/runEndVista.js` paints `threadHolds` (a win) and `threadCut` (a loss) behind `CeremonyController`'s run-end card (never the prologue's), and achievement cards wait until that story layer leaves (`ui/AchievementToast.js`); review `?devScene=victory[&route=fallen]`. Route map: `art/loom/loomCountry.js` paints one chart per act under the loom's threads (`drawLoomWeave`'s `actId`; without it, none), kept under `COUNTRY_LUMA_MAX` but for a few lights, so threads and medals stay the subject. The caravan's sprite is drawn by `tools/art/caravan/draw.mjs`. All seeded, never Math.random.
+  - Tests: `tests/HpBarDressing.test.js`, `ActVista.test.js`, `AchievementToast.test.js`, `LoomCountry.test.js`, `CaravanSprite.test.js`.

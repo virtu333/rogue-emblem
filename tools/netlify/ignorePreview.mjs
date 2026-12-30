@@ -13,6 +13,7 @@ const IGNORABLE = [
   /^sim\//,
   /^\.github\//,
   /^\.husky\//,
+  /^\.claude\//,
   /^[^/]+\.md$/,
   /^playwright(\.[a-z]+)?\.config\.js$/,
 ];

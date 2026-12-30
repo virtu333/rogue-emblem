@@ -1,4 +1,4 @@
-// The roster sheet's Discard (docs: CLAUDE.md "Roster Discard") on the fake DOM with the real
+// The roster sheet's Discard (docs: .claude/rules/items.md) on the fake DOM with the real
 // engine: the button on bag and convoy item cards, the confirmation that names the item, and
 // what Confirm / Cancel / Escape do to the run and its save.
 // Failure modes covered: Discard acts on the first tap without asking; Cancel or Escape still
