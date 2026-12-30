@@ -1,16 +1,10 @@
 import { skipsClassProgression, normalizeSpecialCharacter } from './SpecialCharacterPolicy.js';
-import { payFirstLossTopUp } from './FirstUpgrades.js';
 import { createVeteranKnight } from './SpecialCharacters.js';
 import { validateBattleState } from './BattleStateSnapshot.js';
 import { epicVictoryTerms, settleEpicVictory } from './EpicWeapons.js';
 import { migrateSavedItemNames } from './ItemNameMigration.js';
 import { serializeRun } from './RunSerialization.js';
-import {
-  applyPendingNgPlusLordKits,
-  ngPlusRunEnd,
-  restoreNgPlusRun,
-  startNgPlusRun,
-} from './NgPlusRun.js';
+import { applyPendingNgPlusLordKits, restoreNgPlusRun, startNgPlusRun } from './NgPlusRun.js';
 import { relinkWeapon } from './RelinkWeapon.js';
 import { migrateSavedItemRules } from './SavedItemRules.js';
 import { refillBattleUses } from './WeaponUses.js';
@@ -19,7 +13,7 @@ import {
   expandTimelinePatches,
   collapseTimelinePatches,
 } from './BattleTimeline.js';
-import { compactNarrativeSeen, pickFresh } from '../utils/pickFresh.js';
+import { pickFresh } from '../utils/pickFresh.js';
 import { applyRevivalCatchUp } from './RevivalCatchUp.js';
 import { sanitizeReviveDiscountAct } from './RevivePricing.js';
 import { migrateUnitTraits, rollAndApplyLordTrait } from './TraitSystem.js';
@@ -28,7 +22,6 @@ import {
   findFallenBattleRecord,
   normalizeUnitDeeds,
 } from './DeedSystem.js';
-import { RUN_RECORD_VERSION, fallenForRecord, fallenRecord, survivorRecord } from './RunRecords.js';
 import { benchDisplaced, migrateWaitingOath, settleLoadout } from './SkillLoadout.js';
 import { settleSavedBattleSlots } from './SavedBattleSlots.js';
 import { slotKindFor, slotsFullFor } from './SkillSlots.js';
@@ -46,8 +39,6 @@ import {
   DEADLY_ARSENAL_SIGNATURE_WEAPONS,
   ELITE_GOLD_MULTIPLIER,
   XP_STAT_NAMES,
-  CONVOY_WEAPON_CAPACITY,
-  CONVOY_CONSUMABLE_CAPACITY,
   CONVOY_WEAPON_TYPES,
   RECRUIT_SKILL_POOL,
   RUINS_PATHS,
@@ -57,11 +48,7 @@ import {
 } from '../utils/constants.js';
 import { calculateBattleGold } from './LootSystem.js';
 import { reconcileRecruitSpawnTile, sanitizeEscapeTilePassability } from './MapGenerator.js';
-import {
-  battleMetaReward,
-  runEndMetaReward,
-  savedMetaBattlePoints,
-} from './MetaProgressionManager.js';
+import { battleMetaReward, savedMetaBattlePoints } from './MetaProgressionManager.js';
 import { generateNodeMap, nodeMapOptionsForRun } from './NodeMapGenerator.js';
 import { sanitizeLevelUpNotice } from './LevelUpNotice.js';
 import { sanitizeRouteRedraws } from './RouteRedraw.js';
@@ -84,7 +71,6 @@ import {
   addToInventory,
   addToConsumables,
   equipAccessory,
-  unequipAccessory,
   settleAccessoryHpOwed,
   canEquip,
   getClassInnateSkills,
@@ -120,7 +106,6 @@ import {
   resolveDifficultyMode,
   DIFFICULTY_DEFAULTS,
   ENEMY_ACT_GATE_ORDER,
-  difficultyVictoryMilestone,
   recruitAffixesAllowed,
 } from './DifficultyEngine.js';
 import { hasRevivalStones } from './RevivalStones.js';
@@ -129,11 +114,9 @@ import { wakeArmyForges } from './KeptForges.js';
 import { applyHeatParams, putParam } from './HeatParams.js';
 import {
   applyOmensAtStart,
-  heatVictoryMilestone,
   omenDeployCut,
   omenEffect,
   overlayRunOmens,
-  runHeat,
   sanitizeOmensRecord,
 } from './Omens.js';
 import { sanitizeEntityKit } from './EntityKitConfig.js'; // the Entity's kit, final act only
@@ -146,7 +129,7 @@ import {
 import { ensureItemUid } from '../utils/itemUid.js';
 import { restorePendingBossRecruit } from './PendingBossRecruit.js';
 import { restorePendingThirdLord } from './PendingThirdLord.js';
-import { serializeUnit, legacyItemSignature } from './UnitSerialization.js';
+import { serializeUnit } from './UnitSerialization.js';
 import {
   RECRUIT_PREVIEW_VERSION,
   isRecruitBattleNode,
@@ -242,7 +225,7 @@ import { unitBaseClassName } from './ClassLineage.js';
 import { applyRecruitJoinBonus } from './RecruitScaling.js';
 import { healUnitFully, setUnitHP } from './UnitHealth.js';
 import { PROLOGUE_RUN_MODE, STANDARD_RUN_MODE, isPrologueRun } from './ScriptedBattle.js';
-import { VULNERARY_NAME, consumableCatalogFor, consumableTemplateFor } from './VulneraryRecipe.js';
+import { VULNERARY_NAME } from './VulneraryRecipe.js';
 import {
   PROLOGUE_ACT_ID,
   buildPrologueBattleConfig,
@@ -296,8 +279,10 @@ import {
 import { createSpecialCharacter } from './SpecialCharacters.js';
 import { settleGeminiRingsIn } from './GeminiRing.js';
 import * as Ledger from './RunLedger.js';
+import * as Stores from './RunStores.js';
+import * as Payout from './RunPayout.js';
 import { stampPlaces } from './PlaceNames.js';
-import { sanitizeDefeatContext, settleRoad } from './RunRoad.js';
+import { sanitizeDefeatContext } from './RunRoad.js';
 import {
   chooseStartGift as takeStartGift,
   findGift,
@@ -384,29 +369,6 @@ export function getActTransitionKey(fromAct, toAct, { finale = null } = {}) {
 /** Transition scenes that play straight after another, in order (under its once-gate). */
 export function getActTransitionFollowUps(transKey) {
   return transKey === 'finalBoss_to_secretAct' ? ['secretAct_start'] : [];
-}
-
-function getConvoyBucket(item) {
-  if (!item || typeof item !== 'object') return null;
-  if (item.type === 'Consumable') return 'consumables';
-  if (CONVOY_WEAPON_TYPES.has(item.type)) return 'weapons';
-  return null;
-}
-
-/**
- * Every item a unit holds in its bags, plus an equipped weapon a corrupt legacy save
- * left outside its inventory (matched by identity, then uid), each once.
- */
-function caravanCarriedItems(unit) {
-  const inventory = Array.isArray(unit?.inventory) ? unit.inventory.filter(Boolean) : [];
-  const consumables = Array.isArray(unit?.consumables) ? unit.consumables.filter(Boolean) : [];
-  const items = [...inventory, ...consumables];
-  const equipped = unit?.weapon;
-  if (equipped && typeof equipped === 'object' && !items.includes(equipped)) {
-    const uid = typeof equipped.uid === 'string' ? equipped.uid : '';
-    if (!uid || !items.some((item) => item?.uid === uid)) items.push(equipped);
-  }
-  return items;
 }
 
 function isPlainObject(value) {
@@ -3790,19 +3752,12 @@ export class RunManager {
     return applyHeatParams(this, battleParams, { isBoss: bossBattle });
   }
 
-  /** Merchant Caravan reward: set when a caravan survives a battle; consumed on next NodeMap entry. */
   getPendingCaravanShop() {
-    if (this.activeCaravanShop) return this.activeCaravanShop;
-    return this.pendingCaravanShop && typeof this.pendingCaravanShop === 'object'
-      ? this.pendingCaravanShop
-      : null;
+    return Stores.getPendingCaravanShop(this);
   }
 
   clearPendingCaravanShop() {
-    if (!this.pendingCaravanShop && !this.activeCaravanShop) return false;
-    this.pendingCaravanShop = null;
-    this.activeCaravanShop = null;
-    return true;
+    return Stores.clearPendingCaravanShop(this);
   }
 
   getAmbushPendingNode() {
@@ -3919,18 +3874,15 @@ export class RunManager {
   }
 
   getShopState(nodeId) {
-    const state = this.shopStateByNodeId?.[nodeId];
-    return state ? structuredClone(state) : null;
+    return Stores.getShopState(this, nodeId);
   }
 
   saveShopState(nodeId, state) {
-    if (!nodeId || !state) return;
-    if (!this.shopStateByNodeId) this.shopStateByNodeId = {};
-    this.shopStateByNodeId[nodeId] = structuredClone(state);
+    return Stores.saveShopState(this, nodeId, state);
   }
 
   clearShopState(nodeId) {
-    if (this.shopStateByNodeId) delete this.shopStateByNodeId[nodeId];
+    return Stores.clearShopState(this, nodeId);
   }
 
   /** Get a deep copy of the roster for deployment. */
@@ -3945,246 +3897,71 @@ export class RunManager {
   }
 
   addGold(amount) {
-    this.gold += amount;
-    this.runLedger = Ledger.tallyGold(this.runLedger, amount);
+    return Stores.addGold(this, amount);
   }
 
   awardGold(amount) {
-    const normalizedAmount = Math.trunc(Number(amount) || 0);
-    if (normalizedAmount <= 0) return 0;
-    this.addGold(normalizedAmount);
-    return normalizedAmount;
+    return Stores.awardGold(this, amount);
   }
 
   getConvoyCapacities() {
-    const bonus = Math.max(0, Math.trunc(this.metaEffects?.convoyCapacityBonus || 0));
-    return {
-      weapons: CONVOY_WEAPON_CAPACITY + bonus,
-      consumables: CONVOY_CONSUMABLE_CAPACITY + bonus,
-    };
+    return Stores.getConvoyCapacities(this);
   }
 
   getConvoyCounts() {
-    this._sanitizeUnitPools();
-    return {
-      weapons: this.convoy.weapons.length,
-      consumables: this.convoy.consumables.length,
-    };
+    return Stores.getConvoyCounts(this);
   }
 
   getConvoyItems() {
-    this._sanitizeUnitPools();
-    return {
-      weapons: this.convoy.weapons.map((item) => structuredClone(item)),
-      consumables: this.convoy.consumables.map((item) => structuredClone(item)),
-    };
+    return Stores.getConvoyItems(this);
   }
 
   canAddToConvoy(item) {
-    const bucket = getConvoyBucket(item);
-    if (!bucket) return false;
-    this._sanitizeUnitPools();
-    const caps = this.getConvoyCapacities();
-    if (bucket === 'consumables') return this.convoy.consumables.length < caps.consumables;
-    return this.convoy.weapons.length < caps.weapons;
+    return Stores.canAddToConvoy(this, item);
   }
 
-  /** Which of `items`, offered to the convoy in this order, it has no room for. */
   convoyOverflow(items) {
-    const counts = this.getConvoyCounts();
-    const caps = this.getConvoyCapacities();
-    return (items || []).filter((item) => {
-      const bucket = getConvoyBucket(item);
-      if (!bucket || counts[bucket] >= caps[bucket]) return true;
-      counts[bucket] += 1;
-      return false;
-    });
+    return Stores.convoyOverflow(this, items);
   }
 
-  /**
-   * The effects a Poultice is made under: the run's meta effects (snapshotted when the
-   * run started, saved with it), or a prologue run's authored `consumableEffects`
-   * (the prologue applies no meta effects). One rule for every item the army acquires.
-   */
   _consumableEffects() {
-    return isPrologueRun(this)
-      ? this.gameData?.prologue?.consumableEffects || null
-      : this.metaEffects;
+    return Stores.consumableEffects(this);
   }
 
-  /**
-   * gameData.consumables as this run acquires them: shops, loot and villages draw from
-   * this, never from the raw catalog. Items already owned are not touched.
-   */
   getConsumableCatalog() {
-    return consumableCatalogFor(this.gameData?.consumables, this._consumableEffects());
+    return Stores.getConsumableCatalog(this);
   }
 
-  /** One catalog consumable by name as this run acquires it (a clone source), or null. */
   getConsumableTemplate(name) {
-    return consumableTemplateFor(this.gameData?.consumables, name, this._consumableEffects());
+    return Stores.getConsumableTemplate(this, name);
   }
 
   addToConvoy(item) {
-    const bucket = getConvoyBucket(item);
-    if (!bucket || !this.canAddToConvoy(item)) return false;
-    const clone = ensureItemUid(structuredClone(item));
-    if (bucket === 'consumables') {
-      this.convoy.consumables.push(clone);
-    } else {
-      this.convoy.weapons.push(clone);
-    }
-    return true;
+    return Stores.addToConvoy(this, item);
   }
 
-  /**
-   * Remove a specific convoy item by uid (both buckets searched). Used by
-   * reward-reverting flows (Vision rewind of a village visit) that must undo
-   * exactly the item they granted.
-   * @returns {object|null} the removed item, or null when no match
-   */
   removeFromConvoyByUid(uid) {
-    if (typeof uid !== 'string' || !uid) return null;
-    this._sanitizeUnitPools();
-    for (const bucket of [this.convoy.consumables, this.convoy.weapons]) {
-      const idx = (bucket || []).findIndex((item) => item?.uid === uid);
-      if (idx !== -1) return bucket.splice(idx, 1)[0];
-    }
-    return null;
+    return Stores.removeFromConvoyByUid(this, uid);
   }
 
-  /**
-   * Move eligible fallen-unit items into team storage.
-   * Weapons/staves + consumables route to convoy if capacity allows.
-   * Accessories route to the team accessory pool.
-   * Items that cannot be transferred remain on the fallen unit.
-   */
-  /**
-   * The caravan Merchant (CaravanSystem, `isCaravan`) is an escort NPC, never an army
-   * unit. Before Talk learned to ignore it (#139), a lord could recruit it; old saves
-   * can hold it on the roster or awaiting revival. Drop it from both, keeping every
-   * item it carried: weapons and consumables go to the convoy (past its capacity if
-   * need be, so a full convoy never destroys gear; the player can take them out),
-   * scrolls to the scroll pool and its accessory to the accessory pool.
-   */
   _dropCaravanUnits() {
-    if (!Array.isArray(this.roster) || !Array.isArray(this.fallenUnits)) return;
-    const caravans = [...this.roster, ...this.fallenUnits].filter((u) => u?.isCaravan);
-    if (!caravans.length) return;
-    if (!this.convoy || typeof this.convoy !== 'object')
-      this.convoy = { weapons: [], consumables: [] };
-    if (!Array.isArray(this.convoy.weapons)) this.convoy.weapons = [];
-    if (!Array.isArray(this.convoy.consumables)) this.convoy.consumables = [];
-    if (!Array.isArray(this.accessories)) this.accessories = [];
-    if (!Array.isArray(this.scrolls)) this.scrolls = [];
-    for (const unit of caravans) {
-      for (const item of caravanCarriedItems(unit)) this._keepMigratedItem(item);
-      const accessory = unit.accessory ? unequipAccessory(unit) : null;
-      if (accessory) this.accessories.push(ensureItemUid(accessory));
-      unit.inventory = [];
-      unit.consumables = [];
-      unit.weapon = null;
-    }
-    this.roster = this.roster.filter((u) => !u?.isCaravan);
-    this.fallenUnits = this.fallenUnits.filter((u) => !u?.isCaravan);
+    return Stores.dropCaravanUnits(this);
   }
 
-  /** Store an item taken off a unit that is leaving the run; never refuses it. */
   _keepMigratedItem(item) {
-    if (!item || typeof item !== 'object') return;
-    if (this.addToConvoy(item)) return;
-    const kept = ensureItemUid(item);
-    if (kept.type === 'Accessory') this.accessories.push(kept);
-    else if (kept.type === 'Scroll') this.scrolls.push(kept);
-    else if (kept.type === 'Consumable') this.convoy.consumables.push(kept);
-    else this.convoy.weapons.push(kept);
+    return Stores.keepMigratedItem(this, item);
   }
 
   _transferFallenUnitItems(fallenUnit) {
-    if (!fallenUnit || typeof fallenUnit !== 'object') return;
-    this._sanitizeUnitPools();
-    if (!Array.isArray(this.accessories)) this.accessories = [];
-
-    const inventory = Array.isArray(fallenUnit.inventory) ? fallenUnit.inventory : [];
-    const consumables = Array.isArray(fallenUnit.consumables) ? fallenUnit.consumables : [];
-    const carriedCount = inventory.length + consumables.length;
-    const hadAccessory = Boolean(fallenUnit.accessory);
-
-    // Handle corrupted legacy data where equipped weapon is absent from inventory
-    // or represented by a deep-equal-but-different object reference.
-    const equipped = fallenUnit.weapon;
-    if (equipped) {
-      let equippedInInventory = inventory.includes(equipped);
-      if (!equippedInInventory && inventory.length > 0) {
-        const equippedUid = typeof equipped.uid === 'string' ? equipped.uid : '';
-        let equivalent = null;
-        if (equippedUid) {
-          equivalent = inventory.find((item) => item?.uid === equippedUid) || null;
-        }
-        if (!equivalent) {
-          const equippedSig = legacyItemSignature(equipped);
-          equivalent = inventory.find((item) => legacyItemSignature(item) === equippedSig) || null;
-        }
-        if (equivalent) {
-          fallenUnit.weapon = equivalent;
-          equippedInInventory = true;
-        }
-      }
-
-      if (!equippedInInventory) {
-        if (this.addToConvoy(equipped)) {
-          fallenUnit.weapon = null;
-        } else {
-          // Keep blocked equipped item recoverable on revive.
-          inventory.push(equipped);
-        }
-      }
-    }
-
-    const keptInventory = [];
-    for (const item of inventory) {
-      if (!this.addToConvoy(item)) keptInventory.push(item);
-    }
-    fallenUnit.inventory = keptInventory;
-
-    const keptConsumables = [];
-    for (const item of consumables) {
-      if (!this.addToConvoy(item)) keptConsumables.push(item);
-    }
-    fallenUnit.consumables = keptConsumables;
-
-    if (fallenUnit.accessory) {
-      // Unequip (reversing its stats and move type) before pooling, so the fallen
-      // unit keeps its base stats: a revived unit never carries a phantom bonus.
-      const accessory = unequipAccessory(fallenUnit);
-      this.accessories.push(ensureItemUid(structuredClone(accessory)));
-    }
-
-    relinkWeapon(fallenUnit);
-    normalizeEquippedFirst(fallenUnit);
-    const retained = [...fallenUnit.inventory, ...fallenUnit.consumables];
-    const moved = Math.max(0, carriedCount - retained.length);
-    fallenUnit._fallenItemsNotice = `${fallenUnit.name}: ${moved} item${moved === 1 ? '' : 's'} moved to convoy.${hadAccessory ? ' Accessory returned to the team pool.' : ''}${retained.length ? ` Convoy full: ${retained.map((item) => item.name).join(', ')} remain with this ally until revival.` : ''}`;
+    return Stores.transferFallenUnitItems(this, fallenUnit);
   }
 
   takeFromConvoy(type, index) {
-    this._sanitizeUnitPools();
-    if (!Number.isInteger(index) || index < 0) return null;
-    if (type === 'consumable') {
-      if (index >= this.convoy.consumables.length) return null;
-      return this.convoy.consumables.splice(index, 1)[0];
-    }
-    if (type === 'weapon') {
-      if (index >= this.convoy.weapons.length) return null;
-      return this.convoy.weapons.splice(index, 1)[0];
-    }
-    return null;
+    return Stores.takeFromConvoy(this, type, index);
   }
 
   spendGold(amount) {
-    if (!(amount >= 0 && amount <= this.gold)) return false; // NaN included
-    this.addGold(-amount);
-    return true;
+    return Stores.spendGold(this, amount);
   }
 
   /**
@@ -5227,118 +5004,15 @@ export class RunManager {
   }
 
   _applySettledRewardsToMeta(meta, summary) {
-    if (!meta || !summary || summary.appliedToMeta) return;
-    // The run save can fail right after a payout, leaving appliedToMeta unset
-    // on disk; meta remembers paid runs so a reload never pays twice. Legacy
-    // ids are derived from the seed and may collide, so they are not tracked.
-    const runId =
-      typeof this.runRecordId === 'string' && !this.runRecordId.startsWith('legacy-')
-        ? this.runRecordId
-        : null;
-    if (runId && meta.hasSettledRun?.(runId)) {
-      summary.appliedToMeta = true;
-      return;
-    }
-    // One write carries the currencies, records and paid marker; only mark the
-    // summary applied once it is on disk, so a failed meta write leaves the
-    // payout to retry instead of recording it as paid.
-    // The receipt is checked again inside the payout's transaction, after it adopts the latest
-    // copy on disk: a stale session whose other copy already paid this run changes nothing.
-    const pay = (m) => {
-      if (runId && m.hasSettledRun?.(runId)) return;
-      if (runId) m.markRunSettled?.(runId);
-      summary.road = settleRoad(m, this, summary.result); // before this run's milestones
-      m.addValor(summary.valor);
-      m.addSupply(summary.supply);
-      m.incrementRunsCompleted();
-      // Stamp first-clear BEFORE beatGame is recorded — RunComplete dialogue
-      // reads it off endRunRewards after the milestone already exists.
-      summary.firstClear =
-        summary.result === 'victory' &&
-        this.actIndex >= 3 &&
-        (typeof m.hasMilestone === 'function' ? !m.hasMilestone('beatGame') : false);
-      if (this.actIndex >= 1) m.recordMilestone('beatAct1');
-      if (this.actIndex >= 2) m.recordMilestone('beatAct2');
-      if (this.actIndex >= 3) m.recordMilestone('beatAct3');
-      if (summary.result === 'victory' && this.actIndex >= 3) m.recordMilestone('beatGame');
-      const ladderMilestone = difficultyVictoryMilestone(this.difficultyId);
-      if (summary.result === 'victory' && ladderMilestone) m.recordMilestone(ladderMilestone);
-      // Exactly-once under this guard: NG+'s run end (NgPlusRun.js), achievements, narrative.
-      m.recordNgPlusRunEnd?.(ngPlusRunEnd(this, summary));
-      const heatMark = heatVictoryMilestone(this, summary); // a won run's Heat (Omens.js)
-      if (heatMark) m.recordMilestone(heatMark);
-      if (this.defeatContext) payFirstLossTopUp(m, summary); // a fall, never an abandon
-      m.recordRunEndAchievements?.(this, summary);
-      m.recordRunEnd?.({
-        result: summary.result,
-        victoryRecord:
-          summary.result === 'victory'
-            ? {
-                v: RUN_RECORD_VERSION,
-                id: this.runRecordId || `legacy-${this.runSeed}`,
-                endedAt: Date.now(),
-                difficulty: this.difficultyId,
-                noMetaMode: this.noMetaMode === true,
-                seed: this.runSeed,
-                actsCleared: this.actIndex + 1,
-                totalTurns: this.totalTurns,
-                shadow: this.isEclipseActive() ? this.eclipse.shadow : null,
-                ...(runHeat(this) ? { heat: runHeat(this) } : {}),
-                ...Ledger.gradeRecordField(this, summary.result),
-                roster: this.roster.map(survivorRecord),
-                fallen: fallenForRecord(everFallenUnits(this)).map(fallenRecord),
-              }
-            : null,
-        act: this.currentAct,
-        difficultyId: this.difficultyId || 'normal',
-        defeatedBy: this.defeatContext?.defeatedBy || null,
-        wasBossDefeat: this.defeatContext?.wasBoss === true,
-        lordFalls: Array.isArray(this.runLordFalls) ? this.runLordFalls : [],
-        narrativeSeen: compactNarrativeSeen(this.narrativeSeen),
-      });
-    };
-    if (typeof meta.applyRunPayout === 'function') {
-      const saved = meta.applyRunPayout(pay);
-      if (!saved?.ok) {
-        console.warn('[RunManager] end-of-run payout not saved; will retry');
-        return;
-      }
-    } else pay(meta);
-    summary.appliedToMeta = true;
+    return Payout.applySettledRewardsToMeta(this, meta, summary);
   }
 
-  /**
-   * Compute and apply end-of-run rewards exactly once.
-   * Safe to call repeatedly and from multiple scenes. A run another tab has moved on from
-   * pays nothing: paying would mark the run id the newer copy still has to be paid under.
-   */
-  settleEndRunRewards(meta = null, result = this.status) {
-    if (refuseSupersededRun(this)) return this.previewEndRunRewards(result);
-    if (this.endRunRewards) {
-      this._applySettledRewardsToMeta(meta, this.endRunRewards);
-      return { ...this.endRunRewards };
-    }
-
-    const normalizedResult = result === 'victory' ? 'victory' : 'defeat';
-    const currencyMultiplier = this.getDifficultyModifier('currencyMultiplier', 1) || 1;
-    const { valor, supply } = this.previewEndRunRewards(normalizedResult);
-
-    this.endRunRewards = {
-      result: normalizedResult,
-      valor,
-      supply,
-      currencyMultiplier,
-      appliedToMeta: false,
-      settledAt: Date.now(),
-    };
-    this._applySettledRewardsToMeta(meta, this.endRunRewards);
-    return { ...this.endRunRewards };
+  settleEndRunRewards(meta, result) {
+    return Payout.settleEndRunRewards(this, meta, result);
   }
 
-  previewEndRunRewards(result = 'defeat') {
-    if (this.endRunRewards) return { ...this.endRunRewards };
-    const multiplier = this.getDifficultyModifier('currencyMultiplier', 1) || 1;
-    return runEndMetaReward(this, result === 'victory', multiplier);
+  previewEndRunRewards(result) {
+    return Payout.previewEndRunRewards(this, result);
   }
 
   /** Serialize run state to a plain object for localStorage. */
