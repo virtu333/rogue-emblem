@@ -831,7 +831,7 @@
 }
 .re-loom-screen .re-loom-kind {
   margin: 0;
-  font: 13px/1.2 var(--re-pixel);
+  font: var(--re-pf-12, 12px)/1.2 var(--re-pixel);
   letter-spacing: 0.02em;
   color: var(--re-accent-text);
 }
@@ -1276,7 +1276,7 @@
     gap: 9px;
   }
   .re-loom-screen .re-loom-kind {
-    font-size: 11px;
+    font-size: var(--re-pf-11, 11px);
   }
   .re-loom-screen .re-node-unit img {
     width: 32px;
@@ -1316,7 +1316,7 @@
     scale: 0.875;
   }
   .re-loom-screen .re-loom-kind {
-    font-size: 11px;
+    font-size: var(--re-pf-11, 11px);
   }
   .re-loom-screen .re-loom-place {
     margin-top: 3px;
@@ -1512,7 +1512,7 @@ html:not(.touch-ui):not(.mobile-preview) .re-loom-card {
     gap: 14px;
   }
   html.portrait-ui .re-loom-screen .re-loom-kind {
-    font-size: 13px;
+    font-size: var(--re-pf-13, 13px);
   }
   html.portrait-ui .re-loom-screen .re-loom-card > .re-loom-note {
     order: 1;
