@@ -1,4 +1,3 @@
-import { createVeteranKnight } from './SpecialCharacters.js';
 import { epicVictoryTerms, settleEpicVictory } from './EpicWeapons.js';
 import { serializeRun } from './RunSerialization.js';
 import { applyPendingNgPlusLordKits, startNgPlusRun } from './NgPlusRun.js';
@@ -9,7 +8,7 @@ import { applyRevivalCatchUp } from './RevivalCatchUp.js';
 import { rollAndApplyLordTrait } from './TraitSystem.js';
 import { applyFallenBattleRecord, findFallenBattleRecord } from './DeedSystem.js';
 import { benchDisplaced } from './SkillLoadout.js';
-import { slotKindFor, slotsFullFor } from './SkillSlots.js';
+import { slotKindFor } from './SkillSlots.js';
 import { restrictOpeningCavaliers } from './EarlyEnemyRules.js';
 // RunManager.js — Pure class: run state (roster, node map, act progression, unit serialization)
 // No Phaser deps.
@@ -18,12 +17,8 @@ import {
   ACT_SEQUENCE,
   ACT_CONFIG,
   STARTING_GOLD,
-  STARTING_ACCESSORY_TIERS,
-  startingStaffNames,
-  DEADLY_ARSENAL_SIGNATURE_WEAPONS,
   ELITE_GOLD_MULTIPLIER,
   XP_STAT_NAMES,
-  RECRUIT_SKILL_POOL,
   INVENTORY_MAX,
   XP_SPECIAL_ENEMY_MULTIPLIER,
   XP_UNDERDOG_CAP,
@@ -45,29 +40,17 @@ import {
 } from './Rite.js';
 import { findSetPiece } from './SetPieces.js';
 import {
-  createLordUnit,
-  createRecruitUnit,
-  promoteUnit,
-  addToInventory,
   addToConsumables,
-  equipAccessory,
   settleAccessoryHpOwed,
   canEquip,
   getClassInnateSkills,
   normalizeUnitClassState,
-  grantLethalArmoryWeapon,
-  grantMasterOfArmsWeapons,
-  applyRecruitWeaponForge,
-  grantRecruitStartingAccessory,
   learnSkill,
   benchedSkillsOf,
-  LETHAL_ARMORY_WEAPONS,
-  equipWeapon,
   normalizeEquippedFirst,
   grantReviveStarterWeapon,
 } from './UnitManager.js';
-import { applyForge, canForgeStat } from './ForgeSystem.js';
-import { signatureWeaponFor } from './SignatureWeapons.js';
+import { canForgeStat } from './ForgeSystem.js';
 import {
   buildBlessingIndex,
   createSeededRng,
@@ -90,8 +73,7 @@ import { applyHeatParams, putParam } from './HeatParams.js';
 import { applyOmensAtStart, omenDeployCut, omenEffect, overlayRunOmens } from './Omens.js';
 import { sanitizeEntityKit } from './EntityKitConfig.js'; // the Entity's kit, final act only
 import { assignPortraitVariants, backfillPortraitVariants } from './PortraitVariants.js';
-import { getWeaponArtBindings, getWeaponArtAllowedTypes } from './WeaponArtSystem.js';
-import { ensureItemUid } from '../utils/itemUid.js';
+import { getWeaponArtAllowedTypes } from './WeaponArtSystem.js';
 import { serializeUnit } from './UnitSerialization.js';
 import {
   RECRUIT_PREVIEW_VERSION,
@@ -142,12 +124,7 @@ import {
   sanitizeAdjacentAllyDefBonuses,
   sanitizeIsolatedCombatBonuses,
 } from './FormationBlessings.js';
-import {
-  formatUnitUid,
-  resolveBattleCasualties,
-  unitUidNumber,
-  unitUidOf,
-} from './UnitIdentity.js';
+import { resolveBattleCasualties, unitUidOf } from './UnitIdentity.js';
 import {
   applyEclipse,
   eclipseActIdOf,
@@ -170,10 +147,8 @@ import {
   DEFAULT_STARTING_LORD_NAMES,
 } from './Commander.js';
 import { unitBaseClassName } from './ClassLineage.js';
-import { applyRecruitJoinBonus } from './RecruitScaling.js';
 import { healUnitFully, setUnitHP } from './UnitHealth.js';
 import { PROLOGUE_RUN_MODE, STANDARD_RUN_MODE, isPrologueRun } from './ScriptedBattle.js';
-import { VULNERARY_NAME } from './VulneraryRecipe.js';
 import {
   PROLOGUE_ACT_ID,
   buildPrologueBattleConfig,
@@ -211,6 +186,8 @@ import { createSpecialCharacter } from './SpecialCharacters.js';
 import * as Ledger from './RunLedger.js';
 import * as Stores from './RunStores.js';
 import * as Payout from './RunPayout.js';
+import * as Names from './RecruitNames.js';
+import * as Army from './StartingArmy.js';
 import {
   EARNED_BOON_MODIFIERS,
   createActiveBlessingEntry,
@@ -242,15 +219,6 @@ import { DESCENT_CAPABILITY, runFormatMarker, sanitizeCapabilityIds } from './Ru
 import { recordVictoryFeats, startRunFeats } from './RunFeats.js';
 
 export { serializeUnit, pruneLockedBattleConfigs };
-
-const WEAPON_ART_SPAWN_TIERS = new Set(['Iron', 'Steel', 'Silver']);
-const WEAPON_ART_SPAWN_WEAPON_TYPES = new Set(['Sword', 'Lance', 'Axe', 'Bow', 'Tome', 'Light']);
-const EXTRA_STARTER_CLASS_POOLS = {
-  1: ['Archer'],
-  2: ['Archer', 'Knight'],
-  3: ['Archer', 'Knight', 'Cavalier'],
-  4: ['Archer', 'Knight', 'Cavalier', 'Paladin'],
-};
 
 /**
  * The story scene an act advance plays. `finale` is where the run's road ends
@@ -2287,696 +2255,103 @@ export class RunManager {
   }
 
   getWeaponArtSpawnConfig() {
-    return {
-      weaponArtCatalog: this.gameData?.weaponArts?.arts || [],
-      ironArms: Boolean(this.metaEffects?.ironArms),
-      steelArms: Boolean(this.metaEffects?.steelArms),
-      enableSilver: true,
-    };
+    return Army.getWeaponArtSpawnConfig(this);
   }
 
   _resolveWeaponArtSpawnTier(art) {
-    if (!art) return null;
-    const explicitTier =
-      typeof art.spawnTier === 'string'
-        ? art.spawnTier.trim().toLowerCase()
-        : typeof art.tierAffinity === 'string'
-          ? art.tierAffinity.trim().toLowerCase()
-          : '';
-    if (explicitTier === 'iron') return 'Iron';
-    if (explicitTier === 'steel') return 'Steel';
-    if (explicitTier === 'silver') return 'Silver';
-
-    const unlockAct = typeof art.unlockAct === 'string' ? art.unlockAct.trim().toLowerCase() : '';
-    if (unlockAct === 'act1') return 'Iron';
-    if (unlockAct === 'act2') return 'Steel';
-    if (unlockAct === 'act3') return 'Silver';
-    return null;
+    return Army.resolveWeaponArtSpawnTier(art);
   }
 
-  /** The weapon tiers an art spawns on: its `spawnTiers` list, else its one tier. */
   _resolveWeaponArtSpawnTiers(art) {
-    if (Array.isArray(art?.spawnTiers) && art.spawnTiers.length > 0) {
-      const tiers = art.spawnTiers.map((tier) =>
-        this._resolveWeaponArtSpawnTier({ spawnTier: tier }),
-      );
-      return [...new Set(tiers.filter(Boolean))];
-    }
-    const tier = this._resolveWeaponArtSpawnTier(art);
-    return tier ? [tier] : [];
+    return Army.resolveWeaponArtSpawnTiers(this, art);
   }
 
-  _buildWeaponArtSpawnPools({
-    includeIron = false,
-    includeSteel = false,
-    includeSilver = false,
-  } = {}) {
-    const enabledTiers = new Set();
-    if (includeIron) enabledTiers.add('Iron');
-    if (includeSteel) enabledTiers.add('Steel');
-    if (includeSilver) enabledTiers.add('Silver');
-    if (enabledTiers.size <= 0) return null;
-
-    const catalog = this.gameData?.weaponArts?.arts;
-    if (!Array.isArray(catalog) || catalog.length <= 0) return null;
-
-    const poolsByTier = new Map();
-    for (const art of catalog) {
-      if (!art?.id || art.scrollOnly) continue;
-      if (art.legacy === true) continue;
-      if (Array.isArray(art.legendaryWeaponIds) && art.legendaryWeaponIds.length > 0) continue;
-      const weaponTypes = getWeaponArtAllowedTypes(art).filter((weaponType) =>
-        WEAPON_ART_SPAWN_WEAPON_TYPES.has(weaponType),
-      );
-      if (weaponTypes.length <= 0) continue;
-      for (const tier of this._resolveWeaponArtSpawnTiers(art)) {
-        if (!enabledTiers.has(tier)) continue;
-        if (!poolsByTier.has(tier)) poolsByTier.set(tier, new Map());
-        const byType = poolsByTier.get(tier);
-        for (const weaponType of weaponTypes) {
-          if (!byType.has(weaponType)) byType.set(weaponType, []);
-          byType.get(weaponType).push(art.id);
-        }
-      }
-    }
-
-    return poolsByTier.size > 0 ? poolsByTier : null;
+  _buildWeaponArtSpawnPools(options) {
+    return Army.buildWeaponArtSpawnPools(this, options);
   }
 
-  _appendWeaponArtBinding(weapon, artId, source = 'meta_innate') {
-    if (!weapon || typeof artId !== 'string' || artId.trim().length <= 0) return false;
-
-    const bindings = getWeaponArtBindings(weapon, { maxSlots: 3 });
-    if (bindings.some((binding) => binding.id === artId)) return false;
-    if (bindings.length >= 3) return false;
-
-    bindings.push({ id: artId, source });
-    weapon.weaponArtIds = bindings.map((binding) => binding.id);
-    weapon.weaponArtSources = bindings.map((binding) => binding.source || 'innate');
-    weapon.weaponArtId = weapon.weaponArtIds[0];
-    weapon.weaponArtSource = weapon.weaponArtSources[0] || 'innate';
-    return true;
+  _appendWeaponArtBinding(weapon, artId, source) {
+    return Army.appendWeaponArtBinding(weapon, artId, source);
   }
 
   _assignMetaWeaponArtsToStartingWeapons(lords) {
-    const includeIron = Boolean(this.metaEffects?.ironArms);
-    const includeSteel = Boolean(this.metaEffects?.steelArms);
-    const addExtraArt = Boolean(this.metaEffects?.artAdept);
-
-    const poolsByTier = this._buildWeaponArtSpawnPools({
-      includeIron,
-      includeSteel,
-      includeSilver: true,
-    });
-    if (!poolsByTier) return;
-
-    const rollFromPool = (pool) => {
-      if (!Array.isArray(pool) || pool.length <= 0) return null;
-      return pool[Math.floor(Math.random() * pool.length)] || null;
-    };
-
-    const candidatesForAdept = [];
-
-    for (const unit of lords) {
-      const inventory = Array.isArray(unit?.inventory) ? unit.inventory : [];
-      for (const weapon of inventory) {
-        if (!weapon || !WEAPON_ART_SPAWN_WEAPON_TYPES.has(weapon.type)) continue;
-        const tier = typeof weapon.tier === 'string' ? weapon.tier : null;
-        if (!WEAPON_ART_SPAWN_TIERS.has(tier)) continue;
-        if (tier === 'Iron' && !includeIron) continue;
-        if (tier === 'Steel' && !includeSteel) continue;
-
-        const pool = poolsByTier.get(tier)?.get(weapon.type) || [];
-        if (pool.length <= 0) continue;
-
-        const firstArtId = rollFromPool(pool);
-        if (firstArtId) {
-          this._appendWeaponArtBinding(weapon, firstArtId, 'meta_innate');
-        }
-
-        if (addExtraArt) {
-          candidatesForAdept.push({ weapon, pool });
-        }
-      }
-    }
-
-    if (!addExtraArt || candidatesForAdept.length <= 0) return;
-
-    const picked = candidatesForAdept[Math.floor(Math.random() * candidatesForAdept.length)];
-    if (!picked?.weapon || !Array.isArray(picked.pool) || picked.pool.length <= 0) return;
-
-    const existingIds = new Set(
-      getWeaponArtBindings(picked.weapon, { maxSlots: 3 }).map((binding) => binding.id),
-    );
-    const available = picked.pool.filter((id) => !existingIds.has(id));
-    const extraArtId = rollFromPool(available);
-    if (!extraArtId) return;
-    this._appendWeaponArtBinding(picked.weapon, extraArtId, 'meta_innate');
+    return Army.assignMetaWeaponArtsToStartingWeapons(this, lords);
   }
 
   _resolveExtraStarterClassPoolByTier(tier) {
-    const numericTier = Math.max(0, Math.trunc(Number(tier) || 0));
-    const clampedTier = Math.min(4, numericTier);
-    const requestedPool = EXTRA_STARTER_CLASS_POOLS[clampedTier] || [];
-    const validClasses = new Set(
-      (this.gameData?.classes || []).map((c) => c?.name).filter(Boolean),
-    );
-    return requestedPool.filter((className) => validClasses.has(className));
+    return Army.resolveExtraStarterClassPoolByTier(this, tier);
   }
 
   _toRomanNumeral(value) {
-    let n = Math.max(1, Math.trunc(Number(value) || 1));
-    const map = [
-      [1000, 'M'],
-      [900, 'CM'],
-      [500, 'D'],
-      [400, 'CD'],
-      [100, 'C'],
-      [90, 'XC'],
-      [50, 'L'],
-      [40, 'XL'],
-      [10, 'X'],
-      [9, 'IX'],
-      [5, 'V'],
-      [4, 'IV'],
-      [1, 'I'],
-    ];
-    let out = '';
-    for (const [amount, glyph] of map) {
-      while (n >= amount) {
-        out += glyph;
-        n -= amount;
-      }
-    }
-    return out;
+    return Names.toRomanNumeral(value);
   }
 
   _getTrackedRecruitNames() {
-    const tracked = new Set();
-    const tracker =
-      this.usedRecruitNames && typeof this.usedRecruitNames === 'object'
-        ? this.usedRecruitNames
-        : {};
-
-    for (const value of Object.values(tracker)) {
-      if (!Array.isArray(value)) continue;
-      for (const name of value) {
-        if (typeof name === 'string' && name.trim().length > 0) tracked.add(name);
-      }
-    }
-
-    for (const unit of this.roster || []) {
-      const name = typeof unit?.name === 'string' ? unit.name.trim() : '';
-      if (name) tracked.add(name);
-    }
-
-    return tracked;
+    return Names.getTrackedRecruitNames(this);
   }
 
   _makeUniqueRecruitName(baseName, takenNames) {
-    const safeBase =
-      typeof baseName === 'string' && baseName.trim().length > 0 ? baseName.trim() : 'Recruit';
-    if (!takenNames.has(safeBase)) return safeBase;
-
-    for (let i = 2; i <= 99; i++) {
-      const candidate = `${safeBase} ${this._toRomanNumeral(i)}`;
-      if (!takenNames.has(candidate)) return candidate;
-    }
-
-    const MAX_NAME_ATTEMPTS = 10000;
-    for (let i = 2; i < MAX_NAME_ATTEMPTS; i++) {
-      const candidate = `${safeBase} ${i}`;
-      if (!takenNames.has(candidate)) return candidate;
-    }
-    console.warn(
-      `[RunManager] Name exhaustion for "${safeBase}" after ${MAX_NAME_ATTEMPTS} attempts`,
-    );
-    return `${safeBase} ${Date.now()}`;
+    return Names.makeUniqueRecruitName(this, baseName, takenNames);
   }
 
   _trackRecruitNameUse(className, name) {
-    if (!this.usedRecruitNames || typeof this.usedRecruitNames !== 'object') {
-      this.usedRecruitNames = {};
-    }
-
-    const classKey =
-      typeof className === 'string' && className.trim().length > 0 ? className.trim() : 'Recruit';
-
-    if (!Array.isArray(this.usedRecruitNames[classKey])) this.usedRecruitNames[classKey] = [];
-    if (!this.usedRecruitNames[classKey].includes(name)) {
-      this.usedRecruitNames[classKey].push(name);
-    }
-
-    if (!Array.isArray(this.usedRecruitNames.__all__)) this.usedRecruitNames.__all__ = [];
-    if (!this.usedRecruitNames.__all__.includes(name)) {
-      this.usedRecruitNames.__all__.push(name);
-    }
+    Names.trackRecruitNameUse(this, className, name);
   }
 
-  /**
-   * Give `unit` a run identity (`unitUid`, UnitIdentity.js) when it has none; a unit
-   * that already carries one keeps it and moves the counter past it. Counter-based:
-   * never consumes Math.random. Returns the uid.
-   */
   assignUnitUid(unit) {
-    if (!unit || typeof unit !== 'object') return null;
-    if (!Number.isSafeInteger(this.nextUnitUid) || this.nextUnitUid < 1) this.nextUnitUid = 1;
-    const existing = unitUidOf(unit);
-    if (existing) {
-      this.nextUnitUid = Math.max(this.nextUnitUid, unitUidNumber(existing) + 1);
-      return existing;
-    }
-    unit.unitUid = formatUnitUid(this.nextUnitUid++);
-    return unit.unitUid;
+    return Names.assignUnitUid(this, unit);
   }
 
-  /**
-   * Every roster and fallen unit carries a distinct uid. Missing ones (legacy saves,
-   * units added by a path that did not stamp them) are allocated after the highest
-   * uid in use; a uid seen twice keeps its first holder (roster before fallen) and
-   * the later copy gets a fresh one. Idempotent.
-   */
   ensureUnitUids() {
-    const units = [
-      ...(Array.isArray(this.roster) ? this.roster : []),
-      ...(Array.isArray(this.fallenUnits) ? this.fallenUnits : []),
-    ].filter((u) => u && typeof u === 'object');
-    if (!Number.isSafeInteger(this.nextUnitUid) || this.nextUnitUid < 1) this.nextUnitUid = 1;
-    for (const unit of units)
-      this.nextUnitUid = Math.max(this.nextUnitUid, unitUidNumber(unitUidOf(unit)) + 1);
-    const seen = new Set();
-    for (const unit of units) {
-      const uid = unitUidOf(unit);
-      if (uid && !seen.has(uid)) {
-        seen.add(uid);
-        continue;
-      }
-      delete unit.unitUid;
-      seen.add(this.assignUnitUid(unit));
-    }
+    Names.ensureUnitUids(this);
   }
 
-  /**
-   * Names promised to the player by recruit nodes not yet walked: the Loom card
-   * already shows who waits there (RecruitNodeSystem previews; a locked encounter's
-   * NPC counts too). No other unit source may take them.
-   * @param {{ excludeNodeId?: string|null }} [options]
-   * @returns {Set<string>}
-   */
-  getPromisedRecruitNames({ excludeNodeId = null } = {}) {
-    const promised = new Set();
-    for (const node of Array.isArray(this.nodeMap?.nodes) ? this.nodeMap.nodes : []) {
-      if (!isRecruitBattleNode(node) || node.completed || node.id === excludeNodeId) continue;
-      const names = [
-        node.recruitPreview?.name,
-        // Open Roll: the candidate not (yet) chosen is promised too, until the node is done.
-        node.recruitAlternate?.name,
-        this.battleConfigsByNodeId?.[node.id]?.npcSpawn?.name,
-      ];
-      for (const name of names)
-        if (typeof name === 'string' && name.trim()) promised.add(name.trim());
-    }
-    return promised;
+  getPromisedRecruitNames(options) {
+    return Names.getPromisedRecruitNames(this, options);
   }
 
-  /**
-   * Every name a new unit must not take: the roster, the fallen, names already used
-   * this run, and names promised by pending recruit nodes.
-   * @param {{ excludeNodeId?: string|null }} [options]
-   * @returns {Set<string>}
-   */
-  getTakenUnitNames(options = {}) {
-    const taken = this._getTrackedRecruitNames();
-    for (const unit of everFallenUnits(this)) {
-      const name = typeof unit?.name === 'string' ? unit.name.trim() : '';
-      if (name) taken.add(name);
-    }
-    for (const name of this.getPromisedRecruitNames(options)) taken.add(name);
-    return taken;
+  getTakenUnitNames(options) {
+    return Names.getTakenUnitNames(this, options);
   }
 
   _repairDuplicateRosterNames() {
-    if (!Array.isArray(this.roster) || this.roster.length <= 1) return;
-
-    const seen = new Set();
-    for (const unit of this.roster) {
-      if (!unit || typeof unit !== 'object') continue;
-
-      const rawName = typeof unit.name === 'string' ? unit.name.trim() : '';
-      const fallbackBase = typeof unit.className === 'string' ? unit.className.trim() : '';
-      const baseName = rawName || fallbackBase || 'Recruit';
-      const uniqueName = this._makeUniqueRecruitName(baseName, seen);
-      unit.name = uniqueName;
-      seen.add(uniqueName);
-    }
-
-    for (const unit of this.roster) {
-      const name = typeof unit?.name === 'string' ? unit.name.trim() : '';
-      if (!name) continue;
-      this._trackRecruitNameUse(unit.className, name);
-    }
+    Names.repairDuplicateRosterNames(this);
   }
 
   _pickRecruitNameForClass(className) {
-    const namePool = this.gameData?.recruits?.namePool || {};
-    const classNames = Array.isArray(namePool[className]) ? namePool[className] : [];
-    const usedByClass = Array.isArray(this.usedRecruitNames?.[className])
-      ? this.usedRecruitNames[className]
-      : [];
-    const usedGlobal = this.getTakenUnitNames();
-
-    let name = className;
-    if (classNames.length > 0) {
-      const available = classNames.filter((n) => !usedByClass.includes(n) && !usedGlobal.has(n));
-      if (available.length > 0) {
-        name = available[Math.floor(Math.random() * available.length)];
-      } else {
-        const globallyAvailable = classNames.filter((n) => !usedGlobal.has(n));
-        if (globallyAvailable.length > 0) {
-          name = globallyAvailable[Math.floor(Math.random() * globallyAvailable.length)];
-        } else {
-          const baseName = classNames[Math.floor(Math.random() * classNames.length)] || className;
-          name = this._makeUniqueRecruitName(baseName, usedGlobal);
-        }
-      }
-    } else {
-      name = this._makeUniqueRecruitName(className, usedGlobal);
-    }
-
-    this._trackRecruitNameUse(className, name);
-    return name;
+    return Names.pickRecruitNameForClass(this, className);
   }
 
   _applyExtraStarterPaladinLoadout(unit) {
-    const allWeapons = this.gameData?.weapons || [];
-    const ironSword = allWeapons.find((w) => w.name === 'Iron Sword');
-    const steelLance = allWeapons.find((w) => w.name === 'Steel Lance');
-
-    unit.inventory = [];
-    unit.weapon = null;
-    if (ironSword) addToInventory(unit, ironSword);
-    if (steelLance) addToInventory(unit, steelLance);
-
-    unit.weapon =
-      unit.inventory.find((w) => w.name === 'Steel Lance' && canEquip(unit, w)) ||
-      unit.inventory.find((w) => canEquip(unit, w)) ||
-      null;
-    normalizeEquippedFirst(unit);
+    Army.applyExtraStarterPaladinLoadout(this, unit);
   }
 
   _removeWeaponByName(unit, weaponName) {
-    const idx = unit.inventory.findIndex((weapon) => weapon?.name === weaponName);
-    if (idx === -1) return false;
-    const [removed] = unit.inventory.splice(idx, 1);
-    if (unit.weapon === removed || unit.weapon?.name === weaponName) {
-      unit.weapon = unit.inventory.find((weapon) => canEquip(unit, weapon)) || null;
-      normalizeEquippedFirst(unit);
-    }
-    return true;
+    return Army.removeWeaponByName(unit, weaponName);
   }
 
-  /** First non-Staff proficiency type — the lord's primary weapon type. */
   _getPrimaryWeaponType(unit) {
-    const primary = (unit?.proficiencies || []).find((p) => p?.type && p.type !== 'Staff');
-    return primary?.type || null;
+    return Army.getPrimaryWeaponType(unit);
   }
 
-  /**
-   * Build one starting lord. The commander slot carries the extra Steel-tier
-   * weapon, Deadly Arsenal loadout, Battle Trinket, and extra Poultice;
-   * Sera's healer kit (Staff proficiency + staff) travels with Sera herself,
-   * whichever slot she occupies.
-   */
-  _buildStartingLord(lordDef, { isCommander }) {
-    const { classes, weapons, accessories } = this.gameData;
-    const me = this.metaEffects;
-    const classData = classes.find((c) => c.name === lordDef.class);
-    const unit = createLordUnit(lordDef, classData, weapons);
-    if (isCommander) unit.isCommander = true;
-    this._applyLordMetaBonuses(unit);
-
-    if (lordDef.name === 'Sera') {
-      if (!unit.proficiencies.some((p) => p.type === 'Staff')) {
-        unit.proficiencies.push({ type: 'Staff', rank: 'Prof' });
-      }
-      // Sera always carries Heal; Healer's Art adds its tier's staff beside it.
-      const staffTier = me?.startingStaffTier || 0;
-      for (const staffName of startingStaffNames(staffTier)) {
-        const staff = weapons.find((w) => w.name === staffName);
-        if (staff) addToInventory(unit, staff);
-      }
-    }
-
-    // Traits stack after meta bonuses, and after Sera gains her Staff proficiency.
-    rollAndApplyLordTrait(
-      unit,
-      this.gameData.traits,
-      this._lordTraitRng(unit),
-      this.legendaryLordChance,
-    );
-
-    if (isCommander) {
-      // Commander's extra combat weapon defaults to the Steel-tier weapon of
-      // their primary proficiency, then Deadly Arsenal tiers adjust this loadout.
-      const primaryType = this._getPrimaryWeaponType(unit);
-      const steelName = LETHAL_ARMORY_WEAPONS[primaryType]?.steel || null;
-      const steelWeapon = steelName ? weapons.find((w) => w.name === steelName) : null;
-      if (steelWeapon) addToInventory(unit, steelWeapon);
-      this._applyDeadlyArsenalLoadout(unit, primaryType);
-    }
-
-    // The Poultice comes from the catalog, with the uses this run's Poultices have.
-    const vulnerary = this.getConsumableTemplate(VULNERARY_NAME);
-    if (vulnerary) {
-      addToConsumables(unit, vulnerary);
-      if (isCommander && me?.extraVulnerary) addToConsumables(unit, vulnerary);
-    }
-
-    // Starting accessory (Battle Trinket) for the commander
-    if (isCommander) {
-      const accTier = me?.startingAccessoryTier || 0;
-      if (accTier > 0 && accessories) {
-        const accName = STARTING_ACCESSORY_TIERS[accTier];
-        const acc = accessories.find((a) => a.name === accName);
-        if (acc) equipAccessory(unit, ensureItemUid(structuredClone(acc)));
-      }
-    }
-
-    return unit;
+  _buildStartingLord(lordDef, options) {
+    return Army.buildStartingLord(this, lordDef, options);
   }
 
   _applyDeadlyArsenalLoadout(unit, primaryType) {
-    const tierFromNewEffect = Math.max(
-      0,
-      Math.trunc(Number(this.metaEffects?.deadlyArsenalTier) || 0),
-    );
-    const legacyDeadlyArsenal = Number(this.metaEffects?.deadlyArsenal) > 0;
-    const deadlyArsenalTier = Math.max(tierFromNewEffect, legacyDeadlyArsenal ? 2 : 0);
-    if (deadlyArsenalTier <= 0) return;
-
-    const byType = LETHAL_ARMORY_WEAPONS[primaryType] || null;
-    if (!byType) return;
-
-    // The lord's own personal weapon (weapons.json `signatureOf`); a lord without
-    // one falls back to the signature weapon of their primary weapon type.
-    const allWeapons = this.gameData?.weapons || [];
-    const personal = signatureWeaponFor(unit?.name, allWeapons);
-    const byTypeName = DEADLY_ARSENAL_SIGNATURE_WEAPONS[primaryType] || null;
-    const signature =
-      personal && canEquip(unit, personal)
-        ? personal
-        : allWeapons.find((weapon) => weapon.name === byTypeName) || null;
-    if (!signature) return;
-    const silver = byType.silver
-      ? allWeapons.find((weapon) => weapon.name === byType.silver)
-      : null;
-
-    // Tier 1: replace the Steel slot with the signature weapon.
-    if (byType.steel) this._removeWeaponByName(unit, byType.steel);
-    addToInventory(unit, signature);
-
-    // Tier 2: add the silver weapon and auto-equip it.
-    if (deadlyArsenalTier >= 2 && silver && addToInventory(unit, silver)) {
-      const addedSilver = unit.inventory.find((weapon) => weapon?.name === byType.silver);
-      if (addedSilver && canEquip(unit, addedSilver)) equipWeapon(unit, addedSilver);
-    }
+    Army.applyDeadlyArsenalLoadout(this, unit, primaryType);
   }
 
   _createExtraStartingUnit(className) {
-    const classes = this.gameData?.classes || [];
-    const classData = classes.find((c) => c.name === className);
-    if (!classData) return null;
-
-    const recruitDef = {
-      name: this._pickRecruitNameForClass(className),
-      level: 1,
-    };
-    const statBonuses = this.metaEffects?.statBonuses || null;
-    const growthBonuses = this._scaleGrowthBonuses(
-      this.metaEffects?.growthBonuses || null,
-      this._getGrowthBonusMultiplier(),
-    );
-    const randomSkillPool = this.metaEffects?.recruitRandomSkill ? RECRUIT_SKILL_POOL : null;
-
-    const hasRecruitTemplate = classData?.baseStats && classData?.growthRanges;
-    const recruitClassData = hasRecruitTemplate
-      ? classData
-      : classes.find((c) => c.name === classData.promotesFrom);
-    if (!recruitClassData?.baseStats || !recruitClassData?.growthRanges) return null;
-
-    const unit = createRecruitUnit(
-      recruitDef,
-      recruitClassData,
-      this.gameData?.weapons || [],
-      statBonuses,
-      growthBonuses,
-      randomSkillPool,
-      classes,
-      {
-        traitsData: this.gameData?.traits || null,
-        skillsData: this.gameData?.skills,
-        rng: Math.random,
-        // The Mark roll: own stream keyed by run seed and the name picked above, at the run's
-        // effective chance (Crest of the Road raises it, as for every recruit source).
-        runSeed: this.runSeed,
-        metaEffects: this.getEffectiveMetaEffects(),
-        marksData: this.gameData?.marks || null,
-        traitClassData: hasRecruitTemplate ? null : classData,
-        // The Cadre is a recruit like any other: seasoned growths and the join bonus.
-        seasoned: true,
-      },
-    );
-    if (!hasRecruitTemplate) {
-      promoteUnit(unit, classData, classData.promotionBonuses || {}, this.gameData?.skills || []);
-    }
-    unit.faction = 'player';
-    applyRecruitJoinBonus(unit, this.currentAct || 'act1');
-
-    if (className === 'Paladin') {
-      this._applyExtraStarterPaladinLoadout(unit);
-    }
-    grantLethalArmoryWeapon(unit, this.gameData?.weapons || [], this.metaEffects?.lethalArmoryTier);
-    if (this.metaEffects?.recruitWeaponForge) {
-      applyRecruitWeaponForge(unit, this.metaEffects.recruitWeaponForge);
-    }
-    // After the forge: Master of Arms extras arrive plain (grantMasterOfArmsWeapons).
-    if (this.metaEffects?.masterOfArms) {
-      grantMasterOfArmsWeapons(unit, this.gameData?.weapons || []);
-    }
-    if (this.metaEffects?.recruitStartingAccessory) {
-      grantRecruitStartingAccessory(
-        unit,
-        this.gameData?.accessories || [],
-        this.metaEffects.recruitStartingAccessory,
-      );
-    }
-    if (this.metaEffects?.recruitStartingVulnerary) {
-      const vulnerary = this.getConsumableTemplate(VULNERARY_NAME);
-      if (vulnerary) addToConsumables(unit, vulnerary);
-    }
-    if (unit.weapon && !canEquip(unit, unit.weapon)) {
-      unit.weapon = unit.inventory.find((w) => canEquip(unit, w)) || null;
-    }
-    return serializeUnit(unit);
+    return Army.createExtraStartingUnit(this, className);
   }
 
-  /** Create the two starting lords: the chosen commander + partner (default Edric + Sera). */
-  createInitialRoster({ includeVeteran = true } = {}) {
-    const { lords } = this.gameData;
-    const me = this.metaEffects;
-    if (includeVeteran) this._trackRecruitNameUse('Paladin', 'Gaspar');
-
-    // Resolve the starting pair; unknown lord names heal to the default pair.
-    const [commanderDef, partnerDef] = resolveStartingLordDefs(me, lords);
-
-    const commanderUnit = this._buildStartingLord(commanderDef, { isCommander: true });
-    const partnerUnit = this._buildStartingLord(partnerDef, { isCommander: false });
-    const startingLordUnits = [commanderUnit, partnerUnit];
-
-    // Meta weapon-art spawns for starting weapons (Iron/Steel + Art Adept extra slot).
-    this._assignMetaWeaponArtsToStartingWeapons(startingLordUnits);
-
-    // Apply weapon forges (unique stats via shuffle) to all lords' combat weapons
-    const forgeLevels = me?.startingWeaponForge || 0;
-    if (forgeLevels > 0) {
-      const FORGE_STATS = ['might', 'crit', 'hit', 'weight'];
-      // Honed Blades rolls from the run seed: the same run always gets the same forges.
-      const forgeRng = Number.isFinite(this.runSeed)
-        ? createSeededRng(eclipseHash(`honed-blades:${this.runSeed >>> 0}`))
-        : Math.random;
-      for (const unit of startingLordUnits) {
-        for (const w of unit.inventory) {
-          if (w.type === 'Staff') continue;
-          // Fisher-Yates shuffle to pick unique stats (max forgeLevels is 3, FORGE_STATS has 4)
-          const shuffled = [...FORGE_STATS];
-          for (let i = shuffled.length - 1; i > 0; i--) {
-            const j = Math.floor(forgeRng() * (i + 1));
-            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-          }
-          const forgeCount = Math.min(forgeLevels, shuffled.length);
-          let completed = 0;
-          for (const stat of shuffled) {
-            if (completed >= forgeCount) break;
-            if (applyForge(w, stat)?.success) completed++;
-          }
-        }
-      }
-    }
-
-    // Starting reclass seal from meta upgrade
-    if (me?.startingReclassSeal) {
-      const reclassSeal = this.gameData?.consumables?.find((c) => c.name === 'Infantry Seal');
-      if (reclassSeal) this.addToConvoy(reclassSeal);
-    }
-
-    // Starting skills from meta skill assignments (keyed by lord name, so
-    // assignments for non-selected lords persist harmlessly)
-    const skillAssignments = me?.startingSkills || {};
-    for (const unit of startingLordUnits) {
-      const assigned = skillAssignments[unit.name] || [];
-      for (const skillId of assigned) {
-        if (!unit.skills.includes(skillId) && !slotsFullFor(unit, skillId, this.gameData?.skills)) {
-          unit.skills.push(skillId);
-        }
-      }
-    }
-
-    const roster = startingLordUnits.map((unit) => serializeUnit(unit));
-    if (includeVeteran) {
-      const veteran = createVeteranKnight(this.gameData, {
-        difficultyId: this.difficultyId,
-        metaGrowthBonuses: me?.growthBonuses,
-        growthMultiplier: this._getGrowthBonusMultiplier(),
-      });
-      if (veteran) roster.push(serializeUnit(veteran));
-    }
-    const extraStarterTier = Math.max(0, Math.trunc(Number(me?.extraStartingUnitTier) || 0));
-    if (extraStarterTier > 0) {
-      const classPool = this._resolveExtraStarterClassPoolByTier(extraStarterTier);
-      if (classPool.length > 0) {
-        const className = classPool[Math.floor(Math.random() * classPool.length)];
-        const extraStarter = this._createExtraStartingUnit(className);
-        if (extraStarter) roster.push(extraStarter);
-      }
-    }
-
-    return roster;
+  createInitialRoster(options) {
+    return Army.createInitialRoster(this, options);
   }
 
-  /** Apply lord meta-progression bonuses (stat + growth) to a lord unit. */
   _applyLordMetaBonuses(unit) {
-    if (this.metaEffects?.lordStatBonuses) {
-      for (const [stat, bonus] of Object.entries(this.metaEffects.lordStatBonuses)) {
-        unit.stats[stat] = (unit.stats[stat] || 0) + bonus;
-        if (stat === 'HP') unit.currentHP += bonus;
-      }
-    }
-    if (this.metaEffects?.lordGrowthBonuses) {
-      const mult = this._getGrowthBonusMultiplier();
-      for (const [stat, bonus] of Object.entries(this.metaEffects.lordGrowthBonuses)) {
-        unit.growths[stat] = (unit.growths[stat] || 0) + Math.round(bonus * mult);
-      }
-    }
+    Army.applyLordMetaBonuses(this, unit);
   }
 
   /** Return nodes the player can select next. */
