@@ -109,6 +109,10 @@ describe('a mystery page', () => {
     for (const line of riddles) {
       expect(line.length, line).toBeLessThanOrEqual(85);
       expect(line, line).not.toMatch(/["\n]/);
+      // The closing twists that made a hundred lines sound like one narrator.
+      expect(line, line).not.toMatch(
+        /\bneither\b|don't ask|do not ask|(does|is) not [^.]*\. (It|They)\b/i,
+      );
     }
     expect(new Set(riddles).size).toBe(riddles.length);
   });
