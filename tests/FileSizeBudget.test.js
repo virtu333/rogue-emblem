@@ -1,4 +1,4 @@
-// Line budgets for the god objects (CLAUDE.md "God Objects & Decomposition Strategy").
+// Line budgets for the god objects (.claude/rules/code-structure.md).
 //
 // These files only shrink. A change that needs room in one of them extracts a controller or
 // an engine module instead (BattleScene: a controller with create()/destroy(); a rule: a pure

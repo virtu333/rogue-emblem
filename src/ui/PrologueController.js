@@ -1,4 +1,4 @@
-// PrologueController — extracted from BattleScene (CLAUDE.md: create(scene) / destroy()).
+// PrologueController — extracted from BattleScene (create(scene) / destroy()).
 //
 // Owns a prologue chapter's teaching while the battle runs (docs/specs/prologue-chapter.md
 // §9): the coach (PrologueCoach: goals and tips in one strip), the guided-step

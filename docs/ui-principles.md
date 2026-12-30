@@ -82,4 +82,4 @@ Two games worth studying: Into the Breach, whose makers would
 and The Battle of Polytopia, which
 [cuts redundancy as a rule](https://mobidictum.com/christian-lovstedt-midjiwan-polytopia-minimalism/).
 
-Layout traps (overflow, stacking, focus, motion) are in `CLAUDE.md`, "UI Polish Guidelines".
+Layout traps (overflow, stacking, focus, motion) are in `.claude/rules/menus.md`.

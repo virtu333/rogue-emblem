@@ -1,0 +1,22 @@
+---
+paths:
+  - 'data/difficulty.json'
+  - 'src/engine/DifficultyEngine.js'
+  - 'src/scenes/DifficultySelectScene.js'
+  - 'src/engine/RoutLadder.js'
+  - 'src/engine/CasterGear.js'
+  - 'src/engine/SeizeParFloor.js'
+  - 'src/engine/HoldActivation.js'
+  - 'src/engine/RevivalStoneRoad.js'
+---
+
+# Difficulty rungs
+
+- **difficulty.json** holds: The ladder: normal/dusk/hard/lunatic, shown as First Light/Dusk/Nightfall/Black Sun
+- **difficulty.json** — Four rungs, easiest first (`DifficultyEngine.DIFFICULTY_IDS`); ids are save data and never change, names are `label`s. `currencyMultiplier` (Valor and Supply at run end) climbs with the ladder: First Light 0.8, Dusk 1.15, Nightfall 1.5, Black Sun 2 (snapshotted at run start, so a run keeps its rate); the prologue's Home Base grant buys one cheapest upgrade of each currency (50 Valor, 35 Supply; the cheapest tiers are 40 and 25). First Light (`normal`) ends at the Lieutenant, Dusk (`dusk`) goes on past the Emperor (Act IV) to the Lieutenant, Nightfall (`hard`) and Black Sun (`lunatic`) at the Entity.
+  - `enemySkillChance` is added to the act's enemy combat-skill chance (`UnitManager.assignEnemySkills`, via `enemyDifficultyConfigFromParams`). First Light's `villageMinRow` (`{ act1: 3 }`: act id -> first node row that may hold a village) keeps villages out of Act 1's first three rows, and Dusk, Nightfall and Black Sun's (`{ act1: 1 }`) off the opening map (its bandits arrived on turn 2); `NodeMapGenerator` still rolls the village and drops the result, so the node-map stream is unchanged. Compare rungs with `isDifficultyAtLeast`, never with id lists; `enemyClassEarliestAct` holds a gated enemy class back until an act (Dusk: no Dragon before Act IV); unlocks are `DIFFICULTY_UNLOCKS`.
+  - Every table keyed by difficulty (affix gating, par multiplier, Eclipse gain, template turn offsets and reinforcement gates) needs a `dusk` entry. Dusk+ turn pressure (`docs/specs/dusk-pressure.md`): Dusk, Nightfall and Black Sun rout maps get a finite reinforcement ladder with XP decay (waves every 4 turns on Dusk, every 3 above; a run keeps the table it started with) (`routLadder`, `engine/RoutLadder.js`) written into the battle config at generation; on seize/escape maps part of the garrison holds in packs until a packmate is threatened, hurt or killed (`engine/HoldActivation.js`); seize par has a reachable floor (`engine/SeizeParFloor.js`).
+  - `objectiveParOffset` takes `rout`/`seize`/`escape`, each a number or a table by act (`{ act4: -2 }`, resolved by `MapGenerator.objectiveParOffsetFor` and locked with the map); `turnBonus.firstLightParInflation` must equal First Light's `parInflation` (it caps the seize floor). Status staves and siege tomes (`statusStaffConfig` / `siegeWeaponConfig` with `perBattle: true`) are one per-battle chance, rolled in `engine/CasterGear.js` off `Math.random` only when an eligible caster stands on the map; Dusk fields Silence only from Act III and siege only in Act IV. A config without `perBattle` is a saved run's old per-spawn roll. `shopCureGating` must be true in every act with a staff chance.
+  - A run keeps the act list it started with, so a Hard run saved before the ladder still ends at the Emperor. `revivalStones` (`{ actBoss, emperor, lieutenant, eliteCaptain }`, all four on every rung, validated; First Light all 0) is the Revival Stones table (next bullet); a run saved before it has none.
+  - The difficulty screen lists only the stone kinds the rung's road meets (`engine/RevivalStoneRoad.js` `rungModifierRules`, which `DifficultySelectScene` calls: the rules of `DifficultyEngine.modifierRules`, where a rule with a `cell` is one of the numbers on the screen and the rest open behind "N more rules"; `actsIncluded`, and the Lieutenant only where the lit Descent route names him or the legacy finale pool holds him for the rung), so Nightfall and Black Sun show the Lieutenant only while the Descent is on.
+  - `actOverrides` (`{ act1: { enemyStatBonus: 1, ... } }`, keys in `DifficultyEngine.ACT_OVERRIDE_KEYS`, validated) replaces a rung's enemy levers for battles in that act (`RunManager.getBattleDifficultyModifier`, read by `getBattleParams`); Black Sun's Act I eases in with enemy stats +1, count base 5 and +1 extra enemy, Nightfall's with no enemy stat bonus (its first map's level-2 Fighters hit Edric for 9-10, not 10-11: a 2HKO needs a STR 9 Fighter to land twice), every later act keeps the rung's own; a run saved before it keeps the Act I it started with.

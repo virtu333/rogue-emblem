@@ -1,5 +1,5 @@
 // A worn weapon is still the same weapon to everything that keys on a name (CLAUDE.md,
-// "Item names are identity"; docs/specs/worn-weapons.md). The ways it can fail, each caught
+// "Items are found by catalog name"; docs/specs/worn-weapons.md). The ways it can fail, each caught
 // below: a legendary loses its weapon art or its gate, its icon turns generic, its fx family
 // changes, its keyword tags or base line change, its signature status goes, an old save's
 // rename misses it or its text refresh skips it, or wear does not survive a save, the convoy

@@ -14,6 +14,7 @@ describe('Netlify preview skip', () => {
         'sim/descent.js',
         '.github/workflows/ci.yml',
         'CLAUDE.md',
+        '.claude/rules/items.md',
         '',
       ]),
     ).toBe(true);

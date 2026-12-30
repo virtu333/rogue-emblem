@@ -1,0 +1,26 @@
+---
+paths:
+  - 'src/scenes/BattleScene.js'
+  - 'src/scenes/NodeMapScene.js'
+  - 'src/engine/RunManager.js'
+  - 'tests/harness/HeadlessBattle.js'
+  - 'tests/FileSizeBudget.test.js'
+  - 'src/engine/RunPayout.js'
+  - 'src/engine/RunSaves.js'
+  - 'src/engine/RunStartBlessingEffects.js'
+  - 'src/engine/RunStores.js'
+  - 'src/ui/VigilController.js'
+  - 'tests/BlessingEffectFingerprints.test.js'
+  - 'tests/ImportCycles.test.js'
+  - 'tests/helpers/menuDom.js'
+  - 'tools/importCycleBaseline.json'
+---
+
+# The large files and how to shrink them
+
+These files are large, and each has a line budget that only goes down (`tests/FileSizeBudget.test.js`; when a PR frees room, lower the budget). New work goes into a controller or an engine module.
+
+- **BattleScene.js** — a new rendering or multi-step flow is a controller in `src/ui/` (`create()` builds and binds, `destroy()` removes every Phaser object and listener; `ui/VigilController.js` is an example), never inline. A new rule is a pure function in `src/engine/` that the scene and `tests/harness/HeadlessBattle.js` both import; when one moves out, delete the harness's copy.
+- **NodeMapScene.js** — NodeMapMenu draws the route map. ChurchController/ShopController now own lifecycle and persistence only; ChurchMenu/ShopMenu and ArenaMenu are the sole service renderers. Menus are DOM only: no screen keeps a canvas copy for a page without a DOM. Do not restore one for tests: use `tests/helpers/menuDom.js` (`installMenuDom`), rendering-only test adapters and real engine commands.
+- **RunManager.js** — The run-start blessing effects are a handler table (`engine/RunStartBlessingEffects.js`, pinned by `tests/BlessingEffectFingerprints.test.js`). Gold, the convoy, shop state and a fallen unit's bags are `engine/RunStores.js`; the end-of-run payout is `engine/RunPayout.js`; a run's save in its slot is `engine/RunSaves.js` (callers still import it from RunManager.js, whose `loadRun` hands it `fromJSON`). RunManager keeps a one-line method for each moved function, and moved code calls its siblings through the run (`run.addToConvoy(...)`), never the local function, so a test or scene that wraps the method is heard. Next: loading (`fromJSON`, the `migrate*` statics).
+- **Import rules:** no `src/engine/` import of `src/ui/`, `src/scenes/` or Phaser (`eslint.config.js`), and no new static import cycle (`tests/ImportCycles.test.js` against `tools/importCycleBaseline.json`; `npm run check:cycles -- --write` after breaking one).

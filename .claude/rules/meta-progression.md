@@ -1,0 +1,44 @@
+---
+paths:
+  - 'data/metaUpgrades.json'
+  - 'data/lordOutfits.json'
+  - 'src/engine/Meta*.js'
+  - 'src/engine/RunPayout.js'
+  - 'src/engine/RunRoad.js'
+  - 'src/engine/CompendiumDiscovery.js'
+  - 'src/engine/LordOutfits.js'
+  - 'src/ui/CompendiumOverlay.js'
+  - 'src/ui/compendium*.js'
+  - 'src/ui/WardrobePanel.js'
+  - 'src/ui/MobileUpgradeMenu.js'
+  - 'src/art/loom/roadThread.js'
+  - 'src/data/compendiumHints.js'
+  - 'src/engine/FirstUpgrades.js'
+  - 'src/engine/LevelUpReroll.js'
+  - 'src/engine/RepeatableUpgrades.js'
+  - 'src/engine/RerollPool.js'
+  - 'src/engine/SuggestedFormation.js'
+  - 'src/ui/LevelUpRerollController.js'
+  - 'src/ui/lordOutfitArt.js'
+  - 'src/ui/runRoadModel.js'
+  - 'src/ui/runRoadView.js'
+  - 'tests/CompendiumHints.test.js'
+  - 'tests/MetaRunPayout.test.js'
+  - 'tests/RunRoad.test.js'
+  - 'tools/art/lord-outfits/picks.json'
+---
+
+# Home Base, payouts and the Compendium
+
+- **metaUpgrades.json** holds: 82 tiered upgrades in 6 categories
+- **metaUpgrades.json** — Effects cumulative per tier (level 2 shows total bonus, not incremental). Growth and flat stat upgrades are independent tracks. A price change credits past buyers through a frozen `BALANCE_REVISIONS` entry in `MetaProgressionManager`; a removed upgrade is refunded once through `RETIRED_UPGRADES` and the `retiredUpgradeRefunds` ledger (Expanded Ranks: there is no roster cap).
+  - **Branching Threads** (`rewardRerolls`, tier N = N per run; tiers 100/200/300/350, then `repeatable` at 400 each forever: `engine/RepeatableUpgrades.js`, the only repeatable upgrade) is one pool (`engine/RerollPool.js`, spent count `run.rewardRerollsSpent`) for two rerolls: a battle's loot choices before the first pick (`PendingBattleRewards.rollBattleRewardChoices` is the one draw, from the record's saved `draw`; authored loot never rerolls; `rerollBattleReward` saves choices and count in one write, rolled back if it fails), and any level-up card's gains once revealed (battle, Team XP, arena: `engine/LevelUpReroll.js` swaps the gains exactly via the same `levelUp()` on a keyed stream, never `Math.random`; `ui/LevelUpRerollController.js` commits it over the boundary's checkpoint in place (`BattleSuspendController.rewriteCheckpoint`) or the screen's run save; the count rides `runBattleState`, so a rewind or Continue from Map refunds it).
+  - An upgrade with no art of its own shares a cell through `UPGRADE_ICON_REUSE` (tools/art/icons, the atlas is at its 360-cell budget).
+- **Run payout (Valor and Supply)** — back-loaded (`constants.js` `META_*`, `MetaProgressionManager.calculateCurrencies` / `battleMetaReward`): each won battle banks its act's worth into `run.metaBattlePoints` (the run's first battle 0, Act I 7, II 15, III 20, IV 25, the final act 30; a save from before it is credited 15 a battle won), acts reached pay 25 then 75 each, a victory 300, the first boss milestone 15, all times the rung's `currencyMultiplier`. Winning the opening map and quitting earns nothing (`tests/MetaRunPayout.test.js`).
+- **The run-end road** (`engine/RunRoad.js`, `ui/runRoadModel.js`, `ui/runRoadView.js`, `art/loom/roadThread.js`) — how far a run got is one number (2.4: Act III, four tenths in), drawn on the summary as one gold thread with the save's best on that rung in darker gold past the cut. The best is the meta key `bestRoads` (per rung, only grows), written by the payout, which first stamps `endRunRewards.road` with the best before this run; saves from before it are read from their milestones, won runs and last run (whole acts). `defeatContext.nodeId` is the battle it fell in. Review `?devScene=victory&route=fallen[&best=3.6]`. Tests: `tests/RunRoad.test.js`.
+- **A new save's first steps** — Formation opens with everyone placed (`engine/SuggestedFormation.js`: sturdy units toward the foe, healers and thin ones behind; a remembered Roster visit restores its own placing instead); the action menu's order is `battleMenuModel.inCommandOrder` (Seize, Talk, Staff ahead of Item, Equip, Trade; what can't be used now after what can); leaving a service selects the next stop on the loom (`NodeMapMenu._selectOnward`). `engine/FirstUpgrades.js`: until a save owns an upgrade the Upgrades screen marks a few good first buys, and a run lost to a fall (never an abandon) tops the purse up to exactly one upgrade when it can afford none (`payFirstLossTopUp`, inside `_applySettledRewardsToMeta`'s one write; ownership is its ledger, so it needs no flag).
+- **Lord outfits (the Wardrobe)** (`docs/specs/lord-outfits.md`; `engine/LordOutfits.js`, pure; `data/lordOutfits.json`) — one look per lord, 6,000 Valor each, once per slot, never refunded, buyable after a win with that lord alive (Edric any win: milestone `wonWith:<Lord>`, or a victory record). Owned as `purchasedUpgrades.lord_outfit_<id>`, worn as meta `lordOutfitsWorn`; never in the run save. `ui/lordOutfitArt.js` `wornOutfitFor(unit)` is the one reader (player-side lords only), used by `portraitCandidates` (figures `lord_<name>[_promoted]__<outfit>`, lazily loaded PC-98 variants) and `tracedKeyFor`. Home Base's Wardrobe tab (`ui/WardrobePanel.js`); art in `tools/art/lord-outfits/` (`picks.json` the shipped takes).
+- **Compendium discovery** (`engine/CompendiumDiscovery.js`) — the Compendium's Arms, Items and Skills entries read "???" (`ui/compendiumLocked.js`) until a save has met them, each with a page that hints at it (`ui/compendiumHintModel.js`: the item's lore as a riddle, or one from `src/data/compendiumHints.js` where the lore says the name, and where it is found, derived from the loot tables and classes so it can't drift; unearned deeds the same; `tests/CompendiumHints.test.js` fails on an entry with no hint or one that gives the name away; an achievement's list of pieces never hints); met means offered (an unclaimed reward's choices, a shop's stock), owned (any unit's kit and skills, the convoy, accessories, scrolls) or used against the army (a foe's held weapon, accessory and skills at `BattleScene._runCombatResolution`, a foe's status staff).
+  - The manager keeps `itemsSeen` (catalog names: a "+N"/"-N" copy records its base, an imbued one drops its adjective, an `ITEM_RENAMES` old name its new one) and `skillsSeen` (ids) in memory, recorded beside each run save (`NodeMapScene.persistRunSave`, `saveServiceRun`, `BattleScene._persistBattleRunState`).
+  - **Saved, they live inside `purchasedUpgrades`** as `__seen_item:<name>` / `__seen_skill:<id>` keys with value 0 (never as fields of their own: a build from before them writes a fixed field list and would drop them, but copies and max-merges `purchasedUpgrades` whole); the in-memory map never holds them (`withoutDiscoveryKeys` on load, `withDiscoveryKeys` on save), and `isFreshMetaPayload` ignores them. Every load unions the keys with the backfill (victory records, skill assignments, the slot's run); the cloud fetch and a stale manager's adopt-merge union both copies.
+  - The Compendium reads every slot on the device (`discoveriesAcrossSlots`, a slot kept at logout included), the open meta and the run in play. A weapon's entry lists its own arts (`weaponArtDetailLines`); a legendary art's entry names the weapons that carry it once they are found.
