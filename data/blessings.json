@@ -433,7 +433,7 @@
     },
     {
       "id": "field_medic",
-      "lore": "No one leaves the shrine without a salve. Yes, even you. Especially you.",
+      "lore": "No one leaves the shrine without a salve.",
       "name": "Field Medic",
       "tier": 1,
       "description": "All units, including later recruits, receive a Poultice.",
@@ -769,7 +769,7 @@
     },
     {
       "id": "forbidden_tome",
-      "lore": "Chained on the crypt's top shelf. It teaches the blood of lords and bleeds the rest.",
+      "lore": "Chained on the crypt's top shelf. Only the blood of lords can read it.",
       "name": "Forbidden Tome",
       "tier": 4,
       "description": "Your lords' growth rates +12 for this run.",
@@ -803,7 +803,7 @@
     },
     {
       "id": "blood_forge",
-      "lore": "Quench the edge in your own blood. The smith-saints cursed the rite. It works.",
+      "lore": "Quench the edge in your own blood. The smith-saints cursed the rite.",
       "name": "Blood Forge",
       "tier": 2,
       "description": "+2 Might on each starting lord's strongest weapon.",
@@ -1088,7 +1088,7 @@
       "tier": 2,
       "weight": 1,
       "description": "+100 gold for each turn under par at every victory.",
-      "lore": "An early start is its own reward. The dawn priests prefer it in coin.",
+      "lore": "The dawn priests pay a coin for every hour the road is finished early.",
       "tags": [
         "gold"
       ],
@@ -1255,7 +1255,7 @@
       "tier": 2,
       "weight": 1,
       "description": "+1 Vision charge on every boss map. Unspent, it fades with the battle.",
-      "lore": "Someone keeps watch for the hardest fights. They will not watch for long.",
+      "lore": "Someone keeps watch over the hardest fights, and leaves when the field is quiet.",
       "boons": [
         {
           "type": "boss_battle_vision",
@@ -1303,7 +1303,7 @@
       "tier": 2,
       "weight": 1,
       "description": "Each church accepts two vows instead of one.",
-      "lore": "Two altars under one roof: the priests stopped arguing and built another.",
+      "lore": "Two altars under one roof, for two orders that would not share a candle.",
       "boons": [
         {
           "type": "church_extra_vows",
@@ -1857,7 +1857,7 @@
         "gold"
       ],
       "description": "+50% battle gold and +50% gold from loot cards.",
-      "lore": "The dark sun pays its debts in coin. It collects in other ways.",
+      "lore": "Old coin, black on one side. Those who spend it are followed on the road.",
       "boons": [
         {
           "type": "battle_gold_multiplier_delta",
@@ -1985,7 +1985,7 @@
         "gold"
       ],
       "description": "+30% battle gold and +30% gold from loot cards.",
-      "lore": "The dark sun pays its debts in coin. It collects in other ways.",
+      "lore": "Old coin, black on one side. Those who spend it are followed on the road.",
       "boons": [
         {
           "type": "battle_gold_multiplier_delta",
@@ -2033,7 +2033,7 @@
         }
       ],
       "description": "Every unit has +1 Move in battle.",
-      "lore": "No rest, no fires, no stopping for the wounded. The army arrives tired, but first.",
+      "lore": "No rest, no fires, no stopping for the wounded. The army arrives tired.",
       "boons": [
         {
           "type": "army_mov_delta",
@@ -2067,7 +2067,7 @@
         }
       ],
       "description": "Your units take 2 less damage from each hit.",
-      "lore": "Plate over mail over padding. Nothing gets through, and nobody gets anywhere fast.",
+      "lore": "Plate over mail over padding. The column moves at the pace of the heaviest man.",
       "boons": [
         {
           "type": "army_combat_delta",
@@ -2133,7 +2133,7 @@
         }
       ],
       "description": "Your units' skills activate 1.5 times as often.",
-      "lore": "A loaded die cut from a saint's knuckle. It favours whoever holds it, and the house.",
+      "lore": "A die cut from a saint's knuckle. It rolls high for both sides of the table.",
       "boons": [
         {
           "type": "proc_chance_multiplier",
@@ -2232,7 +2232,7 @@
         }
       ],
       "description": "Your units have +3 DEF and RES when a foe attacks them.",
-      "lore": "Sworn on the castle's first stone: we hold. Nobody swore anything about charging.",
+      "lore": "Sworn on the castle's first stone: we hold.",
       "boons": [
         {
           "type": "army_combat_delta",
@@ -2272,7 +2272,7 @@
         }
       ],
       "description": "Battle loot is drawn from the next act's tables.",
-      "lore": "A jeweller's loupe that sees what a thing will be worth. It is picky about it.",
+      "lore": "A jeweller's loupe that sees what a thing will be worth. It passes over most things.",
       "boons": [
         {
           "type": "loot_act_ahead",
@@ -2338,7 +2338,7 @@
         }
       ],
       "description": "Your units have +10 Crit.",
-      "lore": "Swing for the throat and pray. It works more often than it should.",
+      "lore": "Swing for the throat and pray.",
       "boons": [
         {
           "type": "army_combat_delta",
@@ -2445,7 +2445,7 @@
         }
       ],
       "description": "Attacking with the weapon triangle's advantage, your units are never countered.",
-      "lore": "Sworn to one blade until the war ends. The oath cuts both ways.",
+      "lore": "Sworn to one blade until the war ends. The scabbard is cut up and burned.",
       "boons": [
         {
           "type": "triangle_advantage_no_counter",

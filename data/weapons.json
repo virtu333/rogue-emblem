@@ -58,7 +58,7 @@
   },
   {
     "name": "Keen Sword",
-    "lore": "Provincial surgeons call it the Short Shift. They don't mean their own work.",
+    "lore": "Provincial surgeons call it the Short Shift.",
     "type": "Sword",
     "tier": "Silver",
     "rankRequired": "Prof",
@@ -100,7 +100,7 @@
   },
   {
     "name": "Gale Blade",
-    "lore": "Every swing throws a gale. Its owners have stopped apologizing for the noise.",
+    "lore": "Every swing throws a gale. Shutters bang a street away when it is drawn.",
     "type": "Sword",
     "tier": "Silver",
     "rankRequired": "Prof",
@@ -210,7 +210,7 @@
   },
   {
     "name": "Silver Lance",
-    "lore": "Old-kingdom gate silver, meant to catch torchlight at parades. The war disagreed.",
+    "lore": "Old-kingdom gate silver, meant to catch torchlight at parades.",
     "type": "Lance",
     "tier": "Silver",
     "rankRequired": "Prof",
@@ -292,7 +292,7 @@
   },
   {
     "name": "Gae Bolg",
-    "lore": "Named for a hero who never started a fight, and never lost one.",
+    "lore": "Named for a hero who let the other man strike first, all his life.",
     "type": "Lance",
     "tier": "Legend",
     "rankRequired": "Mast",
@@ -326,7 +326,7 @@
   },
   {
     "name": "Steel Axe",
-    "lore": "Steel axe. Heavy. Cheap. Always in stock. Don't ask why it's always in stock.",
+    "lore": "Levy issue, cheap and heavy. The haft is new. The head has been through two others.",
     "type": "Axe",
     "tier": "Steel",
     "rankRequired": "Prof",
@@ -368,7 +368,7 @@
   },
   {
     "name": "Keen Axe",
-    "lore": "Its bit is ground well past regulation. So, usually, is whoever carries it.",
+    "lore": "Its bit is ground well past regulation.",
     "type": "Axe",
     "tier": "Silver",
     "rankRequired": "Prof",
@@ -382,7 +382,7 @@
   },
   {
     "name": "Hammer",
-    "lore": "Not at the man. At the plate. The man comes out on his own.",
+    "lore": "Aim for the plate, square on, and swing again when it dents.",
     "type": "Axe",
     "tier": "Steel",
     "rankRequired": "Prof",
@@ -470,7 +470,7 @@
   },
   {
     "name": "Iron Bow",
-    "lore": "Border yew, restrung. Last owner had a fine eye and a poor sense of cover.",
+    "lore": "Border yew, restrung. The grip is worn to a smaller hand than yours.",
     "type": "Bow",
     "tier": "Iron",
     "rankRequired": "Prof",
@@ -498,7 +498,7 @@
   },
   {
     "name": "Silver Bow",
-    "lore": "A hunting lord's gift, silver on the limbs. He hunted deer. Its new owner doesn't.",
+    "lore": "A hunting lord's bow, silvered along the limbs, restrung with heavy border hemp.",
     "type": "Bow",
     "tier": "Silver",
     "rankRequired": "Prof",
@@ -608,7 +608,7 @@
   },
   {
     "name": "Conflagration",
-    "lore": "Do not read aloud indoors. Do not read aloud outdoors near anything you like.",
+    "lore": "Do not read aloud indoors. Do not read aloud in a dry month.",
     "type": "Tome",
     "tier": "Silver",
     "rankRequired": "Prof",
@@ -727,7 +727,7 @@
   },
   {
     "name": "Breachbolt",
-    "lore": "Three copies were written for the siege of the capital. One remains. Stand back.",
+    "lore": "Three copies were written for the siege of the capital. One remains.",
     "type": "Tome",
     "tier": "Legend",
     "rankRequired": "Mast",
@@ -908,7 +908,7 @@
   },
   {
     "name": "Unbinding",
-    "lore": "Cures sleep, silence, venom. Does not cure the sergeant who got you into it.",
+    "lore": "For sleep, silence and venom. Touch the brow, say the name, wait for the eyes.",
     "type": "Staff",
     "tier": "Steel",
     "rankRequired": "Prof",
@@ -960,7 +960,7 @@
   },
   {
     "name": "Hush Staff",
-    "lore": "It does not still the tongue. It convinces the world not to listen.",
+    "lore": "Wrapped in grey wool. Where it is raised, a prayer carries no further than the teeth.",
     "type": "Staff",
     "tier": "Rare",
     "rankRequired": "Prof",
@@ -977,7 +977,7 @@
   },
   {
     "name": "Deliverance Staff",
-    "lore": "'I was winning!' 'You were surrounded.' 'Tactically winning.'",
+    "lore": "'I was winning!' 'You were surrounded.'",
     "type": "Staff",
     "tier": "Steel",
     "rankRequired": "Prof",
@@ -1004,7 +1004,7 @@
   },
   {
     "name": "Fold Staff",
-    "lore": "Banned by the war colleges: marching is doctrine, not a suggestion.",
+    "lore": "Banned by the war colleges after a company arrived ahead of its own orders.",
     "type": "Staff",
     "tier": "Legend",
     "rankRequired": "Mast",
@@ -1084,7 +1084,7 @@
   },
   {
     "name": "Hand Axe",
-    "lore": "Hand axe, previously thrown. Some nicks. We don't ask where it landed.",
+    "lore": "Hand axe, previously thrown. Some nicks.",
     "type": "Axe",
     "tier": "Iron",
     "rankRequired": "Prof",
@@ -1112,7 +1112,7 @@
   },
   {
     "name": "Tomahawk",
-    "lore": "Catching it on the rebound is a clan rite. So is the missing finger.",
+    "lore": "Clan children learn to catch it on the rebound. The old men are short a finger.",
     "type": "Axe",
     "tier": "Silver",
     "rankRequired": "Prof",
@@ -1160,7 +1160,7 @@
   },
   {
     "name": "Namethief",
-    "lore": "Its bearers never tire in battle. They never sleep well after, either.",
+    "lore": "Its bearers do not tire in battle, and do not sleep well after.",
     "type": "Sword",
     "tier": "Legend",
     "rankRequired": "Mast",
@@ -1180,7 +1180,7 @@
   },
   {
     "name": "Adder Blade",
-    "lore": "Do not lick the blade. Do not ask how we know. Wounds fester after the fight.",
+    "lore": "Grooved along the flat to hold bog-tar. Wounds from it fester after the fight.",
     "type": "Sword",
     "tier": "Silver",
     "rankRequired": "Prof",
@@ -1223,7 +1223,7 @@
   },
   {
     "name": "Umbra Scroll",
-    "lore": "Moon-school primer. Lesson one: a shield is a promise, and promises break.",
+    "lore": "Moon-school primer. Lesson one: look for the dark half of the shield.",
     "type": "Scroll",
     "tier": "Rare",
     "rankRequired": "Prof",
@@ -1493,7 +1493,7 @@
   },
   {
     "name": "Smite Scroll",
-    "lore": "Drill manual, margin: one pace is a shove. Two paces is a statement.",
+    "lore": "Drill manual, margin: one pace for a friend, two for the enemy.",
     "type": "Scroll",
     "tier": "Rare",
     "rankRequired": "Prof",
@@ -1751,7 +1751,7 @@
   },
   {
     "name": "Vengeance Scroll",
-    "lore": "Written in something brown that was not ink. The author was paying someone back.",
+    "lore": "Written in something brown that was not ink.",
     "type": "Scroll",
     "tier": "Rare",
     "rankRequired": "Prof",
@@ -1769,7 +1769,7 @@
   },
   {
     "name": "Serpent's Reach Scroll",
-    "lore": "Hold it at the very end. Farther. Your arms will object; the enemy more so.",
+    "lore": "Hold it at the very end. Farther.",
     "type": "Scroll",
     "tier": "Rare",
     "rankRequired": "Prof",
@@ -1823,7 +1823,7 @@
   },
   {
     "name": "Reckless Swing Scroll",
-    "lore": "The berserk school's only textbook. Chapter one: stop reading. No chapter two.",
+    "lore": "The berserk school's only textbook. Chapter one: stop reading.",
     "type": "Scroll",
     "tier": "Rare",
     "rankRequired": "Prof",
@@ -1949,7 +1949,7 @@
   },
   {
     "name": "Cinder Quake Scroll",
-    "lore": "Field note: stand well clear of the mark, and of whoever is reading this aloud.",
+    "lore": "Field note: stand well clear of the mark.",
     "type": "Scroll",
     "tier": "Rare",
     "rankRequired": "Prof",
@@ -1967,7 +1967,7 @@
   },
   {
     "name": "Grave Hunger Scroll",
-    "lore": "Its readers always looked better afterward. Their targets never did.",
+    "lore": "Its readers always looked better afterward.",
     "type": "Scroll",
     "tier": "Rare",
     "rankRequired": "Prof",
@@ -1986,7 +1986,7 @@
   },
   {
     "name": "Silence Strike Scroll",
-    "lore": "Library copy. Every other word inked out by a censor, which rather proves the point.",
+    "lore": "Library copy. Every other word inked out by a censor.",
     "type": "Scroll",
     "tier": "Rare",
     "rankRequired": "Prof",
@@ -2043,7 +2043,7 @@
   },
   {
     "name": "Sunder Sword",
-    "lore": "Jagged teeth that catch in plate and pry. Past that, armor stops being the point.",
+    "lore": "Jagged teeth that catch in plate and pry.",
     "type": "Sword",
     "tier": "Rare",
     "rankRequired": "Prof",
@@ -2057,7 +2057,7 @@
   },
   {
     "name": "Sunder Lance",
-    "lore": "Its point finds the man behind the plate and introduces itself.",
+    "lore": "A long narrow point, ground to pass between the plates.",
     "type": "Lance",
     "tier": "Rare",
     "rankRequired": "Prof",
@@ -2071,7 +2071,7 @@
   },
   {
     "name": "Sunder Axe",
-    "lore": "It doesn't cut plate so much as talk it into giving up.",
+    "lore": "A narrow spike behind the blade, for opening plate along the seam.",
     "type": "Axe",
     "tier": "Rare",
     "rankRequired": "Prof",
@@ -2099,7 +2099,7 @@
   },
   {
     "name": "Shortbow",
-    "lore": "Cut down for corridor work. Scouts swear by it, drillmasters at it.",
+    "lore": "Cut down for corridor work. Scouts swear by it.",
     "type": "Bow",
     "tier": "Steel",
     "rankRequired": "Prof",
@@ -2189,7 +2189,7 @@
   },
   {
     "name": "Eldritch Grasp",
-    "lore": "It does not reach across the field. The field folds until it is already here.",
+    "lore": "The field folds like cloth, and whatever was far away is within its reach.",
     "type": "Sword",
     "tier": "Legend",
     "rankRequired": "Mast",
@@ -2203,7 +2203,7 @@
   },
   {
     "name": "Twisting Vortex",
-    "lore": "The stillness, moving. Geometry declines to describe it.",
+    "lore": "The stillness, turning slowly. Dust and torchlight lean toward the middle of it.",
     "type": "Tome",
     "tier": "Legend",
     "rankRequired": "Mast",
@@ -2245,7 +2245,7 @@
   },
   {
     "name": "Courtbreaker Scroll",
-    "lore": "Written for palace duels, where every guard hides behind a pillar. It does not help.",
+    "lore": "Written for palace duels, where every guard hides behind a pillar.",
     "type": "Scroll",
     "tier": "Rare",
     "rankRequired": "Prof",
@@ -2281,7 +2281,7 @@
   },
   {
     "name": "Crown Splitter Scroll",
-    "lore": "Swords beat axes, says the war college. This page is the axe's rebuttal.",
+    "lore": "An axe-hand's answer to the sword drills, copied out in secret at the capital.",
     "type": "Scroll",
     "tier": "Rare",
     "rankRequired": "Prof",
@@ -2445,7 +2445,7 @@
   },
   {
     "name": "Battering Ram Scroll",
-    "lore": "Siege-yard notes: the gate is optional; the wall behind him is not.",
+    "lore": "Siege-yard notes: pick the man with a wall behind him.",
     "type": "Scroll",
     "tier": "Rare",
     "rankRequired": "Prof",
@@ -2520,7 +2520,7 @@
   },
   {
     "name": "Grim Stroke Scroll",
-    "lore": "Margins full of angry underlining. The technique works; the author never calmed down.",
+    "lore": "Margins full of angry underlining.",
     "type": "Scroll",
     "tier": "Rare",
     "rankRequired": "Prof",
@@ -2868,7 +2868,7 @@
   },
   {
     "name": "War Cry Scroll",
-    "lore": "Mostly blank. The war cry itself was too loud to write down.",
+    "lore": "Mostly blank. One line says to fill the chest first.",
     "type": "Scroll",
     "tier": "Rare",
     "rankRequired": "Prof",
@@ -3138,7 +3138,7 @@
   },
   {
     "name": "Rook's Bow",
-    "lore": "A tower archer's bow. It was never meant to leave the wall, and it knows it.",
+    "lore": "A tower archer's bow. It was never meant to leave the wall.",
     "type": "Bow",
     "tier": "Epic",
     "rankRequired": "Prof",
@@ -3184,7 +3184,7 @@
   },
   {
     "name": "Tollkeeper's Knife",
-    "lore": "Taken off the Toll-House's keeper. He charged by the head, and so does it.",
+    "lore": "Taken off the Toll-House's keeper. He charged by the head.",
     "type": "Sword",
     "tier": "Epic",
     "rankRequired": "Prof",
@@ -3229,7 +3229,7 @@
   },
   {
     "name": "Haulhook",
-    "lore": "Thrown on a chain, it comes back. So does whatever it bit.",
+    "lore": "Thrown on a chain, it comes back with whatever it bit.",
     "type": "Axe",
     "tier": "Epic",
     "rankRequired": "Prof",
@@ -3327,7 +3327,7 @@
   },
   {
     "name": "Treatybreaker",
-    "lore": "The Warchief signed four treaties with it. It was the only signature honoured.",
+    "lore": "The Warchief signed four treaties with it, one cut to a board. All four were burned.",
     "type": "Axe",
     "tier": "Epic",
     "rankRequired": "Prof",
@@ -3360,7 +3360,7 @@
   },
   {
     "name": "Unrelieved Line",
-    "lore": "The Iron Captain held one road for nine years. Relief never came. Neither did they.",
+    "lore": "The Iron Captain held one road for nine years. Relief never came.",
     "type": "Lance",
     "tier": "Epic",
     "rankRequired": "Prof",
@@ -3468,7 +3468,7 @@
   },
   {
     "name": "Second Push",
-    "lore": "The Knight Commander never stopped a charge to admire it. Neither will you.",
+    "lore": "The Knight Commander never stopped a charge to admire it.",
     "type": "Lance",
     "tier": "Epic",
     "rankRequired": "Prof",
@@ -3496,7 +3496,7 @@
   },
   {
     "name": "Holder of the Breach",
-    "lore": "The Iron Wall's axe. Too heavy to swing twice; it rarely had to.",
+    "lore": "The Iron Wall's axe. Too heavy to swing twice.",
     "type": "Axe",
     "tier": "Epic",
     "rankRequired": "Prof",
