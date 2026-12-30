@@ -1,6 +1,7 @@
 // A village under attack (an ambush shop node): the fight, its rewards, then the freed
 // village's shop, in that order, whether the rewards are claimed in the battle, left
 // for the route map ("View map") or interrupted by a reload and continued from the slot.
+import fs from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { waitForScene, finishFormation } from './helpers.js';
 import { attachSlot, phone, LANDSCAPE_PHONES, quietSettings } from './portraitHelpers.js';
@@ -14,14 +15,18 @@ test.describe.configure({ timeout: 90_000 });
 const REWARDS = 'Battle rewards';
 const VILLAGE = 'Shop';
 
-/** A saved run whose next node is a village under attack; travel there and win the fight. */
-async function winVillageAmbush(page) {
+/**
+ * A saved run whose next node is a village under attack; travel there and win the fight.
+ * `place`: the named place it is; `beforeRewards` runs with the fight won, before the rewards.
+ */
+async function winVillageAmbush(page, { place = null, beforeRewards = null } = {}) {
   await quietSettings(page, { battleSpeed: 'fast' });
-  await page.goto('/?devScene=nodemap&mobilePreview=1');
+  // A fixed road: on some stops an ally has a few words to say before the rewards.
+  await page.goto('/?devScene=nodemap&seed=42&mobilePreview=1');
   await waitForScene(page, 'NodeMap');
   await page.getByRole('button', { name: 'Skip conversation', exact: true }).tap();
   await attachSlot(page);
-  const nodeId = await page.evaluate(async () => {
+  const nodeId = await page.evaluate(async (place) => {
     const s = window.__emblemRogueGame.scene.getScene('NodeMap');
     const { convertNodeToRoutBattle } = await import('/src/engine/NodeMapGenerator.js');
     const n = s.runManager.getAvailableNodes()[0];
@@ -31,9 +36,10 @@ async function winVillageAmbush(page) {
     convertNodeToRoutBattle(n, s.runManager.currentAct, s.gameData.mapTemplates, {
       extraParams: { isAmbush: true },
     });
+    if (place) n.place = place;
     s.onNodeClick(n);
     return n.id;
-  });
+  }, place);
   await waitForScene(page, 'Battle');
   await finishFormation(page);
   await page.evaluate(async () => {
@@ -44,6 +50,7 @@ async function winVillageAmbush(page) {
     }
     s.checkBattleEnd();
   });
+  await beforeRewards?.();
   const rewards = page.getByRole('dialog', { name: REWARDS, exact: true });
   await expect(rewards).toBeVisible({ timeout: 30_000 });
   // The victory is saved with its rewards owed and the village's shop owed after them.
@@ -92,6 +99,38 @@ test('claimed in the battle: the rewards, then the freed village', async ({ page
   await expect(shop).toContainText('You drove the raiders off');
   await leaveShop(page);
   expect(await runState(page)).toMatchObject({ pendingReward: false, pendingAmbush: null });
+  expect(errors).toEqual([]);
+});
+
+test('a place an ally knows: a few words with the win already saved, then the rewards', async ({
+  page,
+}) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  // Lantern Holt, where Edric speaks (his words read from the data, never typed here).
+  const { acts } = JSON.parse(fs.readFileSync('data/places.json', 'utf8'));
+  const [talk] = acts.act1.find((p) => p.id === 'lantern_holt').after;
+  expect(talk.needs).toEqual(['Edric']);
+  await winVillageAmbush(page, {
+    place: 'lantern_holt',
+    beforeRewards: async () => {
+      const words = page.locator('.re-dialogue-copy');
+      await expect(words).toContainText(talk.say[0].line, { timeout: 30_000 });
+      await expect(page.getByRole('dialog', { name: REWARDS, exact: true })).toHaveCount(0);
+      expect((await savedRun(page)).pendingBattleReward).toBeTruthy();
+      await page.getByRole('button', { name: 'Continue', exact: true }).tap();
+      await expect(words).toHaveCount(0);
+    },
+  });
+  // Heard: the save won't say them again.
+  const heard = await page.evaluate(
+    () => window.__emblemRogueGame.registry.get('meta').placesWalked.lantern_holt,
+  );
+  expect(heard?.[2]).toBe(1);
+  await claimGold(page);
+  await expect(page.getByRole('dialog', { name: VILLAGE, exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
   expect(errors).toEqual([]);
 });
 
