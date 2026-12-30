@@ -39,17 +39,10 @@ import { willRemainRootedNextPhase } from './StatusConditionSystem.js';
 import { getBallistaDangerTiles } from './BallistaEngine.js';
 import { fallingTerrains, nextEnemyPhaseGrid } from './GridView.js';
 import { ENTITY_LIMB_REACH, ENTITY_PRIMARY_ATTACK_RANGE } from '../utils/constants.js';
-import {
-  getPerBattleRemainingUses,
-  isInRange,
-  isStaff,
-  nextStrikeWeapon,
-  parseRange,
-} from './Combat.js';
+import { getPerBattleRemainingUses, isStaff, nextStrikeWeapon, parseRange } from './Combat.js';
 import { entityCounterOnlyTiles } from './EntityReach.js';
 import { artilleryWeapon, holdsPost } from './SiegeArtillery.js';
 import { movementOptionsFor } from './PassMovement.js';
-import { rangedReachBonusOf } from './WeaponReach.js';
 import { getAttackRange, getAttackWeapons } from './AttackOptions.js';
 import { slamDamage } from './IronGuardian.js';
 
@@ -321,37 +314,39 @@ function withinBareReach(enemy, col, row) {
   return Math.abs(enemy.col - col) + Math.abs(enemy.row - row) <= mov + reach;
 }
 
-/** The combat weapons `mover` carries (equipped or in its bag): what "can hit from here" reads. */
-function moverCombatWeapons(mover) {
-  return [mover?.weapon, ...(mover?.inventory || [])].filter(
-    (w) => w && !isStaff(w) && w.type !== 'Scroll',
+/**
+ * The reaches of the weapons `mover` could attack with now, as the Attack command offers them
+ * (AttackOptions: proficiency, silence, uses left, Foresight, Siegebreaker). A partial unit with
+ * no loadout is read by the weapons it carries. A weapon art's own longer reach is not counted.
+ */
+function moverAttackRanges(mover, skillsData) {
+  const weapons =
+    Array.isArray(mover?.proficiencies) && Array.isArray(mover?.inventory)
+      ? getAttackWeapons(mover)
+      : [mover?.weapon, ...(mover?.inventory || [])].filter(
+          (w) => w && !isStaff(w) && w.type !== 'Scroll',
+        );
+  return weapons.map((weapon) => getAttackRange(mover, weapon, { skillsData }));
+}
+
+/** Can `mover` (null: anyone) hit `entity` from (col, row) with a weapon it can attack with? */
+function moverReaches(mover, entity, col, row, skillsData) {
+  if (!mover) return true;
+  const distance = entityDistanceTo(entity, col, row);
+  return moverAttackRanges(mover, skillsData).some(
+    ({ min, max }) => distance >= min && distance <= max,
   );
 }
 
-/** Can `mover` (null: anyone) hit `entity` from (col, row) with a combat weapon it carries? */
-function moverReaches(mover, entity, col, row) {
-  if (!mover) return true;
-  const distance = entityDistanceTo(entity, col, row);
-  return moverCombatWeapons(mover).some((w) => {
-    // Siegebreaker (engine/WeaponReach.js): a player unit's bow or tome reaches further.
-    const reach = rangedReachBonusOf(mover, w);
-    if (reach <= 0) return isInRange(w, distance);
-    const { min, max } = parseRange(w.range);
-    return distance >= min && distance <= max + reach;
-  });
-}
-
 /**
- * What `threatsOnTile` reads from the mover beyond its tile: the reaches of the combat weapons
- * it carries (the Entity's "counters from here" note). A Trade or an Equip that changes them
- * changes this, though the unit never moved; the order of the bag does not.
+ * What `threatsOnTile` reads from the mover beyond its tile (the Entity's "counters from here"
+ * note). A Trade, an Equip, a silence or a weapon's last use changes this, though the unit never
+ * moved; the order of the bag does not.
  */
-export function moverReachSignature(mover) {
-  const reaches = new Set();
-  for (const w of moverCombatWeapons(mover)) {
-    const { min, max } = parseRange(w.range);
-    reaches.add(`${min}-${max + rangedReachBonusOf(mover, w)}`);
-  }
+export function moverReachSignature(mover, skillsData = null) {
+  const reaches = new Set(
+    moverAttackRanges(mover, skillsData).map(({ min, max }) => `${min}-${max}`),
+  );
   return [...reaches].sort().join(',');
 }
 
@@ -403,7 +398,8 @@ export function threatsOnTile(ctx, col, row, { mover = null } = {}) {
     else if (tiles.status.has(key)) status.push(enemy);
     // The Entity answers a blow from here, though it could not strike this tile: only worth
     // saying to a mover with a weapon that reaches it from here.
-    else if (tiles.counter.has(key) && moverReaches(mover, enemy, col, row)) counter.push(enemy);
+    else if (tiles.counter.has(key) && moverReaches(mover, enemy, col, row, ctx.skillsData))
+      counter.push(enemy);
   }
   const ballistas = visibleEnemyBallistas(ctx).filter((ballista) =>
     getBallistaDangerTiles(ballista, ctx.grid.cols, ctx.grid.rows).some(
@@ -439,7 +435,7 @@ export function threatWorldSignature(ctx, units = []) {
     let part = `${u.faction}:${u.col},${u.row}:${alive ? 1 : 0}`;
     // A player unit may be the mover: its weapons' reaches decide whether a foe that cannot
     // strike a tile still counters a blow from it.
-    if (u.faction === 'player' && alive) part += `:W${moverReachSignature(u)}`;
+    if (u.faction === 'player' && alive) part += `:W${moverReachSignature(u, ctx.skillsData)}`;
     if (u.faction !== 'player' && alive) {
       const visible = isThreatSourceVisible(grid, u) ? 1 : 0;
       const staff = statusStaffThreat(u);

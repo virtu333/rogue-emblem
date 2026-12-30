@@ -22,6 +22,8 @@ import { forecastNotes } from '../src/ui/forecastDisplay.js';
 import { DangerZoneOverlay, dangerTier, dashSpans } from '../src/ui/DangerZoneOverlay.js';
 import { HELP_TABS } from '../src/data/helpContent.js';
 import { ENTITY_PRIMARY_ATTACK_RANGE } from '../src/utils/constants.js';
+import { getAttackWeapons, weaponsForDistance } from '../src/engine/AttackOptions.js';
+import { createLordUnit } from '../src/engine/UnitManager.js';
 import { loadGameData } from './testData.js';
 
 const gameData = loadGameData();
@@ -403,6 +405,68 @@ describe('Threat Sight: the memo key carries what the mover can reach with', () 
     const withFallen = threatWorldSignature(ctx, [mover, fallen]);
     fallen.inventory.push(weapon('Longbow'));
     expect(threatWorldSignature(ctx, [mover, fallen])).toBe(withFallen);
+  });
+});
+
+describe('Threat Sight counts the weapons Attack would offer, at their real reach', () => {
+  // Kira 4 tiles from the Entity's body, read through the scene's own threat context.
+  const setup = (...names) => {
+    const lord = gameData.lords.find((l) => l.name === 'Kira');
+    const base = gameData.classes.find((c) => c.name === lord.class);
+    const kira = createLordUnit(lord, base, gameData.weapons);
+    Object.assign(kira, { faction: 'player', col: 1, row: 6 });
+    kira.proficiencies = [{ type: 'Tome', rank: 'Mast' }];
+    kira.inventory = names.map(weapon);
+    kira.weapon = kira.inventory[0];
+    const entity = entityAt(5, 5);
+    const scene = Object.assign(Object.create(BattleScene.prototype), {
+      gameData,
+      grid: plainGrid(13, 13),
+      playerUnits: [kira],
+      enemyUnits: [entity],
+      npcUnits: [],
+      ballistas: [],
+    });
+    const warned = () =>
+      threatsOnTile(scene.threatContext(), 1, 6, { mover: kira }).counter.length > 0;
+    const signature = () => threatWorldSignature(scene.threatContext(), [kira, entity]);
+    const canAttack = () =>
+      weaponsForDistance(kira, getAttackWeapons(kira), 4, { skillsData: gameData.skills }).length >
+      0;
+    return { kira, warned, signature, canAttack };
+  };
+
+  it("Foresight's extra tile brings the warning", () => {
+    const far = setup('The Middle Pages'); // range 1-3, 4 in Kira's hands
+    expect([far.canAttack(), far.warned()]).toEqual([true, true]);
+    const near = setup('Fire'); // range 1-2, 3 in Kira's hands
+    expect([near.canAttack(), near.warned()]).toEqual([false, false]);
+  });
+
+  it('Breachbolt warns until its last use is spent, and the remembered answer goes with it', () => {
+    const { kira, warned, signature, canAttack } = setup('Fire', 'Breachbolt');
+    const before = signature();
+    expect([canAttack(), warned()]).toEqual([true, true]);
+    kira.inventory[1]._usesSpent = 3;
+    expect([canAttack(), warned()]).toEqual([false, false]);
+    expect(signature()).not.toBe(before);
+  });
+
+  it('silence takes the warning away, and its end brings it back', () => {
+    const { kira, warned, canAttack } = setup('Breachbolt');
+    expect(warned()).toBe(true);
+    kira._conditions = [{ id: 'silence', turnsRemaining: 2 }];
+    expect([canAttack(), warned()]).toEqual([false, false]);
+    kira._conditions = [];
+    expect(warned()).toBe(true);
+  });
+
+  it('a weapon she cannot wield never warns', () => {
+    const { warned, canAttack } = setup('Fire', 'Starfall');
+    expect([canAttack(), warned()]).toEqual([false, false]);
+    const { kira, warned: unskilled } = setup('Fire', 'Breachbolt');
+    kira.proficiencies = [{ type: 'Tome', rank: 'Prof' }];
+    expect(unskilled()).toBe(false);
   });
 });
 
