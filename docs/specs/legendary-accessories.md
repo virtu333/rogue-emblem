@@ -70,7 +70,7 @@ decision, deliberate (shop) rather than loot-RNG-gated.
 - Serialization: moveType and `_baseMoveType` are plain fields on the unit; verify a save/load +
   unequip round-trip restores the base type (add a test).
 
-### 3. Phalanx Band (combatEffects: `{defBonus: 2, resBonus: 2, hitBonus: 10, condition: "adjacent_ally"}`, price ~3500)
+### 3. Phalanx Band (combatEffects: `{defBonus: 3, resBonus: 3, hitBonus: 10, condition: "adjacent_ally"}`, price ~3500)
 
 - Zero new plumbing — uses the existing accessory combat-mod block (`SkillSystem.js:410-421`)
   and the dormant `adjacent_ally` condition. Rewards formation play directly.

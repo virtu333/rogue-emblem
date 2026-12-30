@@ -122,7 +122,7 @@
       "type": "Accessory",
       "effects": {},
       "combatEffects": {
-        "goldPerKill": 300
+        "goldPerKill": 100
       },
       "price": 2000
     },
@@ -174,8 +174,8 @@
       "type": "Accessory",
       "effects": {},
       "combatEffects": {
-        "defBonus": 2,
-        "resBonus": 2,
+        "defBonus": 3,
+        "resBonus": 3,
         "hitBonus": 10,
         "condition": "adjacent_ally"
       },
@@ -219,6 +219,7 @@
       },
       "combatEffects": {
         "atkBonus": 2,
+        "defBonus": 2,
         "anchored": true
       },
       "price": 2000

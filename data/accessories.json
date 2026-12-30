@@ -59,7 +59,7 @@
     "effects": {
       "LCK": 8
     },
-    "price": 1000,
+    "price": 1500,
     "lore": "Strung on shrine thread, thumbed blank by the dying. The goddess's name was spent."
   },
   {
@@ -68,7 +68,7 @@
     "effects": {
       "HP": 5
     },
-    "price": 2000,
+    "price": 1500,
     "lore": "Temple sisters sewed it for a son they never had. It fits whoever needs it."
   },
   {
@@ -232,7 +232,7 @@
     "type": "Accessory",
     "effects": {},
     "combatEffects": {
-      "goldPerKill": 300
+      "goldPerKill": 100
     },
     "price": 2000,
     "lore": "Guild brand, notched per head. The guild pays; the guild never asks whose."
@@ -347,8 +347,8 @@
     "legendary": true,
     "effects": {},
     "combatEffects": {
-      "defBonus": 2,
-      "resBonus": 2,
+      "defBonus": 3,
+      "resBonus": 3,
       "hitBonus": 10,
       "condition": "adjacent_ally"
     },
@@ -396,6 +396,7 @@
     },
     "combatEffects": {
       "atkBonus": 2,
+      "defBonus": 2,
       "anchored": true
     },
     "price": 2000,

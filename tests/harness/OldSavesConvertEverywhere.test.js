@@ -180,6 +180,10 @@ const ITEM_CONVERSIONS = {
     old: { ...catalog("Gambler's Coin"), combatEffects: { gamblerCoin: true } },
     isOld: (item) => item.combatEffects?.gamblerCoin === true,
   },
+  migrateSavedAccessoryNumbers: {
+    old: { ...catalog('Phalanx Band'), combatEffects: { defBonus: 2, resBonus: 2, hitBonus: 10 } },
+    isOld: (item) => item.name === 'Phalanx Band' && item.combatEffects.defBonus === 2,
+  },
   migrateSavedPerBattleWeapons: {
     old: { ...catalog('Breachbolt'), uses: 1, usesByFaction: undefined },
     isOld: (item) => item.name === 'Breachbolt' && item.uses === 1,

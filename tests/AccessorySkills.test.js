@@ -409,11 +409,11 @@ describe('bindAccessorySkill', () => {
     expect(calls).toBe(0);
   });
 
-  it('raises the price by 50%, once: 1500 to 2250, 2000 to 3000, 1000 to 1500', () => {
+  it('raises the price by 50%, once: 1500 to 2250, 2000 to 3000, 1200 to 1800', () => {
     for (const [name, base, after] of [
       ['Power Ring', 1500, 2250],
       ['Speed Ring', 2000, 3000],
-      ['Fatethread Pendant', 1000, 1500],
+      ['Forest Charm', 1200, 1800],
     ]) {
       const item = catalog(name);
       expect(item.price, name).toBe(base);

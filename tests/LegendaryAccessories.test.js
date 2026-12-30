@@ -107,7 +107,7 @@ describe('legendary accessories: data contract', () => {
     expect(phalanxBand).toMatchObject({
       type: 'Accessory',
       effects: {},
-      combatEffects: { defBonus: 2, resBonus: 2, hitBonus: 10, condition: 'adjacent_ally' },
+      combatEffects: { defBonus: 3, resBonus: 3, hitBonus: 10, condition: 'adjacent_ally' },
       price: 3500,
     });
     expect(pursuitRing).toMatchObject({
@@ -677,7 +677,7 @@ describe('Mercury Sandals: move-type override', () => {
 });
 
 describe('Phalanx Band: adjacent_ally combat mods', () => {
-  it('grants +2 Def / +2 Res / +10 Hit only with a living adjacent ally', () => {
+  it('grants +3 Def / +3 Res / +10 Hit only with a living adjacent ally', () => {
     const holder = makeUnit({ name: 'Holder', col: 4, row: 4, accessory: phalanxBand });
     const opponent = makeUnit({ name: 'Enemy', faction: 'enemy', col: 5, row: 4 });
     const allyNear = makeUnit({ name: 'AllyNear', col: 4, row: 5 });
@@ -693,8 +693,8 @@ describe('Phalanx Band: adjacent_ally combat mods', () => {
       { name: 'Plain' },
       true,
     );
-    expect(withAlly.defBonus).toBe(2);
-    expect(withAlly.resBonus).toBe(2);
+    expect(withAlly.defBonus).toBe(3);
+    expect(withAlly.resBonus).toBe(3);
     expect(withAlly.hitBonus).toBe(10);
 
     const alone = getSkillCombatMods(
@@ -711,7 +711,7 @@ describe('Phalanx Band: adjacent_ally combat mods', () => {
     expect(alone.hitBonus).toBe(0);
   });
 
-  it('mods flow into resolveCombat (defender takes 2 less damage with an adjacent ally)', () => {
+  it('mods flow into resolveCombat (defender takes 3 less damage with an adjacent ally)', () => {
     const ironSword = gameData.weapons.find((w) => w.name === 'Iron Sword');
     const attacker = makeUnit({
       name: 'Attacker',
@@ -759,7 +759,7 @@ describe('Phalanx Band: adjacent_ally combat mods', () => {
       const damageAlone = resolveWith(makeDefender(), []);
       const damageFormation = resolveWith(makeDefender(), [ally]);
       expect(damageAlone).toBeGreaterThan(0);
-      expect(damageAlone - damageFormation).toBe(2);
+      expect(damageAlone - damageFormation).toBe(3);
     } finally {
       randomSpy.mockRestore();
     }

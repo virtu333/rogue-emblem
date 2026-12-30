@@ -387,7 +387,7 @@ it('player entry preserves bounty, Light remains suppression, deed and history a
   await scene.executeCombat(actor, primary);
   expect(error).not.toHaveBeenCalled();
   expect(scene.enemyUnits).toEqual([]);
-  expect(scene.goldEarned).toBe(672); // 28+8 each, plus two 300-gold bounties.
+  expect(scene.goldEarned).toBe(272); // 28+8 each, plus two 100-gold bounties.
   expect(scene._zombieTombstones || []).toEqual([]);
   expect(actor._battleDeeds.kills).toBe(2);
   expect(scene._historyBeats.filter((b) => b.type === 'defeated').map((b) => b.label)).toEqual([
