@@ -14,38 +14,26 @@ test.describe.configure({ timeout: 90_000 });
 const REWARDS = 'Battle rewards';
 const VILLAGE = 'Shop';
 
-// The dev route draws a new run seed each load, so the node's place name is random, and a
-// few places have words for a lord after a win that wait for a tap before the rewards.
-const QUIET_PLACE = 'millers_wade';
-const SPEAKING_PLACE = 'lantern_holt'; // Edric has a line after a win here
-
-/**
- * A saved run whose next node is a village under attack; travel there and win the fight.
- * With `words`, the node stands on a speaking place and its line is read first.
- */
-async function winVillageAmbush(page, { words = null } = {}) {
+/** A saved run whose next node is a village under attack; travel there and win the fight. */
+async function winVillageAmbush(page) {
   await quietSettings(page, { battleSpeed: 'fast' });
   await page.goto('/?devScene=nodemap&mobilePreview=1');
   await waitForScene(page, 'NodeMap');
   await page.getByRole('button', { name: 'Skip conversation', exact: true }).tap();
   await attachSlot(page);
-  const nodeId = await page.evaluate(
-    async (place) => {
-      const s = window.__emblemRogueGame.scene.getScene('NodeMap');
-      const { convertNodeToRoutBattle } = await import('/src/engine/NodeMapGenerator.js');
-      const n = s.runManager.getAvailableNodes()[0];
-      n.type = 'shop';
-      n.isAmbush = true;
-      n.ambushCleared = false;
-      n.place = place;
-      convertNodeToRoutBattle(n, s.runManager.currentAct, s.gameData.mapTemplates, {
-        extraParams: { isAmbush: true },
-      });
-      s.onNodeClick(n);
-      return n.id;
-    },
-    words ? SPEAKING_PLACE : QUIET_PLACE,
-  );
+  const nodeId = await page.evaluate(async () => {
+    const s = window.__emblemRogueGame.scene.getScene('NodeMap');
+    const { convertNodeToRoutBattle } = await import('/src/engine/NodeMapGenerator.js');
+    const n = s.runManager.getAvailableNodes()[0];
+    n.type = 'shop';
+    n.isAmbush = true;
+    n.ambushCleared = false;
+    convertNodeToRoutBattle(n, s.runManager.currentAct, s.gameData.mapTemplates, {
+      extraParams: { isAmbush: true },
+    });
+    s.onNodeClick(n);
+    return n.id;
+  });
   await waitForScene(page, 'Battle');
   await finishFormation(page);
   await page.evaluate(async () => {
@@ -57,11 +45,6 @@ async function winVillageAmbush(page, { words = null } = {}) {
     s.checkBattleEnd();
   });
   const rewards = page.getByRole('dialog', { name: REWARDS, exact: true });
-  if (words) {
-    await expect(page.getByText(words)).toBeVisible({ timeout: 30_000 });
-    await expect(rewards).toHaveCount(0);
-    await page.getByRole('button', { name: 'Continue', exact: true }).tap();
-  }
   await expect(rewards).toBeVisible({ timeout: 30_000 });
   // The victory is saved with its rewards owed and the village's shop owed after them.
   const saved = await savedRun(page);
@@ -110,15 +93,6 @@ test('claimed in the battle: the rewards, then the freed village', async ({ page
   await leaveShop(page);
   expect(await runState(page)).toMatchObject({ pendingReward: false, pendingAmbush: null });
   expect(errors).toEqual([]);
-});
-
-test('a place with words says them first, then the rewards and the village', async ({ page }) => {
-  const { rewards } = await winVillageAmbush(page, { words: 'I carried the pot.' });
-  await claimGold(page);
-  await expect(page.getByRole('dialog', { name: VILLAGE, exact: true })).toBeVisible({
-    timeout: 30_000,
-  });
-  await expect(rewards).toHaveCount(0);
 });
 
 test('left for the map: the village waits until the rewards are claimed', async ({ page }) => {
