@@ -63,7 +63,7 @@ for (const vp of VIEWPORTS) {
     await route.locator('.re-node.is-eclipsed').first().click();
     await expect(route.locator('.re-loom-card')).toHaveAttribute('data-tone', 'eclipsed');
     await expect(route.locator('.re-loom-kind')).toContainText('ECLIPSED');
-    await expect(route.locator('.re-loom-tag').first()).toHaveText('Eclipsed');
+    await expect(route.locator('.re-loom-card-medal')).toHaveClass(/is-eclipsed/);
 
     // A knot the dark will take soon carries a bite and a countdown.
     const waning = route.locator('.re-node.is-waning');

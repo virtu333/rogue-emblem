@@ -169,7 +169,7 @@ export async function forkStop(d, node, { lesson = 'core', healAll = true, bless
     node === 'market' ? "Harrow's Market" : "Harrow's Chapel",
   );
   await d.click(route.getByRole('button', { name: 'Travel', exact: true }));
-  const service = await d.dialog(node === 'market' ? 'Village' : 'Church');
+  const service = await d.dialog(node === 'market' ? 'Shop' : 'Church');
   expect(d.log.some((e) => e.name === 'Tamsin joins your army')).toBe(true);
   if (node === 'chapel' && healAll)
     await d.click(service.getByRole('button', { name: /^Heal all/ }));

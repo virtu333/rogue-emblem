@@ -267,11 +267,11 @@ for (const size of phoneSizes(SIZES)) {
       const dialog = page.getByRole('dialog', { name: 'The Cartographer', exact: true });
       await chooseThrough(page, dialog, /^Hire her as a guide/, { tap });
       const line = dialog.locator('.ev-result[data-kind="route"]');
-      await expect(line).toContainText('A new road opens to a village');
+      await expect(line).toContainText('A new road opens to a shop');
       await expectFits(page, '.ev-menu');
       await page.screenshot({ path: info.outputPath('road-outcome.png') });
       await press(dialog.locator('.ev-primary'), tap);
-      // The map has one more road from here; the village at its end is ringed and selected.
+      // The map has one more road from here; the shop at its end is ringed and selected.
       const after = await page.evaluate(() => {
         const s = window.__emblemRogueGame.scene.getScene('NodeMap');
         return s.runManager.nodeMap.nodes.find((n) => n.type === 'event').edges.length;
@@ -280,15 +280,15 @@ for (const size of phoneSizes(SIZES)) {
       await expect(page.locator('.re-loom-changed')).toHaveCount(1);
       await expect(page.locator('.re-node.is-changed')).toHaveAttribute(
         'aria-label',
-        /^Village · Available/,
+        /^Shop · Available/,
       );
       await expect(page.locator('.re-eclipse-toast')).toContainText('A new road opens ahead.');
-      await expect(page.locator('.re-loom-card')).toContainText(/village/i);
+      await expect(page.locator('.re-loom-card')).toContainText(/shop/i);
       await expectFits(page, '.re-node-map');
       await page.screenshot({ path: info.outputPath('road-route.png') });
     });
 
-    test('a place redrawn: the line says what it was and the loom rings the new village', async ({
+    test('a place redrawn: the line says what it was and the loom rings the new shop', async ({
       page,
     }, info) => {
       await bootEvent(page, query('seed=2&event=dev_roads'), { tap });
@@ -296,15 +296,12 @@ for (const size of phoneSizes(SIZES)) {
       const dialog = page.getByRole('dialog', { name: 'The Cartographer', exact: true });
       await chooseThrough(page, dialog, /^Ask about the road ahead/, { tap });
       const line = dialog.locator('.ev-result[data-kind="route"]');
-      await expect(line).toContainText('A place ahead is now a village');
+      await expect(line).toContainText('A place ahead is now a shop');
       await expect(line).toContainText(/It was an? (battle|recruit|church|colosseum)\./);
       await page.screenshot({ path: info.outputPath('redraw-outcome.png') });
       await press(dialog.locator('.ev-primary'), tap);
       await expect(page.locator('.re-loom-changed')).toHaveCount(1);
-      await expect(page.locator('.re-node.is-changed')).toHaveAttribute(
-        'aria-label',
-        /^Village · /,
-      );
+      await expect(page.locator('.re-node.is-changed')).toHaveAttribute('aria-label', /^Shop · /);
       await expect(page.locator('.re-eclipse-toast')).toContainText('A place ahead has changed.');
       await expectFits(page, '.re-node-map');
       await page.screenshot({ path: info.outputPath('redraw-route.png') });

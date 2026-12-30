@@ -171,7 +171,7 @@ test('shop: a purchase survives backgrounding mid-visit and a reload', async ({ 
     window.shopNodeId = n.id;
     s.onNodeClick(n);
   });
-  const shop = page.getByRole('dialog', { name: 'Village', exact: true });
+  const shop = page.getByRole('dialog', { name: 'Shop', exact: true });
   await expect(shop).toBeVisible();
   const vulnerary = shop.locator('.shop-stock button', { hasText: 'Poultice' }).first();
   await vulnerary.tap();

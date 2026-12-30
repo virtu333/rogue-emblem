@@ -200,9 +200,7 @@ for (const { fit, ...viewport } of phoneSizes([
     await expect(travel).toBeDisabled();
     await expect(travel).toBeInViewport({ ratio: 1 });
     await route.locator('.re-node.is-live').first().tap();
-    await expect(route.locator('.re-loom-card .re-loom-state')).toHaveText(
-      'Within reach · the next stop',
-    );
+    await expect(route.locator('.re-loom-card .re-loom-state')).toHaveCount(0);
     await expect(travel).toBeEnabled();
     await expect(travel).toBeInViewport({ ratio: 1 });
     const after = await geometry(page);
@@ -591,7 +589,7 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES)) {
       const before = await loomHeight();
       const live = route.locator('.re-node.is-live').first();
       await live.tap();
-      await expect(route.locator('.re-loom-state')).toHaveText('Within reach · the next stop');
+      await expect(route.locator('.re-loom-state')).toHaveCount(0);
       expect(await loomHeight()).toBe(before);
       expect((await facts()).height).toBe(top.height);
       await expectTappable(route.getByRole('button', { name: 'Travel', exact: true }));

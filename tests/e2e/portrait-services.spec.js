@@ -585,7 +585,7 @@ for (const viewport of phoneSizes([SE, IPHONE_13])) {
         'The wares stay buried',
       ]);
       await expect(scavenge.locator('.ruins-path-effect')).toHaveText([
-        "Buy and sell the ruins' stock · +25% over village prices",
+        "Buy and sell the ruins' stock · +25% over shop prices",
         'No healing or revival here',
       ]);
       for (const effect of await sanctuary.locator('.ruins-path-effect').all())

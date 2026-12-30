@@ -509,8 +509,7 @@
 }
 .re-node.is-elite:not(.is-eclipsed)::before {
   content: '';
-  position: absolute;
-  z-index: -1;
+  position: absolute; /* under the medal: it comes first, and the medal is positioned too */
   left: 50%;
   top: 50%;
   width: calc(var(--medal, 40px) * 0.95);
@@ -803,7 +802,6 @@
   width: 38px;
   height: 38px;
   margin: 2px;
-  isolation: isolate;
   box-shadow:
     0 0 0 2px var(--re-bad),
     0 0 0 3px var(--re-void);
@@ -811,19 +809,14 @@
 .re-loom-card-medal.is-elite::before {
   content: '';
   position: absolute;
-  z-index: -1;
   inset: 1px;
   transform: rotate(45deg);
-  background: var(--re-void);
+  /* the medal's own disc again, over the diamond's middle */
+  background: radial-gradient(circle, var(--re-panel) 19px, var(--re-void) 19px);
   box-shadow: 0 0 0 2px var(--re-bad);
 }
-.re-loom-card-medal.is-elite::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  border-radius: 50%;
-  background: var(--re-panel);
+.re-loom-card-medal.is-elite > .re-node-art {
+  position: relative;
 }
 .re-loom-card-titles {
   min-width: 0;
