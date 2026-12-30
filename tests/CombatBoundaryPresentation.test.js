@@ -830,7 +830,7 @@ function assertOutcome(kind, result) {
     expect(attacker.xp).toBe(0);
   } else if (kind === 'Deathburst' || kind === 'Deathburst Light bounty Zombie') {
     expect(scene.enemyUnits.map((entry) => entry.name)).toEqual(['Reserve']);
-    expect(scene.goldEarned).toBe(kind === 'Deathburst' ? 72 : 372);
+    expect(scene.goldEarned).toBe(kind === 'Deathburst' ? 72 : 172);
     expect(scene._deathAffixChainDepth).toBe(0);
     if (kind === 'Deathburst Light bounty Zombie') {
       expect(scene._zombieTombstones).toHaveLength(1);

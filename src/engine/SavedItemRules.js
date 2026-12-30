@@ -6,7 +6,10 @@
 // whole (RunManager.fromJSON); an item kept in the Barracks lives outside every run and is
 // given alone as it rides again (NgPlusRun.placeKeptItem), so a run plays the same before
 // and after its first reload. A new change to saved items goes here, never in one caller.
-import { migrateSavedGamblerCoins } from './AccessoryCatalogMigration.js';
+import {
+  migrateSavedAccessoryNumbers,
+  migrateSavedGamblerCoins,
+} from './AccessoryCatalogMigration.js';
 import { migrateSavedLegendaryRelics } from './LegendaryRelicMigration.js';
 import {
   migrateSavedPerBattleWeapons,
@@ -17,6 +20,8 @@ import {
 export function migrateSavedItemRules(saved, gameData = null) {
   // Gambler's Coins saved with the legacy flag take the catalog's odds.
   migrateSavedGamblerCoins(saved, gameData);
+  // Accessories whose bonuses the December 2026 balance pass changed take the new ones.
+  migrateSavedAccessoryNumbers(saved);
   // Per-battle weapons (Breachbolt) take the catalog's shot counts.
   migrateSavedPerBattleWeapons(saved, gameData);
   // Staves with a use rule of their own (the Fold Staff) take the catalog's.

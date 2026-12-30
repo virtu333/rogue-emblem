@@ -1,4 +1,5 @@
-// Saved Gambler's Coins take the catalog's odds. Pure.
+// Saved accessories take the catalog's numbers. Pure. First Gambler's Coins, then (at the end)
+// the accessories the December 2026 balance pass changed.
 //
 // The coin used to carry the flag `combatEffects: { gamblerCoin: true }` (the engine's
 // default 50%, +5 / -3); the catalog now gives it an explicit
@@ -51,6 +52,56 @@ export function migrateSavedGamblerCoins(saved, gameData = null) {
       delete node[LEGACY_FLAG];
       node.gambler = structuredClone(config);
       changed += 1;
+    }
+    for (const key of Object.keys(node)) visit(node[key], depth + 1);
+  };
+  visit(saved, 0);
+  return changed;
+}
+
+/**
+ * What the December 2026 accessory pass changed (docs/specs/accessory-balance-2026-12.md),
+ * frozen: a later catalog edit needs its own marker and entry, never an edit here. `isOld`
+ * reads the numbers only a copy from before the change holds, so a second load changes nothing.
+ *
+ * Only `combatEffects` change, which combat reads live. An accessory's `effects` are already
+ * added to its wearer's saved stats, so a change to those would have to move the wearer too.
+ * A copy keeps the price it was made with (a bound skill's surcharge is in it).
+ */
+const ACCESSORY_CHANGES = Object.freeze({
+  'Anchor Stone': {
+    isOld: (ce) => ce.anchored === true && ce.atkBonus === 2 && !Object.hasOwn(ce, 'defBonus'),
+    set: { defBonus: 2 },
+  },
+  "Bounty Hunter's Mark": {
+    isOld: (ce) => ce.goldPerKill === 300,
+    set: { goldPerKill: 100 },
+  },
+  'Phalanx Band': {
+    isOld: (ce) => ce.defBonus === 2 && ce.resBonus === 2,
+    set: { defBonus: 3, resBonus: 3 },
+  },
+});
+
+/**
+ * Give every saved copy of a changed accessory its new numbers, in place, once. Returns the
+ * number of items changed.
+ */
+export function migrateSavedAccessoryNumbers(saved) {
+  if (!saved || typeof saved !== 'object') return 0;
+  let changed = 0;
+  const seen = new Set();
+  const visit = (node, depth) => {
+    if (!node || typeof node !== 'object' || depth > 64 || seen.has(node)) return;
+    seen.add(node);
+    if (node.type === 'Accessory' && isRecord(node.combatEffects)) {
+      const change = Object.hasOwn(ACCESSORY_CHANGES, node.name)
+        ? ACCESSORY_CHANGES[node.name]
+        : null;
+      if (change?.isOld(node.combatEffects)) {
+        Object.assign(node.combatEffects, change.set);
+        changed += 1;
+      }
     }
     for (const key of Object.keys(node)) visit(node[key], depth + 1);
   };
