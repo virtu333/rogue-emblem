@@ -19,7 +19,7 @@ const ROOT = path.resolve(__dirname, '..');
 // A PR that needs room extracts first, or raises the budget here with its reason.
 const BUDGETS = {
   'src/scenes/BattleScene.js': 11600,
-  'src/engine/RunManager.js': 6000,
+  'src/engine/RunManager.js': 4800,
   'src/scenes/NodeMapScene.js': 2100,
   // The harness's copy of the scene's state machine: a rule moved to src/engine/ deletes
   // its copy here, it never grows a second one.

@@ -17,6 +17,7 @@ import { loadGameData } from '../testData.js';
 import { restoreStatefulRandom } from '../../sim/lib/StatefulRNG.js';
 import { playedSaves } from './playedSaves.js';
 import { RunManager } from '../../src/engine/RunManager.js';
+import * as RunRestore from '../../src/engine/RunRestore.js';
 import { ITEM_NAMES_REVISION, ITEM_RENAMES } from '../../src/engine/ItemNameMigration.js';
 import { expandTimelinePatches } from '../../src/engine/BattleTimeline.js';
 import { diffBattleState } from '../../src/engine/BattleStateDelta.js';
@@ -210,7 +211,7 @@ describe('a changed item', () => {
       const source = readFileSync(new URL(`../../src/engine/${file}`, import.meta.url), 'utf8');
       return [...source.matchAll(/^ {2,4}(\w+)\(saved(?:, gameData)?\);/gm)].map((m) => m[1]);
     };
-    const whole = callsIn('RunManager.js');
+    const whole = callsIn('RunRestore.js');
     expect(whole).toContain('migrateSavedItemRules');
     const called = [
       ...whole.filter((name) => name !== 'migrateSavedItemRules'),
@@ -320,8 +321,11 @@ const UNIT_CONVERSIONS = {
 const OLDER_THAN_SUSPEND = ['migrateInventorySplit'];
 
 describe('a changed unit', () => {
-  it('every conversion RunManager applies to units is in the table', () => {
-    const own = Object.getOwnPropertyNames(RunManager).filter((name) => name.startsWith('migrate'));
+  it('every conversion a load applies to units is in the table', () => {
+    const own = [...Object.keys(RunRestore), ...Object.getOwnPropertyNames(RunManager)].filter(
+      (name) => name.startsWith('migrate'),
+    );
+    expect(own).toEqual(expect.arrayContaining(OLDER_THAN_SUSPEND)); // the scan is not blind
     const listed = [...Object.keys(UNIT_CONVERSIONS), ...OLDER_THAN_SUSPEND];
     expect(
       own.filter((name) => !listed.includes(name)),

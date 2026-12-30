@@ -350,10 +350,10 @@ describe('no reader keeps its own flag', () => {
     for (const file of walk('src')) {
       if (file.endsWith('ScriptedBattle.js')) continue;
       const text = readFileSync(file, 'utf8');
-      // RunManager serializes the mode through the exported constants only.
+      // RunManager and its loader read the saved mode through the exported constants only.
       const literal = /\.mode\s*[!=]==?\s*['"](prologue|standard)['"]/.test(text);
       const constant =
-        !file.endsWith('RunManager.js') &&
+        !/Run(Manager|Restore)\.js$/.test(file) &&
         /\.mode\s*[!=]==?\s*(PROLOGUE|STANDARD)_RUN_MODE/.test(text);
       if (literal || constant) offenders.push(file);
     }
