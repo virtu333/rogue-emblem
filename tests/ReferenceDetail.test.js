@@ -7,6 +7,7 @@ import { loadGameData } from './testData.js';
 import { installMenuDom } from './helpers/menuDom.js';
 import { appendReferenceDetail } from '../src/ui/referenceDetail.js';
 import { detailLines, referenceDetail } from '../src/ui/referenceDetailModel.js';
+import { mysteryDetail } from '../src/ui/compendiumHintModel.js';
 import { weaponArtCard } from '../src/ui/weaponArtCard.js';
 import {
   weaponArtBonuses,
@@ -96,6 +97,17 @@ describe('an entry', () => {
       const { kicker } = detailOf('skills', skill);
       expect(kicker, skill.id).not.toBe('');
       expect(kicker, skill.id).not.toMatch(/-|%/);
+    }
+  });
+
+  it('a skill\'s story is drawn apart from its rules, and stays off its "???" page', () => {
+    for (const skill of gameData.skills) {
+      const entry = draw('skills', skill);
+      expect(texts(entry, '.rd-lore'), skill.id).toEqual(skill.lore ? [skill.lore] : []);
+      expect(entry.textContent, skill.id).toContain(skill.description);
+      if (!skill.lore) continue;
+      const mystery = JSON.stringify(mysteryDetail('skills', skill, gameData));
+      expect(mystery.includes(JSON.stringify(skill.lore).slice(1, -1)), skill.id).toBe(false);
     }
   });
 

@@ -111,7 +111,8 @@ by a quiet, sad fact, every time. Let some lines simply describe the thing.
 ## Rule 5 — Some lines are not reworded for style
 
 A few lines hold canon in their exact words. Keep their facts and their odd
-phrasing: the notes "in a second hand" (Drill Primer, Lunge Scroll), Lullaby
+phrasing: the notes "in a second hand" (Drill Primer, Lunge Scroll, and the skills
+Quickstep and Uncanny Blow), Lullaby
 Staff, Endword, Canticle, Threadlight, Warding Charm, Darkened Dawn, Fatethread
 Pendant. The rude margin notes should stand out against the quieter text around
 them.
@@ -119,6 +120,10 @@ them.
 ## Hard limits (enforced by tests)
 
 - Item `lore` ≤ **85 chars**; class ≤ 160; boss ≤ 240; battlefield template ≤ 140.
+- Skill `lore` ≤ **110 chars**, and only where it adds to the world: about half the
+  skills have none, on purpose. It shows on a found skill's Compendium page, which
+  never says whose skill it is, so a lord's line names the lord. `description` stays
+  rules only.
 - Single line, no `\n`. **No double quotes inside lore** (the UI wraps lore in
   quotes) — use single quotes for speech.
 - A Tome's or Breath's spell effect can be read from its lore when its name has no

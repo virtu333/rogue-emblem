@@ -10,6 +10,7 @@ import { loadGameData } from './testData.js';
 const gameData = loadGameData();
 
 const ITEM_BUDGET = 85;
+const SKILL_BUDGET = 110;
 const CLASS_BUDGET = 160;
 const BOSS_BUDGET = 240;
 
@@ -75,6 +76,28 @@ describe('lore content contract', () => {
         blessing.lore,
         `blessing "${blessing.name}": lore must not repeat description`,
       ).not.toBe(blessing.description);
+    }
+  });
+
+  it('a skill with lore keeps it to one line that is neither its rules nor its name', () => {
+    // Optional: a plain skill has none on purpose (docs/lore-style-guide.md).
+    const told = gameData.skills.filter((skill) => 'lore' in skill);
+    expect(told.length).toBeGreaterThan(0);
+    for (const skill of told) {
+      const label = `skill "${skill.name}"`;
+      expectValidLore(skill, SKILL_BUDGET, label);
+      expect(skill.lore.includes('"'), `${label}: double quote`).toBe(false);
+      expect(skill.lore, `${label}: lore must not repeat description`).not.toBe(skill.description);
+      expect(skill.lore.toLowerCase(), label).not.toContain(skill.name.toLowerCase());
+    }
+    expect(new Set(told.map((skill) => skill.lore)).size).toBe(told.length);
+  });
+
+  it("a lord's own skill says whose it is, since its page does not", () => {
+    for (const lord of gameData.lords) {
+      const name = lord.personalSkill.split(':')[0];
+      const skill = gameData.skills.find((entry) => entry.name === name);
+      expect(skill?.lore, `${lord.name}: ${name}`).toContain(lord.name);
     }
   });
 

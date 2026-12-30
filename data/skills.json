@@ -422,7 +422,7 @@
     "id": "commanders_gambit",
     "name": "Commander's Gambit",
     "description": "SKL/2%: Edric + allies within 1 tile act again this turn",
-    "lore": "Gaspar taught it to Edric with pebbles on a flat rock. The boy gave every pebble a name.",
+    "lore": "One charge, then rest: that was Gaspar's rule. Edric asked for a second, and nobody stayed behind.",
     "trigger": "on-attack",
     "activation": "SKL_HALF",
     "personal": true
@@ -431,7 +431,7 @@
     "id": "tactical_advantage",
     "name": "Tactical Advantage",
     "description": "Adjacent allies gain +3 ATK, DEF and RES, +6 Hit and Avoid, +1 Crit",
-    "lore": "Folded in Kira's coat is a drawing of one board, mid-game. It has been her move since the college closed.",
+    "lore": "Folded in Kira's coat is a drawing of an unfinished game. It has been her move since the college closed.",
     "trigger": "passive-aura",
     "range": 1,
     "effects": {
@@ -504,7 +504,7 @@
     "id": "intimidate",
     "name": "Intimidate",
     "description": "Attackers suffer -1 STR, -2 MAG, -1 SPD after combat",
-    "lore": "Cael carries a pot of hinge oil in his pack. The gate has been down for years.",
+    "lore": "Smugglers' map of the east road. The gate is crossed out. Beside it, underlined twice: Cael is still there.",
     "trigger": "on-defend",
     "activation": "always",
     "effects": {
