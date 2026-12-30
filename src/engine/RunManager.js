@@ -7,8 +7,6 @@ import { pickFresh } from '../utils/pickFresh.js';
 import { applyRevivalCatchUp } from './RevivalCatchUp.js';
 import { rollAndApplyLordTrait } from './TraitSystem.js';
 import { applyFallenBattleRecord, findFallenBattleRecord } from './DeedSystem.js';
-import { benchDisplaced } from './SkillLoadout.js';
-import { slotKindFor } from './SkillSlots.js';
 import { restrictOpeningCavaliers } from './EarlyEnemyRules.js';
 // RunManager.js — Pure class: run state (roster, node map, act progression, unit serialization)
 // No Phaser deps.
@@ -18,7 +16,6 @@ import {
   ACT_CONFIG,
   STARTING_GOLD,
   ELITE_GOLD_MULTIPLIER,
-  XP_STAT_NAMES,
   INVENTORY_MAX,
   XP_SPECIAL_ENEMY_MULTIPLIER,
   XP_UNDERDOG_CAP,
@@ -40,25 +37,12 @@ import {
 } from './Rite.js';
 import { findSetPiece } from './SetPieces.js';
 import {
-  addToConsumables,
   settleAccessoryHpOwed,
-  canEquip,
-  getClassInnateSkills,
   normalizeUnitClassState,
-  learnSkill,
-  benchedSkillsOf,
   normalizeEquippedFirst,
   grantReviveStarterWeapon,
 } from './UnitManager.js';
-import { canForgeStat } from './ForgeSystem.js';
-import {
-  buildBlessingIndex,
-  createSeededRng,
-  rollCostForBlessing,
-  rollPriceForBlessing,
-  selectBlessingOptionsWithTelemetry,
-  usesPriceCatalog,
-} from './BlessingEngine.js';
+import { createSeededRng } from './BlessingEngine.js';
 import {
   actOverrideFor,
   resolveDifficultyMode,
@@ -73,7 +57,6 @@ import { applyHeatParams, putParam } from './HeatParams.js';
 import { applyOmensAtStart, omenDeployCut, omenEffect, overlayRunOmens } from './Omens.js';
 import { sanitizeEntityKit } from './EntityKitConfig.js'; // the Entity's kit, final act only
 import { assignPortraitVariants, backfillPortraitVariants } from './PortraitVariants.js';
-import { getWeaponArtAllowedTypes } from './WeaponArtSystem.js';
 import { serializeUnit } from './UnitSerialization.js';
 import {
   RECRUIT_PREVIEW_VERSION,
@@ -84,7 +67,7 @@ import {
   resolveRecruitNodeSpawnClass,
   swapRecruitAlternate,
 } from './RecruitNodeSystem.js';
-import { applyArcsOnActEntry, revertArcDipsForExpiredAct } from './LordStatArc.js';
+import { applyArcsOnActEntry } from './LordStatArc.js';
 import { parseBattleGoldGamble, settleBattleGoldGamble } from './BattleGoldGamble.js';
 import {
   actBossPickDue,
@@ -95,35 +78,20 @@ import {
   prepareEliteEarnedDrop,
 } from './EarnedBlessings.js';
 import {
-  applyEarnedBoon,
   chronicleXpDeltaOf,
-  commanderAurasOf,
   fogOpeningRadiusOf,
   foesShownOf,
-  recruitMarkChanceOf,
   reinforcementDelayOf,
 } from './EarnedBoons.js';
+import { eclipseGainOf, scaledShadowGain } from './TwistedBoons.js';
 import {
-  applyTwistedBoon,
-  eclipseGainOf,
-  grantArmyStatBonus,
-  scaledShadowGain,
-} from './TwistedBoons.js';
-import {
-  applyTradeBoon,
   applyTradeBattleParams,
   armyMovBattleDeltas,
   enemyAffixChanceMultiplierOf,
-  tradeCombatProfileOf,
-  triangleCounterRulesOf,
   xpRoleMultipliersOf,
 } from './TradeBoons.js';
 import { stampSanctum } from './SanctumPass.js';
-import { RUN_START_BLESSING_EFFECTS, getBlessingEntryId } from './RunStartBlessingEffects.js';
-import {
-  sanitizeAdjacentAllyDefBonuses,
-  sanitizeIsolatedCombatBonuses,
-} from './FormationBlessings.js';
+import { getBlessingEntryId } from './RunStartBlessingEffects.js';
 import { resolveBattleCasualties, unitUidOf } from './UnitIdentity.js';
 import {
   applyEclipse,
@@ -146,7 +114,6 @@ import {
   resolveStartingLordDefs,
   DEFAULT_STARTING_LORD_NAMES,
 } from './Commander.js';
-import { unitBaseClassName } from './ClassLineage.js';
 import { healUnitFully, setUnitHP } from './UnitHealth.js';
 import { PROLOGUE_RUN_MODE, STANDARD_RUN_MODE, isPrologueRun } from './ScriptedBattle.js';
 import {
@@ -160,11 +127,9 @@ import {
 } from './Prologue.js';
 import { hasDarkOmen, eventSpoilsOwedAt } from './EventSystem.js';
 import {
-  addBurden,
   battleDebuffsFor,
   burdenEffectsOnVictory,
   expireActBurdens,
-  WOUND_STATS,
   huntedWaveFor,
   isSwornEnemy,
   pruneGoneWounds,
@@ -176,27 +141,16 @@ import { everFallenUnits } from './LaidToRest.js';
 import { LORD_RECRUIT_ODDS_VERSION, countRunLords } from './LordRecruitChance.js';
 import { stampExtraShops } from './ExtraShopPass.js';
 import { BLESSING_BOON_REVISION } from './BlessingBoonMigration.js';
-import {
-  applyShrineBoon,
-  lateBloomStats,
-  moveTypeBattleDeltas,
-  shrineBoonsOf,
-} from './ShrineBoons.js';
+import { moveTypeBattleDeltas, shrineBoonsOf } from './ShrineBoons.js';
 import { createSpecialCharacter } from './SpecialCharacters.js';
 import * as Ledger from './RunLedger.js';
 import * as Stores from './RunStores.js';
 import * as Payout from './RunPayout.js';
+import * as Blessings from './RunBlessings.js';
+import * as Held from './RunHeldBlessings.js';
 import * as Names from './RecruitNames.js';
 import * as Army from './StartingArmy.js';
-import {
-  EARNED_BOON_MODIFIERS,
-  createActiveBlessingEntry,
-  createBlessingRuntimeModifiers,
-  intrinsicCostOf,
-  isMidRunPrice,
-  isPlainObject,
-  normalizeBlessingCostEntry,
-} from './RunBlessingState.js';
+import { createActiveBlessingEntry, createBlessingRuntimeModifiers } from './RunBlessingState.js';
 import {
   ensureSeraBaseStaffProficiency,
   migrateClassInnateSkills,
@@ -214,7 +168,7 @@ import {
 } from './RunSaves.js';
 import { stampPlaces } from './PlaceNames.js';
 import { sanitizeDefeatContext } from './RunRoad.js';
-import { chooseStartGift as takeStartGift, findGift, rollStartGiftOffer } from './StartGifts.js';
+import { chooseStartGift as takeStartGift, rollStartGiftOffer } from './StartGifts.js';
 import { DESCENT_CAPABILITY, runFormatMarker, sanitizeCapabilityIds } from './RunFormat.js';
 import { recordVictoryFeats, startRunFeats } from './RunFeats.js';
 
@@ -238,13 +192,6 @@ export function getActTransitionFollowUps(transKey) {
   return transKey === 'finalBoss_to_secretAct' ? ['secretAct_start'] : [];
 }
 
-function parsePersonalSkillId(personalSkillStr) {
-  if (!personalSkillStr) return null;
-  const colonIdx = personalSkillStr.indexOf(':');
-  const name = colonIdx > 0 ? personalSkillStr.slice(0, colonIdx).trim() : personalSkillStr.trim();
-  return name.toLowerCase().replace(/\s+/g, '_');
-}
-
 /** Vision charges a run starts with, given the meta `visionChargesBonus` (base 1). */
 export function baseVisionChargesFor(visionChargesBonus = 0) {
   return Math.max(1, 1 + Math.trunc(Number(visionChargesBonus) || 0));
@@ -257,14 +204,7 @@ export function legendaryLordChanceFor(legendaryLordChanceBonus = 0) {
 
 export { getReviveCost } from './RevivePricing.js';
 
-/**
- * The key a unit carries in `recruitBlessingGrants` once an act-scoped stat card's delta (tracker
- * `index` of `blessingRuntimeModifiers.actStatDeltaAllUnits`, a list only ever appended to) has
- * reached it as a joiner (RunManager._applyActStatDeltasToRecruit).
- */
-export function actStatDeltaGrantKey(tracker, index) {
-  return `${tracker?.blessingId ?? ''}:act_stat_delta:${index}:${tracker?.act ?? ''}:${tracker?.stat ?? ''}`;
-}
+export { actStatDeltaGrantKey } from './RunHeldBlessings.js';
 
 export class RunManager {
   /**
@@ -812,139 +752,20 @@ export class RunManager {
     return isPrologueRun(this) && this.isActComplete();
   }
 
-  initializeBlessingsAtRunStart(options = {}) {
-    const {
-      blessingSeed = null,
-      blessingOptionCount = 3,
-      autoSelectBlessing = false,
-      debugBlessingSelection = false,
-    } = options;
-    const catalog = this.gameData?.blessings;
-    if (!catalog || !Array.isArray(catalog.blessings)) {
-      this.activeBlessings = [];
-      this.blessingSelectionTelemetry = {
-        seed: blessingSeed ?? this.runSeed,
-        candidatePoolIds: [],
-        offeredIds: [],
-        offeredBlessings: [],
-        chosenIds: [],
-        chosenBlessings: [],
-        rejectionReasons: [{ blessingId: null, reason: 'missing_catalog' }],
-      };
-      return;
-    }
-
-    const resolvedSeed = Number(blessingSeed ?? this.runSeed);
-    const rng = createSeededRng(resolvedSeed);
-    const { selected, telemetry } = selectBlessingOptionsWithTelemetry(catalog, rng, {
-      count: blessingOptionCount,
-      forceTier1: true,
-      allowTier4: true,
-      difficultyId: this.difficultyId,
-      isCostApplicable: (entry) => this.isBlessingCostApplicable(entry),
-    });
-
-    const offeredBlessings = selected.map((blessing) => structuredClone(blessing));
-    const chosenBlessings = autoSelectBlessing
-      ? offeredBlessings
-          .slice(0, 1)
-          .map((blessing) => this._buildActiveBlessingEntryFromOffer(blessing))
-          .filter(Boolean)
-      : [];
-    const chosenIds = chosenBlessings.map((entry) => entry.id);
-    this.activeBlessings = chosenBlessings;
-    this.blessingSelectionTelemetry = {
-      seed: resolvedSeed,
-      candidatePoolIds: telemetry.candidatePoolIds,
-      offeredIds: offeredBlessings.map((blessing) => blessing.id),
-      offeredBlessings,
-      chosenIds,
-      chosenBlessings,
-      rejectionReasons: telemetry.rejectionReasons,
-      options: telemetry.options,
-    };
-
-    if (debugBlessingSelection && this.blessingSelectionTelemetry) {
-      console.debug('BlessingSelection', this.blessingSelectionTelemetry);
-    }
+  initializeBlessingsAtRunStart(options) {
+    Blessings.initializeBlessingsAtRunStart(this, options);
   }
 
   getBlessingOptions() {
-    const offeredBlessings = this.blessingSelectionTelemetry?.offeredBlessings;
-    if (Array.isArray(offeredBlessings)) {
-      return offeredBlessings
-        .map((blessing, index) =>
-          this._resolveBlessingOfferForSelection(blessing, index, 'telemetry'),
-        )
-        .filter(Boolean);
-    }
-
-    const offeredIds = this.blessingSelectionTelemetry?.offeredIds || [];
-    const catalog = this.gameData?.blessings;
-    if (!catalog || !Array.isArray(catalog.blessings)) return [];
-    const index = buildBlessingIndex(catalog);
-    return offeredIds
-      .map((id) => index.get(id))
-      .filter(Boolean)
-      .map((blessing, offerIndex) =>
-        this._resolveBlessingOfferForSelection(blessing, offerIndex, 'legacy_ids'),
-      )
-      .filter(Boolean);
+    return Blessings.getBlessingOptions(this);
   }
 
-  chooseBlessing(blessingId = null) {
-    if (this._blessingChosen) return true; // idempotent — already committed
-    const offeredBlessings = this.getBlessingOptions();
-    const offeredIds = offeredBlessings.map((blessing) => blessing.id);
-    if (blessingId !== null && !offeredIds.includes(blessingId)) return false;
-
-    const selectedIndex = blessingId
-      ? offeredBlessings.findIndex((blessing) => blessing.id === blessingId)
-      : -1;
-    const selectedBlessing = selectedIndex >= 0 ? offeredBlessings[selectedIndex] : null;
-    const chosenBlessings = selectedBlessing
-      ? [this._buildActiveBlessingEntryFromOffer(selectedBlessing, selectedIndex)].filter(Boolean)
-      : [];
-    const chosenIds = chosenBlessings.map((entry) => entry.id);
-    this.activeBlessings = chosenBlessings;
-
-    this.blessingHistory.push({
-      timestamp: Date.now(),
-      stage: 'run_start',
-      eventType: 'selection',
-      blessingId: blessingId ?? null,
-      effectType: null,
-      details: {
-        offeredIds: [...offeredIds],
-        chosenIds: [...chosenIds],
-        skipped: chosenIds.length === 0,
-      },
-    });
-    if (this.blessingSelectionTelemetry) {
-      this.blessingSelectionTelemetry.chosenIds = chosenIds;
-      this.blessingSelectionTelemetry.chosenBlessings = chosenBlessings.map((entry) =>
-        structuredClone(entry),
-      );
-    }
-    if (chosenIds.length === 0) {
-      this._runStartBlessingsApplied = true;
-      this._blessingChosen = true;
-      return true;
-    }
-    this._runStartBlessingsApplied = false;
-    this.applyRunStartBlessingEffects();
-    this._blessingChosen = true;
-    return true;
+  chooseBlessing(blessingId) {
+    return Blessings.chooseBlessing(this, blessingId);
   }
 
-  /**
-   * The gift this run's shrine offers beside its blessings (engine/StartGifts.js), as the
-   * catalog holds it, or null for a run offered none.
-   */
   getStartGiftOffer() {
-    const giftId = this.blessingSelectionTelemetry?.gift?.offeredId;
-    const gift = giftId ? findGift(this.gameData, giftId) : null;
-    return gift ? structuredClone(gift) : null;
+    return Blessings.getStartGiftOffer(this);
   }
 
   /** Take the offered gift in place of a blessing (StartGifts.chooseStartGift). */
@@ -952,718 +773,116 @@ export class RunManager {
     return takeStartGift(this, giftId);
   }
 
-  /**
-   * A start gift's own effects (its catch, the shrine handlers its grant reuses), applied through
-   * the shrine's handlers once, recorded under the gift's record id with stage 'gift'.
-   */
-  applyStartGiftEffects(recordId, effects = []) {
-    const outerStage = this._blessingEventStage;
-    this._blessingEventStage = 'gift';
-    try {
-      for (const effect of effects) this._applySingleRunStartBlessingEffect(recordId, effect);
-    } finally {
-      if (outerStage === undefined) delete this._blessingEventStage;
-      else this._blessingEventStage = outerStage;
-    }
+  applyStartGiftEffects(recordId, effects) {
+    Blessings.applyStartGiftEffects(this, recordId, effects);
   }
 
   applyRunStartBlessingEffects() {
-    if (this._runStartBlessingsApplied) return;
-    if (!this.activeBlessings?.length) {
-      this._runStartBlessingsApplied = true;
-      return;
-    }
-    const catalog = this.gameData?.blessings;
-    if (!catalog?.blessings?.length) {
-      this._runStartBlessingsApplied = true;
-      return;
-    }
-
-    const blessingIndex = buildBlessingIndex(catalog);
-    for (const activeBlessing of this.activeBlessings) {
-      const blessingId = getBlessingEntryId(activeBlessing);
-      if (!blessingId) continue;
-      const blessing = blessingIndex.get(blessingId);
-      if (!blessing) {
-        this._recordBlessingEvent('run_start', blessingId, null, { reason: 'unknown_blessing_id' });
-        continue;
-      }
-      const rolledCost = normalizeBlessingCostEntry(activeBlessing?.rolledCost);
-      const costEffects = rolledCost?.effects?.length ? rolledCost.effects : blessing.costs || [];
-      const effects = [...(blessing.boons || []), ...costEffects];
-      for (const effect of effects) {
-        this._applySingleRunStartBlessingEffect(blessingId, effect);
-      }
-    }
-    this._runStartBlessingsApplied = true;
+    Blessings.applyRunStartBlessingEffects(this);
   }
 
-  /**
-   * Take a blessing mid-run (a church's vow, an event, an earned pick): it joins the active list
-   * and its boons apply now, as they would have at the run's start. Returns false for an
-   * unknown or already active blessing, and for a card that carries an intrinsic price or a pact
-   * (its cost would never be paid). An earned blessing is handed out only by the run's own
-   * sources (engine/EarnedBlessings.js passes `earned: true`): a church, an event or any other
-   * caller is refused it.
-   *
-   * Options (docs/specs/blessings-v3.md §6-7):
-   *  - `price`: `{ label, effects, kind: 'twist' | 'gift' }`, applied after the boons (a twisted
-   *    card's twist, a gift's catch) and kept as the held entry's price, so the held list shows
-   *    what was taken. Any other kind, or a malformed price, is refused.
-   *  - `waivePact` with `source: 'gift'`: a gift may hand out a pact card with its pact waived.
-   *  - `source`: where it came from (`'gift'`, or an earned source kind).
-   */
-  addBlessingMidRun(
-    blessingId,
-    { earned = false, price = null, waivePact = false, source = null } = {},
-  ) {
-    if (!this.canAddBlessingMidRun(blessingId, { earned, price, waivePact, source })) return false;
-    const blessing = buildBlessingIndex(this.gameData?.blessings || {}).get(blessingId);
-    const rolledCost =
-      price === null || price === undefined ? null : normalizeBlessingCostEntry(price);
-    this.activeBlessings = [
-      ...(this.activeBlessings || []),
-      createActiveBlessingEntry(blessingId, rolledCost, { midRun: true }),
-    ];
-    // Every handler records its event as 'run_start'; while a mid-run grant applies, the
-    // record says 'mid_run' instead (see _recordBlessingEvent). Transient: never saved.
-    const outerStage = this._blessingEventStage;
-    this._blessingEventStage = 'mid_run';
-    try {
-      for (const effect of [...(blessing.boons || []), ...(rolledCost?.effects || [])])
-        this._applySingleRunStartBlessingEffect(blessingId, effect);
-    } finally {
-      if (outerStage === undefined) delete this._blessingEventStage;
-      else this._blessingEventStage = outerStage;
-    }
-    return true;
+  addBlessingMidRun(blessingId, options) {
+    return Blessings.addBlessingMidRun(this, blessingId, options);
   }
 
-  /**
-   * Would addBlessingMidRun take this card with these options (it changes nothing): a known
-   * card not held, an earned one only with `earned`, never an intrinsic price, a pact only
-   * waived by a gift, and a price (if any) of a mid-run kind. A start gift plans its take with
-   * it before anything is chosen (StartGifts.giftBlessingPool).
-   */
-  canAddBlessingMidRun(
-    blessingId,
-    { earned = false, price = null, waivePact = false, source = null, index = null } = {},
-  ) {
-    // `index`: a caller checking many cards passes buildBlessingIndex's map once.
-    const blessing = (index || buildBlessingIndex(this.gameData?.blessings || {})).get(blessingId);
-    if (!blessing || this.getActiveBlessingIds().includes(blessingId)) return false;
-    if (blessing.earned === true && earned !== true) return false;
-    // A card whose cost is part of what it is (an intrinsic price, a tier IV pact) is only ever
-    // taken at the shrine, where the price is shown and paid; a mid-run grant carries none. A
-    // gift alone may waive a pact (never an intrinsic price: the boon itself carries it).
-    if (blessing.intrinsicPrice) return false;
-    if (blessing.pact && !(waivePact === true && source === 'gift')) return false;
-    if (price && !isMidRunPrice(normalizeBlessingCostEntry(price))) return false;
-    return true;
+  canAddBlessingMidRun(blessingId, options) {
+    return Blessings.canAddBlessingMidRun(this, blessingId, options);
   }
 
   getActiveBlessingIds() {
-    const ids = [];
-    for (const entry of this.activeBlessings || []) {
-      const id = getBlessingEntryId(entry);
-      if (!id || ids.includes(id)) continue;
-      ids.push(id);
-    }
-    return ids;
+    return Blessings.getActiveBlessingIds(this);
   }
 
-  /**
-   * A burden as a blessing's price (Debt, Hunted, Sworn Enemy, Ill Omen, or a Lingering
-   * Injury on the commander), through the same Burdens.addBurden an event uses. A Debt's
-   * amount is already the rung's (BlessingEngine.resolvePriceOption scaled it). An injury's
-   * stat is drawn from the run seed, never Math.random.
-   */
   _applyBurdenPrice(blessingId, effect) {
-    const { id, ...raw } = effect.params || {};
-    const params = { ...raw };
-    if (id === 'wounded') {
-      const commander = params.target === 'commander' ? findCommander(this.roster || []) : null;
-      delete params.target;
-      if (!commander) {
-        this._recordBlessingEvent('run_start', blessingId, effect, {
-          skipped: true,
-          reason: 'no_commander',
-        });
-        return;
-      }
-      params.unitUid = commander.unitUid;
-      params.unitName = commander.name;
-      if (!WOUND_STATS.includes(params.stat)) {
-        const rand = this._createBlessingRng(blessingId, 'price:wounded');
-        params.stat = WOUND_STATS[Math.floor(rand() * WOUND_STATS.length)];
-      }
-    }
-    const result = addBurden(this, id, params);
-    this._recordBlessingEvent('run_start', blessingId, effect, {
-      burden: id,
-      applied: result?.ok !== false,
-      ...(result?.ok === false ? { reason: result.reason } : {}),
-    });
+    Blessings.applyBurdenPrice(this, blessingId, effect);
   }
 
-  /**
-   * The Unbroken Banner's price at the victory commit: the unit it held (its new roster entry)
-   * takes a Lingering Injury through the same Burdens.addBurden an event uses (a fresh injury
-   * replaces any other, one unit at a time). The stat is drawn from the run seed and the node,
-   * never Math.random. Returns what the victory band names, or null.
-   */
   _takeBannerWound(unit, nodeId) {
-    const uid = unitUidOf(unit);
-    if (!uid) return null;
-    const rand = this._createBlessingRng('unbroken_banner', `wound:${nodeId}`);
-    const stat = WOUND_STATS[Math.floor(rand() * WOUND_STATS.length)];
-    const result = addBurden(this, 'wounded', { unitUid: uid, unitName: unit.name, stat });
-    if (result?.ok === false || !result?.burden) return null;
-    return {
-      name: unit.name,
-      stat: result.burden.stat,
-      value: result.burden.value,
-      battles: result.burden.battles,
-    };
+    return Held.takeBannerWound(this, unit, nodeId);
   }
 
-  _recordBlessingEvent(stage, blessingId, effect, details = {}) {
-    this.blessingHistory.push({
-      timestamp: Date.now(),
-      // The run-start handlers all say 'run_start'; a mid-run grant (addBlessingMidRun) is
-      // recorded as 'mid_run', whichever handler wrote it.
-      stage: stage === 'run_start' && this._blessingEventStage ? this._blessingEventStage : stage,
-      eventType: 'effect_applied',
-      blessingId,
-      effectType: effect?.type || null,
-      details,
-    });
+  _recordBlessingEvent(stage, blessingId, effect, details) {
+    Blessings.recordBlessingEvent(this, stage, blessingId, effect, details);
   }
 
-  /**
-   * The history record of an earned pick being taken (engine/EarnedBlessings.js): its own
-   * event type, not an applied effect (the boons the blessing then applies are recorded by
-   * their handlers, stage 'mid_run', as any mid-run grant's).
-   */
-  _recordEarnedPick(blessingId, details = {}) {
-    this.blessingHistory.push({
-      timestamp: Date.now(),
-      stage: 'mid_run',
-      eventType: 'earned_pick',
-      blessingId,
-      effectType: null,
-      details,
-    });
+  _recordEarnedPick(blessingId, details) {
+    Blessings.recordEarnedPick(this, blessingId, details);
   }
 
   _applyStatDeltaToUnits(units, stat, value) {
-    if (!Array.isArray(units) || !stat || !Number.isFinite(value) || value === 0) return;
-    for (const unit of units) {
-      unit.stats[stat] = (unit.stats[stat] || 0) + value;
-      // A fallen unit's HP stays at 0: a revival sets it.
-      if (stat === 'HP' && !this.fallenUnits?.includes(unit)) {
-        if (value > 0) {
-          unit.currentHP = (unit.currentHP || 0) + value;
-        } else {
-          unit.currentHP = Math.min(unit.currentHP || 0, unit.stats.HP || 0);
-        }
-      }
-      if (stat === 'MOV') {
-        unit.mov = (unit.mov || unit.stats.MOV || 0) + value;
-      }
-    }
+    Held.applyStatDeltaToUnits(this, units, stat, value);
   }
 
   _getPersonalSkillIdSet() {
-    const lords = Array.isArray(this.gameData?.lords) ? this.gameData.lords : [];
-    const ids = new Set();
-    for (const lord of lords) {
-      const id = parsePersonalSkillId(lord?.personalSkill || '');
-      if (id) ids.add(id);
-    }
-    return ids;
+    return Held.getPersonalSkillIdSet(this);
   }
 
   _applyGrowthDeltaToUnits(units, value) {
-    if (!Array.isArray(units) || !Number.isFinite(value) || value === 0) return;
-    const scaled = Math.round(value * this._getGrowthBonusMultiplier());
-    if (scaled === 0) return;
-    for (const unit of units) {
-      if (!unit.growths) unit.growths = {};
-      for (const stat of XP_STAT_NAMES) {
-        unit.growths[stat] = (unit.growths[stat] || 0) + scaled;
-      }
-    }
+    Held.applyGrowthDeltaToUnits(this, units, value);
   }
 
   _applyTargetedGrowthDeltaToUnits(units, stats, value) {
-    if (!Array.isArray(units) || !Array.isArray(stats) || !Number.isFinite(value) || value === 0)
-      return;
-    const scaled = Math.round(value * this._getGrowthBonusMultiplier());
-    if (scaled === 0) return;
-    for (const unit of units) {
-      if (!unit.growths) unit.growths = {};
-      for (const stat of stats) {
-        unit.growths[stat] = (unit.growths[stat] || 0) + scaled;
-      }
-    }
+    Held.applyTargetedGrowthDeltaToUnits(this, units, stats, value);
   }
 
-  _createBlessingRng(blessingId, contextKey = '') {
-    const baseSeed = Number.isFinite(this.runSeed) ? Number(this.runSeed) : 0;
-    const seed = eclipseHash(`${baseSeed}|${blessingId || 'none'}|${contextKey}`);
-    return createSeededRng(seed);
+  _createBlessingRng(blessingId, contextKey) {
+    return Blessings.createBlessingRng(this, blessingId, contextKey);
   }
 
-  /**
-   * Whether a shrine price would actually cost this run something. Deforging the
-   * lords' weapons is void when none of them carries a forge (a starting weapon is
-   * unforged unless Honed Blades forged it), so that price is never offered then.
-   */
   isBlessingCostApplicable(entry) {
-    const effects = Array.isArray(entry?.effects) ? entry.effects : [];
-    for (const effect of effects) {
-      if (
-        effect?.type === 'starting_weapon_forge_delta' &&
-        Number(effect.params?.value) < 0 &&
-        this._countForgedLordWeapons() === 0
-      )
-        return false;
-      // Shadow costs nothing with the Eclipse off; a Vision price nothing with no charge to lose.
-      if (effect?.type === 'eclipse_shadow_delta' && this.eclipse?.enabled === false) return false;
-      if (
-        effect?.type === 'vision_delta' &&
-        Number(effect.params?.value) < 0 &&
-        !(Number(this.visionChargesRemaining) > 0)
-      )
-        return false;
-      if (
-        effect?.type === 'burden' &&
-        effect.params?.id === 'wounded' &&
-        effect.params?.target === 'commander' &&
-        !findCommander(this.roster || [])
-      )
-        return false;
-    }
-    return true;
+    return Blessings.isBlessingCostApplicable(this, entry);
   }
 
-  /** Forged combat weapons carried by lords (the targets of a deforge price). */
   _countForgedLordWeapons() {
-    let count = 0;
-    for (const unit of this.roster || []) {
-      if (!unit?.isLord) continue;
-      const seen = new Set();
-      for (const weapon of [...(unit.inventory || []), unit.weapon]) {
-        if (!weapon || seen.has(weapon)) continue;
-        seen.add(weapon);
-        if (['Staff', 'Consumable', 'Scroll'].includes(weapon.type)) continue;
-        if ((weapon._forgeLevel || 0) > 0) count++;
-      }
-    }
-    return count;
+    return Blessings.countForgedLordWeapons(this);
   }
 
-  _rollCostForBlessingWithSeed(blessing, blessingId, contextKey = 'run_start', options = {}) {
-    if (!blessing || blessing.tier < 2) return null;
-    // v3: the blessing's own prices (or pact). A legacy save's migration (`ignorePact`) keeps
-    // the old pool rules below.
-    if (!options.ignorePact && usesPriceCatalog(this.gameData?.blessings)) {
-      return normalizeBlessingCostEntry(
-        rollPriceForBlessing(
-          this.gameData.blessings,
-          blessing,
-          this._createBlessingRng(blessingId, `cost_roll:${contextKey}`),
-          {
-            difficultyId: this.difficultyId,
-            isApplicable: (entry) => this.isBlessingCostApplicable(entry),
-          },
-        ),
-      );
-    }
-    // A pact is the price of a blessing taken now. A legacy save that never stored a
-    // price (see _normalizeActiveBlessingsForLoad) keeps the old rolled-pool rules.
-    if (isPlainObject(blessing.pact) && !options.ignorePact)
-      return normalizeBlessingCostEntry(blessing.pact);
-    const pool = this.gameData?.blessings?.costPools?.[String(blessing.tier)];
-    if (!Array.isArray(pool) || pool.length <= 0) return null;
-    const rand = this._createBlessingRng(blessingId, `cost_roll:${contextKey}`);
-    const rollAs =
-      options.ignorePact && blessing.pact ? { ...blessing, pact: undefined } : blessing;
-    return rollCostForBlessing(pool, rollAs, rand, {
-      isApplicable: (entry) => this.isBlessingCostApplicable(entry),
-    });
+  _rollCostForBlessingWithSeed(blessing, blessingId, contextKey, options) {
+    return Blessings.rollCostForBlessingWithSeed(this, blessing, blessingId, contextKey, options);
   }
 
-  _resolveBlessingOfferForSelection(blessing, offerIndex = 0, contextKey = 'selection') {
-    const blessingId = typeof blessing?.id === 'string' ? blessing.id.trim() : '';
-    if (!blessingId) return null;
-    const catalogBlessing =
-      this.gameData?.blessings?.blessings?.find((entry) => entry.id === blessingId) || null;
-    const resolved = catalogBlessing
-      ? { ...structuredClone(catalogBlessing), ...structuredClone(blessing), id: blessingId }
-      : { ...structuredClone(blessing), id: blessingId };
-    resolved.rolledCost =
-      normalizeBlessingCostEntry(blessing?.rolledCost) || intrinsicCostOf(resolved);
-    const needsV2Cost =
-      resolved.tier >= 2 &&
-      !resolved.intrinsicPrice &&
-      !resolved.rolledCost &&
-      Array.isArray(resolved.costs) &&
-      resolved.costs.length === 0;
-    if (needsV2Cost) {
-      resolved.rolledCost = this._rollCostForBlessingWithSeed(
-        resolved,
-        blessingId,
-        `${contextKey}:${offerIndex}`,
-      );
-    }
-    return resolved;
+  _resolveBlessingOfferForSelection(blessing, offerIndex, contextKey) {
+    return Blessings.resolveBlessingOfferForSelection(this, blessing, offerIndex, contextKey);
   }
 
-  _buildActiveBlessingEntryFromOffer(blessing, offerIndex = 0) {
-    const resolved = this._resolveBlessingOfferForSelection(blessing, offerIndex, 'choose');
-    if (!resolved?.id) return null;
-    return createActiveBlessingEntry(resolved.id, resolved.rolledCost || null);
+  _buildActiveBlessingEntryFromOffer(blessing, offerIndex) {
+    return Blessings.buildActiveBlessingEntryFromOffer(this, blessing, offerIndex);
   }
 
-  _normalizeActiveBlessingsForLoad(entries = []) {
-    if (!Array.isArray(entries)) return [];
-    const catalog = this.gameData?.blessings;
-    const blessingIndex = catalog?.blessings?.length ? buildBlessingIndex(catalog) : new Map();
-    const normalized = [];
-    // A save from before `midRun` was kept: the run-start selection record (chooseBlessing)
-    // names what was picked at the start, so any other held blessing came from a church or an
-    // event. Its display-only price (rolled here on an earlier load, never applied) is dropped.
-    const selection = [...(this.blessingHistory || [])]
-      .reverse()
-      .find(
-        (record) =>
-          record?.stage === 'run_start' &&
-          record?.eventType === 'selection' &&
-          Array.isArray(record?.details?.chosenIds),
-      );
-    const startPicks = selection ? selection.details.chosenIds : null;
-
-    entries.forEach((entry, index) => {
-      const id = getBlessingEntryId(entry);
-      if (!id) return;
-      if (entry?.midRun === true || (startPicks && !startPicks.includes(id))) {
-        // Only a price the grant applied (a twist, a gift's catch) stays: see isMidRunPrice.
-        normalized.push(
-          createActiveBlessingEntry(id, entry?.midRun === true ? entry?.rolledCost : null, {
-            midRun: true,
-          }),
-        );
-        return;
-      }
-      const blessing = blessingIndex.get(id);
-      if (!blessing) {
-        normalized.push(createActiveBlessingEntry(id, null));
-        return;
-      }
-
-      let rolledCost = normalizeBlessingCostEntry(entry?.rolledCost) || intrinsicCostOf(blessing);
-      const needsV2Cost =
-        id !== 'swift_instinct' &&
-        blessing.tier >= 2 &&
-        !blessing.intrinsicPrice &&
-        !rolledCost &&
-        Array.isArray(blessing.costs) &&
-        blessing.costs.length === 0;
-      if (needsV2Cost) {
-        rolledCost = this._rollCostForBlessingWithSeed(blessing, id, `migrate:${index}`, {
-          ignorePact: true,
-        });
-      }
-      normalized.push(createActiveBlessingEntry(id, rolledCost));
-    });
-
-    return normalized.filter(Boolean);
+  _normalizeActiveBlessingsForLoad(entries) {
+    return Blessings.normalizeActiveBlessingsForLoad(this, entries);
   }
 
   _suppressPersonalSkillsForCurrentRosterIfNeeded() {
-    const targetAct = this.blessingRuntimeModifiers?.disablePersonalSkillsUntilAct;
-    if (!targetAct) return { applied: false, removedByUnit: {} };
-    const targetIndex = this.actSequence.indexOf(targetAct);
-    if (targetIndex === -1 || this.actIndex >= targetIndex) {
-      return { applied: false, removedByUnit: {} };
-    }
-    const personalSkillIds = this._getPersonalSkillIdSet();
-    if (personalSkillIds.size === 0) return { applied: false, removedByUnit: {} };
-    if (
-      !this.blessingRuntimeModifiers.blockedPersonalSkillsByUnit ||
-      typeof this.blessingRuntimeModifiers.blockedPersonalSkillsByUnit !== 'object'
-    ) {
-      this.blessingRuntimeModifiers.blockedPersonalSkillsByUnit = {};
-    }
-    const blockedByUnit = this.blessingRuntimeModifiers.blockedPersonalSkillsByUnit;
-    const removedByUnit = {};
-    for (const unit of this.roster) {
-      if (!Array.isArray(unit?.skills) || unit.skills.length === 0) continue;
-      const blocked = new Set(
-        Array.isArray(blockedByUnit[unit.name]) ? blockedByUnit[unit.name] : [],
-      );
-      const nextSkills = [];
-      const removed = [];
-      for (const skillId of unit.skills) {
-        if (personalSkillIds.has(skillId)) {
-          blocked.add(skillId);
-          removed.push(skillId);
-        } else {
-          nextSkills.push(skillId);
-        }
-      }
-      if (removed.length > 0) {
-        unit.skills = nextSkills;
-        blockedByUnit[unit.name] = [...blocked];
-        removedByUnit[unit.name] = removed;
-      }
-    }
-    return { applied: Object.keys(removedByUnit).length > 0, removedByUnit };
+    return Held.suppressPersonalSkillsForCurrentRosterIfNeeded(this);
   }
 
-  _restoreDisabledPersonalSkillsIfReady(stage = 'act_transition') {
-    const targetAct = this.blessingRuntimeModifiers?.disablePersonalSkillsUntilAct;
-    if (!targetAct) return;
-    const targetIndex = this.actSequence.indexOf(targetAct);
-    if (targetIndex === -1 || this.actIndex < targetIndex) return;
-    const blockedByUnit = this.blessingRuntimeModifiers?.blockedPersonalSkillsByUnit || {};
-    const restoredByUnit = {};
-    const displacedByUnit = {};
-
-    // Build protection sets for displacement logic
-    const personalSkillIds = this._getPersonalSkillIdSet();
-
-    for (const unit of this.roster) {
-      const blocked = Array.isArray(blockedByUnit[unit.name]) ? blockedByUnit[unit.name] : [];
-      if (blocked.length === 0) continue;
-      const restored = [];
-      const pending = [];
-
-      // Per-unit innate set: only this unit's class chain is protected
-      const unitInnateIds = new Set();
-      for (const sid of getClassInnateSkills(unit.className, this.gameData?.skills || [])) {
-        unitInnateIds.add(sid);
-      }
-      const lineBase =
-        unit.tier === 'promoted' ? unitBaseClassName(unit, this.gameData?.classes) : null;
-      if (lineBase) {
-        for (const sid of getClassInnateSkills(lineBase, this.gameData?.skills || [])) {
-          unitInnateIds.add(sid);
-        }
-      }
-
-      for (const skillId of blocked) {
-        if (!Array.isArray(unit.skills)) {
-          pending.push(skillId);
-          continue;
-        }
-        if (unit.skills.includes(skillId)) {
-          restored.push(skillId);
-          continue;
-        }
-        // A lord's own skill is restored to the equipped list, never left benched.
-        if (benchedSkillsOf(unit).includes(skillId))
-          unit.benchedSkills = benchedSkillsOf(unit).filter((id) => id !== skillId);
-
-        const result = learnSkill(unit, skillId, { bench: false });
-        if (result.learned) {
-          restored.push(skillId);
-          continue;
-        }
-        if (result.reason !== 'at_cap') {
-          pending.push(skillId);
-          continue;
-        }
-
-        // First pass: displace non-personal, non-innate skill of the same kind (a skill
-        // only frees a skill slot, an ability an ability slot: SkillSlots.js)
-        const kind = slotKindFor(unit, skillId, this.gameData?.skills);
-        const sameKind = (sid) => slotKindFor(unit, sid, this.gameData?.skills) === kind;
-        let restoredWithDisplacement = false;
-        for (let i = unit.skills.length - 1; i >= 0; i--) {
-          const sid = unit.skills[i];
-          if (sameKind(sid) && !personalSkillIds.has(sid) && !unitInnateIds.has(sid)) {
-            const displaced = unit.skills.splice(i, 1)[0];
-            unit.skills.push(skillId);
-            benchDisplaced(unit, displaced);
-            restored.push(skillId);
-            displacedByUnit[unit.name] = { displaced, replacedBy: skillId };
-            restoredWithDisplacement = true;
-            break;
-          }
-        }
-        // Fallback: displace class innate (recoverable) over personal (identity)
-        if (!restoredWithDisplacement) {
-          for (let i = unit.skills.length - 1; i >= 0; i--) {
-            const sid = unit.skills[i];
-            if (sameKind(sid) && !personalSkillIds.has(sid)) {
-              const displaced = unit.skills.splice(i, 1)[0];
-              unit.skills.push(skillId);
-              benchDisplaced(unit, displaced);
-              restored.push(skillId);
-              displacedByUnit[unit.name] = { displaced, replacedBy: skillId };
-              restoredWithDisplacement = true;
-              break;
-            }
-          }
-        }
-        if (!restoredWithDisplacement) {
-          pending.push(skillId);
-        }
-      }
-      if (restored.length > 0) restoredByUnit[unit.name] = restored;
-      if (pending.length > 0) {
-        blockedByUnit[unit.name] = pending;
-      } else {
-        delete blockedByUnit[unit.name];
-      }
-    }
-    this.blessingRuntimeModifiers.blockedPersonalSkillsByUnit = blockedByUnit;
-    const hasPendingBlocked = Object.values(blockedByUnit).some(
-      (entries) => Array.isArray(entries) && entries.length > 0,
-    );
-    this.blessingRuntimeModifiers.disablePersonalSkillsUntilAct = hasPendingBlocked
-      ? targetAct
-      : null;
-    this._lastRestorationDisplacements = displacedByUnit;
-    this._recordBlessingEvent(
-      stage,
-      null,
-      { type: 'disable_personal_skills_until_act', params: { act: targetAct } },
-      { restoredInAct: this.currentAct, restoredByUnit, displacedByUnit },
-    );
+  _restoreDisabledPersonalSkillsIfReady(stage) {
+    Held.restoreDisabledPersonalSkillsIfReady(this, stage);
   }
 
-  _resolveBlessingUnitScope(scope = 'all') {
-    if (scope === 'starting_lords') return this.getStartingLordUnits();
-    if (scope === 'lords') return this.roster.filter((unit) => unit.isLord);
-    if (scope === 'recruits') return this.roster.filter((unit) => !unit.isLord);
-    return this.roster;
+  _resolveBlessingUnitScope(scope) {
+    return Blessings.resolveBlessingUnitScope(this, scope);
   }
 
   _pickDeterministicBlessingItem(items, blessingId, contextKey) {
-    if (!Array.isArray(items) || items.length <= 0) return null;
-    const rng = this._createBlessingRng(blessingId, contextKey);
-    return items[Math.floor(rng() * items.length)] || null;
+    return Blessings.pickDeterministicBlessingItem(this, items, blessingId, contextKey);
   }
 
-  /**
-   * The weapon-art scrolls a run-start grant may hand these lords (`starting_scroll`, and a
-   * start gift's Stranger's Scroll through it): an art some lord can wield, and, with
-   * `maxUnlockAct` ('act1'..'act4'), one that unlocks by that act, so a day-one grant never
-   * brings a late-act art; with `minUnlockAct`, one that unlocks no earlier than that act
-   * (Scroll Archive's Act II arts: none of the cheap Act I ones). In catalog order.
-   */
-  startingArtScrollPool(maxUnlockAct = null, minUnlockAct = null) {
-    const artById = new Map((this.gameData?.weaponArts?.arts || []).map((art) => [art?.id, art]));
-    const actOrder = ['act1', 'act2', 'act3', 'act4'];
-    const maxUnlock = actOrder.indexOf(String(maxUnlockAct || ''));
-    const minUnlock = actOrder.indexOf(String(minUnlockAct || ''));
-    const unlocksInTime = (scroll) => {
-      if (maxUnlock < 0 && minUnlock < 0) return true;
-      const art = artById.get(scroll?.teachesWeaponArtId);
-      const idx = actOrder.indexOf(String(art?.unlockAct || 'act1'));
-      if (idx < 0) return false;
-      return (maxUnlock < 0 || idx <= maxUnlock) && (minUnlock < 0 || idx >= minUnlock);
-    };
-    return (this.gameData?.weapons || []).filter(
-      (item) =>
-        item?.type === 'Scroll' &&
-        typeof item.teachesWeaponArtId === 'string' &&
-        unlocksInTime(item) &&
-        this._isScrollValidForCurrentLords(item, artById),
-    );
+  startingArtScrollPool(maxUnlockAct, minUnlockAct) {
+    return Blessings.startingArtScrollPool(this, maxUnlockAct, minUnlockAct);
   }
 
   _isScrollValidForCurrentLords(scroll, artById) {
-    const lords = this.roster.filter((unit) => unit.isLord);
-    if (lords.length <= 0) return false;
-
-    const explicitAllowed = Array.isArray(scroll?.allowedWeaponTypes)
-      ? scroll.allowedWeaponTypes.filter((type) => typeof type === 'string' && type.trim())
-      : [];
-    let allowedTypes = explicitAllowed;
-    if (allowedTypes.length <= 0 && typeof scroll?.teachesWeaponArtId === 'string') {
-      const art = artById.get(scroll.teachesWeaponArtId);
-      if (art) {
-        allowedTypes = getWeaponArtAllowedTypes(art);
-      }
-    }
-    if (allowedTypes.length <= 0) return true;
-
-    return lords.some((unit) => {
-      const profs = Array.isArray(unit.proficiencies) ? unit.proficiencies : [];
-      return profs.some((prof) => allowedTypes.includes(prof.type));
-    });
+    return Blessings.isScrollValidForCurrentLords(this, scroll, artById);
   }
 
   _applySingleRunStartBlessingEffect(blessingId, effect) {
-    if (!effect || !effect.type || !effect.params) return;
-    // Standard of the Sun, Hollow Hourglass, Chronicle, Tithe Box, Lantern and Crest.
-    if (applyEarnedBoon(this, blessingId, effect)) return;
-    // The twisted earned blessings' boons and twists (Blood Covenant, Kingmaker's Oath, Hollow
-    // Sun's Favor, Darkened Dawn's faster Eclipse).
-    if (applyTwistedBoon(this, blessingId, effect)) return;
-    // The act boss's trade cards' boons and costs.
-    if (applyTradeBoon(this, blessingId, effect)) return;
-    const value = Number(effect.params.value || 0);
-    if (!Number.isFinite(value)) return;
-
-    // The run-start effects of boons and prices: one handler per type, found by an exact string
-    // match as the old `effect.type === '...'` chain did (engine/RunStartBlessingEffects.js).
-    if (typeof effect.type === 'string' && Object.hasOwn(RUN_START_BLESSING_EFFECTS, effect.type)) {
-      RUN_START_BLESSING_EFFECTS[effect.type](this, blessingId, effect, value);
-      return;
-    }
-
-    // The rest of the §5 starting blessings (engine/ShrineBoons.js): null when not one of them.
-    const shrine = applyShrineBoon(this, blessingId, effect);
-    if (shrine) {
-      this._recordBlessingEvent('run_start', blessingId, effect, shrine);
-      return;
-    }
-
-    // Earned blessings: only a field is raised here; the battle reads it.
-    const earnedModifier = EARNED_BOON_MODIFIERS[effect.type];
-    if (earnedModifier) {
-      const amount = Math.trunc(value);
-      if (!(amount > 0)) {
-        this._recordBlessingEvent('run_start', blessingId, effect, {
-          skipped: true,
-          reason: `invalid_${effect.type}_params`,
-        });
-        return;
-      }
-      this.blessingRuntimeModifiers[earnedModifier] =
-        Math.max(0, Math.trunc(Number(this.blessingRuntimeModifiers[earnedModifier]) || 0)) +
-        amount;
-      this._recordBlessingEvent('run_start', blessingId, effect, {
-        appliedValue: amount,
-        total: this.blessingRuntimeModifiers[earnedModifier],
-      });
-      return;
-    }
-
-    this._recordBlessingEvent('run_start', blessingId, effect, {
-      skipped: true,
-      reason: 'unhandled_effect_type',
-    });
+    Blessings.applySingleRunStartBlessingEffect(this, blessingId, effect);
   }
 
-  /**
-   * The held earned blessings' battle numbers: `{ lastStand, firstKillHeal, firstTurnMov }`,
-   * all 0 when none is held. A battle reads this once, at its start.
-   */
   getBattleBlessingEffects() {
-    const mods = this.blessingRuntimeModifiers || {};
-    const count = (value) => Math.max(0, Math.trunc(Number(value)) || 0);
-    return {
-      lastStand: count(mods.battleLastStand),
-      firstKillHeal: count(mods.firstKillHeal),
-      firstTurnMov: count(mods.firstTurnMovDelta),
-    };
+    return Held.getBattleBlessingEffects(this);
   }
 
   /** The held Gambler's Toss (`{ chance, win, lose }`), or null. */
@@ -1672,18 +891,11 @@ export class RunManager {
   }
 
   getBattleGoldMultiplier() {
-    const metaDelta = this.metaEffects?.battleGoldMultiplier || 0;
-    const blessingDelta = this.blessingRuntimeModifiers?.battleGoldMultiplierDelta || 0;
-    return Math.max(0, 1 + metaDelta + blessingDelta);
+    return Held.getBattleGoldMultiplier(this);
   }
 
-  getDeployBonus(actId = this.currentAct) {
-    const metaDelta = this.metaEffects?.deployBonus || 0;
-    const mods = this.blessingRuntimeModifiers;
-    // A price that narrows one act's deploys (resolveDeployLimits keeps max >= the act's min).
-    const actDelta = Math.trunc(Number(mods?.deployCapDeltaByAct?.[actId]) || 0);
-    const lever = this.getDifficultyModifier('deployLimitBonus', 0) - omenDeployCut(this);
-    return metaDelta + (mods?.deployCapDelta || 0) + actDelta + lever;
+  getDeployBonus(actId) {
+    return Held.getDeployBonus(this, actId);
   }
 
   /** True when a blessing's price closed church revives for this run. */
@@ -1691,11 +903,8 @@ export class RunManager {
     return this.blessingRuntimeModifiers?.churchReviveDisabled === true;
   }
 
-  getActHitBonusForUnit(unit, actId = this.currentAct) {
-    if (!unit || unit.faction !== 'player') return 0;
-    const bonuses = this.blessingRuntimeModifiers?.actHitBonusByAct;
-    if (!bonuses || typeof bonuses !== 'object') return 0;
-    return Math.trunc(bonuses[actId] || 0);
+  getActHitBonusForUnit(unit, actId) {
+    return Held.getActHitBonusForUnit(this, unit, actId);
   }
 
   getShopItemCountDelta() {
@@ -1756,173 +965,16 @@ export class RunManager {
     });
   }
 
-  /** The grants list on the runtime modifiers (made when an older object lacks it). */
   _actStartGrantList() {
-    const modifiers = this.blessingRuntimeModifiers;
-    if (!Array.isArray(modifiers.actStartGrants)) modifiers.actStartGrants = [];
-    return modifiers.actStartGrants;
+    return Held.actStartGrantList(this);
   }
 
-  /**
-   * A lord's strongest weapon that the forge can still improve in `stat` (Blood Forge):
-   * the unit's own (equipped or in the bag) combat weapons it can wield, highest current
-   * Might first; a tie goes to the equipped weapon, then the earlier bag slot. A weapon at
-   * its forge limit, a staff, a scroll and a worn weapon are not candidates, so the next
-   * best is chosen instead.
-   */
   _bestForgeableWeapon(unit, stat) {
-    const ordered = [];
-    for (const weapon of [unit.weapon, ...(unit.inventory || [])]) {
-      if (weapon && !ordered.includes(weapon)) ordered.push(weapon);
-    }
-    let best = null;
-    for (const weapon of ordered) {
-      if (['Staff', 'Consumable', 'Scroll'].includes(weapon.type)) continue;
-      if (!canEquip(unit, weapon) || !canForgeStat(weapon, stat)) continue;
-      // `ordered` lists the equipped weapon first, then the bag in slot order, so a strict
-      // comparison keeps the tie-break.
-      if (!best || (Number(weapon.might) || 0) > (Number(best.might) || 0)) best = weapon;
-    }
-    return best;
+    return Held.bestForgeableWeapon(unit, stat);
   }
 
-  /**
-   * Pay the blessings' act-start grants for the act the run is in (docs/specs/blessings-v3.md
-   * §4): Advance Pay's gold, Quartermaster Cache's item. A grant pays once per act, however
-   * often a save is loaded (`paidActs` is saved). Never in the prologue. Gold goes straight
-   * to the purse (Debt garnishes battle gold only). An item goes to the convoy, then to the
-   * commander's bag, the other lords', then anyone's; with no room anywhere it is lost, and
-   * the act still counts as paid (the shrine's first Elixir did the same).
-   * @param {'run_start'|'mid_run'|'act_transition'} stage
-   * @returns {Array<object>} what was paid, for the route map's notice
-   */
-  _payActStartGrants(stage = 'act_transition') {
-    if (isPrologueRun(this)) return [];
-    const act = this.currentAct;
-    if (!act) return [];
-    const catalog = this.gameData?.blessings;
-    const names = new Map(
-      (Array.isArray(catalog?.blessings) ? catalog.blessings : []).map((b) => [b.id, b.name]),
-    );
-    const paid = [];
-    for (const grant of this._actStartGrantList()) {
-      if (!grant || !Array.isArray(grant.paidActs) || grant.paidActs.includes(act)) continue;
-      grant.paidActs.push(act);
-      const blessingName = names.get(grant.blessingId) || grant.blessingId;
-      if (grant.kind === 'gold') {
-        this.addGold(grant.value);
-        this._recordBlessingEvent(
-          stage,
-          grant.blessingId,
-          { type: 'act_start_gold', params: { value: grant.value } },
-          { appliedValue: grant.value, act },
-        );
-        paid.push({
-          blessingId: grant.blessingId,
-          blessingName,
-          kind: 'gold',
-          value: grant.value,
-        });
-        continue;
-      }
-      if (grant.kind === 'army_stats') {
-        // Late Bloom: every unit, the fallen included (a revived ally has kept pace), gains the
-        // value in the stats its growths favour (ShrineBoons.lateBloomStats: never Move, no
-        // randomness). A living unit's HP gain raises its current HP with it (UnitHealth); the
-        // fallen gain none (a revival sets it).
-        const count = grant.stats ?? XP_STAT_NAMES.length;
-        const classes = this.gameData?.classes || [];
-        const living = (this.roster || []).filter((unit) => unit?.stats);
-        const fallen = (this.fallenUnits || []).filter((unit) => unit?.stats);
-        for (const unit of [...living, ...fallen]) {
-          for (const stat of lateBloomStats(unit, count, classes)) {
-            unit.stats[stat] = (Number(unit.stats[stat]) || 0) + grant.value;
-            if (stat === 'HP' && !fallen.includes(unit))
-              setUnitHP(unit, (Number(unit.currentHP) || 0) + grant.value);
-          }
-        }
-        this._recordBlessingEvent(
-          stage,
-          grant.blessingId,
-          { type: 'act_clear_army_stats', params: { value: grant.value, stats: count } },
-          {
-            appliedValue: grant.value,
-            act,
-            units: [...living, ...fallen].map((unit) => unitUidOf(unit)),
-          },
-        );
-        paid.push({
-          blessingId: grant.blessingId,
-          blessingName,
-          kind: 'army_stats',
-          value: grant.value,
-          stats: count,
-          units: living.length + fallen.length,
-        });
-        continue;
-      }
-      if (grant.kind === 'vision') {
-        const before = Number.isFinite(this.visionChargesRemaining)
-          ? Math.max(0, Math.trunc(this.visionChargesRemaining))
-          : 0;
-        this.visionChargesRemaining = before + grant.value;
-        this._recordBlessingEvent(
-          stage,
-          grant.blessingId,
-          { type: 'act_start_vision_delta', params: { value: grant.value } },
-          { appliedValue: grant.value, act, before, after: this.visionChargesRemaining },
-        );
-        paid.push({
-          blessingId: grant.blessingId,
-          blessingName,
-          kind: 'vision',
-          value: grant.value,
-        });
-        continue;
-      }
-      if (grant.kind === 'item') {
-        const template = this.getConsumableTemplate(grant.itemName);
-        if (template?.type !== 'Consumable') {
-          this._recordBlessingEvent(
-            stage,
-            grant.blessingId,
-            { type: 'act_start_convoy_item', params: { itemName: grant.itemName } },
-            { skipped: true, reason: 'missing_consumable_template', act },
-          );
-          continue;
-        }
-        let toConvoy = 0;
-        let toUnits = 0;
-        let overflow = 0;
-        const holders = [
-          this.getCommander(),
-          ...this.roster.filter((unit) => unit.isLord),
-          ...this.roster,
-        ].filter((unit, index, list) => unit && list.indexOf(unit) === index);
-        for (let i = 0; i < grant.count; i++) {
-          if (this.addToConvoy(template)) toConvoy++;
-          else if (holders.some((unit) => addToConsumables(unit, template))) toUnits++;
-          else overflow++;
-        }
-        this._recordBlessingEvent(
-          stage,
-          grant.blessingId,
-          { type: 'act_start_convoy_item', params: { itemName: grant.itemName } },
-          { itemName: grant.itemName, count: grant.count, act, toConvoy, toUnits, overflow },
-        );
-        paid.push({
-          blessingId: grant.blessingId,
-          blessingName,
-          kind: 'item',
-          itemName: grant.itemName,
-          count: grant.count,
-          toConvoy,
-          toUnits,
-          overflow,
-        });
-      }
-    }
-    return paid;
+  _payActStartGrants(stage) {
+    return Held.payActStartGrants(this, stage);
   }
 
   /** The act-start grants paid since the route map last showed them (not saved). */
@@ -1936,129 +988,36 @@ export class RunManager {
     return Math.trunc(this.blessingRuntimeModifiers?.recruitLevelBonus || 0);
   }
 
-  /** Extra enemy levels from blessing pacts for an act (enemy_level_delta). */
-  getBlessingEnemyLevelDelta(actId = this.currentAct) {
-    const list = this.blessingRuntimeModifiers?.enemyLevelDeltas;
-    if (!Array.isArray(list)) return 0;
-    return list.reduce(
-      (sum, entry) =>
-        !entry?.act || entry.act === actId ? sum + Math.trunc(Number(entry?.value) || 0) : sum,
-      0,
-    );
+  getBlessingEnemyLevelDelta(actId) {
+    return Held.getBlessingEnemyLevelDelta(this, actId);
   }
 
-  /**
-   * What the run's blessings add to a combat, for `engine/BlessingCombatMods.js`: the one
-   * read BattleScene and the harness make. The act's Hit (Act 1 price included), Keen
-   * Eye's first-strike Hit, Hold the Line's stationary bonus, Phalanx Rite's DEF per adjacent
-   * ally and Duelist's Creed's isolation bonus.
-   */
-  getBlessingCombatProfile(actId = this.currentAct) {
-    const modifiers = this.blessingRuntimeModifiers;
-    const stationary = modifiers?.stationaryCombatBonus;
-    return {
-      actHitBonus: this.getActHitBonusForUnit({ faction: 'player' }, actId),
-      firstStrikeHitBonus: Math.trunc(modifiers?.firstStrikeHitBonus || 0),
-      stationary: {
-        defBonus: Math.trunc(stationary?.defBonus || 0),
-        avoidBonus: Math.trunc(stationary?.avoidBonus || 0),
-      },
-      adjacentAllyDef: sanitizeAdjacentAllyDefBonuses(modifiers?.adjacentAllyDefBonuses),
-      isolated: sanitizeIsolatedCombatBonuses(modifiers?.isolatedCombatBonuses),
-      // Standard of the Sun: Hit and Avoid near the commander.
-      commanderAuras: commanderAurasOf(this),
-      // The act boss's trade cards (engine/TradeBoons.js), null when none is held.
-      trade: tradeCombatProfileOf(this),
-      triangleCounters: triangleCounterRulesOf(this),
-    };
+  getBlessingCombatProfile(actId) {
+    return Held.getBlessingCombatProfile(this, actId);
   }
 
   _buildScaledBlessingAllGrowthBonus(multiplier) {
-    const merged = {};
-    const entriesRaw = this.blessingRuntimeModifiers?.allGrowthsDeltas;
-    const hasEntryArray = Array.isArray(entriesRaw) && entriesRaw.length > 0;
-    const entries = hasEntryArray
-      ? entriesRaw
-      : Number.isFinite(this.blessingRuntimeModifiers?.allGrowthsDelta) &&
-          Math.trunc(this.blessingRuntimeModifiers.allGrowthsDelta) !== 0
-        ? [Math.trunc(this.blessingRuntimeModifiers.allGrowthsDelta)]
-        : [];
-    for (const rawDelta of entries) {
-      const delta = Math.trunc(Number(rawDelta) || 0);
-      if (delta === 0) continue;
-      const scaled = Math.round(delta * multiplier);
-      if (scaled === 0) continue;
-      for (const stat of XP_STAT_NAMES) {
-        merged[stat] = (merged[stat] || 0) + scaled;
-      }
-    }
-    return Object.keys(merged).length > 0 ? merged : null;
+    return Held.buildScaledBlessingAllGrowthBonus(this, multiplier);
   }
 
-  _buildScaledBlessingTargetedGrowthBonus(scope = 'all', multiplier = 1) {
-    const entries = this.blessingRuntimeModifiers?.targetedGrowthsDeltas;
-    if (!Array.isArray(entries) || entries.length <= 0) return null;
-    const bonus = {};
-    const allowScope = new Set(scope === 'lords' ? ['all', 'lords'] : ['all', 'recruits']);
-    for (const entry of entries) {
-      if (!entry || !allowScope.has(entry.scope || 'all')) continue;
-      const delta = Math.trunc(Number(entry.value) || 0);
-      if (delta === 0) continue;
-      const scaled = Math.round(delta * multiplier);
-      if (scaled === 0) continue;
-      for (const stat of entry.stats || []) {
-        if (!XP_STAT_NAMES.includes(stat)) continue;
-        bonus[stat] = (bonus[stat] || 0) + scaled;
-      }
-    }
-    return Object.keys(bonus).length > 0 ? bonus : null;
+  _buildScaledBlessingTargetedGrowthBonus(scope, multiplier) {
+    return Held.buildScaledBlessingTargetedGrowthBonus(this, scope, multiplier);
   }
 
   _mergeGrowthBonuses(baseBonuses, blessingBonuses) {
-    const merged = {};
-    for (const stat of XP_STAT_NAMES) {
-      const total = (baseBonuses?.[stat] || 0) + (blessingBonuses?.[stat] || 0);
-      if (total !== 0) merged[stat] = total;
-    }
-    return Object.keys(merged).length > 0 ? merged : null;
+    return Held.mergeGrowthBonuses(baseBonuses, blessingBonuses);
   }
 
   getEffectiveRecruitGrowthBonuses() {
-    // Scale each source independently before merging. For blessings, scale each effect entry
-    // before accumulation to match run-start application order.
-    const mult = this._getGrowthBonusMultiplier();
-    const scaledMeta = this._scaleGrowthBonuses(this.metaEffects?.growthBonuses || null, mult);
-    const scaledAll = this._buildScaledBlessingAllGrowthBonus(mult);
-    const scaledTargeted = this._buildScaledBlessingTargetedGrowthBonus('recruits', mult);
-    return this._mergeGrowthBonuses(
-      this._mergeGrowthBonuses(scaledMeta, scaledAll),
-      scaledTargeted,
-    );
+    return Held.getEffectiveRecruitGrowthBonuses(this);
   }
 
   getEffectiveLordGrowthBonuses() {
-    // Scale each source independently before merging. For blessings, scale each effect entry
-    // before accumulation to match run-start application order.
-    const mult = this._getGrowthBonusMultiplier();
-    const scaledMeta = this._scaleGrowthBonuses(this.metaEffects?.lordGrowthBonuses || null, mult);
-    const scaledAll = this._buildScaledBlessingAllGrowthBonus(mult);
-    const scaledTargeted = this._buildScaledBlessingTargetedGrowthBonus('lords', mult);
-    return this._mergeGrowthBonuses(
-      this._mergeGrowthBonuses(scaledMeta, scaledAll),
-      scaledTargeted,
-    );
+    return Held.getEffectiveLordGrowthBonuses(this);
   }
 
   getEffectiveMetaEffects() {
-    const base = this.metaEffects ? { ...this.metaEffects } : {};
-    const recruitGrowthBonuses = this.getEffectiveRecruitGrowthBonuses();
-    const lordGrowthBonuses = this.getEffectiveLordGrowthBonuses();
-    base.growthBonuses = recruitGrowthBonuses || {};
-    base.lordGrowthBonuses = lordGrowthBonuses || {};
-    // Crest of the Road: every recruit source rolls its Mark at least this often (MarkSystem).
-    const crest = recruitMarkChanceOf(this);
-    if (crest > 0) base.markChance = Math.max(Number(base.markChance) || 0, crest);
-    return base;
+    return Held.getEffectiveMetaEffects(this);
   }
 
   /** `whole`: the pool `pool` is the fitting part of (engine/RoadLines.js), its bag's memory. */
@@ -2130,78 +1089,19 @@ export class RunManager {
   }
 
   grantRecruitBlessingConsumables(unit) {
-    if (!unit) return;
-    this._applyActStatDeltasToRecruit(unit);
-    // Blood Covenant: a joiner takes the army's +1 on joining, once (keyed on the unit).
-    this._grantHeldArmyStatBonuses(unit);
-    if (!this.activeBlessings?.length || !this.gameData?.blessings?.blessings) return;
-    const catalog = buildBlessingIndex(this.gameData.blessings);
-    for (const active of this.activeBlessings || []) {
-      const id = getBlessingEntryId(active);
-      const blessing = catalog.get(id);
-      for (const effect of blessing?.boons || []) {
-        if (effect.type !== 'starting_consumable_all') continue;
-        const name = effect.params?.name;
-        const key = `${id}:${name}`;
-        if (unit.recruitBlessingGrants?.includes(key)) continue;
-        const template = this.getConsumableTemplate(name);
-        if (!template) continue;
-        const granted = addToConsumables(unit, template) || this.addToConvoy(template);
-        if (granted) unit.recruitBlessingGrants = [...(unit.recruitBlessingGrants || []), key];
-      }
-    }
+    Held.grantRecruitBlessingConsumables(this, unit);
   }
 
-  /**
-   * Blood Covenant (`army_stat_bonus`, engine/TwistedBoons.js): every held grant reaches `unit`
-   * once (the key on the unit makes a reload, a second call or a revival a no-op). A fallen unit
-   * gains no current HP (a revival sets it).
-   */
-  _grantHeldArmyStatBonuses(unit, { fallen = false } = {}) {
-    if (!unit?.stats || !this.activeBlessings?.length) return;
-    const list = Array.isArray(this.gameData?.blessings?.blessings)
-      ? this.gameData.blessings.blessings
-      : [];
-    for (const id of this.getActiveBlessingIds())
-      for (const effect of list.find((b) => b?.id === id)?.boons || [])
-        if (effect?.type === 'army_stat_bonus')
-          grantArmyStatBonus(unit, id, effect.params?.value, { fallen });
+  _grantHeldArmyStatBonuses(unit, options) {
+    Held.grantHeldArmyStatBonuses(this, unit, options);
   }
 
-  /**
-   * A unit joining mid-act takes the act's running stat blessings and costs ("+2 STR
-   * to all units in Act 1"), and is recorded so the act's end takes them back.
-   *
-   * Whether the unit already holds one is read from the unit (its `recruitBlessingGrants` key,
-   * `actStatDeltaGrantKey`), never from the tracker alone: a Talk recruit joins mid-battle, and a
-   * Vision rewind to before the Talk puts the unit back as it stood (without the delta) while the
-   * run's tracker keeps its uid, so the second Talk must give it again, once. A unit the tracker
-   * lists that is already one of the run's own (roster or fallen) holds it from the take or an
-   * earlier join. A legacy tracker (no holder list) reverts the whole roster at the act's end, a
-   * joiner with it, so the joiner takes it too.
-   */
   _applyActStatDeltasToRecruit(unit) {
-    const trackers = this.blessingRuntimeModifiers?.actStatDeltaAllUnits || [];
-    trackers.forEach((tracker, index) => {
-      if (!tracker?.applied || tracker.reverted || tracker.act !== this.currentAct) return;
-      const uid = this.assignUnitUid(unit);
-      if (!uid) return;
-      const key = actStatDeltaGrantKey(tracker, index);
-      const grants = Array.isArray(unit.recruitBlessingGrants) ? unit.recruitBlessingGrants : [];
-      if (grants.includes(key)) return;
-      const holders = Array.isArray(tracker.unitUids) ? tracker.unitUids : null;
-      if (holders?.includes(uid) && this._isRunMemberUid(uid)) return;
-      this._applyStatDeltaToUnits([unit], tracker.stat, tracker.value);
-      unit.recruitBlessingGrants = [...grants, key];
-      if (holders && !holders.includes(uid)) holders.push(uid);
-    });
+    Held.applyActStatDeltasToRecruit(this, unit);
   }
 
-  /** True when a unit of the run's roster or its fallen carries `uid`. */
   _isRunMemberUid(uid) {
-    return [...(this.roster || []), ...(this.fallenUnits || [])].some(
-      (member) => unitUidOf(member) === uid,
-    );
+    return Held.isRunMemberUid(this, uid);
   }
 
   /**
@@ -2230,17 +1130,7 @@ export class RunManager {
   }
 
   consumeSkipFirstShop() {
-    if (!this.blessingRuntimeModifiers?.skipFirstShop) return false;
-    this.blessingRuntimeModifiers.skipFirstShop = false;
-    this._recordBlessingEvent(
-      'node_shop',
-      null,
-      { type: 'skip_first_shop', params: { enabled: true } },
-      {
-        consumed: true,
-      },
-    );
-    return true;
+    return Held.consumeSkipFirstShop(this);
   }
 
   getChurchPromotionCount(nodeId) {
@@ -3804,35 +2694,7 @@ export class RunManager {
   }
 
   _revertActScopedBlessingEffects(expiredAct) {
-    revertArcDipsForExpiredAct(this, expiredAct);
-    const trackers = this.blessingRuntimeModifiers?.actStatDeltaAllUnits;
-    if (!Array.isArray(trackers) || !expiredAct) return;
-    for (const tracker of trackers) {
-      if (!tracker || tracker.reverted || !tracker.applied || tracker.act !== expiredAct) continue;
-      // Only the units that received it (a save from before holders were tracked
-      // reverts the whole roster, as it always did).
-      const holders = Array.isArray(tracker.unitUids)
-        ? [...this.roster, ...(this.fallenUnits || [])].filter((unit) =>
-            tracker.unitUids.includes(unitUidOf(unit)),
-          )
-        : this.roster;
-      for (const unit of holders) {
-        unit.stats[tracker.stat] = (unit.stats[tracker.stat] || 0) - tracker.value;
-        if (tracker.stat === 'HP') {
-          unit.currentHP = Math.min(unit.currentHP || 0, unit.stats.HP || 0);
-        }
-      }
-      tracker.reverted = true;
-      this._recordBlessingEvent(
-        'act_transition',
-        tracker.blessingId,
-        {
-          type: 'act_stat_delta_all_units',
-          params: { act: tracker.act, stat: tracker.stat, value: tracker.value },
-        },
-        { revertedInAct: expiredAct, stat: tracker.stat, revertedValue: -tracker.value },
-      );
-    }
+    Held.revertActScopedBlessingEffects(this, expiredAct);
   }
 
   /** True if the final boss has been defeated. */
