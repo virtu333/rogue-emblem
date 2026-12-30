@@ -259,7 +259,7 @@ export class ThreatSightController {
           s.grid?.terrainRevision ?? 0,
           // An Equip or Trade that changes the mover's reach leaves it on its tile, but
           // "counters from here" reads it: the line is asked again.
-          moverReachSignature(focus.unit),
+          moverReachSignature(focus.unit, s.gameData?.skills),
         ].join('|')
       : '';
     if (!force && key === this._key) {

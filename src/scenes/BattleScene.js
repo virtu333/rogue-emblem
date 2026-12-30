@@ -11267,6 +11267,7 @@ export class BattleScene extends Phaser.Scene {
   /** Read-only view of this battle for ThreatForecast (danger, pins, threat sight). */
   threatContext() {
     return {
+      skillsData: this.gameData?.skills,
       grid: this.grid,
       enemyUnits: this.enemyUnits || [],
       ballistas: this.ballistas || [],
