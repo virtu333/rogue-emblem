@@ -7,6 +7,7 @@ import { EarnedBlessingPick } from '../ui/EarnedBlessingPick.js';
 import { saveServiceRun } from '../ui/serviceSave.js';
 import { descentFlavorLines } from '../ui/loomModel.js';
 import { placeLine, placeNameHere, placeOfNode } from '../engine/PlaceNames.js';
+import { visitsBefore } from '../engine/PlaceRecord.js';
 import { nextLineFor } from '../engine/RoadLines.js';
 import {
   actBossPickDue,
@@ -1893,8 +1894,9 @@ export class NodeMapScene extends Phaser.Scene {
       const act = this.runManager?.currentAct || 'act1';
       // A Descent node speaks with its own lines (the stair, the Vigil, the gate).
       const own = node.eclipse ? null : descentFlavorLines(flavor, node);
-      // A place with a story said its own line on the card.
-      if (!node.eclipse && placeLine(placeOfNode(node))) return;
+      // A place that said its own line on the card says no other here.
+      const visits = visitsBefore(this.registry?.get?.('meta'), this.runManager, node.place);
+      if (!node.eclipse && placeLine(placeOfNode(node), visits)) return;
       const pool = flavor?.[typeKey];
       if (!own && !pool) return;
       const lines = own || pool[act] || pool['act3'];

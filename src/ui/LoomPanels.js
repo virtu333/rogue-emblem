@@ -367,6 +367,11 @@ export function renderLoomCard(card, node, ctx = {}) {
   const text = info.text ? element('p', info.text, 're-loom-text') : null;
   if (text && info.recruit) card.append(text);
 
+  // Travel right under the card says a stop is within reach; the read-only map has no Travel.
+  const stateLine =
+    info.stateLine.tone !== 'live' || !ctx.canTravel
+      ? element('p', info.stateLine.text, `re-node-state re-loom-state is-${info.stateLine.tone}`)
+      : null;
   if (info.tags.length) {
     const tags = element('ul', null, 're-loom-tags');
     tags.setAttribute('aria-label', 'Encounter details');
@@ -379,7 +384,12 @@ export function renderLoomCard(card, node, ctx = {}) {
       } else row.textContent = tag.text;
       tags.append(row);
     }
-    card.append(tags);
+    // How far off the stop is shares the chips' row where it fits: a row of its own pushed the
+    // place's line past the foot of a phone's card.
+    const facts = element('div', null, 're-loom-facts');
+    facts.append(tags);
+    if (stateLine) facts.append(stateLine);
+    card.append(facts);
   }
   // Thief's Lantern and Seer's Eye show the foes waiting at a battle still ahead (a live or
   // future node, an eclipsed battle too: its foes are as real as any), never where the party
@@ -415,11 +425,7 @@ export function renderLoomCard(card, node, ctx = {}) {
       card.append(element('p', note, 're-loom-text re-loom-revive-note'));
   if (info.warning) card.append(element('p', info.warning, 're-loom-eclipse-warn'));
   if (info.flavor) card.append(element('p', `“${info.flavor}”`, 're-loom-flavor'));
-  // Travel right under the card says a stop is within reach; the read-only map has no Travel.
-  if (info.stateLine.tone !== 'live' || !ctx.canTravel)
-    card.append(
-      element('p', info.stateLine.text, `re-node-state re-loom-state is-${info.stateLine.tone}`),
-    );
+  if (stateLine && !stateLine.parentNode) card.append(stateLine);
   // Another knot's card starts at its top (a redraw of the same knot keeps its place).
   if (card.dataset.cardNode !== node.id) card.scrollTop = 0;
   card.dataset.cardNode = node.id;

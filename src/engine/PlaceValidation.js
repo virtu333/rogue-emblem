@@ -73,6 +73,7 @@ export function validatePlacesConfig(places, { mapTemplates, lords, dialogue }) 
   const ids = new Set();
   const names = new Set();
   const records = new Set();
+  const lines = new Set();
   const groundsByAct = {};
   for (const [act, list] of Object.entries(places.acts)) {
     groundsByAct[act] = new Set(list.map((place) => place.ground));
@@ -100,11 +101,14 @@ export function validatePlacesConfig(places, { mapTemplates, lords, dialogue }) 
         records.add(record);
       } else if (place.province || place.number)
         errors.push(`${at}: only ${RECORD_ACT} is numbered`);
-      if (place.lines && !(Array.isArray(place.lines) && place.lines.length))
-        errors.push(`${at}: lines is empty`);
-      for (const line of place.lines || [])
+      if (!Array.isArray(place.lines) || !place.lines.length)
+        errors.push(`${at}: has no line of its own`);
+      for (const line of place.lines || []) {
         if (!isText(line, PLACE_LINE_MAX))
           errors.push(`${at}: a line is empty or over ${PLACE_LINE_MAX} characters`);
+        if (lines.has(line)) errors.push(`${at}: another place says "${line}"`);
+        lines.add(line);
+      }
       for (const talk of place.after || []) {
         for (const key of Object.keys(talk))
           if (!TALK_KEYS.has(key)) errors.push(`${at}.after: unknown key ${key}`);

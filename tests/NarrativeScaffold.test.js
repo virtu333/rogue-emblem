@@ -942,6 +942,17 @@ describe('Node flavor (Surface 1)', () => {
     expect(scene.showShopBanner).toHaveBeenLastCalledWith('boss line', '#a89d9f');
   });
 
+  it('says nothing over a place whose own line was on the card, and the road’s line when it was not', () => {
+    const scene = makeScene('act2', { nodeFlavor: { battle: { act2: ['road line'] } } });
+    const meta = { placesWalked: {} };
+    scene.registry = { get: () => meta };
+    scene._showNodeFlavor({ type: 'battle', place: 'drownlow' });
+    expect(scene.showShopBanner).not.toHaveBeenCalled();
+    meta.placesWalked.drownlow = [1, 'an earlier run', 0];
+    scene._showNodeFlavor({ type: 'battle', place: 'drownlow' });
+    expect(scene.showShopBanner).toHaveBeenCalledWith('road line', '#a89d9f');
+  });
+
   it('uses elite pool for elite nodes', () => {
     const scene = makeScene('act1', {
       nodeFlavor: {

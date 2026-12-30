@@ -20,16 +20,19 @@ word from the army.
 - **The dark takes letters.** A fallen stop keeps its name with some letters gone
   (`fadedLetters`: never a word's first letter, the same ones each time; a screen reader still
   hears the whole name).
-- **A place may have lines of its own**, one a run, turning with each visit. Every other stop says
-  one of the road's lines that fits it.
+- **Every place has a line of its own**: who lived there, how it came by its name, what is left.
+  It is what the card says on the first visit. A place with one line takes turns with the road's
+  lines after that; the few with two turn through their own. A stop the dark took says only what
+  happened to it.
 - **After a win the army may say a few words** at a place one of its lords knows, once a save.
 
 ## Data (`data/places.json`)
 
-- `acts.<act>`: the places, `{ id, name, ground }`, plus `lines` (its own, in visit order) and
-  `after` (what the army says: `needs` the lords who must be alive in the army, `visit` the visit
-  it waits for, `say` the lines; `@friend` is whoever leads, or another lord if the leader is
-  speaking). Act II's also carry `province` and `number`.
+- `acts.<act>`: the places, `{ id, name, ground, lines }`. `lines` are the place's own, in visit
+  order: at least one, and no two places say the same. A few also carry `after` (what the army
+  says: `needs` the lords who must be alive in the army, `visit` the visit it waits for, `say` the
+  lines; `@friend` is whoever leads, or another lord if the leader is speaking). Act II's also
+  carry `province` and `number`.
 - `templates`: each battle map's kinds of ground, best first. Every map in `mapTemplates.json` is
   listed; an empty list is a map that is a place already (the Emperor's Bastion).
 - `records`, `provinces`: the words of an Act II record.
@@ -38,7 +41,11 @@ Names are at most 24 characters and unlike every other name in the game (`tests/
 lines are at most 90. A battle's name never sounds like a shop or a church.
 `npm run validate:data` runs `engine/PlaceValidation.js`.
 
-To add a place, add its line: nothing else lists them. Never reuse or rename an id: saves count
+Write a line for its place alone: something a traveller could see, hear or be told there, plainly
+said (`docs/lore-style-guide.md`). It must suit every map of its ground, so no gate at a crossing
+and no bridge at a ford.
+
+To add a place, add its entry: nothing else lists them. Never reuse or rename an id: saves count
 visits by it.
 
 ## Names on a map (`engine/PlaceNames.js`)

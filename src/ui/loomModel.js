@@ -710,7 +710,7 @@ export function describeLoomNode(
                     '';
   // A visited event keeps its chosen line, not the road's flavour (the card stays short).
   const quiet = state === 'cut' || eclipsed || !!eventChoice;
-  // A place with a story says its own line; any other stop one of the road's that fits it.
+  // The place's own line when it is its turn, else one of the road's that fits the stop.
   const ownLine = quiet || !named ? null : placeLine(placeOfNode(node), placeVisits);
   const pool = quiet || ownLine ? [] : linesFor(flavorPool(node, dialogue, actId), node);
   const flavor = ownLine || (pool.length ? pool[stableIndex(node.id, pool.length)] : null);

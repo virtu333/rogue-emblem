@@ -123,12 +123,14 @@ export function placeNameHere(node) {
 }
 
 /**
- * The line a place says of itself on the visit about to be made (0: the first), or null for one
- * that says nothing. The lines take turns once all were read.
+ * The line a place says of itself on the visit about to be made (0: the first), or null when the
+ * road speaks for it. Its lines take turns; a place with only one takes turns with the road's
+ * (RoadLines.js), so what is said there still changes from one run to the next.
  */
 export function placeLine(place, visits = 0) {
   const lines = place?.lines;
-  return Array.isArray(lines) && lines.length ? lines[Math.max(0, visits) % lines.length] : null;
+  if (!lines?.length) return null;
+  return lines[Math.max(0, visits) % Math.max(2, lines.length)] ?? null;
 }
 
 const LETTER = /\p{L}/u;
