@@ -162,6 +162,22 @@ describe('a Team XP reward', () => {
     expect(rewardsOwed(loadRun(data, 1))).toBe(false);
   });
 
+  it('Back on the save failure keeps the notice behind it, with its reroll', () => {
+    const before = claim('saved at once');
+    before.controller.destroy();
+    refuse = true;
+    const at = screen(loadRun(data, 1));
+    expect(heading()).toBe('Reward save interrupted');
+    at.controller.mobileRewards.back();
+    expect(heading()).toBe('Reward save interrupted');
+    refuse = false;
+    button('Retry save').click();
+    expect(heading()).toBe('Team XP');
+    expect(button('Reroll').textContent).toBe('Reroll (2)');
+    expect(rewardsOwed(loadRun(data, 1))).toBe(true);
+    expect(at.onComplete).not.toHaveBeenCalled();
+  });
+
   it('an elite’s second pick waits behind the notice and is still there after it', () => {
     for (const way of Object.keys(WAYS)) {
       const at = claim(way, { isElite: true });
