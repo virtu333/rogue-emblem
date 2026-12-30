@@ -10,7 +10,7 @@ import { appendReferenceDetail } from './referenceDetail.js';
 import { detailLines } from './referenceDetailModel.js';
 import { resolveWeaponArtIds } from './WeaponArtVisibility.js';
 import { appendHelpBlocks } from './helpBlocks.js';
-import { LOCKED_LINE, LOCKED_NAME, lockedSummary } from './compendiumLocked.js';
+import { LOCKED_NAME, lockedSummary } from './compendiumLocked.js';
 
 // A shared readable list/detail browser. Providers retain filtering/unlock rules.
 //
@@ -433,16 +433,30 @@ export function compendiumEntries(controller, tab, filter, tabKey = null) {
   let foundLine = null;
   return view._getFilteredItems().map((item) => {
     // Not met yet: a "???" row in its place, so the collection's size shows.
-    if (key && view._isLocked?.(key, item))
+    if (key && view._isLocked?.(key, item)) {
+      foundLine ??= view._foundCountLine(tab);
+      const detail = view._mysteryDetail(key, item, foundLine);
       return {
         name: LOCKED_NAME,
         summary: lockedSummary(key, item),
-        lines: [LOCKED_LINE, (foundLine ??= view._foundCountLine(tab))],
+        detail,
+        lines: detailLines(detail),
         // Its kind's generic icon (a bow, a ring), never the thing itself.
         art: artKind ? { subject: { name: '', type: item.type }, kind: artKind } : null,
         locked: true,
       };
+    }
     const art = artKind ? { subject: item, kind: artKind } : null;
+    // A deed nobody has done yet comes with its page made (deedReference.js).
+    if (item.mystery)
+      return {
+        name: item.name,
+        summary: item.type,
+        detail: item.mystery,
+        lines: detailLines(item.mystery),
+        art,
+        locked: true,
+      };
     if (item.referenceLines)
       return { name: item.name, summary: item.type, lines: item.referenceLines, art };
     const detail = view._entryDetail(key, item, {

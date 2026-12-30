@@ -208,6 +208,71 @@
   font: var(--re-t-small);
   font-variant-numeric: tabular-nums;
 }
+/* A row that counts a set: the whole row is the toggle's target. */
+.ach-row:has(.ach-toggle) {
+  position: relative;
+}
+.ach-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--re-s2);
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ach-toggle::before {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+.ach-toggle:focus-visible {
+  outline: none;
+}
+.ach-toggle:focus-visible::before {
+  outline: 2px solid var(--re-accent);
+  outline-offset: -2px;
+}
+.ach-toggle > :first-child {
+  flex: 1;
+}
+.ach-toggle::after {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 4px 3px;
+  border: solid var(--re-muted);
+  border-width: 0 2px 2px 0;
+  content: '';
+  transform: rotate(45deg);
+}
+.ach-toggle[aria-expanded='true']::after {
+  margin: 3px 4px 0;
+  transform: rotate(225deg);
+}
+.ach-pieces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--re-s3);
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ach-pieces[hidden] {
+  display: none;
+}
+.ach-piece {
+  color: var(--re-muted-dim);
+  font: var(--re-t-small);
+}
+.ach-piece.is-found {
+  color: var(--re-text);
+}
 
 /* ───────── Home Base chip */
 .ach-chip {

@@ -2,9 +2,12 @@
 // unlock card show (docs/specs/achievements.md §5, §6). Pure: plain data in, plain data out.
 //
 // A secret achievement not yet earned shows "???" in place of its name and its rule; once
-// earned it shows both. A counted one shows its progress ("3 / 5") until it is earned.
+// earned it shows both. A counted one shows its progress ("3 / 5") until it is earned, and one that
+// counts a set lists its pieces: those that already count by name, the rest "???". No hint how
+// to find them here: that is the Compendium's (ui/compendiumHintModel.js).
 
 import {
+  ACHIEVEMENT_SETS,
   ACHIEVEMENT_TIERS,
   achievementCatalog,
   achievementEntries,
@@ -34,8 +37,38 @@ export function earnedDate(at) {
   }
 }
 
+/** What the player calls each piece of a counted set: `{ <set>: { <id>: name } }`. */
+export function achievementPieceNames(gameData) {
+  const listed = (value, key) => (Array.isArray(value) ? value : value?.[key]) || [];
+  const named = (items, label) =>
+    Object.fromEntries(items.filter((i) => i?.id).map((i) => [i.id, label(i) || i.id]));
+  return {
+    events: named(listed(gameData?.events, 'events'), (e) => e.title),
+    marks: named(listed(gameData?.marks, 'marks'), (m) => m.name),
+    deeds: named(listed(gameData?.deeds, 'deeds'), (d) => d.name),
+    rungs: Object.fromEntries(
+      Object.entries(gameData?.difficulty?.modes || {}).map(([id, d]) => [id, d?.label || id]),
+    ),
+  };
+}
+
+/** The pieces a set achievement counts: found ones by name, then how many are still unknown. */
+function achievementPieces(entry, state, { totals, names }) {
+  const kind = entry.progress;
+  const want = ACHIEVEMENT_SETS.includes(kind) ? totals[kind] || [] : [];
+  if (!want.length) return null;
+  const have = new Set(state.sets?.[kind] || []);
+  // Bosses, commanders and epic weapons are kept by name already.
+  const found = want.filter((id) => have.has(id)).map((id) => names[kind]?.[id] || id);
+  return { found, missing: want.length - found.length };
+}
+
 /** One entry as a row: what it is called, what it asks, whether and when it was earned. */
-export function achievementRow(entry, state, { totals = {}, catalog = achievementCatalog() } = {}) {
+export function achievementRow(
+  entry,
+  state,
+  { totals = {}, names = {}, catalog = achievementCatalog() } = {},
+) {
   const earned = isEarned(state, entry.id);
   const hidden = entry.secret === true && !earned;
   const progress = earned ? null : achievementProgress(state, entry, totals);
@@ -50,6 +83,7 @@ export function achievementRow(entry, state, { totals = {}, catalog = achievemen
     earned,
     date: earned ? earnedDate(state.earned[entry.id]?.at) : null,
     progress: progress && progress.goal > 0 ? progress : null,
+    pieces: hidden ? null : achievementPieces(entry, state, { totals, names }),
   };
 }
 
@@ -57,7 +91,10 @@ export function achievementRow(entry, state, { totals = {}, catalog = achievemen
  * The whole tab: a summary (earned of all, and by tier) and the sections in catalog order.
  * Achievements a newer build earned that this one does not know are left out of the counts.
  */
-export function achievementsView(rawState, { totals = {}, catalog = achievementCatalog() } = {}) {
+export function achievementsView(
+  rawState,
+  { totals = {}, names = {}, catalog = achievementCatalog() } = {},
+) {
   const state = normalizeAchievementState(rawState);
   // One nobody can earn yet (ClosedContent.js) is neither shown nor counted.
   const entries = achievementEntries(catalog).filter(
@@ -65,7 +102,7 @@ export function achievementsView(rawState, { totals = {}, catalog = achievementC
   );
   const rows = entries.map((entry) => ({
     section: entry.section,
-    row: achievementRow(entry, state, { totals, catalog }),
+    row: achievementRow(entry, state, { totals, names, catalog }),
   }));
   const sections = (catalog.sections || []).map((section) => {
     const items = rows.filter((r) => r.section === section.id).map((r) => r.row);

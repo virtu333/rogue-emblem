@@ -10,6 +10,7 @@ import { HelpOverlay } from '../src/ui/HelpOverlay.js';
 import { PauseOverlay } from '../src/ui/PauseOverlay.js';
 import { CompendiumOverlay, TAB_DEFS } from '../src/ui/CompendiumOverlay.js';
 import { compendiumEntries } from '../src/ui/ReferenceMenu.js';
+import { OUT_OF_PRINT } from '../src/data/compendiumHints.js';
 import { discoveryView } from '../src/engine/CompendiumDiscovery.js';
 import { descentEntryShown, isDescentEnabled, isDescentOnly } from '../src/engine/DescentSwitch.js';
 import { _resetInputFocus } from '../src/utils/inputFocus.js';
@@ -39,6 +40,9 @@ const base = loadGameData();
 const { descent: _shippedDescent, ...dark } = base;
 const darkByFlag = { ...base, descent: { enabled: false } };
 const lit = { ...base, descent: { enabled: true } };
+
+// The Arms tab lists every weapon but those kept only for old saves.
+const LISTED_WEAPONS = base.weapons.length - OUT_OF_PRINT.length;
 
 const HIDDEN_CLASSES = ['Circle Adept', 'Hollowed'];
 const HIDDEN_WEAPON = 'Greycord';
@@ -170,7 +174,7 @@ describe('the Compendium', () => {
     }
     // Only those four, and the closed Bard, go: every other class and weapon is still listed.
     expect(classNames(dark)).toHaveLength(base.classes.length - 3);
-    expect(armsNames(dark)).toHaveLength(base.weapons.length - 2);
+    expect(armsNames(dark)).toHaveLength(LISTED_WEAPONS - 2);
     expect(foeClassNames(dark)).toHaveLength(base.classes.length - 3);
   });
 
@@ -182,20 +186,20 @@ describe('the Compendium', () => {
     expect(armsNames(lit)).toContain(HIDDEN_WEAPON);
     expect(armsNames(lit)).toContain(BOSS_WEAPON);
     expect(classNames(lit)).toHaveLength(base.classes.length - 1);
-    expect(armsNames(lit)).toHaveLength(base.weapons.length);
+    expect(armsNames(lit)).toHaveLength(LISTED_WEAPONS);
   });
 
   it('shows no "???" slot for Greycord, and counts the tab without it', () => {
     const rows = compendiumEntries(compendium(dark, ['Iron Sword']), tab('weapons'), 0, 'weapons');
-    expect(rows).toHaveLength(base.weapons.length - 2);
-    expect(rows.at(-1).lines.at(-1)).toBe(`1 of ${base.weapons.length - 2} found.`);
+    expect(rows).toHaveLength(LISTED_WEAPONS - 2);
+    expect(rows.at(-1).lines.at(-1)).toBe(`1 of ${LISTED_WEAPONS - 2} found.`);
     const litRows = compendiumEntries(
       compendium(lit, ['Iron Sword']),
       tab('weapons'),
       0,
       'weapons',
     );
-    expect(litRows).toHaveLength(base.weapons.length);
+    expect(litRows).toHaveLength(LISTED_WEAPONS);
   });
 
   it('keeps an entry the save has already met, even while dark', () => {

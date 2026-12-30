@@ -33,6 +33,7 @@ import {
 } from '../src/engine/SlotManager.js';
 import { installMenuDom, menuScene } from './helpers/menuDom.js';
 import { CompendiumOverlay, TAB_DEFS } from '../src/ui/CompendiumOverlay.js';
+import { OUT_OF_PRINT } from '../src/data/compendiumHints.js';
 import { compendiumEntries } from '../src/ui/ReferenceMenu.js';
 import { LOCKED_NAME } from '../src/ui/compendiumLocked.js';
 import { saveServiceRun } from '../src/ui/serviceSave.js';
@@ -365,17 +366,18 @@ describe('the Compendium', () => {
   };
   const entryNamed = (entries, name) => entries.find((e) => e.name === name);
 
-  it('an entry not met is a "???" row that says only its kind and how many are found', () => {
+  it('an entry not met is a "???" row: a riddle, where to look and how many are found', () => {
     const entries = compendiumEntries(
       overlay({ items: ['Iron Sword'] }),
       tab('weapons'),
       0,
       'weapons',
     );
-    expect(entries).toHaveLength(gameData.weapons.length);
+    const listed = gameData.weapons.filter((w) => !OUT_OF_PRINT.includes(w.name));
+    expect(entries).toHaveLength(listed.length);
     expect(entryNamed(entries, 'Iron Sword').locked).toBeUndefined();
     expect(entryNamed(entries, 'Starfall')).toBeUndefined();
-    const index = gameData.weapons.findIndex((w) => w.name === 'Starfall');
+    const index = listed.findIndex((w) => w.name === 'Starfall');
     const locked = entries[index];
     expect(locked).toMatchObject({ name: LOCKED_NAME, summary: 'Bow', locked: true });
     // Its kind's generic icon: a nameless bow, never Starfall's picture.
@@ -383,7 +385,15 @@ describe('the Compendium', () => {
     expect(locked.item).toBeUndefined();
     const text = JSON.stringify(locked);
     expect(text).not.toMatch(/Starfall|stars came down/);
-    expect(locked.lines.at(-1)).toBe(`1 of ${gameData.weapons.length} found.`);
+    expect(locked.detail.parts.map((p) => p.kind)).toEqual(['lore', 'fact', 'note']);
+    expect(locked.lines.at(-1)).toBe(`1 of ${listed.length} found.`);
+  });
+
+  it('a weapon nothing gives any more is listed only once a save has met it', () => {
+    const rows = (items) =>
+      compendiumEntries(overlay({ items }), tab('weapons'), 0, 'weapons').map((e) => e.name);
+    expect(rows(['Jian'])).toHaveLength(rows([]).length + 1);
+    expect(rows(['Jian'])).toContain('Jian');
   });
 
   it('skills fill in by id; Items by name', () => {

@@ -33,6 +33,7 @@ export function namedRule(name, text, className = '') {
 const DRAW = {
   stats: (part) => statTiles(part.rows, { title: part.title }),
   text: (part) => element('p', part.text, 'rd-text'),
+  note: (part) => element('p', part.text, 'rd-note'),
   lore: (part) => element('p', part.text, 'rd-lore'),
   art: (part) => weaponArtCard(part.art, { weapon: part.weapon, titled: part.titled !== false }),
   fact: (part) => {

@@ -170,6 +170,10 @@ locked look), except the count.
   Earned / Locked; one row per achievement: icon, name, rule, tier rim, date and slot when
   earned, a progress bar for counted ones (Cutpurse 7/15). Secrets read "???". Sorted by
   section, earned first inside a section (or newest first under "Earned").
+- A row that counts a set (bosses, Events, Marks, epic weapons, deeds, commanders, rungs)
+  opens on a tap to its pieces: those that already count by name, the rest "???". No hint
+  how to find them there; the Compendium's mystery entries carry the hints (Dave,
+  2026-12-30, after a playtester could not tell what a "3 / 23" was missing).
 - Home Base gets a small "Achievements 23/69" chip that opens the same tab. The pause menu
   does not (keeps it out of battle).
 - The slot card may show the count; the title screen nothing.

@@ -1,6 +1,7 @@
 import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { CompendiumOverlay, TAB_DEFS } from '../src/ui/CompendiumOverlay.js';
 import { compendiumEntries } from '../src/ui/ReferenceMenu.js';
+import { OUT_OF_PRINT } from '../src/data/compendiumHints.js';
 import { PauseOverlay } from '../src/ui/PauseOverlay.js';
 import { getImbueStoneItems } from '../src/engine/ImbueSystem.js';
 import { _resetInputFocus } from '../src/utils/inputFocus.js';
@@ -107,9 +108,9 @@ describe('CompendiumOverlay', () => {
     ]);
   });
 
-  it('Arms tab returns all weapons from gameData', () => {
+  it('Arms tab returns every weapon but those kept only for old saves', () => {
     const overlay = new CompendiumOverlay(makeScene(), gameData, vi.fn());
-    expect(overlay._getItemsForTab(0).length).toBe(gameData.weapons.length);
+    expect(overlay._getItemsForTab(0).length).toBe(gameData.weapons.length - OUT_OF_PRINT.length);
   });
 
   it('Skills tab returns all skills from gameData', () => {
@@ -225,7 +226,9 @@ describe('CompendiumOverlay', () => {
       const overlay = new CompendiumOverlay(makeScene(), gameData, vi.fn());
       overlay.activeTabIndex = 0; // Arms
       overlay.activeFilterIndex = 0; // "All"
-      expect(overlay._getFilteredItems().length).toBe(gameData.weapons.length);
+      expect(overlay._getFilteredItems().length).toBe(
+        gameData.weapons.length - OUT_OF_PRINT.length,
+      );
     });
   });
 

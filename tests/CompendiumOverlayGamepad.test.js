@@ -10,6 +10,7 @@ import {
 } from '../src/utils/inputFocus.js';
 import { loadGameData } from './testData.js';
 import { CompendiumOverlay, TAB_DEFS } from '../src/ui/CompendiumOverlay.js';
+import { OUT_OF_PRINT } from '../src/data/compendiumHints.js';
 import { installMenuDom, menuScene } from './helpers/menuDom.js';
 
 const gameData = loadGameData();
@@ -82,7 +83,9 @@ describe('CompendiumOverlay gamepad', () => {
     stepTo('filter-1');
     dispatchInputAction(InputAction.CONFIRM);
     expect(filter()).toBe(TAB_DEFS[0].filters[1]);
-    expect(rows()).toHaveLength(gameData.weapons.filter((w) => w.type === 'Sword').length);
+    expect(rows()).toHaveLength(
+      gameData.weapons.filter((w) => w.type === 'Sword' && !OUT_OF_PRINT.includes(w.name)).length,
+    );
     expect(rows().length).toBeLessThan(all);
     // The filter keeps the focus, so the next step goes on from it.
     expect(dom.doc.activeElement.dataset.focus).toBe('filter-1');

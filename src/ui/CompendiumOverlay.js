@@ -18,6 +18,7 @@ import {
   mergeDiscoveries,
 } from '../engine/CompendiumDiscovery.js';
 import { deedReferenceEntries } from './deedReference.js';
+import { isOutOfPrint, mysteryDetail } from './compendiumHintModel.js';
 import { detailLines, referenceDetail } from './referenceDetailModel.js';
 import { getImbueStoneItems } from '../engine/ImbueSystem.js';
 import { isDescentEnabled, isDescentOnly } from '../engine/DescentSwitch.js';
@@ -135,6 +136,20 @@ export class CompendiumOverlay {
     return `${found} of ${items.length} found.`;
   }
 
+  /** The page of an entry not met yet: a riddle and where to look. */
+  _mysteryDetail(key, item, foundLine) {
+    const met = new Set(this._metLords().map((lord) => lord.name));
+    return mysteryDetail(key, item, this.gameData, {
+      metLord: (name) => met.has(name),
+      foundLine,
+    });
+  }
+
+  /** Lords met in some slot (Edric and Sera always); memoized per show(). */
+  _metLords() {
+    return (this._lordsItems ||= metLords(this.gameData?.lords, metLordNamesAcrossSlots()));
+  }
+
   _getItemsForTab(tabIndex) {
     const def = TAB_DEFS[tabIndex];
     if (!def) return [];
@@ -146,7 +161,12 @@ export class CompendiumOverlay {
       case 'stats':
         return statReferenceEntries(gd);
       case 'weapons':
-        return (gd.weapons || []).filter((w) => this._descentEntryShown('weapons', w));
+        // One nothing gives any more (kept for old saves) only once a save has met it.
+        return (gd.weapons || []).filter(
+          (w) =>
+            this._descentEntryShown('weapons', w) &&
+            (!isOutOfPrint(w) || this._discoveryView().isItemSeen(w)),
+        );
       case 'skills':
         // A skill only a closed class learns (ClosedContent.js), unless this save has met it.
         return (gd.skills || []).filter(
@@ -167,8 +187,7 @@ export class CompendiumOverlay {
           ...getImbueStoneItems(gd.imbues),
         ];
       case 'lords':
-        // Only lords met in some slot (Edric and Sera always); memoized per show().
-        return (this._lordsItems ||= metLords(gd.lords, metLordNamesAcrossSlots()));
+        return this._metLords();
       case 'blessings':
         // A retired earned card (weight 0: Ember Lantern, Captain's Whistle, the old Chronicle,
         // Kingmaker's Oath and Hollow Sun's Favor, kept only so old saves load) is never shown:

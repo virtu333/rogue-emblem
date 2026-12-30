@@ -140,7 +140,7 @@ export function seasonedGrowthRanges(growthRanges) {
  * Parse a lord's personalSkill string to extract the skill ID.
  * e.g. "Charisma: Allies within 2 tiles..." → "charisma"
  */
-function parsePersonalSkillId(personalSkillStr) {
+export function parsePersonalSkillId(personalSkillStr) {
   if (!personalSkillStr) return null;
   const colonIdx = personalSkillStr.indexOf(':');
   const name = colonIdx > 0 ? personalSkillStr.slice(0, colonIdx).trim() : personalSkillStr.trim();

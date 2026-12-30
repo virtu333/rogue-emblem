@@ -605,7 +605,7 @@ test.describe('player choices (phone 390×844)', () => {
     expect(errors).toEqual([]);
   });
 
-  test('the Compendium lists the deeds this player earned and hides the rest', async ({
+  test('the Compendium lists the deeds this player earned and hints at the rest', async ({
     page,
   }, info) => {
     const errors = collect(page);
@@ -625,7 +625,8 @@ test.describe('player choices (phone 390×844)', () => {
     });
     const dialog = page.getByRole('dialog', { name: 'Compendium', exact: true });
     await dialog.getByRole('button', { name: 'Deeds', exact: true }).click();
-    await expect(dialog.getByRole('button', { name: /more to find/ })).toBeVisible();
+    // Every deed not done yet is a "???" page: a riddle and how it is done.
+    await expect(dialog.getByRole('button', { name: /^\?\?\?/ })).toHaveCount(18);
     await expect(dialog.getByRole('button', { name: /^Bossbane/ })).toHaveCount(0);
     await page.screenshot({ path: info.outputPath('compendium-deeds-list-phone.png') });
     await dialog.getByRole('button', { name: /^Held the Line/ }).click();

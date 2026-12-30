@@ -114,3 +114,17 @@
   line-height: 1.45;
   color: var(--re-parchment-dim);
 }
+/* A mystery page's count of what is found: the quietest line on it. */
+.has-parts p.rd-note {
+  font: 13px/1.4 var(--re-body);
+  color: var(--re-muted);
+}
+/* A short sideways phone: an unknown item's generic icon gives way to its hint. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .re-reference-detail.is-locked.has-parts {
+    gap: 6px;
+  }
+  .re-reference-detail.is-locked .re-reference-art {
+    zoom: 0.5;
+  }
+}
