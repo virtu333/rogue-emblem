@@ -1,10 +1,11 @@
 // AchievementsTab — the Records screen's second tab (docs/specs/achievements.md §5): a summary
 // (earned of all, a bar, a medal count per tier) and one list per section, each row a medal,
-// a name, its rule, and its date or progress. Content comes from ui/achievementsModel.js;
+// a name, its rule, and its date or progress. A row that counts a set opens on a tap to the
+// pieces that count. Content comes from ui/achievementsModel.js;
 // this file only lays it out. Styles: achievements.css.
 
-import { element } from './MenuSurface.js';
-import { achievementsView } from './achievementsModel.js';
+import { button, element } from './MenuSurface.js';
+import { HIDDEN_TEXT, achievementPieceNames, achievementsView } from './achievementsModel.js';
 import { achievementsOnDevice } from '../engine/AchievementStore.js';
 import { achievementTotals } from '../engine/AchievementFacts.js';
 
@@ -31,6 +32,42 @@ function progressBar(have, goal, className) {
   return bar;
 }
 
+/** Its date once earned, else how far along a counted one is (null: nothing to say yet). */
+function statusLine(entry) {
+  if (entry.earned)
+    return element('span', entry.date ? `Earned ${entry.date}` : 'Earned', 'ach-when');
+  if (!entry.progress) return null;
+  const line = element('span', null, 'ach-progress');
+  line.append(
+    progressBar(entry.progress.have, entry.progress.goal, 'ach-bar'),
+    element('span', `${entry.progress.have} / ${entry.progress.goal}`, 'ach-count'),
+  );
+  return line;
+}
+
+/** The status line as the row's toggle, and the pieces it opens: found by name, then "???". */
+function pieceList(entry, status) {
+  const { found, missing } = entry.pieces;
+  const pieces = element('ul', null, 'ach-pieces');
+  pieces.id = `ach-pieces-${entry.id}`;
+  pieces.hidden = true;
+  for (const name of found) pieces.append(element('li', name, 'ach-piece is-found'));
+  for (let i = 0; i < missing; i++) pieces.append(element('li', HIDDEN_TEXT, 'ach-piece'));
+  const toggle = button(
+    '',
+    () => {
+      pieces.hidden = !pieces.hidden;
+      toggle.setAttribute('aria-expanded', String(!pieces.hidden));
+    },
+    'ach-toggle',
+  );
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.setAttribute('aria-controls', pieces.id);
+  toggle.setAttribute('aria-label', `${entry.name}: ${found.length} of ${found.length + missing}`);
+  toggle.append(status);
+  return [toggle, pieces];
+}
+
 function row(entry) {
   const li = element('li', null, `ach-row${entry.earned ? ' is-earned' : ''}`);
   li.dataset.id = entry.id;
@@ -42,16 +79,9 @@ function row(entry) {
   head.append(element('strong', entry.name, 'ach-name'));
   head.append(element('span', entry.tierLabel, 'ach-tier'));
   text.append(head, element('p', entry.rule, 'ach-rule'));
-  if (entry.earned)
-    text.append(element('p', entry.date ? `Earned ${entry.date}` : 'Earned', 'ach-when')); // prettier-ignore
-  else if (entry.progress) {
-    const line = element('div', null, 'ach-progress');
-    line.append(
-      progressBar(entry.progress.have, entry.progress.goal, 'ach-bar'),
-      element('span', `${entry.progress.have} / ${entry.progress.goal}`, 'ach-count'),
-    );
-    text.append(line);
-  }
+  const status = statusLine(entry);
+  if (status && entry.pieces) text.append(...pieceList(entry, status));
+  else if (status) text.append(status);
   li.append(text);
   li.setAttribute(
     'aria-label',
@@ -67,6 +97,7 @@ function row(entry) {
 export function renderAchievementsTab(container, { gameData = {}, state = null } = {}) {
   const view = achievementsView(state ?? achievementsOnDevice(), {
     totals: achievementTotals(gameData),
+    names: achievementPieceNames(gameData),
   });
   const summary = element('section', null, 'ach-summary re-bracket');
   summary.setAttribute('aria-label', 'Achievements earned');

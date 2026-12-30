@@ -2,7 +2,8 @@
 // Achievements tab on a desktop and an upright phone, and the unlock card.
 //
 // What can go wrong here that the unit tests cannot see: the tab never opens, a secret shows
-// its name, a row runs past the phone's width, the card never shows, shows a card per
+// its name, a row runs past the phone's width, a set's row does not
+// open to its pieces, the card never shows, shows a card per
 // retroactive achievement, takes a tap meant for what is around it, can't be swiped away, or never leaves.
 import { test, expect } from '@playwright/test';
 import { waitForScene } from './helpers.js';
@@ -55,6 +56,22 @@ async function expectTab(records) {
   await expect(records.locator('.ach-row[data-id="shatter"]')).toHaveClass(/is-earned/);
 }
 
+// A set opens on a tap anywhere on its row: what counts by name, the rest "???".
+async function expectPieces(records) {
+  const marks = records.locator('.ach-row[data-id="five_marks"]');
+  const pieces = marks.locator('.ach-pieces');
+  await expect(pieces).toBeHidden();
+  await marks.locator('.ach-rule').click({ force: true });
+  await expect(pieces.locator('li')).toHaveText([
+    'Mark of the Forge',
+    'Mark of the Veil',
+    '???',
+    '???',
+    '???',
+  ]);
+  await expect(marks.getByRole('button')).toHaveAttribute('aria-expanded', 'true');
+}
+
 async function expectNoSidewaysSpill(records) {
   const spill = await records.locator('.re-menu-body').evaluate((body) => {
     const edge = body.getBoundingClientRect().right + 1;
@@ -71,6 +88,7 @@ test('desktop: Records opens on Victories and its Achievements tab lists them', 
   await page.setViewportSize({ width: 1280, height: 720 });
   const records = await openAchievements(page);
   await expectTab(records);
+  await expectPieces(records);
   await expectNoSidewaysSpill(records);
   await page.screenshot({ path: info.outputPath('achievements-desktop.png') });
   // Back to Victories and closed: the Title is as it was.
@@ -84,6 +102,7 @@ test('upright phone: the tab fits the width and scrolls', async ({ page }, info)
   await page.setViewportSize({ width: 390, height: 844 });
   const records = await openAchievements(page);
   await expectTab(records);
+  await expectPieces(records);
   await expectNoSidewaysSpill(records);
   await page.screenshot({ path: info.outputPath('achievements-phone.png') });
   const body = records.locator('.re-menu-body');

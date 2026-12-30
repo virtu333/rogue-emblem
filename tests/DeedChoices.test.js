@@ -244,18 +244,21 @@ describe('the Compendium lists only deeds earned', () => {
     ]);
   });
 
-  it('shows an earned deed in full and only a count of the rest', () => {
+  it('shows an earned deed in full and a riddle for each of the rest', () => {
     const entries = deedReferenceEntries(data, new Set(['held_the_line']));
-    expect(entries).toHaveLength(2);
+    const total = data.deeds.deeds.length;
+    expect(entries).toHaveLength(total);
     expect(entries[0].name).toBe('Held the Line');
     expect(entries[0].referenceLines[0]).toBe('Title: Who Held the Line · ★★★★');
     expect(entries[0].referenceLines[1]).toMatch(/^Oath: Shieldwall — /);
-    const hidden = data.deeds.deeds.length - 1;
-    expect(entries[1].name).toBe(`${hidden} more to find`);
-    // No hidden deed leaks its name, title or story.
+    for (const hidden of entries.slice(1)) {
+      expect(hidden.name).toBe('???');
+      expect(hidden.mystery.parts.at(-1).text).toBe(`1 of ${total} found.`);
+    }
+    // No hidden deed leaks its name or title.
     const text = JSON.stringify(entries);
     for (const deed of data.deeds.deeds.filter((d) => d.id !== 'held_the_line'))
       expect(text, deed.id).not.toContain(deed.name);
-    expect(deedReferenceEntries(data, [])[0].name).toBe(`${data.deeds.deeds.length} deeds to find`);
+    expect(deedReferenceEntries(data, []).every((e) => e.name === '???')).toBe(true);
   });
 });

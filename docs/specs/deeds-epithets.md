@@ -26,10 +26,11 @@ also leave a mark on promotion (an **Oath**) — the seed of hidden promotions.
 - `unit.name` is identity. Epithets are a separate field rendered through one set of
   helpers (`src/engine/DeedTitles.js`: `unitDisplayName(unit, {epithet:true})`,
   `titledName`, `sentenceName`). Nothing writes into `name`.
-- No deed rewards doing something the player would regret; deeds celebrate and never
-  become a checklist (the help page explains the idea; no compendium list of conditions).
-  The Compendium's Deeds tab lists only deeds some unit has earned (title, Oath, lore)
-  and a count of the rest (playtest 2026-09-28).
+- No deed rewards doing something the player would regret; deeds celebrate. The
+  Compendium's Deeds tab lists the deeds some unit has earned (title, Oath, lore) and a
+  "???" for each of the rest, whose page hints at it: a riddle and what earns it, no name
+  (2026-12-30; before that only a count of the rest, playtest 2026-09-28). The words are
+  `DEED_HINTS` in `src/data/compendiumHints.js`.
 
 ## Data: `data/deeds.json` (schema `schemas/deeds.schema.json`)
 

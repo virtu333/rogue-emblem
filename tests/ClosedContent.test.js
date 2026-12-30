@@ -57,7 +57,10 @@ describe('closed content', () => {
     };
     page._discoveryView = () => ({ isSkillSeen: () => false, isItemSeen: () => false });
     expect(skillIds()).not.toContain('goddess_dance');
-    page._discoveryView = () => ({ isSkillSeen: (s) => s.id === 'goddess_dance' });
+    page._discoveryView = () => ({
+      isSkillSeen: (s) => s.id === 'goddess_dance',
+      isItemSeen: () => false,
+    });
     expect(skillIds()).toContain('goddess_dance');
   });
 });

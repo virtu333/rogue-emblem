@@ -8,7 +8,8 @@
 //   { kind: 'text', text }            what it does
 //   { kind: 'fact', label, text }     one labelled row
 //   { kind: 'art', art, weapon? }     a weapon art; `titled: false` where the entry is the art
-//   { kind: 'lore', text }            its story
+//   { kind: 'lore', text }            its story, or a mystery page's riddle
+//   { kind: 'note', text }            a quiet closing line ("12 of 40 found.")
 
 import { itemKeywords } from '../engine/ItemKeywords.js';
 import { isClassClosed } from '../engine/ClosedContent.js';

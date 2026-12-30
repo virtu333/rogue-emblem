@@ -6,17 +6,25 @@
 // - a counted achievement shows no progress, or keeps a bar once earned;
 // - an achievement a newer build earned is counted (the total would read 70 / 69);
 // - the retroactive pass shows a card per achievement instead of one summary;
-// - an unknown id makes an empty card.
+// - an unknown id makes an empty card;
+// - a set achievement shows ids, not names, or names a piece the player has not got.
 
 import { describe, expect, it } from 'vitest';
 import {
   HIDDEN_RULE,
   HIDDEN_TEXT,
   achievementChipText,
+  achievementPieceNames,
   achievementsView,
   unlockCards,
 } from '../src/ui/achievementsModel.js';
-import { achievementEntries, emptyAchievementState } from '../src/engine/Achievements.js';
+import {
+  ACHIEVEMENT_SETS,
+  achievementEntries,
+  emptyAchievementState,
+} from '../src/engine/Achievements.js';
+import { achievementTotals } from '../src/engine/AchievementFacts.js';
+import { loadGameData } from './testData.js';
 
 const state = (earned = {}, extra = {}) => ({ ...emptyAchievementState(), earned, ...extra });
 const rowOf = (view, id) => view.sections.flatMap((s) => s.rows).find((r) => r.id === id);
@@ -62,6 +70,38 @@ describe('the tab', () => {
     expect(rowOf(achievementsView(done, { totals }), 'five_marks').progress).toBeNull();
     // A set whose total the data does not give shows no bar (never "0 / 0").
     expect(rowOf(achievementsView(s), 'five_marks').progress).toBeNull();
+  });
+
+  it('a set lists what counts by name and only how many are left', () => {
+    const gameData = loadGameData();
+    const options = {
+      totals: achievementTotals(gameData),
+      names: achievementPieceNames(gameData),
+    };
+    const sets = {
+      ...emptyAchievementState().sets,
+      events: ['bad_map', 'toll_bridge'],
+      marks: ['veil'],
+      deeds: ['held_the_line'],
+      rungs: ['lunatic', 'normal'],
+      epics: ['Treatybreaker', 'A Later Build Weapon'],
+    };
+    const view = achievementsView(state({}, { sets }), options);
+    const pieces = (id) => rowOf(view, id).pieces;
+    expect(pieces('every_road_a_tale').found).toEqual(['The Toll Bridge', 'A Bad Map']);
+    expect(pieces('five_marks')).toEqual({ found: ['Mark of the Veil'], missing: 4 });
+    expect(pieces('every_deed').found).toEqual(['Held the Line']);
+    expect(pieces('every_rung')).toEqual({ found: ['First Light', 'Black Sun'], missing: 2 });
+    expect(pieces('armory_of_legends').found).toEqual(['Treatybreaker']);
+    expect(pieces('kingslayers_ledger').found).toEqual([]);
+    // The list and the count beside it always agree, and a tally has no list.
+    for (const row of view.sections.flatMap((s) => s.rows).filter((r) => r.pieces))
+      expect(row.pieces.found.length, row.id).toBe(row.progress.have);
+    expect(pieces('cutpurse')).toBeNull();
+    // Every piece of every set has a name of its own: no raw id ever shows.
+    for (const kind of ACHIEVEMENT_SETS)
+      for (const id of options.totals[kind])
+        expect(options.names[kind]?.[id] ?? id, `${kind} ${id}`).not.toMatch(/^[a-z]|_/);
   });
 
   it("a newer build's achievement is kept but not counted", () => {
