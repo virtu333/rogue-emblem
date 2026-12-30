@@ -181,7 +181,9 @@ test('battlefield place text and merchant sprite are readable on a small phone',
   await page.evaluate(() => {
     const s = window.__emblemRogueGame.scene.getScene('Battle');
     s.battleParams.act = 'act2';
-    s.battleConfig.templateId = 'act3_dark_champion_keep';
+    // The stop's own name, the longest a battle of this act has, stands in for its map's.
+    const node = s.runManager.nodeMap.nodes.find((entry) => entry.id === s.nodeId);
+    node.place = 'the_queens_kitchens';
     s._mobileBattleHud.lastSnapshot = '';
     s._mobileBattleHud.sync();
     const unit = s.playerUnits[0];
@@ -191,10 +193,10 @@ test('battlefield place text and merchant sprite are readable on a small phone',
   });
   await page.locator('.mb-battle-info summary').click();
   await expect(
-    page.locator('.mb-more-content').getByText(/Old Kingdom Roads — Dark Champion Keep/),
+    page.locator('.mb-more-content').getByText(/Old Kingdom Roads — The Queen's Kitchens/),
   ).toBeVisible();
   await expect(page.locator('.ce-phase-layer .ce-phase-sub')).toHaveText(
-    /Old Kingdom Roads — Dark Champion Keep/,
+    /Old Kingdom Roads — The Queen's Kitchens/,
   );
   await page.screenshot({ path: info.outputPath('place-and-merchant.png') });
   expect(errors).toEqual([]);
