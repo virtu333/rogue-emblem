@@ -448,6 +448,27 @@ export class AudioManager {
     void this._loadAndAttachLayer(music, name, layerKey, fadeMs);
   }
 
+  /**
+   * Free a layer of the current track that is not being heard (about 30 MB decoded),
+   * `delayMs` from now so a crossfade out of it can finish. If the level has come back to
+   * it by then it stays. setMusicIntensity loads it again, in step, whenever it is asked for.
+   */
+  releaseMusicLayer(name, delayMs = 0) {
+    const music = this.currentMusic;
+    if (!music?.hasLayer?.(name) || music.__layerRelease) return;
+    music.__layerRelease = setTimeout(() => {
+      music.__layerRelease = null;
+      if (this.currentMusic !== music || this.musicIntensity === name) return;
+      const layerKey = music.layerKeys?.[name];
+      if (!music.removeLayer?.(name)) return;
+      // Its next return is a fresh load, not a second try at a failed one.
+      music.__layerRestores?.delete(name);
+      this.currentMusicLayerKeys = this.currentMusicLayerKeys.filter((k) => k !== layerKey);
+      this._evictCachedMusic(layerKey);
+      this._audioEvent('layer-released', { key: music.key, layerKey });
+    }, delayMs);
+  }
+
   /** Load a layer's buffer and add it to `music`; resolves true once the voice has it. */
   _loadAndAttachLayer(music, name, layerKey, fadeMs) {
     const cache = this.sound.game.cache.audio;
