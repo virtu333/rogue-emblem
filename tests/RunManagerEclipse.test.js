@@ -191,10 +191,13 @@ describe('RunManager · the dark takes the map', () => {
         caravanChanceBonus: 0,
       }),
     );
-    // Recruit previews are added after generation on their own seeded stream
-    // (RecruitNodeSystem); everything the generator produced is unchanged.
+    // Recruit previews and place names are added after generation, each on its own seeded stream
+    // (RecruitNodeSystem, PlaceNames); everything the generator produced is unchanged.
     const withoutPreviews = structuredClone(rm.nodeMap);
-    for (const node of withoutPreviews.nodes) delete node.recruitPreview;
+    for (const node of withoutPreviews.nodes) {
+      delete node.recruitPreview;
+      delete node.place;
+    }
     expect(JSON.stringify(withoutPreviews)).toBe(JSON.stringify(direct));
     expect(
       rm.nodeMap.nodes.filter((n) => n.type === 'recruit').every((n) => n.recruitPreview),

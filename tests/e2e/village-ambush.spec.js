@@ -12,7 +12,7 @@ test.use(phone(LANDSCAPE_PHONES[1]));
 test.describe.configure({ timeout: 90_000 });
 
 const REWARDS = 'Battle rewards';
-const VILLAGE = 'Village';
+const VILLAGE = 'Shop';
 
 /** A saved run whose next node is a village under attack; travel there and win the fight. */
 async function winVillageAmbush(page) {
@@ -89,7 +89,7 @@ test('claimed in the battle: the rewards, then the freed village', async ({ page
   await waitForScene(page, 'NodeMap');
   const shop = page.getByRole('dialog', { name: VILLAGE, exact: true });
   await expect(shop).toBeVisible({ timeout: 30_000 });
-  await expect(shop).toContainText('Liberated village');
+  await expect(shop).toContainText('You drove the raiders off');
   await leaveShop(page);
   expect(await runState(page)).toMatchObject({ pendingReward: false, pendingAmbush: null });
   expect(errors).toEqual([]);
@@ -110,7 +110,7 @@ test('left for the map: the village waits until the rewards are claimed', async 
   await expect(page.getByRole('dialog', { name: REWARDS, exact: true })).toBeVisible();
   await claimGold(page);
   await expect(shop).toBeVisible({ timeout: 30_000 });
-  await expect(shop).toContainText('Liberated village');
+  await expect(shop).toContainText('You drove the raiders off');
   await leaveShop(page);
   expect(await runState(page)).toMatchObject({ pendingReward: false, pendingAmbush: null });
   expect(errors).toEqual([]);

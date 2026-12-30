@@ -1,4 +1,5 @@
 // Church lifecycle only. ChurchMenu owns rendering and input on every device.
+import { nextLineFor } from '../engine/RoadLines.js';
 import { ChurchMenu } from './ChurchMenu.js';
 import { MUSIC, getMusicKey, pickTrack } from '../utils/musicConfig.js';
 import { showMinorHint } from './HintDisplay.js';
@@ -83,7 +84,7 @@ export class ChurchController {
     const run = scene.runManager;
     const pools = scene.gameData?.dialogue?.churchFlavor?.[service];
     const act = pools?.[run.currentAct] ? run.currentAct : 'act3';
-    return run.pickNarrativeLine(pools?.[act], `church:${service}:${act}`) || '';
+    return nextLineFor(run, pools?.[act], `church:${service}:${act}`, scene._churchNode) || '';
   }
 
   showChurchMessage(text) {

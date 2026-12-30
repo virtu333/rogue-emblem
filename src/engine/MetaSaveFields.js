@@ -17,6 +17,7 @@ import {
 } from './CompendiumDiscovery.js';
 import { lordsMetOfMetaSave, mergeLordNames } from './LordsMet.js';
 import { mergeRunRecords } from './RunRecords.js';
+import { mergePlacesWalked } from './PlaceRecord.js';
 import { mergeBestRoads } from './RunRoad.js';
 import { mergeSeenDialogueKeys } from '../utils/seenDialogue.js';
 
@@ -323,6 +324,8 @@ const META_SAVE_RULES = Object.freeze({
   ngPlusInnateGrowths: (kept, other) => kept.ngPlusInnateGrowths ?? other.ngPlusInnateGrowths,
   // The furthest a run got on each rung (RunRoad.js).
   bestRoads: (kept, other) => mergeBestRoads(kept.bestRoads, other.bestRoads),
+  // The named places walked, and which of the army's words there were said (PlaceRecord.js).
+  placesWalked: (kept, other) => mergePlacesWalked(kept.placesWalked, other.placesWalked),
   lordOutfitsWorn: KEPT, // a choice among the kept copy's owned outfits
   savedAt: KEPT,
 });

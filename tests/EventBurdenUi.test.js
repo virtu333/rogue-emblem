@@ -296,7 +296,7 @@ describe('the route map card', () => {
     node.encounterLocked = true;
     const card = describeLoomNode(node, { state: 'current', actId: 'act1' });
     expect(card.kind).toBe('EVENT');
-    expect(card.objective).toBeNull();
+    expect(card.detail).toBeNull();
     expect(card.tags).toEqual([
       {
         text: 'Map set',

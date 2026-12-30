@@ -45,7 +45,7 @@ const DECISION_DIALOGS = new Set([
   'Paused',
   'Deploy units',
   'Manage roster',
-  'Village',
+  'Shop',
   'Ruins sanctuary',
   'Church',
   'Rest here?',

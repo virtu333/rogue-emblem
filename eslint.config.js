@@ -46,6 +46,7 @@ export default [
       'src/engine/WeaponUses.js',
       'src/engine/SkillSlots.js',
       'src/engine/MetaSaveFields.js',
+      'src/engine/PlaceNames.js',
       'src/engine/Achievements.js',
       'src/engine/LordOutfits.js',
       'src/utils/audioAssets.js',

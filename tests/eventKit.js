@@ -62,6 +62,7 @@ export function makeEvent(node) {
   node.battleParams = null;
   delete node.fogEnabled;
   delete node.templateId;
+  delete node.place;
   return node;
 }
 

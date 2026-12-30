@@ -54,6 +54,7 @@ import {
   settleMetaCopies,
   unknownMetaFields,
 } from './MetaSaveFields.js';
+import { normalizePlacesWalked, withRunPlaces, withTalkHeard } from './PlaceRecord.js';
 import { mergeBestRoads, normalizeBestRoads } from './RunRoad.js';
 import { mergeSeenDialogueKeys } from '../utils/seenDialogue.js';
 import { mergeRunRecords, runRecordsUnderPressure } from './RunRecords.js';
@@ -485,6 +486,7 @@ export class MetaProgressionManager {
         this.prologue = normalizePrologueState(saved.prologue);
         this.achievements = normalizeAchievementState(saved.achievements);
         this.bestRoads = normalizeBestRoads(saved.bestRoads);
+        this.placesWalked = normalizePlacesWalked(saved.placesWalked);
         this.lordOutfitsWorn = normalizeWornOutfits(
           saved.lordOutfitsWorn,
           ownedOutfitIds(this.purchasedUpgrades),
@@ -1374,6 +1376,29 @@ export class MetaProgressionManager {
     });
   }
 
+  /** Count the named places a run has finished with (engine/PlaceRecord.js), once a run each. */
+  recordPlacesWalked(run) {
+    // Asked beside every run save: nothing is adopted or written when no stop is new.
+    if (withRunPlaces(this.placesWalked, run) === this.placesWalked)
+      return { ok: true, unchanged: true };
+    return this._commit(() => {
+      const walked = withRunPlaces(this.placesWalked, run);
+      if (walked === this.placesWalked) return { ok: true, unchanged: true };
+      this.placesWalked = walked;
+      return { ok: true };
+    });
+  }
+
+  /** Remember that the army said its words at a place (PlaceRecord.placeTalk's index). */
+  recordPlaceTalk(id, index) {
+    return this._commit(() => {
+      const walked = withTalkHeard(this.placesWalked, id, index);
+      if (walked === this.placesWalked) return { ok: true, unchanged: true };
+      this.placesWalked = walked;
+      return { ok: true };
+    });
+  }
+
   markDialogueSeen(key) {
     return this._commit(() => {
       if (this.hasSeenDialogue(key)) return { ok: true, unchanged: true };
@@ -2119,6 +2144,8 @@ export class MetaProgressionManager {
     this.achievements = emptyAchievementState();
     // The furthest a run got on each rung (engine/RunRoad.js): only ever grows.
     this.bestRoads = {};
+    // The places this save has walked (engine/PlaceRecord.js): only ever grows.
+    this.placesWalked = {};
     // A newer build's keys, kept as found and written back by `_save` (unknownMetaFields).
     this.unknownFields = {};
   }

@@ -1733,7 +1733,7 @@ export class MobileRosterSheet {
     // An imbue is a rule of the weapon, as its own is: it reads as one.
     const imbue = getImbueDisplayInfo(item, this.gameData.imbues);
     if (imbue) c.append(namedRule(imbue.name, imbue.description, 'mr-does'));
-    // Wear, by name: a worn weapon says what it lost and that a village forge mends it.
+    // Wear, by name: a worn weapon says what it lost and that a shop's forge mends it.
     if (isWorn(item)) c.append(el('p', wearLine(item), 'mr-wear'));
     // How much this very item has been used ("Used in 14 strikes · 3 kills").
     const usage = itemUsageText(item);

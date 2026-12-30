@@ -216,7 +216,7 @@ test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the
     if (await card.count()) await card.click({ timeout: 1000 }).catch(() => {});
     await expect(card).toHaveCount(0, { timeout: 1000 });
   }).toPass();
-  const shop = page.getByRole('dialog', { name: 'Village', exact: true });
+  const shop = page.getByRole('dialog', { name: 'Shop', exact: true });
   await expect(shop).toContainText("This market won't restock.");
   await expect(shop.getByRole('button', { name: /^Restock/ })).toHaveCount(0);
   const atMarket = await page.evaluate(() => {

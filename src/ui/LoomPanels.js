@@ -20,6 +20,7 @@ import { regionName } from './placeDisplay.js';
 import { ACT_CONFIG, ELITE_LOOT_CHOICES, ELITE_MAX_PICKS } from '../utils/constants.js';
 import { portraitListLayout } from './portraitListLayout.js';
 import { riteNodeModel, riteNodeNotes } from './riteModel.js';
+import { placeKnown, visitsBefore } from '../engine/PlaceRecord.js';
 import { reviveNodeNotes } from '../engine/RevivePreview.js';
 import { riteCardBlock } from './RiteView.js';
 import { getMercenaryPriceRange } from '../engine/ColosseumEngine.js';
@@ -241,11 +242,27 @@ function recruitAlternateBlock(view, onSwap) {
   return block;
 }
 
+/** The place's name. One the dark took keeps its room, with the letters that are left. */
+function placeLineElement({ place, faded }) {
+  const line = element('p', null, 're-loom-place');
+  if (!faded) {
+    line.textContent = place;
+    return line;
+  }
+  const letters = element('span', null, 're-loom-faded');
+  letters.setAttribute('aria-hidden', 'true');
+  for (const { char, gone } of faded)
+    letters.append(gone ? element('i', char) : document.createTextNode(char));
+  line.append(element('span', place, 're-vh'), letters);
+  return line;
+}
+
 /**
  * Fill `card` with the inspect view of `node`.
  * @param {HTMLElement} card
  * @param {object} node
- * @param {object} ctx  { model, actId, gameData, runManager, activeLabel, shopOpen,
+ * @param {object} ctx  { model, actId, gameData, runManager, meta, activeLabel, shopOpen,
+ *   canTravel — true where Travel stands under the card (not the read-only Campaign Map),
  *   isFirstBattle(node) — true for the knot that would be the run's first battle }
  */
 export function renderLoomCard(card, node, ctx = {}) {
@@ -295,6 +312,8 @@ export function renderLoomCard(card, node, ctx = {}) {
     activeLabel: ctx.activeLabel || null,
     eclipse,
     recruit,
+    placeKnown: placeKnown(ctx.meta, rm, node),
+    placeVisits: visitsBefore(ctx.meta, rm, node.place),
     recruitMods: rm?.getRecruitNodeBattleMods?.(node) || null,
     ruinsChoice: node.type === 'ruins' && rm ? ruinsChoice(rm, node.id) : null,
     // The Old Sanctum's line follows its vow (offered, taken, spent, nothing left).
@@ -320,8 +339,9 @@ export function renderLoomCard(card, node, ctx = {}) {
 
   const head = element('div', null, 're-loom-card-head');
   const medal = element('span', null, 're-loom-card-medal');
-  medal.append(createNodeArt(nodeFrame(node, actId), 22));
+  medal.append(createNodeArt(nodeFrame(node, actId), 32));
   if (info.eclipsed) medal.classList.add('is-eclipsed');
+  else if (info.elite) medal.classList.add('is-elite');
   const titles = element('div', null, 're-loom-card-titles');
   const kind = element('h3', null, 're-loom-kind');
   kind.append(
@@ -331,10 +351,9 @@ export function renderLoomCard(card, node, ctx = {}) {
       info.eclipsed ? 're-loom-kind-eclipsed' : info.elite ? 're-loom-kind-elite' : '',
     ),
   );
-  if (info.objective) kind.append(element('span', ` · ${info.objective}`, 're-loom-kind-muted'));
   titles.append(kind);
-  if (info.place) titles.append(element('p', info.place, 're-loom-place'));
-  if (info.templateName) titles.append(element('p', info.templateName, 're-loom-was'));
+  if (info.place) titles.append(placeLineElement(info));
+  if (info.detail) titles.append(element('p', info.detail, 're-loom-was'));
   head.append(medal, titles);
   card.append(head);
   // The boss this node holds (the prologue's gate): who, and how far his weapon reaches.
@@ -396,9 +415,11 @@ export function renderLoomCard(card, node, ctx = {}) {
       card.append(element('p', note, 're-loom-text re-loom-revive-note'));
   if (info.warning) card.append(element('p', info.warning, 're-loom-eclipse-warn'));
   if (info.flavor) card.append(element('p', `“${info.flavor}”`, 're-loom-flavor'));
-  card.append(
-    element('p', info.stateLine.text, `re-node-state re-loom-state is-${info.stateLine.tone}`),
-  );
+  // Travel right under the card says a stop is within reach; the read-only map has no Travel.
+  if (info.stateLine.tone !== 'live' || !ctx.canTravel)
+    card.append(
+      element('p', info.stateLine.text, `re-node-state re-loom-state is-${info.stateLine.tone}`),
+    );
   // Another knot's card starts at its top (a redraw of the same knot keeps its place).
   if (card.dataset.cardNode !== node.id) card.scrollTop = 0;
   card.dataset.cardNode = node.id;

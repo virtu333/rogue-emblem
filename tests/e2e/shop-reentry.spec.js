@@ -17,7 +17,7 @@ test('leave and re-enter current shop retains stock, costs and route position', 
     window.shopNodeId = n.id;
     s.onNodeClick(n);
   });
-  const shop = page.getByRole('dialog', { name: 'Village', exact: true });
+  const shop = page.getByRole('dialog', { name: 'Shop', exact: true });
   await expect(shop).toBeVisible();
   const before = await page.evaluate(() => {
     const s = window.__emblemRogueGame.scene.getScene('NodeMap');
@@ -29,7 +29,7 @@ test('leave and re-enter current shop retains stock, costs and route position', 
   });
   await shop.getByRole('button', { name: 'Leave', exact: true }).tap();
   await page
-    .getByRole('button', { name: /^Village ·/ })
+    .getByRole('button', { name: /^Shop ·/ })
     .first()
     .tap();
   await page.getByRole('button', { name: 'Re-enter shop', exact: true }).tap();

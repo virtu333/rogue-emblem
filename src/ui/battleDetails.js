@@ -11,7 +11,7 @@ import { compactBattleObjective } from './battleSidebarDisplay.js';
 import { canUseDanger } from './battleMenuModel.js';
 import { DANGER_HELP } from './helpTopics.js';
 import { attachInfo } from './infoAffordance.js';
-import { battlePlace } from './placeDisplay.js';
+import { sceneBattlePlace } from './placeDisplay.js';
 import { statTiles } from './referenceDetail.js';
 import './battleDetails.css';
 
@@ -33,7 +33,7 @@ export function turnFacts(turnText = '') {
  * @param {{ headerHidden?: boolean }} [options] the panel's turn and objective header is away
  */
 export function battleDetailsModel(scene, unit, { headerHidden = false } = {}) {
-  const place = battlePlace(scene.gameData, scene.battleConfig, scene.battleParams?.act);
+  const place = sceneBattlePlace(scene);
   const { turn, par, rating, pressure } = turnFacts(scene.turnCounterText?.text);
   const vision =
     scene.getVisionChargesRemaining?.() ?? scene.runManager?.visionChargesRemaining ?? 0;

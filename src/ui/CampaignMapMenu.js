@@ -124,6 +124,7 @@ export class CampaignMapMenu {
       actId: c.actId,
       gameData: c.scene?.gameData,
       runManager: c.scene?.runManager,
+      meta: c.scene?.registry?.get?.('meta'),
       activeLabel: partyKnotLabels(party, { service: c.service }).activeLabel,
       isFirstBattle: (n) => n.id === party?.id,
       eclipse: this.eclipse,

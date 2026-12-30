@@ -1,4 +1,5 @@
 // Shop lifecycle and stock management. ShopMenu owns rendering and input.
+import { nextLineFor } from '../engine/RoadLines.js';
 import { ShopMenu } from './ShopMenu.js';
 import { itemDetailText } from './itemDetailView.js';
 import { saveServiceRun } from './serviceSave.js';
@@ -210,13 +211,10 @@ export class ShopController {
       // never covers the wares it talks about.
       this.nativeMenu.render(guidanceText('guide_first_shop'));
       markNoteSeen(scene, 'guide_first_shop');
-    } else if (Array.isArray(lines) && lines.length) {
-      const act = scene.runManager.currentAct;
-      this.nativeMenu.render(
-        scene.runManager.pickNarrativeLine?.(lines, `shop:${act}`) ||
-          lines[Math.floor(Math.random() * lines.length)],
-        { flavor: true },
-      );
+    } else {
+      const key = `shop:${scene.runManager.currentAct}`;
+      const line = nextLineFor(scene.runManager, lines, key, node);
+      if (line) this.nativeMenu.render(line, { flavor: true });
     }
   }
 

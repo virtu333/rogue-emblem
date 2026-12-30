@@ -916,6 +916,7 @@ function applyExtraShopPerAct(run, blessingId, effect, value) {
     fromRow: here ? here.row + 1 : 0,
     currentNodeId: run.currentNodeId,
   });
+  run.ensurePlaces?.();
   run._recordBlessingEvent('run_start', blessingId, effect, {
     appliedValue: delta,
     total: run.blessingRuntimeModifiers.extraShopsPerAct,

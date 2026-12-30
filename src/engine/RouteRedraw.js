@@ -293,8 +293,10 @@ export function redrawRoute(run) {
   }
   run._stampExtraShops({ fromRow: keptRow + 1, currentNodeId: run.currentNodeId });
   run.ensureRecruitPreviews();
-  run.markEclipseSeen(run.applyEclipseNow().map((node) => node.id));
   run.routeRedraws = n + 1;
+  // Before the dark falls on it, so a stop it takes loses the letters of the name it had.
+  run.ensurePlaces();
+  run.markEclipseSeen(run.applyEclipseNow().map((node) => node.id));
   const undo = () => {
     oldMap.nodes = before.nodes;
     run.routeRedraws = before.routeRedraws;

@@ -15,6 +15,7 @@ import {
   LOOM_MEDAL_NARROW,
   LOOM_MEDAL_ROOMY,
 } from '../src/ui/loomModel.js';
+import { placesOf } from '../src/engine/PlaceNames.js';
 import { generateNodeMap } from '../src/engine/NodeMapGenerator.js';
 import { ACT_CONFIG } from '../src/utils/constants.js';
 import { loadGameData } from './testData.js';
@@ -480,11 +481,60 @@ describe('Loom inspect card', () => {
       eliteLoot: { choices: 4, picks: 2 },
     });
     expect(card.kind).toBe('ELITE');
-    expect(card.objective).toBe('ESCAPE');
-    expect(card.place).toBe('Pursuit Road');
+    expect(card.detail).toBe('Escape');
+    expect(card.place).toBe('Pursuit Road'); // no name of its own: its map's
     expect(card.tags.map((t) => t.text)).toEqual(['Foes Lv 2–3', 'Loot: pick 2 of 4']);
     expect(card.flavor).toBe('elite line');
     expect(card.stateLine).toEqual({ tone: 'live', text: 'Within reach · the next stop' });
+  });
+
+  // A stop leads with what it is, then goes by its place (data/places.json), then its map.
+  it('a named stop keeps its kind first and its map in the small line', () => {
+    const battle = {
+      id: 'act1_3_1',
+      type: 'battle',
+      templateId: 'open_field',
+      place: 'wendhall',
+      battleParams: { objective: 'rout', isElite: true },
+    };
+    const card = describeLoomNode(battle, { state: 'live', mapTemplates: templates, dialogue });
+    expect(card).toMatchObject({ kind: 'ELITE', place: 'Wendhall', faded: null });
+    expect(card.detail).toBe('Rout · Open Field');
+    // It has a line of its own, and no other stop's.
+    expect(card.flavor).toBe('Twelve hearths in the long grass, swept clean of leaves.');
+    for (const [type, kind] of [
+      ['shop', 'SHOP'],
+      ['church', 'CHURCH'],
+    ])
+      expect(describeLoomNode({ id: 's', type }, { state: 'live' }).kind).toBe(kind);
+  });
+
+  it('the dark leaves a name with letters missing, and says what stood there', () => {
+    const shop = {
+      id: 'act1_3_2',
+      type: 'battle',
+      templateId: 'open_field',
+      place: 'harrows_market',
+      battleParams: { objective: 'rout', isElite: true, isEclipsed: true },
+      eclipse: { fromType: 'shop', label: 'Burned shop' },
+    };
+    const card = describeLoomNode(shop, { state: 'live', mapTemplates: templates, dialogue });
+    expect(card).toMatchObject({ kind: 'ECLIPSED', place: "Harrow's Market" });
+    expect(card.detail).toBe('Burned shop · Rout · Open Field');
+    expect(card.faded.map((letter) => letter.char).join('')).toBe("Harrow's Market");
+    expect(card.faded.some((letter) => letter.gone)).toBe(true);
+    expect(card.flavor).toBeNull();
+  });
+
+  it("Act II goes by the empire's number until the army has won there", () => {
+    const place = placesOf('act2').find((p) => p.name === 'Drownlow');
+    const node = { id: 'act2_3_1', type: 'battle', place: place.id, battleParams: { objective: 'rout' } }; // prettier-ignore
+    const stranger = describeLoomNode(node, { state: 'live', actId: 'act2' });
+    expect(stranger.place).toBe('Ninth Province, Marsh 19');
+    expect(stranger.detail).toBe('Rout');
+    const known = describeLoomNode(node, { state: 'live', actId: 'act2', placeKnown: true });
+    expect(known.place).toBe('Drownlow');
+    expect(known.detail).toBe('Rout · Marsh 19');
   });
 
   it('applies the difficulty level offset and the first-battle fog rule', () => {
@@ -548,13 +598,13 @@ describe('Loom inspect card', () => {
       battleParams: { objective: 'rout', levelRange: [1, 3], isAmbush: true },
     };
     const card = describeLoomNode(ambush, { state: 'live', mapTemplates: templates, dialogue });
-    expect(card.kind).toBe('VILLAGE');
-    expect(card.objective).toBeNull();
+    expect(card.kind).toBe('SHOP');
+    expect(card.detail).toBeNull();
     expect(card.place).toBeNull();
     expect(card.tags).toEqual([]);
     expect(card.text).toBe('Buy, sell and forge equipment.');
     expect(card.flavor).toBe('shop line');
-    expect(loomShortLabel(ambush)).toBe('VILLAGE');
+    expect(loomShortLabel(ambush)).toBe('SHOP');
   });
 
   it('picks flavour deterministically per node and drops it for frayed threads', () => {
@@ -574,7 +624,7 @@ describe('Loom inspect card', () => {
       { state: 'done' },
     );
     expect(recruit.place).toBe('A potential ally');
-    expect(recruit.objective).toBeNull();
+    expect(recruit.detail).toBeNull();
     expect(recruit.text).toBe('Battle with a potential ally.');
     expect(recruit.stateLine.text).toBe('Woven · already walked');
     const church = describeLoomNode({ id: 'c', type: 'church' }, { state: 'cut' });
@@ -589,7 +639,7 @@ describe('Loom inspect card', () => {
       { state: 'future', steps: 1 },
     );
     expect(boss.kind).toBe('BOSS');
-    expect(boss.objective).toBe('SEIZE');
+    expect(boss.detail).toBe('Seize');
     expect(boss.stateLine.text).toBe('Possible future');
     expect(describeLoomNode(null)).toBeNull();
   });

@@ -31,7 +31,7 @@ describe('event node labels', () => {
     const card = describeLoomNode(event(), { state: 'live', actId: 'act2' });
     expect(card.kind).toBe('EVENT');
     expect(card.text).toBe('Something waits on the road.');
-    expect(card.objective).toBeNull();
+    expect(card.detail).toBeNull();
   });
 
   it('an event that fell to a fight looks like any eclipsed battle, not the Dark Omen', () => {

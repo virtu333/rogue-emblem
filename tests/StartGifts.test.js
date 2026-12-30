@@ -477,10 +477,11 @@ describe('the six gifts', () => {
         const rm = taken(seed, { difficultyId });
         expect(rm.startGift.fell).toHaveLength(1);
         const [id] = rm.startGift.fell;
-        const expected = structuredClone(fresh.nodeMap.nodes.find((n) => n.id === id));
+        const expected = fresh.nodeMap.nodes.find((n) => n.id === id);
         // The catch's +15 shadow is paid before the node falls.
         fresh.eclipse.shadow = rm.eclipse.shadow;
         eclipseNode(expected, fresh._eclipseNodeContext());
+        fresh.ensurePlaces(); // as applyEclipseNow does: a fallen recruit stop takes its name
         expect(rm.nodeMap.nodes.find((n) => n.id === id)).toEqual(expected);
         checked++;
       }

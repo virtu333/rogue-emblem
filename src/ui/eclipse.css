@@ -331,11 +331,6 @@
 .re-loom-card-medal.is-eclipsed .re-node-art[data-frame='10'] {
   filter: none;
 }
-.re-loom-screen .re-loom-was {
-  margin: 2px 0 0;
-  font: 11px/1.2 var(--re-body);
-  color: var(--re-muted);
-}
 .re-loom-screen .re-loom-eclipse-warn {
   margin: 7px 0 0;
   display: flex;

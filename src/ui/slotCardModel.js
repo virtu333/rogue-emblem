@@ -1,7 +1,7 @@
 // slotCardModel — what a save-slot "candle" card shows (pure: no DOM, no Phaser).
 //
 // SlotPicker cards are small shrines: the commander's portrait, the act and its
-// region/mood, where the run stands ("Battle suspended at River Crossing"), the
+// region/mood, where the run stands ("Battle suspended at The Twins' Bridge"), the
 // Loom thread of acts, milestone seals and one primary action. Everything here
 // is derived from getSlotSummary() plus game data, so the copy is unit-testable
 // and the renderer (SlotPickerView.js) stays thin. Read-only: never writes saves.
@@ -252,7 +252,8 @@ export function slotCardModel(slot, summary, { gameData = {}, now = Date.now(), 
       }
     : null;
   const portraitId = portraitUnit ? portraitIdForUnit(portraitUnit, gameData) : null;
-  const where = templateName(gameData?.mapTemplates, summary.templateId, gameData?.setPieces);
+  const where =
+    summary.place || templateName(gameData?.mapTemplates, summary.templateId, gameData?.setPieces);
   let status;
   let tone = 'route';
   if (summary.battleSuspended) {

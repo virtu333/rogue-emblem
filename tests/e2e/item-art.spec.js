@@ -124,7 +124,10 @@ for (const view of VIEWS) {
       const band = shop.locator('.ia-band');
       if (view.desktop) {
         await expect(band).toBeVisible();
-        await expect(band.locator('.ia-band-title')).toHaveText('Village');
+        // It wears the shop's own name (data/places.json).
+        const name = await shop.getByRole('heading', { level: 2 }).locator('span').textContent();
+        expect(name).toBeTruthy();
+        await expect(band.locator('.ia-band-title')).toHaveText(name);
         expect(await band.evaluate((el) => getComputedStyle(el).backgroundImage)).toMatch(
           /vignettes\/shop\.png/,
         );

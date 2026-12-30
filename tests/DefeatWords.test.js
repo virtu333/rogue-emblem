@@ -407,35 +407,37 @@ describe('before the map exists: the deploy screen, the party menu, the route ma
   it('the loom card names the kind and the targets; a rout and a boss node are as before', () => {
     const node = (extra = {}) => ({ id: 'n1', type: 'battle', row: 3, battleParams: { ...vigilParams }, ...extra }); // prettier-ignore
     const card = describeLoomNode(node(), { state: 'live', actId: 'act2', setPieces });
-    expect(card.objective).toBe('DEFEAT');
+    expect(card.detail).toBe('Defeat');
     expect(card.text).toBe('Defeat the Voices. The rest need not fall.');
     // Without the data (an old caller) the legacy family stands.
-    expect(describeLoomNode(node(), { state: 'live', actId: 'act2' }).objective).toBe('ROUT');
+    expect(describeLoomNode(node(), { state: 'live', actId: 'act2' }).detail).toBe('Rout');
     const rout = describeLoomNode(node({ battleParams: { act: 'act2', objective: 'rout' } }), {
       state: 'live',
       actId: 'act2',
       setPieces,
     });
-    expect(rout).toMatchObject({ objective: 'ROUT', text: 'Defeat all enemies on the map.' });
+    expect(rout).toMatchObject({ detail: 'Rout', text: 'Defeat all enemies on the map.' });
     const boss = describeLoomNode({ id: 'b', type: 'boss', row: 8, battleParams: { act: 'act2' } }, { state: 'live', actId: 'act2', setPieces }); // prettier-ignore
-    expect(boss.objective).toBe('SEIZE');
+    expect(boss.detail).toBe('Seize');
   });
 
   it('the loom card says Defeat for a defeat set piece, boss and elite included', () => {
     const card = (node) =>
       describeLoomNode({ id: 'n1', row: 3, ...node }, { state: 'live', actId: 'act2', setPieces });
     const params = (extra = {}) => ({ ...vigilParams, ...extra });
-    expect(card({ type: 'battle', battleParams: params() }).objective).toBe('DEFEAT');
-    expect(card({ type: 'boss', battleParams: params() }).objective).toBe('DEFEAT');
+    expect(card({ type: 'battle', battleParams: params() }).detail).toBe('Defeat');
+    expect(card({ type: 'boss', battleParams: params() }).detail).toBe('Defeat');
     const elite = card({ type: 'battle', battleParams: params({ isElite: true }) });
-    expect(elite).toMatchObject({ objective: 'DEFEAT', elite: true });
+    expect(elite).toMatchObject({ detail: 'Defeat', elite: true });
     // Unchanged: a template's own objective, a boss's, an elite's.
-    for (const objective of ['rout', 'seize', 'escape'])
+    for (const [objective, word] of [
+      ['rout', 'Rout'],
+      ['seize', 'Seize'],
+      ['escape', 'Escape'],
+    ])
       for (const isElite of [false, true])
-        expect(card({ type: 'battle', battleParams: { objective, isElite } }).objective).toBe(
-          objective.toUpperCase(),
-        );
-    expect(card({ type: 'boss', battleParams: { objective: 'seize' } }).objective).toBe('SEIZE');
+        expect(card({ type: 'battle', battleParams: { objective, isElite } }).detail).toBe(word);
+    expect(card({ type: 'boss', battleParams: { objective: 'seize' } }).detail).toBe('Seize');
   });
 });
 

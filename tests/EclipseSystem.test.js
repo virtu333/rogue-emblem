@@ -419,7 +419,7 @@ describe('applyEclipse', () => {
     const village = { id: 'act2_2_4', row: 2, col: 4, type: 'shop', edges: [], isAmbush: true };
     village.ambushCleared = false;
     eclipseNode(village, ctx);
-    expect(village.eclipse.label).toBe('Burned village');
+    expect(village.eclipse.label).toBe('Burned shop');
     expect(village).not.toHaveProperty('isAmbush');
     expect(village).not.toHaveProperty('ambushCleared');
   });
@@ -657,8 +657,8 @@ describe('view model and copy', () => {
   it('names the loss in one line', () => {
     const a = { eclipse: { fromType: 'shop' } };
     const b = { eclipse: { fromType: 'church' } };
-    expect(fallToastText([a], config)).toBe('The dark takes the village.');
-    expect(fallToastText([a, b], config)).toBe('The dark takes the village and 1 more.');
+    expect(fallToastText([a], config)).toBe('The dark takes the shop.');
+    expect(fallToastText([a, b], config)).toBe('The dark takes the shop and 1 more.');
     const field = { eclipse: { fromType: 'battle' } };
     expect(fallToastText([field, b], config)).toBe('The dark takes the chapel and 1 more.');
     expect(fallToastText([], config)).toBe('');

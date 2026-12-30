@@ -388,6 +388,7 @@ export function applyRouteEdit(run, step, seedKey) {
       halfFogChance: run.difficultyId === 'normal',
     }),
   );
+  run.ensurePlaces?.();
   return {
     kind: 'route',
     op: 'redraw',

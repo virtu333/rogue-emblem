@@ -25,10 +25,10 @@ export function sentence(text) {
   return /[.!?…]$/.test(up) ? up : `${up}.`;
 }
 
-/** What a route node is called on the map (the loom's own words: a shop is a Village). */
+/** What a route node is called on the map (the loom's own words: a shop is a Shop, whatever its place is called). */
 const ROUTE_PLACE = Object.freeze({
   battle: 'battle',
-  shop: 'village',
+  shop: 'shop',
   church: 'church',
   boss: 'boss battle',
   ruins: 'ruins',
