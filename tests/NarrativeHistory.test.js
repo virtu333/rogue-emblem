@@ -4,6 +4,7 @@ import { RunManager } from '../src/engine/RunManager.js';
 import {
   buildNarrativeContext,
   evaluateWhen,
+  pickPoolEntry,
   selectDialogueEntries,
 } from '../src/engine/NarrativeDirector.js';
 import { compactNarrativeSeen, pickFresh } from '../src/utils/pickFresh.js';
@@ -144,6 +145,35 @@ describe('history conditions and tokens', () => {
     expect(evaluateWhen({ fallenThisRun: true }, buildNarrativeContext({ runManager: {} }))).toBe(
       false,
     );
+  });
+
+  it('nobody says the whole army is here after a loss', () => {
+    const claims = [
+      "Everyone's here. I'd like to say so out loud once more, before the roads get worse.",
+      'We found it. Everyone who started down the stair is standing in it.',
+    ];
+    const pools = [
+      dialogue.actTransitions.act1_to_act2.variants[0].pool,
+      dialogue.bossEncounters['The Lieutenant'].preBattleExchange.variants[0].pool,
+    ];
+    const playable = (pool, fallenUnits) => {
+      // Each line is remembered as it is heard, so the walk hears every line that can play.
+      const ctx = buildNarrativeContext({ runManager: { fallenUnits } });
+      const heard = [];
+      const linesPlayed = [];
+      for (let i = 0; i < pool.length; i++) {
+        const entry = pickPoolEntry(pool, { ...ctx, linesPlayed });
+        linesPlayed.push(entry.lineKey);
+        heard.push(...(entry.exchange || [entry]).map((e) => e.line));
+      }
+      return heard;
+    };
+    claims.forEach((claim, i) => {
+      expect(playable(pools[i], [])).toContain(claim);
+      expect(playable(pools[i], [{ name: 'Galvin' }])).not.toContain(claim);
+    });
+    // The ending is one fixed scene, so its line has to be true with or without losses.
+    expect(JSON.stringify(dialogue.runComplete)).not.toMatch(/Everyone is here/i);
   });
 
   it('{fallen} never names the commander (the run-end screen speaks after the commander fell)', () => {

@@ -1449,7 +1449,10 @@
                   "portrait": "portrait_lord_edric",
                   "line": "Everyone's here. I'd like to say so out loud once more, before the roads get worse."
                 }
-              ]
+              ],
+              "when": {
+                "fallenThisRun": false
+              }
             },
             {
               "exchange": [
@@ -8216,7 +8219,10 @@
                     "portrait": "portrait_lord_edric",
                     "line": "We found it. Everyone who started down the stair is standing in it."
                   }
-                ]
+                ],
+                "when": {
+                  "fallenThisRun": false
+                }
               },
               {
                 "exchange": [
@@ -10527,7 +10533,7 @@
             {
               "speaker": "Edric",
               "portrait": "portrait_lord_edric",
-              "line": "Everyone is here. That is the whole victory. Tomorrow we ask what the dark wants."
+              "line": "Everyone who can stand is here. That is the whole victory. Tomorrow we ask what the dark wants."
             },
             {
               "speaker": "Sera",
