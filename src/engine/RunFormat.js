@@ -270,6 +270,8 @@ export const RUN_FORMAT_FIELDS = Object.freeze({
     runLedger: 'inert',
     // Redraw road's count this run (engine/RouteRedraw.js): an older client has no redraws.
     routeRedraws: 'inert',
+    // Levels whose cards are unread (LevelUpNotice.js): an older client forgets the notice.
+    levelUpNotice: 'inert',
   }),
   // The route map's top level.
   nodeMap: Object.freeze({

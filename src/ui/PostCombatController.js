@@ -8,6 +8,7 @@ import { captureBattleState } from './BattleCheckpointAdapter.js';
 import { recordBattleTimeline } from './BattleTimelineRecorder.js';
 import { readOnlyBattleReport } from '../engine/BattleTimelineFacts.js';
 import { prepareBattleRewards } from '../engine/PendingBattleRewards.js';
+import { clearLevelUpNotice, oweLevelUpNotice, rewardsOwed } from '../engine/LevelUpNotice.js';
 import { PendingRewardController } from './PendingRewardController.js';
 import { hasDOMHost } from '../utils/domUI.js';
 import { isPrologueRun, isStandaloneScriptedBattle } from '../engine/ScriptedBattle.js';
@@ -48,7 +49,7 @@ import { prepareThirdLord, resolveThirdLordArrival } from '../engine/PendingThir
 import { pushRunSave } from '../cloud/CloudSync.js';
 import { LordArrivalOverlay } from './LordArrivalOverlay.js';
 import { projectedMeterShadow, projectedRelief, projectedShadow } from './EclipseHudController.js';
-import { presentQueuedProgress } from './BattlePresentationCheckpoint.js';
+import { levelReportOf, presentQueuedProgress } from './BattlePresentationCheckpoint.js';
 import { UI_PALETTE } from '../utils/uiStyles.js';
 import { recordRunLordsMet } from '../engine/LordsMet.js';
 import { settlementLines } from '../engine/Burdens.js';
@@ -271,6 +272,9 @@ export class PostCombatController {
         if (!scene.runManager.pendingBossRecruit && scene.runManager.shouldTriggerThirdLord())
           prepareThirdLord(scene.runManager, scene.gameData);
       }
+      // Levels from a counter that won the battle: their cards are still to come.
+      if (completionApplied && offersRewards())
+        oweLevelUpNotice(scene.runManager, 'level', levelReportOf(scene));
       const victorySave = scene._persistBattleRunState?.(null, { session: session });
       // Achievements only once the win is on disk: a refused save (Keep playing) or a crash
       // before it would replay this battle with them already earned. Until then they are owed:
@@ -343,6 +347,7 @@ export class PostCombatController {
           if (scene._pendingLevelUpPopups?.length || scene._pendingXpGauges?.length) {
             await presentQueuedProgress(scene, null, { session: session });
             if (!isCurrentBattleSession(scene, session)) return;
+            clearLevelUpNotice(scene.runManager); // read; saved with the rewards' own writes
             if (!isCurrentBattleSession(scene, session) || !scene.scene?.isActive?.()) return;
           }
           const fall = bossFall || this.recordBossFall();
@@ -365,7 +370,7 @@ export class PostCombatController {
           // (the route map, or the ending after the last chapter).
           if (scene._prologue) await scene._prologue.onVictory();
           if (!isCurrentBattleSession(scene, session) || !scene.scene?.isActive?.()) return;
-          if (scene.runManager.pendingBattleReward) scene.showLootScreen();
+          if (rewardsOwed(scene.runManager)) scene.showLootScreen();
           else scene.transitionAfterBattle();
         } else if (scene.runManager.isRunComplete()) {
           // Final boss: no loot screen and no turn bonus. The run is over, so the gold could
@@ -454,7 +459,7 @@ export class PostCombatController {
         if (!ended) throw new Error('Prologue ending blocked');
         return true;
       }
-      if (scene.runManager.isActComplete() && !scene.runManager.pendingBattleReward) {
+      if (scene.runManager.isActComplete() && !rewardsOwed(scene.runManager)) {
         if (scene.runManager.isRunComplete()) {
           scene.runManager.status = 'victory';
           settleEndRunForScene(scene, 'victory');

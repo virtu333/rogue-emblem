@@ -35,9 +35,12 @@ the "..." that stands for it in its opening lines is left out, since it was just
   boss or fallen to it sees a short version (`enterAgain`, `again`, `shatterAgain`, ...).
 - **A tap moves on** from a wordless moment, and nothing jumps: what was moving arrives in 350 ms.
 - **Reduce motion** shows each moment as one still picture, held shorter, with one sound.
-- **Never a condition.** A picture that can't be had in 2.5 s, or whose painter fails, is not
-  shown, and the battle opens and ends as it did without it (his card over the map with his bust,
-  the "..." line).
+- **Never a condition.** One 2.5 s deadline (`ui/openPicture.js`) covers all of it: the picture's
+  code, its plates and its first painted frame. A picture that isn't up by then, or whose painter
+  fails, is not shown, and the battle opens and ends as it did without it (his card over the map
+  with his bust, the "..." line). Whatever arrives later is thrown away.
+- **One clock.** The picture, its sounds and the wait on it read one clock that stands still while
+  the app is in the background (`utils/foregroundClock.js`), so they come back together.
 - **No hero is shown.** Anyone may lead and anyone may be dead by then.
 - **Presentation only.** No draw on `Math.random` (the battle's dice); nothing in `src/engine`
   reads any of it; nothing is saved.
@@ -72,5 +75,6 @@ lids part by bending the folds aside, and the small eyes and the water are drawn
 - `&devNode=boss&difficulty=hard&rite=12`: the eye (`rite` below 6 Broken, 6 to 9 Spoken, 10 up
   Answered)
 
-Tests: `BossPicturePainters` (beats, plates, painters on every screen), `BossPictures` (when each
+Tests: `OpenPicture` (the deadline, a painter that fails, the clock), `PictureCodeStalled` (a
+download that never answers), `BossPicturePainters` (beats, plates, painters on every screen), `BossPictures` (when each
 plays, what is said over it, failed plates), `e2e/boss-pictures.spec.js` (the real battle).

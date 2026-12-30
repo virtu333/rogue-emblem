@@ -116,6 +116,7 @@ import {
   getWeaponArtBindings,
   canUseWeaponArt,
   getEffectiveWeaponArtHpCost,
+  getEffectiveWeaponArtMapLimit,
   isWeaponArtCompatibleWithWeapon,
   weaponArtRunOptions,
 } from '../engine/WeaponArtSystem.js';
@@ -1193,6 +1194,7 @@ export class MobileRosterSheet {
     const artsHeading = el('h3', 'Weapon arts', 'mr-section');
     this.body.append(artsHeading);
     let count = 0;
+    const artRules = weaponArtRunOptions(this.scene.runManager);
     for (const weapon of inventoryDisplayOrder(unit)) {
       for (const id of getWeaponArtIds(weapon)) {
         const art = this.gameData.weaponArts?.arts?.find((a) => a.id === id);
@@ -1202,11 +1204,7 @@ export class MobileRosterSheet {
             weaponArtCard(art, {
               weapon,
               titled: false,
-              hpCost: getEffectiveWeaponArtHpCost(
-                unit,
-                art,
-                weaponArtRunOptions(this.scene.runManager),
-              ),
+              ...this.artTerms(unit, art),
             }),
           );
         // A battle's own units read their art's state now; the run's (managed) units, the
@@ -1221,12 +1219,12 @@ export class MobileRosterSheet {
             turnNumber: this.scene.turnManager?.turnNumber,
             isInitiating: true,
             actorFaction: unit.faction,
-            ...weaponArtRunOptions(this.scene.runManager),
+            ...artRules,
           });
           card.append(
             el(
               'small',
-              `${check.ok ? 'Ready' : (check.reason || 'Unavailable').replaceAll('_', ' ')} · ${weaponArtUsesText(unit, art, this.scene.turnManager.turnNumber, weaponArtRunOptions(this.scene.runManager))}`,
+              `${check.ok ? 'Ready' : (check.reason || 'Unavailable').replaceAll('_', ' ')} · ${weaponArtUsesText(unit, art, this.scene.turnManager.turnNumber, artRules)}`,
             ),
           );
         } else if (art) {
@@ -1703,6 +1701,15 @@ export class MobileRosterSheet {
       getStaffMaxUses(item, unit, options),
     );
   }
+  /** What an art costs this unit in this run, and its uses a battle (Bloodless Art, a Blood Gem). */
+  artTerms(unit, art) {
+    if (!unit) return {};
+    const rules = weaponArtRunOptions(this.scene.runManager);
+    return {
+      hpCost: getEffectiveWeaponArtHpCost(unit, art, rules),
+      mapLimit: getEffectiveWeaponArtMapLimit(unit, art, rules),
+    };
+  }
   itemCard(item, unit) {
     const forge = getForgeDisplayInfo(item);
     const forgeLevel = forge.level;
@@ -1742,6 +1749,7 @@ export class MobileRosterSheet {
     if (forges) c.append(forges);
     appendItemArtDetails(c, item, this.gameData.weaponArts?.arts || [], {
       openHelp: (title, blocks) => this.showHelp(title, blocks),
+      termsOf: (art) => this.artTerms(unit, art),
     });
     this.aboutItem(c, item);
     return c;

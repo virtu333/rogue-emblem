@@ -14,16 +14,19 @@
 //   7. a picture is left over the route map, or taken down before the run's end card has the screen;
 //   8. a battle that ended while its picture loaded still gets one;
 //   9. the boss's card brings its bust and its map frame along over the picture;
-//  10. the screen's own plates are not fetched ahead, or both sizes are waited for.
+//  10. a painter that fails, at its first frame or later, or never draws one, takes the card away;
+//  11. the screen's own plates are not fetched ahead, or both sizes are waited for.
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mounts = [];
+let painter; // how the backdrop's painter does: 'ok' | 'fails' | 'silent' (no frame ever)
 vi.mock('../src/art/keyart/keyArtBackdrop.js', async (original) => ({
   ...(await original()),
   mountKeyArtBackdrop: (stage, opts) => {
     const mount = { stage, opts, refreshMotion: vi.fn(), resize: vi.fn(), destroy: vi.fn() };
     mounts.push(mount);
+    if (painter !== 'silent') setTimeout(() => opts.onPaint(painter === 'ok'), 0);
     return mount;
   },
 }));
@@ -38,7 +41,7 @@ import {
 } from '../src/ui/BossPictures.js';
 import '../src/ui/bossPictureKinds.js'; // its chunk, here from the start: loading it is no fake time
 import { CeremonyController } from '../src/ui/CeremonyController.js';
-import { PICTURE_WAIT_MS } from '../src/ui/LivingPicture.js';
+import { PICTURE_WAIT_MS } from '../src/ui/openPicture.js';
 import { MIRROR_BEATS } from '../src/art/keyart/mirrorBeats.js';
 import { EYE_BEATS } from '../src/art/keyart/eyeBeats.js';
 import { installFakeDom } from './helpers/fakeDom.js';
@@ -84,6 +87,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   page();
   images = 'ok';
+  painter = 'ok';
   asked = [];
   log = [];
   mounts.length = 0;
@@ -280,6 +284,57 @@ describe('before the battle', () => {
       expect(q('.ce-layer'), how).toBeNull();
     }
     expect(order()).toEqual([]);
+  });
+
+  it('a painter that fails or never draws a frame: no picture, so his card is shown', async () => {
+    for (const how of ['fails', 'silent'])
+      for (const boss of [HE, IT]) {
+        painter = how;
+        const { picture, ms } = await heldFor(makeScene({ boss }));
+        expect(picture, `${boss} ${how}`).toBeNull();
+        expect(ms, `${boss} ${how}`).toBeLessThanOrEqual(PICTURE_WAIT_MS + 100);
+        expect(q('.ce-layer'), `${boss} ${how}`).toBeNull();
+      }
+    expect(order().filter((w) => !w.startsWith('music'))).toEqual([]);
+  });
+
+  it('a painter that fails during the moment: the picture is no card any more', async () => {
+    let up;
+    void openBossPicture(makeScene({ boss: IT })).then((picture) => (up = picture));
+    await vi.dynamicImportSettled();
+    for (let i = 0; i < 40 && !q('.ce-picture-layer.is-blocking'); i++)
+      await vi.advanceTimersByTimeAsync(50);
+    mounts[0].opts.onPaint(false);
+    await vi.advanceTimersByTimeAsync(EYE_BEATS.wake.hold + 100);
+    expect(up).toBeNull();
+    expect(q('.ce-layer')).toBeNull();
+  });
+
+  it('a phone turned as it loads gets the picture once the other size is here', async () => {
+    painter = 'silent';
+    const slow = [];
+    const Plate = globalThis.Image;
+    vi.stubGlobal('Image', class extends Plate {
+      set src(url) {
+        super.src = url;
+        this.wide = url.includes('wide');
+      }
+      decode() {
+        return this.wide ? new Promise((resolve) => slow.push(resolve)) : super.decode();
+      }
+    }); // prettier-ignore
+    let up;
+    void openBossPicture(makeScene()).then((picture) => (up = picture));
+    await vi.dynamicImportSettled();
+    for (let i = 0; i < 40 && !mounts.length; i++) await vi.advanceTimersByTimeAsync(10);
+    const [mount] = mounts;
+    mount.opts.onPaint(false); // upright plates, a sideways box
+    await vi.advanceTimersByTimeAsync(200);
+    expect(up).toBeUndefined();
+    mount.resize.mockImplementation(() => mount.opts.onPaint(true));
+    slow.forEach((arrive) => arrive());
+    await vi.advanceTimersByTimeAsync(100);
+    expect(q('.ce-picture-layer.is-blocking')).not.toBeNull();
   });
 
   it('a battle left while the picture loads never gets it; one left under it takes it along', async () => {

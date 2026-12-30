@@ -100,8 +100,10 @@ function rarityText({ tier, category, label }) {
 }
 // Reuses the reward controller's commands; never rolls or awards rewards itself.
 export class MobileRewards {
-  constructor(scene, controller, choices, summary, skipGold) {
+  constructor(scene, controller, choices, summary, skipGold, notice = null) {
     Object.assign(this, { scene, controller, choices, summary, skipGold });
+    // Levels from an earlier pick still unread (a reload, a failed save): they come first.
+    if (notice) this.notice = notice;
     this.selected = controller.record?.draft?.selected || 0;
     // The spoils turn face up once per battle (the rolled record is already saved).
     this.revealPending = rewardRevealPending(controller.record);
@@ -669,7 +671,7 @@ export class MobileRewards {
    * commit one, returning `{ ok, line }` (the line rewritten for the new gains) or a message.
    */
   showNotice(title, lines, onContinue, { bars = null, rerolls = null } = {}) {
-    this.notice = { title, lines: [...lines], onContinue, bars, rerolls, message: '' };
+    this.notice = { title, lines: [...lines], onContinue, bars, rerolls };
     if (this.visible) this.render();
     else this.open();
     this.root?.querySelector('[data-focus="notice-continue"]')?.focus();

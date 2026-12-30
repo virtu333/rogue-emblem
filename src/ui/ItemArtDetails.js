@@ -20,9 +20,10 @@ const helpButton = (label, blocks, open) => {
  * card (weaponArtCard.js). A scroll gets a "How scrolls work" line instead. With `openHelp`
  * ((title, blocks) => void) the shared rules sit one tap away, in the first art only: they
  * are the same for all of them.
+ * `termsOf(art)`: `{ hpCost, mapLimit }` as the unit holding it has them, where it is known.
  * Native disclosure works with a tap or keyboard; no hover/long-press knowledge required.
  */
-export function appendItemArtDetails(parent, item, catalog = [], { openHelp } = {}) {
+export function appendItemArtDetails(parent, item, catalog = [], { openHelp, termsOf } = {}) {
   if (!item) return;
   if (item.type === 'Scroll') {
     if (openHelp)
@@ -39,11 +40,13 @@ export function appendItemArtDetails(parent, item, catalog = [], { openHelp } = 
   if (arts.length > 1) parent.append(element('p', 'Weapon arts', 'item-art-heading'));
   for (const art of arts) {
     // The disclosure names the art, so its card doesn't.
-    const card = () => weaponArtCard(art, { weapon: item, titled: false });
+    const terms = termsOf?.(art) || {};
+    const hpCost = terms.hpCost ?? art.hpCost;
+    const card = () => weaponArtCard(art, { weapon: item, titled: false, ...terms });
     const title = arts.length > 1 ? art.name : `Weapon art: ${art.name}`;
     const details = foldCard(title, card(), {
       className: 'item-art-details',
-      glance: art.hpCost > 0 ? `\u2212${art.hpCost} HP` : null,
+      glance: hpCost > 0 ? `\u2212${hpCost} HP` : null,
     });
     const summary = details.querySelector('summary');
     // Open, the card is already on screen: only a closed disclosure previews itself.

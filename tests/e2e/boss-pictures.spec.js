@@ -5,7 +5,8 @@
 //     the dialogue, and gone when the battle begins;
 //   - it follows a phone turned while it is up;
 //   - after his fall it stays until the run's end card has the screen, and never past it;
-//   - plates that can't be had: his card over the map, with his bust, as ever.
+//   - plates that can't be had, or code whose download never answers: his card over the map,
+//     with his bust, as ever.
 import { test, expect } from '@playwright/test';
 import { battleIdle, phone, quietSettings } from './portraitHelpers.js';
 
@@ -141,6 +142,22 @@ test('without its plates the battle opens on his card over the map', async ({ pa
   const errors = await openBoss(page, 'difficulty=dusk');
   const card = page.locator('.ce-boss-layer');
   await expect(card.locator('.ce-boss-portrait')).toBeVisible({ timeout: 30_000 });
+  await expect(picture(page)).toHaveCount(0);
+  await expect(line(page)).toBeVisible({ timeout: 20_000 });
+  await passTalk(page);
+  await battleIdle(page);
+  expect(errors).toEqual([]);
+});
+
+test('a picture whose code never finishes downloading holds nothing up', async ({ page }) => {
+  let held = 0;
+  // Never answered: neither loaded nor refused, as a stalled connection leaves it.
+  await page.route(/bossPictureKinds/, () => {
+    held++;
+  });
+  const errors = await openBoss(page, 'difficulty=dusk');
+  await expect(page.locator('.ce-boss-layer .ce-boss-portrait')).toBeVisible({ timeout: 30_000 });
+  expect(held).toBe(1);
   await expect(picture(page)).toHaveCount(0);
   await expect(line(page)).toBeVisible({ timeout: 20_000 });
   await passTalk(page);

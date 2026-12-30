@@ -2,6 +2,7 @@ import { traitEffectText } from './traitContent.js';
 import { getMasteryPerk } from '../engine/MasterySystem.js';
 import { formatPerkMods } from './rosterDisplay.js';
 import { hitChancePercent } from '../engine/HitRoll.js';
+import { hitEffects } from './forecastEffects.js';
 import { forecastRawDamage, forecastStrikeGroups } from '../engine/Combat.js';
 import { BANNER_NAME } from '../engine/BattleBlessings.js';
 import { WARD_NAME } from '../engine/AccessoryWard.js';
@@ -205,14 +206,15 @@ export function forecastNotes(
   if (striker?.ward && !tabled)
     notes.push(`${WARD_NAME}: the first hit that would deal more than 1 deals 1`);
   if (!attacking) notes.push(slowNote(forecast));
-  const briar = Math.max(0, Number(striker?.briar) || 0);
-  const thorns = (Number(striker?.thornsReflect) || 0) - briar;
-  if (thorns > 0 && !tabled) notes.push(`Thorns: −${thorns} HP per hit landed (leaves at least 1)`);
-  if (briar > 0 && !tabled)
-    notes.push(`Briar Cloak: −${briar} HP per hit landed (leaves at least 1)`);
   if (!tabled) {
-    const heal = Number(striker?.healPerHit) || 0;
-    if (heal > 0) notes.push(`Drain: +${heal} HP per hit landed`);
+    const { thorns, briar, drain } = hitEffects(
+      forecast,
+      attacking ? 'attacker' : 'defender',
+      'per hit landed',
+    );
+    if (thorns) notes.push(`Thorns: ${thorns} (leaves at least 1)`);
+    if (briar) notes.push(`Briar Cloak: ${briar} (leaves at least 1)`);
+    if (drain) notes.push(`Drain: ${drain}`);
     const poison = Number(striker?.poisonTaken) || 0;
     if (poison > 0) notes.push(`Poison: −${poison} HP after combat if hit (leaves at least 1)`);
   }

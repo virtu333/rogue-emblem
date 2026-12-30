@@ -44,6 +44,7 @@ import {
 import { placeName, withArticle } from './EventResultWords.js';
 import {
   byRungValue,
+  choiceCost,
   counterLabel,
   fallenOfState,
   outcomeWeight,
@@ -137,7 +138,8 @@ export function gearLostNames(run, state) {
  * two effects on the same unit are said once ("Chosen unit learns Drain, −3 max HP"); `proper`
  * text keeps its capital inside a sentence.
  * @param {object} effect - an event effect definition (events.json), never a result record
- * @param {object} ctx - { run, catalog, event, state, choice }
+ * @param {object} ctx - { run, catalog, event, state, choice, later? } (`later`: paid after a
+ *   battle or a contract, from a purse nobody can know yet)
  */
 export function effectPreview(effect, ctx) {
   const { run, catalog, event, state } = ctx;
@@ -154,7 +156,10 @@ export function effectPreview(effect, ctx) {
   switch (effect?.type) {
     case 'gold': {
       if (effect.refund === true) return say('Your gold back');
-      const value = resolveAmount(effect.value, act);
+      const asked = resolveAmount(effect.value, act);
+      // A loss takes only what is there once the choice is paid for (EventEffects.planGold).
+      const held = Math.max(0, num(run?.gold) - choiceCost(run, ctx.choice, catalog));
+      const value = asked < 0 && !ctx.later ? -Math.min(-asked, held) : asked;
       return value ? say(`${signed(value)} gold`, { value }) : say('');
     }
     case 'item': {
@@ -362,7 +367,7 @@ export function effectPreview(effect, ctx) {
         ? `${upper(withArticle(orList(effect.recruit.class ? [effect.recruit.class] : effect.recruit.classPool || []) || 'stranger'))} there can join you`
         : '';
       const won = effectsForAct(effect.afterVictory, ctx.run?.currentAct)
-        .map((e) => effectPreview(e, ctx))
+        .map((e) => effectPreview(e, { ...ctx, later: true }))
         .filter((p) => p.text);
       const spoils = phraseOf(won, { first: false });
       const terms = [
@@ -410,7 +415,11 @@ function contractEnds(effect, ctx) {
     ['Kept', 'good', effect.reward],
     ['Broken', 'bad', effect.penalty],
   ]
-    .map(([lead, tone, effects]) => ({ lead, tone, ...effectsPreview(effects, ctx) }))
+    .map(([lead, tone, effects]) => ({
+      lead,
+      tone,
+      ...effectsPreview(effects, { ...ctx, later: true }),
+    }))
     .filter((end) => end.text);
 }
 

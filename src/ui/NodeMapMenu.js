@@ -22,6 +22,7 @@ import { showMinorHint } from './HintDisplay.js';
 import { rosterBenchedUnseen } from '../engine/SkillLoadout.js';
 import { playCue } from './ceremonyMusic.js';
 import { isPrologueRun } from '../engine/ScriptedBattle.js';
+import { rewardsOwed } from '../engine/LevelUpNotice.js';
 import { eventState } from '../engine/EventCommands.js';
 import { describeBurdens } from '../engine/Burdens.js';
 import {
@@ -274,7 +275,7 @@ export class NodeMapMenu {
     this.travel = button(
       null,
       () => {
-        if (rm.pendingBattleReward && !s.isStoryInputLocked?.()) {
+        if (rewardsOwed(rm) && !s.isStoryInputLocked?.()) {
           s.openPendingRewards();
           return;
         }
@@ -537,6 +538,7 @@ export class NodeMapMenu {
         this.detail,
         'Choose your remaining battle rewards before advancing. You can still review your roster and menu.',
       );
+    else if (rewardsOwed(rm)) appendLoomCardNote(this.detail, 'Your army has new levels to see.');
     // An event the party already walked into and has not left (its page is reopened,
     // nothing re-rolls), or whose won fight still owes a page.
     const eventReturn =
@@ -547,21 +549,23 @@ export class NodeMapMenu {
     const contractHold = !!selected && contractRewardOwedAt(rm, selected);
     const label = rm.pendingBattleReward
       ? 'Return to rewards'
-      : eventReturn
-        ? 'Return to the event'
-        : contractHold
-          ? 'Settle contract'
-          : shopOpen
-            ? selected?.type === 'ruins'
-              ? 'Return to ruins'
-              : `Re-enter ${selected?.type === 'church' ? 'church' : 'shop'}`
-            : 'Travel';
+      : rewardsOwed(rm)
+        ? 'See level-ups'
+        : eventReturn
+          ? 'Return to the event'
+          : contractHold
+            ? 'Settle contract'
+            : shopOpen
+              ? selected?.type === 'ruins'
+                ? 'Return to ruins'
+                : `Re-enter ${selected?.type === 'church' ? 'church' : 'shop'}`
+              : 'Travel';
     this.travel.replaceChildren(element('span', label));
     // Going back into a finished stop is never the way on: the gold is for Travel.
     this.travel.classList.toggle('re-btn--primary', !(shopOpen && !eventReturn && !contractHold));
     // A long label ("Return to the event") steps down a size rather than wrapping.
     this.travel.classList.toggle('is-long', label.length > 16);
-    const enabled = !!rm.pendingBattleReward || available.has(this.selected);
+    const enabled = rewardsOwed(rm) || available.has(this.selected);
     if (enabled && label === 'Travel') {
       const arrow = element('span', null, 're-loom-arrow');
       arrow.setAttribute('aria-hidden', 'true');

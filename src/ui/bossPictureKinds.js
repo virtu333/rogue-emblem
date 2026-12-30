@@ -79,29 +79,30 @@ class TwoSizedPicture extends LivingPicture {
       name,
       label,
       plates: loadSet(art, first, names).then((set) => Object.assign(plates, { [first]: set })),
-      player: createPicturePlayer({
-        beats,
-        rest,
-        now: () => performance.now(),
-        still: () => this.still(),
-      }),
+      player: (clock) => createPicturePlayer({ beats, rest, ...clock }),
       paint: (box) => {
-        // Turned before the other size is here: nothing, until it is (`_other`).
+        // Turned before the other size is here: nothing, until it is (`_loadOther`).
         if (!plates[art.setFor(box.width, box.height)]) throw new Error('plates still loading');
         return paint(box);
       },
     });
-    this._other = async () => {
-      const set = SETS.find((s) => s !== first);
-      Object.assign(plates, { [set]: await loadSet(art, set, names) });
-      this.backdrop?.resize?.();
-    };
+    this._morePlates = true;
+    void this._loading.then((loaded) => loaded && this._loadOther(plates, art, names, first));
   }
 
-  async open() {
-    const layer = await super.open();
-    if (layer) this._loading.then(() => this._other()).catch(() => {});
-    return layer;
+  /** The other size, once the screen's own is here; a picture waiting for it is painted now. */
+  async _loadOther(plates, art, names, first) {
+    const set = SETS.find((s) => s !== first);
+    try {
+      Object.assign(plates, { [set]: await loadSet(art, set, names) });
+    } catch {
+      /* it stays as it is */
+    }
+    if (this.destroyed) return;
+    this._morePlates = false;
+    if (!this.backdrop) return;
+    if (plates[set]) this.backdrop.resize();
+    else if (this._paintFailed) this._settleFirstFrame(false);
   }
 }
 

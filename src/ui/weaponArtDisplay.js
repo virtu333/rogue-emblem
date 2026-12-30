@@ -362,10 +362,13 @@ export function weaponArtUsesLeftText(unit, art, turnNumber, options = {}) {
 
 const RANK_NAMES = { Prof: 'Proficient', Mast: 'Master rank' };
 
-/** What using the art takes: `{ hp: '5 HP', limits: ['3 per battle', '1 per turn'] }`. */
-export function weaponArtCostParts(art) {
+/**
+ * What using the art takes: `{ hp: '5 HP', limits: ['3 per battle', '1 per turn'] }`. `mapLimit`:
+ * the uses a battle gives one unit, when that may differ from the art's own (Bloodless Art).
+ */
+export function weaponArtCostParts(art, { mapLimit = art?.perMapLimit } = {}) {
   const limits = [];
-  if (art?.perMapLimit) limits.push(`${art.perMapLimit} per battle`);
+  if (mapLimit) limits.push(`${mapLimit} per battle`);
   if (art?.perTurnLimit) limits.push(`${art.perTurnLimit} per turn`);
   return { hp: `${Math.max(0, Number(art?.hpCost) || 0)} HP`, limits };
 }

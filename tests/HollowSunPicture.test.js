@@ -14,18 +14,21 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mounts = [];
+let painterFails = false;
 vi.mock('../src/art/keyart/keyArtBackdrop.js', async (original) => ({
   ...(await original()),
   mountKeyArtBackdrop: (stage, opts) => {
     const mount = { stage, opts, refreshMotion: () => {}, destroy: vi.fn() };
     mounts.push(mount);
+    setTimeout(() => opts.onPaint(!painterFails), 0);
     return mount;
   },
 }));
 vi.mock('../src/ui/PrologueHandoff.js', () => ({ showPrologueHandoff: vi.fn(async () => true) }));
 
 import { presentPrologueEnding, warmEndingPicture } from '../src/ui/PrologueEnding.js';
-import { PICTURE_WAIT_MS } from '../src/ui/HollowSunPicture.js';
+import '../src/ui/HollowSunPicture.js'; // its chunk, here from the start: loading it is no fake time
+import { PICTURE_WAIT_MS } from '../src/ui/openPicture.js';
 import { BEATS } from '../src/art/keyart/hollowSunBeats.js';
 import { prologueFinalNodeId } from '../src/engine/Prologue.js';
 import { installFakeDom } from './helpers/fakeDom.js';
@@ -61,6 +64,7 @@ beforeEach(() => {
     return node;
   };
   images = 'ok';
+  painterFails = false;
   asked = [];
   log = [];
   mounts.length = 0;
@@ -232,9 +236,10 @@ describe('the ending over its living picture', () => {
     expect(still).toBe(true);
   });
 
-  it('plates that fail or never come: the drawn veil, its cue and its shake, and on it goes', async () => {
-    for (const how of ['broken', 'never']) {
-      images = how;
+  it('plates that fail or never come, or a painter that fails: the drawn veil, its cue and its shake, and on it goes', async () => {
+    for (const how of ['broken', 'never', 'painter']) {
+      painterFails = how === 'painter';
+      images = painterFails ? 'ok' : how;
       log = [];
       const began = performance.now();
       let veiled = false;
@@ -250,7 +255,7 @@ describe('the ending over its living picture', () => {
       expect(scene.shakeScreen, how).toHaveBeenCalledTimes(1);
       expect(order().filter((w) => /^cue/.test(w)), how).toEqual(['cue sealed', 'cue eclipse', 'cue rewind']); // prettier-ignore
     }
-    expect(mounts).toHaveLength(0);
+    expect(mounts).toHaveLength(1); // the painter's
   });
 
   it('winning the last chapter fetches this army’s plates ahead, and only those', async () => {

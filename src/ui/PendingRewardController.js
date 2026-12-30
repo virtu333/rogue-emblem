@@ -5,22 +5,29 @@ import {
   rewardRerollStatus,
 } from '../engine/PendingBattleRewards.js';
 import { awardTeamXp, teamXpGains, teamXpLines } from '../engine/TeamXp.js';
+import {
+  clearLevelUpNotice,
+  oweLevelUpNotice,
+  owedLevelUpNotice,
+} from '../engine/LevelUpNotice.js';
 import { runLevelUpReroll } from './LevelUpRerollController.js';
 import { saveServiceRun } from './serviceSave.js';
 
-// One native reward flow shared by battle completion and campaign re-entry.
+// One native reward flow shared by battle completion and campaign re-entry. Two things can be
+// owed here, together or alone: a battle's choices (`pendingBattleReward`) and levels whose
+// notice is unread (`levelUpNotice`, engine/LevelUpNotice.js), which comes first.
 export class PendingRewardController {
   constructor(scene, { onLeave, onComplete }) {
     this.host = scene;
-    this.record = scene.runManager.pendingBattleReward;
-    this.choices = this.record.choices;
-    this.claimed = new Set(this.record.claimed);
+    this.record = scene.runManager.pendingBattleReward; // null: only levels are unread
+    this.choices = this.record?.choices || [];
+    this.claimed = new Set(this.record?.claimed);
     this.lootGroup = [];
     this.onLeave = onLeave;
     this.onComplete = onComplete;
     const view = Object.create(scene);
     Object.assign(view, {
-      _elitePicksRemaining: this.record.picksRemaining,
+      _elitePicksRemaining: this.record?.picksRemaining,
       finalizeLootPick: () => this.finish(),
       showPauseMenu: (options) => scene.showPauseMenu(options),
     });
@@ -33,13 +40,15 @@ export class PendingRewardController {
       view,
       this,
       this.choices,
-      this.record.summary,
-      this.record.skipGold,
+      this.record?.summary,
+      this.record?.skipGold,
+      this.levelUpNotice(),
     );
   }
   isRewardAvailable(index) {
     return (
       !this.saveError &&
+      Boolean(this.record) &&
       this.host.runManager.pendingBattleReward === this.record &&
       Number.isInteger(index) &&
       index >= 0 &&
@@ -111,10 +120,34 @@ export class PendingRewardController {
       },
     };
   }
+  /**
+   * The unread levels as the screen's notice: who levelled and which class skill came (or
+   * found no free slot), each with its EXP bar and its reroll. null when all are read.
+   */
+  levelUpNotice() {
+    const run = this.host.runManager;
+    const owed = owedLevelUpNotice(run);
+    if (!owed) return null;
+    const { kind, report } = owed;
+    const extendedLevelingEnabled = Boolean(
+      run.getDifficultyModifier?.('extendedLevelingEnabled', false),
+    );
+    return {
+      title: kind === 'team' ? 'Team XP' : 'Level up',
+      lines: teamXpLines(report, this.host.gameData.skills),
+      onContinue: () => this.readNotice(),
+      bars: report.map((entry) => ({ unit: entry.unit, extendedLevelingEnabled })),
+      rerolls: report.map((entry) => this.teamXpReroll(entry)),
+    };
+  }
+  /** Continue on the notice: it is read, for good once that is saved. */
+  readNotice() {
+    clearLevelUpNotice(this.host.runManager);
+    this.goOn = true;
+    if (this.persist()) return this.finish();
+    this.mobileRewards.open(); // the save failure
+  }
   activateReward(index) {
-    let notice = [];
-    let bars = null;
-    let rerolls = null;
     const result = this.applyNativeReward(index, () => {
       const run = this.host.runManager,
         choice = this.choices[index];
@@ -125,9 +158,8 @@ export class PendingRewardController {
         const report = awardTeamXp(run.roster, choice.xpAmount, this.host.gameData.classes, {
           extendedLevelingEnabled,
         });
-        notice = teamXpLines(report, this.host.gameData.skills);
-        bars = report.map((entry) => ({ unit: entry.unit, extendedLevelingEnabled }));
-        rerolls = report.map((entry) => this.teamXpReroll(entry));
+        // Saved with the levels, so a failed save or a reload still shows them.
+        oweLevelUpNotice(run, 'team', report);
       } else if (choice.type === 'accessory')
         (run.accessories ||= []).push(structuredClone(choice.item));
       else if (choice.item?.type === 'Scroll')
@@ -140,15 +172,20 @@ export class PendingRewardController {
       if (this.saveError) this.mobileRewards.renderSaveFailure();
       return;
     }
-    // Team XP names who levelled and which class skill came (or found no free slot).
-    if (notice.length)
-      this.mobileRewards.showNotice('Team XP', notice, () => this.finish(), { bars, rerolls });
-    else this.finish();
+    this.finish();
   }
+  /** What comes next: the notice of levels just given, the choices still open, or the way on. */
   finish() {
     if (this.saveError) return;
     this.needsFinish = false;
+    this.goOn = false;
     this.mobileRewards.steps = [];
+    const notice = this.levelUpNotice();
+    if (notice) {
+      const { title, lines, onContinue, bars, rerolls } = notice;
+      this.mobileRewards.showNotice(title, lines, onContinue, { bars, rerolls });
+      return;
+    }
     if (!this.host.runManager.pendingBattleReward) {
       this.destroy();
       this.onComplete();
@@ -170,7 +207,7 @@ export class PendingRewardController {
       this.mobileRewards.renderSaveFailure();
       return;
     }
-    if (this.needsFinish) this.finish();
+    if (this.needsFinish || this.goOn) this.finish();
     else this.mobileRewards.render();
   }
   destroy() {

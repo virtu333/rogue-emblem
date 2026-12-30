@@ -5,6 +5,8 @@
 // Ways this can fail, a test each:
 //   1. the bind-art preview (MobileRosterSheet) shows the base cost (no run options passed);
 //   2. the unit sheet's art row (UnitDetailOverlay) prints art.hpCost;
+//   4. an art's card says the printed uses a battle while the line under it counts the extra one
+//      (the roster's Arts tab, a weapon's own card), before a battle, in one or after a reload;
 //   3. the shared suffix helper ignores the unit's own reductions or hides a free art wrongly.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -165,5 +167,50 @@ describe('roster surfaces show the discounted art cost under Bloodless Art', () 
     expect(row, texts.join('|')).toBeTruthy();
     expect(row).toContain(discounted);
     expect(row).not.toContain(catalog);
+  });
+});
+
+describe('an art’s uses a battle are one number wherever the roster says it', () => {
+  const limited = gameData.weaponArts.arts.find((a) => a.weaponType === 'Sword' && a.perMapLimit === 3); // prettier-ignore
+
+  function open(run, unit, key, tab) {
+    const scene = sceneStub(run, []);
+    scene.sys.settings.key = key;
+    const sheet = new MobileRosterSheet({ scene, units: [unit], run, gameData, onClose: vi.fn() }); // prettier-ignore
+    sheet.selected = 0;
+    sheet.tab = tab;
+    sheet.render();
+    const said = sheet.root.textContent;
+    const costs = sheet.root.querySelectorAll('.wa-cost').map((n) => n.textContent);
+    sheet.destroy();
+    return { said, costs };
+  }
+  const reloaded = (run) => RunManager.fromJSON(JSON.parse(JSON.stringify(run.toJSON())), gameData);
+
+  it.each([
+    ['with the blessing', 1, '4 per battle', '3/4 map uses left'],
+    ['without it', 0, '3 per battle', '2/3 map uses left'],
+  ])('%s', (_name, bonus, perBattle, left) => {
+    let { run, unit, sword } = setup();
+    run.blessingRuntimeModifiers.playerArtMapUsesBonus = bonus;
+    sword.weaponArtIds = [limited.id];
+    run.scrolls = [];
+    unit.isLord = true; // a save needs one
+    for (const at of ['live', 'reloaded']) {
+      if (at === 'reloaded') run = reloaded(run);
+      unit = run.roster[0];
+      for (const tab of ['skills', 'gear']) {
+        const { costs } = open(run, unit, 'NodeMap', tab);
+        expect(costs, `${at} ${tab}`).toHaveLength(1);
+        expect(costs[0], `${at} ${tab}`).toContain(perBattle);
+        expect(costs[0], `${at} ${tab}`).toContain(`Costs ${limited.hpCost - 1} HP`);
+      }
+      // A battle's own unit, one use spent.
+      const fighter = structuredClone(unit);
+      fighter._battleWeaponArtUsage = { map: { [limited.id]: 1 }, turn: {}, turnKey: '' };
+      const { said, costs } = open(run, fighter, 'Battle', 'skills');
+      expect(costs[0]).toContain(perBattle);
+      expect(said).toContain(left);
+    }
   });
 });
