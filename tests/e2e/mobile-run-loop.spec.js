@@ -61,7 +61,8 @@ test('touch run: loadout, battle action, rewards, shop, equipment, next battle a
     return route.continue();
   });
   // Returning-player Home Base. Brand-new slots intentionally use the existing first-run fast path.
-  await page.goto('/?devScene=homebase');
+  // A fixed road (runSeed): on some stops an ally has a few words to say before the rewards.
+  await page.goto('/?devScene=homebase&runSeed=42');
   await waitForGame(page);
   await waitForScene(page, 'HomeBase');
   // The dev launcher deliberately uses a sandbox meta key; attach this isolated
