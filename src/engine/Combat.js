@@ -1397,22 +1397,6 @@ function markArtFollowUpStrikes(events, fromIndex) {
   }
 }
 
-/**
- * HP one landed hit of `damage` gives back to its striker, as rollStrike resolves it without
- * procs: the largest of the weapon's, the percent and the flat drain, then an accessory's.
- */
-function forecastHealPerHit(striker, weapon, mods, damage, targetHP) {
-  if (!(damage > 0) || isWounded(striker)) return 0;
-  const share = Math.floor(damage * (mods?.drainPercent || 0));
-  const drained = Math.max(
-    weapon?.special?.includes('Drains HP') ? damage : 0,
-    mods?.drainMaxPerHit > 0 ? Math.min(share, mods.drainMaxPerHit) : share,
-    mods?.drainPerHit || 0,
-  );
-  const flat = Number(striker?.accessory?.combatEffects?.perHitHeal) || 0;
-  return Math.min(drained, targetHP) + Math.max(0, Math.trunc(flat));
-}
-
 /** A forecast side's `followUp` entry (null without an art follow-up), drain and Thorns included. */
 function forecastFollowUpInfo(followUp, unit, plainMods, thornsPct = 0, briar = 0) {
   if (!followUp) return null;
@@ -1469,6 +1453,15 @@ export function forecastStrikeGroups(side) {
     ].filter((group) => group.count > 0);
   }
   return [{ ...withFirstHit(first), count: side.attackCount }];
+}
+
+/** Whose strikes come when: Forestall and Death's Door change the usual turn about. */
+function strikePhaseOrder(atk, def) {
+  const [a, d] = ['attacker', 'defender'];
+  if (def.canCounter && def.mods?.vantage) return [d, a, d, a];
+  if (atk.mods?.desperation && atk.doubles) return [a, a, d, d];
+  if (def.canCounter && def.mods?.desperation && def.doubles) return [a, d, d, a];
+  return [a, d, a, d];
 }
 
 /** Total damage a forecast side deals if every strike lands without a crit. */
@@ -1767,11 +1760,16 @@ export function getCombatForecast(
   const atkBriar = eitherWarded ? 0 : briarReflectOf(defender, distance === 1);
   const defBriar = eitherWarded ? 0 : briarReflectOf(attacker, distance === 1);
 
-  // What a landed hit heals its striker for, and what a weapon's or imbue's poison takes from
-  // the unit it hit after combat: carried only when there is some.
-  const healPerHit = (unit, weapon, mods, damage, foe) => {
-    const heal = forecastHealPerHit(unit, weapon, mods, damage, foe.currentHP ?? foe.stats.HP);
-    return heal > 0 ? { healPerHit: heal } : {};
+  // Whether a weapon drains and what an accessory gives back on each hit that hurts, for the
+  // hits to be read one by one (ForecastHits.js), and what a weapon's or imbue's poison takes
+  // from the unit it hit after combat: carried only when there is some.
+  const drainOf = (unit, weapon) => {
+    if (isWounded(unit)) return {};
+    const hitHeal = Math.trunc(Number(unit.accessory?.combatEffects?.perHitHeal) || 0);
+    return {
+      ...(weapon?.special?.includes('Drains HP') ? { weaponDrains: true } : {}),
+      ...(hitHeal > 0 ? { hitHeal } : {}),
+    };
   };
   const poisonFrom = (weapon, target) => {
     const poison = isWardedUnit(target)
@@ -1785,6 +1783,7 @@ export function getCombatForecast(
     display: {
       triangle: atk.triangle,
       distance,
+      phases: strikePhaseOrder(atk, def),
       // The Entity counters farther than it strikes (its weapons reach 4, its blows 2): the
       // distance of such a counter, so the forecast can say so (EntityReach.entityCounterNote).
       entityCounterAt:
@@ -1892,7 +1891,7 @@ export function getCombatForecast(
       affixNotes: affixNotes.attacker,
       thornsReflect: thornsReflectDamage(atkDmg, atkThornsPct) + atkBriar,
       ...(atkBriar > 0 ? { briar: atkBriar } : {}),
-      ...healPerHit(attacker, atkWeapon, atkMods, atkDmg, defender),
+      ...drainOf(attacker, atkWeapon),
       ...(defCanCounter && def.hit > 0 ? poisonFrom(defWeapon, attacker) : {}),
     },
     defender: {
@@ -1928,7 +1927,7 @@ export function getCombatForecast(
       affixNotes: affixNotes.defender,
       thornsReflect: thornsReflectDamage(defDmg, defThornsPct) + defBriar,
       ...(defBriar > 0 ? { briar: defBriar } : {}),
-      ...(defCanCounter ? healPerHit(defender, defWeapon, defMods, defDmg, attacker) : {}),
+      ...(defCanCounter ? drainOf(defender, defWeapon) : {}),
       ...((atk.firstHit ?? atk.hit) > 0 ? poisonFrom(atkWeapon, defender) : {}),
     },
   };

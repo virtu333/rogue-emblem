@@ -215,14 +215,14 @@ export class CeremonyController {
     return true;
   }
 
-  async _holdUntilSkip(layer, ms, name) {
+  async _holdUntilSkip(layer, ms, name, waiting = this._clock.wait(ms)) {
     let release;
     const skipped = new Promise((resolve) => {
       release = resolve;
     });
     const unbind = this._bindSkip(layer, () => release('skipped'), name);
     try {
-      return await Promise.race([this._clock.wait(ms), skipped]);
+      return await Promise.race([waiting, skipped]);
     } finally {
       unbind();
     }
@@ -642,8 +642,8 @@ export class CeremonyController {
   /**
    * A living picture over the whole screen, under any dialogue, until closed
    * (ui/LivingPicture.js paints on `stage`). It takes input only while a wordless moment is
-   * held (`hold`, resolving 'skipped' when a tap ended it), which a screen reader hears as
-   * `label`.
+   * held (`hold`, resolving 'skipped' when a tap ended it; `waiting`: the picture's own wait,
+   * so the moment ends with what it shows), which a screen reader hears as `label`.
    */
   showPicture(name, label = 'A scene') {
     const layer = this._open({
@@ -660,13 +660,13 @@ export class CeremonyController {
       this._pictures.delete(layer);
       return this._close(layer, ms);
     };
-    const hold = async (ms) => {
+    const hold = async (ms, waiting) => {
       const hint = skipHint();
       layer.root.classList.add('is-blocking');
       layer.root.append(hint);
       this._block(1);
       try {
-        return await this._holdUntilSkip(layer, ms, label);
+        return await this._holdUntilSkip(layer, ms, label, waiting);
       } finally {
         this._block(-1);
         hint.remove();

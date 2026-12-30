@@ -12,7 +12,7 @@ import { BEATS, createBeatPlayer } from '../art/keyart/hollowSunBeats.js';
 import { getMusicLoop } from '../utils/musicConfig.js';
 import { LivingPicture, loadPlate, prefetchPlates } from './LivingPicture.js';
 
-export { PICTURE_WAIT_MS, indexPixels } from './LivingPicture.js';
+export { indexPixels } from './LivingPicture.js';
 
 const FOLDER = 'hollow-sun';
 const LANDS = Object.freeze(['dawn', 'hollow', 'apart']);
@@ -56,7 +56,7 @@ export class HollowSunPicture extends LivingPicture {
       name: FOLDER,
       label: 'The Hollow Sun',
       plates: loadHollowSunPlates(cast),
-      player: createBeatPlayer({ now: () => performance.now(), still: () => this.still() }),
+      player: createBeatPlayer,
       paint: (box) => createHollowSunEnding({ ...box, cast }),
       cues: Object.values(BEATS).flatMap((beat) => (beat.cue ? [beat.cue[0]] : [])),
       tonic: getMusicLoop(music)?.tonic ?? null,

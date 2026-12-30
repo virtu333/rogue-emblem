@@ -1,4 +1,5 @@
-// The route map can owe the player several pages at once: a battle's rewards, a freed village's
+// The route map can owe the player several pages at once: levels whose notice is unread (the
+// rewards' own screen shows it first), a battle's rewards, a freed village's
 // shop or an event's own page, a contract's reward, an earned blessing and the caravan's shop.
 // Five separate ways back to the map open them, and each opener keeps its own list of what must
 // come first, so a new page or a new way back has repeatedly opened one over another, or a later
@@ -49,11 +50,12 @@ import { loadGameData } from './testData.js';
 import { RunManager } from '../src/engine/RunManager.js';
 import { eventSpoilsOwed } from '../src/engine/EventCommands.js';
 import { contractRewardOwedAt } from '../src/engine/Contracts.js';
+import { oweLevelUpNotice, rewardsOwed } from '../src/engine/LevelUpNotice.js';
 import { earnedPickOwed } from '../src/engine/EarnedBlessings.js';
 import { NodeMapScene } from '../src/scenes/NodeMapScene.js';
 
 const data = loadGameData();
-const ORDER = ['rewards', 'village', 'event', 'contract', 'pick', 'caravan'];
+const ORDER = ['levels', 'rewards', 'village', 'event', 'contract', 'pick', 'caravan'];
 
 beforeEach(() => {
   vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
@@ -75,6 +77,11 @@ function runOwing(owed, { boss = false } = {}) {
   }
   if (owed.includes('rewards')) {
     rm.pendingBattleReward = { nodeId: node.id, choices: [], claimed: [] };
+  }
+  if (owed.includes('levels')) {
+    const [unit] = rm.roster;
+    const levelUps = [{ newLevel: 2, gains: { HP: 1 } }];
+    oweLevelUpNotice(rm, 'team', [{ unit, fromLevel: 1, toLevel: 2, levelUps }]);
   }
   if (owed.includes('village')) {
     Object.assign(node, { type: 'shop', isAmbush: true, ambushCleared: true });
@@ -159,12 +166,12 @@ const WAYS_BACK = {
       scene.isSceneReady = false;
       scene.runManager.markDialogueShown('runStart');
       await NodeMapScene.prototype.finalizeSceneReady.call(scene);
-      if (scene.runManager.pendingBattleReward) scene.openPendingRewards();
+      if (rewardsOwed(scene.runManager)) scene.openPendingRewards();
     },
   },
   'the rewards close': {
     must: true,
-    skip: (owed) => owed.includes('rewards'),
+    skip: (owed) => owed.includes('rewards') || owed.includes('levels'),
     go: (scene) => {
       const rm = scene.runManager;
       rm.pendingBattleReward = { choices: [], claimed: [] };
@@ -215,6 +222,8 @@ describe('the pages the route map owes', () => {
   it('sets up what it says it owes', () => {
     // Without this, a renamed save key would leave every case below with nothing owed.
     const { rm, node } = runOwing(['event', 'contract', 'pick', 'caravan']);
+    expect(rewardsOwed(rm)).toBe(false);
+    expect(rewardsOwed(runOwing(['levels']).rm)).toBe(true);
     expect(eventSpoilsOwed(rm, node.id)).toBe(true);
     expect(contractRewardOwedAt(rm, node)).toBeTruthy();
     expect(earnedPickOwed(rm)).toBeTruthy();
@@ -232,7 +241,7 @@ describe('the pages the route map owes', () => {
           if (way.skip?.(owed)) continue;
           const scene = mapScene(runOwing(owed, { boss }).rm);
           await way.go(scene);
-          const first = owed[0];
+          const first = owed[0] === 'levels' ? 'rewards' : owed[0]; // one screen for both
           // The act may end only with nothing owed that belongs to it (the caravan carries over).
           const allowed = first ?? (boss ? 'act end' : undefined);
           const carried = boss && first === 'caravan' ? ['caravan', 'act end'] : [allowed];

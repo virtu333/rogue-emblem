@@ -57,6 +57,7 @@ import { ChurchController } from '../ui/ChurchController.js';
 import { EventController, eventPageOwed } from '../ui/EventController.js';
 import { ContractSettlementController } from '../ui/ContractSettlementController.js';
 import { contractRewardOwedAt } from '../engine/Contracts.js';
+import { rewardsOwed } from '../engine/LevelUpNotice.js';
 import { eventSpoilsOwed, getPendingEventSettlement } from '../engine/EventCommands.js';
 import { pauseBurdenEntries } from '../ui/eventMenuModel.js';
 import { heldBlessingEntries } from '../ui/heldBlessingsModel.js';
@@ -247,7 +248,7 @@ export class NodeMapScene extends Phaser.Scene {
         this.isSceneReady &&
         this.scene?.isActive?.() &&
         this.runManager.isActComplete() &&
-        !this.runManager.pendingBattleReward
+        !rewardsOwed(this.runManager)
       )
         this.checkActComplete();
     });
@@ -435,7 +436,7 @@ export class NodeMapScene extends Phaser.Scene {
    */
   _launchPrologueOpening(lifecycleGeneration = this._sceneLifecycleGeneration) {
     const rm = this.runManager;
-    if (!isPrologueRun(rm) || rm.currentNodeId || rm.pendingBattleReward) return false;
+    if (!isPrologueRun(rm) || rm.currentNodeId || rewardsOwed(rm)) return false;
     if (rm.isActComplete() || rm.battleInProgress) return false;
     const node = rm.getAvailableNodes?.()?.find((n) => n?.battleParams?.prologueChapter);
     if (!node) return false;
@@ -659,7 +660,7 @@ export class NodeMapScene extends Phaser.Scene {
     // The battle's own rewards come first (its loot choices, a boss recruit, a lord's
     // arrival): left open by "View map" or a reload, they are claimed before the freed
     // village trades (PendingRewardController's onComplete opens it then).
-    if (!rm || rm.pendingBattleReward || rm.pendingBossRecruit || rm.pendingThirdLord) return false;
+    if (!rm || rewardsOwed(rm) || rm.pendingBossRecruit || rm.pendingThirdLord) return false;
     const pendingNode = rm.getAmbushPendingNode?.();
     if (!pendingNode?.id) return false;
 
@@ -696,7 +697,7 @@ export class NodeMapScene extends Phaser.Scene {
       return false;
     }
     const rm = this.runManager;
-    if (!rm || rm.pendingBattleReward || rm.pendingBossRecruit || rm.pendingThirdLord) return false;
+    if (!rm || rewardsOwed(rm) || rm.pendingBossRecruit || rm.pendingThirdLord) return false;
     // The spoils still owed, or a victory page left open by a refresh (Continue closes it).
     const current = rm.nodeMap?.nodes?.find((entry) => entry?.id === rm.currentNodeId);
     const nodeId =
@@ -735,7 +736,7 @@ export class NodeMapScene extends Phaser.Scene {
       return false;
     }
     const rm = this.runManager;
-    if (!rm || rm.pendingBattleReward || rm.pendingBossRecruit || rm.pendingThirdLord) return false;
+    if (!rm || rewardsOwed(rm) || rm.pendingBossRecruit || rm.pendingThirdLord) return false;
     const current = rm.nodeMap?.nodes?.find((entry) => entry?.id === rm.currentNodeId);
     if (!current || !contractRewardOwedAt(rm, current)) return false;
     if (this._contractOwnerBusy(current)) return false;
@@ -771,7 +772,7 @@ export class NodeMapScene extends Phaser.Scene {
       return false;
     }
     const rm = this.runManager;
-    if (!rm || rm.pendingBattleReward || rm.pendingBossRecruit || rm.pendingThirdLord) return false;
+    if (!rm || rewardsOwed(rm) || rm.pendingBossRecruit || rm.pendingThirdLord) return false;
     // A finished run settles (RunComplete); a pick has nothing left to belong to.
     if (rm.isRunComplete?.()) return false;
     const current = rm.nodeMap?.nodes?.find((entry) => entry?.id === rm.currentNodeId);
@@ -876,7 +877,7 @@ export class NodeMapScene extends Phaser.Scene {
     // The battle's own rewards come first, as before a freed village's shop: left open by
     // "View map" or a reload, they are claimed before the caravan trades (the rewards'
     // onComplete reaches checkActComplete, which opens the shop then).
-    if (!rm || rm.pendingBattleReward || rm.pendingBossRecruit || rm.pendingThirdLord) return false;
+    if (!rm || rewardsOwed(rm) || rm.pendingBossRecruit || rm.pendingThirdLord) return false;
     // The route map's order is events, the contract, the pick, then the caravan: a contract
     // reward owed at this node or an event's own page is read first (their Continue reaches
     // checkActComplete, which opens the caravan then), as the earned pick's gate reads it.
@@ -1438,7 +1439,7 @@ export class NodeMapScene extends Phaser.Scene {
     if (
       !this.isSceneReady ||
       this.isStoryInputLocked?.() ||
-      !this.runManager.pendingBattleReward ||
+      !rewardsOwed(this.runManager) ||
       this._pendingRewards ||
       this._bossRecruitResume
     )
@@ -1493,7 +1494,7 @@ export class NodeMapScene extends Phaser.Scene {
   onNodeClick(node, { departureChecked = false } = {}) {
     if (this.isTransitioning) return;
     if (this.battleLaunchInFlight) return;
-    if (this.runManager?.pendingBattleReward) {
+    if (rewardsOwed(this.runManager)) {
       this.openPendingRewards();
       return;
     }
@@ -1926,7 +1927,7 @@ export class NodeMapScene extends Phaser.Scene {
 
   checkActComplete() {
     const rm = this.runManager;
-    if (rm.pendingBattleReward) {
+    if (rewardsOwed(rm)) {
       this.drawMap();
       return;
     }

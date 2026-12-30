@@ -7,6 +7,7 @@ import { readActionContinuation } from '../engine/ActionContinuation.js';
 import { LevelUpPopup } from './LevelUpPopup.js';
 import { battleLevelUpReroll } from './LevelUpRerollController.js';
 import { gridDistance } from '../engine/Combat.js';
+import { levelSpan } from '../engine/LevelUpNotice.js';
 import { levelUpKind } from './growthContent.js';
 import { safeBattlePresentation } from './safeBattlePresentation.js';
 import { xpGaugeFor } from './XpGaugeController.js';
@@ -112,6 +113,20 @@ export async function presentQueuedProgress(scene, continuation = null, { sessio
       await presentLevelUpCard(scene, card, { session, cards });
     }
   }
+}
+
+/** The queued level-up cards as levels given, a unit each (engine/LevelUpNotice.js). */
+export function levelReportOf(scene) {
+  const byUnit = new Map();
+  for (const card of scene._pendingLevelUpPopups || []) {
+    const unit = findBattleEntity(scene, card, ['playerUnits']);
+    if (!unit) continue;
+    const entry = byUnit.get(unit) || { unit, levelUps: [], learned: [] };
+    byUnit.set(unit, entry);
+    entry.levelUps.push(card.levelUp);
+    entry.learned.push(...(card.learnedNames || []));
+  }
+  return [...byUnit.values()].map((entry) => ({ ...entry, ...levelSpan(entry.levelUps) }));
 }
 
 /** The old name: level-up cards are now part of the XP progress queue. */

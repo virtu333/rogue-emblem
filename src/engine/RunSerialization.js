@@ -88,6 +88,7 @@ export function serializeRun(rm, blessings) {
     pendingEventNodeId: rm.pendingEventNodeId || null,
     pendingCaravanShop: rm.pendingCaravanShop || null,
     pendingBattleReward: rm.pendingBattleReward || null,
+    levelUpNotice: rm.levelUpNotice || null,
     rewardRerollsSpent: Math.max(0, Math.trunc(Number(rm.rewardRerollsSpent) || 0)),
     routeRedraws: Math.max(0, Math.trunc(Number(rm.routeRedraws) || 0)),
     legendaryGrants: sanitizeLegendaryGrants(rm.legendaryGrants),

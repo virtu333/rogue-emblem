@@ -23,7 +23,7 @@ import { EventDriver, nodeText } from './harness/EventDriver.js';
 import { addUnit, arriveAs, baseData, fallAlly, newRun } from './eventKit.js';
 import { chooseEventOption, eventView } from '../src/engine/EventCommands.js';
 import { choicePreview, effectPreview } from '../src/engine/EventChoicePreview.js';
-import { EVENT_EFFECT_TYPES } from '../src/engine/EventEffects.js';
+import { EVENT_EFFECT_TYPES, applyPlan, planEffects } from '../src/engine/EventEffects.js';
 import { DIFFICULTY_IDS } from '../src/engine/DifficultyEngine.js';
 
 vi.mock('../src/ui/MobileRosterSheet.js', () => ({
@@ -212,6 +212,37 @@ describe('what a choice can do: one line per result that can happen here', () =>
       // { base: -50, perAct: -50 } in Act I.
       ['30%', '−100 gold'],
     ]);
+  });
+
+  it('a loss of gold is never more than the purse holds, and is what the choice then takes', () => {
+    const lost = { 0: 'Nothing happens', 10: '−10 gold', 100: '−100 gold', 500: '−100 gold' };
+    for (const [gold, says] of Object.entries(lost)) {
+      const run = newRun();
+      run.gold = Number(gold);
+      const bad = () => preview(run, 'wounded_courier', 'tend').find((l) => l.lead === '30%').text;
+      expect(bad(), gold).toBe(says);
+      run.gold = JSON.parse(JSON.stringify(run.toJSON())).gold; // as a reload reads it
+      expect(bad(), gold).toBe(says);
+      const robbed = choiceOf('wounded_courier', 'tend').outcomes[1];
+      const ctx = { run, choice: {}, catalog: baseData.events };
+      applyPlan(
+        ctx,
+        planEffects(
+          ctx,
+          robbed.effects.filter((e) => e.type === 'gold'),
+        ).steps,
+      );
+      expect(Number(gold) - run.gold, gold).toBe(Number(says.match(/\d+/)?.[0] || 0));
+    }
+  });
+
+  it('a loss still to come keeps its full terms: the purse may be fuller by then', () => {
+    const run = newRun();
+    run.gold = 0;
+    const effect = { type: 'gold', value: -80 };
+    const say = (e) => effectPreview(e, { run, catalog: baseData.events, choice: {} }).text;
+    expect(say(effect)).toBe('');
+    expect(say({ type: 'battle', afterVictory: [effect] })).toContain('−80 gold');
   });
 
   it("the Wandering Smith's choices say what they do", () => {

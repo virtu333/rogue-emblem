@@ -4,22 +4,21 @@
 // painter on a ceremony layer and plays the beats it is told to (art/keyart/pictureBeats.js)
 // with their sound and haptics.
 //
-// Presentation only. A picture whose plates can't be had in time, or whose painter throws, is
-// not shown (`open` resolves null) and its scene goes on without it.
+// Presentation only. A picture whose plates can't be had, or whose painter throws, is not shown
+// (`open` resolves null) and its scene goes on without it; how long that may take is
+// ui/openPicture.js. What moves, what sounds and how long a moment is held are all timed on one
+// clock, which stands still while the page is hidden (utils/foregroundClock.js).
 
 import { mountKeyArtBackdrop } from '../art/keyart/keyArtBackdrop.js';
 import { makeCanvas } from '../art/keyart/plateKit.js';
 import { rgbOf } from '../art/keyart/pixelColor.js';
 import { reduceMotionOf } from '../utils/motionRoot.js';
 import { haptic } from '../utils/haptics.js';
+import { ForegroundClock } from '../utils/foregroundClock.js';
 import { playCue } from './ceremonyMusic.js';
 
-/** How long a scene waits for its picture before it goes on without one. */
-export const PICTURE_WAIT_MS = 2500;
 /** The picture's own pixels: about 290 on its short side, 293 x 633 on an upright phone. */
 export const PICTURE_FRAME = Object.freeze({ target: 290, maxSide: 684 });
-
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Where a plate is served: `folder` under assets/ui/moments, `version` its cache key. */
 export function plateUrl(folder, name, version) {
@@ -94,7 +93,8 @@ export class LivingPicture {
    * @param {string} o.name   its layer's class
    * @param {string} o.label  what a screen reader calls a wordless moment
    * @param {Promise<object>} o.plates
-   * @param {object} o.player  createPicturePlayer's
+   * @param {(clock: { now: () => number, still: () => boolean }) => object} o.player  makes
+   *   its createPicturePlayer
    * @param {(box: { width: number, height: number, plates: object, state: () => object,
    *   reducedMotion: boolean }) => object} o.paint  makes the painter for a box
    * @param {string[]} [o.cues]  the cues its beats play, decoded ahead of time
@@ -105,10 +105,16 @@ export class LivingPicture {
     this.ceremonies = ceremonies;
     this.name = name;
     this.label = label;
-    this.player = player;
+    this.clock = new ForegroundClock();
+    this.player = player({ now: () => this.clock.now(), still: () => this.still() });
     this.paint = paint;
     this.layer = null;
     this.backdrop = null;
+    /** Whether what is on the screen is the picture: its last frame was drawn. */
+    this.painted = false;
+    /** More plates are on their way, so a painter that can't work yet may still. */
+    this._morePlates = false;
+    this._firstFrame = new Promise((resolve) => (this._settleFirstFrame = resolve));
     this._timers = new Set();
     this._loading = Promise.resolve(plates).catch(() => null);
     // A scene that is left takes its picture with it, whatever was waiting on it.
@@ -125,10 +131,20 @@ export class LivingPicture {
     return reduceMotionOf(this.scene?.registry?.get?.('settings'));
   }
 
-  /** Put the picture up. Resolves to its layer, or null when it can't be shown. */
+  /** The backdrop drew a frame, or could not. */
+  _onPaint(ok) {
+    this.painted = ok;
+    this._paintFailed = !ok;
+    if (ok || !this._morePlates) this._settleFirstFrame(ok);
+  }
+
+  /**
+   * Put the picture up. Resolves to its layer once its first frame is drawn, or to null when it
+   * can't be shown (then nothing of it is left).
+   */
   async open() {
     if (this.layer) return this.layer;
-    const plates = await Promise.race([this._loading, wait(PICTURE_WAIT_MS).then(() => null)]);
+    const plates = await this._loading;
     if (!plates || this.destroyed || this.ceremonies?.destroyed) return null;
     try {
       const layer = this.ceremonies.showPicture(this.name, this.label);
@@ -139,14 +155,16 @@ export class LivingPicture {
         ...PICTURE_FRAME,
         fps: 30,
         reducedMotion: () => this.still(),
+        onPaint: (ok) => this._onPaint(ok),
         createScene: ({ width, height, reducedMotion }) =>
           this.paint({ width, height, reducedMotion, plates, state: () => this.player.state() }),
       });
-      return layer;
+      if (await this._firstFrame) return layer;
     } catch {
-      this.destroy();
-      return null;
+      /* not shown */
     }
+    this.destroy();
+    return null;
   }
 
   /**
@@ -164,7 +182,7 @@ export class LivingPicture {
       this._sound(beat);
       if (this.still()) this.backdrop?.refreshMotion?.();
       const ms = beat.hold ? (this.still() ? beat.still : beat.hold) : glancing ? beat.glance : 0;
-      if (!ms || (await this.layer.hold(ms)) !== 'skipped') continue;
+      if (!ms || (await this.layer.hold(ms, this.clock.wait(ms))) !== 'skipped') continue;
       this._clearTimers();
       this.player.finish();
       glancing = false;
@@ -174,14 +192,11 @@ export class LivingPicture {
   _sound(beat) {
     const quiet = this.still();
     const at = (ms, run) => {
-      const timer = setTimeout(
-        () => {
-          this._timers.delete(timer);
-          if (!this.destroyed) run();
-        },
-        quiet ? 0 : ms,
-      );
-      this._timers.add(timer);
+      const drop = this.clock.at(quiet ? 0 : ms, () => {
+        this._timers.delete(drop);
+        run();
+      });
+      this._timers.add(drop);
     };
     for (const [cue, ms] of each(beat.cue))
       at(ms, () => void playCue(this.scene, cue, { waitMs: 400, duck: 0.3 }));
@@ -200,7 +215,7 @@ export class LivingPicture {
   }
 
   _clearTimers() {
-    for (const timer of this._timers) clearTimeout(timer);
+    for (const drop of this._timers) drop();
     this._timers.clear();
   }
 
@@ -220,6 +235,8 @@ export class LivingPicture {
     this.destroyed = true;
     this.scene?.events?.off?.('shutdown', this._onShutdown);
     this._clearTimers();
+    this.clock.destroy();
+    this._settleFirstFrame(false);
     this.backdrop?.destroy?.();
     this.layer?.destroy?.();
     this.backdrop = this.layer = this.scene = null;

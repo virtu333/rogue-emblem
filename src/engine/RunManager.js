@@ -63,6 +63,7 @@ import {
   savedMetaBattlePoints,
 } from './MetaProgressionManager.js';
 import { generateNodeMap, nodeMapOptionsForRun } from './NodeMapGenerator.js';
+import { sanitizeLevelUpNotice } from './LevelUpNotice.js';
 import { sanitizeRouteRedraws } from './RouteRedraw.js';
 import { buildDescentNodeMap, descentRouteIdFor, isDescentMap, isGateBossNode } from './Descent.js';
 import {
@@ -802,6 +803,7 @@ export class RunManager {
     this.pendingAmbushNodeId = null;
     this.pendingCaravanShop = null;
     this.pendingBattleReward = null;
+    this.levelUpNotice = null;
     // Branching Threads: battle-reward rerolls spent this run (granted: metaEffects.rewardRerolls).
     this.rewardRerollsSpent = 0;
     this.legendaryGrants = [];
@@ -983,6 +985,7 @@ export class RunManager {
     this.pendingAmbushNodeId = null;
     this.pendingCaravanShop = null;
     this.pendingBattleReward = null;
+    this.levelUpNotice = null;
     this.rewardRerollsSpent = 0;
     this.routeRedraws = 0;
     this.legendaryGrants = [];
@@ -1079,6 +1082,7 @@ export class RunManager {
     this.pendingAmbushNodeId = null;
     this.pendingCaravanShop = null;
     this.pendingBattleReward = null;
+    this.levelUpNotice = null;
     this.rewardRerollsSpent = 0;
     this.legendaryGrants = [];
     this.pendingBossRecruit = null;
@@ -6054,6 +6058,7 @@ export class RunManager {
             skipGold: Math.max(0, Math.trunc(Number(saved.pendingBattleReward.skipGold) || 0)),
           }
         : null;
+    rm.levelUpNotice = sanitizeLevelUpNotice(saved.levelUpNotice);
     // Saves from before Branching Threads have spent none.
     rm.rewardRerollsSpent = Math.max(0, Math.trunc(Number(saved.rewardRerollsSpent) || 0));
     rm.routeRedraws = sanitizeRouteRedraws(saved.routeRedraws);

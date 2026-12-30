@@ -35,6 +35,7 @@ import { prologueFinalNodeId } from '../engine/Prologue.js';
 import { showPrologueHandoff } from './PrologueHandoff.js';
 import { CeremonyController } from './CeremonyController.js';
 import { playCue } from './ceremonyMusic.js';
+import { openPictureInTime } from './openPicture.js';
 import { prologueSpeakerPortrait } from './PrologueArrival.js';
 import { recordTaughtLessons } from './prologueLessons.js';
 import { clearSavedRun } from '../engine/RunManager.js';
@@ -228,7 +229,7 @@ async function playEndingScene(
 ) {
   const live = () => scene.sys?.isActive?.() !== false;
   // The picture's beats carry their own sound and shaking.
-  const painted = Boolean(picture && ending.beats);
+  const painted = Boolean(picture?.painted && ending.beats);
   if (ending.cue && !painted) void playCue(scene, ending.cue, { waitMs: 400, duck: 0.35 });
   if (ending.shake && !painted) scene.shakeScreen?.('crash');
   // A title card held over this scene's lines, then gone before the next scene.
@@ -316,17 +317,14 @@ export function warmEndingPicture(scene) {
 }
 
 /** The living picture under the scenes that play beats, or null when it can't be shown. */
-async function openEndingPicture(scene, scenes, ceremonies, music) {
+function openEndingPicture(scene, scenes, ceremonies, music) {
   if (!ceremonies || !scenes.some((s) => s.beats)) return null;
-  try {
-    const { HollowSunPicture } = await import('./HollowSunPicture.js');
-    const picture = new HollowSunPicture(scene, ceremonies, { army: armyNames(scene), music });
-    if (await picture.open()) return picture;
-    picture.destroy();
-  } catch {
-    /* presentation only: the drawn veil stands in */
-  }
-  return null;
+  // Presentation only: without it the drawn veil stands in.
+  return openPictureInTime(
+    () => import('./HollowSunPicture.js'),
+    ({ HollowSunPicture }) =>
+      new HollowSunPicture(scene, ceremonies, { army: armyNames(scene), music }),
+  );
 }
 
 /** The ending's scenes, then its title card (presentation only, never a write). */

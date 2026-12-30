@@ -12,6 +12,7 @@ import { isScriptedBattle } from '../engine/ScriptedBattle.js';
 import { hasDOMHost } from '../utils/domUI.js';
 import { battleSession, isCurrentBattleSession } from './BattleSession.js';
 import { duckMusic } from './ceremonyMusic.js';
+import { openPictureInTime } from './openPicture.js';
 
 const PICTURES = Object.freeze({ 'The Lieutenant': 'mirrors', 'The Entity': 'eye' });
 const CLOSE_MS = 700;
@@ -39,15 +40,12 @@ export function warmBossPicture(scene) {
 
 async function openPicture(scene, make) {
   const session = battleSession(scene);
-  let picture = null;
-  try {
-    const kinds = await import('./bossPictureKinds.js');
-    if (!isCurrentBattleSession(scene, session)) return null;
-    picture = make(kinds, scene._getCeremonies());
-    if ((await picture.open()) && isCurrentBattleSession(scene, session)) return picture;
-  } catch {
-    /* presentation only */
-  }
+  const live = () => isCurrentBattleSession(scene, session);
+  const picture = await openPictureInTime(
+    () => import('./bossPictureKinds.js'),
+    (kinds) => (live() ? make(kinds, scene._getCeremonies()) : null),
+  );
+  if (picture && live()) return picture;
   picture?.destroy();
   return null;
 }
@@ -80,6 +78,11 @@ export async function openBossPicture(scene) {
   duckMusic(scene, kind === 'eye' ? 0.05 : 0.22, { attack: 1.2, hold: 0, release: 0 });
   await picture.play(kind === 'eye' ? (again ? 'again' : 'wake') : again ? 'enterAgain' : 'enter');
   duckMusic(scene, 1, { attack: 1.6, hold: 0, release: 0 });
+  // Its painter failed on the way: the boss is met as he is without a picture.
+  if (!picture.painted) {
+    picture.destroy();
+    return null;
+  }
   return {
     /** The eye is its own card: it has no name, and was just seen. */
     isCard: kind === 'eye',

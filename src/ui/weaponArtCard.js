@@ -20,10 +20,14 @@ function weaponCoversNeed(art, weapon) {
 
 /**
  * `weapon`: the weapon the art is used from, when known. `titled: false` where the page or
- * disclosure around the card already names the art. `hpCost`: what it costs one unit, when
- * that may differ from the art's own price (Bloodless Art, a Blood Gem).
+ * disclosure around the card already names the art. `hpCost` and `mapLimit`: what it costs one
+ * unit and how often a battle lets them, when that may differ from the art's own (Bloodless
+ * Art, a Blood Gem).
  */
-export function weaponArtCard(art, { weapon = null, titled = true, hpCost = null } = {}) {
+export function weaponArtCard(
+  art,
+  { weapon = null, titled = true, hpCost = null, mapLimit = undefined } = {},
+) {
   const card = element('section', null, 'wa-card');
   const head = element('div', null, 'wa-head');
   if (titled) {
@@ -31,7 +35,7 @@ export function weaponArtCard(art, { weapon = null, titled = true, hpCost = null
     name.append(element('p', 'Weapon art', 'wa-label'), element('h4', art.name));
     head.append(name);
   }
-  const cost = weaponArtCostParts(art);
+  const cost = weaponArtCostParts(art, { mapLimit });
   const price = element('p', null, 'wa-cost');
   const own = hpCost == null ? cost.hp : `${hpCost} HP`;
   const limits = own === cost.hp ? cost.limits : [`usually ${cost.hp}`, ...cost.limits];

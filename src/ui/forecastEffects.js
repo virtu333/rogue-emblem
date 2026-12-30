@@ -2,14 +2,49 @@
 // hit), as rows of the attack forecast's own table: on the side it happens to, beside the damage it
 // changes. The rules behind each name stay in the notes under the table. Pure rows, then their DOM.
 import { forecastStrikeGroups } from '../engine/Combat.js';
+import { forecastLandedHits } from '../engine/ForecastHits.js';
 import { WARD_NAME } from '../engine/AccessoryWard.js';
 
 const count = (value) => Math.max(0, Math.trunc(Number(value) || 0));
 const strikes = (side) => forecastStrikeGroups(side).some((g) => (g.firstHit ?? g.hit) > 0);
 const hasNote = (side, id) => Boolean(side?.affixNotes?.some((note) => note.affixId === id));
 
-/** The effects one side of the exchange feels, `own` striking `foe`: [{ name, value, tone, text }]. */
-function sideEffects(own, foe, affixes) {
+/**
+ * What a side's landed hits each add up to (`amounts`, in order), said once: "+7 HP a hit" when
+ * they agree, else which of them it is. Null when none has any. `each` words the plain case.
+ * @param {number[]} amounts
+ */
+export function hitAmountText(amounts, sign, each = 'a hit') {
+  const most = Math.max(0, ...amounts);
+  if (!most) return null;
+  const runs = amounts.filter((n, i) => i === 0 || n !== amounts[i - 1]);
+  if (runs.length === 1) return `${sign}${most} HP ${each}`;
+  if (runs.length > 2) return `up to ${sign}${most} HP ${each}`;
+  const [first, then] = runs;
+  if (first && then) return `${sign}${first}, then ${sign}${then} HP`;
+  const turn = amounts.lastIndexOf(first) + 1;
+  // Short enough for one line of an upright phone's column, but for the rare several-hit cases.
+  if (!then) return `${sign}${most} HP, art hit${turn > 1 ? 's' : ''}`;
+  if (turn > 1) return `${sign}${most} HP on follow-up`;
+  return amounts.length === 2 ? `${sign}${most} HP, 2nd hit` : `${sign}${most} HP from 2nd hit`;
+}
+
+/** What `which` loses to Thorns and the Briar Cloak and regains by its drain, hit by hit. */
+export function hitEffects(forecast, which, each) {
+  const hits = forecastLandedHits(forecast, which);
+  const say = (key, sign) =>
+    hitAmountText(
+      hits.map((hit) => hit[key]),
+      sign,
+      each,
+    );
+  return { thorns: say('thorns', '−'), briar: say('briar', '−'), drain: say('heal', '+') };
+}
+
+/** The effects one side of the exchange feels: [{ name, value, tone, text }]. */
+function sideEffects(forecast, which, affixes) {
+  const own = forecast[which];
+  const foe = forecast[which === 'attacker' ? 'defender' : 'attacker'];
   const rows = [];
   const add = (name, value, tone, text) => rows.push({ name, value, tone, text });
   if (strikes(own)) {
@@ -17,19 +52,11 @@ function sideEffects(own, foe, affixes) {
       add(WARD_NAME, 'first hit 1', 'loss', `${own.name}'s first hit deals 1`);
     if (hasNote(foe, 'shielded'))
       add('Shielded', 'first hit 0', 'loss', `${own.name}'s first hit deals 0`);
-    const briar = count(own.briar);
-    const thorns = count(own.thornsReflect) - briar;
-    const back = (n) => `${own.name} loses ${n} HP for each hit that lands, never the last HP`;
-    if (thorns > 0) add('Thorns', `−${thorns} HP a hit`, 'loss', back(thorns));
-    if (briar > 0) add('Briar Cloak', `−${briar} HP a hit`, 'loss', back(briar));
-    const drain = count(own.healPerHit);
-    if (drain > 0)
-      add(
-        'Drain',
-        `+${drain} HP a hit`,
-        'gain',
-        `${own.name} regains ${drain} HP for each hit that lands`,
-      );
+    const { thorns, briar, drain } = hitEffects(forecast, which);
+    const back = (value) => `${own.name}: ${value} if it lands, never the last HP`;
+    if (thorns) add('Thorns', thorns, 'loss', back(thorns));
+    if (briar) add('Briar Cloak', briar, 'loss', back(briar));
+    if (drain) add('Drain', drain, 'gain', `${own.name}: ${drain} if it lands`);
   }
   const after = (name, n) =>
     add(
@@ -64,8 +91,8 @@ export function forecastEffectRows(forecast, affixData = null) {
       rows.get(name)[side] = effect;
     }
   };
-  put('attacker', sideEffects(attacker, defender, affixes));
-  put('defender', sideEffects(defender, attacker, affixes));
+  put('attacker', sideEffects(forecast, 'attacker', affixes));
+  put('defender', sideEffects(forecast, 'defender', affixes));
   return [...rows.values()];
 }
 

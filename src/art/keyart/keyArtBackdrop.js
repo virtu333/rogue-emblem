@@ -110,6 +110,8 @@ function systemReducedMotion() {
  * @param {'crop'|'compose'} [opts.fit]  'compose' builds the scene for the box (the scene
  *   takes `width` x `height` plate px and is rebuilt when they change) instead of
  *   cropping a fixed plate
+ * @param {(ok: boolean) => void} [opts.onPaint]  a built scene's first frame is on the canvas,
+ *   or (false) it could not be built or drawn: the canvas shows nothing new
  */
 export function mountKeyArtBackdrop(host, opts = {}) {
   const canvas = opts.canvas || document.createElement('canvas');
@@ -166,17 +168,35 @@ export function mountKeyArtBackdrop(host, opts = {}) {
     if (canvas.height !== frame.ch) canvas.height = frame.ch;
     canvas.style.width = `${frame.cssW}px`;
     canvas.style.height = `${frame.cssH}px`;
-    paint(reduced() ? 0 : now());
-    return true;
+    return paint(reduced() ? 0 : now());
   }
 
+  /** Art is decoration: a scene that can't be built or drawn is dropped, nothing else breaks. */
+  function fail(err) {
+    try {
+      scene?.destroy();
+    } catch {
+      /* it is dropped all the same */
+    }
+    scene = null;
+    if (typeof console !== 'undefined') console.warn('[keyart] backdrop unavailable', err);
+    opts.onPaint?.(false);
+    return false;
+  }
+
+  /** Draw a frame; whether it was drawn. */
   function paint(timeMs) {
-    if (!scene || !frame || destroyed) return;
+    if (!scene || !frame || destroyed) return false;
     const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.setTransform(1, 0, 0, 1, -frame.sx, -frame.sy);
-    scene.render(ctx, timeMs);
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (!ctx) return false;
+    try {
+      ctx.setTransform(1, 0, 0, 1, -frame.sx, -frame.sy);
+      scene.render(ctx, timeMs);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      return true;
+    } catch (err) {
+      return fail(err);
+    }
   }
 
   function hidden() {
@@ -238,16 +258,15 @@ export function mountKeyArtBackdrop(host, opts = {}) {
         });
       } else scene = createScene({ seed: opts.seed ?? 7, variant, reducedMotion: reduced() });
     } catch (err) {
-      // Art is decoration: the ink host background stays and nothing else breaks.
-      scene = null;
       building = false;
-      if (typeof console !== 'undefined') console.warn('[keyart] backdrop unavailable', err);
-      return false;
+      return fail(err);
     }
     building = false;
-    resize();
+    const drawn = resize();
+    if (!scene) return false; // its first frame failed (`fail` has said so)
     host.classList.add('re-keyart-ready');
     sync();
+    if (scene) opts.onPaint?.(drawn);
     return true;
   }
 

@@ -9,6 +9,7 @@ import { DOM_UI_DEPTHS } from '../utils/uiDepths.js';
 import { levelUpDisplayResults } from './progressionDisplay.js';
 import { saveServiceRun } from './serviceSave.js';
 import { runLevelUpReroll } from './LevelUpRerollController.js';
+import { clearLevelUpNotice, levelSpan, oweLevelUpNotice } from '../engine/LevelUpNotice.js';
 import { relinkWeapon } from '../engine/RelinkWeapon.js';
 import { UI_PALETTE } from '../utils/uiStyles.js';
 import { EarnedBlessingPick } from './EarnedBlessingPick.js';
@@ -541,6 +542,15 @@ export class ColosseumOverlay {
           ups: xpResult.levelUps,
           learnedSkills: checkLevelUpSkills(unit, this.gameData.classes),
         };
+        // Saved with the bout until its cards have been seen (_playArenaLevelUps).
+        oweLevelUpNotice(this.runManager, 'level', [
+          {
+            unit,
+            ...levelSpan(xpResult.levelUps),
+            levelUps: xpResult.levelUps,
+            learned: levelUpInfo.learnedSkills,
+          },
+        ]);
       }
     }
 
@@ -557,6 +567,11 @@ export class ColosseumOverlay {
     // fight is settled and saved (_settleFight). The result card's EXP bar fills once
     // (docs/specs/exp-bars.md §2.6) and hands off to the card, which opens over it.
     const growth = levelUpInfo?.ups?.length && !settled.presented ? growthCeremonies(this.scene) : null; // prettier-ignore
+    // Nowhere to show a card: the result card has said the levels, and nothing is owed.
+    if (levelUpInfo?.ups?.length && !settled.presented && !growth) {
+      clearLevelUpNotice(this.runManager);
+      this._persistVisit();
+    }
     if (growth) settled.presented = true;
     const fills = !settled.filled;
     settled.filled = true;
@@ -627,7 +642,10 @@ export class ColosseumOverlay {
         reroll,
       });
     }
-    if (rerolled && this.visible && outcome) this._showResult(outcome, tier);
+    if (!this.visible) return;
+    clearLevelUpNotice(this.runManager);
+    this._persistVisit();
+    if (rerolled && outcome) this._showResult(outcome, tier);
     else this.nativeMenu?.focus?.();
   }
 
