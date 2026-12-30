@@ -3,8 +3,8 @@
 // thing is, and where to look for it.
 //
 // An item's riddle is its own `lore` line, so the page reads the same once it is found; only
-// a line that says the name is replaced here. Skills have no lore, so a skill a scroll teaches
-// borrows the scroll's, and the rest are written here. Voice: docs/lore-style-guide.md
+// a line that says the name is replaced here. A skill's own `lore` is not used: it is read once the
+// skill is found, so a skill a scroll teaches borrows the scroll's, and the rest are written here. Voice: docs/lore-style-guide.md
 // (found texts, at most 85 characters, no double quotes). Nothing here may name the thing, or
 // tell what waits in the last battle (tests/CompendiumHints.test.js).
 //
