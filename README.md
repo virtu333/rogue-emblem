@@ -14,8 +14,8 @@ The campaign runs through four acts and, on harder roads, into Act V (the Descen
 
 **Highlights:**
 - A story prologue, then runs across a branching node map: battles, shops, churches, recruits, story events, ruins and a mercenary arena
-- 7 lords, 58 classes, 118 weapons and staves, 71 skills, 94 weapon arts
-- 40 accessories, 76 blessings, 13 enemy affixes, 20 terrain types, 33 map templates
+- 7 lords, 58 classes, over 100 weapons and staves, 71 skills, 94 weapon arts
+- 39 accessories, 70 blessings, 13 enemy affixes, 20 terrain types, 33 map templates
 - New Game+, opt-in challenge modifiers (Knots), achievements, and Darkest Before Dawn, a real-time survival mode (web only)
 - Procedural maps across grassland, tundra, swamp, volcanic, castle and void settings, plus authored set pieces
 - An original soundtrack ([credits](docs/music-credits.md))
