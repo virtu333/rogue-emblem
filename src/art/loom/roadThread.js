@@ -1,26 +1,47 @@
 // roadThread.js — the run's road as one thread of the loom (pure Canvas2D): the acts left to
 // right, a knot at each act's gate, the Hollow Sun at the far end. This run's thread is live
-// gold and frays where it was cut; the stretch another run once walked past that is settled,
-// darker gold up to its own cut; the rest is undyed. `ends` (optional) draws every past run as
-// its own strand instead, so the rope thins as the road goes on.
+// gold and frays where it was cut; the stretch the save's best run walked past that is
+// settled, darker gold up to its own cut; the rest is undyed.
 //
-// `road` = { acts: ['I', ...], at, best, ends?, held }: `at` and `best` count acts walked
-// (2.4: Act III, four tenths in); `held` is a won run.
+// `road` = { acts: ['I', ...], at, best, held }: `at` and `best` are places on the road
+// (engine/RunRoad.js: 2.4 is Act III, four tenths in); `held` is a won run.
 import { LOOM_RAMP as C, drawThread, hashString, mulberry32, rope } from './loomThreads.js';
 
 const PAD_L = 6;
 const PAD_R = 22;
+// A cut keeps clear of the knots either side of its act, fibres included.
+const PAST_KNOT = 12;
+const SHORT_OF_KNOT = 14;
+const SUN_GAP = 9;
+/** The least the best run's end shows past this run's, however close they came. */
+const BEST_SHOWS = 18;
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
+/** `gate(i)`: the knot after `i` acts; `x(at)`: a place on the road; `y(x)`: the thread there. */
 export function roadLayout(W, H, acts) {
   const x0 = PAD_L;
   const x1 = W - PAD_R;
+  const seg = (x1 - x0) / acts;
   const mid = H * 0.42;
-  const y = (x) => {
-    const u = (x - x0) / (x1 - x0);
+  const gate = (i) => x0 + seg * i;
+  const x = (at) => {
+    if (at >= acts) return x1 - SUN_GAP;
+    const act = Math.max(0, Math.floor(at));
+    return gate(act) + PAST_KNOT + (at - act) * (seg - PAST_KNOT - SHORT_OF_KNOT);
+  };
+  const y = (px) => {
+    const u = (px - x0) / (x1 - x0);
     return mid + Math.sin(u * Math.PI) * 5 + Math.sin(u * 9.2 + 0.6) * 1.6;
   };
-  return { x0, x1, y, x: (at) => x0 + ((x1 - x0) * Math.min(acts, Math.max(0, at))) / acts };
+  return { x0, x1, gate, x, y };
+}
+
+/** Where the best run's thread ends: its place, moved on a little when it would not show. */
+export function bestEnd(L, road) {
+  const x = L.x(road.best);
+  if (Math.floor(road.best) !== Math.floor(road.at)) return x;
+  const room = L.gate(Math.floor(road.at) + 1) - SUN_GAP;
+  return Math.max(x, Math.min(L.x(road.at) + BEST_SHOWS, room));
 }
 
 function path(L, from, to, { shift = () => 0, slackEnd = 0, slackStart = 0 } = {}) {
@@ -119,56 +140,28 @@ export function drawRoadThread(ctx, { W, H, dpr = 1, road, t = 1 }) {
   const run = clamp01(t / 0.78);
   const eased = 1 - (1 - run) ** 2.2;
   const snap = clamp01((t - 0.78) / 0.22);
-  const target = road.held ? L.x1 - 8 : L.x(road.at) - (Number.isInteger(road.at) ? 20 : 0);
+  const target = L.x(road.held ? acts : road.at);
   const x = L.x0 + (target - L.x0) * eased;
   const cut = !road.held && snap > 0;
-  const sorted = road.ends ? [...road.ends].sort((a, b) => a - b) : null;
-  const best = sorted ? Math.max(...sorted, 0) : road.best || 0;
-  const bestX = Math.min(L.x(best), L.x1 - 14);
-  const beaten = road.held || best <= road.at;
+  const beaten = road.held || road.best <= road.at;
+  const bestWon = !beaten && road.best >= acts;
+  const bestX = beaten ? 0 : bestEnd(L, road);
 
   // The thread not yet spun, from the furthest cut on.
-  const from = road.held ? x : Math.max(beaten ? (cut ? target + 15 : x) : bestX + 14, x);
-  if (from < L.x1 - 10)
-    drawThread(ctx, 'future', path(L, from, L.x1 - 9), { seedKey: 'road-ahead' });
+  const from = Math.max(x, beaten ? (cut ? target + 15 : x) : bestX + 14);
+  if (!bestWon && from < L.x1 - 10)
+    drawThread(ctx, 'future', path(L, from, L.x1 - SUN_GAP), { seedKey: 'road-ahead' });
 
-  if (sorted) {
-    // Every run a strand of the rope. The shortest lie outermost, so each peels away where it
-    // was cut without crossing the ones that went on.
-    const n = sorted.length;
-    sorted.forEach((end, i) => {
-      const side = i % 2 ? 1 : -1;
-      const lane = side * (2.4 + Math.floor((n - 1 - i) / 2) * 2.5);
-      const pts = path(L, L.x0, Math.min(L.x(end), L.x1 - 14), {
-        slackEnd: side * 6,
-        shift: () => lane,
-      });
-      ctx.save();
-      ctx.lineCap = 'round';
-      for (const [w, colour] of [
-        [2.8, C.ink0],
-        [1.5, i % 3 ? C.gold2 : C.gold3],
-      ]) {
-        ctx.lineWidth = w;
-        ctx.strokeStyle = colour;
-        ctx.beginPath();
-        pts.forEach((p, j) => (j ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
-        ctx.stroke();
-      }
-      ctx.restore();
-      fray(ctx, pts.at(-1), {
-        colours: [C.gold3, C.gold2],
-        reach: 6,
-        drop: side * 5,
-        seed: `s${i}`,
-      });
-    });
-  } else if (!beaten) {
+  if (!beaten) {
     // Settled gold all the way: this run's thread is spun over it, then parts from it.
-    const start = cut ? target + 13 : x;
-    const pts = path(L, start, bestX, { slackEnd: 5, slackStart: cut ? 4 * snap : 0 });
+    const start = cut ? target + Math.min(13, (bestX - target) * 0.5) : x;
+    const pts = path(L, start, bestX, {
+      slackEnd: bestWon ? 0 : 5,
+      slackStart: cut ? 4 * snap : 0,
+    });
     rope(ctx, pts, OLD);
-    fray(ctx, pts.at(-1), { colours: [C.gold3, C.gold2, C.gold2], reach: 9, seed: 'best' });
+    if (!bestWon)
+      fray(ctx, pts.at(-1), { colours: [C.gold3, C.gold2, C.gold2], reach: 9, seed: 'best' });
     if (cut)
       fray(ctx, pts[0], { colours: [C.gold2, C.gold2], dir: -1, reach: 5, drop: 5, seed: 'b0' });
   }
@@ -197,13 +190,8 @@ export function drawRoadThread(ctx, { W, H, dpr = 1, road, t = 1 }) {
       });
   }
   for (let i = 1; i < acts; i++) {
-    const kx = L.x(i);
-    const state =
-      x >= kx - 1 && road.at > i - 0.001 && !(road.at === i && !road.held)
-        ? 'lit'
-        : best > i
-          ? 'old'
-          : 'ahead';
+    const kx = L.gate(i);
+    const state = x >= kx - 1 ? 'lit' : road.best >= i ? 'old' : 'ahead';
     knot(ctx, kx, L.y(kx), state);
   }
   sun(ctx, L.x1, L.y(L.x1), road.held && run >= 1);

@@ -54,6 +54,7 @@ import {
   settleMetaCopies,
   unknownMetaFields,
 } from './MetaSaveFields.js';
+import { mergeBestRoads, normalizeBestRoads } from './RunRoad.js';
 import { mergeSeenDialogueKeys } from '../utils/seenDialogue.js';
 import { mergeRunRecords, runRecordsUnderPressure } from './RunRecords.js';
 import {
@@ -483,6 +484,7 @@ export class MetaProgressionManager {
         if (saved.storyFlags) this.storyFlags = normalizeStoryFlags(saved.storyFlags);
         this.prologue = normalizePrologueState(saved.prologue);
         this.achievements = normalizeAchievementState(saved.achievements);
+        this.bestRoads = normalizeBestRoads(saved.bestRoads);
         this.lordOutfitsWorn = normalizeWornOutfits(
           saved.lordOutfitsWorn,
           ownedOutfitIds(this.purchasedUpgrades),
@@ -1362,6 +1364,16 @@ export class MetaProgressionManager {
     return result.ok && added;
   }
 
+  /** Remember how far a run got on its rung (engine/RunRoad.js), when it is the furthest yet. */
+  recordRoad(rung, place) {
+    return this._commit(() => {
+      const merged = mergeBestRoads(this.bestRoads, { [rung]: place });
+      if (merged[rung] === this.bestRoads[rung]) return { ok: true, unchanged: true };
+      this.bestRoads = merged;
+      return { ok: true };
+    });
+  }
+
   markDialogueSeen(key) {
     return this._commit(() => {
       if (this.hasSeenDialogue(key)) return { ok: true, unchanged: true };
@@ -2105,6 +2117,8 @@ export class MetaProgressionManager {
     this.lordOutfitsWorn = {};
     // The player's achievements (engine/Achievements.js): grow-only, the same on every slot.
     this.achievements = emptyAchievementState();
+    // The furthest a run got on each rung (engine/RunRoad.js): only ever grows.
+    this.bestRoads = {};
     // A newer build's keys, kept as found and written back by `_save` (unknownMetaFields).
     this.unknownFields = {};
   }

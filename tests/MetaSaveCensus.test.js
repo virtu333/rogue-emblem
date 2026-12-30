@@ -166,6 +166,7 @@ const CHANGES = {
   reconcileAchievements: { run: (m) => m.reconcileAchievements(achievementTotals(data)) },
   recordLordsMet: { run: (m) => m.recordLordsMet(['Astrid']) },
   recordDiscoveries: { run: (m) => m.recordDiscoveries({ items: ['Iron Axe'], skills: ['sol'] }) },
+  recordRoad: { run: (m) => m.recordRoad('dusk', 2.4) },
   markDialogueSeen: { run: (m) => m.markDialogueSeen('scene') },
   recordRunEnd: {
     run: (m) => m.recordRunEnd({ result: 'defeat', act: 'act2', lordFalls: ['Kira'] }),

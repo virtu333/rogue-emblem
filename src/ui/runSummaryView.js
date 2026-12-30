@@ -68,8 +68,7 @@ function heroBlock(model, badge, still) {
     for (const part of model.hero.kicker) kicker.append(element('span', part));
     hero.append(kicker);
   }
-  // MOCKUP: the road comes from the page until the run and the save carry it.
-  hero.append(runRoad(globalThis.__roadMock, { still }));
+  hero.append(runRoad(model.road, { still }));
   if (model.hero.sub) hero.append(element('p', model.hero.sub, 'rs-sub'));
   if (badge) hero.append(element('p', badge, 're-run-note rs-badge'));
   return hero;

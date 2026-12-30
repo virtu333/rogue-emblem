@@ -180,6 +180,7 @@ export function parseDevStartupConfig(search, options = {}) {
     difficultyId: params.get('difficulty') || 'normal',
     devTools: parseBool(params.get('devTools')),
     ...(params.get('route') ? { route: params.get('route') } : {}),
+    ...(Number(params.get('best')) > 0 ? { best: Number(params.get('best')) } : {}),
     ...(params.get('event') ? { event: params.get('event') } : {}),
     ...(params.get('lord') ? { lord: params.get('lord') } : {}),
     ...(parseBool(params.get('autoplay')) ? { autoplay: true } : {}),
