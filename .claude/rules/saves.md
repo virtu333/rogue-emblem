@@ -3,6 +3,7 @@ paths:
   - 'src/cloud/**'
   - 'src/engine/*Save*.js'
   - 'src/engine/RunFormat.js'
+  - 'src/engine/RunRestore.js'
   - 'src/engine/SlotManager.js'
   - 'src/engine/MetaProgressionManager.js'
   - 'src/engine/*Migration.js'
