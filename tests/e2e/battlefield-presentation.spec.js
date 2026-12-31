@@ -112,7 +112,7 @@ test('act moods follow the map and the Atmosphere setting applies live', async (
       return {
         ...a.state,
         pipeline: main.postPipelines.some((p) => p.name === 'AtmosphereFX'),
-        light: Boolean(a.light?.dark),
+        light: Boolean(a.light?.light),
         uiCamera: Boolean(a.uiCamera),
         hudOnUi:
           a.uiCamera && b.turnCounterText
@@ -188,7 +188,7 @@ test('night light layer follows movement and rewind, then shuts down cleanly', a
       .map(([k]) => k.split(',').map(Number))
       .find(([c, r]) => (c !== unit.col || r !== unit.row) && !b.getUnitAt(c, r));
     b.moveUnit(unit, dest[0], dest[1]);
-    return { before, depth: layer.dark.depth };
+    return { before, depth: layer.light.depth };
   });
   expect(first.depth).toBeLessThan(4);
   await page.waitForFunction(
@@ -219,7 +219,7 @@ test('night light layer follows movement and rewind, then shuts down cleanly', a
     .poll(() =>
       page.evaluate(() => {
         const layer = window.__emblemRogueGame.scene.getScene('Battle')._atmosphere.light;
-        return layer?.dark ? layer.stats.unitRedraws : -1;
+        return layer?.light ? layer.stats.unitRedraws : -1;
       }),
     )
     .toBeGreaterThan(idle2.unitRedraws);

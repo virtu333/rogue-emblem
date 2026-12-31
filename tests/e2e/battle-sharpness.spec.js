@@ -152,7 +152,7 @@ test.describe('on a desktop', () => {
     const shown = await page.evaluate(() => {
       const battle = window.__emblemRogueGame.scene.getScene('Battle');
       battle.togglePersistentDanger();
-      return { night: Boolean(battle._atmosphere.light?.dark), danger: battle.dangerZone.visible };
+      return { night: Boolean(battle._atmosphere.light?.light), danger: battle.dangerZone.visible };
     });
     expect(shown).toEqual({ night: true, danger: true });
     await stampAgain(page);
