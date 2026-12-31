@@ -376,17 +376,19 @@ describe('the held list, the card and the Compendium say Earned', () => {
       expect(filteredBy('Earned')).toEqual(ALL_EARNED_IDS);
     });
 
-    it('T1 to T4 never list an earned blessing, and together hold every other one', () => {
+    it('T1 to T4 never list an earned blessing, and together hold every other one still offered', () => {
       const tiered = ['T1', 'T2', 'T3', 'T4'].flatMap(filteredBy);
       for (const id of EARNED_IDS) expect(tiered).not.toContain(id);
-      expect(tiered).toHaveLength(40);
+      expect(tiered).toHaveLength(39);
+      expect(tiered).not.toContain('armory_stash'); // a starting gift replaced this card
     });
 
-    it('All lists everything but the retired earned rows', () => {
+    it('All lists everything but the retired rows', () => {
       expect(filteredBy('All')).toHaveLength(
-        data.blessings.blessings.length - RETIRED_EARNED_IDS.length,
+        data.blessings.blessings.length - RETIRED_EARNED_IDS.length - 1,
       );
-      for (const id of RETIRED_EARNED_IDS) expect(filteredBy('All')).not.toContain(id);
+      for (const id of [...RETIRED_EARNED_IDS, 'armory_stash'])
+        expect(filteredBy('All')).not.toContain(id);
     });
 
     it('an entry reads "Earned", not "Tier ?", and the reference summary agrees', () => {

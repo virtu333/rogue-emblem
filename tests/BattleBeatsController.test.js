@@ -475,6 +475,15 @@ describe("entityRally — the army answers the Entity's finale", () => {
     }
   });
 
+  it('remembers a unit laid to rest at the Echo, as it does the fallen', () => {
+    const scene = rallyScene([unit('Edric'), unit('Kira')]);
+    scene.gameData.dialogue.finaleRally = structuredClone(RALLY);
+    scene.gameData.dialogue.finaleRally.lords.Kira.fallen = ['This one is for {fallen}.'];
+    Object.assign(scene.runManager, { fallenUnits: [], laidToRest: [{ name: 'Garr' }] });
+    const rally = new BattleBeatsController(scene, () => 0).entityRally();
+    expect(rally.map((r) => r.line)).toContain('This one is for Garr.');
+  });
+
   it('stays silent without rally lines', () => {
     const { scene } = makeScene({ playerUnits: [unit('Edric')] });
     expect(new BattleBeatsController(scene, () => 0).entityRally()).toEqual([]);

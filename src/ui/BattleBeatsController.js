@@ -42,6 +42,7 @@ import { adaptDialogueEntries } from '../engine/DialogueCast.js';
 import { composeFinaleRally, heraldHeard } from '../engine/FinaleRally.js';
 import { showSpeechBubble } from './speechBubble.js';
 import { isEntity } from '../engine/EntitySystem.js';
+import { everFallenUnits } from '../engine/LaidToRest.js';
 import { isUnitSeenAt } from '../engine/BattleInformation.js';
 import {
   bossBarkPool,
@@ -373,7 +374,7 @@ export class BattleBeatsController {
       const ctx = this._ctx('The Entity');
       const entity = (scene.enemyUnits || []).find((u) => isEntity(u));
       const maxHP = Number(entity?.stats?.HP) || 0;
-      const fallen = (Array.isArray(rm?.fallenUnits) ? rm.fallenUnits : [])
+      const fallen = everFallenUnits(rm)
         .filter((u) => typeof u?.name === 'string')
         .sort((a, b) => Number(Boolean(b.isLord)) - Number(Boolean(a.isLord)))
         .map((u) => u.name);

@@ -1,6 +1,7 @@
 // SlotManager.js — Pure utility module for save slot management
 // No Phaser deps.
 
+import { everFallenUnits } from './LaidToRest.js';
 import { placeNameHere } from './PlaceNames.js';
 import { HintManager } from './HintManager.js';
 import { ALWAYS_MET_LORD_NAMES, lordNamesInRun, lordsMetOfMetaSave } from './LordsMet.js';
@@ -486,7 +487,7 @@ export function earnedDeedIdsAcrossSlots() {
         if (typeof id === 'string') ids.add(id);
       const run = JSON.parse(localStorage.getItem(getRunKey(i)) || 'null');
       addUnits(run?.roster);
-      addUnits(run?.fallenUnits);
+      addUnits(everFallenUnits(run));
     } catch (_) {
       /* an unreadable slot adds nothing */
     }

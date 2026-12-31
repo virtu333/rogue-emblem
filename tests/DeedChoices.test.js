@@ -244,6 +244,12 @@ describe('the Compendium lists only deeds earned', () => {
     ]);
   });
 
+  it('counts the deeds of a unit the run laid to rest', () => {
+    const rested = { deeds: { earned: [{ id: 'avenger' }] } };
+    store.setItem(getRunKey(1), JSON.stringify({ roster: [], laidToRest: [rested] }));
+    expect([...earnedDeedIdsAcrossSlots()]).toEqual(['avenger']);
+  });
+
   it('shows an earned deed in full and a riddle for each of the rest', () => {
     const entries = deedReferenceEntries(data, new Set(['held_the_line']));
     const total = data.deeds.deeds.length;
