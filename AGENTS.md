@@ -58,12 +58,12 @@ Rogue Dawn (formerly Emblem Rogue) is a browser tactical RPG that combines Fire 
 - Generate candidates: `npm run imagen:generate` (or `npm run imagen:generate:dry`)
 - Process outputs: `npm run imagen:process`
 - Pipeline files live in `tools/imagen-pipeline/`
-- Requires `GOOGLE_API_KEY` in `.env`
+- Requires `GEMINI_API_KEY` in the environment
 
 ## Canonical References
-- Game design: `docs/gdd/GDD_OVERVIEW.md`
-- Difficulty/system details: `docs/specs/difficulty_spec.md`
-- Mobile/input constraints: `docs/mobile-controls-spec.md`
+- Phones and tablets: `docs/portrait-battles.md`, `docs/ios-development.md`, `docs/android-development.md`
+- Screens: `docs/ui-principles.md`
+- Difficulty: `data/difficulty.json` and `.claude/rules/difficulty.md`
 - Test strategy and thresholds: `docs/testing_matrix.md`, `docs/harness-thresholds.md`
 - Each system's rules and traps: `.claude/rules/` (the table in `CLAUDE.md` says which file covers what)
 

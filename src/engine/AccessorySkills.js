@@ -13,8 +13,8 @@
 // the accessory. This module is the only writer of `_boundSkill` for accessories.
 //
 // Never rolled: legendary accessories (`legendary: true` in accessories.json), and anything
-// that is not created by loot, a shop or an event grant (starting kits, meta-granted and
-// blessing-granted accessories never pass through here).
+// that is not created by loot, a shop or an event grant (starting kits and meta-granted
+// accessories never pass through here; a starting gift does when it names `skillChance`).
 //
 // The roll must not shift any other draw. Loot and shops draw sequentially from Math.random,
 // so one more draw per accessory would move every later result; the roll therefore runs on its

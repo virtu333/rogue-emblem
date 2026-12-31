@@ -105,6 +105,24 @@ async function pressEscape(page) {
   });
 }
 
+/**
+ * Wait until the pause menu is open (or closed), then until __sceneState says so too.
+ * SceneGuard refreshes its overlay flags only every 30 frames, which took 4 s on a
+ * starved CI machine whose menu had closed at once, so only the second wait is long.
+ */
+async function waitForPauseMenu(page, open) {
+  await page.waitForFunction(
+    (want) =>
+      Boolean(window.__emblemRogueGame?.scene?.getScene?.('Battle')?.pauseOverlay?.visible) ===
+      want,
+    open,
+    { timeout: 3_000 },
+  );
+  await page.waitForFunction((want) => window.__sceneState?.overlays?.pauseOverlay === want, open, {
+    timeout: 10_000,
+  });
+}
+
 test.describe('Battle invariants', () => {
   test('Battle loads to DEPLOY_SELECTION or PLAYER_IDLE with state tracking', async ({ page }) => {
     const errors = collectErrors(page);
@@ -148,9 +166,7 @@ test.describe('Battle invariants', () => {
     await page.waitForFunction(() => window.__sceneState?.battle?.state === 'PAUSED', null, {
       timeout: 5_000,
     });
-    await page.waitForFunction(() => window.__sceneState?.overlays?.pauseOverlay === true, null, {
-      timeout: 3_000,
-    });
+    await waitForPauseMenu(page, true);
     const overlaysOpen = await getOverlays(page);
     expect(overlaysOpen.pauseOverlay).toBe(true);
 
@@ -160,9 +176,7 @@ test.describe('Battle invariants', () => {
     await page.waitForFunction(() => window.__sceneState?.battle?.state !== 'PAUSED', null, {
       timeout: 5_000,
     });
-    await page.waitForFunction(() => window.__sceneState?.overlays?.pauseOverlay === false, null, {
-      timeout: 3_000,
-    });
+    await waitForPauseMenu(page, false);
     const afterClose = await getOverlays(page);
     expect(afterClose.pauseOverlay).toBe(false);
 
@@ -188,9 +202,7 @@ test.describe('Battle invariants', () => {
     await page.waitForFunction(() => window.__sceneState?.battle?.state === 'PAUSED', null, {
       timeout: 5_000,
     });
-    await page.waitForFunction(() => window.__sceneState?.overlays?.pauseOverlay === true, null, {
-      timeout: 3_000,
-    });
+    await waitForPauseMenu(page, true);
     const overlays = await getOverlays(page);
     expect(overlays.pauseOverlay).toBe(true);
 

@@ -189,12 +189,9 @@ export class CompendiumOverlay {
       case 'lords':
         return this._metLords();
       case 'blessings':
-        // A retired earned card (weight 0: Ember Lantern, Captain's Whistle, the old Chronicle,
-        // Kingmaker's Oath and Hollow Sun's Favor, kept only so old saves load) is never shown:
-        // the reworked cards that took its name are.
-        return (gd.blessings?.blessings || []).filter(
-          (b) => !(b?.earned === true && b.weight === 0),
-        );
+        // A retired card (weight 0: Ember Lantern, Captain's Whistle, the old Chronicle and the
+        // others a rework or a starting gift replaced, kept only so old saves load) is never shown.
+        return (gd.blessings?.blessings || []).filter((b) => b?.weight !== 0);
       case 'terrain':
         return gd.terrain || [];
       case 'affixes':

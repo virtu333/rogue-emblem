@@ -6,7 +6,7 @@ A browser-based tactical RPG (formerly "Emblem Rogue" / "Rogue Emblem") combinin
 
 ## Project Status
 
-The campaign runs through four acts and, on harder roads, into Act V (the Descent), with a full run loop and meta-progression. There are over 1,000 test files in the suite, and development continues on content and balance.
+The campaign runs through three acts on First Light and four above it, then down into Act V (the Descent), with a full run loop and meta-progression. There are over 1,000 test files in the suite, and development continues on content and balance.
 
 **Four roads (difficulty modes):**
 - **First Light** and **Dusk** end at the Lieutenant
@@ -14,7 +14,7 @@ The campaign runs through four acts and, on harder roads, into Act V (the Descen
 
 **Highlights:**
 - A story prologue, then runs across a branching node map: battles, shops, churches, recruits, story events, ruins and a mercenary arena
-- 7 lords, 58 classes, over 100 weapons and staves, 71 skills, 94 weapon arts
+- 7 lords, 58 classes, over 100 weapons and staves, 70 skills, 94 weapon arts
 - 39 accessories, 70 blessings, 13 enemy affixes, 20 terrain types, 33 map templates
 - New Game+, opt-in challenge modifiers (Knots), achievements, and Darkest Before Dawn, a real-time survival mode (web only)
 - Procedural maps across grassland, tundra, swamp, volcanic, castle and void settings, plus authored set pieces
@@ -84,7 +84,7 @@ npm run sim:descent       # Act V balance
 npm run sim:colosseum     # colosseum mercenary balance
 ```
 
-All sim scripts accept `--seed S`, `--trials N`, and `--csv` flags.
+Most sim scripts take `--seed S` and `--trials N`, and many `--csv`; the header of each lists its own flags.
 
 ## Data Workflow
 

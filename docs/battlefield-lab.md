@@ -1,5 +1,7 @@
 # Battlefield Lab — weathered playable study
 
+> **Historical.** The study that led to the weathered terrain, which is now the terrain of the game.
+
 ## Open
 
 Run `npm run dev`, then open:

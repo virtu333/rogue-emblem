@@ -3,6 +3,7 @@
 // March". Presentation only.
 
 import { unitEpithet } from '../engine/DeedTitles.js';
+import { everFallenUnits } from '../engine/LaidToRest.js';
 
 /** Shorten a Phaser text object with an ellipsis until it fits `maxWidth`. */
 export function fitCanvasText(text, maxWidth) {
@@ -35,7 +36,7 @@ export function deedsOfTheMarchRows(runManager) {
     });
   };
   for (const unit of runManager?.roster || []) push(unit, false);
-  for (const unit of runManager?.fallenUnits || []) push(unit, true);
+  for (const unit of everFallenUnits(runManager)) push(unit, true);
   return rows;
 }
 

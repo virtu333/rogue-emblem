@@ -1,5 +1,7 @@
 # Biomes, Maps & Objectives — GDD Design Document
 
+> **Historical.** A design from February 2026. Act IV and many more maps have shipped since. For maps today, see `.claude/rules/battle-maps.md`.
+
 > **Ported from:** `References/GDDExpansion/` (Feb 13, 2026)
 > **Implementation status:** Vision doc — mostly unimplemented. Only Grassland biome + 6 templates (4 rout, 2 seize) are shipped. Act 4 scope (Tundra + Volcano) is next priority via `docs/act4-hardmode-rollout-plan.md`. Defend/Escape objectives are deferred.
 >

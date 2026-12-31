@@ -1,5 +1,7 @@
 # Colosseum Node Spec
 
+> The gold a win pays, below, is the first design's. `data/colosseum.json` holds the current numbers and `.claude/rules/recruits-and-services.md` the current rules.
+
 ## Overview
 
 A new node type (`COLOSSEUM`) on the campaign node map that combines two services:

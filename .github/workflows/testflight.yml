@@ -130,10 +130,10 @@ jobs:
   build:
     name: Build (${{ inputs.mode || 'validate' }})
     needs: [ci-passed, ios-music]
-    # Xcode 27 (iOS 27 SDK): App Store Connect refuses uploads built with an older SDK
-    # from April 2027 (ITMS-90725). GitHub ships Xcode 27 only on its own image, the
-    # `xcode-27` label (macOS 27, Apple silicon); the macos-26 image stops at Xcode 26.x.
-    runs-on: xcode-27
+    # Temporary: the `xcode-27` runner has not been picking up jobs, so build with Xcode 26.x
+    # on macos-26. Move back before April 2027, when App Store Connect refuses uploads built
+    # with an SDK older than iOS 27 (ITMS-90725); Xcode 27 is only on `xcode-27`.
+    runs-on: macos-26
     timeout-minutes: 75
     env:
       BUNDLE_ID: com.davechen.emblemrogue
