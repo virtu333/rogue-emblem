@@ -1,31 +1,46 @@
-// BattleLightLayer — darkness with carried light, for night moods (Ashfall, Rime Night,
-// the Throne, the Deep).
+// BattleLightLayer — the light falling on a battlefield that is not plain daylight: the
+// nights, a hall's torches, the low sun of a dawn or dusk.
 //
-// A world-space RenderTexture over the map is filled with ink, then soft light pools
-// are erased from it: your units carry warm light, allies a dimmer one, and lava,
-// forts, villages and thrones glow in place. Enemies carry none. An additive layer on
-// top gives the pools a hue. The ambient floor keeps every tile readable.
+// One world-space RenderTexture over the map holds how much light each spot gets, and the
+// map is multiplied by it: 1 leaves the painted ground as it is, less is shade, more is
+// lamplight. Multiplying is the point. A see-through dark or an added glow lays its own
+// colour over the paint and lifts the blacks with it, which reads as haze; here a tree's dark
+// side stays dark beside a lantern, so the ground keeps its contrast at every hour.
+// The texture stores half the light (up to twice the paint's brightness fits in a byte) and
+// blendModes.js doubles it back.
+//
+// The base is the hour's ambient light (with the low sun's slope across the map); over it, your
+// units carry warm light, allies a dimmer one, and lava, forts, villages, thrones and wall
+// sconces glow in place. Enemies carry none. The ambient floor keeps every tile readable.
 //
 // Layering: above terrain (0) and fog (3), below the danger zone (4), pinned threats
 // (4.5), range highlights (5), path (6), faction rings (8), units (10+), HP bars and
 // the cursor. Units and HP bars therefore always read at full strength.
 //
-// Cost model: nothing is redrawn per frame unless something changed. Terrain emitters
-// are cached in a static texture (rebuilt only when terrain, fog visibility or the
-// options change); the displayed darkness is that cache plus one erase per lit unit,
-// redrawn only when a lit unit moves, appears, dies or hides. All textures render at
-// half resolution with linear filtering (soft gradients survive it). Flicker (Full
-// mode only) animates the static glow's alpha — no redraw.
+// Cost model: one map-sized blend a frame, whatever the hour, and nothing redrawn unless
+// something changed. The ambient light and the fixed lights are cached in a static texture
+// (rebuilt only when terrain, fog visibility or the options change); the displayed light is
+// that cache plus one stamp per lit unit, redrawn only when a lit unit moves, appears, dies
+// or hides. The textures render at half resolution with linear filtering (soft gradients
+// survive it). A sconce's flame is a small sprite of its own, and flicker (Full mode only)
+// moves that sprite's alpha.
 //
 // Presentation only: never changes vision, fog rules, RNG or any game state.
 
 import { TILE_SIZE } from '../utils/constants.js';
 import { hexToInt } from './atmosphereConfig.js';
+import { lightBlendMode } from './blendModes.js';
 
 export const GLOW_KEY = 'art_light_glow';
 const LINEAR = 0; // Phaser.Textures.FilterMode.LINEAR (avoid importing Phaser here)
 export const LIGHT_LAYER_DEPTH = 3.5;
 const RES = 0.5; // light textures render at half resolution
+const DAYLIGHT = 127.5; // the stored value that leaves the paint as it is (half of 255)
+
+// A sconce's flame, px across.
+const FLAME_SIZE = 0.32 * TILE_SIZE;
+const FLAME_COLOR = 0xffa848;
+const FLAME_ALPHA = 0.75;
 
 let layerSeq = 0;
 
@@ -49,6 +64,31 @@ function toColor(value, fallback) {
   if (Number.isFinite(value)) return value >>> 0;
   if (typeof value === 'string') return hexToInt(value);
   return fallback;
+}
+
+/** The three channels of a colour, 0..1. */
+function channels(color) {
+  return [(color >> 16) & 255, (color >> 8) & 255, color & 255].map((v) => v / 255);
+}
+
+/** A light (1 = the paint's own brightness, up to 2) as the texture stores it. */
+export function storedLight(light) {
+  const [r, g, b] = light.map((v) => Math.round(Math.max(0, Math.min(2, v)) * DAYLIGHT));
+  return ((r << 16) | (g << 8) | b) >>> 0;
+}
+
+/** Ambient light: daylight with `darkness` of it replaced by the shade's colour. */
+export function ambientLight(darkness, color) {
+  return channels(color).map((c) => 1 - darkness * (1 - c));
+}
+
+/**
+ * The light at the heart of a lamp of this colour: brighter than day in the lamp's own hue,
+ * and never bluer than the ground it falls on (a warm lamp that raised every channel would
+ * bleach the ground, not warm it).
+ */
+export function lampLight(color, glow) {
+  return channels(color).map((c) => 1 + glow * (3 * c - 1));
 }
 
 /**
@@ -102,7 +142,8 @@ export class BattleLightLayer {
   /**
    * @param {Phaser.Scene} scene BattleScene (needs .grid, .playerUnits, .npcUnits, .enemyUnits)
    * @param {object} opts { darkness 0..1, color, unitRadius tiles, unitLight, allyLight,
-   *   glowStrength, flicker, emitters, entityUnlight, depth }
+   *   glowStrength, flicker, emitters, entityUnlight, depth,
+   *   sky (four corner lights, tl tr bl br: skyWash.js) }
    */
   constructor(scene, opts = {}) {
     this.scene = scene;
@@ -110,9 +151,8 @@ export class BattleLightLayer {
     this.depth = opts.depth ?? LIGHT_LAYER_DEPTH;
     this._lastOpts = { ...opts };
     this._applyOptions(opts);
-    this.dark = null;
-    this.glowStatic = null;
-    this.glowUnits = null;
+    this.light = null;
+    this.flames = [];
     this.brush = null;
     this.staticKey = null;
     this._emitters = [];
@@ -131,6 +171,7 @@ export class BattleLightLayer {
     this.allyLight = toColor(opts.allyLight, 0xa8e0b8);
     this.glowStrength = opts.glowStrength ?? 0.28;
     this.flicker = opts.flicker ?? false;
+    this.sky = opts.sky || null;
     this.emitterSpecs = normalizeEmitters(opts.emitters);
     this.castShadows = Boolean(opts.castShadows);
     const torches = opts.wallTorches;
@@ -158,16 +199,10 @@ export class BattleLightLayer {
     const rh = Math.max(1, Math.ceil(h * RES));
     this.staticKey = `art-light-static-${this.id}`;
     this.staticTex = scene.textures.addDynamicTexture(this.staticKey, rw, rh);
-    const layer = (depth, blend) => {
-      const rt = scene.add.renderTexture(grid.offsetX, grid.offsetY, rw, rh).setOrigin(0, 0);
-      rt.setDisplaySize(w, h).setDepth(depth);
-      if (blend) rt.setBlendMode(blend);
-      rt.texture?.setFilter?.(LINEAR);
-      return rt;
-    };
-    this.dark = layer(this.depth);
-    this.glowStatic = layer(this.depth + 0.01, 'ADD');
-    this.glowUnits = layer(this.depth + 0.02, 'ADD');
+    this.light = scene.add.renderTexture(grid.offsetX, grid.offsetY, rw, rh).setOrigin(0, 0);
+    this.light.setDisplaySize(w, h).setDepth(this.depth);
+    this.light.setBlendMode(lightBlendMode(scene));
+    this.light.texture?.setFilter?.(LINEAR);
     this.staticTex?.setFilter?.(LINEAR);
     this.brush = scene.make.image({ key: GLOW_KEY, add: false });
     this._grid = grid;
@@ -183,7 +218,7 @@ export class BattleLightLayer {
     this._lastOpts = { ...this._lastOpts, ...opts };
     this._staticDirty = true;
     this._unitSig = null;
-    if (!this.flicker && this.glowStatic) this.glowStatic.setAlpha(1);
+    if (!this.flicker) for (const flame of this.flames) flame.setAlpha(FLAME_ALPHA);
     this.update(0);
     return this;
   }
@@ -292,15 +327,28 @@ export class BattleLightLayer {
     return out;
   }
 
-  _stampBrush(target, x, y, radiusTiles, alpha, tint, erase) {
+  _stampBrush(target, x, y, radiusTiles, alpha, tint) {
     const d = radiusTiles * 2 * TILE_SIZE * RES;
     const b = this.brush;
     b.setDisplaySize(d, d);
     b.setAlpha(alpha);
-    if (tint === null) b.clearTint();
-    else b.setTint(tint);
-    if (erase) target.erase(b, x * RES, y * RES);
-    else target.draw(b, x * RES, y * RES);
+    b.setTint(tint);
+    target.draw(b, x * RES, y * RES);
+  }
+
+  /** The light everything starts from: flat, or sloping across the map from a low sun. */
+  _fillAmbient(tex) {
+    const ambient = ambientLight(this.darkness, this.color);
+    const corners = this.sky?.map((light) => storedLight(light.map((v, k) => v * ambient[k])));
+    const slope = corners && this.scene.make.graphics?.({ add: false });
+    if (!slope) {
+      tex.fill(storedLight(ambient), 1);
+      return;
+    }
+    slope.fillGradientStyle(...corners, 1);
+    slope.fillRect(0, 0, Math.ceil(this.w * RES), Math.ceil(this.h * RES));
+    tex.draw(slope, 0, 0);
+    slope.destroy();
   }
 
   _redrawStatic() {
@@ -309,34 +357,46 @@ export class BattleLightLayer {
     this.stats.staticRedraws += 1;
     this._collectEmitters();
     tex.clear();
-    tex.fill(this.color, this.darkness);
-    this.glowStatic.clear();
-    for (const e of this._emitters) {
-      this._stampBrush(tex, e.x, e.y, e.radius, e.strength, null, true);
+    this._fillAmbient(tex);
+    for (const e of this._emitters)
       this._stampBrush(
-        this.glowStatic,
+        tex,
         e.x,
         e.y,
-        e.radius * 0.8,
-        e.strength * this.glowStrength,
-        e.color,
-        false,
+        e.radius,
+        e.strength,
+        storedLight(lampLight(e.color, this.glowStrength)),
       );
-      // A sconce shows its flame: a small hot point on the wall face.
-      if (e.flame) this._stampBrush(this.glowStatic, e.x, e.y, 0.16, 0.75, 0xffa848, false);
-    }
     // Shadows go on after the light: they fall inside the pools the light opened.
     const brush = this.brush;
+    const shade = storedLight(ambientLight(this.darkness, this.color).map((v) => v * 0.45));
     for (const sh of this._pillarShadows()) {
       const d = TILE_SIZE * RES;
       brush.setDisplaySize(sh.length * d, 0.8 * d);
       brush.setRotation?.(sh.rotation);
       brush.setAlpha(sh.alpha);
-      brush.setTint(this.color);
+      brush.setTint(shade);
       tex.draw(brush, sh.x * RES, sh.y * RES);
     }
     brush.setRotation?.(0);
-    this._unitSig = null; // the displayed darkness is derived from the cache
+    this._lightFlames();
+    this._unitSig = null; // the displayed light is derived from the cache
+  }
+
+  /** A sconce shows its flame: a small hot point on the wall face, a sprite a torch. */
+  _lightFlames() {
+    for (const flame of this.flames) flame.destroy();
+    this.flames = [];
+    const { scene } = this;
+    if (!scene.add?.image) return;
+    for (const e of this._emitters) {
+      if (!e.flame) continue;
+      const flame = scene.add.image(scene.grid.offsetX + e.x, scene.grid.offsetY + e.y, GLOW_KEY);
+      flame.setDisplaySize(FLAME_SIZE, FLAME_SIZE).setDepth(this.depth + 0.01);
+      flame.setTint(FLAME_COLOR).setAlpha(FLAME_ALPHA).setBlendMode('ADD');
+      flame._forceWorldCamera = true;
+      this.flames.push(flame);
+    }
   }
 
   _litUnits() {
@@ -376,9 +436,9 @@ export class BattleLightLayer {
   _redrawUnits(lit) {
     const grid = this.scene.grid;
     this.stats.unitRedraws += 1;
-    this.dark.clear();
-    this.dark.drawFrame(this.staticKey, undefined, 0, 0);
-    this.glowUnits.clear();
+    const { light } = this;
+    light.clear();
+    light.drawFrame(this.staticKey, undefined, 0, 0);
     // Unlight first, so the light your units carry still cuts through it.
     const ordered = [...lit].sort((a, b) => (b.kind === 'entity') - (a.kind === 'entity'));
     for (const l of ordered) {
@@ -386,20 +446,18 @@ export class BattleLightLayer {
       const y = l.y - grid.offsetY;
       if (l.kind === 'entity') {
         // Unlight: deepen the darkness around the Entity instead of lighting it.
-        this._stampBrush(this.dark, x, y, 3.4, Math.min(0.6, this.darkness), this.entityUnlight);
+        const unlight = storedLight(channels(this.entityUnlight));
+        this._stampBrush(light, x, y, 3.4, Math.min(0.6, this.darkness), unlight);
         continue;
       }
       const player = l.kind === 'player';
-      const radius = player ? this.unitRadius : this.unitRadius * 0.7;
-      this._stampBrush(this.dark, x, y, radius, player ? 0.95 : 0.7, null, true);
       this._stampBrush(
-        this.glowUnits,
+        light,
         x,
         y,
-        radius * 0.8,
-        (player ? 0.95 : 0.7) * this.glowStrength,
-        player ? this.unitLight : this.allyLight,
-        false,
+        player ? this.unitRadius : this.unitRadius * 0.7,
+        player ? 0.95 : 0.7,
+        storedLight(lampLight(player ? this.unitLight : this.allyLight, this.glowStrength)),
       );
     }
   }
@@ -407,7 +465,7 @@ export class BattleLightLayer {
   /** Per-frame check; redraws only what changed. */
   update(time = 0) {
     const grid = this.scene?.grid;
-    if (!this.dark || !grid) return;
+    if (!this.light || !grid) return;
     if (grid !== this._grid) {
       // The battle rebuilt its grid (new map): start over at the new size/offset.
       this._releaseObjects();
@@ -430,14 +488,18 @@ export class BattleLightLayer {
       this._unitSig = sig;
       this._redrawUnits(lit);
     }
-    if (this.flicker && this._emitters.length) {
+    if (this.flicker) {
       const t = Number(time) || 0;
-      this.glowStatic.setAlpha(0.88 + 0.08 * Math.sin(t * 0.006) + 0.04 * Math.sin(t * 0.017));
+      this.flames.forEach((flame, i) => {
+        // Each torch burns to its own time.
+        const beat = Math.sin(t * 0.006 + i * 2.1) * 0.7 + Math.sin(t * 0.017 + i * 4.7) * 0.3;
+        flame.setAlpha(FLAME_ALPHA + 0.2 * beat);
+      });
     }
   }
 
   get objects() {
-    return [this.dark, this.glowStatic, this.glowUnits].filter(Boolean);
+    return [this.light, ...this.flames].filter(Boolean);
   }
 
   destroy() {
@@ -448,9 +510,8 @@ export class BattleLightLayer {
     if (this._onUpdate) this.scene?.events?.off?.('update', this._onUpdate);
     this._onUpdate = null;
     for (const o of this.objects) o.destroy();
-    this.dark = null;
-    this.glowStatic = null;
-    this.glowUnits = null;
+    this.light = null;
+    this.flames = [];
     this.brush?.destroy();
     this.brush = null;
     if (this.staticKey && this.scene?.textures?.exists?.(this.staticKey)) {

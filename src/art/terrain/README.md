@@ -242,7 +242,8 @@ for 20×13 maps.
    puddles and bubbles. Every stamp is within 5 px of its origin. Tufts,
    stones and flowers are clustered by low-frequency fields.
 5. `bridges`: decks derived from the cell's own 3×3 neighbourhood.
-6. `objects`: wall and object shadows toward the bottom-right, then every
+6. `objects`: wall and object shadows toward the bottom-right, as deep as a
+   unit's own (`SHADE` in `palette.js`), then every
    object part of the cells around, depth-sorted by ground line.
    - forests (`trees.js`): a context-free core (one large tree, a pair or a
      trio) plus well-spaced foot positions whose growth, size and species

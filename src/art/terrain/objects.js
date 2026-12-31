@@ -7,7 +7,7 @@
 // them, which keeps the renderer strictly 3x3-local. Parts stay inside the
 // cell footprint up to OBJECT_LIMITS ("mostly fit"). Shadows fall toward the
 // bottom-right.
-import { down } from './palette.js';
+import { SHADE } from './palette.js';
 import { G } from './biomes.js';
 import { ART_CELL as CELL } from './state.js';
 import { Sprite } from './sprite.js';
@@ -179,7 +179,7 @@ export function passObjects(S, x0, y0, x1, y1) {
       const i = y * W + x,
         s = shadow[i];
       if (!s || mat[i] === G.WALL) continue;
-      idx[i] = down(idx[i], s);
+      idx[i] = SHADE[s][idx[i]];
       anim[i] = 0;
     }
   // Back to front across cells: a part further down the screen covers the

@@ -1,11 +1,11 @@
 // tone.js — light painted into a place's ground (pure, no DOM).
 //
 // Some places (placeLooks.js) are lit from one side: warm light pooling at one screen corner,
-// the far one in shade. A sky wash (SkyWashLayer) says it with two see-through layers over the
-// whole map, which a phone pays for on every frame; here it is mixed into the palette once,
-// as the picture is written, and costs nothing after. Levels are dithered on the art's own
-// pixel grid, so it stays pixel art. A pixel's tone depends only on where it is, so a repaint
-// of a few cells matches a full render.
+// the far one in shade. A dawn's or a dusk's low sun says it with the light layer
+// (skyWash.js), one map-sized blend a phone pays for on every frame; here it is mixed into the
+// palette once, as the picture is written, and costs nothing after. Levels are dithered on the
+// art's own pixel grid, so it stays pixel art. A pixel's tone depends only on where it is, so a
+// repaint of a few cells matches a full render.
 import { PALETTE, PALETTE_SIZE, packRGB } from './palette.js';
 
 const LEVELS = 24;

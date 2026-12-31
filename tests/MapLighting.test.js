@@ -17,8 +17,7 @@ import {
   cloudShadowsFor,
   planCloudShadows,
 } from '../src/art/cloudShadows.js';
-import { SKY_WASH, SKY_WASH_SIDE, skyWashCorners, skyWashFor } from '../src/art/skyWash.js';
-import { SKY_WASH_DEPTH, SkyWashLayer } from '../src/art/SkyWashLayer.js';
+import { SKY_WASH, skyWashCorners, skyWashFor } from '../src/art/skyWash.js';
 import { resolveWeather, weatherKindFor, WEATHER_SPECS } from '../src/art/weatherConfig.js';
 
 // Day/night outdoors, torchlit halls, cloud shadows: presentation only (map lighting).
@@ -475,83 +474,40 @@ describe('sky wash (dawn and dusk low sun)', () => {
     for (const other of ['day', 'night', 'indoor', undefined]) expect(skyWashFor(other)).toBe(null);
   });
 
-  it('dawn rises at the right and dusk sets at the left, shade in the far corner', () => {
-    // fillGradientStyle order: tl, tr, bl, br.
-    const dawn = skyWashCorners(SKY_WASH.dawn);
-    expect(dawn.glow[1]).toBe(SKY_WASH.dawn.glowAlpha);
-    expect(dawn.glow[2]).toBe(0);
-    expect(dawn.shade[2]).toBe(SKY_WASH.dawn.shadeAlpha);
-    expect(dawn.shade[1]).toBe(0);
-    const dusk = skyWashCorners(SKY_WASH.dusk);
-    expect(dusk.glow[0]).toBe(SKY_WASH.dusk.glowAlpha);
-    expect(dusk.glow[3]).toBe(0);
-    expect(dusk.shade[3]).toBe(SKY_WASH.dusk.shadeAlpha);
-    expect(dusk.shade[0]).toBe(0);
-    // The side corners carry a share.
-    expect(dusk.glow[1]).toBeCloseTo(SKY_WASH.dusk.glowAlpha * SKY_WASH_SIDE);
+  it('the sun stands at the upper left, where the painted shadows fall from', () => {
+    // Every painted and unit shadow falls to the lower right. Corners: tl, tr, bl, br.
+    const sum = (light) => light[0] + light[1] + light[2];
+    for (const hour of ['dawn', 'dusk']) {
+      const [tl, tr, bl, br] = skyWashCorners(SKY_WASH[hour]).map(sum);
+      expect(tl).toBeGreaterThan(3.1); // brighter than the paint alone
+      expect(br).toBeLessThan(3); // and the far corner in shade
+      expect(tr).toBeCloseTo((tl + br) / 2);
+      expect(bl).toBeCloseTo((tl + br) / 2);
+    }
   });
 
-  it('reduced keeps it, lighter', () => {
-    const full = skyWashCorners(SKY_WASH.dusk);
-    const reduced = skyWashCorners(SKY_WASH.dusk, { reduced: true });
-    expect(reduced.glow[0]).toBeGreaterThan(0);
-    expect(reduced.glow[0]).toBeLessThan(full.glow[0]);
+  it('the near light is warm and the far shade cool', () => {
+    for (const hour of ['dawn', 'dusk']) {
+      const [near, , , far] = skyWashCorners(SKY_WASH[hour]);
+      expect(near[0]).toBeGreaterThan(near[2]);
+      expect(far[2]).toBeGreaterThan(far[0]);
+    }
   });
 
-  it('the layer paints two gradient quads over the map, drawn once, and tears down', () => {
-    const made = [];
-    const handlers = {};
-    const graphics = () => {
-      const g = {
-        fills: [],
-        clear() {
-          this.fills = [];
-          return this;
-        },
-        setDepth(d) {
-          this.depth = d;
-          return this;
-        },
-        setBlendMode(m) {
-          this.blend = m;
-          return this;
-        },
-        fillGradientStyle(...a) {
-          this.style = a;
-          return this;
-        },
-        fillRect(...r) {
-          this.fills.push(r);
-          return this;
-        },
-        destroy() {
-          this.destroyed = true;
-        },
-      };
-      made.push(g);
-      return g;
-    };
-    const grid = { cols: 10, rows: 8, offsetX: 5, offsetY: 7 };
-    const scene = {
-      grid,
-      add: { graphics },
-      events: {
-        on: (e, f) => (handlers[e] = f),
-        off: (e) => delete handlers[e],
-      },
-    };
-    const layer = new SkyWashLayer(scene, { wash: SKY_WASH.dusk }).create();
-    expect(made).toHaveLength(2);
-    const [shade, glow] = made;
-    expect(glow.blend).toBe(1);
-    expect(shade.depth).toBe(SKY_WASH_DEPTH);
-    expect(glow.fills).toEqual([[5, 7, 10 * 32, 8 * 32]]);
-    expect(glow.style.slice(4)).toEqual(skyWashCorners(SKY_WASH.dusk).glow);
-    expect(shade.style.slice(4)).toEqual(skyWashCorners(SKY_WASH.dusk).shade);
-    handlers.update();
-    expect(made).toHaveLength(2); // static: nothing rebuilt while the grid stands
-    layer.destroy();
-    expect(shade.destroyed && glow.destroyed).toBe(true);
-    expect(handlers.update).toBeUndefined();
+  it('reduced keeps the slope, gentler', () => {
+    const [full, , , fullFar] = skyWashCorners(SKY_WASH.dusk);
+    const [near, , , far] = skyWashCorners(SKY_WASH.dusk, { reduced: true });
+    expect(near[0]).toBeGreaterThan(1);
+    expect(near[0]).toBeLessThan(full[0]);
+    expect(far[0]).toBeLessThan(1);
+    expect(far[0]).toBeGreaterThan(fullFar[0]);
+  });
+});
+
+describe('the grades keep a map from looking washed out', () => {
+  it('no mood lowers the contrast of the paint', () => {
+    // Below 1 a grade pulls light and dark together; 1.08 is where the maps stopped reading flat.
+    for (const [key, grade] of Object.entries(ATMOSPHERE_GRADES))
+      expect([key, grade.contrast >= 1.08]).toEqual([key, true]);
   });
 });
