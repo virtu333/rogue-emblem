@@ -1,5 +1,7 @@
 # Rogue Dawn — GDD Overview
 
+> **Historical.** An index from February 2026; its counts and statuses are from then. For the game as it is, see `CLAUDE.md` and `.claude/rules/`.
+
 > **Ported from:** `References/GDDExpansion/` (Feb 13, 2026)
 > **Implementation status:** Index document. Individual doc statuses below. All detail docs now live in `docs/gdd/`.
 

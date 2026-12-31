@@ -1,5 +1,7 @@
 # Combat Expansion Design — Weapon Arts & Status Staves (v3 FINAL)
 
+> **Historical.** A design from February 2026. Weapon arts and status staves have shipped. For them today, see `.claude/rules/skills-and-arts.md` and `items.md` beside it.
+
 > **Ported from:** `References/GDDExpansion/` (Feb 13, 2026)
 > **Implementation status (updated Feb 17, 2026):** Weapon Arts Tier 4 (`multiHit`, `drainPercent`) is now shipped. Runtime catalog has 75 arts in `data/weaponArts.json`, with 60 arts fully implemented and 15 entries still using `_deferredMechanic` placeholders (Tier 2 legendary follow-up, Tier 3, Tier 5, bespoke). Status staves remain future scope.
 

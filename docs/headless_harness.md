@@ -81,7 +81,8 @@ node tests/agents/fuzz-runner.js --seeds 50 --all-scenarios --mode reporting --t
 
 - `act1_rout_basic`: baseline rout battle.
 - `act2_seize_basic`: seize objective + boss behavior.
-- `fog_recruit_visibility`: fog-enabled recruit battle for visibility/talk flow.
+- `act1_village_race`: a village the enemy can reach first.
+- `act2_escape_pursuit`: escape objective with pursuers.
 - `healer_heavy`: staff-heavy roster for heal behavior.
 
 ## Recent Stability Hardening
@@ -134,13 +135,13 @@ Checked after each action step:
 If output shows:
 
 - `seed=37`
-- `scenario=fog_recruit_visibility`
+- `scenario=act2_seize_basic`
 - `max-actions=2000`
 
 Run:
 
 ```bash
-node tests/agents/fuzz-runner.js --seed 37 --scenario fog_recruit_visibility --mode strict --scenario-budget fog_recruit_visibility=2800
+node tests/agents/fuzz-runner.js --seed 37 --scenario act2_seize_basic --mode strict --scenario-budget act2_seize_basic=2800
 ```
 
 This uses deterministic seeded RNG, so the run should reproduce the same behavior.

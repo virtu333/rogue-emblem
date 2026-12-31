@@ -1,5 +1,7 @@
 # Economy & Convoy — GDD Section (v1)
 
+> **Historical.** A design from February 2026. The convoy, status staves and their cures have shipped. See `.claude/rules/items.md`.
+
 > **Ported from:** `References/GDDExpansion/` (Feb 13, 2026)
 > **Implementation status:** Convoy storage shipped on `main` with split capacities (weapons + consumables) and shared accessory pool support. Economy tuning is ongoing via playtest data. Status countermeasure items (Herbs, Pure Water, Remedy) deferred until status staves ship.
 

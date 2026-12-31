@@ -1,5 +1,7 @@
 # Rebuild progress · themed asset and biome pass
 
+> **Historical.** The log of the art rebuild, which has shipped. See `.claude/rules/art.md`.
+
 ## Review entry points
 
 - Playable map selector: http://127.0.0.1:3000/lab.html

@@ -18,7 +18,7 @@ belongs here. The older portraits the pc98 set was rendered from are in
 | `sprites/fx/` | Combat effects atlas | `BootScene` |
 | `terrain/weathered/` | Battle map terrain | `src/ui/BattlefieldArt.js` |
 | `ui/` | Item icons (`items/`), event and ceremony paintings (`moments/`) | `src/ui/itemIcons.js`, `src/ui/itemMoments.js` |
-| `audio/` | Music, ceremony stingers, SFX (built by `tools/music/`) | `AudioManager` |
+| `audio/` | Music, ceremony stingers, SFX (music and stingers built by `tools/music/`, SFX by `tools/sfx/`) | `AudioManager` |
 
 ## Older art, still wired in
 

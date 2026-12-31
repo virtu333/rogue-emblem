@@ -13,6 +13,7 @@ This project has multiple validation lanes with different scope and runtime cost
 | Sim Unit | Simulation driver/policy tests | `npm run test:sim` | Validate full-run simulation logic |
 | Full-Run Sim (Reporting) | Multi-seed run telemetry | `npm run sim:fullrun:harness` | Balance trends and timeout/stuck detection |
 | Full-Run Sim (Invincible) | Deterministic progression stress lane | `npm run sim:fullrun:harness:invincible` | Economy/pacing analysis without wipe noise |
+| Browser (Playwright) | Real pages, one lane at a time (`tests/e2e/lanes.json`) | `npm run test:e2e:lane -- <lane>` (`npm run test:e2e:lanes` lists them) | Menus, input, saves and drawing in a browser |
 | Full-Run PR Slices | Strict seed slices with threshold gates | `npm run sim:fullrun:pr` | PR guardrail for sim regressions |
 | Manual Audio Transition Soak | Scene-to-scene music ownership/overlap checks | `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort` | Catch dual-track overlap or music dropouts across rapid transitions |
 

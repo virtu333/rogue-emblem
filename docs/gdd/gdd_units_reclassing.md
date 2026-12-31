@@ -1,5 +1,7 @@
 # Units, Reclassing & Loot Restructure — GDD Section (v1 FINAL)
 
+> **Historical.** A design from February 2026. Reclassing and choosing a starting lord have shipped. For the game as it is, see `CLAUDE.md` and `.claude/rules/`.
+
 > **Ported from:** `References/GDDExpansion/` (Feb 13, 2026)
 > **Implementation status:** Wyvern Rider/Wyvern Lord shipped on `main` (classes, enemy/recruit pool integration, Stun + Intimidate skills, loot compatibility). Second Seal reclass flow is now shipped with seal-gated usage (including starting seal meta support). Sickle & Hammer, Lord Selection, and the full loot table restructure remain future scope.
 

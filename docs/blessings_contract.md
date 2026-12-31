@@ -12,7 +12,7 @@
 
 ## 3. Data Schema
 1. Source file is `data/blessings.json`.
-2. Top-level keys are `version`, `blessings`, and optional `rules`.
+2. Top-level keys are `version`, `blessings` and `costPools` (required), with `priceCatalog`, `tierBands`, `offerWeights`, `earnedOffer`, `debtScale` and `gifts`.
 3. `version` is a number and must match contract version for strict mode.
 4. `blessings` is an array of blessing definitions.
 5. Each blessing definition includes required fields `id`, `name`, `tier`, `description`, `boons`, and `costs`. An earned blessing (rule 15) has no `tier`.
@@ -26,7 +26,7 @@
 13. Optional fields are `weight`, `tags`, `excludes`, and `ui`; `requires` is allowed on an earned blessing only (rule 17).
 14. Unknown fields are ignored in non-strict mode and rejected in strict mode.
 15. `earned` (optional boolean; docs/specs/blessings-v3.md §6): `true` marks a blessing the run awards (an act boss's pick, an eclipsed elite's drop, the Old Sanctum's vow, an event) instead of offering it at the start. An earned blessing has no `tier`, `prices`, `pact` or `intrinsicPrice`, its `costs` are empty, and its `weight` is its draw weight among the earned blessings. A non-boolean `earned`, or a tier or price on an earned blessing, is a validation error. The flag is additive: the contract version stays 3.
-16. Optional top-level `earnedOffer` `{ actBoss, weightByHeld, eclipsedEliteChance?, sanctum? }`: how many earned cards an act boss offers (default 2), the chance it offers any for a run already holding 0, 1, 2+ earned blessings (default `[1, 0.85, 0.7]`; one bad entry sends the whole list to its default), an eclipsed elite's flat drop chance (default 1/3; shipped 0.3333) and the Old Sanctum's stamp chance per act (`sanctum.chance`, default and shipped 0.5). A malformed number falls back to its default (`EarnedBlessings.earnedSourceConfig`).
+16. Optional top-level `earnedOffer` `{ actBoss, weightByHeld, eclipsedEliteChance?, sanctum? }`: how many earned cards an act boss offers (default 3), the chance it offers any for a run already holding 0, 1, 2+ earned blessings (default `[1]`, always; one bad entry sends the whole list to its default), an eclipsed elite's flat drop chance (default 1/3; shipped 0.3333) and the Old Sanctum's stamp chance per act (`sanctum.chance`, default and shipped 0.5). A malformed number falls back to its default (`EarnedBlessings.earnedSourceConfig`).
 17. Fields only an earned blessing carries (rule 15; the validator refuses them on any other row):
     - `sources` (required, non-empty): `[{ kind, acts? }]`, where it is won. `kind` is one of `act_boss`, `eclipsed_elite`, `sanctum`, `colosseum`, `event` (`BlessingEngine.EARNED_SOURCE_KINDS`), each named once; `acts` (a non-empty list of `act1`-`act4`) limits a source to those acts (Standard of the Sun: Act I's boss; Chronicle: Act II's).
     - `twist` (optional): `{ label, effects }`, the price a twisted card is taken with. Its effect types come from `BlessingEngine.TWIST_EFFECT_TYPES`, an explicit list (`burden`, `eclipse_shadow_delta`, `vision_delta`, `xp_multiplier_delta`, `shop_price_discount`, `forge_cost_multiplier`, and PR D3's `eclipse_gain_multiplier_delta` and `master_seals_forbidden`), never a price fixed to an act (`act_stat_delta_all_units`, `act_deploy_cap_delta`, `act_hit_bonus`, `disable_personal_skills_until_act`); a twisted card's only source is `act_boss`. Its params are validated as its handler reads them (rule 19). A twist's `burden` may outlast its battles: `permanent: true` on an `ill_omen` or a `hunted`, or a `hunted`'s `actsAhead` (1-3, resolved at the take to the record's `untilAct`), never both, never with `battles`; the validator refuses `permanent`, `actsAhead` and `untilAct` on any other price (a shrine price) and on an event's burden.
@@ -55,7 +55,7 @@
 ## 4. Selection Rules
 1. Run start presents 3 to 4 blessing options.
 2. At least one tier-1 option must be present: slot 1 is always a free tier I.
-2a. An earned blessing is never offered at the start, by an ordinary church vow or by an event's `blessing` effect (`BlessingEngine.isEarnedBlessing`); `RunManager.addBlessingMidRun(id, { earned: true })` is its only way in, called by `engine/EarnedBlessings.js` when a pick or a sanctum's card is taken or an event's `earnedBlessing` effect grants one. Each source draws from `EarnedBlessings.earnedPoolFor(run, kind)`: earned, weight above 0, not held, not excluded either way by a held card (`excludes`), its `requires` met, won from that kind (and act); a twisted card only from an act boss, and an act boss's pair holds at most one.
+2a. An earned blessing is never offered at the start, by an ordinary church vow or by an event's `blessing` effect (`BlessingEngine.isEarnedBlessing`); `RunManager.addBlessingMidRun(id, { earned: true })` is its only way in, called by `engine/EarnedBlessings.js` when a pick or a sanctum's card is taken or an event's `earnedBlessing` effect grants one. Each source draws from `EarnedBlessings.earnedPoolFor(run, kind)`: earned, weight above 0, not held, not excluded either way by a held card (`excludes`), its `requires` met, won from that kind (and act); a twisted card only from an act boss.
 2b. `addBlessingMidRun(id, { earned, price, waivePact, source })`: `price` (`{ label, effects, kind: 'twist' | 'gift' }`) is applied after the boons and kept as the held entry's `rolledCost` (any other kind, or a malformed price, is refused); `waivePact` hands out a tier IV card without its pact, and only with `source: 'gift'`. An intrinsic price is never waived.
 2c. From the save's second run (`gifts.offer.fromRunsStarted`, `startRun({ runsStarted })`), a run is offered a gift beside its blessings with chance `gifts.offer.chance`: one draw on `gift-offer:<seed>`, always spent; then one gift by weight among those the run can take (`requires` met, a grant that hands something out, a catch that costs something) on `gift-pick:<seed>`. Never the prologue. Taking it (`RunManager.chooseStartGift`) is planned first (the eligibility check again: room, addable cards, a costly catch), so a refusal changes nothing; it then takes no blessing (the selection is recorded as skipped, plus a `gift` history event) and applies the grant and the catch once, on `gift:<seed>:<id>` inside a seeded `Math.random` swap; a blessing gift's catch is the held card's price (kind `gift`), any other gift's catch is applied under the record id `gift:<id>`, stage `gift`. No offer or take moves the blessing offer's stream, the node map's or `Math.random`.
 3. v3: each later slot draws a tier by `offerWeights` (never one already drawn), then a blessing of that tier by its `weight`; a blessing at weight 0 is never offered. v2: later slots draw from the whole pool by weight.
@@ -68,18 +68,18 @@
 1. Global modifier order is fixed.
 2. Order is base, meta, difficulty, blessings, temporary combat effects.
 3. Blessings order is fixed within the blessings layer as run-init effects, persistent run effects, battle-init effects, and reward/economy effects.
-4. Within each sub-stage, blessings are applied in deterministic sorted order by blessing ID.
+4. Blessings are applied in the order the run holds them (`RunManager.activeBlessings`), each one's boons before its costs.
 5. Effect handler order inside a blessing is deterministic by array order.
 
 ## 6. Stacking And Conflict Rules
 1. Stacking behavior is defined per effect type as additive, multiplicative, max, min, or override.
-2. Multiplicative stacks are applied in deterministic sorted order by blessing ID.
+2. Multiplicative stacks are applied in the order the run holds the blessings.
 3. Overrides require explicit priority and lower priority is ignored.
 4. Caps and clamps are applied after all contributions for the same stat or metric are resolved.
 5. Missing handler for a configured effect type is a validation error in strict mode and a soft error in compatibility mode.
 
 ## 7. Save Schema Additions
-1. Run save payload adds `activeBlessings` as an array of blessing IDs.
+1. Run save payload adds `activeBlessings` as an array of `{ id, rolledCost, midRun? }`.
 2. Run save payload may add `blessingHistory` as an array of event records.
 3. Event record schema is `timestamp`, `stage`, `eventType`, `blessingId`, `effectType`, and optional `details`.
 4. Save additions are additive and must not mutate unrelated fields.

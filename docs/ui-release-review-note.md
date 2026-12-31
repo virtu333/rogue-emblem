@@ -1,3 +1,5 @@
+> **Historical.** Review notes from September 2026.
+
 ## Current local checkpoint — presentation and onboarding
 
 Release verification is reopened after the September 21 slice review. Browser testing and build 12 upload are authorized; current handoff: [build12-review-note.md](build12-review-note.md). The brief current reviewer note is [presentation-checkpoint-review-2026-09-20.md](presentation-checkpoint-review-2026-09-20.md). It supersedes the pending U1/tutorial entries below; older checkpoint notes remain historical.

@@ -1,5 +1,7 @@
 # Rogue Dawn - Roadmap
 
+> **Historical.** The state, priorities and counts here are from early 2026, and much of the list has shipped. The ideas are kept for reference. For the game as it is, see `CLAUDE.md` and `.claude/rules/`.
+
 ## Current State
 
 Phases 1-9 complete. 3873 tests across 199 files on `main` baseline (Mar 3, 2026). Deployed to Netlify with Supabase auth + cloud saves. 60 meta upgrades across 6 categories, 113 weapons, 52 skills (7 trigger types), 29 accessories (10 stat + 19 combat), 52 classes (21 base + 30 promoted + 1 boss-tier), 15 terrain types (includes indoor + ballista), 16 map templates (8 rout + 8 seize, 4 biomes), 75 weapon arts, 12 enemy affixes, 23 blessings, 15 consumables, 38 music tracks, difficulty modes (Normal/Hard/Lunatic), Act 4 complete, battle actions (Trade/Swap/Dance), turn bonus system, boss recruit event, tutorial hints, convoy system, terrain hazards (Ice/Lava Crack), reinforcement system, scene router/guard, dual currency meta, FE GBA-style combat forecast, colosseum mercenary arena, entity multi-tile boss, ballista siege weapons, castle biome, recruit promotion, BattleScene decomposition (10 extracted controllers), narrative flavor surfaces. For architecture details, data file reference, and build order, see **CLAUDE.md**.

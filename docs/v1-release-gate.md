@@ -1,5 +1,7 @@
 # v1.0.0 Release Gate Checklist
 
+> **Historical.** A checklist from February 2026. For making a build today, see `docs/ios-development.md` and `docs/android-development.md`.
+
 **Current version:** v0.10.0 (Feb 15, 2026)
 **Target:** Feature-complete public release
 

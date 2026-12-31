@@ -53,7 +53,7 @@ Scenes run Boot → Title → SlotPicker → HomeBase → DifficultySelect → B
 
 ## Rules that cross every system
 
-- **Rules live in `src/engine/`, once.** A new rule is a pure function that both the scene and the test harness (`tests/harness/HeadlessBattle.js`) import, never a scene method the harness copies. The engine never imports `src/ui/`, `src/scenes/` or Phaser (lint enforces it). Results are worked out first and drawn afterwards.
+- **Rules live in `src/engine/`, once.** A new rule is a pure function that both the scene and the test harness (`tests/harness/HeadlessBattle.js`) import, never a scene method the harness copies. The engine never imports `src/ui/`, `src/scenes/` or Phaser (lint enforces it; two older files are exempt). Results are worked out first and drawn afterwards.
 - **`Math.random` is the battle's dice.** Its stream is saved, so a stray draw changes what a player's resumed or rewound battle rolls. Presentation never draws from it, and neither do Phaser's own effects (`camera.shake`, emitters): use a seeded generator or `withPresentationRandom`. A new random choice in a run gets its own stream keyed from the run seed, so existing seeds keep their maps, loot and offers.
 - **Drawing never changes game state.** HP changes go through `engine/UnitHealth.js`; a drawing step that fails must not stop the turn (`safeBattlePresentation`).
 - **A preview shows only what the player knows.** Anything shown before a commit reads `engine/PlayerKnowledge.js`; only execution and the enemy AI see units hidden by fog.
@@ -73,13 +73,13 @@ Physical damage = (STR + weapon Might) - enemy DEF
 Magical damage  = (MAG + weapon Might) - enemy RES
 Hit rate        = weapon Hit + SKL × 2 + LCK - enemy Avoid
 Avoid           = SPD × 2 + LCK + terrain bonus
-Critical rate   = SKL / 2 + weapon Crit + skill bonuses - enemy LCK
-Critical damage = 3 × normal damage
+Critical rate   = SKL / 2 + weapon Crit - enemy LCK + skill bonuses   (-15 against a boss)
+Critical damage = 3 × normal damage   (against the Entity: half the rate, 1.5 × damage)
 Attack Speed    = SPD - max(0, weapon Weight - STR / 5)   (+ weapon and skill SPD bonuses; staves: SPD)
 Double attack   = attacker Attack Speed >= defender Attack Speed + 5
 ```
 
-Doubling reads Attack Speed, never raw SPD: `calculateEffectiveSpeed` / `canDouble` in `Combat.js` (threshold `DOUBLE_ATTACK_SPD_THRESHOLD`; the Pursuit Ring lowers it, `preventEnemyDouble` effects block the foe's double, an active weapon art gives up its follow-up, and Riposte forces a defender's double). Sims read `getCombatForecast(...).attacker.doubles` rather than recompute it.
+Doubling reads Attack Speed, never raw SPD: `calculateEffectiveSpeed` and `followUpSpeedThreshold` in `Combat.js` (`DOUBLE_ATTACK_SPD_THRESHOLD`; the Pursuit Ring lowers it, `preventEnemyDouble` effects block the foe's double, and Riposte forces a defender's double). A weapon art follows up only with a lead of 10 (`WEAPON_ART_FOLLOW_UP_SPD_THRESHOLD`), as a plain strike; a `noFollowUp` art never does. Sims read `getCombatForecast(...).attacker.doubles` rather than recompute it.
 
 **Weapon triangle:** Swords beat Axes, Axes beat Lances, Lances beat Swords: +10 Hit and +1 damage with the advantage, -10 and -1 against it. At Mastery rank, +15/+2 and -5/-1. Magic and Bows are outside it.
 
@@ -89,7 +89,7 @@ A run ends when its commander falls (Edric unless the player chose another lord)
 
 - `npm test -- tests/<file>.test.js` runs one file; `npm run test:unit`, `test:harness` and `test:sim` run the suites; `npm run test:e2e:lane -- <lane>` runs browser specs.
 - A bug fix comes with a test that fails without it. Assert outcomes (what the player sees, what is saved), with expected values worked out independently of the code. Never skip, disable or loosen a test to get a green run.
-- Before a pull request run `npm run format:check`, `npm run lint`, and the suites and `check:*` scripts your change touches. CI (`.github/workflows/ci.yml`) runs all of them.
+- Before a pull request run `npm run format:check`, `npm run lint`, and the suites and `check:*` scripts your change touches. CI (`.github/workflows/ci.yml`) runs all of them but `check:content`, which is for accessory and loot-table edits.
 - A draft pull request skips the browser lanes, so its green check is not a signal to merge: mark it ready and wait for that run. Bring `main` in only when there is a conflict; each merge runs every lane again.
 - A new browser spec goes in a lane in `tests/e2e/lanes.json`.
 
