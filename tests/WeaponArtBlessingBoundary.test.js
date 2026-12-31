@@ -41,10 +41,13 @@ const RAW_READ =
 const FIELD_NAMES = /\b(playerArtHpCostDelta|playerArtMapUsesBonus)\b/;
 
 // The only places allowed to name the run's fields: the helper that reads them, and the run that
-// owns and saves them (RunManager, with the table of run-start handlers that raises them).
+// owns and saves them (RunManager, with their defaults, the loader that
+// checks them and the table of run-start handlers that raises them).
 const OWNERS = new Set([
   'src/engine/WeaponArtSystem.js',
   'src/engine/RunManager.js',
+  'src/engine/RunBlessingState.js',
+  'src/engine/RunRestore.js',
   'src/engine/RunStartBlessingEffects.js',
 ]);
 
