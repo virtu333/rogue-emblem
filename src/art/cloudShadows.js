@@ -23,10 +23,11 @@ export const CLOUD_SHADOW_SPEC = Object.freeze({
   tilesPerCloud: 6,
   // Cloud size in tiles (the cluster's span) and its puffs.
   span: Object.freeze([4.5, 8]),
-  puffs: Object.freeze([3, 5]),
-  // Shadow strength (alpha of the ink) and colour: a cool violet shade, never black.
-  alpha: Object.freeze([0.24, 0.32]),
-  color: '#1c1838',
+  puffs: Object.freeze([5, 7]),
+  // Shadow strength (the share of the sun it takes) and the colour of what is left: a cool
+  // slate. The ground is multiplied by it, so a green field in shade is a darker green.
+  alpha: Object.freeze([0.26, 0.34]),
+  color: '#232c44',
   // Drift in tiles per second: slow, mostly along +x with a little +y.
   drift: Object.freeze([0.12, 0.2]),
   slope: Object.freeze([0.15, 0.35]),
@@ -72,7 +73,7 @@ export function planCloudShadows({ cols, rows, seed = 0, spec = CLOUD_SHADOW_SPE
       puffs.push({
         dx: (rng() - 0.5) * span,
         dy: (rng() - 0.5) * span * 0.55,
-        r: span * lerp([0.28, 0.42], rng()),
+        r: span * lerp([0.17, 0.34], rng()),
       });
     }
     // All clouds ride one wind, a little faster or slower each.

@@ -204,6 +204,23 @@ describe('AtmosphereController', () => {
     c.destroy();
   });
 
+  it("a dawn's or a dusk's low sun is part of the one light layer; other hours have none", () => {
+    const slopeAt = (override) => {
+      lightInstances.length = 0;
+      const { scene } = makeScene({ act: 'act1', preference: 'full' });
+      const query = vi.spyOn(URLSearchParams.prototype, 'get');
+      query.mockImplementation((key) => (key === 'atmosphere' ? override : null));
+      const c = new AtmosphereController(scene).create();
+      query.mockRestore();
+      expect(lightInstances).toHaveLength(1);
+      c.destroy();
+      return lightInstances[0].options.sky;
+    };
+    expect(slopeAt('act1_dawn')).toHaveLength(4);
+    expect(slopeAt('act1_dusk')).toHaveLength(4);
+    expect(slopeAt('act1_night')).toBeNull();
+  });
+
   it('night acts add the light layer; the setting applies live and Off tears down', () => {
     const { scene, settings, main } = makeScene({ act: 'act4', preference: 'full' });
     const c = new AtmosphereController(scene).create();

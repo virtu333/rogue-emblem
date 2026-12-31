@@ -151,6 +151,32 @@ export function up(i, n = 1) {
   return i;
 }
 
+// Cast shadow. A shadow takes the same share of the light whatever it falls on, so it is
+// chosen by brightness, not by a count of ramp steps (one step of the meadow is a quarter of
+// one step of the rock): the entry further down the pixel's own ramp whose brightness is
+// closest to what the sun's shadow would leave. The strengths are a unit's own
+// (unitShadowModel.js), so a tree and the knight beside it are lit by one sun.
+//   1 = the cast shadow, 2 = the contact pool where something meets the ground
+export const SHADE_KEEP = Object.freeze([1, 0.7, 0.52]);
+export const SHADE = SHADE_KEEP.map((keep) => {
+  const table = new Uint8Array(PALETTE_SIZE);
+  for (let i = 0; i < PALETTE_SIZE; i++) {
+    const target = luma(PALETTE[i]) * keep;
+    let best = i,
+      at = i;
+    // At least one step (a shadow always shows), then on while the next is closer.
+    if (keep < 1) at = best = DOWN[i];
+    for (let k = 0; k < 11 && keep < 1; k++) {
+      const next = DOWN[at];
+      if (next === at) break;
+      if (Math.abs(luma(PALETTE[next]) - target) >= Math.abs(luma(PALETTE[best]) - target)) break;
+      at = best = next;
+    }
+    table[i] = best;
+  }
+  return table;
+});
+
 // Packed RGBA words for fast writes through a Uint32Array view of an
 // ImageData / Uint8ClampedArray buffer (handles either byte order).
 const LITTLE_ENDIAN = new Uint8Array(new Uint32Array([0x01020304]).buffer)[0] === 0x04;

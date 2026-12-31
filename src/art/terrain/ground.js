@@ -214,10 +214,20 @@ function wearAt(S, x, y) {
 }
 let trailOut = 0;
 
+// How far the patches of darker and lighter ground wander across and down. The noise they come
+// from is a lattice, so without this their sides run straight up and along the map, and a dark
+// patch reads as the shadow of something that is not there.
+const WANDER = Float32Array.from(
+  { length: 1024 },
+  (_, i) => Math.sin(i / 11) * 7 + Math.sin(i / 4.3 + 1.7) * 3 + Math.sin(i / 27 + 0.6) * 9,
+);
+
 function paintOpenGround(S, x, y, s, wearNear, wood = 0) {
   const st = s.stretch;
+  const px = x + WANDER[y & 1023],
+    py = y + WANDER[(x + 340) & 1023];
   const n =
-    S.nz.fbm(st ? x * st[0] : x, st ? y * st[1] : y, 44, S.seed + 11, 2) +
+    S.nz.fbm(st ? px * st[0] : px, st ? py * st[1] : py, 44, S.seed + 11, 2) +
     (S.nz.vn(x, y, 3, S.seed + 13) - 0.5) * 0.05;
   let t = n < 0.28 ? s.dark : n > 0.72 ? s.light : s.base;
   const dr = s.drift;

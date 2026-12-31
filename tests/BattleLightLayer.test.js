@@ -1,5 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
-import { BattleLightLayer, LIGHT_LAYER_DEPTH } from '../src/art/BattleLightLayer.js';
+import {
+  BattleLightLayer,
+  LIGHT_LAYER_DEPTH,
+  ambientLight,
+  lampLight,
+  storedLight,
+} from '../src/art/BattleLightLayer.js';
+import { lightBlendMode } from '../src/art/blendModes.js';
 import { LIGHT_PRESETS } from '../src/art/atmosphereConfig.js';
 
 function makeTarget() {
@@ -25,15 +32,22 @@ function makeTarget() {
   return t;
 }
 
-function makeScene({ fog = false } = {}) {
+const OPEN = [
+  [0, 1, 0],
+  [0, 0, 0],
+];
+const WALLED = [
+  [2, 2, 2],
+  [0, 0, 0],
+];
+
+function makeScene({ fog = false, layout = OPEN } = {}) {
   const listeners = {};
   const textures = new Map();
   const rts = [];
-  const terrain = [{ name: 'Plain' }, { name: 'Lava Crack' }];
-  const layout = [
-    [0, 1, 0],
-    [0, 0, 0],
-  ];
+  const flames = [];
+  const slopes = [];
+  const terrain = [{ name: 'Plain' }, { name: 'Lava Crack' }, { name: 'Wall' }];
   const unit = (faction, col, row, extra = {}) => ({
     faction,
     currentHP: 10,
@@ -85,8 +99,23 @@ function makeScene({ fog = false } = {}) {
         rts.push(t);
         return t;
       },
+      image: () => {
+        const flame = makeTarget();
+        flame.setTint = () => flame;
+        flames.push(flame);
+        return flame;
+      },
     },
     make: {
+      graphics: () => {
+        const g = {
+          fillGradientStyle: (...corners) => (g.corners = corners),
+          fillRect: (...rect) => (g.rect = rect),
+          destroy: () => (g.destroyed = true),
+        };
+        slopes.push(g);
+        return g;
+      },
       image: () => ({
         setDisplaySize() {},
         setAlpha() {},
@@ -102,7 +131,7 @@ function makeScene({ fog = false } = {}) {
       listeners,
     },
   };
-  return { scene, rts, textures, unit };
+  return { scene, rts, textures, unit, flames, slopes };
 }
 
 describe('BattleLightLayer', () => {
@@ -162,19 +191,43 @@ describe('BattleLightLayer', () => {
     layer.destroy();
   });
 
-  it('flicker animates alpha without redrawing, and only when enabled', () => {
-    const { scene, rts } = makeScene({ fog: false });
-    const layer = new BattleLightLayer(scene, { ...LIGHT_PRESETS.ashfall, flicker: true }).create();
-    const glowStatic = rts[1];
+  it('a torch flickers without redrawing the light, and only when enabled', () => {
+    const { scene, flames } = makeScene({ layout: WALLED });
+    const layer = new BattleLightLayer(scene, { ...LIGHT_PRESETS.hall, flicker: true }).create();
+    expect(flames.length).toBeGreaterThan(0);
     const before = { ...layer.stats };
     scene.events.emit('update', 1000);
-    const a1 = glowStatic.alpha;
+    const lit = flames[0].alpha;
     scene.events.emit('update', 1300);
-    expect(glowStatic.alpha).not.toBe(a1);
+    expect(flames[0].alpha).not.toBe(lit);
     expect(layer.stats).toEqual(before);
     layer.setOptions({ flicker: false });
-    expect(glowStatic.alpha).toBe(1);
+    const live = flames.filter((f) => !f.destroyed);
+    const held = live[0].alpha;
+    scene.events.emit('update', 1900);
+    expect(live[0].alpha).toBe(held);
     layer.destroy();
+    expect(flames.every((f) => f.destroyed)).toBe(true);
+  });
+
+  it('every hour lays one map-sized picture over the map, the low sun included', () => {
+    const sky = [
+      [1.4, 1.1, 0.8],
+      [1, 0.9, 0.8],
+      [1, 0.9, 0.8],
+      [0.6, 0.7, 0.8],
+    ];
+    for (const preset of Object.values(LIGHT_PRESETS)) {
+      const { scene, rts, slopes } = makeScene();
+      const layer = new BattleLightLayer(scene, { ...preset, sky }).create();
+      expect(rts).toHaveLength(1);
+      expect(slopes).toHaveLength(1);
+      expect(slopes[0].destroyed).toBe(true);
+      // The sun's corner is brighter than the far one, in the order Phaser fills a gradient.
+      const [near, , , far] = slopes[0].corners;
+      expect(near >> 16).toBeGreaterThan(far >> 16);
+      layer.destroy();
+    }
   });
 
   it('destroy releases objects, the cached texture and the update listener', () => {
@@ -202,8 +255,66 @@ describe('BattleLightLayer', () => {
 
   it('is a no-op without a grid or render textures (headless)', () => {
     const layer = new BattleLightLayer({ grid: null }, {}).create();
-    expect(layer.dark).toBeNull();
+    expect(layer.light).toBeNull();
+    expect(layer.objects).toEqual([]);
     expect(() => layer.update(0)).not.toThrow();
     expect(() => layer.destroy()).not.toThrow();
+  });
+});
+
+// What the screen shows: the blend is light x paint + paint x light, both 0..1, and the
+// texture holds half the light.
+const shown = (paint, light) => {
+  const stored = storedLight(light);
+  return [16, 8, 0].map((shift, k) =>
+    Math.min(255, Math.round((2 * paint[k] * ((stored >> shift) & 255)) / 255)),
+  );
+};
+
+describe('light on the painted ground', () => {
+  const warm = 0xffb064;
+
+  it('daylight leaves the paint as it is', () => {
+    expect(shown([120, 90, 40], [1, 1, 1])).toEqual([120, 90, 40]);
+  });
+
+  it('black stays black under a lamp, at dawn and at night: light never lays a haze', () => {
+    for (const light of [lampLight(warm, 0.3), [1.38, 1.06, 1.16], ambientLight(0.7, 0x2a4188)])
+      expect(shown([0, 0, 0], light)).toEqual([0, 0, 0]);
+  });
+
+  it('a lamp warms the ground: brighter in its own hue, never bluer', () => {
+    const [r, g, b] = lampLight(warm, 0.3);
+    expect(r).toBeGreaterThan(1.3);
+    expect(g).toBeGreaterThan(1);
+    expect(b).toBeLessThan(1.1);
+    expect(r).toBeGreaterThan(g);
+    expect(g).toBeGreaterThan(b);
+  });
+
+  it('a light and a shade keep their distance: contrast is a ratio the hour does not change', () => {
+    const night = ambientLight(0.5, 0x404080);
+    const lit = shown([200, 200, 200], night);
+    const dark = shown([50, 50, 50], night);
+    for (let k = 0; k < 3; k += 1) expect(lit[k] / dark[k]).toBeCloseTo(4, 0);
+  });
+
+  it('light tops out at twice the paint', () => {
+    expect(storedLight([9, 2, 0])).toBe(0xffff00);
+  });
+});
+
+describe('lightBlendMode', () => {
+  it('adds twice-multiply to a WebGL renderer once, and falls back to multiply without one', () => {
+    const calls = [];
+    const renderer = {
+      gl: { DST_COLOR: 774, SRC_COLOR: 768, FUNC_ADD: 32774 },
+      addBlendMode: (...args) => calls.push(args) + 28,
+    };
+    const scene = { sys: { game: { renderer } } };
+    expect(lightBlendMode(scene)).toBe(29);
+    expect(lightBlendMode(scene)).toBe(29);
+    expect(calls).toEqual([[[774, 768], 32774]]);
+    expect(lightBlendMode({})).toBe(2);
   });
 });

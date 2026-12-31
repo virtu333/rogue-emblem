@@ -12,7 +12,6 @@
 
 import { TILE_SIZE } from '../utils/constants.js';
 import { hexToInt } from './atmosphereConfig.js';
-import { ensureGlowTexture, GLOW_KEY } from './BattleLightLayer.js';
 import { CLOUD_SHADOW_SPEC, cloudPositionsAt, planCloudShadows } from './cloudShadows.js';
 
 export const CLOUD_LAYER_DEPTH = 2.6;
@@ -20,7 +19,25 @@ const RES = 0.25;
 const LINEAR = 0;
 const REDRAW_MS = 120;
 
+const PUFF_KEY = 'art_cloud_puff';
+
 let layerSeq = 0;
+
+/** A puff: solid to near its rim, then gone, so a cloud's shadow has an edge you can see cross. */
+function ensurePuffTexture(scene) {
+  if (scene.textures.exists(PUFF_KEY)) return;
+  const size = 64;
+  const tex = scene.textures.createCanvas(PUFF_KEY, size, size);
+  const ctx = tex.getContext();
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.66, 'rgba(255,255,255,1)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  tex.refresh();
+  tex.setFilter?.(LINEAR);
+}
 
 export class CloudShadowLayer {
   /**
@@ -45,7 +62,7 @@ export class CloudShadowLayer {
     const { scene } = this;
     const grid = scene?.grid;
     if (!grid || !scene.add?.renderTexture || !scene.make?.image) return this;
-    ensureGlowTexture(scene);
+    ensurePuffTexture(scene);
     const w = grid.mapPixelWidth ?? grid.cols * TILE_SIZE;
     const h = grid.mapPixelHeight ?? grid.rows * TILE_SIZE;
     this._grid = grid;
@@ -59,13 +76,14 @@ export class CloudShadowLayer {
     this.rt = scene.add.renderTexture(grid.offsetX, grid.offsetY, rw, rh).setOrigin(0, 0);
     this.rt.setDisplaySize(w, h).setDepth(CLOUD_LAYER_DEPTH);
     this.rt.texture?.setFilter?.(LINEAR);
+    this.rt.setBlendMode?.('MULTIPLY');
     this.rt.setTint?.(hexToInt(CLOUD_SHADOW_SPEC.color));
     const strength =
       this.plan.clouds.reduce((sum, c) => sum + c.alpha, 0) / (this.plan.clouds.length || 1);
     this.rt.setAlpha(strength * (this.reduced ? CLOUD_SHADOW_SPEC.reducedAlpha : 1));
     // World camera only (BattleScene's mobile UI camera honours this flag).
     this.rt._forceWorldCamera = true;
-    this.brush = scene.make.image({ key: GLOW_KEY, add: false });
+    this.brush = scene.make.image({ key: PUFF_KEY, add: false });
     this._onUpdate = (_time, delta) => this.update(delta);
     scene.events?.on?.('update', this._onUpdate);
     this._draw();
