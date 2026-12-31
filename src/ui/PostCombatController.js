@@ -61,6 +61,7 @@ import { isGateBossParams } from '../engine/Descent.js';
 import { presentEarnedBlessingPick } from './EarnedBlessingPick.js';
 import { EARNED_PICK_SAVE_FAILED } from './earnedBlessingPickModel.js';
 import { showMinorHint } from './HintDisplay.js';
+import { settleVictorySave } from './VictorySaveRetry.js';
 import { battleNode } from './placeDisplay.js';
 import { placeTalk } from '../engine/PlaceRecord.js';
 import { nextLineFor } from '../engine/RoadLines.js';
@@ -343,6 +344,14 @@ export class PostCombatController {
             scene.showLootStatus?.('Transition failed. Refresh and continue run.', UI_PALETTE.bad);
           }
           return;
+        }
+        // A win the device refused: tried again, and told, before anyone speaks.
+        if (victorySave && !victorySave.ok) {
+          const settled = await settleVictorySave(scene, victorySave, () =>
+            scene._persistBattleRunState(null, { session }),
+          );
+          if (!isCurrentBattleSession(scene, session) || !scene.scene?.isActive?.()) return;
+          if (settled.ok) recordVictory(scene);
         }
         try {
           // Enemy-phase counterattack levels are already in the completed-run

@@ -744,6 +744,8 @@ export class MobileRewards {
     notice.onContinue?.();
   }
   back() {
+    // Only Retry leaves a failed save: a notice waiting behind it has not been seen.
+    if (this.controller.saveError) return;
     if (this.notice) return this.closeNotice();
     if (this.busy || !this.steps.length) return;
     this.steps.pop();
