@@ -1,0 +1,172 @@
+{
+  "requests": [
+    {
+      "index": 17,
+      "params": {
+        "model": "gpt_image_2_6",
+        "prompt": "The attached picture is a lineup of eight pixel art fighters. Animate only the first one in the top row: the brown-haired paladin in silver armor on the white horse with a blue and gold saddle cloth, a blue shield and a tall lance with a blue flag. Draw this one alone on the same flat magenta background, copied exactly, with the same large square pixels, the same colors, size, face, clothes and equipment in every frame. Nobody else is in the picture. Locked view from the side, facing right, always on the same spot, feet on one line near the bottom, the whole animal, rider and weapon inside the picture in every frame with empty magenta all around. Twelve frames of one mounted lance charge toward the right, hand-drawn like a handheld tactics game:\n1 the pose exactly as in the lineup. 2 the rider lifts the lance straight up, flag unrolling, horse lifting its head. 3 lance held high above the head, upright, flag streaming, the horse with one front hoof raised. 4 same pose, held. 5 the lance swings down to level, rider lowering behind the shield, the horse gathering on its back legs. 6 full gallop, legs gathered under the body, lance level, pointing right. 7 full gallop, legs stretched out front and back, lance level, flag streaming back. 8 the thrust: front legs braced, rider leaning far forward, lance driven out level to the right at full length. 9 same pose, cape and flag swinging forward. 10 same pose, settled. 11 the horse straightens up, lance rising. 12 back to the first pose.\nThe lance is one straight rigid pole with the same length in every frame. The horse always has four legs. No slash effects, no dust, no shadow, no text, the background never changes.",
+        "medias": [
+          {
+            "value": "6969e620-6bce-4328-af23-d968515277d4",
+            "role": "image_references"
+          }
+        ],
+        "output_format": "gif",
+        "size": "800x640",
+        "frame_count": 12,
+        "frame_duration_ms": 100,
+        "quality": "medium",
+        "use_case": "characters",
+        "count": 1,
+        "use_unlim": true
+      }
+    },
+    {
+      "index": 18,
+      "params": {
+        "model": "gpt_image_2_6",
+        "prompt": "The attached picture is a lineup of eight pixel art fighters. Animate only the second one in the top row: the blond swordmaster in the long blue coat with gold edges and a long blue scarf, a slim sword pointing down to the left. Draw this one alone on the same flat magenta background, copied exactly, with the same large square pixels, the same colors, size, face, clothes and equipment in every frame. Nobody else is in the picture. Locked view from the side, facing right, always on the same spot, feet on one line near the bottom, the whole figure and everything it holds inside the picture in every frame with empty magenta all around. Twelve frames of two quick cuts and one long final cut toward the right, hand-drawn like a handheld tactics game:\n1 the pose exactly as in the lineup. 2 sinks with knees bent, sword drawn back level on the left at the hip, eyes forward. 3 a quick step right, sword cut upward to the right, arm high. 4 the quick cut back: sword swept down across the body to the lower left, body twisted. 5 starts a full spin, rising on the front foot, coat lifting. 6 seen from behind in the spin, coat flared wide, sword level out to the left. 7 chest toward us, both hands on the grip, sword high behind the left shoulder. 8 deep lunge to the right, sword stretched out level to the right at full length. 9 same lunge, coat and hair swinging forward. 10 same lunge, very still, head low. 11 stands up, sword flicked down to the side. 12 back to the first pose.\nThe sword is one slim straight rigid blade of the same length in every frame. No slash effects, no dust, no shadow, no text, the background never changes.",
+        "medias": [
+          {
+            "value": "6969e620-6bce-4328-af23-d968515277d4",
+            "role": "image_references"
+          }
+        ],
+        "output_format": "gif",
+        "size": "800x640",
+        "frame_count": 12,
+        "frame_duration_ms": 100,
+        "quality": "medium",
+        "use_case": "characters",
+        "count": 1,
+        "use_unlim": true
+      }
+    },
+    {
+      "index": 19,
+      "params": {
+        "model": "gpt_image_2_6",
+        "prompt": "The attached picture is a lineup of eight pixel art fighters. Animate only the third one in the top row: the general in heavy dark steel plate, closed helmet with a blue plume, a tall blue and gold shield and a long lance with a blue flag. Draw this one alone on the same flat magenta background, copied exactly, with the same large square pixels, the same colors, size, face, clothes and equipment in every frame. Nobody else is in the picture. Locked view from the side, facing right, always on the same spot, feet on one line near the bottom, the whole figure and everything it holds inside the picture in every frame with empty magenta all around. Twelve frames of a shield bash and one crushing lance blow toward the right, hand-drawn like a handheld tactics game:\n1 the pose exactly as in the lineup. 2 pulls the tall shield in close, sinks behind it, one foot drawn back. 3 the bash: one heavy step right, whole body behind the shield, shield pushed out to the right at arm's length. 4 same pose, held, plume swinging forward. 5 draws back, shield lowered to the ground at the side, lance lifted. 6 lance raised high overhead in one fist, point forward and down to the right, body leaning back. 7 same pose, held at the top, plume and cape settling. 8 heavy step forward, whole body falling into it, lance driven down to the right, point near the ground. 9 same pose, flag and cape swinging forward, knees deep. 10 same pose, held. 11 straightens up slowly, lance rising. 12 back to the first pose.\nThe lance is one straight rigid pole with the same length in every frame. No slash effects, no dust, no shadow, no text, the background never changes.",
+        "medias": [
+          {
+            "value": "6969e620-6bce-4328-af23-d968515277d4",
+            "role": "image_references"
+          }
+        ],
+        "output_format": "gif",
+        "size": "800x640",
+        "frame_count": 12,
+        "frame_duration_ms": 100,
+        "quality": "medium",
+        "use_case": "characters",
+        "count": 1,
+        "use_unlim": true
+      }
+    },
+    {
+      "index": 20,
+      "params": {
+        "model": "gpt_image_2_6",
+        "prompt": "The attached picture is a lineup of eight pixel art fighters. Animate only the last one in the top row: the brown-haired warrior with a gold headband, blue scarf, steel shoulder plate, bow and quiver on the back, and a one-handed axe with a large blade. Draw this one alone on the same flat magenta background, copied exactly, with the same large square pixels, the same colors, size, face, clothes and equipment in every frame. Nobody else is in the picture. Locked view from the side, facing right, always on the same spot, feet on one line near the bottom, the whole figure and everything it holds inside the picture in every frame with empty magenta all around. Twelve frames of two heavy axe chops toward the right, one from each side, hand-drawn like a handheld tactics game:\n1 the pose exactly as in the lineup. 2 both hands on the handle, axe swung back over the right shoulder, weight on the back leg. 3 same pose, lower, held. 4 first chop: heavy step right, axe cut down across the body, axe head low in front on the right. 5 lets the swing carry on: body turned, axe swung round low to the left behind the legs. 6 axe going up on the left, body rising, cloak swirling. 7 axe high overhead, both arms up, on the toes, back arched. 8 second chop: deep wide stance, axe head driven into the ground in front on the right, whole body behind it. 9 same pose, scarf and cloak swinging forward. 10 same pose, held, head lifted. 11 pulls the axe free and rises. 12 back to the first pose.\nThe axe is one rigid piece with the same length and the same blade in every frame. The bow stays on the back in every frame. No slash effects, no dust, no shadow, no text, the background never changes.",
+        "medias": [
+          {
+            "value": "6969e620-6bce-4328-af23-d968515277d4",
+            "role": "image_references"
+          }
+        ],
+        "output_format": "gif",
+        "size": "800x640",
+        "frame_count": 12,
+        "frame_duration_ms": 100,
+        "quality": "medium",
+        "use_case": "characters",
+        "count": 1,
+        "use_unlim": true
+      }
+    },
+    {
+      "index": 21,
+      "params": {
+        "model": "gpt_image_2_6",
+        "prompt": "The attached picture is a lineup of eight pixel art fighters. Animate only the first one in the bottom row: the blond sniper with a long blue cloak, blue scarf, leather vest, quiver on the back and a tall wooden bow. Draw this one alone on the same flat magenta background, copied exactly, with the same large square pixels, the same colors, size, face, clothes and equipment in every frame. Nobody else is in the picture. Locked view from the side, facing right, always on the same spot, feet on one line near the bottom, the whole figure and everything it holds inside the picture in every frame with empty magenta all around. Twelve frames of one slow, exact bow shot toward the right, hand-drawn like a handheld tactics game:\n1 the pose exactly as in the lineup. 2 takes an arrow from the quiver, eyes on the target to the right. 3 sets the arrow on the string, bow held low, head bowed. 4 steps back into a wide, low stance, side on, bow coming up, pointing right. 5 string drawn halfway, arrow level, pointing right. 6 full draw, string at the cheek, bow bent deep, cloak hanging still. 7 same full draw, held, one eye closed. 8 the string is let go: bow straight again, drawing hand flung back to the left, fingers open, no arrow anywhere, cloak blown back hard. 9 same pose, bow tipping forward. 10 same pose, cloak settling. 11 lowers the bow and straightens up. 12 back to the first pose.\nThe bow keeps the same size and shape in every frame and the string is one thin line. No arrow in flight. No slash effects, no dust, no shadow, no text, the background never changes.",
+        "medias": [
+          {
+            "value": "6969e620-6bce-4328-af23-d968515277d4",
+            "role": "image_references"
+          }
+        ],
+        "output_format": "gif",
+        "size": "800x640",
+        "frame_count": 12,
+        "frame_duration_ms": 100,
+        "quality": "medium",
+        "use_case": "characters",
+        "count": 1,
+        "use_unlim": true
+      }
+    },
+    {
+      "index": 22,
+      "params": {
+        "model": "gpt_image_2_6",
+        "prompt": "The attached picture is a lineup of eight pixel art fighters. Animate only the second one in the bottom row: the grey-haired sage with a gold headband, long blue and white robe, blue shoulder cape, holding an open blue book with one small blue spark above it. Draw this one alone on the same flat magenta background, copied exactly, with the same large square pixels, the same colors, size, face, clothes and equipment in every frame. Nobody else is in the picture. Locked view from the side, facing right, always on the same spot, feet on one line near the bottom, the whole figure and everything it holds inside the picture in every frame with empty magenta all around. Twelve frames of casting one great spell toward the right, hand-drawn like a handheld tactics game:\n1 the pose exactly as in the lineup. 2 opens the book wide and lifts it level with the chest. 3 draws a wide circle in the air with the free hand, arm up to the left. 4 finishes the circle, arm down and out to the right, robe swinging. 5 lets go of the book: it floats open in front of the chest, both arms spread wide. 6 both arms raised high above the head, robe and hair lifted by a wind from below, the book still floating. 7 same pose, held, robe higher, up on the toes. 8 steps forward and pushes both palms out to the right, robe and hair blown back to the left, the book floating at the side. 9 same pose, held. 10 same pose, robe settling. 11 takes the book again and lowers it. 12 back to the first pose.\nThere is only one book. The small sparks above the book stay as small as in the lineup. No magic light, no glow, no sparkles. No slash effects, no dust, no shadow, no text, the background never changes.",
+        "medias": [
+          {
+            "value": "6969e620-6bce-4328-af23-d968515277d4",
+            "role": "image_references"
+          }
+        ],
+        "output_format": "gif",
+        "size": "800x640",
+        "frame_count": 12,
+        "frame_duration_ms": 100,
+        "quality": "medium",
+        "use_case": "characters",
+        "count": 1,
+        "use_unlim": true
+      }
+    },
+    {
+      "index": 23,
+      "params": {
+        "model": "gpt_image_2_6",
+        "prompt": "The attached picture is a lineup of eight pixel art fighters. Animate only the third one in the bottom row: the silver-haired rider with a gold headband on the white winged horse with one tall raised wing, blue saddle cloth, long blue lance pointing down to the right. Draw this one alone on the same flat magenta background, copied exactly, with the same large square pixels, the same colors, size, face, clothes and equipment in every frame. Nobody else is in the picture. Locked view from the side, facing right, the animal stays in the middle of the picture, the whole animal, rider and weapon inside the picture in every frame with empty magenta all around. Twelve frames of two passes from the sky toward the right, hand-drawn like a handheld tactics game:\n1 the pose exactly as in the lineup. 2 the tall wing opens to full width, the horse bending its legs. 3 takes off: both wings spread high, all hooves off the ground. 4 first pass: swooping flat to the right, wings back, lance level, pointing right. 5 pulls up steeply, horse tilted up to the right, wings beating down. 6 turns at the top: horse seen from below, wings spread wide, rider raising the lance. 7 the dive: wings folded back, horse stretched out steeply down to the right, lance in front. 8 the strike: wings thrown open to brake, front legs forward, lance driven down to the right at full length. 9 same pose, mane and cape swinging forward. 10 wings beating down, pulling up, lance drawn back. 11 landing, hooves touching the ground, wings folding. 12 back to the first pose.\nThe lance is one straight rigid pole with the same length in every frame. The winged horse always has two wings and the same number of legs. No slash effects, no dust, no shadow, no text, the background never changes.",
+        "medias": [
+          {
+            "value": "6969e620-6bce-4328-af23-d968515277d4",
+            "role": "image_references"
+          }
+        ],
+        "output_format": "gif",
+        "size": "800x640",
+        "frame_count": 12,
+        "frame_duration_ms": 100,
+        "quality": "medium",
+        "use_case": "characters",
+        "count": 1,
+        "use_unlim": true
+      }
+    },
+    {
+      "index": 24,
+      "params": {
+        "model": "gpt_image_2_6",
+        "prompt": "The attached picture is a lineup of eight pixel art fighters. Animate only the last one in the bottom row: the black-haired assassin with a gold headband, dark face mask, blue scarf, black leather, torn blue cloak and one long dagger held low. Draw this one alone on the same flat magenta background, copied exactly, with the same large square pixels, the same colors, size, face, clothes and equipment in every frame. Nobody else is in the picture. Locked view from the side, facing right, always on the same spot, feet on one line near the bottom, the whole figure and everything it holds inside the picture in every frame with empty magenta all around. Twelve frames of one silent attack with two cuts toward the right, hand-drawn like a handheld tactics game:\n1 the pose exactly as in the lineup. 2 sinks into a low crouch, cloak falling around the body. 3 wraps the cloak in front of the face, only the eyes show. 4 curled up tight, close to the ground, cloak closed. 5 uncurls and leaps, both feet off the ground, dagger held backward in the fist. 6 in the air, body turned, dagger arm crossed over the chest. 7 lands low on the right foot, first cut: dagger arm swept out level to the right. 8 turns the wrist, dagger raised high above the head, body stretched up. 9 second cut: deep lunge to the right, dagger driven down and out to the right. 10 same lunge, held, torn cloak swinging forward. 11 straightens up, dagger lowered. 12 back to the first pose.\nThe dagger is one straight rigid blade with the same length in every frame. There is only one dagger. No slash effects, no dust, no shadow, no text, the background never changes.",
+        "medias": [
+          {
+            "value": "6969e620-6bce-4328-af23-d968515277d4",
+            "role": "image_references"
+          }
+        ],
+        "output_format": "gif",
+        "size": "800x640",
+        "frame_count": 12,
+        "frame_duration_ms": 100,
+        "quality": "medium",
+        "use_case": "characters",
+        "count": 1,
+        "use_unlim": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "requests": [
+    {
+      "index": 1,
+      "params": {
+        "model": "gpt_image_2_6",
+        "prompt": "The attached picture is a lineup of eight pixel art fighters. Animate only the first one in the top row: the silver-haired rider in silver armor and a blue cape, on the white winged horse, with a long blue spear pointing down to the right. Draw this one alone on the same flat magenta background, copied exactly, with the same large square pixels, the same colors, size, face, clothes and equipment in every frame. Nobody else is in the picture. Locked view from the side, facing right, the animal stays in the middle of the picture, the whole animal, rider and weapon inside the picture in every frame with empty magenta all around. Twelve frames of one attack from the sky toward the right, hand-drawn like a handheld tactics game:\n1 the pose exactly as in the lineup. 2 the winged horse bends its legs, both wings lifting. 3 wings spread wide and high, front hooves leaving the ground. 4 climbing: horse tilted steeply up to the right, wings beating down, rider leaning forward. 5 at the top: wings spread wide, horse level, front legs tucked, rider raising the spear. 6 tips over: horse pointing down to the right, wings half folded, spear aimed down to the right. 7 the dive: wings folded back, horse stretched out steeply down to the right, spear in front. 8 the strike: wings thrown open to brake, front legs forward, spear driven down to the right at full length. 9 same pose, mane and cape swinging forward. 10 wings beating down, pulling up, spear drawn back. 11 landing, hooves touching the ground, wings folding. 12 back to the first pose.\nThe spear is one straight rigid pole with the same length in every frame. The winged horse always has two wings and the same number of legs. No slash effects, no dust, no shadow, no text, the background never changes.",
+        "medias": [
+          {
+            "value": "9f44b340-be53-4fa5-a580-dadd1e0ecfd1",
+            "role": "image_references"
+          }
+        ],
+        "output_format": "gif",
+        "size": "800x640",
+        "frame_count": 12,
+        "frame_duration_ms": 100,
+        "quality": "medium",
+        "use_case": "characters",
+        "count": 1,
+        "use_unlim": false
+      }
+    },
+    {
+      "index": 16,
+      "params": {
+        "model": "gpt_image_2_6",
+        "prompt": "The attached picture is a lineup of eight pixel art fighters. Animate only the last one in the bottom row: the brown-haired hero in silver armor with a blue cape, a long silver sword pointing down to the left and an oval blue shield with a white cross. Draw this one alone on the same flat magenta background, copied exactly, with the same large square pixels, the same colors, size, face, clothes and equipment in every frame. Nobody else is in the picture. Locked view from the side, facing right, the figure stays in the middle of the picture, the whole figure and everything it holds inside the picture in every frame with empty magenta all around. Twelve frames of a sword thrown up, caught, and brought down toward the right, hand-drawn like a handheld tactics game:\n1 the pose exactly as in the lineup. 2 bends the knees, sword swung down and back on the left, shield in front. 3 tosses the sword straight up: sword arm stretched up, empty hand open, the sword turning in the air just above the hand. 4 crouches to jump, looking up, the sword in the air above the head, hands empty but for the shield. 5 jumps up, both feet off the ground, free hand reaching for the grip of the sword. 6 catches the sword at the top of the jump, sword held high above the head in the fist. 7 falling forward, sword coming over the top, shield arm thrown back. 8 lands in a deep wide lunge to the right, sword cut down and out to the right, point near the ground. 9 same pose, cape swinging forward. 10 same pose, held, head lifted. 11 rises, sword swept down to the left. 12 back to the first pose.\nThe sword is one straight rigid blade with the same length in every frame. There is only one sword and only one shield. No slash effects, no dust, no shadow, no text, the background never changes.",
+        "medias": [
+          {
+            "value": "3e46feae-4a6b-4a1c-a788-2230480a2c23",
+            "role": "image_references"
+          }
+        ],
+        "output_format": "gif",
+        "size": "800x640",
+        "frame_count": 12,
+        "frame_duration_ms": 100,
+        "quality": "medium",
+        "use_case": "characters",
+        "count": 1,
+        "use_unlim": false
+      }
+    },
+    {
+      "index": 40,
+      "params": {
+        "model": "gpt_image_2_6",
+        "prompt": "The attached picture is a lineup of eight pixel art fighters. Animate only the last one in the bottom row: the bard with long blond hair, blue cape with gold edges, brown boots, playing a wooden lute, a sword hanging at the hip on the left. Draw this one alone on the same flat magenta background, copied exactly, with the same large square pixels, the same colors, size, face, clothes and equipment in every frame. Nobody else is in the picture. Locked view from the side, facing right, always on the same spot, feet on one line near the bottom, the whole figure and everything it holds inside the picture in every frame with empty magenta all around. Twelve frames of a chord on the lute and one sword cut toward the right, hand-drawn like a handheld tactics game:\n1 the pose exactly as in the lineup. 2 raises the strumming hand high, head thrown back. 3 strikes the strings hard, body bent over the lute, cape jumping. 4 swings the lute round onto the back by its strap, one hand going to the sword at the hip. 5 draws the sword with a sweep up to the left, lute on the back. 6 turns, back to us, cape flared wide, lute seen on the back. 7 chest toward us, sword high behind the left shoulder. 8 the cut: deep lunge to the right, sword stretched out level to the right. 9 same lunge, cape swinging forward. 10 same lunge, held, free hand raised as at the end of a song. 11 stands up, sword back at the hip, swings the lute to the front again. 12 back to the first pose.\nThe sword is one straight rigid blade with the same length in every frame. There is only one lute. No slash effects, no dust, no shadow, no text, the background never changes.",
+        "medias": [
+          {
+            "value": "831a5c32-616d-4e6a-93a0-770c3cec558c",
+            "role": "image_references"
+          }
+        ],
+        "output_format": "gif",
+        "size": "800x640",
+        "frame_count": 12,
+        "frame_duration_ms": 100,
+        "quality": "medium",
+        "use_case": "characters",
+        "count": 1,
+        "use_unlim": false
+      }
+    }
+  ]
+}
