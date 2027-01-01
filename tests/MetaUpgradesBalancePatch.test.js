@@ -75,8 +75,8 @@ describe('meta upgrades rebalance patch guards', () => {
     { id: 'recruit_res_flat', costs: [90, 145, 295] },
     { id: 'recruit_skl_flat', costs: [90, 125, 265] },
     { id: 'recruit_lck_flat', costs: [90, 110, 230] },
-    // Identity purchases stay untouched by the rebalance.
-    { id: 'legendary_heir', costs: [1000, 500, 250, 750] },
+    // Power of Friendship at half price since 2027-01-01; the other identity purchases as they were.
+    { id: 'legendary_heir', costs: [500, 250, 125, 375] },
     { id: 'commander_choice', costs: [1500] },
     { id: 'partner_choice', costs: [1000] },
     // 2026-07-04 recruit-focused capacity upgrades (halved 2026-09-29, below).

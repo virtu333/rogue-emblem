@@ -52,7 +52,7 @@ describe('Power of Friendship — Meta Upgrade', () => {
     expect(upgrade).toBeDefined();
     expect(upgrade.category).toBe('lord_bonuses');
     expect(upgrade.maxLevel).toBe(4);
-    expect(upgrade.costs).toEqual([1000, 500, 250, 750]);
+    expect(upgrade.costs).toEqual([500, 250, 125, 375]);
     expect(upgrade.requires).toEqual({ milestones: ['beatHard'] });
   });
 
