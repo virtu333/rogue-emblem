@@ -12,7 +12,7 @@ import {
   warmUnitPoses,
 } from '../src/ui/unitPoses.js';
 import { followSpriteSampling } from '../src/ui/spriteSampling.js';
-import { rigFor, rigSprite } from '../src/art/spriteRig/index.js';
+import { drawnFor, rigFor, rigSprite } from '../src/art/spriteRig/index.js';
 import { installPixelDocument } from './helpers/pixelCanvas.js';
 import { restPicture, tracedTexture as texture } from './helpers/tracedAtlas.js';
 
@@ -48,12 +48,12 @@ describe('unit poses', () => {
 
   it('adds a set of poses that are exactly what the rig draws', async () => {
     await loadUnitPoses();
-    const tex = await texture('lord_edric');
+    const tex = await texture('enemy_myrmidon');
     const { graphic } = unitOf(tex);
     expect(poseFrame(graphic, 'side', 'hit')).toBe('pose-side-hit');
     expect(poseFrame(graphic, 'side', 'swing2')).toBe('pose-side-swing2');
     expect(poseFrame(graphic, 'side', 'hit', { kind: 'smear' })).toBe('smear-side-hit');
-    const rig = rigSprite(await restPicture('lord_edric'), rigFor('lord_edric'));
+    const rig = rigSprite(await restPicture('enemy_myrmidon'), rigFor('enemy_myrmidon'));
     for (const name of rig.names('side'))
       expect(cellOf(tex.get(`pose-side-${name}`))).toEqual(rig.pose('side', name).img.px);
     expect(poseFrame(graphic, 'side', 'no-such-pose')).toBeNull();
@@ -61,6 +61,33 @@ describe('unit poses', () => {
     expect(tex.source).toHaveLength(2);
     poseFrame(graphic, 'side', 'cock');
     expect(tex.source).toHaveLength(2);
+  });
+
+  it('draws the poses made for a sprite in place of the rig’s, in the strikes that have them', async () => {
+    await loadUnitPoses();
+    const tex = await texture('lord_edric');
+    const { graphic } = unitOf(tex);
+    const drawn = drawnFor('lord_edric');
+    const rig = rigSprite(await restPicture('lord_edric'), rigFor('lord_edric'));
+    poseFrame(graphic, 'side', 'hit');
+    poseFrame(graphic, 'up', 'hit');
+    for (const name of ['cock', 'coil', 'swing', 'hit', 'follow', 'recover']) {
+      const frame = tex.get(`pose-side-${name}`);
+      const { img, x, y } = drawn.pose('side', name);
+      const { image } = frame.source;
+      const shown = [];
+      for (let j = 0; j < frame.cutHeight; j++)
+        for (let i = 0; i < frame.cutWidth; i++)
+          shown.push(image.pixels()[(frame.cutY + j) * image.width + frame.cutX + i]);
+      expect(shown, name).toEqual([...img.px]);
+      // placed in the same 128 px cell as the standing sprite, so the feet do not jump
+      expect([frame.realWidth, frame.realHeight, frame.x, frame.y]).toEqual([128, 128, x, y]);
+    }
+    expect(cellOf(tex.get('pose-up-hit'))).toEqual(rig.pose('up', 'hit').img.px);
+    // a second blow shows the first one's pictures without storing them twice
+    const [one, two] = ['hit', 'hit2'].map((n) => tex.get(`pose-side-${n}`));
+    expect([two.cutX, two.cutY]).toEqual([one.cutX, one.cutY]);
+    expect(tex.has('smear-side-hit2')).toBe(true);
   });
 
   it('builds nothing when asked only for what is ready', async () => {

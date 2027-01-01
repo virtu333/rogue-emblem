@@ -11,6 +11,9 @@
 //   smear-<set>-<pose>                            the streak the weapon leaves, a bigger cell
 //                                                 with the same centre
 //
+// A sprite may have a set drawn for it instead (spriteRig/drawnPoses.js: Edric's strike to the
+// side), with two more steps, pose-side-coil and pose-side-recover.
+//
 // A set is built a few milliseconds at a time in the background as units stand on the map
 // (warmUnitPoses, called from the idle ticker), and at once if a strike needs it first.
 // Everything is dropped when the battle's scene stops. A sprite without a rig, a page not
@@ -76,6 +79,12 @@ function openRig(texture) {
     : null;
 }
 
+/** The poses drawn for this sprite's set, in place of the rig's, or null. */
+function drawnSet(texture, set) {
+  const drawn = engine.drawnFor(texture.key.slice(TRACED_PREFIX.length));
+  return drawn?.has(set) ? drawn : null;
+}
+
 /** Shelf-pack trimmed pictures on one canvas `ATLAS_WIDTH` wide. */
 function pack(pictures) {
   let x = 0;
@@ -118,16 +127,53 @@ function addFrames(record, pictures) {
   sampleSprite(source);
   const index = texture.source.push(source) - 1;
   record.sources.push(source);
-  for (const { name, img, box, at } of pictures) {
-    const frame = texture.add(name, index, at[0], at[1], box.w, box.h);
-    frame?.setTrim(img.w, img.h, box.x, box.y, box.w, box.h);
-    record.frames.push(name);
+  for (const { name, also = [], img, box, at, cell } of pictures) {
+    // a drawn pose may reach outside its sprite's cell: its corner can be negative
+    const [w, h, x, y] = cell ?? [img.w, img.h, box.x, box.y];
+    for (const each of [name, ...also]) {
+      const frame = texture.add(each, index, at[0], at[1], box.w, box.h);
+      frame?.setTrim(w, h, x, y, box.w, box.h);
+      record.frames.push(each);
+    }
   }
+  return true;
+}
+
+/** Build a set that was drawn for the sprite, yielding between pictures as buildSet does. */
+function* buildDrawnSet(record, set, drawn) {
+  const rest = record.texture.get('idle0');
+  const [w, h] = [rest.realWidth, rest.realHeight];
+  const pictures = new Map(); // one picture may stand for several names
+  const keep = (id, name, make) => {
+    if (pictures.has(id)) return void pictures.get(id)?.also.push(name);
+    pictures.set(id, make());
+  };
+  for (const name of drawn.names(set)) {
+    const pose = drawn.pose(set, name);
+    record.points.set(`${set}-${name}`, pose.weapon.tip);
+    keep(`pose ${drawn.realName(set, name)}`, `pose-${set}-${name}`, () => ({
+      name: `pose-${set}-${name}`,
+      also: [],
+      img: pose.img,
+      box: { x: 0, y: 0, w: pose.img.w, h: pose.img.h },
+      cell: [w, h, pose.x, pose.y],
+    }));
+    keep(`smear ${drawn.realName(set, name)}`, `smear-${set}-${name}`, () => {
+      const img = drawn.smear(set, name, w);
+      const box = img && engine.boundsOf(img);
+      return box ? { name: `smear-${set}-${name}`, also: [], img, box } : null;
+    });
+    yield;
+  }
+  const made = addFrames(record, [...pictures.values()].filter(Boolean));
+  record.sets.set(set, made ? set : null);
   return true;
 }
 
 /** Build one set, yielding between pictures so the work can be spread over frames. */
 function* buildSet(record, set) {
+  const drawn = drawnSet(record.texture, set);
+  if (drawn) return yield* buildDrawnSet(record, set, drawn);
   const sprite = openRig(record.texture);
   if (!sprite) return false;
   const real = sprite.resolve(set);

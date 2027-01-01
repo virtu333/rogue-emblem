@@ -22,3 +22,4 @@ docs/art/
 tools/music/onsets.json
 # Generated pose rigs (tools/art/sprite-trace/cli.mjs rigs writes one body per line)
 src/art/spriteRig/rigs.json
+src/art/spriteRig/drawnPoses.json
