@@ -91,20 +91,43 @@ def largest(mask):
     return label == 1 + np.argmax(ndimage.sum(mask, label, range(1, n + 1)))
 
 
-def pitch(frames, axis, guess):
+def pitch(frames, axis, guess, slack=0.045):
     """How many picture px one sprite px takes, and where the first begins."""
     e = sum(np.abs(np.diff(f.mean(-1), axis=axis)).sum(1 - axis) for f in frames)
     e = e - np.convolve(e, np.ones(15) / 15, 'same')
     t = np.arange(len(e))
     wave = lambda p: (e * np.exp(-2j * np.pi * t / p)).sum()
-    p = max(np.arange(guess * 0.955, guess * 1.045, 0.004), key=lambda p: abs(wave(p)))
+    tries = np.arange(guess * (1 - slack), guess * (1 + slack), 0.004) if slack else [guess]
+    p = max(tries, key=lambda p: abs(wave(p)))
     return p, (-np.angle(wave(p)) / (2 * np.pi) * p) % p
+
+
+def phase(frame, axis, p):
+    """Where the first sprite px begins in one cell of a still: each has its own."""
+    return pitch([frame], axis, p, 0)[1]
+
+
+GRID = (4, 3)  # a still picture holds the twelve poses in cells, read like text
+
+
+def read(path):
+    """The twelve pictures of a GIF, or the twelve cells of a still, as RGBA."""
+    with Image.open(path) as image:
+        if getattr(image, 'n_frames', 1) > 1:
+            return [np.asarray(f.convert('RGBA')).astype(float) for f in ImageSequence.Iterator(image)]
+        whole = np.asarray(image.convert('RGBA')).astype(float)
+    h, w = whole.shape[0] / GRID[1], whole.shape[1] / GRID[0]
+    return [
+        whole[round(y * h) : round(y * h) + int(h), round(x * w) : round(x * w) + int(w)]
+        for y in range(GRID[1])
+        for x in range(GRID[0])
+    ]
 
 
 def cut(path, sprite, backdrop):
     """Twelve cells in the sprite's own colours."""
-    with Image.open(path) as gif:
-        raw = [np.asarray(f.convert('RGBA')).astype(float) for f in ImageSequence.Iterator(gif)]
+    still = path.suffix == '.png'
+    raw = read(path)
     bg = BACKDROP[backdrop]
     pal = np.unique(sprite[sprite[..., 3] > 0][:, :3], axis=0).astype(float)
     pal_lab, weight = lab(pal), np.array([1, 1.15, 1.15])
@@ -121,7 +144,8 @@ def cut(path, sprite, backdrop):
     py, oy = pitch(full, 0, (my1 - my0 + 1) / (sy1 - sy0 + 1))
 
     def shrink(f):
-        xs, ys = np.arange(ox - px, f.shape[1], px), np.arange(oy - py, f.shape[0], py)
+        x0, y0 = (phase(f, 1, px), phase(f, 0, py)) if still else (ox, oy)
+        xs, ys = np.arange(x0 - px, f.shape[1], px), np.arange(y0 - py, f.shape[0], py)
         o = np.zeros((len(ys) - 1, len(xs) - 1, 3))
         for j in range(o.shape[0]):
             a, b = ys[j] + 1 + py * 0.22, ys[j] + 1 + py * 0.78
@@ -148,6 +172,12 @@ def cut(path, sprite, backdrop):
             if 0 <= Y < CELL_H and 0 <= X < CELL_W:
                 cell[Y, X] = r[y, x]
         cells.append(cell)
+    if still:
+        # its cells do not agree to the pixel where the ground is: feet near it are on it
+        for i, c in enumerate(cells):
+            over = FEET[1] - 1 - extent(c[..., 3] > 0)[3]
+            if abs(over) <= 3:
+                cells[i] = np.roll(c, over, 0)
     # The figure drifts a little over the twelve pictures: the last two, back on its feet,
     # are put where the sprite itself stands.
     own = np.zeros((CELL_H, CELL_W), bool)
@@ -249,13 +279,15 @@ def main():
         if only and name not in only:
             continue
         key = recipe['sprite']
-        cells = cut(GIFS / f'{name}.gif', sprites[key], recipe['backdrop'])
+        path = GIFS / f'{name}.gif'
+        path = path if path.exists() else path.with_suffix('.png')
+        cells = cut(path, sprites[key], recipe['backdrop'])
         looks = {key: cells}
         for other in sprites.same_body(key):
             if other not in recipe.get('leave', []):
                 turn = recolour(sprites[key], sprites[other])
                 looks[other] = [turn(c) for c in cells]
-        write(casts, name, looks)
+        write(casts, name, looks, body={'move': recipe['move']} if 'move' in recipe else None)
         review.append([c for v in looks.values() for c in (v[6], v[9])])
     CASTS.write_text(json.dumps(casts, indent=1) + '\n')
     if args.sheet:

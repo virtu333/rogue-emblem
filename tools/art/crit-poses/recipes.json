@@ -79,5 +79,11 @@
     "sprite": "bard-dancer_c",
     "backdrop": "magenta",
     "job": "9bfdca53-af44-4ffb-9492-de5a10841ec4"
+  },
+  "myrmidon": {
+    "sprite": "myrmidon-myrmidon_c",
+    "backdrop": "magenta",
+    "move": "sword",
+    "job": "f5661a01-e499-4ce3-bf27-dde0d74aeaaf"
   }
 }

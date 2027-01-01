@@ -3,7 +3,8 @@
 // casts.json   what tools/art/crit-poses/ made: for each body its sheet of poses
 //              (assets/sprites/crits/<body>.webp, colour numbers for pixels) and for each
 //              sprite that shares the body the colours behind those numbers
-// onFoot.js, mounted.js, ranged.js, bosses.js   a move for each drawn body
+// onFoot.js, mounted.js, ranged.js, bosses.js   a move for each kind of fighter: the body's
+//              own name, or its `move` where several bodies share one
 // lords.js     the lords' own, filmed
 // stage.js     paints any of them for a moment in time
 //
@@ -46,10 +47,9 @@ const TONES = {
 /** The critical hit a sprite's body is drawn for: { name, body, colours, move }, or null. */
 export function castOf(spriteKey) {
   const look = Object.hasOwn(CASTS.looks, spriteKey) ? CASTS.looks[spriteKey] : null;
-  const move = look && MOVES[look.body];
-  return move
-    ? { name: look.body, body: CASTS.bodies[look.body], colours: look.colours, move }
-    : null;
+  const body = look && CASTS.bodies[look.body];
+  const move = body && MOVES[body.move ?? look.body];
+  return move ? { name: look.body, body, colours: look.colours, move } : null;
 }
 
 /**

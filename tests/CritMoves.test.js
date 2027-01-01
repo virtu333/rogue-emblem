@@ -25,10 +25,11 @@ import { PixelCanvas } from './helpers/pixelCanvas.js';
 import { SPRITE_KEYS, restPicture, tracedTexture } from './helpers/tracedAtlas.js';
 import { loadGameData } from './testData.js';
 
-const NAMES = Object.keys(MOVES);
+const NAMES = Object.keys(BODIES);
+const moveOf = (name) => MOVES[BODIES[name].move ?? name];
 const LORDS = ['edric', 'rowan', 'cael', 'voss', 'kira', 'sera', 'astrid'];
 const lookOf = (name) => Object.keys(CASTS.looks).find((key) => CASTS.looks[key].body === name);
-const isFar = (name) => ['Bow', 'Tome', 'Light'].includes(MOVES[name].weapon);
+const isFar = (name) => ['Bow', 'Tome', 'Light'].includes(moveOf(name).weapon);
 
 const files = new Map();
 /** A body's sheet as it ships: colour numbers in the red channel. */
@@ -119,7 +120,9 @@ afterEach(() => {
 
 describe('who has a critical hit of their own', () => {
   it('gives every drawn body a move and a sprite, and every sprite one the game has', () => {
-    expect(Object.keys(BODIES).sort()).toEqual([...NAMES].sort());
+    // every move is some body's, by its name or by `move`
+    const used = new Set(NAMES.map((name) => BODIES[name].move ?? name));
+    expect([...used].sort()).toEqual(Object.keys(MOVES).sort());
     const bodies = new Set(Object.values(CASTS.looks).map((look) => look.body));
     expect([...bodies].sort()).toEqual([...NAMES].sort());
     for (const key of Object.keys(CASTS.looks)) expect(SPRITE_KEYS, key).toContain(key);
@@ -133,13 +136,13 @@ describe('who has a critical hit of their own', () => {
       const cls = classes.find((c) => c.name.toLowerCase().replaceAll(' ', '_') === title(key));
       expect(cls, key).toBeTruthy();
       expect(JSON.stringify(cls.weaponProficiencies), key).toContain(
-        { Tome: 'Tomes', Light: 'Light' }[MOVES[body].weapon] ?? `${MOVES[body].weapon}s`,
+        { Tome: 'Tomes', Light: 'Light' }[moveOf(body).weapon] ?? `${moveOf(body).weapon}s`,
       );
     }
     // a lord's is for the weapon that lord begins with
     for (const name of LORDS) {
       const lord = lords.find((l) => l.name.toLowerCase() === name);
-      const { weapon } = MOVES[name];
+      const { weapon } = moveOf(name);
       expect(JSON.stringify(lord), name).toContain(weapon);
     }
   });
@@ -365,7 +368,7 @@ async function battle({ settings = {}, name = 'edric', to = null, others = [], e
     getMoveCost: () => 1,
     isVisible: () => true,
   });
-  const { weapon } = MOVES[name];
+  const { weapon } = moveOf(name);
   const [col, row] = to ?? (isFar(name) ? [4, 2] : [3, 2]);
   const who = name[0].toUpperCase() + name.slice(1);
   const striker = await fighter(who, lookOf(name), 'player', 2, 2, { name: 'X', type: weapon });
@@ -408,7 +411,7 @@ describe('a critical strike with a move of its own', () => {
     expect(b.scene.labels).not.toContain('combat_fx_lunge_forward');
     expect(b.scene.labels).not.toContain('combat_fx_travel');
     expect([...shown]).toEqual(['pose-none']); // the sprite itself is never seen beside it
-    expect(b.calls.find(([what]) => what === 'contact')[1]).toBe(MOVES[name].hit);
+    expect(b.calls.find(([what]) => what === 'contact')[1]).toBe(moveOf(name).hit);
     expect(leftOver(b)).toEqual([]);
     expect(b.onFrame.size).toBe(0);
     b.fx.finishStrike(b.striker, b.target);
