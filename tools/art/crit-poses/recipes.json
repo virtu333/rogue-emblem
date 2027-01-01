@@ -63,5 +63,20 @@
     "sprite": "cleric-cleric_a",
     "backdrop": "magenta",
     "job": "90ab3864-50b3-4a3b-ae73-c0bdf2a7236e"
+  },
+  "pegasus": {
+    "sprite": "pegasus_knight-pegasus_a",
+    "backdrop": "magenta",
+    "job": "4a93621e-f82c-4a8c-a532-9390ce76d00d"
+  },
+  "hero": {
+    "sprite": "hero-mercenary_a",
+    "backdrop": "magenta",
+    "job": "4803d7cb-322f-46f5-b374-635283184ed5"
+  },
+  "bard": {
+    "sprite": "bard-dancer_c",
+    "backdrop": "magenta",
+    "job": "9bfdca53-af44-4ffb-9492-de5a10841ec4"
   }
 }
