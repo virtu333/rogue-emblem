@@ -1,5 +1,7 @@
-// LieutenantSight — the Lieutenant's sight in his own battle (docs/specs/lieutenant-sight.md;
-// the numbers: LieutenantSightConfig.js and difficulty.json `lieutenantSight`). Pure: no Phaser,
+// LieutenantSight — the Lieutenant's sight in his own battle and at his marked stops
+// (docs/specs/lieutenant-sight.md; the numbers: LieutenantSightConfig.js and difficulty.json).
+// At a marked stop he is not on the map: the captain holds his sight (`sight.by`), and all that
+// is said of him below is then said of the captain. Pure: no Phaser,
 // no scene, never any random stream. The one implementation behind BattleScene
 // (ui/LieutenantSightController.js) and the headless harness.
 //
@@ -22,7 +24,7 @@
 import { bindWithThreads } from './ThreadBind.js';
 import { combatDistance, getFootprint } from './EntitySystem.js';
 import { healthBars } from './RevivalStones.js';
-import { LIEUTENANT_NAME, lieutenantSightOf } from './LieutenantSightConfig.js';
+import { LIEUTENANT_NAME, lieutenantSightOf, sightHolderAmong } from './LieutenantSightConfig.js';
 
 /** A tile and its four neighbours. */
 const CROSS = [
@@ -61,9 +63,9 @@ export function initialLieutenantSightState(config) {
   return lieutenantSightOf(config) ? createLieutenantSightState() : null;
 }
 
-/** The Lieutenant standing among `units`, or null. */
-export function livingLieutenant(units) {
-  return (units || []).find((u) => u?.name === LIEUTENANT_NAME && u.isBoss && alive(u)) || null;
+/** Who holds `sight` and still stands: the Lieutenant, or a marked stop's captain; else null. */
+export function livingSightHolder(units, sight) {
+  return sightHolderAmong((units || []).filter(alive), sight) || null;
 }
 
 /**
@@ -71,7 +73,7 @@ export function livingLieutenant(units) {
  * is his last health bar; where he carries no Revival Stones, the lower half of the only one.
  */
 export function lieutenantStand(units) {
-  const unit = livingLieutenant(units);
+  const unit = (units || []).find((u) => u?.name === LIEUTENANT_NAME && u.isBoss && alive(u));
   if (!unit) return null;
   const bars = healthBars(unit);
   const max = Number(unit.stats?.HP) || 0;
@@ -82,9 +84,9 @@ export function lieutenantStand(units) {
 }
 
 /** The next turn, `turn` or later, whose enemy phase is doubled; 0 for none. */
-function dueTurn(sight, state, lieutenant, turn) {
+function dueTurn(sight, state, holder, turn) {
   const every = sight?.doubleTurn?.every;
-  if (!every || !lieutenant) return 0;
+  if (!every || !holder) return 0;
   const from = Math.max(turn, state.doubled + 1);
   return Math.ceil(from / every) * every;
 }
@@ -98,20 +100,20 @@ function dueTurn(sight, state, lieutenant, turn) {
  */
 export function sightView({ sight, state, enemyUnits, turn }) {
   const s = sanitizeLieutenantSightState(state);
-  const lieutenant = livingLieutenant(enemyUnits);
+  const holder = livingSightHolder(enemyUnits, sight);
   const now = Math.max(1, count(turn));
-  if (!sight || !lieutenant) return { turnsLeft: null, goesTwice: false, threads: [] };
+  if (!sight || !holder) return { turnsLeft: null, goesTwice: false, threads: [] };
   // A phase already in its second go is still the doubled one.
-  const due = s.doubled === now ? now : dueTurn(sight, s, lieutenant, now);
+  const due = s.doubled === now ? now : dueTurn(sight, s, holder, now);
   const turnsLeft = due ? Math.max(0, due - now) : null;
   return { turnsLeft, goesTwice: turnsLeft === 0, threads: s.threads };
 }
 
 /**
  * The five tiles that would catch the most of `army`: most units first, then a centre with
- * somebody on it, then the nearest `lieutenant`, then the top left. [] with nobody to catch.
+ * somebody on it, then the nearest `holder`, then the top left. [] with nobody to catch.
  */
-export function threadTiles({ army, lieutenant, cols, rows, standable = () => true }) {
+export function threadTiles({ army, holder, cols, rows, standable = () => true }) {
   const bodies = (army || []).filter(alive).flatMap(getFootprint);
   const on = new Set(bodies.map(keyOf));
   const open = (col, row) =>
@@ -129,7 +131,7 @@ export function threadTiles({ army, lieutenant, cols, rows, standable = () => tr
       const rank = [
         -tiles.filter((t) => on.has(keyOf(t))).length,
         on.has(keyOf(centre)) ? 0 : 1,
-        combatDistance(centre, lieutenant),
+        combatDistance(centre, holder),
         centre.row,
         centre.col,
       ];
@@ -161,12 +163,12 @@ export function sightPhaseStep({
   if (!sight || phase <= before.lastProcessedTurn)
     return { ...nothing, state: before, skipped: true };
   const next = { ...before, threads: [], lastProcessedTurn: phase };
-  const lieutenant = livingLieutenant(enemyUnits);
-  if (!lieutenant) return { ...nothing, state: next, skipped: false };
+  const holder = livingSightHolder(enemyUnits, sight);
+  if (!holder) return { ...nothing, state: next, skipped: false };
 
   // Closing on phase N holds its catch through turn N + 1: never a doubled phase, nor the turn
   // that ends in one.
-  const doubled = (t) => dueTurn(sight, before, lieutenant, t) === t;
+  const doubled = (t) => dueTurn(sight, before, holder, t) === t;
   const mayCloseOn = (closing) => !doubled(closing) && !doubled(closing + 1);
 
   const closed = before.threads.length && mayCloseOn(phase) ? before.threads : [];
@@ -180,7 +182,7 @@ export function sightPhaseStep({
   let laid = [];
   const every = sight.threads?.every;
   if (every && (!before.laidOn || phase - before.laidOn >= every) && mayCloseOn(phase + 1)) {
-    laid = threadTiles({ army, lieutenant, cols, rows, standable });
+    laid = threadTiles({ army, holder, cols, rows, standable });
     next.threads = laid;
     if (laid.length) next.laidOn = phase;
   }
@@ -194,12 +196,25 @@ export function sightPhaseStep({
  */
 export function takeSecondGo({ sight, state, enemyUnits, turn }) {
   const s = sanitizeLieutenantSightState(state);
-  if (dueTurn(sight, s, livingLieutenant(enemyUnits), count(turn)) !== count(turn)) return null;
+  if (dueTurn(sight, s, livingSightHolder(enemyUnits, sight), count(turn)) !== count(turn))
+    return null;
   for (const unit of enemyUnits) {
     unit.hasMoved = false;
     unit.hasActed = false;
   }
   return { ...s, doubled: count(turn) };
+}
+
+/**
+ * True in a second go whose holder has fallen: the foes still to act get no more of it. Asked
+ * before each foe acts (AIController `goOn`), so a resume halfway through asks it too.
+ */
+export function secondGoIsOver({ sight, state, enemyUnits, turn }) {
+  return (
+    Boolean(sight) &&
+    sanitizeLieutenantSightState(state).doubled === count(turn) &&
+    !livingSightHolder(enemyUnits, sight)
+  );
 }
 
 /**

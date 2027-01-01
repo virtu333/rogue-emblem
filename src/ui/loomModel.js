@@ -10,6 +10,7 @@ import { fallCountdownText } from './eclipseContent.js';
 import { chosenLine } from '../engine/RuinsCommands.js';
 import { isSanctum } from '../engine/SanctumPass.js';
 import { isLieutenantMark } from '../engine/LieutenantMark.js';
+import { sanitizeLieutenantSight } from '../engine/LieutenantSightConfig.js';
 import { previewObjectives } from '../engine/ObjectivePreview.js';
 import { fadedLetters, placeLine, placeNameView, placeOfNode } from '../engine/PlaceNames.js';
 import { linesFor } from '../engine/RoadLines.js';
@@ -576,6 +577,7 @@ export function describeLoomNode(
     eclipse = null,
     recruit = null,
     recruitMods = null,
+    markSight = null,
     ruinsChoice = null,
     eventChoice = null,
     sanctumStatus = null,
@@ -655,6 +657,21 @@ export function describeLoomNode(
   if (params?.hasCaravan) tags.push({ text: 'Caravan', tone: 'good' });
   if (elite && eliteLoot?.choices && eliteLoot?.picks)
     tags.push({ text: `Loot: pick ${eliteLoot.picks} of ${eliteLoot.choices}`, tone: 'bad' });
+  // What his marked stop plays beside the elite fight (LieutenantSightConfig.js).
+  const sight = marked && state !== 'done' ? sanitizeLieutenantSight(markSight) : null;
+  if (sight?.threads)
+    tags.push({
+      text: 'Red threads',
+      tone: 'bad',
+      detail:
+        'Threads gather on five tiles, then close when your turn ends. Whoever still stands there is rooted for a turn.',
+    });
+  if (sight?.doubleTurn)
+    tags.push({
+      text: 'Double turns',
+      tone: 'bad',
+      detail: `Foes act twice every ${sight.doubleTurn.every} turns until their captain falls.`,
+    });
   if (node.type === 'recruit' && !eclipsed) {
     const hunters = Math.max(0, Math.trunc(Number(recruitMods?.enemyCountBonus) || 0));
     const captains = Math.max(0, Math.trunc(Number(recruitMods?.affixCount) || 0));

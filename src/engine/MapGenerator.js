@@ -23,7 +23,7 @@ import { assignAffixesToEnemySpawns, assignSwornAffix } from './AffixEngine.js';
 import { withHuntedWave } from './HuntedWave.js';
 import { applyRiteBattleMods } from './RiteBattleMods.js';
 import { sanitizeEntityKit } from './EntityKitConfig.js';
-import { LIEUTENANT_NAME, sanitizeLieutenantSight } from './LieutenantSightConfig.js';
+import { sanitizeLieutenantSight, sightHolderAmong } from './LieutenantSightConfig.js';
 import { createSeededRng } from './ReinforcementScheduler.js';
 import { assignEnemyAreaArts } from './EnemyAreaArts.js';
 import { pickCaravanSpawnTile } from './CaravanSystem.js';
@@ -85,11 +85,11 @@ function entityKitConfig(params, enemySpawns) {
   return kit && enemySpawns.some((spawn) => spawn?.isEntity) ? { entityKit: kit } : {};
 }
 
-/** The Lieutenant's sight (battleParams.lieutenantSight), locked only on a map that seats him. */
+/** The Lieutenant's sight (battleParams.lieutenantSight), locked only on a map that seats whoever
+ *  holds it: himself, or a marked stop's captain. */
 function lieutenantSightConfig(params, enemySpawns) {
   const sight = sanitizeLieutenantSight(params?.lieutenantSight);
-  const seated = enemySpawns.some((spawn) => spawn?.isBoss && spawn.name === LIEUTENANT_NAME);
-  return sight && seated ? { lieutenantSight: sight } : {};
+  return sight && sightHolderAmong(enemySpawns, sight) ? { lieutenantSight: sight } : {};
 }
 
 /**

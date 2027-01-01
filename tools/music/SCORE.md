@@ -174,7 +174,7 @@ the Act II battle sounds in C and one in the shop sounds in G.
 | `promotion_gather` → `promotion_crown` | the promotion rite: open → the new name burning in | a swell timed to the burn, then the Thread crowned over bVI-bVII... and answered by D (only here and the run win) |
 | `recruit` | "joins your army" | Edric's horn call answered by the flute |
 | `lord_<name>` | that lord's critical hit, and their recruit card | a tune of a few notes each: Edric's horn call answered upward; Kira, a sum at speed and its answer; Voss, a low line that stays down; Sera, the Thread drawn tight; Rowan, hooves and a trumpet; Astrid, straight up and a glide back; Cael, iron and low brass, one step and back |
-| `double_turn` | the foes' second turn in his fights | the Lieutenant's sign struck, and the same bar exactly again (fixed in D) |
+| `double_turn` | the foes' second turn, in his own fight or at a marked stop | the Lieutenant's sign struck, and the same bar exactly again (fixed in D) |
 | `sealed` | a skill or rank sealed | a stamp and a ringing fifth |
 | `deed` | an epithet's title card | slash, slam, brush, seal on the card's own beats |
 | `arrival` | reinforcements | a snare roll and the Empire cell |
