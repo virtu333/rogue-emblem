@@ -107,8 +107,8 @@ describe('Battalion price cut (balance revision 2)', () => {
   });
 
   it('the revision table chains and ends at the prices in metaUpgrades.json', () => {
-    expect(CURRENT_BALANCE_REVISION).toBe(7);
-    expect(BALANCE_REVISIONS.map((r) => r.revision)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(CURRENT_BALANCE_REVISION).toBe(8);
+    expect(BALANCE_REVISIONS.map((r) => r.revision)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     const byId = new Map(data.metaUpgrades.map((u) => [u.id, u]));
     const latest = BALANCE_REVISIONS[BALANCE_REVISIONS.length - 1];
     for (const [id, costs] of Object.entries(latest.to)) {
@@ -448,6 +448,38 @@ describe('starting-skill price rises (balance revision 7)', () => {
     expect(fresh.totalValor).toBe(50);
     expect(fresh.refundUpgrade('unlock_vantage').success).toBe(true);
     expect(fresh.totalValor).toBe(50 - REFUND_FEE + 600);
+  });
+});
+
+describe('Power of Friendship at half price (balance revision 8)', () => {
+  const owner = (levels) => ({
+    balanceRevision: 7,
+    totalValor: 60,
+    savedAt: 5000,
+    milestones: ['beatHard'],
+    purchasedUpgrades: { legendary_heir: levels, commander_choice: 1, partner_choice: 1 },
+  });
+
+  it('credits each tier bought in Valor, and nothing for the two that kept their price', () => {
+    seed(owner(1)); // 1000 -> 500
+    expect(load().totalValor).toBe(60 + 500);
+    seed(owner(4)); // 1000 + 500 + 250 + 750 = 2500 -> 500 + 250 + 125 + 375 = 1250
+    expect(load().totalValor).toBe(60 + 1250);
+  });
+
+  it('credits once across a save and a reload, and keeps the tiers', () => {
+    seed(owner(2)); // 1500 -> 750
+    load()._save();
+    const again = load();
+    expect(again.totalValor).toBe(60 + 750);
+    expect(again.getUpgradeLevel('legendary_heir')).toBe(2);
+  });
+
+  it('a credited tier refunds the new price, so selling it back makes no Valor', () => {
+    seed(owner(2));
+    const m = load();
+    expect(m.refundUpgrade('legendary_heir')).toMatchObject({ success: true, refundAmount: 250 });
+    expect(m.totalValor).toBe(60 + 750 + 250 - REFUND_FEE);
   });
 });
 

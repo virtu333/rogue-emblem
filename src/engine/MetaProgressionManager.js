@@ -307,6 +307,16 @@ export const BALANCE_REVISIONS = Object.freeze([
       unlock_guard: [300],
     },
   },
+  {
+    revision: 8, // 2027-01-01 Power of Friendship at half price, so the lord a save is missing is
+    // within reach of one Nightfall win; past buyers are credited the difference.
+    from: {
+      legendary_heir: [1000, 500, 250, 750],
+    },
+    to: {
+      legendary_heir: [500, 250, 125, 375],
+    },
+  },
 ]);
 
 export const CURRENT_BALANCE_REVISION = BALANCE_REVISIONS[BALANCE_REVISIONS.length - 1].revision;

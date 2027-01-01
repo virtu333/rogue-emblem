@@ -107,7 +107,8 @@ describe('advanced starting-skill unlocks', () => {
     // and the MAG/LCK growth tracks 4080 -> 3715.
     // 2026-10-11: Lucky Finds 90/180 (balance revision 6): -90.
     // 2026-10-12: Vantage 600, Adept 450, Guard 300 (balance revision 7): +575.
-    expect(total).toBe(47610 + 650 + 290 + 800 + 150 - 2140 - 90 + 575);
+    // 2027-01-01: Power of Friendship 500/250/125/375 (balance revision 8): -1250.
+    expect(total).toBe(47610 + 650 + 290 + 800 + 150 - 2140 - 90 + 575 - 1250);
     expect(total / 53428).toBeLessThan(1.03);
     expect(sumCosts(priced.filter(isMagLckTrack))).toBe(3715);
   });
