@@ -12,6 +12,7 @@
 //     fells         said over a unit the boss has just felled
 //     stone         said when one of its health bars breaks
 //     enrage        said when turn pressure enrages it
+//     again         the Lieutenant alone: said as his double turn begins (LieutenantSight.js)
 // The Entity has no barks on purpose: it never speaks.
 
 /** How near (in tiles) a lord must be to say something about another. */
@@ -75,7 +76,7 @@ export function bossClashExchange(barks, bossName, lordName) {
   return exchanges([barks?.[bossName]?.clash?.[lordName]])[0] || null;
 }
 
-/** A boss's lines for a moment ('fells' | 'stone' | 'enrage'), or []. */
+/** A boss's lines for a moment ('fells' | 'stone' | 'enrage' | 'again'), or []. */
 export function bossBarkPool(barks, bossName, moment) {
   const list = barks?.[bossName]?.[moment];
   return Array.isArray(list) ? list.filter((l) => typeof l === 'string' && l.trim()) : [];

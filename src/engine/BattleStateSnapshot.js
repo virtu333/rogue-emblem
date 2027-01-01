@@ -240,6 +240,18 @@ function validRestoreFields(state, width, height) {
     )
   )
     return false;
+  // The Lieutenant's threads and count (engine/LieutenantSight.js).
+  if (
+    !optional(
+      state,
+      'lieutenantSightState',
+      (sight) =>
+        record(sight) &&
+        ['doubled', 'laidOn', 'lastProcessedTurn'].every((key) => integer(sight[key])) &&
+        list(sight.threads, tile, 5),
+    )
+  )
+    return false;
   for (const key of ['playerDeathsThisBattle', 'goldEarned', 'checkpointIndex'])
     if (!optional(state, key, integer)) return false;
   for (const key of ['latePressureWarningShown', 'caravanExited'])

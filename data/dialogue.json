@@ -19104,6 +19104,10 @@
       "enrage": [
         "No more futures. Only this one.",
         "I have waited at the end of every road. No longer."
+      ],
+      "again": [
+        "I have seen this turn already. So have they.",
+        "Once more. I know where you stand."
       ]
     }
   }

@@ -3,6 +3,7 @@
 import { REVIVAL_STONE_KINDS, hasRevivalStones } from './RevivalStones.js';
 import { actLabel } from '../utils/actNames.js';
 import { entityKitSummaryLines, validateEntityKitConfig } from './EntityKitConfig.js';
+import { lieutenantSightSummaryLines, validateLieutenantSight } from './LieutenantSightConfig.js';
 
 export const DIFFICULTY_CONTRACT_VERSION = 1;
 
@@ -174,6 +175,9 @@ export const DIFFICULTY_DEFAULTS = Object.freeze({
   // The Entity's anti-kiting kit ({ limbs, undertow }, EntityKitConfig.js; null: none). Every
   // rung in difficulty.json names it; a run saved before it fights the Entity without one.
   entityKit: null,
+  // The Lieutenant's sight in his own battle ({ doubleTurn, threads }, LieutenantSightConfig.js;
+  // null: none). Every rung in difficulty.json names it; a run saved before it has none.
+  lieutenantSight: null,
   // Act id -> first node row that may hold a village ({ act1: 3 }: none in an act's first
   // three rows; null / a missing act: any row). Applied when a node map is generated.
   villageMinRow: null,
@@ -421,6 +425,7 @@ export function modifierRules(mode, defaults = DIFFICULTY_DEFAULTS, { stoneKinds
       add('bosses', `Revival Stones (a boss refills when felled): ${parts.join(', ')}`);
   }
   for (const line of entityKitSummaryLines(mode.entityKit)) add('bosses', line);
+  for (const line of lieutenantSightSummaryLines(mode.lieutenantSight)) add('bosses', line);
   if (mode.siegeWeaponConfig) {
     const cfg = mode.siegeWeaponConfig;
     const firstAct = ['act1', 'act2', 'act3', 'act4'].find((a) => cfg[a] > 0);
@@ -687,6 +692,8 @@ function validateBattlePacing(mode, path) {
   errors.push(...validateRevivalStones(mode, path));
   // A rung without a kit plays the Entity as it always was (entityKitOf reads it as off).
   if (mode.entityKit !== undefined) errors.push(...validateEntityKitConfig(mode.entityKit, path));
+  if (mode.lieutenantSight !== undefined)
+    errors.push(...validateLieutenantSight(mode.lieutenantSight, path));
   const minRows = mode.villageMinRow;
   if (minRows !== undefined && minRows !== null) {
     if (!isObject(minRows)) {

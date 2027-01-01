@@ -1179,6 +1179,8 @@ export class MobileBattleHUD {
     const upright = uprightBattleRail();
     // The open contract and where it stands (ContractHudController): derived on every read.
     const contract = s._contractHud?.model?.() || null;
+    // The Lieutenant's double turn, counted down (LieutenantSightController).
+    const doubleTurn = s._sightCtrl?.model?.() || null;
     // Village and caravan: the compact objective keeps only the main line (upright shows these).
     const sideStatus = secondaryObjectiveStatus(sideObjectiveInputs(s, (this._sideMemory ||= {})));
     const key = JSON.stringify([
@@ -1230,6 +1232,7 @@ export class MobileBattleHUD {
       s.turnCounterText?.text,
       s.visionHudText?.text,
       s._eclipseHud?.label?.(),
+      doubleTurn?.text,
       contract?.title,
       state === 'SELECTING_TARGET' ? this.targetListKey() : null,
       state === 'SELECTING_HEAL_TARGET'
@@ -1267,6 +1270,11 @@ export class MobileBattleHUD {
     // from the turn label and must keep its format).
     const shadow = s._eclipseHud?.label?.();
     if (shadow) counters.append(el('span', `mb-shadow is-${s._eclipseHud.tone()}`, shadow));
+    if (doubleTurn) {
+      const line = el('span', `mb-double-turn is-${doubleTurn.tone}`, doubleTurn.text);
+      line.title = doubleTurn.title;
+      counters.append(line);
+    }
     this.contractSlot.replaceChildren(...(contract ? [this.contractLine(contract)] : []));
     this.phase.append(counters);
     this.objective.replaceChildren();

@@ -188,6 +188,8 @@ export const RUN_FORMAT_FIELDS = Object.freeze({
     // The rung's Entity kit (RunManager.getBattleParams, final act only): read by the map
     // generator, which locks it into the config of a map that seats the Entity (below).
     entityKit: 'inert',
+    // The Lieutenant's sight (engine/LieutenantSightConfig.js), locked the same way.
+    lieutenantSight: 'inert',
   }),
   // A locked battle config.
   battleConfig: Object.freeze({
@@ -218,6 +220,8 @@ export const RUN_FORMAT_FIELDS = Object.freeze({
     entitySplashCount: 'rite',
     entityKit: 'entityKit',
     hammerfall: 'hammerfall',
+    // An older client fights the Lieutenant without his threads or his double turn.
+    lieutenantSight: 'inert',
   }),
   // A locked config's enemy spawn.
   enemySpawn: Object.freeze({
@@ -246,6 +250,7 @@ export const RUN_FORMAT_FIELDS = Object.freeze({
     // client plays on without it.
     battleFeats: 'inert',
     hammerfallState: 'hammerfall',
+    lieutenantSightState: 'inert',
   }),
   // The serialized run's top level.
   run: Object.freeze({

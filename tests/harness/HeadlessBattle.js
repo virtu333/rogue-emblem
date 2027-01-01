@@ -119,11 +119,17 @@ import { crumbleFor, isNecromancer } from '../../src/engine/Necromancy.js';
 import { entityKitWorld, initialEntityKitState } from '../../src/engine/EntityKit.js';
 import { initialHammerfallState, markedTileKeys } from '../../src/engine/IronGuardian.js';
 import {
+  initialLieutenantSightState,
+  lieutenantSightContext,
+} from '../../src/engine/LieutenantSight.js';
+import {
   canUnweave,
   entityLimbsOnFall,
+  foesActAgain,
   hammerfallOnFall,
   processEntityLimbs,
   processHammerfall,
+  processLieutenantSight,
   processNecromancy,
   processVigil,
   settleVigilWards,
@@ -402,6 +408,7 @@ export class HeadlessBattle {
     this._vigilState = bc.vigil ? createVigilState() : null;
     this._entityKitState = initialEntityKitState(bc); // the Entity's limbs (EntityKit.js)
     this._hammerfallState = initialHammerfallState(bc); // the Iron Guardian (IronGuardian.js)
+    this._lieutenantSightState = initialLieutenantSightState(bc);
     // The run's earned blessings that act in battle, as BattleScene reads them at a fresh
     // start (engine/BattleBlessings.js): from the run when one is attached, else from the
     // numbers a sim hands in `battleParams.battleBlessings`.
@@ -1287,6 +1294,7 @@ export class HeadlessBattle {
       isKnown: knowledge.isKnown,
       costModifier: (unit) => getTerrainCostReduction(unit, this.gameData?.skills),
       hammerfallMarks: markedTileKeys(this._hammerfallState),
+      ...lieutenantSightContext(this),
     };
   }
 
@@ -2471,15 +2479,13 @@ export class HeadlessBattle {
       this._processVigil();
       processEntityLimbs(this);
       processHammerfall(this);
+      processLieutenantSight(this);
       if (this.battleState === HEADLESS_STATES.BATTLE_END) return;
       this._applyDueHybridOverridesForTurn(this.turnManager?.turnNumber || 0);
       this.currentEnemyPhaseAiStats = this._createEnemyPhaseAiStats();
       try {
-        await this.aiController.processEnemyPhase(
-          this.enemyUnits,
-          this.playerUnits,
-          this.npcUnits,
-          {
+        const foesAct = () =>
+          this.aiController.processEnemyPhase(this.enemyUnits, this.playerUnits, this.npcUnits, {
             turnNumber: this.turnManager?.turnNumber ?? null, // as BattleScene
             onMoveUnit: (enemy, path) => {
               if (path && path.length >= 2) {
@@ -2505,8 +2511,9 @@ export class HeadlessBattle {
               enemy.hasActed = true;
               this._handleVillageRaze(enemy);
             },
-          },
-        );
+          });
+        await foesAct();
+        while (foesActAgain(this)) await foesAct(); // LieutenantSight.js
       } finally {
         this._finalizeEnemyPhaseAiStats();
       }

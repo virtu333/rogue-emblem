@@ -24,7 +24,8 @@
 // stances (settleArtilleryStances on copies), and the conditions' countdown (the phase start's
 // processConditionRecovery on copies): a Root or Silence on its last turn is gone before the
 // foe decides, one with turns left still holds it. A Waller's wall on its last turn is down by
-// then too (GridView.nextEnemyPhaseGrid). Its random recovery is never rolled. A foe
+// then too (GridView.nextEnemyPhaseGrid). The Lieutenant's red threads have closed on whoever
+// stands on their tiles. Its random recovery is never rolled. A foe
 // asleep for certain through the phase start (no recovery roll can wake it) stays asleep; one
 // that may wake is read awake.
 //
@@ -37,6 +38,7 @@ import { planEnemyCanto } from './EnemyCanto.js';
 import { isEntity, isLargeUnit } from './EntitySystem.js';
 import { nextEnemyPhaseGrid, overlayGrid } from './GridView.js';
 import { wakeHolders } from './HoldActivation.js';
+import { asHeldNextPhase } from './LieutenantSight.js';
 import { settleArtilleryStances } from './SiegeArtillery.js';
 import { isThreatSourceVisible, positionsWithMoverAt } from './ThreatForecast.js';
 import { getTerrainCostReduction } from './SkillSystem.js';
@@ -118,6 +120,14 @@ export function predictEnemyIntents({
   if (moverCopy && !players.includes(moverCopy) && alive(mover)) players.push(moverCopy);
   const knows = ctx.isKnown || (() => true);
   const npcs = (npcUnits || []).filter((u) => alive(u) && knows(u));
+  // The Lieutenant's threads close before the foes decide (LieutenantSight.js).
+  for (const side of [players, npcs])
+    side.forEach((unit, i) => {
+      const held = asHeldNextPhase(unit, ctx.threadTiles);
+      if (held === unit) return;
+      realOf.set(held, realOf.get(unit) || unit);
+      side[i] = held;
+    });
 
   // Every enemy is copied for the wake rule (a pack counts its hidden members too, as the
   // real check does); only the visible ones decide, block and are answered for.

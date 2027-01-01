@@ -12,6 +12,8 @@
 
 /** ink, shadowed gold, gold, light, glint. */
 export const THREAD_SHADES = Object.freeze([0x1c1009, 0x9a6420, 0xdba03a, 0xf6d682, 0xfff6d8]);
+/** The Lieutenant's threads, on the army: the same five steps in red. */
+export const RED_THREAD_SHADES = Object.freeze([0x14060a, 0x6e1a28, 0xdb3a48, 0xf58a86, 0xffe3da]);
 const [INK, DEEP, GOLD, LIGHT, GLINT] = [0, 1, 2, 3, 4];
 
 /** Times in ms at Normal speed (utils/combatTiming scales them). */

@@ -26,6 +26,7 @@
 //                           (EnemyArtScoring.enemyAreaArtOf). Danger still shows the
 //                           primary reach only; threat sight's line names how many
 //                           foes that reach a tile carry one.
+//   foesGoTwice, threadTiles   the Lieutenant's double turn and red threads (LieutenantSight.js)
 
 import { canInspectUnit, statusStaffThreat } from './BattleInformation.js';
 import {
@@ -125,8 +126,7 @@ export function enemyThreatTiles(ctx, enemy, positions = ctx.positions()) {
   // Artillery only fires (AIController._decideArtilleryAction): no staff.
   const staff = artilleryWeapon(enemy) ? null : statusStaffThreat(enemy);
   const weapon = strikingWeapon(enemy);
-  for (const [key, entry] of moveRange) {
-    if (entry?.stoppable === false) continue;
+  for (const key of stopsOf(ctx, enemy, moveRange, positions)) {
     const [mc, mr] = key.split(',').map(Number);
     if (staff) {
       for (const t of grid.getAttackRange(mc, mr, { range: `${staff.min}-${staff.max}` })) {
@@ -140,6 +140,32 @@ export function enemyThreatTiles(ctx, enemy, positions = ctx.positions()) {
     }
   }
   return { damage, status, counter };
+}
+
+/**
+ * Where a foe can strike from: every stop of its walk, and on the Lieutenant's double turn
+ * (`ctx.foesGoTwice`, LieutenantSight.js) every stop of a second walk from each of those.
+ */
+function stopsOf(ctx, enemy, moveRange, positions) {
+  const stops = new Set();
+  for (const [key, entry] of moveRange) if (entry?.stoppable !== false) stops.add(key);
+  if (!ctx.foesGoTwice || stops.size < 2) return stops;
+  const left = new Map(positions);
+  left.delete(tileKey(enemy.col, enemy.row)); // it has left its tile by then
+  for (const key of [...stops]) {
+    const [col, row] = key.split(',').map(Number);
+    const second = ctx.grid.getMovementRange(
+      col,
+      row,
+      enemy.mov || enemy.stats?.MOV,
+      enemy.moveType,
+      left,
+      enemy.faction,
+      ctx.costModifier ? ctx.costModifier(enemy) : 0,
+    );
+    for (const [stop, entry] of second) if (entry?.stoppable !== false) stops.add(stop);
+  }
+  return stops;
 }
 
 /**
@@ -304,9 +330,10 @@ function gridHasIce(grid) {
   return ice;
 }
 
-function withinBareReach(enemy, col, row) {
+function withinBareReach(enemy, col, row, goes = 1) {
   // Planted artillery moves 0: mov stays an upper bound for the prune.
-  const mov = willRemainRootedNextPhase(enemy) ? 0 : Number(enemy.mov || enemy.stats?.MOV) || 0;
+  const walk = willRemainRootedNextPhase(enemy) ? 0 : Number(enemy.mov || enemy.stats?.MOV) || 0;
+  const mov = walk * goes;
   const weapon = strikingWeapon(enemy);
   let reach = weapon ? parseRange(weapon.range).max : 0;
   const staff = statusStaffThreat(enemy);
@@ -357,13 +384,15 @@ export function moverReachSignature(mover, skillsData = null) {
  * phase will actually see.
  *
  * @returns {{ damage: object[], status: object[], counter: object[], ballistas: object[],
- *   hazards: object[], area: object[], count: number, fogged: boolean }}  `counter` = Entities
+ *   hazards: object[], threads: boolean, twice: boolean, area: object[], count: number,
+ *   fogged: boolean }}  `counter` = Entities
  *   that cannot strike the tile but would answer a blow from it (a note, never part of `count`);
  *   `hazards` = automatic blows that land on the tile whoever stands there, chosen by no target
  *   (the Iron Guardian's Hammerfall on a tile it marked: `{ kind: 'hammerfall', source, damage }`,
  *   `damage` to the mover, null without one); its Guardian is in `damage` only when its weapon
  *   reaches the tile too; `count` = damage enemies + ballistas + hazards; `area` =
- *   the damage enemies carrying an area art; `fogged` = fog is on, so unseen enemies
+ *   the damage enemies carrying an area art; `threads` = the Lieutenant's red threads close on
+ *   the tile; `twice` = every foe acts twice next phase (LieutenantSight.js); `fogged` = fog is on, so unseen enemies
  *   may add to it.
  */
 export function threatsOnTile(ctx, col, row, { mover = null } = {}) {
@@ -375,11 +404,12 @@ export function threatsOnTile(ctx, col, row, { mover = null } = {}) {
   const hazards = [];
   let positions = null;
   const slides = gridHasIce(ctx.grid);
+  const goes = ctx.foesGoTwice ? 2 : 1;
   for (const enemy of ctx.enemyUnits || []) {
     if (!isThreatSourceVisible(ctx.grid, enemy)) continue;
     // Cheap exact prune: every step costs at least 1, so without ice slides an
     // enemy farther than movement + reach cannot strike the tile.
-    if (!slides && !isLargeUnit(enemy) && !withinBareReach(enemy, col, row)) continue;
+    if (!slides && !isLargeUnit(enemy) && !withinBareReach(enemy, col, row, goes)) continue;
     if (!isLargeUnit(enemy)) positions ||= positionsWithMoverAt(ctx.positions(), mover, col, row);
     const tiles = enemyThreatTiles(ctx, enemy, positions);
     // Hammerfall falls on its marks as the enemy phase starts, on whoever stands there: a hazard
@@ -412,6 +442,8 @@ export function threatsOnTile(ctx, col, row, { mover = null } = {}) {
     counter,
     ballistas,
     hazards,
+    threads: Boolean(ctx.threadTiles?.has(key)),
+    twice: Boolean(ctx.foesGoTwice),
     area: damage.filter((enemy) => Boolean(ctx.areaArtOf?.(enemy))),
     count: damage.length + ballistas.length + hazards.length,
     fogged: Boolean(ctx.grid?.fogEnabled),
@@ -456,6 +488,9 @@ export function threatWorldSignature(ctx, units = []) {
   }
   // Hammerfall's marks move each enemy phase while the Guardian stands still.
   if (ctx.hammerfallMarks?.size) parts.push(`H${[...ctx.hammerfallMarks].sort().join(';')}`);
+  // The Lieutenant's threads and his double turn (LieutenantSight.js).
+  if (ctx.foesGoTwice || ctx.threadTiles?.size)
+    parts.push(`L${ctx.foesGoTwice ? 2 : 1}:${[...(ctx.threadTiles || [])].join(';')}`);
   return parts.join('|');
 }
 
@@ -501,13 +536,15 @@ export function threatSummaryText(result) {
   const area = result.area?.length || 0;
   let text;
   // Threat sight adds `aimed` (EnemyIntent): how many of them would go for this unit here.
-  const aimed = Number.isInteger(result.aimed) ? result.aimed : null;
+  // Not on the double turn: who a foe goes for on its second move can't be read from here.
+  const aimed = Number.isInteger(result.aimed) && !result.twice ? result.aimed : null;
   const aimedText =
     aimed === null
       ? ''
       : ` · ${aimed === 0 ? 'none target' : `${aimed} ${aimed === 1 ? 'targets' : 'target'}`} you`;
   if (hits > 0) {
-    text = `${hits} ${hits === 1 ? 'foe' : 'foes'} can reach${aimedText}`;
+    const moves = result.twice ? ' in two moves' : '';
+    text = `${hits} ${hits === 1 ? 'foe' : 'foes'} can reach${moves}${aimedText}`;
     if (area) text += ` · ${area} with an area art`;
     if (staffOnly) text += ` · ${staves(staffOnly)}`;
   } else if (staffOnly) {
@@ -516,6 +553,7 @@ export function threatSummaryText(result) {
     text = hazardText.length ? '' : 'No foe can reach';
   }
   if (hazardText.length) text = [text, ...hazardText].filter(Boolean).join(' · ');
+  if (result.threads) text += ' · Red threads close here: rooted next turn';
   const counters = result.counter || [];
   if (counters.length === 1) text += ` · ${counters[0].name || 'A foe'} counters from here`;
   else if (counters.length) text += ` · ${counters.length} foes counter from here`;

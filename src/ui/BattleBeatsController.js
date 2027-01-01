@@ -241,6 +241,13 @@ export class BattleBeatsController {
     this._bossSays(boss, 'enrage');
   }
 
+  /** The Lieutenant's double turn begins (engine/LieutenantSight.js). */
+  onDoubleTurn(boss) {
+    const scene = this.scene;
+    if (!scene.runManager || isScriptedBattle(scene.battleParams)) return;
+    this._bossSays(boss, 'again');
+  }
+
   _speaking() {
     return (this.scene.time?.now ?? 0) < this._speechEndsAt;
   }

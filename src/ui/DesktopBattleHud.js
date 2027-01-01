@@ -140,6 +140,7 @@ export class DesktopBattleHud {
       s.eclipseHudText,
       s.contractHudText,
       s.contractTipText,
+      s.sightHudText,
       s.objectiveText,
       s.infoText,
       s.parTooltipText,
@@ -203,6 +204,13 @@ export class DesktopBattleHud {
       contract.setOrigin(0, 0).setPosition(MARGIN + PAD_X, statusBottom + 5);
       statusBottom = contract.y + contract.displayHeight;
       statusRight = Math.max(statusRight, contract.x + contract.displayWidth);
+    }
+    // The Lieutenant's double turn, counted down (LieutenantSightController).
+    const sight = s.sightHudText;
+    if (sight?.visible && sight.text) {
+      sight.setOrigin(0, 0).setPosition(MARGIN + PAD_X, statusBottom + 5);
+      statusBottom = sight.y + sight.displayHeight;
+      statusRight = Math.max(statusRight, sight.x + sight.displayWidth);
     }
     const status = {
       x: MARGIN,

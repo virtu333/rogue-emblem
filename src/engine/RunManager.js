@@ -56,6 +56,7 @@ import { wakeArmyForges } from './KeptForges.js';
 import { applyHeatParams, putParam } from './HeatParams.js';
 import { applyOmensAtStart, omenDeployCut, omenEffect, overlayRunOmens } from './Omens.js';
 import { sanitizeEntityKit } from './EntityKitConfig.js'; // the Entity's kit, final act only
+import { sanitizeLieutenantSight } from './LieutenantSightConfig.js';
 import { assignPortraitVariants, backfillPortraitVariants } from './PortraitVariants.js';
 import { serializeUnit } from './UnitSerialization.js';
 import {
@@ -1620,6 +1621,10 @@ export class RunManager {
     const entityKit =
       battleAct === 'finalBoss' && sanitizeEntityKit(this.difficultyModifiers?.entityKit);
     putParam(battleParams, 'entityKit', entityKit, entityKit);
+    const sight =
+      battleAct === 'finalBoss' &&
+      sanitizeLieutenantSight(this.difficultyModifiers?.lieutenantSight);
+    putParam(battleParams, 'lieutenantSight', sight, sight);
     battleParams.objectiveParOffset = this.difficultyModifiers?.objectiveParOffset ?? null;
     this._repairDuplicateRosterNames();
     // Units enter the battle (RunManager.getRoster clones) with their run identity.

@@ -411,6 +411,8 @@ import { VigilController } from '../ui/VigilController.js';
 import { EntityLimbController } from '../ui/EntityLimbController.js';
 import { HammerfallController } from '../ui/HammerfallController.js';
 import { initialHammerfallState, markedTileKeys } from '../engine/IronGuardian.js';
+import { LieutenantSightController } from '../ui/LieutenantSightController.js';
+import { initialLieutenantSightState, lieutenantSightContext } from '../engine/LieutenantSight.js';
 import { entityKitWorld, initialEntityKitState } from '../engine/EntityKit.js';
 import { classChangeItemBlock } from '../engine/TwistedBoons.js';
 import { HealController } from '../ui/HealController.js';
@@ -857,6 +859,7 @@ export class BattleScene extends Phaser.Scene {
     }
     this._entityLimbCtrl = this._entityLimbCtrl?.destroy() ?? null;
     this._hammerfallCtrl = this._hammerfallCtrl?.destroy() ?? null;
+    this._sightCtrl = this._sightCtrl?.destroy() ?? null;
     if (this._promotionController) {
       this._promotionController.destroy();
       this._promotionController = null;
@@ -1663,6 +1666,7 @@ export class BattleScene extends Phaser.Scene {
       this._entityKitState = initialEntityKitState(bc); // EntityKit.js: the limbs, as the Vigil
       this._battleFeats = emptyBattleFeats(); // the achievements' counts (BattleFeats.js)
       this._hammerfallState = initialHammerfallState(bc); // IronGuardian.js: its marks
+      this._lieutenantSightState = initialLieutenantSightState(bc); // LieutenantSight.js
 
       // Input lockout to prevent menu clicks bleeding through to map
       this._uiClickBlocked = false;
@@ -1809,6 +1813,8 @@ export class BattleScene extends Phaser.Scene {
       this._vigilCtrl = bc.vigil ? new VigilController(this).create() : null;
       this._hammerfallCtrl?.destroy();
       this._hammerfallCtrl = bc.hammerfall ? new HammerfallController(this).create() : null;
+      this._sightCtrl?.destroy();
+      this._sightCtrl = bc.lieutenantSight ? new LieutenantSightController(this).create() : null;
 
       // Spawn NPC for recruit battles. RecruitNodeSystem builds the exact recruit the
       // Loom previewed (own seeded stream, so the battle RNG is not consumed).
@@ -3711,6 +3717,7 @@ export class BattleScene extends Phaser.Scene {
     this._remainsCtrl?.sync();
     this._vigilCtrl?.sync();
     this._hammerfallCtrl?.sync();
+    this._sightCtrl?.sync();
     this._mobileBattleHud?.sync();
     this._portraitBattle?.update();
     if (!this._uiCamera) return;
@@ -9720,6 +9727,7 @@ export class BattleScene extends Phaser.Scene {
           await this.processVigil();
           await limbsOf(this).processPhase();
           await this._hammerfallCtrl?.processPhase(); // the Iron Guardian's slam (IronGuardian.js)
+          if (this._sightCtrl) await this._sightCtrl.processPhase(); // the Lieutenant's threads (LieutenantSight.js)
           await this.processBallistaFire(this.playerUnits, 'enemy');
           this.applyDueHybridOverridesForTurn(turn);
           await this.startEnemyPhase();
@@ -10402,11 +10410,8 @@ export class BattleScene extends Phaser.Scene {
       const pacing = (this._enemyPhasePacing ||= new EnemyPhasePacing(this));
       pacing.beginUnit();
       try {
-        await this.aiController.processEnemyPhase(
-          this.enemyUnits,
-          this.playerUnits,
-          this.npcUnits,
-          {
+        const foesAct = () =>
+          this.aiController.processEnemyPhase(this.enemyUnits, this.playerUnits, this.npcUnits, {
             isCurrent: () => !phaseSuperseded() && !this.visionDialog,
             // The hold wake check runs once per turn, so a resumed phase skips it.
             turnNumber: this.turnManager.turnNumber,
@@ -10504,8 +10509,11 @@ export class BattleScene extends Phaser.Scene {
                 await presentQueuedProgress(this, null, { session });
               }
             },
-          },
-        );
+          });
+        await foesAct();
+        // The Lieutenant's double turn: every foe is readied and acts again (LieutenantSight.js).
+        while (!phaseSuperseded() && !this.visionDialog && (await this._sightCtrl?.secondGo()))
+          await foesAct();
       } finally {
         if (isCurrentBattleSession(this, session)) this.finalizeEnemyPhaseAiStats();
       }
@@ -11276,6 +11284,7 @@ export class BattleScene extends Phaser.Scene {
       isKnown: (unit) => playerKnowledgeOf(this).isKnown(unit),
       costModifier: (unit) => this._getCostModifier(unit),
       hammerfallMarks: markedTileKeys(this._hammerfallState),
+      ...lieutenantSightContext(this),
       areaArtOf: (unit) =>
         (this._weaponArtController ||= new WeaponArtController(this)).enemyAreaArt(unit),
     };
