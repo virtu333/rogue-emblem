@@ -44,16 +44,25 @@ const FLAME_ALPHA = 0.75;
 
 let layerSeq = 0;
 
+const GLOW_STOPS = 16;
+
+/**
+ * How much of a lamp's light is left at `t` of its reach (0 the lamp, 1 the edge). Level at
+ * the lamp and level again at the edge, with no plateau between, so a pool has no rim.
+ */
+export function glowFalloff(t) {
+  const k = 1 - Math.min(1, Math.max(0, t)) ** 2;
+  return k * k;
+}
+
 export function ensureGlowTexture(scene) {
   if (scene.textures.exists(GLOW_KEY)) return;
   const size = 128;
   const tex = scene.textures.createCanvas(GLOW_KEY, size, size);
   const ctx = tex.getContext();
   const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  g.addColorStop(0, 'rgba(255,255,255,1)');
-  g.addColorStop(0.45, 'rgba(255,255,255,0.8)');
-  g.addColorStop(0.75, 'rgba(255,255,255,0.3)');
-  g.addColorStop(1, 'rgba(255,255,255,0)');
+  for (let i = 0; i <= GLOW_STOPS; i += 1)
+    g.addColorStop(i / GLOW_STOPS, `rgba(255,255,255,${glowFalloff(i / GLOW_STOPS).toFixed(4)})`);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
   tex.refresh();
@@ -321,7 +330,7 @@ export class BattleLightLayer {
         y: p.y + uy * TILE_SIZE * (0.2 + length * 0.5),
         length,
         rotation: Math.atan2(uy, ux),
-        alpha: Math.min(0.5, (0.2 + near * 0.4) * best.strength),
+        alpha: Math.min(0.3, (0.12 + near * 0.24) * best.strength),
       });
     }
     return out;
@@ -456,7 +465,7 @@ export class BattleLightLayer {
         x,
         y,
         player ? this.unitRadius : this.unitRadius * 0.7,
-        player ? 0.95 : 0.7,
+        player ? 0.85 : 0.65,
         storedLight(lampLight(player ? this.unitLight : this.allyLight, this.glowStrength)),
       );
     }

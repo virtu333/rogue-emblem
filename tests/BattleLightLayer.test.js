@@ -1,8 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
   BattleLightLayer,
+  GLOW_KEY,
   LIGHT_LAYER_DEPTH,
   ambientLight,
+  ensureGlowTexture,
   lampLight,
   storedLight,
 } from '../src/art/BattleLightLayer.js';
@@ -82,8 +84,12 @@ function makeScene({ fog = false, layout = OPEN } = {}) {
       },
       createCanvas: (k) => {
         const tex = {
+          stops: [],
           getContext: () => ({
-            createRadialGradient: () => ({ addColorStop() {} }),
+            createRadialGradient: () => ({
+              addColorStop: (at, color) =>
+                tex.stops.push([at, Number(color.split(',')[3].slice(0, -1))]),
+            }),
             fillRect() {},
           }),
           refresh() {},
@@ -301,6 +307,47 @@ describe('light on the painted ground', () => {
 
   it('light tops out at twice the paint', () => {
     expect(storedLight([9, 2, 0])).toBe(0xffff00);
+  });
+});
+
+describe('the fade from lit to dark', () => {
+  /** How much of a lamp is left at `t` of its reach, read off the picture stamped for it. */
+  const painted = () => {
+    const { scene, textures } = makeScene();
+    ensureGlowTexture(scene);
+    const { stops } = textures.get(GLOW_KEY);
+    return (t) => {
+      const i = stops.findIndex(([at]) => at >= t);
+      if (i <= 0) return stops[0][1];
+      const [[a, va], [b, vb]] = [stops[i - 1], stops[i]];
+      return va + ((vb - va) * (t - a)) / (b - a);
+    };
+  };
+
+  it('a pool of light thins out to nothing, with no rim where it ends', () => {
+    const left = painted();
+    expect(left(0)).toBe(1);
+    expect(left(1)).toBe(0);
+    // The last tenth of the reach is where an eye finds the edge of a pool.
+    expect(left(0.9)).toBeLessThan(0.05);
+  });
+
+  it('it fades all the way, with no flat middle and no sudden drop', () => {
+    const left = painted();
+    for (let t = 0.1; t < 0.95; t += 0.1) {
+      const drop = left(t) - left(t + 0.1);
+      expect(drop).toBeGreaterThan(0);
+      expect(drop).toBeLessThan(0.16);
+    }
+  });
+
+  it('no lamp is more than twice as bright as the dark around it', () => {
+    const brightness = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    for (const [name, p] of Object.entries(LIGHT_PRESETS)) {
+      const dark = brightness(ambientLight(p.darkness, p.color));
+      const lit = brightness(lampLight(p.unitLight, p.glowStrength));
+      expect([name, lit / dark < 2]).toEqual([name, true]);
+    }
   });
 });
 
