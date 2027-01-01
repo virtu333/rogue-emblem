@@ -681,6 +681,28 @@
     "title": "What the Fog Keeps",
     "tonic": "G"
   },
+  "music_battle_marked": {
+    "duration": 87.457,
+    "loopEnd": 86.857143,
+    "loopStart": 9.714286,
+    "lufs": -14.0,
+    "peakDb": -1.71,
+    "score": "battle_marked",
+    "seamDb": -68.5,
+    "title": "He Was Here First",
+    "tonic": "B"
+  },
+  "music_battle_marked_calm": {
+    "duration": 87.457,
+    "loopEnd": 86.857143,
+    "loopStart": 9.714286,
+    "lufs": -17.0,
+    "peakDb": -4.85,
+    "score": "battle_marked",
+    "seamDb": -82.7,
+    "title": "He Was Here First",
+    "tonic": "B"
+  },
   "music_battle_rescue": {
     "duration": 75.951,
     "loopEnd": 75.351361,
@@ -1198,6 +1220,17 @@
     "title": "Embers of the Old Kingdom",
     "tonic": "F"
   },
+  "music_home_base_dawn": {
+    "duration": 86.2,
+    "loopEnd": 85.6,
+    "loopStart": 8.8,
+    "lufs": -17.0,
+    "peakDb": -5.43,
+    "score": "home_base_dawn",
+    "seamDb": -121.2,
+    "title": "Steal the Dawn, by the Fire",
+    "tonic": "D"
+  },
   "music_login": {
     "duration": 102.432,
     "loopEnd": 102.431995,
@@ -1263,6 +1296,17 @@
     "seamDb": -64.3,
     "title": "What the Sun Kept",
     "tonic": "G"
+  },
+  "music_steal_the_dawn": {
+    "duration": 73.933,
+    "loopEnd": 73.333333,
+    "loopStart": 14.666667,
+    "lufs": -14.0,
+    "peakDb": -1.66,
+    "score": "steal_the_dawn",
+    "seamDb": -55.4,
+    "title": "Steal the Dawn",
+    "tonic": "D"
   },
   "music_title": {
     "duration": 121.577,

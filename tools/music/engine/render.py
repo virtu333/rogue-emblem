@@ -755,7 +755,8 @@ class Renderer:
                quality=None):
         s = self.s
         if quality is None:
-            quality = STINGER_MP3_QUALITY if self.one_shot else LOOP_MP3_QUALITY
+            quality = getattr(self.s, 'mp3_quality', None) or (
+                STINGER_MP3_QUALITY if self.one_shot else LOOP_MP3_QUALITY)
         variants = variants or list(s.variants)
         stems = self.stems()
         meta = {}

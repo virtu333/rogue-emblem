@@ -126,7 +126,9 @@ its own parts and never deletes another score's. Nothing else is evicted unless 
   (sidechain pumping keyed to given beats). A synth part may carry its own voice
   settings (`synth=dict(...)`).
 - Other part options: `fader=[(bar, dB), ...]` moves a part's level after its processing
-  (for level changes a velocity cannot make, such as a distorted guitar's).
+  (for level changes a velocity cannot make, such as a distorted guitar's);
+  `reverse=[(bar, end), ...]` plays those windows of the part backwards, so the notes
+  written there swell into `end`'s downbeat. A score's `mp3_quality` overrides the encode.
 - `render.py`: per-part rendering with auto-calibrated levels and onset pre-roll, role
   leveling, expression lanes, loop-periodic performance drift, sends to a synthetic
   hall and a drum room, kick sidechain, lead ducking, master glue, loudness and a

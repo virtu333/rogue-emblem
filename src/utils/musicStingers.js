@@ -44,6 +44,7 @@ export const MUSIC_STINGERS = {
     notesEnd: 1.875,
     duration: 5.719,
   },
+  double_turn: { keyed: false, tonics: [], notesEnd: 3.81, duration: 5.641 },
   eclipse: {
     keyed: true,
     tonics: ['C', 'Db', 'D', 'E', 'F', 'G', 'A', 'Bb', 'B'],
@@ -69,11 +70,53 @@ export const MUSIC_STINGERS = {
     notesEnd: 3.636,
     duration: 5.488,
   },
+  lord_astrid: {
+    keyed: true,
+    tonics: ['C', 'Db', 'D', 'E', 'F', 'G', 'A', 'Bb', 'B'],
+    notesEnd: 3.429,
+    duration: 3.605,
+  },
+  lord_cael: {
+    keyed: true,
+    tonics: ['C', 'Db', 'D', 'E', 'F', 'G', 'A', 'Bb', 'B'],
+    notesEnd: 3.429,
+    duration: 3.952,
+  },
+  lord_edric: {
+    keyed: true,
+    tonics: ['C', 'Db', 'D', 'E', 'F', 'G', 'A', 'Bb', 'B'],
+    notesEnd: 3.429,
+    duration: 3.765,
+  },
   lord_fallen: {
     keyed: true,
     tonics: ['C', 'Db', 'D', 'E', 'F', 'G', 'A', 'Bb', 'B'],
     notesEnd: 3.333,
     duration: 5.074,
+  },
+  lord_kira: {
+    keyed: true,
+    tonics: ['C', 'Db', 'D', 'E', 'F', 'G', 'A', 'Bb', 'B'],
+    notesEnd: 1.714,
+    duration: 3.316,
+  },
+  lord_rowan: {
+    keyed: true,
+    tonics: ['C', 'Db', 'D', 'E', 'F', 'G', 'A', 'Bb', 'B'],
+    notesEnd: 3.429,
+    duration: 3.785,
+  },
+  lord_sera: {
+    keyed: true,
+    tonics: ['C', 'Db', 'D', 'E', 'F', 'G', 'A', 'Bb', 'B'],
+    notesEnd: 3.429,
+    duration: 3.765,
+  },
+  lord_voss: {
+    keyed: true,
+    tonics: ['C', 'Db', 'D', 'E', 'F', 'G', 'A', 'Bb', 'B'],
+    notesEnd: 3.429,
+    duration: 4.412,
   },
   promotion_crown: {
     keyed: true,

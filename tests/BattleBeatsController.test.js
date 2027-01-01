@@ -489,3 +489,33 @@ describe("entityRally — the army answers the Entity's finale", () => {
     expect(new BattleBeatsController(scene, () => 0).entityRally()).toEqual([]);
   });
 });
+
+describe("a lord's tune", () => {
+  const withAudio = () => {
+    const { scene } = makeScene();
+    const playStinger = vi.fn(async () => null);
+    const get = scene.registry?.get;
+    scene.registry = { get: (key) => (key === 'audio' ? { playStinger } : get?.(key)) };
+    return { scene, playStinger };
+  };
+
+  it("sounds over the lord's critical hit, and never on top of the one before", () => {
+    const { scene, playStinger } = withAudio();
+    const beats = new BattleBeatsController(scene, () => 0.9);
+    beats.onCritStrike(LORD);
+    scene.time.now += 2000;
+    beats.onCritStrike({ ...LORD, name: 'Sera' });
+    expect(playStinger.mock.calls.map(([name]) => name)).toEqual(['lord_edric']);
+    scene.time.now += 5000;
+    beats.onCritStrike({ ...LORD, name: 'Sera' });
+    expect(playStinger.mock.calls.map(([name]) => name)).toEqual(['lord_edric', 'lord_sera']);
+  });
+
+  it('is for the lords of the army alone', () => {
+    const { scene, playStinger } = withAudio();
+    const beats = new BattleBeatsController(scene, () => 0.9);
+    beats.onCritStrike({ isLord: false, faction: 'player', name: 'Bob' });
+    beats.onCritStrike({ ...LORD, faction: 'enemy' });
+    expect(playStinger).not.toHaveBeenCalled();
+  });
+});

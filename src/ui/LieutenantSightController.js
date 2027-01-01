@@ -15,6 +15,7 @@
 // BattleScene owns one instance on a map whose config carries his sight.
 
 import { battleSession, isCurrentBattleSession } from './BattleSession.js';
+import { playCue } from './ceremonyMusic.js';
 import { observeHistoryAction } from './BattleHistoryRecorder.js';
 import { showContextualHint } from './HintDisplay.js';
 import { safeBattlePresentation } from './safeBattlePresentation.js';
@@ -228,6 +229,7 @@ export class LieutenantSightController {
       'double turn',
       async () => {
         for (const unit of scene.enemyUnits) scene.undimUnit?.(unit);
+        void playCue(scene, 'double_turn', { duck: 0.35 });
         scene._battleBeats?.onDoubleTurn?.(livingLieutenant(scene.enemyUnits));
         await scene.showBriefBanner?.('Double turn! Every foe acts again.', UI_PALETTE.bad);
       },

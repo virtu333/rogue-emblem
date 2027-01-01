@@ -1,4 +1,4 @@
-"""Draft: the Lieutenant's marked fights, "He Was Here First".
+"""The Lieutenant's marked fights, "He Was Here First".
 
 On the two hardest difficulties he reaches one stop an act before the army does. This is
 what that stop sounds like: his own music, without him in the room. Nothing here is the
@@ -20,15 +20,15 @@ And the last bar of each strain is played twice, exactly, before the music goes 
 Form (bars): intro 1-2 | A 3-11 (his sign, low, on each of the four home notes) |
 B 12-20 (his soldiers' chant; the army's theme cut off twice) | C 21-29 (his second tune,
 rising through all four futures with everyone). Loop 3-29: 27 bars, 77 s.
+
+Calm mix (before anyone has struck): the clock, the backwards phrases and his sign on one
+clarinet. The soldiers hum, and his second tune is a bassoon alone.
 """
 
 from engine.patterns import chart, drums
 from engine.score import Score
 
 from scores._battle import Battle
-
-KEY = 'music_draft_battle_marked'
-DRAFT = True
 
 # his sign (5-1-b7-5, falling), slow, on B, D, F and A-flat; each answered a beat late
 SIGN = """
@@ -69,18 +69,18 @@ def clock(part, bar, lo, hi, vel):
 
 
 def build():
-    s = Score('draft_battle_marked', tonic='B', bpm=84, intro_bars=2, loop_bars=27,
+    s = Score('battle_marked', tonic='B', bpm=84, intro_bars=2, loop_bars=27,
               title='He Was Here First', seed=1203)
     s.reverb = dict(rt60=3.0, predelay_ms=32, wet_db=1.0)
     s.master = dict(lufs=-14.0, glue_ratio=1.5)
-    b = Battle(s, full_lufs=-14.0, adaptive=False)
+    b = Battle(s)
     b.section('intro', INTRO, chart('Bm Bm')).section('A', A, CH_A)
     b.section('B', B, CH_B).section('C', C, CH_C)
 
     # ---------------------------------------------------------------- the clock
     mar = b.part('clock', 'marimba', role='ostinato', gain=1.0)
     pizz = b.part('clock_pizz', 'violas', role='ostinato', art='pizz', pan=0.45)
-    low = b.part('clock_low', 'celli', role='ostinato', art='spic')
+    low = b.part('clock_low', 'celli', layer='full', role='ostinato', art='spic')
     cel = b.part('glass', 'celesta', role='accent', pan=-0.5)
     roots = {'intro': [(47, 54)] * 2, 'A': [(47, 54), (47, 54), (50, 57), (50, 57), (53, 60), (53, 60),
              (56, 63), (47, 53), (47, 53)],
@@ -102,9 +102,9 @@ def build():
     # ---------------------------------------------------------------- A: the sign
     sign = SIGN.format(last=LAST_A)
     b.lead('A', sign, inst='clarinet', name='sign_cl', dyn='f')
-    b.lead('A', sign, inst='bassoon', name='sign_bn', dyn='f', role='lead2')
-    b.lead('A', sign, inst='celli', name='sign_vc', dyn='f', role='lead2', art='sus')
-    b.lead('A', SHADOW, inst='trumpets', name='shadow', dyn='f', role='lead')
+    b.lead('A', sign, inst='bassoon', name='sign_bn', layer='full', dyn='f', role='lead2')
+    b.lead('A', sign, inst='celli', name='sign_vc', layer='full', dyn='f', role='lead2', art='sus')
+    b.lead('A', SHADOW, inst='trumpets', name='shadow', layer='full', dyn='f', role='lead')
     # each phrase backwards, in the bar before it is played
     first = [('F#4', 'B3', 'A3'), ('A4', 'D4', 'C4'), ('C5', 'F4', 'Eb4'), ('Eb5', 'Ab4', 'F#4')]
     wins = [A - 1, A + 1, A + 3, A + 5, C + 8]   # the last one is the loop's way back to A
@@ -117,26 +117,27 @@ def build():
 
     # ---------------------------------------------------------------- B: the soldiers
     b.lead('B', CHANT, inst='choir', name='chant', dyn='f', role='lead', transpose=12)
-    b.lead('B', CHANT, inst='trombones', name='chant_tb', dyn='mf', role='lead2', transpose=0)
+    b.lead('B', CHANT, inst='trombones', name='chant_tb', layer='full', dyn='mf', role='lead2', transpose=0)
     sv = b.part('army', 'solo_violin', role='lead')
     # F# B (C#...): the third note of the army's theme never comes
     sv.at(B + 1).play('@f rh F#5h | B5h. rq |')
     sv.at(B + 5).play('@ff rh F#5h | B5h. rq |')
-    st = b.part('blow', 'trombones', role='accent', art='stac')
+    st = b.part('blow', 'trombones', layer='full', role='accent', art='stac')
     st.at(B + 2).play('@ff rh rq [B2 F3]q |')
     st.at(B + 6).play('@ff rh rq [B2 F3]q |')
-    bl = b.part('blow_tp', 'trumpets', role='accent', art='stac')
+    bl = b.part('blow_tp', 'trumpets', layer='full', role='accent', art='stac')
     bl.at(B + 2).play('@ff rh rq [C5 F5]q |')
     bl.at(B + 6).play('@ff rh rq [C5 F#5]q |')
     b.pads('B', 'violins2', n=2, lo=62, hi=76, art='trem', name='trem_hi', vel=0.4)
 
     # ---------------------------------------------------------------- C: every future
-    b.lead('C', TUNE, inst='violins', dyn='ff', art='sus')
-    b.lead('C', TUNE, inst='trumpets', name='tune_tp', dyn='f', role='lead2', transpose=-12)
-    b.lead('C', TUNE, inst='celli', name='sign_vc', dyn='ff', role='lead2', transpose=-24, art='sus')
+    b.lead('C', TUNE, inst='violins', layer='full', dyn='ff', art='sus')
+    b.lead('C', TUNE, inst='bassoon', name='c_tune', layer='calm', dyn='mp', transpose=-12)
+    b.lead('C', TUNE, inst='trumpets', name='tune_tp', layer='full', dyn='f', role='lead2', transpose=-12)
+    b.lead('C', TUNE, inst='celli', name='sign_vc', layer='full', dyn='ff', role='lead2', transpose=-24, art='sus')
     b.choir('C', 'choir', n=3, lo=53, hi=70, vel=0.62)
     b.brass_pad('C', 'horns', n=3, lo=48, hi=65, vel=0.62)
-    tb = b.part('ring', 'trombones', role='pad')
+    tb = b.part('ring', 'trombones', layer='full', role='pad')
     for i, (r, f) in enumerate(((47, 54), (47, 53), (50, 57), (50, 56), (53, 60), (53, 59), (56, 59),
                                 (56, 62), (56, 62))):
         tb.note(s.bar(C + i), r, 3.8, vel=0.66)
@@ -144,7 +145,7 @@ def build():
 
     # ---------------------------------------------------------------- the floor
     cb = b.part('cb', 'basses', role='low')
-    tu = b.part('tuba', 'tuba', role='low')
+    tu = b.part('tuba', 'tuba', layer='full', role='low')
     sub = b.part('sub', 'sub', role='sub')
     lowline = [35] * 2 + [35, 35, 38, 38, 41, 41, 32, 35, 35] + [35, 35, 35, 41, 35, 35, 41, 36, 36] \
         + [35, 35, 38, 38, 41, 41, 32, 32, 32]
@@ -155,8 +156,8 @@ def build():
         sub.note(t, p, 3.9, vel=0.55)
         if i >= C - 1:
             tu.note(t, p, 3.8, vel=0.66)
-    tk = b.part('taiko', 'taiko', role='timp')
-    op = b.part('ritual', 'orch_perc', role='accent')
+    tk = b.part('taiko', 'taiko', layer='full', role='timp')
+    op = b.part('ritual', 'orch_perc', layer='full', role='accent')
     for bar in range(1, 30):
         sec = 'i' if bar < A else 'A' if bar < B else 'B' if bar < C else 'C'
         if sec in 'iA':
@@ -170,6 +171,9 @@ def build():
             tk.at(bar).play('@ff D2e D2e D2s D2e D2e D2s D2e D2e D2s D2s |')
             drums(op, bar, {'bd': 'X....x....x.....', 'anvil': '....x.......x...',
                             'log_hi': 'x.xx.x.xx.x.x.xx'}, vel=0.62)
+    cd = b.part('c_drum', 'taiko', layer='calm', role='timp')
+    for bar in range(1, 30):
+        cd.at(bar).play('@pp D2q~ D2s rs re rs D2s rq. |')
     for bar in (B, C):
         drums(op, bar, {'gong': 'x...............'}, vel=0.55)
     return b.finish()

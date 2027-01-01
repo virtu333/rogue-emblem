@@ -491,6 +491,21 @@
     "title": "Deed",
     "tonics": ["C", "Db", "D", "E", "F", "G", "A", "Bb", "B"]
   },
+  "double_turn": {
+    "duration": 5.641,
+    "files": {
+      "stinger_double_turn": {
+        "duration": 5.641,
+        "lufs": -16.0,
+        "notesEnd": 3.81,
+        "peakDb": -3.92
+      }
+    },
+    "keyed": false,
+    "notesEnd": 3.81,
+    "title": "Double Turn",
+    "tonics": []
+  },
   "eclipse": {
     "duration": 6.742,
     "files": {
@@ -759,6 +774,195 @@
     "title": "Level Up \u2014 Perfect",
     "tonics": ["C", "Db", "D", "E", "F", "G", "A", "Bb", "B"]
   },
+  "lord_astrid": {
+    "duration": 3.605,
+    "files": {
+      "stinger_lord_astrid_A": {
+        "duration": 3.58,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -7.52
+      },
+      "stinger_lord_astrid_B": {
+        "duration": 3.605,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -6.55
+      },
+      "stinger_lord_astrid_Bb": {
+        "duration": 3.533,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -6.01
+      },
+      "stinger_lord_astrid_C": {
+        "duration": 3.592,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -6.22
+      },
+      "stinger_lord_astrid_D": {
+        "duration": 3.531,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -7.33
+      },
+      "stinger_lord_astrid_Db": {
+        "duration": 3.541,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -6.18
+      },
+      "stinger_lord_astrid_E": {
+        "duration": 3.589,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -7.83
+      },
+      "stinger_lord_astrid_F": {
+        "duration": 3.589,
+        "lufs": -15.85,
+        "notesEnd": 3.429,
+        "peakDb": -7.96
+      },
+      "stinger_lord_astrid_G": {
+        "duration": 3.503,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -7.28
+      }
+    },
+    "keyed": true,
+    "notesEnd": 3.429,
+    "title": "Astrid",
+    "tonics": ["C", "Db", "D", "E", "F", "G", "A", "Bb", "B"]
+  },
+  "lord_cael": {
+    "duration": 3.952,
+    "files": {
+      "stinger_lord_cael_A": {
+        "duration": 3.952,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -4.7
+      },
+      "stinger_lord_cael_B": {
+        "duration": 3.87,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -4.26
+      },
+      "stinger_lord_cael_Bb": {
+        "duration": 3.858,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -2.72
+      },
+      "stinger_lord_cael_C": {
+        "duration": 3.808,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -3.04
+      },
+      "stinger_lord_cael_D": {
+        "duration": 3.863,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -4.89
+      },
+      "stinger_lord_cael_Db": {
+        "duration": 3.909,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -3.97
+      },
+      "stinger_lord_cael_E": {
+        "duration": 3.839,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -4.6
+      },
+      "stinger_lord_cael_F": {
+        "duration": 3.764,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -5.23
+      },
+      "stinger_lord_cael_G": {
+        "duration": 3.805,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -4.33
+      }
+    },
+    "keyed": true,
+    "notesEnd": 3.429,
+    "title": "Cael",
+    "tonics": ["C", "Db", "D", "E", "F", "G", "A", "Bb", "B"]
+  },
+  "lord_edric": {
+    "duration": 3.765,
+    "files": {
+      "stinger_lord_edric_A": {
+        "duration": 3.76,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -5.59
+      },
+      "stinger_lord_edric_B": {
+        "duration": 3.678,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -5.15
+      },
+      "stinger_lord_edric_Bb": {
+        "duration": 3.765,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -5.55
+      },
+      "stinger_lord_edric_C": {
+        "duration": 3.761,
+        "lufs": -15.85,
+        "notesEnd": 3.429,
+        "peakDb": -4.3
+      },
+      "stinger_lord_edric_D": {
+        "duration": 3.619,
+        "lufs": -15.85,
+        "notesEnd": 3.429,
+        "peakDb": -5.21
+      },
+      "stinger_lord_edric_Db": {
+        "duration": 3.679,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -5.7
+      },
+      "stinger_lord_edric_E": {
+        "duration": 3.602,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -5.94
+      },
+      "stinger_lord_edric_F": {
+        "duration": 3.596,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -5.35
+      },
+      "stinger_lord_edric_G": {
+        "duration": 3.59,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -5.93
+      }
+    },
+    "keyed": true,
+    "notesEnd": 3.429,
+    "title": "Edric",
+    "tonics": ["C", "Db", "D", "E", "F", "G", "A", "Bb", "B"]
+  },
   "lord_fallen": {
     "duration": 5.074,
     "files": {
@@ -820,6 +1024,258 @@
     "keyed": true,
     "notesEnd": 3.333,
     "title": "A Lord Falls",
+    "tonics": ["C", "Db", "D", "E", "F", "G", "A", "Bb", "B"]
+  },
+  "lord_kira": {
+    "duration": 3.316,
+    "files": {
+      "stinger_lord_kira_A": {
+        "duration": 3.285,
+        "lufs": -16.0,
+        "notesEnd": 1.714,
+        "peakDb": -4.87
+      },
+      "stinger_lord_kira_B": {
+        "duration": 3.316,
+        "lufs": -16.0,
+        "notesEnd": 1.714,
+        "peakDb": -4.4
+      },
+      "stinger_lord_kira_Bb": {
+        "duration": 3.206,
+        "lufs": -16.0,
+        "notesEnd": 1.714,
+        "peakDb": -5.05
+      },
+      "stinger_lord_kira_C": {
+        "duration": 3.198,
+        "lufs": -16.0,
+        "notesEnd": 1.714,
+        "peakDb": -5.3
+      },
+      "stinger_lord_kira_D": {
+        "duration": 2.804,
+        "lufs": -16.0,
+        "notesEnd": 1.714,
+        "peakDb": -4.75
+      },
+      "stinger_lord_kira_Db": {
+        "duration": 2.756,
+        "lufs": -16.0,
+        "notesEnd": 1.714,
+        "peakDb": -5.38
+      },
+      "stinger_lord_kira_E": {
+        "duration": 2.667,
+        "lufs": -16.0,
+        "notesEnd": 1.714,
+        "peakDb": -4.44
+      },
+      "stinger_lord_kira_F": {
+        "duration": 2.505,
+        "lufs": -15.72,
+        "notesEnd": 1.714,
+        "peakDb": -4.3
+      },
+      "stinger_lord_kira_G": {
+        "duration": 2.416,
+        "lufs": -16.0,
+        "notesEnd": 1.714,
+        "peakDb": -5.29
+      }
+    },
+    "keyed": true,
+    "notesEnd": 1.714,
+    "title": "Kira",
+    "tonics": ["C", "Db", "D", "E", "F", "G", "A", "Bb", "B"]
+  },
+  "lord_rowan": {
+    "duration": 3.785,
+    "files": {
+      "stinger_lord_rowan_A": {
+        "duration": 3.705,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -6.05
+      },
+      "stinger_lord_rowan_B": {
+        "duration": 3.737,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -6.21
+      },
+      "stinger_lord_rowan_Bb": {
+        "duration": 3.785,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -6.14
+      },
+      "stinger_lord_rowan_C": {
+        "duration": 3.678,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -5.93
+      },
+      "stinger_lord_rowan_D": {
+        "duration": 3.71,
+        "lufs": -15.85,
+        "notesEnd": 3.429,
+        "peakDb": -5.68
+      },
+      "stinger_lord_rowan_Db": {
+        "duration": 3.647,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -5.71
+      },
+      "stinger_lord_rowan_E": {
+        "duration": 3.542,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -5.15
+      },
+      "stinger_lord_rowan_F": {
+        "duration": 3.588,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -6.75
+      },
+      "stinger_lord_rowan_G": {
+        "duration": 3.564,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -6.79
+      }
+    },
+    "keyed": true,
+    "notesEnd": 3.429,
+    "title": "Rowan",
+    "tonics": ["C", "Db", "D", "E", "F", "G", "A", "Bb", "B"]
+  },
+  "lord_sera": {
+    "duration": 3.765,
+    "files": {
+      "stinger_lord_sera_A": {
+        "duration": 3.765,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -4.62
+      },
+      "stinger_lord_sera_B": {
+        "duration": 3.549,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -3.55
+      },
+      "stinger_lord_sera_Bb": {
+        "duration": 3.716,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -3.54
+      },
+      "stinger_lord_sera_C": {
+        "duration": 3.601,
+        "lufs": -15.85,
+        "notesEnd": 3.429,
+        "peakDb": -4.05
+      },
+      "stinger_lord_sera_D": {
+        "duration": 3.526,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -4.66
+      },
+      "stinger_lord_sera_Db": {
+        "duration": 3.718,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -3.37
+      },
+      "stinger_lord_sera_E": {
+        "duration": 3.648,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -4.53
+      },
+      "stinger_lord_sera_F": {
+        "duration": 3.53,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -4.88
+      },
+      "stinger_lord_sera_G": {
+        "duration": 3.51,
+        "lufs": -15.85,
+        "notesEnd": 3.429,
+        "peakDb": -4.94
+      }
+    },
+    "keyed": true,
+    "notesEnd": 3.429,
+    "title": "Sera",
+    "tonics": ["C", "Db", "D", "E", "F", "G", "A", "Bb", "B"]
+  },
+  "lord_voss": {
+    "duration": 4.412,
+    "files": {
+      "stinger_lord_voss_A": {
+        "duration": 4.37,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -5.02
+      },
+      "stinger_lord_voss_B": {
+        "duration": 4.358,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -5.24
+      },
+      "stinger_lord_voss_Bb": {
+        "duration": 4.296,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -3.11
+      },
+      "stinger_lord_voss_C": {
+        "duration": 4.272,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -4.24
+      },
+      "stinger_lord_voss_D": {
+        "duration": 4.412,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -3.49
+      },
+      "stinger_lord_voss_Db": {
+        "duration": 4.341,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -4.93
+      },
+      "stinger_lord_voss_E": {
+        "duration": 4.377,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -5.33
+      },
+      "stinger_lord_voss_F": {
+        "duration": 4.312,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -3.85
+      },
+      "stinger_lord_voss_G": {
+        "duration": 4.165,
+        "lufs": -16.0,
+        "notesEnd": 3.429,
+        "peakDb": -4.67
+      }
+    },
+    "keyed": true,
+    "notesEnd": 3.429,
+    "title": "Voss",
     "tonics": ["C", "Db", "D", "E", "F", "G", "A", "Bb", "B"]
   },
   "promotion_crown": {

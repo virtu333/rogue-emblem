@@ -450,3 +450,29 @@ describe('LoopedMusic — a layer joining a running track', () => {
     expect(sources.map((s) => s.start.mock.calls[0][1])).toEqual([0, 0]);
   });
 });
+
+describe('picking a track up where it was left', () => {
+  const at = (ctx, from) => {
+    const music = new LoopedMusic({
+      context: ctx,
+      destination: ctx.destination,
+      key: 'k',
+      layers: { full: buf(80.4) },
+      loops: { full: { loopStart: 10, loopEnd: 80, duration: 80.4 } },
+    });
+    music.play(null, from);
+    return music;
+  };
+
+  it('starts at the place given and counts on from there, round the loop', () => {
+    const { ctx, sources } = makeContext();
+    const first = at(ctx, 0);
+    ctx.currentTime = first.startTime + 95; // 15 s into the second time round
+    expect(first.position).toBeCloseTo(25, 5);
+
+    const again = at(ctx, first.position);
+    expect(sources.at(-1).start.mock.calls[0][1]).toBeCloseTo(25, 5);
+    ctx.currentTime += 5;
+    expect(again.position).toBeCloseTo(30, 1);
+  });
+});

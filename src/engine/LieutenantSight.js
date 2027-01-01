@@ -21,6 +21,7 @@
 
 import { bindWithThreads } from './ThreadBind.js';
 import { combatDistance, getFootprint } from './EntitySystem.js';
+import { healthBars } from './RevivalStones.js';
 import { LIEUTENANT_NAME, lieutenantSightOf } from './LieutenantSightConfig.js';
 
 /** A tile and its four neighbours. */
@@ -63,6 +64,21 @@ export function initialLieutenantSightState(config) {
 /** The Lieutenant standing among `units`, or null. */
 export function livingLieutenant(units) {
   return (units || []).find((u) => u?.name === LIEUTENANT_NAME && u.isBoss && alive(u)) || null;
+}
+
+/**
+ * How near the Lieutenant is to his end: { hurt, last }, or null when he is not standing. `last`
+ * is his last health bar; where he carries no Revival Stones, the lower half of the only one.
+ */
+export function lieutenantStand(units) {
+  const unit = livingLieutenant(units);
+  if (!unit) return null;
+  const bars = healthBars(unit);
+  const max = Number(unit.stats?.HP) || 0;
+  return {
+    hurt: unit.currentHP < max || Boolean(bars && bars.left < bars.total),
+    last: bars ? bars.left === 1 : unit.currentHP * 2 <= max,
+  };
 }
 
 /** The next turn, `turn` or later, whose enemy phase is doubled; 0 for none. */
