@@ -105,7 +105,8 @@ line in `ART_FAMILY` (`tests/ArtMoves.test.js` fails without it).
 ## Critical hits
 
 The lords, every class a recruit can have (but the Cleric, who never attacks, and the Bow Knight)
-and two bosses have a critical hit of their own, played on the map in place of the ordinary blow.
+and three bosses (the Blade Lord, the Lieutenant, the Emperor) have a critical hit of their own,
+played on the map in place of the ordinary blow.
 Most classes come in two or more bodies that share one move; a promoted class has a move that
 adds to that of the class it came from. `src/art/critMoves/` is pure: `casts.json` says which
 sprite has which body and its colours (`move` when that has another name), a move (`lords.js`,
