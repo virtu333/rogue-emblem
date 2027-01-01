@@ -11,6 +11,7 @@ import {
   cl,
   column,
   cracks,
+  cut,
   dust,
   ease,
   gather,
@@ -25,6 +26,7 @@ import {
   spinRing,
   star,
   streak,
+  through,
 } from './brush.js';
 import ranged from './ranged.js';
 
@@ -32,23 +34,8 @@ const STEEL = ['#ffffff', '#eef4ff', '#b9cdf0', '#6f8fc9'];
 const GOLD = ['#ffffff', '#fff0bd', '#f3cb6c', '#e0832f'];
 const TURN = 2 * Math.PI;
 
-/** An edge's path that opens over `k` and closes behind itself. */
-function cut(ctx, k, x, y, rx, ry, a0, a1, width, colours) {
-  if (k <= 0 || k >= 1) return;
-  const open = { from: ease(seg(k, 0.35, 1)), to: ease(seg(k, 0, 0.42)) };
-  arcs(ctx, x, y, rx, ry, a0, a1, open, width * (1 - seg(k, 0.4, 1)) + 1, colours);
-}
-
 /** The pose a list of [from, pose] is at. */
 const poseAt = (list, q) => list.findLast(([from]) => from <= q)[1];
-
-/** Smoothly through [[when, value], ...]. */
-function through(list, q) {
-  const i = list.findLastIndex(([t]) => t <= q);
-  if (i < 0) return list[0][1];
-  if (i === list.length - 1) return list[i][1];
-  return lerp(list[i][1], list[i + 1][1], io(seg(q, list[i][0], list[i + 1][0])));
-}
 
 /** Where a charge through the foe is at. */
 const charge = (q, H, start, back) =>

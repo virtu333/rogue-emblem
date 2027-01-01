@@ -72,12 +72,12 @@ function restPixels(texture) {
   return { w, h, px: new Uint32Array(ctx.getImageData(0, 0, w, h).data.buffer) };
 }
 
-function openRig(texture) {
+function openRig(texture, arm = null) {
   const key = texture.key.slice(TRACED_PREFIX.length);
   const rig = engine.rigFor(key);
   const rest = rig && restPixels(texture);
   return rest
-    ? engine.rigSprite(rest, rig, { split: key.endsWith('-corrupt') ? key : null })
+    ? engine.rigSprite(rest, rig, { split: key.endsWith('-corrupt') ? key : null, arm })
     : null;
 }
 
@@ -288,6 +288,14 @@ export function poseKind(graphic) {
   if (!posable(graphic)) return null;
   return engine.rigFor(graphic.texture.key.slice(TRACED_PREFIX.length))?.pose ?? null;
 }
+
+/** A sprite's body record (spriteRig/rigs.json), or null while unknown. */
+export const rigOf = (graphic) =>
+  posable(graphic) ? engine.rigFor(graphic.texture.key.slice(TRACED_PREFIX.length)) : null;
+
+/** The rig of a sprite with another weapon in its hand, for pictures of one's own (arms.js). */
+export const openRigOf = (graphic, arm) =>
+  posable(graphic) ? openRig(graphic.texture, arm) : null;
 
 /** One background step: a few milliseconds of the next pose set these units will need. */
 export function warmUnitPoses(units, sets = WARM_SETS) {

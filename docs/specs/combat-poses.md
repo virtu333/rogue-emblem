@@ -108,12 +108,21 @@ number, HP bar and flash come at the blow as in any strike.
 
 - **Who and when.** The sprite must be one of `casts.json`'s looks, hold the weapon the move is
   made for, and crit with an opening blow that is no weapon art. Normal speed, full motion and
-  effects above low only. Everything else is the ordinary crit: a promoted lord, an outfit with
-  another shape, most enemies' own sprites, a class's second weapon, a second blow, a sheet not loaded yet.
+  effects above low only. Anything else gets the shared one below; a second blow, a sheet not
+  ready yet and what has no shared one (claws, breath, the Entity) is the ordinary crit.
+- **With any weapon.** `shared.js` has a move for each: a sword, an axe and a lance at hand, one
+  charge for everyone in the saddle, a bow, a spell, and for weapons that also reach two tiles a
+  thrown lance, an axe that comes back and a sword whose cuts fly (in its spell family's colours).
+  So a class's second weapon, a Javelin, an enemy, a boss without its own and a promoted lord all
+  have one. The poses are the sprite's own runtime poses with the weapon it really uses in its
+  hand: `spriteRig/arms.js` has one each of sword, axe, lance and bow, and `rigSprite`'s `arm`
+  puts it where the sprite's own was. Only the crit does this; an ordinary blow still shows the
+  weapon drawn into the sprite. `critSheets.js` cuts these sheets while the battle idles, for
+  every weapon an ally carries (the player picks one just before the blow) and the one an enemy holds.
 - **Where.** Every move goes to the side. At a foe above or below (on an upright phone, one to
   the left or right), a fighter comes at it from a tile beside it that is open, seen and empty,
   and with neither free the crit is the ordinary one. An arrow needs its foe to one side; a
-  spell (`anywhere`) finds it in any direction.
+  spell or a thrown weapon (`anywhere`) finds it in any direction.
 - **Time.** 0.9 to 1.9 s, against 1.1 for the ordinary crit. The weapon is heard as it lands.
 - **Pictures.** `assets/sprites/crits/<body>.webp` (10 to 45 KB each) holds colour numbers, so the
   recolours of a body share one sheet. `src/ui/critSheets.js` colours the sheets of the units on

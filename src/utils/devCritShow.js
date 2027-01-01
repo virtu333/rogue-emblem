@@ -1,4 +1,4 @@
-// The review of the critical hits drawn for classes and lords (`?devScene=battle&preset=crits`,
+// The review of the critical hits drawn for classes and lords, and of the shared ones (`?devScene=battle&preset=crits`,
 // dev server and Netlify deploy previews only): a bar over the battle that plays any of them,
 // at a foe to either side, above or below. Two units of the battle stand in for everyone, so
 // nothing here is saved, and no blow is real: the map shows one and nobody is hurt.
@@ -85,6 +85,36 @@ export const CRIT_SHOW = Object.freeze([
   ['Blade Lord', 'boss_blade_lord', 'Silver Sword'],
   ['The Lieutenant', 'boss_the_lieutenant', 'Foregone'],
 ]);
+/**
+ * The ones everybody has with a weapon (critMoves/shared.js), on some of those who play them:
+ * [who, sprite, weapon, its type, how far the foe stands]. First in the bar.
+ */
+export const SHARED_SHOW = Object.freeze([
+  ['Hunter, bow', 'hunter-mercenary_a', 'Steel Bow', 'Bow', 2],
+  ['Assassin, bow', 'assassin-thief_a', 'Steel Bow', 'Bow', 2],
+  ['Warrior, bow', 'warrior-fighter_a', 'Steel Bow', 'Bow', 2],
+  ['Bow Knight, bow', 'bow_knight-archer_a', 'Steel Bow', 'Bow', 2],
+  ['Bow Knight, sword', 'bow_knight-archer_a', 'Steel Sword', 'Sword', 1],
+  ['Paladin, sword', 'paladin-soldier_a', 'Steel Sword', 'Sword', 1],
+  ['Falcon Knight, sword', 'falcon_knight-pegasus_a', 'Steel Sword', 'Sword', 1],
+  ['Hero, axe', 'hero-mercenary_a', 'Steel Axe', 'Axe', 1],
+  ['General, axe', 'general-knight_a', 'Steel Axe', 'Axe', 1],
+  ['Wyvern Lord, axe', 'wyvern_lord-wyvern_a', 'Steel Axe', 'Axe', 1],
+  ['Duelist, lance', 'duelist-myrmidon_a', 'Steel Lance', 'Lance', 1],
+  ['Dark Knight, tome', 'dark_knight-cavalier_a', 'Breachbolt', 'Tome', 2],
+  ['Soldier, javelin', 'soldier-soldier_a', 'Javelin', 'Lance', 2],
+  ['Pegasus Knight, javelin', 'pegasus_knight-pegasus_a', 'Javelin', 'Lance', 2],
+  ['Fighter, hand axe', 'fighter-fighter_a', 'Hand Axe', 'Axe', 2],
+  ['Great Knight, hand axe', 'great_knight-knight_a', 'Hand Axe', 'Axe', 2],
+  ['Myrmidon, Gale Blade', 'myrmidon-myrmidon_a', 'Gale Blade', 'Sword', 2],
+  ['Edric, Thunderbrand', 'lord_edric', 'Thunderbrand', 'Sword', 2],
+  ['Edric, lance', 'lord_edric_promoted', 'Steel Lance', 'Lance', 1],
+  ['Kira, sword', 'lord_kira_promoted', 'Steel Sword', 'Sword', 1],
+  ['Enemy Soldier', 'enemy_soldier', 'Steel Lance', 'Lance', 1],
+  ['Enemy Fighter', 'enemy_fighter', 'Steel Axe', 'Axe', 1],
+  ['Enemy Mercenary', 'enemy_mercenary', 'Steel Sword', 'Sword', 1],
+]);
+const SHOW = [...SHARED_SHOW, ...CRIT_SHOW];
 const SIDES = { right: [1, 0], left: [-1, 0], above: [0, -1], below: [0, 1] };
 const FAR = ['Bow', 'Tome', 'Light'];
 
@@ -97,16 +127,17 @@ export function showCrits(scene) {
   let stopped = false;
   let busy = false;
 
-  const play = async ([who, sprite, weapon], side) => {
-    const { move } = castOf(sprite);
-    const far = FAR.includes(move.weapon) ? 2 : 1;
+  const play = async ([who, sprite, weapon, shared, distance], side) => {
+    const type = shared ?? castOf(sprite).move.weapon;
+    const far = distance ?? (FAR.includes(type) ? 2 : 1);
+    const range = far > 1 ? `1-${far}` : '1';
     const [dx, dy] = onTheMap(scene.grid, SIDES[side]);
-    dress(scene, striker, who, sprite, { name: weapon, type: move.weapon });
+    dress(scene, striker, who, sprite, { name: weapon, type, range });
     place(scene, striker, middle.col, middle.row);
     place(scene, foe, striker.col + dx * far, middle.row + dy * far);
     // its drawings are fetched and coloured while the battle idles
     for (let i = 0; i < 60 && !stopped; i++) {
-      if (readyCrit(striker, { weaponType: move.weapon, distance: far })) break;
+      if (readyCrit(striker, { weaponType: type, distance: far })) break;
       await new Promise((done) => setTimeout(done, 100));
     }
     if (stopped) return;
@@ -134,7 +165,7 @@ export function showCrits(scene) {
     busy = true;
     for (let i = from; i < from + count && !stopped; i++) {
       onPlay(i);
-      await play(CRIT_SHOW[i], side);
+      await play(SHOW[i], side);
       if (count > 1) await new Promise((done) => setTimeout(done, 500));
     }
     busy = false;
@@ -159,9 +190,9 @@ function onTheMap(grid, [dx, dy]) {
 
 /** Another fighter's name, face, sprite and weapon on a unit that stands in for it. */
 function dress(scene, unit, who, sprite, weapon) {
-  unit.name = who;
+  unit.name = who.split(',')[0];
   unit.isLord = sprite.startsWith('lord_');
-  if (!unit.isLord) unit.className = who.replace(/ \d$/, '');
+  if (!unit.isLord) unit.className = unit.name.replace(/ \d$/, '');
   unit.weapon = { ...unit.weapon, ...weapon };
   unit.graphic.setTexture(`traced-${sprite}`, 'idle0').setFlipX(false);
 }
@@ -220,7 +251,7 @@ function critBar(run) {
   };
   const who = select(
     'Whose critical hit',
-    CRIT_SHOW.map(([name], i) => [i, name]),
+    SHOW.map(([name], i) => [i, name]),
   );
   const side = select(
     'Where the foe stands',
@@ -228,8 +259,8 @@ function critBar(run) {
   );
   const go = (from, count) => run(from, count, side.value, (i) => (who.value = String(i)));
   button('Play', () => go(Number(who.value), 1));
-  button('Next', () => go((Number(who.value) + 1) % CRIT_SHOW.length, 1));
-  button('All', () => go(0, CRIT_SHOW.length));
+  button('Next', () => go((Number(who.value) + 1) % SHOW.length, 1));
+  button('All', () => go(0, SHOW.length));
   for (const type of ['pointerdown', 'pointerup', 'keydown'])
     bar.addEventListener(type, (e) => e.stopPropagation());
   return bar;

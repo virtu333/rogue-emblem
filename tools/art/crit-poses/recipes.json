@@ -122,7 +122,7 @@
     "sprite": "mage-mage_b",
     "backdrop": "magenta",
     "move": "mage",
-    "job": "c624d42c-1fe3-4928-8824-cb181c1f05ad"
+    "job": "b42b8337-830c-42ae-9798-67baff801e23"
   },
   "fighter-fighter_e": {
     "sprite": "fighter-fighter_e",
@@ -223,7 +223,12 @@
     "backdrop": "magenta",
     "move": "wyvern_lord",
     "air": [1, 2, 3, 4, 5, 6, 7, 8, 9],
-    "job": "e18dc29e-317a-4c6f-8dd9-46affe147938"
+    "job": ["e18dc29e-317a-4c6f-8dd9-46affe147938", "02cfec56-4ec7-4fac-a8fa-1e387d334696"],
+    "swap": {
+      "1": "wyvern_lord-wyvern_e-2.png",
+      "2": "wyvern_lord-wyvern_e-2.png",
+      "3": "wyvern_lord-wyvern_e-2.png"
+    }
   },
   "swordmaster-myrmidon_a": {
     "sprite": "swordmaster-myrmidon_a",
@@ -243,7 +248,19 @@
     "backdrop": "magenta",
     "move": "wyvern_lord",
     "air": [1, 2, 3, 4, 5, 6, 7, 8, 9],
-    "job": "2ee5f00c-2a83-4763-ae31-b0f6f9d918e5"
+    "job": ["2ee5f00c-2a83-4763-ae31-b0f6f9d918e5", "0d29c5df-da2f-4cbe-a36b-2fba7eccdebd"],
+    "swap": {
+      "1": "wyvern_lord-pegasus_d-2.png",
+      "2": "wyvern_lord-pegasus_d-2.png",
+      "3": "wyvern_lord-pegasus_d-2.png",
+      "4": "wyvern_lord-pegasus_d-2.png"
+    },
+    "shade": {
+      "1": [10, -51, 35, -31],
+      "2": [13, -58, 39, -34],
+      "3": [13, -58, 39, -34],
+      "4": [11, -68, 37, -47]
+    }
   },
   "falcon_knight-pegasus_d": {
     "sprite": "falcon_knight-pegasus_d",

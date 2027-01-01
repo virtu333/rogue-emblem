@@ -99,6 +99,7 @@ export class CritStage {
     const along = (t) => move.along?.(t, H) ?? 0;
     const lift = (t) => move.lift?.(t, H) ?? 0;
     const home = H + move.hold + 50;
+    const [recover, rest] = this.body.home ?? [10, 11];
     const dx = along(q);
     const dy = lift(q);
     this.ctx = front;
@@ -124,7 +125,7 @@ export class CritStage {
       } else if (q >= home) {
         const u = seg(q, home, home + 90);
         const hop = move.home === 'step' ? -8 * Math.sin(u * Math.PI) : 0;
-        this.cell(u < 1 && move.home === 'step' ? 10 : 11, dx * (1 - ease(u)), hop);
+        this.cell(u < 1 && move.home === 'step' ? recover : rest, dx * (1 - ease(u)), hop);
       } else {
         const [, pose, turned] = nowIn(poses, q);
         this.cell(pose, dx, dy, { colour, turned });
@@ -132,7 +133,7 @@ export class CritStage {
     } else {
       const since = q - home;
       const colour = since < 33 ? WHITE : since < 66 ? move.tint : null;
-      this.cell(since < 90 ? 10 : 11, 0, 0, { colour });
+      this.cell(since < 90 ? recover : rest, 0, 0, { colour });
     }
     move.front?.(front, q, H, X, F, dx, dy, foe, tone);
     this.sparks(foe.x, foe.y - 34, q);

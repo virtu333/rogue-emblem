@@ -5,6 +5,7 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import table from '../src/art/spriteRig/rigs.json';
 import { rigFor, rigSprite, boundsOf } from '../src/art/spriteRig/index.js';
+import { armOf, drawArm } from '../src/art/spriteRig/arms.js';
 import { indicesOf } from '../src/art/spriteRig/spriteRig.js';
 import { splitAgain, mendSplit } from '../src/art/spriteRig/corruption.js';
 import { streamCloth } from '../src/art/spriteRig/rigPixels.js';
@@ -164,5 +165,67 @@ describe('the corrupted sprites’ split', () => {
       const again = splitAgain(mendSplit(img, key), key);
       expect(differing(again, img) / count(img), key).toBeLessThan(0.02);
     }
+  });
+});
+
+describe('another weapon in the hand', () => {
+  const armed = async (key, arm) => rigSprite(await restPicture(key), rigFor(key), { arm });
+  it.each([
+    ['hunter-mercenary_a', 'bow'],
+    ['hero-mercenary_a', 'axe'],
+    ['general-knight_a', 'axe'],
+    ['paladin-soldier_a', 'sword'],
+    ['dark_knight-cavalier_a', 'lance'],
+    ['lord_kira_promoted', 'sword'],
+  ])('%s takes up the %s and puts its own down', async (key, kind) => {
+    const arm = armOf(kind);
+    const [own, other] = [await armed(key, null), await armed(key, arm)];
+    for (const name of ['cock', 'swing', 'hit', 'follow']) {
+      const { img } = other.pose('side', name);
+      // most of the weapon is to be seen, in its own colours
+      const colours = new Set(arm.pts.map(([, , c]) => c));
+      const seen = img.px.reduce((n, c) => n + (colours.has(c) ? 1 : 0), 0);
+      expect(seen, `${key} ${name}`).toBeGreaterThan(arm.pts.length * 0.4);
+      if (own.resolve('side'))
+        expect(differing(img, own.pose('side', name).img)).toBeGreaterThan(60);
+    }
+  });
+
+  it('holds a bow before the body, where the foe is', async () => {
+    const middle = ({ w, px }) => {
+      const xs = [...px.keys()].filter((i) => px[i]).map((i) => i % w);
+      return xs.reduce((sum, x) => sum + x, 0) / xs.length;
+    };
+    for (const key of [
+      'hunter-mercenary_a',
+      'assassin-thief_a',
+      'lord_voss',
+      'lord_cael_promoted',
+    ]) {
+      const [bow, hands] = [await armed(key, armOf('bow')), await armed(key, { kind: 'bow' })];
+      const ahead = bow.pose('side', 'hit').weapon.grip[0] - middle(hands.pose('side', 'hit').img);
+      expect(ahead, key).toBeGreaterThan(8);
+      expect(ahead, key).toBeLessThan(34);
+    }
+  });
+
+  it('moves with empty hands as a weapon does', async () => {
+    const key = 'soldier-soldier_a';
+    const [full, empty] = [await armed(key, null), await armed(key, { kind: 'lance' })];
+    const [a, b] = [full, empty].map((s) => s.pose('side', 'hit'));
+    expect(b.weapon).toBeNull();
+    expect(count(b.img)).toBeLessThan(count(a.img) - 60);
+  });
+
+  it('is drawn in the air turned any way, and no wider than it is long', () => {
+    for (const kind of ['sword', 'axe', 'lance', 'bow'])
+      for (const angle of [0, 1, 2.5, -2]) {
+        const at = [];
+        const ctx = { fillRect: (x, y, w, h) => at.push([x, y, w, h]), globalAlpha: 1 };
+        drawArm(ctx, kind, 100, 100, angle, {});
+        expect(at.length).toBeGreaterThan(40);
+        for (const [x, y] of at) expect(Math.hypot(x - 100, y - 100)).toBeLessThan(90);
+        expect(ctx.globalAlpha).toBe(1);
+      }
   });
 });
