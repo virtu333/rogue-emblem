@@ -295,3 +295,6 @@ A score that declares `DRAFT = True` is an audition: `build.py --all` leaves it 
 | Score | Title | Notes |
 |---|---|---|
 | `draft_border_marches_folk` | Border Marches, the Border Band | The same notes for Act I's village players: fiddle, flute, accordion, guitar and hand drums, no kit |
+| `draft_iron_rain_band` | Iron Rain, the Occupation Band | Act II's band: fifes, bell lyre, low brass and field drums; one piano alone; then the army's horns and violin. No strings, no kit |
+| `draft_bleached_rite_choir` | Bleached Rite, in the Nave | Act III's band: an organ toccata, oboe, bells, the priests' chant and the choir. No kit, no bass guitar, no string sections |
+| `draft_ashfall_heavy` | Ashfall, the Heavy Band | Act IV's band: celli, basses, low brass, electric bass, kit and anvils, under the army's horns and violin |
