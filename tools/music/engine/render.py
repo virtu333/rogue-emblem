@@ -472,6 +472,8 @@ class Renderer:
         s = self.s
         inst = INSTRUMENTS[part.inst]
         x = dry
+        if part.opts.get('reverse'):
+            x = self._reversed(x, part.opts['reverse'])
         hpf = part.opts.get('hpf', inst.get('hpf', HPF_BY_BUS.get(inst.get('bus'), 30)))
         if part.expr_points and not inst.get('expr_cc'):
             # (a lab instrument has already played the lane as its dynamics CC)
@@ -540,6 +542,28 @@ class Renderer:
         x = dsp.pan_stereo(x, pan, width)
         send = part.opts.get('reverb', 0.25 + 0.45 * depth)
         return x, send
+
+    def _reversed(self, x, windows):
+        """Only the given bar ranges of a stem, [(first bar, bar after the last), ...], each
+        played backwards in its place: the notes written there are heard from their last to
+        their first, and the first one's attack falls on the end of the range."""
+        out = np.zeros_like(x)
+        for a, b in windows:
+            ta, tb = self.s.seconds(self.s.bar(a)), self.s.seconds(self.s.bar(b))
+            shift = 0
+            while True:
+                i, j = int(round(ta * SR)) + shift, int(round(tb * SR)) + shift
+                if j > len(x):
+                    break
+                seg = x[i:j][::-1].copy()
+                f = min(int(0.02 * SR), len(seg) // 4)
+                seg[:f] *= np.linspace(0, 1, f, dtype=seg.dtype)[:, None]
+                seg[-f // 4:] *= np.linspace(1, 0, len(seg[-f // 4:]), dtype=seg.dtype)[:, None]
+                out[i:j] += seg
+                if self.one_shot or ta < self.I_s - 1e-6:
+                    break
+                shift += self.P_f
+        return out
 
     def _drift(self, n, depth_db, seed):
         """Smooth random gain curve (0.05-0.35 Hz) that repeats every loop."""
