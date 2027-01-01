@@ -1,21 +1,24 @@
 {
   "requests": [
     {
-      "model": "gpt_image_2_6",
-      "prompt": "The attached picture is a lineup of eight pixel art fighters. Draw only the first one in the top row: the sword fighter with sandy-blond hair tied up in a dark knot, sleeveless blue tunic with a long blue coat tail, straight sword held upright in front. Make one sprite sheet of this fighter: the same fighter twelve times, in twelve poses of one sword attack toward the right, set out in an exact grid of 4 columns and 3 rows, read like text from top left to bottom right. Flat magenta background everywhere, the same as in the lineup.\n\nThe grid: the picture is divided into twelve equal square cells. There is exactly one figure in each cell, and nothing crosses into another cell. The blade too stays inside its cell with empty magenta all around it, so each figure fills only about half of its cell's height. In every cell the feet stand on the same height, near the bottom of the cell, and the body is in the middle of the cell. No lines, no frames and no numbers between the cells, only magenta.\n\nThe fighter: copied exactly from the lineup, with the same large square pixels, the same colors, face, clothes and equipment, seen from the side and facing right. The size is exactly the same in all twelve: the same head, the same body, the same length of sword. It must look like twelve moments of one animation that stays on one spot.\n\nThe twelve poses, hand-drawn like a handheld tactics game:\n1 the pose exactly as in the lineup. 2 sinks and turns away to the left. 3 crouched low, back half turned to us, sword drawn back level, pointing left. 4 same pose, held. 5 starts the spin, rising on the front foot. 6 seen from behind, coat flared wide, sword held out to the left. 7 chest toward us, coat swirling, sword high behind the left shoulder. 8 deep lunge to the right, arm and straight sword stretched out level to the right. 9 same lunge, coat swinging forward. 10 same lunge, coat settled. 11 draws the sword in and rises. 12 back to the first pose.\nThe sword is one straight rigid blade of the same length in every cell. No slash effects, no dust, no shadow, no text, the background never changes.",
-      "medias": [
-        {
-          "value": "416faf19-4eef-48e5-9d40-2b4ad436fae9",
-          "role": "image_references"
-        }
-      ],
-      "aspect_ratio": "4:3",
-      "resolution": "2k",
-      "quality": "medium",
-      "output_format": "png",
-      "use_case": "characters",
-      "count": 1,
-      "use_unlim": true
+      "index": 1,
+      "params": {
+        "model": "gpt_image_2_6",
+        "prompt": "The attached picture is a lineup of eight pixel art fighters. Draw only the first one in the top row: the sword fighter with sandy-blond hair tied up in a dark knot, sleeveless blue tunic with a long blue coat tail, straight sword held upright in front. Make one sprite sheet of this fighter: the same fighter twelve times, in twelve poses of one sword attack toward the right, set out in an exact grid of 4 columns and 3 rows, read like text from top left to bottom right. Flat magenta background everywhere, the same as in the lineup.\n\nThe grid: the picture is divided into twelve equal square cells. There is exactly one figure in each cell, and nothing crosses into another cell. The blade too stays inside its cell with empty magenta all around it, so each figure fills only about half of its cell's height. In every cell the feet stand on the same height, near the bottom of the cell, and the body is in the middle of the cell. No lines, no frames and no numbers between the cells, only magenta.\n\nThe fighter: copied exactly from the lineup, with the same large square pixels, the same colors, face, clothes and equipment, seen from the side and facing right. The size is exactly the same in all twelve: the same head, the same body, the same length of sword. It must look like twelve moments of one animation that stays on one spot.\n\nThe twelve poses, hand-drawn like a handheld tactics game:\n1 the pose exactly as in the lineup. 2 sinks and turns away to the left. 3 crouched low, back half turned to us, sword drawn back level, pointing left. 4 same pose, held. 5 starts the spin, rising on the front foot. 6 seen from behind, coat flared wide, sword held out to the left. 7 chest toward us, coat swirling, sword high behind the left shoulder. 8 deep lunge to the right, arm and straight sword stretched out level to the right. 9 same lunge, coat swinging forward. 10 same lunge, coat settled. 11 draws the sword in and rises. 12 back to the first pose.\nThe sword is one straight rigid blade of the same length in every cell. No slash effects, no dust, no shadow, no text, the background never changes.",
+        "medias": [
+          {
+            "value": "416faf19-4eef-48e5-9d40-2b4ad436fae9",
+            "role": "image_references"
+          }
+        ],
+        "aspect_ratio": "4:3",
+        "resolution": "2k",
+        "quality": "medium",
+        "output_format": "png",
+        "use_case": "characters",
+        "count": 1,
+        "use_unlim": true
+      }
     }
   ]
 }
