@@ -1,5 +1,6 @@
 import { button, element } from './MenuSurface.js';
 import { createNodeArt } from './NodeArt.js';
+import { lieutenantRing } from './lieutenantRing.js';
 import { nodeFrame } from './RouteGraph.js';
 import {
   SCOUTED_LOOM_STATES,
@@ -342,6 +343,7 @@ export function renderLoomCard(card, node, ctx = {}) {
   medal.append(createNodeArt(nodeFrame(node, actId), 32));
   if (info.eclipsed) medal.classList.add('is-eclipsed');
   else if (info.elite) medal.classList.add('is-elite');
+  if (info.marked) medal.append(lieutenantRing());
   const titles = element('div', null, 're-loom-card-titles');
   const kind = element('h3', null, 're-loom-kind');
   kind.append(
@@ -424,7 +426,14 @@ export function renderLoomCard(card, node, ctx = {}) {
     for (const note of reviveNodeNotes(rm, node))
       card.append(element('p', note, 're-loom-text re-loom-revive-note'));
   if (info.warning) card.append(element('p', info.warning, 're-loom-eclipse-warn'));
-  if (info.flavor) card.append(element('p', `“${info.flavor}”`, 're-loom-flavor'));
+  if (info.flavor)
+    card.append(
+      element(
+        'p',
+        `${info.flavorBy ? `${info.flavorBy}: ` : ''}“${info.flavor}”`,
+        're-loom-flavor',
+      ),
+    );
   if (stateLine && !stateLine.parentNode) card.append(stateLine);
   // Another knot's card starts at its top (a redraw of the same knot keeps its place).
   if (card.dataset.cardNode !== node.id) card.scrollTop = 0;

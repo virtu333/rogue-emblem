@@ -528,6 +528,48 @@
   transform: translate(-50%, 4px);
 }
 
+/* A stop the Lieutenant marked: two red threads twisted round the whole shape, diamond and all
+   (ui/lieutenantRing.js). It lies over the roads that meet the stop. */
+.re-mark-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--medal, 40px) * 1.62);
+  height: calc(var(--medal, 40px) * 1.62);
+  transform: translate(-50%, -50%);
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke-linecap: round;
+}
+.re-mark-shade,
+.re-mark-gap {
+  stroke: var(--re-void);
+  stroke-width: 5;
+}
+.re-mark-gap {
+  stroke-width: 4;
+  stroke-linecap: butt;
+}
+.re-mark-under {
+  stroke: var(--re-danger-line);
+  stroke-width: 2.4;
+}
+.re-mark-over {
+  stroke: var(--re-blood-thread);
+  stroke-width: 2.4;
+}
+.re-node:is(.is-done, .is-cut) .re-mark-over {
+  stroke: var(--re-danger-line);
+}
+.re-node:is(.is-done, .is-cut) .re-mark-under {
+  stroke: var(--re-blood-deep);
+}
+.re-loom-card-medal .re-mark-ring {
+  width: 54px;
+  height: 54px;
+}
+
 /* completed: woven, knotted */
 .re-node.is-done {
   --rim: var(--re-gilt-lo);

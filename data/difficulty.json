@@ -287,6 +287,7 @@
       "entityKit": { "limbs": { "maxAlive": 2, "maxSprouted": 8, "woundPercent": 4 }, "undertow": false },
       "objectiveParOffset": { "seize": -4, "escape": -2, "rout": { "act4": -2 } },
       "villageMinRow": { "act1": 1 },
+      "lieutenantMarkActs": ["act2", "act3", "act4"],
       "enemyClassEarliestAct": { "Necromancer": "act4", "Circle Adept": "finalBoss", "Hollowed": "finalBoss" },
       "recruitAffixExcludedActs": [],
       "actOverrides": {
@@ -408,6 +409,7 @@
       "entityKit": { "limbs": { "maxAlive": 4, "maxSprouted": 12, "woundPercent": 4 }, "undertow": true },
       "objectiveParOffset": { "seize": -4, "escape": -1, "rout": { "act4": -1 } },
       "villageMinRow": { "act1": 1 },
+      "lieutenantMarkActs": ["act1", "act2", "act3", "act4"],
       "enemyClassEarliestAct": { "Necromancer": "act3", "Circle Adept": "finalBoss", "Hollowed": "finalBoss" },
       "recruitAffixExcludedActs": [],
       "actOverrides": {

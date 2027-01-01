@@ -327,7 +327,9 @@ export function generateNodeMap(actId, actConfig, mapTemplates, options = {}) {
  * @param {object} node - mutated: battleParams, templateId, fogEnabled
  * @param {string} actId
  * @param {Object} [mapTemplates]
- * @param {{ fogChanceBonus?: number, halfFogChance?: boolean, extraParams?: object }} [options]
+ * @param {{ fogChanceBonus?: number, halfFogChance?: boolean, extraParams?: object,
+ *   objective?: string }} [options] `objective`: another template family than rout (the
+ *   Lieutenant's mark takes `seize`, LieutenantMark.js); the draws are the same
  * @returns {object} the node
  */
 export function convertNodeToRoutBattle(node, actId, mapTemplates, options = {}) {
@@ -335,9 +337,10 @@ export function convertNodeToRoutBattle(node, actId, mapTemplates, options = {})
   const halfFogChance = options.halfFogChance === true;
   const extraParams =
     options.extraParams && typeof options.extraParams === 'object' ? options.extraParams : {};
+  const objective = options.objective || 'rout';
   node.battleParams = {
     act: actId,
-    objective: 'rout',
+    objective,
     row: node.row,
     battleSeed: rollBattleSeed(),
     ...extraParams,
@@ -349,7 +352,7 @@ export function convertNodeToRoutBattle(node, actId, mapTemplates, options = {})
   }
 
   const biome = rollBiome(actId);
-  const template = pickTemplateForNode('rout', mapTemplates, actId, false, biome);
+  const template = pickTemplateForNode(objective, mapTemplates, actId, false, biome);
   if (template) {
     node.templateId = template.id;
     node.battleParams.templateId = template.id;

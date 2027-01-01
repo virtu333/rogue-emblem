@@ -6,6 +6,7 @@ import { resumeLordArrival } from '../ui/LordArrivalResume.js';
 import { EarnedBlessingPick } from '../ui/EarnedBlessingPick.js';
 import { saveServiceRun } from '../ui/serviceSave.js';
 import { descentFlavorLines } from '../ui/loomModel.js';
+import { isLieutenantMark } from '../engine/LieutenantMark.js';
 import { placeLine, placeNameHere, placeOfNode } from '../engine/PlaceNames.js';
 import { visitsBefore } from '../engine/PlaceRecord.js';
 import { nextLineFor } from '../engine/RoadLines.js';
@@ -1877,7 +1878,7 @@ export class NodeMapScene extends Phaser.Scene {
 
   _showNodeFlavor(node) {
     try {
-      if (!node?.type) return;
+      if (!node?.type || isLieutenantMark(node)) return; // his stop's card already spoke
       // An event shows its own lines on the road; once it turns into a fight it speaks
       // like any battle.
       const typeKey =
