@@ -12,6 +12,9 @@
 //     on a different stream position after a resume;
 //   - the turn hand-off (real TurnManager, the player turn-start pipeline) writes a
 //     different turn_start checkpoint than the uninterrupted phase did;
+//   - the Lieutenant's double turn (docs/specs/lieutenant-sight.md; turn 3 on Black Sun) is
+//     taken again, or not at all, by a resume in the middle of it, or goes on once whoever
+//     held it has fallen;
 //   - any of the above under either rewind policy (fixed-v1 reseeds at each checkpoint,
 //     legacy-v1 carries the stream).
 //
@@ -33,6 +36,8 @@ import './harness/JourneyTestSetup.js';
 import { AIController } from '../src/engine/AIController.js';
 import { TurnManager } from '../src/engine/TurnManager.js';
 import { BattleSuspendController } from '../src/ui/BattleSuspendController.js';
+import { LieutenantSightController } from '../src/ui/LieutenantSightController.js';
+import { initialLieutenantSightState } from '../src/engine/LieutenantSight.js';
 import { serializeBattleUnit } from '../src/engine/BattleUnitState.js';
 import { loadRun } from '../src/engine/RunManager.js';
 import { TERRAIN, LAVA_CRACK_DAMAGE } from '../src/utils/constants.js';
@@ -50,11 +55,15 @@ const LAVA = [
   { col: 8, row: 8 },
   { col: 8, row: 9 },
 ];
+/** Falls to the commander's second counter, not the first. */
+const CAPTAIN_HP = 20;
 const WAVE_TILE = { col: 5, row: 9 };
 
 let storage;
 let realRandom;
 let liveScene = null;
+/** A marked stop's sight, for the double-turn tests. */
+let sight = null;
 
 beforeEach(() => {
   storage = new JourneyStorage();
@@ -64,6 +73,7 @@ beforeEach(() => {
 afterEach(() => {
   Math.random = realRandom;
   liveScene = null;
+  sight = null;
   restoreMathRandom();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -116,7 +126,14 @@ function lifecycleScene(run) {
     },
   };
   scene.battleParams = { act: 'act1', objective: 'rout', difficultyId: 'normal' };
+  if (sight) {
+    scene.battleConfig.lieutenantSight = sight;
+    scene._lieutenantSightState = initialLieutenantSightState(scene.battleConfig);
+    scene._sightCtrl = new LieutenantSightController(scene); // create() and sync() only draw
+    scene._sightCtrl.sync = () => {};
+  }
   scene.turnPar = 8;
+  scene.goldEarned = 0;
   scene.isDevToolsEnabled = () => false;
   // The fixture's stand-in; the scene's own rout check runs here.
   delete scene.checkBattleEnd;
@@ -185,7 +202,7 @@ function foe(name, extra = {}) {
 }
 
 /** End Turn on turn 3: Edric has acted; the enemy phase is next. */
-function setupLive(policy) {
+function setupLive(policy, extraFoes = []) {
   installSeed(1234);
   const driver = new RunDriver(storage, { seed: 7 });
   const run = driver.run;
@@ -219,6 +236,7 @@ function setupLive(policy) {
       holdPost: { ...LAVA[0] },
     }),
     foe('Sleeper', { ...LAVA[1], _conditions: [{ id: 'sleep', turnsRemaining: 3 }] }),
+    ...extraFoes,
   ];
   for (const enemy of enemies) {
     scene.enemyUnits.push(enemy);
@@ -277,6 +295,7 @@ function endState(scene, run) {
         phase: scene.turnManager.currentPhase,
         battleState: scene.battleState,
         turnPar: scene.turnPar,
+        sight: scene._lieutenantSightState ?? null,
         players: units(scene.playerUnits),
         enemies: units(scene.enemyUnits),
         rng: scene._battleRng.getState(),
@@ -404,6 +423,48 @@ describe.each(['fixed-v1', 'legacy-v1'])(
         expect(resumed.checkpoint.phase, `save ${index}`).toBe(index === 0 ? 'player' : 'enemy');
         expect(endState(resumed.scene, resumed.run), `resume from save ${index}`).toEqual(live);
       }
+    });
+
+    /** Plays turn 3 live, then from every save of it; returns who acted, in order. */
+    async function doubledPhase(captain) {
+      sight = { doubleTurn: { every: 3 }, threads: { every: 2 }, by: 'captain' };
+      const { driver, run, scene } = setupLive(policy, [captain, foe('Last', { col: 6, row: 1 })]);
+      const endTurn = storage.getItem(RUN_KEY);
+      recordWrites();
+      const acted = [];
+      const one = scene.aiController._processOneEnemy.bind(scene.aiController);
+      scene.aiController._processOneEnemy = (enemy, ...rest) => {
+        acted.push(enemy.name);
+        return one(enemy, ...rest);
+      };
+      await playLive(scene);
+      const live = endState(scene, run);
+      expect(live).toMatchObject({ turn: ENEMY_TURN + 1, phase: 'player', sight: { doubled: 3 } });
+      const saves = durableRuns.filter(
+        (raw) => JSON.parse(raw).battleInProgress.checkpoint.turnNumber === ENEMY_TURN,
+      );
+      for (const [index, raw] of [endTurn, ...saves].entries()) {
+        const resumed = await resumeFrom(driver, raw);
+        expect(endState(resumed.scene, resumed.run), `resume from save ${index}`).toEqual(live);
+      }
+      return { acted, saves: saves.map((raw) => JSON.parse(raw).battleInProgress.checkpoint) };
+    }
+    const everyone = ['Sentry', 'Raider', 'Holder', 'Sleeper', 'Captain', 'Last'];
+
+    it('a double turn is taken once, wherever in it the game is closed', async () => {
+      const captain = foe('Captain', { col: 9, row: 2, isBoss: true, aiMode: 'guard' });
+      captain.guardPost = { col: 9, row: 2 };
+      const { acted, saves } = await doubledPhase(captain);
+      expect(acted).toEqual([...everyone, ...everyone]);
+      // The Raider and Last strike in each go: closed in the first, and in the second.
+      expect(saves.map((save) => save.lieutenantSightState.doubled)).toEqual([0, 0, 3, 3]);
+    });
+
+    it('a captain who falls in the second go ends it there', async () => {
+      const captain = foe('Captain', { col: 1, row: 2, isBoss: true });
+      captain.currentHP = CAPTAIN_HP;
+      const { acted } = await doubledPhase(captain);
+      expect(acted).toEqual([...everyone, ...everyone.slice(0, -1)]);
     });
   },
 );

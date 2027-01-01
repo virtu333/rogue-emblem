@@ -167,20 +167,28 @@ function pickMove(battle, rng) {
   return { mover, col, row };
 }
 
-/** Plays the enemy phase for real, writing down what each foe did instead of its result. */
+/**
+ * Plays the enemy phase for real, writing down what each foe did instead of its result. On the
+ * Lieutenant's double turn that is its first go: the preview speaks for no second one (who a foe
+ * goes for then depends on the first), and Threat Sight names no target that turn.
+ */
 async function playEnemyPhase(battle) {
   const did = new Map();
   const ai = battle.aiController;
+  let goes = 0;
+  const note = (enemy, action) => goes === 1 && did.set(enemy, action);
   const phase = Object.getPrototypeOf(ai).processEnemyPhase;
-  ai.processEnemyPhase = (enemies, players, npcs, callbacks) =>
-    phase.call(ai, enemies, players, npcs, {
+  ai.processEnemyPhase = (enemies, players, npcs, callbacks) => {
+    goes += 1;
+    return phase.call(ai, enemies, players, npcs, {
       ...callbacks,
       afterUnit: async () => {},
-      onAttack: async (enemy, target) => did.set(enemy, { kind: 'attack', target }),
-      onStatusStaff: async (enemy, target) => did.set(enemy, { kind: 'status', target }),
-      onHeal: async (enemy, target) => did.set(enemy, { kind: 'heal', target }),
+      onAttack: async (enemy, target) => note(enemy, { kind: 'attack', target }),
+      onStatusStaff: async (enemy, target) => note(enemy, { kind: 'status', target }),
+      onHeal: async (enemy, target) => note(enemy, { kind: 'heal', target }),
       onBreak: async (enemy, tile) => battle.grid.clearTemporaryTerrainAt(tile.col, tile.row),
     });
+  };
   const random = Math.random;
   Math.random = () => NO_RECOVERY;
   try {

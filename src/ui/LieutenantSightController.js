@@ -1,4 +1,5 @@
-// LieutenantSightController — the battle side of the Lieutenant's sight (rules:
+// LieutenantSightController — the battle side of the Lieutenant's sight, in his own battle and at
+// his marked stops, where the captain holds it (rules:
 // engine/LieutenantSight.js; docs/specs/lieutenant-sight.md; the headless harness drives the
 // same rules without any of this drawing).
 //
@@ -20,7 +21,8 @@ import { showContextualHint } from './HintDisplay.js';
 import { safeBattlePresentation } from './safeBattlePresentation.js';
 import { standableAt } from '../engine/IronGuardian.js';
 import {
-  livingLieutenant,
+  livingSightHolder,
+  secondGoIsOver,
   sightPhaseStep,
   sightView,
   takeSecondGo,
@@ -130,6 +132,12 @@ export class LieutenantSightController {
         this._key = null; // set only once drawn, so a failed draw is retried
         this._clear();
         for (const tile of threads) this._drawTile(tile, threads);
+        if (threads.length > 0 && scene.registry?.get)
+          showContextualHint(
+            scene,
+            'battle_red_threads',
+            'Red threads close when your turn ends. Whoever still stands there is rooted for a turn.',
+          );
         this._key = key;
         scene._cameraFilterDirty = true;
       },
@@ -142,6 +150,7 @@ export class LieutenantSightController {
     const line = model ? `${model.tone}|${model.text}` : '';
     if (line === this._line) return;
     const first = this._line === null && model;
+    const captains = this.sight.by === 'captain';
     this._line = line;
     this.text?.setText(model?.text || '');
     this.text?.setColor(TONE_COLORS[model?.tone] || UI_PALETTE.text);
@@ -149,8 +158,8 @@ export class LieutenantSightController {
     if ((first || model?.tone === 'near') && this.scene.registry?.get)
       showContextualHint(
         this.scene,
-        'battle_double_turn',
-        `Foes act twice every ${this.sight.doubleTurn.every} turns until the Lieutenant falls.`,
+        captains ? 'battle_double_turn_marked' : 'battle_double_turn',
+        `Foes act twice every ${this.sight.doubleTurn.every} turns until ${captains ? 'their captain' : 'the Lieutenant'} falls.`,
       );
   }
 
@@ -179,7 +188,7 @@ export class LieutenantSightController {
       observeHistoryAction(
         scene,
         'closed the red threads on',
-        livingLieutenant(scene.enemyUnits),
+        livingSightHolder(scene.enemyUnits, sight),
         null,
         names,
       );
@@ -206,6 +215,16 @@ export class LieutenantSightController {
       );
   }
 
+  /** False once whoever holds his sight has fallen in a second go: the rest of it is not taken. */
+  foesGoOn() {
+    return !secondGoIsOver({
+      sight: this.sight,
+      state: this.scene?._lieutenantSightState,
+      enemyUnits: this.scene?.enemyUnits,
+      turn: this.scene?.turnManager?.turnNumber ?? 1,
+    });
+  }
+
   /**
    * Every foe has acted: on the doubled turn all of them are readied to act again (the caller
    * runs them). A save between the two needs nothing more: the next foe's own checkpoint holds
@@ -228,7 +247,7 @@ export class LieutenantSightController {
       'double turn',
       async () => {
         for (const unit of scene.enemyUnits) scene.undimUnit?.(unit);
-        scene._battleBeats?.onDoubleTurn?.(livingLieutenant(scene.enemyUnits));
+        scene._battleBeats?.onDoubleTurn?.(livingSightHolder(scene.enemyUnits, sight));
         await scene.showBriefBanner?.('Double turn! Every foe acts again.', UI_PALETTE.bad);
       },
       { scene },

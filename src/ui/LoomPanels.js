@@ -299,6 +299,7 @@ export function renderLoomCard(card, node, ctx = {}) {
     dialogue: gameData?.dialogue,
     // Difficulty offset plus the Eclipse's phase / eclipsed-node levels (what
     // RunManager.getBattleParams will actually pass to the battle).
+    markSight: rm?.difficultyModifiers?.lieutenantMarkSight,
     enemyLevelBonus:
       (rm?.getBattleDifficultyModifier?.('enemyLevelBonus', actId, 0) ??
         rm?.getDifficultyModifier?.('enemyLevelBonus', 0) ??

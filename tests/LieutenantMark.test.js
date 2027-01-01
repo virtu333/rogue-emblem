@@ -293,6 +293,7 @@ describe('what the player reads', () => {
       mapTemplates: data.mapTemplates,
       dialogue,
       eliteLoot: { choices: 4, picks: 2 },
+      markSight: run.difficultyModifiers.lieutenantMarkSight,
     });
 
   it('the card leads with the kind of fight, then whose it is, and the line is his', () => {
@@ -309,6 +310,17 @@ describe('what the player reads', () => {
     }
   });
 
+  it('the card says what his sight does there, by rung, and nothing once it is won', () => {
+    const tags = (run, state) => cardOf(run, state).tags.map((t) => t.text);
+    const black = begin('lunatic', 9);
+    expect(tags(black, 'future')).toEqual(expect.arrayContaining(['Red threads', 'Double turns']));
+    expect(tags(black, 'done')).not.toContain('Red threads');
+    const night = begin('hard', 9);
+    night.advanceAct();
+    expect(tags(night, 'future')).toContain('Red threads');
+    expect(tags(night, 'future')).not.toContain('Double turns');
+  });
+
   it('once it is won the card no longer says he holds it', () => {
     expect(cardOf(begin('lunatic', 9), 'done').text).not.toMatch(/Lieutenant/);
   });
@@ -322,6 +334,9 @@ describe('what the player reads', () => {
     expect(line('dusk')).toEqual([]);
     expect(line('hard')).toEqual(['The Lieutenant marks one stop an act (Acts II to IV)']);
     expect(line('lunatic')).toEqual(['The Lieutenant marks one stop an act (Acts I to IV)']);
+    const sight = (rung) =>
+      modifierRules(data.difficulty.modes[rung]).filter((r) => /his marked stops/.test(r.text));
+    expect(['normal', 'dusk', 'hard', 'lunatic'].map((r) => sight(r).length)).toEqual([0, 0, 1, 2]);
   });
 
   it('a wrong act in the table is refused', () => {

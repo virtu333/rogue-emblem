@@ -10413,6 +10413,7 @@ export class BattleScene extends Phaser.Scene {
         const foesAct = () =>
           this.aiController.processEnemyPhase(this.enemyUnits, this.playerUnits, this.npcUnits, {
             isCurrent: () => !phaseSuperseded() && !this.visionDialog,
+            goOn: () => this._sightCtrl?.foesGoOn() ?? true,
             // The hold wake check runs once per turn, so a resumed phase skips it.
             turnNumber: this.turnManager.turnNumber,
             // A garrison pack the player can see leaves its post (HoldActivation).
