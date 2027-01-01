@@ -16,14 +16,17 @@ with numpy, scipy and Pillow.
 
 1. Ask an image tool for one picture of twelve poses, four across and three down, with one map
    sprite as the reference, on flat magenta (green for a fighter in red or purple). The prompt
-   names each of the twelve poses: `requests/` holds those still to draw, `lineups/` the
-   reference pictures. A GIF of 800 x 640 and 12 frames works as well.
+   names each of the twelve poses: `example-prompts.json` holds eight that worked, and
+   `example-lineup.png` the reference picture they share. `job` in `recipes.json` is the picture's
+   number at Higgsfield, where it can be fetched again. A GIF of 800 x 640 and 12 frames works too.
    Only our own sprites go in as references. Pose 12 must be the unit standing as its sprite does.
 2. Save it as `References/crit-poses/<body>.png` (or `.gif`), add `<body>` to `recipes.json` (the
-   sprite it was drawn from, the backdrop, looks to leave out, and `move` when it plays another
-   body's move) and run
+   sprite it was drawn from, the backdrop, `leave` for looks that are another body's, and `move`
+   when it does not have one of its own name) and run
    `python3 tools/art/crit-poses/build.py --only <body> --sheet review.png`. The tool draws the
    sprite's own pixels, only larger; the script measures how large and cuts one picture pixel for
    each. Every sprite with the same outline is recoloured with it. Look at `review.png`.
+   In a still every pose is set down on the ground; `air` lists those with nobody on it (0 is the
+   first). `swap` takes a pose from a second picture: `{"3": "<body>-2.png"}`.
 3. Give the body a move in `src/art/critMoves/`, unless it shares one, and a line in `src/utils/devCritShow.js`.
    `tests/CritMoves.test.js` checks the rest, such as that it ends where the unit stands.

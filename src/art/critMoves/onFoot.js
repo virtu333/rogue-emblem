@@ -11,14 +11,16 @@ import {
   ease,
   io,
   lerp,
+  puff,
   ring,
   seg,
   shade,
   spinRing,
   star,
 } from './brush.js';
+import { nowIn } from './stage.js';
 
-export default {
+const moves = {
   // The myrmidon: once round, through the foe, and back where it stood
   sword: {
     weapon: 'Sword',
@@ -72,8 +74,9 @@ export default {
     tint: '#ce9660',
     hold: 330,
     poses: (H) => [
-      [0, 1],
-      [55, 2],
+      [0, 0],
+      [30, 1],
+      [60, 2],
       [120, 3],
       [290, 4],
       [335, 5],
@@ -168,68 +171,44 @@ export default {
     hold: 290,
     after: 560, // the smoke it comes home in has cleared
     poses: (_H) => [[0, 1]],
+    /** Head over heels above the foe: [from, pose, turned?]. */
+    tumble: [
+      [235, 3],
+      [290, 4],
+      [345, 3],
+      [385, 4],
+      [430, 5],
+    ],
     body(q, H, echo) {
-      const S = [
-          [0, 1],
-          [65, 2],
-          [150, 0],
-          [235, 3],
-          [290, 4],
-          [345, 3],
-          [385, 4],
-          [430, 5],
-          [H - 85, 6],
-          [H - 22, 7],
-          [H + 70, 8],
-          [H + 150, 9],
-          [H + 260, 10],
-        ],
-        at = (q) => S.findLast(([t]) => t <= q)[1];
-      const P = (q) => {
-        const u = seg(q, 215, H - 95);
-        return [lerp(4, 128, u), q < 215 ? 0 : -74 * Math.sin(Math.PI * Math.min(1, u))];
+      const poses = [
+        [0, 1],
+        [65, 2],
+        [150, 0], // in the smoke
+        ...this.tumble,
+        [H - 85, 6],
+        [H - 22, 7],
+        [H + 70, 8],
+        [H + 150, 9],
+        [H + 260, 10],
+      ];
+      const place = (t) => {
+        if (t > H - 95) return [lerp(128, 110, ease(seg(t, H - 50, H))), 0];
+        const u = seg(t, 215, H - 95);
+        return [lerp(4, 128, u), t < 215 ? 0 : -74 * Math.sin(Math.PI * u)];
       };
-      const fp = q > 400 ? 1 : 0;
-      let [dx, dy] = P(q);
-      if (q > H - 95) {
-        dx = lerp(128, 110, ease(seg(q, H - 50, H)));
-        dy = 0;
-      }
       if (q > 235 && q < H - 60)
-        for (const [d, a] of [
+        for (const [ago, alpha] of [
           [54, 0.25],
           [27, 0.45],
-        ]) {
-          const k = at(q - d);
-          if (k && q - d > 235) {
-            const p = P(q - d);
-            echo(k, '#5c6e96', p[0], p[1], a, q - d > 400 ? 1 : 0);
-          }
-        }
-      return [at(q), dx, dy, fp];
+        ])
+          if (q - ago > 235)
+            echo(nowIn(poses, q - ago)[1], '#5c6e96', ...place(q - ago), alpha, q - ago > 400);
+      const [, pose, turned] = nowIn(poses, q);
+      return [pose, ...place(q), q > 400, turned];
     },
     front(ctx, q, H, X, F) {
-      for (const [ox, t, quick] of [
-        [6, 128, 1],
-        [0, H + 320, 1.8],
-      ]) {
-        const s = (q - t) * quick;
-        if (s < 0 || s > 420) continue;
-        for (const [a, b, d, e] of D2) {
-          const u = s / (220 + 200 * d);
-          if (u > 1) continue;
-          const r = Math.round((5 + 9 * e) * (1 - u * u));
-          ctx.globalAlpha = 0.9 * (1 - u * 0.7);
-          ctx.fillStyle = e < 0.3 ? '#eef1f7' : e < 0.65 ? '#aab2c4' : '#6b7389';
-          ctx.fillRect(
-            Math.round(X + ox + (a - 0.5) * (30 + 50 * ease(u)) - r / 2),
-            Math.round(F - 8 - b * 52 - u * 16 - r / 2),
-            r,
-            r,
-          );
-        }
-        ctx.globalAlpha = 1;
-      }
+      puff(ctx, q - 128, X + 6, F);
+      puff(ctx, (q - H - 320) * 1.8, X, F);
       const g = seg(q, H - 85, H - 20);
       if (g > 0 && g < 1) star(ctx, X + 156, F - 46, Math.round(6 * Math.sin(g * Math.PI)));
       const u = seg(q, H - 20, H + 170);
@@ -744,5 +723,54 @@ export default {
       if (r > 0 && r < 1)
         ring(ctx, X + 64, F - 44, 8 + 34 * ease(r), 1, 1 - r, ['#f3cb6c', '#fff0bd', '#d7a6e6']);
     },
+  },
+};
+
+// The same moves for bodies drawn in other poses (the second sheets of README.md).
+export default {
+  ...moves,
+  thief_over: {
+    ...moves.thief,
+    // rolled up, and over
+    tumble: [
+      [235, 5],
+      [280, 3],
+      [322, 3, true],
+      [364, 3],
+      [406, 5],
+    ],
+  },
+  dancer_turn: {
+    ...moves.dancer,
+    poses: (H) => [
+      [0, 1],
+      [80, 2],
+      [150, 3],
+      [210, 4],
+      [275, 3],
+      [330, 4],
+      [400, 5],
+      [H - 120, 6],
+      [H - 24, 7],
+      [H + 70, 8],
+      [H + 160, 9],
+      [H + 290, 10],
+    ],
+    lift: (q, H) => -5 * Math.sin(Math.PI * seg(q, 330, 400)) * (q < H ? 1 : 0),
+  },
+  knight_lift: {
+    ...moves.knight,
+    poses: (H) => [
+      [0, 1],
+      [120, 2],
+      [200, 3],
+      [290, 4],
+      [360, 5],
+      [H - 190, 6],
+      [H - 18, 7],
+      [H + 110, 8],
+      [H + 220, 9],
+      [H + 330, 10],
+    ],
   },
 };

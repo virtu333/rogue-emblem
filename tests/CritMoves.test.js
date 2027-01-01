@@ -100,7 +100,7 @@ beforeEach(async () => {
     'Image',
     class {
       async decode() {
-        const file = await sheetFile(/crits\/(\w+)\.webp$/.exec(this.src)[1]);
+        const file = await sheetFile(/crits\/([\w-]+)\.webp$/.exec(this.src)[1]);
         Object.assign(this, file);
       }
     },
@@ -135,9 +135,11 @@ describe('who has a critical hit of their own', () => {
       if (key.startsWith('boss_') || key.startsWith('lord_')) continue;
       const cls = classes.find((c) => c.name.toLowerCase().replaceAll(' ', '_') === title(key));
       expect(cls, key).toBeTruthy();
-      expect(JSON.stringify(cls.weaponProficiencies), key).toContain(
-        { Tome: 'Tomes', Light: 'Light' }[moveOf(body).weapon] ?? `${moveOf(body).weapon}s`,
-      );
+      const { weapon, also } = moveOf(body);
+      for (const type of also ? [weapon, also] : [weapon])
+        expect(JSON.stringify(cls.weaponProficiencies), key).toContain(
+          { Tome: 'Tomes', Light: 'Light' }[type] ?? `${type}s`,
+        );
     }
     // a lord's is for the weapon that lord begins with
     for (const name of LORDS) {
@@ -147,6 +149,17 @@ describe('who has a critical hit of their own', () => {
     }
   });
 
+  it('is there for every look of every class a recruit can have', () => {
+    const { classes } = loadGameData();
+    const id = (name) => name.toLowerCase().replaceAll(' ', '_');
+    const without = ['cleric', 'bow_knight']; // never attacks; a bow in the saddle, not drawn
+    const of = (key) => key.split('-')[0];
+    const known = new Set(classes.map((c) => id(c.name)));
+    const looks = SPRITE_KEYS.filter((key) => key.includes('-') && known.has(of(key)));
+    expect(looks.length).toBeGreaterThan(150);
+    expect(looks.filter((key) => !castOf(key) && !without.includes(of(key)))).toEqual([]);
+  });
+
   it('is played only with that weapon, and only as far as it reaches', () => {
     expect(critFor('lord_edric', { weaponType: 'Sword' })?.name).toBe('edric');
     expect(critFor('lord_edric', { weaponType: 'Lance' })).toBeNull();
@@ -154,6 +167,11 @@ describe('who has a critical hit of their own', () => {
     expect(critFor('lord_edric__ashen_crown', { weaponType: 'Sword' })?.name).toBe('edric');
     expect(critFor('archer-archer_a', { weaponType: 'Bow', distance: 3 })?.name).toBe('bow');
     expect(critFor('archer-archer_a', { weaponType: 'Bow', distance: 4 })).toBeNull();
+    // a Sage reads both kinds of book
+    for (const weaponType of ['Tome', 'Light'])
+      expect(critFor('sage-mage_b', { weaponType, distance: 2 })?.move).toBe(MOVES.sage);
+    expect(critFor('sage-mage_b', { weaponType: 'Staff', distance: 1 })).toBeNull();
+    expect(critFor('bishop-cleric_b', { weaponType: 'Tome', distance: 2 })).toBeNull();
     for (const key of ['lord_nobody', 'constructor', '', null, undefined])
       expect(critFor(key, { weaponType: 'Sword' })).toBeNull();
   });

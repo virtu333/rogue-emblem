@@ -85,5 +85,349 @@
     "backdrop": "magenta",
     "move": "sword",
     "job": "f5661a01-e499-4ce3-bf27-dde0d74aeaaf"
+  },
+  "myrmidon-myrmidon_a": {
+    "sprite": "myrmidon-myrmidon_a",
+    "backdrop": "magenta",
+    "move": "sword",
+    "job": "886a7e38-aa82-4868-85cc-7461fa3e1419"
+  },
+  "soldier-soldier_b": {
+    "sprite": "soldier-soldier_b",
+    "backdrop": "magenta",
+    "move": "spear",
+    "job": "0dda679b-9ca2-4335-871b-b413578cf36e"
+  },
+  "mercenary-mercenary_d": {
+    "sprite": "mercenary-mercenary_d",
+    "backdrop": "magenta",
+    "move": "merc",
+    "air": [5, 6, 7, 8],
+    "job": "ea872ec5-aafc-4721-87d7-5f842db2000f"
+  },
+  "thief-thief_c": {
+    "sprite": "thief-thief_c",
+    "backdrop": "magenta",
+    "move": "thief_over",
+    "air": [5, 6],
+    "job": "b8397806-b49b-4509-a2b3-fdfb174f2709"
+  },
+  "archer-archer_d": {
+    "sprite": "archer-archer_d",
+    "backdrop": "magenta",
+    "move": "bow",
+    "job": "38303adf-7205-415b-9efe-9c2c5d036091"
+  },
+  "mage-mage_b": {
+    "sprite": "mage-mage_b",
+    "backdrop": "magenta",
+    "move": "mage",
+    "job": "c624d42c-1fe3-4928-8824-cb181c1f05ad"
+  },
+  "fighter-fighter_e": {
+    "sprite": "fighter-fighter_e",
+    "backdrop": "magenta",
+    "move": "axe",
+    "air": [4, 5, 6],
+    "job": "7562b402-d72e-4b88-bb22-3680212b1fea"
+  },
+  "knight-knight_c": {
+    "sprite": "knight-knight_c",
+    "backdrop": "magenta",
+    "move": "knight_lift",
+    "job": "a4430b2a-e019-4f5f-916c-40c48e3c795d"
+  },
+  "cavalier-cavalier_d": {
+    "sprite": "cavalier-cavalier_d",
+    "backdrop": "magenta",
+    "move": "horse",
+    "job": "88ab5da8-5f18-496f-85f2-09e1615b08e1"
+  },
+  "wyvern_rider-wyvern_e": {
+    "sprite": "wyvern_rider-wyvern_e",
+    "backdrop": "magenta",
+    "move": "wyvern",
+    "air": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    "job": "b2e321f2-7ec6-4cdf-947d-a73ebe68a2f0"
+  },
+  "dancer-dancer_e": {
+    "sprite": "dancer-dancer_e",
+    "backdrop": "magenta",
+    "move": "dancer_turn",
+    "job": "4c7cdb51-f0b2-423f-8f06-f73ba9f9d0a3"
+  },
+  "bishop-cleric_b": {
+    "sprite": "bishop-cleric_b",
+    "backdrop": "magenta",
+    "move": "bishop",
+    "job": "216d0bd9-2b9b-420b-86f9-06feafc38262"
+  },
+  "bishop-cleric_c": {
+    "sprite": "bishop-cleric_c",
+    "backdrop": "magenta",
+    "move": "bishop",
+    "job": "ac734038-d3d3-4f18-829c-8ac227b3f977"
+  },
+  "paladin-soldier_a": {
+    "sprite": "paladin-soldier_a",
+    "backdrop": "magenta",
+    "move": "paladin",
+    "job": "fe547889-3fab-4881-9178-4c74b221ffe3"
+  },
+  "swordmaster-myrmidon_e": {
+    "sprite": "swordmaster-myrmidon_e",
+    "backdrop": "magenta",
+    "move": "swordmaster",
+    "job": "3b31d6fd-c75c-4f45-a694-4ad468cfc1aa"
+  },
+  "general-knight_a": {
+    "sprite": "general-knight_a",
+    "backdrop": "magenta",
+    "move": "general",
+    "job": "03487023-4d35-4229-9133-520dfa374d3d"
+  },
+  "warrior-fighter_c": {
+    "sprite": "warrior-fighter_c",
+    "backdrop": "magenta",
+    "move": "warrior",
+    "job": "919e396e-eda8-443c-9e7f-9ccddf44ddbc"
+  },
+  "sniper-archer_a": {
+    "sprite": "sniper-archer_a",
+    "backdrop": "magenta",
+    "move": "sniper",
+    "job": "3e1bb2cc-3a66-4881-b01b-f864b717eb59"
+  },
+  "sage-mage_b": {
+    "sprite": "sage-mage_b",
+    "backdrop": "magenta",
+    "move": "sage",
+    "job": "8b203063-b73a-4abe-82d6-b89437d9166a"
+  },
+  "falcon_knight-wyvern_e": {
+    "sprite": "falcon_knight-wyvern_e",
+    "backdrop": "magenta",
+    "move": "falcon_knight",
+    "air": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    "job": "ed8b7c93-d0c4-4494-b1d6-779a4d1bda70"
+  },
+  "assassin-thief_a": {
+    "sprite": "assassin-thief_a",
+    "backdrop": "magenta",
+    "move": "assassin",
+    "air": [4, 5],
+    "job": "b9c31543-11b6-4ad2-aebf-78a36f16b357"
+  },
+  "wyvern_lord-wyvern_e": {
+    "sprite": "wyvern_lord-wyvern_e",
+    "backdrop": "magenta",
+    "move": "wyvern_lord",
+    "air": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    "job": "e18dc29e-317a-4c6f-8dd9-46affe147938"
+  },
+  "swordmaster-myrmidon_a": {
+    "sprite": "swordmaster-myrmidon_a",
+    "backdrop": "magenta",
+    "move": "swordmaster",
+    "job": "4422b1e2-378e-4e51-ae78-708968c94a1e"
+  },
+  "hero-mercenary_d": {
+    "sprite": "hero-mercenary_d",
+    "backdrop": "magenta",
+    "move": "hero",
+    "air": [4, 5, 6],
+    "job": "86fb1647-0250-469e-9664-711afa538626"
+  },
+  "wyvern_lord-pegasus_d": {
+    "sprite": "wyvern_lord-pegasus_d",
+    "backdrop": "magenta",
+    "move": "wyvern_lord",
+    "air": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    "job": "2ee5f00c-2a83-4763-ae31-b0f6f9d918e5"
+  },
+  "falcon_knight-pegasus_d": {
+    "sprite": "falcon_knight-pegasus_d",
+    "backdrop": "magenta",
+    "move": "falcon_knight",
+    "air": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    "job": "32ff1e9d-7a2f-4b04-b689-9d843e265604"
+  },
+  "duelist-myrmidon_c": {
+    "sprite": "duelist-myrmidon_c",
+    "backdrop": "magenta",
+    "move": "duelist",
+    "job": "8537be7b-d870-47b3-84f1-650e5347edf7"
+  },
+  "duelist-soldier_b": {
+    "sprite": "duelist-soldier_b",
+    "backdrop": "magenta",
+    "move": "duelist",
+    "job": "3d3e1881-195f-4498-b587-99d131254cf4"
+  },
+  "berserker-fighter_c": {
+    "sprite": "berserker-fighter_c",
+    "backdrop": "magenta",
+    "move": "berserker",
+    "air": [5, 6],
+    "job": "c04f0b74-dc1d-4f54-b4ec-34be1f0bc856"
+  },
+  "paladin-soldier_b": {
+    "sprite": "paladin-soldier_b",
+    "backdrop": "magenta",
+    "move": "paladin",
+    "job": "9a07a817-2935-49b8-8d6e-d1ada8d85ff4"
+  },
+  "great_knight-knight_a": {
+    "sprite": "great_knight-knight_a",
+    "backdrop": "magenta",
+    "move": "great_knight",
+    "job": "c995b39c-4530-41f5-bb7a-97b2bb3ed48b"
+  },
+  "dark_knight-cavalier_b": {
+    "sprite": "dark_knight-cavalier_b",
+    "backdrop": "magenta",
+    "move": "dark_knight",
+    "job": "5552943e-3820-43ce-b051-98945a5b470b"
+  },
+  "warlock-mage_b": {
+    "sprite": "warlock-mage_b",
+    "backdrop": "magenta",
+    "move": "warlock",
+    "job": "c65c40cd-1eec-4df8-b2f5-5de875a51b88"
+  },
+  "trickster-thief_e": {
+    "sprite": "trickster-thief_e",
+    "backdrop": "magenta",
+    "move": "trickster",
+    "air": [6],
+    "job": "a6802471-2130-4ca0-9ff1-52812df5fb61"
+  },
+  "hunter-mercenary_a": {
+    "sprite": "hunter-mercenary_a",
+    "backdrop": "magenta",
+    "move": "hunter",
+    "air": [5, 6],
+    "job": "55fb4dd9-0812-43d0-8fab-f64ef95b6d2b"
+  },
+  "battle_monk-cleric_a": {
+    "sprite": "battle_monk-cleric_a",
+    "backdrop": "magenta",
+    "move": "battle_monk",
+    "job": "8bc36264-3e6e-490d-bf35-7cb420383842"
+  },
+  "general-knight_c": {
+    "sprite": "general-knight_c",
+    "backdrop": "magenta",
+    "move": "general",
+    "job": "db0acd3a-b769-46d1-934e-80aa40b04f2f"
+  },
+  "warrior-fighter_d": {
+    "sprite": "warrior-fighter_d",
+    "backdrop": "magenta",
+    "move": "warrior",
+    "job": "fca12484-4f8f-4ed1-ad1e-706c28a54342"
+  },
+  "sniper-archer_d": {
+    "sprite": "sniper-archer_d",
+    "backdrop": "magenta",
+    "move": "sniper",
+    "job": "30504a6b-3730-4724-b395-c8298ff060b5"
+  },
+  "sage-mage_e": {
+    "sprite": "sage-mage_e",
+    "backdrop": "magenta",
+    "move": "sage",
+    "job": "7df0056b-e99a-43c3-90ec-69b041809a77"
+  },
+  "assassin-thief_c": {
+    "sprite": "assassin-thief_c",
+    "backdrop": "magenta",
+    "move": "assassin",
+    "air": [4, 5],
+    "job": "77055043-e5b9-430d-8196-0b5ff615b789"
+  },
+  "berserker-fighter_e": {
+    "sprite": "berserker-fighter_e",
+    "backdrop": "magenta",
+    "move": "berserker",
+    "air": [5, 6],
+    "job": "fd46596b-5e13-43b8-8f2c-520749b33eed"
+  },
+  "great_knight-knight_c": {
+    "sprite": "great_knight-knight_c",
+    "backdrop": "magenta",
+    "move": "great_knight",
+    "job": "d47c3010-853e-420b-b754-7f6598842869"
+  },
+  "dark_knight-cavalier_d": {
+    "sprite": "dark_knight-cavalier_d",
+    "backdrop": "magenta",
+    "move": "dark_knight",
+    "job": "a63bb1d6-8017-44fa-a558-76aadbc7ee5c"
+  },
+  "warlock-mage_e": {
+    "sprite": "warlock-mage_e",
+    "backdrop": "magenta",
+    "move": "warlock",
+    "job": "515857d7-9adb-4143-9dce-e9dc8de93d8a"
+  },
+  "trickster-thief_c": {
+    "sprite": "trickster-thief_c",
+    "backdrop": "magenta",
+    "move": "trickster",
+    "air": [6],
+    "job": ["73ac8e83-3bb0-49af-ac09-e1231b5df635", "880d4ed1-5e7f-4180-a4e2-5ad724ac89d2"],
+    "swap": {
+      "3": "trickster-thief_c-2.png"
+    }
+  },
+  "hunter-mercenary_d": {
+    "sprite": "hunter-mercenary_d",
+    "backdrop": "magenta",
+    "move": "hunter",
+    "air": [5, 6],
+    "job": "277b5ded-bc8b-487a-87fa-3d48a4935cea"
+  },
+  "battle_monk-cleric_c": {
+    "sprite": "battle_monk-cleric_c",
+    "backdrop": "magenta",
+    "move": "battle_monk",
+    "job": "790cff04-8ef8-49b9-9712-b0a938b74b30"
+  },
+  "bard-dancer_e": {
+    "sprite": "bard-dancer_e",
+    "backdrop": "magenta",
+    "move": "bard",
+    "job": "9d05d4df-7656-4362-938b-4da00eadaf23"
+  },
+  "pegasus_knight-pegasus_d": {
+    "sprite": "pegasus_knight-pegasus_d",
+    "backdrop": "magenta",
+    "move": "pegasus",
+    "air": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    "job": "52f59338-0197-4037-bced-4f263eb48098"
+  },
+  "fighter-fighter_c": {
+    "sprite": "fighter-fighter_c",
+    "backdrop": "magenta",
+    "move": "axe",
+    "air": [4, 5, 6],
+    "job": "635f1018-91ec-4c8e-b70d-0f762525b002",
+    "leave": ["fighter-fighter_a"]
+  },
+  "mercenary-mercenary_b": {
+    "sprite": "mercenary-mercenary_b",
+    "backdrop": "magenta",
+    "move": "merc",
+    "air": [5, 6, 7, 8],
+    "job": "a87f324d-a4fe-4f34-a943-10bfa8860d1f",
+    "leave": ["mercenary-mercenary_a", "mercenary-mercenary_c", "npc_mercenary"]
+  },
+  "dancer-dancer_c": {
+    "sprite": "dancer-dancer_c",
+    "backdrop": "magenta",
+    "move": "dancer_turn",
+    "job": "83858e6d-1970-488c-9f6b-8788bb294a27",
+    "leave": ["dancer-dancer_a", "dancer-dancer_b", "dancer-dancer_d"]
   }
 }

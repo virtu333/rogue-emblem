@@ -120,7 +120,7 @@ export class CritStage {
       const own = move.body?.(q, H, echo);
       if (own) {
         // pose 0 of a move that places itself: nobody to be seen
-        if (own[0]) this.cell(own[0], own[1], own[2], { colour, mirror: own[3] });
+        if (own[0]) this.cell(own[0], own[1], own[2], { colour, mirror: own[3], turned: own[4] });
       } else if (q >= home) {
         const u = seg(q, home, home + 90);
         const hop = move.home === 'step' ? -8 * Math.sin(u * Math.PI) : 0;
