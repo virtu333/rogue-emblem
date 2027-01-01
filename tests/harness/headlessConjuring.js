@@ -23,6 +23,8 @@ import {
   standableAt,
 } from '../../src/engine/IronGuardian.js';
 import { armyAndNpcAllies } from '../../src/engine/RecruitNpc.js';
+import { lieutenantSightOf } from '../../src/engine/LieutenantSightConfig.js';
+import { sightPhaseStep, takeSecondGo } from '../../src/engine/LieutenantSight.js';
 
 /** What every conjuring reads of the board. */
 function board(b) {
@@ -168,4 +170,34 @@ export function hammerfallOnFall(b, unit) {
   if (!hammerfallOf(b.battleConfig) || !unit?.hammerfall) return;
   if (livingHammerfallUnit(b.enemyUnits)) return;
   b._hammerfallState = { ...sanitizeHammerfallState(b._hammerfallState), marks: [], pattern: null };
+}
+
+/** Mirrors LieutenantSightController.processPhase: his red threads close, then the next are laid. */
+export function processLieutenantSight(b) {
+  const sight = lieutenantSightOf(b.battleConfig);
+  if (!sight) return;
+  b._lieutenantSightState = sightPhaseStep({
+    sight,
+    state: b._lieutenantSightState,
+    enemyUnits: b.enemyUnits,
+    army: armyAndNpcAllies(b.playerUnits, b.npcUnits),
+    cols: b.battleConfig.cols,
+    rows: b.battleConfig.rows,
+    standable: (c, r) => standableAt(b.grid, c, r),
+    turn: b.turnManager?.turnNumber ?? 1,
+  }).state;
+}
+
+/** Mirrors LieutenantSightController.secondGo: on the doubled turn every foe is readied again. */
+export function foesActAgain(b) {
+  const sight = lieutenantSightOf(b.battleConfig);
+  if (!sight || b.battleState === 'BATTLE_END') return false;
+  const state = takeSecondGo({
+    sight,
+    state: b._lieutenantSightState,
+    enemyUnits: b.enemyUnits,
+    turn: b.turnManager?.turnNumber ?? 1,
+  });
+  if (state) b._lieutenantSightState = state;
+  return Boolean(state);
 }

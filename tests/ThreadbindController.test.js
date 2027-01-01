@@ -5,7 +5,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { applyCondition, removeCondition } from '../src/engine/StatusConditionSystem.js';
 import { bindWithThreads } from '../src/engine/ThreadBind.js';
 import { attachThreadbind, processThreadBurns } from '../src/ui/ThreadbindController.js';
-import { bindingRuns, dropAt, liftAt, strandRuns, THREAD_LIFT } from '../src/ui/threadbindModel.js';
+import {
+  bindingRuns,
+  dropAt,
+  liftAt,
+  RED_THREAD_SHADES,
+  strandRuns,
+  THREAD_LIFT,
+  THREAD_SHADES,
+} from '../src/ui/threadbindModel.js';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -127,6 +135,20 @@ describe('the binding follows the hold', () => {
     seen.all = false;
     run(80);
     expect(drawn()).toHaveLength(0);
+  });
+
+  it('is worn by one of the army the Lieutenant’s threads hold, in red and not in her gold', () => {
+    const { scene, foe, run, drawn, threads } = setup();
+    const sera = foe('Sera');
+    scene.enemyUnits = [];
+    scene.playerUnits = [sera];
+    bindWithThreads(sera, { phases: 1, burn: 0 });
+    run(400);
+    expect(drawn()).toHaveLength(2);
+    expect(threads.bindings.get(sera).shades).toBe(RED_THREAD_SHADES);
+    bindWithThreads(foe('Held', 5), { phases: 1, burn: 5 });
+    run(400);
+    expect(threads.bindings.get(scene.enemyUnits[0]).shades).toBe(THREAD_SHADES);
   });
 
   it('leaves with a foe that falls', () => {

@@ -8,6 +8,7 @@ import { applyVigilWards, sanitizeVigilState } from './Vigil.js';
 import { sanitizeEntityKitState } from './EntityKit.js';
 import { sanitizeBattleFeats } from './BattleFeats.js';
 import { sanitizeHammerfallState } from './IronGuardian.js';
+import { sanitizeLieutenantSightState } from './LieutenantSight.js';
 // Shared world-state contract for Vision and suspend. Unit arrays are restored
 // in snapshot order; references into that table survive JSON and duplicate names.
 const UNIT_GROUPS = ['playerUnits', 'enemyUnits', 'npcUnits'];
@@ -53,6 +54,10 @@ export function captureBattleWorldState(scene) {
     // resume shows the same marks and a rewind takes a slam back with the HP it took.
     ...(scene._hammerfallState
       ? { hammerfallState: sanitizeHammerfallState(scene._hammerfallState) }
+      : {}),
+    // The Lieutenant's threads and count (engine/LieutenantSight.js): only in his own battle.
+    ...(scene._lieutenantSightState
+      ? { lieutenantSightState: sanitizeLieutenantSightState(scene._lieutenantSightState) }
       : {}),
   };
 }
@@ -114,6 +119,8 @@ export function restoreBattleWorldState(scene, snapshot) {
   scene._battleFeats = sanitizeBattleFeats(snapshot.battleFeats);
   if (snapshot.hammerfallState !== undefined)
     scene._hammerfallState = sanitizeHammerfallState(snapshot.hammerfallState);
+  if (snapshot.lieutenantSightState !== undefined)
+    scene._lieutenantSightState = sanitizeLieutenantSightState(snapshot.lieutenantSightState);
   // The Voices' wards are read again from the state and the roster just restored, never trusted
   // from a unit's saved stamp.
   if (scene.battleConfig?.vigil)

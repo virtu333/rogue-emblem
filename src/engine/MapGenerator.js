@@ -23,6 +23,7 @@ import { assignAffixesToEnemySpawns, assignSwornAffix } from './AffixEngine.js';
 import { withHuntedWave } from './HuntedWave.js';
 import { applyRiteBattleMods } from './RiteBattleMods.js';
 import { sanitizeEntityKit } from './EntityKitConfig.js';
+import { LIEUTENANT_NAME, sanitizeLieutenantSight } from './LieutenantSightConfig.js';
 import { createSeededRng } from './ReinforcementScheduler.js';
 import { assignEnemyAreaArts } from './EnemyAreaArts.js';
 import { pickCaravanSpawnTile } from './CaravanSystem.js';
@@ -82,6 +83,13 @@ export const CARAVAN_PLACEMENT_ATTEMPTS = 8;
 function entityKitConfig(params, enemySpawns) {
   const kit = sanitizeEntityKit(params?.entityKit);
   return kit && enemySpawns.some((spawn) => spawn?.isEntity) ? { entityKit: kit } : {};
+}
+
+/** The Lieutenant's sight (battleParams.lieutenantSight), locked only on a map that seats him. */
+function lieutenantSightConfig(params, enemySpawns) {
+  const sight = sanitizeLieutenantSight(params?.lieutenantSight);
+  const seated = enemySpawns.some((spawn) => spawn?.isBoss && spawn.name === LIEUTENANT_NAME);
+  return sight && seated ? { lieutenantSight: sight } : {};
 }
 
 /**
@@ -593,6 +601,7 @@ export function generateBattleLayout(params, deps) {
     ...entityKitConfig(params, enemySpawns),
     // The Iron Guardian's slam (IronGuardian.js): flagged on a map that fields one.
     ...hammerfallConfigFor(enemySpawns, classes),
+    ...lieutenantSightConfig(params, enemySpawns),
     npcSpawn,
     caravanSpawn: caravanSpawn || undefined,
     villageTile: villageTile || undefined,
@@ -760,6 +769,7 @@ function generateSetPieceLayout(params, deps) {
     enemySpawns,
     // The Iron Guardian's slam (IronGuardian.js): flagged on a map that fields one.
     ...hammerfallConfigFor(enemySpawns, deps.classes),
+    ...lieutenantSightConfig(params, enemySpawns),
     npcSpawn: null,
     thronePos,
     // The authored spawns past the deploy count: Formation offers these, never a draw.

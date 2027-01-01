@@ -3,8 +3,8 @@
  * strands that run from her hand as she casts, the binding a held foe wears and hangs in, and
  * the burn as the foes' phase begins. The rules are engine/ThreadBind.js and AreaStrike.js.
  *
- * The binding is never told when to come and go: each frame it asks which foes `threadsOn`
- * holds, so a resume, a Vision rewind, a cure and a fall are followed without a hook in any of
+ * The binding is never told when to come and go: each frame it asks which units `threadsOn`
+ * holds (a foe in Sera's gold; one of the army in the Lieutenant's red, LieutenantSight.js), so a resume, a Vision rewind, a cure and a fall are followed without a hook in any of
  * them. A held foe is drawn a few pixels above its place by moving its sprite only while the
  * frame renders (the scene's `prerender` to `render`): nothing that reads or sets the sprite's
  * position (walks, lunges, shadows, HP bars) ever sees the lift.
@@ -24,6 +24,7 @@ import {
   bindingRuns,
   dropAt,
   liftAt,
+  RED_THREAD_SHADES,
   strandRuns,
   THREAD_SHADES,
   THREAD_TIMING,
@@ -35,10 +36,10 @@ const REDRAW_MS = 80; // the glint moves in steps, as the sprites do
 const STRAND_LIFE_MS = 6000; // a cast cut short never leaves its strands behind
 const HAND = { x: 9, y: -5 };
 
-function paint(graphics, runs) {
+function paint(graphics, runs, shades = THREAD_SHADES) {
   graphics.clear();
   for (const [x, y, width, shade] of runs) {
-    graphics.fillStyle(THREAD_SHADES[shade], 1);
+    graphics.fillStyle(shades[shade], 1);
     graphics.fillRect(x, y, width, 1);
   }
 }
@@ -138,7 +139,8 @@ export class ThreadbindController {
   update() {
     if (this.failed || !this.scene) return;
     const now = this._now();
-    for (const unit of this.scene.enemyUnits || [])
+    const { enemyUnits = [], playerUnits = [], npcUnits = [] } = this.scene;
+    for (const unit of [...enemyUnits, ...playerUnits, ...npcUnits])
       if (!this.bindings.has(unit) && this._shown(unit) && threadsOn(unit))
         this.bindings.set(unit, {
           back: this._graphics(0),
@@ -149,6 +151,8 @@ export class ThreadbindController {
           lift: 0,
           burnUntil: 0,
           drawn: null,
+          // Her threads are gold; the Lieutenant's, on the army, are red.
+          shades: enemyUnits.includes(unit) ? THREAD_SHADES : RED_THREAD_SHADES,
         });
     for (const [unit, binding] of this.bindings) this._updateBinding(unit, binding, now);
     this._updateCast(now);
@@ -186,8 +190,8 @@ export class ThreadbindController {
       const { half, wide } = boxOf(unit);
       const ground = half + binding.lift;
       const runs = bindingRuns({ half, wide, ground }, age, { loose, burning, still });
-      paint(binding.back, runs.back);
-      paint(binding.front, runs.front);
+      paint(binding.back, runs.back, binding.shades);
+      paint(binding.front, runs.front, binding.shades);
     }
     const { body, x, y } = unitPoints(unit);
     const alpha = held ? 1 : 1 - off / drop;

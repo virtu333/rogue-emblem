@@ -10,9 +10,12 @@ paths:
   - 'src/engine/EnemySpawnGear.js'
   - 'src/engine/AIController.js'
   - 'src/engine/ConjuredUnits.js'
+  - 'src/engine/LieutenantSight*.js'
   - 'src/ui/EntityLimbController.js'
+  - 'src/ui/LieutenantSightController.js'
   - 'src/ui/NecromancyController.js'
   - 'tests/EntityKit.test.js'
+  - 'tests/LieutenantSight*.test.js'
   - 'tests/harness/headlessConjuring.js'
   - 'tests/sim/NecromancerXp.test.js'
 ---
@@ -36,6 +39,9 @@ paths:
   - `_raisedBy` links it to the Necromancer's `battleEntityId`.
   - **Rewards**, one predicate for every conjured unit (`engine/ConjuredUnits.js` `isConjuredUnit`: raised or summoned; a leaf module, `isRaisedUnit` re-exported by Necromancy): gold 0 (a Bounty Mark's bonus too: `LootSystem.calculateKillReward` scales it by a reward multiplier below 1), XP x0.25 (`conjuredXpMultiplier`), no survival XP (`BattleXp`), no deed record (`isZeroRewardUnit`), never a carrier (`EnemyCarry.isCarrierEligible`); a Skeleton never carries items (a guard comment in `buildRaisedSkeleton` for the Steal step).
   - **Crumbling**: a Necromancer's fall removes its own Skeletons with no killer (`crumbleFor`, in the enemy branch of `removeUnit` / `_removeUnit`, before the battle-end check, so a Rout completes on its fall). The raise banner and effect play only on a tile the player sees. Skeleton XP slice: `tests/sim/NecromancerXp.test.js`.
+- **The Lieutenant's sight** (`docs/specs/lieutenant-sight.md`; `engine/LieutenantSightConfig.js` (leaf) and `engine/LieutenantSight.js` (rules); difficulty.json `lieutenantSight` per rung `{ doubleTurn: null | { every }, threads: null | { every } }`, locked by `MapGenerator` only on a map that seats him as a boss) — two things he does in his own battle, both shown ahead.
+  - **Double turn** (Nightfall every 4th turn, Black Sun every 3rd, while he lives): once every foe has acted, `takeSecondGo` readies them all and `startEnemyPhase` runs the AI loop again. The phase's start (waves, hazards, recovery) is never repeated. Danger reads two walks on the turn before it (`ThreatForecast` `ctx.foesGoTwice`).
+  - **Red threads** (Dusk and up): five tiles shown for one player turn, then an ordinary root on whoever still stands there. They never close on a doubled phase nor the one before it; a new effect that roots the army has to keep that rule too.
 - **The Entity's kit** (anti-kiting; `engine/EntityKitConfig.js` (leaf: shape, validation, summary lines) and `engine/EntityKit.js` (rules); difficulty.json `entityKit` per rung `{ limbs: null | { maxAlive, maxSprouted, woundPercent }, undertow }`, optional (absent = off); First Light and Dusk none, Nightfall limbs 2 / 8 / 4%, Black Sun limbs 4 / 12 / 4% + undertow). `RunManager.getBattleParams` carries it on Act V params (inert), `MapGenerator` locks it into the config only when a spawn is the Entity, so a battle plays the kit its map was made with (run-format capability `entityKit`: a config's `entityKit`, a checkpoint's `entityKitState`).
   - **Grasping Limbs**: each tile the army struck the Entity from in a player phase is noted (`PostCombatEffects` → `entityKitAfterCombat`, before any move); at the next enemy-phase start, after the Vigil's step, `limbPhaseStep` raises a Grasping Limb (boss-tier class, MOV 0, Coil reach 1, at the Entity's level) on each noted free tile, else the free tile nearest the body, up to `maxAlive` standing and `maxSprouted` a battle, each on `keyedBattleRandom(seed, 'limb:<turn>:<n>')` (never `Math.random`); `_summonedBy: 'entity:limb'` makes it conjured (gold 0, XP x0.5, no carry, never copied: `isNeverCopiedClass`), immovable (`displacementBlockReason` 'entity').
   - The Entity strikes anyone beside a living limb too (`EntitySystem.canEntityStrike`, read by the AI; Danger adds a visible limb's neighbours). A limb the army cuts takes `woundPercent` of the Entity's max HP (floor 1, `severLimb`, through `damageUnit`); the Entity's fall withers every limb.

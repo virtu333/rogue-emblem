@@ -51,6 +51,8 @@ export function battleDetailsModel(scene, unit, { headerHidden = false } = {}) {
   if (pressure) facts.push(fact('pressure', 'Past par', pressure));
   const boss = scene._bossPresence?.summaryLine?.();
   if (boss) facts.push(fact('boss', 'Boss', boss));
+  const doubleTurn = scene._sightCtrl?.model?.();
+  if (doubleTurn) facts.push(fact('sight', 'Double turn', doubleTurn.title));
   const contract = scene._contractHud?.model?.();
   if (contract) facts.push(fact('contract', '', contract.title));
   // What a unit carries or is warded by has no line of its own in the panel.

@@ -556,6 +556,31 @@
   color: var(--re-bad);
 }
 
+/* The Lieutenant's double turn, counted down: a knot of his red thread, then the turns left. */
+.mb-counters .mb-double-turn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  font: 700 11px/1.2 var(--re-body);
+  color: var(--re-accent-text);
+}
+.mb-counters .mb-double-turn::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background: var(--re-blood-thread);
+  box-shadow: 0 0 0 1px var(--re-void);
+}
+.mb-counters .mb-double-turn.is-near {
+  color: var(--re-warn);
+}
+.mb-counters .mb-double-turn.is-now {
+  color: var(--re-bad);
+}
+
 /* ───────── Church Kindle: its card glows while the sun can be kindled ───────── */
 .re-btn.re-kindle:not(:disabled) {
   border-color: var(--re-gilt);

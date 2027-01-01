@@ -64,7 +64,10 @@ describe('the written lines', () => {
       [...new Set(BOSSES)].filter((n) => bossEncounters[n] && n !== 'The Entity').sort(),
     );
     for (const [name, barks] of Object.entries(bossBarks)) {
-      expect(Object.keys(barks).sort(), name).toEqual(['clash', 'enrage', 'fells', 'stone']);
+      expect(Object.keys(barks).sort(), name).toEqual(
+        // His double turn (LieutenantSight.js) is his alone.
+        [...(name === 'The Lieutenant' ? ['again'] : []), 'clash', 'enrage', 'fells', 'stone'],
+      );
       expect(barks.clash.Edric || barks.clash.Sera, name).toHaveLength(2);
       for (const [lord, lines] of Object.entries(barks.clash)) {
         expect(LORDS, name).toContain(lord);

@@ -91,8 +91,8 @@ describe('the data tags', () => {
 });
 
 describe('Help', () => {
-  it('shows the Court Circle and Vigil pages only when the Descent is on', () => {
-    for (const title of ['The Court Circle', 'The Vigil']) {
+  it('shows the Court Circle, Vigil and Lieutenant pages only when the Descent is on', () => {
+    for (const title of ['The Court Circle', 'The Vigil', "The Lieutenant's Sight"]) {
       expect(helpTitles(helpTabsFor(dark))).not.toContain(title);
       expect(helpTitles(helpTabsFor(darkByFlag))).not.toContain(title);
       expect(helpTitles(helpTabsFor(null))).not.toContain(title);
@@ -101,7 +101,7 @@ describe('Help', () => {
       expect(helpTitles(HELP_TABS)).toContain(title);
     }
     // Nothing else is dropped while dark.
-    expect(helpTitles(helpTabsFor(dark)).length).toBe(helpTitles(HELP_TABS).length - 2);
+    expect(helpTitles(helpTabsFor(dark)).length).toBe(helpTitles(HELP_TABS).length - 3);
   });
 
   const scene = (extra) => menuScene(extra);

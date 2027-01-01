@@ -665,6 +665,20 @@ const STATIC_HELP_TABS = [
         ],
       },
       {
+        title: "The Lieutenant's Sight",
+        descentOnly: true,
+        tags: ['lieutenant', 'double turn', 'red threads', 'root', 'glass', 'act v'],
+        lines: [
+          p(
+            'Red threads gather on five tiles, then close when your turn ends. Whoever still stands there is rooted for a turn. Unbinding cures it.',
+          ),
+          p(
+            'On Nightfall he also counts down to a double turn: every 4 turns, every foe acts twice. On Black Sun, every 3.',
+          ),
+          p('Danger shows how far foes reach with both moves. It ends when he falls.'),
+        ],
+      },
+      {
         title: 'The Eclipse',
         lines: [
           p('Battle time darkens the Hollow Sun.'),
