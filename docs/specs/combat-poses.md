@@ -26,6 +26,15 @@ and no new pictures. Edric's strike to the side is drawn instead (below).
 - **`src/ui/unitPoses.js`** adds the poses to the sprite's texture as frames on small canvases of
   their own (about 340 KB of memory for a sprite with a side set and a body set), 3 ms at a
   time while the player thinks, or at once if a strike needs them. The scene's stop frees them.
+- **The weapon is the one in use.** A sprite is drawn with one weapon; when its fighter strikes
+  with another (a Hunter's bow, a General's axe, a Dark Knight's tome), the drawn one is taken
+  out of the hand and the real one put in: `spriteRig/arms.js` has one each of sword, axe, lance
+  and bow, and `armFor` says what a body takes up. Those poses are sets of their own
+  (`pose-bow.side-hit`), built for the weapon a unit holds and for all an ally carries, because
+  the player picks one just before the blow. A lance or an axe that is thrown has left the hand
+  from the blow on (`open-lance.side`). A few bodies are drawn with nothing in the hand
+  (`EMPTY_HANDS` there says where the hand is), and a few with a weapon that cannot be told from
+  the body, which fight with nothing else. At rest every sprite stands as drawn.
 - **`src/ui/CombatStances.js`** (owned by `CombatFxController`) chooses the pose and turns the two
   units to face each other; every sprite is drawn facing right. They turn back 450 ms after
   the last blow.
@@ -115,14 +124,13 @@ number, HP bar and flash come at the blow as in any strike.
   thrown lance, an axe that comes back and a sword whose cuts fly (in its spell family's colours).
   So a class's second weapon, a Javelin, an enemy, a boss without its own and a promoted lord all
   have one. The poses are the sprite's own runtime poses with the weapon it really uses in its
-  hand: `spriteRig/arms.js` has one each of sword, axe, lance and bow, and `rigSprite`'s `arm`
-  puts it where the sprite's own was. Only the crit does this; an ordinary blow still shows the
-  weapon drawn into the sprite. `critSheets.js` cuts these sheets while the battle idles, for
+  hand, as in an ordinary blow. `critSheets.js` cuts these sheets while the battle idles, for
   every weapon an ally carries (the player picks one just before the blow) and the one an enemy holds.
 - **Where.** Every move goes to the side. At a foe above or below (on an upright phone, one to
   the left or right), a fighter comes at it from a tile beside it that is open, seen and empty,
-  and with neither free the crit is the ordinary one. An arrow needs its foe to one side; a
-  spell or a thrown weapon (`anywhere`) finds it in any direction.
+  and with neither free the crit is the ordinary one. A spell or a thrown weapon (`anywhere`) finds its foe in
+  any direction. An archer is drawn shooting to one side; at a foe straight above or below every
+  archer plays the shared shot up or down (`bowUp`, `bowDown`).
 - **Time.** 0.9 to 1.9 s, against 1.1 for the ordinary crit. The weapon is heard as it lands.
 - **Pictures.** `assets/sprites/crits/<body>.webp` (10 to 45 KB each) holds colour numbers, so the
   recolours of a body share one sheet. `src/ui/critSheets.js` colours the sheets of the units on
@@ -135,5 +143,7 @@ number, HP bar and flash come at the blow as in any strike.
 
 Presentation only: nothing here draws `Math.random`, and no battle state waits on a pose.
 
-Tests: `SpriteRig` (the table against the shipped atlas, every body's poses), `UnitPoses`,
+Tests: `WeaponCoverage` (every sprite with every weapon, range and direction, ordinary and
+critical: a new sprite, class or weapon is checked without being named), `SpriteRig` (the table
+against the shipped atlas, every body's poses), `UnitPoses`,
 `DrawnPoses`, `CritMoves`, `CombatStances`, `CombatFxFamilies`, `ArtMoves`, `ProcChips`; in the browser `combat-fx.spec.js`.

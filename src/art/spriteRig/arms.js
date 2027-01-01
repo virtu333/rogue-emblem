@@ -6,6 +6,60 @@
 import ARMS from './arms.json';
 import { packRgba } from './rigPixels.js';
 
+const SPELLS = ['Tome', 'Light'];
+const HELD = { Sword: 'sword', Axe: 'axe', Lance: 'lance', Bow: 'bow' };
+/**
+ * Bodies drawn with nothing in the hand, whatever they fight with (a body's `source` in
+ * rigs.json), and where in its picture the hand that takes the weapon is.
+ */
+const EMPTY_HANDS = {
+  thief_a: [86, 70],
+  thief_b: [86, 70],
+  thief_e: [86, 70],
+  dancer_a: [81, 41],
+  dancer_b: [80, 41],
+  dancer_e: [83, 41],
+  wyvern_rider_e: [66, 50],
+  rowan__black_banner: [68, 46],
+  cael_promoted__old_guard: [56, 58],
+  voss__winter_ranger: [78, 58],
+  voss_promoted__winter_ranger: [78, 63],
+};
+const isEmpty = (rig) => Object.hasOwn(EMPTY_HANDS, rig.source ?? '');
+
+/** Where a body holds what it takes up. */
+export const handAt = (rig) => EMPTY_HANDS[rig.source] ?? rig.grip ?? rig.cast;
+
+/**
+ * What a sprite has to take in its hand to fight with this weapon: null for its own, 'none'
+ * for a spell, or one of the four below.
+ * @param {object|null} rig its record in rigs.json
+ */
+export function armFor(rig, weaponType) {
+  if (!rig) return null;
+  const empty = isEmpty(rig);
+  const armed = !['tome', 'staff'].includes(rig.pose);
+  // claws, or a weapon that was never told from the body
+  if (armed && !rig.grip && !empty) return null;
+  if (SPELLS.includes(weaponType)) return armed ? 'none' : null;
+  const held = HELD[weaponType] ?? null;
+  return held === rig.pose && !empty ? null : held;
+}
+
+/** The arm as rigSprite takes it. 'open-axe' is the hand an axe has just left. */
+export function heldBy(arm) {
+  if (arm === 'none') return { kind: 'tome' };
+  return arm?.startsWith('open-') ? { kind: arm.slice(5) } : armOf(arm);
+}
+
+/** What this sprite's hand holds once its axe or its lance is thrown: nothing. Else as armFor. */
+export function armThrown(rig, weaponType) {
+  const arm = armFor(rig, weaponType);
+  // a weapon that was never told from the body cannot leave it
+  if (!['Axe', 'Lance'].includes(weaponType) || (!arm && !rig?.grip)) return arm;
+  return `open-${HELD[weaponType]}`;
+}
+
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 const INK = '#14101c';
 const made = new Map();

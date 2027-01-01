@@ -342,7 +342,16 @@ export const WEAPON_MARKS = {
     wood: [[65, 6, 76, 39]],
   }),
   falcon_knight_e: line([66, 51], [99, 69], 2, { from: [65, 50] }),
-  dark_knight_e: line([83, 61], [97, 69], 2),
+  // long blades lacquered in the coat's colours, in the hand behind the saddle
+  great_knight_a: line([45, 51], [28, 72], 2.6),
+  great_knight_b: line([47, 51], [28, 73], 2.6),
+  great_knight_e: line([46, 51], [28, 74], 2.6),
+  dark_knight_a: line([58, 48], [98, 70], 1.9, {
+    box: [[85, 60, 100, 71]],
+    wood: [[66, 50, 74, 60]],
+  }),
+  dark_knight_b: line([59, 50], [97, 70], 1.9, { wood: [[68, 52, 78, 62]] }),
+  dark_knight_e: line([58, 50], [97, 70], 1.9),
   // --- the Lieutenant's hooded soldiers
   hood_soldier: line([48, 52], [46, 14], 1.9, { from: [47, 87], box: [[42, 13, 50, 31]] }),
   hood_general: line([40, 53], [39, 22], 1.8, { from: [41, 84], box: [[35, 21, 43, 46]] }),

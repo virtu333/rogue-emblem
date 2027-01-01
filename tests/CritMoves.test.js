@@ -11,8 +11,7 @@ import {
   MOVES,
   CritStage,
   SHARED,
-  SHARED_POSES,
-  armFor,
+  sharedPoses,
   castOf,
   colourSheet,
   critFor,
@@ -171,7 +170,10 @@ describe('who has a critical hit of their own', () => {
     expect(critFor('lord_edric', { weaponType: 'Sword', distance: 2 })).toBeNull();
     expect(critFor('lord_edric__ashen_crown', { weaponType: 'Sword' })?.name).toBe('edric');
     expect(critFor('archer-archer_a', { weaponType: 'Bow', distance: 3 })?.name).toBe('bow');
-    expect(critFor('archer-archer_a', { weaponType: 'Bow', distance: 4 })).toBeNull();
+    // a Longbow with every bonus there is, and Breachbolt
+    expect(critFor('archer-archer_a', { weaponType: 'Bow', distance: 5 })?.name).toBe('bow');
+    expect(critFor('mage-mage_a', { weaponType: 'Tome', distance: 10 })?.name).toBe('mage');
+    expect(critFor('archer-archer_a', { weaponType: 'Bow', distance: 2, steep: 'up' })).toBeNull();
     // a Sage reads both kinds of book
     for (const weaponType of ['Tome', 'Light'])
       expect(critFor('sage-mage_b', { weaponType, distance: 2 })?.move).toBe(MOVES.sage);
@@ -534,7 +536,7 @@ describe('a critical strike anyone can play', () => {
     expect(name('lord_edric', 'Sword', 2)).toBe('gale');
     for (const weapon of ['Tome', 'Light'])
       expect(name('dark_knight-cavalier_a', weapon, 2), weapon).toBe('spell');
-    expect(name('archer-archer_a', 'Bow', 4)).toBeNull();
+    expect(name('archer-archer_a', 'Bow', 5)).toBe('bow');
     for (const weapon of ['Staff', 'Breath', undefined])
       expect(name('dragon', weapon), weapon).toBeNull();
   });
@@ -581,15 +583,16 @@ describe('a critical strike anyone can play', () => {
   describe.each(Object.keys(SHARED))('%s', (name) => {
     const move = SHARED[name];
     const far = move.anywhere || name === 'bow';
+    const poses = sharedPoses(name.startsWith('bow') ? 'bow' : 'sword');
     it('can be painted at every moment, and ends where it began', () => {
       const size = 128;
-      const sheet = canvasOf(size * SHARED_POSES.length, size);
-      SHARED_POSES.forEach((_, i) => sheet.getContext().fillRect(i * size + 54, 30, 20, 58));
+      const sheet = canvasOf(size * poses.length, size);
+      poses.forEach((_, i) => sheet.getContext().fillRect(i * size + 54, 30, 20, 58));
       const body = {
         cell: [size, size],
-        across: SHARED_POSES.length,
-        count: SHARED_POSES.length,
-        frames: SHARED_POSES,
+        across: poses.length,
+        count: poses.length,
+        frames: poses,
         feet: [64, 88],
         home: ['follow', 'rest'],
       };
@@ -610,14 +613,14 @@ describe('a critical strike anyone can play', () => {
             stage.paint(front.getContext(), back.getContext(), ms);
           // standing, its feet on its own tile
           const [, sx, , w, , x, y] = front.figures.at(-1);
-          expect([SHARED_POSES[sx / w], x + 64, y + 88]).toEqual(['rest', stage.x, stage.y]);
+          expect([poses[sx / w], x + 64, y + 88]).toEqual(['rest', stage.x, stage.y]);
         }
       expect(lengthOf(move)).toBeGreaterThan(move.hit + 300);
       expect(lengthOf(move)).toBeLessThan(2000);
     });
 
     it('asks only for poses that are cut', () => {
-      for (const [, pose] of move.poses(move.hit)) expect(SHARED_POSES).toContain(pose);
+      for (const [, pose] of move.poses(move.hit)) expect(poses).toContain(pose);
     });
   });
 });
@@ -664,13 +667,17 @@ describe('where it is played from', () => {
     }
   });
 
-  it('a spell finds its foe anywhere, an arrow only to one side', async () => {
+  it('a spell finds its foe anywhere, and so does an arrow', async () => {
     for (const name of ['mage', 'kira', 'sera'])
       expect(await placed({ name, to: [2, 4] }), name).not.toBeNull();
-    for (const name of ['bow', 'voss']) {
-      expect(await placed({ name, to: [2, 4] }), name).toBeNull();
-      expect(await placed({ name, to: [3, 3] }), name).not.toBeNull();
-    }
+    // to one side as it is drawn for the archer; straight up or down the one anybody plays
+    for (const name of ['bow', 'voss'])
+      for (const to of [
+        [2, 4],
+        [2, 0],
+        [3, 3],
+      ])
+        expect(await placed({ name, to }), `${name} ${to}`).not.toBeNull();
   });
 });
 
@@ -691,16 +698,6 @@ describe('what it costs in time', () => {
   });
 });
 
-it('takes up another weapon only where its own can be put down', () => {
-  expect(armFor(rigFor('hunter-mercenary_a'), 'Sword')).toBeNull();
-  expect(armFor(rigFor('hunter-mercenary_a'), 'Bow')).toBe('bow');
-  expect(armFor(rigFor('dark_knight-cavalier_a'), 'Tome')).toBe('none');
-  expect(armFor(rigFor('sage-mage_b'), 'Light')).toBeNull();
-  expect(armFor(rigFor('lord_kira_promoted'), 'Sword')).toBe('sword');
-  // a dagger that was never told from the hand stays there
-  expect(armFor(rigFor('enemy_thief'), 'Bow')).toBeNull();
-});
-
 it('the review page shows each of them once', () => {
   expect(CRIT_SHOW.map(([, sprite]) => castOf(sprite)?.name).sort()).toEqual([...NAMES].sort());
   const weapons = new Map(loadGameData().weapons.map((w) => [w.name, w.type]));
@@ -713,5 +710,7 @@ it('the review page shows each of them once', () => {
   const shown = SHARED_SHOW.map(
     ([, key, , weaponType, distance]) => sharedFor(rigFor(key), { weaponType, distance }).name,
   );
-  expect(new Set(shown)).toEqual(new Set(Object.keys(SHARED)));
+  expect(new Set(shown)).toEqual(
+    new Set(Object.keys(SHARED).filter((name) => !/Up|Down/.test(name))),
+  );
 });

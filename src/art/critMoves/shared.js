@@ -48,7 +48,55 @@ function crescent(ctx, x, y, tall, thick, tone, alpha = 1) {
   ctx.globalAlpha = 1;
 }
 
+const pulse = (u) => Math.sin(Math.PI * u);
 const steel = (tone) => tone ?? ['#3b5687', '#6f8fc9', '#b9cdf0', '#ffffff'];
+
+/** The same long aim at a foe straight above or below. */
+function steepBow(way) {
+  const rise = way === 'up' ? -1 : 1;
+  return {
+    weapon: 'Bow',
+    anywhere: true,
+    hit: 600,
+    hold: 330,
+    home: 'stay',
+    tint: '#6e96dc',
+    poses: (H) => [
+      [0, 'duck'],
+      [165, 'rest'],
+      [215, `${way}-swing`],
+      [H - 40, `${way}-hit`],
+      [H + 200, `${way}-follow`],
+      [H + 320, 'rest'],
+    ],
+    // a step away from the foe, and the shot pushes back once more
+    lift: (q, H) => -rise * (5 * ease(seg(q, 165, 260)) + 4 * pulse(seg(q, H - 40, H + 160))),
+    front(ctx, q, H, X, F, _dx, _dy, foe) {
+      const tip = [X + 14, F + (rise < 0 ? -76 : -12)];
+      const to = [X + foe.x, F + foe.y - 34];
+      dust(ctx, X, F + 1, q, 165, D1, EARTH);
+      gather(ctx, seg(q, H - 330, H - 60), ...tip, 38, ['#ffffff', '#cfe3ff', '#8fb4ee'], {
+        list: D3.slice(0, 26),
+        glint: 11,
+      });
+      const past = [to[0] + (to[0] - tip[0]) * 0.1, to[1] + rise * 34];
+      streak(ctx, seg(q, H - 40, H + 210), tip, past, 5, ['#dbe9ff']);
+      // the air it goes through
+      for (const [k, late] of [
+        [0.45, 0],
+        [0.68, 40],
+        [0.9, 80],
+      ]) {
+        const u = seg(q, H - 40 + late * 0.5, H + 150 + late);
+        if (u <= 0 || u >= 1) continue;
+        const at = [lerp(tip[0], to[0], k), lerp(tip[1], to[1], k)];
+        ring(ctx, ...at, 4 + 15 * ease(u), 0.32, 1 - u, ['#cfe3ff', '#ffffff']);
+      }
+      const r = seg(q, H, H + 220);
+      if (r > 0 && r < 1) ring(ctx, ...to, 8 + 30 * ease(r), 1, 1 - r, ['#cfe3ff', '#ffffff']);
+    },
+  };
+}
 
 const moves = {
   // ------------------------------------------------------------------------------ at hand --
@@ -409,6 +457,8 @@ const moves = {
       [H + 320, 'rest'],
     ],
   },
+  bowUp: steepBow('up'),
+  bowDown: steepBow('down'),
   spell: {
     ...ranged.mage,
     poses: (H) => [

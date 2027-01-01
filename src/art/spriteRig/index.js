@@ -5,6 +5,7 @@ import drawn from './drawnPoses.json';
 import { drawnSprite } from './drawnPoses.js';
 
 export { rigSprite } from './spriteRig.js';
+export { armFor, armThrown, heldBy } from './arms.js';
 export { boundsOf } from './rigPixels.js';
 
 /** A sprite's body record, or null (a sprite with no rig keeps its rest pose). */

@@ -9,9 +9,8 @@
 // A fighter without such a crit for the weapon it holds plays the one everybody has with that
 // weapon (critMoves/shared.js). Its sheet is cut here from its own map sprite, a pose at a time,
 // with the weapon it really uses in its hand.
-import { parseRange } from '../engine/Combat.js';
 import { TRACED_PREFIX } from './battlefieldArtFlags.js';
-import { openRigOf, rigOf } from './unitPoses.js';
+import { canThrow, openRigOf, rigOf } from './unitPoses.js';
 
 const ROWS = 32; // coloured at a time
 const BUDGET_MS = 3; // and for how long, each time the idle ticker comes round
@@ -34,20 +33,14 @@ function loadCrits() {
 }
 
 /** A shared crit's sheet as casts.json would have it: the poses in a row, each in its cell. */
-const SHARED_BODY = {
+const sharedBody = (names) => ({
   cell: [CELL, CELL],
-  get across() {
-    return crits.SHARED_POSES.length;
-  },
-  get count() {
-    return crits.SHARED_POSES.length;
-  },
-  get frames() {
-    return crits.SHARED_POSES;
-  },
+  across: names.length,
+  count: names.length,
+  frames: names,
   feet: [CELL / 2, CELL / 2 + 24],
   home: ['follow', 'rest'],
-};
+});
 
 const now = () => globalThis.performance?.now?.() ?? 0;
 
@@ -91,34 +84,36 @@ function strip(entry) {
 }
 
 const sharedKey = (key, arm) => `${key}|${arm ?? 'own'}`;
-const canThrow = (range) => Boolean(range) && parseRange(String(range)).max > 1;
 
 /** Cut a shared crit's poses from a sprite, yielding after each. */
 function* cutPoses(entry, graphic, arm) {
   const held = crits.heldBy(arm);
   const sprite = openRigOf(graphic, held);
   if (!sprite || sprite.size !== CELL) return;
-  const names = crits.SHARED_POSES;
+  const kind = held?.kind ?? sprite.rig.pose;
+  const names = crits.sharedPoses(kind);
   const canvas = makeCanvas(CELL * names.length, CELL);
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return;
   yield;
   // the blow again, by the same body with nothing in its hand
-  const kind = held?.kind ?? sprite.rig.pose;
   const empty = openRigOf(graphic, { kind });
+  const draw = (name) => {
+    if (name === 'rest') return sprite.rest();
+    if (name === 'duck') return sprite.pose('body', name).img;
+    if (name === 'open') return empty.pose('side', 'hit').img;
+    const [step, set = 'side'] = name.split('-').reverse(); // 'hit', 'up-hit'
+    return sprite.pose(set, step).img;
+  };
   for (const [i, name] of names.entries()) {
-    const img =
-      name === 'rest'
-        ? sprite.rest()
-        : name === 'duck'
-          ? sprite.pose('body', name).img
-          : (name === 'open' ? empty.pose('side', 'hit') : sprite.pose('side', name)).img;
+    const img = draw(name);
     const pixels = ctx.createImageData(CELL, CELL);
     new Uint32Array(pixels.data.buffer).set(img.px);
     ctx.putImageData(pixels, i * CELL, 0);
     yield;
   }
   entry.canvas = canvas;
+  entry.body = sharedBody(names);
   entry.ready = true;
 }
 
@@ -134,8 +129,10 @@ function wanted(unit, key) {
   const rig = rigOf(graphic);
   const carried = faction === 'player' ? (inventory ?? []) : [];
   for (const { type, range } of [weapon, ...carried].filter(Boolean)) {
-    for (const distance of canThrow(range) ? [1, 2] : [1]) {
-      const blow = { weaponType: type, distance };
+    const blows = canThrow(range) ? [{ distance: 1 }, { distance: 2 }] : [{ distance: 1 }];
+    if (type === 'Bow') blows.push({ distance: 2, steep: 'up' });
+    for (const each of blows) {
+      const blow = { weaponType: type, ...each };
       const shared = !crits.critFor(key, blow) && crits.sharedFor(rig, blow);
       if (shared) out.set(sharedKey(key, shared.arm), () => cut(key, graphic, shared.arm));
     }
@@ -186,7 +183,7 @@ export function warmCritSheets(units) {
 
 /**
  * The crit this unit's sprite plays with this blow, its sheet ready, or null.
- * @param {object} blow { weaponType, familyId, distance }
+ * @param {object} blow { weaponType, familyId, distance, steep } (critMoves' critFor)
  */
 export function readyCrit(unit, blow) {
   const key = crits && spriteKey(unit?.graphic);
@@ -195,7 +192,7 @@ export function readyCrit(unit, blow) {
   const crit = own ?? crits.sharedFor(rigOf(unit.graphic), blow);
   const sheet = crit && sheets.get(own ? key : sharedKey(key, crit.arm));
   if (!sheet?.ready) return null;
-  return { body: SHARED_BODY, ...crit, sheet: sheet.canvas, length: crits.lengthOf(crit.move) };
+  return { body: sheet.body, ...crit, sheet: sheet.canvas, length: crits.lengthOf(crit.move) };
 }
 
 /** A CritStage for a ready crit. */

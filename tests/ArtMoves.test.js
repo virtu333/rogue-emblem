@@ -285,8 +285,8 @@ describe('a strike with a weapon art', () => {
     const up = await strikeOf(scene, 'leap', { to: [2, 1] });
     g = up.striker.graphic;
     await up.choreo.playStrike(up.strike);
-    expect(frames.some(([f]) => /pose-up/.test(f))).toBe(true);
-    expect(frames.some(([f]) => /pose-down/.test(f))).toBe(false);
+    expect(frames.some(([f]) => /pose-([a-z-]+\.)?up-/.test(f))).toBe(true);
+    expect(frames.some(([f]) => /pose-([a-z-]+\.)?down-/.test(f))).toBe(false);
 
     frames.length = 0;
     const left = await strikeOf(scene, 'dash', { to: [1, 2] });

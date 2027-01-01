@@ -154,6 +154,7 @@ export class CombatChoreography {
           await fx.arts.approach(artFamily, striker, target, {
             ms: step.baseMs,
             miss,
+            flies: Boolean(family.projectile),
             onSound: () => s.onStrikeSound?.(),
           });
           if (sg && !fx.stale(epoch)) fx.restTint(striker);

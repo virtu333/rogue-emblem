@@ -1,6 +1,6 @@
 /**
  * CombatStances — how the two units of a strike stand: which way they face, the poses of the
- * swing (cock -> swing -> hit -> follow), the streak a weapon leaves, and what the struck
+ * swing (cock -> swing -> hit -> follow) with the weapon really used, the streak it leaves, and what the struck
  * unit does (hurt, duck, guard).
  *
  * Owned by CombatFxController, which holds the pose on the sprite (setPose) and cleans up
@@ -10,27 +10,29 @@
  */
 import { SMEAR_PAD } from '../art/spriteRig/smearPad.js';
 import { MOTE_COLORS } from '../art/combatFx/fxPalette.js';
-import { poseFrame, poseKind } from './unitPoses.js';
+import { handOf, poseFrame, poseKind } from './unitPoses.js';
 
 /** How long a unit keeps facing its foe after a strike, so it does not turn between blows. */
 const FACE_HOLD_MS = 450;
 const SMEAR_FADE_MS = 90;
+/** The steps of a throw after the weapon has left the hand. */
+const LET_GO = ['hit', 'follow'];
 
 export class CombatStances {
   constructor(fx) {
     this.fx = fx;
     this._facing = new Map(); // graphic -> the flipX to give back
     this._faceTimer = null;
-    this._swing = null; // { striker, set, second } of the strike being played
+    this._swing = null; // { striker, set, second, arm, thrown } of the strike being played
     this._last = null; // the same, of the strike before it while its facing is held
     this._streak = null; // { image, graphic }
   }
 
   /**
    * Turn striker and target to face each other and choose the strike's direction. Every
-   * sprite is drawn facing right; a foe straight above or below leaves the facing alone.
+   * sprite is drawn facing right; a foe straight above or below leaves the facing alone. `flies`: something is thrown or shot at it.
    */
-  begin(striker, target, { followUp = false, fresh = false } = {}) {
+  begin(striker, target, { followUp = false, fresh = false, flies = false } = {}) {
     const a = striker?.graphic;
     const b = target?.graphic;
     const { nx, ny } = this.fx._dir(a, b);
@@ -46,6 +48,8 @@ export class CombatStances {
       striker,
       set: beside ? 'side' : ny < 0 ? 'up' : 'down',
       second: before ? !before.second : followUp,
+      arm: handOf(a, striker?.weapon),
+      thrown: handOf(a, striker?.weapon, { thrown: flies }),
     };
   }
 
@@ -56,6 +60,7 @@ export class CombatStances {
   cast(healer, ally) {
     if (!['staff', 'tome'].includes(poseKind(healer?.graphic)) || !ally?.graphic) return false;
     this.begin(healer, ally);
+    Object.assign(this._swing, { arm: null, thrown: null }); // the staff it is drawn with
     this.strike(healer, 'hit', { streak: false });
     return true;
   }
@@ -69,7 +74,13 @@ export class CombatStances {
 
   /** Reduce motion: the blow as one still picture, the unit facing as it stood. */
   still(striker) {
-    this.fx.setPose(striker, poseFrame(striker?.graphic, 'side', 'hit'));
+    const g = striker?.graphic;
+    this.fx.setPose(striker, poseFrame(g, 'side', 'hit', { arm: handOf(g, striker?.weapon) }));
+  }
+
+  /** What the striker of this strike holds in place of its drawn weapon, or null (handOf). */
+  get arm() {
+    return this._swing?.arm ?? null;
   }
 
   /** The direction of the strike being played ('side', 'up' or 'down'). */
@@ -94,18 +105,19 @@ export class CombatStances {
     const way = set || swing?.set;
     let frame = null;
     let name = step;
+    const arm = (LET_GO.includes(step) ? swing?.thrown : swing?.arm) ?? null;
     if (swing) {
       if (swing.second && !step.endsWith('2')) {
         name = `${step}2`;
-        frame = poseFrame(g, way, name, { ready });
+        frame = poseFrame(g, way, name, { ready, arm });
       }
       if (!frame) {
         name = step;
-        frame = poseFrame(g, way, name, { ready });
+        frame = poseFrame(g, way, name, { ready, arm });
       }
     }
     this.fx.setPose(striker, frame);
-    if (frame && streak && !this.fx._low()) this._drawStreak(g, way, name, tint);
+    if (frame && streak && !this.fx._low()) this._drawStreak(g, way, name, { tint, arm });
     else if (step !== 'follow') this._dropStreak();
   }
 
@@ -116,12 +128,14 @@ export class CombatStances {
   between(striker, step) {
     const swing = this._swing?.striker === striker ? this._swing : null;
     const ready = this.fx._speed() === 'instant';
-    if (swing) this.fx.setPose(striker, poseFrame(striker?.graphic, swing.set, step, { ready }));
+    if (!swing) return;
+    const { set, arm } = swing;
+    this.fx.setPose(striker, poseFrame(striker?.graphic, set, step, { ready, arm }));
   }
 
-  _drawStreak(g, set, name, tint) {
+  _drawStreak(g, set, name, { tint, arm }) {
     this._dropStreak();
-    const frame = poseFrame(g, set, name, { kind: 'smear', ready: true });
+    const frame = poseFrame(g, set, name, { kind: 'smear', ready: true, arm });
     const add = this.fx.scene.add;
     if (!frame || !add?.image || !this.fx._live()) return;
     const cell = g.frame.realWidth;

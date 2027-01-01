@@ -10,6 +10,10 @@
 //   pose-body-hurt / -duck / -guard               what a unit does when struck at
 //   smear-<set>-<pose>                            the streak the weapon leaves, a bigger cell
 //                                                 with the same centre
+//   pose-<arm>.<set>-*, smear-<arm>.<set>-*       a strike with another weapon than the one in
+//                                                 the drawing (spriteRig/arms.js): a Hunter's
+//                                                 bow is 'bow.side', an axe just thrown
+//                                                 'open-axe.side'
 //   pose-none                                     nothing to be seen, while a critical hit is
 //                                                 drawn in the unit's place (CritMoves)
 //
@@ -21,13 +25,16 @@
 // Everything is dropped when the battle's scene stops. A sprite without a rig, a page not
 // loaded yet or a browser without a canvas lunges in its idle frame: nothing here is needed
 // for a battle to play. Never draws Math.random.
+import { parseRange } from '../engine/Combat.js';
 import { TRACED_PREFIX } from './battlefieldArtFlags.js';
+import { fxFamilyIdForWeapon } from '../art/combatFx/fxFamilies.js';
 import { sampleSprite } from './spriteSampling.js';
 
 const ATLAS_WIDTH = 512;
 /** How long a background step may work, in ms (a whole set takes several steps). */
 const WARM_BUDGET_MS = 3;
 const WARM_SETS = ['side', 'body'];
+const THROWN = ['thrownLance', 'thrownAxe']; // effect families (combatFx/fxFamilies.js)
 
 let engine = null;
 let loading = null;
@@ -172,13 +179,18 @@ function* buildDrawnSet(record, set, drawn) {
   return true;
 }
 
+/** A set's name when the weapon in hand is not the one in the drawing. */
+const armedSet = (set, arm) => (arm && set !== 'body' ? `${arm}.${set}` : set);
+
 /** Build one set, yielding between pictures so the work can be spread over frames. */
 function* buildSet(record, set) {
-  const drawn = drawnSet(record.texture, set);
+  const [way, arm = null] = set.split('.').reverse();
+  const drawn = arm ? null : drawnSet(record.texture, way);
   if (drawn) return yield* buildDrawnSet(record, set, drawn);
-  const sprite = openRig(record.texture);
+  const held = arm && engine.heldBy(arm);
+  const sprite = openRig(record.texture, held);
   if (!sprite) return false;
-  const real = sprite.resolve(set);
+  const real = armedSet(sprite.resolve(way), arm);
   if (real !== set) {
     // breath and the like strike the same way in every direction
     if (!record.sets.has(real)) yield* buildSet(record, real);
@@ -186,15 +198,15 @@ function* buildSet(record, set) {
     return true;
   }
   yield;
-  const kind = poseKind(record);
+  const kind = held?.kind ?? poseKind(record);
   const pictures = [];
   const marks = {};
   const keep = (name, img) => {
     const box = img && engine.boundsOf(img);
     if (box) pictures.push({ name, img, box });
   };
-  for (const name of sprite.names(set)) {
-    const drawn = sprite.pose(set, name);
+  for (const name of sprite.names(way)) {
+    const drawn = sprite.pose(way, name);
     marks[name] = drawn.weapon;
     keep(`pose-${set}-${name}`, drawn.img);
     yield;
@@ -239,10 +251,12 @@ function run(record, set, steps, budget = Infinity) {
 
 /**
  * The frame name of a pose for a unit's sprite, building its set now if it must (`ready`:
- * only a set built already). Null when the sprite has none (the unit keeps its frame).
+ * only a set built already; `arm`: as handOf gives it). Null when the sprite has none (the
+ * unit keeps its frame).
  */
-export function poseFrame(graphic, set, name, { kind = 'pose', ready = false } = {}) {
+export function poseFrame(graphic, way, name, { kind = 'pose', ready = false, arm = null } = {}) {
   if (!posable(graphic)) return null;
+  const set = armedSet(way, arm);
   const record = recordOf(graphic.texture);
   if (!record.sets.has(set)) {
     if (ready) return null;
@@ -274,7 +288,8 @@ export function hiddenFrame(graphic) {
  * Where the weapon's point is in a pose already built (the hand on a bow or a book), from the
  * sprite's own position and as it faces now. Null for a pose or a body without one.
  */
-export function posePoint(graphic, set, name) {
+export function posePoint(graphic, way, name, arm = null) {
+  const set = armedSet(way, arm);
   const record = posable(graphic) && records.get(graphic.texture);
   const at = record && record.points.get(`${record.sets.get(set)}-${name}`);
   if (!at) return null;
@@ -282,6 +297,20 @@ export function posePoint(graphic, set, name) {
   const x = (at[0] - originX * frame.realWidth) * scaleX;
   return { x: flipX ? -x : x, y: (at[1] - originY * frame.realHeight) * scaleY };
 }
+
+/**
+ * What a unit's sprite takes in its hand to strike with `weapon`, or null for what it is drawn
+ * with. `thrown`: once an axe or a lance that can be thrown has left the hand.
+ */
+export function handOf(graphic, weapon, { thrown = false } = {}) {
+  const rig = weapon && rigOf(graphic);
+  if (!rig) return null;
+  const flies = thrown && THROWN.includes(fxFamilyIdForWeapon(weapon, { distance: 2 }));
+  return (flies ? engine.armThrown : engine.armFor)(rig, weapon.type);
+}
+
+/** Whether a weapon's range reaches past the next tile. */
+export const canThrow = (range) => Boolean(range) && parseRange(String(range)).max > 1;
 
 /** How a sprite's body strikes ('sword', 'staff', 'tome' ...), or null while unknown. */
 export function poseKind(graphic) {
@@ -297,19 +326,43 @@ export const rigOf = (graphic) =>
 export const openRigOf = (graphic, arm) =>
   posable(graphic) ? openRig(graphic.texture, arm) : null;
 
+/**
+ * The sets a unit may need, soonest first: its strike with the weapon in its hand and `sets`,
+ * then an ally's other weapons (the player picks one just before the blow) and the empty hand
+ * of what can be thrown.
+ */
+function* setsOf({ graphic, weapon, faction, inventory }, sets, rest) {
+  const arm = handOf(graphic, weapon);
+  if (!rest) return yield* sets.map((set) => armedSet(set, arm));
+  const carried = faction === 'player' ? (inventory ?? []) : [];
+  for (const each of [weapon, ...carried].filter(Boolean)) {
+    yield armedSet('side', handOf(graphic, each));
+    if (canThrow(each.range)) yield armedSet('side', handOf(graphic, each, { thrown: true }));
+  }
+}
+
+/** The next set to build for these units: { record, set }, or null when all are there. */
+function nextSet(units, sets) {
+  const seen = units.filter((u) => u?.graphic?.visible !== false && posable(u?.graphic));
+  const passes = [
+    ...sets.map((set) => [[set], false]),
+    ...(sets === WARM_SETS ? [[sets, true]] : []),
+  ];
+  for (const [which, rest] of passes)
+    for (const unit of seen) {
+      const record = recordOf(unit.graphic.texture);
+      for (const set of setsOf(unit, which, rest))
+        if (!record.sets.has(set)) return { record, set };
+    }
+  return null;
+}
+
 /** One background step: a few milliseconds of the next pose set these units will need. */
 export function warmUnitPoses(units, sets = WARM_SETS) {
   if (!engine) return false;
   if (!warming) {
-    for (const set of sets) {
-      const graphic = units
-        .map((u) => u?.graphic)
-        .find((g) => g?.visible !== false && posable(g) && !recordOf(g.texture).sets.has(set));
-      if (!graphic) continue;
-      const record = recordOf(graphic.texture);
-      warming = { record, set, steps: buildSet(record, set) };
-      break;
-    }
+    const next = nextSet(units, sets);
+    if (next) warming = { ...next, steps: buildSet(next.record, next.set) };
   }
   if (!warming) return false;
   if (run(warming.record, warming.set, warming.steps, WARM_BUDGET_MS)) warming = null;

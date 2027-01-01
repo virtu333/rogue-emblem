@@ -33,7 +33,8 @@ import promoted from './promoted.js';
 import bosses from './bosses.js';
 import lords from './lords.js';
 import shared from './shared.js';
-import { armOf } from '../spriteRig/arms.js';
+import { armFor } from '../spriteRig/arms.js';
+export { heldBy } from '../spriteRig/arms.js';
 
 export { CritStage, endOf, lengthOf } from './stage.js';
 
@@ -65,15 +66,22 @@ export function castOf(spriteKey) {
   return move ? { name: look.body, body, colours: look.colours, move } : null;
 }
 
+/** How far off a foe may be: more than any weapon reaches. */
+const FAR_REACH = 12;
+
 /**
  * The critical hit `spriteKey` plays with this weapon, or null (the ordinary one).
- * @param {object} blow { weaponType, familyId, distance (in tiles) }
+ * @param {object} blow { weaponType, familyId, distance (in tiles), steep ('up' or 'down': the
+ *   foe is above or below rather than to one side) }
  */
-export function critFor(spriteKey, { weaponType, familyId = null, distance = 1 } = {}) {
+export function critFor(spriteKey, blow = {}) {
+  const { weaponType, familyId = null, distance = 1, steep = null } = blow;
   const cast = castOf(spriteKey);
   if (!cast || ![cast.move.weapon, cast.move.also].includes(weaponType)) return null;
   const far = ['Bow', 'Tome', 'Light'].includes(weaponType);
-  if (far ? distance > 3 : distance !== 1) return null;
+  if (far ? distance > FAR_REACH : distance !== 1) return null;
+  // an archer is drawn shooting to the side
+  if (far && steep && !cast.move.anywhere) return null;
   return { ...cast, far, tone: TONES[familyId] ?? TONES.fire };
 }
 
@@ -91,35 +99,30 @@ export const SHARED_POSES = Object.freeze([
   'follow',
   'open',
 ]);
-
-/**
- * What a sprite has to take in its hand to fight with this weapon: null for its own, 'none'
- * for a spell, or a weapon of spriteRig/arms.js.
- * @param {object} rig its record in rigs.json
- */
-export function armFor(rig, weaponType) {
-  // claws, or a weapon that was never told from the body
-  const armed = !['tome', 'staff'].includes(rig.pose);
-  if (armed && !rig.grip) return null;
-  if (SPELLS.includes(weaponType)) return armed ? 'none' : null;
-  return HELD[weaponType] === rig.pose ? null : HELD[weaponType];
-}
-
-/** That weapon as rigSprite takes it. */
-export const heldBy = (arm) => (arm === 'none' ? { kind: 'tome' } : armOf(arm));
+/** What a bow's sheet has besides: the same shot at a foe straight above or below. */
+const STEEP = ['cock', 'swing', 'hit', 'follow'];
+const BOW_POSES = Object.freeze([
+  ...SHARED_POSES,
+  ...['up', 'down'].flatMap((way) => STEEP.map((name) => `${way}-${name}`)),
+]);
+/** The poses on the sheet of a body that fights as `kind` ('bow', 'sword' ...). */
+export const sharedPoses = (kind) => (kind === 'bow' ? BOW_POSES : SHARED_POSES);
 
 /**
  * The critical hit anyone plays with this weapon (blow as in critFor), or null. What
  * `readyCrit` has to cut for it is named by `arm`.
  */
-export function sharedFor(rig, { weaponType, familyId = null, distance = 1 } = {}) {
+export function sharedFor(rig, blow = {}) {
+  const { weaponType, familyId = null, distance = 1, steep = null } = blow;
   const spell = SPELLS.includes(weaponType);
-  if (!rig || distance > 3 || (!spell && !HELD[weaponType])) return null;
-  const far = spell || weaponType === 'Bow' || distance > 1;
+  const bow = weaponType === 'Bow';
+  if (!rig || (!spell && !HELD[weaponType])) return null;
+  if (distance > FAR_REACH) return null;
+  const far = spell || bow || distance > 1;
   const name = spell
     ? 'spell'
-    : weaponType === 'Bow'
-      ? 'bow'
+    : bow
+      ? { up: 'bowUp', down: 'bowDown' }[steep] || 'bow'
       : distance > 1
         ? THROWN[weaponType]
         : rig.rider

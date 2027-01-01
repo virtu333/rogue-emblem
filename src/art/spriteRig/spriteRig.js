@@ -24,6 +24,7 @@ import {
 } from './rigPixels.js';
 import { posesFor, scaledPose, resolveSet, SMEARS, SMEAR_STYLE } from './rigPoses.js';
 import { smearBetween } from './smear.js';
+import { handAt } from './arms.js';
 import { mendSplit, splitAgain } from './corruption.js';
 
 const DEG = Math.PI / 180;
@@ -141,7 +142,7 @@ export function rigSprite(drawn, rig, { split = null, arm = null } = {}) {
   // a taken-up bow goes in the hand towards the foe, where the archers hold theirs, and a lance,
   // which is as long as the picture is wide, no further from the middle than the soldiers'
   const armHand = ({ kind: held }) => {
-    const [x, y] = (rig.grip ?? rig.cast).map(Math.round);
+    const [x, y] = handAt(rig).map(Math.round);
     if (held === 'lance') return [Math.round(Math.min(cx + 3 * k, Math.max(cx - 6 * k, x))), y];
     if (held !== 'bow') return [x, y];
     const row = Math.round(waist - 6 * k);
@@ -178,8 +179,14 @@ export function rigSprite(drawn, rig, { split = null, arm = null } = {}) {
     if (weapon) {
       const [gx, gy] = weapon.grip;
       const [dx, dy] = held(gy);
-      const [hx, hy] = spec.hand || [0, 0];
-      const forward = spec.front ? Math.max(0, front - gx) * spec.front : 0;
+      // a taken-up weapon stays with the drawn hand, which does not move: no reaching up, and
+      // in the saddle it comes round only to the rider's other side, over the mount's neck
+      const most = arm ? 3 * k : Infinity;
+      const [hx, hy] = (spec.hand || [0, 0]).map((v) => Math.max(-most, Math.min(most, v)));
+      const reach = arm && rig.rider ? Math.round(cx + 4 * k) : front;
+      const across = Math.max(0, reach - gx);
+      const forward = across * (spec.front || 0);
+      const over = arm && rig.rider && across ? Math.round(7 * k * (spec.front || 0)) : 0;
       const aimed = spec.aim !== undefined;
       // a blade half hidden by a head stays behind it until it is swung
       const rot = aimed
@@ -190,7 +197,7 @@ export function rigSprite(drawn, rig, { split = null, arm = null } = {}) {
       mark = placeWeapon(img, aimed ? weapon : { ...weapon, bare: 0 }, {
         rot,
         dx: Math.round(dx + hx + forward),
-        dy: Math.round(dy + hy),
+        dy: Math.round(dy + hy - over),
         along: spec.along || 0,
       });
       dropSpecks(img);
