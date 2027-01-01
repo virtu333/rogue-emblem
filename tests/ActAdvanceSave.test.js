@@ -77,6 +77,30 @@ describe('act boss victory: the act advance is saved before the act card and sto
   });
 });
 
+describe('an act advance the device refused to save', () => {
+  // The save before it (the boss's claimed rewards) stays on disk. Opened again, the route map
+  // advances the act itself (NodeMapScene.checkActComplete): the player must be given the very
+  // act they had seen, with nothing of the boss's win lost.
+  const held = (run) => {
+    const { savedAt: _when, ...rest } = JSON.parse(JSON.stringify(run.toJSON()));
+    return rest;
+  };
+  const reopened = (run) => RunManager.fromJSON(JSON.parse(JSON.stringify(run.toJSON())), gameData);
+  it.each(['normal', 'lunatic'])('costs nothing on %s: resuming makes the same act', (rung) => {
+    const rm = new RunManager(gameData);
+    rm.startRun({ runSeed: 42, difficultyId: rung });
+    let acts = 0;
+    for (winAct(rm); !rm.isRunComplete(); winAct(rm), acts++) {
+      const late = reopened(rm); // the advance was refused; the map makes it again
+      expect(late.isActComplete()).toBe(true);
+      late.advanceAct();
+      rm.advanceAct(); // the advance was saved
+      expect(held(reopened(late))).toEqual(held(reopened(rm)));
+    }
+    expect(acts).toBe(rm.actSequence.length - 1);
+  });
+});
+
 describe('the Act IV to Act V transition follows where the road ends', () => {
   // Failure: the Emperor's fall plays the Entity's "the ground is waking" descent on a road that
   // ends at the Lieutenant (Dusk), or a Nightfall / Black Sun run loses the descent it has always

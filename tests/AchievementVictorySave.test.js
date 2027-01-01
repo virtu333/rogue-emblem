@@ -38,6 +38,7 @@ vi.mock('../src/utils/SceneRouter.js', async () => {
   };
 });
 
+import { installFakeDom } from './helpers/fakeDom.js';
 import { BattleScene } from '../src/scenes/BattleScene.js';
 import { recordRunAchievements } from '../src/engine/AchievementFacts.js';
 
@@ -191,6 +192,27 @@ describe('a boss kill is remembered with the saved win', () => {
     expect(scene._showStoryDialogueOnce).toHaveBeenCalledWith('boss_defeat_Warchief', [
       { speaker: 'Warchief', text: 'You?' },
     ]);
+  });
+
+  it('saved by a second try, is recorded at once too: the band is still up', async () => {
+    installFakeDom(vi);
+    try {
+      const { scene, meta, steps, endBand } = wonBossBattle({ ok: true });
+      scene._getCeremonies = () => null;
+      scene.runManager.isRunComplete = () => true; // no rewards to roll
+      const save = scene._persistBattleRunState;
+      scene._persistBattleRunState = vi
+        .fn(save)
+        .mockReturnValueOnce({ ok: false, reason: 'quota' });
+      BattleScene.prototype.onVictory.call(scene);
+      await vi.waitFor(() => expect(scene.time.delayedCall).toHaveBeenCalled());
+      expect(steps).toEqual(['saved', 'recorded']);
+      expect(battlesRecorded(meta)).toHaveLength(1);
+      await endBand();
+      expect(steps).toEqual(['saved', 'recorded', 'spoke']);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('waits for the band when the save was refused, and is never recorded in the prologue', async () => {

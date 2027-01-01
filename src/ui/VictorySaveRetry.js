@@ -1,7 +1,7 @@
 // VictorySaveRetry — a win the device refused to save. The rewards hold the player behind their
-// own Retry, but level cards, last words and a place's talk come first: closed there, the game
-// went back into the battle without having warned of it. So the save is tried again as the
-// victory band goes, and if that fails too the player is told before anyone speaks.
+// own Retry, but the victory band, level cards, last words and a place's talk come first: closed
+// there, the game went back into the battle without having warned of it. So the save is tried
+// again at once, and if that fails too the player is told in the same frame as the band opens.
 import { RETRYABLE_SAVE_REASONS } from '../engine/SavePersistenceStatus.js';
 import { hasDOMHost } from '../utils/domUI.js';
 import { MenuSurface, element, button } from './MenuSurface.js';
@@ -14,6 +14,9 @@ export const VICTORY_SAVE_COPY = Object.freeze({
 
 const refused = (result) => RETRYABLE_SAVE_REASONS.includes(result?.reason);
 
+/** The device refused this victory save, and there is a page to tell the player on. */
+export const mustSettleVictorySave = (result) => refused(result) && hasDOMHost();
+
 /**
  * Settle a refused victory save: one quiet try, then Retry or Keep playing until it lands or
  * the player goes on. Any other result (saved, no slot, another tab's run) is left as it is.
@@ -23,7 +26,7 @@ const refused = (result) => RETRYABLE_SAVE_REASONS.includes(result?.reason);
  * @returns {Promise<{ ok: boolean, reason?: string }>} the last result
  */
 export async function settleVictorySave(scene, result, save) {
-  if (!refused(result) || !hasDOMHost()) return result;
+  if (!mustSettleVictorySave(result)) return result;
   let last = save();
   for (let tries = 1; refused(last); tries++) {
     if (!(await askRetry(scene, last.reason, tries))) return last;
