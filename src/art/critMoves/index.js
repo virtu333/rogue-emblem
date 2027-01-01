@@ -15,13 +15,14 @@
 //              crits as ever
 //   hit, hold  when the blow lands, and how long the pose after it is kept
 //   home       how it gets back: 'stay' (walks), 'step' (hops), 'flash' (there, then here)
-//   poses(H)   [[from, pose number, turned over?]]; pose 11 is the unit standing
+//   poses(H, foe)   [[from, pose number, turned over?]]; pose 11 is the unit standing
 //   along, lift   where it is, in sprite pixels; trail: when it leaves afterimages
 //   body       in place of these three, for a move that puts itself anywhere
 //   back, front   what is painted behind the units and before them
 //   tint       its afterimages and its flash
 //   sky, reach how far above the ground, and left of it and right of its foe, it paints
-//   anywhere   a spell that finds its foe in any direction (a bow needs it to one side)
+//   anywhere   it finds its foe in any direction, from where the unit stands (all others need
+//              the foe to one side)
 //   after      its length past the blow, if that is not `hold` and the way home
 // A lord's has draw(stage, q) for all of that, `after` for its length past the blow and
 // `freeze` for the time it hangs in the air as it lands.

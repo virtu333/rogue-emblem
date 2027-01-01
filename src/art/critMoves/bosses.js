@@ -38,10 +38,12 @@ function goldLance(ctx, x, y, long, { lean = 0, wide = 3, seen = 1, white = fals
 /** The Emperor's crown of lances: [which way from the foe, which falls how late]. */
 const CROWN = [3, 0, 2, 5, 1, 4].map((place, late) => ({ way: (place / 6) * TURN, late }));
 const FALLS = 700; // the first of them lets go; the great one lands with the blow
+/** They hang clear of him when his foe is straight below. */
+const above = (foe) => (foe.y > 0 && foe.x < 32 ? foe.y + 8 : 0);
 const PAID = 300; // how long after the blow they turn back to gold dust
 
 /** The crown's lances on the far side of the foe (`front` false) or on the near one. */
-function crown(ctx, q, H, x, y, front) {
+function crown(ctx, q, H, x, y, front, up) {
   for (const { way, late } of CROWN) {
     if (Math.sin(way) > 0 !== front) continue;
     const born = 250 + late * 42;
@@ -49,7 +51,7 @@ function crown(ctx, q, H, x, y, front) {
     const fall = seg(q, FALLS + late * 32, FALLS + late * 32 + 64) ** 2;
     const turn = way - 1.1 * (1 - io(seg(q, 250, FALLS - 40)));
     const rx = lerp(36, 27, fall);
-    const hang = 74 + 2 * Math.sin(q / 90 + way);
+    const hang = 74 + up + 2 * Math.sin(q / 90 + way);
     const px = x + Math.cos(turn) * rx;
     const py = y + Math.sin(turn) * 9 - hang * (1 - fall);
     const gone = seg(q, H + PAID - 40, H + PAID + 90);
@@ -269,16 +271,22 @@ export default {
     tint: '#f3cb6c',
     hold: 540,
     sky: 215,
-    poses: (H) => [
+    anywhere: true,
+    poses: (H, foe) => [
       [0, 0],
       [60, 1],
       [150, 2],
       [290, 3],
       [420, 4],
-      [620, 5],
-      [670, 6],
-      [H - 20, 7],
-      [H + 170, 8],
+      // he points at one beside him; for one above or below he brings his lance down on its foot
+      ...(foe.x > 32
+        ? [
+            [620, 5],
+            [670, 6],
+            [H - 20, 7],
+            [H + 170, 8],
+          ]
+        : [[H - 30, 9]]),
       [H + 330, 9],
       [H + 420, 10],
     ],
@@ -300,7 +308,7 @@ export default {
             GOLD,
           );
       cracks(ctx, q, H, x, y, { reach: 1.5, stay: 300 });
-      crown(ctx, q, H, x, y, false);
+      crown(ctx, q, H, x, y, false, above(foe));
     },
     front(ctx, q, H, X, F, dx, dy, foe) {
       const [x, y] = [X + foe.x, F + foe.y];
@@ -318,13 +326,13 @@ export default {
           ctx.fillRect(Math.round(px), Math.round(F - v * (60 + 60 * b)), e < 0.4 ? 2 : 1, 2);
         }
       ctx.globalAlpha = 1;
-      crown(ctx, q, H, x, y, true);
+      crown(ctx, q, H, x, y, true, above(foe));
       // the great one
       const born = seg(q, 520, 700);
       const fall = seg(q, H - 62, H) ** 2;
       const gone = seg(q, H + PAID - 40, H + PAID + 90);
       if (born > 0 && gone < 1) {
-        const hang = 96 + 10 * ease(seg(q, H - 190, H - 70)); // it rises a little first
+        const hang = 96 + above(foe) + 10 * ease(seg(q, H - 190, H - 70)); // it rises a little first
         ctx.globalAlpha = 1 - gone;
         goldLance(ctx, x, y + 1 - hang * (1 - fall), 84, {
           wide: 5,

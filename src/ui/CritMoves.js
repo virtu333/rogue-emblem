@@ -17,6 +17,7 @@ import { battleSpeed } from '../utils/combatTiming.js';
 import { FX_TILE } from '../art/combatFx/strikePlan.js';
 import { hurryCrit, readyCrit, stageOf } from './critSheets.js';
 import { safeBattlePresentation } from './safeBattlePresentation.js';
+import { getFootprint, isLargeUnit } from '../engine/EntitySystem.js';
 import { hiddenFrame } from './unitPoses.js';
 import { sampleSprite } from './spriteSampling.js';
 
@@ -78,24 +79,40 @@ export class CritMoves {
   plan(striker, target, facts) {
     const blow = this._blow(striker, target, facts);
     const crit = blow && readyCrit(striker, blow, { finish: true });
-    const place = crit && this._place(striker.graphic, target.graphic, crit);
+    const place = crit && this._place(striker, target, crit);
     return place && { ...crit, ...place, ms: crit.move.hit };
   }
 
   /**
    * Where it is played from, and which way. Every move strikes to the side: at a foe above or
    * below, a fighter comes at it from the free tile beside it. What flies finds its own way.
+   * `shut`: the tiles where it may not be seen, for someone or something is there: past the foe
+   * (where a dash ends) and behind itself (where a charge starts).
    */
-  _place(g, t, { far, move }) {
+  _place(striker, target, { far, move }) {
+    const [g, t] = [striker.graphic, target.graphic];
     const [x, y] = [g._fxHomeX ?? g.x, g._fxHomeY ?? g.y];
     const [tx, ty] = [t._fxHomeX ?? t.x, t._fxHomeY ?? t.y];
     const [dx, dy] = between(g, t);
     const beside = Math.abs(dx) >= Math.abs(dy);
     if (far && !beside && !move.anywhere) return null;
-    if (far || beside) return { x, y, flip: dx ? dx < 0 : Boolean(g.flipX), dx, dy, away: false };
+    // a body of several tiles is no one to dash through
+    if (!far && !move.anywhere && isLargeUnit(target)) return null;
+    const free = (side, tiles) => this._free(striker, tx + side * tiles * FX_TILE, ty);
+    const shut = (side) => ({ past: !free(-side, 1), behind: !free(side, 2) });
+    if (far || beside || move.anywhere)
+      return {
+        x,
+        y,
+        flip: dx ? dx < 0 : Boolean(g.flipX),
+        dx,
+        dy,
+        away: false,
+        shut: far || !beside ? {} : shut(dx < 0 ? 1 : -1),
+      };
     // the side it is turned to first
     for (const side of g.flipX ? [1, -1] : [-1, 1])
-      if (this._free(tx + side * FX_TILE, ty))
+      if (free(side, 1))
         return {
           x: tx + side * FX_TILE,
           y: ty,
@@ -103,25 +120,27 @@ export class CritMoves {
           dx: -side * FX_TILE,
           dy: 0,
           away: true,
+          shut: shut(side),
         };
     return null;
   }
 
-  /** Whether the tile drawn at (x, y) is on the board with nobody to be seen on it. */
-  _free(x, y) {
+  /** Whether the tile drawn at (x, y) is one it could stand on, with nobody to be seen there. */
+  _free(striker, x, y) {
     const { scene } = this.fx;
     const tile = scene.grid?.pixelToGrid?.(x, y);
     if (!tile || scene.grid.isVisible?.(tile.col, tile.row) === false) return false;
-    if (!(scene.grid.getMoveCost?.(tile.col, tile.row, 'Infantry') < Infinity)) return false;
+    const cost = scene.grid.getMoveCost?.(tile.col, tile.row, striker.moveType || 'Infantry');
+    if (!(cost < Infinity)) return false;
     const units = [scene.playerUnits, scene.enemyUnits, scene.npcUnits].flatMap(
       (list) => list || [],
     );
     return !units.some(
-      ({ graphic: o }) =>
-        o?.scene &&
-        o.visible !== false &&
-        Math.abs((o._fxHomeX ?? o.x) - x) < FX_TILE / 2 &&
-        Math.abs((o._fxHomeY ?? o.y) - y) < FX_TILE / 2,
+      (u) =>
+        u !== striker &&
+        u?.graphic?.scene &&
+        u.graphic.visible !== false &&
+        getFootprint(u).some(({ col, row }) => col === tile.col && row === tile.row),
     );
   }
 
@@ -153,6 +172,7 @@ export class CritMoves {
     const stage = stageOf(plan, {
       foe: { x: Math.abs(plan.dx) / scale, y: plan.dy / scale },
       away: plan.away,
+      shut: plan.shut,
     });
     const left = (plan.flip ? stage.width - stage.x : stage.x) * scale;
     // known to end() from the first texture on, whatever fails after it

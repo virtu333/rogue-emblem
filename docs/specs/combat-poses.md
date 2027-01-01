@@ -135,10 +135,16 @@ number, HP bar and flash come at the blow as in any strike.
   battle has ordinary crits. The frame callback must catch its own errors: one that escapes it
   stops Phaser's loop for good, and no strike's error handling sees it.
 - **Where.** Every move goes to the side. At a foe above or below (on an upright phone, one to
-  the left or right), a fighter comes at it from a tile beside it that is open, seen and empty,
-  and with neither free the crit is the ordinary one. A spell or a thrown weapon (`anywhere`) finds its foe in
-  any direction. An archer is drawn shooting to one side; at a foe straight above or below every
-  archer plays the shared shot up or down (`bowUp`, `bowDown`).
+  the left or right), a fighter comes at it from a tile beside it that is seen, empty and one that
+  fighter could stand on. A large unit counts for every tile it fills; a unit hidden by fog gives
+  nothing away. With neither side free the crit is the ordinary one, and so is one by hand at a
+  foe of several tiles. What is marked `anywhere` strikes from its own tile in any direction:
+  spells, thrown weapons, and the Emperor, who plants his lance for a foe above or below him. An
+  archer is drawn shooting to one side; at a foe straight above or below every archer plays the
+  shared shot up or down (`bowUp`, `bowDown`).
+- **With someone past the foe.** A dash ends in the tile past its foe. With a unit, a wall or the
+  edge of the map there (`shut.past`) it stops just through the foe and is home as the blow lands.
+  Rowan backs up only as far as there is room (`shut.behind`). What flies goes over anybody.
 - **Time.** 0.9 to 1.9 s, against 1.1 for the ordinary crit. The weapon is heard as it lands.
 - **Pictures.** `assets/sprites/crits/<body>.webp` (10 to 45 KB each) holds colour numbers, so the
   recolours of a body share one sheet. `src/ui/critSheets.js` colours the sheets of the units on

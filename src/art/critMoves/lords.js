@@ -66,11 +66,14 @@ function echo(s, q, poses, from, die, path, seed) {
     );
 }
 
+const FAR = 122; // how far Edric's dash takes him
+
 const edric = {
   // Three of him: one leaps, one spins, and the last is the one that is there
   weapon: 'Sword',
   hit: 620,
   after: 470,
+  home: 'flash',
   tint: '#8fd6cf',
   reach: [170, 200],
   LEAP: [
@@ -112,16 +115,17 @@ const edric = {
     const r = rng(12);
     return Array.from({ length: 60 }, () => [r(), r(), r(), r()]);
   },
+  along: (t, H) =>
+    t < 375
+      ? 0
+      : t < 482
+        ? lerp(0, 8, seg(t, 375, 482))
+        : lerp(8, FAR, ease(seg(t, 482, H + 10)) ** 1.15),
   draw(s, q) {
     const { H } = s;
-    const gone = H + 330;
-    const far = 122;
-    const along = (t) =>
-      t < 375
-        ? 0
-        : t < 482
-          ? lerp(0, 8, seg(t, 375, 482))
-          : lerp(8, far, ease(seg(t, 482, H + 10)) ** 1.15);
+    const gone = Math.min(H + 330, s.through);
+    const far = FAR;
+    const along = (t) => s.held(edric.along(t, H));
     const pose = nowIn(edric.OWN, q)[1];
     const dx = along(q);
     echo(s, q, edric.LEAP, 30, 300, (u) => [lerp(-4, 40, u * u), lerp(-4, -6, u)], 21);
@@ -191,7 +195,8 @@ const rowan = {
   ],
   draw(s, q) {
     const { H } = s;
-    const back = -66;
+    // with someone behind him he backs up no further than his own tile
+    const back = s.shut.behind ? -16 : -66;
     const gallop = (t) => String(42 + ((Math.floor(t / 26) * 2) % 22));
     const pose = (t) => (t >= 534 ? gallop(t - 534) : nowIn(rowan.POSES, t)[1]);
     const along = (t) =>
@@ -200,7 +205,7 @@ const rowan = {
         : t < H
           ? lerp(back, -10, seg(t, 490, H) ** 1.25)
           : -10 + (t - H) * 0.62;
-    const gone = seg(q, H + 190, H + 290);
+    const gone = s.shut.past ? seg(q, H + 70, H + 150) : seg(q, H + 190, H + 290);
     if (gone < 1) {
       const dx = along(q);
       s.shadow(dx + 2, q > 508 ? 28 : 22, 0.4 * (1 - gone));
@@ -243,7 +248,7 @@ const rowan = {
     }
     if (q > H + 330) {
       const u = ease(seg(q, H + 330, H + 640));
-      const dx = lerp(-150, 0, u);
+      const dx = lerp(s.shut.behind ? -8 : -150, 0, u);
       const seen = seg(q, H + 330, H + 420);
       const now = q < H + 560 ? gallop(q - H) : q < H + 610 ? '38' : q < H + 670 ? '10' : '8';
       s.shadow(dx + 2, 26, 0.4 * seen);
