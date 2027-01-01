@@ -61,7 +61,7 @@ import { isGateBossParams } from '../engine/Descent.js';
 import { presentEarnedBlessingPick } from './EarnedBlessingPick.js';
 import { EARNED_PICK_SAVE_FAILED } from './earnedBlessingPickModel.js';
 import { showMinorHint } from './HintDisplay.js';
-import { settleVictorySave } from './VictorySaveRetry.js';
+import { mustSettleVictorySave, settleVictorySave } from './VictorySaveRetry.js';
 import { battleNode } from './placeDisplay.js';
 import { placeTalk } from '../engine/PlaceRecord.js';
 import { nextLineFor } from '../engine/RoadLines.js';
@@ -284,16 +284,19 @@ export class PostCombatController {
       // before it would replay this battle with them already earned. Until then they are owed:
       // the next save that lands (the route map's) records them.
       if (completionApplied) oweVictory(scene.runManager, achievementFacts);
-      if (completionApplied && victorySave?.ok) recordVictory(scene);
       // So is a boss's fall: kept until the band had gone, it was lost to a player who closed
-      // the game there. After a refused save it is recorded with its last words, below.
+      // the game there. Kept playing unsaved, it is recorded with its last words, below.
       let bossFall = null;
-      try {
-        if (completionApplied && victorySave?.ok) bossFall = this.recordBossFall();
-      } catch (err) {
-        console.warn('[BattleScene] recording the boss kill failed:', err);
-      }
-      afterVictoryBand(async () => {
+      const recordSavedWin = () => {
+        recordVictory(scene);
+        try {
+          bossFall = this.recordBossFall();
+        } catch (err) {
+          console.warn('[BattleScene] recording the boss kill failed:', err);
+        }
+      };
+      if (completionApplied && victorySave?.ok) recordSavedWin();
+      const celebrate = async () => {
         if (!isCurrentBattleSession(scene, session) || !scene.scene?.isActive?.()) return;
         if (!completionApplied) {
           console.warn('[BattleScene] completeBattle no-op; skipping loot/recruit flow.');
@@ -344,14 +347,6 @@ export class PostCombatController {
             scene.showLootStatus?.('Transition failed. Refresh and continue run.', UI_PALETTE.bad);
           }
           return;
-        }
-        // A win the device refused: tried again, and told, before anyone speaks.
-        if (victorySave && !victorySave.ok) {
-          const settled = await settleVictorySave(scene, victorySave, () =>
-            scene._persistBattleRunState(null, { session }),
-          );
-          if (!isCurrentBattleSession(scene, session) || !scene.scene?.isActive?.()) return;
-          if (settled.ok) recordVictory(scene);
         }
         try {
           // Enemy-phase counterattack levels are already in the completed-run
@@ -429,7 +424,23 @@ export class PostCombatController {
             scene.showLootScreen();
           }
         }
-      });
+      };
+      if (!completionApplied || !mustSettleVictorySave(victorySave)) {
+        afterVictoryBand(celebrate);
+        return;
+      }
+      // A win the device refused: tried again and told at once, over the band, so the band never
+      // stands alone over an unsaved win. Its time starts once the player has answered.
+      void settleVictorySave(scene, victorySave, () =>
+        scene._persistBattleRunState(null, { session }),
+      )
+        .then((settled) => {
+          if (settled.ok && isCurrentBattleSession(scene, session)) recordSavedWin();
+        })
+        .catch((err) => console.warn('[BattleScene] the unsaved victory question failed:', err))
+        .then(() => {
+          if (isCurrentBattleSession(scene, session)) afterVictoryBand(celebrate);
+        });
     } else {
       // Standalone mode -- restart battle after delay
       scene.time.delayedCall(2000, () => {
