@@ -166,6 +166,7 @@ import {
   restoreUncheckpointedBossVision,
   retryPendingEndRunPayoutWith,
 } from './RunSaves.js';
+import { markLieutenantStop } from './LieutenantMark.js';
 import { stampPlaces } from './PlaceNames.js';
 import { sanitizeDefeatContext } from './RunRoad.js';
 import { chooseStartGift as takeStartGift, rollStartGiftOffer } from './StartGifts.js';
@@ -2587,7 +2588,7 @@ export class RunManager {
         console.error('[RunManager] the Descent route could not be built; generating', err);
       }
     }
-    return this._withNodeMapSeed(() =>
+    const nodeMap = this._withNodeMapSeed(() =>
       generateNodeMap(
         this.currentAct,
         this.currentActConfig,
@@ -2595,6 +2596,8 @@ export class RunManager {
         nodeMapOptionsForRun(this),
       ),
     );
+    markLieutenantStop(this, nodeMap); // his stop (engine/LieutenantMark.js), on its own stream
+    return nodeMap;
   }
 
   /** The Descent route this act takes (Descent.descentRouteIdFor), or null for any other map. */

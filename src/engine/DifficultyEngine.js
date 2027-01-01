@@ -13,6 +13,9 @@ export const DIFFICULTY_CONTRACT_VERSION = 1;
  */
 export const DIFFICULTY_IDS = ['normal', 'dusk', 'hard', 'lunatic'];
 
+/** The acts a road map is generated for, as the player counts them. */
+const ACT_NUMERALS = Object.freeze({ act1: 'I', act2: 'II', act3: 'III', act4: 'IV' });
+
 /** Act order for "from this act on" gates (postAct sits between Act IV and the finale). */
 export const ENEMY_ACT_GATE_ORDER = Object.freeze([
   'act1',
@@ -177,6 +180,9 @@ export const DIFFICULTY_DEFAULTS = Object.freeze({
   // Battle modifiers by act ({ act1: { enemyStatBonus: 1, enemyCountBase: 5 } }, null: none):
   // a battle in that act reads these in place of the rung's own (`ACT_OVERRIDE_KEYS`).
   actOverrides: null,
+  // Acts whose route map opens with one stop the Lieutenant marked (LieutenantMark.js; null:
+  // none). A run saved before it meets none.
+  lieutenantMarkActs: null,
 });
 
 /**
@@ -336,6 +342,11 @@ export function modifierRules(mode, defaults = DIFFICULTY_DEFAULTS, { stoneKinds
   if (mode.villageAmbushChance > (defaults.villageAmbushChance || 0)) {
     add('maps', `${Math.round(mode.villageAmbushChance * 100)}% shop ambush chance`);
   }
+  const marked = (mode.lieutenantMarkActs || []).map((act) => ACT_NUMERALS[act]).filter(Boolean);
+  if (marked.length) {
+    const acts = marked.length > 1 ? `Acts ${marked[0]} to ${marked.at(-1)}` : `Act ${marked[0]}`;
+    add('maps', `The Lieutenant marks one stop an act (${acts})`);
+  }
   if (mode.extendedLevelingEnabled && !defaults.extendedLevelingEnabled) {
     add('army', 'Extended leveling past Lv 20');
   }
@@ -457,6 +468,14 @@ export function validateDifficultyConfig(config) {
         ))
     ) {
       errors.push(`modes.${difficultyId}.enemyClassEarliestAct must map classes to act ids`);
+    }
+
+    if (
+      mode.lieutenantMarkActs !== undefined &&
+      (!Array.isArray(mode.lieutenantMarkActs) ||
+        mode.lieutenantMarkActs.some((act) => !Object.hasOwn(ACT_NUMERALS, act)))
+    ) {
+      errors.push(`modes.${difficultyId}.lieutenantMarkActs must list acts from act1 to act4`);
     }
 
     if (mode.actOverrides !== undefined && mode.actOverrides !== null) {

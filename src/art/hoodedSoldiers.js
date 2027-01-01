@@ -9,6 +9,7 @@
 //
 // Dev: `?hooded=off` dresses nobody, `?hooded=all` every enemy that has the drawing.
 import { hoodedFaceFor, stableHash, wearsOwnPortrait } from '../engine/PortraitVariants.js';
+import { isLieutenantMark } from '../engine/LieutenantMark.js';
 import { isScriptedBattle } from '../engine/ScriptedBattle.js';
 import { devRoutesEnabled } from '../utils/devRoutes.js';
 import { placeLookFor } from './placeLooks.js';
@@ -19,12 +20,21 @@ export const PATROL_ACTS = Object.freeze(['act2', 'act3', 'act4', 'postAct', 'fi
 
 /**
  * Whether a battle's soldiers are the Lieutenant's (pure): at his lake and in the red woods
- * always, elsewhere now and then. Every enemy with the drawing then wears the hood; on most
+ * always, at a stop he marked (engine/LieutenantMark.js) always, elsewhere now and then. Every enemy with the drawing then wears the hood; on most
  * maps that is two or three among ordinary troops.
- * @param {{templateId?:string, setPiece?:string, act?:string, battleKey?:string, scripted?:boolean}} battle
+ * @param {{templateId?:string, setPiece?:string, act?:string, battleKey?:string, scripted?:boolean,
+ *   marked?:boolean}} battle
  */
-export function isHoodedBattle({ templateId, setPiece, act, battleKey = '', scripted = false }) {
+export function isHoodedBattle({
+  templateId,
+  setPiece,
+  act,
+  battleKey = '',
+  scripted = false,
+  marked = false,
+}) {
   if (scripted) return false;
+  if (marked) return true;
   if (placeLookFor({ templateId, setPiece, act })) return true;
   if (!PATROL_ACTS.includes(act)) return false;
   return stableHash(`hooded-patrol|${battleKey}`) / 2 ** 32 < PATROL_CHANCE;
@@ -52,5 +62,6 @@ export function wearsHoodInBattle(scene, unit) {
     act: scene?.battleParams?.act,
     battleKey: `${scene?.runManager?.runSeed ?? 0}|${scene?.nodeId ?? ''}`,
     scripted: isScriptedBattle(scene?.battleParams),
+    marked: isLieutenantMark(scene?.battleParams),
   });
 }

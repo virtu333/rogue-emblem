@@ -259,9 +259,10 @@ function mapRows(nodeMap) {
 
 /**
  * Why a node can never fall right now (null when it can).
- * start / boss / ruins / authored / completed / current / locked / eclipsed / type / spared
+ * start / boss / ruins / authored / completed / current / marked / locked / eclipsed / type / spared
  * `authored`: a node an authored route placed (the Descent's) falls only when its route says
  * `fallable: true` (the Mortuary Column; act-v-descent §2.3 rule 5).
+ * `marked`: the Lieutenant's stop (LieutenantMark.js) is his, and stays as the card said.
  * `spareTypes`: node types the run's Omen Reader keeps from the dark (blessings v3 §5.3).
  */
 export function nodeFallExemption(
@@ -276,6 +277,7 @@ export function nodeFallExemption(
   if (isAuthoredNode(node) && node.fallable !== true) return 'authored';
   if (node.completed) return 'completed';
   if (node.id === currentNodeId || node.id === activeNodeId) return 'current';
+  if (node.battleParams?.lieutenantMark === true) return 'marked';
   if (node.encounterLocked) return 'locked';
   if (!FALLABLE_TYPES.has(node.type)) return 'type';
   if (Array.isArray(spareTypes) && spareTypes.includes(node.type)) return 'spared';

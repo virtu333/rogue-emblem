@@ -12,6 +12,8 @@ import {
 } from './loomModel.js';
 import { drawLoomFx, drawLoomWeave, loomFxAnimates } from '../art/loom/loomThreads.js';
 import { isSanctum } from '../engine/SanctumPass.js';
+import { isLieutenantMark } from '../engine/LieutenantMark.js';
+import { lieutenantRing } from './lieutenantRing.js';
 import { isFinaleBossNode } from '../engine/Descent.js';
 
 // Shared route renderer for node travel (NodeMapMenu) and the read-only in-battle
@@ -198,6 +200,8 @@ export function createRouteGraph({
     b.classList.toggle('is-boss', n.type === 'boss');
     b.classList.toggle('is-event', n.type === 'event');
     b.classList.toggle('is-sanctum', isSanctum(n));
+    const marked = isLieutenantMark(n);
+    b.classList.toggle('is-marked', marked);
     const fallen = isEclipsed(n);
     const eclipseInfo = eclipse?.nodes?.get?.(n.id) || null;
     b.classList.toggle('is-eclipsed', fallen);
@@ -214,7 +218,7 @@ export function createRouteGraph({
     const warn = `${waning ? ` · falls in ${eclipseInfo.remaining} shadow` : ''}${foretold ? ` · omen: falls ${eclipseInfo.omenRank === 1 ? 'next' : `${ordinal(eclipseInfo.omenRank)}`}${omenWith}` : ''}`;
     b.setAttribute(
       'aria-label',
-      `${nodeLabel(n)} · ${stateText}${warn} · row ${n.row + 1} lane ${n.col + 1}`,
+      `${nodeLabel(n)}${marked ? ", the Lieutenant's mark" : ''} · ${stateText}${warn} · row ${n.row + 1} lane ${n.col + 1}`,
     );
     const medal = span('re-loom-medal');
     // A fall still waiting for its ceremony shows the place as it was.
@@ -222,6 +226,7 @@ export function createRouteGraph({
     medal.append(createNodeArt(frame, n.type === 'boss' ? 34 : 29));
     if (fallen) medal.append(span('re-eclipse-ink'), emberSvg());
     b.append(medal);
+    if (marked) b.append(lieutenantRing());
     if (waning) {
       // A crescent bite on the frame, clipped to the medal and its rim: deeper the
       // closer the fall (1..warn shadow).

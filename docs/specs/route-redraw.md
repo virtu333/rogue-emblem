@@ -23,7 +23,8 @@ act and draw them again.
   battle, latest rows first (`capRoadPromises`). A Pilgrim's Road shop ahead is restamped on the
   new road (`_stampExtraShops` from the next row; one already passed is the act's one). An Old
   Sanctum ahead moves to a church on the new road (`sanctum-redraw:` key) or is lost if none is
-  drawn. The Eclipse falls on the new road at the act's shadow (`applyEclipseNow`), and those falls
+  drawn. A stop the Lieutenant marked ahead is marked again on the new road (`markLieutenantStop`
+  with its `draw`); one already passed is the act's one. The Eclipse falls on the new road at the act's shadow (`applyEclipseNow`), and those falls
   are marked seen (the road as drawn, no fall ceremony).
 - **Node-keyed state.** The run's tables keyed by node id (`battleConfigsByNodeId`,
   `shopStateByNodeId`, the Ruins', churches' and events' tables) lose every id of the old road

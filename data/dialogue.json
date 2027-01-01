@@ -14121,6 +14121,24 @@
     }
   },
   "nodeFlavor": {
+    "marked": {
+      "act1": [
+        "I have watched you take this road. I only had to send men ahead of you.",
+        "You come this way in most of your futures. My men have been here since dawn."
+      ],
+      "act2": [
+        "I have read this road to its end. You are not at the end of it.",
+        "The governor asked how many men to post here. I told him how many you would bring."
+      ],
+      "act3": [
+        "Go round, if you like. I have seen that road too.",
+        "Most of your futures stop at this field. I came early and counted them."
+      ],
+      "act4": [
+        "His Majesty asked where you would fall. I showed him this street on the map.",
+        "These men know the hour you arrive. I told it to them last night."
+      ]
+    },
     "battle": {
       "act1": [
         "The air tastes of iron here.",

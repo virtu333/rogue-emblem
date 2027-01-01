@@ -10,9 +10,10 @@ and AI; no rule, map, save format or random draw knows about the hood.
 |---|---|
 | The Glass, his mirror lake (wherever it is fought) | every enemy that has the drawing, reinforcements too |
 | Forest Ambush and Hunter's Woods in Act III, the red woods | every enemy that has the drawing: about two in a battle of ten, among ordinary troops |
+| A stop the Lieutenant marked, in any act (docs/specs/lieutenant-marks.md) | every enemy that has the drawing: a third of the garrison at least, because that stop swaps foot soldiers for these classes |
 | Any other battle from Act II on | the same, in about one battle in five |
 | The prologue's third chapter, The Seer on the Road | all three Soldiers: his men are after Sera |
-| Act I, the rest of the prologue, the arena | nobody |
+| The rest of Act I, the rest of the prologue, the arena | nobody |
 
 Eight classes have the drawing: Soldier, Swordmaster, Hero, General, Paladin, Warrior, Sniper
 and Sage (`HOODED_CLASSES`). Everyone else keeps today's look, so a Wyvern Lord at the lake is an

@@ -18,6 +18,7 @@ import {
   filterClassPoolByDifficulty,
   DEFAULT_ENEMY_PROMOTED_SHARE,
 } from '../utils/constants.js';
+import { classAtMarkedStop } from './LieutenantSoldiers.js';
 import { assignAffixesToEnemySpawns, assignSwornAffix } from './AffixEngine.js';
 import { withHuntedWave } from './HuntedWave.js';
 import { applyRiteBattleMods } from './RiteBattleMods.js';
@@ -2538,6 +2539,9 @@ function generateEnemies(
     // One Necromancer per battle: a further pick is mapped to the pool's next class (no
     // re-roll, no extra draw: the streams stay where they were).
     className = mapExtraNecromancer(className, spawns, pool);
+    // The Lieutenant's stop: a third of it is his own soldiers (mapped too, no draw).
+    if (extraOptions.seatParams?.lieutenantMark === true)
+      className = classAtMarkedStop(className, spawns, count);
 
     const unit = { className };
 

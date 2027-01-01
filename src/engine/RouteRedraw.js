@@ -16,6 +16,8 @@
 //     a surplus becomes a battle, the latest rows first;
 //   - a way round the dark: the Eclipse falls on the new road at the act's shadow as on any map
 //     (the caller runs RunManager.applyEclipseNow after the splice);
+//   - a road the Lieutenant has not seen: his mark ahead (LieutenantMark.js) is set again on the
+//     new road;
 //   - a second Pilgrim's Road shop or Old Sanctum: those passes restamp only what the old road
 //     ahead held (the caller).
 //
@@ -37,6 +39,7 @@ import {
   villageMinRowFor,
 } from './NodeMapGenerator.js';
 import { checkNodeMapValidity, mapRowCount, serviceStreakProblems } from './RouteEdit.js';
+import { isLieutenantMark, markLieutenantStop } from './LieutenantMark.js';
 import { sanctumCandidates } from './SanctumPass.js';
 import { isPrologueRun } from './ScriptedBattle.js';
 
@@ -284,7 +287,9 @@ export function redrawRoute(run) {
     ...Object.fromEntries(NODE_KEYED_STATE.map((key) => [key, run[key]])),
   };
   restampSanctum(run, oldMap, nodes, keptRow, n);
+  const wasMarked = oldMap.nodes.some((node) => thrown.has(node.id) && isLieutenantMark(node));
   oldMap.nodes = nodes;
+  if (wasMarked) markLieutenantStop(run, oldMap, { draw: n + 1, fromId: run.currentNodeId });
   // Nothing the old road ahead held may be read by a new node under the same id.
   for (const key of NODE_KEYED_STATE) {
     const table = run[key];

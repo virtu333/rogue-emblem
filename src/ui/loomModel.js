@@ -9,6 +9,7 @@
 import { fallCountdownText } from './eclipseContent.js';
 import { chosenLine } from '../engine/RuinsCommands.js';
 import { isSanctum } from '../engine/SanctumPass.js';
+import { isLieutenantMark } from '../engine/LieutenantMark.js';
 import { previewObjectives } from '../engine/ObjectivePreview.js';
 import { fadedLetters, placeLine, placeNameView, placeOfNode } from '../engine/PlaceNames.js';
 import { linesFor } from '../engine/RoadLines.js';
@@ -180,6 +181,8 @@ export function buildLoomModel({
     const n = byId.get(id);
     const state = nodeState(id);
     if (!n || (state !== 'future' && state !== 'cut')) return 1;
+    // The Lieutenant's stop is there to be seen from the act's first step.
+    if (state === 'future' && isLieutenantMark(n)) return 0.9;
     const fade = n.type === 'boss' ? 1 : rowFade(n.row);
     return state === 'cut'
       ? Math.max(0.42, Math.min(0.6, fade * 0.6))
@@ -391,6 +394,9 @@ const OBJECTIVE = {
   // A set piece's defeat map: the node names its targets when its data does (previewObjectives).
   defeat: ['Defeat', 'Defeat the targets. The rest need not fall.'],
 };
+// The Lieutenant's stop (engine/LieutenantMark.js): what he did there.
+const MARK_TEXT =
+  'The Lieutenant saw you take this road. His own soldiers hold it now, under a captain.';
 const objectiveWord = (id) =>
   OBJECTIVE[id]?.[0] ?? String(id || '').replace(/^./, (letter) => letter.toUpperCase());
 const BATTLE_TYPES = new Set(['battle', 'boss', 'recruit']);
@@ -475,6 +481,7 @@ function flavorPool(node, dialogue, actId) {
   const own = descentFlavorLines(nf, node);
   if (own) return own;
   const pick = (pool) => (pool ? pool[actId] || pool.act3 || null : null);
+  if (isLieutenantMark(node)) return pick(nf.marked);
   if (node.type === 'shop') return dialogue?.shopFlavor?.[actId] || null;
   if (node.type === 'boss') return pick(nf.boss);
   if (node.type === 'recruit') return pick(nf.recruit);
@@ -589,6 +596,7 @@ export function describeLoomNode(
   // battleParams (a shop that turns out to be an ambush) and must stay a shop.
   const params = BATTLE_TYPES.has(node.type) ? node.battleParams || null : null;
   const elite = !!params?.isElite;
+  const marked = isLieutenantMark(params);
   // A node that names a set piece with an objectives model plays as its first kind (defeat), not
   // as the legacy family its params carry (rout), and its card names the targets.
   const preview = params ? previewObjectives(params, setPieces, mapTemplates) : null;
@@ -706,12 +714,13 @@ export function describeLoomNode(
                     (typeof node.preview === 'string' && node.preview) ||
                     (isSanctum(node) ? SANCTUM_LINES[sanctumStatus] || SANCTUM_TEXT : null) ||
                     SERVICE[node.type] ||
+                    (marked && state !== 'done' ? MARK_TEXT : null) ||
                     objective?.[1] ||
                     '';
   // A visited event keeps its chosen line, not the road's flavour (the card stays short).
   const quiet = state === 'cut' || eclipsed || !!eventChoice;
   // The place's own line when it is its turn, else one of the road's that fits the stop.
-  const ownLine = quiet || !named ? null : placeLine(placeOfNode(node), placeVisits);
+  const ownLine = quiet || !named || marked ? null : placeLine(placeOfNode(node), placeVisits);
   const pool = quiet || ownLine ? [] : linesFor(flavorPool(node, dialogue, actId), node);
   const flavor = ownLine || (pool.length ? pool[stableIndex(node.id, pool.length)] : null);
 
@@ -769,6 +778,9 @@ export function describeLoomNode(
             : KIND[node.type] || String(node.type || '').toUpperCase(),
     elite,
     eclipsed,
+    marked,
+    // At the Lieutenant's stop the line is his, and the card says so.
+    flavorBy: marked && flavor ? 'The Lieutenant' : null,
     warning,
     detail,
     // An authored node names the boss it holds (the prologue's Varro: Prologue.prologueBossLine).

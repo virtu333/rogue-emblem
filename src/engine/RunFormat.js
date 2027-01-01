@@ -182,6 +182,9 @@ export const RUN_FORMAT_FIELDS = Object.freeze({
     foesTargetCommander: 'inert',
     weaponSwapLocked: 'inert',
     rangedRangeBonus: 'inert',
+    // The Lieutenant's stop (engine/LieutenantMark.js): an elite battle whose soldiers wear his
+    // hood. An older client plays the same fight without them.
+    lieutenantMark: 'inert',
     // The rung's Entity kit (RunManager.getBattleParams, final act only): read by the map
     // generator, which locks it into the config of a map that seats the Entity (below).
     entityKit: 'inert',

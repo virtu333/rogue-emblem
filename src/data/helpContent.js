@@ -684,6 +684,10 @@ const STATIC_HELP_TABS = [
         title: 'Node Types',
         lines: [
           term('Battle', 'Standard combat encounter.'),
+          term(
+            'Red ring',
+            'The Lieutenant’s mark (Nightfall and Black Sun): an elite fight against his own soldiers. A road always goes round it.',
+          ),
           term('Recruit', 'Battle with an NPC to recruit. Talk to them with your lord!'),
           term(
             'Village',
