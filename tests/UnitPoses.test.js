@@ -165,6 +165,29 @@ describe('unit poses', () => {
     expect(hidden.graphic.texture.source).toHaveLength(1);
   });
 
+  it('warms what an ally carries and an enemy holds, and the hand of what is thrown', async () => {
+    await loadUnitPoses();
+    const sword = { name: 'Iron Sword', type: 'Sword', range: '1' };
+    const bow = { name: 'Iron Bow', type: 'Bow', range: '2' };
+    const axe = { name: 'Hand Axe', type: 'Axe', range: '1-2' };
+    const setsOf = async (key, faction, weapon, inventory) => {
+      const unit = { ...unitOf(await texture(key)), faction, weapon, inventory };
+      let steps = 0;
+      while (warmUnitPoses([unit]) && steps < 800) steps++;
+      const names = Object.keys(unit.graphic.texture.frames).filter((n) => n.endsWith('-hit'));
+      releaseUnitPoses();
+      return names.filter((n) => n.startsWith('pose-')).sort();
+    };
+    const all = ['pose-bow.side-hit', 'pose-side-hit'];
+    expect(await setsOf('hunter-mercenary_a', 'player', sword, [sword, bow])).toEqual(all);
+    expect(await setsOf('enemy_hunter', 'enemy', sword, [sword, bow])).toEqual(['pose-side-hit']);
+    expect(await setsOf('enemy_hunter', 'enemy', bow, [bow])).toEqual(['pose-bow.side-hit']);
+    expect(await setsOf('enemy_fighter', 'enemy', axe, [axe])).toEqual([
+      'pose-open-axe.side-hit',
+      'pose-side-hit',
+    ]);
+  });
+
   it('gives everything back when the battle stops', async () => {
     await loadUnitPoses();
     const tex = await texture('lord_edric');

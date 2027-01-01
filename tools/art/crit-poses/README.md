@@ -28,5 +28,12 @@ with numpy, scipy and Pillow.
    each. Every sprite with the same outline is recoloured with it. Look at `review.png`.
    In a still every pose is set down on the ground; `air` lists those with nobody on it (0 is the
    first). `swap` takes a pose from a second picture: `{"3": "<body>-2.png"}`.
+   `shade` darkens what is too pale in a part of a pose (left, top, right and bottom, from the feet).
 3. Give the body a move in `src/art/critMoves/`, unless it shares one, and a line in `src/utils/devCritShow.js`.
    `tests/CritMoves.test.js` checks the rest, such as that it ends where the unit stands.
+
+## The weapons anyone can take up
+
+`node tools/art/crit-poses/arms.mjs` cuts a sword, an axe, a lance and a bow from four map sprites
+into `src/art/spriteRig/arms.json`, for the shared critical hits. Run it again only when one of
+those four sprites is traced anew.

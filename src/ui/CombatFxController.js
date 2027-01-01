@@ -523,7 +523,7 @@ export class CombatFxController {
     const tint = opts.art ? ART_STREAK : (fxFamilyForWeapon(striker.weapon).streak ?? null);
     const show = { ready: this._speed() === 'instant', tint };
     if (pose) {
-      stances.begin(striker, target, { followUp });
+      stances.begin(striker, target, { followUp, flies: ranged });
       stances.strike(striker, 'cock', show);
     }
     if (opts.windUp && !followUp) {

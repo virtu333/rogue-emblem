@@ -10,16 +10,20 @@ import {
   BODIES,
   MOVES,
   CritStage,
+  SHARED,
+  sharedPoses,
   castOf,
   colourSheet,
   critFor,
   lengthOf,
+  sharedFor,
 } from '../src/art/critMoves/index.js';
 import { planStrike } from '../src/art/combatFx/strikePlan.js';
 import { CombatChoreography } from '../src/ui/CombatChoreography.js';
 import { readyCrit, releaseCritSheets, warmCritSheets } from '../src/ui/critSheets.js';
 import { loadUnitPoses, releaseUnitPoses } from '../src/ui/unitPoses.js';
-import { CRIT_SHOW } from '../src/utils/devCritShow.js';
+import { rigFor } from '../src/art/spriteRig/index.js';
+import { CRIT_SHOW, SHARED_SHOW } from '../src/utils/devCritShow.js';
 import { makeScene, unit } from './helpers/combatStage.js';
 import { PixelCanvas } from './helpers/pixelCanvas.js';
 import { SPRITE_KEYS, restPicture, tracedTexture } from './helpers/tracedAtlas.js';
@@ -166,7 +170,10 @@ describe('who has a critical hit of their own', () => {
     expect(critFor('lord_edric', { weaponType: 'Sword', distance: 2 })).toBeNull();
     expect(critFor('lord_edric__ashen_crown', { weaponType: 'Sword' })?.name).toBe('edric');
     expect(critFor('archer-archer_a', { weaponType: 'Bow', distance: 3 })?.name).toBe('bow');
-    expect(critFor('archer-archer_a', { weaponType: 'Bow', distance: 4 })).toBeNull();
+    // a Longbow with every bonus there is, and Breachbolt
+    expect(critFor('archer-archer_a', { weaponType: 'Bow', distance: 5 })?.name).toBe('bow');
+    expect(critFor('mage-mage_a', { weaponType: 'Tome', distance: 10 })?.name).toBe('mage');
+    expect(critFor('archer-archer_a', { weaponType: 'Bow', distance: 2, steep: 'up' })).toBeNull();
     // a Sage reads both kinds of book
     for (const weaponType of ['Tome', 'Light'])
       expect(critFor('sage-mage_b', { weaponType, distance: 2 })?.move).toBe(MOVES.sage);
@@ -337,7 +344,15 @@ async function readied(...units) {
 }
 
 /** A battle whose clock runs, whose canvases are kept, and a strike in it. */
-async function battle({ settings = {}, name = 'edric', to = null, others = [], event = {} } = {}) {
+async function battle({
+  settings = {},
+  name = 'edric',
+  key = lookOf(name),
+  weapon = { name: 'X', type: moveOf(name).weapon },
+  to = isFar(name) ? [4, 2] : [3, 2],
+  others = [],
+  event = {},
+} = {}) {
   const scene = makeScene(settings);
   const textures = new Map();
   scene.textures = {
@@ -386,10 +401,9 @@ async function battle({ settings = {}, name = 'edric', to = null, others = [], e
     getMoveCost: () => 1,
     isVisible: () => true,
   });
-  const { weapon } = moveOf(name);
-  const [col, row] = to ?? (isFar(name) ? [4, 2] : [3, 2]);
+  const [col, row] = to;
   const who = name[0].toUpperCase() + name.slice(1);
-  const striker = await fighter(who, lookOf(name), 'player', 2, 2, { name: 'X', type: weapon });
+  const striker = await fighter(who, key, 'player', 2, 2, weapon);
   const target = await fighter('Fighter', 'enemy_fighter', 'enemy', col, row, null);
   scene.playerUnits = [striker];
   scene.enemyUnits = [target, ...others.map(([c, r]) => unit('Other', 'enemy', c, r))];
@@ -491,6 +505,126 @@ describe('a critical strike with a move of its own', () => {
   });
 });
 
+describe('a critical strike anyone can play', () => {
+  const cases = SHARED_SHOW.map(([who, key, name, type, far]) => [who, key, { name, type }, far]);
+
+  it.each(cases)('%s: plays it, lands it and is home again', async (_, key, weapon, far) => {
+    const range = far > 1 ? '1-2' : '1';
+    const b = await battle({ key, weapon: { ...weapon, range }, to: [2 + far, 2] });
+    const home = [rest(b.striker.graphic), rest(b.target.graphic)];
+    await b.choreo.playStrike(b.strike);
+    expect(own(b)).toBe(true);
+    const { move } = sharedFor(rigFor(key), { weaponType: weapon.type, distance: far });
+    expect(b.calls.find(([what]) => what === 'contact')[1]).toBe(move.hit);
+    expect(leftOver(b)).toEqual([]);
+    b.fx.finishStrike(b.striker, b.target);
+    runTimers(b.scene);
+    expect([rest(b.striker.graphic), rest(b.target.graphic)]).toEqual(home);
+  });
+
+  it('is the one for the weapon and the distance', () => {
+    const name = (key, weaponType, distance = 1) =>
+      sharedFor(rigFor(key), { weaponType, distance })?.name ?? null;
+    expect(name('hunter-mercenary_a', 'Bow', 2)).toBe('bow');
+    expect(name('hunter-mercenary_a', 'Sword')).toBe('sword');
+    expect(name('hero-mercenary_a', 'Axe')).toBe('axe');
+    expect(name('enemy_soldier', 'Lance')).toBe('lance');
+    for (const weapon of ['Sword', 'Lance', 'Axe'])
+      expect(name('paladin-soldier_a', weapon), weapon).toBe('ride');
+    expect(name('soldier-soldier_a', 'Lance', 2)).toBe('hurl');
+    expect(name('fighter-fighter_a', 'Axe', 2)).toBe('whirl');
+    expect(name('lord_edric', 'Sword', 2)).toBe('gale');
+    for (const weapon of ['Tome', 'Light'])
+      expect(name('dark_knight-cavalier_a', weapon, 2), weapon).toBe('spell');
+    expect(name('archer-archer_a', 'Bow', 5)).toBe('bow');
+    for (const weapon of ['Staff', 'Breath', undefined])
+      expect(name('dragon', weapon), weapon).toBeNull();
+  });
+
+  it('is not played by a body that is not cut like the others', async () => {
+    const b = await battle({ key: 'boss_the_entity', weapon: { name: 'X', type: 'Sword' } });
+    await b.choreo.playStrike(b.strike);
+    expect(own(b)).toBe(false);
+  });
+
+  it('a thrown weapon finds its foe anywhere', async () => {
+    for (const [key, type] of [
+      ['soldier-soldier_a', 'Lance'],
+      ['fighter-fighter_a', 'Axe'],
+      ['lord_edric', 'Sword'],
+    ])
+      for (const to of [
+        [2, 4],
+        [3, 1],
+        [0, 2],
+      ]) {
+        const b = await battle({ key, weapon: { name: 'X', type, range: '1-2' }, to });
+        await b.choreo.playStrike(b.strike);
+        expect(own(b), `${key} ${to}`).toBe(true);
+      }
+  });
+
+  it('is ready with every weapon an ally carries, and an enemy has in hand', async () => {
+    const sword = { name: 'A', type: 'Sword', range: '1' };
+    const bow = { name: 'B', type: 'Bow', range: '2' };
+    const blow = { weaponType: 'Bow', familyId: null, distance: 2 };
+    for (const [faction, ready] of [
+      ['player', true],
+      ['enemy', false],
+    ]) {
+      const u = await fighter('Hunter', 'hunter-mercenary_a', faction, 2, 2, sword);
+      u.inventory = [sword, bow, { name: 'Vulnerary', type: 'Consumable' }];
+      await readied(u);
+      expect(Boolean(readyCrit(u, blow)), faction).toBe(ready);
+      releaseCritSheets();
+    }
+  });
+
+  describe.each(Object.keys(SHARED))('%s', (name) => {
+    const move = SHARED[name];
+    const far = move.anywhere || name === 'bow';
+    const poses = sharedPoses(name.startsWith('bow') ? 'bow' : 'sword');
+    it('can be painted at every moment, and ends where it began', () => {
+      const size = 128;
+      const sheet = canvasOf(size * poses.length, size);
+      poses.forEach((_, i) => sheet.getContext().fillRect(i * size + 54, 30, 20, 58));
+      const body = {
+        cell: [size, size],
+        across: poses.length,
+        count: poses.length,
+        frames: poses,
+        feet: [64, 88],
+        home: ['follow', 'rest'],
+      };
+      const spots = far
+        ? [
+            { x: 128, y: 0 },
+            { x: 64, y: 64 },
+            { x: 0, y: -128 },
+            { x: 192, y: 0 },
+          ]
+        : [{ x: 64, y: 0 }];
+      for (const foe of spots)
+        for (const tone of [null, ['#111111', '#222222', '#333333', '#444444']]) {
+          if (name === 'spell' && !tone) continue; // a spell always has its colours
+          const stage = new CritStage({ move, body, sheet, foe, tone, makeCanvas: canvasOf });
+          const [front, back] = [0, 1].map(() => new Painting(stage.width, stage.height));
+          for (let ms = 0; ms < stage.length + 60; ms += 24)
+            stage.paint(front.getContext(), back.getContext(), ms);
+          // standing, its feet on its own tile
+          const [, sx, , w, , x, y] = front.figures.at(-1);
+          expect([poses[sx / w], x + 64, y + 88]).toEqual(['rest', stage.x, stage.y]);
+        }
+      expect(lengthOf(move)).toBeGreaterThan(move.hit + 300);
+      expect(lengthOf(move)).toBeLessThan(2000);
+    });
+
+    it('asks only for poses that are cut', () => {
+      for (const [, pose] of move.poses(move.hit)) expect(poses).toContain(pose);
+    });
+  });
+});
+
 describe('where it is played from', () => {
   const placed = async (how) => {
     const b = await battle(how);
@@ -533,13 +667,17 @@ describe('where it is played from', () => {
     }
   });
 
-  it('a spell finds its foe anywhere, an arrow only to one side', async () => {
+  it('a spell finds its foe anywhere, and so does an arrow', async () => {
     for (const name of ['mage', 'kira', 'sera'])
       expect(await placed({ name, to: [2, 4] }), name).not.toBeNull();
-    for (const name of ['bow', 'voss']) {
-      expect(await placed({ name, to: [2, 4] }), name).toBeNull();
-      expect(await placed({ name, to: [3, 3] }), name).not.toBeNull();
-    }
+    // to one side as it is drawn for the archer; straight up or down the one anybody plays
+    for (const name of ['bow', 'voss'])
+      for (const to of [
+        [2, 4],
+        [2, 0],
+        [3, 3],
+      ])
+        expect(await placed({ name, to }), `${name} ${to}`).not.toBeNull();
   });
 });
 
@@ -565,4 +703,14 @@ it('the review page shows each of them once', () => {
   const weapons = new Map(loadGameData().weapons.map((w) => [w.name, w.type]));
   for (const [who, sprite, weapon] of CRIT_SHOW)
     expect(weapons.get(weapon), who).toBe(castOf(sprite).move.weapon);
+  for (const [who, sprite, weapon, type, distance] of SHARED_SHOW) {
+    expect(weapons.get(weapon), who).toBe(type);
+    expect(critFor(sprite, { weaponType: type, distance }), who).toBeNull();
+  }
+  const shown = SHARED_SHOW.map(
+    ([, key, , weaponType, distance]) => sharedFor(rigFor(key), { weaponType, distance }).name,
+  );
+  expect(new Set(shown)).toEqual(
+    new Set(Object.keys(SHARED).filter((name) => !/Up|Down/.test(name))),
+  );
 });

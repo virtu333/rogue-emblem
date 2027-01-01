@@ -24,6 +24,12 @@ const FEET = 24; // from a sprite's middle down to its feet, in its own pixels
 
 let seq = 0;
 
+/** From one sprite's tile to the other's, as they are drawn. */
+const between = (g, t) => [
+  (t._fxHomeX ?? t.x) - (g._fxHomeX ?? g.x),
+  (t._fxHomeY ?? t.y) - (g._fxHomeY ?? g.y),
+];
+
 export class CritMoves {
   constructor(fx) {
     this.fx = fx;
@@ -42,19 +48,22 @@ export class CritMoves {
     if (battleSpeed(fx.scene) !== 'normal' || fx._reduced() || fx._low()) return null;
     if (!fx.scene.textures?.createCanvas) return null;
     if (striker.isEntity || target.isEntity) return null;
-    const crit = readyCrit(striker, { weaponType: striker.weapon?.type, familyId, distance });
+    const [dx, dy] = between(g, t);
+    const steep = Math.abs(dx) >= Math.abs(dy) ? null : dy < 0 ? 'up' : 'down';
+    const weaponType = striker.weapon?.type;
+    const crit = readyCrit(striker, { weaponType, familyId, distance, steep });
     const place = crit && this._place(g, t, crit);
     return place && { ...crit, ...place, ms: crit.move.hit };
   }
 
   /**
    * Where it is played from, and which way. Every move strikes to the side: at a foe above or
-   * below, a fighter comes at it from the free tile beside it, and an archer shoots as ever.
+   * below, a fighter comes at it from the free tile beside it. What flies finds its own way.
    */
   _place(g, t, { far, move }) {
     const [x, y] = [g._fxHomeX ?? g.x, g._fxHomeY ?? g.y];
     const [tx, ty] = [t._fxHomeX ?? t.x, t._fxHomeY ?? t.y];
-    const [dx, dy] = [tx - x, ty - y];
+    const [dx, dy] = between(g, t);
     const beside = Math.abs(dx) >= Math.abs(dy);
     if (far && !beside && !move.anywhere) return null;
     if (far || beside) return { x, y, flip: dx ? dx < 0 : Boolean(g.flipX), dx, dy, away: false };

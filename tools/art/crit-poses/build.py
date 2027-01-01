@@ -206,6 +206,19 @@ def thicken(cell, pal, least=9):
                     c[y + 1, x, :3] = pal[((lab(pal) - lab(shade)) ** 2).sum(-1).argmin()]
 
 
+def shade(cell, box, sprite):
+    """Darken what is pale in a part of a cell ([left, top, right, bottom] from the feet), in the
+    sprite's own greys: a head drawn white that is dark on the sprite."""
+    x0, y0, x1, y1 = np.array(box) + [*FEET, *FEET]
+    part = cell[y0:y1, x0:x1]
+    c = part[..., :3].astype(int)
+    pale = (part[..., 3] > 0) & (c.mean(-1) > 95) & (np.ptp(c, -1) < 95)
+    own = np.unique(sprite[sprite[..., 3] > 0][:, :3], axis=0).astype(int)
+    greys = own[np.ptp(own, -1) < 30]
+    want = (c[pale].mean(-1) * 0.58)[:, None]
+    part[pale, :3] = greys[np.abs(greys.mean(-1)[None] - want).argmin(1)]
+
+
 def recolour(base, other):
     """The function that turns a picture in `base`'s colours into `other`'s."""
     both = (base[..., 3] > 0) & (other[..., 3] > 0)
@@ -293,6 +306,8 @@ def draw(job):
     cells = cut(path, sprites[key], recipe['backdrop'], air)
     for pose, other in recipe.get('swap', {}).items():
         cells[int(pose)] = cut(GIFS / other, sprites[key], recipe['backdrop'], air)[int(pose)]
+    for pose, box in recipe.get('shade', {}).items():
+        shade(cells[int(pose)], box, sprites[key])
     looks = {key: cells}
     for other in sprites.same_body(key):
         if other not in recipe.get('leave', []):

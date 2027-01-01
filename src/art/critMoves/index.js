@@ -6,6 +6,8 @@
 // onFoot.js, mounted.js, ranged.js, promoted.js, bosses.js   a move for each kind of fighter:
 //              the body's own name, or its `move` where several bodies share one
 // lords.js     the lords' own, filmed
+// shared.js    a move for each weapon, at hand and thrown, for anyone else: with poses cut from
+//              the fighter's map sprite (spriteRig/) and the weapon it really uses
 // stage.js     paints any of them for a moment in time
 //
 // A move is data and a few small functions of its own clock q (ms; the blow lands at H = hit):
@@ -30,6 +32,9 @@ import ranged from './ranged.js';
 import promoted from './promoted.js';
 import bosses from './bosses.js';
 import lords from './lords.js';
+import shared from './shared.js';
+import { armFor } from '../spriteRig/arms.js';
+export { heldBy } from '../spriteRig/arms.js';
 
 export { CritStage, endOf, lengthOf } from './stage.js';
 
@@ -61,16 +66,70 @@ export function castOf(spriteKey) {
   return move ? { name: look.body, body, colours: look.colours, move } : null;
 }
 
+/** How far off a foe may be: more than any weapon reaches. */
+const FAR_REACH = 12;
+
 /**
  * The critical hit `spriteKey` plays with this weapon, or null (the ordinary one).
- * @param {object} blow { weaponType, familyId, distance (in tiles) }
+ * @param {object} blow { weaponType, familyId, distance (in tiles), steep ('up' or 'down': the
+ *   foe is above or below rather than to one side) }
  */
-export function critFor(spriteKey, { weaponType, familyId = null, distance = 1 } = {}) {
+export function critFor(spriteKey, blow = {}) {
+  const { weaponType, familyId = null, distance = 1, steep = null } = blow;
   const cast = castOf(spriteKey);
   if (!cast || ![cast.move.weapon, cast.move.also].includes(weaponType)) return null;
   const far = ['Bow', 'Tome', 'Light'].includes(weaponType);
-  if (far ? distance > 3 : distance !== 1) return null;
+  if (far ? distance > FAR_REACH : distance !== 1) return null;
+  // an archer is drawn shooting to the side
+  if (far && steep && !cast.move.anywhere) return null;
   return { ...cast, far, tone: TONES[familyId] ?? TONES.fire };
+}
+
+const SPELLS = ['Tome', 'Light'];
+const HELD = { Sword: 'sword', Axe: 'axe', Lance: 'lance', Bow: 'bow' };
+const THROWN = { Sword: 'gale', Axe: 'whirl', Lance: 'hurl' };
+export const SHARED = Object.freeze(shared);
+/** The poses a shared move asks for, in their order on the sheet (ui/critSheets.js). */
+export const SHARED_POSES = Object.freeze([
+  'rest',
+  'duck',
+  'cock',
+  'swing',
+  'hit',
+  'follow',
+  'open',
+]);
+/** What a bow's sheet has besides: the same shot at a foe straight above or below. */
+const STEEP = ['cock', 'swing', 'hit', 'follow'];
+const BOW_POSES = Object.freeze([
+  ...SHARED_POSES,
+  ...['up', 'down'].flatMap((way) => STEEP.map((name) => `${way}-${name}`)),
+]);
+/** The poses on the sheet of a body that fights as `kind` ('bow', 'sword' ...). */
+export const sharedPoses = (kind) => (kind === 'bow' ? BOW_POSES : SHARED_POSES);
+
+/**
+ * The critical hit anyone plays with this weapon (blow as in critFor), or null. What
+ * `readyCrit` has to cut for it is named by `arm`.
+ */
+export function sharedFor(rig, blow = {}) {
+  const { weaponType, familyId = null, distance = 1, steep = null } = blow;
+  const spell = SPELLS.includes(weaponType);
+  const bow = weaponType === 'Bow';
+  if (!rig || (!spell && !HELD[weaponType])) return null;
+  if (distance > FAR_REACH) return null;
+  const far = spell || bow || distance > 1;
+  const name = spell
+    ? 'spell'
+    : bow
+      ? { up: 'bowUp', down: 'bowDown' }[steep] || 'bow'
+      : distance > 1
+        ? THROWN[weaponType]
+        : rig.rider
+          ? 'ride'
+          : HELD[weaponType];
+  const tone = TONES[familyId] ?? (spell ? TONES.fire : null);
+  return { name, move: shared[name], arm: armFor(rig, weaponType), far, tone };
 }
 
 /** Turn a sheet's colour numbers into a fighter's colours, in place (RGBA bytes). */

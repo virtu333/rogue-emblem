@@ -24,6 +24,7 @@ import {
 } from './rigPixels.js';
 import { posesFor, scaledPose, resolveSet, SMEARS, SMEAR_STYLE } from './rigPoses.js';
 import { smearBetween } from './smear.js';
+import { handAt } from './arms.js';
 import { mendSplit, splitAgain } from './corruption.js';
 
 const DEG = Math.PI / 180;
@@ -79,6 +80,20 @@ function drawFlare(img, [x, y], size) {
   drawLine(img, [x, y], [x, y], FLARE[0]);
 }
 
+/** A weapon of arms.js as rigSprite keeps one, gripped at (gx, gy). */
+function heldArm(arm, [gx, gy], w, h) {
+  const pts = arm.pts.map(([x, y, c]) => [x + gx, y + gy, c]);
+  const inside = pts.filter(([x, y]) => x >= 0 && y >= 0 && x < w && y < h);
+  return {
+    pts: inside.map(([x, y]) => [x, y]),
+    map: new Map(inside.map(([x, y, c]) => [y * w + x, c])),
+    grip: [gx, gy],
+    angle: Math.atan2(arm.tip[1], arm.tip[0]),
+    reach: Math.hypot(...arm.tip),
+    bare: 0,
+  };
+}
+
 /** A weapon's pixels and the bare ink round them: the outline of a point too thin to have a fill. */
 function withInk(weapon, bare, w) {
   const own = new Set(weapon);
@@ -91,9 +106,11 @@ function withInk(weapon, bare, w) {
 /**
  * @param {{w:number,h:number,px:Uint32Array}} drawn the sprite's rest picture
  * @param {object} rig its body's record from rigs.json
- * @param {{split?: string|null}} options `split`: a corrupted sprite's own key
+ * @param {object} options `split`: a corrupted sprite's own key; `arm`: a weapon (arms.js) to
+ *   hold in place of its own, or { kind } alone for empty hands that move as that kind does
  */
-export function rigSprite(drawn, rig, { split = null } = {}) {
+export function rigSprite(drawn, rig, { split = null, arm = null } = {}) {
+  const kind = arm?.kind ?? rig.pose;
   const rest = split ? mendSplit(drawn, split) : drawn;
   const { fill, inks, bare } = splitOutline(rest);
   const ink = learnInk(rest, fill, inks);
@@ -122,6 +139,19 @@ export function rigSprite(drawn, rig, { split = null } = {}) {
     closeBehind(base, rest, own, Math.round(8 * k));
     mendHoles(base);
   }
+  // a taken-up bow goes in the hand towards the foe, where the archers hold theirs, and a lance,
+  // which is as long as the picture is wide, no further from the middle than the soldiers'
+  const armHand = ({ kind: held }) => {
+    const [x, y] = handAt(rig).map(Math.round);
+    if (held === 'lance') return [Math.round(Math.min(cx + 3 * k, Math.max(cx - 6 * k, x))), y];
+    if (held !== 'bow') return [x, y];
+    const row = Math.round(waist - 6 * k);
+    return [Math.round(Math.min(frontAt(base, row) + 2 * k, cx + 13 * k)), row];
+  };
+  if (arm) {
+    dropSpecks(base, 24); // what a shattered sprite's own weapon leaves in the air
+    weapon = arm.pts ? heldArm(arm, armHand(arm), w, h) : null;
+  }
   let still = null;
   if (rig.still) {
     still = new Uint8Array(w * h);
@@ -129,7 +159,7 @@ export function rigSprite(drawn, rig, { split = null } = {}) {
   }
   const body = { top, waist, foot, cx, still };
   // where the hand ends when a blow carries it across the body
-  const front = weapon ? Math.min(frontAt(base, rig.grip[1]) - 3 * k, cx + 7 * k) : 0;
+  const front = weapon ? Math.min(frontAt(base, weapon.grip[1]) - 3 * k, cx + 7 * k) : 0;
   const width = boundsOf(base) || { x: 0, w };
   const finished = (img) => (split ? splitAgain(img, split) : img);
   const riseAt = (rise, x) =>
@@ -149,8 +179,14 @@ export function rigSprite(drawn, rig, { split = null } = {}) {
     if (weapon) {
       const [gx, gy] = weapon.grip;
       const [dx, dy] = held(gy);
-      const [hx, hy] = spec.hand || [0, 0];
-      const forward = spec.front ? Math.max(0, front - gx) * spec.front : 0;
+      // a taken-up weapon stays with the drawn hand, which does not move: no reaching up, and
+      // in the saddle it comes round only to the rider's other side, over the mount's neck
+      const most = arm ? 3 * k : Infinity;
+      const [hx, hy] = (spec.hand || [0, 0]).map((v) => Math.max(-most, Math.min(most, v)));
+      const reach = arm && rig.rider ? Math.round(cx + 4 * k) : front;
+      const across = Math.max(0, reach - gx);
+      const forward = across * (spec.front || 0);
+      const over = arm && rig.rider && across ? Math.round(7 * k * (spec.front || 0)) : 0;
       const aimed = spec.aim !== undefined;
       // a blade half hidden by a head stays behind it until it is swung
       const rot = aimed
@@ -161,7 +197,7 @@ export function rigSprite(drawn, rig, { split = null } = {}) {
       mark = placeWeapon(img, aimed ? weapon : { ...weapon, bare: 0 }, {
         rot,
         dx: Math.round(dx + hx + forward),
-        dy: Math.round(dy + hy),
+        dy: Math.round(dy + hy - over),
         along: spec.along || 0,
       });
       dropSpecks(img);
@@ -172,7 +208,7 @@ export function rigSprite(drawn, rig, { split = null } = {}) {
     const [hx, hy] = spec.hand || [0, 0];
     const cast = [castX + cdx + hx + Math.round(2 * k), castY + cdy + hy];
     if (spec.flare) {
-      const at = rig.pose === 'staff' && mark ? mark.tip.map(Math.round) : cast;
+      const at = kind === 'staff' && mark ? mark.tip.map(Math.round) : cast;
       drawFlare(img, at, spec.flare);
     }
     if (rig.rider && spec.rise) {
@@ -204,7 +240,7 @@ export function rigSprite(drawn, rig, { split = null } = {}) {
     drawLine(img, at([gx + 5 * k, gy - 2 * k]), at([gx + 7 * k, gy - 2 * k]), HEAD);
   }
 
-  const specs = (set) => posesFor(rig.pose, set);
+  const specs = (set) => posesFor(kind, set);
 
   /** One pose, drawn: { img, weapon: where it ended or null, cast }. */
   const pose = (set, name) => (specs(set)[name] ? draw(scaledPose(specs(set)[name], k)) : null);
@@ -215,7 +251,7 @@ export function rigSprite(drawn, rig, { split = null } = {}) {
    */
   function smear(name, marks) {
     const between = SMEARS[name];
-    const style = SMEAR_STYLE[rig.pose];
+    const style = SMEAR_STYLE[kind];
     return between && style
       ? smearBetween(w, marks[between[0]], marks[between[1]], style, k)
       : null;
@@ -225,7 +261,7 @@ export function rigSprite(drawn, rig, { split = null } = {}) {
     rig,
     size: w,
     rest: () => finished(drawOutline(fill, ink)),
-    resolve: (set) => resolveSet(rig.pose, set),
+    resolve: (set) => resolveSet(kind, set),
     names: (set) => Object.keys(specs(set)),
     pose,
     smear,

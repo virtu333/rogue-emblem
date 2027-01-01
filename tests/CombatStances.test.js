@@ -151,6 +151,63 @@ describe('the poses of a strike', () => {
   });
 });
 
+describe('the weapon in the hand', () => {
+  const LANCE = { name: 'Iron Lance', type: 'Lance', range: '1' };
+  const BOW = { name: 'Iron Bow', type: 'Bow', range: '2' };
+  const AXE = { name: 'Iron Axe', type: 'Axe', range: '1' };
+  const JAVELIN = { name: 'Javelin', type: 'Lance', range: '1-2' };
+  const hunter = (weapon) => fighter('Hunter', 'hunter-mercenary_a', 'player', 2, 2, weapon);
+  const swing = (arm, set = 'side', after = arm) => [
+    `pose-${arm}${set}-cock`,
+    `pose-${arm}${set}-hit`,
+    `pose-${after}${set}-follow`,
+    'idle0',
+  ];
+
+  it('is the one the fighter strikes with: a Hunter cuts up close and shoots from afar', async () => {
+    const [near, far] = [await hunter(SWORD), await hunter(BOW)];
+    await play(makeScene(), near, await foe(3, 2));
+    await play(makeScene(), far, await foe(4, 2));
+    expect(near.poses).toEqual(swing(''));
+    expect(far.poses).toEqual(swing('bow.'));
+  });
+
+  it('is aimed up and down as its own is, and strikes twice', async () => {
+    const scene = makeScene();
+    const [a, b] = [await hunter(BOW), await foe(2, 0)];
+    await play(scene, a, b);
+    expect(a.poses).toEqual(swing('bow.', 'up'));
+    const general = await fighter('General', 'general-knight_a', 'player', 2, 2, AXE);
+    await play(scene, general, await foe());
+    general.poses.length = 0;
+    await play(scene, general, await foe(), { followUp: true });
+    expect(general.poses).toEqual(swing('axe.')); // an axe has one way to strike
+    expect(streaksOf(scene).map(([, , , f]) => f)).toContain('smear-axe.side-hit');
+  });
+
+  it('leaves the hand when it is thrown, and not at a foe beside it', async () => {
+    const at = async (weapon, col) => {
+      const a = await fighter('Soldier', 'soldier-soldier_a', 'player', 2, 2, weapon);
+      await play(makeScene(), a, await foe(col));
+      return a.poses;
+    };
+    expect(await at(JAVELIN, 4)).toEqual([
+      'pose-side-cock',
+      'pose-open-lance.side-hit',
+      'pose-open-lance.side-follow',
+      'idle0',
+    ]);
+    expect(await at(JAVELIN, 3)).toEqual(swing(''));
+    expect(await at(LANCE, 3)).toEqual(swing(''));
+  });
+
+  it('is shown in the one still pose of Reduce motion', async () => {
+    const a = await hunter(BOW);
+    await play(makeScene({ reduced: true }), a, await foe(4, 2));
+    expect(a.poses).toEqual(['pose-bow.side-hit', 'idle0']);
+  });
+});
+
 describe('the colour of a swing', () => {
   /** [the streak's colour, the blow's glow] of one strike with `weapon`. */
   async function colours(weapon, more) {

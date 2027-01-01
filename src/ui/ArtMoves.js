@@ -36,9 +36,14 @@ export class ArtMoves {
 
   /**
    * Bring the striker to the point where its blow lands (awaited).
-   * opts: ms, miss, onSound (called once, as the weapon starts to move)
+   * opts: ms, miss, flies (it is thrown or shot), onSound (called once, as the weapon starts to move)
    */
-  async approach(family, striker, target, { ms, miss = false, onSound = null } = {}) {
+  async approach(
+    family,
+    striker,
+    target,
+    { ms, miss = false, flies = false, onSound = null } = {},
+  ) {
     const fx = this.fx;
     const move = ART_MOVES[family];
     const g = striker?.graphic;
@@ -56,7 +61,7 @@ export class ArtMoves {
     fx.settle(striker);
     if (target?.name && target.graphic) fx.settle(target);
     const stances = fx.stances;
-    stances.begin(striker, target, { fresh: true });
+    stances.begin(striker, target, { fresh: true, flies });
     const { nx, ny } = fx._dir(g, target?.graphic);
     const [hx, hy] = [g._fxHomeX, g._fxHomeY];
     const own = stances.set;
@@ -113,7 +118,7 @@ export class ArtMoves {
     if (g.visible === false) return;
     const body = { x: g.x, y: g.y - ((g.displayHeight || 32) > 40 ? 6 : 1) };
     if (id === 'gather') {
-      const tip = posePoint(g, c.from, 'cock');
+      const tip = posePoint(g, c.from, 'cock', fx.stances.arm);
       const [x, y] = tip
         ? [g.x + tip.x, g.y + tip.y]
         : [body.x + (c.base ? -HAND[0] : HAND[0]), body.y + HAND[1]];
