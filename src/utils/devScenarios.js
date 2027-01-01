@@ -134,6 +134,13 @@ export function applyDevScenario(scene) {
     scene._devScenarioResult = par;
     return par;
   }
+  if (scenario === 'crits') {
+    // loaded for this review alone: the game's own crits come with the battle (critSheets.js)
+    import('./devCritShow.js').then(({ showCrits }) => {
+      scene._devScenarioResult = showCrits(scene);
+    });
+    return null;
+  }
   if (scenario === 'zombie_remains') {
     const placed = placeZombieRemains(scene);
     scene._devScenarioResult = placed;

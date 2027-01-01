@@ -1,0 +1,89 @@
+{
+  "axe": {
+    "sprite": "fighter-fighter_a",
+    "backdrop": "magenta",
+    "leave": ["fighter-fighter_b", "fighter-fighter_c", "npc_fighter"],
+    "job": "e87150a3-c60a-4f0e-a92d-2d442fc7e749"
+  },
+  "bow": {
+    "sprite": "archer-archer_a",
+    "backdrop": "magenta",
+    "job": "2da6e39e-9614-43d1-a5df-22e042947bd5"
+  },
+  "mage": {
+    "sprite": "mage-mage_a",
+    "backdrop": "magenta",
+    "job": "2407ef3b-b013-4231-8b90-41372f027623"
+  },
+  "horse": {
+    "sprite": "cavalier-cavalier_a",
+    "backdrop": "magenta",
+    "job": "8a03d5a1-96ee-49cd-8453-c6b3a51d39a5"
+  },
+  "sword": {
+    "sprite": "enemy_myrmidon",
+    "backdrop": "magenta",
+    "job": "636393aa-c2a9-4ad1-95a9-1c2a07d55ce5"
+  },
+  "blade": {
+    "sprite": "boss_blade_lord",
+    "backdrop": "green",
+    "job": "0d063f6d-b9c0-4104-8d46-996d49ba2a72"
+  },
+  "lt": {
+    "sprite": "boss_the_lieutenant",
+    "backdrop": "green",
+    "job": "d798e469-83f5-4bbe-9b00-8095dfd5d818"
+  },
+  "thief": {
+    "sprite": "thief-thief_a",
+    "backdrop": "magenta"
+  },
+  "dancer": {
+    "sprite": "dancer-dancer_a",
+    "backdrop": "magenta",
+    "leave": ["dancer-dancer_c"],
+    "job": "ec66a265-c86e-4a01-95fc-4e64fef3a201"
+  },
+  "merc": {
+    "sprite": "mercenary-mercenary_a",
+    "backdrop": "magenta",
+    "leave": ["mercenary-mercenary_b"],
+    "job": "e8e61895-c956-4bd8-9ac6-fdcbd0e862fe"
+  },
+  "spear": {
+    "sprite": "soldier-soldier_a",
+    "backdrop": "magenta",
+    "job": "cc23950b-e65b-4183-9b1f-0124da22b8c9"
+  },
+  "knight": {
+    "sprite": "knight-knight_a",
+    "backdrop": "magenta",
+    "job": "eaea8cd7-6482-4b59-9e20-83f620f5cda0"
+  },
+  "wyvern": {
+    "sprite": "wyvern_rider-wyvern_a",
+    "backdrop": "magenta"
+  },
+  "pegasus": {
+    "sprite": "pegasus_knight-pegasus_a",
+    "backdrop": "magenta",
+    "job": "4a93621e-f82c-4a8c-a532-9390ce76d00d"
+  },
+  "hero": {
+    "sprite": "hero-mercenary_a",
+    "backdrop": "magenta",
+    "job": "4803d7cb-322f-46f5-b374-635283184ed5"
+  },
+  "bard": {
+    "sprite": "bard-dancer_c",
+    "backdrop": "magenta",
+    "job": "9bfdca53-af44-4ffb-9492-de5a10841ec4"
+  },
+  "myrmidon": {
+    "sprite": "myrmidon-myrmidon_c",
+    "backdrop": "magenta",
+    "move": "sword",
+    "job": "f5661a01-e499-4ce3-bf27-dde0d74aeaaf"
+  }
+}

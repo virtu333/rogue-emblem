@@ -93,9 +93,36 @@ line in `ART_FAMILY` (`tests/ArtMoves.test.js` fails without it).
   (1024 x 1008 of 1024 x 1024, packed tight by `lib/pack.mjs`), so a new effect needs room made
   first; the build stops if it no longer fits.
 
+## Critical hits
+
+Seven lords, fourteen kinds of fighter and two bosses have a critical hit of their own, played on
+the map in place of the ordinary blow. `src/art/critMoves/` is pure: `casts.json` says which
+sprite has which body and its colours (`move` when it plays another body's), a move (`lords.js`, `onFoot.js`, `mounted.js`, `ranged.js`,
+`bosses.js`; the fields are listed in `index.js`) says what the body does when, and `stage.js`
+paints any moment of it in sprite pixels. `src/ui/CritMoves.js` plays it: the unit's sprite shows
+the empty frame `pose-none` while the move is drawn on two canvases, behind the units and before
+them. `CombatChoreography` gives it two steps, `critMove` (to the blow) and `critEnd` (home);
+number, HP bar and flash come at the blow as in any strike.
+
+- **Who and when.** The sprite must be one of `casts.json`'s looks, hold the weapon the move is
+  made for, and crit with an opening blow that is no weapon art. Normal speed, full motion and
+  effects above low only. Everything else is the ordinary crit: a promoted lord, an outfit with
+  another shape, a second blow, a sheet not loaded yet.
+- **Where.** Every move goes to the side. At a foe above or below (on an upright phone, one to
+  the left or right), a fighter comes at it from a tile beside it that is open, seen and empty,
+  and with neither free the crit is the ordinary one. An arrow needs its foe to one side; a
+  spell (`anywhere`) finds it in any direction.
+- **Time.** 0.9 to 1.9 s, against 1.1 for the ordinary crit. The weapon is heard as it lands.
+- **Pictures.** `assets/sprites/crits/<body>.webp` (10 to 45 KB each) holds colour numbers, so the
+  recolours of a body share one sheet. `src/ui/critSheets.js` colours the sheets of the units on
+  the map while the battle idles. They are precached with the atlases, because sheet and
+  `casts.json` must be of one deploy. Making more: `tools/art/crit-poses/README.md`.
+- **Looking at them.** `?devScene=battle&preset=crits&seed=8` (also on a deploy preview) has a bar
+  that plays any of them at a foe on any side.
+
 ## Rules
 
 Presentation only: nothing here draws `Math.random`, and no battle state waits on a pose.
 
 Tests: `SpriteRig` (the table against the shipped atlas, every body's poses), `UnitPoses`,
-`DrawnPoses`, `CombatStances`, `CombatFxFamilies`, `ArtMoves`, `ProcChips`; in the browser `combat-fx.spec.js`.
+`DrawnPoses`, `CritMoves`, `CombatStances`, `CombatFxFamilies`, `ArtMoves`, `ProcChips`; in the browser `combat-fx.spec.js`.

@@ -8,12 +8,12 @@
 //    the small app shell (hashed JS/CSS/fonts, index.html, data/*.json, icons,
 //    manifest) PLUS every texture atlas — the atlas image and its frame data together.
 //    An atlas is a versioned SET: fx_atlas.png + fx_atlas.json, and the node / traced /
-//    PC-98 atlas pages whose frame tables are compiled into the (precached) JS bundle.
+//    crit / PC-98 atlas pages whose frame tables are compiled into the (precached) JS bundle.
 //    Precaching all halves in one worker means a page only ever sees the image and the
 //    frames from the same deploy: an update installs the new pair beside the old one and
 //    swaps both (and the JS) on activation; offline, the installed pair is served.
-//    About 10 MB in all: the JS bundles (~5.6 MB, every chunk, so a page still open
-//    across a deploy can load a later scene), data (~1.4 MB) and atlases (~3.2 MB).
+//    About 10.5 MB in all: the JS bundles (~5.6 MB, every chunk, so a page still open
+//    across a deploy can load a later scene), data (~1.4 MB) and atlases (~3.6 MB).
 //
 // 2. RUNTIME: stable image filenames use StaleWhileRevalidate; immutable,
 //    content-addressed audio uses CacheFirst. Never precached (well over 100 MB).
@@ -48,6 +48,8 @@ export const ATLAS_PRECACHE_GLOBS = Object.freeze([
   'assets/sprites/nodes/event-nodes.png',
   // Traced unit sprites: pages; frames in the bundled TracedSpriteManifest.json.
   'assets/sprites/traced/*.webp',
+  // Poses of the critical hits: colour numbers, whose colours are in the bundled casts.json.
+  'assets/sprites/crits/*.webp',
   // PC-98 portrait atlases (one per size); frames from the bundled Pc98PortraitManifest.
   'assets/portraits/pc98/atlas/*.png',
 ]);

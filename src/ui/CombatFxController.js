@@ -52,6 +52,7 @@ import { restUnitTint } from './UnitRestAppearance.js';
 import { unitPoints } from './unitPoints.js';
 import { CombatStances, ART_STREAK } from './CombatStances.js';
 import { ArtMoves } from './ArtMoves.js';
+import { CritMoves } from './CritMoves.js';
 import { isPoseFrame } from './unitPoses.js';
 
 const LUNGE_PX = STRIKE_TIMING.lungePx.melee;
@@ -128,6 +129,7 @@ export class CombatFxController {
     this._screenShake = null;
     this.stances = new CombatStances(this);
     this.arts = new ArtMoves(this);
+    this.crits = new CritMoves(this);
     this._lastSoundAt = new Map();
     this.motes = null;
     this._travelState = { u: 0 };
@@ -224,6 +226,7 @@ export class CombatFxController {
 
   finishStrike(...units) {
     this.arts.end();
+    this.crits.end();
     for (const tween of this._motionTweens) tween.remove?.();
     this._motionTweens.clear();
     for (const unit of new Set([...this._units, ...units])) {
