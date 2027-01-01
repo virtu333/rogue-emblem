@@ -42,6 +42,9 @@ const FLAME_SIZE = 0.32 * TILE_SIZE;
 const FLAME_COLOR = 0xffa848;
 const FLAME_ALPHA = 0.75;
 
+// The light left at the heart of a cast shadow (the marked look's), a share of the ambient.
+const CAST_SHADE = 0.3;
+
 let layerSeq = 0;
 
 const GLOW_STOPS = 16;
@@ -152,7 +155,8 @@ export class BattleLightLayer {
    * @param {Phaser.Scene} scene BattleScene (needs .grid, .playerUnits, .npcUnits, .enemyUnits)
    * @param {object} opts { darkness 0..1, color, unitRadius tiles, unitLight, allyLight,
    *   glowStrength, flicker, emitters, entityUnlight, depth,
-   *   sky (four corner lights, tl tr bl br: skyWash.js) }
+   *   sky (four corner lights, tl tr bl br: skyWash.js),
+   *   cast ({ key, strength 0..1 }: a texture the map's size whose alpha is a shadow) }
    */
   constructor(scene, opts = {}) {
     this.scene = scene;
@@ -181,6 +185,7 @@ export class BattleLightLayer {
     this.glowStrength = opts.glowStrength ?? 0.28;
     this.flicker = opts.flicker ?? false;
     this.sky = opts.sky || null;
+    this.cast = opts.cast?.strength > 0 ? opts.cast : null;
     this.emitterSpecs = normalizeEmitters(opts.emitters);
     this.castShadows = Boolean(opts.castShadows);
     const torches = opts.wallTorches;
@@ -469,6 +474,19 @@ export class BattleLightLayer {
         storedLight(lampLight(player ? this.unitLight : this.allyLight, this.glowStrength)),
       );
     }
+    this._stampCast(light);
+  }
+
+  /** A shadow thrown over everything, lamps too: whoever throws it stands nearer than they do. */
+  _stampCast(light) {
+    const { cast, scene } = this;
+    if (!cast || !scene.textures.exists(cast.key)) return;
+    const image = scene.make.image({ key: cast.key, add: false });
+    image.setOrigin(0, 0).setDisplaySize(this.w * RES, this.h * RES);
+    image.setAlpha(cast.strength);
+    image.setTint(storedLight(ambientLight(this.darkness, this.color).map((v) => v * CAST_SHADE)));
+    light.draw(image, 0, 0);
+    image.destroy();
   }
 
   /** Per-frame check; redraws only what changed. */

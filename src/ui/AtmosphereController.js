@@ -24,12 +24,15 @@ import { applyAtmosphere, clearAtmosphere, atmosphereSupported } from '../art/At
 import { BattleLightLayer } from '../art/BattleLightLayer.js';
 import { CloudShadowLayer } from '../art/CloudShadowLayer.js';
 import { cloudSeed, cloudShadowsFor } from '../art/cloudShadows.js';
+import { mixLooks, moodLook } from '../art/markedLook.js';
 import { skyWashCorners, skyWashFor } from '../art/skyWash.js';
 import { placeLookForScene } from '../art/placeLooks.js';
 import { detectMobileRuntime } from '../utils/runtimeFlags.js';
 import { BATTLEFIELD_LAB_MAPS } from '../utils/battlefieldLabMaps.js';
 import { UI_DEPTHS } from '../utils/uiDepths.js';
 import { withPresentationRandom } from '../utils/presentationRandom.js';
+import { isLieutenantMark } from '../engine/LieutenantMark.js';
+import { MarkedLookController } from './MarkedLookController.js';
 import { isEntity } from '../engine/EntitySystem.js';
 import { battleGenerationSeed } from '../engine/BattleScout.js';
 
@@ -106,8 +109,11 @@ export class AtmosphereController {
     };
     this.light = null;
     this.clouds = null;
+    this.marked = null;
     this.uiCamera = null;
     this._signature = null;
+    // A mood laid over the hour (MarkedLookController): { to, from, t, castKey }.
+    this._mood = null;
     this._unsubscribe = null;
     this._onPreRender = null;
     this._onResize = null;
@@ -128,9 +134,12 @@ export class AtmosphereController {
       const settings = this.scene?.registry?.get?.('settings');
       this._unsubscribe = settings?.onChange?.(() => this.refresh()) || null;
       this.refresh();
+      if (isLieutenantMark(this.scene?.battleParams))
+        this.marked = new MarkedLookController(this.scene, this).create();
     } catch (error) {
       // Presentation must never break a battle.
       console.warn('[Atmosphere] disabled:', error?.message || error);
+      this._dropMarked();
       this._teardownVisuals();
     }
     return this;
@@ -164,14 +173,53 @@ export class AtmosphereController {
     }
     withPresentationRandom(() => {
       this._ensureUiCamera();
-      applyAtmosphere(this.scene.cameras?.main, this.atmosphere.grade, {
-        mode: info.mode,
-        animatedGrain: info.animatedGrain,
-        frameProvider: () => this.frameUv(),
-      });
-      this._applyLight(info);
+      this._applyLook(info);
       this._applyClouds(info);
     });
+  }
+
+  /** The grade and the light, as the hour has them or on their way to a mood. */
+  _applyLook(info) {
+    const look = this._look();
+    applyAtmosphere(this.scene.cameras?.main, look.grade, {
+      mode: info.mode,
+      animatedGrain: info.animatedGrain,
+      frameProvider: () => this.frameUv(),
+    });
+    this._applyLight(info, look);
+  }
+
+  _look(mood = this._mood) {
+    const { grade, lightOptions, lighting } = this.atmosphere;
+    // A dawn's or a dusk's low sun is the slope of the same light.
+    const sky = skyWashCorners(skyWashFor(lighting), { reduced: this.state.mode === 'reduced' });
+    const own = { grade, light: lightOptions, sky };
+    const to = moodLook(own, mood?.to ?? null);
+    return mood?.from ? mixLooks(mood.from, to, mood.t) : to;
+  }
+
+  /**
+   * Lay a mood over the hour (markedLook.js; null: the hour's own again). It changes over
+   * several steps, `stepMood` taking each, or at once.
+   * @param {string|null} mood
+   * @param {{ castKey?: string|null, instant?: boolean }} options `castKey`: the texture of the
+   *   shadow a mood throws
+   */
+  setMood(mood, { castKey = null, instant = false } = {}) {
+    if (this.destroyed || !this.atmosphere) return;
+    const from = instant ? null : this._look();
+    this._mood = { to: mood, from, t: instant ? 1 : 0, castKey: castKey ?? this._mood?.castKey };
+    this.state.mood = mood;
+    if (instant) this.stepMood(1);
+  }
+
+  /** Move the change of mood on to `t` (0..1) and draw it. */
+  stepMood(t) {
+    if (this.destroyed || !this._mood) return;
+    this._mood.t = t;
+    if (t >= 1) this._mood.from = null;
+    if (this.state.mode === 'off') return;
+    withPresentationRandom(() => this._applyLook(this._modeInfo()));
   }
 
   /**
@@ -198,19 +246,15 @@ export class AtmosphereController {
     return [u0, v0, u1, v1];
   }
 
-  _applyLight(info) {
-    const options = lightOptionsForMode(this.atmosphere.lightOptions, info.mode, {
-      flicker: info.flicker,
-    });
+  _applyLight(info, look) {
+    const options = lightOptionsForMode(look.light, info.mode, { flicker: info.flicker });
     if (!options) {
       this.light?.destroy();
       this.light = null;
       return;
     }
-    // A dawn's or a dusk's low sun is the slope of the same light.
-    options.sky = skyWashCorners(skyWashFor(this.atmosphere.lighting), {
-      reduced: info.mode === 'reduced',
-    });
+    options.sky = look.sky;
+    options.cast = look.shadow > 0 ? { key: this._mood?.castKey, strength: look.shadow } : null;
     if (this.light) this.light.setOptions(options);
     else this.light = new BattleLightLayer(this.scene, options).create();
   }
@@ -302,6 +346,12 @@ export class AtmosphereController {
     this.uiCamera = null;
   }
 
+  _dropMarked() {
+    this.marked?.destroy();
+    this.marked = null;
+    this._mood = null;
+  }
+
   _teardownVisuals() {
     this.light?.destroy();
     this.light = null;
@@ -317,6 +367,7 @@ export class AtmosphereController {
     this._unsubscribe?.();
     this._unsubscribe = null;
     try {
+      this._dropMarked();
       this._teardownVisuals();
     } catch {
       /* scene already torn down */

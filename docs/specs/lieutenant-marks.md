@@ -14,6 +14,9 @@ uses that. Each act's route map opens with one battle he has already reached.
   and at least a third of the garrison in the hooded look (docs/specs/hooded-soldiers.md).
 - **His sight is on the field**: red threads on both rungs, and on Black Sun the double turn every
   3rd turn, until the captain falls (docs/specs/lieutenant-sight.md, `lieutenantMarkSight`).
+- **The field looks watched** while the captain stands: the colour drains out of it and red threads
+  hang in its scenery. On the turn before a double turn the light goes red and a man's shadow,
+  nobody's on the map, falls across it. All of it clears when the captain falls (see "The look").
 - The difficulty screen lists the acts, and Help has a "Red ring" entry.
 
 ## Rules (`engine/LieutenantMark.js`, `engine/LieutenantSoldiers.js`)
@@ -40,15 +43,37 @@ uses that. Each act's route map opens with one battle he has already reached.
 - **Saves**: the key is `inert` in `RunFormat.js`. An older client plays the same elite fight
   without the ring or the hoods.
 
+## The look (`art/markedLook.js`, `ui/MarkedLookController.js`)
+
+Presentation only: no rule, no draw from Math.random, nothing saved.
+
+- **Three moods**: `drained` (the captain holds his sight), `red` (the coming or running enemy phase
+  is the doubled one, so never on Nightfall, whose marked fights have no double turn), none (he has
+  fallen). The controller reads the battle each frame and is told nothing, so a rewind or a resumed
+  battle has the right one.
+- **Light**: a mood changes the grade and the light of whatever hour the battle has
+  (`AtmosphereController.setMood`) and never gives back colour, contrast or brightness that hour
+  took. His shadow is stamped into the same light map (`BattleLightLayer` `cast`), so the whole
+  look costs one map-sized blend, as a dusk does. A change takes 0.7 s, in ten steps.
+- **Threads**: about eight, seeded from the battle, tied to walls, pillars, peaks and trees at most
+  3.7 tiles apart, clear of where the army starts and never on a fort, throne or village. They hang
+  over the light and under Danger and units, duller and thinner than the crossed tiles that root.
+  When the captain falls they drop and fade in 0.9 s.
+- **Settings**: it follows Atmosphere (Reduced: a lighter shade; Off: no look at all); under Reduce
+  motion every change is at once.
+- **No reflection in the water**, which was the first idea: marked fights are seize maps, and none
+  of those has water.
+
 ## Decisions (Dave, 2027-01-01)
 
 - The mark is set at the start of the act and stays put. Measured on 2,400 maps, a mark that
   followed the party found a battle a road could avoid less than half the time; a fixed one
   nearly always does, and a random road walks into it about one time in three.
 - Only a ring on the map: a long thread to it was drawn and dropped.
+- The look of the fights was picked from pictures and adds no rule of its own.
 
 ## Review
 
 `?devScene=nodemap&preset=late_act&seed=7&difficulty=lunatic` opens Act II with a mark.
 
-Tests: `tests/LieutenantMark.test.js`.
+Tests: `tests/LieutenantMark.test.js`, `tests/MarkedLook.test.js`.

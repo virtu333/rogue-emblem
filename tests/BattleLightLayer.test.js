@@ -364,4 +364,31 @@ describe('lightBlendMode', () => {
     expect(calls).toEqual([[[774, 768], 32774]]);
     expect(lightBlendMode({})).toBe(2);
   });
+
+  it('a cast shadow is drawn last, over the lamps, as strongly as asked, and only when there', () => {
+    const { scene, rts, textures } = makeScene();
+    const drawn = [];
+    scene.make.image = ({ key }) => {
+      const image = { key };
+      for (const name of ['setOrigin', 'setDisplaySize', 'setTint']) image[name] = () => image;
+      image.setAlpha = (a) => ((image.alpha = a), image);
+      image.destroy = () => {};
+      return image;
+    };
+    const cast = { key: 'his-shadow', strength: 0.4 };
+    const layer = new BattleLightLayer(scene, { ...LIGHT_PRESETS.moonlit, cast }).create();
+    const target = rts[0];
+    target.draw = (image) => drawn.push([image.key, image.alpha]);
+    layer.setOptions({ cast });
+    expect(drawn.some(([key]) => key === 'his-shadow')).toBe(false); // no such texture yet
+    textures.set('his-shadow', {});
+    drawn.length = 0;
+    layer.setOptions({ cast });
+    expect(drawn.at(-1)).toEqual(['his-shadow', 0.4]);
+    expect(drawn.length).toBeGreaterThan(1); // the lamp under it
+    drawn.length = 0;
+    layer.setOptions({ cast: null });
+    expect(drawn.some(([key]) => key === 'his-shadow')).toBe(false);
+    layer.destroy();
+  });
 });
