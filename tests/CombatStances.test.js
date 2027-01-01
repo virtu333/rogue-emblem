@@ -75,7 +75,13 @@ describe('the poses of a strike', () => {
     const scene = makeScene();
     const [a, b] = [await edric(), await foe()];
     await play(scene, a, b);
-    expect(a.poses).toEqual(['pose-side-cock', 'pose-side-hit', 'pose-side-follow', 'idle0']);
+    expect(a.poses).toEqual([
+      'pose-side-cock',
+      'pose-side-hit',
+      'pose-side-follow',
+      'pose-side-recover',
+      'idle0',
+    ]);
     expect(b.poses).toEqual(['pose-body-hurt', 'idle0']);
     expect(streaksOf(scene).map(([, , , f]) => f)).toContain('smear-side-hit');
   });
@@ -98,7 +104,29 @@ describe('the poses of a strike', () => {
     await play(scene, a, b);
     a.poses.length = 0;
     await play(scene, a, b, { followUp: true });
-    expect(a.poses).toEqual(['pose-side-cock2', 'pose-side-hit2', 'pose-side-follow2', 'idle0']);
+    expect(a.poses).toEqual([
+      'pose-side-cock2',
+      'pose-side-hit2',
+      'pose-side-follow2',
+      'pose-side-recover',
+      'idle0',
+    ]);
+  });
+
+  it('pass through the steps drawn for Edric, each once, and only his', async () => {
+    const scene = makeScene();
+    const settle = scene._awaitSceneTween.getMockImplementation();
+    scene._awaitSceneTween.mockImplementation(async (cfg, opts) => {
+      for (let i = 0; i <= 20; i++) cfg.onUpdate?.({ progress: i / 20 });
+      await settle({ ...cfg, onUpdate: undefined }, opts);
+    });
+    const steps = (names) => [...names.map((n) => `pose-side-${n}`), 'idle0'];
+    const [a, b] = [await edric(), await foe()];
+    await play(scene, a, b);
+    expect(a.poses).toEqual(steps(['cock', 'coil', 'swing', 'hit', 'follow', 'recover']));
+    b.poses.length = 0;
+    await play(scene, b, a);
+    expect(b.poses).toEqual(steps(['cock', 'swing', 'hit', 'follow']));
   });
 
   it('duck a miss and guard behind a defensive skill', async () => {

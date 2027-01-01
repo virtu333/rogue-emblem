@@ -109,6 +109,16 @@ export class CombatStances {
     else if (step !== 'follow') this._dropStreak();
   }
 
+  /**
+   * A step only some sprites have, between the four of a swing: 'coil' (the blow gathering, on
+   * the way in) and 'recover' (standing up out of it, on the way home). Others keep their pose.
+   */
+  between(striker, step) {
+    const swing = this._swing?.striker === striker ? this._swing : null;
+    const ready = this.fx._speed() === 'instant';
+    if (swing) this.fx.setPose(striker, poseFrame(striker?.graphic, swing.set, step, { ready }));
+  }
+
   _drawStreak(g, set, name, tint) {
     this._dropStreak();
     const frame = poseFrame(g, set, name, { kind: 'smear', ready: true });

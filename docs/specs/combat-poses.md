@@ -2,7 +2,7 @@
 
 The map sprites' atlas holds four idle frames a sprite. A battle adds the attack at runtime,
 cut from the rest pose's own pixels, so 359 sprites gain 15 to 27 poses each for one table
-and no new pictures.
+and no new pictures. Edric's strike to the side is drawn instead (below).
 
 ## Poses
 
@@ -16,6 +16,13 @@ and no new pictures.
   pose, or into the streak a blade leaves. Sets: `side`, `up`, `down` (the strike is aimed at
   the foe), each `cock`, `swing`, `hit`, `follow` (a sword's second blow comes back the other
   way: `cock2` ...), and `body`: `hurt`, `duck`, `guard`.
+- **Poses drawn for one sprite** take the place of a set cut from its rest pose. Edric's `side`
+  set, in his first class and both its outfits, is six drawings from a filmed slash:
+  `src/art/spriteRig/drawnPoses.json`, written by `tools/art/video-poses/build.mjs` (its README
+  says how to film another) and read by `drawnPoses.js`. It has two steps no cut set has, which
+  `CombatStances.between` shows when they exist: `coil` on the way in, `recover` on the way home.
+  Its second blow is drawn as the first. Strikes up and down, blows taken and the promoted
+  Edric are still cut.
 - **`src/ui/unitPoses.js`** adds the poses to the sprite's texture as frames on small canvases of
   their own (about 340 KB of memory for a sprite with a side set and a body set), 3 ms at a
   time while the player thinks, or at once if a strike needs them. The scene's stop frees them.
@@ -91,4 +98,4 @@ line in `ART_FAMILY` (`tests/ArtMoves.test.js` fails without it).
 Presentation only: nothing here draws `Math.random`, and no battle state waits on a pose.
 
 Tests: `SpriteRig` (the table against the shipped atlas, every body's poses), `UnitPoses`,
-`CombatStances`, `CombatFxFamilies`, `ArtMoves`, `ProcChips`; in the browser `combat-fx.spec.js`.
+`DrawnPoses`, `CombatStances`, `CombatFxFamilies`, `ArtMoves`, `ProcChips`; in the browser `combat-fx.spec.js`.

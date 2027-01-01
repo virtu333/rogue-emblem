@@ -552,6 +552,7 @@ export class CombatFxController {
     // The weapon comes round while the body is still on its way.
     const swingAt = drawn + (1 - drawn) * 0.3;
     let swung = !pose;
+    let coiled = !pose;
     await this.scene._awaitSceneTween(
       {
         targets: g,
@@ -560,7 +561,12 @@ export class CombatFxController {
         duration,
         ease: drawn ? cockedEase(drawn) : ranged ? 'Sine.easeOut' : 'Quad.easeOut',
         onUpdate: (tween) => {
-          if (swung || !(tween?.progress >= swingAt) || this.stale(epoch)) return;
+          if (swung || this.stale(epoch)) return;
+          if (!coiled && tween?.progress >= drawn) {
+            coiled = true;
+            stances.between(striker, 'coil');
+          }
+          if (!(tween?.progress >= swingAt)) return;
           swung = true;
           stances.strike(striker, 'swing', show);
         },
@@ -595,7 +601,8 @@ export class CombatFxController {
     const g = striker?.graphic;
     const epoch = this.epoch;
     if (g && g._fxHomeX !== undefined && opts.wait !== false) {
-      if (!this._reduced())
+      if (!this._reduced()) {
+        this.stances.between(striker, 'recover');
         await this.scene._awaitSceneTween(
           {
             targets: g,
@@ -606,6 +613,7 @@ export class CombatFxController {
           },
           { label: 'combat_fx_lunge_back' },
         );
+      }
       if (this.stale(epoch)) return;
       if (g._fxHomeX !== undefined) {
         g.x = g._fxHomeX;
