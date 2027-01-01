@@ -8690,7 +8690,10 @@ export class BattleScene extends Phaser.Scene {
     // skipped for follow-up strikes so flurries can't chain cut-ins).
     const cutIn = !event.miss && !opts.followUp && (event.isCrit || legendaryArt);
     banners.showStrikeProcChips(split, striker, target, { artNamed: cutIn && legendaryArt });
+    const artStrike = split.striker.some((e) => e.id === 'weapon_art');
+    const choreo = (this._combatChoreo ||= new CombatChoreography(this));
     if (cutIn) {
+      choreo.prepare({ event, striker, target, legendaryArt, artStrike });
       await banners.showCutIn({
         unit: striker,
         unitName: striker.name,
@@ -8707,10 +8710,9 @@ export class BattleScene extends Phaser.Scene {
     const strikerCat = dominantCategory(split.striker);
     const windUp =
       !opts.followUp && (strikerCat === PROC_CATEGORY.ART || strikerCat === PROC_CATEGORY.OFFENSE);
-    const artStrike = split.striker.some((e) => e.id === 'weapon_art');
     // Combat v2: the choreography owns motion and effects; the callbacks below are
     // the game-facing results (numbers, HP bars), shown at the moment of contact.
-    await (this._combatChoreo ||= new CombatChoreography(this)).playStrike({
+    await choreo.playStrike({
       event,
       striker,
       target,

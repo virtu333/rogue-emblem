@@ -20,6 +20,7 @@
  */
 import { battleSpeed } from '../utils/combatTiming.js';
 import { CombatFxController } from './CombatFxController.js';
+import { safeBattlePresentation } from './safeBattlePresentation.js';
 import { unitPoints } from './unitPoints.js';
 import { fxFamilyForWeapon, fxFamilyIdForWeapon } from '../art/combatFx/fxFamilies.js';
 import { planStrike, fxSeed } from '../art/combatFx/strikePlan.js';
@@ -56,6 +57,24 @@ export class CombatChoreography {
     };
   }
 
+  /** A critical hit's cut-in is about to show: get ready behind it what the strike will play. */
+  prepare(s) {
+    if (!this._ownCrit(s)) return;
+    const { striker, target } = s;
+    const distance = tileDistance(striker, target);
+    const familyId = fxFamilyIdForWeapon(striker?.weapon, { distance });
+    safeBattlePresentation(
+      'critical move',
+      () => this.fx.crits.prepare(striker, target, { familyId, distance }),
+      { scene: this.scene },
+    );
+  }
+
+  /** Whether a strike may play a critical hit of one's own (CritMoves): an opening, plain one. */
+  _ownCrit({ event, followUp = false, artStrike = false, legendaryArt = null }) {
+    return Boolean(event?.isCrit && !event.miss && !followUp && !artStrike && !legendaryArt);
+  }
+
   /** The family and plan for a strike (pure inputs; exposed for tests and tools). */
   describe(s) {
     const { event, striker, target, legendaryArt = null, followUp = false, windUp = false } = s;
@@ -64,11 +83,9 @@ export class CombatChoreography {
     const familyId = fxFamilyIdForWeapon(striker?.weapon, held);
     const family = fxFamilyForWeapon(striker?.weapon, held);
     const artFamily = this._artFamily(s, family);
-    const plain = !followUp && !s.artStrike && !legendaryArt;
-    const critMove =
-      plain && event?.isCrit && !event.miss
-        ? this.fx.crits.plan(striker, target, { familyId, distance })
-        : null;
+    const critMove = this._ownCrit(s)
+      ? this.fx.crits.plan(striker, target, { familyId, distance })
+      : null;
     const plan = planStrike(
       {
         miss: Boolean(event?.miss),
@@ -131,6 +148,7 @@ export class CombatChoreography {
     // held back.
     const artMove = plan.steps.some((st) => st.id === 'artMove');
     const ownCrit = plan.steps.some((st) => st.id === 'critMove');
+    let critDrawn = true;
     if (!artMove && !ownCrit) s.onStrikeSound?.();
     for (const step of plan.steps) {
       if (fx.stale(epoch)) return;
@@ -160,7 +178,7 @@ export class CombatChoreography {
           if (sg && !fx.stale(epoch)) fx.restTint(striker);
           break;
         case 'critMove':
-          await fx.crits.approach(critMove, striker, target, {
+          critDrawn = await fx.crits.approach(critMove, striker, target, {
             onSound: () => s.onStrikeSound?.(),
           });
           if (!fx.stale(epoch)) fx.crits.land();
@@ -169,6 +187,7 @@ export class CombatChoreography {
           if (target?.graphic) fx.restTint(target);
           if (step.baseMs) await scene._awaitSceneDelay(step.baseMs, { label: step.label });
           if (!fx.stale(epoch)) fx.crits.end();
+          if (!critDrawn && !fx.stale(epoch)) await fx.lungeBack(striker, target);
           break;
         case 'travel':
           if (artMove && ART_MOVES[artFamily].rain) {

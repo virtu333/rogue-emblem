@@ -59,6 +59,14 @@ export class CritStage {
     this.ctx = null;
   }
 
+  /** Let go of the canvases made for it (not of the sheet, which others play from). */
+  release() {
+    for (const canvas of [...this._flat.values(), this._scratch])
+      if (canvas) canvas.width = canvas.height = 0;
+    this._flat.clear();
+    this._scratch = null;
+  }
+
   /** The move's own clock at `ms` after its start (the blow may freeze for a moment). */
   clock(ms) {
     const { hit, freeze = 0 } = this.move;
