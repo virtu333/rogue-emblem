@@ -3,13 +3,14 @@
 // casts.json   what tools/art/crit-poses/ made: for each body its sheet of poses
 //              (assets/sprites/crits/<body>.webp, colour numbers for pixels) and for each
 //              sprite that shares the body the colours behind those numbers
-// onFoot.js, mounted.js, ranged.js, bosses.js   a move for each kind of fighter: the body's
-//              own name, or its `move` where several bodies share one
+// onFoot.js, mounted.js, ranged.js, promoted.js, bosses.js   a move for each kind of fighter:
+//              the body's own name, or its `move` where several bodies share one
 // lords.js     the lords' own, filmed
 // stage.js     paints any of them for a moment in time
 //
 // A move is data and a few small functions of its own clock q (ms; the blow lands at H = hit):
-//   weapon     the weapon type it is made for; with any other the unit crits as ever
+//   weapon     the weapon type it is made for (also: a second one); with any other the unit
+//              crits as ever
 //   hit, hold  when the blow lands, and how long the pose after it is kept
 //   home       how it gets back: 'stay' (walks), 'step' (hops), 'flash' (there, then here)
 //   poses(H)   [[from, pose number, turned over?]]; pose 11 is the unit standing
@@ -26,12 +27,20 @@ import CASTS from './casts.json';
 import onFoot from './onFoot.js';
 import mounted from './mounted.js';
 import ranged from './ranged.js';
+import promoted from './promoted.js';
 import bosses from './bosses.js';
 import lords from './lords.js';
 
 export { CritStage, endOf, lengthOf } from './stage.js';
 
-export const MOVES = Object.freeze({ ...onFoot, ...mounted, ...ranged, ...bosses, ...lords });
+export const MOVES = Object.freeze({
+  ...onFoot,
+  ...mounted,
+  ...ranged,
+  ...promoted,
+  ...bosses,
+  ...lords,
+});
 export const BODIES = CASTS.bodies;
 
 /** A spell's colours from dark to light, by effect family (combatFx/fxFamilies.js). */
@@ -58,7 +67,7 @@ export function castOf(spriteKey) {
  */
 export function critFor(spriteKey, { weaponType, familyId = null, distance = 1 } = {}) {
   const cast = castOf(spriteKey);
-  if (!cast || cast.move.weapon !== weaponType) return null;
+  if (!cast || ![cast.move.weapon, cast.move.also].includes(weaponType)) return null;
   const far = ['Bow', 'Tome', 'Light'].includes(weaponType);
   if (far ? distance > 3 : distance !== 1) return null;
   return { ...cast, far, tone: TONES[familyId] ?? TONES.fire };

@@ -95,11 +95,13 @@ line in `ART_FAMILY` (`tests/ArtMoves.test.js` fails without it).
 
 ## Critical hits
 
-Seven lords, fourteen kinds of fighter and two bosses have a critical hit of their own, played on
-the map in place of the ordinary blow. `src/art/critMoves/` is pure: `casts.json` says which
-sprite has which body and its colours (`move` when it plays another body's), a move (`lords.js`, `onFoot.js`, `mounted.js`, `ranged.js`,
-`bosses.js`; the fields are listed in `index.js`) says what the body does when, and `stage.js`
-paints any moment of it in sprite pixels. `src/ui/CritMoves.js` plays it: the unit's sprite shows
+The lords, every class a recruit can have (but the Cleric, who never attacks, and the Bow Knight)
+and two bosses have a critical hit of their own, played on the map in place of the ordinary blow.
+Most classes come in two or more bodies that share one move; a promoted class has a move that
+adds to that of the class it came from. `src/art/critMoves/` is pure: `casts.json` says which
+sprite has which body and its colours (`move` when that has another name), a move (`lords.js`,
+`onFoot.js`, `mounted.js`, `ranged.js`, `promoted.js`, `bosses.js`; the fields are listed in
+`index.js`) says what the body does when, and `stage.js` paints any moment of it in sprite pixels. `src/ui/CritMoves.js` plays it: the unit's sprite shows
 the empty frame `pose-none` while the move is drawn on two canvases, behind the units and before
 them. `CombatChoreography` gives it two steps, `critMove` (to the blow) and `critEnd` (home);
 number, HP bar and flash come at the blow as in any strike.
@@ -107,7 +109,7 @@ number, HP bar and flash come at the blow as in any strike.
 - **Who and when.** The sprite must be one of `casts.json`'s looks, hold the weapon the move is
   made for, and crit with an opening blow that is no weapon art. Normal speed, full motion and
   effects above low only. Everything else is the ordinary crit: a promoted lord, an outfit with
-  another shape, a second blow, a sheet not loaded yet.
+  another shape, most enemies' own sprites, a class's second weapon, a second blow, a sheet not loaded yet.
 - **Where.** Every move goes to the side. At a foe above or below (on an upright phone, one to
   the left or right), a fighter comes at it from a tile beside it that is open, seen and empty,
   and with neither free the crit is the ordinary one. An arrow needs its foe to one side; a

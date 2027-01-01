@@ -10,6 +10,7 @@ sprite that shares the body, so a fighter in other colours costs one line.
 import argparse
 import json
 from collections import Counter
+from multiprocessing import Pool
 from pathlib import Path
 
 import numpy as np
@@ -124,8 +125,9 @@ def read(path):
     ]
 
 
-def cut(path, sprite, backdrop):
-    """Twelve cells in the sprite's own colours."""
+def cut(path, sprite, backdrop, air=()):
+    """Twelve cells in the sprite's own colours. `air`: the poses of a still with nobody on the
+    ground."""
     still = path.suffix == '.png'
     raw = read(path)
     bg = BACKDROP[backdrop]
@@ -173,11 +175,12 @@ def cut(path, sprite, backdrop):
                 cell[Y, X] = r[y, x]
         cells.append(cell)
     if still:
-        # its cells do not agree to the pixel where the ground is: feet near it are on it
+        # its cells do not agree to the pixel where the ground is: whoever stands, stands on it
         for i, c in enumerate(cells):
             over = FEET[1] - 1 - extent(c[..., 3] > 0)[3]
-            if abs(over) <= 3:
+            if abs(over) <= 3 or i not in air:
                 cells[i] = np.roll(c, over, 0)
+            thicken(cells[i], pal)
     # The figure drifts a little over the twelve pictures: the last two, back on its feet,
     # are put where the sprite itself stands.
     own = np.zeros((CELL_H, CELL_W), bool)
@@ -185,6 +188,22 @@ def cut(path, sprite, backdrop):
     last = cells[11][..., 3] > 0
     off = max(range(-16, 17), key=lambda d: ((np.roll(last, d, 1) & own).sum(), -abs(d)))
     return cells[:10] + [np.roll(c, off, 1) for c in cells[10:]]
+
+
+def thicken(cell, pal, least=9):
+    """A level or upright blade one pixel thin gets a second row, for its outline alone is left
+    of it where the map shows every other pixel."""
+    for c in (cell, cell.transpose(1, 0, 2)):
+        light = c[..., :3].mean(-1) * (c[..., 3] > 0)
+        thin = (light[1:-1] > 140) & (light[:-2] < 90) & (light[2:] < 90) & (c[2:, :, 3] > 0)
+        for y, row in enumerate(thin, 1):
+            edges = np.flatnonzero(np.diff(np.r_[0, row, 0]))
+            for a, b in zip(edges[::2], edges[1::2]):
+                if b - a < least:
+                    continue
+                for x in range(a, b - 1):
+                    shade = c[y, x, :3] * 0.72
+                    c[y + 1, x, :3] = pal[((lab(pal) - lab(shade)) ** 2).sum(-1).argmin()]
 
 
 def recolour(base, other):
@@ -264,6 +283,24 @@ def write(casts, name, looks, offset=0, body=None):
     print(name, len(colours), 'colours', len(looks), 'looks', size, 'bytes')
 
 
+def draw(job):
+    """The cells of a recipe's body, for every sprite that shares it."""
+    name, recipe, sprites = job
+    key = recipe['sprite']
+    path = GIFS / f'{name}.gif'
+    path = path if path.exists() else path.with_suffix('.png')
+    air = recipe.get('air', [])
+    cells = cut(path, sprites[key], recipe['backdrop'], air)
+    for pose, other in recipe.get('swap', {}).items():
+        cells[int(pose)] = cut(GIFS / other, sprites[key], recipe['backdrop'], air)[int(pose)]
+    looks = {key: cells}
+    for other in sprites.same_body(key):
+        if other not in recipe.get('leave', []):
+            turn = recolour(sprites[key], sprites[other])
+            looks[other] = [turn(c) for c in cells]
+    return looks
+
+
 def main():
     args = argparse.ArgumentParser()
     args.add_argument('--only', default='')
@@ -275,20 +312,11 @@ def main():
     casts = json.loads(CASTS.read_text()) if CASTS.exists() else {'bodies': {}, 'looks': {}}
     SHEETS.mkdir(parents=True, exist_ok=True)
     review = []
-    for name, recipe in recipes.items():
-        if only and name not in only:
-            continue
-        key = recipe['sprite']
-        path = GIFS / f'{name}.gif'
-        path = path if path.exists() else path.with_suffix('.png')
-        cells = cut(path, sprites[key], recipe['backdrop'])
-        looks = {key: cells}
-        for other in sprites.same_body(key):
-            if other not in recipe.get('leave', []):
-                turn = recolour(sprites[key], sprites[other])
-                looks[other] = [turn(c) for c in cells]
-        write(casts, name, looks, body={'move': recipe['move']} if 'move' in recipe else None)
-        review.append([c for v in looks.values() for c in (v[6], v[9])])
+    jobs = [(name, recipe, sprites) for name, recipe in recipes.items() if not only or name in only]
+    with Pool() as pool:
+        for (name, recipe, _), looks in zip(jobs, pool.imap(draw, jobs)):
+            write(casts, name, looks, body={'move': recipe['move']} if 'move' in recipe else None)
+            review.append([c for v in looks.values() for c in (v[6], v[9])])
     CASTS.write_text(json.dumps(casts, indent=1) + '\n')
     if args.sheet:
         wide = max(map(len, review))
