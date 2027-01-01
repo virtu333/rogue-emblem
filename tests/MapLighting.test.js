@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   ATMOSPHERE_GRADES,
+  BIOME_TUNES,
   LIGHT_PRESETS,
   DAWN_CHANCE,
   DUSK_CHANCE,
@@ -8,6 +9,7 @@ import {
   WALL_TORCHES,
   resolveAtmosphere,
   resolveTimeOfDay,
+  tuneGrade,
 } from '../src/art/atmosphereConfig.js';
 import { BattleLightLayer, wallTorchSites } from '../src/art/BattleLightLayer.js';
 import {
@@ -509,5 +511,14 @@ describe('the grades keep a map from looking washed out', () => {
     // Below 1 a grade pulls light and dark together; 1.08 is where the maps stopped reading flat.
     for (const [key, grade] of Object.entries(ATMOSPHERE_GRADES))
       expect([key, grade.contrast >= 1.08]).toEqual([key, true]);
+  });
+
+  it('a castle is softer than the same hour outdoors, and still not flat', () => {
+    for (const grade of Object.values(ATMOSPHERE_GRADES)) {
+      const indoors = tuneGrade(grade, BIOME_TUNES.castle).contrast;
+      expect(indoors).toBeLessThanOrEqual(grade.contrast);
+      expect(indoors).toBeGreaterThanOrEqual(1.08);
+    }
+    expect(tuneGrade(ATMOSPHERE_GRADES.act2, BIOME_TUNES.castle).contrast).toBeCloseTo(1.1);
   });
 });

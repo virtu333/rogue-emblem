@@ -62,7 +62,7 @@ export const ATMOSPHERE_GRADES = Object.freeze({
     highlight: '#ff9a6a',
     split: 0.45,
     sat: 0.84,
-    contrast: 1.14,
+    contrast: 1.1,
     exposure: 0.93,
     key: 0.2,
     vignette: 0.75,
@@ -78,7 +78,7 @@ export const ATMOSPHERE_GRADES = Object.freeze({
     highlight: '#b8d8e6',
     split: 0.55,
     sat: 0.78,
-    contrast: 1.14,
+    contrast: 1.1,
     exposure: 0.94,
     key: 0.04,
     vignette: 0.72,
@@ -93,7 +93,7 @@ export const ATMOSPHERE_GRADES = Object.freeze({
     highlight: '#f3cb6c',
     split: 0.65,
     sat: 0.8,
-    contrast: 1.13,
+    contrast: 1.09,
     exposure: 0.92,
     key: 0.16,
     vignette: 0.8,
@@ -108,8 +108,8 @@ export const ATMOSPHERE_GRADES = Object.freeze({
     highlight: '#d6dcf0',
     split: 0.6,
     sat: 0.82,
-    contrast: 1.14,
-    exposure: 1.0,
+    contrast: 1.08,
+    exposure: 0.97,
     key: 0.05,
     vignette: 0.68,
     grain: 0.04,
@@ -122,8 +122,8 @@ export const ATMOSPHERE_GRADES = Object.freeze({
     highlight: '#c4d2e2',
     split: 0.5,
     sat: 0.64,
-    contrast: 1.14,
-    exposure: 0.98,
+    contrast: 1.08,
+    exposure: 0.95,
     key: 0.02,
     vignette: 0.72,
     grain: 0.045,
@@ -136,8 +136,8 @@ export const ATMOSPHERE_GRADES = Object.freeze({
     highlight: '#eef0ff',
     split: 0.5,
     sat: 0.72,
-    contrast: 1.14,
-    exposure: 1.02,
+    contrast: 1.08,
+    exposure: 0.99,
     key: 0.05,
     vignette: 0.66,
     grain: 0.04,
@@ -263,7 +263,7 @@ export const ATMOSPHERE_GRADES = Object.freeze({
     highlight: '#dcaaf0',
     split: 0.7,
     sat: 0.55,
-    contrast: 1.12,
+    contrast: 1.09,
     exposure: 0.84,
     key: 0,
     vignette: 0.85,
@@ -272,11 +272,15 @@ export const ATMOSPHERE_GRADES = Object.freeze({
   },
 });
 
+// Under this a grade pulls light and dark together and the map reads as washed out.
+export const MIN_CONTRAST = 1.08;
+
 // Biome tunes: small, relative adjustments layered on the act's grade. Biomes change
 // material, not tint, so these stay subtle.
 export const BIOME_TUNES = Object.freeze({
-  // Enclosed stone: a little more contrast and frame, less open-sky key light.
-  castle: { contrast: 0.03, vignette: 0.05, keyScale: 0.7 },
+  // Enclosed stone: a little more frame, less open-sky key light, and less contrast, because
+  // the torches already set light against dark.
+  castle: { contrast: -0.04, vignette: 0.05, keyScale: 0.7 },
   // Wet ground: slightly less saturation, shadows lean toward verdigris-black.
   swamp: { satScale: 0.94, shadow: '#1b4239' },
   // Snow outside the night act: keep the act, drop the warm key and cool the highlights.
@@ -286,34 +290,34 @@ export const BIOME_TUNES = Object.freeze({
 // Night light presets (BattleLightLayer). Emitters: terrain name → [radius tiles,
 // strength 0..1, glow color]. Colors are art ramps, not UI tokens.
 const BASE_EMITTERS = Object.freeze({
-  'Lava Crack': [1.5, 0.8, '#ff7a2e'],
-  Fort: [1.8, 0.6, '#ffb45a'],
-  Village: [1.8, 0.6, '#ffb45a'],
-  Throne: [2.2, 0.75, '#ffc870'],
-  'Acidic Swamp': [1.1, 0.35, '#9ad06a'],
-  'Acidic Bog': [1.1, 0.35, '#9ad06a'],
+  'Lava Crack': [1.9, 0.8, '#ff7a2e'],
+  Fort: [2.4, 0.6, '#ffb45a'],
+  Village: [2.4, 0.6, '#ffb45a'],
+  Throne: [2.9, 0.75, '#ffc870'],
+  'Acidic Swamp': [1.4, 0.35, '#9ad06a'],
+  'Acidic Bog': [1.4, 0.35, '#9ad06a'],
 });
 
 // Indoors: a sconce on the wall every few tiles where a wall faces open floor
 // (BattleLightLayer places them from the layout alone, no draw), and one on every pillar.
 export const WALL_TORCHES = Object.freeze({
   spacing: 4,
-  radius: 2.1,
+  radius: 2.9,
   strength: 0.75,
   color: '#ffa850',
 });
-const INDOOR_EMITTERS = Object.freeze({ ...BASE_EMITTERS, Pillar: [1.25, 0.55, '#ffb45a'] });
+const INDOOR_EMITTERS = Object.freeze({ ...BASE_EMITTERS, Pillar: [1.9, 0.55, '#ffb45a'] });
 
 export const LIGHT_PRESETS = Object.freeze({
   // An Act I-III outdoor battle at night: moonlit blue ink, units carry lanterns,
   // villages and forts keep their windows lit.
   moonlit: {
-    darkness: 0.69,
+    darkness: 0.58,
     color: '#2a4188',
-    unitRadius: 2.6,
+    unitRadius: 3.8,
     unitLight: '#ffb064',
     allyLight: '#a8e0b8',
-    glowStrength: 0.3,
+    glowStrength: 0.18,
     emitters: BASE_EMITTERS,
   },
   // Dusk: the light going. A thin violet dusk over the map, lanterns just lit, windows
@@ -321,7 +325,7 @@ export const LIGHT_PRESETS = Object.freeze({
   dusk: {
     darkness: 0.3,
     color: '#4a2a5c',
-    unitRadius: 2.4,
+    unitRadius: 2.9,
     unitLight: '#ffa458',
     allyLight: '#a8e0b8',
     glowStrength: 0.2,
@@ -332,26 +336,26 @@ export const LIGHT_PRESETS = Object.freeze({
   dawn: {
     darkness: 0.16,
     color: '#3a4690',
-    unitRadius: 2.2,
+    unitRadius: 2.7,
     unitLight: '#ff8080',
     allyLight: '#a8e0b8',
     glowStrength: 0.16,
     // Rosier windows than at night: an amber lamp turns dawn's green ground yellow.
     emitters: {
       ...BASE_EMITTERS,
-      Fort: [1.8, 0.5, '#ff9470'],
-      Village: [1.8, 0.5, '#ff9470'],
+      Fort: [2.3, 0.5, '#ff9470'],
+      Village: [2.3, 0.5, '#ff9470'],
     },
   },
   // A castle hall by day: no sky indoors, so the hall is dim and the torches carry it.
   // Lighter than any night (the act's own grade stays), so it reads as shade, not dark.
   hall: {
-    darkness: 0.4,
+    darkness: 0.32,
     color: '#120e18',
-    unitRadius: 2.2,
+    unitRadius: 2.9,
     unitLight: '#ffc27a',
     allyLight: '#a8e0b8',
-    glowStrength: 0.26,
+    glowStrength: 0.16,
     // The hall's light is its wall sconces (and forts' and thrones' fires); pillars
     // carry none here and throw the sconces' shadows instead.
     emitters: BASE_EMITTERS,
@@ -359,42 +363,42 @@ export const LIGHT_PRESETS = Object.freeze({
     castShadows: true,
   },
   ashfall: {
-    darkness: 0.54,
+    darkness: 0.45,
     color: '#1a1128',
-    unitRadius: 2.6,
+    unitRadius: 3.7,
     unitLight: '#ffc27a',
     allyLight: '#a8e0b8',
-    glowStrength: 0.28,
+    glowStrength: 0.18,
     emitters: BASE_EMITTERS,
   },
   rime: {
     // Snow is bright: a deep blue night, and a weaker, more amber lamp so the lantern
     // pools stay warm instead of clipping to white.
-    darkness: 0.6,
+    darkness: 0.52,
     color: '#122a52',
-    unitRadius: 2.6,
+    unitRadius: 3.6,
     unitLight: '#ff9a4a',
     allyLight: '#a8e0b8',
-    glowStrength: 0.2,
+    glowStrength: 0.14,
     emitters: BASE_EMITTERS,
   },
   throne: {
-    darkness: 0.44,
+    darkness: 0.36,
     color: '#0e0c14',
-    unitRadius: 2.4,
+    unitRadius: 3.1,
     unitLight: '#ffc27a',
     allyLight: '#a8e0b8',
-    glowStrength: 0.3,
+    glowStrength: 0.19,
     // Torches in the hall: every pillar carries a sconce.
-    emitters: { ...BASE_EMITTERS, Pillar: [1.25, 0.55, '#ffb45a'] },
+    emitters: INDOOR_EMITTERS,
   },
   deep: {
-    darkness: 0.56,
+    darkness: 0.5,
     color: '#170c24',
-    unitRadius: 2.4,
+    unitRadius: 3.4,
     unitLight: '#ffc27a',
     allyLight: '#a8e0b8',
-    glowStrength: 0.26,
+    glowStrength: 0.19,
     emitters: BASE_EMITTERS,
     // The Entity carries no light; it bleeds unlight — a deeper violet-black pool
     // around it (its sprite stays above the darkness, pale against it).
@@ -523,7 +527,8 @@ export function tuneGrade(grade, tune) {
   if (tune.shadow) out.shadow = tune.shadow;
   if (tune.highlight) out.highlight = tune.highlight;
   if (Number.isFinite(tune.satScale)) out.sat = grade.sat * tune.satScale;
-  if (Number.isFinite(tune.contrast)) out.contrast = grade.contrast + tune.contrast;
+  if (Number.isFinite(tune.contrast))
+    out.contrast = Math.max(MIN_CONTRAST, grade.contrast + tune.contrast);
   if (Number.isFinite(tune.vignette)) out.vignette = Math.min(1, grade.vignette + tune.vignette);
   if (Number.isFinite(tune.keyScale)) out.key = grade.key * tune.keyScale;
   return out;

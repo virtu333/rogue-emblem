@@ -79,7 +79,7 @@ describe('resolveAtmosphere — act moods', () => {
       ...ATMOSPHERE_GRADES.act4,
     });
     const castle = resolveAtmosphere({ act: 'act2', biome: 'castle' }).grade;
-    expect(castle.contrast).toBeCloseTo(ATMOSPHERE_GRADES.act2.contrast + 0.03);
+    expect(castle.contrast).toBeCloseTo(ATMOSPHERE_GRADES.act2.contrast - 0.04);
     expect(castle.vignette).toBeGreaterThan(ATMOSPHERE_GRADES.act2.vignette);
     const swamp = resolveAtmosphere({ act: 'act3', biome: 'swamp' }).grade;
     expect(swamp.sat).toBeLessThan(ATMOSPHERE_GRADES.act3.sat);
@@ -88,7 +88,8 @@ describe('resolveAtmosphere — act moods', () => {
     expect(Math.abs(swamp.sat / ATMOSPHERE_GRADES.act3.sat - 1)).toBeLessThan(0.1);
     const castleNight = resolveAtmosphere({ act: 'act4', biome: 'castle' });
     expect(castleNight.gradeKey).toBe('act4');
-    expect(castleNight.grade.contrast).toBeGreaterThan(ATMOSPHERE_GRADES.act4.contrast);
+    // Softer than the open field, but never under the floor where a map reads flat.
+    expect(castleNight.grade.contrast).toBe(1.08);
   });
 
   it('prologue (scripted) battles use the plain Act I grade, never night', () => {
