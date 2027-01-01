@@ -22,6 +22,7 @@ import {
   threadTiles,
 } from '../src/engine/LieutenantSight.js';
 import {
+  lieutenantSightParam,
   lieutenantSightSummaryLines,
   sanitizeLieutenantSight,
   validateLieutenantSight,
@@ -149,7 +150,7 @@ describe('the red threads', () => {
     // Around (5,5): Sera, Kira beside her and Voss under her; Edric stands alone.
     const army = [unit('Edric', 1, 1), unit('Sera', 5, 5), unit('Kira', 6, 5), unit('Voss', 5, 6)];
     const at = (over) =>
-      keys(threadTiles({ army, lieutenant: lieutenant(), cols: 10, rows: 10, ...over }));
+      keys(threadTiles({ army, holder: lieutenant(), cols: 10, rows: 10, ...over }));
     expect(at()).toEqual(['4,5', '5,4', '5,5', '5,6', '6,5']);
     // A tile nobody can stand on is left out.
     expect(at({ standable: (c, r) => !(c === 4 && r === 5) })).toEqual([
@@ -158,7 +159,7 @@ describe('the red threads', () => {
       '5,6',
       '6,5',
     ]);
-    expect(threadTiles({ army: [], lieutenant: lieutenant(), cols: 10, rows: 10 })).toEqual([]);
+    expect(threadTiles({ army: [], holder: lieutenant(), cols: 10, rows: 10 })).toEqual([]);
   });
 
   it('show for a turn, then root whoever still stands there and nobody who left', () => {
@@ -272,6 +273,40 @@ describe('his sight by rung', () => {
       expect(sanitizeLieutenantSight(bad)).toBe(null);
     }
     expect(validateLieutenantSight(NIGHTFALL, 'x')).toEqual([]);
+  });
+});
+
+describe('at a marked stop, where the captain holds his sight', () => {
+  const sight = { ...BLACK_SUN, by: 'captain' };
+  const captain = (over = {}) => lieutenant({ name: 'Iron Captain', ...over });
+
+  it('runs while the captain stands, and ends with the captain', () => {
+    const log = phases(sight, 6, { enemyUnits: [captain(), unit('Fighter', 2, 2)] });
+    expect(log.filter((t) => t.twice).map((t) => t.turn)).toEqual([3, 6]);
+    expect(log.some((t) => t.caught.includes('Sera'))).toBe(true);
+    const fallen = [captain({ currentHP: 0 }), unit('Fighter', 2, 2)];
+    expect(phases(sight, 6, { enemyUnits: fallen }).some((t) => t.twice || t.laid)).toBe(false);
+  });
+
+  it('no other boss holds it in his own battle', () => {
+    expect(phases(BLACK_SUN, 6, { enemyUnits: [captain()] }).some((t) => t.twice)).toBe(false);
+  });
+
+  it('is played only on the marked stop, and by a run that has the table', () => {
+    const rung = (id) => data.difficulty.modes[id];
+    const at = (id, act, params) => lieutenantSightParam(rung(id), act, params);
+    const mark = { lieutenantMark: true };
+    expect(at('hard', 'act2', mark)).toEqual({
+      doubleTurn: null,
+      threads: { every: 2 },
+      by: 'captain',
+    });
+    expect(at('lunatic', 'act1', mark)).toEqual(sight);
+    expect(at('lunatic', 'act1', { isElite: true })).toBe(null);
+    expect(at('lunatic', 'finalBoss', {})).toEqual(BLACK_SUN);
+    for (const id of ['normal', 'dusk']) expect(at(id, 'act2', mark)).toBe(null);
+    const { lieutenantMarkSight: _, ...older } = rung('lunatic');
+    expect(lieutenantSightParam(older, 'act1', mark)).toBe(null);
   });
 });
 

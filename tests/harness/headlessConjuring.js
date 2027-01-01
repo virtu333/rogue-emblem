@@ -24,7 +24,7 @@ import {
 } from '../../src/engine/IronGuardian.js';
 import { armyAndNpcAllies } from '../../src/engine/RecruitNpc.js';
 import { lieutenantSightOf } from '../../src/engine/LieutenantSightConfig.js';
-import { sightPhaseStep, takeSecondGo } from '../../src/engine/LieutenantSight.js';
+import { secondGoIsOver, sightPhaseStep, takeSecondGo } from '../../src/engine/LieutenantSight.js';
 
 /** What every conjuring reads of the board. */
 function board(b) {
@@ -188,8 +188,18 @@ export function processLieutenantSight(b) {
   }).state;
 }
 
+/** Mirrors LieutenantSightController.foesGoOn: a second go ends with whoever held it. */
+function foesGoOn(b) {
+  return !secondGoIsOver({
+    sight: lieutenantSightOf(b.battleConfig),
+    state: b._lieutenantSightState,
+    enemyUnits: b.enemyUnits,
+    turn: b.turnManager?.turnNumber ?? 1,
+  });
+}
+
 /** Mirrors LieutenantSightController.secondGo: on the doubled turn every foe is readied again. */
-export function foesActAgain(b) {
+function foesActAgain(b) {
   const sight = lieutenantSightOf(b.battleConfig);
   if (!sight || b.battleState === 'BATTLE_END') return false;
   const state = takeSecondGo({
@@ -201,3 +211,6 @@ export function foesActAgain(b) {
   if (state) b._lieutenantSightState = state;
   return Boolean(state);
 }
+
+/** The double turn for HeadlessBattle: `again` readies the foes, `goOn` lets the next one act. */
+export const doubleTurn = { again: foesActAgain, goOn: foesGoOn };

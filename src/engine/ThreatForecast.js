@@ -126,35 +126,44 @@ export function enemyThreatTiles(ctx, enemy, positions = ctx.positions()) {
   // Artillery only fires (AIController._decideArtilleryAction): no staff.
   const staff = artilleryWeapon(enemy) ? null : statusStaffThreat(enemy);
   const weapon = strikingWeapon(enemy);
-  for (const key of stopsOf(ctx, enemy, moveRange, positions)) {
+  const strikes = [
+    ...(staff ? [[status, { range: `${staff.min}-${staff.max}` }]] : []),
+    ...(weapon ? [[damage, weapon]] : []),
+  ];
+  const struckFrom = (key, each) => {
     const [mc, mr] = key.split(',').map(Number);
-    if (staff) {
-      for (const t of grid.getAttackRange(mc, mr, { range: `${staff.min}-${staff.max}` })) {
-        status.add(tileKey(t.col, t.row));
-      }
-    }
-    if (weapon) {
-      for (const t of grid.getAttackRange(mc, mr, weapon)) {
-        damage.add(tileKey(t.col, t.row));
-      }
-    }
-  }
+    return strikes.every(([tiles, reach]) =>
+      grid.getAttackRange(mc, mr, reach).every((t) => each(tiles, tileKey(t.col, t.row))),
+    );
+  };
+  eachStop(ctx, enemy, moveRange, positions, {
+    stop: (key) => struckFrom(key, (tiles, t) => tiles.add(t)),
+    adds: (key) => !struckFrom(key, (tiles, t) => tiles.has(t)),
+  });
   return { damage, status, counter };
 }
 
 /**
- * Where a foe can strike from: every stop of its walk, and on the Lieutenant's double turn
- * (`ctx.foesGoTwice`, LieutenantSight.js) every stop of a second walk from each of those.
+ * Calls `stop` with each tile a foe can strike from: every stop of its walk, and on the
+ * Lieutenant's double turn (`ctx.foesGoTwice`, LieutenantSight.js) every stop of a second walk
+ * from each of those. The second walks are one search from all of them at once. Only where a
+ * tile a long ice slide may stop on would still add something (`adds`) are they taken one by one.
  */
-function stopsOf(ctx, enemy, moveRange, positions) {
+function eachStop(ctx, enemy, moveRange, positions, { stop, adds }) {
   const stops = new Set();
-  for (const [key, entry] of moveRange) if (entry?.stoppable !== false) stops.add(key);
-  if (!ctx.foesGoTwice || stops.size < 2) return stops;
+  const keep = (walk) => {
+    for (const [key, entry] of walk)
+      if (entry?.stoppable !== false && !stops.has(key)) {
+        stops.add(key);
+        stop(key);
+      }
+  };
+  keep(moveRange);
+  if (!ctx.foesGoTwice || stops.size < 2) return;
   const left = new Map(positions);
   left.delete(tileKey(enemy.col, enemy.row)); // it has left its tile by then
-  for (const key of [...stops]) {
-    const [col, row] = key.split(',').map(Number);
-    const second = ctx.grid.getMovementRange(
+  const walkFrom = (col, row, options) =>
+    ctx.grid.getMovementRange(
       col,
       row,
       enemy.mov || enemy.stats?.MOV,
@@ -162,10 +171,20 @@ function stopsOf(ctx, enemy, moveRange, positions) {
       left,
       enemy.faction,
       ctx.costModifier ? ctx.costModifier(enemy) : 0,
+      options,
     );
-    for (const [stop, entry] of second) if (entry?.stoppable !== false) stops.add(stop);
+  const from = [...stops].map((key) => {
+    const [col, row] = key.split(',').map(Number);
+    return { col, row };
+  });
+  const open = new Set(); // tiles a slide may stop on, by where the walk began
+  const onShortSlide = (tiles) => tiles.forEach((t) => open.add(tileKey(t.col, t.row)));
+  keep(walkFrom(enemy.col, enemy.row, { from, onShortSlide }));
+  for (const t of from) {
+    for (const key of open) if (stops.has(key) || !adds(key)) open.delete(key);
+    if (open.size === 0) return;
+    keep(walkFrom(t.col, t.row));
   }
-  return stops;
 }
 
 /**

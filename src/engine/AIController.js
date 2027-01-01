@@ -196,6 +196,7 @@ export class AIController {
 
     for (const enemy of enemies) {
       if (callbacks.isCurrent?.() === false) break;
+      if (callbacks.goOn?.() === false) break; // the Lieutenant's second go (LieutenantSight.js)
       // Skip if already dead (removed during a previous enemy's combat)
       if (!enemyUnits.includes(enemy) || enemy.hasActed) continue;
       if (playerUnits.length === 0) break;

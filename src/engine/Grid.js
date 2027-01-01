@@ -301,10 +301,15 @@ export function computeEffectivePath(
  *   tiles (PlayerKnowledge.unitPositionEntry)
  * @param {string} [moverFaction] - faction of the moving unit
  * @param {number} [costModifier]
- * @param {{ pass?: boolean }} [options] - `pass`: the mover has Pass (passesThrough): it
- *   walks through enemy units and may not stop on one, the rule an ally's tile (and, for a
+ * @param {{ pass?: boolean, from?: object[], onShortSlide?: Function }} [options]
+ *   `pass`: the mover has Pass (passesThrough): it walks through enemy units and may not stop on one, the rule an ally's tile (and, for a
  *   player unit, the merchant's) already follows (walksThrough). An occupied tile still
  *   ends an ice slide.
+ *   `from`: [{ col, row }] free tiles the walk may start at instead, each with the whole
+ *   allowance (ThreatForecast's second walk): one search in place of one a tile. It finds every
+ *   tile the walks from each would, but for those a long slide stops on when the allowance runs
+ *   out, which depends on where the walk began: `onShortSlide` is given each run of tiles that
+ *   could be, and the caller settles them.
  * @returns {Map} "col,row" -> { cost, parent, slidePath?, slideStop?, stoppable? }
  */
 export function computeMovementRange(
@@ -323,6 +328,11 @@ export function computeMovementRange(
   const queue = new InsertionOrderedHeap();
   queue.push(0, { col: startCol, row: startRow, cost: 0 });
   reachable.set(`${startCol},${startRow}`, { cost: 0, parent: null });
+  for (const { col, row } of options?.from || []) {
+    if (reachable.has(`${col},${row}`)) continue;
+    reachable.set(`${col},${row}`, { cost: 0, parent: null });
+    queue.push(0, { col, row, cost: 0 });
+  }
 
   // Build occupied set for ice slide blocking (all units except mover).
   // Both allies AND enemies block slides.
@@ -399,9 +409,13 @@ export function computeMovementRange(
             moveType,
             occupiedTilesSet,
           );
-          const stop = iceSlideStop(slide.slidePath, newCost, mov, (t) =>
-            grid.getMoveCost(t.col, t.row, moveType, costModifier),
-          );
+          const slideCost = (t) => grid.getMoveCost(t.col, t.row, moveType, costModifier);
+          const stop = iceSlideStop(slide.slidePath, newCost, mov, slideCost);
+          // Where walks that came here with less left would stop, short of the landing.
+          if (options?.onShortSlide) {
+            const spent = iceSlideStop(slide.slidePath, mov, mov, slideCost);
+            if (!spent.complete) options.onShortSlide(slide.slidePath.slice(spent.stopIndex, -1));
+          }
           const land = slide.slidePath[stop.stopIndex];
           arrive(
             land.col,

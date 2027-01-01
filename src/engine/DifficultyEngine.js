@@ -3,7 +3,11 @@
 import { REVIVAL_STONE_KINDS, hasRevivalStones } from './RevivalStones.js';
 import { actLabel } from '../utils/actNames.js';
 import { entityKitSummaryLines, validateEntityKitConfig } from './EntityKitConfig.js';
-import { lieutenantSightSummaryLines, validateLieutenantSight } from './LieutenantSightConfig.js';
+import {
+  lieutenantSightSummaryLines,
+  markSightSummaryLines,
+  validateLieutenantSight,
+} from './LieutenantSightConfig.js';
 
 export const DIFFICULTY_CONTRACT_VERSION = 1;
 
@@ -178,6 +182,8 @@ export const DIFFICULTY_DEFAULTS = Object.freeze({
   // The Lieutenant's sight in his own battle ({ doubleTurn, threads }, LieutenantSightConfig.js;
   // null: none). Every rung in difficulty.json names it; a run saved before it has none.
   lieutenantSight: null,
+  // The same at his marked stops, held by their captain. A run saved before it has none.
+  lieutenantMarkSight: null,
   // Act id -> first node row that may hold a village ({ act1: 3 }: none in an act's first
   // three rows; null / a missing act: any row). Applied when a node map is generated.
   villageMinRow: null,
@@ -350,6 +356,7 @@ export function modifierRules(mode, defaults = DIFFICULTY_DEFAULTS, { stoneKinds
   if (marked.length) {
     const acts = marked.length > 1 ? `Acts ${marked[0]} to ${marked.at(-1)}` : `Act ${marked[0]}`;
     add('maps', `The Lieutenant marks one stop an act (${acts})`);
+    for (const line of markSightSummaryLines(mode.lieutenantMarkSight)) add('maps', line);
   }
   if (mode.extendedLevelingEnabled && !defaults.extendedLevelingEnabled) {
     add('army', 'Extended leveling past Lv 20');
@@ -694,6 +701,8 @@ function validateBattlePacing(mode, path) {
   if (mode.entityKit !== undefined) errors.push(...validateEntityKitConfig(mode.entityKit, path));
   if (mode.lieutenantSight !== undefined)
     errors.push(...validateLieutenantSight(mode.lieutenantSight, path));
+  if (mode.lieutenantMarkSight !== undefined)
+    errors.push(...validateLieutenantSight(mode.lieutenantMarkSight, path, 'lieutenantMarkSight'));
   const minRows = mode.villageMinRow;
   if (minRows !== undefined && minRows !== null) {
     if (!isObject(minRows)) {

@@ -12,6 +12,8 @@ uses that. Each act's route map opens with one battle he has already reached.
   says that he sent his soldiers there, and the italic line is his own (`nodeFlavor.marked`).
 - **The fight is an elite seize battle**: a captain on the throne, the elite loot (pick 2 of 4),
   and at least a third of the garrison in the hooded look (docs/specs/hooded-soldiers.md).
+- **His sight is on the field**: red threads on both rungs, and on Black Sun the double turn every
+  3rd turn, until the captain falls (docs/specs/lieutenant-sight.md, `lieutenantMarkSight`).
 - The difficulty screen lists the acts, and Help has a "Red ring" entry.
 
 ## Rules (`engine/LieutenantMark.js`, `engine/LieutenantSoldiers.js`)

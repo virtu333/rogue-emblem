@@ -3,15 +3,20 @@
 //   - the rung's numbers never reach the battle, or reach one he is not in;
 //   - the doubled phase runs the foes once, or runs the phase's start (waves, recovery) twice;
 //   - the threads never close on anybody in a real fight;
-//   - the count, the threads or the hold are lost by a suspend, or the second go is taken again.
+//   - a marked stop plays without it, or goes on once its captain has fallen;
+//   - the count, the threads or the hold are lost by a suspend, or the second go is taken again
+//     (closing the game in the middle of one: tests/EnemyPhaseLifecycle.test.js).
 import { afterEach, describe, expect, it } from 'vitest';
+import { RunManager } from '../../src/engine/RunManager.js';
 import { installSeed, restoreMathRandom } from '../../sim/lib/SeededRNG.js';
 import {
   captureBattleWorldState,
   restoreBattleWorldState,
 } from '../../src/engine/BattleSnapshotState.js';
+import { isLieutenantMark } from '../../src/engine/LieutenantMark.js';
 import { sightView } from '../../src/engine/LieutenantSight.js';
 import {
+  baseData,
   descentRun,
   endTurn,
   nodeOf,
@@ -89,7 +94,7 @@ describe('the Lieutenant in his own battle', () => {
     for (const turn of held) expect(turn % 4, `held on turn ${turn}`).not.toBe(0);
   });
 
-  it('a suspend keeps the threads, the hold and the second go already taken', async () => {
+  it('a suspend keeps the threads laid, and the count with them', async () => {
     const { driver, b } = hisBattle('hard');
     await endTurn(driver); // phase 1 lays threads
     const before = structuredClone(b._lieutenantSightState);
@@ -105,5 +110,91 @@ describe('the Lieutenant in his own battle', () => {
       turn: 2,
     });
     expect(view).toMatchObject({ turnsLeft: 2, threads: before.threads });
+  });
+});
+
+describe('a rewind', () => {
+  const rewindTo = (b, snapshot, turn) => {
+    restoreBattleWorldState(b, { ...captureBattleWorldState(b), lieutenantSightState: snapshot });
+    b.turnManager.turnNumber = turn;
+  };
+  const stateOf = (b) => structuredClone(captureBattleWorldState(b).lieutenantSightState);
+
+  it('to before a double turn brings it round again; to before the threads close, those too', async () => {
+    const { driver, b } = hisBattle('lunatic');
+    await endTurn(driver);
+    const turn2 = stateOf(b);
+    await endTurn(driver);
+    await endTurn(driver); // the third enemy phase is the doubled one, and lays threads
+    const turn4 = stateOf(b);
+    expect([turn2.doubled, turn4.doubled]).toEqual([0, 3]);
+    expect(turn4.threads.length).toBeGreaterThan(0);
+    await endTurn(driver);
+    expect(stateOf(b).threads).not.toEqual(turn4.threads);
+
+    rewindTo(b, turn4, 4);
+    expect(stateOf(b)).toEqual(turn4);
+    await endTurn(driver);
+    expect(stateOf(b).lastProcessedTurn).toBe(4);
+
+    rewindTo(b, turn2, 2);
+    await endTurn(driver);
+    expect(stateOf(b).doubled).toBe(0);
+    await endTurn(driver);
+    expect(stateOf(b).doubled).toBe(3);
+  });
+});
+
+describe('a marked stop', () => {
+  /** The mark of `act` on a rung, or an ordinary elite's battle there, with an unkillable army. */
+  function markedBattle(difficultyId, acts, pick = isLieutenantMark) {
+    for (let seed = 1; seed < 20; seed++) {
+      installSeed(seed);
+      const rm = new RunManager(baseData);
+      rm.startRun({ runSeed: seed, difficultyId, applyBlessingsAtStart: false });
+      for (let i = 1; i < acts; i++) rm.advanceAct();
+      const node = rm.nodeMap.nodes.find(pick);
+      if (!node) continue;
+      const army = strongArmy(rm, 3);
+      for (const unit of army) unit.stats.HP = unit.currentHP = 900;
+      return playNode(rm, node, army);
+    }
+    throw new Error('no such stop');
+  }
+  /** Turns whose enemy phase was doubled, and whether anyone was held, over `turns` turns. */
+  async function wait({ driver, b }, turns) {
+    const doubled = new Set();
+    let held = false;
+    for (let i = 0; i < turns && !b.result; i++) {
+      await endTurn(driver);
+      if (b._lieutenantSightState?.doubled) doubled.add(b._lieutenantSightState.doubled);
+      held ||= b.playerUnits.some((u) => u._conditions?.some((c) => c.id === 'root'));
+    }
+    return { doubled: [...doubled], held };
+  }
+
+  it('Black Sun: threads and a double turn every 3rd, from Act I; Nightfall: threads alone', async () => {
+    const black = await wait(markedBattle('lunatic', 1), 7);
+    expect(black).toEqual({ doubled: [3, 6], held: true });
+    const night = await wait(markedBattle('hard', 2), 7);
+    expect(night).toEqual({ doubled: [], held: true });
+  });
+
+  it('ends with its captain, whoever else still stands', async () => {
+    const battle = markedBattle('lunatic', 2);
+    expect((await wait(battle, 3)).doubled).toEqual([3]);
+    expect(battle.b._lieutenantSightState.threads.length).toBeGreaterThan(0);
+    const captain = battle.b.enemyUnits.find((u) => u.isBoss);
+    battle.b.enemyUnits = battle.b.enemyUnits.filter((u) => u !== captain);
+    expect(battle.b.enemyUnits.length).toBeGreaterThan(2);
+    const after = await wait(battle, 4);
+    expect(battle.b.turnManager.turnNumber).toBeGreaterThan(6);
+    expect(after).toEqual({ doubled: [3], held: false });
+    expect(battle.b._lieutenantSightState.threads).toEqual([]);
+  });
+
+  it('an ordinary elite beside it is fought as ever', () => {
+    const elite = (n) => n.battleParams?.isElite && !isLieutenantMark(n);
+    expect(markedBattle('lunatic', 2, elite).b.battleConfig.lieutenantSight).toBeUndefined();
   });
 });

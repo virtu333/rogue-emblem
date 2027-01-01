@@ -125,7 +125,7 @@ import {
 import {
   canUnweave,
   entityLimbsOnFall,
-  foesActAgain,
+  doubleTurn,
   hammerfallOnFall,
   processEntityLimbs,
   processHammerfall,
@@ -2487,6 +2487,7 @@ export class HeadlessBattle {
         const foesAct = () =>
           this.aiController.processEnemyPhase(this.enemyUnits, this.playerUnits, this.npcUnits, {
             turnNumber: this.turnManager?.turnNumber ?? null, // as BattleScene
+            goOn: () => doubleTurn.goOn(this),
             onMoveUnit: (enemy, path) => {
               if (path && path.length >= 2) {
                 const dest = path[path.length - 1];
@@ -2513,7 +2514,7 @@ export class HeadlessBattle {
             },
           });
         await foesAct();
-        while (foesActAgain(this)) await foesAct(); // LieutenantSight.js
+        while (doubleTurn.again(this)) await foesAct(); // LieutenantSight.js
       } finally {
         this._finalizeEnemyPhaseAiStats();
       }
