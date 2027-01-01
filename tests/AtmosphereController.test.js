@@ -256,6 +256,58 @@ describe('AtmosphereController', () => {
     expect(scene.events.listeners.prerender?.size || 0).toBe(0);
   });
 
+  it('a mood goes into the grade and the one light layer, and leaves no trace when it ends', () => {
+    const { scene, main } = makeScene({ act: 'act1', preference: 'full' });
+    scene.battleParams.row = 0; // a run's opening map: plain daylight, no light layer
+    const c = new AtmosphereController(scene).create();
+    const graded = () => main.pipelines[0].setGrade.mock.calls.at(-1)[0];
+    const own = graded();
+    expect(lightInstances).toHaveLength(0);
+
+    c.setMood('red', { castKey: 'his-shadow' });
+    expect(graded()).toEqual(own); // nothing has moved yet
+    c.stepMood(0.5);
+    expect(lightInstances).toHaveLength(1);
+    expect(lightInstances[0].options.cast).toEqual({ key: 'his-shadow', strength: 0.5 });
+    c.stepMood(1);
+    expect(lightInstances).toHaveLength(1);
+    expect(lightInstances[0].options.cast.strength).toBe(1);
+    expect(graded().sat).toBeLessThan(own.sat);
+
+    c.setMood(null);
+    c.stepMood(1);
+    expect(graded()).toEqual(own);
+    expect(lightInstances[0].destroyed).toBe(true);
+    c.destroy();
+  });
+
+  it('a mood that changed while Atmosphere was off is there when it is turned on', () => {
+    const { scene, settings } = makeScene({ act: 'act1', preference: 'off' });
+    scene.battleParams.row = 0;
+    const c = new AtmosphereController(scene).create();
+    c.setMood('red', { castKey: 'his-shadow' });
+    c.stepMood(1);
+    expect(lightInstances).toHaveLength(0);
+    settings.preference = 'reduced';
+    settings.emit();
+    expect(lightInstances[0].options.cast).toEqual({ key: 'his-shadow', strength: 1 });
+    c.destroy();
+  });
+
+  it('only a fight at a marked stop gets the marked look', () => {
+    const plain = new AtmosphereController(makeScene().scene).create();
+    expect(plain.marked).toBeNull();
+    plain.destroy();
+    const { scene } = makeScene();
+    scene.battleParams.lieutenantMark = true;
+    const c = new AtmosphereController(scene).create();
+    expect(c.marked).not.toBeNull();
+    expect(scene.events.listeners.update.size).toBe(1);
+    c.destroy();
+    expect(c.marked).toBeNull();
+    expect(scene.events.listeners.update.size).toBe(0);
+  });
+
   it('never advances the battle RNG while building presentation objects', () => {
     const { scene } = makeScene({ act: 'act4' });
     const battleRandom = vi.fn(() => 0.5);
