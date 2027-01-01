@@ -602,6 +602,7 @@ export function buildDevStartupRoute(sourceGameData, registry, config) {
     COMBAT_LOADOUT_PRESETS.has(config.preset) ||
     config.preset === 'roster_checks' ||
     config.preset === 'roster_review' ||
+    config.preset === 'crits' ||
     config.sceneKey === 'RunComplete'
   )
     registry.set('activeSlot', null);
@@ -715,6 +716,7 @@ export function buildDevStartupRoute(sourceGameData, registry, config) {
     // shape with the foes it meets in a run.
     battleParams.firstBattleFightersOnly = false;
   }
+  if (config.preset === 'crits') battleParams.devScenario = 'crits';
   // The remains review: a Rout down to one weak Zombie beside Edric (devScenarios.js).
   if (config.preset === 'zombie_remains') {
     battleParams.objective = 'rout';

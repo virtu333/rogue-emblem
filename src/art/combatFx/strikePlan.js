@@ -50,6 +50,8 @@ export const WAIT_LABELS = Object.freeze({
   windup: 'combat_fx_windup',
   lunge: 'combat_fx_lunge_forward',
   artMove: 'combat_fx_art_move',
+  critMove: 'combat_fx_crit_move',
+  critEnd: 'combat_fx_crit_move',
   travel: 'combat_fx_travel',
   hitStop: 'combat_fx_hit_stop',
   hold: 'animate_strike_hit_hold',
@@ -91,7 +93,8 @@ export function facing(dx, dy) {
 
 /**
  * @param {object} strike { miss, crit, followUp, windUp, signature, distance,
- *   projectile: null | { kind, slow }, artMove: null | { ms, rain } (an artMoves family) }
+ *   projectile: null | { kind, slow }, artMove: null | { ms, rain } (an artMoves family),
+ *   critMove: null | { ms, length } (a class's or lord's own crit, CritMoves) }
  * @param {object} settings { speed: 'normal'|'fast'|'instant', reduced, quality }
  */
 export function planStrike(strike = {}, settings = {}) {
@@ -136,14 +139,16 @@ export function planStrike(strike = {}, settings = {}) {
     add(holdId, legacyHold);
     add('recover', 0, { wait: false });
   } else {
+    const own = crit && !followUp && !strike.artMove && speed === 'normal' ? strike.critMove : null;
     const art = followUp ? null : strike.artMove;
-    if (strike.windUp && !followUp && !art) add('windup', T.windup);
+    if (strike.windUp && !followUp && !art && !own) add('windup', T.windup);
     const lunge = ranged ? T.lunge.ranged : followUp ? T.lunge.followUp : T.lunge.melee;
-    if (!followUp && !strike.windUp && !signature && !art)
+    if (!followUp && !strike.windUp && !signature && !art && !own)
       cockMs = ranged ? T.cock.ranged : T.cock.melee;
-    if (art) add('artMove', art.ms);
+    if (own) add('critMove', own.ms);
+    else if (art) add('artMove', art.ms);
     else add('lunge', cockMs + lunge);
-    if (projectile) {
+    if (projectile && !own) {
       const flight = travelMs(strike.distance || 1, projectile.kind, { slow: projectile.slow });
       add('travel', art?.rain ? art.rain.ms : flight);
     }
@@ -157,8 +162,13 @@ export function planStrike(strike = {}, settings = {}) {
       // A critical Legendary art keeps the crit's hold (its legacy hold was the crit's).
       add('hold', signature && crit ? T.hold.crit : T.hold[tier]);
     }
+    if (own) {
+      // it gets home by its own way
+      add('critEnd', Math.max(0, own.length - own.ms - T.hitStop.crit - T.hold.crit));
+      add('recover', 0, { wait: false });
+    }
     // A ranged striker barely moved: it settles during the hold, adding no wait.
-    add('recover', ranged ? T.recover.ranged : T.recover.melee, { wait: !ranged });
+    else add('recover', ranged ? T.recover.ranged : T.recover.melee, { wait: !ranged });
   }
 
   const totalMs = steps.filter((s) => s.wait).reduce((sum, s) => sum + s.ms, 0);

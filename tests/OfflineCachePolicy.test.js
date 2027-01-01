@@ -3,6 +3,7 @@
 // same deploy. These tests prove both against the real loaders and the real workbox
 // globbing, so a new asset folder or atlas cannot silently escape the cache.
 // (Browser-level proof: tests/e2e/offline-atlas.spec.js against the production build.)
+import CRIT_CASTS from '../src/art/critMoves/casts.json';
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { createHash } from 'node:crypto';
 import {
@@ -271,6 +272,11 @@ describe('BootScene and the deferred warmup', () => {
     );
     expect(pages.length).toBeGreaterThanOrEqual(1);
     for (const page of pages) expect(precache.has(sitePath(page.urls[0]))).toBe(true);
+  });
+
+  it('the sheets of the critical hits (colours in the bundled casts.json) are precached', () => {
+    for (const body of Object.keys(CRIT_CASTS.bodies))
+      expect(precache.has(`assets/sprites/crits/${body}.webp`), body).toBe(true);
   });
 
   it('pc98AtlasUrl agrees with the atlas URLs BootScene loads', () => {

@@ -1,0 +1,547 @@
+// The critical hits drawn for a class or a lord (art/critMoves/, ui/critSheets.js,
+// ui/CritMoves.js): who has one and with which weapon, that every moment of each can be
+// painted from the sheets that ship, where it is played from, and that the unit is back and
+// nothing is left over however the strike ends. Real sheets and sprites on a recording stage.
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
+vi.mock('phaser', () => ({ default: { BlendModes: { ADD: 1, NORMAL: 0 } } }));
+import sharp from 'sharp';
+import CASTS from '../src/art/critMoves/casts.json';
+import {
+  BODIES,
+  MOVES,
+  CritStage,
+  castOf,
+  colourSheet,
+  critFor,
+  lengthOf,
+} from '../src/art/critMoves/index.js';
+import { planStrike } from '../src/art/combatFx/strikePlan.js';
+import { CombatChoreography } from '../src/ui/CombatChoreography.js';
+import { readyCrit, releaseCritSheets, warmCritSheets } from '../src/ui/critSheets.js';
+import { loadUnitPoses, releaseUnitPoses } from '../src/ui/unitPoses.js';
+import { CRIT_SHOW } from '../src/utils/devCritShow.js';
+import { makeScene, unit } from './helpers/combatStage.js';
+import { PixelCanvas } from './helpers/pixelCanvas.js';
+import { SPRITE_KEYS, restPicture, tracedTexture } from './helpers/tracedAtlas.js';
+import { loadGameData } from './testData.js';
+
+const NAMES = Object.keys(MOVES);
+const LORDS = ['edric', 'rowan', 'cael', 'voss', 'kira', 'sera', 'astrid'];
+const lookOf = (name) => Object.keys(CASTS.looks).find((key) => CASTS.looks[key].body === name);
+const isFar = (name) => ['Bow', 'Tome', 'Light'].includes(MOVES[name].weapon);
+
+const files = new Map();
+/** A body's sheet as it ships: colour numbers in the red channel. */
+async function sheetFile(name) {
+  if (!files.has(name)) {
+    const path = new URL(`../assets/sprites/crits/${name}.webp`, import.meta.url).pathname;
+    const { data, info } = await sharp(path)
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const px = new Uint32Array(data.buffer.slice(data.byteOffset, data.byteOffset + data.length));
+    files.set(name, { width: info.width, height: info.height, pixels: () => px });
+  }
+  return files.get(name);
+}
+
+/** A canvas that keeps what is drawn on it as a list, and refuses what no browser can draw. */
+class Painting extends PixelCanvas {
+  constructor(width, height, keep = false) {
+    super(width, height);
+    this.drawn = [];
+    const ctx = super.getContext();
+    const real = ctx.drawImage.bind(ctx);
+    const note = (what, args) => {
+      if (args.some((v) => typeof v === 'number' && !Number.isFinite(v)))
+        throw new Error(`${what}(${args.filter((v) => typeof v === 'number').join(', ')})`);
+      this.drawn.push([what, ...args]);
+    };
+    for (const what of ['fillRect', 'translate', 'scale', 'rotate'])
+      ctx[what] = (...args) => note(what, args);
+    ctx.save = ctx.restore = () => {};
+    ctx.createRadialGradient = () => ({ addColorStop: () => {} });
+    ctx.clearRect = () => (this.drawn.length = 0);
+    ctx.drawImage = (source, ...at) => {
+      note('drawImage', [source, ...at]);
+      const [sx, sy, w, h] = at;
+      if (sx < 0 || sy < 0 || sx + w > source.width || sy + h > source.height)
+        throw new Error(`outside the sheet: ${at.slice(0, 4)}`);
+      if (keep) real(source, ...at);
+    };
+  }
+
+  /** The figures on it: [sheet, x, y, width, height there, x, y here]. */
+  get figures() {
+    return this.drawn.filter(([what]) => what === 'drawImage').map((d) => d.slice(1, 8));
+  }
+}
+/** The middle of what is seen in part of a picture, and its lowest row. */
+function bodyIn({ width, px }, sx, sy, w, h) {
+  let [sum, n, low] = [0, 0, 0];
+  for (let row = 0; row < h; row++)
+    for (let col = 0; col < w; col++)
+      if (px[(sy + row) * width + sx + col] >>> 24) {
+        sum += col + 0.5;
+        n++;
+        low = row + 1;
+      }
+  return { x: sum / n, y: low };
+}
+
+const canvasOf = (width = 1, height = 1) => new Painting(width, height, true);
+
+let rng;
+let warned; // a drawing that threw is swallowed in play and must not be here
+beforeEach(async () => {
+  vi.stubGlobal('document', { createElement: () => canvasOf() });
+  vi.stubGlobal(
+    'Image',
+    class {
+      async decode() {
+        const file = await sheetFile(/crits\/(\w+)\.webp$/.exec(this.src)[1]);
+        Object.assign(this, file);
+      }
+    },
+  );
+  await loadUnitPoses();
+  warned = vi.spyOn(console, 'warn');
+  rng = vi.spyOn(Math, 'random');
+});
+afterEach(() => {
+  expect(rng).not.toHaveBeenCalled(); // the battle's own dice
+  expect(warned).not.toHaveBeenCalled();
+  releaseUnitPoses();
+  releaseCritSheets();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('who has a critical hit of their own', () => {
+  it('gives every drawn body a move and a sprite, and every sprite one the game has', () => {
+    expect(Object.keys(BODIES).sort()).toEqual([...NAMES].sort());
+    const bodies = new Set(Object.values(CASTS.looks).map((look) => look.body));
+    expect([...bodies].sort()).toEqual([...NAMES].sort());
+    for (const key of Object.keys(CASTS.looks)) expect(SPRITE_KEYS, key).toContain(key);
+  });
+
+  it('is made for a weapon the fighter can use', () => {
+    const { classes, lords } = loadGameData();
+    const title = (key) => key.replace(/^(npc|enemy)_/, '').split('-')[0];
+    for (const [key, { body }] of Object.entries(CASTS.looks)) {
+      if (key.startsWith('boss_') || key.startsWith('lord_')) continue;
+      const cls = classes.find((c) => c.name.toLowerCase().replaceAll(' ', '_') === title(key));
+      expect(cls, key).toBeTruthy();
+      expect(JSON.stringify(cls.weaponProficiencies), key).toContain(
+        { Tome: 'Tomes', Light: 'Light' }[MOVES[body].weapon] ?? `${MOVES[body].weapon}s`,
+      );
+    }
+    // a lord's is for the weapon that lord begins with
+    for (const name of LORDS) {
+      const lord = lords.find((l) => l.name.toLowerCase() === name);
+      const { weapon } = MOVES[name];
+      expect(JSON.stringify(lord), name).toContain(weapon);
+    }
+  });
+
+  it('is played only with that weapon, and only as far as it reaches', () => {
+    expect(critFor('lord_edric', { weaponType: 'Sword' })?.name).toBe('edric');
+    expect(critFor('lord_edric', { weaponType: 'Lance' })).toBeNull();
+    expect(critFor('lord_edric', { weaponType: 'Sword', distance: 2 })).toBeNull();
+    expect(critFor('lord_edric__ashen_crown', { weaponType: 'Sword' })?.name).toBe('edric');
+    expect(critFor('archer-archer_a', { weaponType: 'Bow', distance: 3 })?.name).toBe('bow');
+    expect(critFor('archer-archer_a', { weaponType: 'Bow', distance: 4 })).toBeNull();
+    for (const key of ['lord_nobody', 'constructor', '', null, undefined])
+      expect(critFor(key, { weaponType: 'Sword' })).toBeNull();
+  });
+
+  it("paints a spell in the spell's own colours", () => {
+    const tone = (familyId) =>
+      critFor('mage-mage_a', { weaponType: 'Tome', familyId, distance: 2 }).tone;
+    expect(new Set(['fire', 'thunder', 'wind', 'ice', 'dark'].map((f) => tone(f)[1])).size).toBe(5);
+    expect(tone('something new')).toEqual(tone('fire'));
+  });
+});
+
+describe.each(NAMES)('the drawings of %s', (name) => {
+  it('fill the sheet, and every colour number in it has a colour in each look', async () => {
+    const { cell, across, count, feet, frames } = BODIES[name];
+    const sheet = await sheetFile(name);
+    expect(sheet.width).toBe(cell[0] * across);
+    expect(sheet.height).toBe(cell[1] * Math.ceil(count / across));
+    if (frames) expect(frames.length).toBe(count);
+    expect(feet[0]).toBeLessThan(cell[0]);
+    expect(feet[1]).toBeLessThanOrEqual(cell[1] + 1); // the line under the last row
+    const numbers = sheet.pixels().reduce((most, c) => Math.max(most, c & 255), 0);
+    for (const [key, look] of Object.entries(CASTS.looks))
+      if (look.body === name) expect(look.colours.length, key).toBeGreaterThanOrEqual(numbers * 6);
+  });
+});
+
+describe.each(NAMES)('the move of %s', (name) => {
+  const { move, body, colours } = castOf(lookOf(name));
+  let sheet;
+  let rest;
+  beforeAll(async () => {
+    const file = await sheetFile(name);
+    sheet = canvasOf(file.width, file.height);
+    sheet.pixels().set(file.pixels());
+    rest = await restPicture(lookOf(name));
+    colourSheet(new Uint8ClampedArray(sheet.pixels().buffer), colours);
+  });
+  const stageAt = (foe, more = {}) =>
+    new CritStage({ move, body, sheet, foe, tone: null, makeCanvas: canvasOf, ...more });
+  /** How far the fighter as drawn now is from its own sprite in its place, in sprite pixels. */
+  const offPlace = (front, stage) => {
+    const i = front.drawn.findLastIndex(([what, from]) => what === 'drawImage' && from === sheet);
+    const [, , sx, sy, w, h, x, y] = front.drawn[i];
+    const body = bodyIn({ width: sheet.width, px: sheet.pixels() }, sx, sy, w, h);
+    const turn = front.drawn[i - 2]; // translate, scale, translate: mirrored about a line
+    const mirrored = turn?.[0] === 'scale' && turn[1] === -1;
+    const own = bodyIn({ width: rest.w, px: rest.px }, 0, 0, rest.w, rest.h);
+    const at = mirrored ? 2 * front.drawn[i - 3][1] - (x + body.x) : x + body.x;
+    // a sprite's own feet are in the middle of its cell, 24 px under its centre
+    return [at - stage.x - (own.x - rest.w / 2), y + body.y - stage.y - (own.y - rest.h / 2 - 24)];
+  };
+  const foes = isFar(name)
+    ? [
+        { x: 64, y: 0 },
+        { x: 192, y: 0 },
+        { x: 64, y: -64 },
+        ...(move.anywhere ? [{ x: 0, y: 128 }] : []),
+      ]
+    : [{ x: 64, y: 0 }];
+
+  it('can be painted at every moment, in place and from another tile', () => {
+    const tone = ['#111111', '#222222', '#333333', '#444444'];
+    for (const foe of foes)
+      for (const away of isFar(name) ? [false] : [false, true]) {
+        const stage = stageAt(foe, { away, tone });
+        const [front, back] = [0, 1].map(() => new Painting(stage.width, stage.height));
+        let seen = 0;
+        for (let ms = 0; ms < stage.length + 60; ms += 24) {
+          stage.paint(front.getContext(), back.getContext(), ms);
+          if (front.figures.length) seen++;
+        }
+        expect(seen).toBeGreaterThan(8);
+        // it is over: gone from a tile that is not its own, or standing where it began
+        if (away) expect(front.figures).toEqual([]);
+        else {
+          const [across, down] = offPlace(front, stage);
+          expect(Math.abs(across)).toBeLessThan(6);
+          expect(Math.abs(down)).toBeLessThan(3);
+        }
+      }
+  });
+
+  it('starts where the unit stands and takes between half a second and two', () => {
+    const stage = stageAt(foes[0], { tone: ['#111', '#222', '#333', '#444'] });
+    const [front, back] = [0, 1].map(() => new Painting(stage.width, stage.height));
+    stage.paint(front.getContext(), back.getContext(), 0);
+    const [across, down] = offPlace(front, stage);
+    expect(Math.abs(across)).toBeLessThan(12);
+    expect(Math.abs(down)).toBeLessThan(3);
+    expect(move.hit).toBeGreaterThanOrEqual(350);
+    expect(lengthOf(move)).toBeGreaterThan(move.hit + 300);
+    expect(lengthOf(move)).toBeLessThan(2000);
+  });
+});
+
+describe('the sheet of a fighter', () => {
+  it('is coloured bit by bit, and until then the crit is the ordinary one', async () => {
+    const u = await fighter('Edric', 'lord_edric', 'player', 2, 2, { type: 'Sword' });
+    const blow = { weaponType: 'Sword', familyId: null, distance: 1 };
+    expect(readyCrit(u, blow)).toBeNull();
+    await readied(u);
+    const crit = readyCrit(u, blow);
+    expect(crit.name).toBe('edric');
+    // the first pixel drawn in his sheet has the colour behind its number
+    const file = (await sheetFile('edric')).pixels();
+    const at = file.findIndex((c) => (c & 255) > 0);
+    const hex = CASTS.looks.lord_edric.colours.slice(((file[at] & 255) - 1) * 6).slice(0, 6);
+    const c = crit.sheet.pixels()[at];
+    const rgb = [c & 255, (c >> 8) & 255, (c >> 16) & 255];
+    expect(rgb.map((v) => v.toString(16).padStart(2, '0')).join('')).toBe(hex);
+    expect(c >>> 24).toBe(255);
+    const empty = file.findIndex((v) => (v & 255) === 0);
+    expect(crit.sheet.pixels()[empty] >>> 24).toBe(0);
+    releaseCritSheets();
+    expect(readyCrit(u, blow)).toBeNull();
+    expect(crit.sheet.width).toBe(0);
+  });
+
+  it('is not looked for again when it cannot be had', async () => {
+    const tries = [];
+    vi.stubGlobal(
+      'Image',
+      class {
+        async decode() {
+          tries.push(this.src);
+          throw new Error('offline');
+        }
+      },
+    );
+    const u = await fighter('Edric', 'lord_edric', 'player', 2, 2, { type: 'Sword' });
+    await readied(u);
+    expect(tries.length).toBe(1);
+    expect(readyCrit(u, { weaponType: 'Sword', distance: 1 })).toBeNull();
+  });
+});
+
+async function fighter(name, key, faction, col, row, weapon) {
+  const u = unit(name, faction, col, row);
+  const g = u.graphic;
+  g.texture = await tracedTexture(key);
+  g.frame = g.texture.get('idle0');
+  g.flipX = false;
+  g.depth = 10.2;
+  g.setFlipX.mockImplementation((v) => {
+    g.flipX = v;
+    return g;
+  });
+  g.setFrame.mockImplementation((f) => {
+    g.frame = g.texture.get(f);
+    return g;
+  });
+  u.weapon = weapon;
+  return u;
+}
+
+/** The idle ticker's rounds, until everyone's sheet is done. */
+async function readied(...units) {
+  for (let i = 0; i < 60; i++) {
+    warmCritSheets(units);
+    await new Promise((done) => setTimeout(done, 0));
+  }
+}
+
+/** A battle whose clock runs, whose canvases are kept, and a strike in it. */
+async function battle({ settings = {}, name = 'edric', to = null, others = [], event = {} } = {}) {
+  const scene = makeScene(settings);
+  const textures = new Map();
+  scene.textures = {
+    exists: (key) => key === 'fx_atlas' || textures.has(key),
+    createCanvas: vi.fn((key, w, h) => {
+      const painting = new Painting(w, h);
+      const texture = {
+        key,
+        painting,
+        getContext: () => painting.getContext(),
+        refresh: vi.fn(),
+        setFilter: vi.fn(),
+        source: [],
+      };
+      textures.set(key, texture);
+      return texture;
+    }),
+    remove: (key) => textures.delete(key),
+  };
+  const onFrame = new Set();
+  scene.events.on.mockImplementation((id, fn) => id === 'postupdate' && onFrame.add(fn));
+  scene.events.off.mockImplementation((id, fn) => id === 'postupdate' && onFrame.delete(fn));
+  const look = { each: () => {} };
+  const timers = [];
+  scene.time.delayedCall.mockImplementation((ms, cb) => {
+    const timer = { at: scene.time.now + ms, cb, remove: () => (timer.removed = true) };
+    timers.push(timer);
+    return timer;
+  });
+  scene._awaitSceneDelay.mockImplementation(async (ms, { label } = {}) => {
+    scene.labels.push(label);
+    const from = scene.time.now;
+    for (let t = 16; t < ms + 16; t += 16) {
+      scene.time.now = from + Math.min(t, ms);
+      for (const timer of timers)
+        if (!timer.removed && timer.at <= scene.time.now) ((timer.removed = true), timer.cb());
+      for (const fn of [...onFrame]) fn();
+      look.each(label);
+    }
+  });
+  Object.assign(scene.grid, {
+    pixelToGrid: (x, y) => {
+      const [col, row] = [Math.floor(x / 32), Math.floor(y / 32)];
+      return col >= 0 && row >= 0 && col < 6 && row < 6 ? { col, row } : null;
+    },
+    getMoveCost: () => 1,
+    isVisible: () => true,
+  });
+  const { weapon } = MOVES[name];
+  const [col, row] = to ?? (isFar(name) ? [4, 2] : [3, 2]);
+  const who = name[0].toUpperCase() + name.slice(1);
+  const striker = await fighter(who, lookOf(name), 'player', 2, 2, { name: 'X', type: weapon });
+  const target = await fighter('Fighter', 'enemy_fighter', 'enemy', col, row, null);
+  scene.playerUnits = [striker];
+  scene.enemyUnits = [target, ...others.map(([c, r]) => unit('Other', 'enemy', c, r))];
+  scene.npcUnits = [];
+  await readied(striker);
+  const choreo = new CombatChoreography(scene);
+  const calls = [];
+  const strike = {
+    event: { damage: 5, isCrit: true, miss: false, ...event },
+    striker,
+    target,
+    split: { striker: [], target: [] },
+    windUp: false,
+    strikeIndex: 0,
+    onStrikeSound: () => calls.push(['sound', scene.time.now]),
+    onContact: () => calls.push(['contact', scene.time.now]),
+    onMiss: () => calls.push(['miss', scene.time.now]),
+  };
+  return { scene, choreo, fx: choreo.fx, striker, target, strike, calls, look, textures, onFrame };
+}
+const rest = (g) => [g.x, g.y, g.depth, g.flipX, g.frame.name, g.isTinted];
+const runTimers = (scene) => {
+  for (const { value: t } of scene.time.delayedCall.mock.results) if (!t.removed) t.cb();
+};
+const leftOver = (b) => [...b.textures.keys()].filter((key) => key.startsWith('crit-move'));
+const own = (b) => b.scene.labels.includes('combat_fx_crit_move');
+
+describe('a critical strike with a move of its own', () => {
+  it.each(NAMES)('%s: plays it, is heard once, lands it and is home again', async (name) => {
+    const b = await battle({ name });
+    const g = b.striker.graphic;
+    const home = [rest(g), rest(b.target.graphic)];
+    const shown = new Set();
+    b.look.each = (label) => label === 'combat_fx_crit_move' && shown.add(g.frame.name);
+    await b.choreo.playStrike(b.strike);
+    expect(own(b)).toBe(true);
+    expect(b.scene.labels).not.toContain('combat_fx_lunge_forward');
+    expect(b.scene.labels).not.toContain('combat_fx_travel');
+    expect([...shown]).toEqual(['pose-none']); // the sprite itself is never seen beside it
+    expect(b.calls.find(([what]) => what === 'contact')[1]).toBe(MOVES[name].hit);
+    expect(leftOver(b)).toEqual([]);
+    expect(b.onFrame.size).toBe(0);
+    b.fx.finishStrike(b.striker, b.target);
+    runTimers(b.scene);
+    expect(b.calls.filter(([what]) => what === 'sound').length).toBe(1);
+    expect([rest(g), rest(b.target.graphic)]).toEqual(home);
+  });
+
+  it('cut short, before the blow or after it, leaves nothing behind', async () => {
+    for (const frame of [5, 50]) {
+      const b = await battle();
+      const home = rest(b.striker.graphic);
+      let n = 0;
+      b.look.each = (label) => label === 'combat_fx_crit_move' && ++n === frame && b.fx.reset();
+      await b.choreo.playStrike(b.strike);
+      expect(n).toBeGreaterThanOrEqual(frame);
+      expect(leftOver(b)).toEqual([]);
+      expect(b.onFrame.size).toBe(0);
+      expect(rest(b.striker.graphic)).toEqual(home);
+    }
+  });
+
+  it('hurries with the strike: a blow that lands early is drawn landing', async () => {
+    const b = await battle();
+    // a press that skips the wait
+    b.scene._awaitSceneDelay.mockImplementation(async (_ms, { label } = {}) => {
+      b.scene.labels.push(label);
+    });
+    await b.choreo.playStrike(b.strike);
+    expect(own(b)).toBe(true);
+    expect(leftOver(b)).toEqual([]);
+  });
+
+  it.each([
+    ['a plain hit', { event: { isCrit: false } }],
+    ['a miss', { event: { miss: true } }],
+    ['Fast', { settings: { speed: 'fast' } }],
+    ['Instant', { settings: { speed: 'instant' } }],
+    ['Reduce motion', { settings: { reduced: true } }],
+    ['low effects', { settings: { quality: 'low' } }],
+  ])('is not played for %s', async (_, how) => {
+    const b = await battle(how);
+    await b.choreo.playStrike(b.strike);
+    expect(own(b)).toBe(false);
+    const made = b.scene.textures.createCanvas.mock.calls.map(([key]) => key);
+    expect(made.filter((key) => key.startsWith('crit-move'))).toEqual([]);
+  });
+
+  it('is not played with a weapon art, for the second blow, or out of the fog', async () => {
+    for (const more of [{ artStrike: true }, { followUp: true }]) {
+      const b = await battle();
+      await b.choreo.playStrike({ ...b.strike, ...more });
+      expect(own(b)).toBe(false);
+    }
+    const b = await battle();
+    b.striker.graphic.visible = false;
+    await b.choreo.playStrike(b.strike);
+    expect(own(b)).toBe(false);
+  });
+});
+
+describe('where it is played from', () => {
+  const placed = async (how) => {
+    const b = await battle(how);
+    await b.choreo.playStrike(b.strike);
+    const image = b.scene.created.find((o) => o.kind === 'image');
+    return own(b) ? { flip: image.setFlipX.mock.calls[0][0], x: image.x } : null;
+  };
+
+  it('strikes to the side it is on, mirrored to the left', async () => {
+    const [right, left] = [await placed({ to: [3, 2] }), await placed({ to: [1, 2] })];
+    expect([right.flip, left.flip]).toEqual([false, true]);
+  });
+
+  it('comes at a foe above or below from the free tile beside it', async () => {
+    // Edric stands at (2, 2) and the foe at (2, 1): from (1, 1), facing right, 32 px over
+    const beside = await placed({ to: [2, 1] });
+    const level = await placed({ to: [3, 2] });
+    expect(beside.flip).toBe(false);
+    expect(beside.x).toBe(level.x - 32);
+    // that one taken: from (3, 1), facing left
+    expect((await placed({ to: [2, 1], others: [[1, 1]] })).flip).toBe(true);
+    // both taken: the ordinary crit
+    expect(
+      await placed({
+        to: [2, 1],
+        others: [
+          [1, 1],
+          [3, 1],
+        ],
+      }),
+    ).toBeNull();
+  });
+
+  it('never comes out of a tile that is walled or fogged', async () => {
+    for (const rule of [{ getMoveCost: () => Infinity }, { isVisible: () => false }]) {
+      const b = await battle({ to: [2, 3] });
+      Object.assign(b.scene.grid, rule);
+      await b.choreo.playStrike(b.strike);
+      expect(own(b)).toBe(false);
+    }
+  });
+
+  it('a spell finds its foe anywhere, an arrow only to one side', async () => {
+    for (const name of ['mage', 'kira', 'sera'])
+      expect(await placed({ name, to: [2, 4] }), name).not.toBeNull();
+    for (const name of ['bow', 'voss']) {
+      expect(await placed({ name, to: [2, 4] }), name).toBeNull();
+      expect(await placed({ name, to: [3, 3] }), name).not.toBeNull();
+    }
+  });
+});
+
+describe('what it costs in time', () => {
+  it('is the length of the move, and nothing for a strike that has none', () => {
+    const settings = { speed: 'normal', reduced: false, quality: 'high' };
+    const strike = { crit: true, distance: 1 };
+    const plain = planStrike(strike, settings);
+    expect(planStrike({ ...strike, critMove: null }, settings)).toEqual(plain);
+    const plan = planStrike({ ...strike, critMove: { ms: 600, length: 1500 } }, settings);
+    expect(plan.totalMs).toBe(1500);
+    for (const other of [{ speed: 'fast' }, { speed: 'instant' }, { reduced: true }]) {
+      const all = { ...settings, ...other };
+      expect(planStrike({ ...strike, critMove: { ms: 600, length: 1500 } }, all)).toEqual(
+        planStrike(strike, all),
+      );
+    }
+  });
+});
+
+it('the review page shows each of them once', () => {
+  expect(CRIT_SHOW.map(([, sprite]) => castOf(sprite)?.name).sort()).toEqual([...NAMES].sort());
+  const weapons = new Map(loadGameData().weapons.map((w) => [w.name, w.type]));
+  for (const [who, sprite, weapon] of CRIT_SHOW)
+    expect(weapons.get(weapon), who).toBe(castOf(sprite).move.weapon);
+});

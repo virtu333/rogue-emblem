@@ -35,7 +35,10 @@
     "backdrop": "green",
     "job": "d798e469-83f5-4bbe-9b00-8095dfd5d818"
   },
-  "thief": { "sprite": "thief-thief_a", "backdrop": "magenta" },
+  "thief": {
+    "sprite": "thief-thief_a",
+    "backdrop": "magenta"
+  },
   "dancer": {
     "sprite": "dancer-dancer_a",
     "backdrop": "magenta",
@@ -58,11 +61,9 @@
     "backdrop": "magenta",
     "job": "eaea8cd7-6482-4b59-9e20-83f620f5cda0"
   },
-  "wyvern": { "sprite": "wyvern_rider-wyvern_a", "backdrop": "magenta" },
-  "cleric": {
-    "sprite": "cleric-cleric_a",
-    "backdrop": "magenta",
-    "job": "90ab3864-50b3-4a3b-ae73-c0bdf2a7236e"
+  "wyvern": {
+    "sprite": "wyvern_rider-wyvern_a",
+    "backdrop": "magenta"
   },
   "pegasus": {
     "sprite": "pegasus_knight-pegasus_a",

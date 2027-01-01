@@ -317,6 +317,15 @@ describe('phone review routes (deploy previews)', () => {
     expect(registry.get('activeSlot')).toBeNull();
   });
 
+  it('crits: a battle with the bar that plays each critical hit, no save slot', () => {
+    const registry = createRegistry();
+    registry.set('activeSlot', 2);
+    const r = route('?devScene=battle&preset=crits&seed=8', registry);
+    expect(r.key).toBe('Battle');
+    expect(r.data.battleParams.devScenario).toBe('crits');
+    expect(registry.get('activeSlot')).toBeNull();
+  });
+
   it('contract HUD review: &contract= opens a contract on a battle route, &par=N shortens its par', () => {
     const r = route('?devScene=battle&preset=battle_smoke&seed=42&contract=noLosses&par=2');
     expect(r.key).toBe('Battle');

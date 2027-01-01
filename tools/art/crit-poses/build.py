@@ -85,6 +85,12 @@ def drop_specks(mask, size):
     return mask & (ndimage.sum(mask, label, range(n + 1))[label] > size)
 
 
+def largest(mask):
+    """The figure alone, without what the tool left in the picture's corners."""
+    label, n = ndimage.label(mask, np.ones((3, 3)))
+    return label == 1 + np.argmax(ndimage.sum(mask, label, range(1, n + 1)))
+
+
 def pitch(frames, axis, guess):
     """How many picture px one sprite px takes, and where the first begins."""
     e = sum(np.abs(np.diff(f.mean(-1), axis=axis)).sum(1 - axis) for f in frames)
@@ -110,7 +116,7 @@ def cut(path, sprite, backdrop):
     full = [np.where(m[..., None], f[..., :3], bg) for f, m in zip(raw, masks)]
     # The tool draws the same pixels, only larger: the figure's size says about how large.
     sx0, sx1, sy0, sy1 = extent(sprite[..., 3] > 0)
-    mx0, mx1, my0, my1 = extent(masks[0])
+    mx0, mx1, my0, my1 = extent(largest(masks[0]))
     px, ox = pitch(full, 1, (mx1 - mx0 + 1) / (sx1 - sx0 + 1))
     py, oy = pitch(full, 0, (my1 - my0 + 1) / (sy1 - sy0 + 1))
 
@@ -132,7 +138,7 @@ def cut(path, sprite, backdrop):
         return r
 
     small = [shrink(f) for f in full]
-    fx0, _, _, fy1 = extent(small[0][..., 3] > 0)
+    fx0, _, _, fy1 = extent(largest(small[0][..., 3] > 0))
     dx, dy = fx0 - sx0, fy1 - sy1  # the first picture stands where the sprite does
     cells = []
     for r in small:
@@ -142,7 +148,13 @@ def cut(path, sprite, backdrop):
             if 0 <= Y < CELL_H and 0 <= X < CELL_W:
                 cell[Y, X] = r[y, x]
         cells.append(cell)
-    return cells
+    # The figure drifts a little over the twelve pictures: the last two, back on its feet,
+    # are put where the sprite itself stands.
+    own = np.zeros((CELL_H, CELL_W), bool)
+    own[SPRITE_AT[1] :, SPRITE_AT[0] :][: sprite.shape[0], : sprite.shape[1]] = sprite[..., 3] > 0
+    last = cells[11][..., 3] > 0
+    off = max(range(-16, 17), key=lambda d: ((np.roll(last, d, 1) & own).sum(), -abs(d)))
+    return cells[:10] + [np.roll(c, off, 1) for c in cells[10:]]
 
 
 def recolour(base, other):
@@ -183,6 +195,45 @@ def recolour(base, other):
     return apply
 
 
+def write(casts, name, looks, offset=0, body=None):
+    """A body's sheet of colour numbers, and the colours of each look ({sprite: cells}).
+
+    `offset`: how far FEET sits further in, in cells larger than a pose's usual one.
+    """
+    cells = next(iter(looks.values()))
+    # One number for each set of colours a pixel has over all the looks.
+    solid = np.stack([c[..., 3] > 0 for c in cells])
+    stack = np.stack([np.stack([c[..., :3] for c in v]) for v in looks.values()], -2)
+    colours, number = np.unique(stack[solid].reshape(-1, len(looks) * 3), axis=0, return_inverse=True)
+    if len(colours) > 255:
+        raise SystemExit(f'{name}: {len(colours)} colours do not fit one byte')
+    ids = np.zeros(solid.shape, np.uint8)
+    ids[solid] = number.reshape(-1) + 1
+    x0, x1, y0, y1 = extent(solid.any(0))
+    ids = ids[:, y0 : y1 + 1, x0 : x1 + 1]
+    n, h, w = ids.shape
+    across = 4
+    sheet = np.zeros((-(-n // across) * h, across * w), np.uint8)
+    for i, pic in enumerate(ids):
+        sheet[i // across * h : i // across * h + h, i % across * w : i % across * w + w] = pic
+    Image.fromarray(np.repeat(sheet[..., None], 3, -1)).save(
+        SHEETS / f'{name}.webp', lossless=True, quality=100, method=6
+    )
+    casts['bodies'][name] = {
+        'cell': [int(w), int(h)],
+        'across': across,
+        'count': n,
+        'feet': [int(FEET[0] + offset - x0), int(FEET[1] + offset - y0)],
+        **(body or {}),
+    }
+    casts['looks'] = {k: v for k, v in casts['looks'].items() if v['body'] != name}
+    for i, look in enumerate(looks):
+        row = ''.join('%02x%02x%02x' % tuple(c[i * 3 : i * 3 + 3]) for c in colours)
+        casts['looks'][look] = {'body': name, 'colours': row}
+    size = (SHEETS / f'{name}.webp').stat().st_size
+    print(name, len(colours), 'colours', len(looks), 'looks', size, 'bytes')
+
+
 def main():
     args = argparse.ArgumentParser()
     args.add_argument('--only', default='')
@@ -204,35 +255,7 @@ def main():
             if other not in recipe.get('leave', []):
                 turn = recolour(sprites[key], sprites[other])
                 looks[other] = [turn(c) for c in cells]
-        # One number for each set of colours a pixel has over all the looks.
-        solid = np.stack([c[..., 3] > 0 for c in cells])
-        stack = np.stack([np.stack([c[..., :3] for c in v]) for v in looks.values()], -2)
-        colours, number = np.unique(stack[solid].reshape(-1, len(looks) * 3), axis=0, return_inverse=True)
-        if len(colours) > 255:
-            raise SystemExit(f'{name}: {len(colours)} colours do not fit one byte')
-        ids = np.zeros(solid.shape, np.uint8)
-        ids[solid] = number.reshape(-1) + 1
-        x0, x1, y0, y1 = extent(solid.any(0))
-        ids = ids[:, y0 : y1 + 1, x0 : x1 + 1]
-        n, h, w = ids.shape
-        across = 4
-        sheet = np.zeros((-(-n // across) * h, across * w), np.uint8)
-        for i, pic in enumerate(ids):
-            sheet[i // across * h : i // across * h + h, i % across * w : i % across * w + w] = pic
-        Image.fromarray(np.repeat(sheet[..., None], 3, -1)).save(
-            SHEETS / f'{name}.webp', lossless=True, quality=100, method=6
-        )
-        casts['bodies'][name] = {
-            'cell': [int(w), int(h)],
-            'across': across,
-            'count': n,
-            'feet': [int(FEET[0] - x0), int(FEET[1] - y0)],
-        }
-        casts['looks'] = {k: v for k, v in casts['looks'].items() if v['body'] != name}
-        for i, look in enumerate(looks):
-            row = ''.join('%02x%02x%02x' % tuple(c[i * 3 : i * 3 + 3]) for c in colours)
-            casts['looks'][look] = {'body': name, 'colours': row}
-        print(name, len(colours), 'colours', len(looks), 'looks', (SHEETS / f'{name}.webp').stat().st_size)
+        write(casts, name, looks)
         review.append([c for v in looks.values() for c in (v[6], v[9])])
     CASTS.write_text(json.dumps(casts, indent=1) + '\n')
     if args.sheet:
@@ -245,4 +268,5 @@ def main():
         im.resize((im.width * 2, im.height * 2), 0).convert('RGB').save(args.sheet)
 
 
-main()
+if __name__ == '__main__':
+    main()

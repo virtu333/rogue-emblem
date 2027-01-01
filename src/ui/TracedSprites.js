@@ -19,6 +19,8 @@ import bakedManifest from './TracedSpriteManifest.json';
 import { battlefieldTracedSpritesEnabled, TRACED_PREFIX } from './battlefieldArtFlags.js';
 import { followSpriteSampling, sampleSprite } from './spriteSampling.js';
 import { isPoseFrame, loadUnitPoses, releaseUnitPoses, warmUnitPoses } from './unitPoses.js';
+import { releaseCritSheets, warmCritSheets } from './critSheets.js';
+import { battleSpeed } from '../utils/combatTiming.js';
 import { displayedPerson, portraitPeopleForClass, wearsHood } from '../engine/PortraitVariants.js';
 import { wornOutfitFor } from './lordOutfitArt.js';
 
@@ -366,6 +368,9 @@ export function startTracedIdle(scene) {
       loadUnitPoses();
       // reduced motion shows the blow as one still pose, and no hurt, duck or guard
       warmUnitPoses(units, still ? STILL_SETS : undefined);
+      // the crits drawn for a class or a lord, where they will be played (CritMoves)
+      if (!still && battleSpeed(scene) === 'normal' && scene._effectsQuality?.() !== 'low')
+        warmCritSheets(units);
     },
   });
   const stopSampling = followSpriteSampling(scene, manifest.density);
@@ -373,6 +378,7 @@ export function startTracedIdle(scene) {
     event.remove(false);
     stopSampling();
     releaseUnitPoses();
+    releaseCritSheets();
   };
   scene.events?.once?.('shutdown', stop);
   return stop;

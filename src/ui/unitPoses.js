@@ -10,6 +10,8 @@
 //   pose-body-hurt / -duck / -guard               what a unit does when struck at
 //   smear-<set>-<pose>                            the streak the weapon leaves, a bigger cell
 //                                                 with the same centre
+//   pose-none                                     nothing to be seen, while a critical hit is
+//                                                 drawn in the unit's place (CritMoves)
 //
 // A sprite may have a set drawn for it instead (spriteRig/drawnPoses.js: Edric's strike to the
 // side), with two more steps, pose-side-coil and pose-side-recover.
@@ -252,6 +254,20 @@ export function poseFrame(graphic, set, name, { kind = 'pose', ready = false } =
   const real = record.sets.get(set);
   const frame = real && `${kind}-${real}-${name}`;
   return frame && graphic.texture.has(frame) ? frame : null;
+}
+
+/** A frame of this sprite with nothing on it, or null (a sprite that has no poses). */
+export function hiddenFrame(graphic) {
+  const texture = graphic?.texture;
+  if (!texture?.key?.startsWith?.(TRACED_PREFIX) || typeof document === 'undefined') return null;
+  const name = 'pose-none';
+  if (!texture.has(name)) {
+    const { realWidth: w, realHeight: h } = texture.get('idle0');
+    const box = { x: 0, y: 0, w: 1, h: 1 };
+    const img = { w: 1, h: 1, px: new Uint32Array(1) };
+    addFrames(recordOf(texture), [{ name, img, box, cell: [w, h, 0, 0] }]);
+  }
+  return texture.has(name) ? name : null;
 }
 
 /**

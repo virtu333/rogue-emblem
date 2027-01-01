@@ -23,3 +23,5 @@ tools/music/onsets.json
 # Generated pose rigs (tools/art/sprite-trace/cli.mjs rigs writes one body per line)
 src/art/spriteRig/rigs.json
 src/art/spriteRig/drawnPoses.json
+# Generated: tools/art/crit-poses/build.py and lords.py write one line per body and per look
+src/art/critMoves/casts.json

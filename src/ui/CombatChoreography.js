@@ -13,6 +13,9 @@
  *   crit ink vignette + shock ring) -> hit-stop -> react (knockback + ground dust,
  *   crimson tint, the swing's follow-through) -> hold -> recover
  *
+ * A crit drawn for the striker's class, or a lord's own (CritMoves), plays from its start to
+ * the blow in place of the first three, and to its end in place of the way back.
+ *
  * Presentation only: never reads or writes RNG, never changes the outcome.
  */
 import { battleSpeed } from '../utils/combatTiming.js';
@@ -61,6 +64,11 @@ export class CombatChoreography {
     const familyId = fxFamilyIdForWeapon(striker?.weapon, held);
     const family = fxFamilyForWeapon(striker?.weapon, held);
     const artFamily = this._artFamily(s, family);
+    const plain = !followUp && !s.artStrike && !legendaryArt;
+    const critMove =
+      plain && event?.isCrit && !event.miss
+        ? this.fx.crits.plan(striker, target, { familyId, distance })
+        : null;
     const plan = planStrike(
       {
         miss: Boolean(event?.miss),
@@ -73,10 +81,11 @@ export class CombatChoreography {
           ? { kind: family.projectile.kind, slow: Boolean(family.projectile.slow) }
           : null,
         artMove: ART_MOVES[artFamily] || null,
+        critMove,
       },
       this.settings(),
     );
-    return { familyId, family, plan, distance, artFamily };
+    return { familyId, family, plan, distance, artFamily, critMove };
   }
 
   /** The shared choreography of the art behind this strike (artMoves.js), or null. */
@@ -98,7 +107,7 @@ export class CombatChoreography {
     const scene = this.scene;
     const fx = this.fx;
     const { event, striker, target } = s;
-    const { family, plan, distance, artFamily } = this.describe(s);
+    const { family, plan, distance, artFamily, critMove } = this.describe(s);
     const seed = fxSeed(
       striker?.battleEntityId || striker?.name,
       target?.battleEntityId || target?.name,
@@ -118,9 +127,11 @@ export class CombatChoreography {
     // A strike resolved after the scene stopped (or before it runs) draws nothing.
     if (!fx._live()) return;
     fx.tintUnit(striker, 0xffffff);
-    // An art's weapon is heard as it moves, not while it is held back.
+    // The weapon of an art, or of a crit of one's own, is heard as it moves, not while it is
+    // held back.
     const artMove = plan.steps.some((st) => st.id === 'artMove');
-    if (!artMove) s.onStrikeSound?.();
+    const ownCrit = plan.steps.some((st) => st.id === 'critMove');
+    if (!artMove && !ownCrit) s.onStrikeSound?.();
     for (const step of plan.steps) {
       if (fx.stale(epoch)) return;
       switch (step.id) {
@@ -146,6 +157,17 @@ export class CombatChoreography {
             onSound: () => s.onStrikeSound?.(),
           });
           if (sg && !fx.stale(epoch)) fx.restTint(striker);
+          break;
+        case 'critMove':
+          await fx.crits.approach(critMove, striker, target, {
+            onSound: () => s.onStrikeSound?.(),
+          });
+          if (!fx.stale(epoch)) fx.crits.land();
+          break;
+        case 'critEnd':
+          if (target?.graphic) fx.restTint(target);
+          if (step.baseMs) await scene._awaitSceneDelay(step.baseMs, { label: step.label });
+          if (!fx.stale(epoch)) fx.crits.end();
           break;
         case 'travel':
           if (artMove && ART_MOVES[artFamily].rain) {
@@ -173,7 +195,7 @@ export class CombatChoreography {
           if (step.wait) await scene._awaitSceneDelay(step.baseMs, { label: step.label });
           break;
         case 'react':
-          this._react(s, family, plan);
+          this._react(s, family, plan, { critMove });
           if (artMove) fx.arts.carryThrough(artFamily, striker, target);
           break;
         case 'recover':
@@ -241,11 +263,11 @@ export class CombatChoreography {
     }
   }
 
-  _react(s, family, plan) {
+  _react(s, family, plan, { critMove = null } = {}) {
     const fx = this.fx;
     const { striker, target, split } = s;
     fx.tintUnit(target, UI_HEX.dangerLine);
-    fx.followThrough(striker);
+    if (!critMove) fx.followThrough(striker);
     // Defensive proc: the target braces in place instead of getting knocked back.
     if (split?.target?.length > 0) fx.brace(target);
     else {
@@ -257,6 +279,6 @@ export class CombatChoreography {
       fx.recoil(target, striker, px);
       if (plan.flags.dust) fx.playDust(target, striker);
     }
-    if (plan.flags.ranged) fx.driftHome(striker);
+    if (plan.flags.ranged && !critMove) fx.driftHome(striker);
   }
 }

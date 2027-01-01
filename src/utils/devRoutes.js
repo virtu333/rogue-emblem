@@ -37,6 +37,8 @@ const DEV_PRESETS = new Set([
   'roster_review',
   // Playtest 2026-09-29 #11: Zombie remains, the countdown and Smash (devScenarios.js).
   'zombie_remains',
+  // The critical hits of each class and lord, one after another (devCritShow.js).
+  'crits',
   'ladder',
   // The event review route (docs/specs/event-nodes.md §17): see applyEventPreset.
   'event',
