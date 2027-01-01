@@ -15,6 +15,7 @@ import {
 import { castOf, critFor, sharedFor } from '../src/art/critMoves/index.js';
 import { fxFamilyIdForWeapon } from '../src/art/combatFx/fxFamilies.js';
 import { parseRange } from '../src/engine/Combat.js';
+import { getWeaponByTier, parseWeaponProficiencies } from '../src/engine/UnitManager.js';
 import { loadGameData } from './testData.js';
 import { SPRITE_KEYS, restPicture } from './helpers/tracedAtlas.js';
 
@@ -110,6 +111,25 @@ describe('every sprite with every weapon', () => {
         }
       }
     expect([...without]).toEqual([]);
+  });
+
+  it('gives the bosses with a critical hit of their own the weapon it is made for', () => {
+    const bosses = Object.values(enemies.bosses).flat();
+    for (const [key, name] of [
+      ['boss_blade_lord', 'Blade Lord'],
+      ['boss_the_emperor', 'The Emperor'],
+    ]) {
+      const boss = bosses.find((b) => b.name === name);
+      const cls = classes.find((c) => c.name === boss.className);
+      const { type } = getWeaponByTier(
+        parseWeaponProficiencies(cls.weaponProficiencies),
+        weapons,
+        'Silver',
+      );
+      expect(critFor(key, { weaponType: type, distance: 1 })?.name, name).toBe(castOf(key).name);
+      // thrown, it is anybody's
+      expect(critFor(key, { weaponType: type, distance: 2 }), name).toBeNull();
+    }
   });
 
   it('leaves out only sprites that never hold anything else', () => {

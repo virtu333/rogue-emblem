@@ -196,10 +196,10 @@ export default {
           if (q - ago > 300) echo(poseAt(list, q - ago), '#46557e', ...place(q - ago), alpha, true);
       return [poseAt(list, q), ...place(q), q > 250];
     },
-    front(ctx, q, H, X, F) {
+    front(ctx, q, H, X, F, dx, dy, foe, tone, home) {
       const dark = ['#8d97b8', '#4c5676', '#2a3150'];
       puff(ctx, q - 165, X + 2, F, dark);
-      puff(ctx, (q - H - 310) * 1.8, X, F, dark);
+      puff(ctx, (q - home + 30) * 1.8, X, F, dark);
       const wake = seg(q, 250, 340);
       if (wake > 0 && wake < 1)
         star(ctx, X + 128, F - 76, Math.round(6 * Math.sin(wake * Math.PI)));

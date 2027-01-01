@@ -84,6 +84,7 @@ export const CRIT_SHOW = Object.freeze([
   ['Dancer 3', 'dancer-dancer_c', 'Steel Sword'],
   ['Blade Lord', 'boss_blade_lord', 'Silver Sword'],
   ['The Lieutenant', 'boss_the_lieutenant', 'Foregone'],
+  ['The Emperor', 'boss_the_emperor', 'Silver Lance'],
 ]);
 /**
  * The ones everybody has with a weapon (critMoves/shared.js), on some of those who play them:

@@ -29,6 +29,9 @@ with numpy, scipy and Pillow.
    In a still every pose is set down on the ground; `air` lists those with nobody on it (0 is the
    first). `swap` takes a pose from a second picture: `{"3": "<body>-2.png"}`.
    `shade` darkens what is too pale in a part of a pose (left, top, right and bottom, from the feet).
+   `rub` takes a part out that the fighter does not have, `shaft` gives a dark level shaft its
+   second row (a pale blade gets one by itself), and `behind` draws a part once more, moved by so
+   much, behind the rest: the Emperor's levelled lance came without its back end.
 3. Give the body a move in `src/art/critMoves/`, unless it shares one, and a line in `src/utils/devCritShow.js`.
    `tests/CritMoves.test.js` checks the rest, such as that it ends where the unit stands.
 

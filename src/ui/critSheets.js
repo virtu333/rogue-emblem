@@ -3,8 +3,12 @@
 // A body's sheet (assets/sprites/crits/) holds a colour number for every pixel; the colours
 // behind them come with the sprite (art/critMoves/casts.json). While a battle runs, each
 // fighter on the map that has such a crit gets its sheet loaded and coloured a strip at a
-// time from the idle ticker, so a crit never waits: one whose sheet is not ready yet is the
-// ordinary one. Everything is dropped when the battle's scene stops.
+// time from the idle ticker. A crit that comes first has its sheet made while the cut-in
+// shows (hurryCrit), or, with no cut-in, at once. Everything is dropped when the battle's scene
+// stops, and a sheet that cannot be had (or drawn) makes the crit the ordinary one.
+//
+// Ready sheets take 0.3 to 3.7 MB each, so the ticker stops at MAX_BYTES: first what every unit
+// holds, then what an ally carries. One made for a blow pushes out those used longest ago.
 //
 // A fighter without such a crit for the weapon it holds plays the one everybody has with that
 // weapon (critMoves/shared.js). Its sheet is cut here from its own map sprite, a pose at a time,
@@ -14,6 +18,9 @@ import { canThrow, openRigOf, rigOf } from './unitPoses.js';
 
 const ROWS = 32; // coloured at a time
 const BUDGET_MS = 3; // and for how long, each time the idle ticker comes round
+const HURRY_MS = 6; // the same, each frame of a cut-in
+const FRAME_MS = 16;
+const MAX_BYTES = 12 * 1024 * 1024; // what the ready sheets may take together
 
 let crits = null; // art/critMoves/index.js, loaded with the first battle
 let loading = null;
@@ -52,20 +59,20 @@ const spriteKey = (graphic) => {
 const sheetUrl = (name) => `${import.meta.env.BASE_URL}assets/sprites/crits/${name}.webp`;
 
 async function begin(key, cast) {
-  const entry = { canvas: null, ready: false };
+  const entry = { canvas: null, ready: false, loading: true };
   sheets.set(key, entry);
   const image = new Image();
-  image.src = sheetUrl(cast.name);
   try {
+    image.src = sheetUrl(cast.name);
     await image.decode();
+    if (sheets.get(key) !== entry) return; // the battle ended meanwhile
+    const canvas = makeCanvas(image.width, image.height);
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (ctx) entry.work = { colours: cast.colours, image, canvas, ctx, row: 0 };
   } catch {
     if (sheets.get(key) === entry) sheets.set(key, null);
-    return;
   }
-  if (sheets.get(key) !== entry) return; // the battle ended meanwhile
-  const canvas = makeCanvas(image.width, image.height);
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (ctx) entry.work = { colours: cast.colours, image, canvas, ctx, row: 0 };
+  entry.loading = false;
 }
 
 /** Colour the next strip of a sheet. */
@@ -118,26 +125,31 @@ function* cutPoses(entry, graphic, arm) {
 }
 
 /**
- * The sheets this fighter may need: [[name, begin()]]. The player picks the weapon just before
- * the blow, so an ally's are made for all it carries.
+ * What a blow needs: { name (of its sheet), crit, start() }, or null for an ordinary crit.
+ * @param {object} blow { weaponType, familyId, distance, steep } (critMoves' critFor)
  */
-function wanted(unit, key) {
-  const { graphic, weapon, faction, inventory } = unit;
+function needed(graphic, blow) {
+  const key = spriteKey(graphic);
+  if (!key) return null;
+  const own = crits.critFor(key, blow);
+  if (own) return { name: key, crit: own, start: () => begin(key, crits.castOf(key)) };
+  const crit = crits.sharedFor(rigOf(graphic), blow);
+  if (!crit) return null;
+  return { name: sharedKey(key, crit.arm), crit, start: () => cut(key, graphic, crit.arm) };
+}
+
+/** The sheets these weapons of a fighter's may need: [{ name, start() }]. */
+function wanted({ graphic }, weapons) {
   const out = new Map();
-  const own = crits.castOf(key);
-  if (own) out.set(key, () => begin(key, own));
-  const rig = rigOf(graphic);
-  const carried = faction === 'player' ? (inventory ?? []) : [];
-  for (const { type, range } of [weapon, ...carried].filter(Boolean)) {
+  for (const { type, range } of weapons) {
     const blows = canThrow(range) ? [{ distance: 1 }, { distance: 2 }] : [{ distance: 1 }];
     if (type === 'Bow') blows.push({ distance: 2, steep: 'up' });
     for (const each of blows) {
-      const blow = { weaponType: type, ...each };
-      const shared = !crits.critFor(key, blow) && crits.sharedFor(rig, blow);
-      if (shared) out.set(sharedKey(key, shared.arm), () => cut(key, graphic, shared.arm));
+      const need = needed(graphic, { weaponType: type, ...each });
+      if (need) out.set(need.name, need);
     }
   }
-  return out;
+  return [...out.values()];
 }
 
 function cut(key, graphic, arm) {
@@ -146,52 +158,113 @@ function cut(key, graphic, arm) {
   sheets.set(sharedKey(key, arm), entry);
 }
 
-/** The next bit of a sheet's work: true while there is more. */
-function step(entry) {
-  if (entry.work) strip(entry);
-  else if (entry.steps) {
-    try {
-      if (entry.steps.next().done) entry.steps = null;
-    } catch (err) {
-      console.warn('[critSheets] no poses:', err?.message || err);
-      entry.steps = null;
-    }
+/** The next bit of a sheet's work: true while there is more. Never throws. */
+function step(name, entry) {
+  try {
+    if (entry.work) strip(entry);
+    else if (entry.steps?.next().done) entry.steps = null;
+  } catch (err) {
+    // no picture, no special crit: the ordinary one is always there
+    console.warn('[critSheets] no poses:', err?.message || err);
+    discard(entry);
+    sheets.set(name, null);
+    return false;
   }
   return Boolean(entry.work || entry.steps);
+}
+
+/** Work at a sheet for `ms`: true while there is more. */
+function workAt(name, ms) {
+  const entry = sheets.get(name);
+  const since = now();
+  let more = Boolean(entry?.work || entry?.steps);
+  while (more) {
+    more = step(name, entry);
+    if (now() - since >= ms) break;
+  }
+  return more;
+}
+
+const pictures = (entry) => [entry?.canvas, entry?.work?.canvas].filter(Boolean);
+const bytesOf = (entry) => pictures(entry).reduce((n, c) => n + c.width * c.height * 4, 0);
+const bytes = () => [...sheets.values()].reduce((n, entry) => n + bytesOf(entry), 0);
+
+function discard(entry) {
+  for (const canvas of pictures(entry)) canvas.width = canvas.height = 0;
+  if (entry) Object.assign(entry, { canvas: null, work: null, steps: null, ready: false });
+}
+
+/** Let go of the sheets used longest ago, but not of `keep`, until the rest fits. */
+function makeRoom(keep) {
+  let total = bytes();
+  for (const [name, entry] of sheets) {
+    if (total <= MAX_BYTES) return;
+    if (name === keep || !entry?.ready) continue;
+    total -= bytesOf(entry);
+    discard(entry);
+    sheets.delete(name);
+  }
 }
 
 /** A little work towards the sheets of the units on the map (called from the idle ticker). */
 export function warmCritSheets(units) {
   if (typeof document === 'undefined') return;
   if (!crits) return void loadCrits();
-  for (const u of units) {
-    const key = u?.graphic?.visible === false ? null : spriteKey(u?.graphic);
-    if (!key) continue;
-    for (const [name, start] of wanted(u, key)) {
-      if (!sheets.has(name)) {
-        start();
+  const seen = units.filter((u) => u?.graphic?.visible !== false && spriteKey(u?.graphic));
+  const full = bytes() >= MAX_BYTES;
+  // The weapon in hand before the others; those only for an ally, whose player picks one just
+  // before the blow.
+  const held = (u) => [u.weapon].filter(Boolean);
+  const carried = (u) => (u.faction === 'player' ? (u.inventory ?? []).filter(Boolean) : []);
+  for (const weapons of [held, carried])
+    for (const u of seen)
+      for (const { name, start } of wanted(u, weapons(u))) {
+        if (!sheets.has(name)) {
+          if (full) continue;
+          start();
+          return;
+        }
+        const entry = sheets.get(name);
+        if (!entry?.work && !entry?.steps) continue;
+        workAt(name, BUDGET_MS);
         return;
       }
-      const entry = sheets.get(name);
-      if (!entry?.work && !entry?.steps) continue;
-      const since = now();
-      while (step(entry) && now() - since < BUDGET_MS);
-      return;
-    }
-  }
+}
+
+/** A crit is coming, its cut-in first: have its sheet ready when that is over. */
+export function hurryCrit(unit, blow) {
+  const need = crits && typeof document !== 'undefined' && needed(unit?.graphic, blow);
+  if (!need) return;
+  if (!sheets.has(need.name)) need.start();
+  const entry = sheets.get(need.name);
+  const on = () => {
+    if (!entry || sheets.get(need.name) !== entry) return;
+    if (workAt(need.name, HURRY_MS) || entry.loading) setTimeout(on, FRAME_MS);
+  };
+  on();
 }
 
 /**
- * The crit this unit's sprite plays with this blow, its sheet ready, or null.
- * @param {object} blow { weaponType, familyId, distance, steep } (critMoves' critFor)
+ * The crit this unit's sprite plays with this blow, or null. One whose sheet is not made yet is
+ * null too, unless `finish`: then what is left of it is done now (all but a picture that is
+ * still loading).
  */
-export function readyCrit(unit, blow) {
-  const key = crits && spriteKey(unit?.graphic);
-  if (!key) return null;
-  const own = crits.critFor(key, blow);
-  const crit = own ?? crits.sharedFor(rigOf(unit.graphic), blow);
-  const sheet = crit && sheets.get(own ? key : sharedKey(key, crit.arm));
+export function readyCrit(unit, blow, { finish = false } = {}) {
+  const need = crits && needed(unit?.graphic, blow);
+  if (!need) return null;
+  const { name, crit } = need;
+  if (finish && !sheets.get(name)?.ready && typeof document !== 'undefined') {
+    if (!sheets.has(name)) need.start();
+    workAt(name, Infinity);
+  }
+  const sheet = sheets.get(name);
   if (!sheet?.ready) return null;
+  if (finish) {
+    // the last one used is the last to go
+    sheets.delete(name);
+    sheets.set(name, sheet);
+    makeRoom(name);
+  }
   return { body: sheet.body, ...crit, sheet: sheet.canvas, length: crits.lengthOf(crit.move) };
 }
 
@@ -207,8 +280,6 @@ function makeCanvas(width, height) {
 
 /** Free every sheet (the battle's scene is stopping). */
 export function releaseCritSheets() {
-  for (const sheet of sheets.values())
-    for (const canvas of [sheet?.canvas, sheet?.work?.canvas])
-      if (canvas) canvas.width = canvas.height = 0;
+  for (const entry of sheets.values()) discard(entry);
   sheets.clear();
 }

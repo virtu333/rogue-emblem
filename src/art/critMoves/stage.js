@@ -11,6 +11,8 @@ const TRAIL = [
   [44, 0.33],
   [22, 0.5],
 ];
+const PAST = 24; // from the middle of a foe to where one is no longer in front of it
+const THROUGH_MS = 50; // after the blow has landed
 const LEAVE_MS = 60; // a fighter that vanishes turns white first
 const SPARKS = (() => {
   const r = rng(4);
@@ -40,10 +42,12 @@ export class CritStage {
    * @param {{x: number, y: number}} o.foe  where the foe stands, in sprite pixels
    * @param {string[]} [o.tone]  a spell's colours, dark to light
    * @param {boolean} [o.away]   it strikes from a tile that is not its own: it ends by vanishing
+   * @param {{past?: boolean, behind?: boolean}} [o.shut]  the tile past its foe, or the one
+   *   behind it, is taken (or no ground to stand on): a dash is home as soon as it is through
    * @param {(w: number, h: number) => object} o.makeCanvas
    */
-  constructor({ move, body, sheet, foe, tone = null, away = false, makeCanvas }) {
-    Object.assign(this, { move, body, sheet, foe, tone, away, makeCanvas });
+  constructor({ move, body, sheet, foe, tone = null, away = false, shut = {}, makeCanvas }) {
+    Object.assign(this, { move, body, sheet, foe, tone, away, shut, makeCanvas });
     const [left, right] = move.reach ?? [170, 170];
     const sky = move.sky ?? 190;
     this.x = left;
@@ -52,11 +56,35 @@ export class CritStage {
     this.height = Math.ceil(this.y + Math.max(0, foe.y) + 40);
     this.H = move.hit;
     this.end = endOf(move);
+    this.through = shut.past ? this._through() : Infinity;
     this.length = lengthOf(move);
     this._flat = new Map();
     this._bounds = new Map();
     this.memo = move.init?.() ?? null;
     this.ctx = null;
+  }
+
+  /** When a move that vanishes past its foe is as far as it goes with that tile taken. */
+  _through() {
+    const { move, H, foe } = this;
+    const place = (q) => move.body?.(q, H, () => {})?.[1] ?? move.along?.(q, H) ?? 0;
+    if (move.home === 'flash')
+      for (let q = 0; q < this.end; q += 4)
+        if (place(q) > foe.x + PAST) return Math.max(q, H + THROUGH_MS);
+    return Infinity;
+  }
+
+  /** As far as it may go: no further than just through its foe with the tile past it taken. */
+  held(dx) {
+    return this.shut.past ? Math.min(dx, this.foe.x + PAST) : dx;
+  }
+
+  /** Let go of the canvases made for it (not of the sheet, which others play from). */
+  release() {
+    for (const canvas of [...this._flat.values(), this._scratch])
+      if (canvas) canvas.width = canvas.height = 0;
+    this._flat.clear();
+    this._scratch = null;
   }
 
   /** The move's own clock at `ms` after its start (the blow may freeze for a moment). */
@@ -95,10 +123,10 @@ export class CritStage {
   /** A move of twelve drawn poses: where it stands, its afterimages, the way home. */
   _drawn(front, back, q) {
     const { move, H, x: X, y: F, foe, tone } = this;
-    const poses = move.poses(H);
-    const along = (t) => move.along?.(t, H) ?? 0;
+    const poses = move.poses(H, foe);
+    const along = (t) => this.held(move.along?.(t, H) ?? 0);
     const lift = (t) => move.lift?.(t, H) ?? 0;
-    const home = H + move.hold + 50;
+    const home = Math.min(H + move.hold + 50, this.through);
     const [recover, rest] = this.body.home ?? [10, 11];
     const dx = along(q);
     const dy = lift(q);
@@ -117,11 +145,12 @@ export class CritStage {
       const leaving = move.home === 'flash' ? seg(q, home - LEAVE_MS, home) : 0;
       const colour = leaving > 0.5 ? WHITE : leaving > 0 ? move.tint : null;
       const echo = (pose, tint, ex, ey, alpha, mirror) =>
-        this.cell(pose, ex, ey, { colour: tint, alpha, mirror });
+        this.cell(pose, this.held(ex), ey, { colour: tint, alpha, mirror });
       const own = move.body?.(q, H, echo);
       if (own) {
         // pose 0 of a move that places itself: nobody to be seen
-        if (own[0]) this.cell(own[0], own[1], own[2], { colour, mirror: own[3], turned: own[4] });
+        if (own[0])
+          this.cell(own[0], this.held(own[1]), own[2], { colour, mirror: own[3], turned: own[4] });
       } else if (q >= home) {
         const u = seg(q, home, home + 90);
         const hop = move.home === 'step' ? -8 * Math.sin(u * Math.PI) : 0;
@@ -135,7 +164,7 @@ export class CritStage {
       const colour = since < 33 ? WHITE : since < 66 ? move.tint : null;
       this.cell(since < 90 ? recover : rest, 0, 0, { colour });
     }
-    move.front?.(front, q, H, X, F, dx, dy, foe, tone);
+    move.front?.(front, q, H, X, F, dx, dy, foe, tone, home);
     this.sparks(foe.x, foe.y - 34, q);
   }
 

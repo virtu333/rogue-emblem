@@ -190,12 +190,12 @@ def cut(path, sprite, backdrop, air=()):
     return cells[:10] + [np.roll(c, off, 1) for c in cells[10:]]
 
 
-def thicken(cell, pal, least=9):
+def thicken(cell, pal, least=9, pale=140):
     """A level or upright blade one pixel thin gets a second row, for its outline alone is left
     of it where the map shows every other pixel."""
     for c in (cell, cell.transpose(1, 0, 2)):
         light = c[..., :3].mean(-1) * (c[..., 3] > 0)
-        thin = (light[1:-1] > 140) & (light[:-2] < 90) & (light[2:] < 90) & (c[2:, :, 3] > 0)
+        thin = (light[1:-1] > pale) & (light[:-2] < 90) & (light[2:] < 90) & (c[2:, :, 3] > 0)
         for y, row in enumerate(thin, 1):
             edges = np.flatnonzero(np.diff(np.r_[0, row, 0]))
             for a, b in zip(edges[::2], edges[1::2]):
@@ -217,6 +217,32 @@ def shade(cell, box, sprite):
     greys = own[np.ptp(own, -1) < 30]
     want = (c[pale].mean(-1) * 0.58)[:, None]
     part[pale, :3] = greys[np.abs(greys.mean(-1)[None] - want).argmin(1)]
+
+
+def rub(cell, box):
+    """Take a part of a cell out ([left, top, right, bottom] from the feet), and close the outline
+    around the hole: a thing the picture has and the fighter has not."""
+    x0, y0, x1, y1 = np.array(box) + [*FEET, *FEET]
+    solid = cell[..., 3] > 0
+    gone = np.zeros(solid.shape, bool)
+    gone[y0:y1, x0:x1] = solid[y0:y1, x0:x1]
+    cell[gone] = 0
+    edge = np.zeros(solid.shape, bool)
+    for way in (-1, 1):
+        for axis in (0, 1):
+            edge |= np.roll(gone, way, axis)
+    edge &= cell[..., 3] > 0
+    own = cell[cell[..., 3] > 0][:, :3].astype(int)
+    cell[edge, :3] = own[own.sum(-1).argmin()]
+
+
+def behind(cell, box, dx, dy):
+    """Draw a part of a cell a second time, (dx, dy) further, behind all that is there."""
+    x0, y0, x1, y1 = np.array(box) + [*FEET, *FEET]
+    part = cell[y0:y1, x0:x1].copy()
+    there = cell[y0 + dy : y1 + dy, x0 + dx : x1 + dx]
+    free = (there[..., 3] == 0) & (part[..., 3] > 0)
+    there[free] = part[free]
 
 
 def recolour(base, other):
@@ -308,6 +334,15 @@ def draw(job):
         cells[int(pose)] = cut(GIFS / other, sprites[key], recipe['backdrop'], air)[int(pose)]
     for pose, box in recipe.get('shade', {}).items():
         shade(cells[int(pose)], box, sprites[key])
+    for pose, boxes in recipe.get('rub', {}).items():
+        for box in boxes:
+            rub(cells[int(pose)], box)
+    pal = np.unique(sprites[key][sprites[key][..., 3] > 0][:, :3], axis=0).astype(float)
+    for pose, box in recipe.get('shaft', {}).items():
+        x0, y0, x1, y1 = np.array(box) + [*FEET, *FEET]
+        thicken(cells[int(pose)][y0:y1, x0:x1], pal, pale=75)
+    for pose, (box, *by) in recipe.get('behind', {}).items():
+        behind(cells[int(pose)], box, *by)
     looks = {key: cells}
     for other in sprites.same_body(key):
         if other not in recipe.get('leave', []):

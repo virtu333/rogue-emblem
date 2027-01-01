@@ -206,9 +206,9 @@ const moves = {
       const [, pose, turned] = nowIn(poses, q);
       return [pose, ...place(q), q > 400, turned];
     },
-    front(ctx, q, H, X, F) {
+    front(ctx, q, H, X, F, dx, dy, foe, tone, home) {
       puff(ctx, q - 128, X + 6, F);
-      puff(ctx, (q - H - 320) * 1.8, X, F);
+      puff(ctx, (q - home + 20) * 1.8, X, F);
       const g = seg(q, H - 85, H - 20);
       if (g > 0 && g < 1) star(ctx, X + 156, F - 46, Math.round(6 * Math.sin(g * Math.PI)));
       const u = seg(q, H - 20, H + 170);

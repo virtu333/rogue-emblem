@@ -18,6 +18,7 @@ import {
   lengthOf,
   sharedFor,
 } from '../src/art/critMoves/index.js';
+import { getFootprint } from '../src/engine/EntitySystem.js';
 import { planStrike } from '../src/art/combatFx/strikePlan.js';
 import { CombatChoreography } from '../src/ui/CombatChoreography.js';
 import { readyCrit, releaseCritSheets, warmCritSheets } from '../src/ui/critSheets.js';
@@ -352,6 +353,8 @@ async function battle({
   to = isFar(name) ? [4, 2] : [3, 2],
   others = [],
   event = {},
+  warm = true,
+  columns = 6,
 } = {}) {
   const scene = makeScene(settings);
   const textures = new Map();
@@ -396,7 +399,7 @@ async function battle({
   Object.assign(scene.grid, {
     pixelToGrid: (x, y) => {
       const [col, row] = [Math.floor(x / 32), Math.floor(y / 32)];
-      return col >= 0 && row >= 0 && col < 6 && row < 6 ? { col, row } : null;
+      return col >= 0 && row >= 0 && col < columns && row < 6 ? { col, row } : null;
     },
     getMoveCost: () => 1,
     isVisible: () => true,
@@ -408,7 +411,7 @@ async function battle({
   scene.playerUnits = [striker];
   scene.enemyUnits = [target, ...others.map(([c, r]) => unit('Other', 'enemy', c, r))];
   scene.npcUnits = [];
-  await readied(striker);
+  await readied(...(warm ? [striker] : []));
   const choreo = new CombatChoreography(scene);
   const calls = [];
   const strike = {
@@ -503,6 +506,170 @@ describe('a critical strike with a move of its own', () => {
     await b.choreo.playStrike(b.strike);
     expect(own(b)).toBe(false);
   });
+});
+
+describe('a critical strike that cannot be drawn', () => {
+  beforeEach(() => {
+    warned.mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+  const broken = () => {
+    throw new Error('no canvas left');
+  };
+  /** Each breaks one thing, as a phone short of memory would. */
+  const faults = {
+    'the second canvas': (b) => {
+      const make = b.scene.textures.createCanvas.getMockImplementation();
+      let n = 0;
+      b.scene.textures.createCanvas.mockImplementation((...args) =>
+        ++n === 2 ? broken() : make(...args),
+      );
+    },
+    'the picture on it': (b) => b.scene.add.image.mockImplementationOnce(broken),
+    'the first frame': () => vi.spyOn(CritStage.prototype, 'paint').mockImplementation(broken),
+    'a later frame': () => {
+      const real = CritStage.prototype.paint;
+      let n = 0;
+      vi.spyOn(CritStage.prototype, 'paint').mockImplementation(function (...args) {
+        return ++n > 20 ? broken() : real.apply(this, args);
+      });
+    },
+    'a frame after the blow': (b) => {
+      const real = CritStage.prototype.paint;
+      vi.spyOn(CritStage.prototype, 'paint').mockImplementation(function (...args) {
+        return b.calls.length > 1 ? broken() : real.apply(this, args);
+      });
+    },
+    'the upload of a frame': (b) => {
+      const make = b.scene.textures.createCanvas.getMockImplementation();
+      b.scene.textures.createCanvas.mockImplementation((...args) =>
+        Object.assign(make(...args), args[0].startsWith('crit-move') && { refresh: broken }),
+      );
+    },
+  };
+
+  it.each(Object.entries(faults))(
+    '%s: the blow lands all the same, and nothing is left over',
+    async (_, fault) => {
+      const b = await battle();
+      const g = b.striker.graphic;
+      const home = [rest(g), rest(b.target.graphic)];
+      fault(b);
+      // an error out of a frame callback would stop the game's loop: here it would reject this
+      await b.choreo.playStrike(b.strike);
+      expect(b.calls.map(([what]) => what)).toEqual(['sound', 'contact']);
+      expect(leftOver(b)).toEqual([]);
+      expect(b.onFrame.size).toBe(0);
+      b.fx.finishStrike(b.striker, b.target);
+      runTimers(b.scene);
+      expect([rest(g), rest(b.target.graphic)]).toEqual(home);
+      // the next is the ordinary one, and does not try again
+      b.scene.labels.length = 0;
+      await b.choreo.playStrike(b.strike);
+      expect(own(b)).toBe(false);
+      expect(b.scene.labels).toContain('combat_fx_lunge_forward');
+      expect(warned).toHaveBeenCalled();
+      warned.mockClear();
+    },
+  );
+
+  it('a unit whose poses cannot be made crits as ever', async () => {
+    const createElement = () => {
+      const canvas = canvasOf();
+      canvas.getContext().putImageData = broken;
+      return canvas;
+    };
+    for (const type of ['Sword', 'Axe']) {
+      const u = await fighter('Edric', 'lord_edric', 'player', 2, 2, { type });
+      await readied(); // the moves are loaded
+      vi.stubGlobal('document', { createElement });
+      await readied(u);
+      expect(readyCrit(u, { weaponType: type, distance: 1 }, { finish: true })).toBeNull();
+      expect(warned).toHaveBeenCalledTimes(1); // once, and not tried again
+      warned.mockClear();
+      releaseCritSheets();
+    }
+  });
+});
+
+describe('a critical strike before its sheet is made', () => {
+  const javelin = { name: 'Javelin', type: 'Lance', range: '1-2' };
+  const thrown = { key: 'soldier-soldier_a', weapon: javelin, to: [4, 2], warm: false };
+
+  it('a Javelin thrown at once is the thrown move', async () => {
+    const b = await battle(thrown);
+    expect(readyCrit(b.striker, { weaponType: 'Lance', distance: 2 })).toBeNull();
+    await b.choreo.playStrike(b.strike);
+    expect(own(b)).toBe(true);
+  });
+
+  it.each([
+    ['one cut from the map sprite', thrown],
+    ['one with a picture to load', { name: 'edric', warm: false }],
+  ])('has it by the end of the cut-in: %s', async (_, how) => {
+    const b = await battle(how);
+    b.choreo.prepare(b.strike);
+    await vi.waitFor(() => {
+      const distance = b.target.col - b.striker.col;
+      expect(readyCrit(b.striker, { weaponType: b.striker.weapon.type, distance })).not.toBeNull();
+    });
+  });
+
+  it('makes nothing for a strike that plays no such move', async () => {
+    const b = await battle(thrown);
+    for (const more of [{ followUp: true }, { artStrike: true }, { event: { isCrit: false } }])
+      b.choreo.prepare({ ...b.strike, ...more });
+    await new Promise((done) => setTimeout(done, 60));
+    expect(readyCrit(b.striker, { weaponType: 'Lance', distance: 2 })).toBeNull();
+  });
+});
+
+describe('what the sheets take', () => {
+  const LIMIT = 12 * 1024 * 1024;
+  const WEAPONS = ['Sword', 'Lance', 'Axe', 'Bow'].map((type) => ({ type, range: '1' }));
+  const army = (n, inventory) =>
+    Promise.all(
+      SPRITE_KEYS.filter((key) => /-\w+_a$/.test(key) && rigFor(key)?.size === 128)
+        .slice(0, n)
+        .map(async (key, i) => {
+          const u = await fighter(key, key, 'player', i % 6, 1, WEAPONS[i % 3]);
+          return Object.assign(u, { inventory });
+        }),
+    );
+  const sheetsOf = (units) => {
+    const out = new Set();
+    for (const u of units)
+      for (const { type } of WEAPONS) {
+        const crit = readyCrit(u, { weaponType: type, distance: type === 'Bow' ? 2 : 1 });
+        if (crit) out.add(crit.sheet);
+      }
+    return [...out].reduce((sum, { width, height }) => sum + width * height * 4, 0);
+  };
+  const warm = async (units, rounds) => {
+    for (let i = 0; i < rounds; i++) {
+      warmCritSheets(units);
+      if (i % 5 === 0) await new Promise((done) => setTimeout(done, 0));
+    }
+  };
+
+  it('stays within bounds however many weapons are carried, those in hand first', async () => {
+    const units = await army(12, WEAPONS);
+    await readied();
+    await warm(units, 1500);
+    for (const u of units)
+      expect(readyCrit(u, { weaponType: u.weapon.type, distance: 1 }), u.name).not.toBeNull();
+    const made = sheetsOf(units);
+    expect(made).toBeGreaterThan(LIMIT / 2);
+    expect(made).toBeLessThan(LIMIT + 4 * 1024 * 1024);
+    // one more made for a blow pushes others out, and is there
+    for (const u of units)
+      for (const { type } of WEAPONS) {
+        const blow = { weaponType: type, distance: type === 'Bow' ? 2 : 1 };
+        const crit = readyCrit(u, blow, { finish: true });
+        if (crit) expect(crit.sheet.width).toBeGreaterThan(0);
+        expect(sheetsOf(units)).toBeLessThanOrEqual(LIMIT);
+      }
+  }, 30_000);
 });
 
 describe('a critical strike anyone can play', () => {
@@ -625,6 +792,54 @@ describe('a critical strike anyone can play', () => {
   });
 });
 
+describe('with someone past the foe and someone behind', () => {
+  const FOE = { x: 64, y: 0 };
+  /** Where a move's figures on the ground stand, from its own tile, and for how long it plays. */
+  async function steps({ move, body, sheet, rest }, shut) {
+    const stage = new CritStage({ move, body, sheet, foe: FOE, shut, makeCanvas: canvasOf });
+    const [front, back] = [0, 1].map(() => new Painting(stage.width, stage.height));
+    const at = [];
+    for (let ms = 0; ms < stage.length; ms += 12) {
+      stage.paint(front.getContext(), back.getContext(), ms);
+      for (const [what, , , , w, h, x, y] of front.drawn) {
+        if (what !== 'drawImage' || w !== body.cell[0] || h !== body.cell[1]) continue;
+        const feet = y + body.feet[1] - stage.y;
+        if (feet > -12) at.push(x + body.feet[0] - stage.x);
+      }
+    }
+    return { far: Math.max(...at), back: Math.min(...at), length: stage.length, rest };
+  }
+  const made = async (name) => {
+    const { move, body } = castOf(lookOf(name));
+    const file = await sheetFile(name);
+    const sheet = canvasOf(file.width, file.height);
+    sheet.pixels().set(file.pixels());
+    return { move, body, sheet };
+  };
+  const THROUGH = NAMES.filter(
+    (name) => !isFar(name) && !/pegasus|wyvern|falcon|astrid/.test(name),
+  );
+
+  it.each(THROUGH)('%s stands in neither of their tiles', async (name) => {
+    const fighter = await made(name);
+    const [open, shut] = [
+      await steps(fighter, {}),
+      await steps(fighter, { past: true, behind: true }),
+    ];
+    // the next tile's middle is 128 from its own: no nearer to it than a third of a tile to spare
+    expect(shut.far, 'past').toBeLessThan(64 + 32);
+    expect(shut.back, 'behind').toBeGreaterThan(-32);
+    expect(shut.length).toBe(open.length);
+  });
+
+  it('leaves the others, and room that is there, as they were', async () => {
+    const sword = await made('edric');
+    expect((await steps(sword, {})).far).toBeGreaterThan(110);
+    const rowan = await made('rowan');
+    expect((await steps(rowan, {})).back).toBeLessThan(-64);
+  });
+});
+
 describe('where it is played from', () => {
   const placed = async (how) => {
     const b = await battle(how);
@@ -665,6 +880,74 @@ describe('where it is played from', () => {
       await b.choreo.playStrike(b.strike);
       expect(own(b)).toBe(false);
     }
+  });
+
+  it('counts every tile of a large body, hidden ones not', async () => {
+    // one of 2 by 2 whose corner alone is beside the foe, its picture's middle on no tile
+    const large = async (visible) => {
+      const b = await battle({ to: [2, 1], others: [[0, 0]] });
+      const big = b.scene.enemyUnits[1];
+      big.footprint = { width: 2, height: 2 };
+      Object.assign(big.graphic, { x: 32, y: 32, visible });
+      expect(getFootprint(big)).toContainEqual({ col: 1, row: 1 });
+      await b.choreo.playStrike(b.strike);
+      return b.scene.created.find((o) => o.kind === 'image').setFlipX.mock.calls[0][0];
+    };
+    expect(await large(true)).toBe(true); // from the other side
+    expect(await large(false)).toBe(false); // as if nobody were there: nothing is given away
+  });
+
+  it('asks whether the fighter itself could stand there', async () => {
+    const b = await battle({ name: 'falcon_knight-wyvern_e', to: [2, 3] });
+    b.striker.moveType = 'Flying';
+    b.scene.grid.getMoveCost = (col, row, type) => (type === 'Flying' ? 1 : Infinity);
+    await b.choreo.playStrike(b.strike);
+    expect(own(b)).toBe(true);
+  });
+
+  it('is the ordinary one against a body of several tiles', async () => {
+    const b = await battle();
+    b.target.footprint = { width: 2, height: 2 };
+    await b.choreo.playStrike(b.strike);
+    expect(own(b)).toBe(false);
+  });
+
+  it('the Emperor strikes from where he stands, whoever is beside his foe', async () => {
+    const both = [
+      [1, 1],
+      [3, 1],
+      [1, 3],
+      [3, 3],
+    ];
+    const level = await placed({ name: 'emperor', to: [3, 2], others: both });
+    for (const to of [
+      [2, 1],
+      [2, 3],
+    ]) {
+      const at = await placed({ name: 'emperor', to, others: both });
+      expect(at, `${to}`).toEqual(level); // in the same place as for a foe beside him
+    }
+  });
+
+  it('knows whether there is room past the foe, and behind', async () => {
+    const shut = async (how) => {
+      const b = await battle(how);
+      let seen;
+      const paint = vi.spyOn(CritStage.prototype, 'paint').mockImplementation(function () {
+        seen = this.shut;
+      });
+      await b.choreo.playStrike(b.strike);
+      paint.mockRestore();
+      return seen;
+    };
+    expect(await shut({ to: [3, 2] })).toEqual({ past: false, behind: false });
+    expect(await shut({ to: [3, 2], others: [[4, 2]] })).toEqual({ past: true, behind: false });
+    expect(await shut({ to: [3, 2], others: [[1, 2]] })).toEqual({ past: false, behind: true });
+    expect(await shut({ to: [1, 2], others: [[0, 2]] })).toEqual({ past: true, behind: false });
+    // nor is there any at the board's edge, which is like a wall
+    expect(await shut({ to: [3, 2], columns: 4 })).toEqual({ past: true, behind: false });
+    // from beside a foe above: (1, 1) to (3, 1), with (0, 1) behind
+    expect(await shut({ to: [2, 1], others: [[3, 1]] })).toEqual({ past: true, behind: false });
   });
 
   it('a spell finds its foe anywhere, and so does an arrow', async () => {
