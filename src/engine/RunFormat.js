@@ -185,6 +185,9 @@ export const RUN_FORMAT_FIELDS = Object.freeze({
     // The Lieutenant's stop (engine/LieutenantMark.js): an elite battle whose soldiers wear his
     // hood. An older client plays the same fight without them.
     lieutenantMark: 'inert',
+    // A recruit stop where the recruit is a prisoner (engine/RescueObjective.js): an older client
+    // plays an ordinary recruit battle.
+    rescue: 'inert',
     // The rung's Entity kit (RunManager.getBattleParams, final act only): read by the map
     // generator, which locks it into the config of a map that seats the Entity (below).
     entityKit: 'inert',
@@ -203,6 +206,9 @@ export const RUN_FORMAT_FIELDS = Object.freeze({
     triggeredWaves: 'encounters',
     parModel: 'parModel',
     objectives: Object.freeze(['defeatObjective', 'objectives']),
+    // The win also waits for the prisoner (engine/RescueObjective.js): an older client wins at
+    // the captor's fall.
+    rescue: 'inert',
     npcAllies: 'objectives',
     structures: 'gateTerrain',
     bossKit: 'bossKit',

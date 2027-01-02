@@ -16,6 +16,7 @@
 import { cantoAllowance } from './CantoRule.js';
 import { canEquip } from './UnitManager.js';
 import { isStaff } from './Combat.js';
+import { enemyTargets } from './RecruitNpc.js';
 import { isLargeUnit } from './EntitySystem.js';
 import { HOLD_AI_MODE } from './HoldActivation.js';
 import { holdsPost, isOffAuthoredPost, POST_AI_MODE } from './SiegeArtillery.js';
@@ -52,7 +53,7 @@ function combatWeapons(unit) {
  */
 function playerStrikeCounts({ grid, playerUnits, npcUnits, positions, costModifier }) {
   const counts = new Map();
-  for (const unit of [...(playerUnits || []), ...(npcUnits || [])]) {
+  for (const unit of enemyTargets(playerUnits, npcUnits)) {
     if (!unit || unit.currentHP <= 0 || unit._removing || unit.isCaravan) continue;
     const weapons = combatWeapons(unit);
     if (!weapons.length) continue;

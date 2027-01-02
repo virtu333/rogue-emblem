@@ -58,6 +58,7 @@ const dataAtCapture = (() => {
     'three_roads_keep',
     'long_road',
     'two_gates',
+    'warband',
   ]);
   const mapTemplates = Object.fromEntries(
     Object.entries(data.mapTemplates).map(([k, list]) => [k, list.filter((t) => !added.has(t.id))]),

@@ -93,6 +93,23 @@ describe('RecruitBeaconController', () => {
     expect(RecruitBeacon.recruitIntroHint).toBeUndefined();
   });
 
+  it('names a prisoner, and puts the word under their feet when their captor stands right above', () => {
+    const label = (enemies) => {
+      const scene = makeScene([npc({ faction: 'npc', prisoner: true })]);
+      scene.enemyUnits = enemies;
+      new RecruitBeaconController(scene).create();
+      const [, y, text] = scene.add.text.mock.calls[0];
+      return { y, text };
+    };
+    // The prisoner's tile (row 2) spans y 64 to 96.
+    const clear = label([]);
+    expect(clear.text).toBe('PRISONER');
+    expect(clear.y).toBeLessThan(64);
+    expect(label([{ col: 3, row: 1 }]).y).toBeGreaterThan(96);
+    // Somebody below as well: over the banner, as ever.
+    expect(label([{ col: 3, row: 1 }, { col: 3, row: 3 }]).y).toBe(clear.y); // prettier-ignore
+  });
+
   it('opens no dialog in any recruit battle: fresh, resumed, tutorial or repeated', () => {
     for (const setup of [
       () => {},

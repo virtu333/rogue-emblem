@@ -12,6 +12,7 @@ import { isSanctum } from '../engine/SanctumPass.js';
 import { isLieutenantMark } from '../engine/LieutenantMark.js';
 import { sanitizeLieutenantSight } from '../engine/LieutenantSightConfig.js';
 import { previewObjectives } from '../engine/ObjectivePreview.js';
+import { isRescueBattle } from '../engine/RescueObjective.js';
 import { fadedLetters, placeLine, placeNameView, placeOfNode } from '../engine/PlaceNames.js';
 import { linesFor } from '../engine/RoadLines.js';
 
@@ -437,6 +438,10 @@ export const recruitShownAt = (state) => RECRUIT_SHOWN_STATES.includes(state);
 export const RECRUIT_HIDDEN_TEXT =
   'Someone waits here. You will see who when it is your next step.';
 
+// A recruit stop where they are a prisoner (engine/RescueObjective.js).
+export const RESCUE_HIDDEN_TEXT =
+  'Someone is held here. Beat their Captor and free them. You will see who when it is your next step.';
+
 const SERVICE = {
   shop: 'Buy, sell and forge equipment.',
   church: 'Heal, revive allies and promote units.',
@@ -485,7 +490,8 @@ function flavorPool(node, dialogue, actId) {
   if (isLieutenantMark(node)) return pick(nf.marked);
   if (node.type === 'shop') return dialogue?.shopFlavor?.[actId] || null;
   if (node.type === 'boss') return pick(nf.boss);
-  if (node.type === 'recruit') return pick(nf.recruit);
+  if (node.type === 'recruit')
+    return pick((isRescueBattle(node.battleParams) && nf.captive) || nf.recruit);
   if (node.type === 'battle') return pick(node.battleParams?.isElite ? nf.elite : nf.battle);
   // An event that turned into a fight speaks like a battle; before that, the road's own lines.
   if (node.type === 'event') return pick(node.eventBattle === true ? nf.battle : nf.event);
@@ -598,6 +604,7 @@ export function describeLoomNode(
   // battleParams (a shop that turns out to be an ambush) and must stay a shop.
   const params = BATTLE_TYPES.has(node.type) ? node.battleParams || null : null;
   const elite = !!params?.isElite;
+  const rescue = node.type === 'recruit' && !eclipsed && isRescueBattle(params);
   const marked = isLieutenantMark(params);
   // A node that names a set piece with an objectives model plays as its first kind (defeat), not
   // as the legacy family its params carry (rout), and its card names the targets.
@@ -629,7 +636,9 @@ export function describeLoomNode(
         : node.type === 'recruit'
           ? recruitView
             ? `${recruitView.name}, ${recruitView.isLord ? 'a lord' : 'a potential ally'}`
-            : 'A potential ally'
+            : rescue
+              ? 'A prisoner'
+              : 'A potential ally'
           : authoredTitle || template?.name || null;
   // The small line under the name: what was lost there, the goal, the kind of map, and the
   // empire's number for a place it renumbered.
@@ -675,17 +684,20 @@ export function describeLoomNode(
   if (node.type === 'recruit' && !eclipsed) {
     const hunters = Math.max(0, Math.trunc(Number(recruitMods?.enemyCountBonus) || 0));
     const captains = Math.max(0, Math.trunc(Number(recruitMods?.affixCount) || 0));
+    const foe = rescue ? 'foe' : 'hunter';
     if (hunters)
       tags.push({
-        text: `Hunters +${hunters}`,
+        text: `${rescue ? 'Guards' : 'Hunters'} +${hunters}`,
         tone: 'bad',
-        detail: `${hunters === 1 ? 'One extra enemy hunts' : `${hunters} extra enemies hunt`} the recruit.`,
+        detail: rescue
+          ? `${hunters === 1 ? 'One extra enemy stands' : `${hunters} extra enemies stand`} with the Captor.`
+          : `${hunters === 1 ? 'One extra enemy hunts' : `${hunters} extra enemies hunt`} the recruit.`,
       });
     if (captains)
       tags.push({
         text: captains > 1 ? `${captains} captains` : 'Captain',
         tone: 'bad',
-        detail: `${captains === 1 ? 'One hunter carries' : `${captains} hunters carry`} an affix — inspect ${captains === 1 ? 'it' : 'them'} in battle.`,
+        detail: `${captains === 1 ? `One ${foe} carries` : `${captains} ${foe}s carry`} an affix — inspect ${captains === 1 ? 'it' : 'them'} in battle.`,
       });
   }
   // What a hire on the colosseum's mercenary board can cost (ColosseumEngine
@@ -720,9 +732,13 @@ export function describeLoomNode(
         : eclipsed
           ? ECLIPSED_TEXT[node.eclipse.fromType] || ECLIPSED_TEXT.battle
           : recruitView
-            ? `Hunters are closing on ${recruitView.name}. Reach them with a lord and Talk.`
+            ? rescue
+              ? `${recruitView.name} is a prisoner here. Beat the Captor, reach them with a lord and Talk.`
+              : `Hunters are closing on ${recruitView.name}. Reach them with a lord and Talk.`
             : recruitHidden
-              ? RECRUIT_HIDDEN_TEXT
+              ? rescue
+                ? RESCUE_HIDDEN_TEXT
+                : RECRUIT_HIDDEN_TEXT
               : node.type === 'ruins' && ruinsChoice
                 ? chosenLine(ruinsChoice)
                 : node.type === 'event' && eventChoice

@@ -34,6 +34,7 @@ const RAW_DISTANCES = {
   'src/engine/FormationPlacement.js': [1, TILES],
   'src/engine/HuntedWave.js': [1, TILES],
   'src/engine/MapGenerator.js': [8, TILES],
+  'src/engine/RescueObjective.js': [2, TILES],
   'src/engine/RiteBattleMods.js': [4, TILES],
   'src/engine/SuggestedFormation.js': [1, TILES],
   'src/engine/CaravanSystem.js': [3, TILES],

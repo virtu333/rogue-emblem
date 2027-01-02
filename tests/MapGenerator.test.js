@@ -2491,12 +2491,22 @@ describe('guard AI assignment', () => {
     expect(foundGuards).toBe(true);
   });
 
-  it('rout maps do not assign guards', () => {
-    for (let i = 0; i < 30; i++) {
+  it('rout maps assign no guards but the ones a template posts itself', () => {
+    const guardGroups = new Map(
+      data.mapTemplates.rout.map((t) => [
+        t.id,
+        new Set((t.zones || []).filter((z) => z.group?.ai === 'guard').map((z) => z.group.id)),
+      ]),
+    );
+    let plain = 0;
+    for (let i = 0; i < 60; i++) {
       const config = generateBattle({ act: 'act2', objective: 'rout' }, data);
+      const posted = guardGroups.get(config.templateId);
       const guards = config.enemySpawns.filter((s) => s.aiMode === 'guard');
-      expect(guards.length).toBe(0);
+      expect(guards.filter((s) => !posted.has(s.templateGroup))).toEqual([]);
+      if (posted.size === 0) plain++;
     }
+    expect(plain).toBeGreaterThan(0);
   });
 
   it('guard percentage is between 10-35% of boss-half enemies', () => {

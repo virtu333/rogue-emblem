@@ -1,10 +1,6 @@
 import { buildPrologueNpcUnit, battleRequiredRecruits } from '../../src/engine/Prologue.js';
-import {
-  isRoutComplete,
-  isRoutFieldClear,
-  pendingRequiredRecruits,
-} from '../../src/engine/RoutObjective.js';
-import { evaluateObjectives, objectivesOf } from '../../src/engine/BattleObjectives.js';
+import { isRoutComplete, isRoutFieldClear } from '../../src/engine/RoutObjective.js';
+import { objectivesWon, recruitsOwed } from '../../src/engine/RescueObjective.js';
 import { settleRecruitJoin } from '../../src/engine/BattleRecruits.js';
 import { settleStaffHeal } from '../../src/engine/StaffSettlement.js';
 import { staffRunOptions } from '../../src/engine/StaffBlessings.js';
@@ -33,7 +29,7 @@ import {
 } from '../../src/engine/DeedSystem.js';
 import { AIController } from '../../src/engine/AIController.js';
 import { advanceCaravan, createCaravanUnit } from '../../src/engine/CaravanSystem.js';
-import { generateBattle, reconcileRecruitSpawnTile } from '../../src/engine/MapGenerator.js';
+import { generateBattle, seatRecruitNpc } from '../../src/engine/MapGenerator.js';
 import { parRaiseForArrivals } from '../../src/engine/ReinforcementScheduler.js';
 import {
   buildReinforcementSpawnSpec,
@@ -488,15 +484,7 @@ export class HeadlessBattle {
           });
       if (built?.unit) {
         const npc = built.unit;
-        // Mirrors BattleScene: the tile must suit the unit that spawned (lord roll).
-        reconcileRecruitSpawnTile(bc, {
-          moveType: npc.moveType || 'Infantry',
-          terrainData: this.gameData.terrain,
-          classesData: this.gameData.classes,
-          weaponsData: this.gameData.weapons,
-        });
-        npc.col = npcSpawn.col;
-        npc.row = npcSpawn.row;
+        seatRecruitNpc(npc, bc, this.gameData);
         npc._phoenixBroochUsed = false;
         this.npcUnits.push(npc);
       }
@@ -2209,7 +2197,7 @@ export class HeadlessBattle {
     const state = this.routObjectiveState();
     const routWaited =
       this.battleConfig.objective === 'rout' &&
-      pendingRequiredRecruits(state.requiredRecruits, state.playerUnits, state.escapedUnits).includes(npc?.name); // prettier-ignore
+      recruitsOwed(this.battleConfig, state, this.npcUnits).includes(npc?.name);
     const joined = settleRecruitJoin({
       npc,
       npcUnits: this.npcUnits,
@@ -2232,6 +2220,7 @@ export class HeadlessBattle {
       enemyUnits: this.enemyUnits || [],
       playerUnits: this.playerUnits || [],
       escapedUnits: this.escapedUnits || [],
+      npcUnits: this.npcUnits || [],
       spawns: this.battleConfig?.enemySpawns || [],
     };
   }
@@ -2438,9 +2427,9 @@ export class HeadlessBattle {
       return true;
     }
     // As BattleScene: a map with an objectives model (a defeat map) asks BattleObjectives.
-    const objectives = objectivesOf(this.battleConfig);
-    if (objectives) {
-      if (evaluateObjectives(objectives, this.objectiveField()).outcome !== 'victory') return false;
+    const won = objectivesWon(this.battleConfig, this.objectiveField());
+    if (won !== null) {
+      if (!won) return false;
       if (this._reinforcementsPendingThisTurn) return false;
       this._onVictory();
       return true;

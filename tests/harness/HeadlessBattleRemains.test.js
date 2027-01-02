@@ -22,7 +22,13 @@ afterEach(() => {
 // A Rout with its enemies cleared and one Zombie standing next to Edric.
 function routWithZombie(seed = 11) {
   installSeed(seed);
-  const driver = new GameDriver(data, { act: 'act2', objective: 'rout', battleSeed: seed });
+  // A plain rout map: on a captains map the cleared field would already be won.
+  const driver = new GameDriver(data, {
+    act: 'act2',
+    objective: 'rout',
+    templateId: 'open_field',
+    battleSeed: seed,
+  });
   driver.init();
   const b = driver.battle;
   b.battleConfig.reinforcements = null;

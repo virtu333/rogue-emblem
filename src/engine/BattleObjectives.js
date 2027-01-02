@@ -242,7 +242,9 @@ function targetsLabel(objective, status, field) {
  * @param {object} objectives a model (objectivesOf)
  * @param {{ enemyUnits?: object[], spawns?: object[], bossName?: string }} field `spawns`: the
  *   config's enemy spawns, which name a target that has already fallen; `bossName`: what
- *   '@boss' is called when no spawn says
+ *   '@boss' is called when no spawn says; `prisoner`: the recruit a rescue still waits for
+ *   (RescueObjective.js), named in the goal sentence; with the captor down `compact` is empty,
+ *   and the strip's recruit line stands alone
  */
 export function statusView(objectives, field = {}) {
   const primary = (objectives?.primary || []).map((objective) => {
@@ -250,6 +252,9 @@ export function statusView(objectives, field = {}) {
     const label = targetsLabel(objective, status, field);
     const progress = status.total > 1 ? { done: status.slain, total: status.need } : null;
     const count = progress ? ` (${Math.min(progress.done, progress.total)}/${progress.total})` : '';
+    const held = field.prisoner ? field.prisoner.name || 'the prisoner' : null;
+    // The captor is down and their prisoner still waits: the strip's recruit line is the goal now.
+    const freeing = Boolean(held && status.done);
     return {
       id: objective.id,
       kind: objective.kind,
@@ -258,10 +263,14 @@ export function statusView(objectives, field = {}) {
       // What the group is called when a count goes before it ("2 Voices remain"): its label, or
       // "the targets" for a group the objective does not name.
       noun: objective.label || (status.total === 1 ? label : 'the targets'),
-      compact: `Defeat · ${label}${count}`,
-      text: `Defeat ${label}. The rest need not fall.`,
+      compact: freeing ? '' : `Defeat · ${label}${count}`,
+      text: freeing
+        ? `Free ${held}: bring a lord beside them and Talk.`
+        : held
+          ? `Defeat ${label} and free ${held} (Talk with a lord). The rest need not fall.`
+          : `Defeat ${label}. The rest need not fall.`,
       progress,
-      tone: status.done ? 'good' : 'open',
+      tone: status.done && !held ? 'good' : 'open',
       left: Math.max(0, status.need - status.slain),
       remaining: status.remaining.map((entry) => entry.ref),
     };

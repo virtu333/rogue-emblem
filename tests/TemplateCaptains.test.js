@@ -136,6 +136,35 @@ describe('naming the captains', () => {
     expect(templateCaptainObjectives([])).toBeNull();
   });
 
+  it('calls a lone captain by name and two or more "the captains"', () => {
+    const groups = [
+      { id: 'camp', captain: { name: 'Bandit Captain' } },
+      { id: 'riders', captain: { name: 'Rider Captain' } },
+    ];
+    const label = (ids) => templateCaptainObjectives(ids, groups).primary[0].label;
+    expect(label(['captain_camp'])).toBe('the Bandit Captain');
+    expect(label(['captain_camp', 'captain_riders'])).toBe('the captains');
+  });
+
+  it('posts a captain at a camp to guard it: one who charged would fall in the first clash', () => {
+    for (const id of [
+      'bandit_captain',
+      'two_camps',
+      'two_camps_hall',
+      'three_roads',
+      'three_roads_hall',
+    ])
+      for (let seed = 1; seed <= 5; seed++) {
+        const act = id === 'bandit_captain' ? 'act1' : 'act2';
+        const config = generateSeededBattle(params({ templateId: id, act }), data, 60 + seed);
+        const captain = config.enemySpawns.filter((s) => s.authoredId?.startsWith('captain_'));
+        expect(
+          captain.map((s) => s.aiMode),
+          `${id} ${seed}`,
+        ).toEqual(['guard']);
+      }
+  });
+
   it('takes no draw: the map is the one drawn without captains, but for the captains themselves', () => {
     // Without formations: a formation seats its captain at its heart (EnemyFormations.test.js),
     // so there the captain's tile is the captain's own.
@@ -183,7 +212,7 @@ describe("the captains' map", () => {
 
   it("marks a run that locked it for the defeat model, and a plain map's run not", () => {
     const captains = generateSeededBattle(params(), data, 41);
-    const plain = generateSeededBattle(params({ templateId: 'two_camps' }), data, 41);
+    const plain = generateSeededBattle(params({ templateId: 'caught_in_the_open' }), data, 41);
     const run = (config) => ({ battleConfigsByNodeId: { act3_4_1: config } });
     expect(requiredRunFormat(run(captains)).capabilities).toContain('defeatObjective');
     expect(requiredRunFormat(run(plain)).capabilities).toEqual([]);
@@ -235,7 +264,7 @@ describe("the captains' map", () => {
       'Defeat the captains. The rest need not fall.',
     );
     // Any other template is the rout its params say.
-    const other = { ...p, templateId: 'two_camps' };
+    const other = { ...p, templateId: 'caught_in_the_open' };
     expect(previewObjectives(other, data.setPieces, data.mapTemplates)).toBeNull();
     expect(deployObjectiveLine(other, data.setPieces, data.mapTemplates)).toBe(
       'Rout: defeat all enemies',

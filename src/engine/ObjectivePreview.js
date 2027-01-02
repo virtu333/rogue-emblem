@@ -9,8 +9,10 @@
 // a level, so the route map reveals nothing the strip does not.
 import { findSetPiece } from './SetPieces.js';
 import { objectivesOf, statusView } from './BattleObjectives.js';
+import { isRescueBattle } from './RescueObjective.js';
 import {
   TEMPLATE_CAPTAIN_PREFIX,
+  isRescueTemplate,
   templateCaptainGroups,
   templateCaptainObjectives,
 } from './TemplateLayout.js';
@@ -31,7 +33,11 @@ function findTemplate(mapTemplates, id) {
  */
 function templateCaptainsPreview(params, mapTemplates) {
   if (params?.objective !== 'rout' || params?.isBoss === true) return null;
-  const groups = templateCaptainGroups(findTemplate(mapTemplates, params?.templateId));
+  // A rescue stop draws its map as the battle opens: every rescue template has the one captor.
+  const template =
+    findTemplate(mapTemplates, params?.templateId) ||
+    (isRescueBattle(params) ? (mapTemplates?.rout || []).find(isRescueTemplate) : null);
+  const groups = templateCaptainGroups(template);
   if (groups.length === 0) return null;
   const units = groups.map((g) => ({
     faction: 'enemy',
@@ -39,7 +45,8 @@ function templateCaptainsPreview(params, mapTemplates) {
     name: g.captain.name.trim(),
     isBoss: false,
   }));
-  return { objectives: templateCaptainObjectives(units.map((u) => u.authoredId)), units };
+  const ids = units.map((u) => u.authoredId);
+  return { objectives: templateCaptainObjectives(ids, groups), units };
 }
 
 /** One pseudo-unit per authored slot a ref can name; the first variant that has it wins. */
@@ -86,6 +93,8 @@ export function previewObjectives(params, setPieces, mapTemplates = null) {
       view: statusView(captains.objectives, {
         enemyUnits: captains.units,
         spawns: captains.units,
+        // Who they are is the recruit card's to say.
+        prisoner: isRescueBattle(params) ? {} : null,
       }),
     };
   }

@@ -519,6 +519,23 @@ describe('the map-template review route', () => {
     expect(battleRoute('setPiece=toll_house&act=2').data.roster).toHaveLength(starter);
   });
 
+  it('fights a rescue template as the Rescue it is: a recruit knot, with its prisoner', () => {
+    for (const act of [2, 3]) {
+      const { battleParams, nodeId, runManager } = battleRoute(`template=rescue_camp&act=${act}`).data; // prettier-ignore
+      expect(battleParams).toMatchObject({
+        act: `act${act}`,
+        templateId: 'rescue_camp',
+        objective: 'rout',
+        isRecruitBattle: true,
+        rescue: true,
+      });
+      const node = runManager.nodeMap.nodes.find((n) => n.id === nodeId);
+      expect(node.type).toBe('recruit');
+      expect(battleParams.recruitPreview.name).toBe(node.recruitPreview.name);
+    }
+    expect(battleRoute('template=corner_camp&act=2').data.battleParams.rescue).toBeUndefined();
+  });
+
   it('ignores an unknown template id: the node keeps the template it drew', () => {
     expect(battleRoute('template=nowhere').data.battleParams.templateId).toBe(
       battleRoute('').data.battleParams.templateId,

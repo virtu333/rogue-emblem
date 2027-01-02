@@ -19,6 +19,7 @@ import { applyDevDescent, withDevDescent } from './devDescentFixtures.js';
 import { isGateBossParams } from '../engine/Descent.js';
 import { findSetPiece, setPieceDeployCap } from '../engine/SetPieces.js';
 import { addReviewArmy } from './devReviewArmy.js';
+import { isRescueTemplate } from '../engine/TemplateLayout.js';
 import { COMBAT_LOADOUT_PRESETS } from './devRoutes.js';
 
 // The light half (is a dev route on, and which) lives in devRoutes.js, so the boot path
@@ -676,7 +677,18 @@ export function buildDevStartupRoute(sourceGameData, registry, config) {
       army: config.army ?? null,
     });
   }
-  const battleNode = pickBattleNode(runManager, config.nodeType);
+  // A rescue template (`&template=rescue_camp`) is fought as the Rescue it is for: at the act's
+  // first recruit knot, with the recruit that knot holds.
+  const reviewsRescue =
+    !config.setPiece &&
+    (gameData.mapTemplates?.rout || []).some(
+      (t) => t.id === config.template && isRescueTemplate(t),
+    );
+  const battleNode = pickBattleNode(
+    runManager,
+    reviewsRescue ? NODE_TYPES.RECRUIT : config.nodeType,
+  );
+  if (reviewsRescue && battleNode?.battleParams) battleNode.battleParams.rescue = true;
   const battleParams = (battleNode && runManager.getBattleParams(battleNode)) || {
     act: runManager.currentAct || 'act1',
     objective: 'rout',

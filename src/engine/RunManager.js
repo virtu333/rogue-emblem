@@ -168,6 +168,7 @@ import {
   retryPendingEndRunPayoutWith,
 } from './RunSaves.js';
 import { markLieutenantStop } from './LieutenantMark.js';
+import { mixBattleGoals } from './BattleGoalMix.js';
 import { stampPlaces } from './PlaceNames.js';
 import { sanitizeDefeatContext } from './RunRoad.js';
 import { chooseStartGift as takeStartGift, rollStartGiftOffer } from './StartGifts.js';
@@ -2600,6 +2601,7 @@ export class RunManager {
       ),
     );
     markLieutenantStop(this, nodeMap); // his stop (engine/LieutenantMark.js), on its own stream
+    mixBattleGoals(this, nodeMap); // more Escapes and Rescues (engine/BattleGoalMix.js), likewise
     return nodeMap;
   }
 

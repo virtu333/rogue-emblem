@@ -23,6 +23,7 @@ function roadPools(dialogue) {
     'nodeFlavor.elite': dialogue?.nodeFlavor?.elite,
     'nodeFlavor.boss': dialogue?.nodeFlavor?.boss,
     'nodeFlavor.recruit': dialogue?.nodeFlavor?.recruit,
+    'nodeFlavor.captive': dialogue?.nodeFlavor?.captive,
     eliteVictory: dialogue?.eliteVictory,
     shopFlavor: dialogue?.shopFlavor,
     'churchFlavor.revival': dialogue?.churchFlavor?.revival,

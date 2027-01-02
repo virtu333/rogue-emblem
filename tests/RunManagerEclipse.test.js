@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RunManager } from '../src/engine/RunManager.js';
+import { mixBattleGoals } from '../src/engine/BattleGoalMix.js';
 import { generateNodeMap } from '../src/engine/NodeMapGenerator.js';
 import { getLatePressureState, formatParTooltip } from '../src/engine/TurnBonusCalculator.js';
 import { churchKindleBlock, kindleAtChurch } from '../src/engine/ChurchCommands.js';
@@ -191,8 +192,10 @@ describe('RunManager · the dark takes the map', () => {
         caravanChanceBonus: 0,
       }),
     );
-    // Recruit previews and place names are added after generation, each on its own seeded stream
-    // (RecruitNodeSystem, PlaceNames); everything the generator produced is unchanged.
+    // Recruit previews, place names and the goals' mix are added after generation, each on its own
+    // seeded stream (RecruitNodeSystem, PlaceNames, BattleGoalMix); everything else the generator
+    // produced is unchanged.
+    mixBattleGoals(rm, direct);
     const withoutPreviews = structuredClone(rm.nodeMap);
     for (const node of withoutPreviews.nodes) {
       delete node.recruitPreview;

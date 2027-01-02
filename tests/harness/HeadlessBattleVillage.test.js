@@ -18,7 +18,8 @@ function initBattle(seed = 42) {
   installSeed(seed);
   const battle = new HeadlessBattle(
     gameData,
-    { ...fixture.battleParams },
+    // A plain rout map: a captains map with its foes cleared away is already won.
+    { templateId: 'open_field', ...fixture.battleParams },
     fixture.buildRoster(gameData),
   );
   battle.init();

@@ -17,7 +17,7 @@
 // * Units with nothing worth doing hold the safest tile near the squad (bait-and-punish,
 //   the dominant human strategy). If nothing has come into contact for two turns the
 //   squad advances, still weighting danger, so guard maps do not stall.
-// Escape objectives fall back to ScriptedAgent's rules. Seize objectives do too unless
+// Escape objectives fall back to ScriptedAgent's rules (after `escapeStand` turns of fighting). Seize objectives do too unless
 // `objectives` is set: then, while the boss lives, the same planning advances on the
 // boss instead of the nearest foe (a push walks straight at it; a careful player edges
 // forward until something can reach it, then holds and punishes, which pulls a
@@ -53,6 +53,7 @@ import { distanceFieldToAdjacent } from './RescueAgent.js';
 import { movementOptionsFor } from '../../src/engine/PassMovement.js';
 import { combatDistance, isLargeUnit } from '../../src/engine/EntitySystem.js';
 import { objectiveTargetUnits } from '../../src/engine/BattleObjectives.js';
+import { isPrisoner } from '../../src/engine/RecruitNpc.js';
 
 const key = (c, r) => `${c},${r}`;
 
@@ -69,6 +70,8 @@ export class TacticianAgent {
     this.fallback = new ScriptedAgent(driver);
     this.rescue = options.rescue !== false;
     this.objectives = options.objectives === true;
+    // Turns of an Escape spent fighting the pursuit before the run for the exit (0: run at once).
+    this.escapeStand = Number(options.escapeStand) || 0;
     this.plan = null;
     this.lastContactTurn = 1;
     this._fields = new Map();
@@ -78,10 +81,14 @@ export class TacticianAgent {
     return this.driver.battle;
   }
 
+  _standsAndFights() {
+    return this.b.enemyUnits.length > 0 && this.b.turnManager.turnNumber <= this.escapeStand;
+  }
+
   chooseAction(legal) {
     const b = this.b;
     const obj = b.battleConfig?.objective;
-    if (obj === 'escape') return this.fallback.chooseAction(legal);
+    if (obj === 'escape' && !this._standsAndFights()) return this.fallback.chooseAction(legal);
     if (obj === 'seize' && (!this.objectives || !this._boss())) {
       // With the boss down, only a lord can seize: keep the others off the throne (a
       // non-lord parked on it stalls the battle; ScriptedAgent has no such rule).
@@ -335,7 +342,9 @@ export class TacticianAgent {
     const tiles = this._reach(u);
     const hpNow = u.currentHP;
     const lethalWeight = u.isCommander ? 60 : 18;
-    const npc = this.rescue && u.isLord ? b.npcUnits[0] : null;
+    // A prisoner can wait: foes leave them alone, so the captor comes first (RescueObjective.js).
+    const waits = isPrisoner(b.npcUnits[0]) && this._marks().length > 0;
+    const npc = this.rescue && u.isLord && !waits ? b.npcUnits[0] : null;
     const npcField = npc ? this._field(npc, u.moveType) : null;
     const weapons = getCombatWeapons(u);
     const allies = b.playerUnits.filter((a) => a !== u);
@@ -369,7 +378,9 @@ export class TacticianAgent {
                   markFields[i].get(key(tile.col, tile.row)) ?? 20 + combatDistance(tile, m),
               ),
             )
-          : Math.min(Infinity, ...b.enemyUnits.map((e) => combatDistance(tile, e)));
+          : b.enemyUnits.length
+            ? Math.min(...b.enemyUnits.map((e) => combatDistance(tile, e)))
+            : 0;
     let best = null;
     const consider = (plan) => {
       if (!best || plan.score > best.score) best = plan;

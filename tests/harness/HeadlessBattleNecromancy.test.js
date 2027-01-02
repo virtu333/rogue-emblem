@@ -42,6 +42,7 @@ function emptyRout(seed = 7, params = {}) {
   const driver = new GameDriver(data, {
     act: 'act4',
     objective: 'rout',
+    templateId: 'open_field', // no captains map, which a cleared field would win
     battleSeed: seed,
     difficultyId: 'lunatic',
     ...params,

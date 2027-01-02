@@ -1,8 +1,8 @@
 // RecruitBeaconController — marks the recruit on a recruit battle from turn 1
 // (docs/specs/strategy-layer.md, "show on the map which unit is the recruit").
 //
-// A gilt banner on a pole above the recruit with a pixel "RECRUIT" label and a slow
-// verdigris halo on its tile. It stays readable through fog (it sits above the fog
+// A gilt banner on a pole above the recruit with a pixel "RECRUIT" label ("PRISONER" on a
+// rescue) and a slow verdigris halo on its tile. It stays readable through fog (it sits above the fog
 // layer, like the old "?" marker it replaces), follows the recruit, and goes away the
 // moment the recruit joins or falls. `sync()` re-derives everything from
 // scene.npcUnits, so Talk, a death, a Vision rewind or a resume all just work.
@@ -14,7 +14,7 @@
 // the Guidance field note `guide_recruit_on_map` (GuidanceController): non-blocking,
 // once per save slot, and silent with Guidance Off (playtest 4).
 
-import { findRecruitNpc } from '../engine/RecruitNpc.js';
+import { findRecruitNpc, isPrisoner } from '../engine/RecruitNpc.js';
 import { TILE_SIZE } from '../utils/constants.js';
 import { UI_FONT_FAMILIES, UI_HEX, UI_PALETTE } from '../utils/uiStyles.js';
 
@@ -25,7 +25,7 @@ const HALO_DEPTH = 4;
 /** The line the objective panel shows while a recruit is waiting. */
 export function recruitObjectiveLine(npc) {
   if (!npc) return null;
-  return `Recruit: reach ${npc.name} with a lord · Talk`;
+  return `${isPrisoner(npc) ? 'Prisoner' : 'Recruit'}: reach ${npc.name} with a lord · Talk`;
 }
 
 export class RecruitBeaconController {
@@ -90,15 +90,22 @@ export class RecruitBeaconController {
         .triangle?.(poleX + 1, y - half - 9, 0, 0, 0, 8, 9, 4, UI_HEX.accent, 1)
         ?.setOrigin?.(0, 0)
         ?.setDepth?.(RECRUIT_BEACON_DEPTH);
+      // Over the banner; under the feet when somebody stands right above (a captor, often), whose
+      // face and captain's mark the word would cover.
+      const taken = (row) =>
+        [...(scene.enemyUnits || []), ...(scene.playerUnits || [])].some(
+          (u) => u.col === npc.col && u.row === row,
+        );
+      const below = taken(npc.row - 1) && !taken(npc.row + 1);
       const label = scene.add
-        .text(x, y - half - 14, 'RECRUIT', {
+        .text(x, below ? y + half + 2 : y - half - 14, isPrisoner(npc) ? 'PRISONER' : 'RECRUIT', {
           fontFamily: UI_FONT_FAMILIES.pixel,
           fontSize: '7px',
           color: UI_PALETTE.accentText,
           backgroundColor: '#140f14cc',
           padding: { x: 2, y: 1 },
         })
-        .setOrigin(0.5, 1)
+        .setOrigin(0.5, below ? 0 : 1)
         .setDepth(RECRUIT_BEACON_DEPTH);
       label.name = 'recruit-beacon-label';
       this.objects.push(...[halo, pole, flag, label].filter(Boolean));

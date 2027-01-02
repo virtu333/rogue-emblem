@@ -110,6 +110,9 @@ export function checkInvariants(driver, context = {}) {
       const standing = verdict.primary.flatMap((p) => p.remaining.map((r) => r.ref));
       errors.push(`objective_consistency: objectives victory with targets standing (${standing})`);
     }
+    // A rescue also waits for its prisoner (RescueObjective.js).
+    const held = b.battleConfig.rescue && b.npcUnits?.find((u) => !u.isCaravan && u.currentHP > 0);
+    if (held) errors.push(`objective_consistency: rescue won with ${held.name} still held`);
   } else if (b.result === 'victory') {
     if (b.battleConfig?.objective === 'rout' && b.enemyUnits.length > 0) {
       errors.push(`objective_consistency: rout victory but ${b.enemyUnits.length} enemies remain`);
