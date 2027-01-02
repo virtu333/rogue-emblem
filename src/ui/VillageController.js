@@ -13,25 +13,29 @@ import { safeBattlePresentation } from './safeBattlePresentation.js';
 
 import {
   createVillageState,
-  visitVillage,
   isUnitOnIntactVillage,
   razeVillage,
   clearSeekTileBandits,
-  getVillageGoldReward,
-  villageRewardItem,
   villageObjectiveLine,
   VILLAGE_STATUS,
 } from '../engine/VillageSystem.js';
+import {
+  settleVillageVisit,
+  villageGiftLine,
+  villageKindOf,
+  villageVisitMessage,
+  villageWaitNote,
+} from '../engine/VillageKinds.js';
 import { isScriptedBattle } from '../engine/ScriptedBattle.js';
+import { VILLAGE_SIGN_SPRITE, paintVillageSign } from '../art/villageSignSprite.js';
 import { TERRAIN, TILE_SIZE } from '../utils/constants.js';
 import { ensureItemUid } from '../utils/itemUid.js';
+import { itemDisplayName } from '../utils/itemNames.js';
 import { showMinorHint } from './HintDisplay.js';
 import { UI_PALETTE, UI_HEX } from '../utils/uiStyles.js';
 
 /** The objective line while the village is intact: how to visit, and the race. */
 export const VILLAGE_OBJECTIVE_LINE = villageObjectiveLine(null);
-/** Under Wait in the action menu when waiting here would visit the village. */
-export const VILLAGE_WAIT_NOTE = 'Visits village';
 
 export class VillageController {
   constructor(scene) {
@@ -68,10 +72,13 @@ export class VillageController {
     // chapter must never write a slot's hints).
     if (isScriptedBattle(scene.battleParams)) return;
     const hints = scene.registry?.get?.('hints');
-    if (hints?.shouldShow('battle_village')) {
+    const kind = villageKindOf(tile);
+    if (hints?.shouldShow(kind ? `battle_village_${kind}` : 'battle_village')) {
       showMinorHint(
         scene,
-        "A village lies on this map. End a unit's action on it for gold and supplies before bandits raze it.",
+        kind
+          ? `The ${kind} in this map's village ${villageGiftLine(tile)}. End a unit's action on it before bandits raze it.`
+          : "A village lies on this map. End a unit's action on it for gold and supplies before bandits raze it.",
       );
     }
   }
@@ -108,7 +115,16 @@ export class VillageController {
 
   /** The action menu's note under Wait for a unit that would visit by waiting, else null. */
   getWaitNote(unit) {
-    return this.canVisit(unit) ? VILLAGE_WAIT_NOTE : null;
+    if (!this.canVisit(unit)) return null;
+    const { scene } = this;
+    return villageWaitNote(this.tile, unit, {
+      act: scene.battleParams?.act || 'act1',
+      run: scene.runManager,
+    });
+  }
+
+  get tile() {
+    return this.scene?.battleConfig?.villageTile || null;
   }
 
   /**
@@ -122,33 +138,29 @@ export class VillageController {
     const scene = this.scene;
     const state = scene?._villageState;
     if (!this.canVisit(unit)) return false;
-    if (!visitVillage(state)) return false;
-
+    const visit = settleVillageVisit(state, scene.battleConfig?.villageTile, unit, {
+      act: scene.battleParams?.act || 'act1',
+      run: scene.runManager,
+      units: scene.playerUnits,
+      catalogs: {
+        ...scene.gameData,
+        consumables: scene.runManager?.getConsumableCatalog?.() ?? scene.gameData?.consumables,
+      },
+      // The uid a Vision rewind of this visit takes the convoy's item back by.
+      mint: ensureItemUid,
+    });
+    if (!visit) return false;
     this._resolveTile(state);
 
-    const act = scene.battleParams?.act || 'act1';
-    const gold = getVillageGoldReward(act);
-    scene.goldEarned = (scene.goldEarned || 0) + gold;
-
-    let grantedItemName = null;
-    const item = villageRewardItem(scene.battleConfig?.villageTile, act, {
-      lootTables: scene.gameData?.lootTables,
-      consumables: scene.runManager?.getConsumableCatalog?.() ?? scene.gameData?.consumables,
-      weapons: scene.gameData?.weapons,
+    const { item, ...facts } = visit;
+    scene.goldEarned = (scene.goldEarned || 0) + facts.gold;
+    if (facts.gold > 0) this._showFloat(unit, `+${facts.gold}g`);
+    for (const ally of facts.healed)
+      safeBattlePresentation('village heal', () => scene.updateHPBar?.(ally), { scene });
+    const message = villageVisitMessage(visit, {
+      unitName: unit.name,
+      itemName: item && itemDisplayName(item, scene.gameData?.skills),
     });
-    // Pre-assign the uid so the convoy clone shares it — a Vision rewind of
-    // this visit removes exactly this item again (see restoreFromVisionSnapshot).
-    if (item && scene.runManager?.addToConvoy?.(ensureItemUid(item))) {
-      grantedItemName = item.name;
-      state.rewardItemUid = item.uid;
-    }
-
-    this._showFloat(unit, `+${gold}g`);
-    const message = grantedItemName
-      ? `Village saved! +${gold}g, ${grantedItemName} sent to convoy`
-      : item
-        ? `Village saved! +${gold}g. ${item.name} lost: convoy full`
-        : `Village saved! +${gold}g`;
     observeHistoryAction(scene, 'visited the village', unit, null, message);
     safeBattlePresentation(
       'village reward',
@@ -275,7 +287,7 @@ export class VillageController {
         .rectangle(pos.x, pos.y, TILE_SIZE - 2, TILE_SIZE - 2, UI_HEX.accent, 0.28)
         .setDepth(5);
       const label = scene.add
-        .text(pos.x, pos.y - 10, 'VILLAGE', {
+        .text(pos.x, pos.y - 10, (villageKindOf(this.tile) || 'village').toUpperCase(), {
           fontFamily: 'monospace',
           fontSize: '8px',
           color: '#ffe9a6',
@@ -284,6 +296,7 @@ export class VillageController {
         .setOrigin(0.5)
         .setDepth(5);
       this.markers.push(highlight, label);
+      this._hangSign(pos);
       if (!scene._reduceMotion?.()) {
         scene.tweens?.add?.({
           targets: highlight,
@@ -297,6 +310,22 @@ export class VillageController {
     } catch (_) {
       /* cosmetic only */
     }
+  }
+
+  /** The sign of who lives there, in the tile's corner (a plain village hangs none). */
+  _hangSign(pos) {
+    const { scene } = this;
+    const kind = villageKindOf(this.tile);
+    if (!kind || !scene.textures?.createCanvas) return;
+    const key = `battle-village-sign-${kind}`;
+    const { width, height } = VILLAGE_SIGN_SPRITE;
+    if (!scene.textures.exists(key)) {
+      const texture = scene.textures.createCanvas(key, width, height);
+      paintVillageSign(texture.getContext(), kind);
+      texture.refresh();
+    }
+    const edge = TILE_SIZE / 2 - width / 2 - 1;
+    this.markers.push(scene.add.image(pos.x + edge, pos.y + edge, key).setDepth(5));
   }
 
   _showFloat(unit, message) {

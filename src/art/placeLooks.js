@@ -7,6 +7,7 @@
 // rules, map generation, music and saves never see it. Docs: docs/specs/place-looks.md.
 //
 // Dev: `?place=off` shows the map without its look, `?place=autumn|mirror` one look on any map.
+import { villageKindOf, villageTileLine } from '../engine/VillageKinds.js';
 import { devRoutesEnabled } from '../utils/devRoutes.js';
 
 // Danger here darkens the tiles instead of reddening them: a red wash on red trees or on the
@@ -83,6 +84,9 @@ export function placeLookForScene(scene) {
 
 /** A tile's terrain as the player reads it in this battle: its words only, never its rules. */
 export function terrainAsSeen(scene, terrain) {
+  // A village of some kind says who lives there and what they give (the map holds one village).
+  const village = terrain?.name === 'Village' ? scene?.battleConfig?.villageTile : null;
+  if (villageKindOf(village)) return { ...terrain, special: villageTileLine(village) };
   const words = placeLookForScene(scene)?.terrainWords?.[terrain?.name];
   return words ? { ...terrain, ...words } : terrain;
 }

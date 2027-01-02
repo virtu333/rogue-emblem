@@ -29,6 +29,7 @@ import { assignEnemyAreaArts } from './EnemyAreaArts.js';
 import { pickCaravanSpawnTile } from './CaravanSystem.js';
 import { placeChest } from './ChestSystem.js';
 import { placeHiddenShop } from './HiddenShop.js';
+import { placeVillageKind } from './VillageKinds.js';
 import { ballistaRangeForAct, createBallistaState } from './BallistaEngine.js';
 import {
   pickVillageTile,
@@ -115,6 +116,7 @@ export function generateBattle(params, deps) {
   // of its own: nothing else of the map moves but the soldiers posted to guard it).
   if (params?.hasChest) return placeChest(first, params, deps);
   if (params?.hasHiddenShop) return placeHiddenShop(first, params, deps);
+  if (params?.villageKind) return placeVillageKind(first, params, deps);
   if (!params?.hasCaravan || first.caravanSpawn) return first;
   for (let attempt = 1; attempt < CARAVAN_PLACEMENT_ATTEMPTS; attempt++) {
     const retry = generateBattleLayout(params, deps);

@@ -165,13 +165,11 @@ import {
 import { getTraitXpMultiplier } from '../../src/engine/MasterySystem.js';
 import {
   createVillageState,
-  visitVillage,
   razeVillage,
   clearSeekTileBandits,
-  getVillageGoldReward,
-  villageRewardItem,
   VILLAGE_STATUS,
 } from '../../src/engine/VillageSystem.js';
+import { settleVillageVisit } from '../../src/engine/VillageKinds.js';
 import {
   computeAcidDamage,
   computeLavaCrackHp,
@@ -2276,20 +2274,16 @@ export class HeadlessBattle {
     if (!state || state.status !== VILLAGE_STATUS.INTACT) return false;
     if (!unit || unit.faction !== 'player' || unit.currentHP <= 0) return false;
     if (unit.col !== state.col || unit.row !== state.row) return false;
-    if (!visitVillage(state)) return false;
-
-    this.grid?.setTerrainAt?.(state.col, state.row, TERRAIN.Plain);
-    const act = this.battleParams?.act || 'act1';
-    this.goldEarned += getVillageGoldReward(act);
-    const item = villageRewardItem(this.battleConfig?.villageTile, act, {
-      lootTables: this.gameData?.lootTables,
-      consumables: this.gameData?.consumables,
-      weapons: this.gameData?.weapons,
+    const visit = settleVillageVisit(state, this.battleConfig?.villageTile, unit, {
+      act: this.battleParams?.act || 'act1',
+      run: this.runManager,
+      units: this.playerUnits,
+      catalogs: this.gameData || {},
     });
-    if (item) {
-      this.villageRewardItems.push(item);
-      this.runManager?.addToConvoy?.(item);
-    }
+    if (!visit) return false;
+    this.grid?.setTerrainAt?.(state.col, state.row, TERRAIN.Plain);
+    this.goldEarned += visit.gold;
+    if (visit.item) this.villageRewardItems.push(visit.item);
     clearSeekTileBandits(this.enemyUnits);
     return true;
   }

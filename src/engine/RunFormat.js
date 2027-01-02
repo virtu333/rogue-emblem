@@ -200,6 +200,9 @@ export const RUN_FORMAT_FIELDS = Object.freeze({
     hasChest: 'inert',
     // The stop's map holds a hidden shop (engine/HiddenShop.js): an older client has none there.
     hasHiddenShop: 'inert',
+    // What the stop's village gives (engine/VillageKinds.js), settled into the map's `villageTile`:
+    // an older client plays it as an ordinary village.
+    villageKind: 'inert',
     // The rung's Entity kit (RunManager.getBattleParams, final act only): read by the map
     // generator, which locks it into the config of a map that seats the Entity (below).
     entityKit: 'inert',

@@ -63,6 +63,7 @@ import { EARNED_PICK_SAVE_FAILED } from './earnedBlessingPickModel.js';
 import { showMinorHint } from './HintDisplay.js';
 import { mustSettleVictorySave, settleVictorySave } from './VictorySaveRetry.js';
 import { battleNode } from './placeDisplay.js';
+import { healerVisited } from '../engine/VillageKinds.js';
 import { placeTalk } from '../engine/PlaceRecord.js';
 import { nextLineFor } from '../engine/RoadLines.js';
 
@@ -234,6 +235,8 @@ export class PostCombatController {
           // The Vigil's words (engine/Vigil.js vigilState), committed to the run's Rite here.
           riteWords: scene._vigilState?.words ?? 0,
           // Bought at a hidden shop on this map (engine/RunFeats.js counts it with the shops').
+          // A healer's village also mends a lingering injury, once the battle is won.
+          mendsInjury: healerVisited(scene._villageState, scene.battleConfig?.villageTile),
           fieldBuys: scene._hiddenShopState?.status === 'sold' ? 1 : 0,
           // The Unbroken Banner's held survivor, who takes its Lingering Injury.
           bannerHeldUid,
