@@ -705,7 +705,7 @@
   font-size: 16px;
   font-weight: 600;
 }
-.dk-notes {
+.desk-panel .dk-notes {
   display: grid;
   gap: 3px;
   padding-top: 9px;
@@ -842,7 +842,7 @@
   .dk-note-line,
   .dk-hint,
   .dk-detail,
-  .dk-notes,
+  .desk-panel .dk-notes,
   .dk-stepper,
   .dk-outcome p {
     font-size: 14px;
