@@ -14,8 +14,6 @@ Empire's drill, Phrygian) | A3 37-44 (up a step, E minor) | build 45-48.
 from engine.patterns import Kit, arp, bass, chart, drums, ostinato, pad
 from engine.score import Score
 
-from scores._bands import border
-
 KEY = 'music_battle_act1'
 
 # ------------------------------------------------------------------ material
@@ -302,4 +300,4 @@ def build():
     kc = Kit(s, 'ckit', gains={'kick': -4})
     for b in list(range(5, 29)) + list(range(37, 45)):
         kc.play(b, {'kick': 'x.......x.......'}, vel=0.42)
-    return border(s)
+    return s

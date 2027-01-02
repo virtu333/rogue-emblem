@@ -69,7 +69,6 @@ from engine.patterns import Kit, arp, bass, chart, drums, ostinato, pad
 from engine.score import Score
 from engine.theory import name as midi_name
 
-from scores._bands import church
 from scores._battle import Battle
 
 KEY = 'music_battle_act3_4'
@@ -357,4 +356,4 @@ def build():
         for n in p.notes:
             if s.bar(REWIND) <= n.start < s.bar(REWIND) + 2 and n.end > s.bar(REWIND) + 2:
                 n.dur = s.bar(REWIND) + 2 - n.start
-    return church(b.finish())
+    return b.finish()

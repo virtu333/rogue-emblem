@@ -40,7 +40,6 @@ from dataclasses import replace
 from engine.patterns import Kit, arp, bass, chart, ostinato, pad
 from engine.score import Part, Score
 
-from scores._bands import march
 from scores._battle import Battle
 
 KEY = 'music_battle_act2_4'
@@ -215,4 +214,4 @@ def build():
     for sec in ('A', 'A2', 'B', 'B2', 'A3'):
         b.calm_bed(sec, piano='0 2 4 2', piano_lo=55, piano_hi=74)
     b.calm_bed('intro', piano='0 2 4 2', piano_lo=55, piano_hi=74, pad_n=0)
-    return march(b.finish(), seats={'L_vn': 'violin', 'L_va': 'reed', 'R_ob': 'oboe'})
+    return b.finish()
