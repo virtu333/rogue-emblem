@@ -46,6 +46,7 @@ import { createScopedLogger } from '../utils/logger.js';
 import { setUnitHP } from './UnitHealth.js';
 import { enemyTargets } from './RecruitNpc.js';
 import { HOLD_AI_MODE, wakeHolders } from './HoldActivation.js';
+import { keepsTruce, settleTruce } from './Truce.js';
 import {
   artilleryWeapon,
   holdsAuthoredPost,
@@ -173,6 +174,7 @@ export class AIController {
     this.phaseTurn = enemyPhaseTurn(callbacks.turnNumber);
     // Holders whose pack meets a wake rule hunt from this phase on (HoldActivation).
     // Anti-turtle aggression is not one of the rules.
+    settleTruce(enemyUnits);
     const woken = wakeHolders({
       enemyUnits,
       playerUnits,
@@ -495,7 +497,7 @@ export class AIController {
     let returnToPost = false;
     // A holder stands its post until its pack wakes (HoldActivation), whatever the
     // anti-turtle clock says.
-    if (enemy.aiMode === HOLD_AI_MODE)
+    if (enemy.aiMode === HOLD_AI_MODE || keepsTruce(enemy))
       return this._finalizeDecision(enemy, { path: null, target: null, reason: 'hold' });
     // Post-holders (SiegeArtillery): siege artillery fires from its post at the best
     // target in siege range, or waits there; a status-staff caster casts or strikes from

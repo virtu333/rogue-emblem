@@ -61,7 +61,7 @@ export function entriesOf(scene, lines, { tokens = null, as = {} } = {}) {
   for (const [who, text] of Array.isArray(lines) ? lines : []) {
     const line = fill(text, tokens);
     if (!who) {
-      out.push({ speaker: null, line, portrait: null });
+      out.push({ speaker: null, line, portrait: null, action: true });
       continue;
     }
     if (as[who]) {

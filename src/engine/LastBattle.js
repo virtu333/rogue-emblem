@@ -237,6 +237,49 @@ export function openTileNear(from, { cols, rows, isOccupied, moveCostAt }, moveT
   return null;
 }
 
+/**
+ * The way someone walks in to `to`: from the map's edge, over ground `moveType` can cross, at least
+ * `least` steps of it where the map has that much. Tiles held by a unit `mayPass` refuses are
+ * closed. Ends on `to`; only `to` when nothing leads there.
+ */
+export function wayIn(
+  to,
+  { cols, rows, unitAt, moveCostAt },
+  { moveType = 'Infantry', least = 4, mayPass = () => true } = {},
+) {
+  const key = (col, row) => row * cols + col;
+  const open = (col, row) => {
+    if (col < 0 || row < 0 || col >= cols || row >= rows) return false;
+    const cost = moveCostAt(col, row, moveType);
+    if (cost == null || cost === '--' || !(Number(cost) < 50)) return false;
+    const unit = unitAt(col, row);
+    return !unit || mayPass(unit);
+  };
+  const onEdge = ({ col, row }) => !col || !row || col === cols - 1 || row === rows - 1;
+  const from = new Map([[key(to.col, to.row), null]]);
+  const queue = [{ col: to.col, row: to.row, steps: 0 }];
+  let best = null;
+  for (const at of queue) {
+    if (onEdge(at) && (!best || at.steps > best.steps)) best = at;
+    if (best?.steps >= least) break;
+    for (const [dc, dr] of [
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [0, 1],
+    ]) {
+      const next = { col: at.col + dc, row: at.row + dr, steps: at.steps + 1 };
+      if (from.has(key(next.col, next.row)) || !open(next.col, next.row)) continue;
+      from.set(key(next.col, next.row), at);
+      queue.push(next);
+    }
+  }
+  const way = [];
+  for (let at = best; at; at = from.get(key(at.col, at.row)))
+    way.push({ col: at.col, row: at.row });
+  return way.length ? way : [{ col: to.col, row: to.row }];
+}
+
 const middleOf = (units) => {
   const all = living(units);
   const sum = all.reduce((at, { col, row }) => [at[0] + col, at[1] + row], [0, 0]);

@@ -35,6 +35,9 @@ const LORDS = Object.freeze({
   Cael: ramp('#210f0d', '#3f1a15', '#66291f', '#8c4030', '#b0664b', '#d79a78'),
 });
 export const LOOM_LORDS = Object.freeze(Object.keys(LORDS));
+/** A lord's cloth as the page shows it beside a name: `[dark, light]` CSS colours. */
+export const clothColours = (lord) =>
+  (LORDS[lord] ? [LORDS[lord][2], LORDS[lord][4]] : []).map((c) => `rgb(${c.join(',')})`);
 /** The outer edge of each ring, then of what is left open at seven. */
 const EDGES = [1.24, 1.03, 0.85, 0.69, 0.54, 0.4, 0.27, 0.13];
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => v / 16 + 1 / 32);

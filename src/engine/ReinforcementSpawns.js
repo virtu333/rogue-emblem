@@ -8,6 +8,7 @@
 //   - the reward multiplier an arrival carries (XP and gold), and the zero-reward rule.
 // ReinforcementScheduler decides when and where; this module decides who.
 
+import { truceHolds } from './Truce.js';
 import { filterClassPoolByDifficulty, XP_SPECIAL_ENEMY_MULTIPLIER } from '../utils/constants.js';
 import { affixesAllowedForClass } from './AffixEngine.js';
 import { earlyEnemyAllowed } from './EarlyEnemyRules.js';
@@ -266,7 +267,8 @@ export function resolveBattleReinforcements({
   occupied = null,
   fallbackDifficultyId = 'normal',
 }) {
-  if (!battleConfig?.reinforcements) return { spawns: [], dueWaves: [], blockedSpawns: 0 };
+  if (!battleConfig?.reinforcements || truceHolds(enemyUnits))
+    return { spawns: [], dueWaves: [], blockedSpawns: 0 };
   const classes = gameData?.classes || [];
   const classMoveType = (name) => classes.find((c) => c.name === name)?.moveType;
   const hasPromotedWave = (battleConfig.reinforcements.ladder?.waves || []).some(

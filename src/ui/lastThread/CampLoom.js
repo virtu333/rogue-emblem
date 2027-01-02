@@ -3,13 +3,17 @@
 // come home from one. Tapped, it is shown large with what is on it. After the ending it is whole.
 
 import { LAST_THREAD_MILESTONES, lastThreadConfig, lordsOnTheLoom } from '../../engine/LastThread.js'; // prettier-ignore
-import { LOOM_LORDS, paintTapestry } from '../../art/lastThread/tapestry.js';
+import { clothColours, LOOM_LORDS, paintTapestry } from '../../art/lastThread/tapestry.js';
 import { makeCanvas } from '../../art/keyart/plateKit.js';
 import { el } from '../ceremonyDom.js';
 import { MenuSurface } from '../MenuSurface.js';
 import './lastThread.css';
 
-/** What is on it: null while nobody has come home from such a winter. */
+/**
+ * What is on it: null while nobody has come home from such a winter. Two separate facts about a
+ * lord: `met` (in any run, so they can be chosen to lead) and `on` (they came home alive from a
+ * Nightfall or Black Sun win, so their length is in the cloth).
+ */
 export function loomView(meta, gameData) {
   const config = lastThreadConfig(gameData);
   if (!config?.loom) return null;
@@ -21,8 +25,21 @@ export function loomView(meta, gameData) {
     name,
     whole,
     text: whole ? done : text,
-    lords: LOOM_LORDS.map((lord) => ({ lord, on: whole || home.has(lord) })),
+    lords: LOOM_LORDS.map((lord) => ({
+      lord,
+      on: whole || home.has(lord),
+      met: home.has(lord) || meta?.hasMetLord?.(lord) !== false,
+    })),
   };
+}
+
+/** The lords in the cloth, for the stitches under their names in camp (CampCourt). */
+export function wovenLords(view) {
+  return new Map(
+    (view?.lords || [])
+      .filter((entry) => entry.on && entry.met)
+      .map(({ lord }) => [lord, clothColours(lord)]),
+  );
 }
 
 const painted = new Map();
@@ -39,9 +56,8 @@ function picture(view, small) {
 }
 
 /** The loom among the lords in camp, as CampCourt appends it; null when there is none. */
-export function campLoom(scene, meta) {
+export function campLoom(scene, view) {
   try {
-    const view = loomView(meta, scene?.gameData);
     if (!view) return null;
     const loom = el('button', `lt-loom${view.whole ? ' is-whole' : ''}`);
     loom.type = 'button';
@@ -61,8 +77,28 @@ function openLoom(scene, view) {
   surface.root.style.height = 'fit-content';
   const cloth = picture(view, false);
   cloth.className = 'lt-loom-cloth';
-  const names = el('ul', 'lt-loom-names');
-  for (const { lord, on } of view.lords) names.append(el('li', on ? 'is-on' : '', lord));
-  surface.body.append(cloth, el('p', 'lt-loom-text', view.text), names);
+  surface.body.append(cloth, el('p', 'lt-loom-text', view.text), loomNames(view));
   surface.focusContent();
+}
+
+/** Who is in it, and who in camp isn't yet. A lord nobody has met is counted, never named. */
+function loomNames(view) {
+  const groups = el('dl', 'lt-loom-names');
+  const group = (title, entries, className) => {
+    if (!entries.length) return;
+    const names = el('dd', className);
+    for (const { lord } of entries) {
+      const name = el('span', '', lord);
+      const [dark, light] = clothColours(lord);
+      name.style.setProperty('--lt-dark', dark);
+      name.style.setProperty('--lt-light', light);
+      names.append(name);
+    }
+    groups.append(el('dt', '', title), names);
+  };
+  group('In the cloth', view.lords.filter((entry) => entry.on && entry.met), 'is-on'); // prettier-ignore
+  group('In camp, not in the cloth yet', view.lords.filter((entry) => !entry.on && entry.met), ''); // prettier-ignore
+  const unmet = view.lords.filter((entry) => !entry.met).length;
+  if (unmet) groups.append(el('dt', '', `${unmet} still to meet`));
+  return groups;
 }

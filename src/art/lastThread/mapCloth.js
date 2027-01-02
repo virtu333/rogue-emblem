@@ -4,6 +4,7 @@
 // Pure: no Phaser, no canvas, no random numbers.
 
 import { clamp, mix, rgb, scale } from './pixelKit.js';
+import { POOL_REACH, POOL_TEXELS, stillWater } from '../entityPool.js';
 
 /** One length of cloth for each lord, in the order they hang at camp. */
 const LENGTHS = [
@@ -93,21 +94,16 @@ export function paintPit(span) {
   return { w: n, h: n, px };
 }
 
-/** One tile of the lake come in over the hole, `at` its place in the three by three. */
+/**
+ * One tile of the black water come in over the hole, `at` its place in the three by three. It is the
+ * water that lay round the body (art/entityPool.js), and the rows meet it: its eyes are gone, so
+ * nothing gold is left on this part.
+ */
 export function paintWater(tile, [col, row], beat) {
-  const n = tile * 2;
+  const n = tile * POOL_TEXELS;
   const px = new Uint32Array(n * n);
   for (let y = 0; y < n; y++)
-    for (let x = 0; x < n; x++) {
-      const X = x + col * n;
-      const Y = y + row * n;
-      const long = Math.sin(Y * 0.31 + Math.sin(X * 0.045 + beat * 1.3) * 2.1 + beat * 0.9);
-      const short = Math.sin(X * 0.17 - Y * 0.52 + beat * 2.1 + hash(0, Y >> 2) * 6);
-      let ink = mix(rgb(34, 24, 58), rgb(62, 42, 96), 0.5 + 0.5 * long);
-      if (long > 0.72 && short > 0.1) ink = rgb(126, 92, 158);
-      if (long > 0.93 && short > 0.62) ink = rgb(206, 168, 206);
-      if (long < -0.86) ink = rgb(22, 14, 42);
-      px[y * n + x] = ink;
-    }
+    for (let x = 0; x < n; x++)
+      px[y * n + x] = stillWater(x + (col + POOL_REACH) * n, y + (row + POOL_REACH) * n, beat);
   return { w: n, h: n, px };
 }

@@ -519,6 +519,42 @@ describe('the Entity with a second bar', () => {
     expect(onFinale).not.toHaveBeenCalled();
   });
 
+  it('says when the song’s first bar falls, and nothing where nothing will answer', async () => {
+    const { audio, ctrl } = makeEntityScene();
+    audio.playStinger.mockResolvedValue({ startTime: 10, stop: vi.fn() });
+    audio.audioTime = () => 10;
+    startEntity(ctrl);
+    ctrl.holdTheme();
+    await expect(ctrl.release()).resolves.toBeNull(); // the theme still plays: no bell yet
+    ctrl.hush();
+    const beat = ctrl.release();
+    await vi.advanceTimersByTimeAsync(1210);
+    expect((await beat).leadMs).toBeCloseTo(3529, 0);
+  });
+
+  it('skipped, cuts the answer short and starts where the whole band plays', async () => {
+    const { audio, ctrl } = makeEntityScene();
+    const voice = { startTime: 10, stop: vi.fn() };
+    audio.playStinger.mockResolvedValue(voice);
+    startEntity(ctrl);
+    ctrl.holdTheme();
+    ctrl.hush();
+    const waiting = ctrl.release();
+    ctrl.release({ at: 'full' });
+    await expect(waiting).resolves.toBeNull();
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(audio.playStinger).not.toHaveBeenCalledWith('song_answer', expect.anything());
+    const [key, , , options] = audio.playMusic.mock.calls.at(-1);
+    expect([key, options.from, options.startAt]).toEqual(['music_boss_entity_dawn', 7.059, null]);
+
+    ctrl.hush();
+    ctrl.release();
+    await vi.advanceTimersByTimeAsync(1210); // the violin is sounding now
+    ctrl.release({ at: 'full' });
+    expect(voice.stop).toHaveBeenCalled();
+    expect(audio.playMusic.mock.calls.at(-1)[3].from).toBe(7.059);
+  });
+
   it('brings the last part in under a third of its health', () => {
     const { audio, entity, ctrl } = makeEntityScene();
     startEntity(ctrl);

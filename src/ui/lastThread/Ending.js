@@ -121,7 +121,9 @@ class Ending {
   }
 
   _music(key, fadeMs) {
-    void this.scene.registry.get('audio')?.playMusic?.(key, this.scene, fadeMs);
+    const audio = this.scene.registry.get('audio');
+    audio?.handOffMusic?.(this.scene, this.scene); // what plays now fades under it, not cut
+    void audio?.playMusic?.(key, this.scene, fadeMs);
   }
 
   _quiet(fadeMs) {
@@ -135,7 +137,9 @@ class Ending {
     await this.map?.say([this.words.blow], skip);
   }
 
+  /** The silence on the last blow is over: something is there to play under the names. */
   give(skip) {
+    if (!skip.skipped) this._music(ENDING.names, 2500);
     return this.map?.give(this.words, skip);
   }
 
@@ -153,7 +157,7 @@ class Ending {
   async cloth(skip) {
     const stage = new FilmStage(this.scene, { label: 'The cloth', skip });
     if (!(await stage.open(CLOTH_PLATES))) return;
-    this._music(ENDING.cloth, 900);
+    this._music(ENDING.cloth, 1400);
     try {
       for (const shot of CLOTH_SHOTS) {
         if (skip.skipped) break;

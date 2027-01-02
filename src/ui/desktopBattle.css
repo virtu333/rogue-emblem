@@ -548,6 +548,28 @@
   border-color: var(--re-accent);
   color: var(--re-accent-text);
 }
+/* The command the story waits for: filled, and breathing light (battleMenuModel.isStoryCommand). */
+.desk-panel .dk-b.dk-story {
+  background: var(--re-action);
+  border-color: var(--re-accent-text);
+  color: var(--re-action-ink);
+  font-weight: 700;
+  animation: dk-story 1.6s ease-in-out infinite;
+}
+.desk-panel .dk-b.dk-story:is(:hover, .is-focused) {
+  background: var(--re-accent-text);
+}
+.desk-panel .dk-b.dk-story kbd {
+  color: inherit;
+}
+:where(html.re-still) .desk-panel .dk-b.dk-story {
+  animation: none;
+}
+@keyframes dk-story {
+  50% {
+    box-shadow: 0 0 18px 3px color-mix(in srgb, var(--re-accent-text) 60%, transparent);
+  }
+}
 .desk-panel .dk-b.dk-win {
   border-color: var(--re-good);
   color: var(--re-good);

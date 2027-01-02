@@ -523,7 +523,17 @@
       "The Lieutenant",
       "There is one march of yours I can't remember. I remember all the others."
     ],
-    "hint": "Move Sera next to him and choose Talk.",
+    "truce": [
+      [
+        "The Lieutenant",
+        "Let her through."
+      ]
+    ],
+    "hint": "Nobody will strike first. Bring Sera closer and choose Talk.",
+    "broken": [
+      "The Lieutenant",
+      "Then it goes the way it always goes."
+    ],
     "talk": [
       [
         "Sera",
@@ -1060,7 +1070,7 @@
   },
   "loom": {
     "name": "The loom",
-    "text": "Each lord who comes home from Nightfall or Black Sun leaves one length of cloth. The middle won't take a thread.",
+    "text": "Each lord who comes home alive from a Nightfall or Black Sun win leaves one length of cloth. The middle won't take a thread.",
     "done": "The cloth is whole. Nobody has found a way to take it down."
   }
 }

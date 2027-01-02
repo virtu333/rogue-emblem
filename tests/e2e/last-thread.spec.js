@@ -3,6 +3,7 @@
 //   - the first bar empties and the battle is won, or the bar never fills again
 //   - the run's save holds a unit by its class, or without what the battle took from it
 //   - Ring is not among Sera's commands, or the names do not come back with it
+//   - the truce at the Lieutenant's door is not kept, or Sera cannot talk to him from a few tiles off
 //   - a scene hangs: the ending never reaches the results, with or without Skip
 //   - the results leave out what the ending pays
 //   - the loom at camp is missing, or its card cannot be closed
@@ -102,7 +103,9 @@ test.describe('the last battle', () => {
     });
     await tapTile(page, ...sera);
     await tapTile(page, ...sera);
-    await battleRail(page).getByRole('button', { name: 'Ring', exact: true }).tap();
+    const ring = battleRail(page).getByRole('button', { name: 'Ring', exact: true });
+    await expect(ring).toHaveClass(/mb-story/); // gold: the one thing to do here
+    await ring.tap();
     await pressUntil(page, ['Skip'], idleIn('named'));
     const named = await board(page);
     expect(named.names).toEqual(expect.arrayContaining(['Edric', 'Serafen', 'Emrys']));
@@ -110,6 +113,70 @@ test.describe('the last battle', () => {
     expect(named.saved).not.toContain('Emrys');
     expect(named.whole).toBe(true);
     await expectNoSidewaysScroll(page);
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('his door', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test('nobody strikes first, and Sera talks from four tiles', async ({ page }) => {
+    const errors = pageErrors(page);
+    const turn = (n) => `(() => {
+      const s = window.__emblemRogueGame?.scene.getScene('Battle');
+      return s?.battleState === 'PLAYER_IDLE' && s.turnManager.turnNumber === ${n} &&
+        Boolean(s.playerUnits[0]?.graphic) && !document.querySelector('.re-dialogue');
+    })()`;
+    const field = () =>
+      page.evaluate(() => {
+        const s = window.__emblemRogueGame.scene.getScene('Battle');
+        return {
+          army: s.playerUnits.map((u) => u.currentHP),
+          foes: s.enemyUnits.map((u) => [u.name, u.col, u.row, u.currentHP]),
+        };
+      });
+    await open(page, 'gate');
+    // His card, his lines, then the truce: a tap on the map hurries the first of them.
+    await expect
+      .poll(
+        async () => {
+          await page.mouse.click(30, 400);
+          const next = page.getByRole('button', { name: 'Continue', exact: true });
+          if (await next.isVisible()) await next.click({ timeout: 1000 }).catch(() => {});
+          return page.evaluate(`${turn(1)} && (() => {
+            const s = window.__emblemRogueGame.scene.getScene('Battle');
+            return s.enemyUnits.every((u) => u._truce) && !s.isStoryInputLocked();
+          })()`);
+        },
+        { timeout: 60_000, intervals: [400] },
+      )
+      .toBe(true);
+    const before = await field();
+    await page.evaluate(() => {
+      const s = window.__emblemRogueGame.scene.getScene('Battle');
+      s.forceEndTurn();
+    });
+    await pressUntil(page, [], turn(2));
+    expect(await field()).toEqual(before);
+
+    await page.evaluate(() => {
+      const s = window.__emblemRogueGame.scene.getScene('Battle');
+      const him = s.enemyUnits.find((u) => u.isBoss);
+      const sera = s.playerUnits.find((u) => u.name === 'Sera');
+      Object.assign(sera, { col: him.col + 4, row: him.row });
+      s.updateUnitPosition(sera);
+      s.selectUnit(sera);
+      s.showActionMenu(sera);
+    });
+    await page.getByRole('button', { name: /^(\d\s*)?Talk/ }).click();
+    await pressUntil(
+      page,
+      ['Continue', 'Skip'],
+      `(() => {
+        const s = window.__emblemRogueGame.scene.getScene('Battle');
+        return s?.runManager?.lastThread?.named === true && s.battleState === 'BATTLE_END';
+      })()`,
+    );
     expect(errors).toEqual([]);
   });
 });

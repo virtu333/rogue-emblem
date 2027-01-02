@@ -140,13 +140,14 @@ export class AudioManager {
    * beyond the track's own (a boss's enrage layer: { enrage: key }); those
    * named in `layerGains` are additive, sounding at their own level alongside
    * the mix (see setMusicLayerGain). `startAt` (a Web Audio context time)
-   * schedules the start, e.g. on the downbeat a hinge cue hands over to.
+   * schedules the start, e.g. on the downbeat a hinge cue hands over to;
+   * `from` (seconds) starts inside the track.
    */
   async playMusic(
     key,
     ownerOrScene,
     fadeMs = 500,
-    { layers = null, layerGains = null, startAt = null } = {},
+    { layers = null, layerGains = null, startAt = null, from = null } = {},
   ) {
     let pendingKeys = null;
     try {
@@ -180,7 +181,7 @@ export class AudioManager {
       // now (both work on a suspended context), so the first gesture starts the track
       // within a frame instead of waiting on the download.
       if (this._audioLocked()) {
-        this._pendingMusic = { key, ownerOrScene, fadeMs, layers, layerGains };
+        this._pendingMusic = { key, ownerOrScene, fadeMs, layers, layerGains, from };
         const preload = [key, ...this._startLayerKeysFor(key, layers, layerGains)];
         this._pendingMusicKeys = preload;
         this.preloadMusic(preload, ownerOrScene);
@@ -194,6 +195,7 @@ export class AudioManager {
               void this.playMusic(p.key, p.ownerOrScene, p.fadeMs, {
                 layers: p.layers,
                 layerGains: p.layerGains,
+                ...(p.from == null ? {} : { from: p.from }),
               });
             }
           });
@@ -268,7 +270,7 @@ export class AudioManager {
         );
         const started =
           nextMusic instanceof LoopedMusic
-            ? nextMusic.play(startAt, this._musicPlaces.get(key) ?? 0)
+            ? nextMusic.play(startAt, from ?? this._musicPlaces.get(key) ?? 0)
             : nextMusic.play();
         if (started === false) throw new Error(`music-start-failed:${key}`);
       } catch (err) {

@@ -8,7 +8,7 @@ import { entriesOf, runTokens } from './lines.js';
 import './review.css';
 
 const PARTS = [
-  ['camp', 'The cloth at camp', 'Home Base after five lords have come home.'],
+  ['camp', 'The cloth at camp', 'Five lords to choose from, three of them in the cloth.'],
   ['camp&lords=7', 'The same, all seven lords', 'Every length woven but the middle.'],
   [
     'captain&act=1',

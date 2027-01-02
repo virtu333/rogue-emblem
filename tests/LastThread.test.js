@@ -1,6 +1,7 @@
 // The rules of a Black Sun run's last thread (engine/LastThread.js) and of its last battle
 // (engine/LastBattle.js, engine/TakenNames.js). docs/specs/last-thread.md.
 
+import { LastThreadBattle } from '../src/ui/lastThread/LastThreadBattle.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { loadGameData } from './testData.js';
 import { RunManager } from '../src/engine/RunManager.js';
@@ -41,7 +42,9 @@ import {
   returnName,
   ringBell,
   takeFightBack,
+  wayIn,
 } from '../src/engine/LastBattle.js';
+import { callTruce } from '../src/engine/Truce.js';
 import { lookOf, trueNameOf } from '../src/engine/TakenNames.js';
 import { serializeUnit } from '../src/engine/UnitSerialization.js';
 import { damageUnit } from '../src/engine/UnitHealth.js';
@@ -213,6 +216,11 @@ describe('the door and the four rewinds', () => {
     expect(ask()).toEqual({ boss, names: true });
     expect(ask({ unit: { ...sera, col: 4 } })).toBeNull();
     expect(ask({ unit: { ...sera, name: 'Edric' } })).toBeNull();
+    // While his guard keeps a truce she needn't get past them: four tiles off is near enough.
+    callTruce([boss]);
+    expect(ask({ unit: { ...sera, col: 4 } })).toEqual({ boss, names: true });
+    expect(ask({ unit: { ...sera, col: 5 } })).toBeNull();
+    delete boss._truce;
     run.lastThread.keepsakes.pop();
     expect(ask().names).toBe(false);
   });
@@ -563,5 +571,53 @@ describe('a review link that starts further in', () => {
       expect(route.data.formationReturn).toBeUndefined();
       expect(route.data.battleParams.devScenario).toBeUndefined();
     }
+  });
+});
+
+describe('how the one who answers walks in', () => {
+  const ROWS = ['##########', '#........#', '#..e.....#', '#........#', '.........#', '##########'];
+  const board = (rows) => ({
+    cols: rows[0].length,
+    rows: rows.length,
+    unitAt: (col, row) =>
+      rows[row][col] === 'e' ? { faction: 'enemy' } : rows[row][col] === 'p' ? { faction: 'player' } : null, // prettier-ignore
+    moveCostAt: (col, row) => (rows[row][col] === '#' ? '--' : 1),
+  });
+  const mayPass = (unit) => unit.faction === 'player';
+  const step = (a, b) => Math.abs(a.col - b.col) + Math.abs(a.row - b.row);
+
+  it('comes from the edge, one tile at a time, past no wall and no foe, to his own tile', () => {
+    const to = { col: 4, row: 2 };
+    const way = wayIn(to, board(ROWS), { mayPass });
+    expect(way[0]).toEqual({ col: 0, row: 4 }); // the only way in
+    expect(way.at(-1)).toEqual(to);
+    expect(way).toHaveLength(7);
+    for (let i = 1; i < way.length; i++) expect(step(way[i - 1], way[i])).toBe(1);
+    expect(way.every(({ col, row }) => !'#e'.includes(ROWS[row][col]))).toBe(true);
+  });
+
+  it('walks at least a little where the nearest edge is right there', () => {
+    const open = Array(6).fill('........');
+    expect(wayIn({ col: 1, row: 3 }, board(open), { mayPass }).length).toBeGreaterThan(4);
+  });
+
+  it('is only there when nothing leads to him', () => {
+    expect(wayIn({ col: 1, row: 1 }, board(['###', '#.#', '###']))).toEqual([{ col: 1, row: 1 }]);
+  });
+});
+
+describe('before the first turn', () => {
+  it('no turn can be ended while the battle opens, and the opening hands the map back', async () => {
+    const scene = { gameData, battleParams: {}, battleState: 'PLAYER_IDLE', _battleSession: 1 };
+    const thread = new LastThreadBattle(scene);
+    const during = [];
+    thread._open = async () => void during.push(scene.battleState);
+    await thread.open();
+    expect(during).toEqual(['PAUSED']);
+    expect(scene.battleState).toBe('PLAYER_IDLE');
+
+    thread._open = async () => Promise.reject(new Error('a picture failed'));
+    await expect(thread.open()).rejects.toThrow('a picture failed');
+    expect(scene.battleState).toBe('PLAYER_IDLE');
   });
 });

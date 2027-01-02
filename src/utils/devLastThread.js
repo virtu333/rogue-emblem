@@ -2,7 +2,8 @@
 // Dev routes only (the dev server and deploy previews, never the production site). With no part,
 // a page of links to each one (ui/lastThread/review.js).
 //
-//   part=camp         the camp after a few wins (`&lords=7` every length woven)
+//   part=camp         the camp after a few wins: five lords to choose from, three of them in the
+//                     cloth (`&lords=7` every length woven)
 //   part=captain      a captain's stop with what they carried (`&act=1..4`)
 //   part=talks        the four talks at the acts' ends, one after another
 //   part=landing      the night before his door, all four keepsakes held
@@ -162,8 +163,9 @@ function buildMeta(gameData, review) {
   for (const won of ['beatAct1', 'beatAct2', 'beatAct3', 'beatGame', 'beatDusk', 'beatHard'])
     meta.milestones.add(won);
   if (review.seen) meta.milestones.add(LAST_THREAD_MILESTONES.done);
-  const count = review.lords ?? 5;
-  const names = ['Edric', 'Sera', 'Voss', 'Kira', 'Rowan', 'Astrid', 'Cael'].slice(0, count);
+  const woven = review.lords ?? 3;
+  const all = ['Edric', 'Sera', 'Voss', 'Kira', 'Rowan', 'Astrid', 'Cael'];
+  const names = all.slice(0, woven);
   const soldier = (name) => ({
     name,
     className: 'Lord',
@@ -171,9 +173,9 @@ function buildMeta(gameData, review) {
     isLord: true,
     tier: 'promoted',
   });
-  meta.lordsMet = [...names].sort();
+  meta.lordsMet = all.slice(0, Math.max(5, woven)).sort();
   meta.runRecords = [
-    { id: 'dev-lt-1', difficulty: 'hard', roster: names.slice(0, 4).map(soldier), fallen: [] },
+    { id: 'dev-lt-1', difficulty: 'hard', roster: names.slice(0, 2).map(soldier), fallen: [] },
     { id: 'dev-lt-2', difficulty: 'hard', roster: names.map(soldier), fallen: [] },
   ];
   return meta;

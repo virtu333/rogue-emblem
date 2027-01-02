@@ -13,8 +13,9 @@ export const BELL = Object.freeze({
 export const NAME_MS = Object.freeze({ lord: 2100, other: 850 });
 /** Under the talk at his door, once he has heard his name. */
 export const NAMED_TRACK = TRUE_FINALE.named;
-/** Under the cloth, and from the shore to the end. */
+/** Under the names, the cloth, and from the shore to the end. */
 export const ENDING = Object.freeze({
+  names: TRUE_FINALE.lent,
   cloth: TRUE_FINALE.named,
   shore: 'music_run_win',
 });

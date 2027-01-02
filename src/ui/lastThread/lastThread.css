@@ -118,6 +118,7 @@
   max-width: min(560px, 88%);
   min-height: 1.5em;
   font-size: 15px;
+  font-style: italic;
   line-height: 1.5;
   text-wrap: balance;
 }
@@ -370,22 +371,38 @@ html.lt-ending :is(.desk-panel, .mobile-battle-hud) > * {
   text-wrap: balance;
 }
 .lt-loom-names {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  margin: 0;
+  font-size: 14px;
+  color: var(--ce-bone);
+}
+.lt-loom-names dt {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--re-muted);
+}
+.lt-loom-names dd {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 4px 14px;
+  gap: 6px 16px;
   margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 14px;
-  color: var(--ce-bone);
-  opacity: 0.9;
-}
-.lt-loom-names li:not(.is-on) {
-  opacity: 0.45;
 }
 .lt-loom-names .is-on {
-  color: var(--ce-gold-6);
+  font-weight: 600;
+  color: var(--ce-ivory);
+}
+/* A length of cloth under a name: two rows of stitches in the lord's own colours. */
+.lt-loom-names .is-on > span,
+.mh-stand-name.is-woven {
+  padding-bottom: 6px;
+  background:
+    repeating-linear-gradient(90deg, var(--lt-light) 0 4px, var(--lt-dark) 4px 6px) bottom 2px
+      center / 100% 2px no-repeat,
+    repeating-linear-gradient(90deg, var(--lt-dark) 0 2px, var(--lt-light) 2px 6px) bottom center /
+      100% 2px no-repeat;
 }
 @media (max-height: 460px) {
   .lt-loom-cloth {

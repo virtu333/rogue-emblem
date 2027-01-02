@@ -451,6 +451,7 @@ import { haptic } from '../utils/haptics.js';
 import WalkCycleController from '../ui/WalkCycleController.js';
 import { CombatChoreography } from '../ui/CombatChoreography.js';
 import { CeremonyController } from '../ui/CeremonyController.js';
+import { layEntityPool } from '../ui/EntityPool.js';
 import { ReinforcementPresenter } from '../ui/ReinforcementPresenter.js';
 import { createStatusBadge, STATUS_BADGE_SPACING } from '../ui/StatusBadges.js';
 import { BossPresenceController } from '../ui/BossPresenceController.js';
@@ -2542,6 +2543,7 @@ export class BattleScene extends Phaser.Scene {
   async _presentBossEncounter({ card = true } = {}) {
     this._bossPresence?.destroy();
     this._bossPresence = new BossPresenceController(this).create();
+    layEntityPool(this);
     // Resume: the bar is raised silently once the checkpoint is fully restored.
     if (this._resumeCheckpoint) return;
     // Back from the formation's Roster: the card was shown when the battle was entered.

@@ -15,6 +15,7 @@
 
 import {
   grantKeepsake,
+  holdsEveryKeepsake,
   LAST_THREAD_MILESTONES as MILESTONES,
   lastThreadConfig,
   lastThreadOn,
@@ -43,14 +44,16 @@ import {
   reinforce,
   ringBell,
   takeFightBack,
+  wayIn,
 } from '../../engine/LastBattle.js';
+import { callTruce, partTheWay, settleTruce, truceHolds } from '../../engine/Truce.js';
 import { trueNameOf } from '../../engine/TakenNames.js';
 import { combatDistance, isEntity } from '../../engine/EntitySystem.js';
 import { registerBattleEntity } from '../../engine/BattleEntityIdentity.js';
 import { lineHoldMs } from '../../engine/BattleBanter.js';
 import { enemyDifficultyConfigFromParams } from '../../engine/UnitManager.js';
 import { unitUidOf } from '../../engine/UnitIdentity.js';
-import { lordCue } from '../../utils/musicConfig.js';
+import { lordCue, TRUE_FINALE } from '../../utils/musicConfig.js';
 import { UI_PALETTE } from '../../utils/uiStyles.js';
 import { drawArrivalGraphic } from '../arrivalGraphic.js';
 import { settleAndPresent } from '../BattleActionSettlement.js';
@@ -61,10 +64,12 @@ import { restUnitTint } from '../UnitRestAppearance.js';
 import { floatCombatNumber } from '../CombatNumberFloat.js';
 import { safeBattlePresentation } from '../safeBattlePresentation.js';
 import { BELL, NAMED_TRACK, NAME_MS, TAKEN } from './cues.js';
+import { drawGoldThread } from './goldThread.js';
 import { bubblesOf, entriesOf, runTokens, speakerNamed } from './lines.js';
 import { NameTags } from './nameTags.js';
 import { SceneSkip } from './SceneSkip.js';
 import { playTakenBack } from './takenBack.js';
+import { slideFrom, walkIn } from './walkIn.js';
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -165,6 +170,19 @@ export class LastThreadBattle {
     return this._sealed || this.nameless || Boolean(this._calling);
   }
 
+  /**
+   * What the side panel may say of a unit while the names come back: they are all settled before
+   * the first is said, and he is on the field before he walks onto it.
+   * @returns {{ name: string, here: boolean }}
+   */
+  shownAs(unit) {
+    const unsaid = this._calling && !unit?._lastAlly && !this._calling.has(unit);
+    return {
+      name: unsaid && unit?.faction === 'player' ? unit.className : unit?.name,
+      here: !this._calling || !unit?._lastAlly || Boolean(unit.graphic),
+    };
+  }
+
   _meta() {
     return this.scene?.registry?.get?.('meta') || null;
   }
@@ -241,7 +259,8 @@ export class LastThreadBattle {
       const forgotten = this._meta()?.hasMilestone?.(MILESTONES.lostNamed)
         ? [config.gate.afterLoss]
         : [];
-      return entriesOf(scene, [...forgotten, ...config.gate.before]);
+      const truce = holdsEveryKeepsake(this.run) ? config.gate.truce : [];
+      return entriesOf(scene, [...forgotten, ...config.gate.before, ...truce]);
     }
     return null;
   }
@@ -261,10 +280,21 @@ export class LastThreadBattle {
 
   /** A fresh battle is about to begin: in the last one, the names go. */
   async open() {
+    const { scene } = this;
+    const session = battleSession(scene);
+    const prior = scene.battleState;
+    scene.battleState = 'PAUSED'; // the first turn has not begun, so none can be ended
+    try {
+      await this._open();
+    } finally {
+      if (this._live(session) && scene.battleState === 'PAUSED') scene.battleState = prior;
+    }
+  }
+
+  async _open() {
     const { scene, params } = this;
     if (!params) {
-      if (this.stage === 'gate' && talkReady(this.run))
-        safeBattlePresentation('gate hint', () => this._hint(this.config.gate.hint), { scene });
+      if (this.stage === 'gate' && holdsEveryKeepsake(this.run)) await this._callTruce();
       return;
     }
     const session = battleSession(scene);
@@ -286,6 +316,65 @@ export class LastThreadBattle {
     scene._bossPresence?.sync?.({ silent: true });
     await safeBattlePresentation('names taken', () => this._presentNameless(session), { scene });
     if (this._live(session)) this.sync();
+  }
+
+  // ── His door: nobody strikes first ─────────────────────────────────────
+
+  /**
+   * She has all four keepsakes, so his guard lets her come: they stand still, and whoever is in
+   * the middle of the hall steps out of it. Hurting any of them ends it (engine/Truce.js).
+   */
+  async _callTruce() {
+    const { scene } = this;
+    const boss = scene.enemyUnits.find((unit) => unit.isBoss && unit.currentHP > 0);
+    if (!boss) return;
+    callTruce(scene.enemyUnits);
+    const moves = partTheWay({ enemyUnits: scene.enemyUnits, boss, board: this._board() });
+    this._truceShown();
+    await safeBattlePresentation(
+      'the guard steps aside',
+      () =>
+        Promise.all(
+          moves.map(({ unit, from }) =>
+            slideFrom(scene, unit, from, { live: () => Boolean(this.scene) }),
+          ),
+        ),
+      { scene },
+    );
+    if (!this.scene) return;
+    safeBattlePresentation('gate hint', () => this._hint(this.config.gate.hint), { scene });
+  }
+
+  /** The red zones and the music say whether it holds: only the hum from under the floor. */
+  _truceShown() {
+    const { scene } = this;
+    if (this.stage !== 'gate') return;
+    scene.dangerZoneStale = true;
+    safeBattlePresentation(
+      'truce',
+      () => {
+        scene._pinnedThreats?.invalidate?.();
+        const audio = this._audio();
+        const quiet = truceHolds(scene.enemyUnits);
+        if (quiet) audio?.playMusic?.(TRUE_FINALE.hum, scene, 900);
+        else if (audio?.currentMusicKey === TRUE_FINALE.hum)
+          audio.playMusic(scene._musicCtrl?.key, scene, 300);
+      },
+      { scene },
+    );
+  }
+
+  /** Somebody has struck: he says so once, and the battle is a battle. */
+  _truceBroken() {
+    const { scene, config } = this;
+    this._truceShown();
+    const boss = scene.enemyUnits.find((unit) => unit.isBoss && unit.currentHP > 0);
+    if (boss)
+      scene._battleBeats?.speakOver?.(boss, config.gate.broken[1], {
+        foe: true,
+        holdMs: lineHoldMs(config.gate.broken[1]),
+        fadeMs: 220,
+      });
   }
 
   /** It turns over, and every plate on the board says a class. */
@@ -319,6 +408,7 @@ export class LastThreadBattle {
 
   /** A suspended battle is back on screen: its music and its plates follow its phase. */
   resume() {
+    if (truceHolds(this.scene.enemyUnits)) this._truceShown();
     if (!this.params) return;
     this._musicToPhase();
     this._dress();
@@ -352,6 +442,9 @@ export class LastThreadBattle {
 
   /** The player's turn begins, its effects done and nothing captured yet. */
   async onPlayerTurn() {
+    // Ended by something other than a blow (a staff, a shove): the music and the red zones follow.
+    if (this.stage === 'gate' && this._audio()?.currentMusicKey === TRUE_FINALE.hum)
+      if (!truceHolds(this.scene.enemyUnits)) this._truceShown();
     if (!this.params || !this.state) return;
     this._turnDue = false;
     await this._checkBar(battleSession(this.scene));
@@ -422,6 +515,7 @@ export class LastThreadBattle {
 
   /** A combat has settled. The bar's own moment waits for the player's turn. */
   async onSettled(actor = null) {
+    if (this.stage === 'gate' && settleTruce(this.scene.enemyUnits)) this._truceBroken();
     if (!this.params || !this.state) return;
     const session = battleSession(this.scene);
     await this._checkAlly(session);
@@ -711,6 +805,7 @@ export class LastThreadBattle {
   ring(unit) {
     const { scene, params, state } = this;
     scene.hideActionMenu();
+    scene.grid.clearHighlights?.();
     return settleAndPresent(scene, {
       session: battleSession(scene),
       unit,
@@ -745,11 +840,12 @@ export class LastThreadBattle {
     scene.dangerZoneStale = true;
     takeBackRewinds(this.run, scene.gameData);
     observeHistoryAction(scene, 'rang the bell', seer);
-    return { restored, echoes, ally: tile ? ally : null, seer };
+    const way = tile && wayIn(tile, this._board(), { moveType: ally.moveType, mayPass: (unit) => unit.faction === 'player' }); // prettier-ignore
+    return { restored, echoes, ally: tile ? ally : null, seer, way: way || null };
   }
 
   /** He comes, and the names with him: about twenty seconds, or all at once in the short form. */
-  async _presentCall({ restored, echoes, ally, seer }, session) {
+  async _presentCall({ restored, echoes, ally, seer, way }, session) {
     const { scene, config } = this;
     const words = config.battle;
     const short = this._short || this._seenCall;
@@ -762,15 +858,20 @@ export class LastThreadBattle {
     const skip = this._beginScene();
     const live = () => this._live(session);
     const arrive = () => {
-      if (ally && !ally.graphic) drawArrivalGraphic(scene, ally, 'last battle ally');
+      if (!ally || ally.graphic) return false;
+      drawArrivalGraphic(scene, ally, 'last battle ally');
+      return true;
     };
+    let played = false; // the song has come in under the scene
     try {
       this.sync();
       this._rings(seer, skip);
       await skip.wait(short ? 1500 : BELL.ms);
       if (!live()) return;
-      arrive();
+      const walks = arrive() && !short && way;
       this.sync();
+      if (walks)
+        await safeBattlePresentation('the ally walks in', () => walkIn(scene, ally, way, { skip, live }), { scene }); // prettier-ignore
       await skip.wait(500);
       if (!live()) return;
       if (!short) await this._bubbles(words.comes, { session, skip });
@@ -802,8 +903,8 @@ export class LastThreadBattle {
       if (!live()) return;
       this._wearing.clear();
       scene.updateVisionHud?.();
-      if (!short) await this._bubbles(words.gives, { session, skip });
-      else await skip.wait(900);
+      if (short || skip.skipped) await skip.wait(900);
+      else played = await this._theSongAnswers(words.gives, { session, skip, ally, seer });
     } finally {
       this._endScene(skip);
       if (live()) arrive();
@@ -813,10 +914,66 @@ export class LastThreadBattle {
       if (live()) {
         scene.updateVisionHud?.();
         audio?.setBattleHush?.(false);
-        scene._musicCtrl?.release?.();
+        if (!played) scene._musicCtrl?.release?.({ at: 'full' });
         this.sync();
       }
     }
+  }
+
+  /**
+   * The last name is said. Everything stops; one violin answers, and while it plays a thread runs
+   * from him to her and on through the whole army. His last words go over the song's first bars,
+   * and the battle is given back on the beat where all of it plays.
+   * @returns {Promise<boolean>} the song is in, at its full strength
+   */
+  async _theSongAnswers(gives, { session, skip, ally, seer }) {
+    const { scene } = this;
+    const lines = [];
+    try {
+      this._audio()?.setBattleHush?.(false);
+      const answer = Promise.resolve(scene._musicCtrl?.release?.() ?? null);
+      const beat = await Promise.race([answer, skip.pressed]);
+      if (!this._live(session) || skip.skipped) return false;
+      const leadMs = beat?.leadMs ?? 0;
+      await safeBattlePresentation(
+        'the army tied together',
+        () => this._tieTogether([ally, seer], lines, { skip, ms: leadMs }),
+        { scene },
+      );
+      if (!this._live(session) || skip.skipped) return false;
+      const said = this._bubbles(gives, { session, skip });
+      await Promise.all([said, beat ? skip.wait(TRUE_FINALE.fullMs) : null]);
+      if (!this._live(session) || skip.skipped) return false;
+      scene._combatFx?.shake?.('crit');
+      return Boolean(beat);
+    } finally {
+      for (const line of lines) line?.destroy?.();
+      if (this._live(session))
+        for (const unit of scene.playerUnits)
+          if (unit.graphic && unit.currentHP > 0)
+            safeBattlePresentation('tied', () => this._ringAround(unit, 26, 600), { scene });
+    }
+  }
+
+  /** A thread from him to her and on to everybody, nearest first, for as long as the violin has. */
+  async _tieTogether([ally, seer], lines, { skip, ms }) {
+    const { scene } = this;
+    const still = Boolean(scene._reduceMotion?.());
+    const left = scene.playerUnits.filter((u) => u !== ally && u !== seer && u.currentHP > 0);
+    const order = [ally, seer].filter((unit) => unit?.graphic);
+    while (left.length) {
+      const at = order.at(-1) || left[0];
+      left.sort((a, b) => combatDistance(at, a) - combatDistance(at, b));
+      order.push(left.shift());
+    }
+    const step = Math.max(120, ms / Math.max(1, order.length));
+    for (let i = 1; i < order.length; i++) {
+      if (skip.skipped || !this.scene) return;
+      const draw = () => drawGoldThread(scene, order[i - 1], order[i], { still, ms: step * 1.2, live: () => !skip.skipped }); // prettier-ignore
+      lines.push(draw());
+      await skip.wait(ms > 0 ? step : 0);
+    }
+    await skip.wait(ms > 0 ? step : 0);
   }
 
   _ringAround(unit, radius, duration) {
@@ -888,6 +1045,7 @@ export class LastThreadBattle {
       this._dress();
       this._tapHint = false;
     }
+    this._truceShown();
     if (paid?.lost > 0) {
       const unit = scene.playerUnits.find((u) => unitUidOf(u) === paid.uid);
       if (unit) {
@@ -1065,5 +1223,3 @@ export class LastThreadBattle {
     this.scene = null;
   }
 }
-
-const talkReady = (run) => lastThreadRecord(run).keepsakes.length >= 4;

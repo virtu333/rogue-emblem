@@ -12,6 +12,7 @@
 // what it did. Every number and every line is in the data file; a build without it (or with
 // `enabled: false`) has none of this.
 
+import { keepsTruce, TRUCE_REACH } from './Truce.js';
 import { isPrologueRun } from './ScriptedBattle.js';
 import { unitUidOf } from './UnitIdentity.js';
 import { setUnitHP } from './UnitHealth.js';
@@ -211,7 +212,8 @@ export function isLastThreadGate(run, battleParams, gameData = run?.gameData) {
 }
 
 /**
- * Who `unit` can speak to at the door: the seer, beside him. Free, and as often as she likes
+ * Who `unit` can speak to at the door: the seer, beside him, or near enough to be heard while his
+ * guard keeps a truce (Truce.js). Free, and as often as she likes
  * until he is named (`names`: all four keepsakes are in her hands, so this is the time).
  * @returns {{ boss: object, names: boolean } | null}
  */
@@ -219,7 +221,7 @@ export function talkAtGate({ run, battleParams, unit, enemyUnits, distance }) {
   if (!isLastThreadGate(run, battleParams) || unit?.isLord !== true || unit.name !== SEER)
     return null;
   const boss = (enemyUnits || []).find((foe) => foe?.isBoss && Number(foe.currentHP) > 0);
-  if (!boss || distance(unit, boss) !== 1) return null;
+  if (!boss || distance(unit, boss) > (keepsTruce(boss) ? TRUCE_REACH : 1)) return null;
   return { boss, names: holdsEveryKeepsake(run) };
 }
 

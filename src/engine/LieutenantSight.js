@@ -21,6 +21,7 @@
 // `lieutenantSightState`):
 //   { doubled: last turn doubled | 0, threads: [{ col, row }], laidOn, lastProcessedTurn }
 
+import { keepsTruce } from './Truce.js';
 import { bindWithThreads } from './ThreadBind.js';
 import { combatDistance, getFootprint } from './EntitySystem.js';
 import { healthBars } from './RevivalStones.js';
@@ -63,9 +64,13 @@ export function initialLieutenantSightState(config) {
   return lieutenantSightOf(config) ? createLieutenantSightState() : null;
 }
 
-/** Who holds `sight` and still stands: the Lieutenant, or a marked stop's captain; else null. */
+/**
+ * Who holds `sight` and still stands: the Lieutenant, or a marked stop's captain; else null. Nobody
+ * uses it while he keeps a truce (Truce.js): no red threads, no double turn.
+ */
 export function livingSightHolder(units, sight) {
-  return sightHolderAmong((units || []).filter(alive), sight) || null;
+  const holder = sightHolderAmong((units || []).filter(alive), sight) || null;
+  return keepsTruce(holder) ? null : holder;
 }
 
 /**

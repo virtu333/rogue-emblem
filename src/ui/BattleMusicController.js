@@ -100,6 +100,8 @@ export default class BattleMusicController {
     this._songLoading = false;
     this._finaleToken = 0;
     this._finaleTimer = null;
+    this._hinge = null; // the answer's voice, while it may still be cut short
+    this._tellAnswer = null;
   }
 
   _audio() {
@@ -315,6 +317,13 @@ export default class BattleMusicController {
     this._finaleToken++;
     if (this._finaleTimer) clearTimeout(this._finaleTimer);
     this._finaleTimer = null;
+    this._answered(null);
+  }
+
+  /** The downbeat of the finale is `beat.leadMs` away (null: it won't come this way). */
+  _answered(beat) {
+    this._tellAnswer?.(beat);
+    this._tellAnswer = null;
   }
 
   /** A scripted battle's first half: the theme, and no wound or rage ends it. */
@@ -348,21 +357,34 @@ export default class BattleMusicController {
 
   /**
    * The script lets go. `hinge`: silence, the answer, and the other finale on its downbeat;
-   * `finale`: straight into it; `ordinary`: the battle goes on as any other against the Entity.
+   * `finale`: straight into it; `full`: into it where the whole band plays (`fullMs`), whatever
+   * of the answer is still sounding; `ordinary`: the battle goes on as any other against the Entity.
+   * @returns {Promise<{ leadMs: number }|null>} after `hinge`, once the answer has begun: how far
+   *   off the song's first downbeat is. Null when nothing will answer.
    */
   release({ at = 'hinge' } = {}) {
-    if (this.entityStage === null) return;
+    if (this.entityStage === null) return Promise.resolve(null);
     this._finale = at === 'ordinary' ? ENTITY_FINALE : TRUE_FINALE;
     if (at === 'finale') {
       this._stopFinaleClock();
       if (this.entityStage !== 'finale' || this.key !== this._finale.track)
         this._playFinale({ fadeMs: 400 });
-      return;
+      return Promise.resolve(null);
     }
-    if (at === 'hinge' && this.entityStage !== 'hush') return;
+    if (at === 'full') {
+      this._stopFinaleClock();
+      this._hinge?.stop?.(120);
+      this._hinge = null;
+      this._audio()?.stopMusic?.(this.scene, TRUE_FINALE.cutMs, true);
+      this._playFinale({ fadeMs: TRUE_FINALE.cutMs, from: TRUE_FINALE.fullMs / 1000 });
+      return Promise.resolve(null);
+    }
+    if (at === 'hinge' && this.entityStage !== 'hush') return Promise.resolve(null);
     this._stopFinaleClock();
     this.entityStage = 'theme';
+    const answer = new Promise((resolve) => (this._tellAnswer = resolve));
     this._startFinale();
+    return answer;
   }
 
   /** The hinge: the theme stops dead, then a silence, then the answer. */
@@ -372,6 +394,7 @@ export default class BattleMusicController {
     const audio = this._audio();
     if (!audio) {
       this.entityStage = 'finale';
+      this._answered(null);
       return true;
     }
     audio.stopMusic(this.scene, this._finale.cutMs, true);
@@ -393,7 +416,10 @@ export default class BattleMusicController {
   }
 
   async _answer(token) {
-    if (!this._hingeCurrent(token)) return;
+    if (!this._hingeCurrent(token)) {
+      if (token === this._finaleToken) this._answered(null);
+      return;
+    }
     const audio = this._audio();
     const hinge = MUSIC_STINGERS[this._finale.hinge];
     let voice = null;
@@ -404,20 +430,23 @@ export default class BattleMusicController {
     }
     if (!this._hingeCurrent(token)) {
       voice?.stop?.();
+      if (token === this._finaleToken) this._answered(null);
       return;
     }
+    this._hinge = voice;
     const handoff = Number(hinge?.handoff ?? hinge?.notesEnd);
     const startAt =
       voice && Number.isFinite(voice.startTime) && Number.isFinite(handoff)
         ? voice.startTime + handoff
         : null;
     this._playFinale({ startAt });
-    // Only the ordinary finale is the army's to answer; the other's script has its own lines.
-    if (this._finale !== ENTITY_FINALE) return;
     // the downbeat everyone answers on: how far away it is on the audio clock
     const now = audio.audioTime?.();
     const leadMs =
       startAt !== null && Number.isFinite(now) ? Math.max(0, (startAt - now) * 1000) : 0;
+    this._answered({ leadMs });
+    // Only the ordinary finale is the army's to answer; the other's script has its own lines.
+    if (this._finale !== ENTITY_FINALE) return;
     try {
       this._onFinale?.({ leadMs, barMs: FINALE_BAR_MS });
     } catch (_) {
@@ -425,7 +454,7 @@ export default class BattleMusicController {
     }
   }
 
-  _playFinale({ startAt = null, fadeMs = 0 } = {}) {
+  _playFinale({ startAt = null, fadeMs = 0, from = null } = {}) {
     this.entityStage = 'finale';
     const { track, hum, last } = this._finale;
     this.key = track;
@@ -439,6 +468,7 @@ export default class BattleMusicController {
       layers: last ? { hum, enrage: last } : { hum },
       layerGains: { hum: entityHumGain(ratio) },
       startAt,
+      ...(from === null ? {} : { from }),
     });
   }
 
@@ -453,9 +483,8 @@ export default class BattleMusicController {
   }
 
   destroy() {
-    this._finaleToken++;
-    if (this._finaleTimer) clearTimeout(this._finaleTimer);
-    this._finaleTimer = null;
+    this._stopFinaleClock();
+    this._hinge = null;
     this.scene = null;
     this._playersInDanger = () => false;
     this._bossEnraged = () => false;

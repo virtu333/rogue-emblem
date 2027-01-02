@@ -22,7 +22,7 @@ import { achievementChipText } from './achievementsModel.js';
 import { NG_PLUS_TAB_LABEL, ngPlusTabVisible, openRideWarning } from './ngPlusModel.js';
 import { CampCourt } from './CampCourt.js';
 import { campView, lordCard } from './homeBaseModel.js';
-import { campLoom } from './lastThread/CampLoom.js';
+import { campLoom, loomView, wovenLords } from './lastThread/CampLoom.js';
 import { reachMark } from './reachMark.js';
 import { trackScrollEdges } from './scrollEdgeCue.js';
 import { survivorsEntryShown } from '../utils/survivorsEntry.js';
@@ -158,9 +158,11 @@ export class MobileHomeBase {
     const lord = inCamp.find((l) => l.name === this.seen) || view.pair[0]?.lord;
     if (!lord) return;
     list.classList.add('is-camp');
+    const cloth = loomView(this.meta, this.scene?.gameData);
     const court = this.camp?.element(view, {
       open: lord.name,
-      loom: campLoom(this.scene, this.meta),
+      loom: campLoom(this.scene, cloth),
+      woven: wovenLords(cloth),
       button: (...args) => this.button(...args),
       onOpen: (name) => {
         this.seen = name;

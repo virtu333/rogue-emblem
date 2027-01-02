@@ -4,8 +4,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadGameData } from './testData.js';
 import { LOOM_LORDS, paintTapestry } from '../src/art/lastThread/tapestry.js';
+import { paintPool, poolDepths, POOL_REACH, POOL_TEXELS } from '../src/art/entityPool.js';
 import { CLOTH_SPAN, paintCloth, paintPit, paintWater } from '../src/art/lastThread/mapCloth.js';
-import { loomView } from '../src/ui/lastThread/CampLoom.js';
+import { loomView, wovenLords } from '../src/ui/lastThread/CampLoom.js';
 
 const gameData = loadGameData();
 const win = (difficulty, ...names) => ({
@@ -34,6 +35,18 @@ describe('the loom at camp', () => {
     expect(view.whole).toBe(false);
   });
 
+  it('tells who can be chosen from who is in the cloth', () => {
+    const meta = {
+      ...metaOf([win('hard', 'Edric', 'Voss')]),
+      hasMetLord: (name) => ['Edric', 'Sera', 'Voss', 'Kira'].includes(name),
+    };
+    const view = loomView(meta, gameData);
+    const met = view.lords.filter((entry) => entry.met).map((entry) => entry.lord);
+    expect(met.sort()).toEqual(['Edric', 'Kira', 'Sera', 'Voss']);
+    expect([...wovenLords(view).keys()].sort()).toEqual(['Edric', 'Voss']);
+    expect(wovenLords(null).size).toBe(0);
+  });
+
   it('is whole after the ending, whoever came home', () => {
     const view = loomView(metaOf([win('lunatic', 'Edric')], true), gameData);
     expect(view.whole).toBe(true);
@@ -49,6 +62,40 @@ describe('the loom at camp', () => {
     const { w, h } = cloths[0];
     expect(cloths.every(({ px }) => px.length === w * h)).toBe(true);
     expect(new Set(cloths.map(({ px }) => px.join())).size).toBe(cloths.length);
+  });
+});
+
+describe('the black water the Entity lies in', () => {
+  const tile = 8;
+  const t = tile * 2;
+  const dryColumn = POOL_REACH + 3; // right beside the body
+  const depths = poolDepths({ tile, span: 3, isFloor: (col) => col !== dryColumn });
+  const at = (col, row) => depths.depth[Math.floor((row + 0.5) * t) * depths.n + Math.floor((col + 0.5) * t)]; // prettier-ignore
+
+  it('is under the body and on the floor round it, never on a wall', () => {
+    expect(at(POOL_REACH + 1, POOL_REACH + 1)).toBeGreaterThan(0.5);
+    expect(at(POOL_REACH - 1, POOL_REACH + 1)).toBeGreaterThan(0);
+    for (let row = 0; row < 9; row++) expect(at(dryColumn, row)).toBe(0);
+  });
+
+  it('runs dry before the painting’s own edge, and takes nothing from the dice', () => {
+    const dice = vi.spyOn(Math, 'random');
+    const { w, h, px } = paintPool(depths, 1);
+    for (let i = 0; i < w; i++)
+      expect([px[i], px[(h - 1) * w + i], px[i * w], px[i * w + w - 1]]).toEqual([0, 0, 0, 0]);
+    expect(dice).not.toHaveBeenCalled();
+  });
+
+  it('fills the hole with the same water, tile for tile, once its eyes are gone', () => {
+    const side = tile * POOL_TEXELS;
+    const pool = poolDepths({ tile, span: 3, isFloor: () => true });
+    const { w, px } = paintPool(pool, 1, { lit: false });
+    const flood = paintWater(tile, [1, 1], 1);
+    const from = (POOL_REACH + 1) * side;
+    const there = [];
+    for (let y = 0; y < side; y++)
+      for (let x = 0; x < side; x++) there.push(px[(from + y) * w + from + x] & 0xffffff);
+    expect([...flood.px].map((ink) => ink & 0xffffff)).toEqual(there);
   });
 });
 

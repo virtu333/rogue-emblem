@@ -15,16 +15,16 @@ import { drawArrivalGraphic, setUnitPartsVisible } from '../arrivalGraphic.js';
 import { el } from '../ceremonyDom.js';
 import { playCue } from '../ceremonyMusic.js';
 import { safeBattlePresentation } from '../safeBattlePresentation.js';
+import { drawGoldThread } from './goldThread.js';
 import { partsOf } from './takenBack.js';
 import './lastThread.css';
 
-const DEPTH = Object.freeze({ pit: 8.55, water: 8.6, ripple: 9, thread: 930 });
+const DEPTH = Object.freeze({ pit: 8.55, water: 8.6, ripple: 9 });
 const GOLD = 0xffc24a;
-const PALE = 0xfff0c4;
 const DROP_MS = 430;
 const STEP_MS = 190; // his walk, a tile
-const BEATS = 3; // pictures of moving water
-const BEAT_MS = 420;
+const BEATS = 3; // pictures of moving water, and its pace: the pool's (ui/EntityPool.js)
+const BEAT_MS = 620;
 /** The ring of tiles round its bed, in the order the water takes them; the middle goes last. */
 const INWARD = [[2, 0], [0, 2], [0, 0], [2, 2], [1, 0], [2, 1], [0, 1], [1, 2], [1, 1]]; // prettier-ignore
 
@@ -244,41 +244,11 @@ export class MapEnding {
   }
 
   _thread(from, to, skip) {
-    if (!from?.graphic || !to?.graphic) return;
-    const { scene } = this;
-    const line = this._keep(scene.add.graphics().setDepth(DEPTH.thread));
-    line._forceWorldCamera = true; // it runs between tiles, whatever the map's zoom
-    const a = { x: from.graphic.x, y: from.graphic.y - 4 };
-    const b = { x: to.graphic.x, y: to.graphic.y - 6 };
-    const sag = 10 + Math.hypot(a.x - b.x, a.y - b.y) * 0.12;
-    const points = Array.from({ length: 29 }, (_, i) => {
-      const t = i / 28;
-      return {
-        x: a.x + (b.x - a.x) * t,
-        y: a.y + (b.y - a.y) * t + Math.sin(Math.PI * t) * sag,
-      };
+    const line = drawGoldThread(this.scene, from, to, {
+      still: this.still,
+      live: () => !skip.skipped,
     });
-    const draw = (p) => {
-      const upTo = points.slice(0, Math.max(2, Math.ceil(p * points.length)));
-      line.clear();
-      line.lineStyle(3, GOLD, 0.28).strokePoints(upTo);
-      line.lineStyle(1, PALE, 0.95).strokePoints(upTo);
-      const head = upTo.at(-1);
-      if (p < 1) line.fillStyle(PALE, 1).fillCircle(head.x, head.y, 2);
-    };
-    if (this.still) {
-      draw(1);
-      return;
-    }
-    const reel = { p: 0 };
-    scene.tweens.add({
-      targets: reel,
-      p: 1,
-      duration: 620,
-      ease: 'Sine.easeInOut',
-      onUpdate: () => !skip.skipped && line.active && draw(reel.p),
-      onComplete: () => line.active && draw(1),
-    });
+    if (line) this._keep(line);
   }
 
   /** He goes round it, to the side away from her. */
@@ -361,6 +331,9 @@ export class MapEnding {
     this.cloth = null;
     for (const unit of scene.enemyUnits) if (unit !== fallen) setUnitPartsVisible(unit, false);
     setUnitPartsVisible(fallen, false);
+    safeBattlePresentation('its light goes off the water', () => scene._entityPool?.goDark(), {
+      scene,
+    });
     const { width } = footprintSize(fallen);
     const span = TILE_SIZE * width;
     const pit = this._keep(
