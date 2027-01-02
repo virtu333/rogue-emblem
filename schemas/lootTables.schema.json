@@ -245,6 +245,56 @@
             "additionalProperties": false
           }
         },
+        "villageGifts": {
+          "description": "What a scholar's and a hunter's village on a battle map of this act may give (docs/specs/village-kinds.md, engine/VillageKinds.js): lists of item names, or one of the loot lists of act `of` (left out: this act). Each list is as likely as the next.",
+          "type": "object",
+          "properties": {
+            "scholar": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "type": "string", "minLength": 1 }
+                  },
+                  "from": {
+                    "type": "string",
+                    "enum": ["accessories", "skillScroll", "weaponArtScroll"]
+                  },
+                  "of": { "type": "string", "enum": ["act1", "act2", "act3", "act4"] }
+                },
+                "oneOf": [{ "required": ["items"] }, { "required": ["from"] }],
+                "additionalProperties": false
+              }
+            },
+            "hunter": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "type": "string", "minLength": 1 }
+                  },
+                  "from": {
+                    "type": "string",
+                    "enum": ["accessories", "skillScroll", "weaponArtScroll"]
+                  },
+                  "of": { "type": "string", "enum": ["act1", "act2", "act3", "act4"] }
+                },
+                "oneOf": [{ "required": ["items"] }, { "required": ["from"] }],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["scholar", "hunter"],
+          "additionalProperties": false
+        },
         "chestPool": {
           "description": "What a treasure chest on a battle map of this act may hold (docs/specs/chests.md, engine/ChestSystem.js): weighted entries, each a named item or a draw from one of the loot lists of act `of` (left out: this act).",
           "type": "array",

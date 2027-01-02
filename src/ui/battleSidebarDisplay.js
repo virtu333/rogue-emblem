@@ -1,6 +1,7 @@
 // Compact labels derived from the existing public objective text. Never inspect
 // hidden enemies or change objective rules to construct the sidebar.
 import { canInspectUnit } from '../engine/BattleInformation.js';
+import { villageTitle } from '../engine/VillageKinds.js';
 
 export function compactBattleObjective(text = 'Battle') {
   const first = String(text).split('\n')[0];
@@ -29,7 +30,7 @@ export function sidebarCounters(turnText, charges) {
  * the main objective's first line: the village (intact, visited, razed) and the merchant
  * caravan (its HP while it travels, then escaped or lost). Empty without either.
  *
- * `village`: the village status ('intact' | 'visited' | 'razed') or null.
+ * `village`: the village status ('intact' | 'visited' | 'razed') or null; `villageName`: whose it is.
  * `caravan`: null, or { state: 'travelling', hp, maxHp } | { state: 'unseen' } |
  * { state: 'escaped' } | { state: 'lost' }. The caller decides what fog lets the player
  * know (sideObjectiveInputs); this only words it.
@@ -39,16 +40,16 @@ export function sidebarCounters(turnText, charges) {
  *
  * Each part: { id, text, tone } with tone 'open' (still in play), 'good', 'warn' or 'bad'.
  */
-export function secondaryObjectiveStatus({ village = null, caravan = null, ladder = null } = {}) {
+export function secondaryObjectiveStatus({
+  village = null,
+  villageName = 'Village',
+  caravan = null,
+  ladder = null,
+} = {}) {
   const parts = [];
-  const villageText = {
-    intact: 'Village intact',
-    visited: 'Village visited',
-    razed: 'Village razed',
-  };
   const villageTone = { intact: 'open', visited: 'good', razed: 'bad' };
-  if (Object.hasOwn(villageText, village))
-    parts.push({ id: 'village', text: villageText[village], tone: villageTone[village] });
+  if (Object.hasOwn(villageTone, village))
+    parts.push({ id: 'village', text: `${villageName} ${village}`, tone: villageTone[village] });
   if (caravan?.state === 'travelling') {
     const hp = Math.max(0, Math.trunc(Number(caravan.hp) || 0));
     const max = Math.max(1, Math.trunc(Number(caravan.maxHp) || 0));
@@ -100,5 +101,10 @@ export function sideObjectiveInputs(scene, memory = {}) {
     caravan = { state: hidden ? 'unseen' : 'lost' };
   }
   const ladder = scene?.getLadderStatus?.() || null;
-  return { village: villageStatus, caravan, ...(ladder ? { ladder } : {}) };
+  return {
+    village: villageStatus,
+    ...(villageStatus ? { villageName: villageTitle(scene.battleConfig.villageTile) } : {}),
+    caravan,
+    ...(ladder ? { ladder } : {}),
+  };
 }

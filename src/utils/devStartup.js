@@ -716,6 +716,13 @@ export function buildDevStartupRoute(sourceGameData, registry, config) {
     delete battleParams.hasCaravan;
     runManager.gold = Math.max(runManager.gold, HIDDEN_SHOP_REVIEW_GOLD);
   }
+  // A village gives gold and supplies unless the route asks for one of another kind.
+  delete battleParams.villageKind;
+  if (config.village && !config.chest && !config.hiddenShop && !config.setPiece) {
+    battleParams.hasVillage = true;
+    battleParams.villageKind = config.village;
+    delete battleParams.hasCaravan;
+  }
   // The fog review: a foggy battle with an enemy hidden on Edric's road (devScenarios.js).
   if (config.preset === 'fog_ambush') {
     battleParams.fogEnabled = true;

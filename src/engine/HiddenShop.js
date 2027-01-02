@@ -67,7 +67,8 @@ export function placeHiddenShop(config, params, { terrain, lootTables }) {
 
 // ---------------------------------------------------------------- the battle
 
-const find = (catalogs, name) => {
+/** An accessory, weapon, scroll or consumable of the catalogs by name, or null. */
+export const findCatalogItem = (catalogs, name) => {
   for (const key of ['accessories', 'weapons', 'consumables']) {
     const item = (catalogs?.[key] || []).find((entry) => entry?.name === name);
     if (item) return item;
@@ -76,7 +77,7 @@ const find = (catalogs, name) => {
 };
 
 /** Does the army already hold one of these (an accessory or a scroll it would gain little by)? */
-const holds = (run, name) =>
+export const armyHolds = (run, name) =>
   [
     ...(run?.accessories || []),
     ...(run?.scrolls || []),
@@ -86,12 +87,12 @@ const holds = (run, name) =>
 /** The name a shelf shows this army: one it can use and lacks, else the first it may have. */
 function wareFor(shelf, run, catalogs) {
   const may = (shelf?.wares || []).filter((name) => {
-    const item = find(catalogs, name);
+    const item = findCatalogItem(catalogs, name);
     return item && !isDuplicateLegendary(run, item);
   });
   const wanted = (name) => {
-    const item = find(catalogs, name);
-    if (item.type === 'Scroll' || item.type === 'Accessory') return !holds(run, name);
+    const item = findCatalogItem(catalogs, name);
+    if (item.type === 'Scroll' || item.type === 'Accessory') return !armyHolds(run, name);
     return item.type === 'Consumable' || (run?.roster || []).some((unit) => canEquip(unit, item));
   };
   return may.find(wanted) ?? may[0] ?? null;
@@ -124,7 +125,7 @@ export function sanitizeHiddenShopState(raw) {
  */
 export function hiddenShopOffers(state, stall, { run = null, catalogs } = {}) {
   return (state?.wares || []).flatMap((name, shelf) => {
-    const template = find(catalogs, name);
+    const template = findCatalogItem(catalogs, name);
     if (!template) return [];
     const item = structuredClone(template);
     item.uid = `${stall.uid}_${shelf}`;
@@ -189,7 +190,7 @@ export function validateHiddenShops({ lootTables, ...catalogs }) {
       const names = shelfNames(lootTables, act, shelf);
       if (!names.length) issues.push(`${where} shelf names nothing: ${JSON.stringify(shelf)}`);
       for (const name of names) {
-        const item = find(catalogs, name);
+        const item = findCatalogItem(catalogs, name);
         if (!item) issues.push(`${where} references unknown item "${name}"`);
         else if (!(item.price > 0) && !(shelf.price > 0))
           issues.push(`${where} "${name}" has no price, so its shelf needs one`);

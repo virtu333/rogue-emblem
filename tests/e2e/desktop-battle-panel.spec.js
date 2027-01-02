@@ -281,6 +281,39 @@ test.describe('1280x800', () => {
     expect(after).toEqual(['sold', gold - price, true]);
   });
 
+  test('a smith’s village: its tile and Wait say what the visit gives', async ({ page }) => {
+    await page.goto(
+      '/?devScene=battle&preset=fresh&template=open_field&act=1&village=smith&seed=7',
+    );
+    await waitForScene(page, 'Battle');
+    await page.waitForFunction(
+      () => window.__emblemRogueGame.scene.getScene('Battle').battleState === 'PLAYER_IDLE',
+    );
+    const [col, row, might] = await battle(
+      page,
+      `const { col, row } = s._villageState;
+       const put = (u, c, r) => { u.col = c; u.row = r; s.updateUnitPosition(u); };
+       s.enemyUnits.forEach((u, i) => put(u, s.grid.cols - 1, s.grid.rows - 1 - i));
+       s.grid.setTerrainAt(col - 1, row, 0);
+       const edric = s.playerUnits.find((u) => u.name === 'Edric');
+       put(edric, col - 1, row);
+       return [col, row, edric.weapon.might];`,
+    );
+    const over = await tile(page, [col, row]);
+    await page.mouse.move(over.x, over.y);
+    await expect(panel(page).locator('.dk-tile')).toContainText('The smith forges +1 Might');
+    await expect(panel(page)).toContainText('Smith village intact');
+    await click(page, [col - 1, row]);
+    await click(page, [col, row]);
+    const wait = panel(page).locator('[data-command="wait"]');
+    await expect(wait).toContainText('Free +1 Might');
+    await wait.click();
+    await expect(page.getByText('Iron Sword forged: +1 Might')).toBeVisible();
+    await expect
+      .poll(() => battle(page, `return s.playerUnits.find((u) => u.name === 'Edric').weapon.might`))
+      .toBe(might + 1);
+  });
+
   test('a face in the army strip selects that unit', async ({ page }) => {
     await boot(page);
     const who = await battle(page, `return s.playerUnits.find((u) => u.name !== 'Edric').name`);
