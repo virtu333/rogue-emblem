@@ -849,14 +849,10 @@ const STATIC_HELP_TABS = [
         mobileTitle: 'Touch Controls',
         lines: [
           term('Left click', 'Select / move / menus', { mobileTerm: 'Tap / drag' }),
-          term(
-            'Click a foe',
-            'Inspect it: its reach, then Details (V). Right click inspects anyone',
-            {
-              mobileTerm: 'Inspect',
-              mobileText: 'Tap a unit for details',
-            },
-          ),
+          term('Right click', 'Inspect unit / tile', {
+            mobileTerm: 'Inspect',
+            mobileText: 'Tap a unit for details',
+          }),
           term('ESC', 'Cancel / pause', {
             mobileTerm: 'Cancel/Menu',
             mobileText: 'Go back / pause',
