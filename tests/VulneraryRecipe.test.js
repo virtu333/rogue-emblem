@@ -388,6 +388,9 @@ function stub() {
 
 describe('the prologue', () => {
   const prologue = data.prologue;
+  // No chapter offers Poultices now; a prologue begun before 2027-01-02 keeps the P2 it locked
+  // at its start, which does.
+  const LOOT = [{ item: 'Iron Lance' }, { item: 'Poultice', quantity: 3 }, { gold: 150 }];
 
   it('every authored Poultice has 3 uses (the prologue applies no meta effects)', () => {
     const roster = buildPrologueRoster(prologue, data, prologue.chapters[0]);
@@ -399,10 +402,7 @@ describe('the prologue', () => {
   });
 
   it('authored loot and stock Poultices have 3 uses', () => {
-    const lootChapter = prologue.chapters.find((c) =>
-      (c.loot || []).some((l) => l.item === 'Poultice'),
-    );
-    const choices = buildPrologueLootChoices(lootChapter.loot, data);
+    const choices = buildPrologueLootChoices(LOOT, data);
     expect(choices.find((c) => c.item?.name === 'Poultice').item.uses).toBe(3);
     const stockNode = prologue.route.nodes.find((n) => (n.stock || []).includes('Poultice'));
     const stock = buildPrologueShopStock(stockNode.stock, data);
@@ -412,14 +412,10 @@ describe('the prologue', () => {
   });
 
   it("a chapter's authored Poultice reward keeps its authored bundle of 3 (not the rolled 2)", () => {
-    const lootChapter = prologue.chapters.find((c) =>
-      (c.loot || []).some((l) => l.item === 'Poultice' && l.quantity === 3),
-    );
-    expect(lootChapter, 'a chapter authors a bundle of 3').toBeTruthy();
     const run = new RunManager(data, null);
     run.startPrologue(data);
     const record = prepareBattleRewards(run, data, {
-      authoredLoot: lootChapter.loot,
+      authoredLoot: LOOT,
       goldEarned: 0,
       completionGoldAward: 0,
     });
