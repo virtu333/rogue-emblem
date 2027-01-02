@@ -245,7 +245,7 @@ test('the preparation note waits for a battle that left someone below half HP, a
     if (visit === 2) {
       // Over 12 words, so hintReadingPolicy presents it as a modal Field notes dialog.
       await expect(notes).toContainText(
-        'Edric ended that battle badly hurt. HP carries between battles',
+        'Edric is badly hurt. HP carries between battles',
       );
       await expect(notes).toContainText('Roster › Equipment heals now');
       await expect(async () => {

@@ -188,7 +188,7 @@ describe('partyKnotLabels', () => {
     const node = { id: 'n5', type: 'shop', row: 1, col: 0, edges: [] };
     const { activeLabel } = partyKnotLabels({ ...node, completed: false }, { service: true });
     const info = describeLoomNode(node, { state: 'current', activeLabel });
-    expect(info.stateLine.text).toBe('The party rests here');
+    expect(info.stateLine.text).toBe('You are here');
   });
 });
 

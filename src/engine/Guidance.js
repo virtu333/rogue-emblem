@@ -200,7 +200,7 @@ export function guidanceText(id, context = {}) {
     case 'guide_first_church':
       return 'A church: Heal all is free, and the fallen revive for gold. Each church takes one vow: a promotion or a blessing, not both.';
     case 'guide_prepare':
-      return `${context.hurt?.name || 'A unit'} ended that battle badly hurt. HP carries between battles: staves refill, consumables don't. Roster › Equipment heals now, or a church or ruins Rest heals everyone.`;
+      return `${context.hurt?.name || 'A unit'} is badly hurt. HP carries between battles: staves refill, consumables don't. Roster › Equipment heals now, or a church or ruins Rest heals everyone.`;
     case 'guide_first_shadow':
       return 'Long battles darken the Hollow Sun: finish well under par and it holds. As shadow gathers, places on the road fall to the dark and become harder fights. Tap the sun to see what falls next.';
     case 'guide_objective_changed':
