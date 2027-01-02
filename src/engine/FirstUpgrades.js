@@ -9,10 +9,15 @@ export const FIRST_UPGRADE_IDS = Object.freeze([
   'recruit_hp_growth',
 ]);
 
+/** True once this save owns any upgrade at all. */
+export function ownsAnyUpgrade(meta) {
+  return (meta?.upgradesData || []).some((u) => meta.getUpgradeLevel(u.id) > 0);
+}
+
 /** The upgrades to mark as good first buys: [] once this save owns any upgrade at all. */
 export function firstUpgradePicks(meta) {
   const upgrades = meta?.upgradesData || [];
-  if (!upgrades.length || upgrades.some((u) => meta.getUpgradeLevel(u.id) > 0)) return [];
+  if (!upgrades.length || ownsAnyUpgrade(meta)) return [];
   return FIRST_UPGRADE_IDS.filter((id) => {
     const upgrade = upgrades.find((u) => u.id === id);
     return upgrade && !meta.isMilestoneLocked(upgrade);
