@@ -2,6 +2,7 @@
 // the map, and pay a finished run whose payout could not be written. Moved out of
 // RunManager.js, which re-exports these (callers import them from there).
 
+import { forgetUndoneOf } from './LastThread.js';
 import { runFormatBlock } from './RunFormat.js';
 import {
   SAVE_SUPERSEDED,
@@ -194,6 +195,7 @@ export function clearBattleInProgressInSave(onSave, slotNumber, { runManager = n
           );
       }
     }
+    forgetUndoneOf(parsed, flag.startedAt);
     parsed.battleInProgress = null;
     parsed.savedAt = computeNextRunSavedAt(slotNumber);
     setItemFreeingSpace(key, JSON.stringify(parsed), slotNumber);

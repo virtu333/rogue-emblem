@@ -27,6 +27,9 @@
 //
 // The fourth: a ward (engine/Vigil.js). A unit stamped `warded` loses no HP here at all.
 //
+// The fifth: `_holdsAtOne` (engine/LastBattle.js). A unit stamped with it stands at 1 HP after any
+// blow that would fell it, every time, until the stamp goes.
+//
 // Callers keep what belongs to their action: XP, staff uses, deeds, floors such as
 // "poison never kills", death removal, banners and animation.
 
@@ -102,7 +105,7 @@ export function healUnitFully(unit) {
  * BattleBlessings state): a player unit stands at 1 HP, the banner is spent and the unit is
  * stamped `_bannerHeld` (its injury is taken at the victory commit). Pure apart from spending
  * that stone or banner and that stamp.
- * @returns {{ hp: number, stoneBroken: boolean, bannerHeld?: true }} `hp` is what the unit
+ * @returns {{ hp: number, stoneBroken: boolean, bannerHeld?: true, held?: true }} `hp` is what the unit
  *   stands at after the blow; when nothing holds it (or the blow does not take the bar) it is
  *   `hp` unchanged. `bannerHeld` is present only when the banner held.
  */
@@ -114,6 +117,7 @@ export function absorbLethal(unit, hp, { blessings = null } = {}) {
     const max = maxHpOf(unit);
     return { hp: Number.isFinite(max) && max > 0 ? max : 1, stoneBroken: true };
   }
+  if (unit?._holdsAtOne === true) return { hp: 1, stoneBroken: false, held: true };
   if (bannerReadyFor(blessings, unit)) {
     spendBattleBlessing(blessings, BANNER);
     // The banner's price: the unit it held carries a Lingering Injury from this victory on
@@ -165,6 +169,10 @@ export function damageUnitDetailed(
     if (absorbed.bannerHeld) {
       setUnitHP(unit, absorbed.hp, { disturbs });
       return { lost: prev - absorbed.hp, stoneBroken: false, bannerHeld: true };
+    }
+    if (absorbed.held) {
+      setUnitHP(unit, absorbed.hp, { disturbs });
+      return { lost: prev - absorbed.hp, stoneBroken: false };
     }
   }
   setUnitHP(unit, next, { disturbs });

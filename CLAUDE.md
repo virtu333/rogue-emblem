@@ -14,6 +14,7 @@ This file holds what every task needs. Each system's own rules, traps and test n
 | The prologue chapters, their teaching, routing, replays, or notes taught in Act I | `prologue.md` |
 | New Game+, the Barracks, Echo, kept forges, or Knots / Heat | `ng-plus-and-knots.md` |
 | The Act V route, its gate, or the Rite | `descent.md` |
+| Black Sun's road with Edric and Sera: keepsakes, the last battle, the ending | `last-thread.md` |
 | The Vigil battle, its wards, words and summons, or those two enemy classes | `vigil.md` |
 | Enemy pools and levels, bosses, Revival Stones, the Necromancer, the Entity, affixes | `enemies-and-bosses.md` |
 | Blessings of any kind, trade cards, twisted cards, the Old Sanctum, gifts with a catch | `blessings.md` |

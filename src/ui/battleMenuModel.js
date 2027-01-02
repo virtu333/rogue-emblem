@@ -36,7 +36,16 @@ export function isObjectiveCommand(row) {
  * ballista to Capture). Both menus draw them in gold: the canvas row's text, the rail
  * button's fill (`mb-primary`).
  */
-export const KEY_COMMAND_IDS = Object.freeze(['attack', 'talk', 'unweave', 'capture']);
+export const KEY_COMMAND_IDS = Object.freeze(['attack', 'talk', 'unweave', 'capture', 'ring']);
+
+/**
+ * The one command the story is waiting for (the bell in the last battle). It is gold like the key
+ * commands and lit besides, so that it can't be read as one more row among them.
+ */
+export const STORY_COMMAND_IDS = Object.freeze(['ring']);
+export function isStoryCommand(row) {
+  return Boolean(row) && !row.disabled && STORY_COMMAND_IDS.includes(row.id);
+}
 
 /** Is this row one of them (and is it choosable)? */
 export function isKeyCommand(row) {
@@ -61,7 +70,7 @@ export function commandColor(row, palette) {
  * here, then what the unit does to a foe or for an ally, then its gear and small moves,
  * Wait last. An id not named here keeps its place among the middle ones.
  */
-const FIRST_COMMANDS = ['seize', 'escape', 'talk', 'unweave', 'stealChest', 'hiddenShop'];
+const FIRST_COMMANDS = ['ring', 'seize', 'escape', 'talk', 'unweave', 'stealChest', 'hiddenShop'];
 const DEED_COMMANDS = [
   'attack',
   'weaponArt',

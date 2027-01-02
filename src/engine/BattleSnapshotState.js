@@ -11,6 +11,7 @@ import { sanitizeChestState } from './ChestSystem.js';
 import { sanitizeHiddenShopState } from './HiddenShop.js';
 import { sanitizeHammerfallState } from './IronGuardian.js';
 import { sanitizeLieutenantSightState } from './LieutenantSight.js';
+import { sanitizeLastBattleState } from './LastBattle.js';
 // Shared world-state contract for Vision and suspend. Unit arrays are restored
 // in snapshot order; references into that table survive JSON and duplicate names.
 const UNIT_GROUPS = ['playerUnits', 'enemyUnits', 'npcUnits'];
@@ -67,6 +68,10 @@ export function captureBattleWorldState(scene) {
     // The Lieutenant's threads and count (engine/LieutenantSight.js): only in his own battle.
     ...(scene._lieutenantSightState
       ? { lieutenantSightState: sanitizeLieutenantSightState(scene._lieutenantSightState) }
+      : {}),
+    // The last battle's half, who came and whether he did (engine/LastBattle.js): only there.
+    ...(scene._lastBattleState
+      ? { lastBattleState: sanitizeLastBattleState(scene._lastBattleState) }
       : {}),
   };
 }
@@ -134,6 +139,8 @@ export function restoreBattleWorldState(scene, snapshot) {
     scene._hiddenShopState = sanitizeHiddenShopState(snapshot.hiddenShopState);
   if (snapshot.lieutenantSightState !== undefined)
     scene._lieutenantSightState = sanitizeLieutenantSightState(snapshot.lieutenantSightState);
+  if (snapshot.lastBattleState !== undefined)
+    scene._lastBattleState = sanitizeLastBattleState(snapshot.lastBattleState);
   // The Voices' wards are read again from the state and the roster just restored, never trusted
   // from a unit's saved stamp.
   if (scene.battleConfig?.vigil)

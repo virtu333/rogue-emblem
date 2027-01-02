@@ -41,6 +41,7 @@ import { battleItemBrief, battleItemSummary, ITEM_ACTION_NOTE } from './battleIt
 import {
   canUseDanger,
   isKeyCommand,
+  isStoryCommand,
   isObjectiveCommand,
   isStaffCommand,
   isUnitMenuState,
@@ -470,6 +471,7 @@ export class DesktopBattlePanel {
     const key = [
       mode,
       idOf(unit),
+      unit && this.shownAs(unit).name,
       unit?.faction,
       unit?.currentHP,
       unit?.stats,
@@ -548,6 +550,11 @@ export class DesktopBattlePanel {
     return `Range ${min === max ? min : `${min}-${max}`}${uses ? ` · ${uses} uses` : ''}`;
   }
 
+  /** A unit's name here, and whether it is here yet: a scene of the last battle can hold both back. */
+  shownAs(unit) {
+    return this.scene._lastThread?.shownAs(unit) || { name: unit.name, here: true };
+  }
+
   unitCard(unit, { brief = false } = {}) {
     const s = this.scene;
     const foe = unit.faction === 'enemy';
@@ -558,7 +565,7 @@ export class DesktopBattlePanel {
         'div',
         'dk-who',
         this.face(unit, 'dk-face'),
-        el('h3', '', unit.name),
+        el('h3', '', this.shownAs(unit).name),
         el('p', '', unitSubtitle(unit)),
       ),
     );
@@ -685,7 +692,7 @@ export class DesktopBattlePanel {
       this.faceHover = null;
       return;
     }
-    const units = (s.playerUnits || []).filter((u) => u.currentHP > 0);
+    const units = (s.playerUnits || []).filter((u) => u.currentHP > 0 && this.shownAs(u).here);
     const key = units.map((u) => [
       idOf(u),
       u.currentHP,
@@ -927,6 +934,7 @@ export class DesktopBattlePanel {
         cls: [
           list ? 'dk-wide dk-item' : '',
           isKeyCommand(item) || item.id === 'area:fire' ? 'dk-key' : '',
+          isStoryCommand(item) ? 'dk-story' : '',
           isObjectiveCommand(item) ? 'dk-win' : '',
           isStaffCommand(item) ? 'dk-heal' : '',
         ]

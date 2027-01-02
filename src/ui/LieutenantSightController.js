@@ -28,6 +28,7 @@ import {
   sightView,
   takeSecondGo,
 } from '../engine/LieutenantSight.js';
+import { truceHolds } from '../engine/Truce.js';
 import { lieutenantSightOf } from '../engine/LieutenantSightConfig.js';
 import { armyAndNpcAllies } from '../engine/RecruitNpc.js';
 import { TILE_SIZE } from '../utils/constants.js';
@@ -94,6 +95,8 @@ export class LieutenantSightController {
   model() {
     const turns = this.scene?.turnManager;
     if (!turns?.turnNumber) return null;
+    if (truceHolds(this.scene.enemyUnits))
+      return { text: 'Truce', title: 'No foe strikes until you do', tone: 'far' };
     return doubleTurnHud(this.view(), { enemyPhase: turns.currentPhase === 'enemy' });
   }
 

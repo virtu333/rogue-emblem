@@ -286,9 +286,11 @@ export class VisionRewindPicker {
   }
 
   outcomeRule() {
-    return this.options.policy === 'legacy-v1'
-      ? 'This older battle rerolls outcomes after a rewind.'
-      : 'Same moves, same outcomes.';
+    const rule =
+      this.options.policy === 'legacy-v1'
+        ? 'This older battle rerolls outcomes after a rewind.'
+        : 'Same moves, same outcomes.';
+    return this.options.costNote ? `${rule} ${this.options.costNote}.` : rule;
   }
 
   reveal(id) {

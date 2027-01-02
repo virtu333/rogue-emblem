@@ -16,6 +16,7 @@ export function isAppositive(form) {
 
 /** The unit's displayed epithet `{id, text, form}` or null. */
 export function unitEpithet(unit) {
+  if (unit?._taken && !unit._taken.whole) return null; // the last battle took it (TakenNames.js)
   const e = unit?.deeds?.epithet;
   if (!e || typeof e !== 'object' || typeof e.text !== 'string' || !e.text.trim()) return null;
   return { id: typeof e.id === 'string' ? e.id : '', text: e.text.trim(), form: e.form };

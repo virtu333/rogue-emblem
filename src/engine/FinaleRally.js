@@ -32,6 +32,7 @@
 import { temperamentFor, voiceHash } from './UnitVoice.js';
 import { flagValue } from './EventSystem.js';
 import { isDifficultyAtLeast } from './DifficultyEngine.js';
+import { trueNameOf } from './TakenNames.js';
 
 export const RALLY_MAX_LINES = 7;
 export const RALLY_MAX_RECRUITS = 2;
@@ -87,7 +88,7 @@ export function finaleRallySpeakers(units, { pool = null, commander = null } = {
   const lordsPool = pool?.lords || {};
   const recruitsPool = pool?.recruits || {};
   const list = Array.isArray(units) ? units : [];
-  const lords = list.filter((u) => u?.isLord && alive(u) && lordsPool[u.name]);
+  const lords = list.filter((u) => u?.isLord && alive(u) && lordsPool[trueNameOf(u)]);
   const hasRecruitLines = Object.values(recruitsPool).some((l) => Array.isArray(l) && l.length);
   const recruits = hasRecruitLines
     ? list
@@ -98,8 +99,10 @@ export function finaleRallySpeakers(units, { pool = null, commander = null } = {
         .slice(0, RALLY_MAX_RECRUITS)
     : [];
   const opener =
-    lords.find((u) => u.name === commander) || lords.find((u) => u.name !== 'Sera') || lords[0];
-  const sera = lords.find((u) => u.name === 'Sera' && u !== opener && lordsPool.Sera?.close);
+    lords.find((u) => trueNameOf(u) === commander) ||
+    lords.find((u) => trueNameOf(u) !== 'Sera') ||
+    lords[0];
+  const sera = lords.find((u) => trueNameOf(u) === 'Sera' && u !== opener && lordsPool.Sera?.close);
   const middle = [...lords.filter((u) => u !== opener && u !== sera), ...recruits];
   const room = RALLY_MAX_LINES - (opener ? 1 : 0) - (sera ? 1 : 0);
   const out = [];
@@ -168,7 +171,8 @@ export function composeFinaleRally({
   const forGlass = glass ? pickOne(answering.filter(free), 'glass') : null;
   const riteKey = riteLineKey(riteBand);
   const closer = speakers.find((x) => x.role === 'close')?.unit || null;
-  const speaksRite = (u) => Boolean(u) && usable(lordsPool[u.name]?.[riteKey], { hurt }).length > 0;
+  const speaksRite = (u) =>
+    Boolean(u) && usable(lordsPool[trueNameOf(u)]?.[riteKey], { hurt }).length > 0;
   const forRite = riteKey
     ? pickOne(
         answering.filter((u) => free(u) && u !== forGlass && speaksRite(u)),
@@ -178,7 +182,7 @@ export function composeFinaleRally({
   const out = [];
   let prev = null;
   for (const { unit, role } of speakers) {
-    const name = unit.name;
+    const name = trueNameOf(unit);
     const key = (cat) => `${s}|finale|${name}|${cat}`;
     let category = null;
     let line = null;
@@ -208,7 +212,7 @@ export function composeFinaleRally({
       if (unit === forHerald) choose('herald', opt(lp.herald));
       if (unit === forGlass) choose('glass', opt(lp.glass));
       // answer whoever just spoke, most of the time
-      const reply = prev?.isLord ? lp.reply?.[prev.name] : null;
+      const reply = prev?.isLord ? lp.reply?.[trueNameOf(prev)] : null;
       if (role === 'lord' && reply && chance(key('reply'), 67)) choose('reply', opt([reply]));
       if (belowHalf(unit) && chance(key('wounded'), 60)) choose('wounded', opt(lp.wounded));
       choose('lines', opt(lp.lines));

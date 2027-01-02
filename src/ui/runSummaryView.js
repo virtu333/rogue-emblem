@@ -129,6 +129,7 @@ function purseBlock(model, notes, still) {
     coins.append(card);
   }
   node.append(heading(model.purse.heading), coins);
+  if (model.purse.bonus) node.append(element('p', model.purse.bonus, 're-run-note'));
   if (model.purse.total) node.append(element('p', model.purse.total, 'rs-total'));
   for (const note of notes) node.append(element('p', note, 're-run-note'));
   return node;

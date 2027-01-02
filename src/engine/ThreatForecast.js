@@ -28,6 +28,7 @@
 //                           foes that reach a tile carry one.
 //   foesGoTwice, threadTiles   the Lieutenant's double turn and red threads (LieutenantSight.js)
 
+import { keepsTruce } from './Truce.js';
 import { canInspectUnit, statusStaffThreat } from './BattleInformation.js';
 import {
   entityDistanceTo,
@@ -80,6 +81,7 @@ export function enemyThreatTiles(ctx, enemy, positions = ctx.positions()) {
   const damage = new Set();
   const status = new Set();
   const counter = new Set();
+  if (keepsTruce(enemy)) return { damage, status, counter }; // it strikes nobody
   if (isEntity(enemy)) {
     for (const tile of getFootprint(enemy)) {
       for (const t of grid.getAttackRange(tile.col, tile.row, {

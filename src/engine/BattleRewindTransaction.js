@@ -1,13 +1,14 @@
 import { persistWithTimelineFallback } from './BattleTimelinePersistence.js';
 import { validateBattleState } from './BattleStateSnapshot.js';
 import { isBattleRngState } from './BattleRng.js';
+import { recordUndone } from './LastThread.js';
 
 // Pure candidate builder. The caller writes once, then publishes this exact
 // checkpoint; never capture/reseed again as part of the transaction.
 export function prepareBattleRewind(
   run,
   target,
-  { history = null, expectedBattle, expectedRevision } = {},
+  { history = null, expectedBattle, expectedRevision, undone = [] } = {},
 ) {
   if (!run?.battleInProgress || run.status !== 'active')
     return { ok: false, reason: 'battle_closed' };
@@ -33,6 +34,8 @@ export function prepareBattleRewind(
   candidate.visionChargesRemaining -= 1;
   candidate.visionCount = Math.max(0, (run.visionCount || 0) + 1);
   candidate.rngSeed = target.rngSeed;
+  // Who stands again because of this rewind (LastThread.undoneDeaths), in the same write.
+  recordUndone(candidate, undone, flag.startedAt);
   const domain = target.runBattleState;
   if (domain) {
     candidate.convoy = structuredClone(domain.convoy);

@@ -28,9 +28,12 @@ export class CampCourt {
   /**
    * @param {ReturnType<import('./homeBaseModel.js').campView>} view
    * @param {{ open: string, button: (label: string, action: () => void, pressed: boolean) =>
-   *   HTMLButtonElement, onOpen: (name: string) => void }} opts
+   *   HTMLButtonElement, onOpen: (name: string) => void, loom?: HTMLElement|null,
+   *   woven?: Map<string, string[]> }} opts  `woven`: the lords in that cloth, and its colours,
+   *   stitched under their names (anyone in camp can be chosen; not everyone is in the cloth)
+   *   `loom`: what stands behind them, once there is one (lastThread/CampLoom.js)
    */
-  element(view, { open, button, onOpen }) {
+  element(view, { open, button, onOpen, loom = null, woven = new Map() }) {
     const court = document.createElement('div');
     court.className = 'mh-court';
     court.setAttribute('role', 'group');
@@ -39,6 +42,7 @@ export class CampCourt {
     const stage = document.createElement('div');
     stage.className = 'mh-stage';
     stage.append(this.plate.element());
+    if (loom) stage.append(loom);
     court.append(stage);
     this.stage = stage;
     this.observer?.disconnect();
@@ -74,6 +78,13 @@ export class CampCourt {
       const name = document.createElement('span');
       name.className = 'mh-stand-name';
       name.textContent = lord.name;
+      if (woven.has(lord.name)) {
+        const [dark, light] = woven.get(lord.name);
+        name.classList.add('is-woven');
+        name.style.setProperty('--lt-dark', dark);
+        name.style.setProperty('--lt-light', light);
+        b.setAttribute('aria-label', `${b.getAttribute('aria-label') || lord.name}, in the cloth`);
+      }
       b.append(name);
       stage.append(b);
     }

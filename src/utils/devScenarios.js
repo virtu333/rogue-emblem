@@ -115,6 +115,41 @@ export function placeZombieRemains(scene) {
 }
 
 /**
+ * last_bell, last_blow: the last battle (ui/lastThread/LastThreadBattle.js) with three of the army
+ * beside the Entity and its bar one good hit from empty: its first bar, or its second with the
+ * bell rung already. Runs once the names are taken, so everyone's way back is from their own tile.
+ * last_ending: the same as last_blow with that hit landed, so the ending begins by itself
+ * (`battleParams.devFrom` is its first scene).
+ */
+function readyLastBattle(scene, scenario) {
+  const last = scene._lastThread;
+  if (!last) return null;
+  last.opened = () => {
+    if (scenario !== 'last_bell') last.skipToNames();
+    const entity = scene.enemyUnits.find((unit) => unit.isEntity);
+    if (!entity) return;
+    const beside = [5, 6, 7].map((row) => ({ col: entity.col - 1, row: entity.row + row - 5 }));
+    for (const unit of scene.playerUnits.filter((u) => u.weapon?.range === '1')) {
+      const tile = beside.find(({ col, row }) => !scene.getUnitAt(col, row));
+      if (!tile) break;
+      Object.assign(unit, tile);
+      scene.updateUnitPosition(unit);
+    }
+    setUnitHP(entity, 4, { disturbs: false });
+    scene.updateHPBar(entity);
+    if (scenario !== 'last_ending') return;
+    last._from = scene.battleParams.devFrom || null;
+    onFirstTurn(scene, async () => {
+      setUnitHP(entity, 0);
+      scene.updateHPBar(entity);
+      await scene.removeUnit(entity, { killer: scene.playerUnits[0] });
+      scene.checkBattleEnd();
+    });
+  };
+  return last;
+}
+
+/**
  * short_par: the battle's turn par is `battleParams.devPar` turns (like a par bump from
  * reinforcements, it is a field the checkpoint and a Vision rewind keep), so a contract's
  * "Under par" is broken after a few real turns. Returns the par, or null.
@@ -127,8 +162,34 @@ export function setShortPar(scene) {
   return par;
 }
 
+/** last_captain: a captain's stop, won on its first turn, so what he carried is shown at once. */
+function winCaptainsStop(scene) {
+  return onFirstTurn(scene, async () => {
+    const captain = scene.enemyUnits.find((unit) => unit.isBoss || unit.isElite);
+    if (captain) {
+      setUnitHP(captain, 0);
+      scene.updateHPBar(captain);
+      await scene.removeUnit(captain, { killer: scene.playerUnits[0] });
+    }
+    if (scene.battleState !== 'BATTLE_END') scene.onVictory();
+  });
+}
+
+/** Run `act` once, as soon as the player may move. */
+function onFirstTurn(scene, act) {
+  const turn = setInterval(() => {
+    if (!scene.scene?.isActive?.()) return clearInterval(turn);
+    if (scene.battleState !== 'PLAYER_IDLE') return;
+    clearInterval(turn);
+    void act();
+  }, 200);
+}
+
 export function applyDevScenario(scene) {
   const scenario = scene?.battleParams?.devScenario;
+  if (scenario === 'last_captain') return winCaptainsStop(scene);
+  if (['last_bell', 'last_blow', 'last_ending'].includes(scenario))
+    return readyLastBattle(scene, scenario);
   if (scenario === 'short_par') {
     const par = setShortPar(scene);
     scene._devScenarioResult = par;

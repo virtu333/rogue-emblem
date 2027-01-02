@@ -3,6 +3,7 @@
 import { difficultyVictoryMilestone } from './DifficultyEngine.js';
 import { payFirstLossTopUp } from './FirstUpgrades.js';
 import { everFallenUnits } from './LaidToRest.js';
+import { LAST_THREAD_MILESTONES, wholeWinReward, wonWhole } from './LastThread.js';
 import { runEndMetaReward } from './MetaProgressionManager.js';
 import { ngPlusRunEnd } from './NgPlusRun.js';
 import { heatVictoryMilestone, runHeat } from './Omens.js';
@@ -15,7 +16,10 @@ import { compactNarrativeSeen } from '../utils/pickFresh.js';
 export function previewEndRunRewards(run, result = 'defeat') {
   if (run.endRunRewards) return { ...run.endRunRewards };
   const multiplier = run.getDifficultyModifier('currencyMultiplier', 1) || 1;
-  return runEndMetaReward(run, result === 'victory', multiplier);
+  const pay = runEndMetaReward(run, result === 'victory', multiplier);
+  const whole = result === 'victory' ? wholeWinReward(run) : null; // not multiplied
+  if (!whole) return pay;
+  return { ...pay, valor: pay.valor + whole.valor, supply: pay.supply + whole.supply };
 }
 
 /**
@@ -83,6 +87,8 @@ export function applySettledRewardsToMeta(run, meta, summary) {
     if (summary.result === 'victory' && run.actIndex >= 3) m.recordMilestone('beatGame');
     const ladderMilestone = difficultyVictoryMilestone(run.difficultyId);
     if (summary.result === 'victory' && ladderMilestone) m.recordMilestone(ladderMilestone);
+    if (summary.result === 'victory' && wonWhole(run))
+      m.recordMilestone(LAST_THREAD_MILESTONES.done);
     // Exactly-once under this guard: NG+'s run end (NgPlusRun.js), achievements, narrative.
     m.recordNgPlusRunEnd?.(ngPlusRunEnd(run, summary));
     const heatMark = heatVictoryMilestone(run, summary); // a won run's Heat (Omens.js)

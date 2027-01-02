@@ -2,12 +2,16 @@
 //   - one word left alone on a last row, or a row wider than the card allows
 //   - on an upright phone, pinned to a UI camera that covers only a band of the canvas, so the
 //     line lands off its speaker or off the canvas (every hero's quip did)
+//   - hanging over the edge of a small map into the dark beside it, its first letters under the
+//     map's frame (Emrys's "I heard you." on the last map)
+//   - covering the speaker who stands on the map's top row
 //   - words shrunk with the canvas until a phone cannot show them
 //   - the line left behind when the map pans under it, or its parts never cleaned up
 import { describe, expect, it, vi } from 'vitest';
 import {
   BUBBLE_MAX_CHARS,
   balanceLine,
+  bubbleFrame,
   bubbleScale,
   showSpeechBubble,
 } from '../src/ui/speechBubble.js';
@@ -111,5 +115,71 @@ describe('showSpeechBubble on an upright phone', () => {
     scene.tweens.add.mock.calls[1][0].onComplete();
     expect(live.size).toBe(0);
     for (const p of made) expect(p.destroy).toHaveBeenCalledOnce();
+  });
+});
+
+// A 16x14 map on a 640x480 canvas with 48 px of dark on each side, as the desktop draws it.
+describe('showSpeechBubble on a map narrower than the canvas', () => {
+  const MAP = { left: 64, right: 576, top: 16, bottom: 464 };
+  const show = (unit, { cols = 16, rows = 14, width = 160, name = null } = {}) => {
+    const { scene } = phoneScene();
+    Object.assign(scene, {
+      _uiCamera: null,
+      _worldToScreen: (x, y) => ({ x, y }),
+      cameras: { main: { width: 640, height: 480, zoom: 1 } },
+    });
+    scene.grid = {
+      cols,
+      rows,
+      gridToPixel: (c, r) => ({ x: MAP.left + c * 32 + 16, y: MAP.top + r * 32 + 16 }),
+    };
+    const { text } = scene.add;
+    scene.add.text = (x, y, words) =>
+      Object.assign(text(x, y, words), { width: words === name ? 60 : width, height: 40 });
+    const live = new Set();
+    const line = 'It keeps what it eats.';
+    showSpeechBubble(scene, { unit, line, name, holdMs: 900, fadeMs: 200, depth: 500, live });
+    const words = [...live].find((p) => p.text === line);
+    const at = scene.grid.gridToPixel(unit.col, unit.row);
+    return { words, at, tab: [...live].find((p) => p.text === name) };
+  };
+
+  it('keeps the whole card inside the map at every edge', () => {
+    for (const unit of [
+      { col: 0, row: 6 },
+      { col: 15, row: 6 },
+      { col: 0, row: 0 },
+      { col: 15, row: 13 },
+    ]) {
+      const { words } = show(unit);
+      expect(words.x - 80).toBeGreaterThanOrEqual(MAP.left);
+      expect(words.x + 80).toBeLessThanOrEqual(MAP.right);
+      expect(words.y - 20).toBeGreaterThanOrEqual(MAP.top);
+      expect(words.y + 20).toBeLessThanOrEqual(MAP.bottom);
+    }
+  });
+
+  it('knows the map’s edges where the board is drawn turned (upright phones)', () => {
+    const grid = {
+      cols: 14,
+      rows: 16,
+      gridToPixel: (c, r) => ({ x: MAP.left + (15 - r) * 32 + 16, y: MAP.top + c * 32 + 16 }),
+    };
+    const scene = { grid, _worldToScreen: (x, y) => ({ x, y }) };
+    expect(bubbleFrame(scene, { width: 640, height: 480, w: 160, h: 40 })).toEqual(MAP);
+  });
+
+  it('goes under a speaker on the top row, name and all, and over everyone else', () => {
+    const top = show({ col: 7, row: 0 }, { name: 'Emrys' });
+    expect(top.words.y - 20).toBeGreaterThan(top.at.y + 16);
+    expect(top.tab.y - 14).toBeGreaterThan(top.at.y);
+    const middle = show({ col: 7, row: 6 }, { name: 'Emrys' });
+    expect(middle.words.y + 20).toBeLessThan(middle.at.y);
+  });
+
+  it('uses the whole canvas where the map is narrower than the line', () => {
+    const { words } = show({ col: 0, row: 6 }, { cols: 4, width: 200 });
+    expect(words.x - 100).toBeGreaterThanOrEqual(0);
+    expect(words.x).toBe(108);
   });
 });

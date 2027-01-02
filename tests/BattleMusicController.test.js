@@ -498,6 +498,119 @@ describe("BattleMusicController — the Entity's finale", () => {
   });
 });
 
+describe('the Entity with a second bar', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+  const played = (audio) => audio.playMusic.mock.calls.map(([key]) => key);
+
+  it('keeps the theme through the first bar, whatever the wounds and the rage', () => {
+    const { audio, entity, ctrl, enrage } = makeEntityScene();
+    startEntity(ctrl);
+    ctrl.holdTheme();
+    entity.currentHP = 10;
+    ctrl.onCombatResolved();
+    enrage();
+    ctrl.onBossEnrage();
+    ctrl.onPhaseStart('enemy');
+    expect(played(audio)).toEqual(['music_boss_entity']);
+    expect(audio.stopMusic).not.toHaveBeenCalled();
+  });
+
+  it('falls silent, then leaves only the hum until the bell', async () => {
+    const { audio, entity, scene, ctrl } = makeEntityScene();
+    startEntity(ctrl);
+    ctrl.holdTheme();
+    ctrl.hush({ cut: true });
+    expect(audio.stopMusic).toHaveBeenCalledWith(scene, 90, true);
+    ctrl.hush();
+    entity.currentHP = 40;
+    ctrl.onCombatResolved();
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(played(audio)).toEqual(['music_boss_entity', 'music_boss_entity_finale_hum']);
+  });
+
+  it('answers the bell with the song, and nobody speaks over it', async () => {
+    const { audio, ctrl, onFinale } = makeEntityScene();
+    startEntity(ctrl);
+    ctrl.holdTheme();
+    ctrl.hush();
+    ctrl.release();
+    await vi.advanceTimersByTimeAsync(2010);
+    expect(audio.playStinger).toHaveBeenCalledWith('song_answer', expect.anything());
+    expect(audio.playMusic).toHaveBeenLastCalledWith(
+      'music_boss_entity_dawn',
+      expect.anything(),
+      0,
+      expect.objectContaining({
+        layers: {
+          hum: 'music_boss_entity_finale_hum',
+          enrage: 'music_boss_entity_dawn_last',
+        },
+      }),
+    );
+    expect(onFinale).not.toHaveBeenCalled();
+  });
+
+  it('says when the song’s first bar falls, and nothing where nothing will answer', async () => {
+    const { audio, ctrl } = makeEntityScene();
+    audio.playStinger.mockResolvedValue({ startTime: 10, stop: vi.fn() });
+    audio.audioTime = () => 10;
+    startEntity(ctrl);
+    ctrl.holdTheme();
+    await expect(ctrl.release()).resolves.toBeNull(); // the theme still plays: no bell yet
+    ctrl.hush();
+    const beat = ctrl.release();
+    await vi.advanceTimersByTimeAsync(1210);
+    expect((await beat).leadMs).toBeCloseTo(3529, 0);
+  });
+
+  it('skipped, cuts the answer short and starts where the whole band plays', async () => {
+    const { audio, ctrl } = makeEntityScene();
+    const voice = { startTime: 10, stop: vi.fn() };
+    audio.playStinger.mockResolvedValue(voice);
+    startEntity(ctrl);
+    ctrl.holdTheme();
+    ctrl.hush();
+    const waiting = ctrl.release();
+    ctrl.release({ at: 'full' });
+    await expect(waiting).resolves.toBeNull();
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(audio.playStinger).not.toHaveBeenCalledWith('song_answer', expect.anything());
+    const [key, , , options] = audio.playMusic.mock.calls.at(-1);
+    expect([key, options.from, options.startAt]).toEqual(['music_boss_entity_dawn', 7.059, null]);
+
+    ctrl.hush();
+    ctrl.release();
+    await vi.advanceTimersByTimeAsync(1210); // the violin is sounding now
+    ctrl.release({ at: 'full' });
+    expect(voice.stop).toHaveBeenCalled();
+    expect(audio.playMusic.mock.calls.at(-1)[3].from).toBe(7.059);
+  });
+
+  it('brings the last part in under a third of its health', () => {
+    const { audio, entity, ctrl } = makeEntityScene();
+    startEntity(ctrl);
+    ctrl.holdTheme();
+    ctrl.release({ at: 'finale' });
+    entity.currentHP = 27; // of 80: just over a third
+    ctrl.onCombatResolved();
+    expect(audio.setMusicIntensity).not.toHaveBeenCalledWith('enrage', expect.anything());
+    entity.currentHP = 26;
+    ctrl.onCombatResolved();
+    expect(audio.setMusicIntensity).toHaveBeenLastCalledWith('enrage', expect.anything());
+  });
+
+  it('is the ordinary finale, rally and all, when the battle becomes an ordinary one', async () => {
+    const { audio, ctrl, onFinale } = makeEntityScene();
+    startEntity(ctrl);
+    ctrl.holdTheme();
+    ctrl.release({ at: 'ordinary' });
+    await vi.advanceTimersByTimeAsync(ENTITY_FINALE.silenceMs + 10);
+    expect(played(audio).at(-1)).toBe(ENTITY_FINALE.track);
+    expect(onFinale).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("the Lieutenant's last health bar", () => {
   const lieutenant = (over = {}) => ({
     name: 'The Lieutenant',

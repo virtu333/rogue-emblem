@@ -16,6 +16,7 @@
 // `portraitIdForUnit` is the one resolver every surface uses. Variant figures
 // are not in the boot atlases: the canvas loads them lazily
 // (src/ui/portraitTextures.js).
+import { lookOf } from '../engine/TakenNames.js';
 import manifest from './Pc98PortraitManifest.json';
 import rebuiltManifest from './RebuiltPortraitManifest.json';
 import { variantPortraitId } from '../engine/PortraitVariants.js';
@@ -63,8 +64,9 @@ export function portraitIdFromKey(key) {
  * generic), then legacy art (named lord; enemy class, enemy base class;
  * generic class, generic base class).
  */
-export function portraitCandidates(unit, gameData = {}) {
-  if (!unit) return [];
+export function portraitCandidates(battleUnit, gameData = {}) {
+  if (!battleUnit) return [];
+  const unit = lookOf(battleUnit);
   const name = normalize(unit.name);
   const out = [];
   const rebuilt = (id) => rebuiltManifest[id] && out.push(id);

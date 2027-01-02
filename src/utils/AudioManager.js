@@ -20,7 +20,7 @@ import {
 } from './musicConfig.js';
 import { MUSIC_STINGERS } from './musicStingers.js';
 import { STINGER_FADE_MS, StingerPlayer } from './StingerPlayer.js';
-import { SOFT_SFX, SOFT_SFX_YIELD_MS, resolveSfxKey } from './sfxConfig.js';
+import { ESSENTIAL_SFX, SOFT_SFX, SOFT_SFX_YIELD_MS, resolveSfxKey } from './sfxConfig.js';
 
 // A cue not decoded yet may take this long to decode before its fallback plays
 // (from prefetched bytes it takes a fraction of this; see prefetchStingers).
@@ -140,13 +140,14 @@ export class AudioManager {
    * beyond the track's own (a boss's enrage layer: { enrage: key }); those
    * named in `layerGains` are additive, sounding at their own level alongside
    * the mix (see setMusicLayerGain). `startAt` (a Web Audio context time)
-   * schedules the start, e.g. on the downbeat a hinge cue hands over to.
+   * schedules the start, e.g. on the downbeat a hinge cue hands over to;
+   * `from` (seconds) starts inside the track.
    */
   async playMusic(
     key,
     ownerOrScene,
     fadeMs = 500,
-    { layers = null, layerGains = null, startAt = null } = {},
+    { layers = null, layerGains = null, startAt = null, from = null } = {},
   ) {
     let pendingKeys = null;
     try {
@@ -180,7 +181,7 @@ export class AudioManager {
       // now (both work on a suspended context), so the first gesture starts the track
       // within a frame instead of waiting on the download.
       if (this._audioLocked()) {
-        this._pendingMusic = { key, ownerOrScene, fadeMs, layers, layerGains };
+        this._pendingMusic = { key, ownerOrScene, fadeMs, layers, layerGains, from };
         const preload = [key, ...this._startLayerKeysFor(key, layers, layerGains)];
         this._pendingMusicKeys = preload;
         this.preloadMusic(preload, ownerOrScene);
@@ -194,6 +195,7 @@ export class AudioManager {
               void this.playMusic(p.key, p.ownerOrScene, p.fadeMs, {
                 layers: p.layers,
                 layerGains: p.layerGains,
+                ...(p.from == null ? {} : { from: p.from }),
               });
             }
           });
@@ -268,7 +270,7 @@ export class AudioManager {
         );
         const started =
           nextMusic instanceof LoopedMusic
-            ? nextMusic.play(startAt, this._musicPlaces.get(key) ?? 0)
+            ? nextMusic.play(startAt, from ?? this._musicPlaces.get(key) ?? 0)
             : nextMusic.play();
         if (started === false) throw new Error(`music-start-failed:${key}`);
       } catch (err) {
@@ -607,8 +609,16 @@ export class AudioManager {
    */
   async playStinger(
     name,
-    { volume = 1, duck = 0.35, fallbackSfx = null, tonic = null, waitMs = 0 } = {},
+    {
+      volume = 1,
+      duck = 0.35,
+      fallbackSfx = null,
+      tonic = null,
+      waitMs = 0,
+      overHush = false,
+    } = {},
   ) {
+    if (this._battleHush && !overHush) return null;
     const seq = ++this._stingerSeq;
     const entry = MUSIC_STINGERS[name];
     const key = this.stingerKeyFor(name, tonic);
@@ -1314,11 +1324,21 @@ export class AudioManager {
   }
 
   /**
+   * A battle that holds its breath (ui/lastThread): no blow, spell, step or cue is heard until it
+   * is let go. The interface's own clicks still are, and whatever asks to be heard over it.
+   */
+  setBattleHush(on) {
+    this._battleHush = on === true;
+  }
+
+  /**
    * Play a one-shot sound effect. A cue whose file is not loaded plays its fallback
    * (sfxConfig SFX_FALLBACKS) or nothing; a soft cue (a menu's whoosh) waits for the
    * press's other sounds and gives way to them. Sound only: no game state, no RNG.
    */
-  playSFX(key, volume) {
+  playSFX(key, volume, { overHush = false } = {}) {
+    if (this._battleHush && !overHush && !ESSENTIAL_SFX.includes(key) && !SOFT_SFX.includes(key))
+      return;
     const cue = resolveSfxKey(key, (k) => this.sound.game.cache.audio.has(k));
     if (!cue) return;
     const vol = (volume ?? 1.0) * this._curve(this.sfxVolume);

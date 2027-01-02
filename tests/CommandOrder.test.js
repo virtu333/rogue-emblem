@@ -2,7 +2,7 @@
 // Equip and Trade, by leading with an Attack that cannot be done, by losing or repeating a
 // command, or by letting Wait drift from the end.
 import { describe, expect, it } from 'vitest';
-import { inCommandOrder } from '../src/ui/battleMenuModel.js';
+import { inCommandOrder, isKeyCommand, isStoryCommand } from '../src/ui/battleMenuModel.js';
 
 const order = (ids, blocked = []) =>
   inCommandOrder(
@@ -23,5 +23,15 @@ describe('inCommandOrder', () => {
   });
   it('keeps a command it does not know, before the gear and Wait', () => {
     expect(order(['equip', 'newthing', 'wait'])).toEqual(['newthing', 'equip', 'wait']);
+  });
+});
+
+describe('the command the story waits for', () => {
+  it('comes first, is gold, and is marked apart from the other gold ones', () => {
+    const ids = inCommandOrder([{ id: 'attack' }, { id: 'wait' }, { id: 'ring' }]).map((c) => c.id);
+    expect(ids).toEqual(['ring', 'attack', 'wait']);
+    expect(isKeyCommand({ id: 'ring' })).toBe(true);
+    expect(isStoryCommand({ id: 'ring' })).toBe(true);
+    expect(isStoryCommand({ id: 'attack' })).toBe(false);
   });
 });

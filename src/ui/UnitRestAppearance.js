@@ -15,6 +15,13 @@ import { battleContrastEnabled } from './BattleContrast.js';
 import { setFactionRingActed } from './FactionRings.js';
 import { UI_HEX } from '../utils/uiStyles.js';
 
+/** A copy of one of the army's own on the other side (engine/LastBattle.js) is never in full colour. */
+const ECHO_TINT = 0x8f86a8;
+const readyTint = (unit, graphic) => {
+  if (unit?._echoOf) graphic?.setTint?.(ECHO_TINT);
+  else graphic?.clearTint?.();
+};
+
 /** The acted sprite tint (matches the contrast pass's palette when it is on). */
 export function actedUnitTint() {
   return battleContrastEnabled() ? 0xb8b8b8 : UI_HEX.lineStrong;
@@ -45,7 +52,7 @@ export function applyActedLook(unit) {
 /** The ready look: no tint, full-alpha label and pips, plain ring. */
 export function applyReadyLook(unit) {
   if (!unit) return;
-  unit.graphic?.clearTint?.();
+  readyTint(unit, unit.graphic);
   unit.label?.setAlpha?.(1);
   setFactionRingActed(unit.factionIndicator, false);
   if (unit.affixPips) unit.affixPips.forEach((p) => p?.setAlpha?.(1));
@@ -59,7 +66,7 @@ export function applyReadyLook(unit) {
 export function restUnitTint(unit, graphic = unit?.graphic) {
   if (!graphic) return;
   if (unitRestsDimmed(unit)) graphic.setTint?.(actedUnitTint());
-  else graphic.clearTint?.();
+  else readyTint(unit, graphic);
 }
 
 /**

@@ -65,7 +65,8 @@
         "boss-pictures.spec.js",
         "zombie-remains.spec.js",
         "xp-gauge.spec.js",
-        "entity-rally.spec.js"
+        "entity-rally.spec.js",
+        "last-thread.spec.js"
       ],
       "shards": 2
     },

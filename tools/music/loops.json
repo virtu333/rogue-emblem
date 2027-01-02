@@ -1005,9 +1005,9 @@
     "loopEnd": 81.647052,
     "loopStart": 11.058821,
     "lufs": -13.5,
-    "peakDb": -2.1,
+    "peakDb": -1.1,
     "score": "boss_entity_dawn",
-    "seamDb": -60.4,
+    "seamDb": -60.0,
     "title": "Everyone Made It Home",
     "tonic": "D"
   },
@@ -1016,9 +1016,9 @@
     "loopEnd": 81.647052,
     "loopStart": 11.058821,
     "lufs": -13.0,
-    "peakDb": -1.36,
+    "peakDb": -1.09,
     "score": "boss_entity_dawn",
-    "seamDb": -72.0,
+    "seamDb": -72.1,
     "title": "Everyone Made It Home",
     "tonic": "D"
   },
@@ -1296,6 +1296,17 @@
     "seamDb": -105.5,
     "title": "Spoils of the March",
     "tonic": "F"
+  },
+  "music_names_lent": {
+    "duration": 59.683,
+    "loopEnd": 59.083107,
+    "loopStart": 9.427937,
+    "lufs": -23.0,
+    "peakDb": -7.02,
+    "score": "names_lent",
+    "seamDb": -72.9,
+    "title": "Lent",
+    "tonic": "D"
   },
   "music_rest": {
     "duration": 174.016,

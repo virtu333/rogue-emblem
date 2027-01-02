@@ -11,6 +11,7 @@ export const HOLD_AI_MODE = 'hold';
 
 /** Mark a holder disturbed ('hurt' | 'status' | 'moved'); the first reason is kept. */
 export function markHoldDisturbed(unit, reason) {
+  if (unit?._truce) unit._truceBroken = reason; // a truce ends the same way (Truce.js)
   if (unit?.aiMode !== HOLD_AI_MODE || unit.holdDisturbed) return;
   unit.holdDisturbed = reason;
 }

@@ -84,6 +84,16 @@ export class TurnManager {
     return true;
   }
 
+  /** The player's turn is over and the next one begins at once: no enemy acts in between. */
+  startNextPlayerTurn() {
+    if (this._battleEnded || this.currentPhase !== 'player')
+      return this._rejectTransition('startNextPlayerTurn');
+    if (this._checkBattleEnd()) return false;
+    this.turnNumber++;
+    this.onPhaseChange('player', this.turnNumber);
+    return true;
+  }
+
   _rejectTransition(action) {
     this._onRejectedTransition?.({ action, phase: this.currentPhase, turn: this.turnNumber });
     return false;

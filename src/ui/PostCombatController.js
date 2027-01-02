@@ -66,6 +66,7 @@ import { battleNode } from './placeDisplay.js';
 import { healerVisited } from '../engine/VillageKinds.js';
 import { placeTalk } from '../engine/PlaceRecord.js';
 import { nextLineFor } from '../engine/RoadLines.js';
+import { lastThreadOf, runWonTalk } from './lastThread/LastThreadBattle.js';
 
 // Watchdog: a single RunComplete transition attempt that hangs past this is
 // treated as failed so the retry loop (and ultimately the recovery UI) still runs.
@@ -107,19 +108,23 @@ export class PostCombatController {
     }
     scene._reinforcementsPendingThisTurn = false;
     scene.battleState = 'BATTLE_END';
+    const lastThread = lastThreadOf(scene);
+    lastThread?.beforeVictory();
+    const quiet = lastThread?.quietWin === true; // a win that goes on in words: no fanfare, no band
     const audio = scene.registry.get('audio');
-    if (audio) audio.playMusic(MUSIC.victory, scene, 0);
+    if (audio && !quiet) audio.playMusic(MUSIC.victory, scene, 0);
     scene._bossPresence?.hide?.();
     // The objective's word (ROUTED / SEIZED / ...) as a gold band; a tap moves
     // the flow on early. The canvas text remains the no-DOM fallback.
     let continueVictory = null;
-    const band = hasDOMHost()
-      ? scene._getCeremonies?.()?.showVictory(this.victoryBandContext(), {
-          onSkip: () => continueVictory?.(),
-        })
-      : null;
+    const band =
+      hasDOMHost() && !quiet
+        ? scene._getCeremonies?.()?.showVictory(this.victoryBandContext(), {
+            onSkip: () => continueVictory?.(),
+          })
+        : null;
     if (band) scene._victoryBanner = band;
-    else {
+    else if (!quiet) {
       const victoryBanner = scene.add
         .text(scene.cameras.main.centerX, scene.cameras.main.centerY, 'VICTORY!', {
           fontFamily: 'monospace',
@@ -137,7 +142,7 @@ export class PostCombatController {
     // rail's uses count when it shows. It gets its reading time.
     const closingTip = band ? scene._prologue?.victoryTipText?.() : null;
     if (closingTip) band.addTip(closingTip, WEAPON_USES_ANCHOR);
-    const bandHoldMs = closingTip ? 3200 : 1500;
+    const bandHoldMs = quiet ? 900 : closingTip ? 3200 : 1500;
     // One continuation, fired by the timer or by skipping the band.
     const afterVictoryBand = (continuation) => {
       let started = false;
@@ -290,6 +295,7 @@ export class PostCombatController {
       // Levels from a counter that won the battle: their cards are still to come.
       if (completionApplied && offersRewards())
         oweLevelUpNotice(scene.runManager, 'level', levelReportOf(scene));
+      if (completionApplied) lastThread?.onVictoryCommitted();
       const victorySave = scene._persistBattleRunState?.(null, { session: session });
       // Achievements only once the win is on disk: a refused save (Keep playing) or a crash
       // before it would replay this battle with them already earned. Until then they are owed:
@@ -369,7 +375,9 @@ export class PostCombatController {
             if (!isCurrentBattleSession(scene, session) || !scene.scene?.isActive?.()) return;
           }
           const fall = bossFall || this.recordBossFall();
-          if (fall) {
+          const spoken = lastThread ? await lastThread.celebrate() : false;
+          if (!isCurrentBattleSession(scene, session)) return;
+          if (fall && !spoken) {
             await presentBossFall(scene, fall);
             if (!isCurrentBattleSession(scene, session)) return;
           }
@@ -396,6 +404,11 @@ export class PostCombatController {
         } else if (scene.runManager.isRunComplete()) {
           // Final boss: no loot screen and no turn bonus. The run is over, so the gold could
           // never be spent, and the grade counts unspent gold against it.
+          const talk = runWonTalk(scene); // why it will not hold, once a save for each rung
+          if (talk) {
+            await talk;
+            if (!isCurrentBattleSession(scene, session) || !scene.scene?.isActive?.()) return;
+          }
           scene.transitionAfterBattle();
         } else if (scene.isBoss && !isGateBossParams(scene.battleParams)) {
           scene.showBossRecruitScreen();
@@ -607,6 +620,7 @@ export class PostCombatController {
               selectDialogueEntries(scene.gameData?.dialogue?.actTransitions?.[key], narrative) ||
               [],
           );
+          entries.push(...(lastThreadOf(scene)?.betweenActs(fromAct, toAct) || []));
           // ACT n · region · grade, once per act (it shares the dialogue's
           // once-gate), with the story lines playing over it.
           const actCard =
@@ -1158,6 +1172,7 @@ export class PostCombatController {
         return;
       }
     }
+    lastThreadOf(scene)?.onDefeat();
     scene._reinforcementsPendingThisTurn = false;
     scene.battleState = 'BATTLE_END';
     scene.clearInspectionVisuals();

@@ -51,6 +51,7 @@ import {
   isUnitMenuState,
   canUseDanger,
   isKeyCommand,
+  isStoryCommand,
   isObjectiveCommand,
   isStaffCommand,
 } from './battleMenuModel.js';
@@ -1907,6 +1908,7 @@ export class MobileBattleHUD {
       },
       [
         isKeyCommand(item) ? 'mb-primary' : '',
+        isStoryCommand(item) ? 'mb-story' : '',
         // Seize and Escape win the battle: they wear the exits' green (cohesion.css).
         isObjectiveCommand(item) ? 'mb-win-command' : '',
         isStaffCommand(item) ? 'mb-staff-command' : '',

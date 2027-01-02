@@ -40,6 +40,18 @@
     color: var(--re-action-ink);
   }
 }
+/* The command the story waits for (battleMenuModel.isStoryCommand): gold, and breathing light. */
+.mobile-battle-hud .mb-button.mb-story {
+  animation: mb-story 1.6s ease-in-out infinite;
+}
+:where(html.re-still) .mobile-battle-hud .mb-button.mb-story {
+  animation: none;
+}
+@keyframes mb-story {
+  50% {
+    box-shadow: 0 0 16px 3px color-mix(in srgb, var(--re-accent-text) 60%, transparent);
+  }
+}
 /* Seize and Escape win the battle: the green the exits are drawn in, apart from the
    gold of Attack and the plain commands (battleMenuModel.isObjectiveCommand). */
 .mobile-battle-hud .mb-button.mb-win-command {
@@ -501,6 +513,9 @@
 /* The line's first words clear the tab. */
 .re-dialogue-copy p {
   margin-top: 14px;
+}
+.re-dialogue-copy .re-dialogue-action {
+  font-style: italic;
 }
 /* Advance mark: the line is whole; a tap moves on. A slow pulse, still under reduce motion. */
 .re-dialogue-next {

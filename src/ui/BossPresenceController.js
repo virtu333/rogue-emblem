@@ -178,6 +178,15 @@ export class BossPresenceController {
     });
   }
 
+  /** Show the fill at a share of what it is, as a scene plays it; null gives it back to the state. */
+  fillTo(share) {
+    if (this.destroyed || !this.bar) return;
+    this._refill?.stop?.();
+    this._refill = null;
+    this._refillShown = share;
+    this._draw();
+  }
+
   /** The boss died: drain to empty and fade the bar out. */
   onBossDefeated() {
     if (this.destroyed) return;
@@ -229,7 +238,11 @@ export class BossPresenceController {
   /** Bar width (world px): wider than a unit's, spanning a big body (the Entity, a Guardian). */
   _width() {
     const boss = this.boss;
-    if (boss && isLargeUnit(boss)) return TILE_SIZE * footprintSize(boss).width - 6;
+    if (boss && isLargeUnit(boss)) {
+      // The last battle's first bar is short, and its second one grows out of it.
+      const share = this.scene?._lastThread?.barShare ?? 1;
+      return Math.round((TILE_SIZE * footprintSize(boss).width - 6) * share);
+    }
     return TILE_SIZE + 4;
   }
 

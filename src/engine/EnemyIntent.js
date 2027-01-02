@@ -38,6 +38,7 @@ import { planEnemyCanto } from './EnemyCanto.js';
 import { isEntity, isLargeUnit } from './EntitySystem.js';
 import { nextEnemyPhaseGrid, overlayGrid } from './GridView.js';
 import { wakeHolders } from './HoldActivation.js';
+import { keepsTruce, settleTruce } from './Truce.js';
 import { asHeldNextPhase } from './LieutenantSight.js';
 import { settleArtilleryStances } from './SiegeArtillery.js';
 import { isThreatSourceVisible, positionsWithMoverAt } from './ThreatForecast.js';
@@ -146,6 +147,7 @@ export function predictEnemyIntents({
     enemyUnits: all,
     positions: () => moved,
   };
+  settleTruce(all);
   wakeHolders({
     enemyUnits: all,
     playerUnits: players,
@@ -301,6 +303,7 @@ export function enemyIntentSignature(
         conditions.join('/'),
         u.aiMode ?? '',
         u.holdDisturbed ?? '',
+        keepsTruce(u) ? 'truce' : '',
         u.holdCheckedTurn ?? '',
         u.statusStaff ? `${u.statusStaff.name}:${u.statusStaff._usesSpent ?? 0}` : '',
         u.stats ? Object.values(u.stats).join('.') : '',

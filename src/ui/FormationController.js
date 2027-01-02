@@ -94,6 +94,8 @@ export class FormationController {
         typeof document === 'undefined' ||
         !scene.battleConfig?.playerSpawns?.length ||
         (scene.playerUnits || []).some((u) => u?.isEntity) ||
+        // A review link that starts past the battle's opening (utils/devLastThread.js).
+        /^last_/.test(scene.battleParams?.devScenario || '') ||
         formationDevBypass(),
     });
   }

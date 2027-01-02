@@ -1,0 +1,74 @@
+/* The review links' list (review.js): dev routes only. */
+.lt-review {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  overflow-y: auto;
+  padding: max(20px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
+    max(28px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  background: #0b0912;
+  color: #ddd0bd;
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.lt-review > * {
+  max-width: 720px;
+  margin-inline: auto;
+}
+.lt-review h1 {
+  margin-block: 8px 6px;
+  font: 700 26px/1.2 var(--re-display);
+  color: #f4ecdb;
+}
+.lt-review-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+.lt-review-link {
+  display: grid;
+  gap: 2px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid #4a4052;
+  background: #15111d;
+  color: inherit;
+  text-decoration: none;
+}
+.lt-review-link strong {
+  color: #f3cb6c;
+}
+.lt-review-link span {
+  font-size: 14px;
+}
+.lt-review-link:hover,
+.lt-review-link:focus-visible {
+  border-color: #f3cb6c;
+  outline: none;
+  background: #221a2a;
+}
+.lt-review-switches {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid #4a4052;
+}
+.lt-review-switches label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.lt-review-switches select {
+  min-height: 40px;
+  padding: 4px 8px;
+  background: #15111d;
+  color: inherit;
+  border: 1px solid #6c5e74;
+  font-size: 16px;
+}

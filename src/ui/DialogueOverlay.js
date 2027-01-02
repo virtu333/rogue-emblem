@@ -78,6 +78,7 @@ export class DialogueOverlay {
         entry.portrait ?? null,
         false,
         {
+          action: entry.action === true,
           allowSkip: remaining > 0,
           onSkip: () => {
             this._sequenceSkipRequested = true;
@@ -96,7 +97,7 @@ export class DialogueOverlay {
 
   _showEntry(name, line, portraitKey, autoAdvance, options = {}) {
     if (this._destroyed || !this.scene) return Promise.resolve();
-    const { allowSkip = false, onSkip = null } = options;
+    const { allowSkip = false, onSkip = null, action = false } = options;
     this.hide();
     this.visible = true;
 
@@ -135,7 +136,8 @@ export class DialogueOverlay {
       }
       const text = element('div');
       if (name) text.append(element('h2', name, 're-nameplate'));
-      const words = element('p', String(line || ''));
+      // What somebody does, not what they say: in italics.
+      const words = element('p', String(line || ''), action ? 're-dialogue-action' : '');
       // The advance mark: the line is whole, a tap moves on.
       const mark = element('span', null, 're-dialogue-next');
       mark.setAttribute('aria-hidden', 'true');
@@ -193,6 +195,13 @@ export class DialogueOverlay {
 
     this.visible = false;
     this._resolvePending(acknowledged);
+  }
+
+  /** Leave what is up and the rest of its sequence, as its own "Skip conversation" does. */
+  skipSequence() {
+    if (!this.visible) return;
+    this._sequenceSkipRequested = true;
+    this.hide(true);
   }
 
   destroy() {

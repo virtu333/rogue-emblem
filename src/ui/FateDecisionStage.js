@@ -32,13 +32,13 @@ import { pc98PortraitElement } from './portraitArt.js';
 export function stageFateDecision(scene, surface, options) {
   if (typeof document === 'undefined' || !surface?.root?.classList || !surface.header)
     return surface;
-  const { fallen, sera, seraPresent, remaining, reducedMotion = false } = options;
+  const { fallen, sera, seraPresent, remaining, costNote, reducedMotion = false } = options;
   const band = fallenContent({
     name: fallen?.name,
     className: fallen?.className,
     epithet: fallen?.epithet || null,
   });
-  const offer = fateOfferContent({ seraPresent, remaining });
+  const offer = fateOfferContent({ seraPresent, remaining, costNote });
   const root = surface.root;
   const shield = surface.shield;
   // VisionRewindController tags its actions; the cancel (Accept fate) sits in
@@ -81,6 +81,7 @@ export function stageFateDecision(scene, surface, options) {
   const line = el('p', 'ce-offer-line');
   if (offer.speaker) line.append(el('b', '', offer.speaker.toUpperCase()));
   line.append(document.createTextNode(offer.line));
+  if (offer.note) line.append(el('small', 'ce-offer-note', offer.note));
   const actions = el('div', 'ce-offer-actions');
   card.append(line, actions);
 

@@ -105,6 +105,10 @@ export const RUN_CAPABILITIES = Object.freeze({
   // The Lieutenant's and the Emperor's own classes (engine/BossClasses.js): a locked spawn or a
   // saved unit of one. An older client has no such class, so the map would stand without its boss.
   bossClass: 2,
+  // The battle a tied Black Sun run ends in (engine/LastBattle.js): the finale's `lastBattle` and a
+  // checkpoint's `lastBattleState`. An older client would leave every name taken, the boss unable
+  // to fall and no bell to ring.
+  lastBattle: 2,
 });
 
 export const CAPABILITY_IDS = Object.freeze(Object.keys(RUN_CAPABILITIES));
@@ -131,6 +135,7 @@ export const CLIENT_CAPABILITIES = Object.freeze([
   'hammerfall',
   'chest',
   'bossClass',
+  'lastBattle',
 ]);
 
 /** The Abyss's terrain index (data/terrain.json, utils/constants.js TERRAIN.Abyss). */
@@ -213,6 +218,8 @@ export const RUN_FORMAT_FIELDS = Object.freeze({
     entityKit: 'inert',
     // The Lieutenant's sight (engine/LieutenantSightConfig.js), locked the same way.
     lieutenantSight: 'inert',
+    // RunManager.getBattleParams, the finale of a tied run only (engine/LastThread.js).
+    lastBattle: 'lastBattle',
   }),
   // A locked battle config.
   battleConfig: Object.freeze({
@@ -286,6 +293,7 @@ export const RUN_FORMAT_FIELDS = Object.freeze({
     chestState: 'chest',
     hiddenShopState: 'inert',
     lieutenantSightState: 'inert',
+    lastBattleState: 'lastBattle',
   }),
   // The serialized run's top level.
   run: Object.freeze({
@@ -315,6 +323,9 @@ export const RUN_FORMAT_FIELDS = Object.freeze({
     routeRedraws: 'inert',
     // Levels whose cards are unread (LevelUpNotice.js): an older client forgets the notice.
     levelUpNotice: 'inert',
+    // Keepsakes, undone deaths and the last door (engine/LastThread.js): an older client keeps none
+    // and the run ends as it always has.
+    lastThread: 'inert',
   }),
   // The route map's top level.
   nodeMap: Object.freeze({
@@ -508,6 +519,7 @@ function scanNodeParams(params, found) {
   const objectives = objectivesCapability(params.objectives);
   if (objectives) found.add(objectives);
   if (RITE_PARAM_KEYS.some((key) => present(params, key))) found.add('rite');
+  if (present(params, 'lastBattle')) found.add('lastBattle');
 }
 
 /** A locked battle config (or one a checkpoint carries). */
@@ -575,6 +587,7 @@ function scanBattleState(state, found) {
   if (present(state, 'chestState') || mapLayoutHasChest(state.mapLayout)) found.add('chest');
   if (present(state, 'entityKitState')) found.add('entityKit');
   if (present(state, 'hammerfallState')) found.add('hammerfall');
+  if (present(state, 'lastBattleState')) found.add('lastBattle');
   for (const list of STATE_UNIT_LISTS) {
     for (const unit of Array.isArray(state[list]) ? state[list] : []) {
       if (unitHoldsEncounter(unit)) found.add('encounters');
