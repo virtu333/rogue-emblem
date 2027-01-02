@@ -60,7 +60,7 @@ const bodyText = () =>
     .map((n) => n.textContent)
     .join(' | ');
 const REST = 'Rest — heal everyone, revive one fallen';
-const SCAVENGE = "Scavenge — the ruins' wares (+25%)";
+const SCAVENGE = 'Scavenge: buy and sell, prices 25% higher';
 const savedChoice = (id) => loadRun(d.data, 1).ruinsChoiceByNodeId[id] ?? null;
 
 it('Ruins before a choice offers only the two paths; backing out chooses nothing', () => {
@@ -72,6 +72,9 @@ it('Ruins before a choice offers only the two paths; backing out chooses nothing
     d.press(path);
     const options = d.church.nativeMenu.child.options;
     expect(options.confirmation).toBe(true);
+    // Only buying is marked up: selling pays the same as anywhere (ShopCommands).
+    if (path === SCAVENGE)
+      expect(options.describe('scavenge')).toContain('Selling pays the usual price.');
     d.back();
     expect(d.church.nativeMenu.child).toBeNull();
   }

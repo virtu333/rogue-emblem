@@ -133,7 +133,7 @@ export function churchPromoteNote(unit, run) {
 export function ruinsPathLabel(path) {
   return path === 'rest'
     ? 'Rest — heal everyone, revive one fallen'
-    : `Scavenge — the ruins' wares (+${ruinsMarkupPct()}%)`;
+    : `Scavenge: buy and sell, prices ${ruinsMarkupPct()}% higher`;
 }
 export class ChurchMenu {
   constructor(c) {
@@ -215,7 +215,7 @@ export class ChurchMenu {
         serviceCard('Browse wares', () => this.browseWares(), {
           icon: serviceIcon('Gold Pouch'),
           name: 'Browse wares',
-          line: `Buy and sell the ruins' stock at +${ruinsMarkupPct()}% over shop prices.`,
+          line: `Buying costs ${ruinsMarkupPct()}% more than in a shop. Selling pays the usual price.`,
           className: 'ruins-wares',
         }),
       );
@@ -557,9 +557,9 @@ export class ChurchMenu {
         path: 'scavenge',
         title: 'Scavenge the ruins?',
         confirmLabel: 'Scavenge',
-        describe: `Buy and sell from the ruins' stock at ${markup}% over shop prices. No healing or revival here. This cannot be undone.`,
+        describe: `Buying costs ${markup}% more than in a shop. Selling pays the usual price. No healing or revival here. This cannot be undone.`,
         effects: [
-          `Buy and sell the ruins' stock · +${markup}% over shop prices`,
+          `Buying costs ${markup}% more · Selling pays the usual price`,
           'No healing or revival here',
         ],
       },

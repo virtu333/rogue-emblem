@@ -545,7 +545,7 @@ async function enterRuins(page) {
 }
 
 const REST = 'Rest — heal everyone, revive one fallen';
-const SCAVENGE = "Scavenge — the ruins' wares (+25%)";
+const SCAVENGE = 'Scavenge: buy and sell, prices 25% higher';
 
 for (const viewport of phoneSizes([SE, IPHONE_13])) {
   const size = `${viewport.width}x${viewport.height}`;
@@ -585,7 +585,7 @@ for (const viewport of phoneSizes([SE, IPHONE_13])) {
         'The wares stay buried',
       ]);
       await expect(scavenge.locator('.ruins-path-effect')).toHaveText([
-        "Buy and sell the ruins' stock · +25% over shop prices",
+        'Buying costs 25% more · Selling pays the usual price',
         'No healing or revival here',
       ]);
       for (const effect of await sanctuary.locator('.ruins-path-effect').all())
