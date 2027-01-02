@@ -14,7 +14,7 @@ import {
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { MUSIC_LOOPS } from '../src/utils/musicLoops.js';
-import { MUSIC, MUSIC_LAYERS, ENTITY_FINALE } from '../src/utils/musicConfig.js';
+import { MUSIC, MUSIC_LAYERS, ENTITY_FINALE, TRUE_FINALE } from '../src/utils/musicConfig.js';
 import { MUSIC_STINGERS } from '../src/utils/musicStingers.js';
 import { ALL_SFX } from '../src/utils/sfxConfig.js';
 
@@ -28,6 +28,10 @@ for (const key of Object.keys(MUSIC_LOOPS).filter((k) => k.includes('_enrage_'))
   timelineOwner.set(key, key.split('_enrage_')[0]);
 }
 timelineOwner.set(ENTITY_FINALE.hum, ENTITY_FINALE.track);
+// the true ending's finale is written on the finale's own timeline, so the hum runs under both
+for (const key of [TRUE_FINALE.track, TRUE_FINALE.last]) {
+  timelineOwner.set(key, ENTITY_FINALE.track);
+}
 
 export function validateAudioCatalog(entries) {
   const requireKey = (key) => {
@@ -57,6 +61,8 @@ export function validateAudioCatalog(entries) {
   for (const key of Object.keys(MUSIC_LOOPS).filter((k) => k.includes('_enrage_')))
     group(key.split('_enrage_')[0], key);
   group(ENTITY_FINALE.track, ENTITY_FINALE.hum);
+  group(TRUE_FINALE.track, TRUE_FINALE.hum);
+  group(TRUE_FINALE.track, TRUE_FINALE.last);
   for (const [name, entry] of Object.entries(MUSIC_STINGERS)) {
     for (const key of entry.keyed
       ? entry.tonics.map((t) => `stinger_${name}_${t}`)
