@@ -1,5 +1,6 @@
 import { isScriptedBattle } from '../engine/ScriptedBattle.js';
 import { MenuSurface, element, button } from './MenuSurface.js';
+import { placePhoneNote } from './phoneNotePlace.js';
 // HintDisplay — Two display functions for field notes and hints
 // Important/long hints require dismissal. Short hints allow a reading window.
 
@@ -91,6 +92,16 @@ function renderMinorHint(scene, message) {
     const toast = element('div', message, 're re-hint-toast');
     toast.setAttribute('role', 'status');
     document.getElementById('game-wrapper').append(toast);
+    // The screen under it may still be opening: looked at again a few times a second.
+    let placedAt = -Infinity;
+    const place = () => {
+      const now = performance.now();
+      if (now - placedAt < 200) return;
+      placedAt = now;
+      placePhoneNote(toast);
+    };
+    place();
+    scene.events.on?.('update', place);
     let remainedVisible = document.visibilityState !== 'hidden';
     const visibilityChanged = () => {
       if (document.visibilityState === 'hidden') remainedVisible = false;
@@ -100,6 +111,7 @@ function renderMinorHint(scene, message) {
     const finish = (read = true) => {
       clearTimeout(timer);
       scene.events.off('shutdown', shutdown);
+      scene.events.off?.('update', place);
       document.removeEventListener('visibilitychange', visibilityChanged);
       toast.remove();
       resolve(read && remainedVisible);

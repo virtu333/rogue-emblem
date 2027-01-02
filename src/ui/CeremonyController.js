@@ -299,8 +299,9 @@ export class CeremonyController {
     if (!built) return null;
     const { layer, timing } = built;
     let unbind = null;
-    if (typeof onSkip === 'function') {
-      layer.root.append(skipHint());
+    const hint = typeof onSkip === 'function' ? skipHint() : null;
+    if (hint) {
+      layer.root.append(hint);
       unbind = this._bindSkip(
         layer,
         () => {
@@ -313,6 +314,7 @@ export class CeremonyController {
     let tip = null;
     const release = () => {
       unbind?.();
+      hint?.remove(); // the next rite's button opens in its corner while the band fades
       tip?.leave();
       return this._close(layer, timing.exitMs);
     };

@@ -343,6 +343,8 @@ test('turned with the forecast open, the switch waits and the attack resolves as
       await expect(page.locator('.portrait-battle-notice')).toHaveText(
         'The board turns back when this action is done.',
       );
+      // Sideways the forecast fills the map: the note waits rather than cover its title.
+      await expect(page.locator('.portrait-battle-notice')).toBeHidden();
       // A modal holds the board: still turned, still the same forecast.
       expect(await battleSnapshot(page)).toMatchObject({
         rotation: 'ccw',
