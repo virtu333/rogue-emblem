@@ -3,7 +3,7 @@ import { UI_PALETTE } from '../utils/uiStyles.js';
 // DifficultySelectScene — Choose difficulty before starting a run
 
 import Phaser from 'phaser';
-import { MUSIC } from '../utils/musicConfig.js';
+import { homeBaseMusic } from '../utils/musicConfig.js';
 import { DIFFICULTY_IDS, difficultyLockReason } from '../engine/DifficultyEngine.js';
 import { rungModifierRules } from '../engine/RevivalStoneRoad.js';
 import { transitionToScene, TRANSITION_REASONS } from '../utils/SceneRouter.js';
@@ -39,7 +39,7 @@ export class DifficultySelectScene extends Phaser.Scene {
 
   create() {
     const audio = this.registry.get('audio');
-    if (audio) audio.playMusic(MUSIC.homeBase, this);
+    if (audio) audio.playMusic(homeBaseMusic(this.registry.get('meta')), this);
 
     // The menu takes the keys while it holds the focus; these answer once the focus is off it.
     this._onKeyLeft = () => this._navigate(-1);

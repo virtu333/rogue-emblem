@@ -1,5 +1,5 @@
 {
-  "revision": "91c633de79c1b813f1a52ae34b7b03d9509f82000e849808336e292d6b54b085",
+  "revision": "7bc92e1a475541af71c4afb05404c8c5356e81c0a1d5e075e3b5cf6a85e53a8f",
   "entries": {
     "music_battle_act1": {
       "url": "assets/audio/versioned/music/music_battle_act1-f9f91e86d64fdbc100e9534bc029ada011b5fbe657ff231c7bc44e6211724493.mp3",
@@ -311,6 +311,16 @@
       "sha256": "bf2c0fb40f3214e351245f75a448b2c2ce48b32756c75d1a468862508ee49f54",
       "timeline": "c5e4c5eadc6e29896254c0457db9d5273f27187ed56651282783a13c28657ba7"
     },
+    "music_battle_marked": {
+      "url": "assets/audio/versioned/music/music_battle_marked-a6096a1c48a40f9cb56246c24b65aa54e7c2ab16abaa6a312784c1c3027e0b41.mp3",
+      "sha256": "a6096a1c48a40f9cb56246c24b65aa54e7c2ab16abaa6a312784c1c3027e0b41",
+      "timeline": "1805e6cba2e0928343be7b2da3a58904ba40ac38c30eddfc6c9614b849a94d47"
+    },
+    "music_battle_marked_calm": {
+      "url": "assets/audio/versioned/music/music_battle_marked_calm-fa5d2f1c0da8b3744ceb3711ca2fe2579622fef2e77646bcaeda02d9fb04b47e.mp3",
+      "sha256": "fa5d2f1c0da8b3744ceb3711ca2fe2579622fef2e77646bcaeda02d9fb04b47e",
+      "timeline": "1805e6cba2e0928343be7b2da3a58904ba40ac38c30eddfc6c9614b849a94d47"
+    },
     "music_battle_rescue": {
       "url": "assets/audio/versioned/music/music_battle_rescue-dc61049f3065406b63dedb0a244d3feb343981c8d4a98772b3414bbec1bb8044.mp3",
       "sha256": "dc61049f3065406b63dedb0a244d3feb343981c8d4a98772b3414bbec1bb8044",
@@ -546,6 +556,11 @@
       "sha256": "e8eaf86dbeb660b0f9f82488217a91c51e163ad82e5b315e7560bfcd745cb9c7",
       "timeline": "046f4ea5e1752bcc62e6635215636b1eee43a892ee4af945ce088db33d3c8570"
     },
+    "music_home_base_dawn": {
+      "url": "assets/audio/versioned/music/music_home_base_dawn-e433ef4fdf7cbb56d500676166fa9713b682e649901c6c07896674cc135c1107.mp3",
+      "sha256": "e433ef4fdf7cbb56d500676166fa9713b682e649901c6c07896674cc135c1107",
+      "timeline": "fda7e718587f868909b2a7e5cceeb8aefb1c7ca1683cdba46bf6df6aeaebeae1"
+    },
     "music_login": {
       "url": "assets/audio/versioned/music/music_login-711fafbc12089cf12445168c43089c6904f7d4812feb424a3185aaba796b7fe5.mp3",
       "sha256": "711fafbc12089cf12445168c43089c6904f7d4812feb424a3185aaba796b7fe5",
@@ -575,6 +590,11 @@
       "url": "assets/audio/versioned/music/music_shrine-463aa03e0ca9d0de0911838bcd42a48252a446e72a8014c92530ed7c538db077.mp3",
       "sha256": "463aa03e0ca9d0de0911838bcd42a48252a446e72a8014c92530ed7c538db077",
       "timeline": "760305e55f011681c60e0fb8648aeb1f978faded85e8155cb699ea11801e4962"
+    },
+    "music_steal_the_dawn": {
+      "url": "assets/audio/versioned/music/music_steal_the_dawn-81f6e04cc7f1b975edc192cd7244c90fdcf0e5cd43e2f6482bf7e067b8ea8077.mp3",
+      "sha256": "81f6e04cc7f1b975edc192cd7244c90fdcf0e5cd43e2f6482bf7e067b8ea8077",
+      "timeline": "76ca6f6068e157adc94441ed04b244c0e8f6c407526205318a5de8beed82623f"
     },
     "music_title": {
       "url": "assets/audio/versioned/music/music_title-b28864ab24130956da9e1ec26d130da9ec14a5f193a5bc020cc8e2e549f92010.mp3",
@@ -974,6 +994,10 @@
       "url": "assets/audio/versioned/stingers/stinger_deed_G-6fd4201766ba025c69faafec5ef9f21e3ce1d3c36226a356a980c29abcb5dd56.mp3",
       "sha256": "6fd4201766ba025c69faafec5ef9f21e3ce1d3c36226a356a980c29abcb5dd56"
     },
+    "stinger_double_turn": {
+      "url": "assets/audio/versioned/stingers/stinger_double_turn-1f9d96c20c6b8e7890080e26ba0a8887e72973f338a35c95e2e6c121c81b0390.mp3",
+      "sha256": "1f9d96c20c6b8e7890080e26ba0a8887e72973f338a35c95e2e6c121c81b0390"
+    },
     "stinger_eclipse_A": {
       "url": "assets/audio/versioned/stingers/stinger_eclipse_A-6c041878305f9afd7eae41161dfff21787b9955202059c9cfa46418d85534b6c.mp3",
       "sha256": "6c041878305f9afd7eae41161dfff21787b9955202059c9cfa46418d85534b6c"
@@ -1122,6 +1146,114 @@
       "url": "assets/audio/versioned/stingers/stinger_levelup_perfect_G-0de0acf01fa9475b96a9cb11d0cfb09d52ddd40808f585926ae96eec51610303.mp3",
       "sha256": "0de0acf01fa9475b96a9cb11d0cfb09d52ddd40808f585926ae96eec51610303"
     },
+    "stinger_lord_astrid_A": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_astrid_A-3861a7a4b4f0d62ef0fa3b1fb21e3526bdf6e28dc8ea9c95124ef88e0820a887.mp3",
+      "sha256": "3861a7a4b4f0d62ef0fa3b1fb21e3526bdf6e28dc8ea9c95124ef88e0820a887"
+    },
+    "stinger_lord_astrid_B": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_astrid_B-43ca83a21e2db4707b1cd5b5f40b6bc1d258e9b4189a21583ce00d4a37c8e6e5.mp3",
+      "sha256": "43ca83a21e2db4707b1cd5b5f40b6bc1d258e9b4189a21583ce00d4a37c8e6e5"
+    },
+    "stinger_lord_astrid_Bb": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_astrid_Bb-606eb49f2fe0d23ded9e9394320bd3fd4081b99160aa275f1601732657148317.mp3",
+      "sha256": "606eb49f2fe0d23ded9e9394320bd3fd4081b99160aa275f1601732657148317"
+    },
+    "stinger_lord_astrid_C": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_astrid_C-cd76da8e2b875c6ba8648906d84644090c8b40f9693b3258b6f7375af07a220c.mp3",
+      "sha256": "cd76da8e2b875c6ba8648906d84644090c8b40f9693b3258b6f7375af07a220c"
+    },
+    "stinger_lord_astrid_D": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_astrid_D-23eb07514ba8589688cf4a9bbd8cc739388d08d1d5cc2dc2d55d3189d4db79f7.mp3",
+      "sha256": "23eb07514ba8589688cf4a9bbd8cc739388d08d1d5cc2dc2d55d3189d4db79f7"
+    },
+    "stinger_lord_astrid_Db": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_astrid_Db-da70f93f66fb41be47a6e0c6c17e3cc6e0bbda18658d9a6a5f79f694f91cc154.mp3",
+      "sha256": "da70f93f66fb41be47a6e0c6c17e3cc6e0bbda18658d9a6a5f79f694f91cc154"
+    },
+    "stinger_lord_astrid_E": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_astrid_E-7744b80fdde5302a6c2300f0dd8b90f1f1d3e10e9b5feff19a66abbdfad03bf6.mp3",
+      "sha256": "7744b80fdde5302a6c2300f0dd8b90f1f1d3e10e9b5feff19a66abbdfad03bf6"
+    },
+    "stinger_lord_astrid_F": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_astrid_F-dc551a4ddb3517c4988f056835c7581ce54a5c691205e26c9bd2f551835e31ae.mp3",
+      "sha256": "dc551a4ddb3517c4988f056835c7581ce54a5c691205e26c9bd2f551835e31ae"
+    },
+    "stinger_lord_astrid_G": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_astrid_G-469023618d2e1386171bdde15e47fecf258933cc2535c611d2ee11fa662d0778.mp3",
+      "sha256": "469023618d2e1386171bdde15e47fecf258933cc2535c611d2ee11fa662d0778"
+    },
+    "stinger_lord_cael_A": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_cael_A-563648393e73ce726da0987bedec0a94e37a41f5103b942f40daa96fab694160.mp3",
+      "sha256": "563648393e73ce726da0987bedec0a94e37a41f5103b942f40daa96fab694160"
+    },
+    "stinger_lord_cael_B": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_cael_B-c1ce1c2a97083f35834ffeeac2d11dc9199a1ff1b003a4ce55107972826b319b.mp3",
+      "sha256": "c1ce1c2a97083f35834ffeeac2d11dc9199a1ff1b003a4ce55107972826b319b"
+    },
+    "stinger_lord_cael_Bb": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_cael_Bb-0fe415a4f3afb35087176a997ebcdcf4b93d59973d6d9f63418381834d5d9dfa.mp3",
+      "sha256": "0fe415a4f3afb35087176a997ebcdcf4b93d59973d6d9f63418381834d5d9dfa"
+    },
+    "stinger_lord_cael_C": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_cael_C-01b0c7d41c3d3420445722aea8f6e8f06ee296106dd55c1a70683e56f0225899.mp3",
+      "sha256": "01b0c7d41c3d3420445722aea8f6e8f06ee296106dd55c1a70683e56f0225899"
+    },
+    "stinger_lord_cael_D": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_cael_D-1bc36f364ce371eb900a40361d7dc1c1ab5f3ee23ff8445d108faac071f81da5.mp3",
+      "sha256": "1bc36f364ce371eb900a40361d7dc1c1ab5f3ee23ff8445d108faac071f81da5"
+    },
+    "stinger_lord_cael_Db": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_cael_Db-d642e4f782a0468b52800d1f3ee299e46b2e2ece261e2afb38fa40b31e076d18.mp3",
+      "sha256": "d642e4f782a0468b52800d1f3ee299e46b2e2ece261e2afb38fa40b31e076d18"
+    },
+    "stinger_lord_cael_E": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_cael_E-63076d0078d9bf87eaf42751e0169a8b2e47a28d7ec4f4e2652dadf394b81cba.mp3",
+      "sha256": "63076d0078d9bf87eaf42751e0169a8b2e47a28d7ec4f4e2652dadf394b81cba"
+    },
+    "stinger_lord_cael_F": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_cael_F-c0af09afb90406bfee115d5bf34e774a54b0593093f31c367f30744acf56c3df.mp3",
+      "sha256": "c0af09afb90406bfee115d5bf34e774a54b0593093f31c367f30744acf56c3df"
+    },
+    "stinger_lord_cael_G": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_cael_G-c32bbade00807f047615f3b5bec44137866ec63829a1647ce557a844a26d1875.mp3",
+      "sha256": "c32bbade00807f047615f3b5bec44137866ec63829a1647ce557a844a26d1875"
+    },
+    "stinger_lord_edric_A": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_edric_A-372a2a4f77d6c15e1ce72c7719a517f820a189456003088dfd34d04974323271.mp3",
+      "sha256": "372a2a4f77d6c15e1ce72c7719a517f820a189456003088dfd34d04974323271"
+    },
+    "stinger_lord_edric_B": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_edric_B-8b68de4192ad9191cd7697c618c0cd90fa68d202497629896519e82d997f7f70.mp3",
+      "sha256": "8b68de4192ad9191cd7697c618c0cd90fa68d202497629896519e82d997f7f70"
+    },
+    "stinger_lord_edric_Bb": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_edric_Bb-fdcce8fa78696b9b4174e55e016de2bd5adad5222e73df7f4a688e2271b21b56.mp3",
+      "sha256": "fdcce8fa78696b9b4174e55e016de2bd5adad5222e73df7f4a688e2271b21b56"
+    },
+    "stinger_lord_edric_C": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_edric_C-581117c2df312ac36e5c3e4e50a2d3074ba7b0e8c2edc2790747a496c143ef5b.mp3",
+      "sha256": "581117c2df312ac36e5c3e4e50a2d3074ba7b0e8c2edc2790747a496c143ef5b"
+    },
+    "stinger_lord_edric_D": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_edric_D-038474d8d3dbc83afe16e15ac050ff0684d01317eeb9a7cb963682d0083a5d17.mp3",
+      "sha256": "038474d8d3dbc83afe16e15ac050ff0684d01317eeb9a7cb963682d0083a5d17"
+    },
+    "stinger_lord_edric_Db": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_edric_Db-8a443d50dbaa4ae1db43547750757afe6c66858796b631dddd2fa8c39d8c37a2.mp3",
+      "sha256": "8a443d50dbaa4ae1db43547750757afe6c66858796b631dddd2fa8c39d8c37a2"
+    },
+    "stinger_lord_edric_E": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_edric_E-7fbdaa6e223235a27f0292d773e961af380f7f6c7273b170d2e1bfd36f04d587.mp3",
+      "sha256": "7fbdaa6e223235a27f0292d773e961af380f7f6c7273b170d2e1bfd36f04d587"
+    },
+    "stinger_lord_edric_F": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_edric_F-47402f78fb3a5b4d7cc42dab5810625094e62a205fcb12d1c020afca3da1173f.mp3",
+      "sha256": "47402f78fb3a5b4d7cc42dab5810625094e62a205fcb12d1c020afca3da1173f"
+    },
+    "stinger_lord_edric_G": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_edric_G-e82fa6d4c40fd32793db846af1ff30f4fe10cf3999184e92b7142b4c87e72262.mp3",
+      "sha256": "e82fa6d4c40fd32793db846af1ff30f4fe10cf3999184e92b7142b4c87e72262"
+    },
     "stinger_lord_fallen_A": {
       "url": "assets/audio/versioned/stingers/stinger_lord_fallen_A-bfd1057259c3472b9021cce769ea64099ec713893ecd94926a6817d1bdec3301.mp3",
       "sha256": "bfd1057259c3472b9021cce769ea64099ec713893ecd94926a6817d1bdec3301"
@@ -1157,6 +1289,150 @@
     "stinger_lord_fallen_G": {
       "url": "assets/audio/versioned/stingers/stinger_lord_fallen_G-89dd0114c8f36c430905e695d3c9f6a6a6ba6e26c83d2eb439677201176fa050.mp3",
       "sha256": "89dd0114c8f36c430905e695d3c9f6a6a6ba6e26c83d2eb439677201176fa050"
+    },
+    "stinger_lord_kira_A": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_kira_A-05dc8faa2980d8724f37ecdb54d0343b4b63a6a92d5abe57cbf5c63fb75400ac.mp3",
+      "sha256": "05dc8faa2980d8724f37ecdb54d0343b4b63a6a92d5abe57cbf5c63fb75400ac"
+    },
+    "stinger_lord_kira_B": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_kira_B-a74a3f72a06fd1d38bc12dcabd1e650069cb7b656b6a3aec2153ed4aaf20e702.mp3",
+      "sha256": "a74a3f72a06fd1d38bc12dcabd1e650069cb7b656b6a3aec2153ed4aaf20e702"
+    },
+    "stinger_lord_kira_Bb": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_kira_Bb-924f626131a8615c6f7fca4dd4855d7003f68509ffcd82faf5edc215e784f74c.mp3",
+      "sha256": "924f626131a8615c6f7fca4dd4855d7003f68509ffcd82faf5edc215e784f74c"
+    },
+    "stinger_lord_kira_C": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_kira_C-fe26fdf375bee08d74c8dd8e5c3d73f367beeeec5b480c408a2a40daac99bca2.mp3",
+      "sha256": "fe26fdf375bee08d74c8dd8e5c3d73f367beeeec5b480c408a2a40daac99bca2"
+    },
+    "stinger_lord_kira_D": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_kira_D-b0ab6067f7f331f74db899c4e07b934aaebf69fe871e37404bacd2d53c9d1cd0.mp3",
+      "sha256": "b0ab6067f7f331f74db899c4e07b934aaebf69fe871e37404bacd2d53c9d1cd0"
+    },
+    "stinger_lord_kira_Db": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_kira_Db-824bd1c2c9173c6d0330725196f6fa4618564427d1c4da763428abde85568aba.mp3",
+      "sha256": "824bd1c2c9173c6d0330725196f6fa4618564427d1c4da763428abde85568aba"
+    },
+    "stinger_lord_kira_E": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_kira_E-fcbcd5d28f5389a8240b7e0a33cf2b7777d33a352ff7e7b92514e3ea35c14aa4.mp3",
+      "sha256": "fcbcd5d28f5389a8240b7e0a33cf2b7777d33a352ff7e7b92514e3ea35c14aa4"
+    },
+    "stinger_lord_kira_F": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_kira_F-d1b66d5f54be87a927eb1152084b1a9365b2ee13d1f916d985c7086383e7c0c0.mp3",
+      "sha256": "d1b66d5f54be87a927eb1152084b1a9365b2ee13d1f916d985c7086383e7c0c0"
+    },
+    "stinger_lord_kira_G": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_kira_G-533d17ac558d40624179b6e2921ef5048b69a009497a36009ff0d2c000c3cff7.mp3",
+      "sha256": "533d17ac558d40624179b6e2921ef5048b69a009497a36009ff0d2c000c3cff7"
+    },
+    "stinger_lord_rowan_A": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_rowan_A-041b2df884dff7892894247e77e1cf890949ed5ea1a066bf7c0c57bd1276d336.mp3",
+      "sha256": "041b2df884dff7892894247e77e1cf890949ed5ea1a066bf7c0c57bd1276d336"
+    },
+    "stinger_lord_rowan_B": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_rowan_B-00b15885db478c5f2582d3d5baf1405989f9f5c2b32492800c146b7791fc8e78.mp3",
+      "sha256": "00b15885db478c5f2582d3d5baf1405989f9f5c2b32492800c146b7791fc8e78"
+    },
+    "stinger_lord_rowan_Bb": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_rowan_Bb-c5ea84cea7fb757bf2367ae5accb2773c6e4d1e73399b31ffbf9cc3a65e6919f.mp3",
+      "sha256": "c5ea84cea7fb757bf2367ae5accb2773c6e4d1e73399b31ffbf9cc3a65e6919f"
+    },
+    "stinger_lord_rowan_C": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_rowan_C-fda9e38fdd59a7cf03eedd6138d22df65ec9c57b4e36229333e4ec8ed776e38a.mp3",
+      "sha256": "fda9e38fdd59a7cf03eedd6138d22df65ec9c57b4e36229333e4ec8ed776e38a"
+    },
+    "stinger_lord_rowan_D": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_rowan_D-1ee76bdc13316ea02f13e98be6fb4d8276e0a51c7604d60c202e4c30bfd75b57.mp3",
+      "sha256": "1ee76bdc13316ea02f13e98be6fb4d8276e0a51c7604d60c202e4c30bfd75b57"
+    },
+    "stinger_lord_rowan_Db": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_rowan_Db-85295bea8aa89f0f9d09e2d19468466c2432a4e74d1a4f84ef9845d93f3bc009.mp3",
+      "sha256": "85295bea8aa89f0f9d09e2d19468466c2432a4e74d1a4f84ef9845d93f3bc009"
+    },
+    "stinger_lord_rowan_E": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_rowan_E-6670e371efb6180befd6e94f6ea9efa85abb9d8b5ff845d2a66844f39fcc8497.mp3",
+      "sha256": "6670e371efb6180befd6e94f6ea9efa85abb9d8b5ff845d2a66844f39fcc8497"
+    },
+    "stinger_lord_rowan_F": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_rowan_F-6340229a854c9c8db8e8e0edea4c0b398280ae5c9525e3649abcdb7b702aa1e4.mp3",
+      "sha256": "6340229a854c9c8db8e8e0edea4c0b398280ae5c9525e3649abcdb7b702aa1e4"
+    },
+    "stinger_lord_rowan_G": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_rowan_G-def63c1b89751cec9588dc9f0297f8f5494981359bea734e220778d167248709.mp3",
+      "sha256": "def63c1b89751cec9588dc9f0297f8f5494981359bea734e220778d167248709"
+    },
+    "stinger_lord_sera_A": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_sera_A-e5e03383fc63cbbbb073c504b38ced7ec55fbdb223140f74291dd8c8ad8fd4cd.mp3",
+      "sha256": "e5e03383fc63cbbbb073c504b38ced7ec55fbdb223140f74291dd8c8ad8fd4cd"
+    },
+    "stinger_lord_sera_B": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_sera_B-991d9e18d61dd47f8a9fb07af1d842df7bf0439a5cf97cdce5748a67f7f7374a.mp3",
+      "sha256": "991d9e18d61dd47f8a9fb07af1d842df7bf0439a5cf97cdce5748a67f7f7374a"
+    },
+    "stinger_lord_sera_Bb": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_sera_Bb-9f35ffc70375094bdfcab530a668c0202687d3df12d6bfdb3732e6c8eff8a1c1.mp3",
+      "sha256": "9f35ffc70375094bdfcab530a668c0202687d3df12d6bfdb3732e6c8eff8a1c1"
+    },
+    "stinger_lord_sera_C": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_sera_C-4c596d180ab0565bb5708f6fa312f1927ab1a62acac9edc96f31ad1791562fe2.mp3",
+      "sha256": "4c596d180ab0565bb5708f6fa312f1927ab1a62acac9edc96f31ad1791562fe2"
+    },
+    "stinger_lord_sera_D": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_sera_D-62b9ea3bcbaad8f69a7f6f33e6079ae6c242184de150b58f42b4ca43aced8380.mp3",
+      "sha256": "62b9ea3bcbaad8f69a7f6f33e6079ae6c242184de150b58f42b4ca43aced8380"
+    },
+    "stinger_lord_sera_Db": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_sera_Db-7a63b8c38385bfb3b630f8ccce5692bd7d6fe203d5bdd2e9d845ef91ccbe1cd9.mp3",
+      "sha256": "7a63b8c38385bfb3b630f8ccce5692bd7d6fe203d5bdd2e9d845ef91ccbe1cd9"
+    },
+    "stinger_lord_sera_E": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_sera_E-8cee33d992266ed5f70362fe9d93be177b72c4932c15a51a782e652770cba185.mp3",
+      "sha256": "8cee33d992266ed5f70362fe9d93be177b72c4932c15a51a782e652770cba185"
+    },
+    "stinger_lord_sera_F": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_sera_F-9e4d82969276e2c4939a5c4d2819304921d7819c275b08c1918d60ff3f3559fd.mp3",
+      "sha256": "9e4d82969276e2c4939a5c4d2819304921d7819c275b08c1918d60ff3f3559fd"
+    },
+    "stinger_lord_sera_G": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_sera_G-212c0f6857fec143793299bbc534cc80f9540e2930fbe095cfa7dc4163dd20dd.mp3",
+      "sha256": "212c0f6857fec143793299bbc534cc80f9540e2930fbe095cfa7dc4163dd20dd"
+    },
+    "stinger_lord_voss_A": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_voss_A-32329126c96f08f34f5af34f57cdf62383166333ef9c2a6eceec8f5a95378b54.mp3",
+      "sha256": "32329126c96f08f34f5af34f57cdf62383166333ef9c2a6eceec8f5a95378b54"
+    },
+    "stinger_lord_voss_B": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_voss_B-a6650d4b08d4cf64adbc846fdd9f241021ea71697a11dbaac3fd1ab5f567cb9d.mp3",
+      "sha256": "a6650d4b08d4cf64adbc846fdd9f241021ea71697a11dbaac3fd1ab5f567cb9d"
+    },
+    "stinger_lord_voss_Bb": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_voss_Bb-44df9bbab15eb9e713cfdb5ec769d07d3cf666179d3247d914862ff5987b64dd.mp3",
+      "sha256": "44df9bbab15eb9e713cfdb5ec769d07d3cf666179d3247d914862ff5987b64dd"
+    },
+    "stinger_lord_voss_C": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_voss_C-4dffde42ef3ca4f4c9d3301f56b12f21408eb5125e1114e1f331507b6ecb4fa5.mp3",
+      "sha256": "4dffde42ef3ca4f4c9d3301f56b12f21408eb5125e1114e1f331507b6ecb4fa5"
+    },
+    "stinger_lord_voss_D": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_voss_D-ed7dfc81cbd78a66c45ebd157baad37379031834dba3face74e76bd8464d3c99.mp3",
+      "sha256": "ed7dfc81cbd78a66c45ebd157baad37379031834dba3face74e76bd8464d3c99"
+    },
+    "stinger_lord_voss_Db": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_voss_Db-855c092861dbc381bcd158270f2439a1b76e6f542e9fdc2ff80298bee1d69517.mp3",
+      "sha256": "855c092861dbc381bcd158270f2439a1b76e6f542e9fdc2ff80298bee1d69517"
+    },
+    "stinger_lord_voss_E": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_voss_E-5478d4dc3b4e6220b3234e62794bb991b7dc8726af3497a17063a6c14c340803.mp3",
+      "sha256": "5478d4dc3b4e6220b3234e62794bb991b7dc8726af3497a17063a6c14c340803"
+    },
+    "stinger_lord_voss_F": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_voss_F-ccdfc644fa22c4914798978026e1999138cb1640a6cc43f15ba6ca5f26df79ac.mp3",
+      "sha256": "ccdfc644fa22c4914798978026e1999138cb1640a6cc43f15ba6ca5f26df79ac"
+    },
+    "stinger_lord_voss_G": {
+      "url": "assets/audio/versioned/stingers/stinger_lord_voss_G-03ac46caeff66d7cdfd59a3901af69f42994f8236f51b9273d0ce4f9cf9e681a.mp3",
+      "sha256": "03ac46caeff66d7cdfd59a3901af69f42994f8236f51b9273d0ce4f9cf9e681a"
     },
     "stinger_promotion_crown_A": {
       "url": "assets/audio/versioned/stingers/stinger_promotion_crown_A-353e5d03b4f1b6d73c1ff69858b177e7bc5b27ed48e04c5704bb22ed03367824.mp3",

@@ -16,6 +16,7 @@ const TABLE = {
   battleBiome: { castle: 'castle', swamp: 'swamp', tundra: 'tundra', volcano: 'volcano' },
   battleSituation: {
     eclipsed: 'eclipsed',
+    marked: 'marked',
     village: 'village',
     rescue: 'rescue',
     elite: { act1: 'elite', act2: 'elite2', act4: ['elite4a', 'elite4b'] },
@@ -34,8 +35,32 @@ describe('battle music selection', () => {
     expect(pick({ isRecruitBattle: true, isElite: true, biome: 'swamp' }).key).toBe('rescue');
     expect(pick({ isElite: true, biome: 'swamp' }).key).toBe('elite2');
     expect(pick({ biome: 'swamp' })).toEqual({ key: 'swamp', reason: 'biome:swamp' });
-    expect(pick({ biome: 'tundra', act: 'act4' }).key).toBe('tundra');
+    expect(pick({ biome: 'tundra' }).key).toBe('tundra');
     expect(pick({ biome: 'grassland' }).reason).toBe('act');
+  });
+
+  it("plays the Lieutenant's own music at his marked stop, an elite fight or not", () => {
+    const at = (battleParams) =>
+      selectBattleMusic(
+        battleMusicContext({ battleParams: { act: 'act2', row: 4, ...battleParams } }),
+        TABLE,
+      ).key;
+    expect(at({ isElite: true, lieutenantMark: true })).toBe('marked');
+    expect(at({ isElite: true })).toBe('elite2');
+  });
+
+  it("leaves half of the summit's places to Act IV's own themes, and none of them elsewhere", () => {
+    for (const biome of ['swamp', 'tundra', 'volcano']) {
+      const placed = (act) => {
+        let n = 0;
+        for (let i = 0; i < 400; i++)
+          if (pick({ biome, act, seed: i, nodeKey: `n${i}` }).key === biome) n++;
+        return n / 400;
+      };
+      expect(placed('act2'), biome).toBe(1);
+      expect(placed('act4'), biome).toBeGreaterThan(0.4);
+      expect(placed('act4'), biome).toBeLessThan(0.6);
+    }
   });
 
   it('gives each act its own elite company, and an act without one the first', () => {

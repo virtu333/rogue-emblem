@@ -458,3 +458,34 @@ describe('layer switching when a layer is unavailable', () => {
     expect(audio.currentMusic.hasLayer('enrage')).toBe(true);
   });
 });
+
+describe("the route map's track", () => {
+  const ROUTE = 'music_explore_act2';
+  const SHOP = 'music_shop';
+  const TITLE = 'music_title';
+  const startedAt = (sound) => sound.context.sources.at(-1).start.mock.calls[0][1];
+
+  it('picks up where it was left after a stop on the road, and starts over after a run', async () => {
+    const sound = makeSound();
+    const audio = mobileAudio(sound);
+    await audio.playMusic(ROUTE, null, 0);
+    expect(startedAt(sound)).toBe(0);
+
+    sound.context.currentTime += 30;
+    await audio.playMusic(SHOP, null, 0);
+    expect(startedAt(sound)).toBe(0); // a shop's music always opens from its top
+    sound.context.currentTime += 12;
+    await audio.playMusic(ROUTE, null, 0);
+    expect(startedAt(sound)).toBeCloseTo(30, 1);
+
+    // stopped rather than replaced (a battle): the same
+    sound.context.currentTime += 5;
+    audio.stopMusic(null, 0, true);
+    await audio.playMusic(ROUTE, null, 0);
+    expect(startedAt(sound)).toBeCloseTo(35, 0);
+
+    await audio.playMusic(TITLE, null, 0);
+    await audio.playMusic(ROUTE, null, 0);
+    expect(startedAt(sound)).toBe(0);
+  });
+});

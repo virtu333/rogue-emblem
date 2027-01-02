@@ -11,7 +11,13 @@ import {
   AUDIO_ASSETS,
   AUDIO_REVISION,
 } from './audioAssets.js';
-import { STINGER_PRELOAD, getMusicLayers, getMusicLoop } from './musicConfig.js';
+import {
+  RESUMED_MUSIC,
+  RESUME_ENDS,
+  STINGER_PRELOAD,
+  getMusicLayers,
+  getMusicLoop,
+} from './musicConfig.js';
 import { MUSIC_STINGERS } from './musicStingers.js';
 import { STINGER_FADE_MS, StingerPlayer } from './StingerPlayer.js';
 import { SOFT_SFX, SOFT_SFX_YIELD_MS, resolveSfxKey } from './sfxConfig.js';
@@ -44,6 +50,8 @@ export class AudioManager {
     this._audioEvents = [];
     this.loadingMusic = new Map();
     this._musicRequestSeq = 0;
+    // Route-map track -> where it was left (seconds), for its next start.
+    this._musicPlaces = new Map();
     this._musicCacheLru = [];
     this.maxCachedMusicTracks = this._toPositiveInt(options.maxCachedMusicTracks, 4);
     // Decoded PCM is what costs memory (a 90 s stereo track is ~35 MB), so the
@@ -67,7 +75,7 @@ export class AudioManager {
       getContext: () => (this._canUseLoopedMusic() ? this.sound.context : null),
       getDestination: () => this.sound?.destination || this.sound?.context?.destination || null,
       loadBuffer: (key) => this._fetchAndDecodeStinger(key),
-      maxCached: this._toPositiveInt(options.maxCachedStingers, 10),
+      maxCached: this._toPositiveInt(options.maxCachedStingers, 14),
     });
     this._stingerSeq = 0;
     // key -> ArrayBuffer (compressed, LRU order) and key -> Promise while fetching
@@ -259,8 +267,8 @@ export class AudioManager {
           layerGains,
         );
         const started =
-          Number.isFinite(startAt) && nextMusic instanceof LoopedMusic
-            ? nextMusic.play(startAt)
+          nextMusic instanceof LoopedMusic
+            ? nextMusic.play(startAt, this._musicPlaces.get(key) ?? 0)
             : nextMusic.play();
         if (started === false) throw new Error(`music-start-failed:${key}`);
       } catch (err) {
@@ -272,6 +280,7 @@ export class AudioManager {
       const bridging = this._handoffActive(owner);
       this._handoff = null;
       this.stopAllMusic(scene, bridging && scene?.tweens ? Math.max(fadeMs, 400) : 0, nextMusic);
+      if (RESUME_ENDS.has(key)) this._musicPlaces.clear();
       this.currentMusic = nextMusic;
       this.currentMusicKey = key;
       this.currentMusicOwner = owner;
@@ -961,6 +970,7 @@ export class AudioManager {
 
   /** Stop all currently playing looping music sounds (including orphaned tracks). */
   stopAllMusic(scene, fadeMs = 0, except = null) {
+    this._keepPlace();
     this._pendingMusic = null;
     this._musicRequestSeq += 1;
     const looping = this._getLoopingMusicSounds();
@@ -1149,7 +1159,15 @@ export class AudioManager {
     return ownerOrScene;
   }
 
+  /** A route map's track is about to stop: keep its place. */
+  _keepPlace() {
+    const { currentMusic: music, currentMusicKey: key } = this;
+    if (RESUMED_MUSIC.has(key) && music instanceof LoopedMusic && music.isPlaying)
+      this._musicPlaces.set(key, music.position);
+  }
+
   _stopCurrentMusic(scene, fadeMs) {
+    this._keepPlace();
     const music = this.currentMusic;
     this.currentMusic = null;
     this.currentMusicKey = null;

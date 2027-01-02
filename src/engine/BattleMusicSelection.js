@@ -5,6 +5,7 @@
 //   1b. the Descent (Act V, act-v-descent §8): a map holding the Vigil plays the Vigil's theme
 //      (`descent.vigil`), every other battle of the act the Descent's (`descent.battle`)
 //   2. an escape map plays a pursuit theme
+//   2b. the Lieutenant's marked stop plays his: he was here first
 //   3. a node the Eclipse has taken, a village under attack, a recruit to
 //      rescue, an elite company: each has its own theme
 //   4. the map's place: castle, swamp, tundra, volcano
@@ -20,11 +21,12 @@
 // I's first theme (Ember Dusk, the main battle theme), as does the prologue.
 
 import { voiceHash } from './UnitVoice.js';
+import { isLieutenantMark } from './LieutenantMark.js';
 import { isScriptedBattle } from './ScriptedBattle.js';
 
 /**
  * Share of eligible battles a biome or situation theme takes (the rest play
- * the act pool). Keys missing here take every eligible battle.
+ * the act pool): a number, or one by act. Anything missing takes every eligible battle.
  */
 export const THEME_SHARE = Object.freeze({
   // castles are frequent in Acts II-III: the act themes keep part of them
@@ -35,9 +37,16 @@ export const THEME_SHARE = Object.freeze({
   caravan: 0.6,
   // fog of war (frequent on Hard and Lunatic, and in the forest ambush)
   fog: 0.6,
+  // The summit's own places. Nearly every map of Act IV is one of these, so its own themes keep
+  // half of them; anywhere else they take every battle.
+  swamp: { act4: 0.5 },
+  tundra: { act4: 0.5 },
+  volcano: { act4: 0.5 },
 });
 
-function share(seed, tag, fraction) {
+function share(seed, tag, act) {
+  const entry = THEME_SHARE[tag === 'village' ? 'villageRaid' : tag];
+  const fraction = typeof entry === 'object' ? (entry[act] ?? 1) : (entry ?? 1);
   return voiceHash(`${seed}|music|${tag}`) % 100 < Math.round(fraction * 100);
 }
 
@@ -102,6 +111,7 @@ export function battleMusicContext({ battleParams, battleConfig, runSeed, isElit
     seed: seedSource,
     firstBattle: params.firstBattleFightersOnly === true || isScriptedBattle(params),
     isElite: Boolean(isElite || params.isElite),
+    isMarked: isLieutenantMark(params),
     isAmbush: params.isAmbush === true,
     hasVillage: params.hasVillage === true,
     // A caravan roll whose map had no safe tile for it (CaravanSystem) has no caravan.
@@ -137,21 +147,22 @@ export function selectBattleMusic(ctx, table) {
     return { key: table.descent.battle, reason: 'descent' };
   const escape = c.objective === 'escape' ? resolveTheme(table?.escape, c, 'escape', seed) : null;
   if (escape) return { key: escape, reason: 'escape' };
+  if (c.isMarked && theme('marked')) return { key: theme('marked'), reason: 'marked' };
   if (c.isEclipsed && theme('eclipsed')) return { key: theme('eclipsed'), reason: 'eclipsed' };
   if (c.isAmbush && theme('village')) return { key: theme('village'), reason: 'village' };
   if (c.isRecruitBattle && theme('rescue')) return { key: theme('rescue'), reason: 'rescue' };
   if (c.isElite && theme('elite')) return { key: theme('elite'), reason: 'elite' };
   const biomeKey = c.biome ? resolveTheme(biomes[c.biome], c, `biome:${c.biome}`, seed) : null;
-  if (biomeKey && (!(c.biome in THEME_SHARE) || share(seed, c.biome, THEME_SHARE[c.biome]))) {
+  if (biomeKey && share(seed, c.biome, c.act)) {
     return { key: biomeKey, reason: `biome:${c.biome}` };
   }
-  if (c.hasCaravan && theme('caravan') && share(seed, 'caravan', THEME_SHARE.caravan)) {
+  if (c.hasCaravan && theme('caravan') && share(seed, 'caravan', c.act)) {
     return { key: theme('caravan'), reason: 'caravan' };
   }
-  if (c.hasVillage && theme('village') && share(seed, 'village', THEME_SHARE.villageRaid)) {
+  if (c.hasVillage && theme('village') && share(seed, 'village', c.act)) {
     return { key: theme('village'), reason: 'village' };
   }
-  if (c.isFog && theme('fog') && share(seed, 'fog', THEME_SHARE.fog)) {
+  if (c.isFog && theme('fog') && share(seed, 'fog', c.act)) {
     return { key: theme('fog'), reason: 'fog' };
   }
 

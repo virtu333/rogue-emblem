@@ -8,7 +8,7 @@ import { upgradeEffectAtLevel, upgradeMaxedAt } from '../engine/RepeatableUpgrad
 
 import Phaser from 'phaser';
 import { resolveStartingLordDefs } from '../engine/Commander.js';
-import { MUSIC } from '../utils/musicConfig.js';
+import { homeBaseMusic } from '../utils/musicConfig.js';
 import {
   DOUBLE_ATTACK_SPD_THRESHOLD,
   MAX_STARTING_SKILLS,
@@ -139,7 +139,7 @@ export class HomeBaseScene extends Phaser.Scene {
     beginSceneLifecycle(this);
 
     const audio = this.registry.get('audio');
-    if (audio) audio.playMusic(MUSIC.homeBase, this);
+    if (audio) audio.playMusic(homeBaseMusic(this.registry.get('meta')), this);
     // Picks up the deferred assets if the title was left before they had loaded.
     startDeferredAssetWarmup(this, { resumeOnly: true });
 

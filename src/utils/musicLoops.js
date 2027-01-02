@@ -202,6 +202,13 @@ export const MUSIC_LOOPS = {
     tonic: 'D',
   },
   music_battle_fog_calm: { loopStart: 13.6, loopEnd: 100.0, duration: 100.6, tonic: 'G' },
+  music_battle_marked: { loopStart: 9.714286, loopEnd: 86.857143, duration: 87.457, tonic: 'B' },
+  music_battle_marked_calm: {
+    loopStart: 9.714286,
+    loopEnd: 86.857143,
+    duration: 87.457,
+    tonic: 'B',
+  },
   music_battle_rescue: { loopStart: 10.486485, loopEnd: 75.351361, duration: 75.951, tonic: 'F' },
   music_battle_rescue_2: { loopStart: 10.352948, loopEnd: 92.941179, duration: 93.541, tonic: 'E' },
   music_battle_rescue_2_calm: {
@@ -349,12 +356,14 @@ export const MUSIC_LOOPS = {
   music_explore_act4: { loopStart: 13.175011, loopEnd: 109.175011, duration: 109.775, tonic: 'B' },
   music_explore_deep: { loopStart: 11.145782, loopEnd: 86.935261, duration: 87.535, tonic: 'D' },
   music_home_base: { loopStart: 8.285714, loopEnd: 81.142857, duration: 81.743, tonic: 'F' },
+  music_home_base_dawn: { loopStart: 8.8, loopEnd: 85.6, duration: 86.2, tonic: 'D' },
   music_login: { loopStart: 0.0, loopEnd: 102.431995, duration: 102.432, tonic: 'D' },
   music_loot: { loopStart: 5.875011, loopEnd: 20.875011, duration: 21.475, tonic: 'F' },
   music_rest: { loopStart: 12.83, loopEnd: 173.416054, duration: 174.016, tonic: 'F' },
   music_run_win: { loopStart: 10.315782, loopEnd: 100.377755, duration: 100.978, tonic: 'D' },
   music_shop: { loopStart: 6.142857, loopEnd: 57.571429, duration: 58.171, tonic: 'G' },
   music_shrine: { loopStart: 9.0, loopEnd: 69.0, duration: 69.6, tonic: 'G' },
+  music_steal_the_dawn: { loopStart: 14.666667, loopEnd: 73.333333, duration: 73.933, tonic: 'D' },
   music_title: { loopStart: 18.545465, loopEnd: 120.97746, duration: 121.577, tonic: 'D' },
   music_victory: { loopStart: 13.230771, loopEnd: 37.230771, duration: 37.831, tonic: 'D' },
 };

@@ -51,12 +51,16 @@ import {
   lineHoldMs,
   planLordBanter,
 } from '../engine/BattleBanter.js';
+import { playCue } from './ceremonyMusic.js';
+import { lordCue } from '../utils/musicConfig.js';
 import EntityRallyController from './EntityRallyController.js';
 
 const QUIP_DEPTH = 501; // Screen-pinned above battlefield effects.
 const QUIP_FADE_MS = 400;
 const QUIP_COOLDOWN_MS = 10000; // shared across ALL quips so exchanges never chain
 const QUIP_CHANCE = 0.2;
+// A lord's tune lasts about two seconds: the next one waits for the music to have come back.
+const LORD_TUNE_GAP_MS = 6000;
 const RALLY_HOLD_MS = 2600; // the no-DOM fallback's floating line
 const RALLY_FADE_MS = 600;
 const SPEECH_FADE_MS = 220; // between two lines of an exchange: the second waits for the first to go
@@ -82,6 +86,7 @@ export class BattleBeatsController {
     this._banterPairs = new Set(); // pairs that have spoken this battle
     this._speech = null; // the timer that brings an exchange's second line
     this._speechEndsAt = -Infinity;
+    this._tuneEndsAt = -Infinity;
     this._quipEndsAt = -Infinity;
     this._halfHealthLines = 0;
     this._brokenStone = null; // a boss whose bar broke in the combat being resolved
@@ -478,9 +483,19 @@ export class BattleBeatsController {
     }
   }
 
+  /** The lord's own few notes over the blow: one at a time, never one on top of another. */
+  _lordTune(lord) {
+    const cue = lordCue(lord);
+    const now = this.scene.time?.now ?? 0;
+    if (!cue || now < this._tuneEndsAt) return;
+    this._tuneEndsAt = now + LORD_TUNE_GAP_MS;
+    void playCue(this.scene, cue, { duck: 0.45 });
+  }
+
   /** A lord landed a critical strike (either phase). Fire-and-forget. */
   onCritStrike(striker) {
     if ((!striker?.isLord && !striker?.specialCharId) || striker.faction !== 'player') return;
+    this._lordTune(striker);
     this._maybeQuip(striker, 'onCrit', { chance: QUIP_CHANCE });
   }
 

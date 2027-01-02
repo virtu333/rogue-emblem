@@ -178,6 +178,11 @@ export class LoopedMusic {
     return this._startTime;
   }
 
+  /** Seconds into the file the playhead is now (inside the loop once it has wrapped). */
+  get position() {
+    return this._startTime === null ? 0 : this._positionAt(this.context.currentTime);
+  }
+
   get layerNames() {
     return Array.from(this._layers.keys());
   }
@@ -224,9 +229,10 @@ export class LoopedMusic {
 
   /**
    * Start every layer. `at` (a context time) schedules the start, e.g. on the
-   * downbeat a hinge cue hands over to; a time already past starts now.
+   * downbeat a hinge cue hands over to; a time already past starts now. `from` (seconds into
+   * the file) picks a track up where it was left (see `position`).
    */
-  play(at = null) {
+  play(at = null, from = 0) {
     if (this._destroyed || this.isPlaying) return false;
     // A restart after stop(): undo the stop's release on the output.
     if (this._releaseEnd !== undefined) {
@@ -242,8 +248,8 @@ export class LoopedMusic {
     // even if creating the sources takes a moment.
     const soonest = this.context.currentTime + START_LEAD_S;
     const when = Number.isFinite(at) && at > soonest ? at : soonest;
-    for (const entry of this._layers.values()) this._startSource(entry, when, 0);
-    this._startTime = when;
+    for (const entry of this._layers.values()) this._startSource(entry, when, from);
+    this._startTime = when - from;
     this.isPlaying = true;
     return true;
   }

@@ -40,6 +40,7 @@ import {
 } from './growthContent.js';
 import { unitDisplayName, unitEpithet } from '../engine/DeedTitles.js';
 import { LEVEL_UP_CUE_WAIT_MS, levelUpCue, playCue, stopCues } from './ceremonyMusic.js';
+import { lordCue } from '../utils/musicConfig.js';
 import { crestElement } from './crestArt.js';
 import { voiceContext } from '../engine/UnitVoice.js';
 import { projectedSpriteUnit, spriteElement, unitSpriteImage } from './growthSprites.js';
@@ -612,7 +613,7 @@ export class GrowthCeremonyController {
     // height on a phone: the band grows (then the type tightens) to hold them.
     layer.addFitter(() => fitJoinBand(view.card));
     const releaseInput = this._holdSceneInput();
-    void this._cue('recruit', { fallbackSfx: 'sfx_confirm', waitMs: 300 });
+    void this._cue(lordCue(unit) || 'recruit', { fallbackSfx: 'sfx_confirm', waitMs: 300 });
     try {
       let release;
       const skipped = new Promise((resolve) => {

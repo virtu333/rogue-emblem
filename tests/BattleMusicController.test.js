@@ -4,7 +4,8 @@ import BattleMusicController, {
   entityHumGain,
 } from '../src/ui/BattleMusicController.js';
 import { entityHealth } from '../src/engine/EntitySystem.js';
-import { ENTITY_FINALE, MUSIC, MUSIC_LAYERS } from '../src/utils/musicConfig.js';
+import { lieutenantStand } from '../src/engine/LieutenantSight.js';
+import { ENTITY_FINALE, LIEUTENANT_LAST, MUSIC, MUSIC_LAYERS } from '../src/utils/musicConfig.js';
 import { MUSIC_STINGERS } from '../src/utils/musicStingers.js';
 
 function makeScene() {
@@ -462,5 +463,87 @@ describe("BattleMusicController — the Entity's finale", () => {
     });
     expect(entityHealth([{ isEntity: true, stats: {}, currentHP: 5 }])).toBeNull();
     expect(entityHealth(null)).toBeNull();
+  });
+});
+
+describe("the Lieutenant's last health bar", () => {
+  const lieutenant = (over = {}) => ({
+    name: 'The Lieutenant',
+    isBoss: true,
+    currentHP: 60,
+    stats: { HP: 60 },
+    ...over,
+  });
+  const fight = (unit, options = {}) => {
+    const { audio, scene } = makeScene();
+    audio.preloadMusic = vi.fn();
+    const ctrl = new BattleMusicController(scene, {
+      lieutenantStand: () => lieutenantStand([unit]),
+      ...options,
+    });
+    ctrl.create({ act: 'finalBoss', isBoss: true, bossName: 'The Lieutenant' });
+    return { audio, scene, ctrl };
+  };
+  const last = (audio) => audio.playMusic.mock.calls.at(-1)[0];
+
+  it("brings in the opening film's song when his last stone breaks, and not before", () => {
+    const unit = lieutenant({ revivalStones: 2, revivalStonesMax: 2 });
+    const { audio, ctrl } = fight(unit);
+    expect(last(audio)).toBe(LIEUTENANT_LAST.theme);
+
+    unit.currentHP = 5; // almost through the first of three bars
+    ctrl.onCombatResolved();
+    unit.revivalStones = 1;
+    ctrl.onCombatResolved();
+    expect(audio.playMusic).toHaveBeenCalledTimes(1);
+    // fetched ahead from his first wound, once
+    expect(audio.preloadMusic).toHaveBeenCalledTimes(1);
+    expect(audio.preloadMusic.mock.calls[0][0]).toEqual([LIEUTENANT_LAST.track]);
+
+    Object.assign(unit, { revivalStones: 0, currentHP: 60 });
+    ctrl.onCombatResolved();
+    ctrl.onPhaseStart('enemy');
+    expect(last(audio)).toBe(LIEUTENANT_LAST.track);
+    expect(audio.playMusic).toHaveBeenCalledTimes(2);
+  });
+
+  it('without stones (First Light), begins it at half his health', () => {
+    const unit = lieutenant();
+    const { audio, ctrl } = fight(unit);
+    unit.currentHP = 31;
+    ctrl.onCombatResolved();
+    expect(last(audio)).toBe(LIEUTENANT_LAST.theme);
+    unit.currentHP = 30;
+    ctrl.onCombatResolved();
+    expect(last(audio)).toBe(LIEUTENANT_LAST.track);
+  });
+
+  it('a resumed battle opens on it; a rewind that gives him a bar back brings his theme back', () => {
+    const unit = lieutenant({ revivalStones: 0, revivalStonesMax: 1 });
+    const { audio, ctrl } = fight(unit);
+    expect(audio.playMusic).toHaveBeenCalledTimes(1);
+    expect(last(audio)).toBe(LIEUTENANT_LAST.track);
+    unit.revivalStones = 1;
+    ctrl.onPhaseStart('player');
+    expect(last(audio)).toBe(LIEUTENANT_LAST.theme);
+    expect(audio.playMusic.mock.calls.at(-1)[3].layers.enrage).toMatch(/_enrage_lieutenant$/);
+  });
+
+  it('leaves every other battle alone', () => {
+    const { audio, scene } = makeScene();
+    const ctrl = new BattleMusicController(scene, {
+      lieutenantStand: () => ({ hurt: true, last: true }),
+    });
+    ctrl.create({ act: 'act1', isBoss: true, bossName: 'Warchief' });
+    ctrl.onCombatResolved();
+    expect(audio.playMusic).toHaveBeenCalledTimes(1);
+  });
+
+  it("decodes the army's own tunes once the track has started", async () => {
+    const { audio, scene } = makeScene();
+    audio.preloadStingers = vi.fn();
+    new BattleMusicController(scene, { cues: () => ['lord_edric', null] }).create({ act: 'act1' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(audio.preloadStingers).toHaveBeenCalledWith(['lord_edric']);
   });
 });

@@ -3,12 +3,15 @@ import { existsSync, readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import {
   ENTITY_FINALE,
+  LIEUTENANT_LAST,
+  LORD_CUES,
   MUSIC,
   MUSIC_LAYERS,
   getBossEnrageLayer,
   hasOwnBossTheme,
   getBossMusicKey,
   getMusicLoop,
+  homeBaseMusic,
 } from '../src/utils/musicConfig.js';
 import { selectBattleMusic } from '../src/engine/BattleMusicSelection.js';
 import { MUSIC_LOOPS } from '../src/utils/musicLoops.js';
@@ -57,6 +60,8 @@ for (const { layer } of bossEnrage) if (layer) referenced.add(layer);
 // the Entity's finale and its hum stem (BattleMusicController)
 referenced.add(ENTITY_FINALE.track);
 referenced.add(ENTITY_FINALE.hum);
+// the opening film's song on the Lieutenant's last health bar
+referenced.add(LIEUTENANT_LAST.track);
 // the HTML login screen plays this one directly (index.html)
 referenced.add('music_login');
 
@@ -98,6 +103,14 @@ describe('music library', () => {
         expect(loop.duration, layerKey).toBe(base.duration);
       }
     }
+  });
+
+  it("Home Base plays the opening film's song while the last run that ended was won", () => {
+    const after = (result) => homeBaseMusic({ storyFlags: { lastRun: result && { result } } });
+    expect(after('victory')).toBe(MUSIC.homeBaseWon);
+    expect(after('defeat')).toBe(MUSIC.homeBase);
+    expect(after(null)).toBe(MUSIC.homeBase);
+    expect(homeBaseMusic(null)).toBe(MUSIC.homeBase);
   });
 
   it('the login screen track is a whole-file loop (HTML audio loops the file)', () => {
@@ -196,7 +209,7 @@ describe('music library', () => {
         for (const act of Object.keys(entry)) expect(MUSIC.battle, act).toHaveProperty(act);
       }
     }
-    const situations = ['eclipsed', 'village', 'rescue', 'elite', 'caravan', 'fog'];
+    const situations = ['eclipsed', 'marked', 'village', 'rescue', 'elite', 'caravan', 'fog'];
     for (const [situation, entry] of Object.entries(MUSIC.battleSituation)) {
       expect(situations).toContain(situation);
       // a table by act names only real acts
@@ -291,6 +304,21 @@ describe('stinger library', () => {
       const cue = readFileSync(join(root, 'audio', 'stingers', 'stinger_levelup_D.mp3'));
       expect(sfx.equals(cue), root).toBe(true);
     }
+  });
+
+  it('every lord has a tune of their own, no longer than a critical hit can hold', () => {
+    const lords = JSON.parse(readFileSync(join(ROOT, 'data', 'lords.json'), 'utf8'));
+    expect(Object.keys(LORD_CUES).sort()).toEqual(lords.map((lord) => lord.name).sort());
+    for (const cue of Object.values(LORD_CUES)) {
+      expect(MUSIC_STINGERS[cue]?.keyed, cue).toBe(true);
+      expect(MUSIC_STINGERS[cue].notesEnd, cue).toBeLessThan(3.5);
+    }
+  });
+
+  it("the Lieutenant's double turn is heard in the key of his own battle", () => {
+    expect(MUSIC_STINGERS.double_turn?.keyed).toBe(false);
+    for (const key of [LIEUTENANT_LAST.theme, LIEUTENANT_LAST.track])
+      expect(getMusicLoop(key).tonic, key).toBe('D');
   });
 
   it('records when the notes of each stinger end, within its length', () => {

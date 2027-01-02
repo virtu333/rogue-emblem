@@ -334,6 +334,7 @@ import {
 import { deleteRunSave, pushRunSave } from '../cloud/CloudSync.js';
 import { PauseOverlay } from '../ui/PauseOverlay.js';
 import BattleMusicController from '../ui/BattleMusicController.js';
+import { lordCue } from '../utils/musicConfig.js';
 import { battleMusicContext } from '../engine/BattleMusicSelection.js';
 import { LEVEL_UP_CUE_WAIT_MS, levelUpCue, playCue, stopCues } from '../ui/ceremonyMusic.js';
 import { showMinorHint, showContextualHint, mobileBattleHint } from '../ui/HintDisplay.js';
@@ -412,7 +413,11 @@ import { EntityLimbController } from '../ui/EntityLimbController.js';
 import { HammerfallController } from '../ui/HammerfallController.js';
 import { initialHammerfallState, markedTileKeys } from '../engine/IronGuardian.js';
 import { LieutenantSightController } from '../ui/LieutenantSightController.js';
-import { initialLieutenantSightState, lieutenantSightContext } from '../engine/LieutenantSight.js';
+import {
+  initialLieutenantSightState,
+  lieutenantSightContext,
+  lieutenantStand,
+} from '../engine/LieutenantSight.js';
 import { entityKitWorld, initialEntityKitState } from '../engine/EntityKit.js';
 import { classChangeItemBlock } from '../engine/TwistedBoons.js';
 import { HealController } from '../ui/HealController.js';
@@ -2242,6 +2247,8 @@ export class BattleScene extends Phaser.Scene {
         playersInDanger: () => this._anyPlayerInDanger(),
         bossEnraged: () => Boolean(this.antiTurtleState?.turnEnrageActive),
         entityHealth: () => entityHealth(this.enemyUnits),
+        lieutenantStand: () => lieutenantStand(this.enemyUnits),
+        cues: () => (this.playerUnits || []).map(lordCue),
         onFinale: (beat) =>
           (this._battleBeats ||= new BattleBeatsController(this)).entityRally(beat),
       });

@@ -9,6 +9,8 @@ import { MUSIC_LOOPS } from './musicLoops.js';
 export const MUSIC = {
   title: 'music_title',
   homeBase: 'music_home_base',
+  // Home Base while the last run that ended was won: the opening film's song, by the fire
+  homeBaseWon: 'music_home_base_dawn',
 
   nodeMap: {
     act1: 'music_explore_act1',
@@ -109,6 +111,8 @@ export const MUSIC = {
     // Totality (the light going out) and The Other Half of the Sky (two bodies lining
     // up): a pool, walked by node row, so two eclipsed fights in a row differ
     eclipsed: ['music_battle_eclipsed', 'music_battle_eclipsed_2'],
+    // the Lieutenant's marked stop: his own music, without him in the room
+    marked: 'music_battle_marked',
     village: 'music_battle_village',
     // the two rescues alternate act by act
     rescue: {
@@ -181,6 +185,7 @@ export const MUSIC_LAYERS = {
   music_battle_elite_act3: { calm: 'music_battle_elite_act3_calm' },
   music_battle_elite_act4: { calm: 'music_battle_elite_act4_calm' },
   music_battle_caravan: { calm: 'music_battle_caravan_calm' },
+  music_battle_marked: { calm: 'music_battle_marked_calm' },
   music_battle_fog: { calm: 'music_battle_fog_calm' },
   music_battle_fog_2: { calm: 'music_battle_fog_2_calm' },
   music_battle_eclipsed: { calm: 'music_battle_eclipsed_calm' },
@@ -229,6 +234,30 @@ export const ENTITY_FINALE = Object.freeze({
   cutMs: 90,
 });
 
+// The Lieutenant's last stand. When his last Revival Stone breaks (at half health where he
+// carries none) his theme gives way to the opening film's song.
+export const LIEUTENANT_LAST = Object.freeze({
+  theme: 'music_boss_lieutenant',
+  track: 'music_steal_the_dawn',
+  fadeMs: 1200,
+});
+
+// Each lord's own few notes: a critical hit, and the day the lord joins.
+export const LORD_CUES = Object.freeze({
+  Edric: 'lord_edric',
+  Kira: 'lord_kira',
+  Voss: 'lord_voss',
+  Sera: 'lord_sera',
+  Rowan: 'lord_rowan',
+  Astrid: 'lord_astrid',
+  Cael: 'lord_cael',
+});
+
+/** A lord's own cue, or null for anyone else. */
+export function lordCue(unit) {
+  return unit?.isLord && Object.hasOwn(LORD_CUES, unit.name) ? LORD_CUES[unit.name] : null;
+}
+
 // Stingers decoded ahead whenever a track starts (in that track's key): the
 // cues that can fire at any moment. Every other cue is fetched ahead as
 // compressed bytes (AudioManager.prefetchStingers), so it only has to decode
@@ -243,6 +272,22 @@ export const STINGER_PRELOAD = [
   'sealed',
   'deed',
 ];
+
+// The route maps pick up where they left off after each stop (AudioManager), so a long act is
+// heard past its first minute. Any of these other tracks ends the journey: start over.
+export const RESUMED_MUSIC = new Set(Object.values(MUSIC.nodeMap).flat());
+export const RESUME_ENDS = new Set([
+  MUSIC.title,
+  MUSIC.homeBase,
+  MUSIC.homeBaseWon,
+  MUSIC.runWin,
+  MUSIC.defeat,
+]);
+
+/** Home Base's music: the opening film's song while the last run that ended was won. */
+export function homeBaseMusic(meta) {
+  return meta?.storyFlags?.lastRun?.result === 'victory' ? MUSIC.homeBaseWon : MUSIC.homeBase;
+}
 
 /** Layer name -> music key for an adaptive track (null for single-layer tracks). */
 export function getMusicLayers(key) {

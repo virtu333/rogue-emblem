@@ -8,6 +8,9 @@
 // one violin's Thread (the hinge cue), and the finale starts on the downbeat
 // the cue hands over to. Under the finale the Entity's hum is a stem of its
 // own whose level follows the Entity's remaining HP (see ENTITY_FINALE).
+//
+// The Lieutenant's theme gives way to the opening film's song on his last health bar
+// (LIEUTENANT_LAST), and comes back if a rewind gives him a bar again.
 
 import { selectBattleMusic } from '../engine/BattleMusicSelection.js';
 import {
@@ -18,6 +21,7 @@ import {
 } from '../engine/MusicIntensity.js';
 import {
   ENTITY_FINALE,
+  LIEUTENANT_LAST,
   MUSIC,
   getBossEnrageLayer,
   hasOwnBossTheme,
@@ -58,15 +62,24 @@ export default class BattleMusicController {
    *   enraged the boss (read at start and each phase, so a resumed battle catches up)
    * @param {() => ({current: number, max: number, ratio: number}|null)} [options.entityHealth]
    *   the Entity's health (null when there is no Entity)
+   * @param {() => ({hurt: boolean, last: boolean}|null)} [options.lieutenantStand]
+   *   how near the Lieutenant is to his end (null when he is not standing)
+   * @param {() => string[]} [options.cues] the lords' own cues this battle may play,
+   *   decoded once its track has started
    * @param {(beat: {leadMs: number, barMs: number}) => void} [options.onFinale]
    *   the finale's answer is coming: its first downbeat is `leadMs` from now
    *   (the allies' rally lines ride on it); not called for a resumed battle
    */
-  constructor(scene, { playersInDanger, bossEnraged, entityHealth, onFinale } = {}) {
+  constructor(
+    scene,
+    { playersInDanger, bossEnraged, entityHealth, lieutenantStand, cues, onFinale } = {},
+  ) {
     this.scene = scene;
     this._playersInDanger = playersInDanger || (() => false);
     this._bossEnraged = bossEnraged || (() => false);
     this._entityHealth = entityHealth || (() => null);
+    this._lieutenantStand = lieutenantStand || (() => null);
+    this._cues = cues || (() => []);
     this._onFinale = onFinale || null;
     this.state = createIntensityState();
     this.key = null;
@@ -75,6 +88,9 @@ export default class BattleMusicController {
     this.enraged = false;
     // Entity finale: null (not an Entity battle) | 'theme' | 'hinge' | 'finale'
     this.entityStage = null;
+    // The Lieutenant's last bar: null (not his battle) | 'theme' | 'song'
+    this.lastStage = null;
+    this._songLoading = false;
     this._finaleToken = 0;
     this._finaleTimer = null;
   }
@@ -103,6 +119,14 @@ export default class BattleMusicController {
     try {
       const h = this._entityHealth();
       return h && Number(h.max) > 0 ? h : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  _stand() {
+    try {
+      return this._lieutenantStand() || null;
     } catch (_) {
       return null;
     }
@@ -154,10 +178,16 @@ export default class BattleMusicController {
       this._playFinale({ fadeMs });
       return this.key;
     }
+    this.lastStage = isBoss && key === LIEUTENANT_LAST.theme ? 'theme' : null;
+    if (this.lastStage && this._stand()?.last) {
+      this._loadCues(this._playSong(fadeMs));
+      return this.key;
+    }
     if (audio) {
       const started = this.enrageLayer
         ? audio.playMusic(key, this.scene, fadeMs, { layers: { enrage: this.enrageLayer } })
         : audio.playMusic(key, this.scene, fadeMs);
+      this._loadCues(started);
       if (this.entityStage) {
         // The finale and its hum (about 3 MB) download once the theme plays, so they
         // never share the line with the track the battle is waiting to hear.
@@ -171,6 +201,16 @@ export default class BattleMusicController {
       }
     }
     return key;
+  }
+
+  /** The lords' cues, decoded in the track's key once it has started. */
+  _loadCues(started) {
+    const load = () => {
+      if (!this.scene) return;
+      const names = this._cues().filter(Boolean);
+      if (names.length) this._audio()?.preloadStingers?.(names);
+    };
+    Promise.resolve(started).then(load, load);
   }
 
   /**
@@ -203,11 +243,13 @@ export default class BattleMusicController {
   /** An exchange of blows has been resolved and its damage applied. */
   onCombatResolved() {
     this._checkEntity();
+    this._checkLieutenant();
   }
 
   /** A phase is starting. */
   onPhaseStart(phase) {
     this._checkEntity();
+    this._checkLieutenant();
     if (this.enrageLayer && !this.enraged && this._isEnraged()) this.onBossEnrage();
     if (this.entityStage === 'theme' && this._isEnraged()) this._startFinale();
     const prev = this.state.level;
@@ -217,6 +259,33 @@ export default class BattleMusicController {
       playersInDanger: this.adaptive ? this._danger() : false,
     });
     this._apply(prev, this.state.level === INTENSITY.CALM ? SETTLE_FADE_MS : RISE_FADE_MS);
+  }
+
+  // ------------------------------------------------------------ the Lieutenant's last bar
+
+  _checkLieutenant() {
+    if (!this.lastStage) return;
+    const stand = this._stand();
+    if (!stand) return;
+    const audio = this._audio();
+    if (this.lastStage === 'theme' && stand.last) {
+      void this._playSong(LIEUTENANT_LAST.fadeMs);
+    } else if (this.lastStage === 'song' && !stand.last) {
+      this.lastStage = 'theme';
+      this.key = LIEUTENANT_LAST.theme;
+      const layers = this.enrageLayer ? { enrage: this.enrageLayer } : null;
+      void audio?.playMusic?.(this.key, this.scene, LIEUTENANT_LAST.fadeMs, { layers });
+    } else if (stand.hurt && !this._songLoading) {
+      // his first wound: the song is fetched now, so that it starts on the blow that calls it
+      this._songLoading = true;
+      audio?.preloadMusic?.([LIEUTENANT_LAST.track], this.scene);
+    }
+  }
+
+  _playSong(fadeMs) {
+    this.lastStage = 'song';
+    this.key = LIEUTENANT_LAST.track;
+    return this._audio()?.playMusic?.(this.key, this.scene, fadeMs);
   }
 
   // ------------------------------------------------------------ the Entity finale
@@ -312,6 +381,8 @@ export default class BattleMusicController {
     this._playersInDanger = () => false;
     this._bossEnraged = () => false;
     this._entityHealth = () => null;
+    this._lieutenantStand = () => null;
+    this._cues = () => [];
     this._onFinale = null;
   }
 }
