@@ -1,7 +1,7 @@
 // A treasure chest in the battle scene (src/ui/ChestController.js): the unit menu's rows, one
 // action for each way in, and its item across the save, a resume and a Vision rewind. Spec
 // docs/specs/chests.md: "the item is in exactly one place, always". Each test reads every place
-// it can be by its uid: the units' bags, the convoy, the army's accessories.
+// it can be by its uid: the units' bags, the convoy, the army's accessories and scrolls.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import './harness/JourneyTestSetup.js';
 
@@ -24,6 +24,7 @@ import { VisionRewindController } from '../src/ui/VisionRewindController.js';
 import { BattleSuspendController } from '../src/ui/BattleSuspendController.js';
 import { TurnManager } from '../src/engine/TurnManager.js';
 import { RunManager } from '../src/engine/RunManager.js';
+import { battleEntryRevertPatch } from '../src/engine/RunSaves.js';
 import { createChestState } from '../src/engine/ChestSystem.js';
 import { TERRAIN } from '../src/utils/constants.js';
 import { installSeed, restoreMathRandom } from '../sim/lib/SeededRNG.js';
@@ -98,6 +99,7 @@ const places = (scene, run) => {
   note('convoy', run.convoy.consumables);
   note('convoy', run.convoy.weapons);
   note('accessories', run.accessories);
+  note('scrolls', run.scrolls);
   return found;
 };
 const savedRun = () => JSON.parse(storage.getItem('emblem_rogue_slot_1_run'));
@@ -260,5 +262,31 @@ describe('stealing from it', () => {
     expect(places(back.scene, back.run)).toEqual(['accessories']);
     rewindTo(f.scene, 'Before Nyx’s chest');
     expect(places(f.scene, f.run)).toEqual([]);
+  });
+
+  it('a scroll goes to the army’s scrolls, full bags or not, and every way back takes it out', async () => {
+    const f = fixture({ full: true });
+    const { scene, run, nyx } = f;
+    scene.battleConfig.chest.rewards = ['Guard Scroll'];
+    nyx.col = 1;
+    expect(rowsOf(scene, nyx)[0]).toMatchObject({ id: 'stealChest', blocked: null });
+    await act(scene, nyx, 'stealChest');
+    expect(places(scene, run)).toEqual(['scrolls']);
+    expect(scene.showBriefBanner.mock.calls.at(-1)[0]).toBe(
+      'Chest: Guard Scroll (with the army’s scrolls)',
+    );
+    const back = resume(f);
+    expect(places(back.scene, back.run)).toEqual(['scrolls']);
+
+    // "Continue from map" gives the whole battle back, in the run and in its save.
+    const left = RunManager.fromJSON(savedRun(), f.driver.data);
+    left.revertBattleInProgressToEntry();
+    expect(left.scrolls.filter((s) => s.uid === UID)).toEqual([]);
+    expect(battleEntryRevertPatch(savedRun().battleInProgress).scrolls).toEqual([]);
+
+    rewindTo(scene, 'Before Nyx’s chest');
+    expect(places(scene, run)).toEqual([]);
+    expect(savedRun().scrolls.filter((s) => s.uid === UID)).toEqual([]);
+    expect(scene._chestState.status).toBe('closed');
   });
 });

@@ -16,6 +16,7 @@ import {
   canStandOnChest,
   chestEntryNames,
   chestItem,
+  chestItemDestination,
   chestPoolFor,
   chestTakeBlock,
   createChestState,
@@ -212,6 +213,20 @@ describe('what the pools may hold', () => {
   it('every act has one, and every name is in the catalogs', () => {
     for (const act of CHEST_ACTS) expect(chestPoolFor(data.lootTables, act).length).toBeGreaterThan(0); // prettier-ignore
     expect(validateChestPools(data)).toEqual([]);
+  });
+  it('a chest gives up everything its pool may hold, to anyone in the army', () => {
+    const run = new RunManager(data);
+    run.startRun();
+    const catalog = [...data.weapons, ...data.consumables, ...data.accessories];
+    for (const act of CHEST_ACTS) {
+      for (const entry of chestPoolFor(data.lootTables, act)) {
+        for (const name of chestEntryNames(data.lootTables, act, entry)) {
+          const item = catalog.find((i) => i.name === name);
+          for (const taker of run.roster)
+            expect(chestItemDestination(taker, item, run), `${act}: ${name}`).toBeTruthy();
+        }
+      }
+    }
   });
   it('the check names an unknown item, an empty list and a missing pool', () => {
     const lootTables = structuredClone(data.lootTables);

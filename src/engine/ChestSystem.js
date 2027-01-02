@@ -315,14 +315,16 @@ export function chestItem(chest, { run = null, weapons, consumables, accessories
 }
 
 /**
- * Where the item goes: an accessory to the team's accessories; a weapon to the taker's bag if
- * they can use it, else the convoy; anything else to the bag, then the convoy. Null when there
- * is no room anywhere.
- * @returns {'accessories'|'bag'|'convoy'|null}
+ * Where the item goes: an accessory to the team's accessories and a scroll to its scrolls (neither
+ * has a limit); a weapon to the taker's bag if they can use it, else the convoy; anything else to
+ * the bag, then the convoy. Null when there is no room anywhere.
+ * @returns {'accessories'|'scrolls'|'bag'|'convoy'|null}
  */
 export function chestItemDestination(unit, item, run = null) {
   if (!item) return null;
   if (item.type === 'Accessory') return Array.isArray(run?.accessories) ? 'accessories' : null;
+  // No bag and no convoy takes a scroll: the army keeps them in a pool of their own.
+  if (item.type === 'Scroll') return Array.isArray(run?.scrolls) ? 'scrolls' : null;
   const room = bagHasRoom(unit, item);
   if (room && (item.type === 'Consumable' || canEquip(unit, item))) return 'bag';
   if (run?.canAddToConvoy?.(item)) return 'convoy';
@@ -348,7 +350,7 @@ export function chestTakeBlock(state, unit, item, run = null) {
 export function settleChestTake(state, unit, item, run = null) {
   if (chestTakeBlock(state, unit, item, run)) return null;
   const destination = chestItemDestination(unit, item, run);
-  if (destination === 'accessories') run.accessories.push(item);
+  if (destination === 'accessories' || destination === 'scrolls') run[destination].push(item);
   else if (destination === 'bag')
     (item.type === 'Consumable' ? (unit.consumables ||= []) : (unit.inventory ||= [])).push(item);
   else if (!run.addToConvoy(item)) return null;

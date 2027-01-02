@@ -176,6 +176,7 @@ export class ChestController {
     const where = {
       convoy: ' (sent to the convoy)',
       accessories: ' (with the army’s accessories)',
+      scrolls: ' (with the army’s scrolls)',
     }[destination];
     safeBattlePresentation(
       'chest item',
