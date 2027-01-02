@@ -2,7 +2,7 @@
 // has seen and when one plays by itself (docs/specs/films.md). Pure but for storage.
 //
 //   opening   Steal the Dawn: the first time the game is opened, before the title
-//   farSide   The Far Side of the Glass: before a save's first real run
+//   farSide   The Far Side of the Glass: before the prologue, or the first run if it is skipped
 //
 // Each plays by itself once per device; the title's Films entry plays any met one again.
 // A film whose `file` is null has not shipped: nothing plays and nothing lists it, so the

@@ -3,7 +3,8 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 // Mock the scene router + cloud so the helper can run without Phaser. The
 // helper still constructs a REAL RunManager so we can assert its committed
 // state matches the Blessing-skip path.
-const { transitionToSceneMock, deleteRunSaveMock } = vi.hoisted(() => ({
+const { transitionToSceneMock, deleteRunSaveMock, playDueFilmMock } = vi.hoisted(() => ({
+  playDueFilmMock: vi.fn(async () => false),
   transitionToSceneMock: vi.fn(),
   deleteRunSaveMock: vi.fn(),
 }));
@@ -16,6 +17,8 @@ vi.mock('../src/utils/SceneRouter.js', () => ({
 vi.mock('../src/cloud/CloudSync.js', () => ({
   deleteRunSave: deleteRunSaveMock,
 }));
+
+vi.mock('../src/ui/FilmPlayer.js', () => ({ playDueFilm: playDueFilmMock }));
 
 import { noteSlotOpened } from '../src/engine/RunSaveOwnership.js';
 import {
@@ -201,6 +204,22 @@ describe('the prologue starts (docs/specs/prologue-chapter.md §4, §9)', () => 
     // Nothing counts: the prologue is not a run started.
     expect(meta.runsStarted).toBe(0);
     expect(payload.runManager.visionChargesRemaining).toBe(0);
+  });
+
+  it('The Far Side plays to its end before the first chapter opens, and before a skipped one', async () => {
+    for (const begin of [startPrologueRun, skipPrologueToFirstRun]) {
+      transitionToSceneMock.mockClear();
+      let endFilm;
+      playDueFilmMock.mockImplementationOnce(() => new Promise((done) => (endFilm = done)));
+      const scene = makeScene({ meta });
+      const started = begin(scene, { gameData, slot: 1 });
+      expect(playDueFilmMock).toHaveBeenLastCalledWith(scene, 'farSide');
+      await Promise.resolve();
+      expect(transitionToSceneMock).not.toHaveBeenCalled();
+      endFilm(true);
+      expect(await started).toBe(true);
+      expect(transitionToSceneMock).toHaveBeenCalledTimes(1);
+    }
   });
 
   it('startPrologueRun leaves the meta alone when the transition is rejected', async () => {
