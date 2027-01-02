@@ -347,10 +347,12 @@ describe('the painter', () => {
         }
       })();
       const rows = new Set();
+      let empty = 0;
       for (let i = 0; i < him.data.length; i += 4) {
-        expect(him.data[i + 3], `pixel ${i / 4} at ${size}`).toBe(255);
+        if (him.data[i + 3] !== 255) empty++;
         if (him.data[i] !== nobody.data[i]) rows.add(Math.floor(i / 4 / him.w));
       }
+      expect(empty, `empty pixels at ${size}`).toBe(0);
       const top = Math.min(...rows) - (him.h - H) / 2;
       const foot = Math.max(...rows) - (him.h - H) / 2;
       expect(foot - top, `his height at ${size}`).toBeGreaterThan(24);
