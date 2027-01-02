@@ -9,7 +9,6 @@
 // --ce-scale that grows type on large desktop canvases, and owns nothing but
 // presentation: no game state, no RNG, no saves.
 
-import { inputHint } from '../utils/inputHint.js';
 import { snapPixelFontSize } from '../utils/pixelFontGrid.js';
 import { DOM_UI_DEPTHS } from '../utils/uiDepths.js';
 import { DOM_INPUT_EVENTS, hasDOMHost } from '../utils/domUI.js';
@@ -19,6 +18,7 @@ import { InputAction } from '../utils/InputActions.js';
 import { ignoreRepeatedActivation } from '../utils/domInputBoundary.js';
 import { portraitFraming } from './ceremonyContent.js';
 import { PC98_MASTER, pc98FigureUrl, portraitFaction, portraitIdForUnit } from './portraitArt.js';
+import { inputHint } from '../utils/inputHint.js';
 import { DISPLAY_FONT_PROBE } from '../utils/loadGameFont.js';
 import { PORTRAIT_UI_CHANGE_EVENT, PORTRAIT_UI_CLASS } from '../utils/portraitBattle.js';
 

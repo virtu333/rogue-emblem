@@ -179,7 +179,7 @@ describe('CeremonyController — bands', () => {
     pointer(layer);
     pointer(layer);
     expect(onSkip).toHaveBeenCalledTimes(1);
-    expect(layer.querySelector('.ce-skip').textContent).toBe('Tap to continue');
+    expect(layer.querySelector('.ce-skip').textContent).toBe('Click to continue');
     const closing = band.release();
     // The next rite's Skip opens in this corner while the band still fades.
     expect(layer.querySelector('.ce-skip')).toBeNull();

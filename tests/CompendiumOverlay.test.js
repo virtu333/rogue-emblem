@@ -445,7 +445,7 @@ describe('CompendiumOverlay', () => {
         'Cavalry: cannot enter',
         'Flying: 1 Move',
       ]);
-      expect(linesOf('terrain', terrain('Plain'))[0]).toBe('Avoid 0 · Defense 0');
+      expect(linesOf('terrain', terrain('Plain'))[0]).toBe('Avoid 0 · Def/Res 0');
     });
 
     it('a row names its tier in words, never the bare number or the stored key', () => {

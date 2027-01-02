@@ -37,7 +37,7 @@ describe('the accessory rows', () => {
       },
       { type: 'accessory', item: ring('Barrier Ring'), price: 1500 },
     );
-    expect(step.describe({ name: 'Sera', stats: { RES: 6 } })).toBe('1500 gold · RES 6 → 8.');
+    expect(step.describe({ name: 'Sera', stats: { RES: 6 } })).toBe('1,500 gold · RES 6 → 8.');
   });
 
   it('a ring that only acts in battle still says Equip now', () => {
