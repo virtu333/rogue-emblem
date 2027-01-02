@@ -27,6 +27,7 @@ import { COMBAT_LOADOUT_PRESETS } from './devRoutes.js';
 // loads this module, with its fixtures and the run engine, only for a dev route.
 export { devRoutesEnabled, parseDevStartupConfig } from './devRoutes.js';
 import { applyNgPlusReviewMeta } from './devNgPlusFixtures.js';
+import { addNamesReviewRecruits, applyNamesReviewMeta } from './devNamesFixtures.js';
 
 const DEV_META_STORAGE_KEY = 'emblem_rogue_dev_meta';
 /** The purse of a review battle with a hidden shop (`&shop=1`), so its wares can be bought. */
@@ -75,6 +76,7 @@ function applyMetaPreset(meta, preset, gameData) {
   if (preset === 'ladder') meta.milestones.add('beatDusk');
   if (preset === 'ngplus') applyNgPlusReviewMeta(meta, gameData);
   if (preset === 'wardrobe') applyWardrobeReviewMeta(meta, gameData);
+  if (preset === 'names') applyNamesReviewMeta(meta);
 
   if (
     preset === 'weapon_arts' ||
@@ -101,6 +103,7 @@ function createRunPreset(gameData, meta, config) {
   runManager.startRun({
     runSeed: Number.isFinite(config.seed) ? config.seed : Date.now(),
     difficultyId: config.difficultyId || 'normal',
+    calledNames: meta?.calledNamesStart?.() ?? null,
   });
 
   if (config.preset === 'weapon_arts') {
@@ -477,6 +480,7 @@ function createVictoryRun(gameData, meta, config) {
     losses: 0,
     worstSurvival: 0.75,
   };
+  if (config.preset === 'names') addNamesReviewRecruits(runManager, gameData);
   runManager.totalTurns = 95;
   runManager.gold = 2400;
   if (lost) loseDevRun(runManager, meta, config.best);

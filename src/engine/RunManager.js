@@ -69,6 +69,7 @@ import {
   resolveRecruitNodeSpawnClass,
   swapRecruitAlternate,
 } from './RecruitNodeSystem.js';
+import { calledRecord, reservedCalledNames, sanitizeCalledNames } from './CalledRecruits.js';
 import { applyArcsOnActEntry } from './LordStatArc.js';
 import { parseBattleGoldGamble, settleBattleGoldGamble } from './BattleGoldGamble.js';
 import {
@@ -322,6 +323,7 @@ export class RunManager {
     // Branching Threads: battle-reward rerolls spent this run (granted: metaEffects.rewardRerolls).
     this.rewardRerollsSpent = 0;
     this.legendaryGrants = [];
+    this.calledNames = null;
     this.pendingBossRecruit = null;
     this.pendingThirdLord = null;
     this.reachedFirstActBoss = false;
@@ -465,6 +467,7 @@ export class RunManager {
       // An NG+ start (NgPlusState.runStartOf: the veterans brought, the lords' kits), or null.
       ngPlus = null,
       omens = null, // the chosen Omens' ranks ({ id: rank }, engine/Omens.js), or null
+      calledNames = null, // remembered recruits (RememberedNames.calledNamesStart), or null
     } = options;
     this.mode = STANDARD_RUN_MODE;
     this.narrativeSeen =
@@ -486,6 +489,7 @@ export class RunManager {
       this.runSeed = Number(initialSeed);
     }
     this.nextUnitUid = 1;
+    this.calledNames = sanitizeCalledNames(calledNames); // first, so no one else takes a name
     this.roster = this.createInitialRoster();
     this.ensureUnitUids();
     this.ensurePortraitVariants();
@@ -601,6 +605,7 @@ export class RunManager {
     this.levelUpNotice = null;
     this.rewardRerollsSpent = 0;
     this.legendaryGrants = [];
+    this.calledNames = null;
     this.pendingBossRecruit = null;
     this.pendingThirdLord = null;
     this.reachedFirstActBoss = false;
@@ -1302,6 +1307,7 @@ export class RunManager {
       usedRecruitNames: this.usedRecruitNames,
       roster: this.roster,
       fallenUnits: everFallenUnits(this),
+      reservedNames: reservedCalledNames(this),
     };
     const created = ensureRecruitPreviews(this.nodeMap, context);
     // Open Roll: every open recruit node also shows a second candidate (its own stream).
@@ -1343,7 +1349,7 @@ export class RunManager {
     const node = this.nodeMap?.nodes?.find((n) => n.id === nodeId);
     if (node?.type !== 'recruit' || node.completed || node.eclipse || node.encounterLocked)
       return null;
-    if (this.battleConfigsByNodeId?.[nodeId]) return null;
+    if (this.battleConfigsByNodeId?.[nodeId] || node.recruitAside) return null;
     const alt = node.recruitAlternate;
     return typeof alt?.className === 'string' && typeof alt?.name === 'string' ? alt : null;
   }
@@ -1393,6 +1399,7 @@ export class RunManager {
     return (
       resolveRecruitNodeSpawnClass({
         preview,
+        called: calledRecord(this, preview.name),
         gameData: this._recruitGameData(node),
         ...this.getRecruitBattleContext(node),
         roster: Array.isArray(options.roster) ? options.roster : this.roster,
@@ -1412,6 +1419,7 @@ export class RunManager {
     if (!isRecruitBattleNode(node) || !preview) return null;
     return buildRecruitNodeUnit({
       preview,
+      called: calledRecord(this, preview.name),
       gameData: this._recruitGameData(node),
       ...this.getRecruitBattleContext(node),
       roster: Array.isArray(options.roster) ? options.roster : this.roster,
@@ -1486,7 +1494,7 @@ export class RunManager {
       if (order(other, self) >= 0) break;
       const spawn = resolveRecruitNodeSpawnClass({
         ...base,
-        preview: other.recruitPreview,
+        preview: other.recruitAside || other.recruitPreview, // a called name changes no card
         nodeId: other.id,
         act: other.battleParams?.act || this.currentAct,
         // Which lord a visited node held no longer matters; whether it held one does not

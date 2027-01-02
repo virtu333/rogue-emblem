@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { gradeRun } from '../src/engine/RunGrade.js';
-import { createRunLedger } from '../src/engine/RunLedger.js';
+import { displayedPerson } from '../src/engine/PortraitVariants.js';
+import { buildTerminalSummary, createRunLedger } from '../src/engine/RunLedger.js';
 import {
   RUN_END_PLATES,
   rungLabelOf,
@@ -154,6 +155,20 @@ describe('the party', () => {
     });
     const [ilse] = runPartyModel(rm, 'defeat').members;
     expect(ilse.unit).toEqual({ name: 'Ilse', className: 'Cleric', faction: 'player' });
+  });
+
+  it('a recruit who joined in the battle that lost the run keeps the face they joined with', () => {
+    const ilse = {
+      name: 'Ilse',
+      className: 'Myrmidon',
+      level: 2,
+      faction: 'player',
+      portraitVariant: 'myrmidon_a',
+    };
+    const terminal = buildTerminalSummary({ turnCount: 3, roster: [], survivors: [ilse] });
+    const rm = run({ roster: [], fallenUnits: [], ledger: { terminal } });
+    const [shown] = runPartyModel(rm, 'defeat').members;
+    expect(displayedPerson(shown.unit)).toBe('myrmidon_a');
   });
 });
 

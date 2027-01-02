@@ -310,6 +310,9 @@ export const RUN_FORMAT_FIELDS = Object.freeze({
     routeRedraws: 'inert',
     // Levels whose cards are unread (LevelUpNotice.js): an older client forgets the notice.
     levelUpNotice: 'inert',
+    // The remembered recruits called to this run (engine/CalledRecruits.js): an older client meets
+    // one already swapped in as an ordinary recruit of that name, and no others.
+    calledNames: 'inert',
   }),
   // The route map's top level.
   nodeMap: Object.freeze({
@@ -319,6 +322,8 @@ export const RUN_FORMAT_FIELDS = Object.freeze({
   node: Object.freeze({
     // The stop's name (engine/PlaceNames.js): an older client shows none.
     place: 'inert',
+    // Whoever a called name stands in for (engine/CalledRecruits.js): an older client forgets them.
+    recruitAside: 'inert',
     authored: 'descent',
     descentKey: 'descent',
     eventPool: 'descent',

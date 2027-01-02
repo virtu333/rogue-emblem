@@ -2,6 +2,7 @@
 // else in the run holds. Moved out of RunManager.js, which keeps a method for each function;
 // one calls another through the run, so a wrapped method is heard.
 
+import { reservedCalledNames } from './CalledRecruits.js';
 import { everFallenUnits } from './LaidToRest.js';
 import { isRecruitBattleNode } from './RecruitNodeSystem.js';
 import { formatUnitUid, unitUidNumber, unitUidOf } from './UnitIdentity.js';
@@ -139,18 +140,20 @@ export function ensureUnitUids(run) {
 /**
  * Names promised to the player by recruit nodes not yet walked: the Loom card
  * already shows who waits there (RecruitNodeSystem previews; a locked encounter's
- * NPC counts too). No other unit source may take them.
+ * NPC counts too), and the names the save remembers. No other unit source may take them.
  * @param {{ excludeNodeId?: string|null }} [options]
  * @returns {Set<string>}
  */
 export function getPromisedRecruitNames(run, { excludeNodeId = null } = {}) {
-  const promised = new Set();
+  const promised = new Set(reservedCalledNames(run));
   for (const node of Array.isArray(run.nodeMap?.nodes) ? run.nodeMap.nodes : []) {
     if (!isRecruitBattleNode(node) || node.completed || node.id === excludeNodeId) continue;
     const names = [
       node.recruitPreview?.name,
       // Open Roll: the candidate not (yet) chosen is promised too, until the node is done.
       node.recruitAlternate?.name,
+      // Whoever a called name stands in for (engine/CalledRecruits.js) may still be met.
+      node.recruitAside?.name,
       run.battleConfigsByNodeId?.[node.id]?.npcSpawn?.name,
     ];
     for (const name of names)

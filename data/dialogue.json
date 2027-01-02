@@ -192,6 +192,13 @@
       "No horse, no plate, no name on the roll anymore. Still got the spear, though."
     ]
   },
+  "rememberedRecruitLines": [
+    "You said my name before I gave it. I'd like to know how.",
+    "I had my pack ready this morning. Couldn't have told you why.",
+    "Have we marched together? No. I'd remember. I think I'd remember.",
+    "I dreamed about this road. You were slower.",
+    "There you are. Sorry, I don't know why I said that."
+  ],
   "lordRecruitLines": {
     "Edric": [
       "Rally to me. We're stronger together.",

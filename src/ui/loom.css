@@ -1197,7 +1197,26 @@
   color: var(--re-mark);
 }
 
-/* Open Roll: the node's second candidate and the swap. */
+/* A remembered recruit called to this act, at a stop further down the road. */
+.re-loom-screen .re-loom-recruit-called {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  font: 12px/1.35 var(--re-body);
+  color: var(--re-text);
+}
+.re-loom-recruit-called strong {
+  font-weight: 700;
+  color: var(--re-accent-text);
+}
+.re-loom-recruit-called .mr-unit-face {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+/* Open Roll's second candidate, or a remembered recruit, and the swap. */
 .re-loom-recruit-alt {
   margin: 6px 0 0;
   padding: 6px 8px;

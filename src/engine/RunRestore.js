@@ -19,6 +19,7 @@ import { unitBaseClassName } from './ClassLineage.js';
 import { stampCommanderFlag } from './Commander.js';
 import { normalizeContract, normalizeContractOwed } from './Contracts.js';
 import { normalizeUnitDeeds } from './DeedSystem.js';
+import { sanitizeCalledNames } from './CalledRecruits.js';
 import { normalizeDeploymentNames } from './DeploymentSelection.js';
 import { resolveDifficultyMode, DIFFICULTY_DEFAULTS } from './DifficultyEngine.js';
 import {
@@ -941,6 +942,7 @@ export function restoreRun(createRun, saved, gameData) {
   rm.legendaryGrants = sanitizeLegendaryGrants(saved.legendaryGrants);
   rm.ngPlus = restoreNgPlusRun(rm, saved);
   rm.omens = sanitizeOmensRecord(saved.omens);
+  rm.calledNames = sanitizeCalledNames(saved.calledNames);
   // Not over a suspended battle: a rewind or Continue from Map may yet take its finds back.
   if (!saved.battleInProgress) adoptHeldLegendaries(rm);
   rm.pendingBossRecruit = restorePendingBossRecruit(saved.pendingBossRecruit, {

@@ -118,6 +118,9 @@ export class BlessingSelectScene extends Phaser.Scene {
       // NG+: the veterans brought and the Barracks lords' kits (NgPlusRun.js).
       ngPlus: this.ngPlusRun ? (meta?.ngPlusRunStart?.(this.difficultyId) ?? null) : null,
       omens: this.omens,
+      // Who was called from the remembered names, and where (CalledRecruits.js): an upgrade's
+      // gift like the rest, so a run without Home Base upgrades has none.
+      calledNames: this.noMetaUpgrades ? null : (meta?.calledNamesStart?.() ?? null),
     });
     if (!Number.isFinite(this._blessingRunSeed)) this._blessingRunSeed = this.runManager.runSeed;
     writePendingRunSeed(this.registry, this._blessingRunSeed, {

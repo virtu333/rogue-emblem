@@ -46,6 +46,8 @@ const DEV_PRESETS = new Set([
   'ngplus',
   // The Wardrobe review (docs/specs/lord-outfits.md): every lord met, Kira's outfit owned.
   'wardrobe',
+  // Remembered names (docs/specs/remembered-names.md): five in the book, two of them called.
+  'names',
 ]);
 // Presets built on the combat_actions loadout (Edric, Sera and three utility units).
 export const COMBAT_LOADOUT_PRESETS = new Set(['combat_actions', 'fog_ambush', 'zombie_remains']);

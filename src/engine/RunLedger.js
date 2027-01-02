@@ -35,6 +35,15 @@ export function createRunLedger(now = Date.now(), startGold = 0) {
 
 const text = (v, max = 40) => (typeof v === 'string' ? v.slice(0, max) : '');
 
+/**
+ * The face a unit wore, `{}` when none is known. A recruit who joined in the battle that lost the
+ * run is on no roster the run-end screen could ask.
+ */
+const faceOf = (unit) =>
+  typeof unit.portraitVariant === 'string' && /^[a-z0-9_]{1,64}$/.test(unit.portraitVariant)
+    ? { portraitVariant: unit.portraitVariant }
+    : {};
+
 function sanitizeTerminalUnit(raw) {
   if (!raw || typeof raw !== 'object' || typeof raw.name !== 'string' || !raw.name) return null;
   return {
@@ -42,6 +51,7 @@ function sanitizeTerminalUnit(raw) {
     className: text(raw.className),
     level: count(raw.level),
     kills: count(raw.kills),
+    ...faceOf(raw),
   };
 }
 
@@ -146,6 +156,7 @@ const terminalUnit = (unit, kills) => ({
   className: unit.className || '',
   level: count(unit.level),
   kills,
+  ...faceOf(unit),
 });
 
 /**

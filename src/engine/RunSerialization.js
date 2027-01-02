@@ -1,6 +1,7 @@
 // RunSerialization.js - a run as it is saved (RunManager.toJSON's plain object, before the
 // run-format marker). Pure: reads the manager, writes nothing. The held blessings and the
 // blessing runtime modifiers come from the manager, whose helpers own their shape.
+import { sanitizeCalledNames } from './CalledRecruits.js';
 import { normalizeDeploymentNames } from './DeploymentSelection.js';
 import { PROLOGUE_RUN_MODE, STANDARD_RUN_MODE, isPrologueRun } from './ScriptedBattle.js';
 import { sanitizeLegendaryGrants } from './LegendaryOwnership.js';
@@ -118,5 +119,7 @@ export function serializeRun(rm, blessings) {
     // NG+ (engine/NgPlusRun.js): written only for an NG+ run, so every other save is unchanged.
     ...(rm.ngPlus ? { ngPlus: sanitizeNgPlusRun(rm.ngPlus) } : {}),
     ...(rm.omens ? { omens: sanitizeOmensRecord(rm.omens) } : {}),
+    // The remembered recruits called to this run (engine/CalledRecruits.js), when any are.
+    ...(rm.calledNames ? { calledNames: sanitizeCalledNames(rm.calledNames) } : {}),
   };
 }

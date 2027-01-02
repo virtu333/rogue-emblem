@@ -81,6 +81,7 @@
         "mobile-home-base.spec.js",
         "ng-plus.spec.js",
         "wardrobe.spec.js",
+        "remembered-names.spec.js",
         "omens.spec.js",
         "mobile-run-loop.spec.js",
         "survivors.spec.js"

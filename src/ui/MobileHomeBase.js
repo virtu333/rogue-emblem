@@ -17,6 +17,8 @@ import { BEGIN_RUN_CANCELLED } from '../engine/PrologueRouting.js';
 import { NgPlusPanel } from './NgPlusPanel.js';
 import { WardrobePanel } from './WardrobePanel.js';
 import { WARDROBE_TAB_LABEL } from './wardrobeModel.js';
+import { NamesPanel } from './NamesPanel.js';
+import { NAMES_TAB_LABEL, namesTabVisible } from './rememberedModel.js';
 import { showRunRecords } from './RunRecordsMenu.js';
 import { achievementChipText } from './achievementsModel.js';
 import { NG_PLUS_TAB_LABEL, ngPlusTabVisible, openRideWarning } from './ngPlusModel.js';
@@ -46,6 +48,7 @@ export class MobileHomeBase {
     this.tab = 'lords';
     this.ngPlus = new NgPlusPanel(this);
     this.wardrobe = new WardrobePanel(this);
+    this.names = new NamesPanel(this);
     this.camp = new CampCourt({
       getSettings: () => scene.registry.get('settings'),
       textures: scene.textures,
@@ -121,9 +124,12 @@ export class MobileHomeBase {
     tabs.setAttribute('aria-label', 'Pages');
     const ngPlusTab = ngPlusTabVisible(this.meta);
     if (!ngPlusTab && this.tab === 'ngplus') this.tab = 'lords';
+    const namesTab = namesTabVisible(this.meta);
+    if (!namesTab && this.tab === 'names') this.tab = 'lords';
     for (const [key, label, name] of [
       ['lords', 'Lords', 'Starting lords'],
       ['skills', 'Skills', 'Starting skills'],
+      ...(namesTab ? [['names', NAMES_TAB_LABEL, 'Remembered names']] : []),
       ...(ngPlusTab ? [['ngplus', NG_PLUS_TAB_LABEL]] : []),
       ['wardrobe', WARDROBE_TAB_LABEL],
     ]) {
@@ -131,6 +137,7 @@ export class MobileHomeBase {
         label,
         () => {
           this.tab = key;
+          this.names.hush();
           this.hush();
           this.render();
         },
@@ -465,6 +472,7 @@ export class MobileHomeBase {
     let ngAction = null;
     if (this.tab === 'ngplus') ngAction = this.ngPlus.render(list, copy);
     else if (this.tab === 'wardrobe') this.wardrobe.render(list, copy);
+    else if (this.tab === 'names') this.names.render(list, copy);
     else if (this.tab === 'skills') this.renderSkills(page, lords, selection);
     else this.renderLords(page, lords, selection);
     const actions = node('div', 'mu-actions');

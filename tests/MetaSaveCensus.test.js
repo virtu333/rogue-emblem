@@ -111,6 +111,13 @@ function withVeterans(meta) {
 const veteran = (meta) => meta.getNgPlus().barracks.find((r) => r.kind === 'recruit');
 const outfit = data.lordOutfits?.outfits?.find((o) => o.lord === 'Edric')?.id ?? 'ashen_crown';
 
+/** A finished run that leaves these recruits to remember. */
+const runEndWith = (...names) => ({
+  runId: 'run-1',
+  candidates: names.map((name) => ({ name, className: 'Archer', from: 'act1', battles: 5 })),
+  marched: [],
+});
+
 // --- The census ---------------------------------------------------------------------------
 
 /**
@@ -153,6 +160,18 @@ const CHANGES = {
   recordNgPlusRunEnd: {
     given: withVeterans,
     run: (m) => m.recordNgPlusRunEnd({ fallenIds: [veteran(m)?.id] }),
+  },
+  recordRememberedRunEnd: { run: (m) => m.recordRememberedRunEnd(runEndWith('Petra', 'Oskar')) },
+  rememberName: {
+    given: (m) => m.recordRememberedRunEnd(runEndWith('Petra', 'Oskar')),
+    run: (m) => m.rememberName('Petra'),
+  },
+  setNameCall: {
+    given: (m) => {
+      m.recordRememberedRunEnd(runEndWith('Petra'));
+      m.rememberName('Petra');
+    },
+    run: (m) => m.setNameCall('Petra', 'act3'),
   },
   buyLordOutfit: { run: (m) => m.buyLordOutfit(outfit) },
   setLordOutfit: {
@@ -214,7 +233,7 @@ const READS = `
   getLordsMet hasSeenItem hasSeenSkill meetsPrerequisites getPrerequisiteInfo isMilestoneLocked
   getUnlockedSkills getUnlockedWeaponArts getSkillAssignments getStartingSkillSlots
   getSkillHolder getCommanderChoiceTier getLordSelection getActiveEffects getDependentUpgrades
-  canRefund
+  canRefund getRememberedNames calledNameLimit calledNamesStart
 `
   .trim()
   .split(/\s+/);

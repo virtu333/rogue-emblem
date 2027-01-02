@@ -24,7 +24,7 @@ This file holds what every task needs. Each system's own rules, traps and test n
 | An event node, its choices and effects, burdens, contracts, Dark Omens | `events.md` |
 | Node generation, node types, named places, redrawing the road, the Eclipse | `route-map.md` |
 | The four rungs and anything keyed by them | `difficulty.md` |
-| Recruits, mercenaries, the arena, the revival price | `recruits-and-services.md` |
+| Recruits, remembered names, mercenaries, the arena, the revival price | `recruits-and-services.md` |
 | Upgrades, Valor and Supply, rerolls, the Wardrobe, the run-end road, Compendium discovery | `meta-progression.md` |
 | Dialogue, lines spoken in battle or on the road, biographies, naming anything | `story-and-names.md` |
 | Scores, stingers, which track plays, sound effects | `music-and-sound.md` |

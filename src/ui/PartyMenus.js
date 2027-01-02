@@ -96,7 +96,7 @@ export function showArrivalMenu(
   title,
   candidates,
   resolve,
-  { skip = false, reroll = null, hints = true } = {},
+  { skip = false, reroll = null, hints = true, remembered = null } = {},
 ) {
   const lord = title === 'Lord arrival';
   const confirmLabel = lord ? 'Welcome' : 'Recruit';
@@ -143,6 +143,8 @@ export function showArrivalMenu(
     temperamentOf: (unit) => unitTemperament(owner.scene, unit),
     hints,
   });
+  // The one the player called for this act, among those the draft rolled.
+  const markOf = (i) => (remembered?.(units[i]) ? 'Remembered' : '');
   const PICKED = ':is(.ch-card, .rb-pick)[aria-pressed="true"]';
   const focusPicked = () => surface.body.querySelector(PICKED)?.focus({ preventScroll: true });
   const pick = (candidate) => {
@@ -194,6 +196,7 @@ export function showArrivalMenu(
           content: content[i],
           selected: selected === candidate,
           onSelect: () => pick(candidate),
+          mark: markOf(i),
         }),
       ),
     );
@@ -221,7 +224,8 @@ export function showArrivalMenu(
         unit: candidate.unit,
         content: content[i],
         selected: selected === candidate,
-        label: unitCardLabel(content[i]),
+        label: unitCardLabel(content[i], markOf(i)),
+        kicker: markOf(i),
         onSelect: () => pick(candidate),
       });
       row.append(card);

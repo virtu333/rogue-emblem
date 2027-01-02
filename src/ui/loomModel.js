@@ -8,6 +8,7 @@
 
 import { fallCountdownText } from './eclipseContent.js';
 import { chosenLine } from '../engine/RuinsCommands.js';
+import { unitDisplayName } from '../engine/DeedTitles.js';
 import { isSanctum } from '../engine/SanctumPass.js';
 import { isLieutenantMark } from '../engine/LieutenantMark.js';
 import { sanitizeLieutenantSight } from '../engine/LieutenantSightConfig.js';
@@ -534,6 +535,7 @@ export function describeRecruitPreview(built, { traitLines = null, markLine = nu
   const mark = typeof markLine === 'function' ? markLine(unit) : null;
   return {
     name: unit.name,
+    title: unitDisplayName(unit, { epithet: true }), // a remembered recruit keeps theirs
     className: unit.className,
     level: unit.level,
     promoted: unit.tier === 'promoted',

@@ -258,6 +258,15 @@ describe('BossRecruitOverlay', () => {
     }
   });
 
+  it('the recruit the player called is marked Remembered, and nobody else', () => {
+    const saved = [makeCandidate('Dara', 'Myrmidon'), makeCandidate('Eno', 'Fighter')];
+    runManager.pendingBossRecruit = { version: 1, actId: 'act1', candidates: saved };
+    runManager.calledNames = { v: 1, acts: { act1: { name: 'Eno' } }, book: ['Eno', 'Dara'] };
+    const { card } = shown();
+    expect(card('Eno').querySelector('.ch-kicker').textContent).toBe('Remembered');
+    expect(card('Dara').textContent).not.toContain('Remembered');
+  });
+
   it('a lord among the candidates is marked as one', () => {
     const { card } = offer(
       makeCandidate('Kira', 'Ranger', true),

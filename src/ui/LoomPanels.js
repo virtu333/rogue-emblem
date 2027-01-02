@@ -11,6 +11,7 @@ import {
   loomHeader,
 } from './loomModel.js';
 import { scoutBattle } from '../engine/BattleScout.js';
+import { calledSwapAt } from '../engine/CalledRecruits.js';
 import { traitLines, markLine } from './traitContent.js';
 import { ruinsChoice } from '../engine/RuinsCommands.js';
 import { eventView } from '../engine/EventCommands.js';
@@ -23,6 +24,7 @@ import { portraitListLayout } from './portraitListLayout.js';
 import { riteNodeModel, riteNodeNotes } from './riteModel.js';
 import { placeKnown, visitsBefore } from '../engine/PlaceRecord.js';
 import { reviveNodeNotes } from '../engine/RevivePreview.js';
+import { withUnitFace } from './unitPortrait.js';
 import { riteCardBlock } from './RiteView.js';
 import { getMercenaryPriceRange } from '../engine/ColosseumEngine.js';
 
@@ -145,7 +147,7 @@ function recruitBlock(view) {
   if (crest) head.append(crest);
   const titles = element('div', null, 're-loom-recruit-titles');
   titles.append(
-    element('strong', view.name, 're-loom-recruit-name'),
+    element('strong', view.title, 're-loom-recruit-name'),
     element('span', view.kicker, 're-loom-recruit-kicker'),
   );
   head.append(titles);
@@ -225,22 +227,50 @@ function scoutView(rm, node, gameData) {
 }
 
 /**
- * Open Roll: the node's other candidate, and the button that meets them instead
- * (`onSwap`: the route map's swap, which saves and redraws the card).
+ * Whoever else can be met here, and the button that meets them instead (`onSwap`: the route map's
+ * swap, which saves and redraws the card).
  */
-function recruitAlternateBlock(view, onSwap) {
+function recruitAlternateBlock(view, onSwap, why = 'Open Roll · also waiting') {
   const block = element('section', null, 're-loom-recruit-alt');
-  block.setAttribute('aria-label', `Open Roll: ${view.name} also answers the call`);
+  block.setAttribute('aria-label', `${why}: ${view.name}`);
   block.dataset.recruitAlternate = view.name;
   const line = element('p', null, 're-loom-recruit-alt-line');
   line.append(
-    document.createTextNode('Open Roll · also waiting: '),
-    element('strong', view.name),
+    document.createTextNode(`${why}: `),
+    element('strong', view.title),
     document.createTextNode(` · ${view.className} · Lv ${view.level}`),
   );
   const swap = button(`Meet ${view.name} instead`, onSwap, 're-btn re-loom-recruit-swap');
   block.append(line, swap);
   return block;
+}
+
+/**
+ * The remembered recruit called to this act (engine/CalledRecruits.js), where a stop could bring
+ * them: further down the road only that they can be met there, at a next step the swap, both ways.
+ */
+function calledRecruitBlock(rm, node, { shown, onSwap, gameData }) {
+  if (shown && typeof onSwap !== 'function') return null;
+  try {
+    const swap = calledSwapAt(rm, node.id);
+    if (!swap || (swap.here && !shown)) return null;
+    const unit = rm.getRecruitNodeUnit(node, { preview: swap.preview })?.unit;
+    if (!unit) return null;
+    const view = describeRecruitPreview({ unit });
+    if (shown)
+      return recruitAlternateBlock(
+        view,
+        () => onSwap(node.id),
+        swap.here ? 'Also waiting' : 'Remembered · also waiting',
+      );
+    const words = element('span');
+    words.append(element('strong', view.title), document.createTextNode(' can be met here.'));
+    const line = element('p', words, 're-loom-recruit-called');
+    return withUnitFace(line, null, gameData, unit);
+  } catch (err) {
+    console.warn('[Loom] called recruit failed:', err);
+    return null;
+  }
 }
 
 /** The place's name. One the dark took keeps its room, with the letters that are left. */
@@ -417,7 +447,17 @@ export function renderLoomCard(card, node, ctx = {}) {
     if (altView && !altView.isLord)
       card.append(recruitAlternateBlock(altView, () => ctx.onSwapRecruit(node.id)));
   }
+  const called =
+    rm && node.type === 'recruit' && SCOUTED_LOOM_STATES.includes(state)
+      ? calledRecruitBlock(rm, node, {
+          shown: Boolean(info.recruit),
+          onSwap: ctx.onSwapCalled,
+          gameData,
+        })
+      : null;
+  if (called && info.recruit) card.append(called);
   if (text && !info.recruit) card.append(text);
+  if (called && !info.recruit) card.append(called);
   // What the Rite's rules owe this node (the Column's par payoff, the Vigil's circles).
   if (rm)
     for (const note of riteNodeNotes(rm, node))
