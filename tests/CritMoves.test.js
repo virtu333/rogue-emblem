@@ -230,8 +230,12 @@ describe.each(NAMES)('the move of %s', (name) => {
     const mirrored = turn?.[0] === 'scale' && turn[1] === -1;
     const own = bodyIn({ width: rest.w, px: rest.px }, 0, 0, rest.w, rest.h);
     const at = mirrored ? 2 * front.drawn[i - 3][1] - (x + body.x) : x + body.x;
-    // a sprite's own feet are in the middle of its cell, 24 px under its centre
-    return [at - stage.x - (own.x - rest.w / 2), y + body.y - stage.y - (own.y - rest.h / 2 - 24)];
+    // a sprite's own feet are in the middle of its cell, 24 px under its centre (56 in a 2x2 body's)
+    const foot = rest.h === 192 ? 56 : 24;
+    return [
+      at - stage.x - (own.x - rest.w / 2),
+      y + body.y - stage.y - (own.y - rest.h / 2 - foot),
+    ];
   };
   const foes = isFar(name)
     ? [
@@ -240,7 +244,14 @@ describe.each(NAMES)('the move of %s', (name) => {
         { x: 64, y: -64 },
         ...(move.anywhere ? [{ x: 0, y: 128 }] : []),
       ]
-    : [{ x: 64, y: 0 }];
+    : name === 'guardian' // beside either of its rows, above it and below it
+      ? [
+          { x: 96, y: 0 },
+          { x: 96, y: -64 },
+          { x: 32, y: -128 },
+          { x: 32, y: 64 },
+        ]
+      : [{ x: 64, y: 0 }];
 
   it('can be painted at every moment, in place and from another tile', () => {
     const tone = ['#111111', '#222222', '#333333', '#444444'];
@@ -1016,6 +1027,66 @@ describe('what it costs in time', () => {
         planStrike(strike, all),
       );
     }
+  });
+});
+
+describe('the critical hit of the Iron Guardian, which fills 2x2 tiles', () => {
+  /** It stands on (2, 2) to (3, 3), its sprite (192 px, at half size) over the middle of them. */
+  const stand = (b) => {
+    Object.assign(b.striker, { col: 2, row: 2, footprint: { width: 2, height: 2 } });
+    Object.assign(b.striker.graphic, { x: 96, y: 96, scaleX: 0.5, scaleY: 0.5 });
+  };
+  const ALL_ROUND = [
+    [4, 2],
+    [4, 3],
+    [1, 2],
+    [1, 3],
+    [2, 1],
+    [3, 1],
+    [2, 4],
+    [3, 4],
+  ];
+
+  it.each(ALL_ROUND)('goes through the ground to a foe at (%i, %i)', async (col, row) => {
+    const b = await battle({ name: 'guardian', to: [col, row] });
+    stand(b);
+    let stage = null;
+    let image = null;
+    b.look.each = () => {
+      const now = b.fx.crits._now;
+      if (now) ({ stage, image } = { stage: now.stage, image: now.layers[0].image });
+    };
+    await b.choreo.playStrike(b.strike);
+    expect(own(b)).toBe(true);
+    // on the map its feet are 28 px under its middle; a foe's are 12 px under its own
+    const across = (x) => (b.striker.graphic.flipX ? stage.width - x : x) * 0.5 + image.x;
+    expect(across(stage.x)).toBe(96);
+    expect(image.y + stage.y * 0.5).toBe(96 + 28);
+    expect(across(stage.x + stage.foe.x)).toBe(col * 32 + 16);
+    expect(image.y + (stage.y + stage.foe.y) * 0.5).toBe(row * 32 + 16 + 12);
+    expect(rest(b.striker.graphic).slice(0, 2)).toEqual([96, 96]);
+  });
+
+  it('breaks the ground open under its foe, and not before the maul is down', () => {
+    const { move, body, colours } = castOf('enemy_iron_guardian');
+    expect(move.anywhere).toBe(true);
+    const sheet = canvasOf(body.cell[0] * body.across, body.cell[1] * 2);
+    const foe = { x: 32, y: -128 };
+    const stage = new CritStage({ move, body, sheet, colours, foe, makeCanvas: canvasOf });
+    const [front, back] = [0, 1].map(() => new Painting(stage.width, stage.height));
+    /** What is painted on the ground within a tile of the foe's feet. */
+    const under = (q) => {
+      stage.paint(front.getContext(), back.getContext(), q);
+      return back.drawn.filter(
+        ([what, x, y]) =>
+          what === 'fillRect' &&
+          Math.abs(x - stage.x - foe.x) < 32 &&
+          Math.abs(y - stage.y - foe.y) < 12,
+      ).length;
+    };
+    expect(under(700)).toBe(0);
+    expect(under(move.hit - 1)).toBeGreaterThan(50);
+    expect(under(stage.length - 1)).toBeLessThan(under(move.hit - 1));
   });
 });
 

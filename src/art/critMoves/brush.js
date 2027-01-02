@@ -282,3 +282,28 @@ export function through(list, q) {
   if (i === list.length - 1) return list[i][1];
   return lerp(list[i][1], list[i + 1][1], io(seg(q, list[i][0], list[i + 1][0])));
 }
+
+/** A broken slab, `up` of it out of the ground: one face in the light, and a slanting top. */
+export function slab(ctx, x, y, tall, half, lean, up, rim = '#1d170d') {
+  const sunk = Math.round(tall * (1 - up)); // what is under the ground is its foot
+  for (let i = Math.max(0, sunk); i < tall; i++) {
+    const k = i / tall;
+    const w = half * (1 - 0.3 * k);
+    const mid = x + lean * k ** 1.2;
+    const at = y - (i - sunk);
+    // the top is broken off at a slant, high on the side it leans to
+    const cut = Math.max(0, i - tall + 13) / 13;
+    const left = Math.round(mid - w + (lean > 0 ? cut * w * 1.9 : 0));
+    const right = Math.round(mid + w - (lean > 0 ? 0 : cut * w * 1.9));
+    const n = Math.max(1, right - left);
+    const edge = Math.round(left + n * (0.42 + 0.1 * Math.sin(i * 0.35 + x)));
+    ctx.fillStyle = rim;
+    ctx.fillRect(left - 1, at - (cut ? 1 : 0), n + 2, cut ? 2 : 1);
+    ctx.fillStyle = (i * 3 + x) % 23 < 2 ? '#4b4129' : '#b3a475';
+    ctx.fillRect(left, at, Math.max(1, edge - left), 1);
+    ctx.fillStyle = (i * 5 + x) % 31 < 3 ? '#3a321f' : '#675b3d';
+    ctx.fillRect(edge, at, Math.max(0, right - edge), 1);
+    ctx.fillStyle = '#efe3ba';
+    if (i > 5) ctx.fillRect(left, at, 1, 1);
+  }
+}
