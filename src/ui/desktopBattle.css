@@ -659,11 +659,17 @@
 .dk-outcome .re-health {
   height: 9px;
 }
-.dk-outcome > :last-child {
+.dk-outcome > :nth-child(2) {
   text-align: right;
 }
-.dk-outcome > :last-child .re-health {
+.dk-outcome > :nth-child(2) .re-health {
   transform: scaleX(-1);
+}
+.dk-outcome > small {
+  grid-column: 1 / -1;
+  color: var(--re-muted);
+  font-size: 11px;
+  text-align: center;
 }
 .dk-table > div {
   display: grid;
@@ -809,6 +815,13 @@
   .dk-rewind .mg-glyph {
     display: none;
   }
+  .dk-danger .dk-swatch {
+    width: 11px;
+    height: 11px;
+  }
+  .desk-panel .dk-b:not(.dk-item) {
+    gap: 0 5px;
+  }
 }
 /* A large window: the panel is wide enough for larger type. */
 @media (min-width: 1700px) and (min-height: 940px) {
@@ -878,13 +891,6 @@
   }
   .dk-tiles dd {
     font-size: 14px;
-  }
-  .dk-danger .dk-swatch {
-    width: 11px;
-    height: 11px;
-  }
-  .desk-panel .dk-b:not(.dk-item) {
-    gap: 0 5px;
   }
   .desk-panel .dk-b.dk-gold {
     font-size: 14px;

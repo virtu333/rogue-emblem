@@ -104,39 +104,29 @@ for (const mobile of [false, true])
         expect(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
         await page.setViewportSize({ width: 667, height: 375 });
       } else {
-        const contents = await page.evaluate(() =>
-          window.__emblemRogueGame.scene
-            .getScene('Battle')
-            ._forecastOverlay.displayObjects.filter((o) => o.text)
-            .map((o) => o.text),
+        const panel = page.getByRole('complementary', { name: 'Battle commands' });
+        const numbers = (stat) => panel.locator(`[data-stat=${stat}] b`);
+        // Yours on the left, the foe's on the right: two blows against one.
+        await expect(numbers('damage').first()).toHaveText(/^\d+×2$/);
+        await expect(numbers('damage').last()).toHaveText(/^\d+$/);
+        await expect(numbers('hit')).toHaveText(['100%', '100%']);
+        await expect(panel).toContainText('If every hit lands, with no crits or skills');
+        const outcome = panel.locator('.dk-outcome');
+        await expect(outcome).toContainText(`30 → ${expected.projection.attackerHP}`);
+        await expect(outcome).toContainText(`30 → ${expected.projection.defenderHP}`);
+        await expect(outcome.locator('.re-health-projection')).toHaveCount(2);
+        await expect(outcome.locator('[role="meter"]').first()).toHaveAttribute(
+          'aria-valuetext',
+          /estimated/,
         );
-        for (const note of expected.notes) expect(contents).toContain(note);
-        expect(contents).toContain('Damage/hit');
-        expect(contents).toContain('Hit chance');
-        expect(contents).toContain('100%');
-        expect(contents).toContain('Planned hits: ×2');
-        const bounds = await page.evaluate(() => {
-          const s = window.__emblemRogueGame.scene.getScene('Battle');
-          return s._forecastOverlay.displayObjects
-            .filter((o) => o.text && o.active)
-            .map((o) => {
-              const b = o.getBounds();
-              return {
-                top: b.top,
-                bottom: b.bottom,
-                left: b.left,
-                right: b.right,
-                w: s.scale.width,
-                h: s.scale.height,
-              };
-            });
-        });
-        for (const b of bounds) {
-          expect(b.top).toBeGreaterThanOrEqual(0);
-          expect(b.bottom).toBeLessThanOrEqual(b.h);
-          expect(b.left).toBeGreaterThanOrEqual(0);
-          expect(b.right).toBeLessThanOrEqual(b.w);
-        }
+        // All of it is in view, and nothing runs past the panel's side.
+        const body = panel.locator('.dk-mid');
+        expect(
+          await body.evaluate((e) => [
+            e.scrollWidth <= e.clientWidth + 1,
+            e.scrollHeight <= e.clientHeight + 1,
+          ]),
+        ).toEqual([true, true]);
       }
       await page.screenshot({ path: info.outputPath('forecast.png') });
       await page.keyboard.press('Escape');

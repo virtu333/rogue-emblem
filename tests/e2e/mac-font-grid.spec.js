@@ -119,6 +119,23 @@ for (const [label, viewport, deviceScaleFactor] of MACS) {
       await page.waitForFunction(
         () => window.__emblemRogueGame.scene.getScene('Battle').battleState === 'PLAYER_IDLE',
       );
+      // An escape battle: its EXIT signs are lettering on the board itself.
+      await page.evaluate(() => {
+        const s = window.__emblemRogueGame.scene.getScene('Battle');
+        s.scene.restart({
+          gameData: s.gameData,
+          battleParams: {
+            act: 'act2',
+            objective: 'escape',
+            templateId: 'hunters_woods',
+            battleSeed: 42,
+          },
+        });
+      });
+      await page.waitForFunction(() => {
+        const s = window.__emblemRogueGame.scene.getScene('Battle');
+        return s.battleConfig?.objective === 'escape' && s.battleState === 'PLAYER_IDLE';
+      });
       const filters = await page.evaluate(() => {
         const s = window.__emblemRogueGame.scene.getScene('Battle');
         const gl = s.game.renderer.gl;

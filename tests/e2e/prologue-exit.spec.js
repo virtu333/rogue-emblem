@@ -387,7 +387,7 @@ test('desktop: the Quarry Gate replays from the chapter select: its formation, t
   await waitForScene(page, 'Battle');
   // Everyone fights: no choice of who stays behind, and no note.
   const note = page.getByRole('dialog', { name: 'Field notes', exact: true });
-  const formation = page.getByRole('region', { name: 'Formation', exact: true });
+  const formation = page.getByRole('complementary', { name: 'Battle commands' });
   await expect(formation).toContainText('Whoever stands in front takes the first blow.');
   await expect(formation).toContainText('4 / 4 placed'); // ready to start as suggested
   await formation.getByRole('button', { name: 'Start battle', exact: true }).click();

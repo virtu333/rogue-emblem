@@ -1,127 +1,10 @@
-// E2E: Weapon selection smoke tests.
-// Attack is target-first: it goes straight to target selection (no weapon
-// submenu) and weapons are switched inside the forecast. These tests verify the
-// Equip menu and Attack use pointerdown (not pointerup) so a release on the spot
-// where a submenu/target appears cannot select anything, and that the forecast
-// weapon arrows act on pointerdown only.
-// Tests 1-2 dispatch native MouseEvents on canvas to exercise Phaser's
-// full InputManager pipeline. Tests 3-5 use synthetic emits for targeted checks.
+// E2E: Weapon selection by mouse, in the desktop's side panel.
+// Attack is target-first: it goes straight to target selection (no weapon submenu) and weapons
+// are switched inside the forecast. A list that opens under the mouse must not take the same
+// press, and a press let go somewhere else must do nothing.
 
 import { test, expect } from '@playwright/test';
 import { waitForGame, waitForScene, attachSceneCrashArtifacts } from './helpers.js';
-
-// --- Canvas pointer event helpers ---
-
-/**
- * Dispatch a native MouseEvent on the Phaser canvas at world coords.
- * This runs through Phaser input hit-testing and handlers.
- */
-async function dispatchCanvasMouseEvent(page, eventType, worldX, worldY) {
-  await page.evaluate(
-    ({ type, wx, wy }) => {
-      const game = window.__emblemRogueGame;
-      const canvas = game?.canvas;
-      if (!game || !canvas) return;
-
-      const toPositiveNumber = (value) => {
-        const n = Number(value);
-        return Number.isFinite(n) && n > 0 ? n : null;
-      };
-
-      const gameW =
-        toPositiveNumber(game?.scale?.gameSize?.width) ??
-        toPositiveNumber(game?.config?.width) ??
-        toPositiveNumber(canvas?.width) ??
-        640;
-      const gameH =
-        toPositiveNumber(game?.scale?.gameSize?.height) ??
-        toPositiveNumber(game?.config?.height) ??
-        toPositiveNumber(canvas?.height) ??
-        480;
-
-      // In headless mode canvas layout can be 0x0; patch rect so Phaser maps
-      // client coords to game coords correctly for this single event dispatch.
-      const originalGetBounds = canvas.getBoundingClientRect;
-      try {
-        canvas.getBoundingClientRect = () => ({
-          left: 0,
-          top: 0,
-          right: gameW,
-          bottom: gameH,
-          width: gameW,
-          height: gameH,
-          x: 0,
-          y: 0,
-        });
-
-        canvas.dispatchEvent(
-          new MouseEvent(type, {
-            clientX: wx,
-            clientY: wy,
-            bubbles: true,
-            button: 0,
-            buttons: type === 'mouseup' ? 0 : 1,
-          }),
-        );
-      } finally {
-        canvas.getBoundingClientRect = originalGetBounds;
-      }
-    },
-    { type: eventType, wx: worldX, wy: worldY },
-  );
-}
-
-/**
- * Find the center of an action menu button by exact label.
- * Returns world-space {x, y} or null.
- */
-async function getActionMenuButtonCenter(page, label) {
-  return page.evaluate((lbl) => {
-    const battle = window.__emblemRogueGame?.scene?.getScene?.('Battle');
-    if (!battle?.actionMenu) return null;
-    const btn = battle.actionMenu.find((o) => o.type === 'Text' && o.text === lbl);
-    if (!btn) return null;
-    const b = btn.getBounds();
-    return { x: b.centerX, y: b.centerY };
-  }, label);
-}
-
-/**
- * Return interactive action menu rows hit at a world-space point.
- * Uses row hitAreaCallback + inverse world transform to mirror Phaser hit tests.
- */
-async function getInteractiveRowsHitAtWorldPoint(page, worldX, worldY) {
-  return page.evaluate(
-    ({ wx, wy }) => {
-      const battle = window.__emblemRogueGame?.scene?.getScene?.('Battle');
-      const rows = (battle?.actionMenu || []).filter((o) => o?.type === 'Text' && o.input?.enabled);
-
-      const hitLabels = [];
-      rows.forEach((row) => {
-        const input = row.input;
-        if (
-          !input?.hitArea ||
-          typeof input.hitAreaCallback !== 'function' ||
-          typeof row.getWorldTransformMatrix !== 'function'
-        ) {
-          return;
-        }
-
-        try {
-          const matrix = row.getWorldTransformMatrix();
-          const local = matrix.applyInverse(wx, wy, { x: 0, y: 0 });
-          const hit = input.hitAreaCallback(input.hitArea, local.x, local.y, row);
-          if (hit) hitLabels.push(String(row.text || ''));
-        } catch {
-          // Ignore transient/destroyed rows during menu transitions.
-        }
-      });
-
-      return { hitCount: hitLabels.length, hitLabels };
-    },
-    { wx: worldX, wy: worldY },
-  );
-}
 
 // --- Battle setup helpers ---
 
@@ -244,20 +127,46 @@ async function ensureTwoCombatWeapons(page) {
   });
 }
 
-/**
- * Open the forecast for the first unmoved unit against the adjacent enemy
- * (via Attack → target), with two usable weapons.
- */
+/** Open the forecast for the first unmoved unit: Attack, then the adjacent enemy. */
 async function openForecastForFirstUnit(page) {
   await forceAttackableEnemy(page);
   await ensureTwoCombatWeapons(page);
   await openActionMenuForFirstUnit(page);
-  await page.evaluate(async () => {
+  await row(page, 'Attack').click();
+  await page.keyboard.press('Enter');
+  await expect(row(page, 'Next weapon')).toBeVisible();
+}
+
+const panel = (page) => page.getByRole('complementary', { name: 'Battle commands' });
+const row = (page, name) => panel(page).getByRole('button', { name, exact: true });
+/** The weapons on offer, without the one in hand. */
+const otherWeapons = (page) => panel(page).locator('.dk-cmd .dk-item:not(:has-text("Equipped"))');
+
+/** The battle's state, and what the first unmoved unit has. */
+const read = (page) =>
+  page.evaluate(() => {
     const battle = window.__emblemRogueGame.scene.getScene('Battle');
-    battle.actionMenu.find((o) => o.text === 'Attack')._action();
-    const target = battle._attackFlowController.focusedTarget;
-    await battle._attackFlowController.openForecast(battle.selectedUnit, target);
+    const unit = battle.selectedUnit || battle.playerUnits.find((u) => !u.hasMoved);
+    return {
+      state: battle.battleState,
+      inEquipMenu: battle.inEquipMenu,
+      weapon: unit.weapon.name,
+      bag: unit.inventory.map((w) => w.name),
+      planned: battle._forecastWeapon?.name ?? null,
+      targets: battle.attackTargets?.length ?? 0,
+    };
   });
+
+/** Press on one place and let go on another. */
+async function pressAndRelease(page, from, to) {
+  const centre = async (locator) => {
+    const box = await locator.boundingBox();
+    return [box.x + box.width / 2, box.y + box.height / 2];
+  };
+  await page.mouse.move(...(await centre(from)));
+  await page.mouse.down();
+  await page.mouse.move(...(await centre(to)));
+  await page.mouse.up();
 }
 
 test.afterEach(async ({ page }, testInfo) => {
@@ -265,202 +174,67 @@ test.afterEach(async ({ page }, testInfo) => {
 });
 
 test.describe('Weapon selection smoke', () => {
-  test('Equip real click does not auto-select spawned weapon row', async ({ page }) => {
+  test('Equip opens the list without choosing from it; a click on a weapon equips it', async ({
+    page,
+  }) => {
     await setupBattle(page);
     await ensureTwoCombatWeapons(page);
     await openActionMenuForFirstUnit(page);
+    const before = await read(page);
 
-    const originalWeapon = await page.evaluate(() => {
-      const battle = window.__emblemRogueGame?.scene?.getScene?.('Battle');
-      const unit = battle?.playerUnits?.find((u) => !u.hasMoved);
-      return unit?.weapon?.name || null;
-    });
+    await row(page, 'Equip').click();
+    await expect.poll(async () => (await read(page)).inEquipMenu).toBe(true);
+    // The list is where the menu was: the press that opened it chose nothing in it.
+    expect(await read(page)).toMatchObject({ state: 'UNIT_ACTION_MENU', weapon: before.weapon });
 
-    const center = await getActionMenuButtonCenter(page, 'Equip');
-    expect(center, 'Equip button not found in action menu').not.toBeNull();
-    expect(originalWeapon, 'No initial weapon found for first unmoved unit').toBeTruthy();
-
-    await dispatchCanvasMouseEvent(page, 'mousedown', center.x, center.y);
-
-    await page.waitForFunction(
-      () => {
-        const b = window.__emblemRogueGame?.scene?.getScene?.('Battle');
-        return b?.inEquipMenu === true;
-      },
-      null,
-      { timeout: 5_000 },
-    );
-
-    // Release on a spawned, not-equipped weapon row. Whether the Equip button's own
-    // centre happens to fall on a row depends on the menu's pixel layout (after the
-    // equipped-first order of #77 and later text changes it falls in the gap between
-    // two rows), so aim at a row instead of relying on that coincidence.
-    const release = await page.evaluate(() => {
-      const battle = window.__emblemRogueGame.scene.getScene('Battle');
-      const row = (battle.actionMenu || []).find(
-        (o) =>
-          o?.type === 'Text' &&
-          o.input?.enabled &&
-          o.text !== 'Back' &&
-          !String(o.text).startsWith('E '),
-      );
-      if (!row) return null;
-      const b = row.getBounds();
-      return { x: b.centerX, y: b.centerY, label: String(row.text).trim() };
-    });
-    expect(release, 'No unequipped weapon row spawned by Equip').not.toBeNull();
-    const hitRows = await getInteractiveRowsHitAtWorldPoint(page, release.x, release.y);
-    expect(hitRows.hitLabels.map((label) => label.trim())).toEqual([release.label]);
-
-    await dispatchCanvasMouseEvent(page, 'mouseup', release.x, release.y);
-
-    const result = await page.evaluate(() => {
-      const battle = window.__emblemRogueGame.scene.getScene('Battle');
-      const unit = battle.playerUnits.find((u) => !u.hasMoved);
-      return {
-        battleState: battle.battleState,
-        inEquipMenu: battle.inEquipMenu,
-        weaponName: unit?.weapon?.name || null,
-      };
-    });
-
-    expect(result.battleState).toBe('UNIT_ACTION_MENU');
-    expect(result.inEquipMenu).toBe(true);
-    expect(result.weaponName).toBe(originalWeapon);
-
-    // The row the release landed on is live: a press on it equips that weapon.
-    await dispatchCanvasMouseEvent(page, 'mousedown', release.x, release.y);
-    await dispatchCanvasMouseEvent(page, 'mouseup', release.x, release.y);
-    await expect
-      .poll(() =>
-        page.evaluate(() => {
-          const battle = window.__emblemRogueGame.scene.getScene('Battle');
-          return battle.playerUnits.find((u) => !u.hasMoved)?.weapon?.name || null;
-        }),
-      )
-      // The row reads "<name>[*] <uses left>/<uses>" (weapon art marker, durability count).
-      .toBe(release.label.replace(/ \d+\/\d+$/, '').replace(/\*$/, ''));
+    const other = otherWeapons(page).first();
+    const name = before.bag.find((weapon) => weapon !== before.weapon);
+    await expect(other).toContainText(name);
+    await other.click();
+    await expect.poll(async () => (await read(page)).weapon).toBe(name);
+    expect(await read(page)).toMatchObject({ state: 'UNIT_ACTION_MENU', inEquipMenu: false });
+    await expect(row(page, 'Wait')).toBeVisible();
   });
 
-  test('Attack real click enters target selection without picking a target on release', async ({
-    page,
-  }) => {
+  test('a press that is let go on another row equips nothing', async ({ page }) => {
+    await setupBattle(page);
+    await ensureTwoCombatWeapons(page);
+    await openActionMenuForFirstUnit(page);
+    const before = await read(page);
+    await row(page, 'Equip').click();
+    await expect(row(page, 'Back')).toBeVisible();
+    await pressAndRelease(page, otherWeapons(page).first(), row(page, 'Back'));
+    expect(await read(page)).toMatchObject({ inEquipMenu: true, weapon: before.weapon });
+  });
+
+  test('Attack opens the choice of target without picking one', async ({ page }) => {
     await setupBattle(page);
     await forceAttackableEnemy(page);
     await ensureTwoCombatWeapons(page);
     await openActionMenuForFirstUnit(page);
-
-    const center = await getActionMenuButtonCenter(page, 'Attack');
-    expect(center, 'Attack button not found - no enemy in range?').not.toBeNull();
-
-    await dispatchCanvasMouseEvent(page, 'mousedown', center.x, center.y);
-    await page.waitForFunction(
-      () =>
-        window.__emblemRogueGame?.scene?.getScene?.('Battle')?.battleState === 'SELECTING_TARGET',
-      null,
-      { timeout: 5_000 },
-    );
-    await dispatchCanvasMouseEvent(page, 'mouseup', center.x, center.y);
-
-    const result = await page.evaluate(() => {
-      const battle = window.__emblemRogueGame.scene.getScene('Battle');
-      return {
-        battleState: battle.battleState,
-        inEquipMenu: battle.inEquipMenu,
-        targets: battle.attackTargets.length,
-      };
-    });
-
-    expect(result.battleState).toBe('SELECTING_TARGET');
-    expect(result.inEquipMenu).toBe(false);
-    expect(result.targets).toBeGreaterThan(0);
+    await row(page, 'Attack').click();
+    await expect.poll(async () => (await read(page)).state).toBe('SELECTING_TARGET');
+    const shown = await read(page);
+    expect(shown.inEquipMenu).toBe(false);
+    expect(shown.targets).toBeGreaterThan(0);
   });
 
-  test('forecast weapon arrow - pointerdown switches the planned weapon', async ({ page }) => {
+  test('the forecast’s weapon arrow changes the plan, not the equipment', async ({ page }) => {
     await setupBattle(page);
     await openForecastForFirstUnit(page);
+    const before = await read(page);
 
-    const result = await page.evaluate(() => {
-      const battle = window.__emblemRogueGame.scene.getScene('Battle');
-      const unit = battle.selectedUnit;
-      const equipped = unit.weapon;
-      const before = battle._forecastWeapon;
-      const order = unit.inventory.map((w) => w.name);
-      const arrow = battle._forecastOverlay.displayObjects.find(
-        (o) => o.text === '\u25BA' && o.input?.enabled,
-      );
-      arrow.emit('pointerdown', { button: 0 });
-      return {
-        battleState: battle.battleState,
-        changed: battle._forecastWeapon !== before,
-        // The forecast is read-only for equipment: only confirming equips.
-        equippedKept: unit.weapon === equipped,
-        orderKept: unit.inventory.map((w) => w.name).join() === order.join(),
-      };
+    // Let go elsewhere, the press does nothing.
+    await pressAndRelease(page, row(page, 'Next weapon'), row(page, 'Back'));
+    expect(await read(page)).toEqual(before);
+
+    await row(page, 'Next weapon').click();
+    await expect.poll(async () => (await read(page)).planned).not.toBe(before.planned);
+    // Only confirming the attack equips it.
+    expect(await read(page)).toMatchObject({
+      state: 'SHOWING_FORECAST',
+      weapon: before.weapon,
+      bag: before.bag,
     });
-
-    expect(result.battleState).toBe('SHOWING_FORECAST');
-    expect(result.changed).toBe(true);
-    expect(result.equippedKept).toBe(true);
-    expect(result.orderKept).toBe(true);
-  });
-
-  test('equip menu - pointerdown selects weapon and returns to action menu', async ({ page }) => {
-    await setupBattle(page);
-    await ensureTwoCombatWeapons(page);
-    await openActionMenuForFirstUnit(page);
-
-    const result = await page.evaluate(() => {
-      const battle = window.__emblemRogueGame.scene.getScene('Battle');
-      const unit = battle.playerUnits.find((u) => !u.hasMoved);
-      const originalWeapon = unit?.weapon?.name;
-
-      const actionItems = (battle.actionMenu || []).filter((o) => o.type === 'Text');
-      const equipBtn = actionItems.find((o) => o.text === 'Equip');
-      if (equipBtn) equipBtn.emit('pointerdown', { button: 0 });
-
-      const weaponRows = (battle.actionMenu || []).filter(
-        (o) => o.type === 'Text' && o.input?.enabled && o.text.startsWith('  '),
-      );
-      const weaponRowCount = weaponRows.length;
-      if (weaponRows[0]) weaponRows[0].emit('pointerdown', { button: 0 });
-
-      return {
-        weaponRowCount,
-        battleState: battle.battleState,
-        inEquipMenu: battle.inEquipMenu,
-        weaponChanged: unit?.weapon?.name !== originalWeapon,
-      };
-    });
-
-    expect(result.weaponRowCount).toBeGreaterThan(0);
-    expect(result.battleState).toBe('UNIT_ACTION_MENU');
-    expect(result.inEquipMenu).toBe(false);
-    expect(result.weaponChanged).toBe(true);
-  });
-
-  test('forecast weapon arrow - pointerup does not switch (synthetic emit regression)', async ({
-    page,
-  }) => {
-    await setupBattle(page);
-    await openForecastForFirstUnit(page);
-
-    const result = await page.evaluate(() => {
-      const battle = window.__emblemRogueGame.scene.getScene('Battle');
-      const unit = battle.selectedUnit;
-      const before = battle._forecastWeapon;
-      const equipped = unit.weapon;
-      const arrow = battle._forecastOverlay.displayObjects.find(
-        (o) => o.text === '\u25BA' && o.input?.enabled,
-      );
-      arrow.emit('pointerup', { button: 0 });
-      return {
-        battleState: battle.battleState,
-        unchanged: battle._forecastWeapon === before && unit.weapon === equipped,
-      };
-    });
-
-    expect(result.battleState).toBe('SHOWING_FORECAST');
-    expect(result.unchanged).toBe(true);
   });
 });

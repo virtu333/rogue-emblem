@@ -746,9 +746,8 @@ Nothing is stored: the line is derived from the run and the live battle on every
 (`turnPar`, units and `_battleRecruits` are in the checkpoint), a Vision rewind and a par bump re-derive it.
 `standing.cause` ('par' | 'losses') words the missed note; `ui/contractHudModel.js` holds the strings.
 
-**Where.** `ui/ContractHudController.js` (create/destroy, built beside the Eclipse's): on desktop one Press
-Start 2P line in the reliquary status plate under the Eclipse line (`DesktopBattleHud` lays it out), its terms
-in a tooltip on hover (wrapped to the room the objective plate leaves); on a phone `MobileBattleHUD` reads
+**Where.** `ui/ContractHudController.js` (create/destroy, built beside the Eclipse's): on desktop a
+line of the side panel under the goal (`DesktopBattlePanel`), its terms on hover or a press; on a phone `MobileBattleHUD` reads
 `model()` into `.mb-contract-slot`, a row of its own right under the counters: a compact button whose tap
 opens a `ContextHelp` sheet, `title` and `aria-label` carry the whole line, and Battle details repeats it. The
 slot is a row of the upright rail's grid across its whole width, so "Contract · No losses — missed" keeps one

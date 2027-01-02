@@ -84,14 +84,10 @@ for (const mobile of [false, true])
           expect(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
         }
       } else {
-        const contents = await page.evaluate(() =>
-          window.__emblemRogueGame.scene
-            .getScene('Battle')
-            ._forecastOverlay.displayObjects.filter((o) => o.text)
-            .map((o) => o.text),
-        );
-        for (const note of notes) expect(contents).toContain(note);
-        expect(contents.join('\n')).not.toMatch(/\bKO\b/);
+        const panel = page.getByRole('complementary', { name: 'Battle commands' });
+        await expect(panel.locator('.dk-outcome > div').first()).toContainText(HOLD);
+        await expect(panel.locator('.dk-outcome > div').first()).not.toContainText('KO');
+        await expect(panel).toContainText(RISK);
       }
       expect(errors).toEqual([]);
     });

@@ -177,13 +177,10 @@ test.describe('desktop: clicking an enemy while a unit is selected attacks it', 
     const errors = await bootBattle(page, { mobile: false });
     await click(page, 4, 4);
     await expect.poll(() => state(page)).toBe('UNIT_SELECTED');
-    await expect
-      .poll(() => battle(page, (s) => s.instructionText2?.text))
-      .toContain('enemy in reach: attack');
-    // The guide and [X] Cancel fit and show in the footer from the first click.
-    await expect
-      .poll(() => battle(page, (s) => [s.instructionText2.visible, s.cancelButton.visible]))
-      .toEqual([true, true]);
+    // The panel says so, and offers Back, from the first click.
+    const panel = page.getByRole('complementary', { name: 'Battle commands' });
+    await expect(panel).toContainText('a foe to attack');
+    await expect(panel.getByRole('button', { name: 'Back', exact: true })).toBeVisible();
     // Hover previews the walk to the chosen attack tile (the closest: 5,4).
     const p = await tilePoint(page, 6, 4);
     await page.mouse.move(p.x, p.y);

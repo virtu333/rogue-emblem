@@ -37,9 +37,8 @@ import { renderFormationPanel, startButton } from './FormationPanel.js';
 import { bindHoldBattleSpeed, canHoldBattleSpeed } from './HoldBattleSpeed.js';
 import { objectiveRail, threatPreviewLine } from './MobileBattleHUD.js';
 import { flashLocator, locateUnit } from './UnitLocator.js';
-import { battleItemBrief, battleItemSummary } from './battleItemSummary.js';
+import { battleItemBrief, battleItemSummary, ITEM_ACTION_NOTE } from './battleItemSummary.js';
 import {
-  CANTO_CONFIRM_STATE,
   canUseDanger,
   isKeyCommand,
   isObjectiveCommand,
@@ -92,6 +91,8 @@ const signed = (value) => {
 };
 const idOf = (unit) => unit && (unit.battleEntityId ?? unit.uid ?? unit.name);
 
+const MOUSE_MOVES = ['pointermove', 'pointerdown'];
+
 /** The panel is for a computer: touch keeps its rail, and without a page there is none. */
 export function canUseDesktopPanel(scene) {
   return hasDOMHost() && inputHint(scene, true, false) && typeof ResizeObserver === 'function';
@@ -109,7 +110,7 @@ export class DesktopBattlePanel {
     this.sideMemory = {};
 
     this.root = el('aside', 'desk-panel re');
-    this.root.setAttribute('aria-label', 'Battle');
+    this.root.setAttribute('aria-label', 'Battle commands');
     this.top = el('header', 'dk-top');
     this.coachSlot = el('div', 'dk-coach-slot'); // the prologue's guide (PrologueCoach)
     this.body = el('div', 'dk-mid');
@@ -118,6 +119,7 @@ export class DesktopBattlePanel {
     this.speedHold = el('button', 'dk-b dk-wide', el('span', '', 'Hold to speed up'));
     this.speedHold.type = 'button';
     this.speedHold.append(el('kbd', '', 'Shift'));
+    this.speedHold.lastChild.setAttribute('aria-hidden', 'true');
     this.disposeSpeedHold = bindHoldBattleSpeed(this.speedHold, scene);
     this.root.append(this.top, this.coachSlot, this.body, this.army, this.commands);
 
@@ -126,6 +128,15 @@ export class DesktopBattlePanel {
     // A click must not take the keyboard from the battle: its keys work on the whole screen.
     this.root.addEventListener('mousedown', (event) => event.preventDefault());
 
+    // Whether the mouse has truly moved. Rows drawn anew under a still mouse get events too, and
+    // counting those took the arrow keys' choice back to the row under it.
+    this.mouse = null;
+    this.onMouse = ({ type, clientX: x, clientY: y }) => {
+      const was = this.mouse;
+      this.mouse = { x, y, moved: type === 'pointermove' && !(was?.x === x && was?.y === y) };
+    };
+    for (const type of MOUSE_MOVES) window.addEventListener(type, this.onMouse, true);
+
     this.onKey = (event) => this.handleKey(event);
     scene.input?.keyboard?.on?.('keydown', this.onKey);
 
@@ -133,6 +144,13 @@ export class DesktopBattlePanel {
     this.wrapper.append(this.root);
     this.lab = new DesktopBattlefield(scene);
     this.sync();
+  }
+
+  /** Run `over` when the mouse itself moves on a row. */
+  onHover(row, over) {
+    row.addEventListener('pointermove', () => {
+      if (this.mouse?.moved) over();
+    });
   }
 
   /** The battle takes input now: no dialogue, menu or ceremony is over it. */
@@ -248,8 +266,10 @@ export class DesktopBattlePanel {
       if (this.numbered.length <= 9) key = String(this.numbered.length);
     } else if (number) this.numbered.push(button);
     if (key) {
-      button.append(el('kbd', '', key));
-      if (key.length === 1) button.setAttribute('aria-keyshortcuts', key);
+      const cap = el('kbd', '', key);
+      cap.setAttribute('aria-hidden', 'true'); // said by aria-keyshortcuts
+      button.append(cap);
+      button.setAttribute('aria-keyshortcuts', key === 'Esc' ? 'Escape' : key);
     }
     return button;
   }
@@ -459,6 +479,8 @@ export class DesktopBattlePanel {
       if (submenu) {
         const full = this.itemDetail(detail);
         if (full) out.push(full);
+        if (this.menu.items.some((entry) => entry.item?.type === 'Consumable'))
+          out.push(el('p', 'dk-hint', ITEM_ACTION_NOTE));
       } else if (tile) out.push(this.tileLine(tile, threat ? planned.result : null));
       const hint = mode === 'menu' ? '' : actionHint(s);
       if (hint && !(coach && mode === 'turn')) out.push(el('p', 'dk-hint', hint));
@@ -777,10 +799,6 @@ export class DesktopBattlePanel {
     else rewind.title = 'No Vision left';
     rewind.dataset.command = 'rewind';
     const out = [this.dangerButton(), roster, rewind, this.menuOrBack()];
-    if (s._escapeController)
-      out.push(
-        this.button('Show exits', () => s._escapeController.showExits(), { cls: 'dk-wide' }),
-      );
     if (enemy && canHoldBattleSpeed(s)) {
       this.speedHold.disabled = false;
       out.push(this.speedHold);
@@ -879,9 +897,9 @@ export class DesktopBattlePanel {
       button.append(el('small', 'dk-sub', text.trim()));
     item.domButton = button;
     // The mouse moves the same cursor the arrow keys do.
-    button.addEventListener('pointerenter', () => {
+    this.onHover(button, () => {
       const index = s._menuFocus?.items.indexOf(item) ?? -1;
-      if (index >= 0) s._menuFocus.focusIndex(index);
+      if (index >= 0 && index !== s._menuFocus.index) s._menuFocus.focusIndex(index);
     });
     return button;
   }
@@ -898,7 +916,9 @@ export class DesktopBattlePanel {
         label: target.name,
         text: hp(target),
         focused: target === s._attackFlow?.().focusedTarget,
-        over: () => s._attackFlow().focusTarget(target),
+        over: () => {
+          if (target !== s._attackFlow().focusedTarget) s._attackFlow().focusTarget(target);
+        },
         pick: () => {
           if (s.battleState === 'SELECTING_TARGET' && s.attackTargets?.includes(target))
             s._attackFlow().openForecast(unit, target);
@@ -946,7 +966,7 @@ export class DesktopBattlePanel {
       row.append(el('small', 'dk-sub', target.text));
       if (target.healedHP != null)
         row.append(createHealthBar(target.unit, null, { healedHP: target.healedHP }));
-      if (target.over) row.addEventListener('pointerenter', target.over);
+      if (target.over) this.onHover(row, target.over);
       return row;
     });
     if (s.battleState === 'SELECTING_AREA_CENTER') {
@@ -1050,7 +1070,10 @@ export class DesktopBattlePanel {
       if (bars) node.append(` ${bars}`);
       return el('div', '', node, createHealthBar(unit, after));
     };
-    out.push(el('div', 'dk-outcome', hp(attacker, 'attacker'), hp(defender, 'defender')));
+    const outcome = el('div', 'dk-outcome', hp(attacker, 'attacker'), hp(defender, 'defender'));
+    // An estimate, and it says of what.
+    if (projection) outcome.append(el('small', '', 'If every hit lands, with no crits or skills'));
+    out.push(outcome);
 
     const table = el('div', 'dk-table');
     table.setAttribute('role', 'table');
@@ -1111,6 +1134,7 @@ export class DesktopBattlePanel {
       return button;
     };
     const group = el('div', 'dk-stepper', arrow(-1), el('span', '', text), arrow(1), el('kbd', '', keys)); // prettier-ignore
+    group.lastChild.setAttribute('aria-hidden', 'true');
     group.setAttribute('role', 'group');
     group.setAttribute('aria-label', name);
     return group;
@@ -1147,7 +1171,7 @@ export class DesktopBattlePanel {
     for (const attacking of [true, false]) {
       const info = attacking ? f.attacker : f.defender;
       for (const note of forecastNotes(f, attacking, afterCost, planned, { tabled: true })) {
-        if (note.startsWith('If all hits land:')) continue; // the HP above says it
+        if (note.startsWith('If all hits land:')) continue; // said under the HP
         const lesson = note === info.lessonNote;
         if (note === triangle) {
           const words = `Weapon triangle: ${triangle.split(' · ').slice(1).join(', ').replace('Hit', 'hit')}.`; // prettier-ignore
@@ -1199,6 +1223,7 @@ export class DesktopBattlePanel {
   }
 
   destroy() {
+    for (const type of MOUSE_MOVES) window.removeEventListener(type, this.onMouse, true);
     if (this.destroyed) return;
     this.destroyed = true;
     this.help?.destroy?.();

@@ -135,6 +135,7 @@
         "compendium-input-isolation.spec.js",
         "deployment-camera.spec.js",
         "desktop-camera.spec.js",
+        "desktop-battle-panel.spec.js",
         "drag-to-move.spec.js",
         "forecast-triangle.spec.js",
         "gamepad-battle.spec.js",

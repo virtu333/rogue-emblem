@@ -147,7 +147,7 @@ test.describe('landscape phone: the rail', () => {
 test.describe('desktop: mouse and keyboard', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('Smash from the canvas menu with the keyboard, the pile picked with the mouse', async ({
+  test('Smash from the menu with the keyboard, the pile picked with the mouse', async ({
     page,
   }) => {
     const errors = await boot(page);
@@ -161,16 +161,14 @@ test.describe('desktop: mouse and keyboard', () => {
     await expect.poll(async () => (await remainsState(page)).countdowns).toEqual(['3']);
     await page.screenshot({ path: 'test-results/zombie-remains-desktop.png' });
 
-    // Hovering the pile names it in the tile info.
+    // Hovering the pile names it in the panel.
     let p = await tilePoint(page, spot.col, spot.row);
     await page.mouse.move(p.x, p.y);
-    await expect
-      .poll(() =>
-        page.evaluate(() => window.__emblemRogueGame.scene.getScene('Battle').infoText.text),
-      )
-      .toContain('Zombie remains · rises in 3 enemy phases');
+    await expect(page.getByRole('complementary', { name: 'Battle commands' })).toContainText(
+      'Zombie remains · rises in 3 enemy phases',
+    );
 
-    // Select Edric, stay, then walk the canvas menu to Smash with the arrow keys.
+    // Select Edric, stay, then walk the menu to Smash with the arrow keys.
     p = await tilePoint(page, edric.col, edric.row);
     await page.mouse.click(p.x, p.y);
     await page.mouse.click(p.x, p.y);

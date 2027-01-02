@@ -32,22 +32,15 @@ async function tile(page, col, row, mobile) {
   else await page.mouse.click(p.x, p.y);
 }
 async function action(page, name, mobile) {
+  const button = page
+    .getByRole('complementary', { name: 'Battle commands' })
+    .getByRole('button', { name, exact: true });
   if (mobile) {
-    await page
-      .getByRole('complementary', { name: 'Battle commands' })
-      .getByRole('button', { name, exact: true })
-      .tap();
+    await button.tap();
     return;
   }
-  // Read the rendered canvas labels, then use the shipping keyboard navigation.
-  const steps = await page.evaluate((name) => {
-    const menu = window.__emblemRogueGame.scene.getScene('Battle')._menuFocus;
-    const index = menu.items.findIndex((item) => item.button.text === name);
-    if (index < 0) throw new Error(`Missing canvas action: ${name}`);
-    return (index - menu.index + menu.items.length) % menu.items.length;
-  }, name);
-  for (let i = 0; i < steps; i++) await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('Enter');
+  // A computer plays from the keyboard: each row of the side panel shows its number.
+  await page.keyboard.press(await button.getAttribute('aria-keyshortcuts'));
 }
 async function back(page, mobile) {
   if (mobile)

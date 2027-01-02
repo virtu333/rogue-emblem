@@ -135,14 +135,7 @@ for (const vp of VIEWPORTS) {
       await expect(hud.locator('.mb-shadow')).toHaveText('Shadow +5');
       await expect(hud.locator('.mb-counters')).toContainText(/Par \d+ · [SABC] \| Visions/);
     } else {
-      await expect
-        .poll(() =>
-          page.evaluate(() => {
-            const t = window.__emblemRogueGame.scene.getScene('Battle').eclipseHudText;
-            return t?.visible ? t.text : null;
-          }),
-        )
-        .toBe('Shadow +5');
+      await expect(page.locator('.desk-panel .dk-sun')).toHaveText('Shadow +5');
     }
     // The turn label keeps its parsed format; two over par is still inside the grace.
     const label = await page.evaluate(
@@ -238,14 +231,7 @@ for (const vp of VIEWPORTS) {
       expect(shadowBox.height).toBeLessThan(20);
       expect(shadowBox.x + shadowBox.width).toBeLessThanOrEqual(railBox.x + railBox.width);
     } else {
-      await expect
-        .poll(() =>
-          page.evaluate(() => {
-            const t = window.__emblemRogueGame.scene.getScene('Battle').eclipseHudText;
-            return t?.visible ? t.text : null;
-          }),
-        )
-        .toBe('Shadow +5 (land only)');
+      await expect(page.locator('.desk-panel .dk-sun')).toHaveText('Shadow +5 (land only)');
     }
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/battle_hud_cap_${vp.label}.png` });
     expect(errors).toEqual([]);
