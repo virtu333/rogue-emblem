@@ -5,6 +5,7 @@ import {
   changeTable,
   comparisonFragment,
   equipmentComparisonSegments,
+  accessoryChangeText,
   stackedLines,
   weaponComparisonRows,
 } from './equipmentComparison.js';
@@ -870,7 +871,7 @@ export class MobileRewards {
         describe: (unit) =>
           unit === 'pool'
             ? 'Choose who equips it later.'
-            : `Equip now${unit.accessory ? `; ${itemDisplayName(unit.accessory, this.scene.gameData?.skills)} returns to the shared pool` : ''}.`,
+            : `${accessoryChangeText(unit, item) || 'Equip now'}${unit.accessory ? `; ${itemDisplayName(unit.accessory, this.scene.gameData?.skills)} returns to the shared pool` : ''}.`,
         final: true,
         apply: (unit) => applyAccessoryReward(run, item, unit),
       });

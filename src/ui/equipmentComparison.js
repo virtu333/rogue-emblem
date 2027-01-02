@@ -1,3 +1,4 @@
+import { accessoryStatEffects } from '../engine/GeminiRing.js';
 import { staffRunOptions } from '../engine/StaffBlessings.js';
 import { getStaticCombatStats, getStaffMaxUses } from '../engine/Combat.js';
 import { element } from './MenuSurface.js';
@@ -153,4 +154,22 @@ export function changeLine(rows) {
         : { text: `${label} ${before} → ${after}`, better },
     ]),
   );
+}
+
+/**
+ * What putting an accessory on does to a unit's numbers, the one it takes off counted:
+ * "RES 3 → 5 · MOV 5 → 4". Empty when no number moves (a ring that only acts in battle).
+ */
+export function accessoryChangeText(unit, item) {
+  const next = accessoryStatEffects(item);
+  const old = accessoryStatEffects(unit?.accessory);
+  return Object.keys({ ...next, ...old })
+    .map((stat) => {
+      const delta = (Number(next[stat]) || 0) - (Number(old[stat]) || 0);
+      if (!delta) return null;
+      const now = Number(unit?.stats?.[stat] ?? (stat === 'MOV' ? unit?.mov : 0)) || 0;
+      return `${stat} ${now} → ${now + delta}`;
+    })
+    .filter(Boolean)
+    .join(' · ');
 }

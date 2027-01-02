@@ -3,6 +3,7 @@ import { forgeImpactSuffix, repairImpactSuffix } from './itemDecisionText.js';
 import {
   comparisonFragment,
   equipmentComparisonSegments,
+  accessoryChangeText,
   stackedLines,
 } from './equipmentComparison.js';
 import { appendItemDetail } from './itemDetailView.js';
@@ -546,7 +547,7 @@ export class ShopMenu {
           `${entry.price} gold · ` +
           (unit === 'pool'
             ? 'Equip later.'
-            : `Equip now${unit.accessory ? `; ${this.shown(unit.accessory)} returns to the shared pool` : ''}.`),
+            : `${accessoryChangeText(unit, entry.item) || 'Equip now'}${unit.accessory ? `; ${this.shown(unit.accessory)} returns to the shared pool` : ''}.`),
         blocked: () => shopBuyBlock(this.run, this.scene.shopBuyItems, entry),
         apply: (unit) =>
           this.complete(
