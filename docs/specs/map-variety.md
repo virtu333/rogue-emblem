@@ -150,8 +150,8 @@ over the finished road (`RunManager._buildActNodeMap`, and `RouteRedraw` for the
   like any other. The route card, the battle's goal line, the banner over the recruit, Help and the
   first recruit note all say so. An older client plays an ordinary recruit battle or a defeat.
 
-Each stop rolls once on a stream keyed by the run's seed, the act, the redraw and the stop, so no
-road, map or loot of an existing seed moves. Measured over 1,000 generated runs each: "defeat
+Each stop rolls once on a stream keyed by the run's seed, the act, the redraw and the stop, so this pass moves no
+road, map or loot. (The new maps join the pool, so a new run on an old seed can draw others.) Measured over 1,000 generated runs each: "defeat
 everyone" is 50% of the battles before the boss on First Light (Act I 62%, II 46%, III 43%) and 52%
 on Nightfall, where Act IV's snow and fire country has no captains map yet (65%). A First Light run
 meets an Escape 75% of the time, a Rescue 77%, a captains map 99%. Any recruit battle that is no
