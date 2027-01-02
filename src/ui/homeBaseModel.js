@@ -13,8 +13,8 @@ const PAIR_SPOTS = [
 const OTHER_SPOTS = [
   { met: { x: 12, y: 82 }, unmet: { x: 11, y: 76 } },
   { met: { x: 88, y: 82 }, unmet: { x: 90, y: 76 } },
-  { met: { x: 27, y: 66 }, unmet: { x: 26, y: 63 } },
-  { met: { x: 73, y: 66 }, unmet: { x: 74, y: 63 } },
+  { met: { x: 27, y: 65.5 }, unmet: { x: 26, y: 63 } },
+  { met: { x: 73, y: 65.5 }, unmet: { x: 74, y: 63 } },
   { met: { x: 47, y: 62 }, unmet: { x: 46, y: 60 } },
 ];
 
