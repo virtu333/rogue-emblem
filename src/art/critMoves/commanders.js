@@ -164,7 +164,8 @@ const SHEETS = ['#fff6da', '#e8d6a8', '#b99f6c'];
 function page(ctx, x, y, seen, tone, hot) {
   const w = Math.max(1, Math.round(7 * Math.abs(seen)));
   const [px, py] = [Math.round(x - w / 2), Math.round(y - 4)];
-  ctx.fillStyle = '#2a1c12';
+  // a soft edge: a dark one is half the page at the size of the map
+  ctx.fillStyle = '#8a7148';
   ctx.fillRect(px - 1, py - 1, w + 2, 10);
   ctx.fillStyle = hot ? white : seen > 0 ? SHEETS[0] : SHEETS[1];
   ctx.fillRect(px, py, w, 8);
@@ -552,10 +553,10 @@ export default {
           // chunks, all one way
           const z = e < 0.25 ? 7 : e < 0.6 ? 4 : 2;
           const px = x + (a - 0.5) * 56 + (40 + 90 * b) * ease(u);
-          const py = Math.min(y + 3, y - 6 - 40 * d - 70 * b * u + 150 * u * u);
+          const py = Math.min(y - 5 + 14 * e, y - 6 - 40 * d - 70 * b * u + 150 * u * u);
           ctx.globalAlpha = 1 - u ** 3;
-          ctx.fillStyle = '#231d12';
-          ctx.fillRect(Math.round(px) - 1, Math.round(py) - 1, z + 2, z + 1);
+          ctx.fillStyle = '#3f3621';
+          if (z > 2) ctx.fillRect(Math.round(px), Math.round(py) + 1, z + 1, z - 1);
           ctx.fillStyle = n % 3 ? '#a89a6d' : '#6e6243';
           ctx.fillRect(Math.round(px), Math.round(py), z, z - 1);
           ctx.fillStyle = '#e5d8ad';
@@ -702,7 +703,7 @@ export default {
         }
       ctx.globalAlpha = 1;
       pages(s, q, true);
-      gather(ctx, seg(q, 800, H - 20), s.x - 10, s.y - 92, 30, tone.slice(1), { glint: 12 });
+      gather(ctx, seg(q, 800, H - 20), s.x + 1, s.y - 81, 30, tone.slice(1), { glint: 12 });
       // shut: a clap of light where the pages met, and they come down burnt
       const k = seg(q, H - 15, H + 250);
       if (k > 0 && k < 1) {
@@ -821,7 +822,7 @@ export default {
       shreds(ctx, seg(q, 200, 420), s.x, s.y, 66, 44);
       shreds(ctx, seg(q, t + 20, t + 220), s.x + to, y, 66, 44);
       const eye = seg(q, 760, 880);
-      if (eye > 0 && eye < 1) star(ctx, s.x + to + 22, y - 140, Math.round(12 * Math.sin(eye * Math.PI))); // prettier-ignore
+      if (eye > 0 && eye < 1) star(ctx, s.x + to + 38, y - 163, Math.round(12 * Math.sin(eye * Math.PI))); // prettier-ignore
       // the blow comes down out of the black, and red runs out from under it
       streak(ctx, seg(q, H - 60, H + 170), [s.x + to - 2, y - 150], [x + 14, y - 2], 11, ['#a33442', '#ffd9d2']); // prettier-ignore
       const k = seg(q, H, H + 260);
@@ -882,7 +883,7 @@ export default {
       if (k > 0 && k < 1) ring(ctx, s.x + 24, s.y - 1, 46 * ease(k), 0.3, 1 - k, steel);
       // shields: the spear goes up for them
       const lit = seg(q, 450, 640);
-      if (lit > 0 && lit < 1) star(ctx, s.x - 16, s.y - 112, Math.round(12 * Math.sin(lit * Math.PI))); // prettier-ignore
+      if (lit > 0 && lit < 1) star(ctx, s.x - 19, s.y - 94, Math.round(12 * Math.sin(lit * Math.PI))); // prettier-ignore
       shields(s, q, true);
       // then he
       rush(ctx, seg(q, 790, 900), s.x + dx, s.y - 8, steel, { long: 60 });
@@ -921,7 +922,8 @@ export default {
         [500, 5],
         [600, 6],
         [680, 7],
-        [770, 8],
+        [745, 6],
+        [CAUGHT, 8],
         [H - 60, 9],
         [H + 250, 10],
         [H + 370, 11],
