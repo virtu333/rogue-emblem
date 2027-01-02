@@ -32,7 +32,12 @@ import { UI_HEX } from '../utils/uiStyles.js';
 import { combatDistance, getFootprintKeys } from '../engine/EntitySystem.js';
 import { entityReachInfo } from '../engine/EntityReach.js';
 import { guardianCardLines } from '../engine/IronGuardian.js';
-import { chooseAttackTile, getAttackWeapons, weaponsForDistance } from '../engine/AttackOptions.js';
+import {
+  chooseAttackTile,
+  foeCanAnswer,
+  getAttackWeapons,
+  weaponsForDistance,
+} from '../engine/AttackOptions.js';
 import { openMenuCommand } from './battleMenuModel.js';
 import { restUnitTint } from './UnitRestAppearance.js';
 import { UnitDragController } from './UnitDragController.js';
@@ -872,8 +877,10 @@ export class InputController {
    * tap-to-inspect for enemies (docs/specs/attack-flow.md), so a tap there finds none.
    *
    * A finger dragging the unit onto the enemy (UnitDragController) passes its `trail`, the
-   * tiles it crossed: the last of them that reaches the enemy is the one it fights from,
-   * so the player's own path picks the side; with none, the desktop's choice stands.
+   * tiles it crossed: the last of them from which the weapon in hand reaches and the enemy
+   * can't strike back is the one it fights from, else the last that reaches, so the player's
+   * own path picks the side; with none, the desktop's choice stands. The enemy is one the
+   * player sees, so what it holds is known.
    */
   attackApproach(gp, { trail = null } = {}) {
     const s = this.scene;
@@ -889,12 +896,18 @@ export class InputController {
       return null;
     const skillsData = s.gameData?.skills || null;
     const distanceFrom = (col, row) => combatDistance({ col, row }, target);
+    const foeAnswers = (col, row) => foeCanAnswer(target, distanceFrom(col, row));
+    // The throne is where a lord seizes: nobody else ends a walk there for its cover.
+    const throne =
+      s.battleConfig?.objective === 'seize' && !unit.isLord ? s.battleConfig.thronePos : null;
     if (trail) {
       const weapons = getAttackWeapons(unit);
+      const reachFrom = ({ col, row }) =>
+        weaponsForDistance(unit, weapons, distanceFrom(col, row), { skillsData });
       const tile = approachFromTrail(
         trail,
-        ({ col, row }) =>
-          weaponsForDistance(unit, weapons, distanceFrom(col, row), { skillsData }).length > 0,
+        (t) => reachFrom(t).length > 0,
+        (t) => reachFrom(t).includes(unit.weapon) && !foeAnswers(t.col, t.row),
       );
       if (tile) return { unit, target, tile };
     }
@@ -905,6 +918,8 @@ export class InputController {
         const there = s.getUnitAt(col, row);
         return !there || Boolean(s._isHiddenUnit?.(there));
       },
+      foeAnswers,
+      keepOff: (col, row) => throne?.col === col && throne?.row === row,
       terrainScore: (col, row) => {
         const terrain = s.grid.getTerrainAt(col, row);
         return (parseInt(terrain?.defBonus, 10) || 0) + (parseInt(terrain?.avoidBonus, 10) || 0);
