@@ -556,7 +556,7 @@ test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the
   expect((await slotMeta(page)).runsStarted).toBe(1);
   // The cold open knows the prologue: Sera's post-prologue line, no Gaspar introduction.
   await expect(page.getByRole('dialog', { name: 'Sera', exact: true })).toContainText(
-    'I know this road now.',
+    'I came straight to you this time.',
   );
   expect(errors).toEqual([]);
   await context.close();
