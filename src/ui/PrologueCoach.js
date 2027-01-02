@@ -58,13 +58,17 @@ export class PrologueCoach {
    * @param {Phaser.Scene} scene  BattleScene playing a prologue chapter
    * @param {{ onFold?: (folded: boolean) => void, scripted: () => object|null,
    *   gated: () => boolean, basics?: () => boolean,
-   *   onAnchor?: (anchor: object|null) => void }} opts
+   *   onAnchor?: (anchor: object|null) => void, onDock?: () => void }} opts
    *   onFold: the player hid the strip or opened it again; scripted: the live beat's goal
    *   (prologueContent) or null; gated: a guided step still blocks free play; basics: the
    *   first turn of a chapter with guided steps; onAnchor: the goal's unit/tile anchor
-   *   each frame, for the ring the controller draws.
+   *   each frame, for the ring the controller draws; onDock: the strip over the map came,
+   *   changed its height or edge, or went (not when a menu only covers it).
    */
-  constructor(scene, { onFold = null, scripted, gated, basics = null, onAnchor = null }) {
+  constructor(
+    scene,
+    { onFold = null, scripted, gated, basics = null, onAnchor = null, onDock = null },
+  ) {
     this.scene = scene;
     this.onFold = onFold;
     this.scripted = scripted;
@@ -72,6 +76,7 @@ export class PrologueCoach {
     this.basics = basics;
     this.tip = null; // the tip on screen, in place of the goal (showTip)
     this.onAnchor = onAnchor;
+    this.onDock = onDock;
     this.wrapper = document.getElementById('game-wrapper');
     this.root = el('section', 're-coach');
     this.root.setAttribute('role', 'region');
@@ -315,6 +320,10 @@ export class PrologueCoach {
     if (!state) {
       this.root.hidden = true;
       this.lastKey = '';
+      if (this.dockKey && !this.covered()) {
+        this.dockKey = '';
+        this.onDock?.();
+      }
       return;
     }
     // A correction belongs to the step it corrected.
@@ -408,6 +417,7 @@ export class PrologueCoach {
     this.root.classList.toggle('is-bottom', bottom);
     this.root.style.top = bottom ? '' : edge;
     this.root.style.bottom = bottom ? edge : '';
+    this.onDock?.();
   }
 
   /**

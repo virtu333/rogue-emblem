@@ -144,6 +144,7 @@ export class PrologueController {
     this.rewound = false; // a Vision rewind was spent this battle (afterRewind beats)
     this.leaving = null;
     this.coach = null;
+    this.boardUnsettled = false; // the coach's strip changed: settleBoard is due
     this.created = false;
     this.destroyed = false;
   }
@@ -160,6 +161,7 @@ export class PrologueController {
         gated: () => this.isGateActive(),
         basics: () => this.basics(),
         onAnchor: (anchor) => this.markAnchor(anchor),
+        onDock: () => (this.boardUnsettled = true),
       });
     }
     this._tick = () => {
@@ -167,6 +169,7 @@ export class PrologueController {
       this.guided();
       this.syncTip();
       this.flushDeferred();
+      this.settleBoard();
     };
     scene.events?.on?.('update', this._tick);
     return this;
@@ -1516,6 +1519,16 @@ export class PrologueController {
     if (root.classList?.contains?.('is-bottom'))
       return { bottom: Math.max(0, bottom - box.top) * pxY };
     return { top: Math.max(0, box.bottom - top) * pxY };
+  }
+
+  /**
+   * Move the board out from under a coach that just came or changed: once, with nobody
+   * picked up and no finger down, never on the tap that follows.
+   */
+  settleBoard() {
+    const scene = this.scene;
+    if (!this.boardUnsettled || scene.battleState !== 'PLAYER_IDLE') return;
+    if (scene._battleCamera?.settle() !== false) this.boardUnsettled = false;
   }
 
   // --- Exits -----------------------------------------------------------------------

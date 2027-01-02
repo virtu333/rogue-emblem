@@ -336,3 +336,19 @@ describe('cancelled teaching settles', () => {
     expect(showPrologueTip).not.toHaveBeenCalled();
   });
 });
+
+it('the board settles under a new guide strip once, with nobody picked up', () => {
+  const settle = vi.fn(() => true);
+  const scene = { battleState: 'UNIT_SELECTED', _battleCamera: { settle } };
+  const guide = Object.assign(Object.create(PrologueController.prototype), { scene });
+  guide.settleBoard();
+  guide.boardUnsettled = true; // the strip came
+  guide.settleBoard();
+  expect(settle).not.toHaveBeenCalled();
+  scene.battleState = 'PLAYER_IDLE';
+  settle.mockReturnValueOnce(false); // a finger is down
+  guide.settleBoard();
+  guide.settleBoard();
+  guide.settleBoard();
+  expect(settle).toHaveBeenCalledTimes(2);
+});

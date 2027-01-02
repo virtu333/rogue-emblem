@@ -1645,7 +1645,10 @@ field before the roster took her in (`VisionRewindController`); on an upright ph
 docked over the board hid a whole row that no pan could bring out (the battle camera now
 takes the coach's strip as covered: `BattleCameraController` `getInsets`,
 `PrologueController.coveredInsets`; `portrait-prologue.spec.js` checks every tile can be
-brought clear and tapped).
+brought clear and tapped). A map that fits stands in the middle of the view and moves only as
+far as the strip covers it. It moves once when the strip comes, grows or goes, with nobody
+picked up and no finger down (`PrologueController.settleBoard`), and picking up a unit that is
+on show never moves the view.
 
 ### Novice playtest (the measure that matters)
 

@@ -166,16 +166,27 @@ export class BattleCameraController {
     const off = this._zoomOffsets(zoom);
     const cover = this._coveredWorld(zoom);
 
-    // Clamp the open part of the view (the view less what a docked panel covers).
-    const openLeft = (Number(cam.scrollX) || 0) + off.x + cover.left;
-    const openTop = (Number(cam.scrollY) || 0) + off.y + cover.top;
-    const openWidth = viewWidth - cover.left - cover.right;
-    const openHeight = viewHeight - cover.top - cover.bottom;
+    const left = (Number(cam.scrollX) || 0) + off.x;
+    const top = (Number(cam.scrollY) || 0) + off.y;
     const nextX =
-      this._clampAxis(openLeft, bounds.left, bounds.width, openWidth) - cover.left - off.x;
+      this._clampAxis(left, bounds.left, bounds.width, viewWidth, cover.left, cover.right) - off.x;
     const nextY =
-      this._clampAxis(openTop, bounds.top, bounds.height, openHeight) - cover.top - off.y;
+      this._clampAxis(top, bounds.top, bounds.height, viewHeight, cover.top, cover.bottom) - off.y;
     cam.setScroll(nextX, nextY);
+  }
+
+  /**
+   * Put the view right for a docked panel that came, changed height or went, so the next
+   * tap does not do it under the finger. Returns false, to be asked again, while a finger
+   * is down.
+   */
+  settle() {
+    const cam = this.camera;
+    if (!cam || this.hasActiveTouches()) return false;
+    const { scrollX, scrollY } = cam;
+    this.clampToBounds();
+    if (cam.scrollX !== scrollX || cam.scrollY !== scrollY) this._emitViewChanged();
+    return true;
   }
 
   // Pan the camera the minimum amount so a world-space point sits at least
@@ -373,22 +384,31 @@ export class BattleCameraController {
     if (!bounds || !cam) return { x: 0, y: 0 };
     const off = this._zoomOffsets(zoom);
     const cover = this._coveredWorld(zoom);
-    const viewWidth = cam.width / zoom - cover.left - cover.right;
-    const viewHeight = cam.height / zoom - cover.top - cover.bottom;
+    const { left, top, width, height } = bounds;
+    const viewWidth = cam.width / zoom;
+    const viewHeight = cam.height / zoom;
     return {
-      x: this._clampAxis(bounds.left, bounds.left, bounds.width, viewWidth) - cover.left - off.x,
-      y: this._clampAxis(bounds.top, bounds.top, bounds.height, viewHeight) - cover.top - off.y,
+      x:
+        this._clampAxis(left - cover.left, left, width, viewWidth, cover.left, cover.right) - off.x,
+      y:
+        this._clampAxis(top - cover.top, top, height, viewHeight, cover.top, cover.bottom) - off.y,
     };
   }
 
-  _clampAxis(scroll, mapStart, mapSize, viewSize) {
+  /**
+   * The view's edge on one axis, kept inside the map. `coverStart` and `coverEnd` are what
+   * docked panels cover at the two ends. A map that fits beside them stands in the middle
+   * of the whole view and moves only as far as a panel really covers it; a bigger one pans
+   * until either end is clear.
+   */
+  _clampAxis(edge, mapStart, mapSize, viewSize, coverStart = 0, coverEnd = 0) {
     if (!Number.isFinite(mapSize) || mapSize <= 0) return 0;
-    if (viewSize >= mapSize) {
-      return mapStart + (mapSize - viewSize) / 2;
+    const startClear = mapStart - coverStart;
+    const endClear = mapStart + mapSize - viewSize + coverEnd;
+    if (viewSize - coverStart - coverEnd >= mapSize) {
+      return clamp(mapStart + (mapSize - viewSize) / 2, endClear, startClear);
     }
-    const min = mapStart;
-    const max = mapStart + mapSize - viewSize;
-    return clamp(scroll, min, max);
+    return clamp(edge, startClear, endClear);
   }
 
   _beginGesture() {

@@ -1,4 +1,6 @@
 // BattleSceneFogSnapshot.test.js - Integration tests for fog snapshot lifecycle in BattleScene
+import { BattleCameraController } from '../src/utils/BattleCameraController.js';
+import { GridCursorController } from '../src/ui/GridCursorController.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { transitionToSceneMock } = vi.hoisted(() => ({
@@ -267,6 +269,29 @@ describe('BattleScene deferred vision snapshot commit', () => {
 
     expect(scene.visionSnapshot).toBe(previous);
     expect(scene.pendingVisionSnapshot).toBe(pending);
+  });
+
+  it('picking up a unit on show leaves the view where it is', () => {
+    const { scene, unit } = setupScene();
+    primeVisionSnapshots(scene);
+    unit.mov = 5;
+    prepareSelectUnitDeps(scene);
+    // A map twice the view; the unit stands in the view's top row, half a tile from its edge.
+    const camera = { x: 0, y: 0, width: 640, height: 480, zoom: 1, scrollX: 200, scrollY: 320 };
+    camera.setScroll = (x, y) => Object.assign(camera, { scrollX: x, scrollY: y });
+    Object.assign(unit, { col: 12, row: 10 });
+    Object.assign(scene.grid, { cols: 40, rows: 30 });
+    scene.grid.gridToPixel = (col, row) => ({ x: col * 32 + 16, y: row * 32 + 16 });
+    scene._battleCamera = new BattleCameraController(camera, {
+      getBounds: () => ({ left: 0, top: 0, width: 1280, height: 960 }),
+    });
+    scene._gridCursor = new GridCursorController(scene);
+
+    BattleScene.prototype.selectUnit.call(scene, unit);
+
+    expect(scene.selectedUnit).toBe(unit);
+    expect(scene._gridCursor.cursorCol).toBe(12);
+    expect([camera.scrollX, camera.scrollY]).toEqual([200, 320]);
   });
 
   it('promotes pending snapshot on confirmForecastCombat', () => {

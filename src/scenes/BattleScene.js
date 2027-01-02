@@ -4868,7 +4868,7 @@ export class BattleScene extends Phaser.Scene {
       movementOptionsFor(unit),
     );
     this.grid.showMovementRange(this.movementRange, unit.col, unit.row);
-    this._gridCursor?.snapTo(unit.col, unit.row);
+    this._gridCursor?.snapTo(unit.col, unit.row, { margin: 0 });
 
     this._prologue?.onUnitSelected(unit);
   }
