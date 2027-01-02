@@ -62,7 +62,10 @@ async function openActionMenuForFirstUnit(page) {
   await page.evaluate(() => {
     const battle = window.__emblemRogueGame.scene.getScene('Battle');
     const unit = battle.playerUnits.find((u) => !u.hasMoved);
-    if (unit) battle.showActionMenu(unit);
+    if (!unit) return;
+    battle.selectUnit(unit);
+    battle.preMoveLoc = { col: unit.col, row: unit.row };
+    battle.showActionMenu(unit);
   });
 }
 
