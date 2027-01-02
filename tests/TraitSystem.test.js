@@ -601,11 +601,13 @@ describe('combat mods — every regular trait does what its line says', () => {
     });
   });
 
-  it('Reckless: +3 Atk when initiating, -2 Def when an enemy initiates', () => {
-    expect(pick(mods('reckless', { initiating: true }))).toEqual({ ...zero, atk: 3 });
-    expect(pick(mods('reckless', { initiating: false }))).toEqual({ ...zero, def: -2 });
-    const active = mods('reckless', { initiating: false }).activated;
-    expect(active).toEqual([{ id: 'trait_reckless', name: 'Reckless' }]);
+  it('Reckless: +6 Atk and -10 Hit when it initiates, and nothing when an enemy does', () => {
+    const attacking = mods('reckless', { initiating: true });
+    expect(pick(attacking)).toEqual({ ...zero, atk: 6, hit: -10 });
+    expect(attacking.activated).toEqual([{ id: 'trait_reckless', name: 'Reckless' }]);
+    const attacked = mods('reckless', { initiating: false });
+    expect(pick(attacked)).toEqual(zero);
+    expect(attacked.activated).toEqual([]);
   });
 
   it('Stalwart: +2 Def only when an enemy initiates', () => {
@@ -773,7 +775,7 @@ describe('legacy migration (rules v1 → v2)', () => {
     }
   });
 
-  it('keeps Reckless (now a phase trade, no longer a perk override) and retired traits', () => {
+  it('keeps Reckless (now a combat trade, no longer a perk override) and retired traits', () => {
     const u = migrateUnitTraits(legacy(['reckless', 'steady']));
     expect(u.traits).toEqual(['reckless', 'steady']);
     expect(u.stats).toEqual(legacy([]).stats);
