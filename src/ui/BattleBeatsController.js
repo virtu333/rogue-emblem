@@ -42,6 +42,8 @@ import { adaptDialogueEntries } from '../engine/DialogueCast.js';
 import { composeFinaleRally, heraldHeard } from '../engine/FinaleRally.js';
 import { showSpeechBubble } from './speechBubble.js';
 import { isEntity } from '../engine/EntitySystem.js';
+import { unitDisplayName } from '../engine/DeedTitles.js';
+import { withKnownNames } from '../engine/Profiles.js';
 import { everFallenUnits } from '../engine/LaidToRest.js';
 import { isUnitSeenAt } from '../engine/BattleInformation.js';
 import {
@@ -130,10 +132,11 @@ export class BattleBeatsController {
     if (!boss) return [];
     const ctx = this._ctx(bossName);
     const exchange = selectDialogueEntries(boss.preBattleExchange, ctx);
-    if (Array.isArray(exchange) && exchange.length > 0) return exchange;
+    const meta = this.scene.registry?.get?.('meta');
+    if (Array.isArray(exchange) && exchange.length > 0) return withKnownNames(exchange, meta);
     const pre = selectDialogueEntries(boss.preBattle, ctx) || [];
     const reply = selectDialogueEntries(boss.preBattleReply, ctx) || [];
-    return [...pre, ...reply];
+    return withKnownNames([...pre, ...reply], meta);
   }
 
   /**
@@ -201,7 +204,10 @@ export class BattleBeatsController {
     // mid-dialogue loses the line, never replays it.
     scene.runManager.markDialogueShown?.(dialogueKey);
     this._halfHealthLines += 1;
-    const adapted = adaptDialogueEntries(entries, scene.runManager.getStartingLordNames?.());
+    const adapted = withKnownNames(
+      adaptDialogueEntries(entries, scene.runManager.getStartingLordNames?.()),
+      scene.registry?.get?.('meta'),
+    );
     for (const entry of adapted) {
       if (!entry || typeof entry.line !== 'string') continue;
       // Auto-dismisses after ~3s; input is locked while visible via
@@ -458,7 +464,7 @@ export class BattleBeatsController {
         unit,
         line,
         tile,
-        name: unit.name,
+        name: unitDisplayName(unit),
         foe,
         holdMs,
         fadeMs,

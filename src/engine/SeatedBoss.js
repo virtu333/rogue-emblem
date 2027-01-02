@@ -13,6 +13,8 @@
 // * `params.bossName` seats that boss by name from `bosses.<act>`, past both filters, and still
 //   spends the draw, so a config that names the boss the draw would have picked is byte-identical
 //   to one that does not. A name the act does not have falls back to the draw's pick.
+//   `params.storyBoss` does the same where no `bossName` is given: the boss whose full page in the
+//   Compendium waits for a talk (Profiles.js).
 // Level: the definition's level plus the rung's `bossLevelBonus` (an elite captain's level is
 // already scaled to the node and takes none). Stones: RevivalStones' kind for the seat, plus the
 // Rite's (`params.riteMods.revivalStones`, act-v-descent §4); the Entity never carries one.
@@ -64,11 +66,16 @@ function rungCandidates(candidates, difficultyId) {
   return filtered.length > 0 ? filtered : candidates;
 }
 
-/** The boss `params.bossName` names in `bosses.<act>` (past both filters), or null. */
+/** The name the params seat a boss by, or null: the route's own before a page's. */
+const seatNameOf = (params) =>
+  [params?.bossName, params?.storyBoss].find((name) => typeof name === 'string' && name) || null;
+
+/** The boss the params name in `bosses.<act>` (past both filters), or null. */
 function namedBoss(params, enemies) {
-  if (typeof params?.bossName !== 'string' || !params.bossName) return null;
+  const name = seatNameOf(params);
+  if (!name) return null;
   const act = params.act || 'act1';
-  return (enemies?.bosses?.[act] || []).find((b) => b?.name === params.bossName) || null;
+  return (enemies?.bosses?.[act] || []).find((b) => b?.name === name) || null;
 }
 
 /**
@@ -107,10 +114,11 @@ export function resolveSeatedBoss(params = {}, deps = {}) {
   candidates = rungCandidates(candidates, params.difficultyId || null);
   let bossDef = candidates[Math.floor(random() * candidates.length)];
   const isEliteCaptain = seatsEliteCaptain(params);
-  if (typeof params.bossName === 'string' && params.bossName) {
+  const seatName = seatNameOf(params);
+  if (seatName) {
     const named = namedBoss(params, deps.enemies);
     if (named) bossDef = named;
-    else console.warn(`[SeatedBoss] no boss "${params.bossName}" in ${act}; seating the draw's`);
+    else console.warn(`[SeatedBoss] no boss "${seatName}" in ${act}; seating the draw's`);
   }
   // The rung's boss level bonus (difficulty.json `bossLevelBonus`): boss levels are
   // otherwise fixed by their definitions and ignore `enemyLevelBonus`. Elite captains

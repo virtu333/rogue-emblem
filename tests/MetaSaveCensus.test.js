@@ -175,6 +175,19 @@ const CHANGES = {
       }),
   },
   recordPlaceTalk: { run: (m) => m.recordPlaceTalk('wendhall', 0) },
+  meetProfile: { run: (m) => m.meetProfile('Iron Wall') },
+  answerProfile: {
+    given: (m) => m.meetProfile('Iron Wall'),
+    run: (m) => m.answerProfile('Iron Wall', 'stand', { skill: 'vantage' }),
+  },
+  restoreProfileGuesses: {
+    given: (m) => {
+      m.meetProfile('Iron Wall');
+      m.answerProfile('Iron Wall', 'stand', { skill: 'vantage' });
+    },
+    run: (m) => m.restoreProfileGuesses(),
+  },
+  nameProfile: { run: (m) => m.nameProfile('Iron Wall') },
   markDialogueSeen: { run: (m) => m.markDialogueSeen('scene') },
   recordRunEnd: {
     run: (m) => m.recordRunEnd({ result: 'defeat', act: 'act2', lordFalls: ['Kira'] }),

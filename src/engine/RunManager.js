@@ -1317,6 +1317,7 @@ export class RunManager {
       actId: this.nodeMap?.actId || this.currentAct,
       draw: this.routeRedraws,
       lockedTemplate: (id) => this.battleConfigsByNodeId?.[id]?.templateId,
+      wanted: this.profileWants?.places,
     });
   }
 
@@ -1544,6 +1545,9 @@ export class RunManager {
     // Seer's Eye: fog never hides a foe (BattleInformation.canInspectUnit reads the grid's flag,
     // set from this key by the scene and the harness alike; saved with the battle's params).
     putParam(battleParams, 'foesShown', true, foesShownOf(this));
+    // The boss whose full page waits for a talk (engine/Profiles.js) is this act's.
+    const storyBoss = node.type === 'boss' && this.profileWants?.bosses?.[battleAct];
+    putParam(battleParams, 'storyBoss', storyBoss, Boolean(storyBoss));
     battleParams.recruitGuardianChance = this.getDifficultyModifier(
       'recruitGuardianChance',
       Number.isFinite(battleParams.recruitGuardianChance) ? battleParams.recruitGuardianChance : 0,

@@ -1,0 +1,75 @@
+{
+  "Iron Wall": {
+    "id": "iron_wall",
+    "act": "act3",
+    "name": "Bertil Stane",
+    "unmet": "He has held one gate for longer than anyone ever asked him to.",
+    "ready": "Stand beside him. You know enough to talk.",
+    "blanks": [
+      {
+        "id": "where",
+        "label": "Where he stood",
+        "hint": "The old capital still has the hole in its wall.",
+        "from": [{ "place": "the_breach" }]
+      },
+      {
+        "id": "late",
+        "label": "Who was late",
+        "hint": "A rider stopped at an inn. They kept the bill.",
+        "from": [
+          { "place": "the_riders_cross" },
+          {
+            "boss": "Dark Rider",
+            "text": "He had the order to fall back. It was in his bag all forty days."
+          }
+        ]
+      },
+      {
+        "id": "order",
+        "label": "What never reached him",
+        "hint": "Somebody carried it all that way and never handed it over.",
+        "from": [
+          { "boss": "Dark Rider", "text": "A letter with a crown on the seal. It was never opened." }
+        ],
+        "found": "In his bag, under newer orders, is an old letter. It was never opened.",
+        "letter": {
+          "button": "Read the letter",
+          "title": "A letter with a crown on the seal",
+          "lines": [
+            "To Bertil Stane, at the north wall.",
+            "The city can't be held. Bring out everyone who will come, and join me at the river.",
+            "Written on the third day."
+          ]
+        }
+      },
+      {
+        "id": "stand",
+        "label": "What they call his stand",
+        "hint": "Recruits still learn it. You may know the skill.",
+        "answer": { "skill": "defiant" }
+      },
+      {
+        "id": "name",
+        "label": "His name",
+        "hint": "Nobody has called him by it in a long time.",
+        "talk": true,
+        "text": "Bertil Stane. He brought everyone out. It took forty days."
+      }
+    ],
+    "talk": {
+      "lines": [
+        { "who": "lord", "line": "Bertil Stane. I have an order for you. It's late." },
+        { "who": "boss", "line": "Who signed it?" },
+        {
+          "who": "lord",
+          "line": "A king. There's only the crown on it. He wrote it on the third day.",
+          "as": { "Edric": "My grandfather. On the third day." }
+        },
+        { "who": "boss", "line": "On the third we still had bread." },
+        { "who": "lord", "line": "It says to bring out everyone who will come." },
+        { "who": "boss", "line": "I did. It took forty days." }
+      ],
+      "left": "He sets down his axe and walks out through his own gate."
+    }
+  }
+}

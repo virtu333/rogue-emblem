@@ -29,6 +29,9 @@ export function placesOf(act = null) {
   return [...PLACE_BY_ID.values()].filter((place) => !act || place.act === act);
 }
 
+/** How often a stop takes a place a page still misses, where one fits. */
+const WANTED_SHARE = 0.5;
+
 const SERVICE_GROUNDS = Object.freeze({ shop: ['shop'], church: ['church'] });
 const BATTLE_NODES = new Set(['battle', 'boss', 'recruit']);
 
@@ -68,12 +71,14 @@ const byPosition = (a, b) =>
  * name still fits its ground, and an eclipsed one whatever it was; a stop that became something
  * else (an event turned shop, a road drawn again) gets a new one. `draw` counts the times the
  * road was drawn, so a new road's names are its own; `lockedTemplate(nodeId)` is the map a stop's
- * battle was locked with.
+ * battle was locked with. `wanted` are places a boss's page in the Compendium still misses
+ * (Profiles.profileWants): one of them takes half the stops it fits until it is on the map. They
+ * roll on a stream of their own, so a save that wants none gets the names its seed always had.
  * @returns {number} how many stops changed
  */
 export function stampPlaces(
   nodeMap,
-  { runSeed = 0, actId = nodeMap?.actId, draw = 0, lockedTemplate = () => null } = {},
+  { runSeed = 0, actId = nodeMap?.actId, draw = 0, lockedTemplate = () => null, wanted = [] } = {},
 ) {
   const pool = PLACE_ACTS.includes(actId) ? placesOf(actId) : [];
   const nodes = [...(nodeMap?.nodes || [])].filter(Boolean).sort(byPosition);
@@ -94,9 +99,13 @@ export function stampPlaces(
     const before = node.place;
     delete node.place;
     for (const ground of groundsOfNode(node, lockedTemplate(node.id))) {
-      const free = pool.filter((place) => place.ground === ground && !used.has(place.id));
+      let free = pool.filter((place) => place.ground === ground && !used.has(place.id));
       if (!free.length) continue;
-      const roll = keyedBattleRandom(runSeed, `place:${actId}:${draw}:${node.id}`)();
+      const key = `place:${actId}:${draw}:${node.id}`;
+      const missed = free.filter((place) => wanted.includes(place.id));
+      if (missed.length && keyedBattleRandom(runSeed, `${key}:wanted`)() < WANTED_SHARE)
+        free = missed;
+      const roll = keyedBattleRandom(runSeed, key)();
       node.place = free[Math.floor(roll * free.length)].id;
       used.add(node.place);
       break;

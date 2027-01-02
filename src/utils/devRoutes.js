@@ -46,6 +46,8 @@ const DEV_PRESETS = new Set([
   'ngplus',
   // The Wardrobe review (docs/specs/lord-outfits.md): every lord met, Kira's outfit owned.
   'wardrobe',
+  // A boss's page in the Compendium (docs/specs/profiles.md): see devProfileReview.js.
+  'profile',
 ]);
 // Presets built on the combat_actions loadout (Edric, Sera and three utility units).
 export const COMBAT_LOADOUT_PRESETS = new Set(['combat_actions', 'fog_ambush', 'zombie_remains']);
@@ -191,6 +193,8 @@ export function parseDevStartupConfig(search, options = {}) {
     ...(parsePositiveInt(params.get('act'))
       ? { eventAct: parsePositiveInt(params.get('act')) }
       : {}),
+    // The profile review: `&story=open` (default), `ready` or `named`.
+    ...(params.get('story') ? { story: params.get('story') } : {}),
     ...(params.get('as') ? { eventNodeAs: params.get('as') } : {}),
     ...(params.get('burdens') ? { burdens: params.get('burdens') } : {}),
     ...(params.get('contract') ? { contract: params.get('contract') } : {}),

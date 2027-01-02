@@ -55,6 +55,16 @@ import {
   unknownMetaFields,
 } from './MetaSaveFields.js';
 import { normalizePlacesWalked, withRunPlaces, withTalkHeard } from './PlaceRecord.js';
+import {
+  announceProfileNews,
+  answerProfile,
+  normalizeProfiles,
+  profileNews,
+  profileProgress,
+  withGuessesBack,
+  withProfileMet,
+  withProfileNamed,
+} from './Profiles.js';
 import { mergeBestRoads, normalizeBestRoads } from './RunRoad.js';
 import { mergeSeenDialogueKeys } from '../utils/seenDialogue.js';
 import { mergeRunRecords, runRecordsUnderPressure } from './RunRecords.js';
@@ -497,6 +507,7 @@ export class MetaProgressionManager {
         this.achievements = normalizeAchievementState(saved.achievements);
         this.bestRoads = normalizeBestRoads(saved.bestRoads);
         this.placesWalked = normalizePlacesWalked(saved.placesWalked);
+        this.profiles = normalizeProfiles(saved.profiles);
         this.lordOutfitsWorn = normalizeWornOutfits(
           saved.lordOutfitsWorn,
           ownedOutfitIds(this.purchasedUpgrades),
@@ -1195,7 +1206,7 @@ export class MetaProgressionManager {
   recordBossSlain(name) {
     if (typeof name !== 'string' || !name.trim()) return;
     const key = name.trim();
-    return this._commit(() => {
+    return this._commitProfiles(() => {
       this.storyFlags.bossSlain[key] = this.getBossSlainCount(key) + 1;
       this.recordAchievementFacts(); // however it fell (achievements read the ledger)
       return { ok: true };
@@ -1391,7 +1402,7 @@ export class MetaProgressionManager {
     // Asked beside every run save: nothing is adopted or written when no stop is new.
     if (withRunPlaces(this.placesWalked, run) === this.placesWalked)
       return { ok: true, unchanged: true };
-    return this._commit(() => {
+    return this._commitProfiles(() => {
       const walked = withRunPlaces(this.placesWalked, run);
       if (walked === this.placesWalked) return { ok: true, unchanged: true };
       this.placesWalked = walked;
@@ -1406,6 +1417,48 @@ export class MetaProgressionManager {
       if (walked === this.placesWalked) return { ok: true, unchanged: true };
       this.placesWalked = walked;
       return { ok: true };
+    });
+  }
+
+  // --- The Compendium's pages with blanks (docs/specs/profiles.md; the rules are Profiles.js) ---
+
+  /** `_commit`, telling the player once the write lands if it filled a blank on an open page. */
+  _commitProfiles(change) {
+    const before = profileProgress(this);
+    const result = this._commit(change);
+    if (result?.ok && !result.unchanged && !this._txDepth)
+      announceProfileNews(profileNews(before, this));
+    return result;
+  }
+
+  _setProfiles(next) {
+    if (next === this.profiles) return { ok: true, unchanged: true };
+    this.profiles = next;
+    return { ok: true };
+  }
+
+  /** The army stands before this boss: his page opens. */
+  meetProfile(boss) {
+    if (withProfileMet(this.profiles, boss) === this.profiles) return { ok: true, unchanged: true };
+    return this._commitProfiles(() => this._setProfiles(withProfileMet(this.profiles, boss)));
+  }
+
+  /** He was talked to, and the win is saved: his page is whole. */
+  nameProfile(boss) {
+    return this._commitProfiles(() => this._setProfiles(withProfileNamed(this.profiles, boss)));
+  }
+
+  /** A battle was won: every guess is back. */
+  restoreProfileGuesses() {
+    if (withGuessesBack(this.profiles) === this.profiles) return { ok: true, unchanged: true };
+    return this._commit(() => this._setProfiles(withGuessesBack(this.profiles)));
+  }
+
+  /** @returns {{ ok: boolean, outcome?: 'right'|'wrong'|'refused', reason?: string }} */
+  answerProfile(boss, blankId, answer) {
+    return this._commit(() => {
+      const { outcome, profiles } = answerProfile(this, boss, blankId, answer);
+      return { ...this._setProfiles(profiles), outcome };
     });
   }
 
@@ -2156,6 +2209,8 @@ export class MetaProgressionManager {
     this.bestRoads = {};
     // The places this save has walked (engine/PlaceRecord.js): only ever grows.
     this.placesWalked = {};
+    // The Compendium's pages with blanks (engine/Profiles.js): what the player answered and said.
+    this.profiles = {};
     // A newer build's keys, kept as found and written back by `_save` (unknownMetaFields).
     this.unknownFields = {};
   }

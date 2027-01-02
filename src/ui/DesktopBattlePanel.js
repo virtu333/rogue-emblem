@@ -7,6 +7,7 @@
 // forecasts are worked out elsewhere, and this layer owns only the DOM. Unlike the phone's, its
 // forecast is not a dialog: the map stays live, so a click on the target still confirms and the
 // scene's own keys (arrows, Enter, Esc) keep working. Number keys choose the numbered rows.
+import { unitDisplayName } from '../engine/DeedTitles.js';
 import { terrainAsSeen } from '../art/placeLooks.js';
 import {
   ballistaInfo,
@@ -527,7 +528,7 @@ export class DesktopBattlePanel {
         'div',
         'dk-who',
         this.face(unit, 'dk-face'),
-        el('h3', '', unit.name),
+        el('h3', '', unitDisplayName(unit)),
         el('p', '', unitSubtitle(unit)),
       ),
     );
@@ -922,7 +923,7 @@ export class DesktopBattlePanel {
     if (s.battleState === 'SELECTING_TARGET')
       return (s.attackTargets || []).map((target) => ({
         unit: target,
-        label: target.name,
+        label: unitDisplayName(target),
         text: hp(target),
         focused: target === s._attackFlow?.().focusedTarget,
         over: () => {
@@ -939,7 +940,7 @@ export class DesktopBattlePanel {
         if (!preview) return [];
         return {
           unit: target,
-          label: target.name,
+          label: unitDisplayName(target),
           text: preview.conditions
             ? preview.text
             : `HP ${preview.from} → ${preview.to} / ${preview.max}`,
@@ -1033,7 +1034,7 @@ export class DesktopBattlePanel {
       if (sign) arm[foe ? 'prepend' : 'append'](sign);
       const long =
         Math.max(
-          ...String(unit.name)
+          ...unitDisplayName(unit)
             .split(/\s+/)
             .map((w) => w.length),
         ) > 8;
@@ -1041,7 +1042,7 @@ export class DesktopBattlePanel {
         'div',
         `dk-fighter${foe ? ' is-foe' : ''}`,
         this.face(unit, 'dk-duel-face'),
-        el('h3', long ? 'is-long' : '', unit.name),
+        el('h3', long ? 'is-long' : '', unitDisplayName(unit)),
         arm,
       );
     };
@@ -1197,9 +1198,11 @@ export class DesktopBattlePanel {
       const other = attacking ? defender : attacker;
       const held = attacking ? weapon : defender.weapon;
       const mine = attacking || info.canCounter;
-      const who = attacking ? '' : `${defender.name}: `;
+      const who = attacking ? '' : `${unitDisplayName(defender)}: `;
       if (held && mine && getEffectivenessMultiplier(held, other) > 1)
-        add(`${who}effective against ${other.name}.`, { cls: attacking ? 'is-gain' : 'is-warn' });
+        add(`${who}effective against ${unitDisplayName(other)}.`, {
+          cls: attacking ? 'is-gain' : 'is-warn',
+        });
       for (const skill of info.skills || []) {
         if (attacking && skill.name === c.weaponArt?.name) continue;
         add('', {

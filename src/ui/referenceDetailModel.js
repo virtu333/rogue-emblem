@@ -3,14 +3,17 @@
 // Pure. The entry's searchable text comes from the same parts (detailLines).
 //
 // A detail is `{ kicker, meta, parts }`. `kicker` says what the thing is (an item's comes
-// from its keyword row instead), `meta` a few short facts: what it needs, what it costs. Parts, in order:
+// from its keyword row instead), `meta` a few short facts: what it needs, what it costs. A boss's
+// page adds `portrait` and `progress`. Parts, in order:
 //   { kind: 'stats', title?, rows: [{ label, value }] }
 //   { kind: 'text', text }            what it does
 //   { kind: 'fact', label, text }     one labelled row
 //   { kind: 'art', art, weapon? }     a weapon art; `titled: false` where the entry is the art
+//   { kind: 'clue', ... }            a blank of a boss's page (profilePageModel.js)
 //   { kind: 'lore', text }            its story, or a mystery page's riddle
 //   { kind: 'note', text }            a quiet closing line ("12 of 40 found.")
 
+import { clueParts } from './profilePageModel.js';
 import { itemKeywords } from '../engine/ItemKeywords.js';
 import { isClassClosed } from '../engine/ClosedContent.js';
 import { playerBattleUses } from '../engine/WeaponUses.js';
@@ -221,7 +224,7 @@ const affixDetail = (item) => ({
   parts: text(item.description),
 });
 
-function foeDetail(item, { modeName = (id) => id } = {}) {
+function foeDetail(item, { modeName = (id) => id, gameData, ask, read } = {}) {
   if (item._kind !== 'boss')
     return {
       kicker: dotted(item.tier && `${capitalized(item.tier)} class`, item.moveType),
@@ -231,11 +234,18 @@ function foeDetail(item, { modeName = (id) => id } = {}) {
   const modes = Array.isArray(item.difficultyFilter)
     ? item.difficultyFilter.map(modeName).join(', ')
     : '';
-  return {
+  const detail = {
     kicker: item.epithet || '',
     meta: said(item._actLabel, item.className, `Level ${item.level ?? '?'}`),
     parts: [...fact('Met on', modes), ...lore(item.lore)],
   };
+  const { profile } = item;
+  if (!profile) return detail;
+  // A boss with a story (profilePageModel.js): his portrait, how full the page is, its clues.
+  detail.portrait = profile.id;
+  detail.progress = { filled: profile.filled, total: profile.total };
+  detail.parts.push(...clueParts(profile, { skills: gameData?.skills, ask, read }));
+  return detail;
 }
 
 const DETAILS = {
@@ -269,6 +279,8 @@ export function detailLines(detail) {
       if (part.titled !== false) lines.push(`Weapon art: ${part.art.name}`);
       lines.push(...weaponArtDetailLines(part.art, { weapon: part.weapon }));
     } else if (part.kind === 'fact') lines.push(`${part.label}: ${part.text}`);
+    else if (part.kind === 'clue')
+      lines.push([`${part.label}:`, part.source, part.text].filter(Boolean).join(' '));
     else lines.push(part.text);
   }
   return lines.filter(Boolean);

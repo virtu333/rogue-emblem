@@ -1,3 +1,4 @@
+import { unitDisplayName } from '../engine/DeedTitles.js';
 import { HP_BAR_COLORS, getHPBarColor } from '../utils/uiStyles.js';
 
 /** The theme colour for HP written as text, at the bars' own cutoffs. */
@@ -18,7 +19,7 @@ export function createHealthBar(unit, projectedHP = null, { healedHP = null } = 
   const bar = document.createElement('span');
   bar.className = 're-health';
   bar.setAttribute('role', 'meter');
-  bar.setAttribute('aria-label', `${unit.name} HP`);
+  bar.setAttribute('aria-label', `${unitDisplayName(unit)} HP`);
   bar.setAttribute('aria-valuemin', '0');
   bar.setAttribute('aria-valuemax', String(max));
   bar.setAttribute('aria-valuenow', String(current));

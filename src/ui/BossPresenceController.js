@@ -26,6 +26,7 @@ import { UI_HEX } from '../utils/uiStyles.js';
 import { getBossEnrageTurn } from '../engine/TurnBonusCalculator.js';
 import { footprintSize, isLargeUnit } from '../engine/EntitySystem.js';
 import { revivalStoneCount } from '../engine/RevivalStones.js';
+import { unitDisplayName } from '../engine/DeedTitles.js';
 import { canInspectUnit } from '../engine/BattleInformation.js';
 import {
   bossBarView,
@@ -87,7 +88,7 @@ export class BossPresenceController {
     const stones = revivalStoneCount(boss);
     return {
       key: boss.battleEntityId || boss.name,
-      name: boss.name,
+      name: unitDisplayName(boss),
       hp: boss.currentHP,
       max: boss.stats?.HP,
       wordless: isWordlessBoss(boss, this.scene.gameData?.enemies),

@@ -728,7 +728,7 @@
             {
               "speaker": "Edric",
               "portrait": "portrait_lord_edric",
-              "line": "My grandfather cursed this road every time he walked it. I'll try to curse it less."
+              "line": "My father's steward cursed this road every time he walked it. I'll try to curse it less."
             },
             {
               "speaker": "Edric",
@@ -7453,6 +7453,18 @@
         "variants": [
           {
             "when": {
+              "bossNamed": true
+            },
+            "entries": [
+              {
+                "speaker": "Iron Wall",
+                "portrait": "portrait_boss_iron_wall",
+                "line": "I had a dream that somebody relieved me."
+              }
+            ]
+          },
+          {
+            "when": {
               "bossKilledYouBefore": true
             },
             "entries": [
@@ -7488,6 +7500,18 @@
         "variants": [
           {
             "when": {
+              "bossNamed": true
+            },
+            "entries": [
+              {
+                "speaker": "Iron Wall",
+                "portrait": "portrait_boss_iron_wall",
+                "line": "It's only a wall. I've said so before. I can't think to whom."
+              }
+            ]
+          },
+          {
+            "when": {
               "bossKilledYouBefore": true
             },
             "entries": [
@@ -7521,6 +7545,18 @@
           }
         ],
         "variants": [
+          {
+            "when": {
+              "bossNamed": true
+            },
+            "entries": [
+              {
+                "speaker": "Iron Wall",
+                "portrait": "portrait_boss_iron_wall",
+                "line": "Is it... the fortieth day?"
+              }
+            ]
+          },
           {
             "when": {
               "bossKilledYouBefore": true
@@ -7658,6 +7694,9 @@
                 ]
               },
               {
+                "when": {
+                  "bossNamed": false
+                },
                 "exchange": [
                   {
                     "speaker": "Iron Wall",
@@ -7815,6 +7854,74 @@
                     "speaker": "Edric",
                     "portrait": "portrait_lord_edric",
                     "line": "Holding is all you know. Walking away can be learned. Let us teach you."
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "bossNamed": true
+                },
+                "exchange": [
+                  {
+                    "speaker": "Iron Wall",
+                    "portrait": "portrait_boss_iron_wall",
+                    "line": "I had a dream that somebody relieved me."
+                  },
+                  {
+                    "speaker": "Edric",
+                    "portrait": "portrait_lord_edric",
+                    "line": "Somebody did. I'll tell you about it, if you'll put the axe down."
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "bossNamed": true
+                },
+                "exchange": [
+                  {
+                    "speaker": "Iron Wall",
+                    "portrait": "portrait_boss_iron_wall",
+                    "line": "I keep dreaming of a river. I have never left this gate."
+                  },
+                  {
+                    "speaker": "Edric",
+                    "portrait": "portrait_lord_edric",
+                    "line": "It isn't far. I could show you."
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "bossNamed": true
+                },
+                "exchange": [
+                  {
+                    "speaker": "Iron Wall",
+                    "portrait": "portrait_boss_iron_wall",
+                    "line": "Whose men are you? I'd have sworn you were my relief."
+                  },
+                  {
+                    "speaker": "Edric",
+                    "portrait": "portrait_lord_edric",
+                    "line": "I'd like to be."
+                  }
+                ]
+              },
+              {
+                "when": {
+                  "bossNamed": true
+                },
+                "exchange": [
+                  {
+                    "speaker": "Iron Wall",
+                    "portrait": "portrait_boss_iron_wall",
+                    "line": "I know your face. I don't know your name."
+                  },
+                  {
+                    "speaker": "Edric",
+                    "portrait": "portrait_lord_edric",
+                    "line": "Edric. I know yours."
                   }
                 ]
               }

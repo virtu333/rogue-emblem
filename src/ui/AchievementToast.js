@@ -1,6 +1,7 @@
 // AchievementToast — the small card that says an achievement was earned
 // (docs/specs/achievements.md §6). Installed once at boot (main.js); it listens to
 // AchievementStore's notices, which come only after the meta write that holds them landed.
+// A boss's page in the Compendium opening or filling (engine/Profiles.js) has the same card.
 //
 // A card sits in the top corner over whatever is open (route map, battle, menu) for a few
 // seconds and goes, or is swiped away up or to either side (ui/swipeAway.js). The card itself
@@ -19,7 +20,9 @@ import { element } from './MenuSurface.js';
 import { achievementMedal } from './AchievementsTab.js';
 import { unlockCards } from './achievementsModel.js';
 import { attachSwipeAway } from './swipeAway.js';
+import { profilePortrait } from './profilePage.js';
 import { onAchievementsUnlocked } from '../engine/AchievementStore.js';
+import { onProfileNews } from '../engine/Profiles.js';
 
 export const TOAST_HOLD_MS = 4200;
 export const TOAST_LEAVE_MS = 260;
@@ -107,7 +110,7 @@ export function installAchievementToasts({
       const parent = stackEl();
       parent.classList.toggle('is-still', reducedMotion());
       const toast = element('div', null, 'ach-toast');
-      toast.dataset.tier = card.tier;
+      if (card.tier) toast.dataset.tier = card.tier;
       toast.dataset.kind = card.kind;
       if (card.id) toast.dataset.id = card.id;
       const text = element('div', null, 'ach-toast-text');
@@ -116,7 +119,10 @@ export function installAchievementToasts({
         element('strong', card.name, 'ach-toast-name'),
         element('span', card.rule, 'ach-toast-rule'),
       );
-      toast.append(achievementMedal(card.tier), text);
+      const picture = card.boss
+        ? profilePortrait(card.boss, 'ach-toast-portrait')
+        : achievementMedal(card.tier);
+      toast.append(...[picture, text].filter(Boolean));
       parent.append(toast);
       shown++;
       present(toast);
@@ -162,9 +168,9 @@ export function installAchievementToasts({
     }, TOAST_HOLD_MS);
   };
 
-  return onAchievementsUnlocked((ids, { retro = false } = {}) => {
+  const queue = (makeCards) => {
     try {
-      const cards = unlockCards(ids, { retro });
+      const cards = makeCards();
       if (!cards.length) return;
       cards[0].chime = true;
       waiting.push(...cards);
@@ -173,5 +179,22 @@ export function installAchievementToasts({
     } catch (error) {
       console.warn('[Achievements] card skipped:', error?.message || error);
     }
-  });
+  };
+  const stops = [
+    onAchievementsUnlocked((ids, { retro = false } = {}) =>
+      queue(() => unlockCards(ids, { retro })),
+    ),
+    onProfileNews((news) =>
+      queue(() =>
+        news.map(({ id, name, text, count }) => ({
+          kind: 'profile',
+          boss: id,
+          heading: 'Compendium',
+          name,
+          rule: `${text} · ${count}`,
+        })),
+      ),
+    ),
+  ];
+  return () => stops.forEach((stop) => stop());
 }

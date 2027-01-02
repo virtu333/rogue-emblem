@@ -65,6 +65,7 @@ import { mustSettleVictorySave, settleVictorySave } from './VictorySaveRetry.js'
 import { battleNode } from './placeDisplay.js';
 import { healerVisited } from '../engine/VillageKinds.js';
 import { placeTalk } from '../engine/PlaceRecord.js';
+import { foundOnFirstFall, withKnownNames } from '../engine/Profiles.js';
 import { nextLineFor } from '../engine/RoadLines.js';
 
 // Watchdog: a single RunComplete transition attempt that hangs past this is
@@ -246,6 +247,12 @@ export class PostCombatController {
       if (completionApplied) recordRunLordsMet(scene.registry?.get?.('meta'), scene.runManager);
       // What a burden took at this commit ("Debt −120 G", "Ill Omen +1") joins the band.
       if (completionApplied) {
+        // What a boss who was talked to left behind (BossTalkController.js).
+        if (scene._talkedDown?.trophy)
+          // Joined by no-break spaces: a narrow band may break the line around the name, not in it.
+          band?.addParts?.([
+            `${scene._talkedDown.trophy.replaceAll(' ', '\u00a0')}\u00a0left behind`,
+          ]);
         // Gambler's Toss comes first: the Debt garnishes what the toss left.
         const tossed = scene.runManager.lastBattleGoldGamble;
         if (tossed && tossed.nodeId === scene.nodeId) band?.addParts?.(gambleLines(tossed));
@@ -294,6 +301,7 @@ export class PostCombatController {
       let bossFall = null;
       const recordSavedWin = () => {
         recordVictory(scene);
+        if (!prologueRun) scene.registry.get('meta')?.restoreProfileGuesses?.();
         try {
           bossFall = this.recordBossFall();
         } catch (err) {
@@ -503,12 +511,16 @@ export class PostCombatController {
       battleParams: scene.battleParams,
       gameData: scene.gameData,
     });
-    const entries = selectDialogueEntries(
-      scene.gameData?.dialogue?.bossEncounters?.[bossName]?.defeat,
-      past,
-    );
-    if (!isPrologueRun(scene.runManager)) meta?.recordBossSlain?.(bossName);
-    return { bossName, entries, again: past.bossSlainCount > 0 };
+    // One who was talked to has said his last words, and his page is whole.
+    const talkedDown = scene._talkedDown?.boss === bossName;
+    const lines = talkedDown ? null : scene.gameData?.dialogue?.bossEncounters?.[bossName]?.defeat;
+    const entries = withKnownNames(selectDialogueEntries(lines, past), meta);
+    const again = past.bossSlainCount > 0;
+    if (isPrologueRun(scene.runManager)) return { bossName, entries, again };
+    const found = meta ? foundOnFirstFall(meta, bossName) : [];
+    meta?.recordBossSlain?.(bossName);
+    if (talkedDown) meta?.nameProfile?.(bossName);
+    return { bossName, entries: [...(entries || []), ...found], again };
   }
 
   async transitionAfterBattle() {
@@ -939,7 +951,7 @@ export class PostCombatController {
     }
     return {
       // The kind the battle was played as: a defeat map's word is SLAIN, never ROUTED.
-      objective: objectiveKindOf(s.battleConfig),
+      objective: s._talkedDown ? 'relieved' : objectiveKindOf(s.battleConfig),
       turn,
       par: Number.isFinite(s.turnPar) ? s.turnPar : null,
       rating,

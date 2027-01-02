@@ -105,6 +105,7 @@ describe('CompendiumOverlay', () => {
       'Stats',
       'Run',
       'Deeds',
+      'Places',
     ]);
   });
 
@@ -437,7 +438,13 @@ describe('CompendiumOverlay', () => {
     });
 
     it('every entry of every category has a name and some text', () => {
-      unlockAllActs();
+      localStorageMock.setItem(
+        'emblem_rogue_slot_1_meta',
+        JSON.stringify({
+          milestones: ALL_ACT_MILESTONES,
+          placesWalked: { the_breach: [1, '', 0] }, // Places has only the ones walked
+        }),
+      );
       const overlay = new CompendiumOverlay(makeScene(), gameData, vi.fn());
       for (const [i, { key }] of TAB_DEFS.entries()) {
         const entries = compendiumEntries(overlay, i, 0, key);

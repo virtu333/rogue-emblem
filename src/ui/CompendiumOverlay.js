@@ -9,8 +9,16 @@ import {
   earnedDeedIdsAcrossSlots,
   hasAnySlotMilestone,
   metLordNamesAcrossSlots,
+  metaSavesInSlots,
 } from '../engine/SlotManager.js';
 import { metLords } from '../engine/LordsMet.js';
+import { mergePlacesWalked } from '../engine/PlaceRecord.js';
+import {
+  factsOfMetaSave,
+  guessesLeft,
+  leanRunToProfiles,
+  profileProgress,
+} from '../engine/Profiles.js';
 import { lordRemarkText } from './lordBio.js';
 import {
   discoveriesInRun,
@@ -20,6 +28,9 @@ import {
 import { deedReferenceEntries } from './deedReference.js';
 import { isOutOfPrint, mysteryDetail } from './compendiumHintModel.js';
 import { detailLines, referenceDetail } from './referenceDetailModel.js';
+import { bossReferenceEntry, skillChoices } from './profilePageModel.js';
+import { openLetter, openSkillQuestion } from './profilePage.js';
+import { placeReferenceEntries } from './placeReference.js';
 import { getImbueStoneItems } from '../engine/ImbueSystem.js';
 import { isDescentEnabled, isDescentOnly } from '../engine/DescentSwitch.js';
 import { isClassClosed, isSkillClosed } from '../engine/ClosedContent.js';
@@ -48,10 +59,13 @@ export const TAB_DEFS = [
   { label: 'Stats', key: 'stats', filters: ['All', 'Core', 'Derived', 'Growth'] },
   { label: 'Run', key: 'run', filters: ['All', 'Resources', 'Route', 'Rewards'] },
   { label: 'Deeds', key: 'deeds', filters: null },
+  { label: 'Places', key: 'places', filters: ['All', 'Act I', 'Act II', 'Act III', 'Act IV'] },
 ];
 
 // Tabs whose entries fill in as the save meets them (engine/CompendiumDiscovery.js).
 const DISCOVERY_TABS = new Set(['weapons', 'items', 'skills']);
+
+const SKILLS_TAB = TAB_DEFS.findIndex(({ key }) => key === 'skills');
 
 const SKILL_FILTER_MAP = {
   Passive: 'passive',
@@ -79,6 +93,9 @@ export class CompendiumOverlay {
     this._foesItems = null;
     this._deedsItems = null;
     this._lordsItems = null;
+    this._placesItems = null;
+    // Skills answered wrongly on a boss's page while the Compendium is open.
+    this._wrongSkills = new Set();
     // What this save has met (items and skills), read once per show().
     this._discovery = null;
   }
@@ -91,6 +108,8 @@ export class CompendiumOverlay {
     this._foesItems = null;
     this._deedsItems = null;
     this._lordsItems = null;
+    this._placesItems = null;
+    this._wrongSkills = new Set();
     this._discovery = null;
     this.domMenu = new ReferenceMenu(
       this.scene,
@@ -201,6 +220,8 @@ export class CompendiumOverlay {
       case 'deeds':
         // Earned in any slot; memoized per show() like the bestiary.
         return (this._deedsItems ||= deedReferenceEntries(gd, earnedDeedIdsAcrossSlots()));
+      case 'places':
+        return (this._placesItems ||= placeReferenceEntries(this._placesWalked()));
       default:
         return [];
     }
@@ -244,14 +265,62 @@ export class CompendiumOverlay {
     ];
     const bosses = [];
     for (const [actKey, actLabel, milestone] of bossActs) {
-      if (!hasAnySlotMilestone(milestone)) continue;
+      if (!hasAnySlotMilestone(milestone) && !this._openMeta()?.hasMilestone?.(milestone)) continue;
       for (const boss of gd?.enemies?.bosses?.[actKey] || []) {
-        bosses.push({ ...boss, _kind: 'boss', _actLabel: actLabel });
+        bosses.push(
+          bossReferenceEntry({ ...boss, _kind: 'boss', _actLabel: actLabel }, this._profileFacts()),
+        );
       }
     }
     const classes = this._shownClasses().map((c) => ({ ...c, _kind: 'class' }));
     this._foesItems = [...bosses, ...classes];
     return this._foesItems;
+  }
+
+  /** The open save's meta, or null on the Title (where a page can be read, not answered). */
+  _openMeta() {
+    return this.scene?.registry?.get?.('meta') || null;
+  }
+
+  /** What fills the bosses' pages: the open save, or on the Title the slot that knows the most. */
+  _profileFacts() {
+    // An open page counts before its first blank is filled.
+    const known = (facts) =>
+      Object.values(profileProgress(facts)).reduce((sum, filled) => sum + 1 + filled.length, 0);
+    return (
+      this._openMeta() ||
+      metaSavesInSlots()
+        .map(factsOfMetaSave)
+        .reduce((best, facts) => (known(facts) > known(best) ? facts : best), factsOfMetaSave(null))
+    );
+  }
+
+  /** Places walked on any save of this device, the open one as it stands. */
+  _placesWalked() {
+    return [...metaSavesInSlots(), this._openMeta()].reduce(
+      (walked, meta) => mergePlacesWalked(walked, meta?.placesWalked),
+      {},
+    );
+  }
+
+  /** A page's question: the skill is one this save has found (docs/specs/profiles.md). */
+  _askSkill(profile, blank) {
+    const meta = this._openMeta();
+    const found = this._discoveryView();
+    openSkillQuestion(this.scene, {
+      title: blank.label,
+      hint: blank.text,
+      choices: skillChoices(this._getItemsForTab(SKILLS_TAB), (skill) => found.isSkillSeen(skill)),
+      guesses: () => guessesLeft(meta, profile.boss),
+      wrong: this._wrongSkills,
+      answer: (skill) => meta.answerProfile(profile.boss, blank.id, { skill }),
+      onRight: () => {
+        this.scene.registry.get('audio')?.playSFX?.('sfx_chime');
+        leanRunToProfiles(meta, this.scene.runManager);
+        this._foesItems = null;
+        this.domMenu?.render();
+      },
+    });
   }
 
   _getFilteredItems() {
@@ -289,6 +358,8 @@ export class CompendiumOverlay {
         return items.filter((i) =>
           filterLabel === 'Bosses' ? i._kind === 'boss' : i._kind === 'class',
         );
+      case 'places':
+        return items.filter((i) => i.act === filterLabel);
       default:
         return items;
     }
@@ -307,7 +378,12 @@ export class CompendiumOverlay {
         (trait) => trait.lordName === item.name && trait.rarity === 'legendary',
       );
     }
-    if (key === 'foes') context.modeName = (id) => gd?.difficulty?.modes?.[id]?.label || id;
+    if (key === 'places') return item.detail;
+    if (key === 'foes') {
+      context.modeName = (id) => gd?.difficulty?.modes?.[id]?.label || id;
+      context.read = (letter) => openLetter(this.scene, letter);
+      if (this._openMeta()) context.ask = (blank) => this._askSkill(item.profile, blank);
+    }
     return referenceDetail(key, item, context);
   }
 

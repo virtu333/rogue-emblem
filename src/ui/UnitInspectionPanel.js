@@ -1,6 +1,7 @@
 // UnitInspectionPanel.js — Minimal tooltip shown on right-click
 // Shows unit name + "View Unit [V]" near the unit. Click or V opens full detail overlay.
 
+import { unitDisplayName } from '../engine/DeedTitles.js';
 import {
   canInspectUnit,
   statusDescriptions,
@@ -95,7 +96,7 @@ export class UnitInspectionPanel {
     this.objects.push(bg);
 
     // Unit name
-    const nameText = presentationText(this.scene, tx + 6, ty + 3, unit.name, {
+    const nameText = presentationText(this.scene, tx + 6, ty + 3, unitDisplayName(unit), {
       fontFamily: 'monospace',
       fontSize: '10px',
       color: UI_COLORS.gold,

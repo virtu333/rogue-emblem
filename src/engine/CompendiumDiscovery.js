@@ -24,6 +24,7 @@
 import { stripItemNameSuffix } from '../utils/itemNames.js';
 import { ITEM_RENAMES } from './ItemNameMigration.js';
 import { boundSkillOf } from './EffectiveSkills.js';
+import { leanRunToProfiles } from './Profiles.js';
 
 const MAX_ENTRY_LENGTH = 80;
 /** A bound on each list; the catalogs hold a few hundred entries. */
@@ -250,6 +251,7 @@ function record(meta, found) {
  */
 export function recordRunDiscoveries(meta, run) {
   meta?.recordPlacesWalked?.(run); // the named places it has finished with (PlaceRecord.js)
+  leanRunToProfiles(meta, run); // what a boss's page still misses (Profiles.js)
   return record(meta, discoveriesInRun(run));
 }
 

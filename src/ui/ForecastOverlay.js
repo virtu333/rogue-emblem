@@ -1,3 +1,4 @@
+import { unitDisplayName } from '../engine/DeedTitles.js';
 import { presentationText } from '../utils/presentationText.js';
 import {
   forecastProjection,
@@ -260,7 +261,7 @@ export class ForecastOverlay {
     // Name -- positioned next to portrait
     const nameX = isAttacker ? x + 48 : x + 2;
     const name = applyTextResolution(
-      scene.add.text(nameX, y + 6, unit.name, {
+      scene.add.text(nameX, y + 6, unitDisplayName(unit), {
         fontFamily: 'Arial',
         fontSize: '11px',
         color: UI_PALETTE.accent,

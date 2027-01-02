@@ -8,7 +8,7 @@
 
 import regions from '../../data/regions.json';
 import framing from './ceremonyPortraitFraming.json';
-import { sentenceTitle } from '../engine/DeedTitles.js';
+import { sentenceTitle, unitDisplayName } from '../engine/DeedTitles.js';
 import { setPieceCaptainDefinitions } from '../engine/SetPieces.js';
 import { victoryShadowText } from './eclipseContent.js';
 import { actLabel, romanNumeral } from '../utils/actNames.js';
@@ -114,8 +114,9 @@ export function bossCardContent({ unit, enemiesData, actId, extraBosses = [] }) 
   return {
     kind: 'boss',
     kicker: [act, className].filter(Boolean).join(' · '),
-    name: String(unit.name || ''),
-    epithet: bossEpithet(enemiesData, unit.name, extraBosses),
+    name: unitDisplayName(unit),
+    // One who goes by his own name again was called the other for a long time.
+    epithet: unit.knownAs ? `The ${unit.name}` : bossEpithet(enemiesData, unit.name, extraBosses),
   };
 }
 
@@ -138,6 +139,8 @@ export const OBJECTIVE_WORDS = Object.freeze({
   defend: 'DEFENDED',
   // A defeat map (BattleObjectives.js): its targets fell, the rest may stand (large-maps 03 §5.4).
   defeat: 'SLAIN',
+  // The boss was talked to, and left his post (BossTalkController.js).
+  relieved: 'RELIEVED',
 });
 
 export function objectiveWord(objective) {
@@ -304,6 +307,7 @@ export function runEndContent({
   actId,
   turn = null,
   defeatContext = null,
+  foeKnownAs = null,
   battlesWon = null,
   eclipse = '',
 }) {
@@ -326,7 +330,7 @@ export function runEndContent({
   let sub;
   if (!defeatContext) sub = 'The march was abandoned';
   else {
-    const foe = foePhrase(defeatContext.defeatedBy, defeatContext.wasBoss === true);
+    const foe = foeKnownAs || foePhrase(defeatContext.defeatedBy, defeatContext.wasBoss === true);
     const who = commander || 'The commander';
     sub = foe ? `${who} fell to ${foe}` : `${who} fell`;
   }
