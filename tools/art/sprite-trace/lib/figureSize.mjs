@@ -17,15 +17,15 @@ function contrast(sp, i, j) {
   return gap * (FACE.has(a) || FACE.has(b) ? 8 : 1);
 }
 
-/** One line in each of `n` equal stretches of from..to, the dullest there. */
-function dull(cost, from, to, n) {
+/** One line in each of `n` equal stretches of from..to, the dullest there, well apart from `others`. */
+function dull(cost, from, to, n, others = []) {
   const out = [];
   const step = (to - from + 1) / n;
   for (let k = 0; k < n; k++) {
     const [lo, hi] = [Math.round(from + k * step), Math.round(from + (k + 1) * step)];
     let best = null;
     for (let v = lo; v < hi; v++) {
-      if (out.length && v - out.at(-1) < 3) continue;
+      if ([...others, ...out].some((l) => Math.abs(v - l) < 3)) continue;
       const aside = Math.abs(v - (lo + hi - 1) / 2) / (hi - lo);
       const c = cost(v) * (1 + 0.5 * aside);
       if (best === null || c < best.c) best = { v, c };
@@ -35,11 +35,33 @@ function dull(cost, from, to, n) {
   return out;
 }
 
+const HEAD = { w: 12, h: 16, size: 14 }; // px: where to look for its lines, and how large it is about
+
 /**
- * `sprite` at `by` of its size, its feet and its middle where they were.
+ * `n` lines of from..to, `inHead` of them in the head, which is [first, last]. Left to chance a
+ * small change takes a row from a head and no column, and a hat goes flat.
+ */
+function spread(cost, from, to, n, head, inHead) {
+  if (!head) return dull(cost, from, to, n);
+  const [lo, hi] = [Math.max(from, head[0]), Math.min(to, head[1])];
+  const own = dull(cost, lo, hi, inHead);
+  const [before, after] = [Math.max(0, lo - from), Math.max(0, to - hi)];
+  const first = Math.round(((n - own.length) * before) / (before + after || 1));
+  return [
+    ...dull(cost, from, lo - 1, first, own),
+    ...own,
+    ...dull(cost, hi + 1, to, n - own.length - first, own),
+  ];
+}
+
+/**
+ * `sprite` at `by` of its size, its feet and its middle where they were. `ground`, the last row
+ * over the ground, and `middle` are the sprite's own unless it is a pose that jumps or leans:
+ * then how far it is from them changes with it. `head`: [the middle of its head, the top row],
+ * which then loses or gains as many rows as columns.
  * Returns { sprite, point }: point([x, y]) is where a pixel of the old one is now.
  */
-export function figureAt(sprite, by) {
+export function figureAt(sprite, by, { ground = null, middle = sprite.w / 2, head = null } = {}) {
   const { w } = sprite;
   const b = sprite.bounds();
   const sum = (n, at) => Array.from({ length: n }, (_, i) => at(i)).reduce((a, c) => a + c, 0);
@@ -47,18 +69,27 @@ export function figureAt(sprite, by) {
   const col = (x) =>
     sum(b.height, (i) => contrast(sprite, (b.y + i) * w + x, (b.y + i) * w + x + 1));
   const grow = by > 1 ? 1 : -1;
-  const rows = dull(row, b.y + 1, b.y + b.height - 4, Math.round(b.height * Math.abs(by - 1)));
-  const cols = dull(col, b.x + 1, b.x + b.width - 3, Math.round(b.width * Math.abs(by - 1)));
-  const under = (lines, v) => lines.filter((l) => l < v).length;
-  const middle = under(cols, sprite.w / 2);
+  const share = Math.abs(by - 1);
+  const lines = (cost, from, to, end, inHead) => {
+    const n = Math.round((to - from + 1) * share);
+    return spread(cost, from + 1, to - end, n, inHead, Math.round(HEAD.size * share));
+  };
+  const [x, y] = head ?? [];
+  const foot = ground ?? b.y + b.height - 1;
+  const rows = lines(row, Math.min(b.y, foot), foot, 3, head && [y, y + HEAD.h - 1]);
+  const mid = Math.floor(middle);
+  const [left, right] = [Math.min(b.x, mid), Math.max(b.x + b.width - 1, mid)];
+  const cols = lines(col, left, right, 2, head && [x - HEAD.w / 2, x + HEAD.w / 2 - 1]);
+  const under = (taken, v) => taken.filter((l) => l < v).length;
+  const before = under(cols, middle);
   const toY = (y) => y - grow * (rows.length - under(rows, y));
-  const toX = (x) => x + grow * (under(cols, x) - middle);
+  const toX = (x) => x + grow * (under(cols, x) - before);
 
   const out = new IndexedSprite(sprite.w, sprite.h);
   out.meta = JSON.parse(JSON.stringify(sprite.meta));
   if (sprite.lab) out.lab = new Float32Array(sprite.w * sprite.h * 3).fill(NaN);
   const [inRows, inCols] = [new Set(rows), new Set(cols)];
-  const times = (lines, v) => (lines.has(v) ? 1 + grow : 1);
+  const times = (taken, v) => (taken.has(v) ? 1 + grow : 1);
   for (let y = b.y; y < b.y + b.height; y++)
     for (let x = b.x; x < b.x + b.width; x++) {
       if (!sprite.at(x, y)) continue;

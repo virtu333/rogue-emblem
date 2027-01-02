@@ -18,8 +18,8 @@ import { recolour } from './recolour.mjs';
 import { RECOLOURS } from '../recolours.mjs';
 import { repaint } from './repaint.mjs';
 import { figureAt, marksAt } from './figureSize.mjs';
-import { BODY_EXCLUDE } from './slots.mjs';
-import { CROWNS, STANDS, STANDS_OWN, RIDERS, RIDERS_OWN } from '../size-fits.mjs';
+import { HEADS } from '../heads.mjs';
+import { RIDERS, RIDERS_OWN, STANDS, STANDS_OWN } from '../size-fits.mjs';
 import { REPAINTS } from '../repaints.mjs';
 import { ROSTER, bakeEntries, peopleForClass } from '../roster.mjs';
 
@@ -54,13 +54,13 @@ export async function loadNative(id) {
   return out;
 }
 
-/** How much smaller or larger a traced figure is to stand on the map (size-fits.mjs). */
-function sizeOf(id, kind, sprite) {
+const GROUND = 88; // the row under the soles
+
+/** How much smaller or larger than it is traced a figure is to stand on the map (size-fits.mjs). */
+function sizeOf(id, kind) {
   if (kind === 'mounted' || kind === 'flyer') return RIDERS_OWN[id] ?? RIDERS;
   const stands = STANDS_OWN[id] ?? STANDS[kind];
-  if (!stands) return 1;
-  const body = sprite.bounds((slot) => !BODY_EXCLUDE.has(slot));
-  return stands / (CROWNS[id] ?? body.height + 1);
+  return stands ? stands / (GROUND - HEADS[id][1]) : 1;
 }
 
 export async function traceId(id, { density = DENSITY, ...opts } = {}) {
@@ -86,8 +86,8 @@ export async function traceId(id, { density = DENSITY, ...opts } = {}) {
   if (REPAINTS[id]) t.sprite = repaint(t.sprite, REPAINTS[id]);
   // last of all, so what is painted and marked by hand keeps the drawing's own places
   const figureId = recipe.recolourOf ?? id;
-  const by = opts.drawn ? 1 : sizeOf(figureId, recipe.kind, t.sprite);
-  if (Math.abs(by - 1) > 0.02) Object.assign(t, figureAt(t.sprite, by));
+  const by = opts.drawn ? 1 : sizeOf(figureId, recipe.kind);
+  if (Math.abs(by - 1) > 0.02) Object.assign(t, figureAt(t.sprite, by, { head: HEADS[figureId] }));
   traces.set(k, t);
   return t;
 }
