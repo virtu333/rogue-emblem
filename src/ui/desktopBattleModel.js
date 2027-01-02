@@ -24,13 +24,17 @@ export function objectiveLine(text) {
   return `${left[1] || ''}${left[2]} ${left[2] === '1' ? 'foe' : 'foes'} left`;
 }
 
-/** Every line of the objective after its first (an escape's turn limit, a village's state). */
-export function objectiveExtra(text) {
+/** The objective's lines that `side` (secondaryObjectiveStatus) already says in short. */
+const SAID_BY = { village: /^Village/, reinforcements: /^Reinforcements / };
+
+/** Every line of the objective after its first, but for those a side part of it says in short. */
+export function objectiveExtra(text, side = []) {
+  const said = side.map((part) => SAID_BY[part.id]).filter(Boolean);
   return String(text || '')
     .split('\n')
     .slice(1)
     .map((line) => line.trim())
-    .filter(Boolean);
+    .filter((line) => line && !said.some((match) => match.test(line)));
 }
 
 /** The eight numbers a player compares units by. Avoid is off terrain: the tile has its own. */

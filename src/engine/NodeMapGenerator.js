@@ -7,7 +7,12 @@ import { rollBiome, getTemplateBiome } from './MapGenerator.js';
 import { rollCaravanSpawn, templateAllowsCaravan } from './CaravanSystem.js';
 import { rollVillageSpawn } from './VillageSystem.js';
 import { createScopedLogger } from '../utils/logger.js';
-import { isTemplateDrawable, pickWeightedTemplate, templateAllowsRow } from './TemplateLayout.js';
+import {
+  isTemplateDrawable,
+  pickWeightedTemplate,
+  templateAllowsRow,
+  templateCaptainGroups,
+} from './TemplateLayout.js';
 
 const DEBUG_MAP_GEN = false;
 const nodeMapLog = createScopedLogger('NodeMapGen', { debug: DEBUG_MAP_GEN });
@@ -354,6 +359,7 @@ export function convertNodeToRoutBattle(node, actId, mapTemplates, options = {})
   const biome = rollBiome(actId);
   const template = pickTemplateForNode(objective, mapTemplates, actId, false, biome, {
     row: node.row,
+    recruit: extraParams.isRecruitBattle === true,
   });
   if (template) {
     node.templateId = template.id;
@@ -700,7 +706,8 @@ function rollBattleSeed() {
  * @param {string} [actId] - optional act id for template act filtering
  * @param {boolean} [isBossNode] - whether this is a boss node
  * @param {string} [biome] - optional biome to prefer (falls back to full pool if no match)
- * @param {{ caravan?: boolean, row?: number }} [options] - row: the node's row (a template's
+ * @param {{ caravan?: boolean, row?: number, recruit?: boolean }} [options] - recruit: a battle
+ *   with a recruit to speak to draws no captains map (MapGenerator.pickTemplate's rule); row: the node's row (a template's
  *   `minRow`); caravan: the node rolled a Merchant Caravan, so
  *   templates marked `caravan: false` are left out (kept if nothing else fits). The pick
  *   is still one Math.random() draw, so a node's other rolls line up with or without it.
@@ -712,12 +719,15 @@ export function pickTemplateForNode(
   actId = null,
   isBossNode = false,
   biome = null,
-  { caravan = false, row = null } = {},
+  { caravan = false, row = null, recruit = false } = {},
 ) {
   if (!mapTemplates) return null;
   // A template switched off (`enabled: false`, TemplateLayout.js) is never drawn for a node.
   const pool = (mapTemplates[objective] || []).filter(
-    (t) => isTemplateDrawable(t) && templateAllowsRow(t, row),
+    (t) =>
+      isTemplateDrawable(t) &&
+      templateAllowsRow(t, row) &&
+      !(recruit && templateCaptainGroups(t).length > 0),
   );
   if (pool.length === 0) {
     const routPool = (mapTemplates.rout || []).filter(isTemplateDrawable);

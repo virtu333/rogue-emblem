@@ -80,6 +80,7 @@ export class SurvivorsScene extends Phaser.Scene {
     this.mode = 'idle';
     this.stick = { x: 0, y: 0 };
     this.acc = 0;
+    this._leaving = false;
   }
 
   async create() {
@@ -111,7 +112,10 @@ export class SurvivorsScene extends Phaser.Scene {
         this.registry.set('survivorsConfig', this.config);
       } catch (error) {
         console.error('[Survivors] could not load its data', error);
-        this.menus.showLoading('Could not load the night. Check the connection and try again.');
+        this.menus.showLoadFailed({
+          onRetry: () => this.scene.restart({ gameData: this.gameData }),
+          onHome: () => void this.leave(),
+        });
         return;
       }
       if (!this.sys?.isActive?.()) return;

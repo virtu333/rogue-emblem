@@ -453,7 +453,7 @@ describe('a warded unit takes no damage', () => {
       strikerMods: mods,
     });
     expect(warded.damage).toBe(0);
-    expect(warded.lunaDamage).toBe(0);
+    expect(warded.procDamage.luna).toBe(0);
     const open = artFollowUpStrike(hurt, sword, unit('V'), sword, null, { strikerMods: mods });
     expect(open.damage).toBeGreaterThan(0);
   });

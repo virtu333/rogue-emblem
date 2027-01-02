@@ -19,6 +19,7 @@
 // the item's catalog name, then a second choice for a one-per-run weapon the run already has.
 import { fnv1a, mulberry32 } from './CasterGear.js';
 import { getAttackRange, getAttackWeapons } from './AttackOptions.js';
+import { arrivalCopy } from './SmithsExile.js';
 import { isDuplicateLegendary, isOnePerRunWeapon } from './LegendaryOwnership.js';
 import { canStandOnChest } from './PassMovement.js';
 import { bagHasRoom } from './Steal.js';
@@ -312,7 +313,7 @@ export function chestItem(chest, { run = null, weapons, consumables, accessories
       // The chest's own uid: making the item draws nothing, and a rewind makes the same one.
       if (typeof chest.uid === 'string') item.uid = chest.uid;
       settleGeminiStat(item);
-      return item;
+      return arrivalCopy(run, item); // Smith's Exile forges what is found
     }
   }
   return null;

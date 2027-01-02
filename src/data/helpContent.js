@@ -751,7 +751,7 @@ const STATIC_HELP_TABS = [
             'Battle with an NPC to recruit. Talk to them with your lord! Some are prisoners: beat their Captor too.',
           ),
           term(
-            'Village',
+            'Shop',
             'Buy, sell, and forge weapons. Forging costs more on better weapons: Iron ×0.6, Steel ×1, Silver and Epic ×1.5, Legend ×2.',
           ),
           term(

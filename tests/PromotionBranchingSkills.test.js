@@ -100,7 +100,7 @@ describe('Drain (on-attack, deterministic)', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.0);
     const result = rollStrikeSkills(unit, 20, makeOpponent(), data.skills);
     vi.restoreAllMocks();
-    expect(result.heal).toBe(5); // floor(20 * 0.25)
+    expect(result.healPercent).toBe(25);
     expect(result.activated.some((a) => a.id === 'drain')).toBe(true);
   });
 
@@ -109,7 +109,7 @@ describe('Drain (on-attack, deterministic)', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.0);
     const result = rollStrikeSkills(unit, 2, makeOpponent(), data.skills);
     vi.restoreAllMocks();
-    expect(result.heal).toBe(1); // max(1, floor(2*0.25)) = max(1, 0) = 1
+    expect(result.healPercent).toBe(25);
   });
 });
 

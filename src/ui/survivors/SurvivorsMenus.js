@@ -343,6 +343,15 @@ export class SurvivorsMenus {
     this._openPanel('loading', [el('p', 'dbd-loading', text)]);
   }
 
+  showLoadFailed({ onRetry, onHome }) {
+    const actions = el('div', 'dbd-actions');
+    actions.append(button('Home Base', onHome), button('Try again', onRetry, 'dbd-primary'));
+    this._openPanel('loading', [
+      el('p', 'dbd-loading', 'Could not load the night. Check the connection and try again.'),
+      actions,
+    ]);
+  }
+
   destroy() {
     clearTimeout(this._bannerTimer);
     this.releaseStick?.();

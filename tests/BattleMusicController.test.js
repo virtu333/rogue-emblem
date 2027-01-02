@@ -524,7 +524,7 @@ describe("the Lieutenant's last health bar", () => {
     expect(audio.playMusic).toHaveBeenCalledTimes(1);
     expect(last(audio)).toBe(LIEUTENANT_LAST.track);
     unit.revivalStones = 1;
-    ctrl.onPhaseStart('player');
+    ctrl.onRewind();
     expect(last(audio)).toBe(LIEUTENANT_LAST.theme);
     expect(audio.playMusic.mock.calls.at(-1)[3].layers.enrage).toMatch(/_enrage_lieutenant$/);
   });

@@ -45,6 +45,7 @@ import {
   isStaffCommand,
   isUnitMenuState,
 } from './battleMenuModel.js';
+import { formatParTooltip } from '../engine/TurnBonusCalculator.js';
 import { secondaryObjectiveStatus, sideObjectiveInputs } from './battleSidebarDisplay.js';
 import { contractHelpBlocks } from './contractHudModel.js';
 import {
@@ -347,11 +348,11 @@ export class DesktopBattlePanel {
     const contract = s._contractHud?.model?.() || null;
     const doubleTurn = s._sightCtrl?.model?.() || null;
     const fog = Boolean(s.grid.fogEnabled);
-    const parNote = s.parTooltipText?.text || '';
+    const parNote = formatParTooltip(turn, s.turnPar, s.turnBonusConfig) || '';
+    const placing = s.battleState === 'DEPLOY_POSITIONING';
     const key = [turn, enemyTurn, line, objective, shadow, tone, side, boss, warning];
-    key.push(contract?.title, contract?.text, contract?.status, doubleTurn, fog, parNote);
+    key.push(contract?.title, contract?.text, contract?.status, doubleTurn, fog, parNote, placing);
     this.section('top', this.top, key, () => {
-      const placing = s.battleState === 'DEPLOY_POSITIONING';
       const head = el('div', 'dk-turn', el('h2', '', placing ? 'Formation' : `Turn ${turn}`));
       if (enemyTurn) head.append(el('span', 'dk-phase', 'Enemy'));
       if (line.par) {
@@ -375,10 +376,7 @@ export class DesktopBattlePanel {
         if (title) part.title = title;
         more.append(part);
       };
-      for (const extra of objectiveExtra(objective)) {
-        // The village, caravan and waves have their own short parts.
-        if (!side.length) add(extra);
-      }
+      for (const extra of objectiveExtra(objective, side)) add(extra);
       for (const part of side) add(part.text, `is-${part.tone}`);
       if (fog) add('Fog of war');
       if (line.pressure) add(`Slow turns: ${line.pressure}`, 'is-warn');
@@ -753,6 +751,12 @@ export class DesktopBattlePanel {
       this.commands.scrollTop = 0;
       return build();
     });
+    // Held as the enemy phase ended: the button is gone, so its release can no longer arrive.
+    const hold = this.speedHold;
+    if (!hold.isConnected && hold.getAttribute('aria-pressed') === 'true') {
+      s._holdBattleFast = false;
+      hold.setAttribute('aria-pressed', 'false');
+    }
     if (mode === 'menu')
       for (const item of this.menu.items)
         item.domButton?.classList.toggle('is-focused', item === this.focused);
@@ -786,7 +790,10 @@ export class DesktopBattlePanel {
   menuOrBack() {
     const s = this.scene;
     if (s.battleState === 'UNIT_SELECTED') return this.backButton();
-    const menu = this.button('Menu', () => s.requestCancel(), { key: 'Esc' });
+    const menu = this.button('Menu', () => s.requestCancel(), {
+      key: 'Esc',
+      disabled: s.turnManager?.currentPhase === 'enemy',
+    });
     menu.dataset.command = 'menu';
     return menu;
   }
@@ -794,12 +801,14 @@ export class DesktopBattlePanel {
   turnCommands() {
     const s = this.scene;
     const enemy = s.turnManager?.currentPhase === 'enemy';
-    const roster = this.button('Roster', () => s._onRosterClick(), { key: 'O' });
+    // None of these opens while the enemy moves.
+    const roster = this.button('Roster', () => s._onRosterClick(), { key: 'O', disabled: enemy });
     roster.dataset.command = 'roster';
     const left = s.getVisionChargesRemaining?.() ?? 0;
     const rewind = this.button('Rewind', () => s.requestVisionRewind(), {
       key: 'R',
       cls: `dk-rewind${left > 0 ? '' : ' is-spent'}`,
+      disabled: enemy,
     });
     rewind.prepend(menuGlyph(left > 0 ? 'eye' : 'eyeShut'));
     if (left > 0) rewind.querySelector('.dk-label').append(el('b', '', ` ×${left}`));

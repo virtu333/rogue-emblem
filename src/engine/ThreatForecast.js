@@ -42,7 +42,7 @@ import { fallingTerrains, nextEnemyPhaseGrid } from './GridView.js';
 import { ENTITY_LIMB_REACH, ENTITY_PRIMARY_ATTACK_RANGE } from '../utils/constants.js';
 import { getPerBattleRemainingUses, isStaff, nextStrikeWeapon, parseRange } from './Combat.js';
 import { entityCounterOnlyTiles } from './EntityReach.js';
-import { artilleryWeapon, holdsPost } from './SiegeArtillery.js';
+import { artilleryWeapon, holdsAuthoredPost, holdsPost } from './SiegeArtillery.js';
 import { movementOptionsFor } from './PassMovement.js';
 import { getAttackRange, getAttackWeapons } from './AttackOptions.js';
 import { slamDamage } from './IronGuardian.js';
@@ -140,7 +140,22 @@ export function enemyThreatTiles(ctx, enemy, positions = ctx.positions()) {
     stop: (key) => struckFrom(key, (tiles, t) => tiles.add(t)),
     adds: (key) => !struckFrom(key, (tiles, t) => tiles.has(t)),
   });
+  const spent = ctx.foesGoTwice && planted ? afterLastCast(enemy) : null;
+  if (spent)
+    for (const t of enemyThreatTiles({ ...ctx, foesGoTwice: false }, spent, positions).damage)
+      damage.add(t);
   return { damage, status, counter };
+}
+
+function afterLastCast(enemy) {
+  if (holdsAuthoredPost(enemy)) return null;
+  const tome = artilleryWeapon(enemy);
+  const item = tome || enemy.statusStaff;
+  if (!item || getPerBattleRemainingUses(item, enemy) !== 1) return null;
+  const used = { ...item, _usesSpent: (item._usesSpent || 0) + 1 };
+  if (!tome) return { ...enemy, statusStaff: used };
+  const swap = (w) => (w === item ? used : w);
+  return { ...enemy, weapon: swap(enemy.weapon), inventory: (enemy.inventory || []).map(swap) };
 }
 
 /**

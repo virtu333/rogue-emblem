@@ -23,7 +23,7 @@ describe('accessory text helpers', () => {
 
   it('formats combat effects with condition labels', () => {
     const accessory = { combatEffects: { critBonus: 15, condition: 'below50' } };
-    expect(formatAccessoryCombatEffect(accessory)).toBe('+15 Crit when below 50% HP');
+    expect(formatAccessoryCombatEffect(accessory)).toBe('+15 Crit when at half HP or less');
   });
 
   it("Gambler's Coin text reads its numbers from the data", () => {

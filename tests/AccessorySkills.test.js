@@ -862,7 +862,7 @@ describe('a bound skill applies on the battle paths while the accessory is worn'
   it('on-attack and on-defend: Reclaim heals on a strike, Shieldwall halves a blow, Constellation triggers', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
     const f = foe();
-    expect(rollStrikeSkills(wearing(accessoryLending('sol')), 9, f, skills).heal).toBe(9);
+    expect(rollStrikeSkills(wearing(accessoryLending('sol')), 9, f, skills).healPercent).toBe(100);
     expect(
       rollDefenseSkills(wearing(accessoryLending('pavise')), 10, true, skills).modifiedDamage,
     ).toBe(5);

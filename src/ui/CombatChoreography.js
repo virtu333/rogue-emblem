@@ -18,6 +18,7 @@
  *
  * Presentation only: never reads or writes RNG, never changes the outcome.
  */
+import { combatDistance } from '../engine/EntitySystem.js';
 import { battleSpeed } from '../utils/combatTiming.js';
 import { CombatFxController } from './CombatFxController.js';
 import { safeBattlePresentation } from './safeBattlePresentation.js';
@@ -33,10 +34,9 @@ import { UI_HEX } from '../utils/uiStyles.js';
 const MISS_FOLLOW_MS = 70;
 const HIT_FLASH = MOTE_COLORS.emberHot;
 
+/** As the rules count it: a large body is as near as its nearest tile. */
 function tileDistance(a, b) {
-  if (!a || !b) return 1;
-  const d = Math.abs((a.col ?? 0) - (b.col ?? 0)) + Math.abs((a.row ?? 0) - (b.row ?? 0));
-  return Math.max(1, d);
+  return a && b ? Math.max(1, combatDistance(a, b)) : 1;
 }
 
 export class CombatChoreography {

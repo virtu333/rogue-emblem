@@ -1393,8 +1393,8 @@ export class BattleScene extends Phaser.Scene {
           return;
         if (event?.target?.closest?.('input, textarea, select, button, [contenteditable="true"]'))
           return;
-        if (!['PLAYER_IDLE', 'UNIT_SELECTED', 'UNIT_ACTION_MENU'].includes(this.battleState))
-          return;
+        const pins = ['PLAYER_IDLE', 'UNIT_SELECTED', 'UNIT_ACTION_MENU', FORMATION_STATE];
+        if (!pins.includes(this.battleState)) return;
         const panel = this.inspectionPanel;
         if (panel?.visible && this.togglePinnedThreat(panel._unit)) {
           panel.show(panel._unit, panel._terrain, panel._gameData);
@@ -1804,7 +1804,9 @@ export class BattleScene extends Phaser.Scene {
         this.initializeAntiTurtleState();
       }
       this._bossName = this._resolveBossDialogueName(
-        this.enemyUnits.find((unit) => unit.isBoss)?.name || null,
+        this.enemyUnits.find((unit) => unit.isBoss)?.name ||
+          bc.enemySpawns?.find((spawn) => spawn.isBoss)?.name || // felled before this resume
+          null,
       );
       warmBossPicture(this);
 
@@ -11235,6 +11237,9 @@ export class BattleScene extends Phaser.Scene {
     if (!this.objectiveText) return;
     let label;
     let color = UI_PALETTE.accentText; // default gold
+    const recruitLine = hasRecruitNpc(this.npcUnits)
+      ? this._recruitBeacon?.getObjectiveSuffix() || 'Recruit: Talk to green unit'
+      : '';
     if (this.battleConfig.objective === 'seize') {
       const bossAlive = this.enemyUnits.some((u) => u.isBoss && u.currentHP > 0);
       if (bossAlive) {
@@ -11251,7 +11256,8 @@ export class BattleScene extends Phaser.Scene {
       // A map with an objectives model: its strip, one line per primary ("Defeat · the Voices
       // (2/4)"), never the rout's enemy count. Words and counts only (BattleObjectives.statusView).
       const view = statusView(objectivesOf(this.battleConfig), this.objectiveField());
-      label = view.primary.map((p) => p.compact).join('\n');
+      // A captor down, the prisoner is the goal: their line leads, ahead of the waves'.
+      label = view.primary.map((p) => p.compact).join('\n') || recruitLine;
       if (view.primary.every((p) => p.tone === 'good')) color = UI_PALETTE.good;
       const ladderLine = this.getLadderObjectiveLine();
       if (ladderLine) label += `\n${ladderLine}`;
@@ -11264,14 +11270,12 @@ export class BattleScene extends Phaser.Scene {
       const ladderLine = this.getLadderObjectiveLine();
       if (ladderLine) label += `\n${ladderLine}`;
     }
-    if (hasRecruitNpc(this.npcUnits)) {
-      label += `\n${this._recruitBeacon?.getObjectiveSuffix() || 'Recruit: Talk to green unit'}`;
-    }
+    if (recruitLine && !label.startsWith(recruitLine)) label += `\n${recruitLine}`;
     const villageSuffix = this._villageController?.getObjectiveSuffix();
     if (villageSuffix) {
       label += `\n${villageSuffix}`;
     }
-    this.objectiveText.setText(label.replace(/^\n/, '')); // no first line once a captor is down
+    this.objectiveText.setText(label);
     this.objectiveText.setColor(color);
   }
 

@@ -944,7 +944,7 @@
     "moveType": "Infantry",
     "weaponProficiencies": "Tomes (P)",
     "role": "Magical tactician, Foresight range bonus",
-    "description": "Reads the field farther through fog and answers it with magic.",
+    "description": "Reads the field and answers it with magic.",
     "masteryPerk": {
       "name": "Board Sense",
       "mods": {
