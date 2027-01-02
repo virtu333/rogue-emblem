@@ -274,13 +274,15 @@ describe('Wave D lines in the real dialogue', async () => {
     }
   });
 
-  it('the first run opens on Sera’s cold open; later runs keep their own lines', () => {
+  it('the first run opens on the night before the banner; later runs keep their own lines', () => {
     const first = selectDialogueEntries(d.actTransitions.runStart, {
       runsStarted: 1,
       lastRunResult: 'none',
     });
-    expect(first.length).toBeGreaterThanOrEqual(3);
-    expect(first.every((e) => e.speaker === 'Sera')).toBe(true);
+    // The night before the banner: she tells them what comes of waiting, and they march.
+    expect(first[0]).toMatchObject({ speaker: 'Sera', picture: 'night_before' });
+    expect(new Set(first.map((e) => e.speaker))).toEqual(new Set(['Sera', 'Edric', 'Gaspar']));
+    expect(first.some((e) => /carry the banner to them/.test(e.line))).toBe(true);
     const later = selectDialogueEntries(d.actTransitions.runStart, {
       runsStarted: 2,
       lastRunResult: 'none',

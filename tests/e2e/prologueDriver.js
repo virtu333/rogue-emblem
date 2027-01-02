@@ -49,7 +49,6 @@ const DECISION_DIALOGS = new Set([
   'Church',
   'Rest here?',
   'Rewind',
-  'From here, it counts',
   'Team XP',
   'Settings',
   'Trade items',

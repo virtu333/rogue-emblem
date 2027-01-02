@@ -263,6 +263,7 @@ describe("the first run's route map", () => {
       {
         ...s,
         _pendingNodeMapHints: { showFirstRun: true, showIntro: true },
+        runManager: { getStartingLordNames: () => ['Edric', 'Sera'] },
         sys: { isActive: () => true },
         _sceneLifecycleGeneration: 1,
       },
@@ -271,9 +272,11 @@ describe("the first run's route map", () => {
     return vi.mocked(showMinorHint).mock.calls.map((call) => call[1]);
   };
 
-  it('explains itself to a player who skipped the prologue, and says nothing after it', async () => {
+  it('explains itself to a player who skipped the prologue, and after it says how a run ends', async () => {
     expect(await show('skipped')).toEqual([expect.stringMatching(/^Your first run begins here/)]);
-    expect(await show('complete')).toEqual([]);
+    expect(await show('complete')).toEqual([
+      'If Edric falls, this run ends. Home Base opens after it.',
+    ]);
   });
 });
 

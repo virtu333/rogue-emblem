@@ -1,4 +1,3 @@
-import { specialCharacterEntries } from '../engine/SpecialCharacterDialogue.js';
 import { startDeferredAssetWarmup } from '../utils/assetWarmup.js';
 import { PendingRewardController } from '../ui/PendingRewardController.js';
 import { resumeBossRecruit } from '../ui/BossRecruitResume.js';
@@ -17,7 +16,6 @@ import {
 } from '../engine/EarnedBlessings.js';
 import { CampaignMapOverlay } from '../ui/CampaignMapOverlay.js';
 import { NodeMapMenu } from '../ui/NodeMapMenu.js';
-import { hasDOMHost } from '../utils/domUI.js';
 import { UI_PALETTE, applyTextResolution } from '../utils/uiStyles.js';
 import { routeMobileAction } from '../utils/overlayStack.js';
 // NodeMapScene — the route map's actions, services and saves; NodeMapMenu (src/ui) draws it.
@@ -67,11 +65,9 @@ import { eventSpoilsOwed, getPendingEventSettlement } from '../engine/EventComma
 import { pauseBurdenEntries } from '../ui/eventMenuModel.js';
 import { heldBlessingEntries } from '../ui/heldBlessingsModel.js';
 import { ShopController } from '../ui/ShopController.js';
-import { adaptDialogueEntries } from '../engine/DialogueCast.js';
 import { recordRunLordsMet } from '../engine/LordsMet.js';
 import { recordRunDiscoveries } from '../engine/CompendiumDiscovery.js';
 import { recordRunAchievements } from '../engine/AchievementFacts.js';
-import { buildNarrativeContext, selectDialogueEntries } from '../engine/NarrativeDirector.js';
 import { InputAction } from '../utils/InputActions.js';
 import { pushInputScope, popInputScope } from '../utils/inputFocus.js';
 import { registerSaveFlusher } from '../utils/saveLifecycle.js';
@@ -81,11 +77,11 @@ import {
   clearAllSceneTimers,
 } from '../utils/sceneTimers.js';
 import { UI_DEPTHS } from '../utils/uiDepths.js';
-import { CeremonyController } from '../ui/CeremonyController.js';
+import { RunOpening } from '../ui/RunOpening.js';
 import { isPrologueRun } from '../engine/ScriptedBattle.js';
-import { firstRunAfterPrologue, prologueJoinedKeys } from '../engine/Prologue.js';
+import { isHuntedStop } from '../engine/MarchStory.js';
 import { finishPrologue, offerSkipRetry } from '../ui/PrologueEnding.js';
-import { PROLOGUE_FORK_NOTE } from '../data/prologueContent.js';
+import { PROLOGUE_FORK_NOTE, firstRunNote } from '../data/prologueContent.js';
 import { arriveAtPrologueNode } from '../ui/PrologueArrival.js';
 import { unpreparedDeparture } from '../engine/PrologueDeparture.js';
 import { confirmPrologueDeparture } from '../ui/PrologueDepartureWarning.js';
@@ -248,7 +244,9 @@ export class NodeMapScene extends Phaser.Scene {
     this.isSceneReady = false;
     this.drawMap();
     this.input.enabled = false;
-    void this.finalizeSceneReady(lifecycleGeneration).then(() => {
+    const opening = new RunOpening(this, () => isSceneLifecycleActive(this, lifecycleGeneration));
+    opening.cover();
+    void this.finalizeSceneReady(lifecycleGeneration, opening).then(() => {
       if (
         this.isSceneReady &&
         this.scene?.isActive?.() &&
@@ -461,7 +459,10 @@ export class NodeMapScene extends Phaser.Scene {
     return true;
   }
 
-  async finalizeSceneReady(lifecycleGeneration = this._sceneLifecycleGeneration) {
+  async finalizeSceneReady(
+    lifecycleGeneration = this._sceneLifecycleGeneration,
+    opening = new RunOpening(this, () => isSceneLifecycleActive(this, lifecycleGeneration)),
+  ) {
     try {
       // Give audio a short unlock window before we accept battle-node interactions.
       await ensureAudioUnlocked(this);
@@ -471,80 +472,7 @@ export class NodeMapScene extends Phaser.Scene {
 
     try {
       if (this.sys?.isActive?.() !== false) {
-        if (this.runManager && !this.runManager.hasShownDialogue('runStart')) {
-          // Two composed beats: the seer's vision (varies by how the last
-          // run ended) followed by the commander's voice line.
-          const ctx = buildNarrativeContext({
-            meta: this.registry.get('meta'),
-            runManager: this.runManager,
-          });
-          const visionEntries =
-            selectDialogueEntries(this.gameData?.dialogue?.actTransitions?.runStart, ctx) || [];
-          const voiceEntries =
-            selectDialogueEntries(
-              this.gameData?.dialogue?.actTransitions?.runStartCommander,
-              ctx,
-            ) || [];
-          const veteran = this.runManager.roster?.find((unit) => unit.specialCharId);
-          // A veteran the prologue already brought in (its joins, by the chapters
-          // this slot won) needs no introduction in the first real run after it (the
-          // run being played counts, as the cold open's maxRunsStarted reads it);
-          // every later run introduces him as before.
-          const introduced = firstRunAfterPrologue(ctx)
-            ? prologueJoinedKeys(
-                this.gameData?.prologue,
-                this.registry.get('meta')?.getPrologue?.()?.chaptersCompleted || [],
-              )
-            : new Set();
-          const entries = [
-            ...visionEntries,
-            ...voiceEntries,
-            ...(veteran && introduced.has(veteran.specialCharId)
-              ? []
-              : specialCharacterEntries(this.gameData, veteran, 'intro')),
-          ];
-          if (
-            Array.isArray(entries) &&
-            entries.length > 0 &&
-            this.dialogueOverlay &&
-            isSceneLifecycleActive(this, lifecycleGeneration)
-          ) {
-            this._storyDialogueActive = true;
-            this.runManager.markDialogueShown('runStart');
-            // The commander's pool rotates by what this save has heard (NarrativeDirector).
-            this.registry
-              .get('meta')
-              ?.recordLinesPlayed?.(entries.map((e) => e?.lineKey).filter(Boolean));
-            this.persistRunSave();
-            // The run opens on its act title (once: after the run-start mark).
-            const actCard = hasDOMHost()
-              ? (this._ceremonies ||= new CeremonyController(this)).showActCard({
-                  actId: this.runManager.currentAct,
-                  withLines: true,
-                })
-              : null;
-            try {
-              await this.dialogueOverlay.showSequence(
-                adaptDialogueEntries(entries, this.runManager.getStartingLordNames?.()),
-                { category: 'runStart', key: 'runStart' },
-              );
-              // Lines read over the title already gave it its time (it fades
-              // out on its own); a sequence skipped as seen leaves the title to
-              // hold, skippable, on its own.
-              if (actCard && isSceneLifecycleActive(this, lifecycleGeneration)) {
-                if (this.dialogueOverlay?.lastSequenceSkippedAsSeen) await actCard.finish();
-                else void actCard.close();
-              } else actCard?.destroy();
-            } catch (err) {
-              actCard?.destroy();
-              throw err;
-            } finally {
-              if (isSceneLifecycleActive(this, lifecycleGeneration)) {
-                this._storyDialogueActive = false;
-              }
-            }
-          }
-        }
+        await opening.play();
 
         if (this.sys?.isActive?.() !== false && isSceneLifecycleActive(this, lifecycleGeneration)) {
           await this._showPendingNodeMapHints(lifecycleGeneration);
@@ -605,15 +533,13 @@ export class NodeMapScene extends Phaser.Scene {
       void showMinorHint(this, PROLOGUE_FORK_NOTE);
       return;
     }
-    // After the prologue the route map and Home Base are known, and its handoff screen has
-    // said what ends a run: the first run's map says nothing.
-    const afterPrologue = this.registry.get('meta')?.getPrologueState?.() === 'complete';
-    const showFirstRun = pending.showFirstRun && !afterPrologue;
-    const showIntro = pending.showIntro && !(pending.showFirstRun && afterPrologue);
-    if (showFirstRun || showIntro) {
+    if (pending.showFirstRun && this.registry.get('meta')?.getPrologueState?.() === 'complete') {
+      // After the prologue the route map is known: only what is new, how a run ends.
+      void showMinorHint(this, firstRunNote(this.runManager.getStartingLordNames?.()?.[0]));
+    } else if (pending.showFirstRun || pending.showIntro) {
       void showMinorHint(
         this,
-        showFirstRun
+        pending.showFirstRun
           ? 'Your first run begins here. Home Base upgrades, difficulty and blessings unlock after it ends. Tap a node to preview; Travel commits.'
           : 'Tap any node to preview it. Travel enters a connected available node. Inspect service nodes to see what this route offers.',
       );
@@ -1210,7 +1136,7 @@ export class NodeMapScene extends Phaser.Scene {
       burdens: pauseBurdenEntries(this.runManager, this.gameData?.events),
       blessings: heldBlessingEntries(this.runManager),
       routeRedraw: routeRedrawPauseEntry(this),
-      // The prologue run is skipped (its ending, then Home Base), never abandoned.
+      // The prologue run is skipped (its ending, then the first run), never abandoned.
       prologue: prologueRun
         ? {
             title: this.runManager.nodeMap?.prologue?.title || null,
@@ -1902,10 +1828,15 @@ export class NodeMapScene extends Phaser.Scene {
       const visits = visitsBefore(this.registry?.get?.('meta'), this.runManager, node.place);
       if (!node.eclipse && placeLine(placeOfNode(node), visits)) return;
       const pool = flavor?.[typeKey];
-      if (!own && !pool) return;
-      const lines = own || pool[act] || pool['act3'];
+      // The run's first recruit stop is where the Lieutenant's hunt is met (MarchStory).
+      const hunted =
+        isHuntedStop(this.runManager, node) && this.gameData?.dialogue?.march?.huntedStop;
+      if (!own && !hunted && !pool) return;
+      const lines = own || hunted || pool[act] || pool['act3'];
       if (!Array.isArray(lines) || lines.length === 0) return;
-      const poolKey = own ? `node:descent:${node.descentKey}` : `node:${act}:${typeKey}`;
+      const poolKey = own
+        ? `node:descent:${node.descentKey}`
+        : `node:${act}:${hunted ? 'hunted' : typeKey}`;
       const line = nextLineFor(this.runManager, lines, poolKey, node);
       if (line) this.showShopBanner(line, UI_PALETTE.muted);
     } catch (_) {
@@ -1924,7 +1855,7 @@ export class NodeMapScene extends Phaser.Scene {
   }
 
   /**
-   * Skip the rest of the prologue from the route map: the ending, then Home Base. A
+   * Skip the rest of the prologue from the route map: the ending, then the first run. A
    * save that fails leaves the map usable (input back) and offers a real retry.
    */
   _skipPrologueRest() {
@@ -1970,7 +1901,7 @@ export class NodeMapScene extends Phaser.Scene {
     if (rm.isActComplete()) {
       if (isPrologueRun(rm)) {
         // The prologue's last chapter is won (here after a reload, or once its
-        // rewards are claimed): the ending, then Home Base. Never RunComplete.
+        // rewards are claimed): the ending, then the first run. Never RunComplete.
         this.isTransitioning = true;
         void finishPrologue(this).then((started) => {
           if (!started && !this._sceneShuttingDown) this.isTransitioning = false;

@@ -2,10 +2,10 @@
 // §9 "Exits"): the pause menu is the one way out. Opened on P1's action menu with an attack
 // in mind, its confirmation commits nothing and Cancel gives the turn back. Then P1 is
 // won, and P2's pause menu skips the rest; another run skips from the fork's route map.
-// Each ends with the skip's ending, the handoff, Home Base with the grant, and a refresh
-// that pays nothing twice. A standalone replay offers Leave the same way.
+// Each ends with the skip's ending, the first run with the grant, and a refresh that pays
+// nothing twice. A standalone replay offers Leave the same way.
 import { test, expect } from '@playwright/test';
-import { bootDesktop, driver, activeScene, slotMeta, slotRun } from './prologueDriver.js';
+import { bootDesktop, driver, activeScene } from './prologueDriver.js';
 import {
   startPrologue,
   playP1,
@@ -14,34 +14,18 @@ import {
   toRoute,
   travel,
   fightOut,
+  endingToFirstRun,
+  resumeFirstRun,
 } from './prologueJourney.js';
 
 test.setTimeout(600_000);
 
-/** The skip's ending (no win claimed), the handoff, Home Base, and the grant once. */
-async function endingToHomeBase(d) {
-  const { page } = d;
-  const handoff = await d.dialog('From here, it counts');
-  await expect(handoff).toContainText('The prologue ends');
+/** The skip's ending (no win claimed, no week at a gate), the first run, and the grant once. */
+async function skipToFirstRun(d) {
+  await endingToFirstRun(d, { won: false });
   expect(d.log.some((e) => e.text.includes('PROLOGUE COMPLETE'))).toBe(false);
-  await expect(page.locator('.ce-runend-word', { hasText: 'PROLOGUE COMPLETE' })).toHaveCount(0);
-  expect((await slotMeta(page)).prologue.state).toBe('in_progress');
-  await d.click(handoff.getByRole('button', { name: 'To Home Base', exact: true }));
-  await activeScene(page, 'HomeBase');
-  const meta = await slotMeta(page);
-  expect(meta.prologue).toMatchObject({ state: 'complete', grantPaid: true });
-  expect([meta.totalValor, meta.totalSupply, meta.runsStarted]).toEqual([50, 35, 0]);
-  expect(await slotRun(page)).toBeNull();
-  await page.reload();
-  await activeScene(page, 'Title');
-  const again = await slotMeta(page);
-  expect([again.totalValor, again.totalSupply, again.prologue.grantPaid]).toEqual([50, 35, true]);
-  // Home Base again from the title: still the one grant.
-  await d.click(page.getByRole('button', { name: /^Save Slots/ }));
-  await activeScene(page, 'SlotPicker');
-  await d.click(page.getByRole('button', { name: 'Select Slot 1', exact: true }));
-  await activeScene(page, 'HomeBase');
-  expect([(await slotMeta(page)).totalValor, (await slotMeta(page)).totalSupply]).toEqual([50, 35]); // prettier-ignore
+  expect(d.lines().join()).not.toMatch(/Traveler|coming to us|The gate is yours/);
+  await resumeFirstRun(d);
 }
 
 const paused = (page) => page.getByRole('dialog', { name: 'Paused', exact: true });
@@ -83,7 +67,7 @@ test('P1: Skip Prologue asks first and Cancel gives the turn back, nothing commi
   await page.keyboard.press('Escape');
   await d.click(paused(page).getByRole('button', { name: 'Skip Prologue', exact: true }));
   await d.click(paused(page).getByRole('button', { name: 'Skip prologue', exact: true }));
-  await endingToHomeBase(d);
+  await skipToFirstRun(d);
   expect(errors).toEqual([]);
   await context.close();
 });
@@ -100,7 +84,7 @@ test('the fork: the route map pause skips the rest of the prologue', async ({ br
   await d.click(page.locator('.re-node-map').getByRole('button', { name: 'Menu', exact: true }));
   await d.click(paused(page).getByRole('button', { name: 'Skip Prologue', exact: true }));
   await d.click(paused(page).getByRole('button', { name: 'Skip prologue', exact: true }));
-  await endingToHomeBase(d);
+  await skipToFirstRun(d);
   expect(errors).toEqual([]);
   await context.close();
 });

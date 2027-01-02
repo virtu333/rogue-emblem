@@ -1,9 +1,9 @@
 // The prologue's ending (docs/specs/prologue-chapter.md §5 beats 7-8, §9): its scenes
-// (music, cues, the shake, PROLOGUE COMPLETE after a win, the veils, the lines) and the
-// handoff play, then one meta write (state complete, the grant paid once), the
-// device's lesson record, the run save cleared, then Home Base. A refresh after the
-// meta write finds the grant paid and only clears the save; a meta write that fails
-// keeps the run save and never transitions.
+// (music, cues, the shake, PROLOGUE COMPLETE after a win, the days at the gate, the veils,
+// the lines) play, then one meta write (state complete, the grant paid once), the
+// device's lesson record, the run save cleared, then the first run at once. A refresh
+// after the meta write finds the grant paid and only clears the save; a meta write that
+// fails keeps the run save and never transitions.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../src/ui/HintDisplay.js', () => ({
@@ -19,7 +19,10 @@ vi.mock('../src/utils/SceneRouter.js', async () => {
   return { ...actual, transitionToScene: vi.fn(async () => true) };
 });
 vi.mock('../src/cloud/CloudSync.js', () => ({ deleteRunSave: vi.fn() }));
-vi.mock('../src/ui/PrologueHandoff.js', () => ({ showPrologueHandoff: vi.fn(async () => true) }));
+vi.mock('../src/ui/FilmPlayer.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  playDueFilm: vi.fn(async () => true),
+}));
 const ceremonyCalls = [];
 vi.mock('../src/ui/CeremonyController.js', () => ({
   CeremonyController: class {
@@ -28,6 +31,10 @@ vi.mock('../src/ui/CeremonyController.js', () => ({
     }
     showVeil(kind) {
       ceremonyCalls.push(['veil', kind]);
+      return { close: vi.fn() };
+    }
+    showCaption(text) {
+      ceremonyCalls.push(['caption', text]);
       return { close: vi.fn() };
     }
     showRunEnd(args, opts) {
@@ -41,7 +48,8 @@ vi.mock('../src/ui/CeremonyController.js', () => ({
 }));
 
 import { showImportantHint, showMinorHint } from '../src/ui/HintDisplay.js';
-import { showPrologueHandoff } from '../src/ui/PrologueHandoff.js';
+import '../src/ui/HollowSunPicture.js'; // the ending's own chunk: loaded here, never late into another file
+import { playDueFilm } from '../src/ui/FilmPlayer.js';
 import { transitionToScene } from '../src/utils/SceneRouter.js';
 import { deleteRunSave } from '../src/cloud/CloudSync.js';
 import { RunManager, saveRun, loadRun } from '../src/engine/RunManager.js';
@@ -194,7 +202,7 @@ describe('commitPrologueEnd', () => {
 });
 
 describe('finishPrologue', () => {
-  it('plays the scenes and the handoff, commits, stops the music and goes to Home Base', async () => {
+  it('plays the scenes, commits, stops the music and begins the first run', async () => {
     const { scene, meta, registry } = makeScene();
     // The whole army of a finished prologue (Tamsin and Sera joined on the road).
     scene.runManager.roster.push(
@@ -202,10 +210,10 @@ describe('finishPrologue', () => {
       { name: 'Sera', className: 'Light Sage', isLord: true, faction: 'player' },
     );
     expect(await finishPrologue(scene, { taught: new Set(['battle_loot']) })).toBe(true);
-    // The four scenes' lines, in order (the gate held first: it was won), each speaker
-    // with a lord's portrait.
+    // The scenes' lines, in order (the gate and the week at it first: it was won), each
+    // speaker with a lord's portrait.
     expect(prologueWasWon(scene.runManager, data.prologue)).toBe(true);
-    const keys = ['ending_gate_held', 'ending_east', 'ending_ridge', 'ending_thread'];
+    const keys = ['ending_gate_held', 'ending_wait', 'ending_east', 'ending_ridge', 'ending_thread']; // prettier-ignore
     expect(scene.dialogueOverlay.showSequence.mock.calls.map(([, opts]) => opts)).toEqual(
       keys.map((key) => ({ category: 'prologue', key })),
     );
@@ -216,15 +224,17 @@ describe('finishPrologue', () => {
     for (const [i, key] of keys.entries()) {
       const shown = scene.dialogueOverlay.showSequence.mock.calls[i][0];
       expect(shown.map(({ speaker, line }) => ({ speaker, line }))).toEqual(
-        data.dialogue.prologue[key].map((e) => ({ speaker: e.speaker, line: e.line })),
+        data.dialogue.prologue[key]
+          .filter((e) => e.won !== false)
+          .map((e) => ({ speaker: e.speaker, line: e.line })),
       );
       for (const entry of shown)
         if (face[entry.speaker]) expect(entry.portrait).toBe(face[entry.speaker]);
     }
-    // Sera's last line is the spec's, word for word.
-    expect(data.dialogue.prologue.ending_thread.at(-1)).toMatchObject({
+    // The last line is Sera's, and says where the first run opens.
+    expect(scene.dialogueOverlay.showSequence.mock.calls.at(-1)[0].at(-1)).toMatchObject({
       speaker: 'Sera',
-      line: 'Not like this. I know this road now. Again, from the morning I reached you.',
+      line: 'Then this time we go. Hold on to me. I can take us back to the night before.',
     });
     const audio = registry.get('audio');
     expect(audio.playMusic).toHaveBeenCalledWith('music_explore_deep', scene, expect.any(Number));
@@ -240,7 +250,9 @@ describe('finishPrologue', () => {
     // (the run-end card in the prologue's words: the gate held, never the game over's).
     expect(ceremonyCalls).toEqual([
       ['runEnd', { withLines: true, content: prologueCompleteCard({ chapters: 4 }) }],
+      ['caption', 'Day three'],
       ['veil', 'hollow_sun'],
+      ['caption', 'Day seven'],
       ['runEnd', { withLines: true, content: prologueThreadCard({ won: true }) }],
       ['destroy'],
     ]);
@@ -248,30 +260,27 @@ describe('finishPrologue', () => {
       word: 'THE THREAD BREAKS',
       sub: 'The gate held. The world did not.',
     });
-    // Then the handoff, led by the title card: the rules that hold from the first run on.
-    expect(showPrologueHandoff).toHaveBeenCalledTimes(1);
-    expect(showPrologueHandoff).toHaveBeenCalledWith(scene, {
-      lead: data.prologue.ending.titleCard,
-      won: true,
-      commander: 'Edric',
-    });
     expect(showImportantHint).not.toHaveBeenCalled();
     expect(meta.getPrologueState()).toBe('complete');
     expect(JSON.parse(localStorageMock.getItem(TUTORIAL_LESSONS_KEY))).toEqual(['battle_loot']);
     expect(audio.stopMusic).toHaveBeenCalled();
-    expect(transitionToScene).toHaveBeenCalledWith(
-      scene,
-      'HomeBase',
-      { gameData: data, prologueEnded: true },
-      expect.objectContaining({ retryBlocked: true }),
-    );
-    // The lines and the handoff come before the write; the write before the transition.
-    const order = [
-      scene.dialogueOverlay.showSequence.mock.invocationCallOrder[3],
-      showPrologueHandoff.mock.invocationCallOrder[0],
-      transitionToScene.mock.invocationCallOrder[0],
-    ];
-    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    // The first run, at once: its own army, its route map, and no film in between.
+    expect(transitionToScene).toHaveBeenCalledTimes(1);
+    const [from, to, handed, options] = transitionToScene.mock.calls[0];
+    expect([from, to]).toEqual([scene, 'NodeMap']);
+    expect(handed).toMatchObject({ gameData: data, firstRun: true });
+    expect(options).toMatchObject({ retryBlocked: true });
+    const run = handed.runManager;
+    expect(run).not.toBe(scene.runManager);
+    expect(run).toMatchObject({ mode: 'standard', difficultyId: 'normal', completedBattles: 0 });
+    // Nothing of the prologue's army goes along: no rapier, no skill, no levels, no hunter.
+    const plain = new RunManager(data, null);
+    plain.startRun({ difficultyId: 'normal' });
+    const kit = (rm) => rm.roster.map((u) => [u.name, u.level, u.skills, u.inventory.map((i) => i.name)]); // prettier-ignore
+    expect(kit(run)).toEqual(kit(plain));
+    expect(run.roster.map((u) => u.name)).toEqual(['Edric', 'Sera', 'Gaspar']);
+    expect(meta.runsStarted).toBe(1);
+    expect(playDueFilm).not.toHaveBeenCalled();
     expect(loadRun(data, 1)).toBeNull();
   });
 
@@ -281,13 +290,17 @@ describe('finishPrologue', () => {
     expect(await finishPrologue(scene)).toBe(true);
     const keys = scene.dialogueOverlay.showSequence.mock.calls.map(([, opts]) => opts.key);
     expect(keys).not.toContain('ending_gate_held');
+    expect(keys).not.toContain('ending_wait');
     expect(ceremonyCalls).toEqual([
       ['veil', 'hollow_sun'],
       ['runEnd', { withLines: true, content: prologueThreadCard({ won: false }) }],
       ['destroy'],
     ]);
     expect(JSON.stringify(ceremonyCalls)).not.toContain('PROLOGUE COMPLETE');
-    expect(showPrologueHandoff).toHaveBeenCalledWith(scene, expect.objectContaining({ won: false })); // prettier-ignore
+    // Nobody held a gate, so nobody waited a week at it.
+    const said = scene.dialogueOverlay.showSequence.mock.calls.flatMap(([e]) => e.map((l) => l.line)); // prettier-ignore
+    expect(said.join()).not.toMatch(/coming to us|taken on the road|stopped it|gone to them/);
+    expect(transitionToScene.mock.calls[0][1]).toBe('NodeMap');
   });
 
   it('a scene leaving mid-ending stops the ending and writes nothing', async () => {
@@ -299,7 +312,7 @@ describe('finishPrologue', () => {
     });
     expect(await finishPrologue(scene)).toBe(false);
     expect(scene.dialogueOverlay.showSequence).toHaveBeenCalledTimes(1);
-    expect(showPrologueHandoff).not.toHaveBeenCalled();
+    expect(transitionToScene).not.toHaveBeenCalled();
     expect(meta.getPrologueState()).toBe('none');
     expect(loadRun(data, 1)).not.toBeNull();
   });
@@ -327,8 +340,7 @@ describe('finishPrologue', () => {
       realSetItem(key, String(val));
     });
     expect(await finishPrologue(scene)).toBe(false);
-    expect(scene.dialogueOverlay.showSequence).toHaveBeenCalledTimes(4);
-    expect(showPrologueHandoff).toHaveBeenCalledTimes(1);
+    expect(scene.dialogueOverlay.showSequence).toHaveBeenCalledTimes(5);
     localStorageMock.setItem.mockImplementation((key, val) => {
       realSetItem(key, String(val));
     });
@@ -336,45 +348,45 @@ describe('finishPrologue', () => {
     vi.mocked(transitionToScene).mockResolvedValueOnce(false);
     expect(await finishPrologue(scene)).toBe(false);
     expect(meta.getPrologueState()).toBe('complete');
+    expect(meta.runsStarted).toBe(0);
     // Third attempt (the force path): commits again (already paid) and leaves.
     expect(await finishPrologue(scene)).toBe(true);
     expect(transitionToScene).toHaveBeenCalledTimes(2);
     expect(meta.totalValor).toBe(data.prologue.grant.valor);
-    // The lines and the handoff never replayed: shown once.
-    expect(scene.dialogueOverlay.showSequence).toHaveBeenCalledTimes(4);
-    expect(showPrologueHandoff).toHaveBeenCalledTimes(1);
+    expect(meta.runsStarted).toBe(1);
+    // The lines never replayed: shown once.
+    expect(scene.dialogueOverlay.showSequence).toHaveBeenCalledTimes(5);
   });
 
   it('a second prologue in the same sitting plays its own ending (the scene object is reused)', async () => {
     const { scene } = makeScene();
     expect(await finishPrologue(scene)).toBe(true);
-    expect(showPrologueHandoff).toHaveBeenCalledTimes(1);
+    expect(scene.dialogueOverlay.showSequence).toHaveBeenCalledTimes(5);
     scene.runManager = makeScene().rm;
     expect(await finishPrologue(scene)).toBe(true);
-    expect(showPrologueHandoff).toHaveBeenCalledTimes(2);
+    expect(scene.dialogueOverlay.showSequence).toHaveBeenCalledTimes(10);
   });
 
-  it('a second call while the ending plays joins it: one ending, one commit, one Home Base', async () => {
+  it('a second call while the ending plays joins it: one ending, one commit, one first run', async () => {
     const { scene, meta } = makeScene();
-    // The player is still on the handoff page when the second call comes.
-    let closeHandoff;
-    vi.mocked(showPrologueHandoff).mockImplementationOnce(
-      () => new Promise((resolve) => (closeHandoff = resolve)),
-    );
+    // The player is still reading the first scene when the second call comes.
+    let readOn;
+    const lines = scene.dialogueOverlay.showSequence;
+    lines.mockImplementationOnce(() => new Promise((resolve) => (readOn = resolve)));
     const first = finishPrologue(scene);
-    await vi.waitFor(() => expect(showPrologueHandoff).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(lines).toHaveBeenCalledTimes(1));
     const second = finishPrologue(scene);
     expect(second).toBe(first);
-    closeHandoff(true);
+    readOn(true);
     expect(await first).toBe(true);
     expect(await second).toBe(true);
-    expect(scene.dialogueOverlay.showSequence).toHaveBeenCalledTimes(4);
-    expect(showPrologueHandoff).toHaveBeenCalledTimes(1);
+    expect(lines).toHaveBeenCalledTimes(5);
     expect(transitionToScene).toHaveBeenCalledTimes(1);
+    expect(meta.runsStarted).toBe(1);
     expect(meta.totalValor).toBe(data.prologue.grant.valor);
     // Settled: a later retry may run again (it only commits and leaves).
     expect(await finishPrologue(scene)).toBe(true);
-    expect(showPrologueHandoff).toHaveBeenCalledTimes(1);
+    expect(lines).toHaveBeenCalledTimes(5);
   });
 
   it('refuses outside the prologue run', async () => {
@@ -386,7 +398,7 @@ describe('finishPrologue', () => {
   });
 });
 
-describe('the grant under faults (one grant, a recoverable continuation, Home Base in the end)', () => {
+describe('the grant under faults (one grant, a recoverable continuation, the first run in the end)', () => {
   const grant = () => data.prologue.grant.valor;
 
   it('a device that refuses the lesson record (before the meta write) never blocks the ending', async () => {
@@ -434,7 +446,7 @@ describe('the grant under faults (one grant, a recoverable continuation, Home Ba
     expect(meta.totalValor).toBe(grant());
     expect(transitionToScene).toHaveBeenCalledTimes(2);
     // The ending's lines never replayed on the retry.
-    expect(scene.dialogueOverlay.showSequence).toHaveBeenCalledTimes(4);
+    expect(scene.dialogueOverlay.showSequence).toHaveBeenCalledTimes(5);
   });
 
   it('a crash after the payment, before the save cleared: the route map reaches the ending again, pays nothing, leaves', async () => {
@@ -484,11 +496,12 @@ describe('the grant under faults (one grant, a recoverable continuation, Home Ba
 
 describe('prologueEndingScenes', () => {
   it("reads the data's scenes; a lone dialogue key (the Phase 2 shape) is one scene", () => {
-    const plain = { card: null, won: false, beats: null, after: null };
-    const [, east, ridge, thread] = data.prologue.ending.scenes;
+    const plain = { card: null, won: false, caption: null, beats: null, after: null };
+    const [, wait, east, ridge, thread] = data.prologue.ending.scenes;
     expect(prologueEndingScenes(data.prologue)).toEqual([
       { dialogue: 'ending_gate_held', cue: 'sealed', shake: false, veil: null, ...plain, card: 'complete', won: true }, // prettier-ignore
-      { dialogue: 'ending_east', cue: 'eclipse', shake: true, veil: 'hollow_sun', ...plain, beats: east.beats }, // prettier-ignore
+      { dialogue: 'ending_wait', cue: null, shake: false, veil: null, ...plain, won: true, caption: 'Day three', beats: wait.beats, after: 'week' }, // prettier-ignore
+      { dialogue: 'ending_east', cue: 'eclipse', shake: true, veil: 'hollow_sun', ...plain, caption: 'Day seven', beats: east.beats }, // prettier-ignore
       { dialogue: 'ending_ridge', cue: null, shake: false, veil: null, ...plain, beats: ridge.beats }, // prettier-ignore
       { dialogue: 'ending_thread', cue: 'rewind', shake: false, veil: 'thread', ...plain, beats: thread.beats, after: 'rewind' }, // prettier-ignore
     ]);
@@ -505,30 +518,45 @@ describe('endingLinesFor (a skip plays the ending before the army met everyone)'
   const cast = ['ending_east', 'ending_ridge', 'ending_thread'].flatMap((k) =>
     lines[k].map((e) => e.speaker),
   );
-  const play = (army) =>
+  const play = (army, won = false) =>
     ['ending_east', 'ending_ridge', 'ending_thread'].flatMap((k) =>
-      endingLinesFor(lines[k], army, cast).map((e) => `${e.speaker}: ${e.line}`),
+      endingLinesFor(lines[k], army, cast, { won }).map((e) => `${e.speaker}: ${e.line}`),
     );
+  const everyone = ['Edric', 'Gaspar', 'Tamsin', 'Sera'];
 
-  it('the whole army hears every line, as written', () => {
-    const all = play(['Edric', 'Gaspar', 'Tamsin', 'Sera']);
-    expect(all).toHaveLength(10);
-    // Before the last word, the break is named as no failure of theirs.
-    expect(all.at(-2)).toBe(
-      'Sera: No sword could stop this from here, Edric. It was never yours to stop.',
+  it('won: who came to the gate, and who took them, is said to the whole army', () => {
+    const all = play(everyone, true);
+    expect(all).toHaveLength(11);
+    expect(all).toContain('Edric: The people who were coming to us.');
+    expect(all).toContain('Sera: Yes. They were taken on the road.');
+    expect(all.at(-2)).toBe('Edric: The Marches are coming apart. We should have gone to them.');
+    expect(all.at(-1)).toBe(
+      'Sera: Then this time we go. Hold on to me. I can take us back to the night before.',
+    );
+  });
+
+  it('skipped late: the same break, without a gate or the week at it', () => {
+    const all = play(everyone);
+    expect(all).toHaveLength(9);
+    expect(all).toContain(
+      "Sera: The Emperor's Lieutenant. He has been watching you since you raised that banner.",
     );
     expect(all.at(-1)).toBe(
-      'Sera: Not like this. I know this road now. Again, from the morning I reached you.',
+      'Sera: Not like this. Hold on to me. I can take us back to the night before.',
     );
+  });
+
+  it('a traveler at the gate is in no army and always speaks', () => {
+    const wait = endingLinesFor(lines.ending_wait, ['Edric'], ['Edric', 'Gaspar'], { won: true });
+    expect(wait.map((e) => e.speaker)).toEqual(['Traveler', 'Traveler', 'Edric']);
   });
 
   it('skipped in P1 (Edric alone): Sera is a voice not yet met, nobody unmet speaks or is named', () => {
     expect(play(['Edric'])).toEqual([
-      '???: The ring has closed. They are finishing it. Today, not in a year.',
+      '???: The ring has closed. They have the names to finish it.',
       'Edric: The sun. Something is eating the sun.',
       '???: The Hollow Sun. Under the stones, what they fed is turning over.',
-      '???: No sword could stop this from here, Edric. It was never yours to stop.',
-      '???: Not like this. I know this road now. Again, from the morning I reached you.',
+      '???: Not like this. Hold on to me. I can take us back to the night before.',
     ]);
   });
 
@@ -542,12 +570,15 @@ describe('endingLinesFor (a skip plays the ending before the army met everyone)'
 
   it("a line left out leaves its moment of the picture to the next line, or to the scene's end", () => {
     const scenes = prologueEndingScenes(data.prologue);
-    const script = (key, army) => {
+    const script = (key, army, won = false) => {
       const scene = scenes.find((s) => s.dialogue === key);
-      const { lines: spoken, rest } = endingScript(scene, lines[key], army, cast);
+      const { lines: spoken, rest } = endingScript(scene, lines[key], army, cast, { won });
       return { beats: spoken.map((e) => e.beats), rest };
     };
-    const everyone = ['Edric', 'Gaspar', 'Tamsin', 'Sera'];
+    expect(script('ending_east', everyone, true)).toEqual({
+      beats: [['light'], ['ring'], [], [], ['quake'], ['bite'], ['hollow', 'stir']],
+      rest: [],
+    });
     expect(script('ending_east', everyone)).toEqual({
       beats: [['light'], ['ring'], ['quake'], ['bite'], ['hollow', 'stir']],
       rest: [],

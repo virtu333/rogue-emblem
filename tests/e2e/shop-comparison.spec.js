@@ -4,7 +4,7 @@
 // checks the rows reach both shop surfaces (the roster comparison and the buy
 // picker) and fit at the design size and on landscape phones.
 import { test, expect } from '@playwright/test';
-import { waitForGame, waitForScene, collectErrors } from './helpers.js';
+import { waitForGame, waitForScene, collectErrors, waitForRouteMapReady } from './helpers.js';
 import { phoneSizes } from './sizes.js';
 
 const SIZES = [
@@ -25,8 +25,7 @@ for (const size of phoneSizes(SIZES)) {
       await page.goto(`/?devScene=nodemap${size.mobile ? '&mobilePreview=1' : ''}`);
       await waitForGame(page);
       await waitForScene(page, 'NodeMap');
-      const skip = page.getByRole('button', { name: 'Skip conversation', exact: true });
-      if (await skip.isVisible()) await skip.click();
+      await waitForRouteMapReady(page);
       const skl = await page.evaluate(async () => {
         const s = window.__emblemRogueGame.scene.getScene('NodeMap');
         s.dialogueOverlay?.hide?.();

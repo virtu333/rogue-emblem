@@ -521,24 +521,30 @@ describe('SlotPickerScene selectSlot: the prologue offer (docs/specs/prologue-ch
     ]);
   });
 
-  it("a skipped prologue takes today's fast path; a completed one opens Home Base", async () => {
-    mocked.summary.mockReturnValue(fresh('skipped'));
+  it.each(['skipped', 'complete'])(
+    'a slot whose prologue is %s and has no run yet starts its first run at once',
+    async (state) => {
+      mocked.summary.mockReturnValue(fresh(state));
+      const { scene } = makeScene();
+      withPrologue(scene);
+      await scene.selectSlot(1, fresh(state));
+      expect(mocked.startFirstRunFastPathMock).toHaveBeenCalledTimes(1);
+      expect(mocked.transitionToSceneMock).not.toHaveBeenCalled();
+      expect(mocked.dialogActions).toEqual([]);
+    },
+  );
+
+  it('once that first run is over, the slot opens Home Base', async () => {
+    const played = { ...fresh('complete'), runsStarted: 1, runsCompleted: 1 };
+    mocked.transitionToSceneMock.mockResolvedValue(true);
+    mocked.summary.mockReturnValue(played);
     const { scene } = makeScene();
     withPrologue(scene);
-    await scene.selectSlot(1, fresh('skipped'));
-    expect(mocked.startFirstRunFastPathMock).toHaveBeenCalledTimes(1);
-    expect(mocked.dialogActions).toEqual([]);
-
-    vi.clearAllMocks();
-    mocked.transitionToSceneMock.mockResolvedValue(true);
-    mocked.summary.mockReturnValue(fresh('complete'));
-    const second = makeScene();
-    withPrologue(second.scene);
-    await second.scene.selectSlot(1, fresh('complete'));
+    await scene.selectSlot(1, played);
     expect(mocked.transitionToSceneMock).toHaveBeenCalledWith(
-      second.scene,
+      scene,
       'HomeBase',
-      { gameData: second.scene.gameData, corruptRunDetected: false },
+      { gameData: scene.gameData, corruptRunDetected: false },
       { reason: TRANSITION_REASONS.CONTINUE, retryBlocked: true },
     );
     expect(mocked.startFirstRunFastPathMock).not.toHaveBeenCalled();

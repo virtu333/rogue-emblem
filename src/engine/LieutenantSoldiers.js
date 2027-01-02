@@ -1,5 +1,6 @@
 // LieutenantSoldiers.js — who fights at the Lieutenant's marked stop (LieutenantMark.js,
-// docs/specs/lieutenant-marks.md). Pure, a leaf: no Phaser, no draw.
+// docs/specs/lieutenant-marks.md) and at the run's first recruit stop, where he hunts the
+// people who answer the banner (MarchStory.js). Pure, a leaf: no Phaser, no draw.
 //
 // A marked stop's garrison is the act's own, except that a third of it at least is his: the
 // classes the hooded look is drawn for (PortraitVariants.HOODED_CLASSES). While his share is
@@ -36,4 +37,16 @@ const STAND_INS = Object.freeze({
 export function classAtMarkedStop(className, spawns, total) {
   const his = spawns.filter((s) => !s.isBoss && HOODED_CLASSES.includes(s.className)).length;
   return his < Math.ceil(total * HIS_SHARE) ? STAND_INS[className] || className : className;
+}
+
+/**
+ * The class a garrison slot takes at the run's first recruit stop: a Soldier in the last slot if
+ * the map drew none, so that one at least is his. No more than that: each Soldier in place of
+ * another class loses an Act I army about four more battles in a hundred.
+ * @param {string} className the class the map drew
+ * @param {Array<{ className: string }>} spawns the garrison so far
+ * @param {boolean} last whether this is the garrison's last slot
+ */
+export function classAtHuntedStop(className, spawns, last) {
+  return last && !spawns.some((s) => HOODED_CLASSES.includes(s.className)) ? 'Soldier' : className;
 }

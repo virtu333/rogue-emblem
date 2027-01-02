@@ -757,6 +757,7 @@ export const NAME_GENDERS = Object.freeze({
     'Ada',
     'Linnet',
     'Tamsin',
+    'Delphine',
     'Edda',
     'Faye',
     'Vera',

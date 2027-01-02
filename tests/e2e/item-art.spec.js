@@ -8,6 +8,7 @@ import {
   waitForScene,
   collectErrors,
   openRosterUnit,
+  waitForRouteMapReady,
 } from './helpers.js';
 
 const VIEWS = [
@@ -19,8 +20,7 @@ async function nodeMap(page, query) {
   await page.goto(`/?devScene=nodemap&preset=weapon_arts&seed=7${query}`);
   await waitForGame(page);
   await waitForScene(page, 'NodeMap');
-  const skip = page.getByRole('button', { name: 'Skip conversation', exact: true });
-  if (await skip.isVisible().catch(() => false)) await skip.click();
+  await waitForRouteMapReady(page);
   await page.evaluate(() => {
     const s = window.__emblemRogueGame.scene.getScene('NodeMap');
     s.dialogueOverlay?.hide?.();

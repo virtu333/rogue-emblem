@@ -242,41 +242,75 @@
         {
           "when": {
             "maxRunsStarted": 1,
-            "lastRunResult": "none",
-            "prologue": "complete"
+            "lastRunResult": "none"
           },
           "entries": [
             {
               "speaker": "Sera",
               "portrait": "portrait_lord_sera",
-              "line": "I came straight to you this time. If this road ends too, I bring us back to camp."
+              "line": "Your father's banner is in your pack. You mean to raise it at dawn.",
+              "picture": "night_before"
+            },
+            {
+              "speaker": "Edric",
+              "portrait": "portrait_lord_edric",
+              "line": "Nobody knows I have that banner."
+            },
+            {
+              "speaker": "Gaspar",
+              "portrait": "portrait_special_old_knight",
+              "line": "I do now. Who are you?"
+            },
+            {
+              "speaker": "Sera",
+              "portrait": "portrait_lord_sera",
+              "line": "Sera. You will raise it, win the quarry gate, and wait there for people to come."
+            },
+            {
+              "speaker": "Sera",
+              "portrait": "portrait_lord_sera",
+              "line": "They come. The Emperor's Lieutenant takes them on the road. A week later the sun goes out."
+            },
+            {
+              "speaker": "Edric",
+              "portrait": "portrait_lord_edric",
+              "line": "Then we don't wait. We carry the banner to them."
+            },
+            {
+              "speaker": "Gaspar",
+              "portrait": "portrait_special_old_knight",
+              "line": "And this Lieutenant?"
+            },
+            {
+              "speaker": "Sera",
+              "portrait": "portrait_lord_sera",
+              "line": "We need an army to get past him. That is why he is hunting it."
             }
           ]
         },
         {
           "when": {
-            "maxRunsStarted": 1,
-            "lastRunResult": "none",
-            "prologue": [
-              "none",
-              "skipped"
-            ]
+            "maxRunsStarted": 2,
+            "lastRunResult": "defeat",
+            "commander": "Edric",
+            "partner": "Sera"
           },
           "entries": [
             {
               "speaker": "Sera",
               "portrait": "portrait_lord_sera",
-              "line": "You don't know me yet, {commander}. I have watched you walk this road many times."
+              "line": "Your father's banner is in your pack. Bring it. We can't wait for people here.",
+              "picture": "night_before"
+            },
+            {
+              "speaker": "Edric",
+              "portrait": "portrait_lord_edric",
+              "line": "How do you know about the banner?"
             },
             {
               "speaker": "Sera",
               "portrait": "portrait_lord_sera",
-              "line": "The Emperor's Lieutenant has watched it too. He waits at the end of it, and he expects us to lose."
-            },
-            {
-              "speaker": "Sera",
-              "portrait": "portrait_lord_sera",
-              "line": "I still see a road past him. Broken in a dozen places, but a road. It begins where we are standing."
+              "line": "You showed me. It went badly, and I came back to tonight."
             }
           ]
         },
@@ -298,12 +332,12 @@
             {
               "speaker": "Sera",
               "portrait": "portrait_lord_sera",
-              "line": "We are back at the start. Some of what we learned is bruised. Some of it holds."
+              "line": "I am back at the start. Some of what I learned is bruised. Some of it holds."
             },
             {
               "speaker": "Sera",
               "portrait": "portrait_lord_sera",
-              "line": "Do not carry the last road on your shoulders. Carry only what it taught us."
+              "line": "I will carry the last road, {commander}. You only have to walk this one."
             },
             {
               "speaker": "Sera",
@@ -313,7 +347,7 @@
             {
               "speaker": "Sera",
               "portrait": "portrait_lord_sera",
-              "line": "Morning again. I counted what we lost, and then I put the count away. Come."
+              "line": "The same night again. I counted what we lost, and then I put the count away. Come."
             },
             {
               "speaker": "Sera",
@@ -328,7 +362,7 @@
             {
               "speaker": "Sera",
               "portrait": "portrait_lord_sera",
-              "line": "I remember the fall too, {commander}. Remembering is how we step around it."
+              "line": "You won't remember the fall, {commander}. I do. That is how we step around it."
             },
             {
               "speaker": "Sera",
@@ -359,7 +393,7 @@
             {
               "speaker": "Sera",
               "portrait": "portrait_lord_sera",
-              "line": "Fall after fall, and still you come back. I could not ask for a steadier hand beside me.",
+              "line": "Every time I ask you to march, {commander}. Every time, you say yes before I finish.",
               "when": {
                 "minLossStreak": 3
               }
@@ -375,7 +409,7 @@
             {
               "speaker": "Sera",
               "portrait": "portrait_lord_sera",
-              "line": "Again. I know how it looks, {commander}. I am still here, and so are you.",
+              "line": "Again. You always ask how I knew where to find you, {commander}. I have stopped minding.",
               "when": {
                 "minLossStreak": 3
               }
@@ -399,7 +433,7 @@
             {
               "speaker": "Sera",
               "portrait": "portrait_lord_sera",
-              "line": "Remember {lastFallenLord}'s face from the last road, and mind the ground that took it.",
+              "line": "Keep {lastFallenLord} close this time. I know the ground that took them.",
               "when": {
                 "lastRunLordFell": true
               }
@@ -415,7 +449,7 @@
             {
               "speaker": "Sera",
               "portrait": "portrait_lord_sera",
-              "line": "This road is not the one we walked last. I will know how it differs by the first fork.",
+              "line": "This road is not the one I saw last. I will know how it differs by the first fork.",
               "when": {
                 "rungChanged": true
               }
@@ -431,7 +465,7 @@
             {
               "speaker": "Sera",
               "portrait": "portrait_lord_sera",
-              "line": "We have crossed the provinces before. Their roads remember our feet.",
+              "line": "I have seen us cross the provinces. It can be done.",
               "when": {
                 "minBestActCleared": 2
               }
@@ -447,7 +481,7 @@
             {
               "speaker": "Sera",
               "portrait": "portrait_lord_sera",
-              "line": "We have walked as far as the sacred ground and come back. It knows our names by now.",
+              "line": "I have seen us reach the sacred ground. This time I want to see us leave it.",
               "when": {
                 "minBestActCleared": 3
               }
@@ -495,12 +529,12 @@
             {
               "speaker": "Sera",
               "portrait": "portrait_lord_sera",
-              "line": "Do not let the cheering fool you, {commander}. I still see the dark under the floor."
+              "line": "There was cheering, {commander}. Under it, I still saw the dark below the floor."
             },
             {
               "speaker": "Sera",
               "portrait": "portrait_lord_sera",
-              "line": "You came back from that road. Now I must ask you to walk out again."
+              "line": "You won, {commander}. You won't remember it. I have to ask you to walk out again."
             },
             {
               "speaker": "Sera",
@@ -536,14 +570,29 @@
         {
           "when": {
             "commander": "Edric",
-            "lastRunResult": "none",
-            "prologue": "complete"
+            "maxRunsStarted": 1,
+            "lastRunResult": "none"
           },
           "entries": [
             {
               "speaker": "Edric",
               "portrait": "portrait_lord_edric",
-              "line": "Then we walk it again. Everyone count off."
+              "line": "Deserters are robbing people on the quarry road. We start there. Everyone count off."
+            }
+          ]
+        },
+        {
+          "when": {
+            "commander": "Edric",
+            "partner": "Sera",
+            "maxRunsStarted": 2,
+            "lastRunResult": "defeat"
+          },
+          "entries": [
+            {
+              "speaker": "Edric",
+              "portrait": "portrait_lord_edric",
+              "line": "Then tell me the rest on the road. Everyone count off."
             }
           ]
         },
@@ -628,7 +677,7 @@
             {
               "speaker": "Edric",
               "portrait": "portrait_lord_edric",
-              "line": "I've stopped counting the marches. I never stop counting all of you."
+              "line": "I don't count the miles. I never stop counting all of you."
             },
             {
               "speaker": "Edric",
@@ -693,7 +742,7 @@
             {
               "speaker": "Edric",
               "portrait": "portrait_lord_edric",
-              "line": "The banner's patched in three places now. It still flies. So do we."
+              "line": "The banner's patched in three places. It still flies. So do we."
             },
             {
               "speaker": "Edric",
@@ -808,7 +857,7 @@
             {
               "speaker": "Edric",
               "portrait": "portrait_lord_edric",
-              "line": "We fell last time. I still feel the weight of it. Let's put it down together.",
+              "line": "I dreamed we fell on this road. I still feel the weight of it. Let's put it down together.",
               "when": {
                 "lastRunResult": "defeat"
               }
@@ -816,9 +865,10 @@
             {
               "speaker": "Edric",
               "portrait": "portrait_lord_edric",
-              "line": "Whatever went wrong before, it went wrong for the last time. Stay close.",
+              "line": "If you've seen it go wrong, Sera, tell me where. Everyone else, stay close.",
               "when": {
-                "lastRunResult": "defeat"
+                "lastRunResult": "defeat",
+                "partner": "Sera"
               }
             },
             {
@@ -848,7 +898,7 @@
             {
               "speaker": "Edric",
               "portrait": "portrait_lord_edric",
-              "line": "Something beat us once. Let's show it we were paying attention.",
+              "line": "You've seen something beat us. Then point at it when we get there.",
               "when": {
                 "lastRunResult": "defeat"
               }
@@ -856,7 +906,7 @@
             {
               "speaker": "Edric",
               "portrait": "portrait_lord_edric",
-              "line": "Falling isn't the end of the road. Staying down would be. Up, all of you.",
+              "line": "You say we fell. We're standing now. Up, all of you.",
               "when": {
                 "lastRunResult": "defeat"
               }
@@ -864,7 +914,7 @@
             {
               "speaker": "Edric",
               "portrait": "portrait_lord_edric",
-              "line": "Slower this time, and smarter. Nobody runs ahead of the banner.",
+              "line": "Slow and careful, then. Nobody runs ahead of the banner.",
               "when": {
                 "lastRunResult": "defeat"
               }
@@ -872,15 +922,16 @@
             {
               "speaker": "Edric",
               "portrait": "portrait_lord_edric",
-              "line": "I carry the ones we lost. There's room beside them for all of you to walk.",
+              "line": "You're counting people who are standing right here, Sera. Let's keep it that way.",
               "when": {
-                "lastRunResult": "defeat"
+                "lastRunResult": "defeat",
+                "partner": "Sera"
               }
             },
             {
               "speaker": "Edric",
               "portrait": "portrait_lord_edric",
-              "line": "It hurt. It should hurt. Now let it make us careful.",
+              "line": "You look like you haven't slept. Then we go carefully, and you rest at noon.",
               "when": {
                 "lastRunResult": "defeat"
               }
@@ -897,7 +948,7 @@
             {
               "speaker": "Edric",
               "portrait": "portrait_lord_edric",
-              "line": "I still hear {lastFoe} in my sleep. Good. I'll know its step when it comes.",
+              "line": "I dreamed of {lastFoe}. I've never met it. I'll know its step when it comes.",
               "when": {
                 "lastRunResult": "defeat",
                 "lastRunDefeatedByKnown": true
@@ -906,7 +957,7 @@
             {
               "speaker": "Edric",
               "portrait": "portrait_lord_edric",
-              "line": "{lastFoe} won last time. It only has to lose once.",
+              "line": "{lastFoe} beats us, you say. It only has to lose once.",
               "when": {
                 "lastRunResult": "defeat",
                 "lastRunDefeatedByKnown": true
@@ -915,7 +966,7 @@
             {
               "speaker": "Edric",
               "portrait": "portrait_lord_edric",
-              "line": "We won once. That doesn't mean it stays won. Banner up.",
+              "line": "You say we won. It doesn't look won from here. Banner up.",
               "when": {
                 "lastRunResult": "victory"
               }
@@ -923,7 +974,7 @@
             {
               "speaker": "Edric",
               "portrait": "portrait_lord_edric",
-              "line": "They're still singing about the last march. I'd rather not need another song.",
+              "line": "I dreamed there was singing. Let's go and earn it.",
               "when": {
                 "lastRunResult": "victory"
               }
@@ -931,7 +982,7 @@
             {
               "speaker": "Edric",
               "portrait": "portrait_lord_edric",
-              "line": "We finished it before. Let's finish it again, and bring everyone home.",
+              "line": "If it can be finished once, it can be finished again. And everyone comes home.",
               "when": {
                 "lastRunResult": "victory"
               }
@@ -939,7 +990,7 @@
             {
               "speaker": "Edric",
               "portrait": "portrait_lord_edric",
-              "line": "I thought I'd hung this banner up for good. Apparently not.",
+              "line": "I'd nearly left this banner folded. Apparently not.",
               "when": {
                 "lastRunResult": "victory"
               }
@@ -947,7 +998,7 @@
             {
               "speaker": "Edric",
               "portrait": "portrait_lord_edric",
-              "line": "The peace didn't hold. Then we go and hold it ourselves.",
+              "line": "A peace that doesn't hold isn't one. Then we go and hold it ourselves.",
               "when": {
                 "lastRunResult": "victory"
               }
@@ -955,7 +1006,7 @@
             {
               "speaker": "Edric",
               "portrait": "portrait_lord_edric",
-              "line": "I've walked this road so often the stones know my boots. Still counting you.",
+              "line": "My boots know this road, and I've never walked it. Still counting you.",
               "when": {
                 "minRunsCompleted": 10
               }
@@ -963,7 +1014,7 @@
             {
               "speaker": "Edric",
               "portrait": "portrait_lord_edric",
-              "line": "Ten marches, maybe more. The fear never goes away. Neither do I.",
+              "line": "It's the first march and I'm afraid. I suspect I'm always afraid. Come on.",
               "when": {
                 "minRunsCompleted": 10
               }
@@ -971,7 +1022,7 @@
             {
               "speaker": "Edric",
               "portrait": "portrait_lord_edric",
-              "line": "Every march, I learn a few more of your names by heart. I'll learn the rest.",
+              "line": "I knew some of your names before you told me. I'll learn the rest.",
               "when": {
                 "minRunsCompleted": 10
               }
@@ -17587,13 +17638,13 @@
     "tamsin_joins": [
       {
         "speaker": "Tamsin",
-        "line": "My bow burned with the watch post. Hand me the one in your convoy and I'll earn my keep."
+        "line": "Only passing through. My bow snapped. Lend me one and I'll hunt with you a while."
       }
     ],
     "tamsin_joins_bow_rack": [
       {
         "speaker": "Tamsin",
-        "line": "My bow burned with the watch post. There's one on the rack here. It'll do."
+        "line": "Only passing through. My bow snapped. Lend me the one on the rack and I'll help."
       }
     ],
     "p3_sera_joins": [
@@ -17661,7 +17712,31 @@
       },
       {
         "speaker": "Tamsin",
-        "line": "Not bad for an archer whose bow burned this morning."
+        "line": "Not bad for a hunter who was only passing through."
+      },
+      {
+        "speaker": "Edric",
+        "line": "Now we wait here. Everyone who saw the banner knows where to find us."
+      }
+    ],
+    "ending_wait": [
+      {
+        "speaker": "Traveler",
+        "line": "Three villages set out to join you. Soldiers in hoods took everyone else.",
+        "guest": true
+      },
+      {
+        "speaker": "Traveler",
+        "line": "They wanted our names. A pale man stood and watched.",
+        "guest": true
+      },
+      {
+        "speaker": "Edric",
+        "line": "Then we go out and meet the rest."
+      },
+      {
+        "speaker": "Gaspar",
+        "line": "There are four of us and a dozen roads. If we leave, the next ones find an empty gate."
       }
     ],
     "ending_east": [
@@ -17671,8 +17746,18 @@
       },
       {
         "speaker": "Sera",
-        "line": "The ring has closed. They are finishing it. Today, not in a year.",
+        "line": "The ring has closed. They have the names to finish it.",
         "unmet": "???"
+      },
+      {
+        "speaker": "Edric",
+        "line": "The people who were coming to us.",
+        "won": true
+      },
+      {
+        "speaker": "Sera",
+        "line": "Yes. They were taken on the road.",
+        "won": true
       },
       {
         "speaker": "Tamsin",
@@ -17695,23 +17780,65 @@
       },
       {
         "speaker": "Sera",
-        "line": "The Emperor's Lieutenant. He never runs. He has seen this road end, the same as I have."
+        "line": "The Emperor's Lieutenant. He saw you raise an army, so he stopped it on the road.",
+        "won": true
+      },
+      {
+        "speaker": "Sera",
+        "line": "The Emperor's Lieutenant. He has been watching you since you raised that banner.",
+        "won": false
       }
     ],
     "ending_thread": [
       {
         "speaker": "Edric",
-        "line": "The Marches are coming apart. Sera, tell me what to do. Anything."
+        "line": "The Marches are coming apart. We should have gone to them.",
+        "won": true
+      },
+      {
+        "speaker": "Edric",
+        "line": "The Marches are coming apart. Sera, tell me what to do. Anything.",
+        "won": false
       },
       {
         "speaker": "Sera",
-        "line": "No sword could stop this from here, Edric. It was never yours to stop.",
-        "unmet": "???"
+        "line": "Then this time we go. Hold on to me. I can take us back to the night before.",
+        "unmet": "???",
+        "won": true
       },
       {
         "speaker": "Sera",
-        "line": "Not like this. I know this road now. Again, from the morning I reached you.",
+        "line": "Not like this. Hold on to me. I can take us back to the night before.",
+        "won": false,
         "unmet": "???"
+      }
+    ]
+  },
+  "march": {
+    "huntedStop": [
+      "Scout's report: soldiers in hoods have stopped someone on the road ahead.",
+      "An empty cart, doors open. Ahead, hooded soldiers are walking someone off the road.",
+      "Somebody set out to find you. Soldiers in hoods found them first."
+    ],
+    "firstRecruit": {
+      "recruit": "You're the one with the banner? They took the others. I ran.",
+      "captive": "You're the one with the banner? They took the others. I was next."
+    },
+    "sighting": [
+      {
+        "speaker": "Gaspar",
+        "portrait": "portrait_special_old_knight",
+        "line": "On the far ridge. A pale man, watching us."
+      },
+      {
+        "speaker": "Sera",
+        "portrait": "portrait_lord_sera",
+        "line": "The Emperor's Lieutenant. Those were his soldiers. He knows about the banner now."
+      },
+      {
+        "speaker": "Edric",
+        "portrait": "portrait_lord_edric",
+        "line": "Then we have to reach people before he does."
       }
     ]
   },

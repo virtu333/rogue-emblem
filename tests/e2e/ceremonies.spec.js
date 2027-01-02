@@ -266,13 +266,21 @@ test.describe('victory band and act title', () => {
     await page.goto('/?devScene=nodemap&preset=fresh&seed=42&mobilePreview=1');
     await waitForScene(page, 'NodeMap');
     const card = page.locator('.ce-act-layer');
+    // A save's first run opens on the night before the banner: read it, then the title comes.
+    const next = page
+      .locator('.re-dialogue')
+      .getByRole('button', { name: 'Continue', exact: true });
+    await expect(page.getByText('You mean to raise it at dawn.')).toBeVisible({ timeout: 20_000 });
+    await expect(card).toHaveCount(0);
+    const fire = page.locator('.re-dialogue');
+    while (!(await fire.textContent()).includes('That is why he is hunting it.')) await next.tap();
+    await next.tap();
     await expect(card.locator('.ce-act-title')).toHaveText('Border Marches');
     await expect(card.locator('.ce-act-grade')).toHaveText('Ember Dusk');
     // The Eclipse's phase rides the kicker; every run opens Pale.
     await expect(card.locator('.ce-act-kicker')).toHaveText('Act I · Pale');
-    const skip = page.getByRole('button', { name: 'Skip conversation', exact: true });
-    await expect(skip).toBeVisible();
-    await skip.tap();
+    await expect(fire).toContainText('We start there.');
+    await page.getByRole('button', { name: 'Skip conversation', exact: true }).tap();
     await expect(card).toHaveCount(0);
     await expect(page.locator('.re-node-map')).toBeVisible();
     await page.locator('.re-node.is-available').first().tap();

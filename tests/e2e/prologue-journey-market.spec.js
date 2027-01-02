@@ -4,12 +4,12 @@
 // Market (Tamsin's card, the roster lesson's Withdraw and Teach on the real buttons),
 // P3 (Edric Talks to Sera on turn 1, she heals him), the watchtower's Rest, P4's
 // formation with all four, Varro felled by the player's own attack, Edric's Seize on the
-// gate from the action menu, the ending once, the handoff, Home Base with the grant,
+// gate from the action menu, the ending once, the first run with the grant,
 // and a refresh there that pays nothing twice. Nothing calls onVictory, removeUnit,
 // completeBattle or a setter: every step is a click or a key (prologueDriver.js), and
 // every wait is on state.
 import { test, expect } from '@playwright/test';
-import { bootDesktop, driver, activeScene, slotMeta, slotRun } from './prologueDriver.js';
+import { bootDesktop, driver, slotMeta, slotRun } from './prologueDriver.js';
 import {
   startPrologue,
   playP1,
@@ -22,11 +22,13 @@ import {
   enterP4,
   varroAlive,
   seizeWithEdric,
+  endingToFirstRun,
+  resumeFirstRun,
 } from './prologueJourney.js';
 
 test.setTimeout(900_000);
 
-test('the Market road: New Game to Home Base through ordinary play, Varro to the player, the Seize from the menu', async ({
+test('the Market road: New Game to the first run through ordinary play, Varro to the player, the Seize from the menu', async ({
   browser,
 }) => {
   const { context, page, errors } = await bootDesktop(browser);
@@ -147,29 +149,18 @@ test('the Market road: New Game to Home Base through ordinary play, Varro to the
 
   // Edric walks to the gate and Seizes it from the action menu: the ending, once.
   await seizeWithEdric(d);
-  const handoff = await d.dialog('From here, it counts');
-  // Each ending line once (Varro's last words, the Hollow Sun, Sera's break).
+  const meta = await endingToFirstRun(d);
+  // Each ending line once (Varro's last words, who was taken, the Hollow Sun, Sera's break).
   for (const [speaker, text] of [
     ['Captain Varro', 'Nobody said what was coming up the road.'],
+    ['Traveler', 'Soldiers in hoods took everyone else.'],
     ['Sera', 'The Hollow Sun.'],
-    ['Sera', 'It was never yours to stop.'],
+    ['Sera', 'Then this time we go.'],
   ])
     expect(
       d.log.filter((e) => e.kind === 'line' && e.name === speaker && e.text.includes(text)),
       `${speaker}: ${text} in ${JSON.stringify(d.lines())}`,
     ).toHaveLength(1);
-  await expect(handoff).toContainText('Prologue complete');
-  await expect(handoff).toContainText('Losing your commander');
-  // Nothing written until it is read.
-  expect((await slotMeta(page)).prologue.state).toBe('in_progress');
-  // The ending owns the exit: nothing opens or leaves the battle while the page is read.
-  await expect(page.getByText('Transition failed')).toHaveCount(0);
-  await expect(page.getByRole('dialog', { name: 'From here, it counts' })).toHaveCount(1);
-  expect(await page.evaluate(() => window.__sceneState?.activeScene)).toBe('Battle');
-  await d.click(handoff.getByRole('button', { name: 'To Home Base', exact: true }));
-  await activeScene(page, 'HomeBase');
-  const meta = await slotMeta(page);
-  expect(meta.prologue).toMatchObject({ state: 'complete', grantPaid: true });
   expect(meta.prologue.chaptersCompleted).toEqual([
     'p1_banner_at_dawn',
     'p2_old_hands',
@@ -177,14 +168,7 @@ test('the Market road: New Game to Home Base through ordinary play, Varro to the
     'p4_quarry_gate',
   ]);
   expect(meta.prologue.practised).toEqual(expect.arrayContaining(['seize']));
-  expect([meta.totalValor, meta.totalSupply, meta.runsStarted]).toEqual([50, 35, 0]);
-  expect(await slotRun(page)).toBeNull();
-
-  // A refresh at Home Base pays nothing twice.
-  await page.reload();
-  await activeScene(page, 'Title');
-  const again = await slotMeta(page);
-  expect([again.totalValor, again.totalSupply, again.prologue.grantPaid]).toEqual([50, 35, true]);
+  await resumeFirstRun(d);
   expect(errors).toEqual([]);
   await context.close();
 });

@@ -1137,7 +1137,7 @@
         "col": 1,
         "type": "shop",
         "title": "Harrow's Market",
-        "preview": "Spend your gold on fixed stock: no restock here. The crossing's watch archer waits at either stop.",
+        "preview": "Spend your gold on fixed stock: no restock here. A young hunter waits at either stop.",
         "stock": [
           "Poultice",
           "Poultice",
@@ -1152,7 +1152,7 @@
         "col": 3,
         "type": "church",
         "title": "Harrow's Chapel",
-        "preview": "Heal the whole army for free and take a blessing; revive the fallen for gold. The crossing's watch archer waits at either stop.",
+        "preview": "Heal the whole army for free and take a blessing; revive the fallen for gold. A young hunter waits at either stop.",
         "blessings": [
           "field_medic",
           "blessed_vigor",
@@ -1241,13 +1241,28 @@
         "won": true
       },
       {
+        "dialogue": "ending_wait",
+        "won": true,
+        "caption": "Day three",
+        "beats": [
+          "nights",
+          null,
+          null,
+          null
+        ],
+        "after": "week"
+      },
+      {
         "dialogue": "ending_east",
+        "caption": "Day seven",
         "cue": "eclipse",
         "shake": true,
         "veil": "hollow_sun",
         "beats": [
           "light",
           "ring",
+          null,
+          null,
           "quake",
           "bite",
           [
@@ -1260,6 +1275,7 @@
         "dialogue": "ending_ridge",
         "beats": [
           "ridge",
+          null,
           null
         ]
       },
@@ -1270,12 +1286,12 @@
         "beats": [
           "apart",
           null,
+          null,
           null
         ],
         "after": "rewind"
       }
-    ],
-    "titleCard": "Every run is a thread Sera weaves. When one breaks, she weaves again. This one broke in the east, not by your hand."
+    ]
   },
   "boss": {
     "name": "Captain Varro",

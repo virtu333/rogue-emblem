@@ -53,6 +53,7 @@ export class DialogueOverlay {
    */
   async showSequence(entries, options = {}) {
     this.lastSequenceSkippedAsSeen = false;
+    this.lastSequenceSkipped = false; // the player pressed "Skip conversation"
     if (!Array.isArray(entries) || entries.length <= 0 || this._destroyed) return;
     const seenKey = seenDialogueKey(options.category, options.key, entries);
     const meta = this.scene?.registry?.get?.('meta');
@@ -81,6 +82,7 @@ export class DialogueOverlay {
           allowSkip: remaining > 0,
           onSkip: () => {
             this._sequenceSkipRequested = true;
+            this.lastSequenceSkipped = true;
           },
         },
       );

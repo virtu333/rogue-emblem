@@ -1,8 +1,9 @@
 # Living pictures
 
 A living picture is a painting that moves, over the whole screen and under the dialogue. The game
-has three: the hollow sun at the end of the prologue (`docs/specs/prologue-chapter.md`, "The
-hollow sun") and the two around a boss battle described here. They add no words: the lines are
+has five: the hollow sun at the end of the prologue, with its painter's two others, the night
+before the banner and the Lieutenant watching by day (`docs/specs/prologue-chapter.md`, "The
+hollow sun" and "Into the first run"), and the two around a boss battle described here. They add no words: the lines are
 the ones the game had, and the picture shows what they are about.
 
 ## The two scenes

@@ -291,9 +291,9 @@ export class SlotPickerScene extends Phaser.Scene {
           );
         }
       } else {
-        // No active run (a fresh slot was offered the prologue above): one that skipped it
-        // takes the first-run fast path, HomeBase / DifficultySelect / BlessingSelect passed
-        // by for the act-1 node map; a slot that played (or started a run) opens Home Base
+        // No active run (a fresh slot was offered the prologue above): one that skipped or
+        // finished it takes the first-run fast path, HomeBase / DifficultySelect /
+        // BlessingSelect passed by for the act-1 node map; one that started a run opens Home Base
         // (PrologueRouting.routeForSlot).
         const route = routeForSlot(summary, { hasPrologue: this._hasPrologue() });
         if (route === PROLOGUE_ROUTES.FAST_PATH) {

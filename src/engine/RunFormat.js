@@ -197,6 +197,9 @@ export const RUN_FORMAT_FIELDS = Object.freeze({
     // The Lieutenant's stop (engine/LieutenantMark.js): an elite battle whose soldiers wear his
     // hood. An older client plays the same fight without them.
     lieutenantMark: 'inert',
+    // The run's first recruit stop (engine/MarchStory.js): at least one of its soldiers is his.
+    // An older client plays the same fight without him.
+    roadHunters: 'inert',
     // A recruit stop where the recruit is a prisoner (engine/RescueObjective.js): an older client
     // plays an ordinary recruit battle.
     rescue: 'inert',

@@ -2,14 +2,14 @@
 
 Status: the story is complete (Phases 1-3 built). The prologue runs as a run on a fresh slot:
 P1, the route map, P2, the row-2 fork (Tamsin), P3 (Sera), the Old Watchtower, P4 (the Quarry
-Gate: the whole army, formation, seize, the boss, par), the ritual ending, then Home Base with the
-grant; every chapter replays from the title. The Act 1 follow-through notes (§7) are built.
+Gate: the whole army, formation, seize, the boss, par), the week at the gate and the ritual
+ending, then the first run at once (§5 "Into the first run"; until 2027-01-02 a rules screen
+and Home Base came between); every chapter replays from the title. The Act 1 follow-through notes (§7) are built.
 Phase 4 (polish) is open. Loop ending approved by the user, 2026-10-04. A design review the
 same day thinned the teaching (blocking notes 29 → 9; one voice and none in the chapters since
 2026-12-26, §2 "One voice"), made the
 roster lesson's core two goals, asked before leaving the fork with Tamsin unarmed,
-said the win before the world breaks and added the handoff (§9), and re-estimated the length
-(§9 "How long it takes").
+said the win before the world breaks, and re-estimated the length (§9 "How long it takes").
 Date: 2026-10-04
 Replaced: the practice tutorial battle (`TutorialController`, `TutorialHelpers`), deleted in
 phase 1. `docs/tutorial-battle-spec.md` and `docs/specs/tutorial_v2_guided_flow_spec.md` are
@@ -192,14 +192,14 @@ counts:
 - The first time the run resets, it still happens as an unexplained real defeat.
 
 **B. Loop (recommended):** the prologue is the *first thread*, a short self-contained run that
-ends in the ritual's catastrophe. Sera pulls the army back to the morning it began. The player
-lands in Home Base for the first time, with a small grant of Valor and Supply to spend. Then
-they start the real first run with the standard roster.
+ends in the ritual's catastrophe. Sera goes back to the night before it began, and the player
+starts the real first run there, with the standard roster. Home Base opens when that run ends,
+with the prologue's small grant of Valor and Supply to spend.
 
 This matches the canon ("runs are threads Sera re-weaves; bosses half-remember dying",
 `docs/lore-style-guide.md`). It changes no run balance, and it teaches the single most important
 roguelike rule: the army starts over, and what you buy at Home Base stays. It also gives the
-existing first-run cold open (Sera's vision of the ritual) a scene to happen in.
+first run a reason to march.
 
 **Decided (user, 2026-10-04): B, the loop.**
 
@@ -216,9 +216,10 @@ Prologue (one literal route map, "The Quarry Road"; hidden until P1 is won):
   row 3  P3 The Seer on the Road .................. battle (Sera joins by Talk)
   row 4  The Old Watchtower ....................... Ruins: Rest or Scavenge
   row 5  P4 The Quarry Gate ....................... boss, seize
-   └► Ending: the ritual seen from the gate, the Hollow Sun, the thread breaks
-   └► Home Base (first visit; small Valor + Supply grant; spend it)
-   └► Begin Run ──► first run: First Light, no blessing, standard roster
+   └► Ending: a week at the gate, the ritual seen from it, the Hollow Sun, the thread breaks
+   └► First run, at once: the night before the banner, then Act I (First Light, no blessing,
+      standard roster; nothing of the prologue's army comes along)
+   └► Home Base, once that run is over (first visit; the prologue's small grant to spend)
 ```
 
 P1 is node row 0 so that its victory commits through `completeBattle` like any other battle:
@@ -243,37 +244,83 @@ they go.
 - **Sera** — a seer of the order (Light Sage). She has seen what the court circle's ritual will
   wake, and she is running to the one person her visions keep showing her: Edric. She is the
   Lieutenant's rival.
-- **Tamsin** — the watch archer of Harrow's Crossing, a prologue recruit. Her name is already in
-  the Archer name pool, so an Archer called Tamsin can turn up in a real run. That is
-  deliberate: the faint déjà vu the lore guide allows ("I've felt this exact ache before").
+- **Tamsin** — a young hunter passing through Harrow's Crossing, in the prologue alone: no
+  recruit in a run has her name.
 - **Captain Varro** — the imperial officer holding the quarry gate. Prologue-only boss.
 
 **Beats.**
 1. *Dawn, the quarry road.* Deserters raid a farmstead. Edric rides out alone, and Gaspar,
    who has been with him since he carried him out of the burning hall, comes after him at the
-   end of P1. Everything up to the quarry gate happens on this one day.
+   end of P1. Everything up to the quarry gate happens on this one day. He means to hold the
+   gate under his father's banner, so that people who want to fight have a place to come to.
 2. *Old hands.* Gaspar insists on riding with Edric, but "the blows that teach you must be your
    own". An imperial outrider squad is camped by the ford.
-3. *Harrow's Crossing.* The village is emptying ahead of the columns. Tamsin joins because
-   the soldiers burned her watch post, and her bow with it.
+3. *Harrow's Crossing.* The village is emptying ahead of the columns. Tamsin is only passing
+   through; her bow snapped, so she hunts with them a while for the loan of one.
 4. *The seer on the road.* A robed woman runs from imperial soldiers (green unit). Edric reaches
    her and she joins. Sera: "I have seen you before, Edric. Many times. You always come for me."
 5. *The watchtower.* Sera describes what the circle is doing. The cold-open vision lines live
    here now (§10).
 6. *The quarry gate.* Varro holds the gate. Beat him, seize the gate, and the column breaks.
-7. *The gate held, then the ritual, seen from far off.* The army wins first: PROLOGUE
-   COMPLETE, "The gate is yours, Edric. Well fought." Then the sacred ground lies east, in the fens (Act 3 country), so
-   the catastrophe is not at the quarry. From the gate the army sees it: the ground shudders, the
-   sun goes hollow, and a light rises in the east where something under the consecrated stones
-   turns over. A pale man watches from the far ridge (the Lieutenant, unnamed). The shock reaches
-   the Marches and the land comes apart. Sera grabs the thread: "Not like this. I know this road
-   now. Again, from the morning I reached you."
-8. *Home Base.* First the handoff (§9 "The handoff"): the title text, "Every run is a thread
-   Sera weaves. When one breaks, she weaves again. This one broke in the east, not by your
-   hand.", leads the rules that hold from the first run on. Then Home Base.
+7. *The gate held, and the week at it.* The army wins first: PROLOGUE COMPLETE, "The gate is
+   yours, Edric. Well fought." They stay, so that everyone who saw the banner can find them. By
+   day three, one party of travelers has come: three villages set out, and soldiers in hoods
+   took the rest on the road, and their names, while a pale man watched. Edric wants to go and
+   meet the others; Gaspar says four people cannot watch a dozen roads. They wait.
+8. *The ritual, seen from far off.* Day seven. The sacred ground lies east, in the fens (Act 3
+   country), so the catastrophe is not at the quarry. From the gate the army sees it: the circle
+   has the names to finish, the ground shudders, the sun goes hollow. The pale man is on the far
+   ridge: the Emperor's Lieutenant, who saw Edric raise an army and stopped it on the road. The
+   land comes apart. Edric: "We should have gone to them." Sera: "Then this time we go. Hold on
+   to me. I can take us back to the night before."
+9. *The first run* ("Into the first run" below).
 
-Why Sera is with Edric from a real run's first morning: on every thread after the first, she
-goes straight to him. The first run's opening line says so (§10).
+**Why he hunts them.** He means to stop the army before it is one, and to kill Edric and Sera if
+he can. Nothing in the game needs more than that.
+
+### Into the first run (2027-01-02)
+
+The prologue's ending and the first run used to be two stories: the world ended on the day the
+gate was won, Sera went back to that same morning, and a screen of rules and Home Base came
+before a run that marches for weeks. Now one leads to the other.
+
+- **The night before** (`ui/RunOpening.js`; `actTransitions.runStart`, the `maxRunsStarted: 1`
+  variant, its first line `picture: 'night_before'`). The ending's last picture, a camp fire over
+  the fens, is the one the run opens on (`NightBeforePicture`, caption "The night before the
+  banner"): Edric and Gaspar at the fire, and Sera walks in. Only she remembers the week. She
+  tells them what comes of waiting, and Edric decides: "Then we don't wait. We carry the banner
+  to them." Then the Act I card with the commander's line. The gate has not been won on this
+  thread, and they never go to it.
+- The fire and the act card are one conversation to the player: "Skip conversation" at the fire
+  goes straight to the map. Only a run that has not fought yet opens there; a review route that
+  starts further on has its act card.
+- The map is covered from the moment it is drawn (`RunOpening.cover`), so it is not seen between
+  the two pictures. Without the picture the lines are read over the dark. It plays once a run,
+  saved before its first line.
+- **A save's second run**, after a defeat and with Edric and Sera leading, opens at the same fire
+  with three lines. Later runs keep their own pools.
+- A player who skipped the prologue sees the same night. It explains itself: who she is, what
+  she has seen, why they march.
+- **The first recruit stop of Act I is his** (`engine/MarchStory.js` `isHuntedStop`: the first
+  recruit battle a run fights, never its opening fight). Its battle carries `roadHunters`. The
+  route map's line says that soldiers in hoods have stopped someone. At least one of the garrison
+  is a hooded soldier of his: `classAtHuntedStop` makes the last slot a Soldier when the map drew
+  none. No draw is made for it and no more than one is changed, because each Soldier in place of
+  another class cost a three-unit Act I army about four wins in a hundred (600 simulated fights
+  each: 89.7% won as the maps were, 88.3% with the one, 85.5% with a third of the garrison).
+- **Once a save** (`ui/MarchScenes.js`; meta milestones `marchFirstRecruit`, `marchSighting`):
+  that stop's recruit says what happened to the others in place of their class's line, and after
+  the win the Lieutenant is seen small on a far ridge by day (`WatchPicture`) and named. Without Sera
+  in the army nobody can name him, so it waits for a run that has her. A place with words of its
+  own keeps them for its next visit.
+- **Review routes** (dev server and deploy previews): `?devScene=nodemap&preset=prologue_end` plays
+  the ending from the won gate into the first run, and `?devScene=battle&preset=hunted&seed=3` is
+  the first recruit stop, with the sighting after its win. Each visit is a first save's.
+- **Home Base** opens when that run ends, won or lost. The map's first note says so: "If Edric
+  falls, this run ends. Home Base opens after it."
+
+Why Sera is with Edric from every run's first morning: on every thread after the first, she goes
+straight to him.
 
 Lines follow the voice sheet (lore style guide): ≤ 90 characters, one line, no double quotes.
 Samples:
@@ -491,7 +538,7 @@ the lesson.
   `prologue_fork`, `PROLOGUE_FORK_NOTE`): "Tap a node to see what it holds. Travel is one-way."
   (never a stop; the first route map after P1 has one node to tap and no note). Each node's card reads its authored `preview` (≤ 160 characters) in place of
   the generic service line (`describeLoomNode`): the Market's "Spend your gold on fixed stock: no
-  restock here. The crossing's watch archer waits at either stop.", the Chapel's "Heal the whole
+  restock here. A young hunter waits at either stop.", the Chapel's "Heal the whole
   army for free and take a blessing; revive the fallen for gold. …". The other service is taught at its first Act 1
   visit (§11, phase 3).
 - **The Market** sells its authored `stock` (Vulnerary, Vulnerary, Iron Sword, Iron Lance,
@@ -513,10 +560,10 @@ the lesson.
   (a reload at the node adds nothing) and, when the army holds no `join.needs` item (an Iron Bow
   in the convoy or any unit's bag: P2's village wasn't visited), puts one in the convoy.
   `ui/PrologueArrival.js` saves the run, then shows the standard recruit card with her authored
-  line, before the service opens. She is an authored Archer at L1, **unarmed: her bow burned with
-  her watch post** (Awakening's missing-axe trick). Her lines: "My bow burned with the watch
-  post. Hand me the one in your convoy and I'll earn my keep." or, with the node's bow, "…There's
-  one on the rack here. It'll do." Her roster card reads "No weapon. A bow is in the convoy."
+  line, before the service opens. She is an authored
+  Archer at L1, **unarmed: her bow snapped** (Awakening's missing-axe trick). Her lines:
+  "Only passing through. My bow snapped. Lend me one and I'll hunt with you a while." or, with
+  the node's bow, "…Lend me the one on the rack and I'll help." Her roster card reads "No weapon. A bow is in the convoy."
   (`unarmedConvoyLine`, whenever the convoy holds a weapon an unarmed unit can use).
 - **The roster lesson** (`engine/PrologueRosterLesson.js`, pure; `ui/PrologueRosterCoach.js`, the
   strip at the top of the roster sheet) runs once, the first time Roster opens at the node where
@@ -866,13 +913,13 @@ meets (§7).
 | Magic vs RES | cut from P3: Act 1's armor note (`guide_armor`) |
 | Planning and cancelling | P3 (tip) |
 | HP carries between battles | P3 (whatever P2 left), and Act 1 |
-| Vision and rewind | P3 (tip with Rewind); the handoff ("charges last the whole run") |
+| Vision and rewind | P3 (tip with Rewind) |
 | Ruins: Rest or Scavenge | row 4 |
 | Formation | P4 (the panel's line). Deploy: a real run's first battle over the cap |
 | Seize, bosses, par | P4 (goals); the throne: a forecast tip |
-| Commander rule (taught, never enforced) | P3's goal, P4's goal, the handoff |
-| The loop: the run resets, Home Base persists | ending and the handoff |
-| Home Base and meta upgrades | the handoff, then Home Base |
+| Commander rule (taught, never enforced) | P3's goal, P4's goal, the first run's map note |
+| The loop: the run resets, Home Base persists | the ending, the night before, Home Base's first note |
+| Home Base and meta upgrades | Home Base, after the first run |
 
 Taught again in Act 1 at the point of use, because the prologue can only introduce them
 (playtest-backed; built in Phase 3). Each is a Guidance note (`engine/Guidance.js`,
@@ -1027,12 +1074,14 @@ The schema is documented at the top of `src/engine/Prologue.js`, which is the re
             "epithet": "Keeper of the Quarry Gate", "lore": "…" },
   "ending": { "music": "music_explore_deep",
               "scenes": [ { "dialogue": "ending_gate_held", "card": "complete", "cue": "sealed", "won": true },
-                          { "dialogue": "ending_east", "cue": "eclipse", "shake": true, "veil": "hollow_sun",
-                            "beats": ["light", "ring", "quake", "bite", ["hollow", "stir"]] },
-                          { "dialogue": "ending_ridge", "beats": ["ridge", null] },
+                          { "dialogue": "ending_wait", "won": true, "caption": "Day three",
+                            "beats": ["nights", null, null, null], "after": "week" },
+                          { "dialogue": "ending_east", "caption": "Day seven", "cue": "eclipse", "shake": true,
+                            "veil": "hollow_sun",
+                            "beats": ["light", "ring", null, null, "quake", "bite", ["hollow", "stir"]] },
+                          { "dialogue": "ending_ridge", "beats": ["ridge", null, null] },
                           { "dialogue": "ending_thread", "cue": "rewind", "veil": "thread",
-                            "beats": ["apart", null, null], "after": "rewind" } ],
-              "titleCard": "Every run is a thread Sera weaves. …" }
+                            "beats": ["apart", null, null, null], "after": "rewind" } ] }
 }
 ```
 
@@ -1041,8 +1090,9 @@ so §8's "no unannounced arrivals" is enforced by the format. Every enemy names 
 its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
 
 - **Copy.** Spoken lines live in `dialogue.json`'s `prologue` section (`p1_gaspar_arrives`,
-  `not_this_thread`, `watchtower_vision`, `p4_gate_open`, `ending_east` / `ending_ridge` /
-  `ending_thread`; `bossEncounters['Captain Varro']` for his pre-battle, half-health and
+  `not_this_thread`, `watchtower_vision`, `p4_gate_open`, `ending_wait` / `ending_east` /
+  `ending_ridge` / `ending_thread`; a line with `won` is for a win or for a skip alone, and a
+  `guest` speaks though in no army; `bossEncounters['Captain Varro']` for his pre-battle, half-health and
   defeat lines). Coach goals, field notes and gate nudges live in `src/data/prologueContent.js`,
   each a function of a plain context (touch or desktop verbs, the lord's name, the arrived
   terrain's bonuses, the consumable's real numbers). Beat actions name copy by id (`coach`,
@@ -1402,8 +1452,8 @@ its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
   - `none` (or an old save): offer the prologue;
   - `in_progress`: Continue resumes it (`hasActiveRun`); with no run save left (the prologue
     never reached a battle) the offer again;
-  - `complete`: Home Base; Begin Run takes the fast path while `runsStarted` and
-    `runsCompleted` are 0, then the ordinary road;
+  - `complete` with no run yet (the first run did not open after the ending): the fast path,
+    from the slot and from Begin Run;
   - `skipped`: today's fast path;
   - a slot that started or finished a run is never offered the prologue (Home Base).
 - **The offer** (`PROLOGUE_OFFER` in `src/data/prologueContent.js`): "Begin the first thread?"
@@ -1428,38 +1478,19 @@ its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
   (`buildPrologueRoster`; P2 brings Gaspar), with the title's `activeSlot`, `meta` and
   `hints` set aside in the registry (`prologueReplayStash`) and restored by the title on
   return; no grant, no meta write.
-- **Home Base after the prologue:** one line (`PROLOGUE_HOME_BASE_NOTE`, hint
-  `homebase_prologue_grant`), "Spend your first Valor and Supply in Upgrades, then Begin Run.",
-  in place of the `homebase_intro` note (spent with it): the handoff has
-  just said what stays between runs and what ends one. Begin Run goes through
-  `HomeBaseScene.startRunFromHomeBase` (desktop button and `MobileHomeBase`), which reads
-  `routeForBeginRun`.
-- **The handoff** (review, 2026-10-04; `ui/PrologueHandoff.js`, copy
-  `prologueHandoffContent`). The tutorial's protection ends at Home Base, and a first defeat
-  is the worst place to learn its rules, so one screen says them before Home Base, in plain
-  words, after the ending's last line and before the one meta write. Its title "From here, it
-  counts", its kicker "Prologue complete" (after a skip: "The prologue ends"), the ending's
-  title card as its lead, then five rules, a term beside one sentence each:
-
-  | Term | Rule |
-  |---|---|
-  | Losing your commander | ends the run. Edric leads your first run. |
-  | Fallen allies | stay down until a Church revives them for gold. |
-  | Starts over | each run: a fresh army, with levels, items, gold and blessings reset. |
-  | Stays | Valor and Supply you earn, and the Home Base upgrades they buy. |
-  | Vision | charges last the whole run. Spend them on the turn that went wrong. |
-
-  "To Home Base" (or Escape) continues; it never asks anything. It plays once with the ending
-  (a retry after a failed write only commits and leaves; a refresh after the write lands in
-  Home Base). Each rule fits one line of 90 characters (`tests/PrologueHandoff.test.js`).
-- **The first run's route map** says nothing after the prologue: the map and Home Base are
-  known, and the handoff has said what ends a run. A player who skipped it still gets the fast
-  path's note.
+- **Home Base after the prologue** is first seen once the first run is over: one line
+  (`PROLOGUE_HOME_BASE_NOTE`, hint `homebase_prologue_grant`), "Every run starts with a fresh army.
+  Valor and Supply stay: spend them in Upgrades, then Begin Run.", in place of the
+  `homebase_intro` note (spent with it).
+- **The first run's route map** has one note after the prologue (`firstRunNote`): what ends the
+  run, and that Home Base opens after it. A player who skipped the prologue gets the fast path's
+  note. Until 2027-01-02 a screen of five rules stood between the ending and Home Base; fallen
+  allies, Vision and what starts over are taught where they first matter instead.
 - **Exits (skip mid-way):** "Skip Prologue" in the pause menu (battle and route map), the one
   way out since 2026-12-26 (the strip and the notes each had their own Skip, and three words
   for skipping confused more than they helped), asks first, then jumps to the ending
-  (`src/ui/PrologueEnding.js`: the `prologue.ending` scenes, the title card, one meta write,
-  the run save cleared), then Home Base with the grant. A replay's is "Leave Prologue". The
+  (`src/ui/PrologueEnding.js`: the `prologue.ending` scenes, one meta write, the run save
+  cleared, the grant paid), then the first run. A replay's is "Leave Prologue". The
   prologue run has no Abandon Run.
 - **The ending** is reached from the last chapter's victory (after its authored loot) in
   `PostCombatController.transitionAfterBattle`, or from the route map after a reload
@@ -1517,12 +1548,12 @@ its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
   - A replay never touches the slot.
 - **Flow:**
   - Skip equals today's fast path exactly.
-  - A completed prologue routes to Home Base, then the fast path.
+  - A completed prologue starts the first run at once; Home Base comes after that run.
   - A completed prologue's lesson ids are read in the first run.
   - The suppress list holds (no `battle_par`, no Guidance note and no cold open in prologue mode).
 - **e2e:** the `prologue` lane (`tests/e2e/lanes.json`; the ordinary-play specs are listed
   under "Ordinary play" below): `prologue-run.spec.js` (the offer,
-  P1 as a run, the route, P2, the ending, Home Base, Begin Run's fast path; Skip; a refresh
+  P1 as a run, the route, P2, the ending, the night before, the first run's map; Skip; a refresh
   mid-P1 with Resume Battle and Continue from Map), `prologue-exit.spec.js` (Skip from the
   pause; Hide and the Guide chip; the restart in the run; the chapter select and a replay that
   never touches the slot), `prologue-lessons.spec.js` (P1's strip and forecast lines on a phone, in the run).
@@ -1535,8 +1566,8 @@ its skills (`[]` for none), so no prologue enemy rolls a weapon tier or a skill.
   confirmation), P4's preview names Varro, Varro's lines over the
   empty field, the formation (Start battle as suggested), the objective and par in the strip,
   Varro's fall (Edric's line, the strip on the gate), a scripted seize, Varro's last words, the
-  ending (its nine lines, the Hollow Sun's veil, THE THREAD IS CUT, the title card, nothing
-  written before it is read), Home Base with the grant; a new case seeds a run before the gate
+  ending (its lines, the days at the gate, the hollow sun, THE THREAD BREAKS, nothing written
+  before it is read), the first run with the grant paid; a new case seeds a run before the gate
   and refreshes at the formation and mid-battle. `prologue-exit.spec.js` reads the new
   ending after a P1 skip (Sera unnamed, the unmet left out) and replays the Quarry Gate from
   the chapter select.
@@ -1590,10 +1621,10 @@ settles on Varro's line alone), `PrologueSuspendTeaching` (a tip is never pendin
 `PrologueRosterLesson` / `PrologueRosterCoach` (the core of two, the offer, Done, nothing to
 offer), `PrologueDeparture` (asks when unarmed, not when armed, both route paths, once per
 attempt, never blocks), `PrologueEnding` (PROLOGUE COMPLETE only after a win, THE THREAD
-BREAKS, the handoff once), `PrologueHandoff` (the five rules, plain and short), `PrologueValidator`
-(`tip`, the ending's `card` and `won`). Browser: the `prologue` lane reads the tips, the forecast's
+BREAKS, the first run begun once), `PrologueValidator` (`tip`, the ending's `card`, `won` and
+`caption`). Browser: the `prologue` lane reads the tips, the forecast's
 triangle line, the departure's choice, the roster lesson's "1 of 2", PROLOGUE
-COMPLETE, THE THREAD BREAKS and the handoff.
+COMPLETE and THE THREAD BREAKS.
 
 **Review fixes, 2026-10-04** (each with a test that fails before it): `RoutObjective` and
 `PrologueRequiredRecruit` (P3 cannot end without Sera: the predicate the scene and the
@@ -1622,7 +1653,7 @@ buttons; ◀ ▶ choose its weapon), and reads past notes, lines, cards and leve
 waits on state, logging each so a spec can count what was taught; a small planner reads the
 live board (blue range, forecasts, Danger) to choose each unit's move.
 `tests/e2e/prologueJourney.js` plays each chapter on top of it. Specs:
-`prologue-journey-market.spec.js` (New Game's offer to Home Base: P1, P2 the lesson's way,
+`prologue-journey-market.spec.js` (New Game's offer to the first run: P1, P2 the lesson's way,
 the reward card, the Market's roster lesson Withdraw and Teach, P3 Talk first, the
 watchtower's Rest, P4's formation, Varro felled by the player's own strike, the
 Seize from Edric's action menu, the ending once, the grant, a refresh paying nothing twice);
@@ -1632,7 +1663,7 @@ practised), the Chapel, Withdraw skipped and the lesson dropped, the departure's
 anyway, Tamsin's greyed "Unarmed" Attack, the rout before the Talk (the battle playable,
 the objective and the coach on Sera), the Talk from her far side winning it, Scavenge, P4
 without Tamsin and Varro to Gaspar's counter on the enemy phase, the next turn playable,
-the Seize, Home Base); `prologue-falls.spec.js` (Gaspar falls on P2's enemy phase: "Not this
+the Seize, the first run); `prologue-falls.spec.js` (Gaspar falls on P2's enemy phase: "Not this
 thread", P2 from its entry; in P3 the chapter's Vision charge offers the rewind first,
 Rewind spends it, the next fall restarts P3 with the grant reverted);
 `prologue-resume.spec.js` (refreshes at P2's reward screen (Return to rewards, paid once),
@@ -1640,7 +1671,7 @@ as P3's first turn opens, after Sera's join, on the turn the Vision charge is gr
 P4's first turn opens: no line replayed, the goal back each time, nothing taught or
 paid twice);
 `prologue-skip.spec.js` (P1's Skip Prologue asks first and Cancel gives the turn back with nothing
-committed; P2's pause and the fork's route-map pause skip to the ending and Home Base with
+committed; P2's pause and the fork's route-map pause skip to the ending and the first run with
 the grant once; a replay's Leave Prologue). `portrait-prologue.spec.js` (the
 `portrait` lane, with every upright spec): P1 by taps on the turned board, P2, the fork and
 its roster lesson on a phone. Found and fixed on the way: a fall's offer read "A vision fractures!" with Sera on the
@@ -1665,13 +1696,13 @@ time is secondary.
 
 **The metrics to collect** (review, 2026-10-04), per player and per chapter:
 - time to the first meaningful action (P1's first committed attack, from Play the Prologue)
-- time spent in mandatory explanations (lines, the handoff: open to dismissed)
+- time spent in mandatory explanations (lines)
 - chapter retries ("Not this thread" restarts) and Vision rewinds
 - mistaken cancellations (a forecast or move backed out of, then the same order given again)
 - tips read (closed, or on screen long enough) against tips shown
 - total time, and time per chapter
 - comprehension after Home Base, asked in the player's words: what ends a run, what happens
-  to a fallen ally, what starts over, what stays, how long Vision lasts (the handoff's five)
+  to a fallen ally, what starts over, what stays, how long Vision lasts
 
 **How long it takes: a hypothesis, not a promise.** The offer says "about 30 minutes". The
 estimate (2026-10-04) is built from the harness's own counts, not from people:
@@ -1688,7 +1719,7 @@ At 25–40 seconds an action for a player new to the genre (select, read the blu
 open and read a forecast, confirm, watch the exchange): 13–21 minutes; the enemy phases 3; about
 37 spoken lines at 4 seconds: 2.5; the notes (then 9 that blocked, none now):
 2–3; the route map, the service, the roster lesson, the watchtower, deploy and formation: 5–6;
-level-up cards, recruit cards, the boss card and rewards: 2.5; the ending and the handoff: 2.
+level-up cards, recruit cards, the boss card and rewards: 2.5; the ending: 2.
 That is 30–38 minutes for a first-timer (20–25 for a player who knows the genre, at 10–15
 seconds an action), so the offer's earlier "about 20 minutes" was the experienced figure.
 Before the density pass, the 29 blocking notes alone added about 4 minutes. The playtest's
@@ -1698,19 +1729,10 @@ minutes, change it.
 ## 10. Narrative wiring
 
 - The first-run cold open (`actTransitions.runStart`, the `maxRunsStarted: 1` variant: the
-  robed mages, the crowned man, the sleeper) moves into the watchtower and ending scenes
-  (built: `watchtower_vision`; a skipper gets a shorter one of their own).
-- **A new NarrativeDirector `when` key,** `prologue: 'none' | 'complete' | 'skipped'`, added to
-  `KNOWN_WHEN_KEYS` (the contract tests check that set). It lets the first real run open on a
-  post-loop line:
-  - Sera: "I came straight to you this time. If this road ends too, I bring us back to camp."
-  - Edric: "Then we walk it again. Everyone count off."
-- **Variant order matters.** The first matching variant wins, and the existing cold-open variant
-  (`{maxRunsStarted: 1, lastRunResult: 'none'}`) also matches the first run after the prologue.
-  So the `prologue: 'complete'` variant comes first, and the cold open gains
-  `prologue: 'none' | 'skipped'`.
-- Skippers hear three lines from Sera: she has watched this road, the Emperor's Lieutenant waits
-  at its end, and there is a way past him. They leave out the sleeper, since a First Light run
+  robed mages, the crowned man, the sleeper) moved into the watchtower and ending scenes
+  (`watchtower_vision`).
+- The first run opens on the night before the banner, for who played the prologue and who
+  skipped it (§5 "Into the first run"). The lines leave out the sleeper, since a First Light run
   ends at the Lieutenant.
 - Gaspar's run-start intro line is skipped only in the first real run after a prologue that
   introduced him (`firstRunAfterPrologue`: the run being played counts, as the cold open's
@@ -1724,18 +1746,19 @@ ritual wakes); scene 0 (`won: true`: only when P4 was won, never after a skip): 
 cue and the gold run-end card PROLOGUE COMPLETE ("The Quarry Gate is held", "4 chapters won";
 `card: 'complete'`, `prologueCompleteCard`, held over its lines for its reading window, then
 gone), Gaspar ("The gate is yours, Edric. Well fought."), Edric ("Everyone is still standing.
-I counted twice."), Tamsin; scene 1 ("the ritual seen far off in the east"): Gaspar, Sera,
-Tamsin, Edric, Sera, with the sun going out before her last line; scene 2: the pale man on
-the far ridge (Gaspar, Sera); scene 3: the run-end card in the prologue's words, never the
-game over's: THE THREAD BREAKS, "The gate held. The world did not.", "Prologue complete · Sera
-weaves again" (after a skip: "The world did not hold", "Prologue · Sera weaves again";
-`prologueThreadCard`), Edric, then Sera: "No sword could stop this from here, Edric. It was
-never yours to stop." and "Not like this. I know this road now. Again, from the morning I
-reached you." Then the handoff (§9) led by the title card ("… This one broke in the east, not
-by your hand."), the one meta write, Home Base. The player won; the world broke for the
+I counted twice. Now we wait here …"), Tamsin; scene 1 (`ending_wait`, `won: true`, "Day
+three"): two nights pass, a traveler says who was taken on the road, and four more nights pass;
+scene 2 ("Day seven", the ritual seen far off in the east): Gaspar, Sera, Edric, Tamsin, with the
+sun going out before Sera's last line; scene 3: the pale man on the far ridge (Gaspar, Sera);
+scene 4: the run-end card in the prologue's words, never the game over's: THE THREAD BREAKS,
+"The gate held. The world did not.", "Prologue complete · Sera weaves again" (after a skip: "The
+world did not hold", "Prologue · Sera weaves again"; `prologueThreadCard`), Edric, then Sera,
+who takes them back to the night before. Then the one meta write and the first run, under the
+same picture. The player won; the world broke for the
 story's reasons, and every piece of the ending says so. A skip plays the ending before the
 army met everyone: a cast member not in the army never speaks or is named, and Sera's lines
-marked `unmet: "???"` are a voice not yet met (`endingLinesFor`).
+marked `unmet: "???"` are a voice not yet met (`endingLinesFor`). Nobody held a gate then, so the
+week at it is left out, and so are the lines and the days that speak of it.
 
 **The hollow sun (2026-12-29).** The ending used to play over the darkened battle map with a
 CSS disc for the sun. It now plays over one picture for as long as it lasts: the view east from
@@ -1748,12 +1771,14 @@ and the sun. No words were added; the picture shows what the lines say, as they 
   sun; then `hollow`, 5.2 s with no words: the rest of the sun goes, a shadow crosses the land
   to the army's feet, and the ring takes fire on the `eclipse` bell. `stir` (what they fed turns
   over under the stones), `ridge` (the pale man before a huge hollow sun), `apart` (the Marches
-  split, light in the cracks), and after the last line `rewind`, 4.3 s: Sera's gold thread winds
-  round the sun and the day runs backward to its dawn and into light, which the handoff follows.
-- **The hour.** The gate is won in clear daylight, later on the day Tamsin's bow burned ("this
-  morning"); dawn is only where the thread leads back to ("from the morning I reached you"). The
-  land is painted at dawn, so `byDay` in the painter turns its colors and its sky to day
-  (`early` 0) and the rewind lets them go back (`early` 1).
+  split, light in the cracks), and after the last line `rewind`, 5.2 s: Sera's gold thread winds
+  round the sun and the week runs backward, night by night, to a camp fire on the night before.
+  `nights` and `week` are the six nights at the gate, without words.
+- **The hour.** The gate is won in clear daylight. The land is painted at dawn, so `byDay` in the
+  painter turns its colors and its sky to day, and `night` and `fire` to a starry night with a
+  camp fire between them; `met` is how far Sera and Tamsin are in the picture. The first run's
+  night (`NIGHT_REST`, `NIGHT_BEATS`) and the Lieutenant watching by day (`WATCH_BEATS`) are the
+  same painter with other figures.
 - **The rules.** A wordless moment ends at a tap. A fast reader never sees a jump: a new beat
   bends what is still moving. A line left out (a hero not in the army) leaves its beat to the
   next line (`endingScript`); skipped or already seen lines still show the beats, a moment each.
@@ -1771,7 +1796,8 @@ and the sun. No words were added; the picture shows what the lines say, as they 
   landscapes are one painting repainted, so they line up to the pixel. The paintings are kept
   outside the repo (the project's review folder, `reviews/hollow-sun-reveal/paintings`).
 - **Tests.** `HollowSunEnding` (beats, plates, painter), `HollowSunPicture` (the whole ending over
-  it, taps, skips, missing heroes, failed plates).
+  it, taps, skips, missing heroes, failed plates, the days), `RunOpening` (the night before, the
+  act card, later runs), `MarchStory` (the hunted stop, its garrison, what is told once a save).
 
 ## 11. Phases
 
@@ -1797,6 +1823,7 @@ and the sun. No words were added; the picture shows what the lines say, as they 
    Valor and 25 Supply; the grant stayed 50 and 35, still one cheap upgrade of each, never two.
 4. **The row-2 fork stays** (Market or Chapel). It is the prologue's only real route choice, and
    whichever service the player skips gets a first-visit note in Act 1.
-5. **Tamsin keeps her name** as a faint loop echo, unless the user asks otherwise.
+5. **Tamsin is in the prologue alone** (2027-01-01: "they're just a young hunter who passes the
+   prologue by"); until then a recruit in a run could have her name.
 6. **Tamsin is the fourth unit.** All four fight at the Quarry Gate (2026-12-29; until then three
    of the four did, as a deploy lesson).

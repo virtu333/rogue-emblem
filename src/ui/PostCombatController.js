@@ -14,6 +14,7 @@ import { hasDOMHost } from '../utils/domUI.js';
 import { isPrologueRun, isStandaloneScriptedBattle } from '../engine/ScriptedBattle.js';
 import { finishPrologue, offerPrologueLeaveRetry } from './PrologueEnding.js';
 import { dropBossPicture, presentBossFall } from './BossPictures.js';
+import { presentSighting, sightingDue } from './MarchScenes.js';
 import {
   serializeUnit,
   getActTransitionKey,
@@ -382,7 +383,10 @@ export class PostCombatController {
         if (scene._newDeeds?.length) await deedsFor(scene).presentVictory();
         if (!isCurrentBattleSession(scene, session)) return;
         if (!isCurrentBattleSession(scene, session) || !scene.scene?.isActive?.()) return;
-        const placeTalkDue = this.placeTalkDue();
+        // One story a victory: a place keeps its words for the next time.
+        const sighted = sightingDue(scene) ? await presentSighting(scene) : false;
+        if (!isCurrentBattleSession(scene, session) || !scene.scene?.isActive?.()) return;
+        const placeTalkDue = sighted ? null : this.placeTalkDue();
         const placeSpoke = placeTalkDue ? await this.presentPlaceTalk(placeTalkDue) : false;
         if (!isCurrentBattleSession(scene, session) || !scene.scene?.isActive?.()) return;
         if (prologueRun) {
@@ -526,7 +530,7 @@ export class PostCombatController {
     scene.isTransitioningOut = true;
     try {
       if (isPrologueRun(scene.runManager) && scene.runManager.isActComplete()) {
-        // The prologue's last chapter is won: the ending, then Home Base (never
+        // The prologue's last chapter is won: the ending, then the first run (never
         // RunComplete, never a settlement). Pending rewards were claimed or left.
         const ended = await finishPrologue(scene, this._prologueLedgers());
         if (!isCurrentBattleSession(scene, session)) return;
@@ -707,7 +711,7 @@ export class PostCombatController {
     }
   }
 
-  /** Home Base did not open after the ending: Retry (the commit pays nothing twice) or Title. */
+  /** The first run did not open after the ending: Retry (the commit pays nothing twice) or Title. */
   async _offerPrologueLeaveRetry() {
     const scene = this.scene;
     const retry = async () => {

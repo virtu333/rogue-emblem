@@ -115,6 +115,32 @@ describe('dev startup helpers', () => {
     expect(route.data.battleParams.recruitPreview?.className).toBeTruthy();
   });
 
+  it('preset=prologue_end: the gate is won by all four, on a first save; preset=hunted: the stop after it', () => {
+    const registry = createRegistry();
+    registry.set('activeSlot', 2);
+    const open = (query) =>
+      buildDevStartupRoute(
+        loadGameData(),
+        registry,
+        parseDevStartupConfig(query, { devMode: true }),
+      );
+    const end = open('?devScene=nodemap&preset=prologue_end');
+    const rm = end.data.runManager;
+    expect(end.key).toBe('NodeMap');
+    expect(rm.mode).toBe('prologue');
+    expect(rm.isActComplete()).toBe(true);
+    expect(rm.roster.map((u) => u.name)).toEqual(['Edric', 'Gaspar', 'Tamsin', 'Sera']);
+    const meta = registry.get('meta');
+    expect(meta.getRunsStarted()).toBe(0);
+    expect(registry.get('activeSlot')).toBeNull();
+
+    meta.recordMilestone('marchSighting');
+    const hunt = open('?devScene=battle&preset=hunted&seed=3');
+    expect(hunt.data.battleParams).toMatchObject({ isRecruitBattle: true, roadHunters: true });
+    expect(meta.hasMilestone('marchSighting')).toBe(false);
+    expect(registry.get('activeSlot')).toBeNull();
+  });
+
   it('preset=event stands the party one click from an event (the event review route)', () => {
     const config = parseDevStartupConfig(
       '?devScene=nodemap&preset=event&seed=42&event=abandoned_armory',

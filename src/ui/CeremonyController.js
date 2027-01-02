@@ -616,8 +616,9 @@ export class CeremonyController {
   }
 
   /**
-   * A veil over the field that holds until closed, under any dialogue (the prologue's
-   * ending: 'hollow_sun', the sky darkening around a hollow sun). Never takes input.
+   * A veil over the field that holds until closed, under any dialogue ('hollow_sun', the
+   * prologue's ending: the sky darkening around a hollow sun; 'night', a run that opens on the
+   * night before the banner: the dark its picture comes out of). Never takes input.
    * Returns { close, destroy } or null.
    */
   showVeil(kind) {
@@ -635,6 +636,26 @@ export class CeremonyController {
     return {
       root: layer.root,
       close: () => this._close(layer, t.exitMs),
+      destroy: () => void this._close(layer, 0),
+    };
+  }
+
+  /**
+   * When a scene happens, small at the top of the screen ("Day three"), over a picture and
+   * beside its dialogue until closed. Never takes input. Returns { close, destroy } or null.
+   */
+  showCaption(text) {
+    if (!canRenderCeremony() || this.destroyed || typeof text !== 'string' || !text) return null;
+    const layer = this._open({
+      frame: 'screen',
+      className: 'ce-caption-layer',
+      animate: this.timing('runEnd').animate,
+    });
+    if (!layer) return null;
+    layer.root.append(el('div', 'ce-caption', text));
+    return {
+      root: layer.root,
+      close: () => this._close(layer, this.timing('runEnd').exitMs),
       destroy: () => void this._close(layer, 0),
     };
   }

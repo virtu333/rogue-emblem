@@ -262,7 +262,7 @@ describe('signing out with an unfinished prologue', () => {
     expect(local(getMetaKey(1)).prologue).toMatchObject({ state: 'complete', grantPaid: true });
     expect(local(getMetaKey(1)).totalValor).toBe(60);
     expect(local(getRunKey(2))).toEqual(standardRun);
-    expect(routeForSlot(getSlotSummary(1))).toBe(PROLOGUE_ROUTES.HOME_BASE);
+    expect(routeForSlot(getSlotSummary(1))).toBe(PROLOGUE_ROUTES.FAST_PATH);
   });
 
   it('(d) a failed backup of the standard run: nothing goes without the explicit discard, which names the prologue too', async () => {

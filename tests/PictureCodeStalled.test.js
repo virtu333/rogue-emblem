@@ -5,7 +5,6 @@ import { readFileSync } from 'node:fs';
 
 vi.mock('../src/ui/HollowSunPicture.js', () => new Promise(() => {}));
 vi.mock('../src/ui/bossPictureKinds.js', () => new Promise(() => {}));
-vi.mock('../src/ui/PrologueHandoff.js', () => ({ showPrologueHandoff: vi.fn(async () => true) }));
 
 import { presentPrologueEnding } from '../src/ui/PrologueEnding.js';
 import { openBossPicture, presentBossFall } from '../src/ui/BossPictures.js';
@@ -69,8 +68,9 @@ async function timed(promise, within) {
 
 it('the prologue ends, to its last line, without its picture', async () => {
   const scene = makeScene();
-  await timed(presentPrologueEnding(scene), 40_000);
-  expect(scene.said.join()).toContain('from the morning I reached you');
+  const ending = await timed(presentPrologueEnding(scene), 40_000);
+  expect(scene.said.join()).toContain('back to the night before');
+  ending.value(); // as its caller does once the first run has the screen
   expect(document.querySelector('.ce-layer')).toBeNull();
 });
 

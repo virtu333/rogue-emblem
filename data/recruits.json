@@ -1,7 +1,7 @@
 {
   "namePool": {
     "Fighter":        ["Galvin", "Bram", "Halvar", "Hedda", "Oswin", "Brogan", "Maud", "Tolly", "Gerd", "Jorun"],
-    "Archer":         ["Ren", "Brielle", "Talia", "Hob", "Ada", "Linnet", "Colm", "Tamsin", "Perrin", "Cosima"],
+    "Archer":         ["Ren", "Brielle", "Talia", "Hob", "Ada", "Linnet", "Colm", "Delphine", "Perrin", "Cosima"],
     "Mage":           ["Dorothea", "Theron", "Elara", "Isolde", "Maren", "Ansel", "Corin", "Sabeth", "Tobiah", "Vell"],
     "Cavalier":       ["Aldric", "Helena", "Rowena", "Cyrus", "Leona", "Garrick", "Oriel", "Benet", "Marisse", "Tancred"],
     "Cleric":         ["Miriel", "Iona", "Caelen", "Althea", "Brynn", "Cassian", "Hilde", "Sorrel", "Constance", "Tobin"],

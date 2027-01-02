@@ -81,7 +81,9 @@ describe('route map: the prologue opening', () => {
     expect(s._launchPrologueOpening(1)).toBe(true);
     await settle();
     expect(s.drawMap).toHaveBeenCalledTimes(1);
-    expect(s.finalizeSceneReady).toHaveBeenCalledWith(1);
+    expect(s.finalizeSceneReady).toHaveBeenCalledWith(1, expect.anything());
+    // No run opening is due in the prologue, so nothing covers the map.
+    expect(s.finalizeSceneReady.mock.calls[0][1].due).toBe(false);
     // Input waits for finalizeSceneReady, as on any entry; the launch is over.
     expect(s.input.enabled).toBe(false);
     expect(s.isSceneReady).toBe(false);
@@ -101,7 +103,7 @@ describe('route map: the prologue opening', () => {
     await settle();
     error.mockRestore();
     expect(s.drawMap).toHaveBeenCalledTimes(1);
-    expect(s.finalizeSceneReady).toHaveBeenCalledWith(1);
+    expect(s.finalizeSceneReady).toHaveBeenCalledWith(1, expect.anything());
     expect(s.battleLaunchInFlight).toBe(false);
     // The message is shown again over the drawn map (drawing clears the scene).
     expect(s.showTransientMessage).toHaveBeenLastCalledWith(

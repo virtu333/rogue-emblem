@@ -1,7 +1,7 @@
 // The prologue always has a way out, in one place: the pause menu's (docs/specs/
 // prologue-chapter.md §9 "Exits"). In the prologue run (a fresh device's Prologue item)
-// Skip Prologue, on phone and desktop, ends the prologue early, with its ending and the
-// Home Base grant; the pause never offers Abandon Run. The guide strip's one button only
+// Skip Prologue, on phone and desktop, ends the prologue early, with its ending, the grant and
+// the first run; the pause never offers Abandon Run. The guide strip's one button only
 // folds it. A fallen commander never ends anything: the chapter restarts from its
 // entry. A standalone replay (the title's Replay a chapter once saves exist) leaves for
 // the title and never touches the slot.
@@ -102,24 +102,39 @@ async function readEnding(page, click) {
     ['???', 'The ring has closed.'],
     ['Edric', 'Something is eating the sun.'],
     ['???', 'The Hollow Sun.'],
-    ['???', 'It was never yours to stop.'],
-    ['???', 'Not like this. I know this road now.'],
+    ['???', 'Not like this. Hold on to me.'],
   ]) {
     const line = page.getByRole('dialog', { name: speaker, exact: true });
     await expect(line).toContainText(text);
+    // A skip claims no win and no days at a gate.
+    await expect(page.locator('.ce-caption')).toHaveCount(0);
     await click(line.getByRole('button', { name: 'Continue', exact: true }));
   }
-  // A skip claims no win: no PROLOGUE COMPLETE; the handoff still says what counts now.
   await expect(page.locator('.ce-runend-word', { hasText: 'PROLOGUE COMPLETE' })).toHaveCount(0);
-  const handoff = page.getByRole('dialog', { name: 'From here, it counts', exact: true });
-  await expect(handoff).toContainText('Every run is a thread');
-  await expect(handoff).toContainText('The prologue ends');
-  await expect(handoff).toContainText('Losing your commander');
-  await click(handoff.getByRole('button', { name: 'To Home Base', exact: true }));
-  await waitForScene(page, 'HomeBase');
+  // The first run opens on the night before, where he meets her.
+  await expect(page.locator('.ce-caption')).toHaveText('The night before the banner', {
+    timeout: 60_000,
+  });
+  const line = page.getByRole('dialog');
+  for (const text of [
+    'You mean to raise it at dawn.',
+    'Nobody knows I have that banner.',
+    'Who are you?',
+    'wait there for people to come.',
+    'A week later the sun goes out.',
+    'We carry the banner to them.',
+    'And this Lieutenant?',
+    'That is why he is hunting it.',
+    'We start there. Everyone count off.',
+    'I will ride ahead.', // he never met Gaspar in the prologue
+  ]) {
+    await expect(line).toContainText(text);
+    await click(line.getByRole('button', { name: 'Continue', exact: true }));
+  }
+  await waitForScene(page, 'NodeMap');
 }
 
-test('phone: Skip Prologue in the pause menu confirms, then the ending plays and Home Base holds the grant', async ({
+test('phone: Skip Prologue in the pause menu confirms, then the ending plays and the first run begins with the grant', async ({
   browser,
 }) => {
   const { context, page, errors, coach } = await openPrologueRun(browser, { phone: true });
@@ -146,11 +161,10 @@ test('phone: Skip Prologue in the pause menu confirms, then the ending plays and
   expect(meta.prologue).toMatchObject({ state: 'complete', grantPaid: true });
   expect(meta.totalValor).toBe(50);
   expect(meta.totalSupply).toBe(35);
-  expect(meta.runsStarted).toBe(0);
-  expect(await page.evaluate(() => localStorage.getItem('emblem_rogue_slot_1_run'))).toBeNull();
-  await expect(page.locator('.mh-onboarding')).toHaveText(
-    /^Spend your first Valor and Supply in Upgrades, then Begin Run\./,
-  );
+  expect(meta.runsStarted).toBe(1);
+  expect(
+    await page.evaluate(() => JSON.parse(localStorage.getItem('emblem_rogue_slot_1_run')).mode),
+  ).toBe('standard');
   expect(errors).toEqual([]);
   await context.close();
 });
@@ -237,7 +251,11 @@ test('desktop: Esc pauses the prologue run; Skip Prologue ends it from the pause
   await pause.getByRole('button', { name: 'Skip Prologue', exact: true }).click();
   await pause.getByRole('button', { name: 'Skip prologue', exact: true }).click();
   await readEnding(page, (button) => button.click());
-  expect(await slotKeys(page)).toEqual(['emblem_rogue_slot_1_meta']);
+  // The prologue's run save went with it; the first run has its own.
+  expect((await slotKeys(page)).sort()).toEqual([
+    'emblem_rogue_slot_1_meta',
+    'emblem_rogue_slot_1_run',
+  ]);
   expect(errors).toEqual([]);
   await context.close();
 });

@@ -118,21 +118,21 @@
 //                   Who joins the run's roster, committed with that chapter's victory
 //                   (RunManager.completeBattle) or on arrival at that node.
 //   ending          null | { music?, scenes: [{ dialogue, cue?, shake?, veil?, card?,
-//                   won?, beats?, after? }], titleCard }
+//                   won?, caption?, beats?, after? }] }
 //                   the ending the last chapter hands to (PrologueEnding): its scenes in
 //                   order, each a dialogue.json `prologue` key with an optional stinger
 //                   (`cue`, a musicConfig stinger name), a camera shudder (`shake`), a
 //                   screen veil (`veil`: 'hollow_sun' | 'thread') and a title card held
 //                   over its lines (`card`: 'complete', PROLOGUE COMPLETE); `won: true`
 //                   plays the scene only when the last chapter was won (never after a
-//                   skip); `beats` is what the living picture under the lines does,
+//                   skip); `caption` is the day it is, counted from the gate, so it shows
+//                   only after a win; `beats` is what the living picture under the lines does,
 //                   one entry per line (null, a beat, or several in order), and `after`
 //                   the beat that follows the last line (ENDING_BEATS; what each shows is
 //                   art/keyart/hollowSunBeats.js): `cue`, `shake` and 'hollow_sun' are
 //                   then only for a device that can't show the picture;
-//                   `music` is the track it plays under (an existing one); then
-//                   the handoff screen, which `titleCard` leads. (A legacy
-//                   { dialogue, titleCard } is one scene.)
+//                   `music` is the track it plays under (an existing one). The first
+//                   run begins at once after it. (A legacy { dialogue } is one scene.)
 //   boss            null | { name, className, level, weapon, epithet, lore? } (P4's Varro;
 //                   never in a real act's boss pool). The chapter's isBoss enemy must
 //                   match it; the boss card reads its epithet (ceremonyContent's
@@ -370,8 +370,22 @@ const CHAPTER_KEYS = new Set([
 ]);
 const ENDING_VEILS = Object.freeze(['hollow_sun', 'thread']);
 const ENDING_CARDS = Object.freeze(['complete']);
+const ENDING_SCENE_KEYS = new Set([
+  'dialogue',
+  'cue',
+  'shake',
+  'veil',
+  'card',
+  'won',
+  'caption',
+  'beats',
+  'after',
+]);
+const ENDING_CAPTION_MAX = 24;
 /** The living picture's beats (art/keyart/hollowSunBeats.js BEATS, held equal by a test). */
 export const ENDING_BEATS = Object.freeze([
+  'nights',
+  'week',
   'light',
   'ring',
   'quake',
@@ -2180,11 +2194,11 @@ function validateRoute(route, prologue, gameData, errors) {
 function validateEnding(ending, gameData, errors) {
   if (ending == null) return;
   if (!isPlainObject(ending)) {
-    errors.push('ending must be null or { music?, scenes, titleCard }');
+    errors.push('ending must be null or { music?, scenes }');
     return;
   }
   for (const key of Object.keys(ending))
-    if (!['dialogue', 'scenes', 'music', 'titleCard'].includes(key))
+    if (!['dialogue', 'scenes', 'music'].includes(key))
       errors.push(`ending has unknown field "${key}"`);
   if (ending.dialogue !== undefined && ending.scenes !== undefined)
     errors.push('ending has both dialogue and scenes (scenes replace the legacy dialogue)');
@@ -2196,12 +2210,13 @@ function validateEnding(ending, gameData, errors) {
     ending.scenes.forEach((scene, i) => {
       const at = `ending.scenes[${i}]`;
       if (!isPlainObject(scene)) {
-        errors.push(`${at} must be { dialogue, cue?, shake?, veil?, card?, won?, beats?, after? }`);
+        errors.push(
+          `${at} must be { dialogue, cue?, shake?, veil?, card?, won?, caption?, beats?, after? }`,
+        );
         return;
       }
       for (const key of Object.keys(scene))
-        if (!['dialogue', 'cue', 'shake', 'veil', 'card', 'won', 'beats', 'after'].includes(key))
-          errors.push(`${at} has unknown field "${key}"`);
+        if (!ENDING_SCENE_KEYS.has(key)) errors.push(`${at} has unknown field "${key}"`);
       validateLineKey(`${at}.dialogue`, scene.dialogue, gameData, errors);
       if (scene.cue !== undefined && !isId(scene.cue))
         errors.push(`${at}.cue must be a stinger name`);
@@ -2213,6 +2228,13 @@ function validateEnding(ending, gameData, errors) {
         errors.push(`${at}.card must be one of ${ENDING_CARDS.join(', ')}`);
       if (scene.won !== undefined && typeof scene.won !== 'boolean')
         errors.push(`${at}.won must be true or false`);
+      if (
+        scene.caption !== undefined &&
+        (typeof scene.caption !== 'string' ||
+          !scene.caption.trim() ||
+          scene.caption.length > ENDING_CAPTION_MAX)
+      )
+        errors.push(`${at}.caption must be a string of at most ${ENDING_CAPTION_MAX} characters`);
       if (scene.beats !== undefined) {
         const lines = gameData?.dialogue?.prologue?.[scene.dialogue];
         if (!Array.isArray(scene.beats))
@@ -2233,12 +2255,6 @@ function validateEnding(ending, gameData, errors) {
     (typeof ending.music !== 'string' || !/^music_[a-z0-9_]+$/.test(ending.music))
   )
     errors.push('ending.music must be a music track key (music_...)');
-  if (
-    typeof ending.titleCard !== 'string' ||
-    !ending.titleCard.trim() ||
-    ending.titleCard.length > 240
-  )
-    errors.push('ending.titleCard must be a string of at most 240 characters');
 }
 
 /**

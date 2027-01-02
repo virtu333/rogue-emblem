@@ -3,16 +3,16 @@
 // `ending.scenes[].beats` says which line of dialogue each beat belongs to). Pure: the
 // clock is handed in, nothing here draws.
 //
-// How beats and their moves work is pictureBeats.js. Playing the day backward (`rewind`) is
-// only a beat whose moves end that morning.
+// How beats and their moves work is pictureBeats.js. Playing the week backward (`rewind`) is
+// only a beat whose moves end on the night before the banner, and that night is where the first
+// run opens (NIGHT_REST, NIGHT_BEATS; ui/RunOpening.js).
 
 import { createPicturePlayer, lengthOf } from './pictureBeats.js';
 
 export { EASES, HURRY_MS } from './pictureBeats.js';
 
-/** The picture before anything is wrong: the hour the gate is won, later the same day. */
+/** The picture before anything is wrong: by day, at the gate they won. */
 export const REST = Object.freeze({
-  early: 0, // the hour: that day's light, or the morning's the thread leads back to
   light: 0, // lights between the far stones, "where no village stands"
   ring: 0, // the ring of light, open to closed
   column: 0, // the pale column, from the stones up to the sun
@@ -27,8 +27,18 @@ export const REST = Object.freeze({
   crack: 0, // the land coming apart, from the stones toward us
   near: 0, // the slow camera on the ridge
   thread: 0, // Sera's thread, from her hand to around the sun
-  gold: 0, // the light of the morning it leads back to
+  night: 0, // the sun set behind the far country, and the stars out
+  fire: 0, // the campfire between them
+  met: 1, // Sera and Tamsin in the picture: 0 not met yet
 });
+
+/** One night over the land, from `at` ms: it falls, they light a fire, and the day comes back. */
+const night = (at, ms) => [
+  ['night', 1, at, ms * 0.46, 'both'],
+  ['fire', 1, at + ms * 0.2, ms * 0.2, 'out'],
+  ['night', 0, at + ms * 0.54, ms * 0.46, 'both'],
+  ['fire', 0, at + ms * 0.56, ms * 0.2, 'out'],
+];
 
 /**
  * The beats. `hold`: a wordless beat, shown for that long with no dialogue over it (a tap
@@ -38,6 +48,14 @@ export const REST = Object.freeze({
  * before, or skipped), so the story still reads.
  */
 export const BEATS = Object.freeze({
+  // No words: two nights at the gate, and nobody on the road.
+  nights: { hold: 2700, still: 500, moves: [...night(100, 1250), ...night(1350, 1250)] },
+  // No words: four more.
+  week: {
+    hold: 3500,
+    still: 500,
+    moves: [0, 1, 2, 3].flatMap((i) => night(100 + i * 820, 820)),
+  },
   // "There is light where no village stands."
   light: { shot: 'fens', glance: 900, moves: [['light', 1, 200, 1600, 'out']] },
   // "The ring has closed. They are finishing it."
@@ -118,9 +136,9 @@ export const BEATS = Object.freeze({
       ['quake', 0.2, 1300, 2600, 'both'],
     ],
   },
-  // No words: her thread, and the day run backward to the morning she reached him.
+  // No words: her thread, and the week run backward to the night before the banner.
   rewind: {
-    hold: 4300,
+    hold: 5200,
     still: 1200,
     cue: ['rewind', 0],
     moves: [
@@ -133,11 +151,14 @@ export const BEATS = Object.freeze({
       ['gust', 0, 1500, 900, 'both'],
       ['drain', 0, 1500, 1100, 'both'],
       ['eat', 0, 1700, 1000, 'out'],
-      ['early', 1, 1900, 950, 'both'],
       ['ring', 0, 1700, 600, 'both'],
       ['light', 0, 2100, 500, 'both'],
       ['column', 0, 0, 1, 'linear'],
-      ['gold', 1, 3000, 1150, 'both'],
+      ...[0, 1, 2].flatMap((i) => night(2100 + i * 560, 560)),
+      ['thread', 0, 3500, 700, 'both'],
+      ['met', 0, 3800, 600, 'both'],
+      ['night', 1, 3800, 700, 'both'],
+      ['fire', 1, 4200, 400, 'out'],
     ],
   },
 });
@@ -148,3 +169,23 @@ export const beatLength = (name) => lengthOf(BEATS[name]);
 /** The picture's state over time (createPicturePlayer, with this picture's beats). */
 export const createBeatPlayer = ({ now, still }) =>
   createPicturePlayer({ beats: BEATS, rest: REST, shot: 'fens', now, still });
+
+/** The night before the banner: the same country, a fire, and she is not there yet. */
+export const NIGHT_REST = Object.freeze({ ...REST, night: 1, fire: 1, met: 0 });
+
+export const NIGHT_BEATS = Object.freeze({
+  // "Your father's banner is in your pack."
+  arrive: { hold: 1900, still: 300, glance: 1200, moves: [['met', 1, 500, 1300, 'out']] },
+});
+
+export const createNightPlayer = ({ now, still }) =>
+  createPicturePlayer({ beats: NIGHT_BEATS, rest: NIGHT_REST, shot: 'fens', now, still });
+
+/** Act I: he watches them from a ridge again, under a whole sun (ui/MarchScenes.js). */
+export const WATCH_BEATS = Object.freeze({
+  // "On the far ridge. A pale man, watching us."
+  watch: { glance: 2600, moves: [['near', 1, 0, 14000, 'linear']] },
+});
+
+export const createWatchPlayer = ({ now, still }) =>
+  createPicturePlayer({ beats: WATCH_BEATS, rest: REST, shot: 'watch', now, still });

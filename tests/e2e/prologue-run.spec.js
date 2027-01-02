@@ -7,10 +7,9 @@
 // Sera green, Edric reaches her and Talks, she acts at once; P3's win opens the
 // watchtower (Sera's vision, then Rest behind its confirmation); P4's route preview
 // names Varro, its formation opens the chapter, Varro falls and the
-// objective turns to the gate; the win plays the ending (the Hollow Sun, the thread cut,
-// the title card) and lands in Home Base with the grant, whose Begin Run takes the
-// first-run fast path. Skip takes
-// today's fast path. A refresh mid-chapter resumes the chapter or re-opens it from the
+// objective turns to the gate; the win plays the ending (the week at the gate, the Hollow
+// Sun, the thread breaking) and begins the first run on the night before, the grant paid.
+// Skip takes today's fast path. A refresh mid-chapter resumes the chapter or re-opens it from the
 // map. Every wait is on state, never on time.
 import { test, expect } from '@playwright/test';
 import { waitForScene as waitForSceneQuick, closeRoster, skipPrologueOpening } from './helpers.js';
@@ -108,7 +107,7 @@ async function pickForEdric(page, name, offered) {
   await expect(rewards).toHaveCount(0);
 }
 
-test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the fork joins Tamsin, P3 recruits Sera, the watchtower rests, P4 opens with all four and falls to the ending, Home Base with the grant', async ({
+test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the fork joins Tamsin, P3 recruits Sera, the watchtower rests, P4 opens with all four and falls to the ending, and the first run with the grant', async ({
   browser,
 }) => {
   const { context, page, errors } = await boot(browser);
@@ -216,7 +215,7 @@ test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the
   // Tamsin joins on arrival with the standard recruit card. P2's village was never
   // visited here, so the node hands her a bow and her line says so.
   const card = page.getByRole('dialog', { name: 'Tamsin joins your army', exact: true });
-  await expect(card).toContainText("There's one on the rack here.");
+  await expect(card).toContainText('Lend me the one on the rack');
   await expect(async () => {
     if (await card.count()) await card.click({ timeout: 1000 }).catch(() => {});
     await expect(card).toHaveCount(0, { timeout: 1000 });
@@ -468,8 +467,8 @@ test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the
   ).toEqual({ gaspar: true, units: 4, objective: 'Seize: Capture throne with a Lord!' });
 
   // The gate seized (scripted): the ending. The win said first (PROLOGUE COMPLETE, the
-  // gate held), then the ritual seen from the gate, the Hollow Sun, the pale man on the
-  // ridge, the thread breaks (not the game over's words), then the handoff.
+  // gate held), the week at the gate, then the ritual seen from it, the Hollow Sun, the pale
+  // man on the ridge, the thread breaks (not the game over's words), then the first run.
   await page.evaluate(() => window.__emblemRogueGame.scene.getScene('Battle').onVictory());
   // Varro's last words (a boss's defeat lines play at victory), then the ending.
   await readLine(page, 'Captain Varro', 'Nobody said what was coming up the road.');
@@ -478,9 +477,22 @@ test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the
   await expect(page.locator('.ce-runend-sub')).toHaveText('The Quarry Gate is held');
   await readLine(page, 'Gaspar', 'The gate is yours, Edric. Well fought.');
   await readLine(page, 'Edric', 'Everyone is still standing.');
-  await readLine(page, 'Tamsin', 'Not bad for an archer');
+  await readLine(page, 'Tamsin', 'Not bad for a hunter');
+  await readLine(page, 'Edric', 'Now we wait here.');
+  // The week at the gate: two nights pass, then a traveler, and four more.
+  const caption = page.locator('.ce-caption');
+  await expect(page.getByRole('dialog', { name: 'Traveler', exact: true })).toContainText('Three villages'); // prettier-ignore
+  await expect(caption).toHaveText('Day three');
+  await readLine(page, 'Traveler', 'Soldiers in hoods took everyone else.');
+  await readLine(page, 'Traveler', 'A pale man stood and watched.');
+  await readLine(page, 'Edric', 'Then we go out and meet the rest.');
+  await readLine(page, 'Gaspar', 'the next ones find an empty gate.');
+  await expect(page.getByRole('dialog', { name: 'Gaspar', exact: true })).toContainText('Look east'); // prettier-ignore
+  await expect(caption).toHaveText('Day seven');
   await readLine(page, 'Gaspar', 'Look east, past the fens.');
   await readLine(page, 'Sera', 'The ring has closed.');
+  await readLine(page, 'Edric', 'The people who were coming to us.');
+  await readLine(page, 'Sera', 'They were taken on the road.');
   await readLine(page, 'Tamsin', 'the ground is moving!');
   await readLine(page, 'Edric', 'Something is eating the sun.');
   await expect(page.getByRole('dialog', { name: 'Sera', exact: true })).toContainText('The Hollow Sun.'); // prettier-ignore
@@ -491,28 +503,19 @@ test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the
   const picture = page.locator('.ce-picture-stage.re-keyart-ready canvas');
   await expect(picture).toHaveCount(1);
   await readLine(page, 'Gaspar', 'A pale man, watching us.');
-  await readLine(page, 'Sera', 'He never runs.');
-  await readLine(page, 'Edric', 'Sera, tell me what to do.');
+  await readLine(page, 'Sera', 'He saw you raise an army, so he stopped it on the road.');
+  await readLine(page, 'Edric', 'We should have gone to them.');
   await expect(page.locator('.ce-runend-word')).toHaveText('THE THREAD BREAKS');
   await expect(page.locator('.ce-runend-sub')).toHaveText('The gate held. The world did not.');
-  await readLine(page, 'Sera', 'It was never yours to stop.');
-  await readLine(page, 'Sera', 'Not like this. I know this road now. Again, from the morning I reached you.'); // prettier-ignore
-  // The handoff: the rules that hold from here, once, in plain words.
-  const handoff = page.getByRole('dialog', { name: 'From here, it counts', exact: true });
-  await expect(handoff).toContainText('Prologue complete');
-  await expect(handoff).toContainText('Every run is a thread');
-  for (const rule of [
-    'Losing your commander',
-    'stay down until a Church revives them for gold',
-    'levels, items, gold and blessings reset',
-    'Home Base upgrades they buy',
-    'charges last the whole run',
-  ])
-    await expect(handoff).toContainText(rule);
-  // Nothing is written until it is read: the run save is still the prologue's.
+  // Nothing is written until the last line is read: the run save is still the prologue's.
+  await expect(page.getByRole('dialog', { name: 'Sera', exact: true })).toContainText('Then this time we go.'); // prettier-ignore
   expect((await slotMeta(page)).prologue.state).toBe('in_progress');
-  await handoff.getByRole('button', { name: 'To Home Base', exact: true }).click();
-  await waitForScene(page, 'HomeBase');
+  await readLine(page, 'Sera', 'I can take us back to the night before.');
+
+  // The first run, at once, and the night it opens on: the same country, a fire, and Sera.
+  await expect(caption).toHaveText('The night before the banner', { timeout: 60_000 });
+  await expect(page.locator('.ce-picture-stage.re-keyart-ready canvas')).toHaveCount(1);
+  await readLine(page, 'Sera', 'You mean to raise it at dawn.');
   const meta = await slotMeta(page);
   expect(meta.prologue).toMatchObject({
     state: 'complete',
@@ -524,40 +527,41 @@ test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the
       'p4_quarry_gate',
     ],
   });
-  expect(meta.totalValor).toBe(50);
-  expect(meta.totalSupply).toBe(35);
-  expect(meta.runsStarted).toBe(0);
-  expect(await slotRun(page)).toBeNull();
-  await expect(page.locator('.mh-onboarding')).toHaveText(
-    /^Spend your first Valor and Supply in Upgrades, then Begin Run\./,
-  );
-  // The grant is spendable currency: Upgrades shows both balances.
-  await page.getByRole('button', { name: 'Upgrades', exact: true }).click();
-  await expect(page.locator('.mu-upgrades .mu-purse', { hasText: '50 Valor' })).toBeVisible();
-  await expect(page.locator('.mu-upgrades .mu-purse', { hasText: '35 Supply' })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Begin Run', exact: true })).toBeVisible();
-  // Begin Run: the first real run takes the fast path, with the prologue's route note.
-  await page.getByRole('button', { name: 'Begin Run', exact: true }).click();
+  expect([meta.totalValor, meta.totalSupply, meta.runsStarted]).toEqual([50, 35, 1]);
+  await readLine(page, 'Edric', 'Nobody knows I have that banner.');
+  await readLine(page, 'Gaspar', 'Who are you?');
+  await readLine(page, 'Sera', 'wait there for people to come.');
+  await readLine(page, 'Sera', 'A week later the sun goes out.');
+  await readLine(page, 'Edric', 'We carry the banner to them.');
+  await readLine(page, 'Gaspar', 'And this Lieutenant?');
+  await readLine(page, 'Sera', 'That is why he is hunting it.');
+  // Then the act card, with Edric's line, and the map. Gaspar needs no introduction.
+  await readLine(page, 'Edric', 'We start there. Everyone count off.');
   await waitForScene(page, 'NodeMap');
+  await page.waitForFunction(
+    () => window.__emblemRogueGame.scene.getScene('NodeMap').isSceneReady === true,
+  );
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('.ce-picture-layer, .ce-veil-layer--night, .ce-caption')).toHaveCount(0); // prettier-ignore
   const firstRun = await page.evaluate(() => {
     const s = window.__emblemRogueGame.scene.getScene('NodeMap');
     return {
       mode: s.runManager.mode,
       difficulty: s.runManager.difficultyId,
       blessings: s.runManager.activeBlessings,
+      army: s.runManager.roster.map((u) => u.name),
       transitions: (window.__sceneState?.transitionAudits || []).map((a) => a.to),
     };
   });
-  expect(firstRun.mode).toBe('standard');
-  expect(firstRun.difficulty).toBe('normal');
-  expect(firstRun.blessings).toEqual([]);
-  expect(firstRun.transitions).not.toContain('DifficultySelect');
-  expect((await slotMeta(page)).runsStarted).toBe(1);
-  // The cold open knows the prologue: Sera's post-prologue line, no Gaspar introduction.
-  await expect(page.getByRole('dialog', { name: 'Sera', exact: true })).toContainText(
-    'I came straight to you this time.',
-  );
+  expect(firstRun).toMatchObject({
+    mode: 'standard',
+    difficulty: 'normal',
+    blessings: [],
+    army: ['Edric', 'Sera', 'Gaspar'],
+  });
+  for (const skipped of ['HomeBase', 'DifficultySelect'])
+    expect(firstRun.transitions).not.toContain(skipped);
+  expect((await slotRun(page)).mode).toBe('standard');
   expect(errors).toEqual([]);
   await context.close();
 });

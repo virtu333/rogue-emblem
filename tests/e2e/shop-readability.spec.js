@@ -5,6 +5,7 @@ import {
   collectErrors,
   openRosterUnit,
   closeRoster,
+  waitForRouteMapReady,
 } from './helpers.js';
 import { phoneSizes } from './sizes.js';
 
@@ -18,8 +19,7 @@ for (const width of phoneSizes([667, 844], { shapeOf: () => 'sideways' })) {
       await page.goto('/?devScene=nodemap&mobilePreview=1');
       await waitForGame(page);
       await waitForScene(page, 'NodeMap');
-      const skip = page.getByRole('button', { name: 'Skip conversation', exact: true });
-      if (await skip.isVisible()) await skip.tap();
+      await waitForRouteMapReady(page);
       const shopId = await page.evaluate(() => {
         const s = window.__emblemRogueGame.scene.getScene('NodeMap');
         s.dialogueOverlay?.hide?.();
@@ -121,8 +121,7 @@ test.describe('shop prices', () => {
     await page.goto('/?devScene=nodemap&mobilePreview=1');
     await waitForGame(page);
     await waitForScene(page, 'NodeMap');
-    const skip = page.getByRole('button', { name: 'Skip conversation', exact: true });
-    if (await skip.isVisible()) await skip.tap();
+    await waitForRouteMapReady(page);
     await page.evaluate(() => {
       const s = window.__emblemRogueGame.scene.getScene('NodeMap');
       s.dialogueOverlay?.hide?.();

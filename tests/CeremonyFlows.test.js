@@ -163,7 +163,8 @@ describe('run start: Act I card with the opening lines', () => {
     const scene = {
       sys: { isActive: () => true },
       input: { enabled: false },
-      registry: { get: () => null },
+      // A later run: a save's first opens on the night before (tests/RunOpening.test.js).
+      registry: { get: (key) => (key === 'meta' ? { getRunsStarted: () => 5 } : null) },
       events: emitter(),
       gameData,
       runManager: {

@@ -44,6 +44,10 @@ const DEV_PRESETS = new Set([
   'event',
   // NG+ review (docs/specs/ng-plus.md): a Black Sun win's survivors at Home Base.
   'ngplus',
+  // From the prologue into the first run (docs/specs/prologue-chapter.md §5): the gate just won
+  // (`devScene=nodemap`), and the run's first recruit stop (`devScene=battle`).
+  'prologue_end',
+  'hunted',
   // The Wardrobe review (docs/specs/lord-outfits.md): every lord met, Kira's outfit owned.
   'wardrobe',
 ]);

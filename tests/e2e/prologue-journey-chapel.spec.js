@@ -8,9 +8,9 @@
 // anyone Talks (the rout waits on Sera: the battle stays playable, the objective and the
 // coach say so), then Edric walks round to Sera's far side and Talks, which wins it; the
 // watchtower's Scavenge; P4 without Tamsin, Varro felled by Gaspar's counter on the enemy
-// phase, the next turn playable, Edric's Seize, the ending, Home Base with the grant.
+// phase, the next turn playable, Edric's Seize, the ending, the first run with the grant.
 import { test, expect } from '@playwright/test';
-import { bootDesktop, driver, activeScene, slotMeta, slotRun } from './prologueDriver.js';
+import { bootDesktop, driver, slotMeta, slotRun } from './prologueDriver.js';
 import {
   startPrologue,
   playP1,
@@ -24,6 +24,7 @@ import {
   varroAlive,
   seizeWithEdric,
   coach,
+  endingToFirstRun,
 } from './prologueJourney.js';
 
 test.setTimeout(900_000);
@@ -182,19 +183,9 @@ test('the Chapel road the wrong way round: nudges, cancelled forecasts, Gaspar t
   await expect(coach(page)).toContainText('Seize the gate');
 
   await seizeWithEdric(d);
-  const handoff = await d.dialog('From here, it counts');
-  await expect(handoff).toContainText('Prologue complete');
-  await d.click(handoff.getByRole('button', { name: 'To Home Base', exact: true }));
-  await activeScene(page, 'HomeBase');
-  const meta = await slotMeta(page);
-  expect(meta.prologue).toMatchObject({ state: 'complete', grantPaid: true });
+  const meta = await endingToFirstRun(d);
   expect(meta.prologue.chaptersCompleted).toHaveLength(4);
   expect(meta.prologue.practised).not.toContain('veteran_kills');
-  expect([meta.totalValor, meta.totalSupply, meta.runsStarted]).toEqual([50, 35, 0]);
-  await page.reload();
-  await activeScene(page, 'Title');
-  const again = await slotMeta(page);
-  expect([again.totalValor, again.totalSupply]).toEqual([50, 35]);
   expect(errors).toEqual([]);
   await context.close();
 });
