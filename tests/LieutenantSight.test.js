@@ -359,7 +359,7 @@ describe('Danger before a double turn', () => {
 
   it('names a tile the threads close on', () => {
     const c = ctx({ threadTiles: new Set(['8,0']) });
-    expect(threatSummaryText(threatsOnTile(c, 8, 0))).toContain('Red threads close here');
+    expect(threatSummaryText(threatsOnTile(c, 8, 0))).toContain('Red threads here: rooted');
     expect(threatSummaryText(threatsOnTile(c, 7, 0))).not.toContain('Red threads');
   });
 });

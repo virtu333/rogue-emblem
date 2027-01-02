@@ -452,7 +452,9 @@
   text-align: left;
   cursor: pointer;
 }
-.desk-panel .dk-b:hover:not(:disabled),
+/* A row the cursor walks (.dk-tracked) lights with the cursor alone, which follows the mouse:
+   under a still mouse the keys' row and the hovered one both looked chosen. */
+.desk-panel .dk-b:hover:not(:disabled, .dk-tracked),
 .desk-panel .dk-b.is-focused {
   border-color: var(--re-accent);
   background: var(--re-selected);
@@ -537,7 +539,7 @@
   color: var(--re-leave-ink);
 }
 .desk-panel .dk-b.dk-leave.is-focused,
-.desk-panel .dk-b.dk-leave:hover {
+.desk-panel .dk-b.dk-leave:hover:not(.dk-tracked) {
   border-color: var(--re-accent);
 }
 .desk-panel .dk-b.dk-leave kbd {

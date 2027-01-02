@@ -63,10 +63,17 @@ export function unitSubtitle(unit) {
     : `Level ${level}`;
 }
 
+const CHOOSE_ALLY = 'Choose an ally, here or on the map.';
 const HINTS = {
   PLAYER_IDLE: 'Click one of your units.',
   SELECTING_TARGET: 'Choose a target, here or on the map.',
-  SELECTING_HEAL_TARGET: 'Choose an ally, here or on the map.',
+  SELECTING_HEAL_TARGET: CHOOSE_ALLY,
+  SELECTING_CURE_TARGET: CHOOSE_ALLY,
+  SELECTING_TRADE_TARGET: CHOOSE_ALLY,
+  SELECTING_SWAP_TARGET: CHOOSE_ALLY,
+  SELECTING_SHOVE_TARGET: CHOOSE_ALLY,
+  SELECTING_PULL_TARGET: CHOOSE_ALLY,
+  SELECTING_DANCE_TARGET: CHOOSE_ALLY,
   SELECTING_REMAINS_TARGET: 'Choose remains, here or on the map.',
   SELECTING_AREA_CENTER: 'Click a lit tile to aim there.',
   CANTO_MOVING: 'Click a blue tile to ride on, or stay here.',
@@ -105,6 +112,19 @@ export function panelMode(scene, { menu = false, forecast = false } = {}) {
   if (state.startsWith('SELECTING_') || state === 'CANTO_MOVING' || state === CANTO_CONFIRM_STATE)
     return 'choose';
   return 'turn';
+}
+
+/** How far a hand may slip within a double click (CSS px). */
+const STILL_PX = 4;
+
+/**
+ * The last mouse press in the panel, kept until the mouse leaves that spot: a button that takes
+ * the place of the one pressed is under a mouse that never went to it. `command` is the pressed
+ * button's, null for a move or a press elsewhere. Pure.
+ */
+export function stillPress(was, { x, y, command = null }) {
+  if (was && Math.hypot(x - was.x, y - was.y) <= STILL_PX) return was;
+  return command === null ? null : { x, y, command };
 }
 
 /** The menu's row that leaves it: shown last, in steel blue, with the Esc key. */

@@ -136,6 +136,22 @@ test.describe('phone', () => {
     expect(errors).toEqual([]);
   });
 
+  test('a boss is met before the rail opens, with none of its words left on the canvas', async ({
+    page,
+  }) => {
+    await page.goto(
+      '/?devScene=battle&preset=late_act&act=1&seed=7&devNode=boss&mobilePreview=1&formation=1',
+    );
+    await expect(page.locator('.ce-boss-layer')).toBeVisible({ timeout: 30_000 });
+    expect(
+      await battle(
+        page,
+        `return ['infoText', 'objectiveText', 'turnCounterText', 'visionHudText']
+           .filter((key) => s[key]?.visible)`,
+      ),
+    ).toEqual([]);
+  });
+
   test('tap a placed unit to pick it up: move it, swap it, open its menu, send it to wait', async ({
     page,
   }) => {

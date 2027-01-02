@@ -1426,6 +1426,8 @@ export class BattleScene extends Phaser.Scene {
         if (this.isStoryInputLocked()) return;
         // Aiming a chosen-center art, E steps to the next foe (AreaTargetingController).
         if (this.battleState === AREA_CENTER_STATE) return;
+        // On the desktop the key is End turn's own: it does nothing while that is not shown.
+        if (this._desktopPanel?.offersEndTurn() === false) return;
         this.forceEndTurn();
       },
       cancel: (event) => {

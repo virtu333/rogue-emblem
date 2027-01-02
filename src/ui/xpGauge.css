@@ -10,7 +10,8 @@
   --xg-held: 0;
   --xg-value: 0;
   --xg-bar-h: 12px;
-  --xg-medal: 34px;
+  /* Grows with the count's pixel font, or "EXP" spills out on a large screen. */
+  --xg-medal: max(34px, calc(var(--ce-pf-8, 8px) * 3.6));
   position: absolute;
   left: 50%;
   top: 50%;

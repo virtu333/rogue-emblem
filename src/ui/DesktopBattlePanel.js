@@ -55,6 +55,7 @@ import {
   objectiveLine,
   panelMode,
   stepMenuCell,
+  stillPress,
   turnLine,
   unitSubtitle,
   unitTiles,
@@ -94,6 +95,20 @@ const idOf = (unit) => unit && (unit.battleEntityId ?? unit.uid ?? unit.name);
 
 const MOUSE_MOVES = ['pointermove', 'pointerdown'];
 
+/** Who can be picked in the states that wait for a click on one unit, as their handlers keep them. */
+const PICKS = {
+  SELECTING_CURE_TARGET: (s) => s.healTargets,
+  SELECTING_STAFF_ALLY: (s) => s.staffRelocateTargets,
+  SELECTING_SHOVE_TARGET: (s) => s.shoveTargets,
+  SELECTING_PULL_TARGET: (s) => s.pullTargets,
+  SELECTING_TRADE_TARGET: (s) => s.tradeTargets,
+  SELECTING_SWAP_TARGET: (s) => s.swapTargets,
+  SELECTING_DANCE_TARGET: (s) => s.danceTargets,
+  // An ability aims at units (Smite, Steal) or at empty tiles (Blink), which the map alone offers.
+  SELECTING_ABILITY_TILE: (s) => (s.abilityTiles || []).map((t) => s.getUnitAt(t.col, t.row)),
+};
+const PICK_KEYS = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 };
+
 /** The panel is for a computer: touch keeps its rail, and without a page there is none. */
 export function canUseDesktopPanel(scene) {
   return hasDOMHost() && inputHint(scene, true, false) && typeof ResizeObserver === 'function';
@@ -132,9 +147,12 @@ export class DesktopBattlePanel {
     // Whether the mouse has truly moved. Rows drawn anew under a still mouse get events too, and
     // counting those took the arrow keys' choice back to the row under it.
     this.mouse = null;
-    this.onMouse = ({ type, clientX: x, clientY: y }) => {
+    this.press = null; // the last press in the panel, until the mouse leaves it (stillPress)
+    this.onMouse = ({ type, clientX: x, clientY: y, target }) => {
       const was = this.mouse;
       this.mouse = { x, y, moved: type === 'pointermove' && !(was?.x === x && was?.y === y) };
+      const on = type === 'pointerdown' && this.root.contains(target) && target.closest('button');
+      this.press = stillPress(this.press, { x, y, command: on ? on.dataset.command || '' : null });
     };
     for (const type of MOUSE_MOVES) window.addEventListener(type, this.onMouse, true);
 
@@ -149,6 +167,7 @@ export class DesktopBattlePanel {
 
   /** Run `over` when the mouse itself moves on a row. */
   onHover(row, over) {
+    row.classList.add('dk-tracked'); // the cursor is its hover look
     row.addEventListener('pointermove', () => {
       if (this.mouse?.moved) over();
     });
@@ -202,6 +221,7 @@ export class DesktopBattlePanel {
   // --- Keys ---------------------------------------------------------------------
 
   handleKey(event) {
+    this.press = null;
     if (!event || event.defaultPrevented || event.repeat) return;
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
@@ -217,6 +237,13 @@ export class DesktopBattlePanel {
     ) {
       event.preventDefault?.();
       this.menuMove(event.key === 'ArrowLeft' ? -1 : 1, 0);
+    } else if (this.mode === 'choose' && this.pickState === this.scene.battleState) {
+      const count = this.numbered.length;
+      if (PICK_KEYS[event.key])
+        this.focusPick((this.picked + PICK_KEYS[event.key] + count) % count);
+      else if (event.key === 'Enter' || event.key === ' ') this.numbered[this.picked]?.click();
+      else return;
+      event.preventDefault?.();
     }
   }
 
@@ -256,8 +283,8 @@ export class DesktopBattlePanel {
     if (label) button.append(el('span', 'dk-label', label));
     bindCancelablePress(
       button,
-      () => {
-        action();
+      (event) => {
+        action(event);
         this.sync();
       },
       { enabled: () => this.available() },
@@ -325,6 +352,12 @@ export class DesktopBattlePanel {
       s.cancelButton,
     ])
       if (text?.visible) text.setVisible(false);
+  }
+
+  /** Whether End turn is among the commands now: its key works only then. */
+  offersEndTurn() {
+    const open = { menu: Boolean(this.menu), forecast: Boolean(this.forecast) };
+    return panelMode(this.scene, open) === 'turn';
   }
 
   openHelp(title, blocks) {
@@ -448,6 +481,7 @@ export class DesktopBattlePanel {
       unit && this.unitLines(unit),
       tile && [tile.col, tile.row],
       tile && s.grid.terrainRevision,
+      tile && s._sightCtrl?.infoLine(tile.col, tile.row),
       threat ? [planned.result?.count, planned.result?.aimed, planned.result?.hazards] : null,
       inspected && Boolean(s.isThreatPinned?.(unit)),
       inspected,
@@ -621,6 +655,9 @@ export class DesktopBattlePanel {
     if (chest) note(chest);
     const stall = s._hiddenShopCtrl?.infoLine(col, row);
     if (stall) note(stall);
+    // A move preview's own line says what the threads would do to that unit.
+    const threads = threat ? null : s._sightCtrl?.infoLine(col, row);
+    if (threads) note(threads);
     if (threat) line.append(threatPreviewLine(threat));
     return line;
   }
@@ -714,6 +751,7 @@ export class DesktopBattlePanel {
     const live = this.available();
     const key = [mode, s.battleState];
     let build;
+    if (mode !== 'choose') this.pickState = null;
     if (mode === 'forecast') {
       key.push(this.forecastKey());
       build = () => this.forecastCommands();
@@ -819,7 +857,10 @@ export class DesktopBattlePanel {
       this.speedHold.disabled = false;
       out.push(this.speedHold);
     } else {
-      const end = this.button('End turn', () => s.forceEndTurn(), {
+      // The second click of a double click on a row that was here (Back, Wait) ends no turn.
+      const stray = (event) =>
+        event.detail !== 0 && this.press && this.press.command !== 'end-turn';
+      const end = this.button('End turn', (event) => stray(event) || s.forceEndTurn(), {
         key: 'E',
         // A guided step points elsewhere: only its own goal is gold then.
         cls: `dk-wide${s._isPrologueGateActive?.() ? '' : ' dk-gold'}`,
@@ -856,7 +897,10 @@ export class DesktopBattlePanel {
     const leave = back
       ? this.backButton('Back', () => this.activate(menu, back))
       : this.backButton();
-    if (back) back.domButton = leave;
+    if (back) {
+      back.domButton = leave;
+      this.trackMenuRow(leave, back);
+    }
     if (list || rows.length % 2 === 0) leave.classList.add('dk-wide');
     this.menuRows = back ? [...rows, back] : rows;
     return [...buttons, leave];
@@ -914,16 +958,46 @@ export class DesktopBattlePanel {
     if (lines.length) button.classList.add('dk-item');
     for (const text of lines) button.append(el('small', 'dk-sub', text.trim()));
     item.domButton = button;
-    // The mouse moves the same cursor the arrow keys do.
-    this.onHover(button, () => {
-      const index = s._menuFocus?.items.indexOf(item) ?? -1;
-      if (index >= 0 && index !== s._menuFocus.index) s._menuFocus.focusIndex(index);
-    });
+    this.trackMenuRow(button, item);
     return button;
+  }
+
+  /** The mouse moves the same cursor the arrow keys do. */
+  trackMenuRow(button, item) {
+    this.onHover(button, () => {
+      const focus = this.scene._menuFocus;
+      const index = focus?.items.indexOf(item) ?? -1;
+      if (index >= 0 && index !== focus.index) focus.focusIndex(index);
+    });
   }
 
   /** What the player may choose from as rows, or null when the map alone offers it. */
   targets() {
+    const rows = this.targetRows();
+    const state = this.scene.battleState;
+    // The attack flow keeps its own cursor; every other list shares this one.
+    if (!rows?.length || state === 'SELECTING_TARGET') {
+      this.pickState = null;
+      return rows;
+    }
+    if (this.pickState !== state) this.picked = 0;
+    this.pickState = state;
+    return rows.map((row, i) => ({
+      ...row,
+      focused: i === this.picked,
+      over: () => i !== this.picked && this.focusPick(i),
+    }));
+  }
+
+  /** The cursor on one row of such a list, and on its tile. */
+  focusPick(index) {
+    this.picked = index;
+    const at = this.targetRows()?.[index]?.at;
+    if (at) this.scene._gridCursor?.snapTo?.(at.col, at.row);
+    this.sync();
+  }
+
+  targetRows() {
     const s = this.scene;
     const unit = s.selectedUnit;
     if (!unit) return null;
@@ -948,6 +1022,7 @@ export class DesktopBattlePanel {
         if (!preview) return [];
         return {
           unit: target,
+          at: target,
           label: target.name,
           text: preview.conditions
             ? preview.text
@@ -969,9 +1044,26 @@ export class DesktopBattlePanel {
       return (s._remainsCtrl?.targetRows(unit) || []).map((row) => ({
         label: row.label,
         text: row.detail,
+        at: row.target,
         pick: () => s._remainsCtrl.choose(row.target),
       }));
-    return null;
+    const picks = PICKS[s.battleState]?.(s) || [];
+    const units = picks
+      .map((entry) => entry?.ally || entry)
+      .filter((u) => canInspectUnit(s.grid, u));
+    if (!units.length) return null;
+    const state = s.battleState;
+    return [...new Set(units)].map((target) => ({
+      unit: target,
+      at: target,
+      label: target.name,
+      text: hp(target),
+      // As a click on the unit: that state's own handler checks it and acts.
+      pick: () => {
+        if (s.battleState === state && s.selectedUnit === unit)
+          s._inputController?._dispatchBoardTap({ col: target.col, row: target.row });
+      },
+    }));
   }
 
   chooseCommands() {

@@ -30,8 +30,13 @@ panel. It is the same layout at every window size. Phones keep their own rail
 
 Rows that can be chosen carry the numbers 1 to 9. Arrows walk the menu as it is laid out (two
 columns for commands, one for lists), Enter presses, Esc goes back. D, O, R, V, T, N, E, Enter and
-Esc do what they did before; each button shows its key. A click in the panel never takes the
-keyboard from the battle (`mousedown` is cancelled there).
+Esc do what they did before; each button shows its key. E ends the turn only while End turn is
+shown (`offersEndTurn`). A click in the panel never takes the keyboard from the battle (`mousedown`
+is cancelled there).
+
+Every choice of one unit (Attack, Heal, Trade, Swap, Shove, Pull, Dance, a staff or an ability) is
+such a list, and its cursor marks the unit's tile. A state not in `targetRows` or `PICKS` offers
+the map alone.
 
 The forecast is not a dialog: a second click on the target confirms, and the arrow keys change
 weapon and target.
@@ -44,7 +49,10 @@ weapon and target.
 - `turnCounterText`, `parTooltipText` and `objectiveText` still hold the words the panel reads; they
   and the canvas's buttons stay hidden.
 - A row follows the mouse only when the mouse really moved (`onHover`): a row redrawn under a still
-  mouse gets pointer events as well, and would take back what the arrow keys chose.
+  mouse gets pointer events as well, and would take back what the arrow keys chose. Such a row
+  (`.dk-tracked`) has no hover look of its own.
+- End turn appears where Back or Wait was. It ignores a mouse press until the mouse has left the
+  spot of the press before it (`stillPress`), so a double click there ends no turn.
 - Desktop battles have a `_battleCamera` too, at a zoom other than 1. Turn a tile into a page
   position with `grid.gridToPixel`, `_worldToScreen` and the canvas's rectangle; never assume that
   a canvas pixel is a world pixel. `isMobileInput` tells a phone apart, not the camera.
