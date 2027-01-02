@@ -380,13 +380,13 @@ export const WEAPON_MARKS = {
     ],
     width: 2.4,
   },
-  boss_iron_captain_g: line([71, 39], [86, 11], 2.5, {
-    from: [69, 40],
-    to: [81, 20],
+  boss_iron_captain_g: line([57, 35], [45, 3], 2.2, {
+    from: [62, 46],
     box: [
-      [58, 8, 89, 17],
-      [64, 17, 84, 21],
+      [39, 15, 50, 36],
+      [44, 2, 52, 15],
     ],
+    wood: [[50, 16, 62, 33]],
   }),
   boss_iron_wall_g: line([40, 49], [39, 13], 1.6, { from: [41, 81], box: [[35, 11, 42, 28]] }),
   boss_the_emperor_g: line([43.1, 47.8], [43.1, 11.6], 2, {
@@ -394,7 +394,13 @@ export const WEAPON_MARKS = {
     box: [[39, 10, 48, 33]],
   }),
   boss_warchief_g: false,
-  boss_knight_commander_g: line([72, 41], [72, 14], 1.5, { box: [[73, 19, 80, 38]] }),
+  boss_knight_commander_g: line([58, 38], [40, 5], 2, {
+    box: [
+      [40, 18, 50, 38],
+      [39, 5, 47, 16],
+      [46, 17, 52, 28],
+    ],
+  }),
   boss_archmage_g: line([82, 55], [87, 46], 0.8, { box: [[76, 40, 95, 53]] }),
   boss_the_lieutenant_g: line([55, 55], [87, 76], 1.2, { from: [57, 56.7] }),
 };

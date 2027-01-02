@@ -37,6 +37,9 @@ const G = (name) => `docs/art/sprite-candidates-2026-09-25/sources/${name}.png`;
 const H = (name) => `docs/art/sprite-candidates-2026-12-27/sources/${name}.png`;
 // the Archmage after his portrait, 2026-12-29 (docs/art/sprite-candidates-2026-12-29)
 const H2 = (name) => `docs/art/sprite-candidates-2026-12-29/sources/${name}.png`;
+// the Iron Captain and the Knight Commander from their own full-size sprites (R), 2027-01-02:
+// the lance slid down to fit the map's height (docs/art/sprite-candidates-2027-01-02)
+const H4 = (name) => `docs/art/sprite-candidates-2027-01-02/sources/${name}.png`;
 
 // Mount overrides (normalised boxes): the horse / pegasus body is its own material so
 // faction and corruption treatments leave a white pegasus white and a bay horse bay.
@@ -48,6 +51,12 @@ const PEGASUS = [
   { slot: 'mount', box: [0, 0.5, 1, 1], from: ['armor', 'linen', 'skin', 'metal'] },
   { slot: 'mount', box: [0, 0.2, 0.42, 0.62], from: ['armor', 'linen', 'skin', 'metal'] },
   { slot: 'mount', box: [0.62, 0.15, 0.9, 0.55], from: ['armor', 'linen', 'skin', 'hair'] },
+];
+// A lance with a flag on it, held beside the rider: steel and wood, so neither counts as his height.
+const FLAG_LANCE = [
+  { slot: 'metal', box: [0, 0, 0.29, 0.16], from: ['armor', 'linen'] },
+  { slot: 'wood', box: [0, 0, 0.29, 0.41], from: ['main', 'sub', 'trim', 'leather', 'skin'] },
+  { slot: 'wood', box: [0.22, 0.12, 0.37, 0.41], from: ['leather', 'skin'] },
 ];
 // The Lieutenant's red blade (46 x 72 px drawing): drawn in his cape's red, so the colour
 // rules read it as cloth. One box a row down its slant, four pixels wide.
@@ -732,9 +741,19 @@ const GENERATED = {
   sera_promoted: {},
   astrid: { rects: PEGASUS },
   astrid_promoted: { rects: PEGASUS },
-  boss_iron_captain: { rects: HORSE },
+  // R's picture is a twentieth taller than its grid (`aspect`)
+  boss_iron_captain: {
+    src: H4('boss_iron_captain'),
+    rects: [...HORSE, ...FLAG_LANCE],
+    aspect: 1.057,
+  },
   // grey dapple horse, silver hair and the gold of his rank
-  boss_knight_commander: { rects: WHITE_HORSE, hair: 'silver', keep: ['trim'] },
+  boss_knight_commander: {
+    src: H4('boss_knight_commander'),
+    rects: [...WHITE_HORSE, ...FLAG_LANCE],
+    hair: 'silver',
+    keep: ['trim'],
+  },
   boss_dark_rider: { rects: HORSE },
   boss_iron_wall: {},
   // a pale, bloodless face reads as plate to the colour rules

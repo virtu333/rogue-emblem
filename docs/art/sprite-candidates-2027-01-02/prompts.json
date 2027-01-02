@@ -1,0 +1,12 @@
+{
+  "boss_iron_captain": {
+    "from": "docs/art/rebuilt-sprite-sources/boss_iron_captain.png",
+    "edited": "brought to its own pixel grid (9.46 by 10 picture px), the free end of the lance slid 15 rows down its own line, the head mirrored to look the way he rides, the far foreleg lifted after the Commander's horse, in bay; the face is painted at map size (tools/art/sprite-trace/repaints.mjs); no picture was generated",
+    "at": "2027-01-02"
+  },
+  "boss_knight_commander": {
+    "from": "docs/art/rebuilt-sprite-sources/boss_knight_commander.png",
+    "edited": "brought to its own pixel grid (8.8 picture px), the free end of the lance slid 14 rows down its own line; the face and the tabard's cross are painted at map size (tools/art/sprite-trace/repaints.mjs); no picture was generated",
+    "at": "2027-01-02"
+  }
+}
