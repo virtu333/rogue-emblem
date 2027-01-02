@@ -360,6 +360,6 @@
 }
 @media (orientation: portrait) and (max-width: 359px) {
   html.portrait-ui .mu-upgrades .mu-tab-group {
-    grid-template-columns: 72px repeat(3, minmax(0, 1fr));
+    grid-template-columns: 74px repeat(3, minmax(0, 1fr));
   }
 }

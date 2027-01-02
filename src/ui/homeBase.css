@@ -493,11 +493,11 @@
 }
 @media (max-width: 359px), (orientation: landscape) and (max-width: 620px) {
   .mu-screen button.mh-door {
-    gap: 8px;
-    padding: 0 10px;
+    gap: 6px;
+    padding: 0 8px;
   }
   .mh-purses {
-    gap: 10px;
+    gap: 6px;
   }
 }
 @media (orientation: landscape) and (max-width: 620px) {
