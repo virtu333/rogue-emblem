@@ -61,7 +61,6 @@ function hudFor(state, labels) {
     turnManager: { currentPhase: 'player' },
     dangerZone: { visible: false, tiles: [] },
     playerUnits: [],
-    keepDangerVisible: false,
     _menuFocus: { items: [], index: 0 },
   };
   const hud = Object.create(MobileBattleHUD.prototype);
@@ -184,7 +183,7 @@ describe('the dock', () => {
       expect(hud.dock.classList.contains('has-pinned')).toBe(false);
       expect(hud.dock.children[0].className).not.toContain('is-compact');
       const cue = hud.dock.children[0].children[1].children[1];
-      expect(cue.textContent).toBe('Enemy reach · hold to pin');
+      expect(cue.textContent).toBe('Enemy reach');
     }
   });
 

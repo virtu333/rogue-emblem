@@ -148,7 +148,6 @@ describe('a move cut by a hidden unit shows that unit, whatever the distance', (
       updateAntiTurtlePressure: () => {},
       refreshEndTurnControl: () => {},
       showPhaseBanner: () => {},
-      keepDangerVisible: true,
     });
     scene.onPhaseChange('enemy', 1);
     expect(grid.contactSet.size).toBe(0);

@@ -104,7 +104,6 @@ describe('the Danger button', () => {
     scene.calculateDangerZone = vi.fn(() => ZONE);
     scene.dangerZoneStale = true;
     scene.dangerZoneCache = null;
-    scene.keepDangerVisible = false;
     return { scene, overlay, fill: () => layers[0].calls };
   };
 
@@ -122,32 +121,40 @@ describe('the Danger button', () => {
     expect(overlay.mode).toBe('filled');
   });
 
-  it('keeps a pin from Filled to Outline and ends it at Off', () => {
+  it('stays as the player left it while a unit is picked up and the phase turns', () => {
+    // Failure: Danger goes dark at every unit touched, so nobody can plan a move against it.
     const { scene, overlay } = sceneFixture();
-    scene.togglePersistentDanger();
-    expect(scene.keepDangerVisible).toBe(true);
-    expect(overlay.mode).toBe('filled');
+    Object.assign(scene, {
+      inspectionPanel: { hide: vi.fn() },
+      grid: { clearHighlights: vi.fn(), clearAttackHighlights: vi.fn() },
+      showActionMenu: vi.fn(),
+      playerUnits: [],
+      enemyUnits: [],
+      npcUnits: [],
+      updateAntiTurtlePressure: vi.fn(),
+      refreshEndTurnControl: vi.fn(),
+      showPhaseBanner: vi.fn(),
+      _scheduleSafeDelayedAsync: () => null,
+    });
+    // A unit that has used its move opens its actions at once: the shortest way through.
+    const unit = { name: 'Edric', col: 0, row: 0, _movementCommitted: true };
+    for (const mode of ['filled', 'outline']) {
+      scene._onDangerClick();
+      expect(overlay.mode).toBe(mode);
+      scene.selectUnit(unit);
+      expect(scene.selectedUnit).toBe(unit);
+      expect(overlay.mode).toBe(mode);
+      scene.onPhaseChange('enemy', 1);
+      expect(overlay.mode).toBe(mode);
+      scene.battleState = 'PLAYER_IDLE';
+      scene.turnManager.currentPhase = 'player';
+    }
     scene._onDangerClick();
-    expect(overlay.mode).toBe('outline');
-    expect(scene.keepDangerVisible).toBe(true);
-    scene._onDangerClick();
+    scene.selectUnit(unit);
     expect(overlay.mode).toBe('off');
-    expect(scene.keepDangerVisible).toBe(false);
   });
 
-  it('pins an outline as an outline, and shows a hidden zone filled when pinned', () => {
-    const { scene, overlay } = sceneFixture();
-    scene._onDangerClick();
-    scene._onDangerClick();
-    scene.togglePersistentDanger();
-    expect(overlay.mode).toBe('outline');
-    scene.togglePersistentDanger(); // unpin: the zone stays as it is
-    overlay.hide(); // an action hides an unpinned zone
-    scene.togglePersistentDanger();
-    expect(overlay.mode).toBe('filled');
-  });
-
-  it('starts from Filled again after an action hid an outlined zone', () => {
+  it('starts from Filled again after Rewind put an outlined zone away', () => {
     const { scene, overlay } = sceneFixture();
     scene._onDangerClick();
     scene._onDangerClick();

@@ -151,7 +151,7 @@ test.describe('on a desktop', () => {
     await openDevBattle(page, { slot: null, query: '&renderScale=1&timeOfDay=night' });
     const shown = await page.evaluate(() => {
       const battle = window.__emblemRogueGame.scene.getScene('Battle');
-      battle.togglePersistentDanger();
+      battle._onDangerClick();
       return { night: Boolean(battle._atmosphere.light?.light), danger: battle.dangerZone.visible };
     });
     expect(shown).toEqual({ night: true, danger: true });

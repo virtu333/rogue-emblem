@@ -738,7 +738,6 @@ export class DesktopBattlePanel {
         canUseDanger(s),
         s.dangerZone?.visible,
         s.dangerZone?.outline,
-        s.keepDangerVisible,
         s.getVisionChargesRemaining?.(),
         s.canForceEndTurn?.(),
         canHoldBattleSpeed(s),

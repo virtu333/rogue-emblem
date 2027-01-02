@@ -367,7 +367,7 @@ html.touch-ui .battlefield-lab .mobile-battle-hud {
 .battlefield-lab .mb-actions {
   gap: 4px;
 }
-.mb-hold-cue {
+.mb-danger-reach {
   display: block;
   font-size: 11px;
   font-weight: normal;

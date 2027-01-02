@@ -546,7 +546,7 @@ describe('Parting Step in the scene', () => {
 
 describe('Danger during Canto', () => {
   for (const confirm of [false, true]) {
-    it(`toggle/pin preserves Canto and fog before ${confirm ? 'Wait' : 'moving'}`, () => {
+    it(`Danger stays shown, and leaves Canto and fog alone, before ${confirm ? 'Wait' : 'moving'}`, () => {
       const { scene, edric, grid } = setup();
       if (confirm) cantoTo(scene, 3);
       let visible = false;
@@ -584,8 +584,8 @@ describe('Danger during Canto', () => {
       expect(scene.dangerZone.mode).toBe('outline');
       scene._onDangerClick();
       expect(visible).toBe(false);
-      scene.togglePersistentDanger();
-      expect(scene.keepDangerVisible).toBe(true);
+      scene._onDangerClick();
+      expect(visible).toBe(true);
       expect({
         state: scene.battleState,
         col: edric.col,
@@ -597,10 +597,10 @@ describe('Danger during Canto', () => {
       expect(rng).not.toHaveBeenCalled();
       rng.mockRestore();
       if (confirm) scene.undoCantoMove();
-      expect(scene.keepDangerVisible).toBe(true);
+      expect(visible).toBe(true);
       cantoTo(scene, 2);
       scene.confirmCantoMove();
-      expect(scene.keepDangerVisible).toBe(true);
+      expect(visible).toBe(true);
       expect(scene.turnManager.unitActed).toHaveBeenCalledTimes(1);
     });
   }
@@ -627,14 +627,13 @@ describe('Danger during Canto', () => {
     for (const state of ['SELECTING_TARGET', 'SELECTING_HEAL_TARGET', 'SHOWING_FORECAST']) {
       scene.battleState = state;
       scene._onDangerClick();
-      scene.togglePersistentDanger();
     }
     scene.battleState = 'CANTO_CONFIRM';
     scene.isStoryInputLocked = () => true;
     scene._onDangerClick();
     scene.isStoryInputLocked = () => false;
     scene._isPrologueGateActive = () => true;
-    scene.togglePersistentDanger();
+    scene._onDangerClick();
     expect(scene.calculateDangerZone).not.toHaveBeenCalled();
     expect(scene.dangerZone.show).not.toHaveBeenCalled();
     expect(scene.dangerZone.hide).not.toHaveBeenCalled();

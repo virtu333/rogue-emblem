@@ -219,16 +219,15 @@ recruit encounter (no affix) and one later Venomous or Deathburst encounter befo
   selection, or `isUnitMenuState`, which now includes `CANTO_CONFIRM`). The legacy controls
   show it in `battle_selected`, which covers `CANTO_MOVING`.
 - **A tap, the `danger` key and the pad** reach `BattleScene._onDangerClick`.
-- **A hold (pin)** reaches `togglePersistentDanger`.
 
-The last two each hard-code `['PLAYER_IDLE', 'UNIT_SELECTED', 'UNIT_ACTION_MENU', FORMATION_STATE]`,
+It hard-codes `['PLAYER_IDLE', 'UNIT_SELECTED', 'UNIT_ACTION_MENU', FORMATION_STATE]`,
 so in both Canto states the button is drawn but does nothing.
 
 **Fix.**
 - Add `DANGER_STATES` in `battleMenuModel.js`: `PLAYER_IDLE`, `UNIT_SELECTED`,
   `UNIT_ACTION_MENU`, `CANTO_MOVING`, `CANTO_CONFIRM`, formation. Add `canUseDanger(scene)` over
   it, keeping the story-lock, tutorial and enemy-phase guards.
-- `_onDangerClick`, `togglePersistentDanger` and the dock's Danger button all read `canUseDanger`,
+- `_onDangerClick` and the dock's Danger button all read `canUseDanger`,
   so the button is shown exactly when it works.
 - `SELECTING_*` target states and the forecast keep Danger off, as today. The legacy
   `battle_selected` context therefore stops offering it outside Canto: give Canto its own context
@@ -299,7 +298,7 @@ Real RunManager checkpoint/JSON-restore tests confirm the refresh boundaries: af
 combat, HP/weapon state survives and the unit resumes Canto at its origin with its original
 remaining movement; after a consumable, the earlier checkpoint restores pre-item HP and uses
 and returns to idle. Neither restore reveals the unconfirmed Canto destination's fog.
-Browser tests exercise mobile Danger events, the D key, hold-to-pin, Back and mobile Wait;
+Browser tests exercise mobile Danger events, the D key, Back and mobile Wait;
 forecast/inspection coverage includes three exchange affixes. The earlier browser-download
 block was resolved using the official Chrome for Testing artifact. A physical iOS check remains
 part of release validation.

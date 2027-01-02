@@ -42,7 +42,7 @@
 .mb-danger-text strong {
   font: 700 14px/1.15 var(--re-body);
 }
-.mobile-battle-hud .mb-danger-toggle .mb-hold-cue {
+.mobile-battle-hud .mb-danger-toggle .mb-danger-reach {
   margin: 1px 0 0;
   color: var(--re-muted);
   font: 11px/1.2 var(--re-body);
@@ -76,13 +76,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.mobile-battle-hud .mb-danger-toggle.is-on .mb-hold-cue {
+.mobile-battle-hud .mb-danger-toggle.is-on .mb-danger-reach {
   color: var(--re-bad);
-}
-.mobile-battle-hud .mb-danger-toggle.is-pinned .mb-danger-swatch {
-  box-shadow:
-    0 0 0 1px var(--re-threat-ink),
-    0 0 0 3px var(--re-threat-edge);
 }
 .mobile-battle-hud .mb-danger-toggle.is-compact {
   padding-inline: 6px;
@@ -97,7 +92,7 @@
 .battlefield-lab .mobile-battle-hud .mb-command-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.mobile-battle-hud .mb-command-grid .mb-danger-toggle.is-compact .mb-hold-cue {
+.mobile-battle-hud .mb-command-grid .mb-danger-toggle.is-compact .mb-danger-reach {
   display: none;
 }
 .battlefield-lab .mobile-battle-hud .mb-actions {

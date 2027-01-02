@@ -122,8 +122,8 @@ sharing Danger's row, so the dock stays one row and the scroll region keeps its 
 - Only the unit's own action menu pins it (any length, so it never moves between menus);
   equip/staff/art/ability pickers, the end-turn prompt and other states keep the dock as
   before (full-width Danger).
-- Danger turns compact beside it: swatch, "Danger", and "Hold to pin" / "N in reach";
-  same name, pressed state, tap and hold-to-pin.
+- Danger turns compact beside it: swatch, "Danger", and "Enemy reach" / "N in reach";
+  same name, pressed state and tap.
 - The list keeps the canvas order with the primary action first, the greyed Attack and its
   reason, and "more ▾" for whatever still overflows.
 - Wait stays last in `_menuFocus` (the canvas menu is unchanged), which is where the dock
