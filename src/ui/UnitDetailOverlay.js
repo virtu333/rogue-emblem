@@ -14,6 +14,7 @@ import {
   carriedItemInfo,
   statusStaffInfo,
   wardInfo,
+  TERRAIN_DEFENSE_LABEL,
 } from '../engine/BattleInformation.js';
 import { entityReachInfo } from '../engine/EntityReach.js';
 import { guardianCardLines } from '../engine/IronGuardian.js';
@@ -778,7 +779,8 @@ export class UnitDetailOverlay {
         if (hasBonus) tStr += '  (Flying \u2014 no bonus)';
       } else {
         if (parseInt(this._terrain.avoidBonus)) tStr += `  Avo+${this._terrain.avoidBonus}`;
-        if (parseInt(this._terrain.defBonus)) tStr += `  Def+${this._terrain.defBonus}`;
+        if (parseInt(this._terrain.defBonus))
+          tStr += `  ${TERRAIN_DEFENSE_LABEL}+${this._terrain.defBonus}`;
       }
       this._tabText(lx, y, tStr, '#aabb88', '9px');
       y += 14;

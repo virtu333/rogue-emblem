@@ -497,7 +497,7 @@ describe('tile info + path preview (shared by mouse hover and the gamepad cursor
     controller.refreshTileInfo(2, 3);
 
     expect(scene.grid.getTerrainAt).toHaveBeenCalledWith(2, 3);
-    expect(scene.infoText.text).toBe('Forest | Move: 2 | Avo +20 | Def +1');
+    expect(scene.infoText.text).toBe('Forest | Move: 2 | Avo +20 | Def/Res +1');
     expect(scene.turnCounterText.setY).toHaveBeenCalled(); // updateTopLeftHudLayout ran
   });
 

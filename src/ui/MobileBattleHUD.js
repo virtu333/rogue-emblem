@@ -43,6 +43,7 @@ import {
   wardInfo,
   terrainRuleLines,
   visibleBallistaAt,
+  TERRAIN_DEFENSE_LABEL,
 } from '../engine/BattleInformation.js';
 import { entityReachInfo } from '../engine/EntityReach.js';
 import { guardianCardLines } from '../engine/IronGuardian.js';
@@ -1357,7 +1358,11 @@ export class MobileBattleHUD {
           el('span', '', `Move ${Number.isFinite(Number(cost)) ? cost : 'blocked'} · ${moveType}`),
         );
         card.append(
-          el('span', '', `Def ${bonus(terrain.defBonus)} · Avoid ${bonus(terrain.avoidBonus)}`),
+          el(
+            'span',
+            '',
+            `${TERRAIN_DEFENSE_LABEL} ${bonus(terrain.defBonus)} · Avoid ${bonus(terrain.avoidBonus)}`,
+          ),
         );
         // Move preview: how many visible foes could strike this tile next phase.
         if (threat && threat.col === focus.col && threat.row === focus.row)

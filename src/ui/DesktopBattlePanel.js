@@ -17,7 +17,9 @@ import {
   terrainRuleLines,
   visibleBallistaAt,
   wardInfo,
+  TERRAIN_DEFENSE_LABEL,
 } from '../engine/BattleInformation.js';
+import { formatParTooltip, ratingDeadlines } from '../engine/TurnBonusCalculator.js';
 import { getAttackRange } from '../engine/AttackOptions.js';
 import { getEffectivenessMultiplier, isStaff } from '../engine/Combat.js';
 import { hasEffectiveSkill } from '../engine/EffectiveSkills.js';
@@ -347,16 +349,19 @@ export class DesktopBattlePanel {
     const contract = s._contractHud?.model?.() || null;
     const doubleTurn = s._sightCtrl?.model?.() || null;
     const fog = Boolean(s.grid.fogEnabled);
-    const parNote = s.parTooltipText?.text || '';
-    const key = [turn, enemyTurn, line, objective, shadow, tone, side, boss, warning];
+    const placing = s.battleState === 'DEPLOY_POSITIONING';
+    const parNote = formatParTooltip(turn, s.turnPar, s.turnBonusConfig) || '';
+    // How long the best grade lasts, while it can still be had: only it holds the sun.
+    const best = ratingDeadlines(turn, s.turnPar, s.turnBonusConfig).find((d) => d.rating === 'S');
+    const key = [placing, turn, enemyTurn, line, objective, shadow, tone, side, boss, warning];
     key.push(contract?.title, contract?.text, contract?.status, doubleTurn, fog, parNote);
     this.section('top', this.top, key, () => {
-      const placing = s.battleState === 'DEPLOY_POSITIONING';
       const head = el('div', 'dk-turn', el('h2', '', placing ? 'Formation' : `Turn ${turn}`));
       if (enemyTurn) head.append(el('span', 'dk-phase', 'Enemy'));
       if (line.par) {
         const grade = el('b', `is-${line.par.grade.toLowerCase()}`, line.par.grade);
         const par = el('span', 'dk-par', `Par ${line.par.turns} · `, grade);
+        if (best && line.par.grade === 'S') par.append(` to turn ${best.turn}`);
         par.title = parNote;
         head.append(par);
       }
@@ -475,7 +480,9 @@ export class DesktopBattlePanel {
         return out;
       }
       if (unit) {
-        out.push(this.unitCard(unit, { brief: submenu || (coach && mode !== 'turn') }));
+        const ground =
+          !submenu && tile ? this.tileLine(tile, threat ? planned.result : null) : null;
+        out.push(this.unitCard(unit, { brief: submenu || (coach && mode !== 'turn'), ground }));
         if (inspected) out.push(this.inspectRow(unit));
       }
       if (submenu) {
@@ -483,7 +490,7 @@ export class DesktopBattlePanel {
         if (full) out.push(full);
         if (this.menu.items.some((entry) => entry.item?.type === 'Consumable'))
           out.push(el('p', 'dk-hint', ITEM_ACTION_NOTE));
-      } else if (tile) out.push(this.tileLine(tile, threat ? planned.result : null));
+      } else if (tile && !unit) out.push(this.tileLine(tile, threat ? planned.result : null));
       const hint = mode === 'menu' ? '' : actionHint(s);
       if (hint && !(coach && mode === 'turn')) out.push(el('p', 'dk-hint', hint));
       return out;
@@ -517,7 +524,11 @@ export class DesktopBattlePanel {
     return `Range ${min === max ? min : `${min}-${max}`}${uses ? ` · ${uses} uses` : ''}`;
   }
 
-  unitCard(unit, { brief = false } = {}) {
+  /**
+   * `ground`: its tile and who can reach it, straight under its HP. The panel scrolls when it is
+   * short of room, and this is what a player choosing a tile reads.
+   */
+  unitCard(unit, { brief = false, ground = null } = {}) {
     const s = this.scene;
     const foe = unit.faction === 'enemy';
     const card = el('article', `dk-unit${foe ? ' is-foe' : ''}`);
@@ -541,6 +552,7 @@ export class DesktopBattlePanel {
         createHealthBar(unit),
       ),
     );
+    if (ground) card.append(ground);
     const weapon = unit.weapon;
     card.append(
       el(
@@ -600,7 +612,7 @@ export class DesktopBattlePanel {
     const line = el('div', 'dk-tile');
     if (!terrain) return line;
     const bonus = [
-      ['Def', terrain.defBonus],
+      [TERRAIN_DEFENSE_LABEL, terrain.defBonus],
       ['Avoid', terrain.avoidBonus],
     ]
       .filter(([, value]) => parseInt(value, 10))

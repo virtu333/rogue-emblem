@@ -96,6 +96,27 @@ afterEach(() => {
   _resetInputFocus();
 });
 
+describe('roster sheet: the keyboard after a Use', () => {
+  it('Escape still steps back when the button just pressed has greyed', () => {
+    const { sheet, archer } = setup();
+    archer.currentHP = archer.stats.HP - 1;
+    sheet.render();
+    const use = () => buttons(cards(sheet, 'Tonic')[0]).find((b) => b.textContent === 'Use');
+    use().focus();
+    use().click();
+    expect(archer.currentHP).toBe(archer.stats.HP);
+    expect(use().disabled).toBe(true); // nothing left to mend
+    // Keys go to what holds the focus: it must be in the sheet, or the map behind gets Escape.
+    const focused = document.activeElement;
+    expect(focused === sheet.root || sheet.root.contains(focused)).toBe(true);
+    sheet.view = 'detail';
+    sheet.hasOverview = true;
+    focused.dispatchEvent(new FakeEvent('keydown', { key: 'Escape' }));
+    expect(sheet.view).toBe('overview');
+    sheet.destroy();
+  });
+});
+
 describe('roster sheet: Discard is offered', () => {
   it('on every bag weapon and consumable, and on convoy items', () => {
     const { sheet } = setup();

@@ -92,7 +92,7 @@ describe('help topics', () => {
       moveCost: { Infantry: '3', Cavalry: '--' },
     };
     const t = tiles(terrainHelp(mountain, 'Cavalry'));
-    expect([t.Defense.value, t.Avoid.value, t['Move cost'].value]).toEqual(['+2', '+30', '✕']);
+    expect([t['Def/Res'].value, t.Avoid.value, t['Move cost'].value]).toEqual(['+2', '+30', '✕']);
     expect(tiles(terrainHelp({ avoidBonus: '-10', moveCost: { Infantry: '1' } })).Avoid.value).toBe(
       '−10',
     );

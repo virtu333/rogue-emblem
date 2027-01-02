@@ -6,6 +6,7 @@ import {
   canInspectUnit,
   terrainRuleLines,
   visibleBallistaAt,
+  TERRAIN_DEFENSE_LABEL,
 } from '../engine/BattleInformation.js';
 import { computeEffectivePath } from '../engine/Grid.js';
 import { movementOptionsFor } from '../engine/PassMovement.js';
@@ -148,7 +149,7 @@ export class InputController {
     info += ` | Move: ${moveCost}`;
     const avoidBonus = parseInt(terrain.avoidBonus, 10);
     if (avoidBonus) info += ` | Avo ${avoidBonus > 0 ? '+' : ''}${avoidBonus}`;
-    if (parseInt(terrain.defBonus)) info += ` | Def +${terrain.defBonus}`;
+    if (parseInt(terrain.defBonus)) info += ` | ${TERRAIN_DEFENSE_LABEL} +${terrain.defBonus}`;
     // A ballista the player can see on this tile: whose it is, its reach, its blow, when it fires.
     // Its terrain note states the reach too (generically), so the specific lines replace it.
     const ballista = ballistaInfo(visibleBallistaAt(scene.grid, scene.ballistas, col, row));
