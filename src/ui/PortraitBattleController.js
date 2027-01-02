@@ -150,6 +150,7 @@ export class PortraitBattleController {
       s._inputController?.isSelectionMenu?.() ||
       hud?.modal ||
       hud?.menu ||
+      hud?.endTurnPending ||
       (typeof document !== 'undefined' && document.querySelector('.mp-backdrop:not([hidden])')),
     );
   }

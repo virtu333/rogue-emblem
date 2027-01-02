@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { keepAtmosphere, waitForGame, waitForScene, pressEndTurn } from './helpers.js';
+import { keepAtmosphere, waitForGame, waitForScene } from './helpers.js';
 import { phoneSizes } from './sizes.js';
 
 // About the lighting, weather and colour grade: keep the game's Atmosphere setting.
@@ -100,7 +100,8 @@ test('real touch movement, attack cancellation, combat and next turn remain play
   await expect
     .poll(() => page.evaluate(() => window.__sceneState.battle.state), { timeout: 15000 })
     .toBe('PLAYER_IDLE');
-  await pressEndTurn(page);
+  await page.getByRole('button', { name: 'End turn…', exact: true }).tap();
+  await page.getByRole('button', { name: 'End turn now', exact: true }).tap();
   await expect
     .poll(
       () =>
@@ -127,7 +128,7 @@ test('small phone commands fit, tiles stay square and cleanup restores the origi
   expect(Math.abs(canvas.width / logical.width - canvas.height / logical.height)).toBeLessThan(
     0.002,
   );
-  for (const name of ['Danger', 'Inspect', 'Roster', 'Rewind', 'End turn', 'More', 'Menu']) {
+  for (const name of ['Danger', 'Inspect', 'Roster', 'Rewind', 'End turn…', 'More', 'Menu']) {
     const button =
       name === 'More'
         ? page.locator('.mb-battle-info summary')

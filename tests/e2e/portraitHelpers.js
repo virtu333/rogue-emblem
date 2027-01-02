@@ -8,7 +8,6 @@
 //   - labels do not break mid-word or clip;
 //   - content clears the notch and the home bar (emulated safe areas).
 import { expect, devices } from '@playwright/test';
-import { pressEndTurn } from './helpers.js';
 
 export const TAP = 44;
 
@@ -523,7 +522,7 @@ export async function settleBattle(page, done, arg = null, timeout = 90_000) {
 }
 
 /**
- * End the player turn through the rail (again when nobody has acted) and
+ * End the player turn through the rail (confirming when units have not acted) and
  * wait for the next player turn. `duringEnemyPhase` runs once the enemy phase has
  * begun, before it ends (e.g. to turn the phone mid-phase).
  */
@@ -532,7 +531,14 @@ export async function endPlayerTurn(page, { duringEnemyPhase = null } = {}) {
   const turn = await page.evaluate(
     () => window.__emblemRogueGame.scene.getScene('Battle').turnManager.turnNumber,
   );
-  await pressEndTurn(rail);
+  await rail.getByRole('button', { name: /^End turn/ }).tap();
+  const confirm = rail.getByRole('button', { name: 'End turn now', exact: true });
+  const phase = () =>
+    page.evaluate(() => window.__emblemRogueGame.scene.getScene('Battle').turnManager.currentPhase);
+  await expect
+    .poll(async () => (await confirm.isVisible()) || (await phase()) !== 'player')
+    .toBe(true);
+  if ((await phase()) === 'player') await confirm.tap();
   if (duringEnemyPhase) {
     await page.waitForFunction(
       () => window.__emblemRogueGame.scene.getScene('Battle').turnManager.currentPhase === 'enemy',

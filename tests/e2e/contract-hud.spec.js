@@ -1,5 +1,4 @@
 import { test, expect } from '@playwright/test';
-import { pressEndTurn } from './helpers.js';
 import {
   battleIdle,
   battleRail,
@@ -113,7 +112,7 @@ test.describe('desktop 640x480', () => {
     for (const turn of [1, 2]) {
       expect(await turnOf(page)).toBe(turn);
       await expect(line(page)).toHaveText('Contract · Under par');
-      await pressEndTurn(page.locator('.desk-panel'), { tap: false });
+      await page.locator('.desk-panel').getByRole('button', { name: 'End turn' }).click();
       await battleIdle(page);
       await expect.poll(() => turnOf(page)).toBe(turn + 1);
     }

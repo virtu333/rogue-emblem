@@ -117,7 +117,7 @@ test('upright phone plays on a turned board with thumb-reach commands', async ({
 
   // The rail sits under the map and every main command is on screen.
   const hud = page.getByRole('complementary', { name: 'Battle commands' });
-  const endTurn = hud.getByRole('button', { name: 'End turn', exact: true });
+  const endTurn = hud.getByRole('button', { name: 'End turn…', exact: true });
   await expect(endTurn).toBeInViewport({ ratio: 1 });
   const canvasBox = await page.locator('#game-container canvas').boundingBox();
   const hudBox = await hud.boundingBox();
@@ -262,7 +262,7 @@ for (const viewport of phoneSizes([
     const hud = page.getByRole('complementary', { name: 'Battle commands' });
     await expect(hud.locator('.mb-terrain-slot')).not.toBeEmpty();
     await expect.poll(async () => (await bottomRow(page)).length).toBe(5);
-    expectWholeRow(await bottomRow(page), ['End turn', 'Danger', ...tools]);
+    expectWholeRow(await bottomRow(page), ['End turn…', 'Danger', ...tools]);
     const stack = await page.evaluate(() => {
       const body = document.querySelector('.mobile-battle-hud .mb-body').getBoundingClientRect();
       return [...document.querySelectorAll('.mobile-battle-hud .mb-body .mb-command-row > button')]
@@ -271,13 +271,13 @@ for (const viewport of phoneSizes([
     });
     expect(stack).toEqual([true, true, true]);
     await expect(hud.locator('.mb-body .mb-end-turn')).toHaveCount(0);
-    // Nobody has acted: a tap on the docked End turn asks, in place; Back takes it back.
-    await hud.getByRole('button', { name: 'End turn', exact: true }).tap();
-    expectWholeRow(await bottomRow(page), ['No one acted. End turn?', 'Danger', ...tools]);
+    // A real tap on the docked End turn asks to confirm; Back returns to idle.
+    await hud.getByRole('button', { name: 'End turn…', exact: true }).tap();
+    await expect(hud.getByRole('button', { name: 'End turn now', exact: true })).toBeVisible();
     await page.evaluate(() => window.__emblemRogueGame.events.emit('mobile:cancel'));
     await expect
       .poll(async () => (await bottomRow(page)).map((c) => c.name))
-      .toEqual(['End turn', 'Danger', ...tools]);
+      .toEqual(['End turn…', 'Danger', ...tools]);
 
     // Support's six-command menu (Guidance Full keeps a greyed Attack): Wait is pinned.
     await page.evaluate(() => {
@@ -309,7 +309,7 @@ for (const viewport of phoneSizes([
         }),
       )
       .toEqual(['PLAYER_IDLE', true]);
-    expectWholeRow(await bottomRow(page), ['End turn', 'Danger', ...tools]);
+    expectWholeRow(await bottomRow(page), ['End turn…', 'Danger', ...tools]);
     await expect(hud.getByRole('button', { name: 'Danger', exact: true })).toHaveAttribute(
       'aria-pressed',
       'true',

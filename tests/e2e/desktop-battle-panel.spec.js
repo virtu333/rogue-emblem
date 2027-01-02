@@ -121,25 +121,6 @@ for (const size of SIZES)
 test.describe('1280x800', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('E asks once when nobody has acted, in its own button', async ({ page }) => {
-    const errors = await boot(page);
-    const turn = () =>
-      battle(page, 'return [s.turnManager.turnNumber, s.turnManager.currentPhase]');
-    const asking = row(page, 'No one has acted. End turn?');
-    await page.keyboard.press('e');
-    await expect(asking).toBeVisible();
-    expect(await asking.evaluate((b) => b.scrollWidth <= b.clientWidth + 1)).toBe(true);
-    // Esc takes it back and opens nothing.
-    await page.keyboard.press('Escape');
-    await expect(row(page, 'End turn')).toBeVisible();
-    expect(await state(page)).toBe('PLAYER_IDLE');
-    expect(await turn()).toEqual([1, 'player']);
-    await page.keyboard.press('e');
-    await page.keyboard.press('e');
-    await expect.poll(turn).not.toEqual([1, 'player']);
-    expect(errors).toEqual([]);
-  });
-
   test('number keys play a whole attack from the panel', async ({ page }) => {
     const errors = await boot(page);
     await click(page, [4, 4]);

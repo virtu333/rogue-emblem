@@ -4,7 +4,7 @@ import { ContextHelp } from './ContextHelp.js';
 import { contractHelpBlocks } from './contractHudModel.js';
 import { renderFormationPanel, startButton } from './FormationPanel.js';
 import { objectiveHelp, terrainHelp } from './helpTopics.js';
-import { END_TURN_ASK, pendingEndTurn, requestEndTurn } from './endTurnAsk.js';
+import { locateUnit, nextReadyUnit, readyUnits } from './UnitLocator.js';
 import {
   compactBattleObjective,
   secondaryObjectiveStatus,
@@ -115,6 +115,7 @@ const HINTS = {
   COMBAT_RESOLVING: 'Resolving combat…',
   TURN_START_RESOLVING: 'Applying turn-start effects…',
   SHOWING_FORECAST: 'Review the forecast before committing.',
+  END_TURN_DISMISS: 'Tap the map or Back to keep playing.',
 };
 
 // Warp/Rescue: step 1 names the ally to pick, step 2 where the chosen ally lands.
@@ -284,8 +285,8 @@ function forecastWeapon(config) {
  * place in the menu's focus order (last, as on the desktop canvas menu), which is also
  * where the dock sits: below the scrolling list.
  */
-export function pinnedRailCommand(menu, { state, submenu = false } = {}) {
-  if (!isUnitMenuState(state) || submenu || !menu?.items) return null;
+export function pinnedRailCommand(menu, { state, submenu = false, endTurnPending = false } = {}) {
+  if (!isUnitMenuState(state) || submenu || endTurnPending || !menu?.items) return null;
   return menu.items.find((item) => item?.id === 'wait') || null;
 }
 
@@ -296,8 +297,10 @@ export function pinnedRailCommand(menu, { state, submenu = false } = {}) {
  * whenever it is offered, as Wait does in a unit's menu. The sideways rail is tall
  * and keeps End turn in the command stack.
  */
-export function dockedEndTurn({ state, uprightRail = false } = {}) {
-  return Boolean(uprightRail) && ['PLAYER_IDLE', 'UNIT_SELECTED'].includes(state);
+export function dockedEndTurn({ state, uprightRail = false, endTurnPending = false } = {}) {
+  return (
+    Boolean(uprightRail) && !endTurnPending && ['PLAYER_IDLE', 'UNIT_SELECTED'].includes(state)
+  );
 }
 
 /** The rail is laid out upright (the portrait-battle-capable rules in portraitBattle.css). */
@@ -495,20 +498,19 @@ export class MobileBattleHUD {
   }
 
   requestEndTurn() {
-    if (!this.available()) return false;
-    // A keyboard's E reaches here from a menu too, where the rail has no End turn to ask in.
-    const ask = ['PLAYER_IDLE', 'UNIT_SELECTED'].includes(this.scene.battleState);
-    const pressed = requestEndTurn(this, { ask });
+    const s = this.scene;
+    if (!this.available() || !s.canForceEndTurn()) return false;
+    this.endTurnPending = { state: s.battleState, turn: s.turnManager.turnNumber };
     this.lastSnapshot = '';
     this.sync();
-    // The rail drew the button again: a keyboard or a pad answers where it asked.
-    this.root?.querySelector?.('.mb-end-turn.is-asking')?.focus({ preventScroll: true });
-    return pressed;
+    this.body.querySelector('button')?.focus({ preventScroll: true });
+    return true;
   }
 
   /**
-   * Take back End turn's question without ending the turn. Back, Escape, a tap on the
-   * board or off it all reach here (BattleScene.requestCancel, InputController.onClick).
+   * Close the end-turn confirm without ending the turn. Back, Escape, a tap on the
+   * board or off it all reach here (BattleScene.requestCancel, InputController.onClick),
+   * so the confirm needs no Keep playing button of its own.
    */
   cancelEndTurn() {
     if (!this.endTurnPending) return false;
@@ -1223,7 +1225,11 @@ export class MobileBattleHUD {
       state === 'SELECTING_AREA_CENTER' ? s._areaTargetingController?.locked : null,
     ]);
     if (key === this.lastSnapshot) return;
-    if (!pendingEndTurn(this)) this.endTurnPending = null;
+    if (
+      this.endTurnPending &&
+      (this.endTurnPending.state !== state || this.endTurnPending.turn !== turn)
+    )
+      this.endTurnPending = null;
     this.lastSnapshot = key;
     this.phase.textContent = formation
       ? 'FORMATION'
@@ -1371,16 +1377,19 @@ export class MobileBattleHUD {
     const pinned = pinnedRailCommand(this.menu, {
       state,
       submenu: Boolean(s.inEquipMenu),
+      endTurnPending: Boolean(this.endTurnPending),
     });
     const endTurnDocked = dockedEndTurn({
       state,
       uprightRail: upright,
+      endTurnPending: Boolean(this.endTurnPending),
     });
     // A new menu or state starts at the top (its primary action first); a
     // re-render of the same menu keeps the player's scroll position.
     const scrollKey = [
       state,
       this.menu?.items?.map((item) => item.label).join(',') || '',
+      Boolean(this.endTurnPending),
       Boolean(s.inEquipMenu),
     ].join('|');
     const keepScroll = scrollKey === this._scrollKey ? this.body.scrollTop : 0;
@@ -1462,6 +1471,61 @@ export class MobileBattleHUD {
     );
     details.append(detailContent);
 
+    if (this.endTurnPending) {
+      this.body.append(
+        el(
+          'p',
+          'mb-hint',
+          `End your turn? ${remaining} ${remaining === 1 ? 'unit still has' : 'units still have'} actions. ${HINTS.END_TURN_DISMISS}`,
+        ),
+      );
+      const token = this.endTurnPending;
+      // One locator that walks the ready units in reading order: it names who
+      // it will show, brings them into view, selects them and marks the tile.
+      const readyList = readyUnits(s);
+      const ready = nextReadyUnit(s, this._lastLocated) || readyList[0];
+      if (ready) {
+        const position = readyList.indexOf(ready) + 1;
+        const label =
+          readyList.length > 1
+            ? `Show ${ready.name} · ${position} of ${readyList.length}`
+            : `Show ${ready.name}`;
+        const show = this.button(label, () => {
+          if (
+            this.endTurnPending !== token ||
+            s.battleState !== token.state ||
+            s.turnManager?.turnNumber !== token.turn ||
+            ready.hasActed ||
+            ready.currentHP <= 0 ||
+            ready._removing
+          )
+            return;
+          this.endTurnPending = null;
+          this._lastLocated = ready;
+          locateUnit(s, ready);
+        });
+        show.classList.add('mb-locate');
+        this.body.append(show);
+      }
+      this.body.append(
+        this.button(
+          'End turn now',
+          () => {
+            if (
+              this.endTurnPending !== token ||
+              s.battleState !== token.state ||
+              s.turnManager?.turnNumber !== token.turn
+            )
+              return;
+            this.endTurnPending = null;
+            s.forceEndTurn();
+          },
+          'mb-danger',
+        ),
+      );
+      if (restoreMenuFocus) this.body.querySelector('button')?.focus({ preventScroll: true });
+      return;
+    }
     // UNIT_SELECTED names its task in the tile-choice row below instead.
     const tileChoice = state === 'UNIT_SELECTED' && s.selectedUnit && !s.inspectMode;
     if (
@@ -1581,7 +1645,7 @@ export class MobileBattleHUD {
           this.button('Show exits', () => s._escapeController.showExits(), 'mb-secondary'),
         );
     }
-    if (!this.menu) this.body.append(details);
+    if (!this.menu && !this.endTurnPending) this.body.append(details);
   }
 
   /**
@@ -1861,15 +1925,7 @@ export class MobileBattleHUD {
   }
 
   endTurnButton(className = '') {
-    const asking = Boolean(pendingEndTurn(this));
-    const button = this.button(
-      asking ? '' : 'End turn',
-      () => this.requestEndTurn(),
-      `mb-end-turn ${asking ? 'is-asking ' : ''}${className}`.trim(),
-    );
-    if (asking)
-      button.append(el('small', '', END_TURN_ASK.brief), ' ', el('span', '', END_TURN_ASK.ask));
-    return button;
+    return this.button('End turn…', () => this.requestEndTurn(), `mb-end-turn ${className}`.trim());
   }
 
   /** Canto: end the rider's turn where it stands (what Back does, in words). */

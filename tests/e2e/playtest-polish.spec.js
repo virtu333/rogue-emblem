@@ -114,7 +114,7 @@ test.describe('phone: undoing a move keeps the tile choice readable', () => {
     await expect(cancel).toBeVisible();
     await expect(cancel).toHaveText('Cancel');
     // Existing commands stay reachable.
-    for (const name of ['Inspect', 'Roster', 'Rewind', 'End turn'])
+    for (const name of ['Inspect', 'Roster', 'Rewind', 'End turn…'])
       await expect(hud.getByRole('button', { name, exact: true })).toHaveCount(1);
     // Nothing in the rail overflows sideways at 844x390.
     expect(

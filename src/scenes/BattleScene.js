@@ -1422,14 +1422,11 @@ export class BattleScene extends Phaser.Scene {
           this.openUnitDetailOverlay();
         }
       },
-      forceEndTurn: (event) => {
-        // Held down, E must not answer its own question.
-        if (event?.repeat || this.isStoryInputLocked()) return;
+      forceEndTurn: () => {
+        if (this.isStoryInputLocked()) return;
         // Aiming a chosen-center art, E steps to the next foe (AreaTargetingController).
         if (this.battleState === AREA_CENTER_STATE) return;
-        const rail = battleRail(this);
-        if (rail?.requestEndTurn) rail.requestEndTurn();
-        else this.forceEndTurn();
+        this.forceEndTurn();
       },
       cancel: (event) => {
         if (event?.repeat) return;
@@ -4080,7 +4077,7 @@ export class BattleScene extends Phaser.Scene {
     if (this.battleState === FORMATION_STATE && this._formation?.ready) return true;
     if (this.isDevToolsEnabled() && this.debugOverlay?.visible) return true;
     if (this.visionDialog) return true;
-    if (battleRail(this)?.endTurnPending) return true;
+    if (this._mobileBattleHud?.endTurnPending) return true;
     if (this.unitDetailOverlay?.visible) return true;
     if (this.inspectionPanel?.visible) return true;
     if (this.isMobileInput && this.inspectMode) return true;
@@ -4110,8 +4107,8 @@ export class BattleScene extends Phaser.Scene {
       }
       return true;
     }
-    // End turn's question is taken back first.
-    if (battleRail(this)?.cancelEndTurn?.()) return true;
+    // The phone's end-turn confirm closes first (it has no button of its own to keep playing).
+    if (this._mobileBattleHud?.cancelEndTurn?.()) return true;
     // The Entity rally's card takes an explicit Cancel only when nothing else has something to
     // close: a menu, forecast, selection, overlay or panel keeps its Back, and Pause waits one press.
     if (

@@ -92,6 +92,7 @@ describe('pinnedRailCommand', () => {
   it('pins Wait in the Canto confirm, the same as in an action menu', () => {
     const menu = { items: items(['Wait']) };
     expect(pinnedRailCommand(menu, { state: 'CANTO_CONFIRM' })).toBe(menu.items[0]);
+    expect(pinnedRailCommand(menu, { state: 'CANTO_CONFIRM', endTurnPending: true })).toBeNull();
     // The pick-a-tile half of Canto has no menu to pin from.
     expect(pinnedRailCommand(menu, { state: 'CANTO_MOVING' })).toBeNull();
   });
@@ -99,6 +100,7 @@ describe('pinnedRailCommand', () => {
   it('leaves submenus, other states and the end-turn prompt alone', () => {
     const menu = { items: items(SIX) };
     expect(pinnedRailCommand(menu, { state: 'UNIT_ACTION_MENU', submenu: true })).toBeNull();
+    expect(pinnedRailCommand(menu, { state: 'UNIT_ACTION_MENU', endTurnPending: true })).toBe(null);
     for (const state of ['PLAYER_IDLE', 'UNIT_SELECTED', 'SELECTING_TARGET', 'CANTO_MOVING'])
       expect(pinnedRailCommand(menu, { state })).toBeNull();
     expect(pinnedRailCommand(null, { state: 'UNIT_ACTION_MENU' })).toBeNull();
@@ -202,7 +204,10 @@ describe('End turn on the upright rail', () => {
     for (const state of ['PLAYER_IDLE', 'UNIT_SELECTED'])
       expect(dockedEndTurn({ state, uprightRail: true }), state).toBe(true);
     expect(dockedEndTurn({ state: 'PLAYER_IDLE', uprightRail: false })).toBe(false);
-    // A unit's menu pins Wait instead.
+    // The end-turn prompt has its own End turn now; a unit's menu pins Wait instead.
+    expect(dockedEndTurn({ state: 'PLAYER_IDLE', uprightRail: true, endTurnPending: true })).toBe(
+      false,
+    );
     for (const state of ['UNIT_ACTION_MENU', 'SELECTING_TARGET', 'ENEMY_PHASE'])
       expect(dockedEndTurn({ state, uprightRail: true }), state).toBe(false);
   });
@@ -241,7 +246,7 @@ describe('End turn on the upright rail', () => {
     expect(hud.dock.classList.contains('has-pinned')).toBe(true);
     const [endTurn, danger] = hud.dock.children;
     expect(hud.dock.children).toHaveLength(2);
-    expect(endTurn.textContent).toBe('End turn');
+    expect(endTurn.textContent).toBe('End turn…');
     expect(endTurn.className).toContain('mb-end-turn');
     expect(danger.className).toContain('is-compact');
   });
@@ -250,7 +255,7 @@ describe('End turn on the upright rail', () => {
     const { hud, scene } = hudFor('UNIT_ACTION_MENU', SIX);
     hud.syncDock('UNIT_ACTION_MENU', hud.menu.items[5], true);
     expect(hud.dock.children.map((c) => c.textContent)).toContain('Wait');
-    expect(hud.dock.children.some((c) => c.textContent === 'End turn')).toBe(false);
+    expect(hud.dock.children.some((c) => c.textContent === 'End turn…')).toBe(false);
     scene.turnManager.currentPhase = 'enemy';
     hud.syncDock('PLAYER_IDLE', null, true);
     expect(hud.dock.hidden).toBe(true);

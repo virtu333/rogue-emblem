@@ -4,7 +4,7 @@
 // (the Rout is down to one weak Zombie beside Edric). Upright phones: the portrait lane
 // (portrait-remains.spec.js).
 import { test, expect, devices } from '@playwright/test';
-import { waitForScene, pressEndTurn } from './helpers.js';
+import { waitForScene } from './helpers.js';
 
 const URL = '/?devScene=battle&preset=zombie_remains&seed=42';
 // A whole attack, an enemy phase and a Smash: more than the default 30 s under load.
@@ -110,7 +110,8 @@ test.describe('landscape phone: the rail', () => {
     await page.waitForFunction(
       () => window.__emblemRogueGame.scene.getScene('Battle').battleState === 'PLAYER_IDLE',
     );
-    await pressEndTurn(hud);
+    await hud.getByRole('button', { name: 'End turn…', exact: true }).tap();
+    await hud.getByRole('button', { name: 'End turn now', exact: true }).tap();
     await expect
       .poll(
         async () => {

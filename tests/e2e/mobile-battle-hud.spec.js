@@ -59,12 +59,13 @@ test('commands have readable targets, toggle feedback and reversible end-turn co
     'aria-pressed',
     'true',
   );
-  await hud.getByRole('button', { name: 'End turn', exact: true }).tap();
-  await expect(hud.getByRole('button', { name: 'No one acted. End turn?' })).toBeVisible();
+  await hud.getByRole('button', { name: 'End turn…', exact: true }).tap();
+  await expect(hud.getByRole('button', { name: 'End turn now' })).toBeVisible();
   expect(await page.evaluate(() => window.__sceneState.battle.state)).toBe('PLAYER_IDLE');
-  // Back (Escape) takes the question back without ending the turn.
+  // No Keep playing button: Back (Escape) closes the confirm without ending the turn.
+  await expect(hud.getByRole('button', { name: 'Keep playing' })).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await expect(hud.getByRole('button', { name: 'End turn', exact: true })).toBeVisible();
+  await expect(hud.getByRole('button', { name: 'End turn…', exact: true })).toBeVisible();
   expect(await page.evaluate(() => window.__sceneState.battle.state)).toBe('PLAYER_IDLE');
   // Compact sidebar contract (docs/battle-sidebar-2026-09-22.md): main commands keep a 38px
   // minimum so End turn stays visible at 667x375; bottom navigation keeps 44px.
@@ -295,6 +296,76 @@ test('small landscape canvas fits its container when touch panels are present', 
           canvas.bottom <= parent.bottom + 1
         );
       }),
+    )
+    .toBe(true);
+});
+
+test('end-turn prompt locates a ready unit without spending its action, then the next', async ({
+  page,
+}) => {
+  await bootBattle(page);
+  await page.waitForFunction(() => window.__sceneState?.battle?.state === 'PLAYER_IDLE');
+  // Ready units are walked in reading order (row, then column).
+  const names = await page.evaluate(() => {
+    const s = window.__emblemRogueGame.scene.getScene('Battle');
+    const ready = s.playerUnits
+      .filter((u) => u.currentHP > 0 && !u.hasActed)
+      .sort((a, b) => a.row - b.row || a.col - b.col);
+    const unit = ready[0];
+    const opposite = s.grid.gridToPixel(
+      unit.col < s.grid.cols / 2 ? s.grid.cols - 1 : 0,
+      unit.row < s.grid.rows / 2 ? s.grid.rows - 1 : 0,
+    );
+    s.cameras.main.setZoom(s._battleCamera?.maxZoom || 3);
+    s.cameras.main.centerOn(opposite.x, opposite.y);
+    s._battleCamera?.clampToBounds();
+    return ready.map((u) => u.name);
+  });
+  const [name] = names;
+  await page.waitForFunction((name) => {
+    const s = window.__emblemRogueGame.scene.getScene('Battle');
+    const unit = s.playerUnits.find((u) => u.name === name);
+    const point = s.grid.gridToPixel(unit.col, unit.row);
+    return !s.cameras.main.worldView.contains(point.x, point.y);
+  }, name);
+  const hud = page.getByRole('complementary', { name: 'Battle commands' });
+  await hud.getByRole('button', { name: 'End turn…', exact: true }).tap();
+  const count = names.length > 1 ? ` · 1 of ${names.length}` : '';
+  await hud.getByRole('button', { name: `Show ${name}${count}`, exact: true }).tap();
+  await expect(hud.getByRole('button', { name: 'End turn now' })).toHaveCount(0);
+  // Brought into view, selected (move range and unit panel live), action unspent,
+  // and marked by the locator brackets.
+  await expect
+    .poll(() =>
+      page.evaluate((name) => {
+        const s = window.__emblemRogueGame.scene.getScene('Battle');
+        const unit = s.playerUnits.find((u) => u.name === name);
+        const point = s.grid.gridToPixel(unit.col, unit.row);
+        const view = s.cameras.main.worldView;
+        return {
+          ready: !unit.hasActed,
+          visible: view.contains(point.x, point.y),
+          state: s.battleState,
+          selected: s.selectedUnit === unit,
+          locator: Boolean(s._unitLocator),
+        };
+      }, name),
+    )
+    .toEqual({ ready: true, visible: true, state: 'UNIT_SELECTED', selected: true, locator: true });
+  if (names.length < 2) return;
+  // Cancel the selection; the prompt now offers the next ready unit.
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => window.__sceneState?.battle?.state === 'PLAYER_IDLE');
+  await hud.getByRole('button', { name: 'End turn…', exact: true }).tap();
+  await hud
+    .getByRole('button', { name: `Show ${names[1]} · 2 of ${names.length}`, exact: true })
+    .tap();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        (name) => window.__emblemRogueGame.scene.getScene('Battle').selectedUnit?.name === name,
+        names[1],
+      ),
     )
     .toBe(true);
 });

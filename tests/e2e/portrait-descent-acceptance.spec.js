@@ -240,7 +240,7 @@ for (const vp of phoneSizes(PORTRAIT_PHONES.slice(0, 2))) {
 
       // The rail's commands stay whole and tappable beside the Vigil's board.
       const rail = battleRail(page);
-      for (const name of ['End turn', 'Menu'])
+      for (const name of ['End turn…', 'Menu'])
         await expectTappable(rail.getByRole('button', { name, exact: true }));
 
       // A real enemy phase: the Voices speak over themselves (each line under its speaker's name

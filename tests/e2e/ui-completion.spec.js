@@ -252,7 +252,7 @@ test('turn-start banner and healing reject early input until effects finish', as
   await page.waitForFunction(
     () => window.__emblemRogueGame.scene.getScene('Battle').battleState === 'PLAYER_IDLE',
   );
-  await expect(hud.getByRole('button', { name: 'End turn', exact: true })).toBeVisible();
+  await expect(hud.getByRole('button', { name: 'End turn…', exact: true })).toBeVisible();
   expect(
     await page.evaluate(
       () => window.__emblemRogueGame.scene.getScene('Battle').playerUnits[0].currentHP,

@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { waitForScene, pressEndTurn } from './helpers.js';
+import { waitForScene } from './helpers.js';
 test.use({ ...devices['iPhone SE'], viewport: { width: 667, height: 375 } });
 const url = '/?devScene=battle&preset=combat_actions&seed=42&mobilePreview=1&battleLab=1';
 async function boot(page) {
@@ -280,7 +280,8 @@ for (const staff of ['Fold Staff', 'Deliverance Staff']) {
 
     // Use the actual enemy phase and player-turn visual reset, then tap the
     // relocated unit to prove its appearance agrees with its available action.
-    await pressEndTurn(hud);
+    await hud.getByRole('button', { name: 'End turn…', exact: true }).tap();
+    await hud.getByRole('button', { name: 'End turn now', exact: true }).tap();
     await page.waitForFunction(() => {
       const s = window.__emblemRogueGame.scene.getScene('Battle');
       return s.turnManager.turnNumber === 2 && s.battleState === 'PLAYER_IDLE';

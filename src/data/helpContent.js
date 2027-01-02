@@ -856,7 +856,7 @@ const STATIC_HELP_TABS = [
           }),
           term('E', 'End turn', {
             mobileTerm: 'End turn',
-            mobileText: 'Let the enemy move',
+            mobileText: 'Confirm to end your turn',
           }),
           term('D', 'Cycle danger zones', {
             mobileTerm: 'Danger',

@@ -6,15 +6,13 @@ vi.mock('phaser', () => ({
   },
 }));
 
-// End turn asks only when nobody has acted this turn, in the button or key that was pressed: the
-// same press again ends it (endTurnAsk.js). The question must never be a trap: Back, Escape, a
-// press off the map and one on the board each take it back without ending the turn, and Back never
-// opens Pause while it is up.
+// The phone's end-turn confirm (End turn… with units still to act) offers "Show <unit>" and
+// "End turn now" and no Keep playing button. It must never be a trap: Back, Escape, a tap off
+// the map and a tap on the board each close it without ending the turn, and Back never opens
+// Pause while it is up.
 const { BattleScene } = await import('../src/scenes/BattleScene.js');
 const { InputController } = await import('../src/ui/InputController.js');
 const { MobileBattleHUD } = await import('../src/ui/MobileBattleHUD.js');
-const { DesktopBattlePanel } = await import('../src/ui/DesktopBattlePanel.js');
-const { pendingEndTurn } = await import('../src/ui/endTurnAsk.js');
 
 function hudWithPending() {
   const hud = Object.create(MobileBattleHUD.prototype);
@@ -55,72 +53,6 @@ function idleScene(hud) {
       return BattleScene.prototype.requestCancel.call(this, opts);
     },
   };
-}
-
-/** A battle where pressing End turn is allowed, on a phone's rail or the desktop's panel. */
-function planning(Panel, units) {
-  const scene = {
-    battleState: 'PLAYER_IDLE',
-    turnManager: { turnNumber: 2, currentPhase: 'player' },
-    playerUnits: units.map((unit) => ({ currentHP: 10, hasActed: false, ...unit })),
-    canForceEndTurn: () => true,
-    isStoryInputLocked: () => false,
-    _isPrologueGateActive: () => false,
-    forceEndTurn: vi.fn(),
-  };
-  const panel = Object.create(Panel.prototype);
-  Object.assign(panel, { scene, endTurnPending: null, sync: vi.fn(), available: () => true });
-  return { scene, panel };
-}
-
-for (const [where, Panel] of [
-  ['the phone', MobileBattleHUD],
-  ['the desktop', DesktopBattlePanel],
-]) {
-  describe(`End turn on ${where}`, () => {
-    it('asks once when nobody has acted, and the same press again ends the turn', () => {
-      // Failure: the press that ended the last turn lands on the new one and throws it away.
-      const { scene, panel } = planning(Panel, [{}, {}]);
-      panel.requestEndTurn();
-      expect(scene.forceEndTurn).not.toHaveBeenCalled();
-      expect(pendingEndTurn(panel)).not.toBeNull();
-      panel.requestEndTurn();
-      expect(scene.forceEndTurn).toHaveBeenCalledTimes(1);
-      expect(pendingEndTurn(panel)).toBeNull();
-    });
-
-    it('asks nothing once one unit has acted, however many still can', () => {
-      const { scene, panel } = planning(Panel, [{ hasActed: true }, {}, {}]);
-      panel.requestEndTurn();
-      expect(scene.forceEndTurn).toHaveBeenCalledTimes(1);
-      // A move that can no longer be taken back counts; the fallen do not.
-      const moved = planning(Panel, [{ _movementCommitted: true }, {}]);
-      moved.panel.requestEndTurn();
-      expect(moved.scene.forceEndTurn).toHaveBeenCalledTimes(1);
-      const fallen = planning(Panel, [{ hasActed: true, currentHP: 0 }, {}]);
-      fallen.panel.requestEndTurn();
-      expect(fallen.scene.forceEndTurn).not.toHaveBeenCalled();
-    });
-
-    it('forgets the question when the turn or what the player is doing changes', () => {
-      const { scene, panel } = planning(Panel, [{}]);
-      panel.requestEndTurn();
-      scene.turnManager.turnNumber = 3;
-      panel.requestEndTurn();
-      expect(scene.forceEndTurn).not.toHaveBeenCalled();
-      expect(pendingEndTurn(panel)).not.toBeNull();
-      panel.cancelEndTurn();
-      expect(pendingEndTurn(panel)).toBeNull();
-    });
-
-    it('asks nothing where a guided step answers instead', () => {
-      const { scene, panel } = planning(Panel, [{}]);
-      scene._isPrologueGateActive = () => true;
-      panel.requestEndTurn();
-      expect(scene.forceEndTurn).toHaveBeenCalledTimes(1);
-      expect(pendingEndTurn(panel)).toBeNull();
-    });
-  });
 }
 
 describe('end-turn confirm dismissal', () => {

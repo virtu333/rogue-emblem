@@ -6,7 +6,6 @@
 // the chapter, the grant reverted with it. The units walk into the enemy's reach by
 // ordinary moves (the driver's planner told to seek danger) and the enemy does the rest.
 import { test, expect } from '@playwright/test';
-import { keyEndTurn } from './helpers.js';
 import { bootDesktop, driver, activeScene, slotMeta, slotRun } from './prologueDriver.js';
 import {
   startPrologue,
@@ -58,7 +57,7 @@ async function sacrifice(d, victim, others) {
       const all = await d.page.evaluate(() =>
         window.__emblemRogueGame.scene.getScene('Battle').playerUnits.every((u) => u.hasActed),
       );
-      if (!all) await keyEndTurn(d.page);
+      if (!all) await d.page.keyboard.press('e');
     }
   }
   throw new Error(`${victim} never fell`);

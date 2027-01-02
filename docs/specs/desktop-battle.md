@@ -41,10 +41,8 @@ weapon and target.
 ## Rules for changes
 
 - Ask `battleRail(scene)` for "is there a DOM panel for this"; ask `scene._mobileBattleHud` only
-  for touch: the phone's forecast is a dialog and a selected unit's menu opens at once.
-- End turn and its key ask once when nobody has acted this turn, in the button itself ("No one has
-  acted. End turn?"); the same press again ends it, Back or a click on the board takes it back.
-  The question is the panels' (`ui/endTurnAsk.js`, phone and desktop); `forceEndTurn` never asks.
+  for touch: the phone's forecast is a dialog, its End turn asks first, and a selected unit's menu
+  opens at once.
 - `turnCounterText`, `parTooltipText` and `objectiveText` still hold the words the panel reads; they
   and the canvas's buttons stay hidden.
 - A row follows the mouse only when the mouse really moved (`onHover`): a row redrawn under a still

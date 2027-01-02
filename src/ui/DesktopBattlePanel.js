@@ -37,7 +37,6 @@ import { DesktopBattlefield } from './DesktopBattlefield.js';
 import { renderFormationPanel, startButton } from './FormationPanel.js';
 import { bindHoldBattleSpeed, canHoldBattleSpeed } from './HoldBattleSpeed.js';
 import { objectiveRail, threatPreviewLine } from './MobileBattleHUD.js';
-import { END_TURN_ASK, pendingEndTurn, requestEndTurn } from './endTurnAsk.js';
 import { flashLocator, locateUnit } from './UnitLocator.js';
 import { battleItemBrief, battleItemSummary, ITEM_ACTION_NOTE } from './battleItemSummary.js';
 import {
@@ -722,8 +721,6 @@ export class DesktopBattlePanel {
   syncCommands(mode) {
     const s = this.scene;
     const live = this.available();
-    // E pressed over an open menu or forecast asks in End turn's own button, so that shows.
-    if (pendingEndTurn(this)) mode = 'turn';
     const key = [mode, s.battleState];
     let build;
     if (mode === 'forecast') {
@@ -750,7 +747,6 @@ export class DesktopBattlePanel {
         s.dangerZone?.outline,
         s.getVisionChargesRemaining?.(),
         s.canForceEndTurn?.(),
-        Boolean(pendingEndTurn(this)),
         canHoldBattleSpeed(s),
         Boolean(s._isPrologueGateActive?.()),
         Boolean(s._escapeController),
@@ -801,21 +797,6 @@ export class DesktopBattlePanel {
     return menu;
   }
 
-  /** A press of End turn or its key: a turn nobody has used asks once (endTurnAsk.js). */
-  requestEndTurn() {
-    const pressed = requestEndTurn(this);
-    this.sync();
-    return pressed;
-  }
-
-  /** Back, Escape and a click on the board take End turn's question back. */
-  cancelEndTurn() {
-    if (!pendingEndTurn(this)) return false;
-    this.endTurnPending = null;
-    this.sync();
-    return true;
-  }
-
   turnCommands() {
     const s = this.scene;
     const enemy = s.turnManager?.currentPhase === 'enemy';
@@ -835,9 +816,7 @@ export class DesktopBattlePanel {
       this.speedHold.disabled = false;
       out.push(this.speedHold);
     } else {
-      const asking = Boolean(pendingEndTurn(this));
-      const label = asking ? `${END_TURN_ASK.why} ${END_TURN_ASK.ask}` : 'End turn';
-      const end = this.button(label, () => this.requestEndTurn(), {
+      const end = this.button('End turn', () => s.forceEndTurn(), {
         key: 'E',
         // A guided step points elsewhere: only its own goal is gold then.
         cls: `dk-wide${s._isPrologueGateActive?.() ? '' : ' dk-gold'}`,
