@@ -18,7 +18,7 @@ import {
   filterClassPoolByDifficulty,
   DEFAULT_ENEMY_PROMOTED_SHARE,
 } from '../utils/constants.js';
-import { classAtMarkedStop } from './LieutenantSoldiers.js';
+import { classAtHuntedStop, classAtMarkedStop } from './LieutenantSoldiers.js';
 import { assignAffixesToEnemySpawns, assignSwornAffix } from './AffixEngine.js';
 import { withHuntedWave } from './HuntedWave.js';
 import { applyRiteBattleMods } from './RiteBattleMods.js';
@@ -2599,6 +2599,9 @@ function generateEnemies(
     // The Lieutenant's stop: a third of it is his own soldiers (mapped too, no draw).
     if (extraOptions.seatParams?.lieutenantMark === true)
       className = classAtMarkedStop(className, spawns, count);
+    // The run's first recruit stop: one at least is his.
+    else if (extraOptions.seatParams?.roadHunters === true)
+      className = classAtHuntedStop(className, spawns, i === remaining - 1);
 
     const unit = { className };
 

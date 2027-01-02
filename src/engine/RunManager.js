@@ -57,6 +57,7 @@ import { applyHeatParams, putParam } from './HeatParams.js';
 import { applyOmensAtStart, omenDeployCut, omenEffect, overlayRunOmens } from './Omens.js';
 import { sanitizeEntityKit } from './EntityKitConfig.js'; // the Entity's kit, final act only
 import { lieutenantSightParam } from './LieutenantSightConfig.js';
+import { isHuntedStop } from './MarchStory.js';
 import { assignPortraitVariants, backfillPortraitVariants } from './PortraitVariants.js';
 import { serializeUnit } from './UnitSerialization.js';
 import {
@@ -1589,6 +1590,7 @@ export class RunManager {
         if (spawnClassName && spawnClassName !== node.recruitPreview.className)
           battleParams.recruitPreview.spawnClassName = spawnClassName;
       }
+      putParam(battleParams, 'roadHunters', true, isHuntedStop(this, node)); // his soldiers there
       // A recruit battle without a preview (legacy fallback) must not draw a name
       // another recruit node has promised.
       const promised = [...this.getPromisedRecruitNames({ excludeNodeId: node.id })];

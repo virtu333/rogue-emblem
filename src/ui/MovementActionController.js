@@ -16,6 +16,7 @@ import { UI_HEX, UI_PALETTE } from '../utils/uiStyles.js';
 import { hasDOMHost } from '../utils/domUI.js';
 import { growthCeremonies } from './GrowthCeremonyController.js';
 import { restUnitAppearance } from './UnitRestAppearance.js';
+import { huntedTalkLine } from './MarchScenes.js';
 
 function isActor(scene, unit) {
   return !!unit && scene.playerUnits.includes(unit) && unit.currentHP > 0 && !unit.hasActed;
@@ -209,8 +210,9 @@ export class MovementActionController {
         });
         scene._battleRecruits = result.battleRecruits;
         observeHistoryAction(scene, 'recruited', lord, npc);
-        // A prologue chapter's authored recruit (Sera) says its own line.
-        const authored = scene._prologue?.talkLine?.(npc) || null;
+        // A prologue chapter's authored recruit (Sera) says its own line, and a save's first
+        // recruit what happened on the road (MarchScenes).
+        const authored = scene._prologue?.talkLine?.(npc) || huntedTalkLine(scene, npc);
         const lines = (npc.isLord ? scene.gameData.dialogue?.lordRecruitLines?.[npc.name] : null) ||
           scene.gameData.dialogue?.recruitLines?.[npc.className] || ['Joined the army!'];
         return {

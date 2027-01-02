@@ -5,7 +5,7 @@
 // is ready, so a spec can play the whole first thread or stop anywhere on the way.
 // Decisions read the live board (the driver's planner); waits are on state.
 import { expect } from '@playwright/test';
-import { activeScene } from './prologueDriver.js';
+import { activeScene, slotMeta, slotRun } from './prologueDriver.js';
 
 /** No dialog on screen (the route map, the board, Home Base at rest). */
 export const noDialog = () =>
@@ -38,6 +38,76 @@ export async function toRoute(d) {
         (e) => e.getClientRects().length > 0,
       ),
   );
+}
+
+/**
+ * The ending, read to its last line (nothing is written before that is read), then the first
+ * run at once: the night before the banner, the act card, and its route map at rest, with the
+ * grant paid and none of the prologue's army.
+ */
+export async function endingToFirstRun(d, { won = true } = {}) {
+  const { page } = d;
+  const last = won ? 'Then this time we go.' : 'Not like this. Hold on to me.';
+  await d.drain(() => false, null, { stopAt: (top) => top.text.includes(last), timeout: 180_000 });
+  expect((await slotMeta(page)).prologue.state).toBe('in_progress');
+  await expect(page.getByText('Transition failed')).toHaveCount(0);
+  await d.drain(
+    () => {
+      const map = window.__emblemRogueGame.scene.getScene('NodeMap');
+      return (
+        window.__sceneState?.activeScene === 'NodeMap' &&
+        map.runManager?.mode === 'standard' &&
+        map.isSceneReady === true
+      );
+    },
+    null,
+    { timeout: 120_000 },
+  );
+  // The night before is heard once, from its first word to the march.
+  for (const text of ['You mean to raise it at dawn.', 'We carry the banner to them.', 'We start there. Everyone count off.']) // prettier-ignore
+    expect(
+      d.lines().filter((l) => l.includes(text)),
+      text,
+    ).toHaveLength(1);
+  await expect(page.locator('.ce-picture-layer, .ce-veil-layer--night, .ce-caption')).toHaveCount(0); // prettier-ignore
+  const run = await page.evaluate(() => {
+    const rm = window.__emblemRogueGame.scene.getScene('NodeMap').runManager;
+    const edric = rm.roster.find((u) => u.name === 'Edric');
+    return {
+      difficulty: rm.difficultyId,
+      blessings: rm.activeBlessings,
+      battles: rm.completedBattles,
+      army: rm.roster.map((u) => u.name),
+      level: edric.level,
+      rapier: edric.inventory.some((item) => item.name === 'Rapier'),
+      visited: (window.__sceneState?.transitionAudits || []).map((a) => a.to),
+    };
+  });
+  expect(run).toMatchObject({ difficulty: 'normal', blessings: [], battles: 0, level: 1, rapier: false }); // prettier-ignore
+  expect(run.army).toEqual(['Edric', 'Sera', 'Gaspar']);
+  expect(run.visited).not.toContain('HomeBase');
+  expect((await slotRun(page)).mode).toBe('standard');
+  const meta = await slotMeta(page);
+  expect(meta.prologue).toMatchObject({ state: 'complete', grantPaid: true });
+  expect([meta.totalValor, meta.totalSupply, meta.runsStarted]).toEqual([50, 35, 1]);
+  return meta;
+}
+
+/** A refresh there pays nothing twice, and the run resumes without its opening. */
+export async function resumeFirstRun(d) {
+  const { page } = d;
+  await page.reload();
+  await activeScene(page, 'Title');
+  const again = await slotMeta(page);
+  expect([again.totalValor, again.totalSupply, again.prologue.grantPaid, again.runsStarted]).toEqual([50, 35, true, 1]); // prettier-ignore
+  const heard = d.log.length;
+  await d.click(page.getByRole('button', { name: /^Resume/ }));
+  await d.drain(
+    () =>
+      window.__sceneState?.activeScene === 'NodeMap' &&
+      window.__emblemRogueGame.scene.getScene('NodeMap').isSceneReady === true,
+  );
+  expect(d.log.slice(heard).filter((e) => e.kind === 'line')).toEqual([]);
 }
 
 /** Choose a route node and Travel (the map's own buttons). */

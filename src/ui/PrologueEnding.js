@@ -1,22 +1,25 @@
 // PrologueEnding — how the prologue run ends (docs/specs/prologue-chapter.md §5 beats
-// 7-8, §9): the ending's scenes and title card (data: `prologue.ending`, lines from
-// dialogue.json `prologue.<scene.dialogue>`), the slot's record (meta.completePrologue:
-// state 'complete', the Home Base grant paid once), the device's lesson record, the
-// run save cleared, then Home Base. Reached from the last chapter's victory (battle
-// or, after a reload, the route map) and from "Skip the rest of the prologue" (either
-// scene).
+// 7-8, §9): the ending's scenes (data: `prologue.ending`, lines from dialogue.json
+// `prologue.<scene.dialogue>`), the slot's record (meta.completePrologue: state
+// 'complete', the Home Base grant paid once), the device's lesson record, the run save
+// cleared, then the first run, which opens on the night Sera goes back to
+// (ui/RunOpening.js). Home Base opens after that run. Reached from the last chapter's
+// victory (battle or, after a reload, the route map) and from "Skip the rest of the
+// prologue" (either scene).
 //
 // The scenes (presentation only, every piece optional): the music turns to
 // `ending.music`, and a living picture goes up for as long as the ending lasts
 // (ui/HollowSunPicture: the view east from the gate, this army from behind). Each scene
 // may play the picture's `beats` (one entry per line, shown as that line comes; some hold
-// the picture alone for a few seconds first) and one `after` its lines, hold a title card
+// the picture alone for a few seconds first) and one `after` its lines, say when it is
+// (`caption`, counted from the gate, so only after a win), hold a title card
 // over its lines (`card: 'complete'`: PROLOGUE COMPLETE, the win said before the world
 // breaks), leave the run end's card up as THE THREAD BREAKS (`veil: 'thread'`) and sound a
 // ceremony cue (`cue`, in the key of the track). Where the picture can't be shown, a scene
 // with beats falls back to its own `cue`, `shake` and the drawn `veil: 'hollow_sun'`. A
-// `won` scene plays only when the last chapter was won, never after a skip. Then the
-// handoff screen (ui/PrologueHandoff): the rules that hold from the first run on.
+// `won` scene plays only when the last chapter was won, never after a skip, and a line
+// may be for one of the two alone (`won: true` or `false`). The picture stays up until the
+// route map has the screen.
 //
 // Order: presentation first, then the one meta write, then the save is cleared. A
 // refresh during the lines leaves the run save in place, so the route map reaches
@@ -26,13 +29,8 @@
 
 import { hasDOMHost } from '../utils/domUI.js';
 import { showImportantHint, showMinorHint } from './HintDisplay.js';
-import {
-  prologueCompleteCard,
-  prologueEndingCard,
-  prologueThreadCard,
-} from '../data/prologueContent.js';
+import { prologueCompleteCard, prologueThreadCard } from '../data/prologueContent.js';
 import { prologueFinalNodeId } from '../engine/Prologue.js';
-import { showPrologueHandoff } from './PrologueHandoff.js';
 import { CeremonyController } from './CeremonyController.js';
 import { playCue } from './ceremonyMusic.js';
 import { openPictureInTime } from './openPicture.js';
@@ -43,6 +41,7 @@ import { SAVE_SUPERSEDED, refuseSupersededRun } from '../engine/RunSaveOwnership
 import { deleteRunSave } from '../cloud/CloudSync.js';
 import { transitionToScene, TRANSITION_REASONS } from '../utils/SceneRouter.js';
 import { isPrologueRun } from '../engine/ScriptedBattle.js';
+import { startFirstRunFastPath } from '../utils/firstRunFastPath.js';
 
 /** The chapters the run won, by chapter id (from its node map). */
 export function prologueChaptersWon(runManager) {
@@ -112,7 +111,7 @@ export function commitPrologueEnd(
 }
 
 /**
- * Play the ending (lines, then the title card), commit it, and go to Home Base.
+ * Play the ending, commit it, and begin the first run.
  * Resolves true once the transition started. Both the battle scene and the route
  * map call it; whichever is current.
  * @param {Phaser.Scene} scene - BattleScene or NodeMapScene of a prologue run
@@ -132,12 +131,18 @@ export function finishPrologue(scene, ledgers = {}) {
 async function runFinishPrologue(scene, { taught = [], practised = [], onCommitFailed = null }) {
   // The ending plays once per run (the scene object outlives it): a retry (a failed meta write, a transition that
   // didn't start) only commits and leaves again.
-  if (scene._prologueEndingPresented !== scene.runManager) {
-    await presentPrologueEnding(scene);
-    if (scene.sys?.isActive?.() === false) return false;
-    scene._prologueEndingPresented = scene.runManager;
+  let drop = null;
+  try {
+    if (scene._prologueEndingPresented !== scene.runManager) {
+      drop = await presentPrologueEnding(scene);
+      if (scene.sys?.isActive?.() === false) return false;
+      scene._prologueEndingPresented = scene.runManager;
+    }
+    return await commitAndLeavePrologue(scene, { taught, practised, onCommitFailed });
+  } finally {
+    // Its last picture goes with the scene: still here, the first run didn't open.
+    drop?.();
   }
-  return commitAndLeavePrologue(scene, { taught, practised, onCommitFailed });
 }
 
 /**
@@ -161,6 +166,7 @@ export function prologueEndingScenes(prologue) {
       veil: typeof s.veil === 'string' ? s.veil : null,
       card: typeof s.card === 'string' ? s.card : null,
       won: s.won === true,
+      caption: typeof s.caption === 'string' ? s.caption : null,
       beats: Array.isArray(s.beats) ? s.beats : null,
       after: typeof s.after === 'string' ? s.after : null,
     }))
@@ -172,17 +178,21 @@ export function prologueEndingScenes(prologue) {
  * skip, before the army met everyone: a speaker of the ending's cast (everyone who
  * speaks in any of its scenes) who is not in the army speaks as `unmet` when the line
  * allows it (Sera, a voice not yet met: '???') and is otherwise left out, and a line
- * that names a cast member not in the army is left out.
- * @param {Array<{speaker, line, unmet?}>} entries
+ * that names a cast member not in the army is left out. A `guest` (a traveler who comes to
+ * the gate) is in no army and always speaks.
+ * @param {Array<{speaker, line, unmet?, won?, guest?}>} entries
  * @param {Iterable<string>} army - the names in the army
  * @param {Iterable<string>} cast - every named speaker of the ending
+ * @param {{ won?: boolean }} [options] - the prologue was won: a line with `won` is for one
+ *   of the two endings alone
  */
-export function endingLinesFor(entries, army, cast) {
+export function endingLinesFor(entries, army, cast, { won = false } = {}) {
   const inArmy = new Set(army);
   const named = [...new Set(cast)].filter((name) => name && name !== '???');
   const out = [];
   for (const entry of Array.isArray(entries) ? entries : []) {
     if (!entry || typeof entry.line !== 'string') continue;
+    if (typeof entry.won === 'boolean' && entry.won !== won) continue;
     let speaker = entry.speaker || null;
     if (speaker && named.includes(speaker) && !inArmy.has(speaker)) {
       if (typeof entry.unmet !== 'string' || !entry.unmet) continue;
@@ -200,12 +210,12 @@ export function endingLinesFor(entries, army, cast) {
  * A line left out leaves its beats to the next one (the ground shakes whoever is there to
  * say so); `rest` are those after the last line.
  */
-export function endingScript(ending, entries, army, cast) {
+export function endingScript(ending, entries, army, cast, options) {
   const lines = [];
   let rest = [];
   (Array.isArray(entries) ? entries : []).forEach((entry, i) => {
     rest.push(...[ending.beats?.[i]].flat().filter(Boolean));
-    const [line] = endingLinesFor([entry], army, cast);
+    const [line] = endingLinesFor([entry], army, cast, options);
     if (!line) return;
     lines.push({ ...line, beats: rest });
     rest = [];
@@ -216,10 +226,10 @@ export function endingScript(ending, entries, army, cast) {
 /** Every named speaker of the ending's scenes (the cast endingLinesFor checks). */
 function endingCast(scene, scenes) {
   const lines = scene.gameData?.dialogue?.prologue || {};
-  return scenes.flatMap((s) => (Array.isArray(lines[s.dialogue]) ? lines[s.dialogue] : []).map((e) => e?.speaker)); // prettier-ignore
+  return scenes.flatMap((s) => (Array.isArray(lines[s.dialogue]) ? lines[s.dialogue] : []).map((e) => (e?.guest ? null : e?.speaker))); // prettier-ignore
 }
 
-/** One scene: cue, card, veil, its lines with the picture's beats. Returns the veil it left up, if any. */
+/** One scene: cue, card, veil, its lines with the picture's beats. A veil it leaves up stays. */
 async function playEndingScene(
   scene,
   ending,
@@ -257,15 +267,23 @@ async function playEndingScene(
     ending.dialogue ? scene.gameData?.dialogue?.prologue?.[ending.dialogue] : null,
     armyNames(scene),
     cast,
+    { won },
   );
   let shown = 0; // lines whose beats have played
+  // The day it is, once the nights on the way there have passed.
+  let caption = null;
+  const showDay = () => {
+    if (won && ending.caption) caption ??= ceremonies?.showCaption(ending.caption) ?? null;
+  };
+  if (!painted) showDay();
   if (live() && lines.length && scene.dialogueOverlay?.showSequence) {
     scene._storyDialogueActive = true;
     const options = { category: 'prologue', key: ending.dialogue };
     if (painted)
-      options.beforeLine = (i) => {
+      options.beforeLine = async (i) => {
         shown = i + 1;
-        return picture.play(lines[i].beats);
+        await picture.play(lines[i].beats);
+        if (live()) showDay();
       };
     try {
       await scene.dialogueOverlay.showSequence(
@@ -287,12 +305,14 @@ async function playEndingScene(
     // say them. With no line shown at all the picture tells it alone, a moment for each.
     const left = [...lines.slice(shown).flatMap((e) => e.beats), ...rest];
     await picture.play(left, { alone: shown === 0 });
+    void caption?.close();
+    caption = null;
     if (ending.after && live()) {
       await veil?.close?.();
-      veil = null;
       await picture.play(ending.after);
     }
   }
+  void caption?.close();
   if (card) {
     try {
       // The rest of its reading window (skippable), then it leaves.
@@ -302,7 +322,6 @@ async function playEndingScene(
       /* presentation only */
     }
   }
-  return veil;
 }
 
 const armyNames = (scene) => (scene.runManager?.roster || []).map((u) => u?.name);
@@ -327,7 +346,10 @@ function openEndingPicture(scene, scenes, ceremonies, music) {
   );
 }
 
-/** The ending's scenes, then its title card (presentation only, never a write). */
+/**
+ * The ending's scenes (presentation only, never a write). Resolves to what takes their last
+ * picture down: it stays up while the first run opens.
+ */
 export async function presentPrologueEnding(scene) {
   const prologue = scene.gameData?.prologue;
   const live = () => scene.sys?.isActive?.() !== false;
@@ -342,8 +364,11 @@ export async function presentPrologueEnding(scene) {
   }
   const ceremonies =
     hasDOMHost() && CeremonyController.available() ? new CeremonyController(scene) : null;
-  const veils = [];
   let picture = null;
+  const drop = () => {
+    picture?.destroy();
+    ceremonies?.destroy();
+  };
   try {
     // A skip plays the ending too: then its won-only scenes stay out, and the cards
     // say only that the world broke.
@@ -353,31 +378,17 @@ export async function presentPrologueEnding(scene) {
     const cast = endingCast(scene, scenes);
     picture = await openEndingPicture(scene, scenes, ceremonies, music);
     for (const ending of scenes) {
-      if (!live()) return;
-      const veil = await playEndingScene(scene, ending, ceremonies, cast, { won, chapters, picture }); // prettier-ignore
-      if (veil) veils.push(veil);
+      if (!live()) break;
+      await playEndingScene(scene, ending, ceremonies, cast, { won, chapters, picture });
     }
-    if (!live()) return;
-    // The handoff: the title card leads the rules that hold from the first run on.
-    const commander = (scene.runManager?.roster || []).find((u) => u?.isCommander)?.name;
-    try {
-      await showPrologueHandoff(scene, {
-        lead: prologueEndingCard(prologue),
-        won,
-        commander: commander || 'Edric',
-      });
-    } catch {
-      /* presentation only */
-    }
-  } finally {
-    // The picture and the veils stay up under the title card; Home Base follows at once.
-    veils.length = 0;
-    picture?.destroy();
-    ceremonies?.destroy();
+  } catch (err) {
+    drop();
+    throw err;
   }
+  return drop;
 }
 
-/** The commit (meta, lessons, save cleared) and the move to Home Base. Resolves true once it started. */
+/** The commit (meta, lessons, save cleared) and the first run. Resolves true once it started. */
 export async function commitAndLeavePrologue(
   scene,
   { taught = [], practised = [], onCommitFailed = null } = {},
@@ -400,28 +411,29 @@ export async function commitAndLeavePrologue(
   }
   const audio = scene.registry?.get?.('audio');
   if (audio) audio.stopMusic(scene, 0);
-  // The grant is paid and the save cleared: a transition that fails here is retried
-  // by the caller (the same commit pays nothing the second time) and never thrown.
+  // The grant is paid and the save cleared: a first run that fails to open is retried
+  // by the caller (the same commit pays nothing the second time) and never thrown. No
+  // film comes between: the run opens on the night the ending leads back to.
   try {
     return (
-      (await transitionToScene(
-        scene,
-        'HomeBase',
-        { gameData: scene.gameData, prologueEnded: true },
-        { reason: TRANSITION_REASONS.CONTINUE, retryBlocked: true },
-      )) === true
+      (await startFirstRunFastPath(scene, {
+        gameData: scene.gameData,
+        slot: scene.registry?.get?.('activeSlot'),
+        film: false,
+      })) === true
     );
-  } catch {
+  } catch (err) {
+    console.error('[PrologueEnding] the first run did not open', err);
     return false;
   }
 }
 
-/** The copy when Home Base would not open after the ending (the prologue is saved as finished). */
+/** The copy when the first run would not open after the ending (the prologue is saved as finished). */
 export const PROLOGUE_LEAVE_FAILED =
-  "Home Base didn't open. The prologue is saved as finished: Retry, or return to the title and open your save there.";
+  "Your first run didn't open. The prologue is saved as finished: Retry, or return to the title and open your save there.";
 
 /**
- * The ending was committed but Home Base did not open: Retry (runs `retry`) or Title.
+ * The ending was committed but the first run did not open: Retry (runs `retry`) or Title.
  * Never the run's victory recovery (the prologue never opens Run Complete).
  */
 export async function offerPrologueLeaveRetry(scene, retry) {

@@ -15,7 +15,8 @@
 // A fresh slot is first offered the prologue (docs/specs/prologue-chapter.md §9):
 // startPrologueRun begins the prologue run and opens its first chapter at once (the
 // route map stays hidden until it is won); skipPrologueToFirstRun records the skip and
-// takes today's fast path unchanged. Which of these a slot gets: engine/PrologueRouting.
+// takes today's fast path unchanged. The prologue's ending takes it too
+// (ui/PrologueEnding). Which of these a slot gets: engine/PrologueRouting.
 
 import { RunManager, clearSavedRun } from '../engine/RunManager.js';
 import { claimSlotForNewRun } from '../engine/RunSaveOwnership.js';
@@ -43,12 +44,13 @@ function cloudClearer(scene) {
  * BlessingSelectScene:172-179. Null-safe on meta (dev routes may have none).
  *
  * @param {Phaser.Scene} scene - the calling scene (provides registry + transition context)
- * @param {{ gameData: object, slot: number }} opts
+ * @param {{ gameData: object, slot: number, film?: boolean }} opts  `film: false`: straight
+ *   from the prologue's ending, which nothing may come between
  * @returns {Promise<boolean>} the transition result (true on success)
  */
-export async function startFirstRunFastPath(scene, { gameData, slot }) {
+export async function startFirstRunFastPath(scene, { gameData, slot, film = true }) {
   // Who skips the prologue sees The Far Side of the Glass here; it plays once (docs/specs/films.md).
-  await playDueFilm(scene, 'farSide');
+  if (film) await playDueFilm(scene, 'farSide');
 
   const meta = scene.registry.get('meta');
   const metaEffects = meta

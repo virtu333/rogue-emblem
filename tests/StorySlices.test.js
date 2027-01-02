@@ -370,13 +370,21 @@ describe("Edric's run-start lines", () => {
     });
   };
 
-  it('the first run keeps its opening line; later runs draw from the pool', () => {
+  it('the first two runs have their own line; later runs draw from the pool', () => {
     const first = edric(1)[0].line;
     expect(first).toBe(
-      'Then the banner goes forward. Rally to me \u2014 we finish this march together.',
+      'Deserters are robbing people on the quarry road. We start there. Everyone count off.',
     );
-    const later = edric(2, { lastRunResult: 'defeat' })[0].line;
-    expect(pool.map((e) => e.line)).toContain(later);
+    // The second, after a loss, answers Sera's words at the same fire.
+    const second = edric(2, { lastRunResult: 'defeat' })[0].line;
+    expect(second).toBe('Then tell me the rest on the road. Everyone count off.');
+    for (const [runs, over] of [
+      [3, {}],
+      [2, { partner: 'Kira' }],
+    ]) {
+      const later = edric(runs, { lastRunResult: 'defeat', ...over })[0].line;
+      expect(pool.map((e) => e.line)).toContain(later);
+    }
   });
 
   it('many lines, each short, plain and spoken by Edric', () => {

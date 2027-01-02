@@ -6,9 +6,10 @@
 //
 //   offer      a fresh slot: ask Play the Prologue / Skip to the first run
 //   resume     a run in progress (the prologue's or a real one): Continue resumes it
-//   homeBase   Home Base (a completed prologue's first visit, or an ordinary save)
+//   homeBase   Home Base (an ordinary save: it opens once a first run has been started)
 //   fastPath   today's first-run fast path (First Light, no blessing), skipping Home
-//              Base, Difficulty and Blessing
+//              Base, Difficulty and Blessing: the prologue skipped, or finished with its
+//              first run not begun (the ending starts it; closed before that, this does)
 //   standard   Begin Run's ordinary road: Difficulty, then Blessing
 
 /**
@@ -51,8 +52,7 @@ export function routeForSlot(summary, { hasPrologue = true } = {}) {
   const fresh = isFirstRunSlot(summary);
   const state = prologueStateOfSummary(summary);
   if (!fresh) return PROLOGUE_ROUTES.HOME_BASE; // a slot that started a run never gets the offer
-  if (state === 'complete') return PROLOGUE_ROUTES.HOME_BASE;
-  if (state === 'skipped' || !hasPrologue) return PROLOGUE_ROUTES.FAST_PATH;
+  if (state === 'complete' || state === 'skipped' || !hasPrologue) return PROLOGUE_ROUTES.FAST_PATH;
   // 'none', or an 'in_progress' whose run save is gone (the prologue never began a battle).
   return PROLOGUE_ROUTES.OFFER;
 }

@@ -30,11 +30,12 @@ describe('routeForSlot', () => {
     ['a fresh slot that never saw the prologue', fresh('none'), PROLOGUE_ROUTES.OFFER],
     ['an old save without a prologue field', { ...fresh(), prologue: undefined }, PROLOGUE_ROUTES.OFFER], // prettier-ignore
     ['a skipped prologue', fresh('skipped'), PROLOGUE_ROUTES.FAST_PATH],
-    ['a completed prologue (no run yet)', fresh('complete'), PROLOGUE_ROUTES.HOME_BASE],
+    ['a completed prologue (no run yet)', fresh('complete'), PROLOGUE_ROUTES.FAST_PATH],
     ['a prologue run in progress', { ...fresh('in_progress'), hasActiveRun: true }, PROLOGUE_ROUTES.RESUME], // prettier-ignore
     ['a real run in progress', { ...fresh('complete'), hasActiveRun: true }, PROLOGUE_ROUTES.RESUME], // prettier-ignore
     ['in_progress whose run save is gone (never reached a battle)', fresh('in_progress'), PROLOGUE_ROUTES.OFFER], // prettier-ignore
     ['a slot that started a run, prologue never played', { ...fresh('none'), runsStarted: 1 }, PROLOGUE_ROUTES.HOME_BASE], // prettier-ignore
+    ['the first run after the prologue, over', { ...fresh('complete'), runsStarted: 1, runsCompleted: 1 }, PROLOGUE_ROUTES.HOME_BASE], // prettier-ignore
     ['a slot that finished a run', { ...fresh('skipped'), runsCompleted: 1 }, PROLOGUE_ROUTES.HOME_BASE], // prettier-ignore
     ['a corrupt run save', { ...fresh('none'), runCorrupt: true }, PROLOGUE_ROUTES.HOME_BASE],
     ['a corrupt active run', { ...fresh('none'), hasActiveRun: true, runCorrupt: true }, PROLOGUE_ROUTES.HOME_BASE], // prettier-ignore
@@ -45,7 +46,7 @@ describe('routeForSlot', () => {
   it('a build without prologue data skips straight to the fast path on a fresh slot', () => {
     expect(routeForSlot(null, { hasPrologue: false })).toBe(PROLOGUE_ROUTES.FAST_PATH);
     expect(routeForSlot(fresh('none'), { hasPrologue: false })).toBe(PROLOGUE_ROUTES.FAST_PATH);
-    expect(routeForSlot(fresh('complete'), { hasPrologue: false })).toBe(PROLOGUE_ROUTES.HOME_BASE); // prettier-ignore
+    expect(routeForSlot(fresh('complete'), { hasPrologue: false })).toBe(PROLOGUE_ROUTES.FAST_PATH); // prettier-ignore
   });
 
   it('reads only the known states off a summary', () => {
@@ -112,7 +113,7 @@ describe('the slot summary carries the prologue state', () => {
         JSON.stringify({ totalValor: 0, prologue: { state: 'complete', grantPaid: true } }),
       );
       expect(getSlotSummary(2)?.prologue).toBe('complete');
-      expect(routeForSlot(getSlotSummary(2))).toBe(PROLOGUE_ROUTES.HOME_BASE);
+      expect(routeForSlot(getSlotSummary(2))).toBe(PROLOGUE_ROUTES.FAST_PATH);
     } finally {
       Object.defineProperty(globalThis, 'localStorage', { value: prev, writable: true });
     }

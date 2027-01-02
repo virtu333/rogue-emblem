@@ -1169,6 +1169,38 @@
     box-shadow: 0 0 calc(24px * var(--ce-scale)) calc(10px * var(--ce-scale)) var(--ce-glow-gold);
   }
 }
+/* The dark the night before the banner comes out of (ui/RunOpening.js): there from the first
+   frame, so the route map is never seen ahead of it. */
+.ce-veil-layer--night {
+  animation: none;
+}
+.ce-veil-layer--night .ce-veil-sky {
+  background: linear-gradient(180deg, #080a16, #17213d 60%, #0c1022);
+}
+/* When a scene happens, over its picture (showCaption). */
+.ce-caption-layer {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: calc(18px * var(--ce-scale) + var(--ce-safe-t)) max(16px, var(--ce-safe-r)) 0
+    max(16px, var(--ce-safe-l));
+  box-sizing: border-box;
+}
+.ce-caption {
+  padding: calc(6px * var(--ce-scale)) calc(14px * var(--ce-scale));
+  font: var(--ce-pf-8, calc(8px * var(--ce-scale))) / 1.6 var(--re-pixel);
+  letter-spacing: 2px;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--ce-ivory);
+  background: linear-gradient(
+    90deg,
+    rgba(7, 6, 11, 0),
+    rgba(7, 6, 11, 0.62) 18% 82%,
+    rgba(7, 6, 11, 0)
+  );
+  animation: ce-fade 700ms ease-out both;
+}
 
 /* ─────────────────────────────────────────────── The living pictures */
 /* A painter of art/keyart/ on a canvas at whole device pixels, under the dialogue and the

@@ -1,13 +1,15 @@
 // hollowSunEnding.js — the living picture of the prologue's ending: the four heroes from
 // behind at the quarry gate, looking east while the sun goes hollow; the pale man on his
-// ridge; the Marches coming apart; and the day run backward to its morning by Sera's thread.
+// ridge; the Marches coming apart; and the week run backward by Sera's thread to a night with a
+// campfire, where the first run opens. And one more, `watch`: the same man far off on a hill by
+// day, small against a whole sun, for the time he is seen in Act I.
 //
-// Two shots, painted for the box they are given (keyArtBackdrop `fit: 'compose'`). The land
+// The shots are painted for the box they are given (keyArtBackdrop `fit: 'compose'`). The land
 // and the figures are pixel plates traced from paintings (tools/art/hollow-sun/build.py):
 // the land three times over, at dawn, hollow and broken, aligned to the pixel, so a pixel
-// can change world on its own and a shadow can cross the country. The gate is won later that
-// day (Tamsin's bow burned "this morning"), so the dawn plate is shown in daylight (`byDay`)
-// until the thread leads back to the morning. Sky, sun, light, birds, wind and thread are
+// can change world on its own and a shadow can cross the country. They stand at the gate by
+// day, so the dawn plate is shown in daylight (`byDay`), at dusk in its own colors and by
+// night in `byNight`'s. Sky, sun, light, birds, wind and thread are
 // drawn here. What the picture shows is a plain state object
 // (hollowSunBeats.js); the painter keeps none of its own but the last cut's dissolve.
 //
@@ -41,6 +43,21 @@ function byDay([r, g, b]) {
   const day = [r * 1.07 + 3, g * 1.14 + 5, b * 1.02 + 1];
   const water = [l * 0.96, l * 1.04, l * 1.11];
   return day.map((v, i) => clamp(v + (water[i] - v) * gilt, 0, 255));
+}
+
+/** The night's sky, top to skyline. */
+const NIGHT_SKY = Object.freeze([
+  '#080a16', '#090c1a', '#0a0e1e', '#0c1022', '#0d1226', '#0f152b', '#11182f', '#131b34', '#151e39',
+  '#17213d', '#1a2541', '#1c2845', '#1f2c49', '#22304d', '#253450', '#283753', '#2b3a55', '#2e3d57',
+  '#303f58', '#324158',
+]); // prettier-ignore
+const STARLIGHT = rgbOf('#c9d6f2');
+const FLAME = Object.freeze(['#7d2b1f', '#c2482a', '#f0913c', '#f8c463', '#fff4d6'].map(rgbOf));
+
+/** A color under the stars: most of its light and nearly all its warmth gone. */
+function byNight([r, g, b]) {
+  const l = 0.3 * r + 0.59 * g + 0.11 * b;
+  return [l * 0.17 + r * 0.05 + 4, l * 0.22 + g * 0.06 + 7, l * 0.34 + b * 0.08 + 16];
 }
 
 const MARGIN = 6; // the shake moves the picture this far at most
@@ -141,6 +158,19 @@ export function endingLayout(W, H, landRows = 284, skyline = 9) {
         r: Math.round(tall ? W * 0.36 : H * 0.36),
       },
       man: { x: Math.round(W * (tall ? 0.53 : 0.52)), top: Math.round(H * (tall ? 0.255 : 0.04)) },
+    },
+    // The day he is only seen: small, on a crest clear of the words, the sun low behind him.
+    watch: {
+      man: {
+        x: Math.round(W * 0.56),
+        foot: Math.round(H * (tall ? 0.46 : 0.5)),
+        h: clamp(Math.round(tall ? H * 0.105 : H * 0.19), 34, 64),
+      },
+      sun: {
+        x: Math.round(W * 0.53),
+        y: Math.round(H * (tall ? 0.395 : 0.36)),
+        r: Math.round(tall ? W * 0.15 : H * 0.125),
+      },
     },
   };
 }
@@ -282,6 +312,18 @@ export function createHollowSunEnding({
     beat: rng(),
     rise: 5 + rng() * 11,
   }));
+  const stars = Array.from({ length: 90 }, () => ({
+    x: Math.floor(rng() * BW),
+    y: Math.floor(rng() ** 1.35 * (horizon - 10)),
+    bright: 0.35 + rng() * 0.65,
+    pace: 0.5 + rng() * 1.3,
+    beat: rng() * 7,
+  }));
+  const sparks = Array.from({ length: 11 }, () => ({
+    late: rng(),
+    drift: (rng() - 0.5) * 26,
+    pace: 0.3 + rng() * 0.22,
+  }));
   // The shake: a fixed list of whole-pixel offsets, so a frame is a function of time alone.
   const shakes = Array.from({ length: 40 }, () => [rng() * 2 - 1, rng() * 2 - 1]);
 
@@ -303,13 +345,14 @@ export function createHollowSunEnding({
     return { at, span, half, size, far, way };
   };
   const day = discOf(sun, Math.min(sun.r * 3.9, Math.hypot(BW, BH)));
-  let night = null; // the ridge's, made when it is first shown
+  let ridgeSun = null; // made when the ridge is first shown
 
   // ── Color tables ─────────────────────────────────────────────────────────
   const dawnSky = Array.from({ length: SKY_BANDS }, (_, i) =>
     rgbOf(sampleRamp(info.land.dawnSky, i)),
   );
   const daySky = DAY_SKY.map(rgbOf);
+  const nightSky = NIGHT_SKY.map(rgbOf);
   const deadSky = Array.from({ length: SKY_BANDS }, (_, i) =>
     rgbOf(sampleRamp(info.land.hollowSky, i)),
   );
@@ -344,6 +387,8 @@ export function createHollowSunEnding({
       ...sprite,
       palette,
       cold: palette.map(hollowed),
+      // By night they are lit from the fire between them: dim, and a little warm.
+      dark: palette.map(([r, g, b]) => [r * 0.5 + 12, g * 0.42 + 7, b * 0.5 + 14]),
       table: new Uint32Array(palette.length + 1),
       ...clothMap(name, sprite.w, sprite.h),
     };
@@ -402,6 +447,8 @@ export function createHollowSunEnding({
   const put = (x, y, c) => {
     if (x >= 0 && y >= 0 && x < BW && y < BH) px[y * BW + x] = c;
   };
+  /** How much of the dusk's gold there is, as the sun goes down or comes up. */
+  const duskOf = (s) => smooth(0, 0.3, s.night) * (1 - smooth(0.3, 0.85, s.night));
   const tint = (x, y, [r, g, b], k) => {
     if (x < 0 || y < 0 || x >= BW || y >= BH) return;
     const i = y * BW + x;
@@ -410,11 +457,13 @@ export function createHollowSunEnding({
 
   function paintSky(s) {
     const dim = 1 - 0.3 * s.eat * (1 - s.drain);
+    const dusk = duskOf(s);
+    const dark = smooth(0.25, 1, s.night);
     for (let ring = 0; ring < SKY_RINGS; ring++) {
       // The color leaves from around the sun outward.
       const k = smooth(0, 1, clamp(s.drain * 1.9 - (ring / SKY_RINGS) * 0.9, 0, 1));
       for (let b = 0; b < SKY_BANDS; b++) {
-        const a = mix(daySky[b], dawnSky[b], s.early);
+        const a = mix(mix(daySky[b], dawnSky[b], dusk), nightSky[b], dark);
         const z = deadSky[b];
         skyLut[ring * SKY_BANDS + b] = u32(
           (a[0] * dim + (z[0] - a[0] * dim) * k) | 0,
@@ -518,8 +567,10 @@ export function createHollowSunEnding({
     // The daylit land darkens as the sun is eaten; the broken one breathes.
     const dim = 1 - 0.42 * s.eat;
     const grey = 0.34 * s.eat;
-    const live = palettes.day.map((c, i) => mix(c, palettes.dawn[i], s.early));
-    fill(lut.dawn, live, ([r, g, b]) => {
+    const dusk = duskOf(s);
+    const live = palettes.day.map((c, i) => mix(c, palettes.dawn[i], dusk));
+    fill(lut.dawn, live, (c) => {
+      const [r, g, b] = s.night > 0 ? mix(c, byNight(c), s.night) : c;
       const l = 0.3 * r + 0.59 * g + 0.11 * b;
       return [
         (r + (l - r) * grey) * dim,
@@ -638,7 +689,8 @@ export function createHollowSunEnding({
     for (const g of glints) {
       const v = still ? 0.4 : 0.5 + 0.5 * Math.sin(t * g.pace + g.beat);
       if (v < 0.62) continue;
-      if (arrive[g.at] > wave) tint(g.x, g.y, BONE, (v - 0.5) * (1 - s.eat * 0.7));
+      if (arrive[g.at] > wave)
+        tint(g.x, g.y, s.night > 0.5 ? STARLIGHT : BONE, (v - 0.5) * (1 - s.eat * 0.7) * (1 - s.night * 0.55)); // prettier-ignore
       else if (breaks[g.at] > s.crack * 273 - 1 && Math.abs(g.x - stoneX) < 26)
         tint(g.x, g.y, s.flare > 0.1 ? FIRE : PALE, (v - 0.5) * 0.7);
     }
@@ -692,9 +744,9 @@ export function createHollowSunEnding({
   }
 
   /** One figure; its cloth follows the wind by moving where each pixel is read from. */
-  function paintFigure(f, x0, y0, { cold, wind, bias, t, rim }) {
+  function paintFigure(f, x0, y0, { cold, wind, bias, t, rim, dark = 0, seen = 1 }) {
     for (let i = 0; i < f.palette.length; i++) {
-      const a = f.palette[i];
+      const a = dark > 0 ? mix(f.palette[i], f.dark[i], dark) : f.palette[i];
       const b = f.cold[i];
       f.table[i + 1] = u32(
         clamp(a[0] + (b[0] - a[0]) * cold, 0, 255) | 0,
@@ -724,6 +776,7 @@ export function createHollowSunEnding({
         if (fx < 0 || fy < 0 || fx >= w || fy >= h) continue;
         const c = src[fy * w + fx];
         if (!c) continue;
+        if (seen < 1 && bayer(fx, fy) >= seen) continue;
         const i = py * BW + pxX;
         px[i] = table[c];
         if (rim > 0) {
@@ -739,7 +792,7 @@ export function createHollowSunEnding({
 
   /** Their shadows fall toward us, away from the sun; with no light there is only a pool. */
   function paintShadow(f, s) {
-    const long = Math.round(26 * (1 - s.drain * 0.7));
+    const long = Math.round(26 * (1 - s.drain * 0.7) * (1 - s.night));
     for (let d = 0; d < long; d++) {
       const y = f.y + f.h - 3 + d;
       if (y >= BH) break;
@@ -766,23 +819,64 @@ export function createHollowSunEnding({
         for (const [dx, dy] of [[d, 0], [-d, 0], [0, d], [0, -d]]) tint(head[0] + dx, head[1] + dy, BONE, 1 - d * 0.2); // prettier-ignore
   }
 
-  function paintGold(s) {
-    if (s.gold <= 0) return;
-    for (let y = 0; y < BH; y++)
-      for (let x = 0; x < BW; x++) {
-        const d = Math.hypot(x - sun.x, y - sun.y) / farthest;
-        const v = clamp(s.gold * 2.1 - d * 1.1, 0, 1);
-        const q = Math.floor(v * 7 + bayer(x, y)) / 7;
-        if (q > 0) {
-          const i = y * BW + x;
-          px[i] = toward(px[i], BONE[0], BONE[1], BONE[2], Math.min(1, q));
-        }
+  function paintStars(s, t) {
+    if (s.night < 0.35) return;
+    const k = smooth(0.35, 1, s.night);
+    for (const star of stars) {
+      const v = star.bright * (still ? 0.8 : 0.62 + 0.38 * Math.sin(t * star.pace + star.beat));
+      tint(star.x, star.y, STARLIGHT, v * k);
+    }
+  }
+
+  /** The campfire, in the gap between them, and what it lights. */
+  const hearth = { x: (W >> 1) + ox + 4, y: Math.min(BH - 8, L.feet + oy + 5) };
+  function paintFirelight(s, t) {
+    if (s.fire <= 0.01) return;
+    const live = still ? 1 : 0.9 + 0.1 * noise.n1(t * 7);
+    const rx = 118 * live;
+    const ry = 40 * live;
+    for (let y = Math.max(landTop + 8, Math.round(hearth.y - ry)); y < BH; y++)
+      for (let x = Math.max(0, Math.round(hearth.x - rx)); x < Math.min(BW, hearth.x + rx); x++) {
+        const v = 1 - Math.hypot((x - hearth.x) / rx, (y - hearth.y) / ry);
+        if (v <= 0) continue;
+        const q = Math.floor(v * 6 + bayer(x, y)) / 6;
+        if (q > 0) tint(x, y, FLAME[2], Math.min(0.5, q * 0.52) * s.fire);
       }
+  }
+  function paintFire(s, t) {
+    if (s.fire <= 0.01) return;
+    const { x, y } = hearth;
+    for (let dx = -9; dx <= 9; dx++)
+      for (let dy = 0; dy < 3; dy++)
+        if (Math.abs(dx) + dy * 2 < 11)
+          put(x + dx, y + dy, (dx + dy) & 2 ? u32(32, 20, 26) : u32(64, 39, 44));
+    for (let dx = -7; dx <= 7; dx++) {
+      const wide = 1 - Math.abs(dx) / 8;
+      const lick = still ? 0.72 : 0.5 + 0.5 * noise.n2(dx * 0.42 + 9, t * 3.1);
+      const tall = Math.round((4 + 21 * wide * wide) * lick * s.fire);
+      const lean = still ? 0 : (noise.n1(t * 1.9) - 0.5) * 5;
+      for (let h = 0; h < tall; h++) {
+        const up = h / Math.max(1, tall);
+        const heat = clamp((1 - up) * (0.45 + wide * 0.75), 0, 0.999);
+        const c = FLAME[Math.floor(heat * FLAME.length)];
+        put(Math.round(x + dx + lean * up * up), y - h, u32(c[0], c[1], c[2]));
+      }
+    }
+    if (still) return;
+    for (const spark of sparks) {
+      const f = (t * spark.pace + spark.late) % 1;
+      if (f > 0.9) continue;
+      const c = FLAME[f < 0.35 ? 3 : 2];
+      tint(Math.round(x + spark.drift * f), Math.round(y - 18 - f * 62), c, (1 - f) * s.fire);
+    }
   }
 
   function paintFens(s, t) {
     paintSky(s);
-    paintSun(day, s, t);
+    paintStars(s, t);
+    // It sets behind the far country, and comes up again there.
+    day.at = { ...sun, y: sun.y + Math.round(s.night * (horizon - sun.y + sun.r * 3.6)) };
+    if (s.night < 0.98) paintSun(day, s, t);
     paintColumn(s, t);
     paintLand(s, t);
     paintGlints(s, t);
@@ -792,15 +886,30 @@ export function createHollowSunEnding({
     const cold = smooth(0.8, 1, s.wave);
     const wind = 0.42 + s.gust * 1.25;
     for (const f of group) paintShadow(f, s);
-    for (const f of group)
-      paintFigure(f, f.x, f.y, { cold, wind, bias: s.gust * 1.4, t, rim: cold * (0.3 + s.flare * 0.4) }); // prettier-ignore
+    paintFirelight(s, t);
+    const glow = s.fire * s.night * 0.55;
+    for (const f of group) {
+      const here = f.name === 'sera' || f.name === 'tamsin' ? s.met : 1;
+      if (here <= 0) continue;
+      // Out of the dark beside them, or back into it.
+      const from = Math.round((1 - here) * 34);
+      paintFigure(f, f.x + from, f.y, {
+        cold,
+        wind,
+        bias: s.gust * 1.4,
+        t,
+        rim: Math.max(cold * (0.3 + s.flare * 0.4), glow),
+        dark: s.night,
+        seen: smooth(0, 0.6, here),
+      });
+    }
+    paintFire(s, t);
     paintDust(s, t);
     paintThread(s, t);
-    paintGold(s);
   }
 
   // The ridge: he stands before the ring, closer than anyone could be to see him.
-  const RIDGE = { ...REST_RIDGE };
+  const RIDGE = { eat: 1, drain: 1, flare: 0 }; // hollow and burning, whatever the fens do
   const crest = [0, 1].map((k) =>
     Float32Array.from({ length: BW }, (_, x) => {
       const away = Math.abs(x - BW * 0.5) / BW;
@@ -821,9 +930,9 @@ export function createHollowSunEnding({
       }
     }
     const at = { x: L.ridge.sun.x + ox, y: L.ridge.sun.y + oy + slide, r: L.ridge.sun.r };
-    night ||= discOf(at, at.r * 2.4);
-    night.at = at;
-    paintSun(night, RIDGE, t);
+    ridgeSun ||= discOf(at, at.r * 2.4);
+    ridgeSun.at = at;
+    paintSun(ridgeSun, RIDGE, t);
     for (let k = 0; k < 2; k++)
       for (let x = 0; x < BW; x++) {
         const top = Math.round(crest[k][x] + slide * (k ? 0.2 : 0.55));
@@ -843,6 +952,72 @@ export function createHollowSunEnding({
     }
   }
 
+  // The watch: a long way off across the hills, by day. Made when it is first shown.
+  const WHOLE = { eat: 0, drain: 0, flare: 0 };
+  const makeWatch = () => {
+    const { man, sun: low } = L.watch;
+    const at = { x: low.x + ox, y: low.y + oy, r: low.r };
+    const hill = (k) =>
+      Float32Array.from({ length: BW }, (_, x) => {
+        const off = (x - ox - man.x) / W;
+        const rough = noise.ridge1(x / (64 - k * 12) + k * 9 + 4, 4);
+        // The far crest climbs to where he stands.
+        if (k === 0) {
+          const near = Math.exp(-(((x - ox - man.x) / (man.h * 0.45)) ** 2)); // level under his feet
+          const climb = H * 0.11 * (1 - Math.exp(-((off / 0.24) ** 2)));
+          return man.foot + climb - (rough - 0.4) * 16 * (1 - near) + oy;
+        }
+        return man.foot + H * (k === 1 ? 0.15 : 0.27) - rough * (20 + k * 8) + oy;
+      });
+    return {
+      sun: discOf(at, at.r * 3.5),
+      hills: [0, 1, 2].map(hill),
+      far: paleMan && smaller(paleMan, man.h),
+    };
+  };
+  let watching = null;
+  const hillTone = [rgbOf('#5f5480'), rgbOf('#403660'), rgbOf('#1f1830')];
+  const hillHaze = [rgbOf('#8f7f9c'), rgbOf('#5b4d78'), rgbOf('#1f1830')];
+  const hillEdge = [rgbOf('#f0c69a'), rgbOf('#85709a'), rgbOf('#3f3158')];
+  function paintWatch(s, t) {
+    watching ||= makeWatch();
+    for (let y = 0; y < BH; y++) {
+      const band = clamp(y / (L.watch.man.foot + H * 0.1), 0, 1) * (SKY_BANDS - 1);
+      for (let x = 0; x < BW; x++) {
+        const b = dawnSky[clamp(Math.floor(band + bayer(x, y)), 0, SKY_BANDS - 1)];
+        px[y * BW + x] = u32(b[0], b[1], b[2]);
+      }
+    }
+    paintSun(watching.sun, WHOLE, t);
+    if (watching.far) {
+      const { far } = watching;
+      const x0 = L.watch.man.x - Math.round(far.w * 0.42) + ox;
+      // The crest is drawn over the foot of his rock.
+      const y0 = L.watch.man.foot - Math.round(far.h * 0.93) + oy;
+      paintFigure(far, x0, y0, { cold: 0, wind: 0.5, bias: 0, t, rim: 0.3 });
+    }
+    const under = (x) => Math.abs(x - ox - L.watch.man.x) < L.watch.man.h * 0.5;
+    // The nearer a hill is, the more the slow camera moves it; haze lies at the foot of each.
+    watching.hills.forEach((top, k) => {
+      const sink = Math.round(s.near * k * 4);
+      const tone = hillTone[k];
+      const haze = hillHaze[k];
+      for (let x = 0; x < BW; x++) {
+        const y0 = Math.round(top[x]) + sink;
+        for (let y = Math.max(0, y0); y < BH; y++) {
+          const d = y - y0;
+          const c =
+            d < 1 && !(k === 0 && under(x))
+              ? hillEdge[k]
+              : bayer(x, y) < clamp(d / (H * 0.2), 0, 0.9)
+                ? haze
+                : tone;
+          px[y * BW + x] = u32(c[0], c[1], c[2]);
+        }
+      }
+    });
+  }
+
   return {
     layout: L,
     render(ctx, timeMs) {
@@ -853,8 +1028,9 @@ export function createHollowSunEnding({
         dissolving = true;
       }
       shownShot = s.shot;
-      if (s.shot === 'ridge') paintRidge(s, t);
-      else paintFens(s, t);
+      if (s.shot === 'fens') paintFens(s, t);
+      else if (s.shot === 'watch') paintWatch(s, t);
+      else paintRidge(s, t);
       // A cut is a short dissolve, pixel by pixel.
       const cut = s.sinceCut / 420;
       if (dissolving && cut < 1) {
@@ -888,8 +1064,31 @@ export function createHollowSunEnding({
   };
 }
 
-/** The sun as the ridge shows it: hollow and burning, whatever the fens are doing. */
-const REST_RIDGE = Object.freeze({ eat: 1, drain: 1, flare: 0 });
+/** A figure `h` pixels tall: each of its pixels is the color most of what it covers has. */
+function smaller(f, h) {
+  const k = f.h / h;
+  const w = Math.max(1, Math.round(f.w / k));
+  const px = new Uint8Array(w * h);
+  const pull = new Float32Array(w * h);
+  const across = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const votes = new Map();
+      for (let sy = Math.floor(y * k); sy < Math.min(f.h, (y + 1) * k); sy++)
+        for (let sx = Math.floor(x * k); sx < Math.min(f.w, (x + 1) * k); sx++) {
+          const c = f.px[sy * f.w + sx];
+          votes.set(c, (votes.get(c) || 0) + 1);
+        }
+      const clear = votes.get(0) || 0;
+      votes.delete(0);
+      const drawn = [...votes.values()].reduce((a, b) => a + b, 0);
+      if (drawn > clear) px[y * w + x] = [...votes].sort((a, b) => b[1] - a[1])[0][0];
+      const m = Math.min(f.h - 1, Math.round(y * k)) * f.w + Math.min(f.w - 1, Math.round(x * k));
+      pull[y * w + x] = f.pull[m];
+      across[y * w + x] = f.across[m];
+    }
+  return { ...f, w, h, px, pull, across };
+}
 
 /** Step `i` of SKY_BANDS from a ramp of any length. */
 function sampleRamp(ramp, i) {

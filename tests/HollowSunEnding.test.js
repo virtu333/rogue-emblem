@@ -5,22 +5,29 @@
 //   1. a beat the data may name does not exist, moves a value nobody reads, or asks for a
 //      sound, cue or buzz the game has not got (silence, or a throw mid-ending);
 //   2. a player who taps through sees the picture jump, or ends somewhere a slow reader does not;
-//   3. the rewind leaves something of the ruin standing in the restored morning, or shows no
-//      morning at all: the gate is won later that day, and she goes back to when it began;
+//   3. the rewind leaves something of the ruin standing, or does not reach the night before
+//      the banner, where the first run's own picture takes over;
 //   4. Reduce motion shows a half-done moment, or keeps moving;
 //   5. the painter draws on Math.random (the battle stream), or differs between two runs;
 //   6. on some screen the sun is off it, behind a hero, or someone is missing or added;
-//   7. a plate was rebuilt but not synced, or its size, colors or cache key no longer match.
+//   7. a plate was rebuilt but not synced, or its size, colors or cache key no longer match;
+//   8. the week at the gate passes without its nights, a fire burns by day, or the night
+//      before shows Sera before she has walked in.
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BEATS,
   EASES,
+  NIGHT_BEATS,
+  NIGHT_REST,
+  WATCH_BEATS,
   HURRY_MS,
   REST,
   beatLength,
   createBeatPlayer,
+  createNightPlayer,
+  createWatchPlayer,
 } from '../src/art/keyart/hollowSunBeats.js';
 import { CAST, createHollowSunEnding, endingLayout } from '../src/art/keyart/hollowSunEnding.js';
 import { HOLLOW_SUN_PLATES } from '../src/art/keyart/hollowSunPlates.js';
@@ -112,7 +119,7 @@ describe('the beats', () => {
     expect(player.state()).toMatchObject({ eat: 1, drain: 1, wave: 1, column: 0 });
   });
 
-  it('the rewind brings the morning back whole', () => {
+  it('the rewind runs back through the week to the night before, and leaves nothing undone', () => {
     let now = 0;
     const player = createBeatPlayer({ now: () => now });
     for (const name of SCRIPT) {
@@ -121,28 +128,70 @@ describe('the beats', () => {
     }
     const s = player.state();
     expect(s.shot).toBe('fens');
-    // What it does not undo: her own thread and its light, birds long gone, the ridge's camera.
-    // And it does not stop at the hour the gate was won: it goes on back to the morning.
-    const { thread, gold, birds, near, early, ...whole } = REST;
-    expect([thread, gold, birds, near, early]).toEqual([0, 0, 0, 0, 0]);
-    for (const [key, at] of Object.entries(whole)) expect(s[key], key).toBe(at);
-    expect(s).toMatchObject({ thread: 1, gold: 1, early: 1 });
+    // The first run opens on this same country: what differs is what is never seen again
+    // there (birds long gone, the ridge's camera).
+    const { birds, near, ...night } = NIGHT_REST;
+    expect([birds, near]).toEqual([0, 0]);
+    for (const [key, at] of Object.entries(night)) expect(s[key], key).toBe(at);
+    expect(s).toMatchObject({ night: 1, fire: 1, met: 0, thread: 0, eat: 0, drain: 0 });
   });
 
-  it('the morning is seen, over a whole sun, before the light takes the picture', () => {
+  /** How often `key` rises past half while a beat plays. */
+  const risesOf = (name, key, before = []) => {
     let now = 0;
     const player = createBeatPlayer({ now: () => now });
-    for (const name of SCRIPT) {
-      now += 6000;
+    for (const b of before) {
+      player.play(b);
+      now += 9000;
+    }
+    player.play(name);
+    let up = player.state()[key] > 0.5;
+    let rises = 0;
+    for (let ms = 0; ms < BEATS[name].hold; ms += 5) {
+      now += 5;
+      const is = player.state()[key] > 0.5;
+      if (is && !up) rises++;
+      up = is;
+    }
+    return rises;
+  };
+
+  it('two nights pass to day three, four more to day seven, and the rewind takes them back', () => {
+    expect([risesOf('nights', 'night'), risesOf('nights', 'fire')]).toEqual([2, 2]);
+    expect([risesOf('week', 'night'), risesOf('week', 'fire')]).toEqual([4, 4]);
+    // Backward: nights flicker past, and the last one stays.
+    const back = risesOf('rewind', 'night', SCRIPT.slice(0, -1));
+    expect(back).toBeGreaterThanOrEqual(3);
+  });
+
+  it('a fire is never lit by day', () => {
+    for (const name of ['nights', 'week', 'rewind']) {
+      let now = 0;
+      const player = createBeatPlayer({ now: () => now });
       player.play(name);
+      for (let ms = 0; ms < BEATS[name].hold; ms += 10) {
+        now += 10;
+        const s = player.state();
+        if (s.fire > 0.6) expect(s.night, `${name} at ${ms} ms`).toBeGreaterThan(0.3);
+      }
     }
-    let seen = 0;
-    for (let ms = 0; ms < BEATS.rewind.hold; ms += 10) {
-      now += 10;
-      const s = player.state();
-      if (s.early > 0.9 && s.gold < 0.2 && s.eat < 0.05 && s.drain < 0.05) seen += 10;
-    }
-    expect(seen).toBeGreaterThan(400);
+  });
+
+  it('the night before: a fire, two at it, and she walks in; the watch: only the camera moves', () => {
+    let now = 0;
+    const night = createNightPlayer({ now: () => now });
+    expect(night.state()).toMatchObject({ shot: 'fens', night: 1, fire: 1, met: 0 });
+    night.play('arrive');
+    now += NIGHT_BEATS.arrive.hold;
+    expect(night.state()).toMatchObject({ night: 1, fire: 1, met: 1 });
+    const watch = createWatchPlayer({ now: () => now });
+    const first = watch.state();
+    expect(first).toMatchObject({ shot: 'watch', night: 0, eat: 0, near: 0 });
+    watch.play('watch');
+    now += 30_000;
+    expect({ ...watch.state(), sinceCut: first.sinceCut }).toEqual({ ...first, near: 1 });
+    for (const beat of [...Object.values(NIGHT_BEATS), ...Object.values(WATCH_BEATS)])
+      for (const [key] of beat.moves) expect(Object.keys(REST)).toContain(key);
   });
 
   it('under Reduce motion every beat is already done, and a cut is a cut', () => {
@@ -267,12 +316,48 @@ describe('the painter', () => {
       ['ridge'],
       ['hollow', 'apart'],
       ['rewind'],
+      ['nights'],
+      ['week'],
     ]) {
       // prettier-ignore
       const s = at(beats, 700);
       expect(same(paint(s), paint(s)), beats.join()).toBe(true);
     }
     expect(dice).not.toHaveBeenCalled();
+  });
+
+  it('the watch: he is small, far off and above the words; no pixel is empty', () => {
+    const state = createWatchPlayer({ now: () => 0 }).state();
+    for (const size of [
+      [195, 422],
+      [422, 195],
+      [320, 200],
+      [640, 400],
+    ]) {
+      // prettier-ignore
+      const H = size[1];
+      const him = paint(state, { size, cast: [], still: true });
+      const nobody = (() => {
+        const full = plates.figures['pale-man'];
+        plates.figures['pale-man'] = { ...full, px: new Uint8Array(full.px.length) };
+        try {
+          return paint(state, { size, cast: [], still: true });
+        } finally {
+          plates.figures['pale-man'] = full;
+        }
+      })();
+      const rows = new Set();
+      for (let i = 0; i < him.data.length; i += 4) {
+        expect(him.data[i + 3], `pixel ${i / 4} at ${size}`).toBe(255);
+        if (him.data[i] !== nobody.data[i]) rows.add(Math.floor(i / 4 / him.w));
+      }
+      const top = Math.min(...rows) - (him.h - H) / 2;
+      const foot = Math.max(...rows) - (him.h - H) / 2;
+      expect(foot - top, `his height at ${size}`).toBeGreaterThan(24);
+      expect(foot - top, `his height at ${size}`).toBeLessThan(H * 0.25);
+      // The words lie over the lowest two fifths of the picture.
+      expect(foot, `his feet at ${size}`).toBeLessThan(H * 0.6);
+    }
   });
 
   it('leaves no pixel empty, upright, sideways and on a desktop', () => {
@@ -285,28 +370,55 @@ describe('the painter', () => {
       }
   });
 
-  it('the gate is won by day; only the thread leads back to a warm dawn', () => {
+  it('by day there are no stars and no fire; by night the sun is down and a fire lights them', () => {
     for (const size of [
       [293, 633],
       [633, 293],
     ]) {
-      // prettier-ignore
-      const day = at([]);
-      // How much redder than blue the sky is, low on both sides of the sun.
-      const warmth = (p) => {
-        const pad = (p.w - size[0]) / 2;
+      const day = paint(at([]), { size, still: true });
+      const night = paint({ ...at([]), night: 1 }, { size, still: true });
+      const lit = paint({ ...at([]), night: 1, fire: 1 }, { size, still: true });
+      const { sun } = day.scene.layout;
+      const pad = (day.w - size[0]) / 2;
+      expect(lumaAt(day, sun.x + pad, sun.y + pad), `${size} sun`).toBeGreaterThan(220);
+      expect(lumaAt(night, sun.x + pad, sun.y + pad), `${size} no sun`).toBeLessThan(90);
+      const mean = (p) => {
         let sum = 0;
-        for (let n = 0; n < 200; n++) {
-          const x = pad + ((n % 2 ? size[0] - 2 : 2) + (n % 2 ? -n / 20 : n / 20)) | 0; // prettier-ignore
-          const y = pad + p.scene.layout.landTop - 4 - (n % 12);
-          const i = (y * p.w + x) * 4;
-          sum += p.data[i] - p.data[i + 2];
-        }
-        return sum / 200;
+        for (let i = 0; i < p.data.length; i += 4) sum += p.data[i] + p.data[i + 1] + p.data[i + 2];
+        return sum / (p.data.length / 4) / 3;
       };
-      expect(warmth(paint(day, { size })), `${size} by day`).toBeLessThan(15);
-      expect(warmth(paint({ ...day, early: 1 }, { size })), `${size} at dawn`).toBeGreaterThan(40);
+      expect(mean(night), `${size} dark`).toBeLessThan(mean(day) * 0.5);
+      // The fire warms what is near it: red well over blue, on more than a speck.
+      const warm = (p) => {
+        let n = 0;
+        for (let i = 0; i < p.data.length; i += 4) if (p.data[i] - p.data[i + 2] > 90) n++;
+        return n;
+      };
+      expect(warm(lit) - warm(night), `${size} firelight`).toBeGreaterThan(60);
     }
+  });
+
+  it('who is not met yet is not in the picture, and Edric and Gaspar are', () => {
+    const size = [293, 633];
+    const base = { ...at([]), night: 1, fire: 1 };
+    const both = paint(
+      { ...base, met: 0 },
+      { size, cast: ['gaspar', 'edric', 'sera'], still: true },
+    );
+    const two = paint({ ...base, met: 0 }, { size, cast: ['gaspar', 'edric'], still: true });
+    const all = paint(
+      { ...base, met: 1 },
+      { size, cast: ['gaspar', 'edric', 'sera'], still: true },
+    );
+    const none = paint({ ...base, met: 0 }, { size, cast: [], still: true });
+    const differs = (a, b) => {
+      let n = 0;
+      for (let i = 0; i < a.data.length; i += 4) if (a.data[i] !== b.data[i]) n++;
+      return n;
+    };
+    expect(differs(both, all)).toBeGreaterThan(300);
+    expect(differs(both, none)).toBeGreaterThan(600);
+    expect(two.data.length).toBe(both.data.length);
   });
 
   it('a bright sun by day, a black one in a ring of fire when it is hollow', () => {

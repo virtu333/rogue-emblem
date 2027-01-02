@@ -593,6 +593,18 @@ describe('validatePrologueConfig', () => {
       ]);
     });
 
+    it('a scene says which day it is in a word or two, and the ending has no title card', () => {
+      const days = data.prologue.ending.scenes.map((s) => s.caption).filter(Boolean);
+      expect(days).toEqual(['Day three', 'Day seven']);
+      for (const bad of ['', '   ', 7, 'The seventh day at the quarry gate'])
+        expect(errorsAfter((p) => (p.ending.scenes[1].caption = bad))).toEqual([
+          'ending.scenes[1].caption must be a string of at most 24 characters',
+        ]);
+      expect(errorsAfter((p) => (p.ending.titleCard = 'Every run is a thread.'))).toEqual([
+        'ending has unknown field "titleCard"',
+      ]);
+    });
+
     it("the ending's living picture: one entry a line, beats it knows, `after` only beside them", () => {
       const at = data.prologue.ending.scenes.findIndex((s) => s.dialogue === 'ending_east');
       const lines = withLines.dialogue.prologue.ending_east.length;

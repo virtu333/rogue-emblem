@@ -11,6 +11,7 @@ and AI; no rule, map, save format or random draw knows about the hood.
 | The Glass, his mirror lake (wherever it is fought) | every enemy that has the drawing, reinforcements too |
 | Forest Ambush and Hunter's Woods in Act III, the red woods | every enemy that has the drawing: about two in a battle of ten, among ordinary troops |
 | A stop the Lieutenant marked, in any act (docs/specs/lieutenant-marks.md) | every enemy that has the drawing: a third of the garrison at least, because that stop swaps foot soldiers for these classes |
+| The run's first recruit stop in Act I (docs/specs/prologue-chapter.md, "Into the first run") | every Soldier: one at least, because the last slot becomes one when the map drew none |
 | Any other battle from Act II on | the same, in about one battle in five |
 | The prologue's third chapter, The Seer on the Road | all three Soldiers: his men are after Sera |
 | The rest of Act I, the rest of the prologue, the arena | nobody |

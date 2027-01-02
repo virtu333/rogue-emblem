@@ -311,49 +311,6 @@ export function prologueCompleteCard({ chapters = 0 } = {}) {
 }
 
 /**
- * The handoff (ui/PrologueHandoff): the one screen between the ending and Home Base,
- * where the tutorial's protection ends. Plain words, one rule a row: what ends a run,
- * what a fall costs, what starts over, what stays, how long Vision lasts. `lead` is
- * the ending's title card (data/prologue.json `ending.titleCard`).
- */
-export function prologueHandoffContent({ lead = '', won = false, commander = 'Edric' } = {}) {
-  const lord = commander || 'Edric';
-  return {
-    title: 'From here, it counts',
-    kicker: won ? 'Prologue complete' : 'The prologue ends',
-    lead: typeof lead === 'string' ? lead.trim() : '',
-    rows: [
-      {
-        term: 'Losing your commander',
-        text: `ends the run. ${lord} leads your first run.`,
-      },
-      {
-        term: 'Fallen allies',
-        text: 'stay down until a Church revives them for gold.',
-      },
-      {
-        term: 'Starts over',
-        text: 'each run: a fresh army, with levels, items, gold and blessings reset.',
-      },
-      {
-        term: 'Stays',
-        text: 'Valor and Supply you earn, and the Home Base upgrades they buy.',
-      },
-      {
-        term: 'Vision',
-        text: 'charges last the whole run. Spend them on the turn that went wrong.',
-      },
-    ],
-    action: 'To Home Base',
-  };
-}
-
-export function prologueEndingCard(prologue) {
-  const text = prologue?.ending?.titleCard;
-  return typeof text === 'string' && text.trim() ? text.trim() : '';
-}
-
-/**
  * Begin Run on a slot whose prologue run save could not be read (state left
  * 'in_progress', PrologueRouting.routeForBeginRun → offer): restart it from P1 or skip
  * to the first run. Back (the Escape default) leaves Home Base as it was.
@@ -386,17 +343,20 @@ export const PROLOGUE_OFFER = Object.freeze({
  */
 export const PROLOGUE_TITLE_MENU = Object.freeze({
   title: 'Prologue',
-  body: "Four short chapters, from Edric's first fight to the quarry gate. It plays as a new save: when it ends, that save's first run begins at Home Base. Your other saves stay as they are.",
+  body: "Four short chapters, from Edric's first fight to the quarry gate. It plays as a new save, and that save's first run begins when it ends. Your other saves stay as they are.",
   continue: 'Continue the prologue',
   play: 'Play the Prologue',
   replay: 'Replay a chapter',
   full: 'All 3 save slots are full. Delete one in Save Slots to play the prologue as a new save.',
 });
 
-/** Home Base, first visit after the prologue: its one note. The handoff screen, just read,
-    has said what stays between runs and what ends one. */
+/** The first run's map, when the prologue has taught the rest of it: how this run ends. */
+export const firstRunNote = (commander) =>
+  `If ${commander || 'Edric'} falls, this run ends. Home Base opens after it.`;
+
+/** Home Base, first visit: what a run leaves behind (the prologue's grant is in the purse). */
 export const PROLOGUE_HOME_BASE_NOTE =
-  'Spend your first Valor and Supply in Upgrades, then Begin Run.';
+  'Every run starts with a fresh army. Valor and Supply stay: spend them in Upgrades, then Begin Run.';
 
 /** Short corrections while a guided step is live (coach nudges). */
 export const PROLOGUE_NUDGES = Object.freeze({

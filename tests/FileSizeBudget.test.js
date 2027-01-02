@@ -20,7 +20,7 @@ const ROOT = path.resolve(__dirname, '..');
 const BUDGETS = {
   'src/scenes/BattleScene.js': 11600,
   'src/engine/RunManager.js': 3000,
-  'src/scenes/NodeMapScene.js': 2100,
+  'src/scenes/NodeMapScene.js': 2000,
   // The harness's copy of the scene's state machine: a rule moved to src/engine/ deletes
   // its copy here, it never grows a second one.
   'tests/harness/HeadlessBattle.js': 2700,

@@ -1,14 +1,21 @@
 // HollowSunPicture — the prologue's ending as a living picture (docs/specs/prologue-chapter.md,
-// "The hollow sun"): the view east from the quarry gate, under the ending's dialogue. Its
-// painter is art/keyart/hollowSunEnding.js, its beats art/keyart/hollowSunBeats.js; loading,
-// mounting and sounding it are ui/LivingPicture.js.
+// "The hollow sun"): the view east from the quarry gate, under the ending's dialogue. The same
+// painter shows the night before the banner (NightBeforePicture: a run's first scene,
+// ui/RunOpening.js) and the Lieutenant watching from a ridge in Act I (WatchPicture,
+// ui/MarchScenes.js). The painter is art/keyart/hollowSunEnding.js, the beats
+// art/keyart/hollowSunBeats.js; loading, mounting and sounding are ui/LivingPicture.js.
 //
-// Presentation only: where it can't be shown the ending falls back to the drawn veil
-// (CeremonyController.showVeil) and plays on.
+// Presentation only: where one can't be shown its scene falls back to a drawn veil
+// (CeremonyController.showVeil) or the map, and plays on.
 
 import { HOLLOW_SUN_PLATES } from '../art/keyart/hollowSunPlates.js';
 import { createHollowSunEnding, CAST } from '../art/keyart/hollowSunEnding.js';
-import { BEATS, createBeatPlayer } from '../art/keyart/hollowSunBeats.js';
+import {
+  BEATS,
+  createBeatPlayer,
+  createNightPlayer,
+  createWatchPlayer,
+} from '../art/keyart/hollowSunBeats.js';
 import { getMusicLoop } from '../utils/musicConfig.js';
 import { LivingPicture, loadPlate, prefetchPlates } from './LivingPicture.js';
 
@@ -62,5 +69,32 @@ export class HollowSunPicture extends LivingPicture {
       tonic: getMusicLoop(music)?.tonic ?? null,
     });
     this.cast = cast;
+  }
+}
+
+/** The same country by night, and a camp fire: Edric, Gaspar, and Sera who walks in. */
+export class NightBeforePicture extends LivingPicture {
+  constructor(scene, ceremonies) {
+    const cast = ['gaspar', 'edric', 'sera'];
+    super(scene, ceremonies, {
+      name: 'night-before',
+      label: 'The night before the banner',
+      plates: loadHollowSunPlates(cast),
+      player: createNightPlayer,
+      paint: (box) => createHollowSunEnding({ ...box, cast }),
+    });
+  }
+}
+
+/** He watches them from a far ridge, under a whole sun. */
+export class WatchPicture extends LivingPicture {
+  constructor(scene, ceremonies) {
+    super(scene, ceremonies, {
+      name: 'watch',
+      label: 'A pale man on a far ridge',
+      plates: loadHollowSunPlates([]),
+      player: createWatchPlayer,
+      paint: (box) => createHollowSunEnding({ ...box, cast: [] }),
+    });
   }
 }

@@ -20,8 +20,9 @@ export const PATROL_ACTS = Object.freeze(['act2', 'act3', 'act4', 'postAct', 'fi
 
 /**
  * Whether a battle's soldiers are the Lieutenant's (pure): at his lake and in the red woods
- * always, at a stop he marked (engine/LieutenantMark.js) always, elsewhere now and then. Every enemy with the drawing then wears the hood; on most
- * maps that is two or three among ordinary troops.
+ * always, at a stop he marked and at the run's first recruit stop always (engine/LieutenantMark.js,
+ * engine/MarchStory.js), elsewhere now and then. Every enemy with the drawing then wears the
+ * hood; on most maps that is two or three among ordinary troops.
  * @param {{templateId?:string, setPiece?:string, act?:string, battleKey?:string, scripted?:boolean,
  *   marked?:boolean}} battle
  */
@@ -62,6 +63,6 @@ export function wearsHoodInBattle(scene, unit) {
     act: scene?.battleParams?.act,
     battleKey: `${scene?.runManager?.runSeed ?? 0}|${scene?.nodeId ?? ''}`,
     scripted: isScriptedBattle(scene?.battleParams),
-    marked: isLieutenantMark(scene?.battleParams),
+    marked: isLieutenantMark(scene?.battleParams) || scene?.battleParams?.roadHunters === true,
   });
 }

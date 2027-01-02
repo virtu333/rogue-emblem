@@ -1537,7 +1537,7 @@ export class PrologueController {
     return { title, onLeave: () => this.leave('title') };
   }
 
-  /** Skip the rest of the prologue from this battle: the ending, then Home Base. */
+  /** Skip the rest of the prologue from this battle: the ending, then the first run. */
   skipRest() {
     if (this.leaving) return this.leaving;
     const scene = this.scene;
