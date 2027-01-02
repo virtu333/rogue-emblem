@@ -177,7 +177,8 @@ for (const [name, use] of VIEWPORTS) {
     test.beforeEach(async ({ page }) => quietSettings(page));
 
     test('a boss and Edric trade words after their first blows', async ({ page }) => {
-      await openDevBattle(page, { query: '&devNode=boss' });
+      // A boss with words for Edric: two of Act II's three have none (data/dialogue.json).
+      await openDevBattle(page, { query: '&boss=knight-commander&army=0' });
       await skipConversation(page);
       await stageStrike(page, { names: ['Edric'], boss: true });
       await expect.poll(() => spoken(page).then((l) => l.length), { timeout: 20_000 }).toBe(1);

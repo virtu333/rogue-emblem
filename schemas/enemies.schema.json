@@ -47,6 +47,18 @@
                 "description": "This boss's own flat stats, over BOSS_STAT_BONUS and its class's classStatBonuses (EnemySpawnStats.js).",
                 "$ref": "#/$defs/statBonus"
               },
+              "usualMaps": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "usualMapChance": { "type": "number", "minimum": 0, "maximum": 1 },
+              "soldierWeights": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": { "type": "number", "exclusiveMinimum": 0 }
+              },
               "epithet": { "type": "string", "minLength": 1, "maxLength": 36 },
               "lore": { "type": "string", "minLength": 1 }
             },

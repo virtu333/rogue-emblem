@@ -497,6 +497,15 @@
 .re-node.is-elite .re-loom-label {
   color: var(--re-bad);
 }
+/* The act's boss is named from the act's first stop, also where the other labels are left out: he
+   stands alone in his row. Sideways the name takes a line a word, so it clears the loom's end. */
+.re-node.is-boss .re-loom-label {
+  display: block;
+  width: min-content;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
+}
 /* The Old Sanctum (a church whose vow offers an earned blessing): its label in the seal's gilt. */
 .re-node.is-sanctum .re-loom-label {
   color: var(--re-gilt);
@@ -1453,6 +1462,10 @@ html:not(.touch-ui):not(.mobile-preview) .re-loom-card {
   html.portrait-ui .re-loom--vertical .re-loom-label {
     top: auto;
     bottom: calc(50% + var(--medal, 40px) / 2 + 4px);
+  }
+  html.portrait-ui .re-loom--vertical .re-node.is-boss .re-loom-label {
+    width: max-content;
+    bottom: calc(50% + var(--medal, 40px) / 2 + 8px);
   }
   html.portrait-ui .re-loom--vertical .re-node.is-elite:not(.is-eclipsed) .re-loom-label {
     transform: translate(-50%, 1px);

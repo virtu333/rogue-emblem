@@ -185,28 +185,36 @@ export class ScriptedAgent {
         if (nearestEnemy) {
           // Legal moves cover this turn; path cost guides later turns around walls.
           // Ignore temporary unit occupancy for the long route, not terrain.
-          const distance = (action) => {
-            const { col, row } = action.payload;
-            if (!b.grid?.findPath)
-              return gridDistance(col, row, nearestEnemy.col, nearestEnemy.row);
-            const path = b.grid.findPath(
-              col,
-              row,
-              nearestEnemy.col,
-              nearestEnemy.row,
-              unit.moveType,
-            );
-            if (!path) return Infinity;
-            return path
-              .slice(1)
-              .reduce(
-                (cost, tile) => cost + b.grid.getMoveCost(tile.col, tile.row, unit.moveType),
-                0,
-              );
+          const nearest = (occupied = null) => {
+            const distance = ({ payload: { col, row } }) => {
+              const { col: toCol, row: toRow } = nearestEnemy;
+              if (!b.grid?.findPath) return gridDistance(col, row, toCol, toRow);
+              const path = b.grid.findPath(col, row, toCol, toRow, unit.moveType, occupied);
+              if (!path) return Infinity;
+              return path
+                .slice(1)
+                .reduce(
+                  (cost, tile) => cost + b.grid.getMoveCost(tile.col, tile.row, unit.moveType),
+                  0,
+                );
+            };
+            const scored = moves.map((action) => ({ action, distance: distance(action) }));
+            scored.sort((a, b) => a.distance - b.distance);
+            return scored[0];
           };
-          const scored = moves.map((action) => ({ action, distance: distance(action) }));
-          scored.sort((a, b) => a.distance - b.distance);
-          return scored[0].action;
+          const straight = nearest();
+          const stays =
+            straight.action.payload.col === unit.col && straight.action.payload.row === unit.row;
+          if (!stays || !b.grid?.findPath) return straight.action;
+          // The way leads through an ally who is not moving (one striking a healer that mends
+          // itself every turn): go round them, or the battle never ends.
+          const allies = new Map(
+            (b.playerUnits || [])
+              .filter((ally) => ally !== unit && ally.currentHP > 0)
+              .map((ally) => [`${ally.col},${ally.row}`, { faction: 'in the way' }]),
+          );
+          const round = nearest(allies);
+          return Number.isFinite(round.distance) ? round.action : straight.action;
         }
       }
       // Default: first move

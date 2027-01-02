@@ -179,6 +179,9 @@
         "className": "Cavalier",
         "level": 3,
         "name": "Iron Captain",
+        "usualMaps": ["castle_assault"],
+        "usualMapChance": 0.75,
+        "soldierWeights": { "Soldier": 2.2, "Archer": 1.2 },
         "epithet": "Warden of the Unrelieved Line",
         "lore": "Twenty years on the border under orders that never changed and relief that never came. He holds the line because the line is all the empire ever left him."
       },
@@ -186,6 +189,9 @@
         "className": "Fighter",
         "level": 3,
         "name": "Warchief",
+        "usualMaps": ["hilltop_fortress"],
+        "usualMapChance": 0.75,
+        "soldierWeights": { "Fighter": 2.2, "Cavalier": 1.4, "Archer": 1.2 },
         "epithet": "Breaker of the Old Treaties",
         "lore": "The border clans buried the old kingdom's treaties with the old kingdom, and answer the empire's new terms with none of their own."
       }
@@ -195,6 +201,9 @@
         "className": "Paladin",
         "level": 12,
         "name": "Knight Commander",
+        "usualMaps": ["three_roads_keep"],
+        "usualMapChance": 0.75,
+        "soldierWeights": { "Cavalier": 6 },
         "epithet": "First Lance of the Second Push",
         "lore": "First lance of the imperial second push. He wrote the cavalry doctrine the war colleges still teach, and has read the casualty tables it cost."
       },
@@ -202,6 +211,9 @@
         "className": "Sage",
         "level": 12,
         "name": "Archmage",
+        "usualMaps": ["great_hall"],
+        "usualMapChance": 0.75,
+        "soldierWeights": { "Mage": 4, "Archer": 2 },
         "epithet": "Keeper of the Middle Pages",
         "lore": "He keeps the ritual's middle pages and swears the summoning can still be steered. First of the court circle to say so, he has said it since long past the hour it could be."
       },
@@ -209,6 +221,9 @@
         "className": "Dark Knight",
         "level": 12,
         "name": "Dark Rider",
+        "usualMaps": ["two_gates"],
+        "usualMapChance": 0.75,
+        "soldierWeights": { "Cavalier": 3, "Thief": 3 },
         "epithet": "Bearer of the Sealed Orders",
         "lore": "Between the ritual sites he carries the court circle's sealed orders, and the roads empty ahead of him. The horse was black when this began; the rider has since outdone it."
       }
@@ -218,6 +233,9 @@
         "className": "Swordmaster",
         "level": 17,
         "name": "Blade Lord",
+        "usualMaps": ["great_hall", "act3_dark_champion_keep"],
+        "usualMapChance": 0.75,
+        "soldierWeights": { "Myrmidon": 6, "Swordmaster": 6 },
         "epithet": "Proof of the Dueling Halls",
         "lore": "The dueling halls' perfect product, kept by the empire the way one keeps a proof. Never touched in formal combat \u2014 and the sacred ground keeps no forms."
       },
@@ -225,6 +243,9 @@
         "className": "General",
         "level": 17,
         "name": "Iron Wall",
+        "usualMaps": ["long_road"],
+        "usualMapChance": 0.75,
+        "soldierWeights": { "Knight": 5, "General": 5 },
         "epithet": "Holder of the Breach",
         "lore": "Held the breach at the old capital until the order to fall back rotted unread in a courier's bag. The empire made his stand its doctrine."
       },
@@ -233,6 +254,9 @@
         "level": 17,
         "name": "Berserker King",
         "statBonus": { "HP": 10, "SKL": 2, "DEF": 3 },
+        "usualMaps": ["hilltop_fortress"],
+        "usualMapChance": 0.75,
+        "soldierWeights": { "Fighter": 6, "Berserker": 6 },
         "epithet": "Crowned by Frightened Acclaim",
         "lore": "Founder of the berserk school and its own cautionary tale, crowned by the acclaim of everyone too frightened to object. The corruption changed nothing in him."
       }
@@ -242,6 +266,8 @@
         "className": "General",
         "level": 20,
         "name": "The Emperor",
+        "usualMaps": ["eruption_point", "act4_boss_intent_bastion", "glacier_fortress"],
+        "usualMapChance": 1,
         "epithet": "Who Sold the Empire's Future",
         "lore": "Traded the empire's future for the ritual's promise, and still reads the arithmetic as running in his favor."
       }

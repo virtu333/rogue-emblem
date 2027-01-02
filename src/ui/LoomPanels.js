@@ -296,6 +296,7 @@ export function renderLoomCard(card, node, ctx = {}) {
     actId,
     mapTemplates: gameData?.mapTemplates,
     setPieces: gameData?.setPieces,
+    enemies: gameData?.enemies,
     dialogue: gameData?.dialogue,
     // Difficulty offset plus the Eclipse's phase / eclipsed-node levels (what
     // RunManager.getBattleParams will actually pass to the battle).
@@ -359,7 +360,7 @@ export function renderLoomCard(card, node, ctx = {}) {
   if (info.detail) titles.append(element('p', info.detail, 're-loom-was'));
   head.append(medal, titles);
   card.append(head);
-  // The boss this node holds (the prologue's gate): who, and how far his weapon reaches.
+  // The boss this node holds: who and his class (the prologue's: how far his weapon reaches).
   if (info.boss) card.append(element('p', `Boss · ${info.boss}`, 're-loom-text re-loom-boss'));
   // The Descent's boss nodes (the gate, the finale): what the Rite's tier does to this fight,
   // beside the boss it speaks to.

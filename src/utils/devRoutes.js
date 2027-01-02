@@ -204,6 +204,8 @@ export function parseDevStartupConfig(search, options = {}) {
     // `&template=<id>` on the battle route: that map template, switched off or not
     // (docs/specs/map-variety.md), with `&act=N` for its act.
     ...(params.get('template') ? { template: params.get('template') } : {}),
+    // `&boss=<name>` on the battle route: that act boss's fight (utils/devBossReview.js).
+    ...(params.get('boss') ? { boss: params.get('boss') } : {}),
     // `&chest=1`: the template review's map holds a treasure chest, and a Thief joins the army.
     ...(parseBool(params.get('chest')) ? { chest: true } : {}),
     // `&shop=1`: its map holds a hidden shop, and the purse is full enough to buy.

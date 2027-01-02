@@ -173,6 +173,9 @@ export const RUN_FORMAT_FIELDS = Object.freeze({
     // The Descent: a route node's boss seated by name and its role (gate | finale).
     bossName: 'descent',
     bossRole: 'descent',
+    // The boss the act's route map chose (engine/ActBoss.js): an older client draws one of the
+    // act's bosses when the battle is built, as it always has.
+    actBoss: 'inert',
     // A Descent defeat node's model over its seize set piece (Descent.DEFEAT_BOSS_OBJECTIVES).
     objectives: Object.freeze(['defeatObjective', 'objectives']),
     // RunManager.getBattleParams, only while a Rite exists.
