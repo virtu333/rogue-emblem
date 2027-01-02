@@ -20,7 +20,7 @@ import {
 } from './musicConfig.js';
 import { MUSIC_STINGERS } from './musicStingers.js';
 import { STINGER_FADE_MS, StingerPlayer } from './StingerPlayer.js';
-import { SOFT_SFX, SOFT_SFX_YIELD_MS, resolveSfxKey } from './sfxConfig.js';
+import { ESSENTIAL_SFX, SOFT_SFX, SOFT_SFX_YIELD_MS, resolveSfxKey } from './sfxConfig.js';
 
 // A cue not decoded yet may take this long to decode before its fallback plays
 // (from prefetched bytes it takes a fraction of this; see prefetchStingers).
@@ -607,8 +607,16 @@ export class AudioManager {
    */
   async playStinger(
     name,
-    { volume = 1, duck = 0.35, fallbackSfx = null, tonic = null, waitMs = 0 } = {},
+    {
+      volume = 1,
+      duck = 0.35,
+      fallbackSfx = null,
+      tonic = null,
+      waitMs = 0,
+      overHush = false,
+    } = {},
   ) {
+    if (this._battleHush && !overHush) return null;
     const seq = ++this._stingerSeq;
     const entry = MUSIC_STINGERS[name];
     const key = this.stingerKeyFor(name, tonic);
@@ -1314,11 +1322,21 @@ export class AudioManager {
   }
 
   /**
+   * A battle that holds its breath (ui/lastThread): no blow, spell, step or cue is heard until it
+   * is let go. The interface's own clicks still are, and whatever asks to be heard over it.
+   */
+  setBattleHush(on) {
+    this._battleHush = on === true;
+  }
+
+  /**
    * Play a one-shot sound effect. A cue whose file is not loaded plays its fallback
    * (sfxConfig SFX_FALLBACKS) or nothing; a soft cue (a menu's whoosh) waits for the
    * press's other sounds and gives way to them. Sound only: no game state, no RNG.
    */
-  playSFX(key, volume) {
+  playSFX(key, volume, { overHush = false } = {}) {
+    if (this._battleHush && !overHush && !ESSENTIAL_SFX.includes(key) && !SOFT_SFX.includes(key))
+      return;
     const cue = resolveSfxKey(key, (k) => this.sound.game.cache.audio.has(k));
     if (!cue) return;
     const vol = (volume ?? 1.0) * this._curve(this.sfxVolume);

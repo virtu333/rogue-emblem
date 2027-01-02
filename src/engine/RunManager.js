@@ -1,3 +1,4 @@
+import { lastBattleParams } from './LastThread.js';
 import { epicVictoryTerms, settleEpicVictory } from './EpicWeapons.js';
 import { serializeRun } from './RunSerialization.js';
 import { applyPendingNgPlusLordKits, startNgPlusRun } from './NgPlusRun.js';
@@ -268,6 +269,7 @@ export class RunManager {
     this.rngSeed = null;
     this.visionChargesRemaining = 1;
     this.visionCount = 0;
+    this.lastThread = null; // LastThread.js
     this.usedRecruitNames = {}; // Track used names per class: { Fighter: ['Galvin', 'Bjorn'] }
     this.battleConfigsByNodeId = {};
     this.shopStateByNodeId = {};
@@ -492,6 +494,7 @@ export class RunManager {
     this.rngSeed = this.runSeed >>> 0;
     this.visionChargesRemaining = this.getBaseVisionCharges();
     this.visionCount = 0;
+    this.lastThread = null; // LastThread.js
     // A new run starts with no floor, before its first map can raise one (_buildActNodeMap).
     this.requiredCapabilityFloor = [];
     this.nodeMap = this._buildActNodeMap();
@@ -586,6 +589,7 @@ export class RunManager {
     this.rngSeed = this.runSeed >>> 0;
     this.visionChargesRemaining = 0;
     this.visionCount = 0;
+    this.lastThread = null; // LastThread.js
     this.prologueVisionGranted = false;
     this.prologueRosterLesson = null;
     this.gold = Math.max(0, Math.trunc(Number(prologue.startingGold) || 0));
@@ -1625,6 +1629,8 @@ export class RunManager {
     putParam(battleParams, 'entityKit', entityKit, entityKit);
     const sight = lieutenantSightParam(this.difficultyModifiers, battleAct, battleParams);
     putParam(battleParams, 'lieutenantSight', sight, sight);
+    const lastBattle = lastBattleParams(this, node);
+    putParam(battleParams, 'lastBattle', lastBattle, lastBattle);
     battleParams.objectiveParOffset = this.difficultyModifiers?.objectiveParOffset ?? null;
     this._repairDuplicateRosterNames();
     // Units enter the battle (RunManager.getRoster clones) with their run identity.

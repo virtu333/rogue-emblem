@@ -42,5 +42,6 @@ export function loadGameData() {
     marks: loadJSON('marks.json'),
     setPieces: loadJSON('setPieces.json'),
     descent: loadJSON('descent.json'),
+    lastThread: loadJSON('lastThread.json'),
   };
 }

@@ -17,6 +17,7 @@ import { DEV_EVENT_FIXTURES } from './devEventFixtures.js';
 import { withDevSetPiece } from './devSetPieceFixtures.js';
 import { applyDevDescent, withDevDescent } from './devDescentFixtures.js';
 import { withPlainReviewMaps } from './devPlainMaps.js';
+import { buildLastThreadRoute } from './devLastThread.js';
 import { isGateBossParams } from '../engine/Descent.js';
 import { findSetPiece, setPieceDeployCap } from '../engine/SetPieces.js';
 import { addReviewArmy } from './devReviewArmy.js';
@@ -596,6 +597,9 @@ export function buildDevStartupRoute(sourceGameData, registry, config) {
     config.sceneKey === 'Battle' && !config.template && !config.setPiece
       ? withPlainReviewMaps(withAct)
       : withAct;
+
+  if (config.sceneKey === 'LastThread')
+    return buildLastThreadRoute(sourceGameData, registry, config);
 
   registry.set('devToolsEnabled', Boolean(config.devTools));
   // A `?devScene=` review route's battles keep the run seed's one stream (BattleScout.js

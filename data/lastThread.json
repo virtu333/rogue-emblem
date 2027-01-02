@@ -1,0 +1,1066 @@
+{
+  "version": 1,
+  "enabled": true,
+  "difficulties": [
+    "lunatic"
+  ],
+  "lords": [
+    "Edric",
+    "Sera"
+  ],
+  "rules": {
+    "firstBar": 63,
+    "secondBar": 150,
+    "plainHP": 126,
+    "copies": {
+      "max": 4,
+      "hp": 0.7
+    },
+    "spawns": {
+      "Hollowed": 2,
+      "Grasping Limb": 2
+    },
+    "rewindCost": "current",
+    "threads": 4,
+    "visionsBack": 2,
+    "reward": {
+      "first": {
+        "valor": 500,
+        "supply": 500
+      },
+      "again": {
+        "valor": 150,
+        "supply": 150
+      }
+    }
+  },
+  "keepsakes": {
+    "act1": {
+      "id": "bell",
+      "name": "Handbell",
+      "text": "A novice's handbell, pulled from a bedpost. It was rung twice, then twice again, to call one child.",
+      "before": [
+        [
+          "captain",
+          "He said you'd come this way. He said you'd stop for the wounded."
+        ],
+        [
+          "Edric",
+          "He's right."
+        ]
+      ],
+      "after": [
+        [
+          "Edric",
+          "Does it ring?"
+        ],
+        [
+          "Sera",
+          "Twice, then twice again. I don't know why I know that."
+        ]
+      ]
+    },
+    "act2": {
+      "id": "boat",
+      "name": "Reed boat",
+      "text": "Plaited by a child. Scratched in the bow, the start of a name: EM",
+      "before": [
+        [
+          "captain",
+          "It isn't her I'm sent for. It's you. She'll come back for you."
+        ]
+      ],
+      "after": [
+        [
+          "Sera",
+          "Somebody's child made this."
+        ],
+        [
+          "Edric",
+          "There are letters in the bow. E, M."
+        ]
+      ]
+    },
+    "act3": {
+      "id": "sleeve",
+      "name": "Small sleeve",
+      "text": "From a small robe, seers' cream. A name tape inside the cuff, half gone: RYS",
+      "before": [
+        [
+          "captain",
+          "He says I've killed you already. More than once. He says to keep going."
+        ]
+      ],
+      "after": [
+        [
+          "Edric",
+          "That's a seer's robe. Yours?"
+        ],
+        [
+          "Sera",
+          "Too small. It was somebody's first."
+        ]
+      ]
+    },
+    "act4": {
+      "id": "page",
+      "name": "Copybook page",
+      "text": "A copybook page, corrected down the margin in a second hand. The name at the foot has been cut away.",
+      "before": [
+        [
+          "captain",
+          "I'm to hold you here until she has nothing left. Those were his words."
+        ]
+      ],
+      "after": [
+        [
+          "Sera",
+          "I know this hand. I learned to read from it."
+        ],
+        [
+          "Edric",
+          "Whose is it?"
+        ],
+        [
+          "Sera",
+          "Nobody ever said."
+        ]
+      ]
+    }
+  },
+  "captainFeltIt": "There. He felt that one.",
+  "rewindTalk": {
+    "death": [
+      [
+        [
+          "Edric",
+          "Your nose is bleeding."
+        ],
+        [
+          "Sera",
+          "It does that. Mind the left side."
+        ]
+      ],
+      [
+        [
+          "Edric",
+          "That's blood on your sleeve."
+        ],
+        [
+          "Sera",
+          "It's old. Keep them closer this time."
+        ]
+      ],
+      [
+        [
+          "Edric",
+          "Which one of us was it?"
+        ],
+        [
+          "Sera",
+          "You. It's usually you."
+        ]
+      ],
+      [
+        [
+          "Edric",
+          "You've asked me that twice today."
+        ],
+        [
+          "Sera",
+          "Then tell me a third time."
+        ]
+      ],
+      [
+        [
+          "Edric",
+          "Sit down after this."
+        ],
+        [
+          "Sera",
+          "After this."
+        ]
+      ]
+    ],
+    "change": [
+      [
+        [
+          "Edric",
+          "Did I just say that?"
+        ],
+        [
+          "Sera",
+          "Not yet."
+        ]
+      ],
+      [
+        [
+          "Edric",
+          "You've gone pale."
+        ],
+        [
+          "Sera",
+          "It's the light. Go on."
+        ]
+      ],
+      [
+        [
+          "Edric",
+          "We've done this turn before."
+        ],
+        [
+          "Sera",
+          "You did it badly."
+        ]
+      ],
+      [
+        [
+          "Edric",
+          "What did it cost?"
+        ],
+        [
+          "Sera",
+          "Less than the other way."
+        ]
+      ],
+      [
+        [
+          "Edric",
+          "Sera."
+        ],
+        [
+          "Sera",
+          "I know. Go."
+        ]
+      ]
+    ],
+    "seraFell": [
+      [
+        "Edric",
+        "You look like you fell a long way."
+      ],
+      [
+        "Sera",
+        "I did."
+      ]
+    ]
+  },
+  "betweenActs": {
+    "act1_to_act2": {
+      "base": [
+        [
+          "Edric",
+          "You flinched back there. Before anything hit us."
+        ],
+        [
+          "Sera",
+          "It had already hit us once."
+        ],
+        [
+          "Edric",
+          "Hit who?"
+        ],
+        [
+          "Sera",
+          "Eat something. We march early."
+        ]
+      ],
+      "noRewinds": [
+        [
+          "Edric",
+          "You haven't touched the thread once."
+        ],
+        [
+          "Sera",
+          "You haven't made me."
+        ]
+      ]
+    },
+    "act2_to_act3": {
+      "base": [
+        [
+          "Edric",
+          "You've never said where you come from."
+        ],
+        [
+          "Sera",
+          "I used to know."
+        ],
+        [
+          "Edric",
+          "You forgot?"
+        ],
+        [
+          "Sera",
+          "I paid with it. The early things go first."
+        ]
+      ]
+    },
+    "act3_to_act4": {
+      "base": [
+        [
+          "Edric",
+          "The days you take back. Where do they end up?"
+        ],
+        [
+          "Sera",
+          "Below. It eats those too."
+        ],
+        [
+          "Edric",
+          "So every time you save one of us."
+        ],
+        [
+          "Sera",
+          "Yes."
+        ]
+      ]
+    },
+    "act4_to_finalBoss": {
+      "base": [
+        [
+          "Edric",
+          "How much thread is left?"
+        ],
+        [
+          "Sera",
+          "Enough to get you down there."
+        ],
+        [
+          "Edric",
+          "I asked how much."
+        ],
+        [
+          "Sera",
+          "{held}."
+        ]
+      ]
+    }
+  },
+  "emperor": {
+    "before": [
+      [
+        "The Emperor",
+        "Every year I ask my seer how I end. Every year he says he can't see it."
+      ],
+      [
+        "Edric",
+        "Did you never ask him why?"
+      ],
+      [
+        "The Emperor",
+        "I took it as good news."
+      ]
+    ],
+    "fall": [
+      [
+        "The Emperor",
+        "Two hill towns, four hundred and six people. Five towns, nine thousand. I wrote both numbers down."
+      ],
+      [
+        "Edric",
+        "What were they called?"
+      ],
+      [
+        "The Emperor",
+        "I had it somewhere."
+      ],
+      [
+        "The Emperor",
+        "You have no idea what I was holding back. Without me, there's nothing between you and-"
+      ]
+    ]
+  },
+  "landing": {
+    "title": "The Landing",
+    "setting": "A wide step above the last door. The army eats with its back to the wall. Nobody puts the lantern out.",
+    "talk": [
+      [
+        "Edric",
+        "How many times have I died?"
+      ],
+      [
+        "Sera",
+        "{rewindsToday}"
+      ],
+      [
+        "Edric",
+        "I meant all of it."
+      ],
+      [
+        "Sera",
+        "I had the number once. I paid with that too."
+      ],
+      [
+        "Edric",
+        "You told me we won once. You said it didn't last."
+      ],
+      [
+        "Sera",
+        "It was still lasting when I left."
+      ],
+      [
+        "Edric",
+        "How long would we have had?"
+      ],
+      [
+        "Sera",
+        "A few years. Everybody was home."
+      ],
+      [
+        "Edric",
+        "And you came back here."
+      ],
+      [
+        "Sera",
+        "I felt we'd missed something. It had to be this winter. I still think so."
+      ],
+      [
+        "Edric",
+        "How many times?"
+      ],
+      [
+        "Sera",
+        "{winsLeft}"
+      ],
+      [
+        "Edric",
+        "Did you ask us?"
+      ],
+      [
+        "Sera",
+        "No."
+      ],
+      [
+        "Edric",
+        "Then I want to ask you something."
+      ],
+      [
+        "Sera",
+        "I know. You've asked me before."
+      ],
+      [
+        "Edric",
+        "What did you say?"
+      ],
+      [
+        "Sera",
+        "I went back to before you asked."
+      ],
+      [
+        "Edric",
+        "And tonight?"
+      ],
+      [
+        "Sera",
+        "Tonight I'm letting you finish."
+      ],
+      [
+        "Edric",
+        "If we win tonight, leave it won. Even if I'm not there to see it."
+      ]
+    ],
+    "choices": {
+      "promise": "Promise him",
+      "silent": "Say nothing"
+    },
+    "keepsakeSetting": "Sera sets a bell, a boat, a sleeve and a page on the step, beside the house book every novice signed.",
+    "keepsakeTalk": [
+      [
+        "Edric",
+        "E, M. And R, Y, S."
+      ],
+      [
+        "Sera",
+        "And this hand."
+      ],
+      [
+        "",
+        "She turns the pages of the house book back past her own name. She stops, and she doesn't turn any more."
+      ],
+      [
+        "Edric",
+        "You've found him."
+      ],
+      [
+        "Sera",
+        "I've found a boy. I had his bed after him."
+      ],
+      [
+        "Edric",
+        "And now he's behind that door."
+      ],
+      [
+        "Sera",
+        "I keep seeing a cloth over the thing below. One side always comes loose."
+      ],
+      [
+        "Edric",
+        "Why?"
+      ],
+      [
+        "Sera",
+        "Somebody should be holding it. I can never see who."
+      ],
+      [
+        "Sera",
+        "Let me go up to him first. Stay close. Not too close."
+      ]
+    ]
+  },
+  "gate": {
+    "before": [
+      [
+        "The Lieutenant",
+        "You brought it all the way down to me. How much is left, Sera?"
+      ],
+      [
+        "Edric",
+        "None of it's for you."
+      ]
+    ],
+    "afterLoss": [
+      "The Lieutenant",
+      "There is one march of yours I can't remember. I remember all the others."
+    ],
+    "hint": "Move Sera next to him and choose Talk.",
+    "talk": [
+      [
+        "Sera",
+        "Page nine was wrong."
+      ],
+      [
+        "The Lieutenant",
+        "It was. I wrote that in the margin. Nobody fixed it."
+      ],
+      [
+        "Sera",
+        "I had your bed after you. I had your books."
+      ],
+      [
+        "The Lieutenant",
+        "You are mistaken. I was never anyone's."
+      ],
+      [
+        "Sera",
+        "Emrys."
+      ]
+    ],
+    "named": [
+      [
+        "Emrys",
+        "I rang, and nobody came."
+      ],
+      [
+        "Sera",
+        "I know."
+      ],
+      [
+        "Emrys",
+        "I have read it so many names."
+      ],
+      [
+        "Edric",
+        "I'm not here to forgive you."
+      ],
+      [
+        "Emrys",
+        "No. There is no road where you do."
+      ],
+      [
+        "Emrys",
+        "There was one road I could never see the end of."
+      ],
+      [
+        "Sera",
+        "I could never see who was holding the far side."
+      ]
+    ],
+    "opens": [
+      [
+        "",
+        "He puts his sword in the water and turns it like a key. The door opens behind him."
+      ],
+      [
+        "Emrys",
+        "It is awake. Go on. I can't look at them yet."
+      ]
+    ],
+    "missing": [
+      [
+        "Sera",
+        "Page nine was wrong."
+      ],
+      [
+        "The Lieutenant",
+        "It was. I wrote that in the margin. Nobody fixed it."
+      ],
+      [
+        "Sera",
+        "I had your bed after you. I had your books."
+      ],
+      [
+        "The Lieutenant",
+        "You are mistaken. I was never anyone's."
+      ]
+    ],
+    "missingNamedBefore": [
+      [
+        "Sera",
+        "Emrys."
+      ],
+      [
+        "The Lieutenant",
+        "Is that supposed to be someone?"
+      ]
+    ]
+  },
+  "ruins": {
+    "talk": [
+      [
+        "Hagen",
+        "You said his name up there. Sound carries on a stair."
+      ],
+      [
+        "Sera",
+        "You knew him."
+      ],
+      [
+        "Hagen",
+        "I hired out the boats. Then I went in after them. I got one of them as far as these steps."
+      ],
+      [
+        "Sera",
+        "Why didn't you tell me?"
+      ],
+      [
+        "Hagen",
+        "You'd have asked who hired out the boats."
+      ],
+      [
+        "Edric",
+        "How did you get out?"
+      ],
+      [
+        "Hagen",
+        "My mother stood at the edge and called me. Three days. Nobody was calling him."
+      ]
+    ]
+  },
+  "door": {
+    "title": "The last door",
+    "before": [
+      [
+        "Sera",
+        "Four corners. After this I can't bring anyone back."
+      ],
+      [
+        "Edric",
+        "Good."
+      ]
+    ],
+    "corners": [
+      "That one was for you.",
+      "So was that one.",
+      "That was for if we were late.",
+      "I was keeping that one for myself."
+    ],
+    "tap": "Let one go",
+    "promised": [
+      [
+        "Edric",
+        "You did promise."
+      ],
+      [
+        "Sera",
+        "I did."
+      ]
+    ],
+    "unpromised": [
+      [
+        "Edric",
+        "You never answered me."
+      ],
+      [
+        "Sera",
+        "I just did."
+      ]
+    ],
+    "kept": [
+      [
+        "Sera",
+        "It kept everyone I took back."
+      ]
+    ],
+    "short": [
+      [
+        "Sera",
+        "It won't reach."
+      ]
+    ]
+  },
+  "battle": {
+    "before": [
+      [
+        "",
+        "..."
+      ],
+      [
+        "Edric",
+        "Sound off, everyone. Let it hear every name it means to take."
+      ]
+    ],
+    "turnsOver": "The Sleeper turns over.",
+    "nameless": [
+      [
+        "strong",
+        "What was I called?"
+      ],
+      [
+        "Edric",
+        "I had a count. I can't find it."
+      ],
+      [
+        "Sera",
+        "Stay where you can touch each other."
+      ]
+    ],
+    "takesBack": [
+      "Sera",
+      "It's going back to-"
+    ],
+    "ringHint": "Sera still has the bell. Choose Ring.",
+    "ask": [
+      [
+        "Sera",
+        "That wasn't me. It took that back by itself."
+      ],
+      [
+        "strong",
+        "I watched it fall. We had it."
+      ],
+      [
+        "copied",
+        "Those are ours. That one is me."
+      ],
+      [
+        "Edric",
+        "Half of us can barely stand. We can't do all that again."
+      ],
+      [
+        "Sera",
+        "One of us isn't here yet. I still have his bell."
+      ]
+    ],
+    "ring": "Ring",
+    "comes": [
+      [
+        "Emrys",
+        "I heard you."
+      ],
+      [
+        "Emrys",
+        "It keeps what it eats. I can see all of it from here."
+      ]
+    ],
+    "edric": [
+      "Emrys",
+      "Edric. I have watched you fall on every road there is. I know the name."
+    ],
+    "sera": [
+      [
+        "Emrys",
+        "Serafen."
+      ],
+      [
+        "Sera",
+        "That's not..."
+      ],
+      [
+        "Emrys",
+        "It is. It had the rest of it."
+      ]
+    ],
+    "gives": [
+      [
+        "Emrys",
+        "It can't take the next one back. I'm holding it."
+      ],
+      [
+        "Emrys",
+        "These fell past my door. They're yours."
+      ]
+    ],
+    "holdsNothing": "It won't die while the far side is loose.",
+    "kneels": [
+      "Emrys",
+      "I can still hold it from here."
+    ],
+    "loose": "The corners of the cloth come loose.",
+    "askNoCopies": [
+      "second",
+      "More of them. They're coming out of the floor."
+    ]
+  },
+  "ending": {
+    "blow": [
+      "Sera",
+      "Don't hit it again. It's listening."
+    ],
+    "give": [
+      [
+        "Edric",
+        "They're yours again, all of them. I've only been carrying them."
+      ],
+      [
+        "Edric",
+        "I'd like to ask for them once more."
+      ]
+    ],
+    "giveHint": "Give your name",
+    "farSide": [
+      [
+        "Sera",
+        "Where are you going?"
+      ],
+      [
+        "Emrys",
+        "Somebody has to hold the other end."
+      ]
+    ],
+    "stays": [
+      [
+        "Sera",
+        "Get out of there."
+      ],
+      [
+        "Emrys",
+        "This is where I stop seeing. I always knew it would be here."
+      ],
+      [
+        "Emrys",
+        "Go up."
+      ]
+    ],
+    "fate": {
+      "name": "Emrys",
+      "className": "Novice",
+      "offer": "The thread is spent. It went into the cloth.",
+      "rewind": "Rewind · 0 left",
+      "accept": "Accept fate",
+      "refuse": [
+        "Edric",
+        "No."
+      ],
+      "goIn": "Go in after him"
+    },
+    "fin": "Fin.",
+    "calls": [
+      "Emrys!",
+      "Emrys!",
+      "Emrys.",
+      "Emrys!",
+      "Emrys!"
+    ],
+    "dawn": [
+      [
+        "Emrys",
+        "I never saw this."
+      ],
+      [
+        "Sera",
+        "No."
+      ],
+      [
+        "Emrys",
+        "What happens now?"
+      ],
+      [
+        "Sera",
+        "I don't know."
+      ],
+      [
+        "Edric",
+        "{down} went down. I make it {up}."
+      ],
+      [
+        "Sera",
+        "That's right."
+      ],
+      [
+        "Emrys",
+        "You should have left me there."
+      ],
+      [
+        "Edric",
+        "Probably."
+      ],
+      [
+        "Emrys",
+        "I know every name I gave it. I can say them in order."
+      ],
+      [
+        "Edric",
+        "Not to me. Say them at their doors."
+      ],
+      [
+        "Emrys",
+        "There are more doors than I have years."
+      ],
+      [
+        "Edric",
+        "Then start with the nearest."
+      ],
+      [
+        "Sera",
+        "There's a house in the fens with a reed boat for every year. Take this one back."
+      ],
+      [
+        "Emrys",
+        "She'll be old."
+      ],
+      [
+        "Sera",
+        "She still sets a bowl out."
+      ]
+    ],
+    "again": {
+      "ask": "The cloth is ready to close.",
+      "watch": "Watch the ending",
+      "results": "Go to results"
+    }
+  },
+  "wins": {
+    "normal": {
+      "end": [
+        [
+          "Sera",
+          "He's gone. I can see past him now."
+        ],
+        [
+          "Edric",
+          "What's there?"
+        ],
+        [
+          "Sera",
+          "A throne room. Twelve people reading names out loud. They finish in three days."
+        ],
+        [
+          "Edric",
+          "How far is it?"
+        ],
+        [
+          "Sera",
+          "Nine days."
+        ]
+      ],
+      "camp": [
+        [
+          "Sera",
+          "We can't stop at him this time. He's in front of something."
+        ]
+      ]
+    },
+    "dusk": {
+      "end": [
+        [
+          "Sera",
+          "They had already finished reading. He only had to keep us at the door."
+        ],
+        [
+          "Edric",
+          "Finished what?"
+        ],
+        [
+          "Sera",
+          "The story the temples tell. It's real, and it's under this floor. It wakes before morning."
+        ],
+        [
+          "Edric",
+          "Can we fight it?"
+        ],
+        [
+          "Sera",
+          "Not like this. Half of us can't stand."
+        ]
+      ],
+      "camp": [
+        [
+          "Sera",
+          "There's a stair under the throne. We have to get down it with everyone still on their feet."
+        ]
+      ]
+    },
+    "hard": {
+      "end": [
+        [
+          "Sera",
+          "It's going back to sleep."
+        ],
+        [
+          "Edric",
+          "For how long?"
+        ],
+        [
+          "Sera",
+          "Years."
+        ],
+        [
+          "Edric",
+          "Then let's take everyone home."
+        ],
+        [
+          "",
+          "Edric goes up to tell the others. In Sera's hand are the first threads of a cloth."
+        ],
+        [
+          "Sera",
+          "We were close to something. The ritual opened it, and nobody will hold that ritual again. It has to be this winter."
+        ]
+      ],
+      "camp": [
+        [
+          "Sera",
+          "We've done this before. We won."
+        ],
+        [
+          "Edric",
+          "Then why are we here?"
+        ],
+        [
+          "Sera",
+          "It didn't last. The night of the ritual is the only time it can be finished."
+        ]
+      ]
+    },
+    "lunatic": {
+      "end": [
+        [
+          "Sera",
+          "I keep seeing a cloth over it. It comes loose on the far side, every time."
+        ]
+      ]
+    }
+  },
+  "afterLoss": {
+    "camp": [
+      [
+        "Sera",
+        "I know who he is."
+      ],
+      [
+        "Edric",
+        "Who?"
+      ],
+      [
+        "Sera",
+        "I'll tell you when we're standing in front of him."
+      ]
+    ]
+  },
+  "loom": {
+    "name": "The loom",
+    "text": "Each lord who comes home from Nightfall or Black Sun leaves one length of cloth. The middle won't take a thread.",
+    "done": "The cloth is whole. Nobody has found a way to take it down."
+  }
+}

@@ -54,6 +54,7 @@ import {
 import { playCue } from './ceremonyMusic.js';
 import { lordCue } from '../utils/musicConfig.js';
 import EntityRallyController from './EntityRallyController.js';
+import { lastThreadOf } from './lastThread/LastThreadBattle.js';
 
 const QUIP_DEPTH = 501; // Screen-pinned above battlefield effects.
 const QUIP_FADE_MS = 400;
@@ -125,6 +126,8 @@ export class BattleBeatsController {
    * pool's `lineKey`, which the scene records once the beat is shown.
    */
   getBossPreBattleEntries(bossName) {
+    const ownLines = lastThreadOf(this.scene)?.bossLines();
+    if (ownLines) return ownLines;
     const encounters = this.scene.gameData?.dialogue?.bossEncounters;
     const boss = encounters?.[bossName];
     if (!boss) return [];
@@ -177,6 +180,7 @@ export class BattleBeatsController {
   async checkBossHalfHealth() {
     const scene = this.scene;
     if (!scene.isBoss || !scene.runManager || !scene._bossName) return;
+    if (lastThreadOf(scene)?.hushed) return;
     const boss = scene.enemyUnits?.find((u) => u?.isBoss && u.currentHP > 0);
     if (!boss) return;
     const maxHP = Number(boss.stats?.HP) || 0;
@@ -222,6 +226,8 @@ export class BattleBeatsController {
     const scene = this.scene;
     const stone = this._brokenStone;
     this._brokenStone = null;
+    await lastThreadOf(scene)?.onSettled(attacker);
+    if (!this.scene || lastThreadOf(scene)?.hushed) return;
     const halfHealthLines = this._halfHealthLines;
     await this.checkBossHalfHealth();
     if (this._halfHealthLines !== halfHealthLines) return; // it has just had its say
@@ -572,6 +578,7 @@ export class BattleBeatsController {
     } = {},
   ) {
     const scene = this.scene;
+    if (lastThreadOf(scene)?.hushed) return;
     const now = scene.time?.now ?? 0;
     if (!guaranteed) {
       const last = specialCooldown

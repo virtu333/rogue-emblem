@@ -1,0 +1,117 @@
+// review.js — the review links' own pages (utils/devLastThread.js): the list of parts, and the
+// parts that are a scene and not a stop on the road. Loaded only by a dev route.
+
+import { lastThreadConfig } from '../../engine/LastThread.js';
+import { el } from '../ceremonyDom.js';
+import { tell } from './FilmStage.js';
+import { entriesOf, runTokens } from './lines.js';
+import './review.css';
+
+const PARTS = [
+  ['camp', 'The cloth at camp', 'Home Base after five lords have come home.'],
+  ['camp&lords=7', 'The same, all seven lords', 'Every length woven but the middle.'],
+  ['captain&act=1', 'The first captain', 'His line before the fight, and what he was carrying.'],
+  ['captain&act=2', 'The second captain', 'The reed boat.'],
+  ['captain&act=3', 'The third captain', 'The sleeve.'],
+  ['captain&act=4', 'The fourth captain', 'The page.'],
+  ['talks', 'The talks between acts', 'All four, one after another.'],
+  ['landing', 'The night before', 'The Landing, with all four keepsakes.'],
+  ['gate', 'His door', 'Walk Sera up to him and choose Talk.'],
+  ['gate&keepsakes=3', 'His door, one keepsake short', 'Talk, and the battle goes on.'],
+  ['stair', 'The last stair', 'Hagen, before the Ruins open.'],
+  ['door', 'The last door', 'Four rewinds, one tap each.'],
+  ['fight', 'The last battle', 'From its first turn.'],
+  ['bell', 'The last battle, first bar nearly empty', 'Strike the Sleeper once, then choose Ring with Sera.'], // prettier-ignore
+  ['blow', 'The last battle, one hit from the end', 'Strike the Sleeper once.'],
+  ['ending', 'The ending', 'From the last blow to Fin.'],
+];
+const SWITCHES = [
+  ['copies', 'Copies of the people you rewound', [['', '4 (script)'], ['0', 'None'], ['6', '6']]], // prettier-ignore
+  ['hp', 'The second bar', [['', '126'], ['140', '140'], ['160', '160'], ['190', '190']]], // prettier-ignore
+  ['cost', 'A rewind costs Sera', [['', '1 HP'], ['max', '1 max HP'], ['none', 'Nothing']]], // prettier-ignore
+  ['names', 'Names of the dead at the end', [['', 'Shown'], ['0', 'Lights only']]], // prettier-ignore
+];
+
+/** NodeMapScene is ready on a review link: go to what was asked for. */
+export async function playReviewedPart(scene) {
+  const { registry } = scene;
+  const review = registry.get('lastThreadReview');
+  registry.set('lastThreadReview', null);
+  if (!review) return;
+  const { part } = review;
+  if (part === 'talks') {
+    await talks(scene);
+    showReviewPage();
+  } else if (part === 'ending') {
+    const { playLastThreadEnding } = await import('./Ending.js');
+    const run = scene.runManager;
+    await playLastThreadEnding(scene, {
+      people: run.roster.filter((unit) => unit.currentHP > 0),
+      run,
+      meta: registry.get('meta'),
+      from: review.from,
+    });
+    showReviewPage();
+  } else if (['landing', 'stair', 'door'].includes(part)) {
+    const [node] = scene.runManager.getAvailableNodes();
+    if (node) scene.onNodeClick(node);
+  } else showReviewPage();
+}
+
+async function talks(scene) {
+  const { betweenActs } = lastThreadConfig(scene.gameData);
+  const acts = { act1_to_act2: 'After Act I', act2_to_act3: 'After Act II', act3_to_act4: 'After Act III', act4_to_finalBoss: 'After the Emperor' }; // prettier-ignore
+  for (const [key, { base }] of Object.entries(betweenActs)) {
+    const entries = entriesOf(scene, base, { tokens: runTokens(scene) });
+    await tell(scene, [
+      { speaker: null, line: `${acts[key] || key}.`, portrait: null },
+      ...entries,
+    ]);
+  }
+}
+
+/** The list: a link to each part, and the choices still open. */
+export function showReviewPage() {
+  const page = el('main', 'lt-review');
+  const chosen = new URLSearchParams();
+  const href = (part) => `?devScene=lastthread&part=${part}${chosen.size ? `&${chosen}` : ''}`;
+  const list = el('ol', 'lt-review-list');
+  const links = PARTS.map(([part, title, about]) => {
+    const link = el('a', 'lt-review-link');
+    link.append(el('strong', '', title), el('span', '', about));
+    const item = el('li');
+    item.append(link);
+    list.append(item);
+    return { link, part };
+  });
+  const refresh = () => {
+    for (const { link, part } of links) link.href = href(part);
+  };
+  const switches = el('fieldset', 'lt-review-switches');
+  switches.append(el('legend', '', 'Try it another way'));
+  for (const [key, label, options] of SWITCHES) {
+    const row = el('label');
+    const select = el('select');
+    for (const [value, text] of options) {
+      const option = el('option', '', text);
+      option.value = value;
+      select.append(option);
+    }
+    select.addEventListener('change', () => {
+      if (select.value) chosen.set(key, select.value);
+      else chosen.delete(key);
+      refresh();
+    });
+    row.append(el('span', '', label), select);
+    switches.append(row);
+  }
+  refresh();
+  page.append(
+    el('h1', '', 'The last thread'),
+    el('p', '', 'Each link starts right at its part, with an army that has made it this far. Nothing here touches your own saves.'), // prettier-ignore
+    list,
+    switches,
+  );
+  document.body.append(page);
+  page.querySelector('a')?.focus({ preventScroll: true });
+}

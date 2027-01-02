@@ -86,6 +86,7 @@ import { isPrologueRun } from '../engine/ScriptedBattle.js';
 import { firstRunAfterPrologue, prologueJoinedKeys } from '../engine/Prologue.js';
 import { finishPrologue, offerSkipRetry } from '../ui/PrologueEnding.js';
 import { PROLOGUE_FORK_NOTE } from '../data/prologueContent.js';
+import { beginRoadScene, campfireLines } from '../ui/lastThread/LastThreadMap.js';
 import { arriveAtPrologueNode } from '../ui/PrologueArrival.js';
 import { unarmedDeparture } from '../engine/PrologueDeparture.js';
 import { confirmPrologueDeparture } from '../ui/PrologueDepartureWarning.js';
@@ -499,6 +500,7 @@ export class NodeMapScene extends Phaser.Scene {
           const entries = [
             ...visionEntries,
             ...voiceEntries,
+            ...campfireLines(this),
             ...(veteran && introduced.has(veteran.specialCharId)
               ? []
               : specialCharacterEntries(this.gameData, veteran, 'intro')),
@@ -587,6 +589,9 @@ export class NodeMapScene extends Phaser.Scene {
           if (!openedAmbushShop && !openedEvent && !openedContract && !openedPick) {
             this._maybeOpenPendingCaravanShop?.(lifecycleGeneration);
           }
+          // A review link of the last thread (devLastThread.js) plays its part at once.
+          if (this.registry.get('lastThreadReview'))
+            void import('../ui/lastThread/review.js').then((m) => m.playReviewedPart(this));
         }
       }
     }
@@ -1576,6 +1581,7 @@ export class NodeMapScene extends Phaser.Scene {
         });
       return;
     }
+    if (beginRoadScene(this, node)) return;
     if (node.type === NODE_TYPES.CHURCH) {
       this.runManager.currentNodeId = node.id;
       this.handleChurch(node);

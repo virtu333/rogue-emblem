@@ -195,6 +195,13 @@ export class DialogueOverlay {
     this._resolvePending(acknowledged);
   }
 
+  /** Leave what is up and the rest of its sequence, as its own "Skip conversation" does. */
+  skipSequence() {
+    if (!this.visible) return;
+    this._sequenceSkipRequested = true;
+    this.hide(true);
+  }
+
   destroy() {
     if (this._destroyed) return;
     this._destroyed = true;

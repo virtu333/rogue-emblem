@@ -2167,7 +2167,7 @@ function rollStrike(
   const absorbed = targetUnit
     ? absorbLethal(targetUnit, hpAfter, { blessings: battleBlessings })
     : null;
-  if (absorbed?.stoneBroken || absorbed?.bannerHeld) hpAfter = absorbed.hp;
+  if (absorbed?.stoneBroken || absorbed?.bannerHeld || absorbed?.held) hpAfter = absorbed.hp;
   return {
     type: 'strike',
     attacker: strikerName,

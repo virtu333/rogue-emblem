@@ -2,6 +2,7 @@
 // of RunManager.js, whose `fromJSON` calls `restoreRun`. The order of the steps matters: read
 // the comments before moving one.
 
+import { sanitizeLastThread } from './LastThread.js';
 import * as Ledger from './RunLedger.js';
 import { parseBattleGoldGamble } from './BattleGoldGamble.js';
 import { validateBattleState } from './BattleStateSnapshot.js';
@@ -817,6 +818,7 @@ export function restoreRun(createRun, saved, gameData) {
   rm.visionCount = Number.isFinite(saved.visionCount)
     ? Math.max(0, Math.trunc(saved.visionCount))
     : 0;
+  rm.lastThread = sanitizeLastThread(saved.lastThread);
   rm.usedRecruitNames = saved.usedRecruitNames || {};
   rm._repairDuplicateRosterNames();
   // Portrait variety: saves from before it get stable, de-duplicated faces.

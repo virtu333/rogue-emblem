@@ -455,6 +455,7 @@ import { ReinforcementPresenter } from '../ui/ReinforcementPresenter.js';
 import { createStatusBadge, STATUS_BADGE_SPACING } from '../ui/StatusBadges.js';
 import { BossPresenceController } from '../ui/BossPresenceController.js';
 import { bossLinesKey, openBossPicture, warmBossPicture } from '../ui/BossPictures.js';
+import { lastThreadOf } from '../ui/lastThread/LastThreadBattle.js';
 import { battleOpensOnBossCard, noticeTone, shouldShowFelled } from '../ui/ceremonyContent.js';
 import { ProcBannerController } from '../ui/ProcBannerController.js';
 import { presentAreaBlow, presentAreaMiss } from '../ui/areaArtCast.js';
@@ -851,6 +852,8 @@ export class BattleScene extends Phaser.Scene {
     this._chestCtrl = null;
     this._hiddenShopCtrl?.destroy();
     this._hiddenShopCtrl = null;
+    this._lastThread?.destroy();
+    this._lastThread = undefined;
     if (this._recruitBeacon) {
       this._recruitBeacon.destroy();
       this._recruitBeacon = null;
@@ -1675,6 +1678,7 @@ export class BattleScene extends Phaser.Scene {
       this._zombieTombstones = [];
       this._chestState = createChestState(bc.chest); // ChestSystem.js, as the Vigil's below
       this._hiddenShopState = HiddenShopController.initialState(this, bc.hiddenShop);
+      this._lastBattleState = null; // the last battle's phase (engine/LastBattle.js)
       // The Vigil's words and calls (Vigil.js): fresh here; a resume's checkpoint puts its own back.
       this._vigilState = bc.vigil ? createVigilState() : null;
       this._entityKitState = initialEntityKitState(bc); // EntityKit.js: the limbs, as the Vigil
@@ -2419,6 +2423,10 @@ export class BattleScene extends Phaser.Scene {
         if (!isCurrentBattleSession(this, session)) return;
       }
 
+      const lastThread = lastThreadOf(this);
+      if (!this._resumeCheckpoint) await lastThread?.beforeFormation();
+      if (!isCurrentBattleSession(this, session)) return;
+
       // Start the battle (or pick a suspended one back up mid-turn)
       if (this._resumeCheckpoint) {
         try {
@@ -2434,6 +2442,7 @@ export class BattleScene extends Phaser.Scene {
         }
         this._resumeCheckpoint = null;
         this._bossPresence?.sync({ silent: true });
+        lastThread?.resume();
       } else {
         if (this._formation?.active) {
           await this._formation.run();
@@ -2449,6 +2458,8 @@ export class BattleScene extends Phaser.Scene {
           this.updateEnemyVisibility();
         }
         this._bossPresence?.sync();
+        await lastThread?.open();
+        if (!isCurrentBattleSession(this, session)) return;
         this.turnManager.startBattle();
       }
       this.refreshEndTurnControl();
@@ -3731,6 +3742,7 @@ export class BattleScene extends Phaser.Scene {
     this._remainsCtrl?.sync();
     this._chestCtrl?.sync();
     this._hiddenShopCtrl?.sync();
+    this._lastThread?.sync();
     this._vigilCtrl?.sync();
     this._hammerfallCtrl?.sync();
     this._sightCtrl?.sync();
@@ -6299,7 +6311,12 @@ export class BattleScene extends Phaser.Scene {
     if (remainsOf(this).findTargets(unit).length > 0)
       command('smash', 'Smash', () => remainsOf(this).begin(unit));
     // A treasure chest: Break it from here, or Steal from it on its tile (ChestController)
-    for (const { id, label, run, blocked } of this._chestCtrl?.commandsFor(unit) || []) {
+    // The last thread's: Sera's word at the door below, her bell (LastThreadBattle).
+    const placed = this._chestCtrl?.commandsFor(unit) || [];
+    for (const { id, label, run, blocked } of [
+      ...placed,
+      ...(lastThreadOf(this)?.commandsFor(unit) || []),
+    ]) {
       command(id, label, run);
       if (blocked) blockedActions.set(id, blocked);
     }
@@ -9175,20 +9192,23 @@ export class BattleScene extends Phaser.Scene {
     // Presentation only: a failed fade must never keep a fallen unit (above
     // all the commander) on the board. Its retry would return early on
     // _removing, and checkBattleEnd would never see the death.
-    await safeBattlePresentation(
-      'death fade',
-      async () => {
-        const audio = this.registry.get('audio');
-        if (audio) audio.playSFX('sfx_death');
-        haptic('medium');
-        await (this._combatFx ||= new CombatFxController(this)).deathFade(unit);
-      },
-      { scene: this },
-    );
+    const lies = lastThreadOf(this)?.onFall(unit) === true; // the last blow leaves the body
+    if (!lies)
+      await safeBattlePresentation(
+        'death fade',
+        async () => {
+          const audio = this.registry.get('audio');
+          if (audio) audio.playSFX('sfx_death');
+          haptic('medium');
+          await (this._combatFx ||= new CombatFxController(this)).deathFade(unit);
+        },
+        { scene: this },
+      );
     if (!isCurrentBattleSession(this, session)) return;
-    safeBattlePresentation('death graphic cleanup', () => this.removeUnitGraphic(unit), {
-      scene: this,
-    });
+    if (!lies)
+      safeBattlePresentation('death graphic cleanup', () => this.removeUnitGraphic(unit), {
+        scene: this,
+      });
     // Splice in-place so TurnManager's reference stays valid
     if (unit.faction === 'player') {
       const idx = this.playerUnits.indexOf(unit);
@@ -9303,7 +9323,9 @@ export class BattleScene extends Phaser.Scene {
     // Boss death: the bar drains away; FOE VANQUISHED when the battle goes on
     // (seize maps always -- the throne is still to take). On a defeat map a fallen target (a
     // Voice is no boss) gets the band too, naming how many still stand.
-    const isBossFall = unit.isBoss && unit.faction === 'enemy';
+    await lastThreadOf(this)?.onRemoved(unit);
+    if (!isCurrentBattleSession(this, session)) return;
+    const isBossFall = unit.isBoss && unit.faction === 'enemy' && !lies;
     if (isBossFall)
       safeBattlePresentation('boss death', () => this._bossPresence?.onBossDefeated(), {
         scene: this,
@@ -9580,6 +9602,8 @@ export class BattleScene extends Phaser.Scene {
             });
             if (!isCurrentTurnStart()) return;
             await this.processBallistaFire(this.enemyUnits, 'player', isCurrentTurnStart);
+            if (!isCurrentTurnStart()) return;
+            await lastThreadOf(this)?.onPlayerTurn(turn);
             if (!isCurrentTurnStart()) return;
             // Vision returns to the playable turn boundary: all automatic
             // effects have resolved, and none need replaying (or rerolling).
@@ -11117,6 +11141,10 @@ export class BattleScene extends Phaser.Scene {
         return true;
       }
       this.onDefeat();
+      return true;
+    }
+    if (this._lastThread?.won()) {
+      this.onVictory();
       return true;
     }
     // A map with an objectives model (BattleObjectives.js: a defeat map) asks it, never the

@@ -1,6 +1,7 @@
 import { rebuiltSpriteKey } from './RebuiltSprites.js';
 import { tracedSpriteKey } from './TracedSprites.js';
 import { battlefieldSpriteArtEnabled } from './battlefieldArtFlags.js';
+import { lookOf } from '../engine/TakenNames.js';
 
 const LORD_SPRITE_KEYS = {
   Edric: { base: 'lordedric', promoted: 'greatlordedric' },
@@ -16,7 +17,8 @@ export function caravanSpriteKey(search) {
   return battlefieldSpriteArtEnabled(search) ? CARAVAN_SPRITE_KEY : CLASSIC_CARAVAN_KEY;
 }
 
-export function battleUnitSpriteKey(scene, unit) {
+export function battleUnitSpriteKey(scene, battleUnit) {
+  const unit = lookOf(battleUnit);
   if (unit.isCaravan) {
     const key = caravanSpriteKey();
     if (scene.textures.exists(key)) return key;

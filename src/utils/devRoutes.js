@@ -21,6 +21,8 @@ const DEV_SCENE_ALIASES = {
   // Darkest Before Dawn, the survivors mode: every lord open, `&seed=` pins the night,
   // `&lord=Name` skips the picker, `&autoplay=1` lets the balance bot play it.
   survivors: 'Survivors',
+  // The last thread's review links (devLastThread.js): `&part=`, and the script's switches.
+  lastthread: 'LastThread',
 };
 const DEV_PRESETS = new Set([
   'fresh',
@@ -220,6 +222,7 @@ export function parseDevStartupConfig(search, options = {}) {
     ...(parseSeed(params.get('descentRow')) != null
       ? { descentRow: parseSeed(params.get('descentRow')) }
       : {}),
+    ...(sceneKey === 'LastThread' ? { lastThread: params.toString() } : {}),
     qaStep: qaConfig?.step || null,
     qaDescription: qaConfig?.description || null,
     nodeType:

@@ -219,7 +219,7 @@ export function fallenContent({ name, className, epithet = null }) {
 }
 
 /** Sera's offer beneath the FALLEN band (generic copy without her). */
-export function fateOfferContent({ seraPresent, remaining }) {
+export function fateOfferContent({ seraPresent, remaining, costNote = null }) {
   const left = Math.max(0, Math.trunc(Number(remaining) || 0));
   return {
     speaker: seraPresent ? 'Sera' : '',
@@ -228,6 +228,7 @@ export function fateOfferContent({ seraPresent, remaining }) {
         ? 'Not this thread. I can pull it back — once more.'
         : 'Not this thread. I can still pull it back.'
       : 'A vision fractures. Another path is still within reach.',
+    note: costNote,
     rewindLabel: `Rewind · ${left} left`,
     acceptLabel: 'Accept fate',
   };

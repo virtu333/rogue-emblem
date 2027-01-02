@@ -302,6 +302,31 @@ export default class BattleMusicController {
     }
   }
 
+  /**
+   * The last battle's silent half (ui/lastThread): only the hum is left, and no wound or rage
+   * brings the music in until `release`.
+   */
+  hush() {
+    if (this.entityStage === 'hush') return;
+    this._finaleToken++;
+    if (this._finaleTimer) clearTimeout(this._finaleTimer);
+    this._finaleTimer = null;
+    this.entityStage = 'hush';
+    this.key = ENTITY_FINALE.hum;
+    void this._audio()?.playMusic?.(ENTITY_FINALE.hum, this.scene, 800);
+  }
+
+  /** The silence is broken: the hinge and the answer, or (`at: 'finale'`) straight into it. */
+  release({ at = 'hinge' } = {}) {
+    if (this.entityStage === null || (at === 'hinge' && this.entityStage !== 'hush')) return;
+    if (at === 'finale') {
+      if (this.entityStage !== 'finale') this._playFinale({ fadeMs: 400 });
+      return;
+    }
+    this.entityStage = 'theme';
+    this._startFinale();
+  }
+
   /** The hinge: the theme stops dead, then a silence, then the answer. */
   _startFinale() {
     if (this.entityStage !== 'theme') return false;

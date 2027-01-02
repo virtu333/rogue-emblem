@@ -1,4 +1,12 @@
 import { battleSession } from './BattleSession.js';
+import {
+  lastThreadRules,
+  payForRewind,
+  rewindPayerName,
+  undoneDeaths,
+} from '../engine/LastThread.js';
+import { trueNameOf } from '../engine/TakenNames.js';
+import { lastThreadOf } from './lastThread/LastThreadBattle.js';
 import { visionLabel } from './visionLabel.js';
 import { BattleHistorySession } from './BattleHistorySession.js';
 import { observeHistoryAction, resetHistoryRecording } from './BattleHistoryRecorder.js';
@@ -395,9 +403,9 @@ export class VisionRewindController {
 
   // ── Rewind effect ───────────────────────────────────────────
 
-  playRewindEffect() {
+  playRewindEffect({ silent = false } = {}) {
     const scene = this.scene;
-    void playCue(scene, 'rewind', { waitMs: 300, duck: 0.4 });
+    if (!silent) void playCue(scene, 'rewind', { waitMs: 300, duck: 0.4 });
     const flash = scene.add
       .rectangle(
         scene.cameras.main.centerX,
@@ -549,6 +557,7 @@ export class VisionRewindController {
       listing,
       charges: this.getChargesRemaining(),
       policy: history.policy,
+      costNote: lastThreadOf(scene)?.costNote() || null,
       fatal,
       session,
       selectedId: selectedId ?? this._pickerSelection ?? null,
@@ -758,7 +767,7 @@ export class VisionRewindController {
     // once she is in the run's roster or on this field as one of the army (a Talk
     // recruits her mid-battle; the roster takes her in only when the battle is won).
     const visionPool = this.runManager?.roster || this.scene.playerUnits || [];
-    const isSera = (u) => u?.name === 'Sera';
+    const isSera = (u) => trueNameOf(u) === 'Sera';
     const seraPresent = visionPool.some(isSera) || (this.scene.playerUnits || []).some(isSera);
     this._rewindFatalOrigin = true;
     const intent = usableAnchor ? this.createRewindIntent(anchor) : null;
@@ -768,12 +777,10 @@ export class VisionRewindController {
     this.showDialog({
       fate: {
         fallen: this._fallenCommander(),
-        sera:
-          (this.scene.playerUnits || []).find((u) => u?.name === 'Sera') ||
-          visionPool.find((u) => u?.name === 'Sera') ||
-          null,
+        sera: (this.scene.playerUnits || []).find(isSera) || visionPool.find(isSera) || null,
         seraPresent,
         remaining,
+        costNote: lastThreadOf(this.scene)?.costNote() || null,
       },
       title: seraPresent ? "Sera's vision fractures!" : 'A vision fractures!',
       body: this.scene._prologue
@@ -1003,8 +1010,22 @@ export class VisionRewindController {
     this._rewindCommitting = true;
     try {
       const state = this._prepareTarget(target);
-      const prepared = prepareBattleRewind(this.runManager.toJSON(), state, {
+      // Who stands again, and what it costs the seer on that rung (engine/LastThread.js): both
+      // are part of what is saved here.
+      const rm = this.runManager;
+      const standing = [...scene.playerUnits, ...(scene.escapedUnits || [])];
+      const undone = lastThreadOf(scene) && state ? undoneDeaths(state, standing) : [];
+      const paid =
+        state &&
+        payForRewind(state, {
+          payer: rewindPayerName(rm, scene.gameData),
+          mode: lastThreadRules(scene.gameData).rewindCost,
+          count: (rm.visionCount || 0) + 1,
+          entryCount: rm.battleInProgress.visionCountAtEntry,
+        });
+      const prepared = prepareBattleRewind(rm.toJSON(), state, {
         history,
+        undone,
         expectedBattle: intent.expectedBattle,
         expectedRevision: intent.expectedRevision,
       });
@@ -1039,6 +1060,7 @@ export class VisionRewindController {
       host.visionChargesRemaining = candidate.visionChargesRemaining;
       host.visionCount = candidate.visionCount;
       this.runManager.battleInProgress = candidate.battleInProgress;
+      if (undone.length) this.runManager.lastThread = candidate.lastThread ?? null;
       scene.visionSnapshot = state;
       scene.pendingVisionSnapshot = null;
       scene._battleTimeline = candidate.battleInProgress.timeline;
@@ -1056,6 +1078,7 @@ export class VisionRewindController {
         if (applied) guardUndrawnUnits(scene, { saved: true });
         // A prologue chapter watches the replayed move (the rewind exercise).
         if (applied) void scene._prologue?.onRewound?.();
+        if (applied) void lastThreadOf(scene)?.onRewound({ undone, paid });
         return applied;
       } catch (error) {
         scene.battleState = 'PAUSED';

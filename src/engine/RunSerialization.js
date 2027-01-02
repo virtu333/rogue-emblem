@@ -12,6 +12,7 @@ import { ITEM_NAMES_REVISION } from './ItemNameMigration.js';
 import { sanitizeNgPlusRun } from './NgPlusRun.js';
 import { sanitizeOmensRecord } from './Omens.js';
 import { sanitizeRunFeats } from './RunFeats.js';
+import { sanitizeLastThread } from './LastThread.js';
 
 /**
  * @param {object} rm - the RunManager
@@ -118,5 +119,7 @@ export function serializeRun(rm, blessings) {
     // NG+ (engine/NgPlusRun.js): written only for an NG+ run, so every other save is unchanged.
     ...(rm.ngPlus ? { ngPlus: sanitizeNgPlusRun(rm.ngPlus) } : {}),
     ...(rm.omens ? { omens: sanitizeOmensRecord(rm.omens) } : {}),
+    // Black Sun's road to its last battle: written only once the run has something to keep.
+    ...(rm.lastThread ? { lastThread: sanitizeLastThread(rm.lastThread) } : {}),
   };
 }

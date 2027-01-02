@@ -1,0 +1,214 @@
+/* The last thread (docs/specs/last-thread.md): its film stage and what lies over it.
+   The picture is 480x270 scaled by whole rows of CSS pixels; words over it use the
+   ceremony inks. Reduce motion is .re-still on the page, as everywhere. */
+
+.ce-picture-layer--last {
+  background: #000;
+}
+.lt-film {
+  position: absolute;
+  image-rendering: pixelated;
+}
+.lt-over {
+  position: absolute;
+  inset: 0;
+  color: var(--ce-ivory);
+  pointer-events: none;
+}
+.lt-over button {
+  pointer-events: auto;
+}
+.ce-picture-layer--last,
+.ce-picture-layer--road {
+  pointer-events: auto;
+}
+
+/* ── What a captain was carrying ── */
+.ce-picture-layer--keepsake .ce-picture-stage {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(closest-side, rgba(7, 6, 11, 0.94), rgba(7, 6, 11, 0.72));
+  transition-duration: 260ms;
+}
+.lt-keepsake {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: min(340px, 84%);
+  text-align: center;
+  color: var(--ce-ivory);
+}
+.lt-keepsake-art {
+  width: 192px;
+  height: 192px;
+  image-rendering: pixelated;
+}
+.lt-keepsake-name {
+  margin: 0;
+  font: var(--re-pf-12, 12px) / 1.4 var(--re-pixel);
+  color: var(--ce-gold-5);
+}
+.lt-keepsake-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.lt-keepsake-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 96px));
+  justify-content: center;
+  gap: 10px;
+}
+.lt-keepsake-cell {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--ce-bone);
+  text-align: center;
+}
+.lt-keepsake-cell .lt-keepsake-art {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.lt-keepsake-cell.is-empty {
+  aspect-ratio: 1;
+  border: 1px dashed rgba(221, 208, 189, 0.28);
+}
+@media (max-height: 420px) {
+  .lt-keepsake-art {
+    width: 96px;
+    height: 96px;
+  }
+}
+
+/* ── A place on the road: a painting, what is there, and a talk over it ── */
+.ce-picture-layer--road {
+  background: #05040a;
+}
+.lt-place {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto minmax(190px, 34%);
+  justify-items: center;
+  gap: 8px;
+  color: var(--ce-bone);
+  text-align: center;
+}
+.lt-place-art {
+  width: 100%;
+  height: 100%;
+  background: #05040a no-repeat 78% 62% / cover;
+  image-rendering: pixelated;
+  -webkit-mask-image: linear-gradient(#000 72%, transparent);
+  mask-image: linear-gradient(#000 72%, transparent);
+}
+.lt-place-title {
+  margin: 0;
+  font: 600 clamp(18px, 3.4vh, 30px) / 1.2 var(--re-display);
+  letter-spacing: 0.08em;
+  color: var(--ce-ivory);
+}
+.lt-place-setting {
+  margin: 0;
+  max-width: min(560px, 88%);
+  min-height: 1.5em;
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.lt-place.has-keepsakes .lt-place-art {
+  opacity: 0.3;
+}
+.lt-place .lt-keepsake-row {
+  position: absolute;
+  top: 12%;
+  width: min(560px, 92%);
+}
+.lt-choice {
+  position: absolute;
+  left: 50%;
+  bottom: calc(9% + var(--ce-safe-b));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  width: min(460px, 92%);
+  transform: translateX(-50%);
+}
+.lt-choice-button {
+  flex: 1 1 180px;
+  min-height: 48px;
+}
+
+/* ── The last door: one rewind at a time ── */
+.lt-letgo {
+  position: absolute;
+  left: 50%;
+  bottom: calc(8% + var(--ce-safe-b));
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  min-width: 190px;
+  padding: 14px 22px 12px;
+  border: 1px solid var(--ce-gold-4);
+  background: rgba(7, 6, 11, 0.86);
+  color: var(--ce-ivory);
+  cursor: pointer;
+  transform: translateX(-50%);
+}
+.lt-letgo strong {
+  font: var(--re-pf-12, 12px) / 1.3 var(--re-pixel);
+  color: var(--ce-gold-6);
+}
+.lt-letgo small {
+  font-size: 13px;
+  color: var(--ce-bone);
+}
+.lt-letgo-thread {
+  width: 120px;
+  height: 2px;
+  background: var(--ce-gold-5);
+  box-shadow: 0 0 10px var(--ce-glow-gold);
+}
+.lt-letgo:hover,
+.lt-letgo:focus-visible {
+  background: rgba(40, 28, 14, 0.92);
+  outline: 2px solid var(--ce-gold-5);
+  outline-offset: 2px;
+}
+.lt-faces {
+  position: absolute;
+  inset: 12% 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.lt-face {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--ce-ivory);
+  text-shadow: 0 1px 3px #000;
+}
+.lt-face img {
+  filter: grayscale(1) brightness(0.8);
+}
+
+/* ── Skip: one button for the scene that is on ── */
+.lt-skip {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  z-index: var(--lt-skip-z);
+  min-width: 72px;
+  min-height: 40px;
+  background: rgba(7, 6, 11, 0.72);
+}

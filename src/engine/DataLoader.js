@@ -75,6 +75,7 @@ export class DataLoader {
       marks,
       setPieces,
       descent,
+      lastThread,
     ] = await Promise.all([
       this.loadJSON('data/terrain.json'),
       this.loadJSON('data/lords.json'),
@@ -118,6 +119,9 @@ export class DataLoader {
       // while it is switched off) the final act is today's two nodes. Validated by
       // `npm run validate:data` (engine/Descent.validateDescentConfig).
       this.loadOptionalJSON('data/descent.json'),
+      // What a Black Sun run keeps toward its last battle (docs/specs/last-thread.md). Optional:
+      // without it, or while it is switched off, that rung plays and ends as it always has.
+      this.loadOptionalJSON('data/lastThread.json'),
     ]);
     this.terrain = terrain;
     this.lords = lords;
@@ -150,6 +154,7 @@ export class DataLoader {
     this.marks = marks;
     this.setPieces = setPieces;
     this.descent = descent;
+    this.lastThread = lastThread;
     if (this.blessings) {
       const validation = validateBlessingsConfig(this.blessings);
       if (!validation.valid) {
@@ -200,6 +205,7 @@ export class DataLoader {
       marks,
       setPieces,
       descent,
+      lastThread,
     };
   }
 

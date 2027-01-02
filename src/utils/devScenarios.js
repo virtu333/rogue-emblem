@@ -115,6 +115,31 @@ export function placeZombieRemains(scene) {
 }
 
 /**
+ * last_bell, last_blow: the last battle (ui/lastThread/LastThreadBattle.js) with three of the army
+ * beside the Entity and its bar one good hit from empty: its first bar, or its second with the
+ * bell rung already. Runs once the names are taken, so everyone's way back is from their own tile.
+ */
+function readyLastBattle(scene, scenario) {
+  const last = scene._lastThread;
+  if (!last) return null;
+  last.opened = () => {
+    if (scenario === 'last_blow') last.skipToNames();
+    const entity = scene.enemyUnits.find((unit) => unit.isEntity);
+    if (!entity) return;
+    const beside = [5, 6, 7].map((row) => ({ col: entity.col - 1, row: entity.row + row - 5 }));
+    for (const unit of scene.playerUnits.filter((u) => u.weapon?.range === '1')) {
+      const tile = beside.find(({ col, row }) => !scene.getUnitAt(col, row));
+      if (!tile) break;
+      Object.assign(unit, tile);
+      scene.updateUnitPosition(unit);
+    }
+    setUnitHP(entity, 4, { disturbs: false });
+    scene.updateHPBar(entity);
+  };
+  return last;
+}
+
+/**
  * short_par: the battle's turn par is `battleParams.devPar` turns (like a par bump from
  * reinforcements, it is a field the checkpoint and a Vision rewind keep), so a contract's
  * "Under par" is broken after a few real turns. Returns the par, or null.
@@ -129,6 +154,7 @@ export function setShortPar(scene) {
 
 export function applyDevScenario(scene) {
   const scenario = scene?.battleParams?.devScenario;
+  if (scenario === 'last_bell' || scenario === 'last_blow') return readyLastBattle(scene, scenario);
   if (scenario === 'short_par') {
     const par = setShortPar(scene);
     scene._devScenarioResult = par;
