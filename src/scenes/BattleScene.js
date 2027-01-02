@@ -401,6 +401,7 @@ import { CaravanController } from '../ui/CaravanController.js';
 import { VillageController } from '../ui/VillageController.js';
 import { ChestController } from '../ui/ChestController.js';
 import { createChestState } from '../engine/ChestSystem.js';
+import { HiddenShopController } from '../ui/HiddenShopController.js';
 import { RecruitBeaconController } from '../ui/RecruitBeaconController.js';
 import { SMASH_TARGET_STATE, ZombieRemainsController } from '../ui/ZombieRemainsController.js';
 import { NecromancyController } from '../ui/NecromancyController.js';
@@ -848,6 +849,8 @@ export class BattleScene extends Phaser.Scene {
     }
     this._chestCtrl?.destroy();
     this._chestCtrl = null;
+    this._hiddenShopCtrl?.destroy();
+    this._hiddenShopCtrl = null;
     if (this._recruitBeacon) {
       this._recruitBeacon.destroy();
       this._recruitBeacon = null;
@@ -1671,6 +1674,7 @@ export class BattleScene extends Phaser.Scene {
       this.ballistas = (this.battleConfig?.ballistas || []).map((b) => ({ ...b }));
       this._zombieTombstones = [];
       this._chestState = createChestState(bc.chest); // ChestSystem.js, as the Vigil's below
+      this._hiddenShopState = HiddenShopController.initialState(this, bc.hiddenShop);
       // The Vigil's words and calls (Vigil.js): fresh here; a resume's checkpoint puts its own back.
       this._vigilState = bc.vigil ? createVigilState() : null;
       this._entityKitState = initialEntityKitState(bc); // EntityKit.js: the limbs, as the Vigil
@@ -2287,6 +2291,8 @@ export class BattleScene extends Phaser.Scene {
       remainsOf(this).create();
       this._chestCtrl?.destroy();
       this._chestCtrl = bc.chest ? new ChestController(this).create() : null;
+      this._hiddenShopCtrl?.destroy();
+      this._hiddenShopCtrl = bc.hiddenShop ? new HiddenShopController(this).create() : null;
 
       // FOG OF WAR indicator
       if (this.grid.fogEnabled) {
@@ -3724,6 +3730,7 @@ export class BattleScene extends Phaser.Scene {
     this._recruitBeacon?.sync();
     this._remainsCtrl?.sync();
     this._chestCtrl?.sync();
+    this._hiddenShopCtrl?.sync();
     this._vigilCtrl?.sync();
     this._hammerfallCtrl?.sync();
     this._sightCtrl?.sync();
@@ -6296,6 +6303,9 @@ export class BattleScene extends Phaser.Scene {
       command(id, label, run);
       if (blocked) blockedActions.set(id, blocked);
     }
+    // A hidden shop under the unit: look for nothing, buy for the action (HiddenShopController)
+    if (this._hiddenShopCtrl?.canOpen(unit))
+      command('hiddenShop', 'Shop', () => this._hiddenShopCtrl.open(unit));
     // Talk: Lord adjacent to NPC (the roster has no cap)
     if (unit.isLord && this.npcUnits.length > 0) {
       const talkTarget = this.findTalkTarget(unit);

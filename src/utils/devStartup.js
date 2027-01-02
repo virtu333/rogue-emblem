@@ -29,6 +29,8 @@ export { devRoutesEnabled, parseDevStartupConfig } from './devRoutes.js';
 import { applyNgPlusReviewMeta } from './devNgPlusFixtures.js';
 
 const DEV_META_STORAGE_KEY = 'emblem_rogue_dev_meta';
+/** The purse of a review battle with a hidden shop (`&shop=1`), so its wares can be bought. */
+const HIDDEN_SHOP_REVIEW_GOLD = 2500;
 // `&route=` for devScene=victory: where the won run ended, and on which rung. Dusk's road runs
 // on past the Emperor to the Lieutenant (`dusk`); `emperor` is a Dusk run saved before that,
 // which still ends at him (its own act list, as a loaded save keeps it).
@@ -706,6 +708,13 @@ export function buildDevStartupRoute(sourceGameData, registry, config) {
     battleParams.hasChest = true;
     delete battleParams.hasVillage;
     delete battleParams.hasCaravan;
+  }
+  delete battleParams.hasHiddenShop;
+  if (config.hiddenShop && !config.chest && !config.setPiece) {
+    battleParams.hasHiddenShop = true;
+    delete battleParams.hasVillage;
+    delete battleParams.hasCaravan;
+    runManager.gold = Math.max(runManager.gold, HIDDEN_SHOP_REVIEW_GOLD);
   }
   // The fog review: a foggy battle with an enemy hidden on Edric's road (devScenarios.js).
   if (config.preset === 'fog_ambush') {

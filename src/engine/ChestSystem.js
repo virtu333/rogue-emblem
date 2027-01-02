@@ -121,7 +121,11 @@ function cutsGround(layout, terrain, start, tile) {
   });
 }
 
-function pickChestTile(config, terrain, rand) {
+/**
+ * A tile for something worth a detour: open ground off the army's road, never one the map names,
+ * or null. Shared with the hidden shop (HiddenShop.js).
+ */
+export function pickSideTile(config, terrain, rand) {
   const { mapLayout: layout, playerSpawns } = config;
   const fromArmy = stepsFrom(layout, terrain, playerSpawns, 'Infantry');
   const toGoal = stepsFrom(layout, terrain, goalTiles(config), 'Infantry');
@@ -254,7 +258,7 @@ export function placeChest(config, params, deps) {
     ? drawReward(lootTables, params.act, rand, (name) => !onePerRun.has(name))
     : null;
   const rewards = [first, second].filter(Boolean);
-  const tile = rewards.length ? pickChestTile(config, terrain, rand) : null;
+  const tile = rewards.length ? pickSideTile(config, terrain, rand) : null;
   if (!tile) return config;
   postGuards(config, classes, terrain, tile, rand);
   config.chest = { ...tile, under: config.mapLayout[tile.row][tile.col], rewards, uid };
@@ -342,6 +346,15 @@ export function chestTakeBlock(state, unit, item, run = null) {
   return chestItemDestination(unit, item, run) ? null : 'full';
 }
 
+/** Put the item where `chestItemDestination` sent it. False (and nothing changed) if it will not go. */
+export function storeFoundItem(unit, item, destination, run = null) {
+  if (destination === 'accessories' || destination === 'scrolls') run[destination].push(item);
+  else if (destination === 'bag')
+    (item.type === 'Consumable' ? (unit.consumables ||= []) : (unit.inventory ||= [])).push(item);
+  else return destination === 'convoy' && run.addToConvoy(item);
+  return true;
+}
+
 /**
  * The unit on the chest's tile takes the item, in one step: room is checked first, the item
  * goes to one place, and only then is the chest empty. Null (and nothing changed) otherwise.
@@ -350,10 +363,7 @@ export function chestTakeBlock(state, unit, item, run = null) {
 export function settleChestTake(state, unit, item, run = null) {
   if (chestTakeBlock(state, unit, item, run)) return null;
   const destination = chestItemDestination(unit, item, run);
-  if (destination === 'accessories' || destination === 'scrolls') run[destination].push(item);
-  else if (destination === 'bag')
-    (item.type === 'Consumable' ? (unit.consumables ||= []) : (unit.inventory ||= [])).push(item);
-  else if (!run.addToConvoy(item)) return null;
+  if (!storeFoundItem(unit, item, destination, run)) return null;
   state.status = CHEST_STATUS.TAKEN;
   return { item, destination };
 }

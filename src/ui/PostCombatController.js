@@ -233,6 +233,8 @@ export class PostCombatController {
           fallenBattleRecords: scene._fallenBattleRecords,
           // The Vigil's words (engine/Vigil.js vigilState), committed to the run's Rite here.
           riteWords: scene._vigilState?.words ?? 0,
+          // Bought at a hidden shop on this map (engine/RunFeats.js counts it with the shops').
+          fieldBuys: scene._hiddenShopState?.status === 'sold' ? 1 : 0,
           // The Unbroken Banner's held survivor, who takes its Lingering Injury.
           bannerHeldUid,
         },

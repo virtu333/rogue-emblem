@@ -457,3 +457,11 @@
     color: var(--re-accent);
   }
 }
+/* A hidden shop on a battle map: a window over the board, tall enough on a desktop for an item's
+   numbers and its rule above the button. */
+@media (min-width: 900px) and (min-height: 560px) {
+  .re-screen.re-compact-menu.hidden-shop-menu {
+    height: min(600px, 88vh);
+    max-height: none;
+  }
+}

@@ -15,6 +15,7 @@ import {
 } from '../utils/constants.js';
 import { ownedLegendaryNames } from '../engine/LegendaryOwnership.js';
 import { generateShopInventory } from '../engine/LootSystem.js';
+import { runPriceFactor } from '../engine/ShopEconomy.js';
 import { buildPrologueShopStock } from '../engine/Prologue.js';
 import { isPrologueRun } from '../engine/ScriptedBattle.js';
 import { PROLOGUE_SERVICE_LINES } from '../data/prologueContent.js';
@@ -131,9 +132,7 @@ export class ShopController {
 
   applyDifficultyShopPricing(items) {
     const scene = this.scene;
-    const diffMult = scene.runManager?.getDifficultyModifier?.('shopPriceMultiplier', 1) || 1;
-    const blessingDiscount = scene.runManager?.getShopPriceDiscount?.() || 0;
-    const multiplier = Math.max(0.1, diffMult * (1 - blessingDiscount));
+    const multiplier = runPriceFactor(scene.runManager);
     if (!Array.isArray(items)) return [];
     return items.map((entry) => ({
       ...entry,

@@ -62,8 +62,12 @@ export function runFeat(run, key) {
 }
 
 /** The victory commit's counts: one more win, the battle's falls, and whether it ran past par. */
-export function recordVictoryFeats(run, { fallen = 0, turnCount = 0, turnPar = 0 } = {}) {
+export function recordVictoryFeats(
+  run,
+  { fallen = 0, turnCount = 0, turnPar = 0, fieldBuys = 0 } = {},
+) {
   bumpRunFeat(run, 'battlesWon');
+  if (whole(fieldBuys)) bumpRunFeat(run, 'shopBuys', fieldBuys); // a hidden shop (HiddenShop.js)
   if (whole(fallen)) bumpRunFeat(run, 'allyFalls', fallen);
   if (whole(turnPar) > 0 && whole(turnCount) > whole(turnPar)) bumpRunFeat(run, 'overPar');
 }
