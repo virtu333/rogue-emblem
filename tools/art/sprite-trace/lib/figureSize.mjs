@@ -36,6 +36,7 @@ function dull(cost, from, to, n, others = []) {
 }
 
 const HEAD = { w: 12, h: 16, size: 14 }; // px: where to look for its lines, and how large it is about
+const LEAST = 0.06; // a smaller change than this leaves a head as it is drawn: one row is a tenth of it
 
 /**
  * `n` lines of from..to, `inHead` of them in the head, which is [first, last]. Left to chance a
@@ -72,7 +73,7 @@ export function figureAt(sprite, by, { ground = null, middle = sprite.w / 2, hea
   const share = Math.abs(by - 1);
   const lines = (cost, from, to, end, inHead) => {
     const n = Math.round((to - from + 1) * share);
-    return spread(cost, from + 1, to - end, n, inHead, Math.round(HEAD.size * share));
+    return spread(cost, from + 1, to - end, n, inHead, share < LEAST ? 0 : Math.round(HEAD.size * share)); // prettier-ignore
   };
   const [x, y] = head ?? [];
   const foot = ground ?? b.y + b.height - 1;
