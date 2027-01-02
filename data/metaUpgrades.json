@@ -2186,7 +2186,7 @@
   {
     "id": "unlock_aegis",
     "name": "Spellward",
-    "description": "SKL% chance to halve magical damage.",
+    "description": "SKL x2 + 20% chance to halve magical damage.",
     "brief": "Chance to halve magical damage",
     "category": "starting_skills",
     "maxLevel": 1,

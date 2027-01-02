@@ -180,7 +180,13 @@ export const SKILL_PLACES = {
  * Kept in the catalog for old saves only: nothing in the game gives one any more, so each is
  * listed once a save has met it, and never as a mystery nobody could solve.
  */
-export const OUT_OF_PRINT = ['Jian', 'Hatchet', 'Steal Scroll'];
+export const OUT_OF_PRINT = [
+  'Jian',
+  'Hatchet',
+  'Steal Scroll',
+  'Stifle Scroll',
+  'Warded Advance Scroll',
+];
 
 /**
  * How each deed is done. `{n}` and `{m}` are the numbers of its condition in deeds.json, first

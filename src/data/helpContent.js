@@ -354,7 +354,6 @@ const STATIC_HELP_TABS = [
           head('On-Defend: proc when attacked'),
           term('Shieldwall / Spellward', 'Halve physical / magical damage'),
           term('Reprieve', 'Survive lethal at 1 HP (once)'),
-          term('Stifle', 'SPD% to negate the enemy follow-up'),
           head('Combat Start'),
           p("Forestall, Seethe, Guard, Death's Door, Riposte, Onslaught, Quickstep"),
         ],
@@ -369,9 +368,8 @@ const STATIC_HELP_TABS = [
           p('Deathburst, terrain and poison do not.'),
           head('Combat Start (you attack)'),
           term('Uncanny Blow', '+30 Hit.'),
-          term('Warded Advance', '+6 RES.'),
           head('Combat Start (low HP)'),
-          term('Defiant', '+4 DEF and RES at 25% HP or less.'),
+          term('Defiant', '+4 DEF and RES at half HP or less.'),
         ],
       },
       {

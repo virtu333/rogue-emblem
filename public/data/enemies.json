@@ -232,6 +232,7 @@
         "className": "Berserker",
         "level": 17,
         "name": "Berserker King",
+        "statBonus": { "HP": 10, "SKL": 2, "DEF": 3 },
         "epithet": "Crowned by Frightened Acclaim",
         "lore": "Founder of the berserk school and its own cautionary tale, crowned by the acclaim of everyone too frightened to object. The corruption changed nothing in him."
       }
@@ -270,6 +271,13 @@
       }
     ]
   },
+  "classStatBonuses": [
+    {
+      "classes": ["Fighter", "Warrior", "Berserker"],
+      "acts": ["act2", "act3", "act4", "postAct", "finalBoss"],
+      "stats": { "SKL": 4 }
+    }
+  ],
   "elites": {
     "act1": [
       { "className": "Fighter", "name": "Raider Captain" },
