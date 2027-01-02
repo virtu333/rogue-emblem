@@ -16,11 +16,6 @@ const WRITE = /\bcurrentHP\s*(?:[-+*/]?=(?!=)|\+\+|--)/;
 const ALLOWED = [
   {
     file: 'src/scenes/BattleScene.js',
-    line: 'enemy.currentHP = enemy.stats.HP;',
-    why: 'building a boss at spawn (its stats were just raised), not an HP change in play',
-  },
-  {
-    file: 'src/scenes/BattleScene.js',
     line: 'attacker.currentHP = this._getWeaponArtHpAfterCost(attacker, weaponArt);',
     why: 'forecast preview of a weapon art HP cost, restored in the same finally',
   },

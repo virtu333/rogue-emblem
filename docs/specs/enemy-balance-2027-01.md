@@ -35,5 +35,10 @@ The Act III bosses each fought the same 170 armies:
 Armies with a mage failed to finish the Iron Wall in 39% of their battles, those without in 68%
 (Nightfall: 7% and 64%).
 
+Whole runs with the changes, on the same 567 seeds (First Light, Dusk and Nightfall), are no harder
+overall: heroes fall about as often in each act as before. An enemy axe fighter does about a third
+more damage per exchange, and the Berserker King's battle went from 6.3 to 15.4 damage dealt and
+from 16.0 to 18.2 turns.
+
 The simulated player seldom promotes and leaves gold unspent, so these compare one version with
 another. They don't say how hard the game is for a person.
