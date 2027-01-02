@@ -477,6 +477,72 @@ describe('dropping on a foe', () => {
     }
   });
 
+  describe('with a weapon that reaches one tile or two', () => {
+    const light = {
+      name: 'Lightning',
+      type: 'Light',
+      range: '1-2',
+      might: 4,
+      hit: 90,
+      rankRequired: 'Prof',
+    };
+    const sera = (extra = {}) =>
+      makeUnit('Sera', 1, 2, {
+        mov: 5,
+        weapon: light,
+        inventory: [light],
+        proficiencies: [{ type: 'Light', rank: 'Prof' }],
+        ...extra,
+      });
+    const axe = {
+      name: 'Iron Axe',
+      type: 'Axe',
+      range: '1',
+      might: 8,
+      hit: 75,
+      rankRequired: 'Prof',
+    };
+    const straight = (b) => b.drag([1, 2, 3, 4, 5, 6].map((col) => at(col, 2)));
+    const against = (weapon, unit = sera()) => {
+      const b = battle({ units: [unit, { ...foe(6, 2), weapon }] });
+      straight(b);
+      return b.scene.moveUnit.mock.calls.map(([, col, row]) => [col, row]);
+    };
+
+    it('a straight drag stops where the foe cannot answer', () => {
+      expect(against(axe)).toEqual([[4, 2]]);
+    });
+
+    it('a foe that answers from both is fought from the last tile crossed', () => {
+      expect(against({ ...light })).toEqual([[5, 2]]);
+    });
+
+    it('never swaps the weapon in hand for one that reaches farther', () => {
+      const lance = {
+        name: 'Iron Lance',
+        type: 'Lance',
+        range: '1',
+        might: 7,
+        hit: 80,
+        rankRequired: 'Prof',
+      };
+      const javelin = {
+        name: 'Javelin',
+        type: 'Lance',
+        range: '1-2',
+        might: 6,
+        hit: 65,
+        rankRequired: 'Prof',
+      };
+      const gaspar = sera({
+        weapon: lance,
+        inventory: [lance, javelin],
+        proficiencies: [{ type: 'Lance', rank: 'Prof' }],
+      });
+      expect(against(axe, gaspar)).toEqual([[5, 2]]);
+    });
+  });
+
   it('a foe already in reach is fought from where the unit stands', () => {
     const edric = makeUnit('Edric', 2, 2);
     const b = battle({ units: [edric, foe(3, 2)] });

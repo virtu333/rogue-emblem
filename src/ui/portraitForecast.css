@@ -444,8 +444,11 @@
     flex: 0 0 auto;
     width: auto;
     padding-inline: 16px;
+    /* Where the rail's own Back is, right of the middle: in the corner it shared Wait's spot. */
+    order: 1;
   }
   html.portrait-battle-capable .mb-forecast .mb-forecast-footer .re-info-btn {
+    order: 2;
     margin: 0 -8px 0 0;
   }
 }

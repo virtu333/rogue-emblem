@@ -312,6 +312,7 @@ export class FakeElement extends FakeEventTarget {
     return this.isConnected && !this.hidden ? [this.getBoundingClientRect()] : [];
   }
   focus() {
+    if (this.disabled) return; // a browser leaves the focus where it was
     this.ownerDocument.activeElement = this;
   }
   blur() {

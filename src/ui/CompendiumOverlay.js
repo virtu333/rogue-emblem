@@ -1,3 +1,4 @@
+import { TERRAIN_DEFENSE_LABEL } from '../engine/BattleInformation.js';
 import { runReferenceEntries } from './runReference.js';
 import { statReferenceEntries } from './statReference.js';
 import { ReferenceMenu, compendiumEntries } from './ReferenceMenu.js';
@@ -329,7 +330,7 @@ export class CompendiumOverlay {
     const mc = item.moveCost || {};
     const special = item.special ? `  ${item.special}` : '';
     return [
-      `Avo:${item.avoidBonus ?? 0}  Def:${item.defBonus ?? 0}`,
+      `Avo:${item.avoidBonus ?? 0}  ${TERRAIN_DEFENSE_LABEL}:${item.defBonus ?? 0}`,
       `Move \u2014 Inf:${mc.Infantry ?? '-'} Arm:${mc.Armored ?? '-'} Cav:${mc.Cavalry ?? '-'} Fly:${mc.Flying ?? '-'}${special}`,
     ];
   }

@@ -133,12 +133,15 @@ weapon changes:
 
 ## 3. Forecast HP/KO projection (playtest #23, #35)
 
-Cause found in the forecast: `simpleExchange` hid the "If all hits land" projection when
-**either weapon had any special text** (Lightning's "Lightest magic") or **any combat
-accessory** was worn (Soothing Stone). Now only specials that change HP outside the shown
+The "If all hits land" projection shows while `display.projectable` holds. A skill or Mark
+that only **may** fire (Spellward, Umbra, Reprieve, Mark of the Hunt...) never hides it: the
+caption says "no crits or skills". `display.simpleExchange` is the stricter flag (no chance
+effect on either side either); only the lethal-counter warning reads it. Hidden for what
+always acts and is not in the numbers: Dragon Scale, Drain, Forestall's changed order and the
+like, exchange affixes, and only those specials that change HP outside the shown
 numbers (drain, post-combat poison — a defender's only if it can counter) and accessories
 that act inside the exchange (Vampire's Bloodshard per-hit heal, Phoenix Brooch, unknown
-keys) suppress it. Guard tests classify every weapon special and accessory in the data.
+keys). Guard tests classify every weapon special and accessory in the data.
 
 ## Deviations / notes
 

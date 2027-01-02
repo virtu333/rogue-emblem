@@ -497,7 +497,7 @@ describe('tile info + path preview (shared by mouse hover and the gamepad cursor
     controller.refreshTileInfo(2, 3);
 
     expect(scene.grid.getTerrainAt).toHaveBeenCalledWith(2, 3);
-    expect(scene.infoText.text).toBe('Forest | Move: 2 | Avo +20 | Def +1');
+    expect(scene.infoText.text).toBe('Forest | Move: 2 | Avo +20 | Def/Res +1');
     expect(scene.turnCounterText.setY).toHaveBeenCalled(); // updateTopLeftHudLayout ran
   });
 
@@ -1080,6 +1080,24 @@ describe('desktop: clicking an enemy while a unit is selected', () => {
     // The intent is single-use.
     expect(controller.resumeMoveAttack(unit)).toBe(false);
     expect(flow.begin).toHaveBeenCalledOnce();
+  });
+
+  it('on a Seize map only a lord is walked onto the throne for its cover', () => {
+    const { unit, scene, controller } = setup({ enemyAt: { col: 3, row: 0 } });
+    // The Fighter's two free sides, both two tiles off: the throne below it, open ground beside.
+    scene.movementRange = new Map([
+      ['1,1', { cost: 0 }],
+      ['3,1', { cost: 2 }],
+      ['2,0', { cost: 2 }],
+    ]);
+    scene.battleConfig = { objective: 'seize', thronePos: { col: 3, row: 1 } };
+    scene.grid.getTerrainAt = (col, row) =>
+      col === 3 && row === 1 ? { defBonus: '3', avoidBonus: '30' } : { defBonus: '0' };
+    controller.handleSelectedClick({ col: 3, row: 0 });
+    expect(scene.moveUnit).toHaveBeenLastCalledWith(unit, 2, 0);
+    unit.isLord = true;
+    controller.handleSelectedClick({ col: 3, row: 0 });
+    expect(scene.moveUnit).toHaveBeenLastCalledWith(unit, 3, 1);
   });
 
   it('a later ordinary move never inherits a stale attack intent', () => {

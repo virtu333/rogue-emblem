@@ -28,6 +28,13 @@
   font: 14px/1.5 var(--re-body);
   pointer-events: none;
 }
+/* A phone battle: over the top of the map, not the rail's buttons (phoneNotePlace.js). */
+.re-hint-toast.is-over-map {
+  top: max(8px, env(safe-area-inset-top));
+  bottom: auto;
+  width: max-content;
+  padding: 8px 12px;
+}
 
 html .re-run-flow.re-compact-menu {
   inset: auto;

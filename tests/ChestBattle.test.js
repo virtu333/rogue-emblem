@@ -153,6 +153,8 @@ describe('the note that explains a chest', () => {
     showContextualHint.mockClear();
     scene._chestCtrl.create();
     expect(showContextualHint).toHaveBeenCalledExactlyOnceWith(scene, 'battle_chest', CHEST_HINT);
+    // Both steps: breaking it, then picking up what was inside.
+    expect(CHEST_HINT).toMatch(/Break it.*end an action on its tile/);
     scene._resumeCheckpoint = {};
     scene._chestCtrl.create();
     expect(showContextualHint).toHaveBeenCalledOnce();
@@ -190,6 +192,8 @@ describe('breaking it', () => {
     expect(scene._chestState.status).toBe('open');
     expect(scene.grid.mapLayout[1][1]).toBe(TERRAIN.Sand);
     expect(places(scene, run)).toEqual([]);
+    // The item is not theirs yet, and the game says what is left to do.
+    expect(scene.showBriefBanner.mock.calls.at(-1)[0]).toMatch(/End an action on its tile/);
 
     expect(scene._chestCtrl.getWaitNote({ ...nyx, col: 1 })).toBe('Takes the item');
     endOn(scene, nyx, 1, 1);

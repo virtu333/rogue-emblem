@@ -53,24 +53,63 @@ describe('conservative forecast estimates', () => {
     expect(forecastProjection(f)).toBeNull();
     expect(f.display.counterReason).toBe('No attacking combat weapon equipped');
   });
+  it('projects HP and KO for a wearer of Spellward against an Archer', () => {
+    const gaspar = unit('A'),
+      archer = unit('D', { ...sword, name: 'Bow', type: 'Bow', range: '1-2' });
+    gaspar.skills = ['aegis'];
+    gaspar.stats.STR = 19; // 19 + 5 - 4 = 20
+    archer.stats.SKL = 15;
+    archer.stats.STR = 8; // 8 + 5 - 4 = 9
+    expect(forecastProjection(forecast(gaspar, archer))).toEqual({ attackerHP: 20, defenderHP: 0 });
+    gaspar.stats.STR = 9; // 9 + 5 - 4 = 10
+    expect(forecastProjection(forecast(gaspar, archer))).toEqual({
+      attackerHP: 11,
+      defenderHP: 10,
+    });
+  });
   it.each([
-    'dragon_scale',
-    'drain',
-    'zombie_drain',
-    'pavise',
-    'aegis',
+    'miracle',
+    'sol',
+    'luna',
+    'astra',
     'aether',
     'flare',
     'seraph_strike',
-  ])('omits %s on a unit or passed weapon', (skill) => {
+    'lethality',
+    'adept',
+    'cancel',
+    'pavise',
+    'aegis',
+  ])('projects beside %s, which only may fire, on either side or a passed weapon', (skill) => {
     const a = unit('A'),
       d = unit('D');
+    const plain = forecastProjection(forecast(a, d));
+    expect(plain).toEqual({ attackerHP: 11, defenderHP: 11 });
     d.skills = [skill];
-    expect(forecastProjection(forecast(a, d))).toBeNull();
+    expect(forecastProjection(forecast(a, d))).toEqual(plain);
     d.skills = [];
+    a.skills = [skill];
+    expect(forecastProjection(forecast(a, d))).toEqual(plain);
+    a.skills = [];
     const passed = { ...d.weapon, _grantedSkill: skill };
-    expect(forecastProjection(getCombatForecast(a, a.weapon, d, passed, 1, null, null))).toBeNull();
+    expect(
+      forecastProjection(getCombatForecast(a, a.weapon, d, passed, 1, null, null)),
+    ).not.toBeNull();
   });
+  it.each(['dragon_scale', 'drain', 'zombie_drain'])(
+    'omits %s on a unit or passed weapon: it acts on every hit and is not in the numbers',
+    (skill) => {
+      const a = unit('A'),
+        d = unit('D');
+      d.skills = [skill];
+      expect(forecastProjection(forecast(a, d))).toBeNull();
+      d.skills = [];
+      const passed = { ...d.weapon, _grantedSkill: skill };
+      expect(
+        forecastProjection(getCombatForecast(a, a.weapon, d, passed, 1, null, null)),
+      ).toBeNull();
+    },
+  );
   it.each(['venomous', 'deathburst'])('omits %s whose damage is applied by the scene', (affix) => {
     const a = unit('A'),
       d = unit('D');

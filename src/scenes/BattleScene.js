@@ -4859,7 +4859,7 @@ export class BattleScene extends Phaser.Scene {
       movementOptionsFor(unit),
     );
     this.grid.showMovementRange(this.movementRange, unit.col, unit.row);
-    this._gridCursor?.snapTo(unit.col, unit.row);
+    this._gridCursor?.snapTo(unit.col, unit.row, { margin: 0 });
 
     this._prologue?.onUnitSelected(unit);
   }
@@ -6307,11 +6307,12 @@ export class BattleScene extends Phaser.Scene {
         });
       }
     }
-    // Seize: Lord on throne, boss dead
-    if (this.battleConfig.objective === 'seize' && unit.isLord) {
+    // Seize: on the throne, boss dead. Anyone else there is told it takes a lord.
+    if (this.battleConfig.objective === 'seize') {
       const throne = this.battleConfig.thronePos;
       const bossAlive = this.enemyUnits.some((u) => u.isBoss && u.currentHP > 0);
       if (throne && unit.col === throne.col && unit.row === throne.row && !bossAlive) {
+        if (!unit.isLord) blockedActions.set('seize', 'Only a lord can seize.');
         command('seize', 'Seize', async () => {
           const session = battleSession(this);
           this.hideActionMenu();

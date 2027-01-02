@@ -3,7 +3,7 @@
 import { getStaticCombatStats, isStaff, usesMagic } from '../engine/Combat.js';
 import { STAT_DESCRIPTIONS } from '../data/helpContent.js';
 import { DOUBLE_ATTACK_SPD_THRESHOLD } from '../utils/constants.js';
-import { terrainRuleLines } from '../engine/BattleInformation.js';
+import { TERRAIN_DEFENSE_LABEL, terrainRuleLines } from '../engine/BattleInformation.js';
 import { growthFallbackName } from './rosterHeroModel.js';
 
 const signed = (n) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
@@ -290,7 +290,7 @@ export function terrainHelp(terrain, moveType = 'Infantry') {
     rules.length ? { lead: rules.join(' ') } : null,
     {
       stats: [
-        { label: 'Defense', value: def == null ? '—' : signed(def) },
+        { label: TERRAIN_DEFENSE_LABEL, value: def == null ? '—' : signed(def) },
         { label: 'Avoid', value: avo == null ? '—' : signed(avo) },
         { label: 'Move cost', value: cost == null ? '✕' : cost, note: moveType },
       ],

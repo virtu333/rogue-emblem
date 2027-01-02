@@ -173,6 +173,29 @@ describe('heal staff targets', () => {
     expect(scene.findHealTargets(healer)).toEqual([hurtAlly, caravan, recruit]);
   });
 
+  it('are listed worst hurt first where one is chosen, green units last; a cure keeps the roster’s order', () => {
+    const healer = makeHealer('Heal');
+    const ally = (name, col, row, currentHP, extra = {}) => ({
+      ...makeRecruit(name, col, row, currentHP),
+      faction: 'player',
+      ...extra,
+    });
+    const slept = { _conditions: [{ id: 'sleep', turnsRemaining: 2 }] };
+    const edric = ally('Edric', 4, 3, 20, slept); // 4 missing
+    const kira = ally('Kira', 3, 4, 9, slept); // 15 missing
+    const voss = ally('Voss', 5, 4, 16, slept); // 8 missing
+    const npc = makeRecruit('Corin', 4, 5, 2); // 22 missing
+    const scene = makeScene({ playerUnits: [healer, edric, kira, voss], npcUnits: [npc] });
+    const listed = (staff) => {
+      healer.inventory = [staff];
+      healer.weapon = staff;
+      scene.startHealTargetSelection(healer, scene.findHealTargets(healer, staff), staff);
+      return scene.healTargets.map((u) => u.name);
+    };
+    expect(listed(weapon('Heal'))).toEqual(['Kira', 'Voss', 'Edric', 'Corin']);
+    expect(listed(weapon('Unbinding'))).toEqual(['Edric', 'Kira', 'Voss']);
+  });
+
   it('never reveal the caravan the fog hides; the waiting recruit is always in view', () => {
     const { healer, hurtAlly, caravan, recruit, npcUnits } = board();
     // Everything visible except the caravan's and Garrick's tiles.

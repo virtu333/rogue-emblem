@@ -108,12 +108,14 @@ export function edgePan({ x, y, view, worldPerCss, dt }) {
 }
 
 /**
- * The tile a drag onto a foe attacks from: the last tile the finger crossed that reaches
- * it, so the player's own path decides which side to strike from. Null when none does
- * (the caller then takes the nearest, as a click on a foe does).
+ * The tile a drag onto a foe attacks from: the last tile the finger crossed that is `safe`
+ * (the unit's weapon in hand reaches the foe and the foe can't strike back), else the last
+ * that reaches it at all, so the player's own path decides which side to strike from. Null
+ * when none does (the caller then chooses, as a click on a foe does).
  */
-export function approachFromTrail(trail, reaches) {
-  for (let i = (trail?.length || 0) - 1; i >= 0; i--) if (reaches(trail[i])) return trail[i];
+export function approachFromTrail(trail, reaches, safe = () => false) {
+  for (const fits of [safe, reaches])
+    for (let i = (trail?.length || 0) - 1; i >= 0; i--) if (fits(trail[i])) return trail[i];
   return null;
 }
 

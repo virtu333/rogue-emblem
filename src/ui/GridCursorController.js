@@ -58,15 +58,19 @@ export class GridCursorController {
     this._render();
   }
 
-  /** Jump the cursor to a specific tile (e.g. onto a freshly selected unit/target). */
-  snapTo(col, row) {
+  /**
+   * Jump the cursor to a specific tile (e.g. onto a freshly selected unit/target).
+   * `margin` is the world px kept clear around it: 0 leaves the view alone when the tile
+   * is already in sight, as it is when a finger has just tapped it.
+   */
+  snapTo(col, row, { margin = FOLLOW_MARGIN } = {}) {
     const cols = this._cols();
     const rows = this._rows();
     if (cols <= 0 || rows <= 0) return;
     this.active = true;
     this.cursorCol = clamp(Math.round(col), 0, cols - 1);
     this.cursorRow = clamp(Math.round(row), 0, rows - 1);
-    this._render();
+    this._render(margin);
   }
 
   /** Confirm at the cursor — equivalent to a mouse click on the cursor's tile. */
@@ -88,7 +92,7 @@ export class GridCursorController {
 
   // Position the shared highlight on the cursor tile and pan the camera so the
   // cursor never slips off-screen.
-  _render() {
+  _render(margin = FOLLOW_MARGIN) {
     const scene = this.scene;
     if (!scene?.grid) return;
     const { x, y } = scene.grid.gridToPixel(this.cursorCol, this.cursorRow);
@@ -96,7 +100,7 @@ export class GridCursorController {
       scene.cursorHighlight.setPosition(x, y).setVisible(true);
     }
     if (scene._battleCamera?.ensureWorldVisible) {
-      scene._battleCamera.ensureWorldVisible(x, y, FOLLOW_MARGIN);
+      scene._battleCamera.ensureWorldVisible(x, y, margin);
     }
     // Notify the scene so cursor-anchored UI (terrain/unit info panel, movement
     // path preview) refreshes — the gamepad analogue of a mouse-hover update.

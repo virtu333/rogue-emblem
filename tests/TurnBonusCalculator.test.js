@@ -657,8 +657,20 @@ describe('TurnBonusCalculator', () => {
     it('shows A-rank values without pressure line when under par', () => {
       // turnsOver = 3-5 = -2, A threshold=0 → A-rank
       const text = formatParTooltip(3, 5, config);
-      expect(text).toBe('A-rank \u00b7 XP \u00d71.10 \u00b7 Par Gold \u00d70.60');
+      expect(text).toBe(
+        'A-rank \u00b7 XP \u00d71.10 \u00b7 Par Gold \u00d70.60\nA to turn 5, B to turn 8',
+      );
       expect(text).not.toContain('Late');
+    });
+
+    it('says to which turn each rank can still be had', () => {
+      // Par 8: S to 8 - 3, A to 8, B to 8 + 3. A rank already out of reach is not named.
+      const last = (turn, par) => formatParTooltip(turn, par, config).split('\n')[1];
+      expect(last(1, 8)).toBe('S to turn 5, A to turn 8, B to turn 11');
+      expect(last(5, 8)).toBe('S to turn 5, A to turn 8, B to turn 11');
+      expect(last(6, 8)).toBe('A to turn 8, B to turn 11');
+      // Par 3 leaves no turn for S.
+      expect(last(1, 3)).toBe('A to turn 3, B to turn 6');
     });
 
     it('shows C-rank values without pressure when config suppresses pressure', () => {

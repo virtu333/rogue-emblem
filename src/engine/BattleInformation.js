@@ -99,6 +99,9 @@ const STATUS_TEXT = {
 };
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
+/** A tile's `defBonus` comes off magic too (Combat.strikeDefense), so its name says both. */
+export const TERRAIN_DEFENSE_LABEL = 'Def/Res';
+
 /**
  * A terrain's rule lines, for the tile info and "Terrain details": the status
  * its ground applies (terrain.json `hazardStatus`), in that status's own words

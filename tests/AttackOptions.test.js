@@ -8,6 +8,7 @@ import {
   orderAttackTargets,
   stepTarget,
   chooseAttackTile,
+  foeCanAnswer,
 } from '../src/engine/AttackOptions.js';
 import { gridDistance } from '../src/engine/Combat.js';
 import { applyCondition } from '../src/engine/StatusConditionSystem.js';
@@ -39,7 +40,14 @@ function unit(inventory, extra = {}) {
     ...extra,
   };
 }
-const enemy = (name, col, row) => ({ name, col, row, faction: 'enemy', currentHP: 10 });
+const enemy = (name, col, row, extra = {}) => ({
+  name,
+  col,
+  row,
+  faction: 'enemy',
+  currentHP: 10,
+  ...extra,
+});
 const distanceFrom = (u) => (t) => gridDistance(u.col, u.row, t.col, t.row);
 
 describe('AttackOptions — usable weapons', () => {
@@ -187,12 +195,19 @@ describe('AttackOptions — chooseAttackTile (move-then-attack from a selection)
     expect(chooseAttackTile(u, foe, range(u), opts(foe))).toEqual({ col: 5, row: 5, cost: 0 });
   });
 
-  it('otherwise picks the closest tile, then the equipped weapon, terrain and reading order', () => {
+  it('otherwise picks a tile the equipped weapon reaches, then the closest, terrain and reading order', () => {
     const sword = w('Iron Sword');
     const u = unit([sword, w('Iron Bow')]);
     const foe = enemy('Fighter', 8, 5);
     // Cost 1 at (6,5) reaches with the bow only; cost 2 at (7,5) with the sword.
-    expect(chooseAttackTile(u, foe, range(u), opts(foe))).toEqual({ col: 6, row: 5, cost: 1 });
+    // The sword is in hand, so it is the one the player means to use.
+    expect(chooseAttackTile(u, foe, range(u), opts(foe))).toEqual({ col: 7, row: 5, cost: 2 });
+    const bowInHand = unit([w('Iron Bow'), sword]);
+    expect(chooseAttackTile(bowInHand, foe, range(bowInHand), opts(foe))).toEqual({
+      col: 6,
+      row: 5,
+      cost: 1,
+    });
     // Only the sword: the adjacent tiles at cost 2 — (7,5) — and reading order among ties.
     const swordOnly = unit([sword]);
     expect(chooseAttackTile(swordOnly, foe, range(swordOnly), opts(foe))).toEqual({
@@ -212,6 +227,49 @@ describe('AttackOptions — chooseAttackTile (move-then-attack from a selection)
     expect(
       chooseAttackTile(swordOnly, foe2, range(swordOnly), opts(foe2, { terrainScore: forest })),
     ).toEqual({ col: 6, row: 7, cost: 3 });
+  });
+
+  it('stops where the foe cannot strike back, a longer walk or not', () => {
+    const sera = unit([w('Fire')]);
+    const fighter = enemy('Fighter', 8, 5, { weapon: w('Iron Axe') });
+    const answers = (foe) => (col, row) =>
+      foeCanAnswer(foe, gridDistance(col, row, foe.col, foe.row));
+    // Beside the Fighter for 1, or two tiles from it for 2.
+    const map = new Map([
+      ['7,5', { cost: 1 }],
+      ['6,5', { cost: 2 }],
+      ['8,7', { cost: 3 }],
+    ]);
+    expect(
+      chooseAttackTile(sera, fighter, map, opts(fighter, { foeAnswers: answers(fighter) })),
+    ).toEqual({ col: 6, row: 5, cost: 2 });
+    // A foe that answers from everywhere, or from nowhere, leaves it to the shortest walk.
+    for (const foe of [
+      enemy('Mage', 8, 5, { weapon: w('Fire') }),
+      enemy('Cleric', 8, 5, { weapon: w('Heal') }),
+      enemy('Sleeper', 8, 5, {
+        weapon: w('Iron Axe'),
+        _conditions: [{ id: 'sleep', turnsRemaining: 1 }],
+      }),
+    ])
+      expect(
+        chooseAttackTile(sera, foe, map, opts(foe, { foeAnswers: answers(foe) })),
+        foe.name,
+      ).toEqual({ col: 7, row: 5, cost: 1 });
+  });
+
+  it('leaves the throne alone on a tie, good cover or not, but takes it when it must', () => {
+    const gaspar = unit([w('Iron Sword')]);
+    const foe = enemy('Fighter', 8, 4);
+    const throne = (col, row) => col === 8 && row === 5;
+    const extra = { keepOff: throne, terrainScore: (c, r) => (throne(c, r) ? 33 : 0) };
+    const both = new Map([
+      ['8,5', { cost: 3 }],
+      ['9,4', { cost: 3 }],
+    ]);
+    expect(chooseAttackTile(gaspar, foe, both, opts(foe, extra))).toMatchObject({ col: 9, row: 4 });
+    const only = new Map([['8,5', { cost: 3 }]]);
+    expect(chooseAttackTile(gaspar, foe, only, opts(foe, extra))).toMatchObject({ col: 8, row: 5 });
   });
 
   it('prefers a tile the equipped weapon reaches when costs tie', () => {

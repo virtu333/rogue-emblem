@@ -17,10 +17,13 @@ panel. It is the same layout at every window size. Phones keep their own rail
 
 ## What stands where
 
-1. **Top**: turn, par and grade (its tooltip explains par), the goal (press it for help), then only
+1. **Top**: turn, par and grade (an S says its last turn, "Par 8 · S to turn 5"; the tooltip has
+   every grade's and what it pays), the goal (press it for help), then only
    what this battle has: waves, village, caravan, contract, double turn, boss, fog, the Eclipse.
 2. **Middle**: the prologue's guide when it speaks, then one unit (right-clicked, else under the
-   mouse, else the target, else the selected one) with its tile. During an attack: the forecast.
+   mouse, else the target, else the selected one). Its tile and how many foes can reach it stand
+   right under its HP: this part scrolls when it is short of room, and they are what a player
+   choosing a tile reads. During an attack: the forecast.
    In a list of weapons, items or arts: the full text of the row under the cursor.
 3. **Army**: a face for each ally with its HP, dim once it has acted. A click selects it.
 4. **Commands**: Danger, Roster, Rewind, Menu, End turn; or the open menu, the targets to choose
@@ -29,7 +32,7 @@ panel. It is the same layout at every window size. Phones keep their own rail
 ## Keys
 
 Rows that can be chosen carry the numbers 1 to 9. Arrows walk the menu as it is laid out (two
-columns for commands, one for lists), Enter presses, Esc goes back. D, O, R, V, T, N, E, Enter and
+columns for commands, one for lists; whom to heal is listed worst hurt first), Enter presses, Esc goes back. D, O, R, V, T, N, E, Enter and
 Esc do what they did before; each button shows its key. A click in the panel never takes the
 keyboard from the battle (`mousedown` is cancelled there).
 
@@ -41,8 +44,9 @@ weapon and target.
 - Ask `battleRail(scene)` for "is there a DOM panel for this"; ask `scene._mobileBattleHud` only
   for touch: the phone's forecast is a dialog, its End turn asks first, and a selected unit's menu
   opens at once.
-- `turnCounterText`, `parTooltipText` and `objectiveText` still hold the words the panel reads; they
-  and the canvas's buttons stay hidden.
+- `turnCounterText` and `objectiveText` still hold the words the panel reads; they, the canvas's
+  par tooltip and its buttons stay hidden. The panel works the par tooltip out itself
+  (`formatParTooltip`).
 - A row follows the mouse only when the mouse really moved (`onHover`): a row redrawn under a still
   mouse gets pointer events as well, and would take back what the arrow keys chose.
 - Desktop battles have a `_battleCamera` too, at a zoom other than 1. Turn a tile into a page

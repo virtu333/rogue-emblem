@@ -144,6 +144,7 @@ export class PrologueController {
     this.rewound = false; // a Vision rewind was spent this battle (afterRewind beats)
     this.leaving = null;
     this.coach = null;
+    this.boardUnsettled = false; // the coach's strip changed: settleBoard is due
     this.created = false;
     this.destroyed = false;
   }
@@ -160,6 +161,7 @@ export class PrologueController {
         gated: () => this.isGateActive(),
         basics: () => this.basics(),
         onAnchor: (anchor) => this.markAnchor(anchor),
+        onDock: () => (this.boardUnsettled = true),
       });
     }
     this._tick = () => {
@@ -167,6 +169,7 @@ export class PrologueController {
       this.guided();
       this.syncTip();
       this.flushDeferred();
+      this.settleBoard();
     };
     scene.events?.on?.('update', this._tick);
     return this;
@@ -558,6 +561,10 @@ export class PrologueController {
   /** A tip in the coach's strip (one at a time: a new one replaces the last, unread). */
   openTip(id, text, event = {}) {
     if (!this.sceneLive() || !this.allows('tip')) return null;
+    // Never offer a Rewind with no Vision left. Asked as it shows: a chapter can grant the
+    // charge in the same turn start that raises the tip.
+    const rewinds = PROLOGUE_NOTE_ACTIONS[id]?.some((a) => a.value === 'rewind');
+    if (rewinds && this.scene.getVisionChargesRemaining?.() === 0) return null;
     this.closeTip();
     const name = SCOPED_TIP_EVENTS.has(event.type) && event.unit ? event.unit : null;
     const unit = name ? (this.scene.playerUnits || []).find((u) => u?.name === name) : null;
@@ -975,7 +982,9 @@ export class PrologueController {
         shown: new Set(Array.isArray(state.shown) ? state.shown : []),
         practised: new Set(Array.isArray(state.practised) ? state.practised : []),
       };
-      this.rewound = state.rewound === true;
+      // The rewind that made this checkpoint saved the board before the chapter heard of it.
+      this.rewound =
+        state.rewound === true || this.scene.runManager?.battleInProgress?.rewindRevision > 0;
       this.standaloneVisionGranted = state.standaloneVisionGranted === true;
       this.damaged = new Map(
         (Array.isArray(state.damaged) ? state.damaged : [])
@@ -1510,6 +1519,16 @@ export class PrologueController {
     if (root.classList?.contains?.('is-bottom'))
       return { bottom: Math.max(0, bottom - box.top) * pxY };
     return { top: Math.max(0, box.bottom - top) * pxY };
+  }
+
+  /**
+   * Move the board out from under a coach that just came or changed: once, with nobody
+   * picked up and no finger down, never on the tap that follows.
+   */
+  settleBoard() {
+    const scene = this.scene;
+    if (!this.boardUnsettled || scene.battleState !== 'PLAYER_IDLE') return;
+    if (scene._battleCamera?.settle() !== false) this.boardUnsettled = false;
   }
 
   // --- Exits -----------------------------------------------------------------------
