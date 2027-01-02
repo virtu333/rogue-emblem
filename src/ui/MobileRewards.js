@@ -52,7 +52,7 @@ import { forgeStatBlock, forgeStatusLine, forgeWakeNote } from '../engine/ForgeS
 import { pushOverlay, removeOverlay } from '../utils/overlayStack.js';
 import { pushInputScope, popInputScope } from '../utils/inputFocus.js';
 import { InputAction } from '../utils/InputActions.js';
-import { chosenReward, rewardRowLine } from './rewardChosen.js';
+import { chosenReward, pickName, rewardRowLine, rewardsForUnit } from './rewardChosen.js';
 import { playRewardReveal, rewardRevealPending } from './rewardReveal.js';
 import { rewardRerollButtonState } from './rewardRerollButton.js';
 import { itemIcon, itemHero } from './itemIcons.js';
@@ -263,7 +263,9 @@ export class MobileRewards {
         heading: header.querySelector('.mu-currency'),
         open: () => this.openHelp('Battle earnings, already added', [this.summary]),
       });
-    const all = [...this.choices, { type: 'skip' }];
+    // Picks made for one unit (the prologue's) are the lesson: no gold to take instead.
+    const picker = rewardsForUnit(this.choices);
+    const all = picker ? [...this.choices] : [...this.choices, { type: 'skip' }];
     if (!this.controller.isRewardAvailable(this.selected)) {
       const available = all.findIndex((_, i) => this.controller.isRewardAvailable(i));
       if (available >= 0) this.selected = available;
@@ -275,17 +277,21 @@ export class MobileRewards {
     const label = (c) =>
       c.type === 'skip'
         ? `${this.skipGold} gold`
-        : (c.item
-            ? `${itemDisplayName(c.item, scene.gameData?.skills)}${c.quantity > 1 ? ` ×${c.quantity}` : ''}`
-            : '') || `${c.goldAmount || 0} gold${c.xpAmount ? ` + ${c.xpAmount} team XP` : ''}`;
+        : c.for
+          ? pickName(c, scene.gameData)
+          : (c.item
+              ? `${itemDisplayName(c.item, scene.gameData?.skills)}${c.quantity > 1 ? ` ×${c.quantity}` : ''}`
+              : '') || `${c.goldAmount || 0} gold${c.xpAmount ? ` + ${c.xpAmount} team XP` : ''}`;
     const describe = (c) =>
       c.type === 'skip'
         ? skipDominated
           ? 'The gold reward pays more.'
           : 'Pass on the remaining rewards and add this gold to your vault.'
-        : c.item
-          ? rewardDetailText(scene.gameData, c, c.item)
-          : 'Gold is added to your vault. Team XP is shared with your roster.';
+        : c.note
+          ? c.note
+          : c.item
+            ? rewardDetailText(scene.gameData, c, c.item)
+            : 'Gold is added to your vault. Team XP is shared with your roster.';
     // The spoils as cards: art, rarity frame, what it does, and for whom. Upright
     // they are a list that scrolls, its edges fading while there is more.
     const row = softList(node('div', null, 'ch-draft ch-rewards'));
@@ -395,9 +401,15 @@ export class MobileRewards {
           openDetails: c.item ? () => this.openDetails(this.selected) : null,
         }),
       );
-    appendItemArtDetails(notes, c?.item, scene.gameData.weaponArts?.arts || [], {
-      openHelp: (title, blocks) => this.openHelp(title, blocks),
-    });
+    // A pick is learned on the spot: how scrolls are kept and taught can wait for one that is.
+    appendItemArtDetails(
+      notes,
+      c?.for && c.item.type === 'Scroll' ? null : c?.item,
+      scene.gameData.weaponArts?.arts || [],
+      {
+        openHelp: (title, blocks) => this.openHelp(title, blocks),
+      },
+    );
     // The chosen item's story comes after everything it does.
     if (c?.item?.lore) notes.append(node('p', c.item.lore, 'ch-reward-lore'));
     for (const notice of scene.runManager.lastBattleCasualtyNotices || []) {
@@ -453,13 +465,16 @@ export class MobileRewards {
       details.title = 'Press and hold a card, or right-click it, for its details';
       actions.append(details);
     }
-    const claim = this.button(`Take ${label(c)}`, () => {
-      if (!this.controller.isRewardAvailable(this.selected)) return;
-      if (c.type === 'skip' || c.type === 'gold' || c.item?.type === 'Scroll') {
-        this.hide();
-        this.controller.activateReward(this.selected);
-      } else this.startChoice(c);
-    });
+    const claim = this.button(
+      `${c.for && c.item?.type === 'Scroll' ? 'Learn' : 'Take'} ${label(c)}`,
+      () => {
+        if (!this.controller.isRewardAvailable(this.selected)) return;
+        if (c.type === 'skip' || c.type === 'gold' || c.item?.type === 'Scroll' || c.for) {
+          this.hide();
+          this.controller.activateReward(this.selected);
+        } else this.startChoice(c);
+      },
+    );
     claim.dataset.focus = 'claim';
     claim.className = 'mu-buy';
     claim.disabled = !this.controller.isRewardAvailable(this.selected);
@@ -484,6 +499,8 @@ export class MobileRewards {
   }
   /** What the screen asks for: one reward, or an elite's and a boss's several. */
   title() {
+    const picker = rewardsForUnit(this.choices);
+    if (picker) return `Choose one for ${picker}`;
     const picks = this.scene._elitePicksRemaining || 1;
     if (this.controller.claimed?.size)
       return picks > 1 ? `Choose ${picks} more` : 'Choose one more';

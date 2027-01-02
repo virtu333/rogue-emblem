@@ -108,7 +108,10 @@ export function rosterLessonTarget(run, step) {
     return { available: true, unit: subject.name, item: weapon.name };
   }
   if (step === 'equip') {
-    for (const unit of [...others(run, subject), subject]) {
+    // The commander last: his spare is the old sword, and the one in his hand is the
+    // player's own pick (P1's reward), which a lesson must never undo.
+    const army = others(run, subject).sort((a, b) => Boolean(a.isCommander) - Boolean(b.isCommander)); // prettier-ignore
+    for (const unit of [...army, subject]) {
       const spare = (unit.inventory || []).find(
         (w) => isCombatWeapon(w) && w !== unit.weapon && canEquip(unit, w),
       );

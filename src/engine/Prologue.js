@@ -93,8 +93,11 @@
 //                     thronePos     null | { col, row } (seize; default: the map's Throne)
 //                     escapeTiles   null | [{ col, row }]
 //                     loot          null | the authored reward offer that replaces the
-//                                   random draw: [{ item, quantity? } | { gold }]
-//                                   (buildPrologueLootChoices)
+//                                   random draw: [{ item, quantity?, for?, note? } |
+//                                   { gold }] (buildPrologueLootChoices). `for`: a roster
+//                                   unit that takes it at once (wields a weapon, learns a
+//                                   scroll), so nobody has to be chosen or taught; `note`:
+//                                   the card's one line, in plain words
 //                     beats         [beat] (prologueBeatsFor)
 //                   No reinforcements, bandits or fog: a chapter has no keys for them.
 //   route           null | { title, nodes: [...], edges: [...] }: the literal route map
@@ -149,7 +152,7 @@
 //                                       brought from an earlier chapter is not one)
 //   unitSelected    unit, turn, hurt    a player unit is selected; event.hurt is true
 //                                       while any player unit is below full HP
-//   afterMove       unit, tile, terrain, dangerFrom, turn, safe, couldFall, inRange,
+//   afterMove       unit, with, tile, terrain, dangerFrom, turn, safe, couldFall, inRange,
 //                   foeDistance, besideAlly, afterRewind
 //                                       a unit finished moving (before its action);
 //                                       event.dangerFrom lists the enemy ids whose
@@ -160,7 +163,7 @@
 //                                       every visible foe (foeDistance matches one);
 //                                       besideAlly: an ally stands next to it;
 //                                       afterRewind: a Vision rewind was spent this battle
-//   forecastOpened  unit, target, nth, concept, turn, targetTerrain
+//   forecastOpened  unit, with, target, nth, concept, turn, targetTerrain
 //                                       an attack forecast opened; event.nth counts the
 //                                       battle's forecasts from 1, event.concepts is
 //                                       forecastConcepts() of that forecast;
@@ -187,7 +190,9 @@
 //   seize           unit                a lord seized
 //   victory                             the battle is won (a tip here is a tooltip
 //                                       beside the victory band)
-// Condition values: unit/target are unit keys or enemy ids; tile is { col, row };
+// Condition values: unit/target are unit keys or enemy ids; with is a weapon's name, a skill id
+// or an art id from a chapter's `loot` picks, held by the event's unit (prologueKitOf: the weapon
+// in hand, its arts, the unit's skills); tile is { col, row };
 // dangerFrom is an enemy id or '*' (any); concept is one of FORECAST_CONCEPTS; turn, nth,
 // foeDistance and distance are integers; hurt, wounded, safe, couldFall, inRange, besideAlly and
 // afterRewind are booleans; terrain and targetTerrain are terrain names; damagedBy is a
@@ -243,6 +248,7 @@ import { actShopPrice } from './ShopEconomy.js';
 import { prologueChapterOf } from './ScriptedBattle.js';
 import { portraitPeopleForClass } from './PortraitVariants.js';
 import { applyVulneraryRecipe } from './VulneraryRecipe.js';
+import { getWeaponArtIds } from './WeaponArtSystem.js';
 
 export const PROLOGUE_TEMPLATE_PREFIX = 'prologue:';
 export const PROLOGUE_ACT_ID = 'act1';
@@ -260,6 +266,7 @@ export const PROLOGUE_TRIGGERS = Object.freeze({
   unitSelected: ['unit', 'turn', 'hurt'],
   afterMove: [
     'unit',
+    'with',
     'tile',
     'terrain',
     'dangerFrom',
@@ -271,7 +278,7 @@ export const PROLOGUE_TRIGGERS = Object.freeze({
     'besideAlly',
     'afterRewind',
   ],
-  forecastOpened: ['unit', 'target', 'nth', 'concept', 'turn', 'targetTerrain'],
+  forecastOpened: ['unit', 'with', 'target', 'nth', 'concept', 'turn', 'targetTerrain'],
   forecastCancelled: ['unit', 'target', 'turn'],
   combatResolved: ['unit', 'target', 'turn', 'kill', 'distance', 'damagedBy'],
   unitActed: ['unit', 'turn'],
@@ -334,6 +341,9 @@ export const PROLOGUE_TERRAIN_INTENT = Object.freeze({
 });
 
 const BEAT_KEYS = new Set(['id', 'on', 'once', 'do']);
+/** A reward card's `note`: one line, short enough for a phone. */
+export const LOOT_NOTE_MAX = 60;
+const LOOT_KEYS = new Set(['item', 'quantity', 'for', 'note']);
 const CHAPTER_KEYS = new Set([
   'id',
   'node',
@@ -691,7 +701,8 @@ function lootCategoryOf(item, lootTables, actId) {
 /**
  * A chapter's authored reward offer as reward choices (PendingBattleRewards): the
  * shape generateLootChoices returns, so the reward screen renders and claims them
- * unchanged. `[{ item, quantity? } | { gold }]`; item uids come from `rng`.
+ * unchanged. `[{ item, quantity?, for?, note? } | { gold }]`; item uids come from `rng`.
+ * `for` names the unit that takes it at once (LootRewardCommands.applyRewardFor).
  * @param {object[]} loot - chapter.loot
  * @param {object} gameData - { weapons, consumables, lootTables }
  * @param {{ actId?: string, rng?: () => number }} [options]
@@ -711,8 +722,19 @@ export function buildPrologueLootChoices(loot, gameData, { actId = PROLOGUE_ACT_
     const item = ensureItemUidWith(structuredClone(found.data), draw);
     const choice = { type: lootCategoryOf(found.data, gameData.lootTables, actId), item };
     if (isInt(entry.quantity) && entry.quantity > 1) choice.quantity = entry.quantity;
+    if (entry.for) choice.for = entry.for;
+    if (entry.note) choice.note = entry.note;
     return choice;
   });
+}
+
+/**
+ * What a player unit fights with and knows, by catalog name or id: its equipped weapon's
+ * name, its skills, and the arts on that weapon (a beat's `with`).
+ */
+export function prologueKitOf(unit) {
+  const weapon = unit?.weapon || null;
+  return [weapon?.name, ...(unit?.skills || []), ...getWeaponArtIds(weapon)].filter(Boolean);
 }
 
 // --- Service nodes and arrivals ------------------------------------------------------
@@ -814,6 +836,7 @@ export function forecastConcepts(forecast, { weapon = null } = {}) {
 
 const CONDITION_MATCHERS = {
   unit: (want, e) => e.unit === want,
+  with: (want, e) => Array.isArray(e.with) && e.with.includes(want),
   target: (want, e) => e.target === want,
   turn: (want, e) => e.turn === want,
   phase: (want, e) => e.phase === want,
@@ -1281,6 +1304,18 @@ function validateJoinSpec(where, join, gameData, errors) {
     validateLineKey(`${where}.lineIfGranted`, join.lineIfGranted, gameData, errors);
 }
 
+/** What the chapters before this one can put in a unit's hands: a beat's `with` names one. */
+function picksBefore(prologue, index, gameData) {
+  const picks = new Set();
+  for (const earlier of (prologue?.chapters || []).slice(0, index))
+    for (const entry of Array.isArray(earlier?.loot) ? earlier.loot : []) {
+      const item = entry?.item ? findItem(gameData, entry.item)?.data : null;
+      if (item?.type === 'Scroll') picks.add(item.skillId || item.teachesWeaponArtId);
+      else if (item) picks.add(item.name);
+    }
+  return picks;
+}
+
 function validateCondition(where, key, value, ctx, errors, trigger = null) {
   const isPlayer = (v) => ctx.unitNames.has(v) || ctx.npcNames.has(v);
   switch (key) {
@@ -1298,6 +1333,10 @@ function validateCondition(where, key, value, ctx, errors, trigger = null) {
         errors.push(`${where}.${key} "${value}" is not an enemy of this chapter`);
       break;
     }
+    case 'with':
+      if (!ctx.picks?.has(value))
+        errors.push(`${where}.with "${value}" is no weapon, skill or art a chapter's loot gives`);
+      break;
     case 'turn':
     case 'nth':
       if (!isInt(value) || value < 1) errors.push(`${where}.${key} must be an integer >= 1`);
@@ -1676,13 +1715,24 @@ function validateChapter(chapter, index, prologue, gameData, errors, seen) {
           return;
         }
         for (const key of Object.keys(entry))
-          if (key !== 'item' && key !== 'quantity') errors.push(`${at} has unknown field "${key}"`);
+          if (!LOOT_KEYS.has(key)) errors.push(`${at} has unknown field "${key}"`);
         const item = findItem(gameData, entry.item);
         if (!item) errors.push(`${at}.item "${entry.item}" is not a weapon or consumable`);
         if (entry.quantity !== undefined && (!isInt(entry.quantity) || entry.quantity < 1))
           errors.push(`${at}.quantity must be an integer >= 1`);
         if (entry.quantity !== undefined && item && item.kind !== 'consumable')
           errors.push(`${at}: only a consumable offer has a quantity`);
+        if (entry.for !== undefined) {
+          if (!(chapter.roster || []).includes(entry.for))
+            errors.push(`${at}.for "${entry.for}" is not in the chapter's roster`);
+          if (item && item.kind !== 'weapon')
+            errors.push(`${at}.for: only a weapon or a scroll goes to a unit at once`);
+        }
+        if (
+          entry.note !== undefined &&
+          (typeof entry.note !== 'string' || !entry.note || entry.note.length > LOOT_NOTE_MAX)
+        )
+          errors.push(`${at}.note must be one line of at most ${LOOT_NOTE_MAX} characters`);
       });
     }
   }
@@ -1910,6 +1960,7 @@ function validateChapter(chapter, index, prologue, gameData, errors, seen) {
     ]),
     enemyIds,
     npcNames,
+    picks: picksBefore(prologue, index, gameData),
     terrainNames: new Set(terrainData.map((t) => t?.name)),
     mapTerrains: parsed.mapLayout
       ? new Set(parsed.mapLayout.flat().map((index) => terrainData[index]?.name))

@@ -335,7 +335,7 @@ describe('P3: her lessons', () => {
     const prologue = new PrologueController(scene).create();
     await talk(battle, prologue, unit);
     const sera = unit('Sera');
-    // The forest at the front: three Soldiers, 9 a blow, against her 18 HP.
+    // The forest at the front: three Soldiers, 8 a blow, against her 18 HP.
     Object.assign(sera, { col: 6, row: 1 });
     expect(await prologue.onAfterMove(sera)).toBe(false);
     expect(tips()).toEqual(['Sera could fall here: 3 enemies can reach this tile.']);
@@ -348,9 +348,9 @@ describe('P3: her lessons', () => {
     Object.assign(sera, { col: 4, row: 1 });
     const foes = prologue.dangerFoes(4, 1);
     expect(foes).toHaveLength(1);
-    sera.currentHP = 10;
-    expect(prologue.couldFall(sera, foes)).toBe(false);
     sera.currentHP = 9;
+    expect(prologue.couldFall(sera, foes)).toBe(false);
+    sera.currentHP = 8;
     expect(prologue.couldFall(sera, foes)).toBe(true);
     expect(prologue.couldFall(sera, [])).toBe(false);
   });
@@ -381,6 +381,44 @@ describe('P3: her lessons', () => {
     Object.assign(tamsin, { col: 6, row: 1 });
     await prologue.onAfterMove(tamsin);
     expect(tips()).toEqual(['Tamsin is fragile, and 3 enemies can reach this tile.']);
+  });
+
+  it('what Edric learned after P2 is taught where it first matters, and only that', async () => {
+    const GUARD = 'Guard is on: Edric has +2 Defense while he stands by an ally.';
+    const ART = 'Choose Weapon Art to use Grim Stroke: one heavier blow for 3 HP.';
+    const ONSLAUGHT = 'Onslaught: +6 damage when Edric attacks first, none when he strikes back.';
+    const forecast = { display: {}, attacker: { hit: 100 }, defender: { canCounter: true } };
+    for (const [lesson, said] of [
+      [(edric) => edric, []],
+      [(edric) => edric.skills.push('guard'), [GUARD]],
+      [(edric) => edric.skills.push('death_blow'), [ONSLAUGHT]],
+      [(edric) => (edric.weapon.weaponArtIds = ['sword_wrath_strike']), [ART]],
+    ]) {
+      showPrologueTip.mockClear();
+      const { scene, unit } = makeP3();
+      const prologue = new PrologueController(scene).create();
+      const edric = unit('Edric');
+      const gaspar = unit('Gaspar');
+      const soldier = scene.enemyUnits.find((e) => e.authoredId === 's');
+      lesson(edric);
+      const heard = [];
+      // Alone and far from every foe: nothing to say yet.
+      Object.assign(gaspar, { col: 9, row: 5 });
+      Object.assign(edric, { col: 0, row: 3 });
+      await prologue.onAfterMove(edric);
+      expect(tips().filter((t) => [GUARD, ART].includes(t))).toEqual([]);
+      // Beside an ally; then beside a foe, its forecast open.
+      Object.assign(gaspar, { col: 0, row: 4 });
+      await prologue.onAfterMove(edric);
+      Object.assign(edric, { col: soldier.col, row: soldier.row + 1 });
+      await prologue.onAfterMove(edric);
+      for (let i = 0; i < 2; i++) {
+        heard.push(prologue.prepareForecast(edric, soldier, forecast, edric.weapon));
+        prologue.onForecastClosed({ acknowledge: true });
+      }
+      const lines = [...tips(), ...heard].filter((t) => [GUARD, ART, ONSLAUGHT].includes(t));
+      expect(lines).toEqual(said);
+    }
   });
 
   it('a Glimmer forecast says nothing: magic against RES is left to Act 1 (the armor note)', async () => {

@@ -66,7 +66,7 @@ test('upright: P1 by taps, P2, and the fork with its roster lesson', async ({ pa
   await expect(coach(page).locator('.re-coach-goal')).toHaveText('Tap Edric');
   expect(await coveredTiles(page)).toEqual([]);
 
-  await playP1(d, { wrongWay: true, cancels: 1 });
+  await playP1(d, { wrongWay: true, cancels: 1, sword: 'Jian' });
   await toRoute(d);
   await expectPortraitUi(page);
   await expectNoSidewaysScroll(page);

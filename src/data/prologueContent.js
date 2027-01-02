@@ -76,6 +76,12 @@ export const PROLOGUE_NOTES = Object.freeze({
   },
   p2_lances_beat_swords: (ctx) =>
     `Lances beat swords: let ${ctx?.veteran || 'Gaspar'} open, then ${lordOf(ctx)} finish.`,
+  // The sword taken after P1, in the first forecast it is used in: the number it changes.
+  p2_steel_sword: (ctx) =>
+    `Heavy steel slows ${lordOf(ctx)}. He needs 5 more Attack speed than the foe to strike twice.`,
+  p2_rapier: (ctx) =>
+    `Light, so ${lordOf(ctx)} is quick. With 5 more Attack speed than the foe he strikes twice.`,
+  p2_jian: () => "Crit is each strike's chance of triple damage. The Jian is made for it.",
   battle_danger_zone: (ctx) =>
     `${ctx?.touch ? 'Danger' : 'Danger [D]'} shows every tile the enemy can strike next.`,
   // P3, The Seer on the Road (§6 P3).
@@ -96,6 +102,11 @@ export const PROLOGUE_NOTES = Object.freeze({
   p3_aura: (ctx) => `Allies next to ${ctx?.npc || 'Sera'} heal 3 HP each turn.`,
   p3_rewind: (ctx) =>
     `${ctx?.ally || 'An ally'} got hurt. Sera's Vision can rewind to an earlier move, once.`,
+  // What was learned after P2, where it first matters.
+  p3_guard: (ctx) => `Guard is on: ${lordOf(ctx)} has +2 Defense while he stands by an ally.`,
+  p3_onslaught: (ctx) =>
+    `Onslaught: +6 damage when ${lordOf(ctx)} attacks first, none when he strikes back.`,
+  p3_grim_stroke: () => 'Choose Weapon Art to use Grim Stroke: one heavier blow for 3 HP.',
   // P4, The Quarry Gate (§6 P4): the first forecast that sets Gaspar's lance against an axe.
   p4_lance: () => 'Axes beat lances. A sword would have the edge here.',
   // A forecast tip (the first forecast against Varro on the throne).

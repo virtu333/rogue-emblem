@@ -5,6 +5,7 @@
 // reports (any order: a goal met early counts), a goal the army can't do skipped with
 // its reason, Skip step / Skip lesson, never a gate, and the ledger saved with the run.
 import { describe, expect, it } from 'vitest';
+import { applyRewardFor } from '../src/engine/LootRewardCommands.js';
 import { RunManager } from '../src/engine/RunManager.js';
 import { loadGameData } from './testData.js';
 import {
@@ -79,6 +80,17 @@ describe('when the lesson runs', () => {
 });
 
 describe('the steps, each done by its real action', () => {
+  it("the sword picked after P1 stays in Edric's hand: Equip practises on Gaspar", () => {
+    const rm = atFork();
+    applyRewardFor(rm, data, { for: 'Edric', item: weapon('Steel Sword') });
+    advanceRosterLesson(rm);
+    withdrawBow(rm);
+    expect(rosterLessonView(rm)).toMatchObject({
+      step: 'equip',
+      target: { available: true, unit: 'Gaspar', item: 'Iron Sword' },
+    });
+  });
+
   it('Withdraw and Equip (the core), then Trade and Store once asked for, through the roster commands the sheet runs', () => {
     const rm = atFork();
     expect(advanceRosterLesson(rm)).toMatchObject({

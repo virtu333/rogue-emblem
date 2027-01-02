@@ -77,8 +77,9 @@ export async function fightOut(d, order, optsFor = () => ({}), { maxTurns = 20 }
  * forecast confirmed against the near Fighter, then Edric fights it out.
  * `wrongWay`: the wrong tile before each guided step (each is a nudge, nothing moves).
  * `cancels`: the forecast is cancelled and reopened that many times before Confirm.
+ * `sword`: the pick after the win, in Edric's hand from then on.
  */
-export async function playP1(d, { wrongWay = false, cancels = 0 } = {}) {
+export async function playP1(d, { wrongWay = false, cancels = 0, sword = 'Rapier' } = {}) {
   const { page } = d;
   const goal = coach(page).locator('.re-coach-goal');
   const first = `${d.touch ? 'Tap' : 'Click'} Edric`;
@@ -122,12 +123,15 @@ export async function playP1(d, { wrongWay = false, cancels = 0 } = {}) {
   await d.confirmForecast();
   await d.acted('Edric');
   await fightOut(d, ['Edric']);
+  await claimReward(d, sword);
 }
 
-/** The battle rewards: a card, then the gold Take button. */
-export async function claimReward(d, label = /^150 gold/) {
+/** A prologue pick: its card, then the button that gives it to Edric. Three cards, no gold. */
+export async function claimReward(d, name) {
   const rewards = await d.dialog('Battle rewards');
-  await d.click(rewards.getByRole('button', { name: label }));
+  await expect(rewards).toContainText('Choose one for Edric');
+  await expect(rewards.locator('.reward-card')).toHaveCount(3);
+  await d.click(rewards.locator(`.reward-card[aria-label^="${name} ·"]`));
   await d.click(rewards.locator('[data-focus="claim"]'));
   await expect(rewards).toHaveCount(0);
 }
@@ -136,8 +140,9 @@ export async function claimReward(d, label = /^150 gold/) {
  * P2, "Old Hands". The lesson's way (default): Gaspar's lance chips the Archer, Edric
  * finishes it, then the two fight it out. `gasparKills`: the player ignores the lesson,
  * Edric only ever chips (never a strike that could kill) and Gaspar takes the kills.
+ * `lesson`: what Edric learns after the win.
  */
-export async function playP2(d, { gasparKills = false } = {}) {
+export async function playP2(d, { gasparKills = false, lesson = 'Guard' } = {}) {
   await travel(d, 'prologue_1');
   await activeScene(d.page, 'Battle');
   await d.idle();
@@ -150,7 +155,7 @@ export async function playP2(d, { gasparKills = false } = {}) {
     await d.act('Edric', { targets: ['a'] });
     await fightOut(d, ['Gaspar', 'Edric']);
   }
-  await claimReward(d);
+  await claimReward(d, lesson);
 }
 
 /**

@@ -98,6 +98,16 @@ async function readLine(page, speaker, text) {
   await line.getByRole('button', { name: 'Continue', exact: true }).click();
 }
 
+/** The reward screen's three cards for Edric (no gold to take instead), one of them taken. */
+async function pickForEdric(page, name, offered) {
+  const rewards = page.getByRole('dialog', { name: 'Battle rewards', exact: true });
+  await expect(rewards).toContainText('Choose one for Edric');
+  await expect(rewards.locator('.reward-card .ch-reward-name')).toHaveText(offered);
+  await rewards.locator(`.reward-card[aria-label^="${name} ·"]`).click();
+  await rewards.locator('[data-focus="claim"]').click();
+  await expect(rewards).toHaveCount(0);
+}
+
 test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the fork joins Tamsin, P3 recruits Sera, the watchtower rests, P4 opens with all four and falls to the ending, Home Base with the grant', async ({
   browser,
 }) => {
@@ -126,6 +136,8 @@ test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the
   await page.evaluate(() => window.__emblemRogueGame.scene.getScene('Battle').onVictory());
   await readLine(page, 'Edric', 'You swore you were done with saddles.');
   await readLine(page, 'Gaspar', 'The saddle was not consulted.');
+  // Then his first pick: a sword, each card in plain words, in his hand on the tap.
+  await pickForEdric(page, 'Steel Sword', ['Steel Sword', 'Rapier', 'Jian']);
   await waitForScene(page, 'NodeMap');
   // One node to tap: the map opens without its first-visit note.
   await expect(page.locator('.re-node-map')).toBeVisible();
@@ -174,8 +186,8 @@ test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the
   ).toBeVisible();
   await pause.getByRole('button', { name: 'Resume', exact: true }).click();
 
-  // P2 won: the victory lines, then the authored rewards (the reward screen explains
-  // itself: each card says what it is and who can use it; the chapter adds no note).
+  // P2 won: the victory lines, then what Edric learns (the reward screen explains itself:
+  // each card says what it does in a line; the chapter adds no note).
   await page.evaluate(() => window.__emblemRogueGame.scene.getScene('Battle').onVictory());
   await readLine(page, 'Gaspar', 'The ford is ours.');
   await readLine(page, 'Edric', 'Then we ride for it.');
@@ -184,24 +196,7 @@ test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the
       .getByRole('dialog', { name: 'Field notes', exact: true })
       .filter({ hasText: 'Victory pays' }),
   ).toHaveCount(0);
-  const rewards = page.getByRole('dialog', { name: 'Battle rewards', exact: true });
-  await expect(rewards).toBeVisible();
-  await expect(rewards).toContainText('Take');
-  const offered = await page.evaluate(() => {
-    const s = window.__emblemRogueGame.scene.getScene('Battle');
-    return s.runManager.pendingBattleReward.choices.map((c) =>
-      c.type === 'gold' ? `gold:${c.goldAmount}` : c.item?.name,
-    );
-  });
-  expect(offered.sort()).toEqual(['Iron Lance', 'Poultice', 'gold:150'].sort());
-  await page.evaluate(() => {
-    const s = window.__emblemRogueGame.scene.getScene('Battle');
-    const index = s.runManager.pendingBattleReward.choices.findIndex((c) => c.type === 'gold');
-    s._lootController.activateReward(index);
-  });
-  const teamXp = page.getByRole('dialog', { name: 'Team XP', exact: true });
-  if (await teamXp.isVisible().catch(() => false))
-    await teamXp.getByRole('button', { name: 'Continue', exact: true }).click();
+  await pickForEdric(page, 'Onslaught', ['Guard', 'Onslaught', 'Grim Stroke']);
 
   // Row 2: the fork. Its own note (never a stop), two service nodes that say what they hold.
   await waitForScene(page, 'NodeMap');

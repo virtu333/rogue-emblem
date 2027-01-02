@@ -40,10 +40,15 @@ test('the Market road: New Game to Home Base through ordinary play, Varro to the
   expect(d.lines()).toContain('Gaspar: Gaspar The saddle was not consulted. Continue');
   expect((await slotMeta(page)).prologue.chaptersCompleted).toEqual(['p1_banner_at_dawn']);
 
+  // The sword picked after the win is in Edric's hand.
+  const edric = async () => (await slotRun(page)).roster.find((u) => u.name === 'Edric');
+  expect((await edric()).weapon.name).toBe('Rapier');
+
   // P2: the chip-then-finish practised for real.
   await playP2(d);
   await toRoute(d);
   expect(d.notes(), 'nothing stopped play on the way').toEqual([]);
+  expect((await edric()).skills).toContain('guard');
   const afterP2 = await slotMeta(page);
   expect(afterP2.prologue.chaptersCompleted).toEqual(['p1_banner_at_dawn', 'p2_old_hands']);
   expect(afterP2.prologue.practised).toEqual(expect.arrayContaining(['forecast', 'veteran_kills'])); // prettier-ignore

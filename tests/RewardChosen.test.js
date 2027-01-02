@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadGameData } from './testData.js';
 import { installMenuDom } from './helpers/menuDom.js';
-import { chosenReward, rewardRowLine } from '../src/ui/rewardChosen.js';
+import { chosenReward, pickName, rewardRowLine, rewardsForUnit } from '../src/ui/rewardChosen.js';
 
 const gameData = loadGameData();
 const accessories = gameData.accessories.accessories || gameData.accessories;
@@ -42,6 +42,29 @@ describe('a spoil in one line', () => {
     ]);
   });
 
+  it("a pick made for one unit says its own plain line, under the skill's or art's name", () => {
+    const picks = gameData.prologue.chapters.flatMap((chapter) =>
+      (chapter.loot || []).map((entry) => ({
+        item: named(entry.item),
+        for: entry.for,
+        note: entry.note,
+      })),
+    );
+    expect(picks.map((pick) => pickName(pick, gameData))).toEqual([
+      'Steel Sword',
+      'Rapier',
+      'Jian',
+      'Guard',
+      'Onslaught',
+      'Grim Stroke',
+    ]);
+    for (const pick of picks) expect(rewardRowLine(pick, gameData)).toBe(pick.note);
+    expect(rewardsForUnit(picks)).toBe('Edric');
+    // A card for anyone among them, and it is a choice for the army again.
+    expect(rewardsForUnit([...picks, { type: 'gold', goldAmount: 1 }])).toBe('');
+    expect(rewardsForUnit([])).toBe('');
+  });
+
   it('leaves no lootable item without a line', () => {
     const silent = all
       .filter((item) => typeOf(item) !== 'weapon' || item.price > 0 || item.tier === 'Legend')
@@ -74,10 +97,10 @@ describe('the chosen spoil in full', () => {
       consumables: [],
     };
   };
-  const chosen = (name, roster) => {
+  const chosen = (name, roster, more = {}) => {
     const item = named(name);
     return chosenReward(
-      { type: typeOf(item), item },
+      { type: typeOf(item), item, ...more },
       { name, scene: {}, gameData, run: { roster }, folds: { folds: new Set() } },
     );
   };
@@ -95,6 +118,13 @@ describe('the chosen spoil in full', () => {
     expect(
       chosen('Steel Sword', [unit('A', 'Sword', 'Silver Sword')]).querySelector('.rw-whom'),
     ).toBe(null);
+  });
+
+  it('a pick made for one unit is compared for that unit alone', () => {
+    const roster = [unit('Edric', 'Sword', 'Iron Sword'), unit('Gaspar', 'Sword', 'Iron Sword')];
+    const panel = chosen('Steel Sword', roster, { for: 'Edric' });
+    expect(panel.textContent).toContain('Edric');
+    expect(panel.textContent).not.toContain('Gaspar');
   });
 
   it('says so when nobody can wield it', () => {
