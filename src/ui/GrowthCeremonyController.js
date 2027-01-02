@@ -45,7 +45,7 @@ import { crestElement } from './crestArt.js';
 import { voiceContext } from '../engine/UnitVoice.js';
 import { projectedSpriteUnit, spriteElement, unitSpriteImage } from './growthSprites.js';
 import { skillGlyph, weaponGlyph } from './growthGlyphs.js';
-import { pc98FigureUrl, pc98PlateUrl, portraitFaction, portraitIdForUnit } from './portraitArt.js'; // prettier-ignore
+import { pc98FigureUrl, pc98PlateCss, portraitFaction, portraitIdForUnit } from './portraitArt.js'; // prettier-ignore
 
 const ms = (value) => `${Math.max(0, Math.round(value))}ms`;
 
@@ -987,7 +987,7 @@ function levelPortrait(scene, unit, layer) {
   const size = k >= 2 ? 192 : 96;
   const img = el('img', 'gr-level-portrait pc98-portrait has-plate');
   img.src = pc98FigureUrl(id, size);
-  img.style.setProperty('--pc98-plate', `url("${pc98PlateUrl(portraitFaction(unit, id), size)}")`); // prettier-ignore
+  img.style.setProperty('--pc98-plate', pc98PlateCss(portraitFaction(unit, id), size)); // prettier-ignore
   img.alt = '';
   img.decoding = 'async';
   img.draggable = false;

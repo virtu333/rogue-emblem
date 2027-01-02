@@ -161,6 +161,18 @@ export function pc98PlateUrl(faction, size) {
   return `${base()}assets/portraits/pc98/plates/${f}-${size}.png`;
 }
 
+// The plate goes into a custom property that the bundled stylesheet reads with var(), where a
+// relative url resolves against /assets/ (the stylesheet), not the page: make it absolute.
+export function pc98PlateCss(faction, size) {
+  let url = pc98PlateUrl(faction, size);
+  try {
+    url = new URL(url, globalThis.document?.baseURI || globalThis.location?.href).href;
+  } catch {
+    // no page to resolve against
+  }
+  return `url("${url}")`;
+}
+
 export function pc98AtlasUrl(size) {
   return `${base()}assets/portraits/pc98/atlas/${size}.png`;
 }
@@ -269,7 +281,7 @@ export function pc98PortraitElement({
   img.dataset.portraitSize = String(size);
   if (plate) {
     img.classList.add('has-plate');
-    img.style.setProperty('--pc98-plate', `url("${pc98PlateUrl(faction, size)}")`);
+    img.style.setProperty('--pc98-plate', pc98PlateCss(faction, size));
   }
   if (!media.length) return img;
   const picture = document.createElement('picture');
@@ -280,11 +292,7 @@ export function pc98PortraitElement({
     source.media = query;
     source.srcset = pc98FigureUrl(id, altSize);
     picture.append(source);
-    if (plate)
-      img.style.setProperty(
-        `--pc98-plate-${index + 1}`,
-        `url("${pc98PlateUrl(faction, altSize)}")`,
-      );
+    if (plate) img.style.setProperty(`--pc98-plate-${index + 1}`, pc98PlateCss(faction, altSize));
   });
   picture.append(img);
   return picture;

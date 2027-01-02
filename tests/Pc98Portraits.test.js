@@ -516,7 +516,8 @@ describe('PC-98 portrait runtime', () => {
       return node;
     };
     const original = globalThis.document;
-    globalThis.document = { createElement: make };
+    // The built app: the page at the root, the stylesheet that reads the url under /assets/.
+    globalThis.document = { createElement: make, baseURI: 'https://game.test/' };
     try {
       const img = pc98PortraitElement({
         id: 'lord_sera',
@@ -526,7 +527,9 @@ describe('PC-98 portrait runtime', () => {
       });
       expect(img.src).toBe(pc98FigureUrl('lord_sera', 96));
       expect(img.className).toBe('x pc98-portrait');
-      expect(img.props['--pc98-plate']).toMatch(/plates\/ember-96\.png/);
+      expect(img.props['--pc98-plate']).toBe(
+        'url("https://game.test/assets/portraits/pc98/plates/ember-96.png")',
+      );
       const pic = pc98PortraitElement({
         id: 'lord_sera',
         size: 40,
