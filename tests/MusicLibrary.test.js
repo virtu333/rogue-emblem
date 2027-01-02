@@ -63,7 +63,7 @@ for (const { layer } of bossEnrage) if (layer) referenced.add(layer);
 referenced.add(ENTITY_FINALE.track);
 referenced.add(ENTITY_FINALE.hum);
 // the true ending's last battle, Emrys's name and the camp afterwards
-for (const key of ['theme', 'hum', 'track', 'last', 'named', 'camp']) {
+for (const key of ['theme', 'hum', 'track', 'last', 'named', 'camp', 'lent']) {
   referenced.add(TRUE_FINALE[key]);
 }
 // the opening film's song on the Lieutenant's last health bar
@@ -183,6 +183,10 @@ describe('music library', () => {
     const hinge = MUSIC_STINGERS[TRUE_FINALE.hinge];
     expect(hinge.handoff).toBeCloseTo((8 * 60) / 136, 3);
     expect(Math.abs(hinge.handoff - hinge.notesEnd)).toBeLessThan(0.01);
+    // four bars at 136 bpm build up to the whole band
+    expect(TRUE_FINALE.fullMs / 1000).toBeCloseTo((16 * 60) / 136, 3);
+    // the lords say their tunes over the bed: both in one key
+    expect(getMusicLoop(TRUE_FINALE.lent).tonic).toBe('D');
     // the blow is on the third bar at 100 bpm, inside the cue
     expect(TRUE_FINALE.blowMs).toBe(4800);
     expect(MUSIC_STINGERS[TRUE_FINALE.tookBack].duration * 1000).toBeGreaterThan(

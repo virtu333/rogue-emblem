@@ -378,6 +378,7 @@ export const MUSIC_LOOPS = {
   },
   music_login: { loopStart: 0.0, loopEnd: 102.431995, duration: 102.432, tonic: 'D' },
   music_loot: { loopStart: 5.875011, loopEnd: 20.875011, duration: 21.475, tonic: 'F' },
+  music_names_lent: { loopStart: 9.427937, loopEnd: 59.083107, duration: 59.683, tonic: 'D' },
   music_rest: { loopStart: 12.83, loopEnd: 173.416054, duration: 174.016, tonic: 'F' },
   music_run_win: { loopStart: 10.315782, loopEnd: 100.377755, duration: 100.978, tonic: 'D' },
   music_shop: { loopStart: 6.142857, loopEnd: 57.571429, duration: 58.171, tonic: 'G' },

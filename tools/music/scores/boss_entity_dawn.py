@@ -5,9 +5,9 @@ handbell there is only its hum. This is what comes back with the names. It is th
 film's song, three quarters as fast, sung by the army that one stranger sang about.
 
   intro  the bell rings twice, and twice again; the strings start to move; the horns hold
-         the Thread (A-D-E-A)
-  A      both choruses in D. The choir has the tune and the horns are under it; the drums
-         count in twos, and the band joins at the second chorus.
+         the Thread (A-D-E-A) and the drums get up. Two lines are spoken over it
+  A      both choruses in D. The choir has the tune and the horns are under it, with the whole
+         band from its first beat: that beat is where the player has the battle back.
   names  a roll call, a bar each, in each lord's own tune (stingers/_lords.py): Edric, Kira,
          Voss, Rowan, Astrid, Cael, then Sera's Thread with Emrys's sign, his old theme's
          falling notes without their shadow a tritone away. Each is set on a new chord, and
@@ -17,9 +17,9 @@ film's song, three quarters as fast, sung by the army that one stranger sang abo
          bar turns to A, so D comes round again.
 
 The `last` mix is for the Sleeper's last third of health, on the same timeline: the second half
-of the battle is long, so the song has somewhere left to go. The band and the guitars play from
-the first chorus on, the men join the tune an octave down, Ember Dusk is heard over both
-halves, and the kit keeps going under the names.
+of the battle is long, so the song has somewhere left to go. The guitars play from the first
+chorus on, the kick doubles, the men join the tune an octave down, Ember Dusk is heard over
+both halves, and the kit keeps going under the names.
 
 It shares its bar (1.765 s), its form (4 + 40 bars) and so its loop points with
 boss_entity_finale: the game plays that score's hum stem under this one too, its level the
@@ -56,8 +56,9 @@ B4q D5q G5h | E5q A5q C#6h | D6h. C#6q | C#6q A5q F#5h |
 B5h. D6q | E6h. B5q | C#6h A5h | B5h rh |
 """
 
-TWOS = {'kick': 'x.......x.x.....', 'tom_lo': '......x.......x.', 'snare': '........X.......'}
-TWOS_FILL = {'kick': 'x.......x.......', 'snare': '........X...xxxx', 'tom_lo': '......x.....x.x.'}
+COUNT = {'tom_lo': 'x.......x.......'}
+COUNT_ON = {'tom_lo': 'x...x...x.x.x.x.', 'snare': '........x.x.xxxx'}
+COUNT_IN = {'tom_lo': 'x.x.x.x.x.x.....', 'snare': 'xxxxxxxxXXXXXXXX', 'kick': 'x...x...x.x.x.x.'}
 OPEN = {'kick': 'x.....x...x.....', 'snare': '....X.......X...', 'ride': 'x.x.x.x.x.x.x.x.'}
 DRIVE = {'kick': 'x..x..x.x..x..x.', 'snare': '....X.......X...', 'hat': 'X.x.X.x.X.x.X.x.'}
 LAST = {'kick': 'x.xx..x.x.xx..x.', 'snare': '....X.......X...', 'ride': 'X.x.X.x.X.x.X.x.'}
@@ -106,7 +107,7 @@ def build():
         b.spic16(f'i{bar}', 'violas', pattern='0 1 2 1', lo=53, hi=70, vel=0.5)
         b.low(f'i{bar}', 'q')
         b.spic8(f'i{bar}', 'celli', lo=38, hi=55)
-    for sec in ('a2', 'b1', 'b2'):
+    for sec in ('a1', 'a2', 'b1', 'b2'):
         b.brass_pad(sec, 'trombones', n=3, lo=45, hi=62, vel=0.6)
         b.spic16(sec, 'violins2', pattern='2 1 0 1', lo=62, hi=81, vel=0.46)
 
@@ -123,10 +124,12 @@ def build():
     vc = b.part('thread_vc', 'celli', role='counter', art='sus')
     vc.at(5).play('@f' + THREAD_UNDER)
     vn = b.part('tune', 'violins', role='lead', art='sus')
+    vn.at(5).play('@ff' + CHORUS_1, transpose=12)
     vn.at(13).play('@ff' + CHORUS_2, transpose=12)
     vn.at(29).play('@ff' + CHORUS_1, transpose=12 + UP)
     vn.at(37).play('@fff' + _short(CHORUS_2), transpose=12 + UP)
     tp = b.part('tune_tpt', 'trumpets', role='lead2')
+    tp.at(5).play('@f' + CHORUS_1)
     tp.at(13).play('@f' + CHORUS_2)
     tp.at(29).play('@ff' + CHORUS_1, transpose=UP)
     tp.at(37).play('@ff' + _short(CHORUS_2), transpose=UP)
@@ -168,8 +171,11 @@ def build():
     swell.at(28).play('@ff [C4 E4 G4 Bb4]w |')
 
     # ------------------------------------------------------------ the band
-    b.groove('a1', TWOS, TWOS_FILL, every=8)
-    b.groove('a2', OPEN, FILL, every=8)
+    b.groove('a1', OPEN, FILL, every=8)
+    b.groove('a2', DRIVE, FILL, every=8)
+    for bar, beat in ((2, COUNT), (3, COUNT_ON), (4, COUNT_IN)):     # and the army gets up
+        b.kit.play(bar, beat, vel=0.62 + 0.06 * (bar - 2))
+    b.riser(3, beats=8, vel=0.5)
     b.groove('names', {'tom_lo': 'x.......x.......', 'kick': 'x.......x.......'}, crash=True)
     perc = b.part('perc', 'orch_perc', role='accent')
     drums(perc, 24, {'sn': 'X.xxX.xxX.X.X...'}, vel=0.7)
@@ -197,8 +203,6 @@ def build():
     for bar, text, up in ((5, CHORUS_1, 0), (13, CHORUS_2, 0), (29, CHORUS_1, UP),
                           (37, _short(CHORUS_2), UP)):
         men.at(bar).play('@fff' + text, transpose=up - 12)
-    last('last_vn', 'violins', role='lead', art='sus').at(5).play('@ff' + CHORUS_1, transpose=12)
-    last('last_tpt', 'trumpets', role='lead2').at(5).play('@ff' + CHORUS_1)
     for bar, text in ((5, DESCANT_1), (13, DESCANT_2)):
         last('last_ember', 'solo_violin', role='lead2', gain=1).at(bar).play('@ff' + text)
         last('last_ember_fl', 'flute', role='counter').at(bar).play('@f' + text)
