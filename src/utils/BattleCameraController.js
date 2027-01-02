@@ -390,8 +390,7 @@ export class BattleCameraController {
     return {
       x:
         this._clampAxis(left - cover.left, left, width, viewWidth, cover.left, cover.right) - off.x,
-      y:
-        this._clampAxis(top - cover.top, top, height, viewHeight, cover.top, cover.bottom) - off.y,
+      y: this._clampAxis(top - cover.top, top, height, viewHeight, cover.top, cover.bottom) - off.y,
     };
   }
 
