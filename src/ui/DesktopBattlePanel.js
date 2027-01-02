@@ -1022,7 +1022,7 @@ export class DesktopBattlePanel {
         if (!preview) return [];
         return {
           unit: target,
-            at: target,
+          at: target,
           label: unitDisplayName(target),
           text: preview.conditions
             ? preview.text
