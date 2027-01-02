@@ -73,11 +73,12 @@ describe('the painted camp', () => {
   });
 
   it('keeps the hollow sun in whatever sky the box shows, above the trees', () => {
-    for (const top of [0, 60, 112]) {
+    for (const top of [0, 60, 91, 92, 126, 141]) {
       const { x, y } = sunPlace(top);
       expect(y).toBeGreaterThan(top);
       expect(x + CAMP_PLATES.sun.w).toBeLessThan(CAMP_SIDE);
-      expect(y + CAMP_PLATES.sun.h).toBeLessThan(175);
+      // The trees on the right start at 155 px down, the hills in the middle at 205.
+      expect(y + CAMP_PLATES.sun.h).toBeLessThan(x > 340 ? 155 : 205);
     }
   });
 

@@ -29,13 +29,14 @@ const FLAME_MS = 105;
 const PENNANT_LEN = 38;
 
 /**
- * The sun's corner when the painting is cut off above `top` (plate px). It hangs a little below
- * the top of what shows, and in a wide box, which keeps only a strip of sky, clear of the trees.
+ * The sun's corner when the painting is cut off above `top` (plate px): a little below the top of
+ * what shows. In a wide box, which keeps only a strip of sky, the trees on the right reach that
+ * high, so it hangs over the hills left of the pavilion instead.
  */
 export function sunPlace(top = 0) {
   const { x, y } = CAMP_PLATES.sun;
-  const low = clamp(Math.round(top + 10), y, 122);
-  return { x: x - Math.round(((low - y) / (122 - y)) * 20), y: low };
+  const low = Math.max(y, Math.round(top + 9));
+  return low <= 100 ? { x, y: low } : { x: 292, y: Math.min(low, 150) };
 }
 
 /** The pennant at `t`: one column of cloth per pixel, as [x, y, w, h, colour]. */
