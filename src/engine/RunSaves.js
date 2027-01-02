@@ -135,6 +135,7 @@ export function battleEntryRevertPatch(flag) {
     if (entry.convoy && typeof entry.convoy === 'object')
       patch.convoy = structuredClone(entry.convoy);
     if (Array.isArray(entry.accessories)) patch.accessories = structuredClone(entry.accessories);
+    if (Array.isArray(entry.scrolls)) patch.scrolls = structuredClone(entry.scrolls);
     if (Number.isFinite(entry.gold)) patch.gold = entry.gold;
   } else {
     const uid = flag.checkpoint?.villageState?.rewardItemUid;
@@ -175,6 +176,7 @@ export function clearBattleInProgressInSave(onSave, slotNumber, { runManager = n
     const patch = battleEntryRevertPatch(flag);
     if (patch.convoy) parsed.convoy = patch.convoy;
     if (patch.accessories) parsed.accessories = patch.accessories;
+    if (patch.scrolls) parsed.scrolls = patch.scrolls;
     if (patch.gold !== undefined) parsed.gold = patch.gold;
     if (patch.visionChargesRemaining !== undefined)
       parsed.visionChargesRemaining = patch.visionChargesRemaining;
@@ -359,7 +361,7 @@ export function clearSavedRun(onClear, slotNumber, { runManager = null } = {}) {
 
 /**
  * Restore a run's entry-time state from its battle flag (Continue from Map, and the
- * prologue's restart): convoy, accessories, gold, Vision, RNG, then the flag cleared.
+ * prologue's restart): convoy, accessories, scrolls, gold, Vision, RNG, then the flag cleared.
  * A function of the run, not a method, so a borrowed `revertBattleInProgressToEntry`
  * works on any run-shaped object.
  */
@@ -367,6 +369,7 @@ export function applyBattleEntryRevert(run, flag) {
   const patch = battleEntryRevertPatch(flag);
   if (patch.convoy) run.convoy = patch.convoy;
   if (patch.accessories) run.accessories = patch.accessories;
+  if (patch.scrolls) run.scrolls = patch.scrolls;
   if (patch.gold !== undefined) run.gold = patch.gold;
   if (patch.visionChargesRemaining !== undefined)
     run.visionChargesRemaining = patch.visionChargesRemaining;

@@ -348,6 +348,7 @@ export function validateBattleState(state) {
         !record(domain) ||
         !nonnegative(domain.gold) ||
         !items(domain.accessories) ||
+        (domain.scrolls !== undefined && !items(domain.scrolls)) ||
         !items(domain.convoy?.weapons) ||
         !items(domain.convoy?.consumables) ||
         (domain.rewardRerollsSpent !== undefined &&

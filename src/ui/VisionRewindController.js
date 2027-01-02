@@ -134,6 +134,7 @@ export class VisionRewindController {
               ? structuredClone({
                   convoy: this.runManager.convoy || { weapons: [], consumables: [] },
                   accessories: this.runManager.accessories || [],
+                  scrolls: this.runManager.scrolls || [],
                   gold: this.runManager.gold || 0,
                   rewardRerollsSpent: rewardRerollsSpent(this.runManager),
                 })
@@ -312,6 +313,8 @@ export class VisionRewindController {
       const domain = scene.visionSnapshot.runBattleState;
       scene.runManager.convoy = structuredClone(domain.convoy);
       scene.runManager.accessories = structuredClone(domain.accessories);
+      // Absent from a point saved before chests could hold a scroll.
+      if (Array.isArray(domain.scrolls)) scene.runManager.scrolls = structuredClone(domain.scrolls);
       scene.runManager.gold = domain.gold;
       // A level-up reroll after this point is taken back with its charge.
       if (Number.isInteger(domain.rewardRerollsSpent) && domain.rewardRerollsSpent >= 0)

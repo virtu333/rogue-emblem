@@ -37,7 +37,7 @@ checks every name.
 
 Act I has no skill scroll: one sells for 1,250 gold, and a run starts with 200.
 
-- Goes to: an accessory to the army's accessories; a weapon the taker can use, or a consumable, to
+- Goes to: an accessory to the army's accessories and a scroll to its scrolls; a weapon the taker can use, or a consumable, to
   their bag; anything else to the convoy. With no room anywhere the take is refused ("Bag and
   convoy full"), and a broken chest's item stays on its tile.
 - A one-per-run weapon carries a second choice, used when the run already has the first.
@@ -73,7 +73,7 @@ Act II) and last half a turn longer.
 
 `config.chest` is locked with the map; `scene._chestState` (`closed` | `open` | `taken`) is in every
 checkpoint with the map's terrain, so a resume and a Vision rewind restore the chest, its tile, the
-bags, the convoy and the accessories together. Both need the run-format capability `chest`, which
+bags, the convoy, the accessories and the scrolls together. Both need the run-format capability `chest`, which
 an older build refuses. `hasChest` alone is inert: an older build plays the stop without one.
 
 ## Trying one

@@ -37,6 +37,7 @@ export function prepareBattleRewind(
   if (domain) {
     candidate.convoy = structuredClone(domain.convoy);
     candidate.accessories = structuredClone(domain.accessories);
+    if (Array.isArray(domain.scrolls)) candidate.scrolls = structuredClone(domain.scrolls);
     candidate.gold = domain.gold;
     // Branching Threads: a level-up reroll after the target point is refunded with it.
     if (Number.isInteger(domain.rewardRerollsSpent) && domain.rewardRerollsSpent >= 0)

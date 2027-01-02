@@ -1897,6 +1897,7 @@ export class RunManager {
       entryBattleState: structuredClone({
         convoy: this.convoy,
         accessories: this.accessories,
+        scrolls: this.scrolls,
         gold: this.gold,
       }),
       nodeId: typeof nodeId === 'string' ? nodeId : null,

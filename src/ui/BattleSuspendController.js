@@ -398,6 +398,7 @@ export class BattleSuspendController {
         scene.runManager.convoy = structuredClone(domain.convoy);
       if (Array.isArray(domain.accessories))
         scene.runManager.accessories = structuredClone(domain.accessories);
+      if (Array.isArray(domain.scrolls)) scene.runManager.scrolls = structuredClone(domain.scrolls);
       if (Number.isFinite(domain.gold) && domain.gold >= 0) scene.runManager.gold = domain.gold;
       if (Number.isInteger(domain.rewardRerollsSpent) && domain.rewardRerollsSpent >= 0)
         scene.runManager.rewardRerollsSpent = domain.rewardRerollsSpent;

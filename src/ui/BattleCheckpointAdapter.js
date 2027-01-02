@@ -48,6 +48,7 @@ export function captureBattleState(scene, { checkpointIndex = 0, rngSeed = 0 } =
       ? {
           convoy: scene.runManager.convoy || { weapons: [], consumables: [] },
           accessories: scene.runManager.accessories || [],
+          scrolls: scene.runManager.scrolls || [], // a chest may hold one (engine/ChestSystem.js)
           gold: scene.runManager.gold ?? 0,
           // Branching Threads: rerolls spent (a level-up reroll spends one mid-battle), so
           // a resume keeps the charge and a rewind past the level-up refunds it.
