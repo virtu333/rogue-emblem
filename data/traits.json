@@ -115,9 +115,9 @@
   {
     "id": "reckless",
     "name": "Reckless",
-    "description": "+6 Atk and -10 Hit when it initiates.",
+    "description": "+5 Atk and -10 Hit when it initiates.",
     "combatMods": {
-      "atkBonus": 6,
+      "atkBonus": 5,
       "hitBonus": -10,
       "condition": "initiating"
     },

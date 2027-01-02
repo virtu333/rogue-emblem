@@ -114,7 +114,7 @@ v1 data, run before the engine change, so Reckless's perk override is included).
 | vigorous → **Unscarred** | +2 Atk above 75% HP | attacker; support ×0.5 | Unchanged numbers, renamed |
 | cornered → **Last Ember** | +2 Atk, +15 Crit at ≤50% HP | attacker; support ×0.5 | A comeback that actually swings a fight |
 | **bloodhound → Scent of Blood** (new) | +2 Atk, +10 Hit vs foes at ≤50% HP | attacker; support ×0.5 | Finisher that rewards chip-then-kill team play |
-| reckless → **Reckless** | +6 Atk and −10 Hit when it initiates | attacker, not support, not lords | A tradeoff you play around by choosing the target: strong into slow or armoured foes, a gamble into quick ones. **No longer touches mastery** |
+| reckless → **Reckless** | +5 Atk and −10 Hit when it initiates | attacker, not support, not lords | A tradeoff you play around by choosing the target: strong into slow or armoured foes, a gamble into quick ones. **No longer touches mastery** |
 | **stalwart → Stalwart** (new) | +2 Def when an enemy initiates | all | Enemy-phase wall |
 | lone_wolf → **Lone Wolf** | +10 Avo, no ally within 2 | not support, not lords | Kept; removed from healers and lords |
 | **shieldmate → Shieldmate** (new) | +10 Avo beside an ally | support ×2 | Formation twin of Lone Wolf; a roster incentive |
@@ -258,10 +258,10 @@ was paid on every enemy attack, and it cost more than the +3 Atk gave back.
 | | Act 2 | Act 3 |
 |---|---|---|
 | +3 Atk initiating, −2 Def attacked | +2.4 / +10.6 / −12.0 | +3.0 / +9.2 / −7.4 |
-| **+6 Atk, −10 Hit initiating** | +10.5 / +23.2 / 0 | +8.3 / +16.5 / 0 |
+| **+5 Atk, −10 Hit initiating** | +8.1 / +17.6 / 0 | +6.1 / +13.3 / 0 |
 
-That duel always attacks an average foe, so it flatters an attacking trait. The numbers were
-picked from fights taken out of simulated runs instead: 623 attacks and 722 defences by
+That duel always attacks an average foe, so it flatters an attacking trait. A second
+measure took fights out of simulated runs: 623 attacks and 722 defences by
 recruits, in every act and rung, replayed with the same dice. Δ kill per attack, and Δ HP kept
 per enemy attack, in points:
 
@@ -269,13 +269,14 @@ per enemy attack, in points:
 |---|---|---|---|---|
 | +3 Atk, −2 Def when attacked | +5.5 | −3.0 | +5.9 | +2.8 |
 | +5 Atk, −5 Hit | +5.9 | 0 | +6.6 | +1.1 |
-| +5 Atk, −10 Hit | +2.8 | 0 | +4.3 | −2.6 |
-| **+6 Atk, −10 Hit** | +5.3 | 0 | +5.5 | −2.1 |
+| **+5 Atk, −10 Hit** | +2.8 | 0 | +4.3 | −2.6 |
+| +6 Atk, −10 Hit | +5.3 | 0 | +5.5 | −2.1 |
 | +7 Atk, −10 Hit | +7.1 | 0 | +6.4 | −1.6 |
 | +7 Atk, −15 Hit | +3.6 | 0 | +3.6 | −5.8 |
 | Unscarred, for scale | +2.5 | 0 | +2.5 | +1.3 |
 
-−5 Hit is hardly a price and −15 loses damage overall. Effects are read live from
++5 Atk for −10 Hit was the owner's pick. −5 Hit is hardly a price and −15 loses damage
+overall. Effects are read live from
 `traits.json`, so recruits in existing saves get the new one.
 
 ## Deviations from the brief

@@ -601,9 +601,9 @@ describe('combat mods — every regular trait does what its line says', () => {
     });
   });
 
-  it('Reckless: +6 Atk and -10 Hit when it initiates, and nothing when an enemy does', () => {
+  it('Reckless: +5 Atk and -10 Hit when it initiates, and nothing when an enemy does', () => {
     const attacking = mods('reckless', { initiating: true });
-    expect(pick(attacking)).toEqual({ ...zero, atk: 6, hit: -10 });
+    expect(pick(attacking)).toEqual({ ...zero, atk: 5, hit: -10 });
     expect(attacking.activated).toEqual([{ id: 'trait_reckless', name: 'Reckless' }]);
     const attacked = mods('reckless', { initiating: false });
     expect(pick(attacked)).toEqual(zero);
