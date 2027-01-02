@@ -238,10 +238,13 @@ export const ENTITY_FINALE = Object.freeze({
 // The true ending's last battle. The Entity's `theme` plays over its first health bar. As that
 // bar empties `tookBack` plays (its blow falls `blowMs` in: the shake and the army's lost health
 // belong there) and `hum` is left alone under the lines. Then `bell`, each returning lord's own
-// cue, `silenceMs` of nothing, and the `hinge`, whose `handoff` is the downbeat of `track`.
+// cue, `silenceMs` of nothing, and the `hinge`, whose `handoff` is the downbeat of `track`. Its
+// first four bars are a build; the whole band has the song from `fullMs` in, where the player
+// gets the battle back.
 // `last` is a bigger mix on the same timeline for its last third of health: pass it as the
 // track's `enrage` layer, with `hum` as its additive one. `named` loops while Sera says Emrys's
-// name, and `camp` is Home Base afterwards.
+// name, and `camp` is Home Base afterwards. `lent` is a bed with no tune under the names in the
+// ending, in the key the lords' cues have there.
 export const TRUE_FINALE = Object.freeze({
   theme: 'music_boss_entity',
   tookBack: 'taken_back',
@@ -249,13 +252,15 @@ export const TRUE_FINALE = Object.freeze({
   hum: 'music_boss_entity_finale_hum',
   bell: 'emrys_bell',
   hinge: 'song_answer',
-  silenceMs: 2000,
+  silenceMs: 1200,
   cutMs: 90,
   track: 'music_boss_entity_dawn',
+  fullMs: 7059,
   last: 'music_boss_entity_dawn_last',
   lastBelow: 1 / 3,
   named: 'music_emrys_named',
   camp: 'music_home_base_whole',
+  lent: 'music_names_lent',
 });
 
 // The Lieutenant's last stand. When his last Revival Stone breaks (at half health where he

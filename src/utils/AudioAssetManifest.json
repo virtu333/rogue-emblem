@@ -1,5 +1,5 @@
 {
-  "revision": "18f7779e04c4dd7f8f696f6f4dd8b3597d19317f3f4a4f958ebb0ddc1e631727",
+  "revision": "1daa8d85bd99be819172b2587ae4b457616aac9d2fcd498a4bcff638bcc9f111",
   "entries": {
     "music_battle_act1": {
       "url": "assets/audio/versioned/music/music_battle_act1-f9f91e86d64fdbc100e9534bc029ada011b5fbe657ff231c7bc44e6211724493.mp3",
@@ -457,13 +457,13 @@
       "timeline": "7d38e805876c02025d8a919ce8e6a2b0f1825cc275a3da0bf1aef318f38db534"
     },
     "music_boss_entity_dawn": {
-      "url": "assets/audio/versioned/music/music_boss_entity_dawn-859305cd566c11edc910e2e4466bc208e3ef5100d9a52365132d8fec9e8bc457.mp3",
-      "sha256": "859305cd566c11edc910e2e4466bc208e3ef5100d9a52365132d8fec9e8bc457",
+      "url": "assets/audio/versioned/music/music_boss_entity_dawn-22b4f857b653681c0e04265bb79211c6bcf0610adb0777e006db0db0d7bfaf34.mp3",
+      "sha256": "22b4f857b653681c0e04265bb79211c6bcf0610adb0777e006db0db0d7bfaf34",
       "timeline": "b8b1260b76f0a0691b00480f34bfcf699758e9e9e2b17cd8d150d3ec8d8f12d3"
     },
     "music_boss_entity_dawn_last": {
-      "url": "assets/audio/versioned/music/music_boss_entity_dawn_last-783d0e261e2599793e3e11abe0a9f10a10b2a8a1494bfd0b98faea7580c687d7.mp3",
-      "sha256": "783d0e261e2599793e3e11abe0a9f10a10b2a8a1494bfd0b98faea7580c687d7",
+      "url": "assets/audio/versioned/music/music_boss_entity_dawn_last-a52fee3cd7fb1cf77f94610711a4bd2d4b75009911a5f02bb0f3c74f1b5ab010.mp3",
+      "sha256": "a52fee3cd7fb1cf77f94610711a4bd2d4b75009911a5f02bb0f3c74f1b5ab010",
       "timeline": "b8b1260b76f0a0691b00480f34bfcf699758e9e9e2b17cd8d150d3ec8d8f12d3"
     },
     "music_boss_entity_finale": {
@@ -590,6 +590,11 @@
       "url": "assets/audio/versioned/music/music_loot-eb053e01e3a41176811ca805f0ba948f373f3c7387b3fed74236c6748e06e075.mp3",
       "sha256": "eb053e01e3a41176811ca805f0ba948f373f3c7387b3fed74236c6748e06e075",
       "timeline": "b7fa828c0795989f4c405c5cbcf1838f22bb45308a5236e0b2aeea1927b3209b"
+    },
+    "music_names_lent": {
+      "url": "assets/audio/versioned/music/music_names_lent-b1b684ebfa9b9fd1aca99edb2ddf735d5a59cac6828c42d8f629ae06749cadfc.mp3",
+      "sha256": "b1b684ebfa9b9fd1aca99edb2ddf735d5a59cac6828c42d8f629ae06749cadfc",
+      "timeline": "a765bdaebd0bf64a4be8804dd1557858aec6032669b677a887d34ad1064110e1"
     },
     "music_rest": {
       "url": "assets/audio/versioned/music/music_rest-cb4ffab11f3b18765a5c4327168085bb06bce83bf62f47f779456394bf46cda8.mp3",
