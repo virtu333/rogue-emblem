@@ -303,7 +303,11 @@ describe('an enemy siege caster through the headless enemy phase', () => {
   function siegeDuel({ fallback = true } = {}) {
     installSeed(7);
     const fixture = loadFixture('act1_rout_basic');
-    const battle = new HeadlessBattle(data, { ...fixture.battleParams }, fixture.buildRoster(data));
+    const battle = new HeadlessBattle(
+      data,
+      { ...fixture.battleParams, templateId: 'open_field' },
+      fixture.buildRoster(data),
+    );
     battle.init();
     const target = battle.playerUnits[0];
     battle.playerUnits = [target];

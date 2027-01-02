@@ -555,6 +555,10 @@ const STATIC_HELP_TABS = [
           p('Move your lord onto the Throne tile after defeating the boss guarding it.'),
           head('Defeat'),
           p('Fell the named targets. The rest of the foes need not fall.'),
+          head('Prisoner'),
+          p(
+            'Beat the Captor and Talk to the prisoner with a lord, in either order. Foes leave the prisoner alone.',
+          ),
           head('Escape'),
           p('Get every Lord to an escape square. Pursuers arrive endlessly — outrun them!'),
           p('Other units may exit early for gold.'),
@@ -583,7 +587,7 @@ const STATIC_HELP_TABS = [
             'More foes, a bigger map and rough ground raise it. Seize, Escape and Defeat start higher; harder rungs set it tighter.',
           ),
           p(
-            "Castles, Mire Crossing, Three Roads, its Keep, the Long Road, the Toll-House, Toll Crossing, the Guardian's hall and the Vigil add 1-3.",
+            "Castles, Mire Crossing, Three Roads, its Keep, the Long Road, the Warband, Two Camps, a prisoner stop, the Toll-House, Toll Crossing, the Guardian's hall and the Vigil add 1-3.",
           ),
           head('Rating (turns taken vs par)'),
           columns('Rank', 'Turns', 'EXP'),
@@ -702,7 +706,10 @@ const STATIC_HELP_TABS = [
             'Red ring',
             'The Lieutenant’s mark (Nightfall and Black Sun): an elite fight against his own soldiers. Red threads root whoever stands on them, and on Black Sun foes act twice every 3 turns. Both end when the captain falls. A road always goes round it.',
           ),
-          term('Recruit', 'Battle with an NPC to recruit. Talk to them with your lord!'),
+          term(
+            'Recruit',
+            'Battle with an NPC to recruit. Talk to them with your lord! Some are prisoners: beat their Captor too.',
+          ),
           term(
             'Village',
             'Buy, sell, and forge weapons. Forging costs more on better weapons: Iron ×0.6, Steel ×1, Silver and Epic ×1.5, Legend ×2.',

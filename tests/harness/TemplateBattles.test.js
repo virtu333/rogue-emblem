@@ -33,12 +33,15 @@ const SEED_STEP = 41;
 const EXTRA_SEEDS = Math.max(0, Number(process.env.TEMPLATE_BATTLE_SEEDS) || 0);
 
 const POLICIES = {
-  tactician: (driver) => new TacticianAgent(driver, { rescue: true }),
+  // On an Escape it thins the pursuit first, as a careful player does; the scripted one runs.
+  tactician: (driver) => new TacticianAgent(driver, { rescue: true, escapeStand: 6 }),
   scripted: (driver) => new ScriptedAgent(driver),
 };
 
 const objectiveOf = (id) =>
   Object.keys(data.mapTemplates).find((k) => data.mapTemplates[k].some((t) => t.id === id));
+
+const isRescue = (id) => data.mapTemplates.rout.some((t) => t.id === id && t.rescue);
 
 class StopAtNode extends Error {
   constructor(node) {
@@ -134,7 +137,16 @@ async function fight({ template, difficultyId, act, seed, policy }) {
     // the luck of the run before.
     for (const unit of driver.runManager.roster) healUnitFully(unit);
     const node = driver.runManager.nodeMap.nodes.find((n) => n.id === snapshot.nodeId);
-    if (template === 'ordinary_seize') {
+    if (isRescue(template) || template === 'ordinary_recruit') {
+      // A recruit stop, as the route makes one: its map is drawn as the battle opens.
+      node.type = 'recruit';
+      delete node.templateId;
+      const { act: nodeAct, row, levelRange, battleSeed } = node.battleParams;
+      node.battleParams = { act: nodeAct, objective: 'rout', isRecruitBattle: true, row, levelRange, battleSeed }; // prettier-ignore
+      if (isRescue(template))
+        Object.assign(node.battleParams, { rescue: true, templateId: template });
+      driver.runManager.ensureRecruitPreviews();
+    } else if (template === 'ordinary_seize') {
       // The control for a seize shape: the same node as a seize of the act's own templates.
       delete node.templateId;
       delete node.battleParams.templateId;
@@ -225,18 +237,56 @@ const CELLS = [
       'long_road',
       'two_gates',
       'warband',
+      'two_camps_hall',
+      'three_roads_hall',
+      'warband_hall',
+      'corner_camp_mire',
+      'caught_mire',
+      'warband_mire',
+    ],
+  },
+  {
+    // A Rescue and its control are closer than the other shapes: more seeds to tell them by.
+    act: 'act2',
+    difficultyId: 'normal',
+    seeds: 8,
+    templates: ['ordinary_recruit', 'rescue_camp', 'rescue_cells', 'rescue_stockade'],
+  },
+  {
+    act: 'act1',
+    difficultyId: 'normal',
+    seeds: 3,
+    templates: [
+      'bandit_captain',
+      'pursuit_road',
+      'hunters_woods',
+      'river_flight',
+      'ordinary_recruit',
+      'rescue_camp',
     ],
   },
   { act: 'act2', difficultyId: 'dusk', seeds: 3, templates: ['corner_camp'] },
 ];
 
+/** A rescue is held against an ordinary recruit stop, every other shape against the route battle. */
+const controlKey = (cell, template, policy) =>
+  [
+    cell.act,
+    cell.difficultyId,
+    policy,
+    isRescue(template) || template === 'ordinary_recruit' ? 'recruit' : 'battle',
+  ].join('|');
+
 describe('the new map shapes in a run: every battle ends, the invariants hold, winnable', () => {
   const controlRates = new Map();
   for (const cell of CELLS) {
     const seeds = cell.seeds + EXTRA_SEEDS;
-    const controls = cell.templates.some((t) => objectiveOf(t) === 'seize')
-      ? ['ordinary', 'ordinary_seize']
-      : ['ordinary'];
+    const recruitCell = cell.templates[0] === 'ordinary_recruit'; // it brings its own control
+    const controls = recruitCell
+      ? []
+      : cell.templates.some((t) => objectiveOf(t) === 'seize')
+        ? ['ordinary', 'ordinary_seize']
+        : ['ordinary'];
     for (const template of [...controls, ...cell.templates]) {
       for (const policy of Object.keys(POLICIES)) {
         it(
@@ -244,8 +294,8 @@ describe('the new map shapes in a run: every battle ends, the invariants hold, w
           { timeout: 600000 },
           async () => {
             const { rows, summary } = await playScenario({ ...cell, seeds, template, policy });
-            if (template === 'ordinary')
-              controlRates.set(`${cell.act}|${cell.difficultyId}|${policy}`, summary.winRate);
+            if (template === 'ordinary' || template === 'ordinary_recruit')
+              controlRates.set(controlKey(cell, template, policy), summary.winRate);
             expect(rows.length).toBeGreaterThanOrEqual(Math.ceil(seeds / 2));
             for (const row of rows) {
               const where = `${template} ${cell.act} ${cell.difficultyId} ${policy} seed ${row.seed}`;
@@ -265,7 +315,7 @@ describe('the new map shapes in a run: every battle ends, the invariants hold, w
               );
               // The harness's agents lose Act II seize maps of every kind (the ordinary seize
               // control wins none on these seeds), so a seize shape only has to end cleanly.
-              const control = controlRates.get(`${cell.act}|${cell.difficultyId}|${policy}`);
+              const control = controlRates.get(controlKey(cell, template, policy));
               if (objectiveOf(template) !== 'seize' && control !== undefined)
                 expect(summary.winRate, `ordinary map won ${control}`).toBeGreaterThanOrEqual(
                   control - MAX_DROP_BELOW_CONTROL,

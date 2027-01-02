@@ -1119,6 +1119,8 @@ export function validateMapTemplatesConfig(config, options = {}) {
         'fixedSize',
         'entitySpawn',
         'enabled',
+        'rescue',
+        'minRow',
         'extraEnemies',
         'sizeByAct',
         'mirror',

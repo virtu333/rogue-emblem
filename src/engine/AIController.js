@@ -44,6 +44,7 @@ import {
 import { isAcidTerrainIndex } from './TerrainHazards.js';
 import { createScopedLogger } from '../utils/logger.js';
 import { setUnitHP } from './UnitHealth.js';
+import { enemyTargets } from './RecruitNpc.js';
 import { HOLD_AI_MODE, wakeHolders } from './HoldActivation.js';
 import {
   artilleryWeapon,
@@ -312,10 +313,7 @@ export class AIController {
         !hasPerBattleUsesLeft(enemy.weapon, enemy) ||
         !isInRange(enemy.weapon, plannedDist)
       ) {
-        targetToAttack = this._selectBestInRangeTarget(enemy, [
-          ...playerUnits,
-          ...(npcUnits || []),
-        ]);
+        targetToAttack = this._selectBestInRangeTarget(enemy, enemyTargets(playerUnits, npcUnits));
       }
       if (targetToAttack) {
         await callbacks.onAttack(enemy, targetToAttack);
@@ -396,7 +394,7 @@ export class AIController {
 
   /** Entity AI: stationary, picks best weapon, targets what canEntityStrike reaches. */
   _decideEntityAction(entity, playerUnits, npcUnits, allEnemies = []) {
-    const allTargets = [...(playerUnits || []), ...(npcUnits || [])].filter(
+    const allTargets = enemyTargets(playerUnits, npcUnits).filter(
       (u) => u && u.currentHP > 0 && !u._removing,
     );
     if (allTargets.length === 0) return { path: null, target: null, reason: 'no_targets' };
@@ -436,7 +434,7 @@ export class AIController {
       return { path: null, target: null, reason: 'no_weapon' };
     let bestTarget = null;
     let bestScore = -Infinity;
-    for (const target of [...(playerUnits || []), ...(npcUnits || [])]) {
+    for (const target of enemyTargets(playerUnits, npcUnits)) {
       if (!target || target.currentHP <= 0 || target._removing) continue;
       if (!isInRange(unit.weapon, combatDistance(unit, target))) continue;
       const score = this._scoreAttackTarget(unit, target, false);
@@ -467,7 +465,7 @@ export class AIController {
    * reach is the siege ring the Danger overlay draws).
    */
   _decideArtilleryAction(enemy, playerUnits, npcUnits) {
-    const target = this._selectBestInRangeTarget(enemy, [...playerUnits, ...(npcUnits || [])]);
+    const target = this._selectBestInRangeTarget(enemy, enemyTargets(playerUnits, npcUnits));
     return this._finalizeDecision(enemy, {
       path: null,
       target,
@@ -512,7 +510,7 @@ export class AIController {
     if (enemy.aiMode === 'guard') {
       enemy.guardPost ||= { col: enemy.col, row: enemy.row };
       const nearestDist = Math.min(
-        ...[...playerUnits, ...(npcUnits || [])]
+        ...enemyTargets(playerUnits, npcUnits)
           .filter((u) => u && u.currentHP > 0 && !u._removing)
           .map((u) => gridDistance(enemy.guardPost.col, enemy.guardPost.row, u.col, u.row)),
         Infinity,
@@ -804,7 +802,7 @@ export class AIController {
     let bestScore = -Infinity;
 
     // Combine player + NPC units as valid attack targets
-    const attackableUnits = [...playerUnits, ...(npcUnits || [])];
+    const attackableUnits = enemyTargets(playerUnits, npcUnits);
     for (const candidate of candidatePlans) {
       // No strike with a spent per-battle weapon and nothing to swap to.
       if (!enemy.weapon || !hasPerBattleUsesLeft(enemy.weapon, enemy)) break;
@@ -982,7 +980,7 @@ export class AIController {
     if (nextNoMoveStreak >= NO_MOVE_STREAK_RECOVERY_THRESHOLD) {
       const recoveryTile = this._findRecoveryFallbackTile(
         enemy,
-        [...playerUnits, ...(npcUnits || [])],
+        enemyTargets(playerUnits, npcUnits),
         candidates,
         unitPositions,
         moveRange,
@@ -1044,7 +1042,7 @@ export class AIController {
     npcUnits,
     { goal = enemy.aiTargetTile, reasonPrefix = 'seek_tile' } = {},
   ) {
-    const attackable = [...(playerUnits || []), ...(npcUnits || [])].filter(
+    const attackable = enemyTargets(playerUnits, npcUnits).filter(
       (u) => u && u.currentHP > 0 && !u._removing,
     );
     const blocker = attackable.find((u) => u.col === goal.col && u.row === goal.row) || null;

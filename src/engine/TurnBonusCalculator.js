@@ -2,6 +2,7 @@
 // No Phaser deps.
 import { GOLD_PAR_BONUS_MULTIPLIER } from '../utils/constants.js';
 import { objectiveKindOf } from './BattleObjectives.js';
+import { isTemplateCaptainsModel } from './TemplateLayout.js';
 
 /**
  * Calculate the par (target turn count) for a battle map.
@@ -109,7 +110,9 @@ export function calculatePar(mapParams, config, difficultyId = null) {
 export function battleParMapParams(battleConfig, { enemyCount, terrainData, battleParams } = {}) {
   const bc = battleConfig || {};
   // A map with an objectives model (BattleObjectives.js) is par'd as its first kind (defeat).
-  const objective = objectiveKindOf(bc);
+  // The captains of a template map (TemplateLayout.js) are a few foes of an ordinary field, so it
+  // keeps the rout's par; `defeat` is for the authored maps whose targets hold out.
+  const objective = isTemplateCaptainsModel(bc.objectives) ? bc.objective : objectiveKindOf(bc);
   return {
     cols: bc.cols,
     rows: bc.rows,

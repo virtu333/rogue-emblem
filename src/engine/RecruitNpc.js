@@ -5,7 +5,7 @@
 // has no class data or growths and must stay an NPC for the caravan shop to open.
 // Everything that reads "an NPC on the map" as "the recruit" (Talk, the RECRUIT
 // banner, the objective line, the recruit field note, the first-turn lessons) asks
-// these instead of the list's length. Enemies still attack every NPC (AIController).
+// these instead of the list's length. Enemies attack every NPC but a prisoner (enemyTargets).
 //
 // Every living NPC, recruit or caravan, is an ally to the army's staves (Fire
 // Emblem lets staves mend green units): isNpcAlly / staffAllyCandidates below.
@@ -36,6 +36,19 @@ export function hasRecruitNpc(units) {
  */
 export function isNpcAlly(unit) {
   return Boolean(unit && unit.faction === 'npc' && !unit._removing && unit.currentHP > 0);
+}
+
+/** A rescue's recruit until they join (RescueObjective.js): held, and left alone by the foes. */
+export function isPrisoner(unit) {
+  return unit?.prisoner === true && unit.faction === 'npc';
+}
+
+/**
+ * Who the foes may strike, and who wakes a holding pack: the army, then every NPC but a prisoner.
+ * Who stands in the way is another question: a prisoner blocks their tile as anyone does.
+ */
+export function enemyTargets(playerUnits, npcUnits) {
+  return [...(playerUnits || []), ...(npcUnits || []).filter((unit) => !isPrisoner(unit))];
 }
 
 /**

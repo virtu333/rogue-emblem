@@ -5,6 +5,8 @@
 // template draws exactly what it drew before:
 //   - `enabled: false` keeps a template out of every random pick (the route map's and the
 //     generator's); a battle that names it (`templateId`, the dev route) still plays it.
+//   - `rescue: true`: drawn only for a rescue stop (RescueObjective.js); `minRow: N`: never on an
+//     act's rows before N; `weight: N`: N chances in the pick where another has one.
 //   - `choices: [{ id, options: [{ weight?, zones, features? }] }]`: one option per choice is
 //     taken for the battle, its zones (and features) added to the template's. One draw each.
 //   - `mirror: 'y'`: the battle flips the template top to bottom half the time. One draw.
@@ -145,9 +147,39 @@ const ABSOLUTE_FIELDS = Object.freeze(['hybridArena', 'phaseTerrainOverrides', '
 
 const clean = (v) => Math.round(v * 1e9) / 1e9;
 
-/** Whether random picks (route map, generator) may draw this template. */
+/**
+ * Whether an ordinary random pick (route map, generator) may draw this template. A rescue
+ * template (`rescue: true`) is drawn only for a rescue stop (isRescueTemplate).
+ */
 export function isTemplateDrawable(template) {
-  return template?.enabled !== false;
+  return template?.enabled !== false && template?.rescue !== true;
+}
+
+/** Whether a rescue stop (`battleParams.rescue`, RescueObjective.js) may draw this template. */
+export function isRescueTemplate(template) {
+  return template?.enabled !== false && template?.rescue === true;
+}
+
+/**
+ * Whether the template may be drawn on this row of an act's route: `minRow` keeps one off the
+ * act's first stops. A caller that knows no row (null) is not held to it.
+ */
+export function templateAllowsRow(template, row = null) {
+  return !Number.isInteger(row) || row >= (template?.minRow ?? 0);
+}
+
+/**
+ * One weighted pick (`weight`, default 1) from one 0..1 roll: with equal weights it is
+ * floor(roll x length), so a pool nobody weighs picks as it always did.
+ */
+export function pickWeightedTemplate(pool, roll) {
+  if (!pool.length) return null;
+  return pool[
+    weightedIndex(
+      pool.map((t) => (Number.isFinite(t.weight) && t.weight > 0 ? t.weight : 1)),
+      roll,
+    )
+  ];
 }
 
 /** Whether the template varies per battle (choices or a mirror): only these take draws here. */
@@ -305,6 +337,7 @@ function captainSlotFloor(group) {
 
 /** A captain's authored id (BattleObjectives' ref): `captain_<group id>`. */
 export const TEMPLATE_CAPTAIN_PREFIX = 'captain_';
+const TEMPLATE_CAPTAINS_ID = 'captains';
 /** The strip's name for two or more captains ("Defeat · the captains (1/2)"). */
 export const TEMPLATE_CAPTAINS_LABEL = 'the captains';
 /** A captain's name, as long as a class name the HUD already fits. */
@@ -362,21 +395,36 @@ export function appointTemplateCaptains(spawns, groups, { act, levelTop }) {
 
 /**
  * The objectives model of a captains map (BattleObjectives.js): defeat every captain named,
- * "the captains" when there are two or more. Null when no captain stands (a plain rout).
+ * "the captains" when there are two or more, "the Bandit Captain" for one. Null when no captain
+ * stands (a plain rout).
+ * @param {string[]} captainIds appointTemplateCaptains' ids
+ * @param {object[]} groups the template's groups, which name a lone captain
  */
-export function templateCaptainObjectives(captainIds) {
+export function templateCaptainObjectives(captainIds, groups = []) {
   if (!Array.isArray(captainIds) || captainIds.length === 0) return null;
+  const lone = groups.find((g) => `${TEMPLATE_CAPTAIN_PREFIX}${g.id}` === captainIds[0]);
+  const label =
+    captainIds.length > 1
+      ? TEMPLATE_CAPTAINS_LABEL
+      : lone
+        ? `the ${lone.captain.name.trim()}`
+        : null;
   return {
     version: OBJECTIVES_VERSION,
     primary: [
       {
-        id: 'captains',
+        id: TEMPLATE_CAPTAINS_ID,
         kind: 'defeat',
         targets: [...captainIds],
-        ...(captainIds.length > 1 ? { label: TEMPLATE_CAPTAINS_LABEL } : {}),
+        ...(label ? { label } : {}),
       },
     ],
   };
+}
+
+/** Whether an objectives model is a captains map's (templateCaptainObjectives). */
+export function isTemplateCaptainsModel(objectives) {
+  return objectives?.primary?.length === 1 && objectives.primary[0].id === TEMPLATE_CAPTAINS_ID;
 }
 
 /** The captain groups a template names (base zones: an option never adds one). */
@@ -437,6 +485,17 @@ export function validateTemplateLayout(
 ) {
   if (template.enabled !== undefined && typeof template.enabled !== 'boolean') {
     errors.push(`${path}.enabled must be a boolean when provided`);
+  }
+  if (template.rescue !== undefined) {
+    if (template.rescue !== true) errors.push(`${path}.rescue may only be true`);
+    else if (objective !== 'rout' || templateCaptainGroups(template).length !== 1)
+      errors.push(`${path}.rescue needs a rout template with exactly one captain (the captor)`);
+  }
+  if (
+    template.minRow !== undefined &&
+    (!Number.isInteger(template.minRow) || template.minRow < 1 || template.minRow > 8)
+  ) {
+    errors.push(`${path}.minRow must be an integer from 1 to 8`);
   }
   if (
     template.extraEnemies !== undefined &&

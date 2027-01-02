@@ -16,9 +16,11 @@ import { normalizeContract } from '../engine/Contracts.js';
 import { DEV_EVENT_FIXTURES } from './devEventFixtures.js';
 import { withDevSetPiece } from './devSetPieceFixtures.js';
 import { applyDevDescent, withDevDescent } from './devDescentFixtures.js';
+import { withPlainReviewMaps } from './devPlainMaps.js';
 import { isGateBossParams } from '../engine/Descent.js';
 import { findSetPiece, setPieceDeployCap } from '../engine/SetPieces.js';
 import { addReviewArmy } from './devReviewArmy.js';
+import { isRescueTemplate } from '../engine/TemplateLayout.js';
 import { COMBAT_LOADOUT_PRESETS } from './devRoutes.js';
 
 // The light half (is a dev route on, and which) lives in devRoutes.js, so the boot path
@@ -586,7 +588,12 @@ export function buildDevStartupRoute(sourceGameData, registry, config) {
     ? withDevSetPiece(sourceGameData, config.setPiece)
     : sourceGameData;
   // `&descent=1`: the Descent is on for this page's data only (devDescentFixtures.js).
-  const gameData = config.descent ? withDevDescent(withPiece) : withPiece;
+  const withAct = config.descent ? withDevDescent(withPiece) : withPiece;
+  // A battle route that names no map draws no captains map (devPlainMaps.js).
+  const gameData =
+    config.sceneKey === 'Battle' && !config.template && !config.setPiece
+      ? withPlainReviewMaps(withAct)
+      : withAct;
 
   registry.set('devToolsEnabled', Boolean(config.devTools));
   // A `?devScene=` review route's battles keep the run seed's one stream (BattleScout.js
@@ -676,7 +683,18 @@ export function buildDevStartupRoute(sourceGameData, registry, config) {
       army: config.army ?? null,
     });
   }
-  const battleNode = pickBattleNode(runManager, config.nodeType);
+  // A rescue template (`&template=rescue_camp`) is fought as the Rescue it is for: at the act's
+  // first recruit knot, with the recruit that knot holds.
+  const reviewsRescue =
+    !config.setPiece &&
+    (gameData.mapTemplates?.rout || []).some(
+      (t) => t.id === config.template && isRescueTemplate(t),
+    );
+  const battleNode = pickBattleNode(
+    runManager,
+    reviewsRescue ? NODE_TYPES.RECRUIT : config.nodeType,
+  );
+  if (reviewsRescue && battleNode?.battleParams) battleNode.battleParams.rescue = true;
   const battleParams = (battleNode && runManager.getBattleParams(battleNode)) || {
     act: runManager.currentAct || 'act1',
     objective: 'rout',

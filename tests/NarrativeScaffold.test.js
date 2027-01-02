@@ -1209,8 +1209,10 @@ describe('Narrative data — flavor content', () => {
     const ACTS = ['act1', 'act2', 'act3', 'act4', 'finalBoss'];
 
     // nodeFlavor
-    for (const type of ['battle', 'elite', 'boss', 'recruit']) {
+    for (const type of ['battle', 'elite', 'boss', 'recruit', 'captive']) {
       for (const act of ACTS) {
+        // No stop past Act IV holds a prisoner (BattleGoalMix.js).
+        if (type === 'captive' && act === 'finalBoss') continue;
         const lines = dialogue.nodeFlavor?.[type]?.[act];
         expect(Array.isArray(lines), `nodeFlavor.${type}.${act}`).toBe(true);
         expect(lines.length, `nodeFlavor.${type}.${act} non-empty`).toBeGreaterThan(0);

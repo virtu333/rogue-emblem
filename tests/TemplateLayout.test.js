@@ -6,6 +6,7 @@
 //     feature, an edge or the spawn zone where it was;
 //   - a template switched off is drawn for a node or a battle, or a battle that names it
 //     cannot play it;
+//   - a template is drawn on a row before its `minRow`, or its `weight` counts for nothing;
 //   - the group split loses or invents enemies, or makes a hold pack of one;
 //   - a group's foes stand outside their zone, or carry the wrong orders;
 //   - a template hold pack shares an id with the rung's own packs (HoldActivation), or the
@@ -30,6 +31,7 @@ import {
   mirrorRectY,
   mirrorTemplateY,
   planGroupCounts,
+  pickWeightedTemplate,
   planPlayerSplit,
   interleaveSpawns,
   resolveTemplateLayout,
@@ -168,20 +170,22 @@ describe('mirroring', () => {
 
 describe('switched-off templates', () => {
   it('are never drawn for a node or a battle, and a battle that names one plays it', () => {
-    const off = new Set(
-      allTemplates()
-        .filter((t) => t.enabled === false)
-        .map((t) => t.id),
+    // None ships switched off, so two are switched off here.
+    expect(allTemplates().filter((t) => t.enabled === false)).toEqual([]);
+    const off = new Set(['warband', 'long_road']);
+    const mapTemplates = Object.fromEntries(
+      Object.entries(data.mapTemplates).map(([k, list]) => [
+        k,
+        list.map((t) => (off.has(t.id) ? { ...t, enabled: false } : t)),
+      ]),
     );
-    // The Warband alone: a captains map needs the defeat-objective save format (RunFormat).
-    expect([...off]).toEqual(['warband']);
     const drawn = new Set();
     for (const act of ['act1', 'act2', 'act3', 'act4']) {
       for (const objective of ['rout', 'seize']) {
-        for (let seed = 1; seed <= 60; seed++) {
+        for (let seed = 1; seed <= 120; seed++) {
           installSeed(seed);
-          const forNode = pickTemplateForNode(objective, data.mapTemplates, act, false, null);
-          const forBattle = pickTemplate(objective, data.mapTemplates, act, {});
+          const forNode = pickTemplateForNode(objective, mapTemplates, act, false, null);
+          const forBattle = pickTemplate(objective, mapTemplates, act, {});
           restoreMathRandom();
           expect(off.has(forNode?.id), `${act} ${objective} ${seed}`).toBe(false);
           expect(off.has(forBattle?.id), `${act} ${objective} ${seed}`).toBe(false);
@@ -195,10 +199,56 @@ describe('switched-off templates', () => {
       installSeed(3);
       const config = generateBattle(
         { act: 'act3', objective: objectiveOf(id), templateId: id, deployCount: 6, row: 3 },
-        data,
+        { ...data, mapTemplates },
       );
       expect(config.templateId).toBe(id);
     }
+  });
+});
+
+describe('a template’s row and weight', () => {
+  const draws = (row, n = 300) => {
+    const seen = {};
+    for (let seed = 1; seed <= n; seed++) {
+      installSeed(seed);
+      const node = pickTemplateForNode('rout', data.mapTemplates, 'act1', false, 'grassland', {
+        row,
+      });
+      const battle = pickTemplate('rout', data.mapTemplates, 'act1', { biome: 'grassland', row });
+      restoreMathRandom();
+      for (const t of [node, battle]) seen[t.id] = (seen[t.id] || 0) + 1;
+    }
+    return seen;
+  };
+
+  it('keep the Bandit Camp off the first fight, and give it two chances in six after it', () => {
+    expect(draws(0).bandit_captain).toBeUndefined();
+    // Four maps of one chance each and the Bandit Camp with two: 2/6 of 600 draws is 200.
+    const later = draws(1);
+    expect(Object.keys(later)).toHaveLength(5);
+    expect(later.bandit_captain).toBeGreaterThan(160);
+    expect(later.bandit_captain).toBeLessThan(240);
+  });
+
+  it('pick by weight from one roll, and as an unweighed pool always did', () => {
+    const pool = [{ id: 'a' }, { id: 'b', weight: 2 }, { id: 'c' }];
+    // Quarters: a 0-.25, b .25-.75, c .75-1.
+    expect([0, 0.24, 0.26, 0.74, 0.76].map((r) => pickWeightedTemplate(pool, r).id)).toEqual(['a', 'a', 'b', 'b', 'c']); // prettier-ignore
+    const plain = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+    for (const roll of [0, 0.2, 0.34, 0.5, 0.67, 0.99])
+      expect(pickWeightedTemplate(plain, roll)).toBe(plain[Math.floor(roll * 3)]);
+    expect(pickWeightedTemplate([], 0.5)).toBeNull();
+  });
+
+  it('are checked: a row or a weight that is no whole number of stops or chances is refused', () => {
+    const errorsWith = (change) => {
+      const templates = structuredClone(data.mapTemplates);
+      change(templates.rout.find((t) => t.id === 'bandit_captain'));
+      return validateMapTemplatesConfig(templates, data.terrain).errors;
+    };
+    expect(errorsWith(() => {})).toEqual([]);
+    expect(errorsWith((t) => (t.minRow = -1))).not.toEqual([]);
+    expect(errorsWith((t) => (t.minRow = 1.5))).not.toEqual([]);
   });
 });
 

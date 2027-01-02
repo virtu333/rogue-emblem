@@ -246,7 +246,7 @@ for (const size of phoneSizes(SIZES)) {
           enemy.currentHP = 0;
           await s.removeUnit(enemy, { killer: s.playerUnits[0] });
         }
-        s.checkBattleEnd();
+        s.onVictory(); // whatever this stop asks for (it may be an Escape): the contract is the subject
       });
       const band = page.locator('.ce-band-layer--victory');
       await expect(band.locator('.ce-band-sub')).toContainText('Contract kept: Gained 600 G');

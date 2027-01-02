@@ -42,14 +42,8 @@ import { presentTeleporterWarp } from '../ui/WarpPresentation.js';
 import { hasBattleDefeat } from '../engine/BattleDefeat.js';
 import { applyBlessingCombatMods, stampTurnAnchors } from '../engine/BlessingCombatMods.js';
 import { applyFogOpening } from '../engine/FogOpening.js';
+import { isRoutComplete, isRoutFieldClear, routObjectiveLabel } from '../engine/RoutObjective.js';
 import {
-  isRoutComplete,
-  isRoutFieldClear,
-  pendingRequiredRecruits,
-  routObjectiveLabel,
-} from '../engine/RoutObjective.js';
-import {
-  evaluateObjectives,
   felledObjectiveView,
   isObjectiveTarget,
   objectiveGoalSentences,
@@ -58,6 +52,7 @@ import {
   remainingObjectiveTargets,
   statusView,
 } from '../engine/BattleObjectives.js';
+import { heldPrisoner, objectivesWon, recruitsOwed } from '../engine/RescueObjective.js';
 import {
   battleSpeed,
   playerMoveStepDuration,
@@ -288,7 +283,7 @@ import {
 } from '../utils/constants.js';
 import { displayEdge, displayFootprint, hasRoomRightOf } from '../utils/boardOrientation.js';
 import { getHPBarColor, UI_PALETTE, UI_HEX } from '../utils/uiStyles.js';
-import { generateBattle, reconcileRecruitSpawnTile } from '../engine/MapGenerator.js';
+import { generateBattle, seatRecruitNpc } from '../engine/MapGenerator.js';
 import {
   applyGenerationFields,
   battleGenerationSeed,
@@ -1862,13 +1857,7 @@ export class BattleScene extends Phaser.Scene {
           // The tile must suit the unit that actually spawned (a lord roll can turn a
           // Myrmidon preview into Cavalry Rowan); RNG-free re-seat if it does not. An
           // authored tile is validated with its data and never moves.
-          if (!npcSpawn.prologueUnit)
-            reconcileRecruitSpawnTile(bc, {
-              moveType: npc.moveType || 'Infantry',
-              terrainData: this.gameData.terrain,
-              classesData: this.gameData.classes,
-              weaponsData: this.gameData.weapons,
-            });
+          if (!npcSpawn.prologueUnit) seatRecruitNpc(npc, bc, this.gameData);
           npc.col = npcSpawn.col;
           npc.row = npcSpawn.row;
           // Run identity from the start, so a fallen-recruit record and a living
@@ -11104,9 +11093,9 @@ export class BattleScene extends Phaser.Scene {
     }
     // A map with an objectives model (BattleObjectives.js: a defeat map) asks it, never the
     // legacy string; its victory waits for the enemy phase's end as a rout's does.
-    const objectives = objectivesOf(this.battleConfig);
-    if (objectives) {
-      if (evaluateObjectives(objectives, this.objectiveField()).outcome !== 'victory') return false;
+    const won = objectivesWon(this.battleConfig, this.objectiveField());
+    if (won !== null) {
+      if (!won) return false;
       if (this._reinforcementsPendingThisTurn) return false;
       this.onVictory();
       return true;
@@ -11160,6 +11149,8 @@ export class BattleScene extends Phaser.Scene {
       enemyUnits: this.enemyUnits || [],
       playerUnits: this.playerUnits || [],
       escapedUnits: this.escapedUnits || [],
+      npcUnits: this.npcUnits || [],
+      prisoner: heldPrisoner(this.battleConfig, this.npcUnits),
       spawns: this.battleConfig?.enemySpawns || [],
     };
   }
@@ -11175,8 +11166,7 @@ export class BattleScene extends Phaser.Scene {
 
   /** The required recruits still outside the army (RoutObjective), by name. */
   pendingRequiredRecruits() {
-    const state = this.routObjectiveState();
-    return pendingRequiredRecruits(state.requiredRecruits, state.playerUnits, state.escapedUnits);
+    return recruitsOwed(this.battleConfig, this.routObjectiveState(), this.npcUnits);
   }
 
   /**
@@ -11253,7 +11243,7 @@ export class BattleScene extends Phaser.Scene {
     if (villageSuffix) {
       label += `\n${villageSuffix}`;
     }
-    this.objectiveText.setText(label);
+    this.objectiveText.setText(label.replace(/^\n/, '')); // no first line once a captor is down
     this.objectiveText.setColor(color);
   }
 

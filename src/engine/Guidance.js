@@ -14,6 +14,7 @@
 
 import { CONSUMABLE_MAX, INVENTORY_MAX } from '../utils/constants.js';
 import { hasEffectiveSkill } from './EffectiveSkills.js';
+import { isPrisoner } from './RecruitNpc.js';
 
 export const GUIDANCE_LEVELS = Object.freeze(['full', 'light', 'off']);
 export const GUIDANCE_PREFERENCES = Object.freeze(['auto', ...GUIDANCE_LEVELS]);
@@ -182,6 +183,8 @@ export function guidanceText(id, context = {}) {
     case 'guide_commander_low_hp':
       return `${lord} is badly hurt. If ${lord} falls, the run ends. Pull back, heal with a staff, or use a Poultice from Item.`;
     case 'guide_recruit_on_map':
+      if (isPrisoner(npc))
+        return `${recruitWho(npc)} under the gold banner is a prisoner. Foes leave them alone. Beat the Captor, and have a Lord stand next to them and choose Talk.`;
       return `${recruitWho(npc)} under the gold banner can join you. Move a Lord next to them and choose Talk before enemies reach them.`;
     case 'guide_veteran_kills':
       return `${name} is strong now but barely grows and earns little XP. Weaken enemies with ${name}, then leave the final blow to ${lord} and your recruits: they grow from it.`;

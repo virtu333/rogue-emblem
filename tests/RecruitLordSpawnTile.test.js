@@ -131,13 +131,14 @@ describe('the class a recruit node spawns is known before the map is made', () =
 describe('regression: an Infantry preview that spawns Rowan (Cavalry) on a Swamp', () => {
   // Found by search over generated runs: run seed 66, act 2, node act2_3_0 previews
   // an Infantry recruit (the Thief Nyx); the lord roll makes it Rowan, a Chevalier. On the
-  // mire_crossing map rolled with battle seed 31 the old code seated the recruit on a
+  // mire_crossing map rolled with battle seed 103 the old code seated the recruit on a
   // Swamp tile (Infantry 3, Cavalry "--"): checked for the preview's Infantry, not Rowan.
   // (Re-found on 2026-10-06 when Act 2 grew a row and the node-type mix moved the map:
-  // run seed 22 / node act2_6_3 / the Soldier Harl was the earlier case.)
+  // run seed 22 / node act2_6_3 / the Soldier Harl was the earlier case. The battle seed was re-found on
+  // 2027-01-02, when the swamp grew more maps.)
   const SEED = 66;
   const NODE_ID = 'act2_3_0';
-  const BATTLE_SEED = 31;
+  const BATTLE_SEED = 103;
 
   function setup() {
     const rm = runAt(SEED, 'act2');

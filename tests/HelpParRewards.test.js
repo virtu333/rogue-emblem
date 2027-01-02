@@ -63,8 +63,17 @@ describe('More Info: Par & Turn Ratings', () => {
       ['great_hall', 1],
       ['long_road', 2],
       ['mire_crossing', 2],
+      ['rescue_camp', 1],
+      ['rescue_cells', 1],
+      ['rescue_stockade', 1],
       ['three_roads', 3],
+      ['three_roads_hall', 3],
       ['three_roads_keep', 1],
+      ['two_camps', 1],
+      ['two_camps_hall', 1],
+      ['warband', 2],
+      ['warband_hall', 2],
+      ['warband_mire', 3],
     ]);
     const pieces = load('setPieces.json').setPieces;
     // Only the set pieces that add par turns (of the Descent's, the Vigil: its circles take turns).
@@ -77,9 +86,11 @@ describe('More Info: Par & Turn Ratings', () => {
     ]);
     const text = lines.join(' ').replace(/\s+/g, ' ');
     expect(text).toContain(
-      'Castles, Mire Crossing, Three Roads, its Keep, the Long Road, the Toll-House,',
+      'Castles, Mire Crossing, Three Roads, its Keep, the Long Road, the Warband, Two Camps,',
     );
-    expect(text).toContain("Toll Crossing, the Guardian's hall and the Vigil add 1-3.");
+    expect(text).toContain(
+      "a prisoner stop, the Toll-House, Toll Crossing, the Guardian's hall and the Vigil add 1-3.",
+    );
   });
 });
 
