@@ -349,9 +349,9 @@ stream, which the checkpoint restores).
 
 - **Proc banner:** a fifth category, `mark`, in `ProcVisualTheme.classifyActivation`, with
   its own colour. An unknown id would otherwise show as neutral cyan.
-- **Forecast:** Hunt and Veil are listed as possible procs, as Luna and Aegis are. The
-  projection hides HP outcomes it cannot promise, using the list `Combat.js` keeps for
-  Miracle and the like.
+- **Forecast:** Hunt and Veil are possible procs, as Luna and Aegis are. The HP
+  projection ("If every hit lands, with no crits or skills") stays beside all of them; the
+  lethal-counter warning does not count on a kill they could prevent.
 - **Unit card:** one "Mark" line under the traits wherever `traitLines` is read: the unit
   detail overlay, the roster, the mobile roster sheet, recruit cards (`choiceContent`), the
   party menus and the Loom panels.
