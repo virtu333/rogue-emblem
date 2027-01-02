@@ -379,3 +379,21 @@ it('Field Medic with no room left warns in its confirmation and tells the loss a
   expect(d.confirm(0).ok).toBe(true);
   expect(bodyText()).toContain(`No room: ${all} of ${all} Poultices lost.`);
 });
+
+it('the altar mentions a Sovereign Seal the army carries, which leaves the vow free', async () => {
+  await d.step({ type: 'enter', service: 'church' });
+  const edric = d.run.roster[0];
+  edric.level = 10;
+  const node = d.node('church');
+  const LINE = 'You carry a Sovereign Seal: use it from the Roster and keep this vow.';
+  d.church.nativeMenu.render();
+  expect(bodyText()).not.toContain(LINE);
+  const seal = d.data.consumables.find((c) => c.name === 'Sovereign Seal');
+  d.run.convoy.consumables.push(structuredClone(seal));
+  d.church.showChurchOverlay(node);
+  expect(bodyText()).toContain(LINE);
+  // With the vow spent there is nothing left to keep.
+  d.run.churchVowByNodeId = { [node.id]: ['blessing'] };
+  d.church.showChurchOverlay(node);
+  expect(bodyText()).not.toContain(LINE);
+});

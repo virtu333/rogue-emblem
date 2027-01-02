@@ -23,6 +23,7 @@ import { blessingCardContent } from './choiceContent.js';
 import { MobileRosterSheet } from './MobileRosterSheet.js';
 import { saveServiceRun } from './serviceSave.js';
 import {
+  canPromote,
   hasPromotionOpen,
   resolvePromotionTargets,
   getDisplayLevel,
@@ -73,7 +74,7 @@ import {
 } from '../engine/ChurchVow.js';
 import { isSanctum } from '../engine/SanctumPass.js';
 import { describeBurdens, woundHealLine } from '../engine/Burdens.js';
-import { kingmakerOf } from '../engine/TwistedBoons.js';
+import { classChangeItemBlock, kingmakerOf } from '../engine/TwistedBoons.js';
 import { createEclipseSunCanvas } from '../art/eclipse/eclipseSun.js';
 import { CHURCH_REVIVE_LIMIT, RUINS_SHOP_MARKUP, INVENTORY_MAX } from '../utils/constants.js';
 import { headWithPlace, servicePlaceName } from './placeHeading.js';
@@ -128,6 +129,21 @@ export function churchPromoteNote(unit, run) {
   if (oath)
     return `Free (Kingmaker's Oath): +${oath.bonus} to the ${oath.stats === 1 ? 'stat' : `${oath.stats} stats`} the class favours most`;
   return `${churchPromoteCost(unit, run)} G · you have ${run.gold} G`;
+}
+
+// A seal in the army that would promote one of these units without the church.
+function usableSeal(run, units) {
+  if (isPrologueRun(run) || !units.some(canPromote)) return null;
+  const carried = [
+    ...(run.convoy?.consumables || []),
+    ...run.roster.flatMap((unit) => unit.consumables || []),
+  ];
+  return (
+    carried.find(
+      (item) =>
+        item.effect === 'promote' && (item.uses ?? 1) > 0 && !classChangeItemBlock(run, item),
+    ) || null
+  );
 }
 
 function keepHeight(node, height) {
@@ -340,6 +356,15 @@ export class ChurchMenu {
       );
       const eligible = run.roster.filter((unit) => hasPromotionOpen(unit, this.scene.gameData));
       if (eligible.length) body.append(serviceHeading(churchPromoteHeading(run)));
+      const seal = churchVows(run, nodeId).length ? null : usableSeal(run, eligible);
+      if (seal)
+        body.append(
+          el(
+            'p',
+            `You carry a ${seal.name}: use it from the Roster and keep this vow.`,
+            'svc-note church-seal-note',
+          ),
+        );
       for (const unit of eligible) {
         const reason = churchPromotionBlock(run, unit, nodeId, this.scene.gameData);
         const level = getDisplayLevel(unit);
