@@ -80,7 +80,8 @@ def emperor(b, sections):
             tuba.note(t + lean, root - 12, beats - lean, vel=0.72)
             t += beats
         for i in range(n):
-            drums(sn, bar + i, {'sn': 'x.oox.oox.oox.ox'}, vel=0.62)
+            cells = int(round(b.s.bar_len(bar + i) / 0.25))      # a bar of three keeps twelve
+            drums(sn, bar + i, {'sn': 'x.oox.oox.oox.ox'[:cells]}, vel=0.62)
 
 
 def _copy_shifted(src, dst, start_beat, end_beat, shift, transpose=0, vel_scale=1.0):

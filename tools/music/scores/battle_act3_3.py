@@ -68,6 +68,7 @@ from engine.patterns import Kit, arp, bass, chart, drums, ostinato, pad
 from engine.score import Score, _CHORD_RE, _NOTE_RE, _REST_RE, _TOKEN_RE, parse_duration
 from engine.theory import Chord
 
+from scores._bands import church
 from scores._battle import Battle
 
 KEY = 'music_battle_act3_3'
@@ -413,4 +414,4 @@ def build():
         for k in lengths:
             ck.play(1 + pos / s.bar_beats, {'kick': 'x' + '.' * (k - 1)}, step=E8, vel=0.42)
             pos += k * E8
-    return b.finish()
+    return church(b.finish())

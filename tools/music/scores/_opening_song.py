@@ -6,6 +6,10 @@ song a bar lasts 1.333 s (180 bpm). Each strain is eight bars of 4/4, and the Th
 (A-D-E-A) fits over the first two chords of each, one note to half a bar.
 """
 
+from dataclasses import replace
+
+from engine.score import Score
+
 # "once more, to the morning / run into the light / however many times I fall / I won't
 # let go of this hand"
 CHORUS_1 = """
@@ -33,3 +37,18 @@ A3h D4h | E4h A4h | F#4h. D4q | C#4h. A3q | B3h D4h | C#4h A3h | B3h C#4h | D4h.
 THREAD_UNDER_2 = """
 A3h D4h | E4h A4h | F#4h. D4q | C#4h. A3q | B3h D4h | B3h G#3h | A3h C#4h | D4h. rq |
 """
+
+
+def lilt(part, bar, text, transpose=0, dyn='mf'):
+    """Play a 4/4 line of the song in 12/8: each quarter becomes a dotted quarter, and a pair of
+    eighths becomes long and short."""
+    def at(beat):
+        whole = int(beat + 1e-6)
+        return whole * 1.5 + 2 * (beat - whole)
+    lines = Score('lilt', bpm=100).part('line', part.inst)
+    lines.at(1).play(f'@{dyn} ' + text, transpose=transpose)
+    t0 = part.score.bar(bar)
+    for n in lines.notes:
+        a, z = at(n.start), at(n.end)
+        part.notes.append(replace(n, start=t0 + a, dur=z - a, art=part.opts.get('art', 'default')))
+    return part
