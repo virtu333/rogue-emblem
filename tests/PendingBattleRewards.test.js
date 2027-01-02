@@ -142,8 +142,8 @@ describe('durable native rewards', () => {
   });
 });
 
-// The skip card ("Take N gold instead") stays on the screen; it is only quieted when a
-// gold card still on offer pays at least as much (a gold card also adds team XP).
+// The skip card ("Take N gold instead") is not drawn while a gold card still on offer pays
+// at least as much (a gold card also adds team XP): tests/RewardCardsShown.test.js.
 describe('dominated skip card', () => {
   const gold = (goldAmount) => ({ type: 'gold', goldAmount, xpAmount: 25 });
   const weapon = { type: 'weapon', item: { name: 'Iron Sword', type: 'Sword' } };

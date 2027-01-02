@@ -638,8 +638,8 @@ for (const phone of phoneSizes(PHONES))
 //  10. the spoils open scrolled a few pixels (focus scrolling a tall chosen card),
 //      so its first line sits in the fade;
 //  11. the chosen spoil's lore (the longest in the data) is cut, or pushes the
-//      primary off screen; the dominated skip-gold card does not read as quiet
-//      until chosen, or taking it does not pay;
+//      primary off screen; the gold card that outbids the skip (not drawn)
+//      does not pay;
 //  12. the recipient step leaves a gap between a short list and the detail, Apply
 //      is not on the bottom row, a long roster pushes Apply or the detail off
 //      screen, a choice in the list loses its scroll, or Back loses the spoils'
@@ -909,7 +909,7 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES))
       expect(errors).toEqual([]);
     });
 
-    test('battle rewards: open at the top, the longest lore whole, the dominated skip quiet until chosen', async ({
+    test('battle rewards: open at the top, the longest lore whole, the dominated skip not shown', async ({
       page,
     }, info) => {
       test.setTimeout(120_000);
@@ -922,8 +922,8 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES))
       const rewards = page.getByRole('dialog', { name: 'Battle rewards', exact: true });
       await expect(rewards).toBeVisible();
       // The longest reading and the longest lore in the data lead the spoils, and a
-      // gold card pays at least the skip, so the skip is dominated.
-      const { lore, skipGold } = await page.evaluate(() => {
+      // gold card pays at least the skip, so the skip is not drawn.
+      const { lore, goldCard } = await page.evaluate(() => {
         const s = window.__emblemRogueGame.scene.getScene('Battle');
         const r = s._lootController.mobileRewards;
         r.reveal?.skip();
@@ -942,9 +942,9 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES))
         r.draftScroll = 0;
         // Rebuilt with the chosen (first) card focused, as on arrival.
         r.render();
-        return { lore: scroll.lore, skipGold: r.skipGold };
+        return { lore: scroll.lore, goldCard: r.skipGold + 50 };
       });
-      await expect(rewards.locator('.reward-card')).toHaveCount(5);
+      await expect(rewards.locator('.reward-card')).toHaveCount(4);
       await expect(rewards.locator('.ia-revealing')).toHaveCount(0);
       const list = rewards.locator('.ch-draft');
       // Opens at the very top: the tall chosen scroll's first line is not in a fade.
@@ -978,17 +978,13 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES))
       await noSideways(page, '.ch-reward-screen');
       await page.screenshot({ path: info.outputPath(`shell-rewards-${viewport.width}.png`) });
 
-      // The dominated skip: quiet while set aside, full once chosen; then it pays.
-      const skip = rewards.locator('.reward-card.is-dominated');
-      await expect(skip).toHaveCount(1);
-      await expect(skip.locator('.ch-reward-name')).toHaveText(`${skipGold} gold`);
-      const quiet = () => skip.locator('.ch-plate').evaluate((el) => getComputedStyle(el).filter);
-      expect(await quiet()).toMatch(/saturate/);
-      await skip.scrollIntoViewIfNeeded();
-      await skip.tap();
-      await expect(skip).toHaveAttribute('aria-pressed', 'true');
-      await expectChosenClear(list, skip, 'skip gold');
-      expect(await quiet()).toBe('none');
+      // The last card, the gold that pays more, can be chosen and pays.
+      const gold = rewards.locator('.reward-card').last();
+      await expect(gold.locator('.ch-reward-name')).toHaveText(`${goldCard} gold`);
+      await gold.scrollIntoViewIfNeeded();
+      await gold.tap();
+      await expect(gold).toHaveAttribute('aria-pressed', 'true');
+      await expectChosenClear(list, gold, 'gold');
       const take = rewards.locator('[data-focus="claim"]');
       await tappable(take);
       const before = await page.evaluate(
@@ -999,7 +995,7 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES))
         .poll(() =>
           page.evaluate(() => window.__emblemRogueGame.scene.getScene('Battle').runManager.gold),
         )
-        .toBe(before + skipGold);
+        .toBe(before + goldCard);
       expect(errors).toEqual([]);
     });
 

@@ -265,15 +265,16 @@ export class MobileRewards {
       });
     // Picks made for one unit (the prologue's) are the lesson: no gold to take instead.
     const picker = rewardsForUnit(this.choices);
-    const all = picker ? [...this.choices] : [...this.choices, { type: 'skip' }];
-    if (!this.controller.isRewardAvailable(this.selected)) {
+    // A gold card still on offer that pays at least as much makes the skip a loss: not drawn. It
+    // is always the last index, so saves and drafts point where they did.
+    const noSkip =
+      picker ||
+      isSkipDominated(this.choices, this.skipGold, (i) => this.controller.isRewardAvailable(i));
+    const all = noSkip ? [...this.choices] : [...this.choices, { type: 'skip' }];
+    if (!all[this.selected] || !this.controller.isRewardAvailable(this.selected)) {
       const available = all.findIndex((_, i) => this.controller.isRewardAvailable(i));
       if (available >= 0) this.selected = available;
     }
-    // A gold card still on offer that pays at least as much makes the skip a loss.
-    const skipDominated = isSkipDominated(this.choices, this.skipGold, (i) =>
-      this.controller.isRewardAvailable(i),
-    );
     const label = (c) =>
       c.type === 'skip'
         ? `${this.skipGold} gold`
@@ -282,9 +283,7 @@ export class MobileRewards {
             : '') || `${c.goldAmount || 0} gold${c.xpAmount ? ` + ${c.xpAmount} team XP` : ''}`;
     const describe = (c) =>
       c.type === 'skip'
-        ? skipDominated
-          ? 'The gold reward pays more.'
-          : 'Pass on the remaining rewards and add this gold to your vault.'
+        ? 'Pass on the remaining rewards and add this gold to your vault.'
         : c.note
           ? c.note
           : c.item
@@ -314,7 +313,6 @@ export class MobileRewards {
         presentation.tier || (c.type === 'skip' || c.type === 'gold' ? 'Gold' : 'none');
       b.classList.toggle('reward-legend', presentation.tier === 'Legend');
       b.classList.toggle('is-claimed', claimed);
-      b.classList.toggle('is-dominated', c.type === 'skip' && skipDominated);
       const plate = node('span', null, 'ch-plate');
       const top = node('span', null, 'ch-reward-top');
       const rarity = node('span', null, 'ch-rarity reward-quality');
