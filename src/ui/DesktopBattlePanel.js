@@ -23,7 +23,7 @@ import { getEffectivenessMultiplier, isStaff } from '../engine/Combat.js';
 import { hasEffectiveSkill } from '../engine/EffectiveSkills.js';
 import { entityReachInfo } from '../engine/EntityReach.js';
 import { guardianCardLines } from '../engine/IronGuardian.js';
-import { weaponUsesShort } from '../engine/ItemKeywords.js';
+import { plannedWeaponUsesNote, weaponUsesShort } from '../engine/ItemKeywords.js';
 import { healthBarsBadge } from '../engine/RevivalStones.js';
 import { isSleeping } from '../engine/StatusConditionSystem.js';
 import { weaponArtRunOptions } from '../engine/WeaponArtSystem.js';
@@ -1168,10 +1168,13 @@ export class DesktopBattlePanel {
     }
     const planned = { planned: weapon, equipped: c.equippedWeapon, unit: attacker };
     const triangle = triangleText(f);
+    // What the blow does comes first; how many uses are left can wait.
+    const uses = weapon ? plannedWeaponUsesNote(weapon, attacker) : '';
     for (const attacking of [true, false]) {
       const info = attacking ? f.attacker : f.defender;
       for (const note of forecastNotes(f, attacking, afterCost, planned, { tabled: true })) {
         if (note.startsWith('If all hits land:')) continue; // said under the HP
+        if (note === uses) continue; // last, below
         const lesson = note === info.lessonNote;
         if (note === triangle) {
           const words = `Weapon triangle: ${triangle.split(' · ').slice(1).join(', ').replace('Hit', 'hit')}.`; // prettier-ignore
@@ -1203,6 +1206,7 @@ export class DesktopBattlePanel {
         add(note.showDescription ? note.description : text, { term: note.name, title: note.description }); // prettier-ignore
       }
     }
+    add(uses);
     return list.childElementCount ? list : null;
   }
 

@@ -798,6 +798,11 @@
   .dk-weapon em {
     font-size: 12px;
   }
+  .desk-panel .dk-notes {
+    padding-top: 7px;
+    font-size: 12px;
+    line-height: 1.35;
+  }
   .dk-duel-face {
     width: 52px;
     height: 52px;
