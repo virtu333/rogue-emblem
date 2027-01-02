@@ -931,6 +931,17 @@ export function describeBattleScout(scout, { affixNames = {} } = {}) {
 }
 
 /**
+ * The two units beside the route: the worst hurt, by the share of health left, then the lords,
+ * then the rest (roster order breaks ties), so somebody who needs care is seen before the road on.
+ */
+export function partyAtAGlance(roster, count = 2) {
+  const health = (unit) => Math.min(1, unit.currentHP / unit.stats.HP);
+  return [...(roster || [])]
+    .sort((a, b) => health(a) - health(b) || Number(!!b.isLord) - Number(!!a.isLord))
+    .slice(0, count);
+}
+
+/**
  * Act header: Cinzel title ("Act I · Border Marches") and the pixel subline. `act`
  * and `title` replace the act's own ("Prologue · The Quarry Road").
  */
