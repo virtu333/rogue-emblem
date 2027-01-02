@@ -29,7 +29,18 @@
     "promotion": [
       "Sovereign Seal"
     ],
-    "skillScroll": [],
+    "skillScroll": [
+      "Guard Scroll",
+      "Stifle Scroll",
+      "Death's Door Scroll",
+      "Uncanny Blow Scroll",
+      "Warded Advance Scroll",
+      "Quickening Scroll",
+      "Defiant Scroll",
+      "Pass Scroll"
+    ],
+    "scrollsFromBattle": 2,
+    "lootOnly": ["skillScroll"],
     "weaponArtScroll": ["Sweep Scroll", "Helmcleaver Scroll"],
     "artTiers": {
       "innateChance": {"Iron": 0.3, "Steel": 0.1},
@@ -44,7 +55,11 @@
       "Forest Charm",
       "Soothing Stone",
       "Hunter's Cloak",
-      "Gambler's Coin"
+      "Gambler's Coin",
+      "Power Ring",
+      "Skill Ring",
+      "Barrier Ring",
+      "Briar Cloak"
     ],
     "forge": [
       "Might Whetstone",
@@ -57,15 +72,15 @@
     ],
     "weights": {
       "weapon": 20,
-      "healing": 12,
+      "healing": 10,
       "statBooster": 0,
       "promotion": 3,
-      "skillScroll": 0,
-      "weaponArtScroll": 0,
+      "skillScroll": 5,
+      "weaponArtScroll": 7,
       "legendaryWeapon": 0,
-      "accessory": 15,
-      "forge": 15,
-      "gold": 35
+      "accessory": 17,
+      "forge": 13,
+      "gold": 25
     },
     "goldRange": [
       360,

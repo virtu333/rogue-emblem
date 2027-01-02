@@ -57,10 +57,16 @@ export function itemSources(item, gameData) {
     const table = lootTables[act];
     if (!table) return false;
     const shelved =
-      SHOP_LISTS.some((key) => names(table[key]).includes(item.name)) ||
-      actArtScrollPool(table, weapons, weaponArts?.arts).includes(item.name);
+      SHOP_LISTS.some(
+        (key) => !names(table.lootOnly).includes(key) && names(table[key]).includes(item.name),
+      ) || actArtScrollPool(table, weapons, weaponArts?.arts).includes(item.name);
     if (shelved && item.price > 0) sold = true;
-    return shelved || SPOILS_LISTS.some((key) => names(table[key]).includes(item.name));
+    return (
+      shelved ||
+      [...SPOILS_LISTS, ...names(table.lootOnly)].some((key) =>
+        names(table[key]).includes(item.name),
+      )
+    );
   });
   return { acts, sold };
 }

@@ -155,6 +155,17 @@
         "weaponArtScroll": {
           "$ref": "#/$defs/nameArray"
         },
+        "scrollsFromBattle": {
+          "description": "The run's battle (1 is its first) from which this act's loot holds skill and weapon-art scrolls; an earlier battle draws as if their weights were 0. Absent: from the first.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "lootOnly": {
+          "description": "This act's lists that only battle loot draws from: its shops never stock them.",
+          "type": "array",
+          "items": { "type": "string", "enum": ["skillScroll"] },
+          "uniqueItems": true
+        },
         "artTiers": {
           "description": "Iron/Steel weapon arts in this act: innateChance is the chance an Iron or Steel weapon from loot or a shop carries a random art without Iron/Steel Arms; scrollSlots is how many distinct scrolls of that tier each shop or loot roll draws (scrolls listed in weaponArtScroll are not drawn again).",
           "type": "object",
