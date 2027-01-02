@@ -249,7 +249,7 @@
             {
               "speaker": "Sera",
               "portrait": "portrait_lord_sera",
-              "line": "I came straight to you this time. I know this road now. It ended once."
+              "line": "I came straight to you this time. If this road ends too, I bring us back to camp."
             }
           ]
         },
@@ -266,22 +266,17 @@
             {
               "speaker": "Sera",
               "portrait": "portrait_lord_sera",
-              "line": "A ring of robed mages, chanting in the dark. Every word they speak falls through the floor and never lands."
+              "line": "You don't know me yet, {commander}. I have watched you walk this road many times."
             },
             {
               "speaker": "Sera",
               "portrait": "portrait_lord_sera",
-              "line": "A crowned man watches them work. He is counting something. Coins, or years. I cannot tell which he is spending."
+              "line": "The Emperor's Lieutenant has watched it too. He waits at the end of it, and he expects us to lose."
             },
             {
               "speaker": "Sera",
               "portrait": "portrait_lord_sera",
-              "line": "Under the consecrated stones, something sleeps. They are feeding it anyway."
-            },
-            {
-              "speaker": "Sera",
-              "portrait": "portrait_lord_sera",
-              "line": "And then a road, {commander}. Broken in a dozen places, but a road. It begins where we are standing."
+              "line": "I still see a road past him. Broken in a dozen places, but a road. It begins where we are standing."
             }
           ]
         },
@@ -728,7 +723,7 @@
             {
               "speaker": "Edric",
               "portrait": "portrait_lord_edric",
-              "line": "My father's steward cursed this road every time he walked it. I'll try to curse it less."
+              "line": "Gaspar curses this road every time he rides it. I'll try to curse it less."
             },
             {
               "speaker": "Edric",
@@ -17641,15 +17636,15 @@
     "p1_opening": [
       {
         "speaker": "Edric",
-        "line": "Deserters at first light. Two of them, stripping a farmstead on the quarry road."
+        "line": "Two of the Emperor's deserters, stripping a farmstead on the quarry road."
       },
       {
         "speaker": "Edric",
-        "line": "The watch is a morning behind me, and the family is still inside."
+        "line": "Gaspar said to wait for the watch. It is a morning away, and the family is still inside."
       },
       {
         "speaker": "Edric",
-        "line": "So I raise the banner here, and hold until someone answers it."
+        "line": "So up goes my father's banner. Nobody has flown it in ten years. Let them come to me."
       }
     ],
     "p1_gaspar_arrives": [
@@ -17659,7 +17654,7 @@
       },
       {
         "speaker": "Gaspar",
-        "line": "The saddle was not consulted."
+        "line": "The saddle was not consulted. Ten years I taught you, and you came out here alone."
       }
     ],
     "not_this_thread": [
@@ -17675,7 +17670,7 @@
     "p2_gaspar_intro": [
       {
         "speaker": "Gaspar",
-        "line": "I will ride ahead. Watch my hands, then choose your own stroke."
+        "line": "The Emperor's men hold the ford. I will ride ahead. Watch my hands first."
       },
       {
         "speaker": "Edric",
@@ -17689,7 +17684,7 @@
     "p2_victory": [
       {
         "speaker": "Gaspar",
-        "line": "The ford is ours. The crossing is a morning east, and it is emptying."
+        "line": "The ford is ours. There is smoke over the crossing, an hour east."
       },
       {
         "speaker": "Edric",
@@ -17741,7 +17736,7 @@
       },
       {
         "speaker": "Sera",
-        "line": "A crowned man watches them work. He is counting something. Coins, or years."
+        "line": "A crowned man watches them work. He is counting something. Not coins. Names."
       },
       {
         "speaker": "Sera",
@@ -17749,7 +17744,7 @@
       },
       {
         "speaker": "Edric",
-        "line": "And the stone they feed it with comes from our quarry. Then we hold the gate."
+        "line": "And the stone they stand on comes from our quarry. Then we hold the gate."
       },
       {
         "speaker": "Sera",
@@ -17759,13 +17754,13 @@
     "p4_gate_open": [
       {
         "speaker": "Edric",
-        "line": "Varro is down. The gate is ours to take, before the column regroups."
+        "line": "Varro is down. The gate is ours to take, before his soldiers regroup."
       }
     ],
     "ending_gate_held": [
       {
         "speaker": "Gaspar",
-        "line": "The column is breaking for the border. The gate is yours, Edric. Well fought."
+        "line": "His soldiers are running for the border. The gate is yours, Edric. Well fought."
       },
       {
         "speaker": "Edric",
@@ -17807,7 +17802,7 @@
       },
       {
         "speaker": "Sera",
-        "line": "He never runs. He has watched this road end before, the same as I have."
+        "line": "The Emperor's Lieutenant. He never runs. He has seen this road end, the same as I have."
       }
     ],
     "ending_thread": [
