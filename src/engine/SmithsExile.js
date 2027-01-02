@@ -8,7 +8,10 @@
 //     (the first offer and every reroll alike; the draw records the steps, so a reroll forges as
 //     the first offer did), so the card shows the weapon as it will arrive;
 //   - a shop's purchase: ShopCommands.purchaseShopItem;
+//   - a hidden shop's sale: HiddenShop.buyFromHiddenShop;
+//   - a chest's weapon: ChestSystem.chestItem;
 //   - an event's (or a contract's) item: EventEffects.applyItem.
+// No village of a run gives a weapon (VillageKinds.js).
 // A recruit's kit, a start gift and a weapon that came before the card arrive as they always did,
 // and a worn weapon arrives worn (a worn weapon takes no forge).
 //

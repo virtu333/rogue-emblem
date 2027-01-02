@@ -155,6 +155,10 @@
   opacity: 0.85;
   animation: ce-fade 400ms 900ms both;
 }
+/* The next card is already up while this one fades. */
+.ce-layer.is-leaving .ce-skip {
+  visibility: hidden;
+}
 .ce-kicker {
   font: var(--ce-pf-8, calc(8px * var(--ce-scale))) / 1.4 var(--re-pixel);
   letter-spacing: 2px;

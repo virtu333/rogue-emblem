@@ -163,6 +163,10 @@ number, HP bar and flash come at the blow as in any strike.
   recolours of a body share one sheet. `src/ui/critSheets.js` colours the sheets of the units on
   the map while the battle idles. They are precached with the atlases, because sheet and
   `casts.json` must be of one deploy. Making more: `tools/art/crit-poses/README.md`.
+- **Size.** A move is written in the pixels of the picture it was drawn with. Most fighters stand
+  smaller on the map since (`docs/specs/traced-sprites.md`, "Sizes"), and their sheets are resized
+  with them; `by` in `casts.json` says how much, and the stage paints a move's glints, streaks and
+  sparks through it (`src/art/critMoves/scaled.js`), where the foe stands included.
 - **Looking at them.** `?devScene=battle&preset=crits&seed=8` (also on a deploy preview) has a bar
   that plays any of them at a foe on any side.
 

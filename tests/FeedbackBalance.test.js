@@ -135,3 +135,12 @@ it('uses post-art-cost HP for counter warnings and respects prevented counters',
   expect(counterRisk(f, 7)).toBe('');
   expect(counterRisk({ ...f, defender: { ...f.defender, canCounter: false } }, 5)).toBe('');
 });
+
+it('says nothing of a counter only a critical hit would make fatal', () => {
+  const counter = (damage) => ({
+    attacker: { name: 'Edric', hp: 10 },
+    defender: { canCounter: true, hit: 80, crit: 12, damage, attackCount: 1 },
+  });
+  expect(counterRisk(counter(9))).toBe('');
+  expect(counterRisk(counter(10))).toBe('The counterattack could defeat Edric.');
+});

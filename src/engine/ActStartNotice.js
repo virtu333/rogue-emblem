@@ -1,6 +1,8 @@
 // ActStartNotice.js — the route map's line for what a blessing paid as the act began
 // (RunManager._payActStartGrants): "Advance Pay: +250 gold", "Second Dawn: +1 Vision". Pure.
 
+import { withCommas } from '../utils/numberText.js';
+
 const COUNT_WORDS = ['', '', 'two', 'three', 'four', 'five', 'six', 'seven'];
 
 /** Where Late Bloom's gain lands: "in its two strongest growths", or every stat but Move. */
@@ -16,7 +18,7 @@ export function describeActStartGrants(grants) {
   for (const grant of Array.isArray(grants) ? grants : []) {
     const name = grant?.blessingName || 'Blessing';
     if (grant?.kind === 'gold') {
-      lines.push(`${name}: +${grant.value} gold`);
+      lines.push(`${name}: +${withCommas(grant.value)} gold`);
     } else if (grant?.kind === 'army_stats') {
       lines.push(`${name}: every unit +${grant.value} ${armyStatsWhere(grant.stats)}`);
     } else if (grant?.kind === 'vision') {

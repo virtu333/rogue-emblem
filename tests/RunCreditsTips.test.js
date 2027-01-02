@@ -33,7 +33,7 @@ describe('grade helper tips: the words', () => {
       pace: '10 of 10 battles at or under par',
       survival: '1 ally lost',
       resolve: '75% of your force came out of your worst battle alive',
-      economy: '400 gold unspent of 2000 received',
+      economy: '400 gold unspent of 2,000 received',
     });
     expect(graded({ ledger: { ...ledger, losses: 2 } }).bars[1].standing).toBe('2 allies lost');
   });
@@ -60,7 +60,7 @@ describe('grade helper tips: the row', () => {
     expect(note.hidden).toBe(false);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(note.textContent).toContain('Gold put to use');
-    expect(note.textContent).toContain('Your run: 400 gold unspent of 2000 received.');
+    expect(note.textContent).toContain('Your run: 400 gold unspent of 2,000 received.');
     expect(rowOf(section, 'Pace').querySelector('.re-credits-tip').hidden).toBe(true);
     toggle.onclick();
     expect(note.hidden).toBe(true);

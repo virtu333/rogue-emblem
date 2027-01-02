@@ -252,12 +252,12 @@ describe('the take', () => {
     const gift = rm.blessingHistory.find((r) => r.eventType === 'gift');
     expect(gift.details).toMatchObject({
       giftId: 'armory_stash',
-      catch: '-2 DEF to all units in Act 1',
+      catch: '-2 DEF to all units in Act I',
     });
     expect(rm.blessingSelectionTelemetry.gift).toEqual({ offeredId: 'armory_stash', chosen: true });
     expect(rm.startGift).toMatchObject({
       id: 'armory_stash',
-      catchLabel: '-2 DEF to all units in Act 1',
+      catchLabel: '-2 DEF to all units in Act I',
     });
   });
 
@@ -499,7 +499,7 @@ describe('the six gifts', () => {
     expect(isGiftEligible(off, giftById('pilgrims_wager'))).toBe(false);
   });
 
-  it("Armory Stash: three whetstone forges on the lords' combat weapons, never a staff; -2 DEF in Act 1", () => {
+  it("Armory Stash: three whetstone forges on the lords' combat weapons, never a staff; -2 DEF in Act I", () => {
     // Failure: a forge lands on a staff or a non-lord's weapon, fewer than three land, or the
     // catch misses (or doubles) the Act 1 DEF dip.
     for (const seed of seedsOffering('armory_stash', 200)) {
@@ -805,7 +805,7 @@ describe('the data', () => {
     expect(
       errorsOf((b) => {
         b.gifts.list.find((g) => g.id === 'armory_stash').catch.label =
-          '-1 DEF to all units in Act 1';
+          '-1 DEF to all units in Act I';
       }),
     ).toMatch(/label does not name the price "act1_def_down_2"/);
     // A catch costs something: a positive Vision delta, less shadow or cheaper forging is a boon.
@@ -912,7 +912,7 @@ describe('the save and the surfaces', () => {
     // A catch that is no burden (Armory Stash's DEF) has no live state.
     const stash = taken(PINNED.armory_stash);
     expect(startGiftEntry(stash).catchState).toBeNull();
-    expect(startGiftEntry(stash).price).toBe('-2 DEF to all units in Act 1');
+    expect(startGiftEntry(stash).price).toBe('-2 DEF to all units in Act I');
   });
 
   it("the Fallen Hoard's Hunted merges with a twist's Hunted as its event part, and Cleanse lifts only that", () => {

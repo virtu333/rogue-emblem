@@ -19,6 +19,15 @@ describe('BlessingEngine', () => {
     expect(gameData.blessings.version).toBe(BLESSINGS_CONTRACT_VERSION);
   });
 
+  it('names acts in Roman numerals, as every screen does', () => {
+    const told = [];
+    JSON.stringify(loadGameData().blessings, (key, value) => {
+      if (typeof value === 'string' && /\bActs? \d/.test(value)) told.push(value);
+      return value;
+    });
+    expect(told).toEqual([]);
+  });
+
   it('rejects duplicate IDs', () => {
     const gameData = loadGameData();
     const copy = JSON.parse(JSON.stringify(gameData.blessings));

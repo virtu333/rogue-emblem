@@ -126,7 +126,7 @@ describe('zombie_drain skill handler', () => {
       };
       const target = { stats: { HP: 40, DEF: 5 }, currentHP: 40 };
       const result = rollStrikeSkills(attacker, 20, target, skillsData);
-      expect(result.heal).toBe(10);
+      expect(result.healPercent).toBe(50);
       expect(result.activated.some((a) => a.id === 'zombie_drain')).toBe(true);
     } finally {
       vi.restoreAllMocks();
@@ -143,7 +143,7 @@ describe('zombie_drain skill handler', () => {
       };
       const target = { stats: { HP: 40, DEF: 5 }, currentHP: 40 };
       const result = rollStrikeSkills(attacker, 1, target, skillsData);
-      expect(result.heal).toBe(1);
+      expect(result.healPercent).toBe(50);
     } finally {
       vi.restoreAllMocks();
     }

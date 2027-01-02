@@ -139,8 +139,8 @@ export class MenuSurface {
       // Sound is decoration.
     }
   }
-  focusContent() {
-    (this.body.querySelector(FOCUSABLE) || this.root).focus();
+  focusContent(options) {
+    (this.body.querySelector(FOCUSABLE) || this.root).focus(options);
   }
   focusNext(delta) {
     const items = [...this.root.querySelectorAll(FOCUSABLE)];

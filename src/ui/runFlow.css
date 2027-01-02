@@ -28,6 +28,10 @@
   font: 14px/1.5 var(--re-body);
   pointer-events: none;
 }
+/* Under the boss pictures and cards, which are ceremonies. */
+.re-hint-toast.is-under-scenes {
+  z-index: var(--re-depth-xp_gauge);
+}
 
 html .re-run-flow.re-compact-menu {
   inset: auto;

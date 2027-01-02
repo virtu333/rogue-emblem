@@ -20,6 +20,7 @@ import { formatUses, getConsumableDescription } from '../utils/consumableText.js
 import { rankRequirementText } from './rosterDisplay.js';
 import { resolveWeaponArtIds } from './WeaponArtVisibility.js';
 import { weaponArtDetailLines } from './weaponArtDisplay.js';
+import { withCommas } from '../utils/numberText.js';
 
 const text = (value) => (value ? [{ kind: 'text', text: String(value) }] : []);
 const fact = (label, value) => (value ? [{ kind: 'fact', label, text: String(value) }] : []);
@@ -27,7 +28,7 @@ const lore = (value) => (value ? [{ kind: 'lore', text: String(value) }] : []);
 const said = (...facts) => facts.filter(Boolean);
 const dotted = (...parts) => said(...parts).join(' · ');
 const capitalized = (word) => (word ? word.charAt(0).toUpperCase() + word.slice(1) : '');
-const gold = (price) => (Number(price) > 0 ? `${price} gold` : '');
+const gold = (price) => (Number(price) > 0 ? `${withCommas(price)} gold` : '');
 const artById = (gameData, id) => (gameData?.weaponArts?.arts || []).find((a) => a.id === id);
 
 /**

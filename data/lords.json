@@ -115,7 +115,7 @@
     },
     "moveType": "Infantry",
     "weapon": "Swords (P), Bows (P)",
-    "personalSkill": "Resolve: +4 STR/DEF when below 50% HP",
+    "personalSkill": "Resolve: +4 STR/DEF at half HP or less",
     "personalGrowths": {
       "HP": 2,
       "STR": 3,

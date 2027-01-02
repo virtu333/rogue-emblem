@@ -78,6 +78,29 @@ describe('dev startup helpers', () => {
     expect(route('boss').data.battleParams.bossRole).toBe('finale');
   });
 
+  it('devNode=boss&act=4 fights the Emperor, and his door the Lieutenant, with a late army', () => {
+    const route = (query) =>
+      buildDevStartupRoute(
+        loadGameData(),
+        createRegistry(),
+        parseDevStartupConfig(`?devScene=battle&preset=late_act&seed=42&${query}`, {
+          devMode: true,
+        }),
+      ).data;
+    for (const query of [
+      'act=4&difficulty=hard&devNode=boss',
+      'act=5&descent=1&difficulty=hard&devNode=gate',
+    ]) {
+      const { runManager } = route(query);
+      expect(runManager.currentAct).toBe(query.startsWith('act=4') ? 'act4' : 'finalBoss');
+      expect(runManager.roster).toHaveLength(8);
+      expect(runManager.roster.find((u) => u.name === 'Edric')).toMatchObject({
+        className: 'Great Lord',
+        weapon: { tier: 'Silver' },
+      });
+    }
+  });
+
   it('devNode=recruit routes into a recruit battle with its previewed recruit', () => {
     const config = parseDevStartupConfig(
       '?devScene=battle&preset=battle_smoke&seed=42&devNode=recruit',

@@ -26,7 +26,7 @@ every effect makes the run harder (an Omen is never a boon).
 |---|---|---|
 | Hardened | 3 | enemy stats +1/+2/+3 |
 | Iron Tide | 2 | +1/+2 enemies on each random map (an authored set piece keeps its own foes, and says so) |
-| Keen Foes | 1 | every foe carries a combat skill (skill chance 1) |
+| Keen Foes | 1 | every foe of level 5 or more carries a combat skill (skill chance 1) |
 | Marked Foes | 2 | affixes ×1.5/×2, +1 most affixes per foe |
 | Short Fuse | 2 | par inflation −1/−2 (bosses enrage sooner, as enrage reads par) |
 | Hunting Party | 1 | a Hunted wave in every non-boss battle |

@@ -771,12 +771,19 @@
 }
 .re-credits-why {
   all: unset;
+  position: relative;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 28px;
   cursor: pointer;
+}
+/* A whole thumb's height to tap, over the bar below; the mark itself stays small. */
+.re-credits-why::after {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
 }
 .re-credits-why:focus-visible {
   outline: 2px solid var(--re-accent);
@@ -824,6 +831,7 @@
   height: 4px;
   background: color-mix(in srgb, var(--re-muted) 30%, transparent);
   position: relative;
+  pointer-events: none; /* the tap area above reaches over it */
 }
 .re-credits-bars i::after {
   content: '';

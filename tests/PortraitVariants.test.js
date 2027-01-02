@@ -94,6 +94,8 @@ describe('variant table', () => {
           'Skeleton',
           'Circle Adept',
           'Hollowed',
+          'Glasswalker',
+          'Autocrat',
           'Entity',
           'Grasping Limb',
           'Iron Guardian',

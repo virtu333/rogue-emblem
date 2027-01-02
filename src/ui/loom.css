@@ -910,7 +910,12 @@
   justify-content: space-between;
   gap: 0 10px;
 }
+/* A chip's text centres when a neighbour is taller (an open captain's note), and a chip that
+   opens a note answers a whole thumb: the summary's hit area reaches 44 px without changing
+   the chip's size. */
 .re-loom-tag {
+  display: flex;
+  align-items: center;
   font: 600 10px/1 var(--re-body);
   padding: 3px 5px;
   border-radius: 2px;
@@ -920,7 +925,9 @@
 }
 .re-loom-tag summary {
   cursor: pointer;
-  min-height: 24px;
+  min-height: 44px;
+  padding-block: 10px;
+  margin-block: -10px;
   align-content: center;
 }
 .re-loom-tag details[open] {
@@ -1575,18 +1582,6 @@ html:not(.touch-ui):not(.mobile-preview) .re-loom-card {
   }
   html.portrait-ui .re-loom-screen .re-loom-card > .re-loom-flavor {
     order: 2;
-  }
-  /* Encounter chips centre their text when a neighbour is taller (an open captain's
-     note), and a chip that opens a note answers a whole thumb: the summary's hit area
-     reaches 44 px without changing the chip's size. */
-  html.portrait-ui .re-loom-screen .re-loom-tag {
-    display: flex;
-    align-items: center;
-  }
-  html.portrait-ui .re-loom-screen .re-loom-tag summary {
-    min-height: 44px;
-    padding-block: 10px;
-    margin-block: -10px;
   }
   /* Open Roll's swap is a thumb's tap upright. */
   html.portrait-ui .re-loom-screen .re-loom-recruit-swap {

@@ -87,7 +87,8 @@ The Merchant Caravan (PR #54) is the architectural template — copy its shape:
 
 - A player unit that **ends its action on the intact village tile** visits it (checked from the
   same post-action hook the escape controller uses; no new action-menu entry — that surface is
-  owned by the utility-abilities PR and we avoid the conflict).
+  owned by the utility-abilities PR and we avoid the conflict). A battle won by a blow struck from
+  the tile is a visit too.
 - Reward, granted immediately:
   - Gold: act-scaled, using `turnBonus.json` `baseBonusGold` as the reference scale
     (~act1 150 / act2 300 / act3 500 / act4 700), added to `scene.goldEarned` (the escape

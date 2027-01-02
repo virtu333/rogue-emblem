@@ -196,7 +196,7 @@ describe('church price', () => {
     menu.promote(unit, 'church-1');
     const chooser = menu.child;
     const text = chooser.surface.root.textContent;
-    expect(text).toContain('2000 G · you have 10000 G');
+    expect(text).toContain('2,000 G · you have 10,000 G');
     expect(text).not.toContain('3500');
     await chooser.confirm();
     await vi.advanceTimersByTimeAsync(0);

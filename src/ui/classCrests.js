@@ -106,6 +106,10 @@ export const CLASS_CREST_SPECS = Object.freeze({
   // Hollowed is the levy's spear and sword, cracked like the other things a rite has used.
   'Circle Adept': c('mage', 'promoted', 'tome', { mark: 'ring' }),
   Hollowed: c('soldier', 'base', 'lance', { secondary: ['sword'], mark: 'crack' }),
+  // The two bosses' own classes: the Lieutenant's single sword under the circle's ring, and the
+  // Emperor's lance and tome before the tower of his plate.
+  Glasswalker: c('mercenary', 'promoted', 'sword', { mark: 'ring' }),
+  Autocrat: c('knight', 'promoted', 'lance', { secondary: ['tome'], mount: 'tower' }),
   Dragon: c('dragon', 'base', 'breath', { mount: 'wyvern' }),
   'Dragon Lord': c('dragon', 'promoted', 'breath', { twin: true, mount: 'wyvern' }),
   Entity: c('entity', 'boss', 'eclipse', { mark: 'ring' }),

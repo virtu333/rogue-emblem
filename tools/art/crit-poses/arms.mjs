@@ -3,8 +3,7 @@
 //   node tools/art/crit-poses/arms.mjs
 import { readFile, writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
-import { indicesOf } from '../../../src/art/spriteRig/spriteRig.js';
-import { splitOutline } from '../../../src/art/spriteRig/rigPixels.js';
+import { indicesOf, splitOutline } from '../../../src/art/spriteRig/rigPixels.js';
 
 const FROM = {
   sword: 'myrmidon-myrmidon_c',

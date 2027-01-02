@@ -92,6 +92,9 @@ export function drawArm(ctx, kind, x, y, angle, { alpha = 1, colour = null } = {
   const arm = armOf(kind);
   if (!arm || alpha <= 0) return;
   const { look, mid, size } = (arm.air ||= airborne(arm.pts));
+  // it is cut from a map sprite, so it has a sprite's size already (critMoves/scaled.js)
+  const { raw = ctx, by = 1 } = ctx;
+  const [left, top] = [Math.round(x * by), Math.round(y * by)];
   const rot = angle - Math.atan2(arm.tip[1], arm.tip[0]);
   const [c, s] = [Math.cos(rot), Math.sin(rot)];
   const r = size >> 1;
@@ -106,8 +109,8 @@ export function drawArm(ctx, kind, x, y, angle, { alpha = 1, colour = null } = {
       const hex = at(dx, dy);
       const edge = !hex && (at(dx - 1, dy) || at(dx + 1, dy) || at(dx, dy - 1) || at(dx, dy + 1));
       if (!hex && !edge) continue;
-      ctx.fillStyle = colour ?? hex ?? INK;
-      ctx.fillRect(Math.round(x) + dx, Math.round(y) + dy, 1, 1);
+      raw.fillStyle = colour ?? hex ?? INK;
+      raw.fillRect(left + dx, top + dy, 1, 1);
     }
   ctx.globalAlpha = 1;
 }

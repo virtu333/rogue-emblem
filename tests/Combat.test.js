@@ -2654,12 +2654,8 @@ describe('Entity crit resistance', () => {
         currentHP: 30,
       });
       const skillCtx = {
-        rollStrikeSkills: () => ({
-          modifiedDamage: NaN,
-          activated: [],
-          heal: 0,
-          extraStrike: false,
-        }),
+        rollStrikeSkills: () => ({ activated: [] }),
+        rollDefenseSkills: () => ({ modifiedDamage: NaN, activated: [] }),
         skillsData: [],
       };
       const result = resolveCombat(

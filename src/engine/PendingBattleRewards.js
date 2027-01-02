@@ -19,6 +19,7 @@ import {
   GOLD_LOOT_REWARD_MULTIPLIER,
   LOOT_VULNERARY_BUNDLE,
 } from '../utils/constants.js';
+import { withCommas } from '../utils/numberText.js';
 
 /**
  * The parameters a battle's random loot draw is made with, saved on the reward record
@@ -192,7 +193,7 @@ export function prepareBattleRewards(run, data, ctx) {
     // The skip pays from the gold the battle earned, never from the choices, so a reroll
     // leaves it as it is.
     skipGold: Math.floor(calculateSkipLootBonus(total) * GOLD_LOOT_REWARD_MULTIPLIER),
-    summary: `Battle and completion: ${ctx.battleCompletionAwardedGold ?? total - turnGold} gold${turnGold ? ` · Turn ${rating}: +${turnGold} gold` : ''}${titheGold ? ` · Dawn Tithe: +${titheGold} gold` : ''}${tossNote}`,
+    summary: `Battle and completion: ${withCommas(ctx.battleCompletionAwardedGold ?? total - turnGold)} gold${turnGold ? ` · Turn ${rating}: +${withCommas(turnGold)} gold` : ''}${titheGold ? ` · Dawn Tithe: +${withCommas(titheGold)} gold` : ''}${tossNote}`,
     draft: { selected: 0, path: [] },
     // How the choices were drawn (Branching Threads rerolls with the same); null for
     // authored loot, which can never be rerolled.

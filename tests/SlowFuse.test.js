@@ -31,7 +31,7 @@ function startRun(seed = 21) {
 function fuseRun(seed) {
   const rm = startRun(seed);
   rm.activeBlessings = [
-    { id: 'slow_fuse', rolledCost: { label: 'The Act 1 dip', effects: [], kind: 'intrinsic' } },
+    { id: 'slow_fuse', rolledCost: { label: 'The Act I dip', effects: [], kind: 'intrinsic' } },
   ];
   rm._runStartBlessingsApplied = false;
   rm.applyRunStartBlessingEffects();
@@ -59,10 +59,10 @@ describe('Slow Fuse', () => {
     });
     expect([...fuse.boons[0].params.stats].sort()).toEqual([...STATS].sort());
     expect(fuse.boons[0].params.stats).not.toContain('MOV');
-    expect(fuse.intrinsicPrice).toEqual({ label: 'The Act 1 dip', points: 2 });
+    expect(fuse.intrinsicPrice).toEqual({ label: 'The Act I dip', points: 2 });
   });
 
-  it('Act 1: every starting lord is one lower in HP and the seven combat stats, Move unchanged', () => {
+  it('Act I: every starting lord is one lower in HP and the seven combat stats, Move unchanged', () => {
     const base = baseStats(21);
     const rm = fuseRun(21);
     const lords = lordsOf(rm);
@@ -122,7 +122,7 @@ describe('Slow Fuse', () => {
     expect(lord.stats.STR).toBe(base.STR + 1);
   });
 
-  it('recruits and late-joining lords are untouched, in Act 1 and after', () => {
+  it('recruits and late-joining lords are untouched, in Act I and after', () => {
     const rm = fuseRun(21);
     const fighter = data.classes.find((c) => c.name === 'Fighter');
     const make = (name, isLord) => {
@@ -169,7 +169,7 @@ describe('Slow Fuse', () => {
     expect(lord.currentHP).toBe(lord.stats.HP);
   });
 
-  it('a save made during Act 1 still raises the lords in Act 2', () => {
+  it('a save made during Act I still raises the lords in Act 2', () => {
     const base = baseStats(21);
     const rm = fuseRun(21);
     const restored = reload(rm);

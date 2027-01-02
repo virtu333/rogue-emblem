@@ -475,7 +475,7 @@ function assignEnemySkills(unit, classData, level, skillsData, act, difficultyCo
   // Promoted enemies get class innate skills.
   if (classData.tier === 'promoted') {
     const innateSkills = getClassInnateSkills(classData.name, skillsData);
-    for (const sid of innateSkills) {
+    for (const sid of [...innateSkills, ...(classData.enemySkills || [])]) {
       if (ENEMY_NEVER_SKILLS.includes(sid)) continue;
       learnSkill(unit, sid);
     }
@@ -1563,6 +1563,9 @@ const RECLASS_TARGET_EXCLUDED_CLASSES = new Set([
   'Skeleton',
   'Circle Adept',
   'Hollowed',
+  // One boss each (engine/BossClasses.js)
+  'Glasswalker',
+  'Autocrat',
 ]);
 // The same lines, named for callers that need to know a class (or a skill innate to it) is
 // enemy-only (events never teach those skills).

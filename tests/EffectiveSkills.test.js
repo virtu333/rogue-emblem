@@ -138,7 +138,9 @@ describe('a bound skill is effective on every battle path', () => {
   it('on-attack: a ring’s Reclaim procs on a strike; a ring’s Shieldwall halves a blow', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
     const foe = unit({ faction: 'enemy' });
-    expect(rollStrikeSkills(unit({ accessory: ring('sol') }), 9, foe, skills).heal).toBe(9);
+    expect(rollStrikeSkills(unit({ accessory: ring('sol') }), 9, foe, skills).healPercent).toBe(
+      100,
+    );
     expect(
       rollDefenseSkills(unit({ accessory: ring('pavise') }), 10, true, skills).modifiedDamage,
     ).toBe(5);

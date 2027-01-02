@@ -15,6 +15,7 @@ export class BattleHistorySession {
     this.cameraState = host.cameras?.main
       ? { x: host.cameras.main.scrollX, y: host.cameras.main.scrollY, zoom: host.cameras.main.zoom }
       : null;
+    this.viewport = battleRail(host)?.lab?.lastViewportKey;
     this.wasVisible = host.scene?.isVisible?.() !== false;
     host.scene?.setVisible?.(false);
     this.wrapper?.classList.add('battle-history-active');
@@ -238,8 +239,10 @@ export class BattleHistorySession {
     if (this.host.game.scene.keys[this.key]) this.host.game.scene.remove(this.key);
     this.wrapper?.classList.remove('battle-history-active');
     if (resume) {
-      battleRail(this.host)?.lab?.resize();
-      if (this.cameraState)
+      const lab = battleRail(this.host)?.lab;
+      lab?.resize();
+      // A window resized meanwhile has just been fitted anew: the old view is not its own.
+      if (this.cameraState && lab?.lastViewportKey === this.viewport)
         this.host.cameras.main
           .setZoom(this.cameraState.zoom)
           .setScroll(this.cameraState.x, this.cameraState.y);
