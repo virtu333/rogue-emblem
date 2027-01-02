@@ -29,6 +29,8 @@
 // What waits beyond the starting foes is told too, for Seer's Eye: the battle's reinforcements
 // (template, scripted, the rung's ladder and a Hunted wave), counted from the same map
 // (`reinforcementsOf`). No Phaser, no DOM.
+//
+// Without a scout the map still names who holds the boss stop of Acts I to III (`bossAt`).
 
 import { generateBattle } from './MapGenerator.js';
 import { createSeededRng } from './BlessingEngine.js';
@@ -219,6 +221,62 @@ export function isScoutableNode(run, node) {
 }
 
 /**
+ * The field waiting at `node`: its foes, its reinforcements, the deploy it was sized for and
+ * whether its map is set. A locked map is read as stored (nothing is reconciled or written
+ * here); any other is generated as the battle will, without locking the node or moving a stream.
+ * Null when it cannot be built.
+ */
+function fieldAt(run, node) {
+  const locked = run.battleConfigsByNodeId?.[node.id] || null;
+  if (locked) {
+    const spawns = Array.isArray(locked.enemySpawns) ? locked.enemySpawns : [];
+    return {
+      locked: true,
+      deployCount: Array.isArray(locked.playerSpawns) ? locked.playerSpawns.length : 0,
+      foes: spawns.map(foeOf),
+      reinforcements: reinforcementsOf(locked),
+    };
+  }
+  try {
+    const params = scoutParams(run, node);
+    if (!params) return null;
+    const deployCount = scoutDeployCount(run, node);
+    applyGenerationFields(params, { deployCount, isBoss: node.type === 'boss' });
+    const seed = battleGenerationSeed(params, { runSeed: run.runSeed, nodeId: node.id });
+    const key = `${seed}|${JSON.stringify(params)}`;
+    const field = cached(run, node.id, key, () => {
+      const config = generateSeededBattle(params, run.gameData, seed);
+      return {
+        foes: (config.enemySpawns || []).map(foeOf),
+        reinforcements: reinforcementsOf(config),
+      };
+    });
+    return { locked: false, deployCount, ...field };
+  } catch (err) {
+    console.warn('[BattleScout] could not scout', node?.id, err);
+    return null;
+  }
+}
+
+/** The acts whose boss the route map names. The Emperor and what follows him are the story's. */
+const NAMED_BOSS_ACTS = Object.freeze(['act1', 'act2', 'act3']);
+
+/**
+ * Who holds the act's boss stop, for its card on the route map: name and class, with no scout
+ * needed and nothing told of the rest of the force. Null for any other stop, past Act III, and
+ * where the stop has its own authored line (`bossLine`: the prologue, the Descent).
+ * @param {object} run - RunManager
+ * @param {object} node
+ * @returns {{ name: string, className: string }|null}
+ */
+export function bossAt(run, node) {
+  if (node?.type !== 'boss' || node.bossLine || !isScoutableNode(run, node)) return null;
+  if (!NAMED_BOSS_ACTS.includes(node.battleParams.act)) return null;
+  const boss = fieldAt(run, node)?.foes.find((foe) => foe.isBoss && foe.name);
+  return boss ? { name: boss.name, className: boss.className } : null;
+}
+
+/**
  * The foes waiting at `node`, as the run's scout shows them, or null (no scout held, a node it
  * does not read, or a map that could not be built). `level` is the scout's rung name
  * ('carriers' | 'foes'); `locked` says the map is set (read, not generated); `deployCount` is
@@ -240,46 +298,16 @@ export function scoutBattle(run, node) {
     level === 'foes'
       ? foes.map((f) => ({ ...f, affixes: [...f.affixes] }))
       : foes.filter((f) => f.carries).map((f) => ({ ...f, affixes: [] }));
-  // A locked map is read as stored (read-only: nothing is reconciled or written here).
   // Seer's Eye tells what arrives later too; the Lantern's list is the carriers alone (a wave
   // that arrives in battle carries nothing: EnemyCarry rolls at generation).
-  const more = (reinforcements) => (level === 'foes' ? reinforcements : null);
-  const locked = run.battleConfigsByNodeId?.[node.id] || null;
-  if (locked) {
-    const spawns = Array.isArray(locked.enemySpawns) ? locked.enemySpawns : [];
-    return {
-      nodeId: node.id,
-      level,
-      locked: true,
-      deployCount: Array.isArray(locked.playerSpawns) ? locked.playerSpawns.length : 0,
-      foes: shown(spawns.map(foeOf)),
-      reinforcements: more(reinforcementsOf(locked)),
-    };
-  }
-  try {
-    const params = scoutParams(run, node);
-    if (!params) return null;
-    const deployCount = scoutDeployCount(run, node);
-    applyGenerationFields(params, { deployCount, isBoss: node.type === 'boss' });
-    const seed = battleGenerationSeed(params, { runSeed: run.runSeed, nodeId: node.id });
-    const key = `${seed}|${JSON.stringify(params)}`;
-    const field = cached(run, node.id, key, () => {
-      const config = generateSeededBattle(params, run.gameData, seed);
-      return {
-        foes: (config.enemySpawns || []).map(foeOf),
-        reinforcements: reinforcementsOf(config),
-      };
-    });
-    return {
-      nodeId: node.id,
-      level,
-      locked: false,
-      deployCount,
-      foes: shown(field.foes),
-      reinforcements: more(field.reinforcements ? { ...field.reinforcements } : null),
-    };
-  } catch (err) {
-    console.warn('[BattleScout] could not scout', node?.id, err);
-    return null;
-  }
+  const field = fieldAt(run, node);
+  if (!field) return null;
+  return {
+    nodeId: node.id,
+    level,
+    locked: field.locked,
+    deployCount: field.deployCount,
+    foes: shown(field.foes),
+    reinforcements: level === 'foes' && field.reinforcements ? { ...field.reinforcements } : null,
+  };
 }
