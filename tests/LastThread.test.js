@@ -543,3 +543,25 @@ describe('what the whole win pays', () => {
     expect(wonWhole(run)).toBe(false);
   });
 });
+
+describe('a review link that starts further in', () => {
+  it.each([
+    ['captain', '&act=1', 4],
+    ['captain', '&act=3', 7],
+    ['blow', '', 8],
+    ['ending', '&from=dawn', 8],
+  ])('%s%s brings its army in without asking, and nobody speaks first', (part, extra, army) => {
+    const { route, run } = reviewRun(part, extra);
+    expect(route.data.battleParams.devScenario).toBe(`last_${part}`);
+    expect(route.data.formationReturn.deployed).toHaveLength(army);
+    expect(run.hasShownDialogue('boss_pre_The Entity')).toBe(true);
+  });
+
+  it('leaves the whole opening to the battle and to his door', () => {
+    for (const part of ['fight', 'gate']) {
+      const { route } = reviewRun(part);
+      expect(route.data.formationReturn).toBeUndefined();
+      expect(route.data.battleParams.devScenario).toBeUndefined();
+    }
+  });
+});

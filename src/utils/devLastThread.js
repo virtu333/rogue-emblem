@@ -19,6 +19,7 @@
 // `&cost=max|none`, `&seen=1` (a save that has seen the ending).
 // They change this page's game data only.
 
+import { deployLimitsForParams, runDeployLimits } from '../engine/BattleDeployCount.js';
 import { MetaProgressionManager } from '../engine/MetaProgressionManager.js';
 import { RunManager } from '../engine/RunManager.js';
 import { buildStartingLord } from '../engine/StartingArmy.js';
@@ -37,6 +38,7 @@ import {
   lastThreadRecord,
   writableLastThreadRecord,
 } from '../engine/LastThread.js';
+import { unitIdentityKey } from '../engine/UnitIdentity.js';
 import { NODE_TYPES } from './constants.js';
 import { ensureItemUid } from './itemUid.js';
 
@@ -260,8 +262,14 @@ export function buildLastThreadRoute(sourceData, registry, config) {
   if (['page', 'landing', 'stair', 'door', 'talks'].includes(review.part) || !node)
     return { key: 'NodeMap', data: { gameData, runManager: run, difficultyId: 'lunatic' } };
   const battleParams = run.getBattleParams(node);
-  if (['bell', 'blow', 'ending'].includes(review.part))
+  // These start past the battle's opening: no placing the army, no picture of the boss, no lines.
+  const further = ['captain', 'bell', 'blow', 'ending'].includes(review.part);
+  if (further) {
     Object.assign(battleParams, { devScenario: `last_${review.part}`, devFrom: review.from });
+    for (const unit of gameData.enemies?.bosses?.finalBoss || [])
+      run.markDialogueShown(`boss_pre_${unit.name}`);
+  }
+  const { max } = runDeployLimits(run, deployLimitsForParams(battleParams));
   return {
     key: 'Battle',
     data: {
@@ -272,6 +280,9 @@ export function buildLastThreadRoute(sourceData, registry, config) {
       battleParams,
       isBoss: node.type === NODE_TYPES.BOSS,
       isElite: battleParams.isElite === true,
+      ...(further && {
+        formationReturn: { deployed: run.getRoster().slice(0, max).map(unitIdentityKey) },
+      }),
     },
   };
 }

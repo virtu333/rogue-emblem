@@ -10,7 +10,11 @@ import './review.css';
 const PARTS = [
   ['camp', 'The cloth at camp', 'Home Base after five lords have come home.'],
   ['camp&lords=7', 'The same, all seven lords', 'Every length woven but the middle.'],
-  ['captain&act=1', 'The first captain', 'His line before the fight, and what he was carrying.'],
+  [
+    'captain&act=1',
+    'The first captain',
+    'His line before the fight. The fight is won for you, then what he was carrying.',
+  ],
   ['captain&act=2', 'The second captain', 'The reed boat.'],
   ['captain&act=3', 'The third captain', 'The sleeve.'],
   ['captain&act=4', 'The fourth captain', 'The page.'],

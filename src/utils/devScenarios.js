@@ -139,15 +139,12 @@ function readyLastBattle(scene, scenario) {
     scene.updateHPBar(entity);
     if (scenario !== 'last_ending') return;
     last._from = scene.battleParams.devFrom || null;
-    const strike = setInterval(async () => {
-      if (!scene.scene?.isActive?.()) return clearInterval(strike);
-      if (scene.battleState !== 'PLAYER_IDLE') return;
-      clearInterval(strike);
+    onFirstTurn(scene, async () => {
       setUnitHP(entity, 0);
       scene.updateHPBar(entity);
       await scene.removeUnit(entity, { killer: scene.playerUnits[0] });
       scene.checkBattleEnd();
-    }, 200);
+    });
   };
   return last;
 }
@@ -165,8 +162,32 @@ export function setShortPar(scene) {
   return par;
 }
 
+/** last_captain: a captain's stop, won on its first turn, so what he carried is shown at once. */
+function winCaptainsStop(scene) {
+  return onFirstTurn(scene, async () => {
+    const captain = scene.enemyUnits.find((unit) => unit.isBoss || unit.isElite);
+    if (captain) {
+      setUnitHP(captain, 0);
+      scene.updateHPBar(captain);
+      await scene.removeUnit(captain, { killer: scene.playerUnits[0] });
+    }
+    if (scene.battleState !== 'BATTLE_END') scene.onVictory();
+  });
+}
+
+/** Run `act` once, as soon as the player may move. */
+function onFirstTurn(scene, act) {
+  const turn = setInterval(() => {
+    if (!scene.scene?.isActive?.()) return clearInterval(turn);
+    if (scene.battleState !== 'PLAYER_IDLE') return;
+    clearInterval(turn);
+    void act();
+  }, 200);
+}
+
 export function applyDevScenario(scene) {
   const scenario = scene?.battleParams?.devScenario;
+  if (scenario === 'last_captain') return winCaptainsStop(scene);
   if (['last_bell', 'last_blow', 'last_ending'].includes(scenario))
     return readyLastBattle(scene, scenario);
   if (scenario === 'short_par') {
