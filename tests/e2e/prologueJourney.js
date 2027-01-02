@@ -232,7 +232,8 @@ async function useScroll(d, roster) {
   await d.click(card.getByRole('button', { name: /^(Teach|Bind to weapon)…$/ }));
   const picker = page.getByRole('dialog', { name: /^(Teach|Choose weapon for) .+ Scroll$/ });
   await d.click(picker.getByRole('button', { name: /^Edric/ }).first());
-  await d.click(picker.getByRole('button', { name: 'Confirm', exact: true }));
+  const teaching = (await picker.getAttribute('aria-label'))?.startsWith('Teach ');
+  await d.click(picker.getByRole('button', { name: teaching ? 'Teach' : 'Confirm', exact: true }));
   await expect(picker).toHaveCount(0);
 }
 
