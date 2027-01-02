@@ -1,7 +1,10 @@
 // One critical hit as it plays: two small canvases (what lies behind the units, what stands in
 // front of them) in whole sprite pixels, painted for a moment in time. Pure: no Phaser, no
 // clock of its own. The fighter's feet start at (x, y); the foe's are at (x + foe.x, y + foe.y).
+// All of these are in the drawing's pixels; where the map sprite has another size than it was
+// drawn at, body.by says how much (scaled.js), and `canvas` has the sizes in the sprite's.
 import { cl, ease, lerp, rng, seg } from './brush.js';
+import { ScaledCanvas } from './scaled.js';
 
 const WHITE = '#fff6da';
 const TURN = 2 * Math.PI;
@@ -52,7 +55,7 @@ export class CritStage {
    * @param {object} o.move   one of the moves (index.js)
    * @param {object} o.body   its entry in casts.json
    * @param {object} o.sheet  a canvas with the body's poses, in this fighter's colours
-   * @param {{x: number, y: number}} o.foe  where the foe stands, in sprite pixels
+   * @param {{x: number, y: number}} o.foe  where the foe stands, in the sprite's pixels
    * @param {string[]} [o.tone]  a spell's colours, dark to light
    * @param {boolean} [o.away]   it strikes from a tile that is not its own: it ends by vanishing
    * @param {{past?: boolean, behind?: boolean, near?: boolean}} [o.shut]  the tile past its foe,
@@ -61,13 +64,16 @@ export class CritStage {
    * @param {(w: number, h: number) => object} o.makeCanvas
    */
   constructor({ move, body, sheet, foe, tone = null, away = false, shut = {}, makeCanvas }) {
-    Object.assign(this, { move, body, sheet, foe, tone, away, shut, makeCanvas });
+    Object.assign(this, { move, body, sheet, tone, away, shut, makeCanvas });
+    const by = (this.by = body?.by ?? 1);
+    this.foe = { x: foe.x / by, y: foe.y / by };
     const [left, right] = move.reach ?? [170, 170];
     const sky = move.sky ?? 190;
-    this.x = left;
-    this.y = Math.ceil(sky + Math.max(0, -foe.y));
-    this.width = Math.ceil(left + Math.max(0, foe.x) + right);
-    this.height = Math.ceil(this.y + Math.max(0, foe.y) + 40);
+    // its feet are on a whole pixel of the canvas
+    this.x = Math.ceil(left * by) / by;
+    this.y = Math.ceil((sky + Math.max(0, -this.foe.y)) * by) / by;
+    this.width = Math.ceil(left + Math.max(0, this.foe.x) + right);
+    this.height = Math.ceil(this.y + Math.max(0, this.foe.y) + 40);
     this.H = move.hit;
     this.end = endOf(move);
     this.through = shut.past ? this._through() : Infinity;
@@ -76,6 +82,31 @@ export class CritStage {
     this._bounds = new Map();
     this.memo = move.init?.() ?? null;
     this.ctx = null;
+    this._scaled = new Map();
+  }
+
+  /** The canvases it needs, and where on them its feet start, in the sprite's pixels. */
+  get canvas() {
+    const { by, x, y, width, height } = this;
+    return {
+      width: Math.ceil(width * by),
+      height: Math.ceil(height * by),
+      x: Math.round(x * by),
+      y: Math.round(y * by),
+    };
+  }
+
+  /** A canvas as the moves paint on it, in the drawing's pixels. */
+  _inDrawing(ctx) {
+    if (this.by === 1) return ctx;
+    if (!this._scaled.has(ctx)) this._scaled.set(ctx, new ScaledCanvas(ctx, this.by));
+    return this._scaled.get(ctx);
+  }
+
+  /** The canvas as it is, and where (dx, dy) from its feet's start is on it: for its poses. */
+  _spot(dx, dy) {
+    const { ctx, by } = this;
+    return [ctx.raw ?? ctx, Math.round((this.x + dx) * by), Math.round((this.y + dy) * by)];
   }
 
   /** When a move that vanishes past its foe is as far as it goes with that tile taken. */
@@ -109,7 +140,8 @@ export class CritStage {
     return ms - freeze * 0.9;
   }
 
-  paint(front, back, ms) {
+  paint(onFront, onBack, ms) {
+    const [front, back] = [onFront, onBack].map((ctx) => this._inDrawing(ctx));
     // over, and the strike not done yet: it stands where it began, unless that was elsewhere
     const over = ms >= this.length;
     const q = over ? this.end - 0.01 : this.clock(ms);
@@ -237,10 +269,10 @@ export class CritStage {
   /** The fighter in a pose, its feet (dx, dy) from where it began. */
   cell(pose, dx, dy = 0, { colour = null, alpha = 1, mirror = false, turned = false } = {}) {
     if (alpha <= 0) return;
-    const { ctx, body } = this;
+    const { body } = this;
+    const [ctx, x, ground] = this._spot(dx, dy);
     const [sx, sy, w, h] = this._source(pose);
-    const x = Math.round(this.x + dx);
-    const y = Math.round(this.y + dy) - body.feet[1];
+    const y = ground - body.feet[1];
     ctx.save();
     ctx.globalAlpha = Math.min(1, alpha);
     if (mirror) {
@@ -263,11 +295,11 @@ export class CritStage {
 
   /** A pose with its middle at (dx, dy), turned by `angle`. */
   figure(pose, dx, dy, angle = 0) {
-    const { ctx } = this;
+    const [ctx, ...at] = this._spot(dx, dy);
     const [sx, sy, w, h] = this._source(pose);
     const [mx, my] = this._middle(pose);
     ctx.save();
-    ctx.translate(Math.round(this.x + dx), Math.round(this.y + dy));
+    ctx.translate(...at);
     if (angle) ctx.rotate(angle);
     ctx.drawImage(this.sheet, sx, sy, w, h, -Math.round(mx), -Math.round(my), w, h);
     ctx.restore();
@@ -277,16 +309,18 @@ export class CritStage {
    * A part of a pose, [left, top, right, bottom] from its feet, with its middle at (dx, dy):
    * a shield or an axe that is not in anyone's hand. `wide`: how much of its width is seen.
    */
-  piece(pose, [x0, y0, x1, y1], dx, dy, { colour = null, alpha = 1, angle = 0, wide = 1 } = {}) {
+  piece(pose, box, dx, dy, { colour = null, alpha = 1, angle = 0, wide = 1 } = {}) {
     if (alpha <= 0) return;
-    const { ctx, body } = this;
+    const { body } = this;
+    const [ctx, ...at] = this._spot(dx, dy);
+    const [x0, y0, x1, y1] = box.map((n) => Math.round(n * this.by));
     const [sx, sy] = colour ? [0, 0] : this._source(pose);
     const [w, h] = [x1 - x0, y1 - y0];
     const from = [sx + body.feet[0] + x0, sy + body.feet[1] + y0, w, h];
     const to = Math.max(1, Math.round(w * Math.abs(wide)));
     ctx.save();
     ctx.globalAlpha = Math.min(1, alpha);
-    ctx.translate(Math.round(this.x + dx), Math.round(this.y + dy));
+    ctx.translate(...at);
     if (angle) ctx.rotate(angle);
     if (wide < 0) ctx.scale(-1, 1);
     const sheet = colour ? this._tinted(pose, colour) : this.sheet;
@@ -296,7 +330,8 @@ export class CritStage {
 
   /** A pose remade pixel by pixel: change(rgba, at, x, y), on a picture of its own. */
   remade(pose, dx, dy, alpha, change) {
-    const { ctx, body } = this;
+    const { body } = this;
+    const [ctx, x, y] = this._spot(dx, dy);
     const [sx, sy, w, h] = this._source(pose);
     this._scratch ||= this.makeCanvas(w, h);
     const scratch = this._scratch.getContext('2d');
@@ -305,8 +340,7 @@ export class CritStage {
       if (image.data[i * 4 + 3]) change(image.data, i * 4, i % w, Math.floor(i / w));
     scratch.putImageData(image, 0, 0);
     ctx.globalAlpha = alpha;
-    const at = [Math.round(this.x + dx) - body.feet[0], Math.round(this.y + dy) - body.feet[1]];
-    ctx.drawImage(this._scratch, 0, 0, w, h, ...at, w, h);
+    ctx.drawImage(this._scratch, 0, 0, w, h, x - body.feet[0], y - body.feet[1], w, h);
     ctx.globalAlpha = 1;
   }
 

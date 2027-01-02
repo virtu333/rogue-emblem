@@ -1,6 +1,7 @@
 {
   "edric": {
     "sprite": "lord_edric",
+    "by": 0.87,
     "middle": 58,
     "feetOf": { "m": [66, 126] },
     "frames": [
@@ -37,6 +38,7 @@
   },
   "rowan": {
     "sprite": "lord_rowan",
+    "by": 0.95,
     "middle": 62,
     "frames": [
       "8",
@@ -66,6 +68,7 @@
   },
   "cael": {
     "sprite": "lord_cael",
+    "by": 0.91,
     "middle": 52,
     "frames": [
       "8",
@@ -93,6 +96,7 @@
   },
   "voss": {
     "sprite": "lord_voss",
+    "by": 0.86,
     "middle": 74,
     "frames": [
       "21",
@@ -124,6 +128,7 @@
   },
   "kira": {
     "sprite": "lord_kira",
+    "by": 0.85,
     "middle": 62,
     "frames": [
       "6",

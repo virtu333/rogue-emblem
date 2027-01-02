@@ -1,6 +1,7 @@
 // Hand repaints by roster source id (lib/repaint.mjs): `at` and `rows` are in the finished
 // sprite's pixels (128 x 128, feet at row 88), after the figure's scale and head size are
-// settled, so a change to either moves these too. Pure data.
+// settled, so a change to either moves these too. How tall it then stands (STANDS and RIDERS in
+// size-fits.mjs) comes last and moves nothing here. Pure data.
 
 const EMBERS = {
   m: 'metal #6d6f79',
@@ -207,5 +208,22 @@ export const REPAINTS = {
       { at: [77, 23], rows: ['_'] },
       { at: [74, 29], rows: ['_', '_'] },
     ],
+  },
+  // blots of outline off the tips of her near wing
+  astrid_g: {
+    colors: {},
+    patches: [{ at: [26, 20], rows: ['__', '__', '__', '..', '..', '..', '..', '__', '__'] }],
+  },
+  // the same, and her horse's eye, a column of which goes when she is made smaller
+  astrid__storm_rider: {
+    colors: { K: 'ink #0d0420' },
+    patches: [
+      { at: [29, 20], rows: ['__', '__', '__', '__', '..', '..', '..', '__', '__'] },
+      { at: [87, 44], rows: ['K..', 'K.K', 'K.K'] },
+    ],
+  },
+  astrid_promoted__storm_rider: {
+    colors: {},
+    patches: [{ at: [27, 20], rows: ['__', '__', '__', '__', '..', '..', '..', '__', '__'] }],
   },
 };

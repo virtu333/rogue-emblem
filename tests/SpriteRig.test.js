@@ -6,9 +6,14 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 import table from '../src/art/spriteRig/rigs.json';
 import { rigFor, rigSprite, boundsOf } from '../src/art/spriteRig/index.js';
 import { armOf, drawArm } from '../src/art/spriteRig/arms.js';
-import { indicesOf } from '../src/art/spriteRig/spriteRig.js';
 import { splitAgain, mendSplit } from '../src/art/spriteRig/corruption.js';
-import { streamCloth } from '../src/art/spriteRig/rigPixels.js';
+import {
+  indicesOf,
+  learnInk,
+  packRgba,
+  splitOutline,
+  streamCloth,
+} from '../src/art/spriteRig/rigPixels.js';
 import { SMEAR_PAD } from '../src/art/spriteRig/smearPad.js';
 import { rigRecord } from '../tools/art/sprite-trace/lib/rigTable.mjs';
 import { splitImage } from '../tools/art/sprite-trace/lib/treat.mjs';
@@ -43,9 +48,10 @@ describe('the shipped rig table', () => {
     for (const key of SPRITE_KEYS) {
       const at = indicesOf(rigFor(key).weapon);
       if (!at.length) continue;
-      const { px } = await restPicture(key);
-      const drawn = at.filter((i) => px[i]).length;
-      expect(drawn / at.length, key).toBeGreaterThan(0.97);
+      const shipped = await restPicture(key);
+      // the rig is laid over a corrupted figure with its two slid slices put back
+      const { px } = splitOf(key) ? mendSplit(shipped, key) : shipped;
+      expect(at.filter((i) => !px[i]).length, key).toBe(0);
     }
   }, 30000);
 
@@ -138,6 +144,30 @@ describe('poses cut from the shipped sprites', () => {
       expect(boundsOf(img), kind).toBeTruthy();
     }
     expect(streak(byKind('bow'))).toBeNull();
+  });
+});
+
+describe('the outline drawn again round a pose', () => {
+  it('is the ink most of the line wears, counting near shades of it as one', () => {
+    // a 12 by 3 bar, its lit top and left edge 5 px of black and 10 of a grey in three near shades
+    const [w, h, bar] = [14, 6, packRgba(200, 200, 210)];
+    const black = packRgba(4, 0, 25);
+    const greys = [packRgba(76, 78, 89), packRgba(80, 77, 82), packRgba(72, 74, 85)];
+    const top = [black, black, black, black, black, ...greys, ...greys, greys[0]];
+    const img = { w, h, px: new Uint32Array(w * h) };
+    for (let x = 0; x < 12; x++) {
+      for (let y = 2; y < 5; y++) img.px[y * w + x + 1] = bar;
+      img.px[w + x + 1] = top[x];
+      img.px[5 * w + x + 1] = black;
+    }
+    for (let y = 2; y < 5; y++) {
+      img.px[y * w] = greys[y - 2];
+      img.px[y * w + 13] = black;
+    }
+    const { fill, inks } = splitOutline(img);
+    const ink = learnInk(img, fill, inks);
+    expect(ink.get(bar * 2 + 1)).toBe(greys[0]); // 4 px of it, 3 of each of the others
+    expect(ink.get(bar * 2)).toBe(black);
   });
 });
 
