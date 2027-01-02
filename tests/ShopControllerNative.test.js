@@ -43,6 +43,18 @@ it('restock Back changes nothing; confirm spends once and persists', async () =>
   expect(d.run.gold).toBe(after);
   d.assertPersisted('restock');
 });
+it('after a purchase the button says Refill: only the gaps draw again', async () => {
+  const kept = d.scene.shopBuyItems.length - 1;
+  d.scene.shopBuyItems.splice(0, 1); // one ware bought
+  d.shop.nativeMenu.render();
+  const left = d.scene.shopBuyItems.map((entry) => entry.item.name);
+  const pressed = d.buttons().map((b) => b.textContent);
+  expect(pressed.some((label) => /^Restock/.test(label))).toBe(false);
+  await d.step({ type: 'press', label: /^Refill for/ });
+  await d.step({ type: 'confirm', index: 0 });
+  expect(d.scene.shopBuyItems.length).toBeGreaterThan(kept);
+  expect(d.scene.shopBuyItems.slice(0, kept).map((entry) => entry.item.name)).toEqual(left);
+});
 it('forge displays the same stacked-discount price charged and rejects a stale second apply', () => {
   d.scene._currentShopHasAmbushDiscount = true;
   vi.spyOn(d.run, 'getForgeCostDiscount').mockReturnValue(0.2);
@@ -273,6 +285,7 @@ it('a shop without Restock (the prologue market, a caravan) never offers one in 
   const item = structuredClone(d.data.weapons.find((i) => i.name === 'Steel Sword'));
   d.run.gold = 100;
   d.scene.shopBuyItems = [{ type: 'weapon', item, price: 1690 }];
+  d.scene._shopOriginalSlotCount = 1; // a shop nothing has been bought from
   const menu = d.shop.nativeMenu;
   const text = () =>
     menu.surface.body
