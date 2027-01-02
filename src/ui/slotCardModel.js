@@ -9,6 +9,7 @@
 import { findSetPiece, setPieceIdOfConfig } from '../engine/SetPieces.js';
 import { actCardContent, actRegion, ACT_GRADE_KEYS, romanNumeral } from './ceremonyContent.js';
 import { portraitIdForUnit } from './portraitArt.js';
+import { withCommas } from '../utils/numberText.js';
 
 /** A run this client cannot load (SlotManager `needsNewerClient`, engine/RunFormat.js). */
 export const NEEDS_NEWER_CLIENT_TEXT = 'This run needs a newer version of the game.';
@@ -24,14 +25,15 @@ export const SLOT_SEALS = Object.freeze([
   { id: 'beatLunatic', label: 'Won on Black Sun', crown: true, optional: true },
 ]);
 
+// The route map's own words for its stops.
 const NODE_WORDS = Object.freeze({
   battle: 'Battle',
   boss: 'Boss battle',
-  shop: 'Market',
+  shop: 'Shop',
   ruins: 'Ruins',
   recruit: 'Recruit battle',
   church: 'Church',
-  colosseum: 'Arena',
+  colosseum: 'Colosseum',
   event: 'Event',
 });
 
@@ -185,7 +187,7 @@ export function slotCardModel(slot, summary, { gameData = {}, now = Date.now(), 
           .join(', ')}`
       : 'No milestones yet',
     tally: tallyLine(summary),
-    currency: `${summary.valor || 0} Valor · ${summary.supply || 0} Supply`,
+    currency: `${withCommas(summary.valor)} Valor · ${withCommas(summary.supply)} Supply`,
     primary: { ariaLabel: `Select Slot ${slot}` },
   };
   if (conflict) common.note = 'Cloud and device differ — choose which to keep.';
@@ -262,7 +264,7 @@ export function slotCardModel(slot, summary, { gameData = {}, now = Date.now(), 
     status = where ? `${kind} suspended at ${where}` : `${kind} suspended mid-fight`;
   } else if (Number.isFinite(summary.stage)) {
     const word = NODE_WORDS[summary.nodeType] || 'Camp';
-    status = `On the road · ${word}, stage ${summary.stage}`;
+    status = `On the road · ${word}, row ${summary.stage}`;
   } else status = `Setting out into the ${actRegion(actId) || 'wilds'}`;
   const battles = summary.completedBattles || 0;
   // The prologue's run: no act, no rung; its card names it (Resume reads the same).
@@ -280,7 +282,7 @@ export function slotCardModel(slot, summary, { gameData = {}, now = Date.now(), 
     state: summary.battleSuspended ? 'battle' : 'route',
     tone,
     grade: ACT_GRADE_KEYS[actId] || 'act1',
-    actKicker: act.kicker || `Act ${summary.actReached || 1}`,
+    actKicker: act.kicker || `Act ${romanNumeral(summary.actReached || 1)}`,
     difficulty: slotDifficulty(gameData, summary.difficultyId),
     title: act.title || 'The road',
     gradeName: act.grade,
@@ -288,7 +290,7 @@ export function slotCardModel(slot, summary, { gameData = {}, now = Date.now(), 
     battles: `${battles} ${battles === 1 ? 'battle' : 'battles'} won`,
     saved: friendlySavedTime(summary.savedAt, now),
     thread: { count: actCount, index: actIndex },
-    threadLabel: `Act ${actIndex + 1} of ${actCount}`,
+    threadLabel: `Act ${romanNumeral(actIndex + 1)} of ${romanNumeral(actCount)}`,
     commander: commander
       ? {
           name: commander.name,

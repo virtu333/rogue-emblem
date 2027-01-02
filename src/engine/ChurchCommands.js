@@ -26,6 +26,7 @@ import { endWoundByHealing, injuryPhrase } from './Burdens.js';
 import { healUnitFully } from './UnitHealth.js';
 import { applyKingmakerBonus, kingmakerOf } from './TwistedBoons.js';
 import { churchPromotionTermsOf } from './TradeBoons.js';
+import { withCommas } from '../utils/numberText.js';
 /**
  * What a church charges to promote this unit: lords pay more than everyone else; nothing while
  * the run holds Kingmaker's Oath (docs/specs/blessings-v3.md §6.2). `run` may be left out (no
@@ -162,7 +163,7 @@ export function reviveAtChurch(run, unit, nodeId = null) {
   return {
     ok: true,
     discounted: cost.discounted,
-    message: `${cost.discounted ? `First revival this act: ${cost.price} gold, not ${cost.full}. ` : ''}${unit.name} revived at level ${unit.level} with 1 HP.${catchUp.levels ? ` Gained ${catchUp.levels} catch-up levels (to ${REVIVAL_LEVELS_BEHIND} below the army average) at growths minus 10 percentage points; future growths are unchanged.` : ''}${run.lastRevivalResult?.starterWeapon ? ` Carries ${withIndefiniteArticle(run.lastRevivalResult.starterWeapon)}.` : ''} Use Heal all, then Roster to re-equip from the convoy.${learned.length ? ` Learned: ${learned.join(', ')}.` : ''}${dropped.length ? ` ${benchedSkillsNote(dropped)}` : ''}`,
+    message: `${cost.discounted ? `First revival this act: ${withCommas(cost.price)} gold, not ${withCommas(cost.full)}. ` : ''}${unit.name} revived at level ${unit.level} with 1 HP.${catchUp.levels ? ` Gained ${catchUp.levels} catch-up levels (to ${REVIVAL_LEVELS_BEHIND} below the army average) at growths minus 10 percentage points; future growths are unchanged.` : ''}${run.lastRevivalResult?.starterWeapon ? ` Carries ${withIndefiniteArticle(run.lastRevivalResult.starterWeapon)}.` : ''} Use Heal all, then Roster to re-equip from the convoy.${learned.length ? ` Learned: ${learned.join(', ')}.` : ''}${dropped.length ? ` ${benchedSkillsNote(dropped)}` : ''}`,
   };
 }
 // Kindle: pay gold to lift the Eclipse's shadow, once per church node.
@@ -182,6 +183,6 @@ export function kindleAtChurch(run, nodeId) {
   if (!result.ok) return result;
   return {
     ok: true,
-    message: `The sun flares. Shadow −${result.removed} (now ${result.shadow}) for ${result.price} G.`,
+    message: `The sun flares. Shadow −${result.removed} (now ${result.shadow}) for ${withCommas(result.price)} G.`,
   };
 }

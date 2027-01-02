@@ -326,11 +326,11 @@ describe('data and summary', () => {
 
   it('the summary names the staff kinds and the first act', () => {
     const lines = (id) => modifierLines(data.difficulty.modes[id]);
-    expect(lines('dusk')).toContain('Silence staves from Act 3+ (max 1/battle)');
-    expect(lines('dusk')).toContain('Siege magic from Act 4+ (max 1/battle)');
-    expect(lines('hard')).toContain('Status staves from Act 2+ (max 1/battle)');
-    expect(lines('hard')).toContain('Siege magic from Act 3+ (max 1/battle)');
-    expect(lines('lunatic')).toContain('Status staves from Act 2+ (max 2/battle)');
+    expect(lines('dusk')).toContain('Silence staves from Act III+ (max 1/battle)');
+    expect(lines('dusk')).toContain('Siege magic from Act IV+ (max 1/battle)');
+    expect(lines('hard')).toContain('Status staves from Act II+ (max 1/battle)');
+    expect(lines('hard')).toContain('Siege magic from Act III+ (max 1/battle)');
+    expect(lines('lunatic')).toContain('Status staves from Act II+ (max 2/battle)');
     expect(lines('normal').some((l) => /staves|Siege/.test(l))).toBe(false);
   });
 });

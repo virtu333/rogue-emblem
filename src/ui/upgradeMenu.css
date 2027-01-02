@@ -159,6 +159,8 @@
 }
 .mu-head > .re-info-btn {
   margin-left: auto;
+  /* No further than the copy's own padding: past it, a tap slides the copy sideways. */
+  margin-right: -4px;
 }
 .mu-screen.mu-upgrades .mu-change {
   display: flex;

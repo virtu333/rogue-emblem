@@ -227,6 +227,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
+  flex-wrap: wrap;
   min-height: 22px;
   padding-right: 30px;
 }
@@ -238,13 +239,11 @@
   color: var(--re-accent-text);
 }
 .sp-saved {
-  min-width: 0;
+  /* Beside "Latest" on a narrow card there is no room: it takes the next line, whole. */
   margin-left: auto;
   font: 11px/1.3 var(--re-body);
   color: var(--re-muted);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .sp-head {
@@ -456,7 +455,6 @@
   background: var(--re-accent-text);
   border-color: var(--re-ember-pale);
 }
-.sp-tally,
 .sp-currency {
   white-space: nowrap;
 }
@@ -680,7 +678,12 @@
   .sp-title {
     font-size: 14px;
   }
-  .sp-currency,
+  .sp-currency {
+    display: none;
+  }
+}
+/* The card's first line holds its name, Latest and how long ago: no height for a second one. */
+@media (max-width: 720px), (max-height: 450px) {
   .sp-saved-verb {
     display: none;
   }

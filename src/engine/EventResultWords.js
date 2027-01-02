@@ -11,6 +11,7 @@
 
 import { wearDisplay } from './WeaponWear.js';
 import { FORGE_BONUSES } from '../utils/constants.js';
+import { withCommas } from '../utils/numberText.js';
 
 const MINUS = '−';
 export const num = (value) => Math.trunc(Number(value) || 0);
@@ -75,9 +76,12 @@ function hpLine(record) {
 
 function goldLine(record) {
   const value = num(record.value);
-  if (value > 0) return { tone: 'good', text: `Gained ${value} G` };
+  if (value > 0) return { tone: 'good', text: `Gained ${withCommas(value)} G` };
   if (value < 0)
-    return { tone: 'bad', text: `${record.cost ? 'Paid' : 'Lost'} ${Math.abs(value)} G` };
+    return {
+      tone: 'bad',
+      text: `${record.cost ? 'Paid' : 'Lost'} ${withCommas(Math.abs(value))} G`,
+    };
   return num(record.requested) < 0
     ? { tone: 'plain', text: 'Nothing was taken: the purse was empty.' }
     : null;

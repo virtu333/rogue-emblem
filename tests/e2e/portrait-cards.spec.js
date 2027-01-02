@@ -981,7 +981,9 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES))
       // The dominated skip: quiet while set aside, full once chosen; then it pays.
       const skip = rewards.locator('.reward-card.is-dominated');
       await expect(skip).toHaveCount(1);
-      await expect(skip.locator('.ch-reward-name')).toHaveText(`${skipGold} gold`);
+      await expect(skip.locator('.ch-reward-name')).toHaveText(
+        `${skipGold.toLocaleString('en-US')} gold`,
+      );
       const quiet = () => skip.locator('.ch-plate').evaluate((el) => getComputedStyle(el).filter);
       expect(await quiet()).toMatch(/saturate/);
       await skip.scrollIntoViewIfNeeded();

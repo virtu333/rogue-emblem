@@ -83,6 +83,24 @@ test('narrow looms use 36px medals inside 48px targets', async ({ page }) => {
   }
 });
 
+test('a mouse wheel moves a loom wider than its window, and arrow keys walk the map', async ({
+  page,
+}) => {
+  const route = await openRoute(page, 667);
+  const road = route.locator('.re-node-scroll');
+  await road.evaluate((el) => (el.scrollLeft = 0));
+  expect(await road.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeGreaterThan(20);
+  await road.hover();
+  await page.mouse.wheel(0, 200);
+  await expect.poll(() => road.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+  const menu = route.getByRole('button', { name: 'Menu', exact: true });
+  await menu.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(route.getByRole('button', { name: 'Roster', exact: true })).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(menu).toBeFocused();
+});
+
 test('narrow looms show each lord chip’s HP numbers whole', async ({ page }) => {
   const route = await openRoute(page, 667);
   // Two-digit HP is the norm ("20/20"): the ~41 px chip column must hold it.

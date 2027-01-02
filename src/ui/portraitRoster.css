@@ -118,8 +118,11 @@
     font-size: 0;
   }
 
+  /* The cards have no edge of their own here, so the ⓘ's hit area hangs past the column: room
+     for it, or the first tap slides the page sideways. */
   html.portrait-ui .mr-content {
-    padding: 0 0 22px;
+    margin-right: -10px;
+    padding: 0 10px 22px 0;
   }
 
   /* ── The unit: its face, then name, class and level, health and EXP on one set of columns */

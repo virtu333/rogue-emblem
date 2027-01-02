@@ -147,3 +147,25 @@ for (const [width, height] of phoneSizes([
     await expect(upgrades.locator('.mu-purse')).toHaveCount(2);
     for (const past of await cut(upgrades)) expect(past).toBeLessThanOrEqual(0.5);
   });
+
+test('arrow keys walk Home Base, and the upgrade list behind it', async ({ page }) => {
+  await boot(page);
+  const focus = () => page.evaluate(() => document.activeElement?.dataset.focus);
+  const walk = async (screen) => {
+    const start = await focus();
+    await page.keyboard.press('ArrowDown');
+    const next = await focus();
+    expect(next, screen).not.toBe(start);
+    await page.keyboard.press('ArrowRight');
+    expect(await focus(), screen).not.toBe(next);
+    await page.keyboard.press('ArrowLeft');
+    expect(await focus(), screen).toBe(next);
+    await page.keyboard.press('ArrowUp');
+    expect(await focus(), screen).toBe(start);
+  };
+  await page.locator('[data-focus="lord-Edric"]').focus();
+  await walk('Home Base');
+  await page.getByRole('button', { name: 'Upgrades', exact: true }).tap();
+  await page.locator('.mu-row').first().focus();
+  await walk('Upgrades');
+});

@@ -61,6 +61,7 @@ import {
 import { RECRUIT_PROMOTION_BASE_LEVEL } from '../utils/constants.js';
 import { resolveRecruitScalingTargets } from '../engine/RecruitScaling.js';
 import { findCommander } from '../engine/Commander.js';
+import { withCommas } from '../utils/numberText.js';
 
 export class ColosseumOverlay {
   constructor(scene, runManager, gameData) {
@@ -339,7 +340,9 @@ export class ColosseumOverlay {
     const tier = this._selectedTier;
 
     if (!this._canAffordTier(tier)) {
-      this._showTierSelect(`Not enough gold to enter (${this._entryFee(tier)}G required).`);
+      this._showTierSelect(
+        `Not enough gold to enter (${withCommas(this._entryFee(tier))} G required).`,
+      );
       return;
     }
     if (this._entryBlock(unit)) return;
@@ -348,7 +351,7 @@ export class ColosseumOverlay {
     // the run's (the Mercenary Ledger halves it), and the bout keeps what it paid.
     const fee = this._entryFee(tier);
     if (fee > 0 && this.runManager.spendGold(fee) === false) {
-      this._showTierSelect(`Not enough gold to enter (${fee}G required).`);
+      this._showTierSelect(`Not enough gold to enter (${withCommas(fee)} G required).`);
       return;
     }
     // No battle start runs before an arena bout: settle a stale accessory debt here.

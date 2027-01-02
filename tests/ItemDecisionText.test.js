@@ -45,7 +45,7 @@ describe('decision details', () => {
     expect(forgeImpactLine(owner, weapon, 'might')).toBe('Attack 15 → 16');
     expect(forgeImpactLine(owner, weapon, 'hit')).toBe('Hit 99 → 104');
     expect(forgeImpactLine(owner, weapon, 'crit')).toBe('Crit 4 → 9');
-    expect(forgeImpactLine(owner, weapon, 'weight')).toBe('Attack 15 → 15 · AS 1 → 2');
+    expect(forgeImpactLine(owner, weapon, 'weight')).toBe('AS 1 → 2');
     expect(JSON.stringify(weapon)).toBe(before);
   });
   it('appends a forge row impact only when there is one to show', () => {

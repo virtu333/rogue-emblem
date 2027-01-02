@@ -93,9 +93,9 @@ describe('Route card: the price of reviving the fallen', () => {
     const church = node('church', 'church_1');
     // 500 + 10 × 300 and 500 + 2 × 300, the same numbers getReviveCost gives.
     expect(getReviveCost(a)).toBe(3500);
-    expect(reviveNodeNotes(run, church)).toEqual(['Revive up to 2: Ana 3500 G, Bo 1100 G.']);
+    expect(reviveNodeNotes(run, church)).toEqual(['Revive up to 2: Ana 3,500 G, Bo 1,100 G.']);
     reviveAtChurch(run, b, 'church_1');
-    expect(reviveNodeNotes(run, church)).toEqual(['Revive up to 1: Ana 3500 G.']);
+    expect(reviveNodeNotes(run, church)).toEqual(['Revive up to 1: Ana 3,500 G.']);
     addFallen('Cy', 1);
     reviveAtChurch(run, a, 'church_1');
     expect(reviveNodeNotes(run, church)).toEqual(['Revive: this church has revived all it can.']);
@@ -104,9 +104,7 @@ describe('Route card: the price of reviving the fallen', () => {
   it('a promoted unit shows its higher price', () => {
     const u = addFallen('Hero', 5);
     u.tier = 'promoted';
-    expect(reviveNodeNotes(run, node('church', 'c'))).toEqual([
-      `Revive up to 2: Hero ${getReviveCost(u)} G.`,
-    ]);
+    expect(reviveNodeNotes(run, node('church', 'c'))).toEqual(['Revive up to 2: Hero 6,000 G.']);
     expect(getReviveCost(u)).toBe(6000); // effective level 17: 500 + 5100 + 15 × 25, to 50;
   });
 
@@ -116,7 +114,7 @@ describe('Route card: the price of reviving the fallen', () => {
     const a = addFallen('Ana', 4);
     addFallen('Bo', 1);
     expect(reviveNodeNotes(run, ruins)).toEqual([
-      'Revive one, who returns injured: Ana 1700 G, Bo 800 G.',
+      'Revive one, who returns injured: Ana 1,700 G, Bo 800 G.',
     ]);
     chooseRuinsPath(run, ruinsId, 'rest');
     reviveAtRuins(run, ruinsId, a);

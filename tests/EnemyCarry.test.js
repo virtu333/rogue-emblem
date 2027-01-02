@@ -451,10 +451,10 @@ describe('carried into battle (the harness as the scene)', () => {
 describe('the difficulty summary', () => {
   it('names the first act that fields carriers and the rung max', () => {
     const lines = (id) => modifierLines(data.difficulty.modes[id]);
-    expect(lines('normal')).toContain('Foes carry items a Thief can steal from Act 2+ (max 1/battle)'); // prettier-ignore
-    expect(lines('dusk')).toContain('Foes carry items a Thief can steal from Act 1+ (max 1/battle)'); // prettier-ignore
-    expect(lines('hard')).toContain('Foes carry items a Thief can steal from Act 1+ (max 2/battle)'); // prettier-ignore
-    expect(lines('lunatic')).toContain('Foes carry items a Thief can steal from Act 1+ (max 3/battle)'); // prettier-ignore
+    expect(lines('normal')).toContain('Foes carry items a Thief can steal from Act II+ (max 1/battle)'); // prettier-ignore
+    expect(lines('dusk')).toContain('Foes carry items a Thief can steal from Act I+ (max 1/battle)'); // prettier-ignore
+    expect(lines('hard')).toContain('Foes carry items a Thief can steal from Act I+ (max 2/battle)'); // prettier-ignore
+    expect(lines('lunatic')).toContain('Foes carry items a Thief can steal from Act I+ (max 3/battle)'); // prettier-ignore
   });
 });
 
