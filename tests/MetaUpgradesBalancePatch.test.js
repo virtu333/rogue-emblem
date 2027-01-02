@@ -165,7 +165,7 @@ describe('meta upgrades rebalance patch guards', () => {
     }
   });
 
-  it('the Battalion tree: twelve upgrades, 5,600 Supply in all, and no Expanded Ranks', () => {
+  it('the Battalion tree: thirteen upgrades, 6,500 Supply in all, and no Expanded Ranks', () => {
     const battalion = upgrades.filter((u) => u.category === 'capacity');
     expect(battalion.map((u) => u.id).sort()).toEqual(
       [
@@ -174,6 +174,7 @@ describe('meta upgrades rebalance patch guards', () => {
         'lethal_armory',
         'lethal_armory_killer',
         'lethal_armory_silver',
+        'long_memory',
         'master_of_arms',
         'recruit_accessory',
         'recruit_field_supplies',
@@ -183,9 +184,10 @@ describe('meta upgrades rebalance patch guards', () => {
         'veteran_recruits',
       ].sort(),
     );
-    // 150 + 250 + 125 + 700 + 1800 + 250 + 300 + 450 + 175 + 525 + 325 + 550
+    // 150 + 250 + 125 + 700 + 1800 + 250 + 300 + 450 + 175 + 525 + 325 + 550,
+    // and Long Memory's 300 + 600
     const total = battalion.reduce((sum, u) => sum + u.costs.reduce((a, b) => a + b, 0), 0);
-    expect(total).toBe(5600);
+    expect(total).toBe(6500);
     // The roster has no cap, so nothing sells a bigger one.
     expect(byId.has('roster_cap')).toBe(false);
     for (const u of upgrades)

@@ -100,6 +100,14 @@ describe('the recruit board, upright', () => {
     expect(taken).toEqual(['Dain']);
   });
 
+  it('the recruit the player called is marked before they are picked', () => {
+    const { root } = open('Boss recruit', { skip: true, remembered: (u) => u.name === 'Dain' });
+    const marks = root
+      .querySelectorAll('.rb-pick')
+      .map((b) => b.querySelector('.rb-mark')?.textContent ?? '');
+    expect(marks).toEqual(['', 'Remembered', '']);
+  });
+
   it('a boss reward gives no advice; a lord’s arrival marks the best', () => {
     const boss = open('Boss recruit', { skip: true, hints: false }).root;
     expect(boss.querySelectorAll('.is-best, .is-grows, .rb-legend, .ch-cue')).toHaveLength(0);

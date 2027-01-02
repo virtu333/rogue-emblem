@@ -10,6 +10,7 @@ import { ngPlusResultNote } from './ngPlusModel.js';
 import { gradeRunOf } from '../engine/RunLedger.js';
 import { firstLossTopUpNote } from '../engine/FirstUpgrades.js';
 import { runSummaryModel } from './runSummaryModel.js';
+import { runRememberBlock } from './runRememberView.js';
 import { mountRunSummaryPlate, renderRunSummary } from './runSummaryView.js';
 import { choiceReducedMotion } from './choiceCards.js';
 
@@ -64,6 +65,7 @@ export function runResultMenu(scene, rewards, meta) {
     badge,
     notes,
     deeds: deedsOfTheMarchSection(rm),
+    remember: rewards.appliedToMeta === false ? null : runRememberBlock(scene, meta),
     still: reducedMotion(),
     actions: [
       ['Home Base', () => leave(true), true],

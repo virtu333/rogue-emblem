@@ -1,6 +1,7 @@
 import { bumpRunFeat } from './RunFeats.js';
 import { everFallenUnits } from './LaidToRest.js';
 import { generateBossRecruitCandidates } from './BossRecruitSystem.js';
+import { calledBossCandidate, withCalledCandidate } from './CalledRecruits.js';
 import { migrateUnitTraits } from './TraitSystem.js';
 import { normalizeUnitDeeds } from './DeedSystem.js';
 import { relinkWeapon } from './RelinkWeapon.js';
@@ -17,7 +18,7 @@ import { applyPendingNgPlusLordKits } from './NgPlusRun.js';
  */
 export function prepareBossRecruit(run, data) {
   if (run.pendingBossRecruit) return run.pendingBossRecruit.candidates;
-  const candidates = generateBossRecruitCandidates(
+  const drawn = generateBossRecruitCandidates(
     run.currentAct,
     run.roster,
     data,
@@ -32,9 +33,14 @@ export function prepareBossRecruit(run, data) {
       lordOdds: run.getLordRecruitOdds?.('boss') ?? null,
     },
   );
-  if (!candidates?.length) return null;
-  // Each candidate shows (and keeps, once chosen) a face the army lacks.
-  run.assignPortraitVariants?.(candidates.map((c) => c.unit));
+  if (!drawn?.length) return null;
+  // A remembered recruit called to this act and met at none of its stops waits here instead.
+  const called = calledBossCandidate(run, data);
+  const candidates = withCalledCandidate(drawn, called, data.classes);
+  // Each candidate shows (and keeps, once chosen) a face the army lacks; the called name has
+  // theirs already, so the others are given faces beside it.
+  const faces = called ? [called, ...candidates.filter((c) => c !== called)] : candidates;
+  run.assignPortraitVariants?.(faces.map((c) => c.unit));
   run.pendingBossRecruit = {
     version: 1,
     nodeId: run.currentNodeId ?? null,

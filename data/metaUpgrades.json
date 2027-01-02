@@ -1789,6 +1789,26 @@
     ]
   },
   {
+    "id": "long_memory",
+    "name": "Long Memory",
+    "description": "Each run, you can call back one more of the recruits you remember.",
+    "brief": "{value} a run",
+    "category": "capacity",
+    "maxLevel": 2,
+    "costs": [
+      300,
+      600
+    ],
+    "effects": [
+      {
+        "calledNamesBonus": 1
+      },
+      {
+        "calledNamesBonus": 2
+      }
+    ]
+  },
+  {
     "id": "recruit_accessory",
     "name": "Outfitted Recruits",
     "description": "Recruits who join your army wear a basic stat ring or charm (Power, Magic, Speed, Shield, Barrier or Skill Ring, Fatethread Pendant, Sisters' Mantle)",

@@ -58,6 +58,11 @@
     color: var(--re-text);
     overflow-wrap: anywhere;
   }
+  html.portrait-ui .rb-mark {
+    margin-top: 2px;
+    font: 600 12px/1.2 var(--re-body);
+    color: var(--re-accent-text);
+  }
   html.portrait-ui .rb-pick[aria-pressed='true'] .rb-face-slot {
     border-color: var(--re-accent);
     opacity: 1;

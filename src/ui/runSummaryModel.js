@@ -74,7 +74,12 @@ export function runPartyModel(rm, result) {
       className: String(unit?.className || ''),
       level: whole(unit?.level),
       fallen,
-      unit: full || { name: unit?.name, className: unit?.className, faction: 'player' },
+      unit: full || {
+        name: unit?.name,
+        className: unit?.className,
+        ...(unit?.portraitVariant ? { portraitVariant: unit.portraitVariant } : {}),
+        faction: 'player',
+      },
     };
   };
   const standing = (terminal ? terminal.survivors : rm?.roster || []).filter((u) => u?.name);

@@ -322,6 +322,8 @@ const META_SAVE_RULES = Object.freeze({
   ngPlus: (kept, other) => kept.ngPlus ?? other.ngPlus,
   achievements: (kept, other) => mergeAchievementStates(kept.achievements, other.achievements),
   ngPlusInnateGrowths: (kept, other) => kept.ngPlusInnateGrowths ?? other.ngPlusInnateGrowths,
+  // The recruits remembered and called back (RememberedNames.js): the newer write whole, as NG+'s.
+  rememberedNames: (kept, other) => kept.rememberedNames ?? other.rememberedNames,
   // The furthest a run got on each rung (RunRoad.js).
   bestRoads: (kept, other) => mergeBestRoads(kept.bestRoads, other.bestRoads),
   // The named places walked, and which of the army's words there were said (PlaceRecord.js).

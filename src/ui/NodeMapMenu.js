@@ -24,6 +24,7 @@ import { playCue } from './ceremonyMusic.js';
 import { isPrologueRun } from '../engine/ScriptedBattle.js';
 import { rewardsOwed } from '../engine/LevelUpNotice.js';
 import { eventState } from '../engine/EventCommands.js';
+import { swapCalledAt } from '../engine/CalledRecruits.js';
 import { describeBurdens } from '../engine/Burdens.js';
 import {
   contractRewardOwedAt,
@@ -530,6 +531,13 @@ export class NodeMapMenu {
       // button keeps the focus, now offering the first candidate back).
       onSwapRecruit: (nodeId) => {
         if (!rm.swapRecruitCandidate?.(nodeId)?.ok) return;
+        s.persistRunSave?.();
+        this._renderSelection();
+        this.detail?.querySelector('.re-loom-recruit-swap')?.focus({ preventScroll: true });
+      },
+      // The same for a remembered name called to this act.
+      onSwapCalled: (nodeId) => {
+        if (!swapCalledAt(rm, nodeId).ok) return;
         s.persistRunSave?.();
         this._renderSelection();
         this.detail?.querySelector('.re-loom-recruit-swap')?.focus({ preventScroll: true });

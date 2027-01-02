@@ -22,6 +22,16 @@ import {
   ngPlusUpgradeTier,
   ngPlusVisionBonus,
 } from './NgPlusState.js';
+import {
+  CALLED_NAMES_UPGRADE,
+  applyRememberedRunEnd,
+  callLimitFor,
+  callName,
+  calledNamesStart,
+  defaultRememberedNames,
+  normalizeRememberedNames,
+  rememberName,
+} from './RememberedNames.js';
 import { DEFAULT_MARK_CHANCE } from './MarkSystem.js';
 import {
   hasWonWithLord,
@@ -506,6 +516,7 @@ export class MetaProgressionManager {
           normalizeNgPlusState(saved.ngPlus),
           saved.ngPlusInnateGrowths,
         );
+        this.rememberedNames = normalizeRememberedNames(saved.rememberedNames);
         this.solRefundBasis = Number(saved.solRefundBasis) === 400 ? 400 : 600;
         if (!saved.balanceRevision && this.getUpgradeLevel('unlock_sol') > 0)
           this.solRefundBasis = 400;
@@ -1032,6 +1043,43 @@ export class MetaProgressionManager {
   recordNgPlusRunEnd(end) {
     if (!end) return { ok: true };
     return this._commitNgPlus((state) => ({ ok: true, ...applyRunEnd(state, end) }));
+  }
+
+  // --- Remembered names (docs/specs/remembered-names.md; the rules are RememberedNames.js) ---
+
+  /** The book, the calls and the last run's unmade choice (a copy). */
+  getRememberedNames() {
+    return structuredClone(this.rememberedNames);
+  }
+
+  /** How many remembered names a run can call (Long Memory). */
+  calledNameLimit() {
+    const upgrade = this.upgradesData.find((u) => u.id === CALLED_NAMES_UPGRADE);
+    const level = upgrade ? this.getUpgradeLevel(upgrade.id) : 0;
+    return callLimitFor(level && upgradeEffectAtLevel(upgrade, level)?.calledNamesBonus);
+  }
+
+  /** Who a new run meets (RunManager.startRun's `calledNames`), or null for an empty book. */
+  calledNamesStart() {
+    return calledNamesStart(this.rememberedNames, this.calledNameLimit());
+  }
+
+  /** "Who will you remember?": commit the choice (RememberedNames.rememberName). */
+  rememberName(name, { replace = null } = {}) {
+    return this._commit(() =>
+      rememberName(this.rememberedNames, name, { replace, limit: this.calledNameLimit() }),
+    );
+  }
+
+  /** Call a remembered name to an act of the next runs, or, with null, to none. */
+  setNameCall(name, actId) {
+    return this._commit(() => callName(this.rememberedNames, name, actId, this.calledNameLimit()));
+  }
+
+  /** A run's end (CalledRecruits.rememberedRunEnd), applied inside the run's payout write. */
+  recordRememberedRunEnd(end) {
+    if (!end) return { ok: true };
+    return this._commit(() => applyRememberedRunEnd(this.rememberedNames, end));
   }
 
   // --- The Wardrobe (docs/specs/lord-outfits.md; the rules are LordOutfits.js) ---
@@ -2147,6 +2195,7 @@ export class MetaProgressionManager {
     this.storyFlags = defaultStoryFlags(); // run-aware narrative memory
     this.prologue = defaultPrologueState();
     this.ngPlus = defaultNgPlusState(); // NG+: the Barracks and the ride (NgPlusState.js)
+    this.rememberedNames = defaultRememberedNames(); // recruits to call back (RememberedNames.js)
     // What each lord wears ({ Edric: 'ashen_crown' }; engine/LordOutfits.js). Ownership is
     // `purchasedUpgrades` keys; this is the choice.
     this.lordOutfitsWorn = {};

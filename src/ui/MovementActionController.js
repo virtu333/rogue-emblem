@@ -4,6 +4,7 @@ import { settleMoves } from '../engine/ActionMovement.js';
 import { settleShove } from '../engine/ForcedMovement.js';
 import { forcedMoveProbes } from './forcedMoveProbes.js';
 import { settleRecruitJoin, validateRecruitJoin } from '../engine/BattleRecruits.js';
+import { calledRecord } from '../engine/CalledRecruits.js';
 import { observeHistoryAction } from './BattleHistoryRecorder.js';
 import { deedsFor } from './DeedController.js';
 import { presentSettledMoves } from './ActionMovementPresentation.js';
@@ -211,7 +212,10 @@ export class MovementActionController {
         observeHistoryAction(scene, 'recruited', lord, npc);
         // A prologue chapter's authored recruit (Sera) says its own line.
         const authored = scene._prologue?.talkLine?.(npc) || null;
+        // A remembered recruit, called back into this run, half remembers it.
+        const remembered = calledRecord(scene.runManager, npc.name) !== null;
         const lines = (npc.isLord ? scene.gameData.dialogue?.lordRecruitLines?.[npc.name] : null) ||
+          (remembered && scene.gameData.dialogue?.rememberedRecruitLines) ||
           scene.gameData.dialogue?.recruitLines?.[npc.className] || ['Joined the army!'];
         return {
           npc,
@@ -219,7 +223,9 @@ export class MovementActionController {
             authored ||
             scene.runManager?.pickNarrativeLine?.(
               lines,
-              `recruit:${npc.className}:${npc.isLord ? npc.name : 'class'}`,
+              remembered
+                ? 'recruit:remembered'
+                : `recruit:${npc.className}:${npc.isLord ? npc.name : 'class'}`,
             ) ||
             lines[0],
         };

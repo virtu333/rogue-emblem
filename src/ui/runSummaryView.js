@@ -162,21 +162,23 @@ export function mountRunSummaryPlate(root, plate, reducedMotion) {
 /**
  * Fills `menu` (a MenuSurface) with the summary for `model`. `badge` is a line under the word
  * (the No Meta badge), `notes` lines under the purse (NG+, a payout still to be saved), `deeds`
- * the Deeds of the March section or null; `actions` the way out, `[label, onPress, primary]`.
+ * the Deeds of the March section or null, `remember` the "Who will you remember?" block
+ * (runRememberView.js) or null; `actions` the way out, `[label, onPress, primary]`.
  * Returns the primary button.
  */
 export function renderRunSummary(
   menu,
   scene,
   model,
-  { badge = '', notes = [], deeds = null, actions = [], still } = {},
+  { badge = '', notes = [], deeds = null, remember = null, actions = [], still } = {},
 ) {
   const grade = model.grade
     ? runCreditsSection({ grade: model.grade, details: [] }, model.rung, { title: 'Run grade' })
     : null;
   grade?.classList.add('rs-grade');
   const people = element('div', null, 'rs-col rs-col-people');
-  for (const part of [partyBlock(scene, model), grade, deeds]) if (part) people.append(part);
+  for (const part of [partyBlock(scene, model), remember, grade, deeds])
+    if (part) people.append(part);
   const run = element('div', null, 'rs-col rs-col-run');
   const way = element('div', null, 're-flow-actions rs-actions');
   let primary = null;

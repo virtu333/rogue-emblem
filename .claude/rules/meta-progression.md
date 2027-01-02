@@ -30,7 +30,7 @@ paths:
 
 # Home Base, payouts and the Compendium
 
-- **metaUpgrades.json** holds: 82 tiered upgrades in 6 categories
+- **metaUpgrades.json** holds: 83 tiered upgrades in 6 categories
 - **metaUpgrades.json** — Effects cumulative per tier (level 2 shows total bonus, not incremental). Growth and flat stat upgrades are independent tracks. A price change credits past buyers through a frozen `BALANCE_REVISIONS` entry in `MetaProgressionManager`; a removed upgrade is refunded once through `RETIRED_UPGRADES` and the `retiredUpgradeRefunds` ledger (Expanded Ranks: there is no roster cap).
   - **Branching Threads** (`rewardRerolls`, tier N = N per run; tiers 100/200/300/350, then `repeatable` at 400 each forever: `engine/RepeatableUpgrades.js`, the only repeatable upgrade) is one pool (`engine/RerollPool.js`, spent count `run.rewardRerollsSpent`) for two rerolls: a battle's loot choices before the first pick (`PendingBattleRewards.rollBattleRewardChoices` is the one draw, from the record's saved `draw`; authored loot never rerolls; `rerollBattleReward` saves choices and count in one write, rolled back if it fails), and any level-up card's gains once revealed (battle, Team XP, arena: `engine/LevelUpReroll.js` swaps the gains exactly via the same `levelUp()` on a keyed stream, never `Math.random`; `ui/LevelUpRerollController.js` commits it over the boundary's checkpoint in place (`BattleSuspendController.rewriteCheckpoint`) or the screen's run save; the count rides `runBattleState`, so a rewind or Continue from Map refunds it).
   - An upgrade with no art of its own shares a cell through `UPGRADE_ICON_REUSE` (tools/art/icons, the atlas is at its 360-cell budget).

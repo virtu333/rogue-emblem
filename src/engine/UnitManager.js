@@ -882,6 +882,7 @@ export function createRecruitUnit(
   // class it will actually play, so its traits fit that class.
   rollAndApplyTraits(unit, options.traitsData || null, options.rng || Math.random, {
     profile: traitProfileForClass(unit, options.traitClassData),
+    fixed: options.fixedTraits,
   });
 
   // Roll a Mark (docs/specs/phase3.md 3C): recruits only, on its own stream keyed by run

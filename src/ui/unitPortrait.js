@@ -31,6 +31,9 @@ const PC98_SLOTS = Object.freeze({
   // crowded army's faces 48px, 40px sideways.
   'rs-face': { size: 64, media: [[PAUSE_SIDEWAYS_QUERY, 48]] },
   'rs-face-small': { size: 48, media: [[PAUSE_SIDEWAYS_QUERY, 40]] },
+  // Remembered names (names.css): a pick in a row, and the one whose page is open.
+  'nm-face': { size: 48 },
+  'nm-face-large': { size: 64, media: [[PAUSE_SIDEWAYS_QUERY, 48]] },
   // The deploy screen: a unit's card, and the faces in its slots (32px once there are eight).
   'dp-face': { size: 48 },
   'dp-slot-face': { size: 40 },

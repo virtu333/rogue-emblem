@@ -651,10 +651,12 @@ const STAT_FROM_ID = (id) => {
  * Upgrades drawn with another icon's cell: upgrade id -> the icon id whose picture it
  * shares. The upgrade keeps its own id, socket (the pennant) and rim; only the art is
  * reused, so it costs no atlas cell (the mobile texture budget in tests/ItemIcons.test.js
- * holds 360 cells). Branching Threads: the hourglass, the run's sand turned again.
+ * holds 360 cells). Branching Threads: the hourglass, the run's sand turned again. Long
+ * Memory: the pendant, a keepsake of someone.
  */
 export const UPGRADE_ICON_REUSE = Object.freeze({
   branching_threads: 'blessing-focused_curriculum',
+  long_memory: 'fatethread-pendant',
 });
 
 /**

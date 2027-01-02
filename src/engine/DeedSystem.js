@@ -14,7 +14,7 @@
 //    rewind and suspend restore it with the unit; `serializeUnit` strips it,
 //    so an abandoned battle ("Continue from Map") leaves nothing behind.
 //  - `unit.deeds` — `{ stats, earned, epithet, oath?, lastBattle?, chosenTitle?,
-//    pledge? }`, run state, written by `commitBattleDeeds` at victory (before
+//    pledge?, remembered? }`, run state, written by `commitBattleDeeds` at victory (before
 //    the save), `applyPromotionOath`, and the player's choices: `chooseTitle`
 //    (the displayed title: a deed id, 'none', or unset for the greatest deed) and
 //    `pledgeOath` (the deed whose Oath the next promotion swears). Legacy units
@@ -39,6 +39,7 @@ import { bumpItemUsage } from './ItemUsage.js';
 import { equipSwornOath } from './SkillSlots.js';
 import { DEED_FORMS, titledName, unitEpithet } from './DeedTitles.js';
 import { isZeroRewardUnit } from './ReinforcementSpawns.js';
+import { sanitizeTitle } from './RememberedNames.js';
 
 // Display helpers live in DeedTitles (dependency-free); re-exported here.
 export {
@@ -386,7 +387,9 @@ export function sanitizeUnitDeeds(raw) {
   // The player's title choice survives only while it still names an earned deed.
   if (raw.chosenTitle === TITLE_NONE || seen.has(raw.chosenTitle))
     out.chosenTitle = raw.chosenTitle;
-  out.epithet = pickEpithet(earned, out.chosenTitle);
+  const remembered = sanitizeTitle(raw.remembered);
+  if (remembered) out.remembered = remembered;
+  out.epithet = titleOf(out);
   if (typeof raw.pledge === 'string' && seen.has(raw.pledge)) out.pledge = raw.pledge;
   if (typeof raw.lastBattle === 'string' && raw.lastBattle)
     out.lastBattle = raw.lastBattle.slice(0, 160);
@@ -505,6 +508,25 @@ export function pickEpithet(earned, chosen = null) {
       best = entry;
   }
   return best ? { id: best.id, text: best.epithet, form: best.form } : null;
+}
+
+/**
+ * The title a deeds state shows: one of its own deeds', else the one the save remembers the unit
+ * by (`remembered`, from an earlier run: words only, no deed and no Oath behind them).
+ */
+function titleOf(state) {
+  if (state.chosenTitle === TITLE_NONE) return null;
+  return pickEpithet(state.earned, state.chosenTitle) || state.remembered || null;
+}
+
+/** A recruit called back from an earlier run goes by the title they ended it with. */
+export function rememberTitle(unit, title) {
+  const remembered = sanitizeTitle(title);
+  if (!unit || !remembered) return;
+  const state = sanitizeUnitDeeds(unit.deeds) || freshDeeds(unit);
+  state.remembered = remembered;
+  state.epithet = titleOf(state);
+  unit.deeds = state;
 }
 
 // ── Conditions and tokens ────────────────────────────────────────────────
@@ -674,7 +696,7 @@ function commitUnitDeeds(unit, battle, deeds, deedsData, ctx, { fallen = false }
     fresh.push({ entry, deed });
   }
   if (ctx.battleKey) state.lastBattle = String(ctx.battleKey).slice(0, 160);
-  state.epithet = pickEpithet(state.earned, state.chosenTitle);
+  state.epithet = titleOf(state);
   unit.deeds = state;
   delete unit._battleDeeds;
   return fresh.map(({ entry, deed }) => ({
@@ -956,7 +978,7 @@ export function chooseTitle(unit, deedId) {
   if (before === (deedId ?? null)) return false;
   if (deedId == null) delete state.chosenTitle;
   else state.chosenTitle = deedId;
-  state.epithet = pickEpithet(state.earned, state.chosenTitle);
+  state.epithet = titleOf(state);
   unit.deeds = state;
   return true;
 }

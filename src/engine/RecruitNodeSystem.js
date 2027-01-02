@@ -42,6 +42,7 @@ import {
   rollRecruitPromotion,
 } from './RecruitPromotion.js';
 import { applyRecruitJoinBonus, resolveRecruitScalingTargets } from './RecruitScaling.js';
+import { rememberTitle } from './DeedSystem.js';
 import { applyTraitCreationMods, rollTraits } from './TraitSystem.js';
 import {
   addToConsumables,
@@ -121,8 +122,14 @@ export function isRecruitBattleNode(node) {
   );
 }
 
-function namesInUse({ usedRecruitNames = {}, roster = [], fallenUnits = [] } = {}) {
-  const used = new Set();
+function namesInUse({
+  usedRecruitNames = {},
+  roster = [],
+  fallenUnits = [],
+  reservedNames = [],
+} = {}) {
+  // `reservedNames`: the people the save remembers (engine/CalledRecruits.js).
+  const used = new Set(reservedNames);
   for (const list of Object.values(usedRecruitNames || {}))
     if (Array.isArray(list)) for (const name of list) if (typeof name === 'string') used.add(name);
   for (const unit of [...(roster || []), ...(fallenUnits || [])])
@@ -143,21 +150,19 @@ function uniqueName(base, taken) {
  * none. Completed and eclipsed nodes are left alone. Idempotent.
  * @returns {number} how many previews were created
  */
-export function ensureRecruitPreviews(
-  nodeMap,
-  { runSeed, recruits, usedRecruitNames = {}, roster = [], fallenUnits = [] } = {},
-) {
+export function ensureRecruitPreviews(nodeMap, { runSeed, recruits, ...names } = {}) {
   const nodes = Array.isArray(nodeMap?.nodes) ? nodeMap.nodes : [];
   const actId = nodeMap?.actId || null;
   const pool = recruits?.[actId]?.classPool;
   if (!Array.isArray(pool) || pool.length === 0) return 0;
   const namePool = recruits?.namePool || {};
-  const taken = namesInUse({ usedRecruitNames, roster, fallenUnits });
+  const taken = namesInUse(names);
   for (const node of nodes) {
     if (isValidPreview(node?.recruitPreview)) taken.add(node.recruitPreview.name);
     // An Open Roll alternate is promised too (none exist without the blessing, so this changes
-    // nothing for a run that does not hold it).
+    // nothing for a run that does not hold it), and whoever a called name stands in for.
     if (isValidPreview(node?.recruitAlternate)) taken.add(node.recruitAlternate.name);
+    if (isValidPreview(node?.recruitAside)) taken.add(node.recruitAside.name);
   }
   let created = 0;
   for (const node of nodes) {
@@ -188,19 +193,17 @@ export function ensureRecruitPreviews(
  * Idempotent.
  * @returns {number} how many alternates were created
  */
-export function ensureRecruitAlternates(
-  nodeMap,
-  { runSeed, recruits, usedRecruitNames = {}, roster = [], fallenUnits = [] } = {},
-) {
+export function ensureRecruitAlternates(nodeMap, { runSeed, recruits, ...names } = {}) {
   const nodes = Array.isArray(nodeMap?.nodes) ? nodeMap.nodes : [];
   const actId = nodeMap?.actId || null;
   const pool = recruits?.[actId]?.classPool;
   if (!Array.isArray(pool) || pool.length === 0) return 0;
   const namePool = recruits?.namePool || {};
-  const taken = namesInUse({ usedRecruitNames, roster, fallenUnits });
+  const taken = namesInUse(names);
   for (const node of nodes) {
     if (isValidPreview(node?.recruitPreview)) taken.add(node.recruitPreview.name);
     if (isValidPreview(node?.recruitAlternate)) taken.add(node.recruitAlternate.name);
+    if (isValidPreview(node?.recruitAside)) taken.add(node.recruitAside.name);
   }
   let created = 0;
   for (const node of nodes) {
@@ -228,13 +231,14 @@ export function ensureRecruitAlternates(
  * Open Roll: meet the node's other candidate instead. Swaps `recruitPreview` and
  * `recruitAlternate` in place (the unit stream is the node's, so each candidate is built the
  * same whichever way round). Refused once the encounter is locked, the node is done or fallen,
- * or there is no alternate.
+ * a called name stands there (engine/CalledRecruits.js), or there is no alternate.
  * @returns {{ ok: true, preview: object } | { ok: false, reason: string }}
  */
 export function swapRecruitAlternate(node) {
   if (node?.type !== 'recruit') return { ok: false, reason: 'not_recruit' };
   if (node.completed || node.eclipse) return { ok: false, reason: 'closed' };
   if (node.encounterLocked) return { ok: false, reason: 'locked' };
+  if (node.recruitAside) return { ok: false, reason: 'called' };
   if (!isValidPreview(node.recruitPreview) || !isValidPreview(node.recruitAlternate))
     return { ok: false, reason: 'no_alternate' };
   const preview = node.recruitAlternate;
@@ -348,14 +352,13 @@ function planRecruitNodeSpawn(
     startingLordNames,
     claimedLordNames = [],
     lordOdds = null,
+    called = null,
+    promotionSource = RECRUIT_PROMOTION_CONTEXT.RECRUIT_NODE,
   },
   rng,
 ) {
   const classes = gameData.classes || [];
-  const promotionContext = {
-    type: RECRUIT_PROMOTION_CONTEXT.RECRUIT_NODE,
-    classesData: classes,
-  };
+  const promotionContext = { type: promotionSource, classesData: classes };
 
   // Lord roll: 15% (+ Hero's Call), falling as the army's lords grow (odds v2; a run from
   // before them keeps the flat chance); which lord is drawn from those still free.
@@ -368,7 +371,8 @@ function planRecruitNodeSpawn(
   const lordPick = rng();
   const promoteRoll = rng();
   const available = getAvailableLords(roster, gameData.lords || [], fallenUnits, startingLordNames);
-  if (available.length > 0 && lordRoll < lordChance) {
+  // A called name is who they are: no lord comes in their place.
+  if (!called && available.length > 0 && lordRoll < lordChance) {
     // A lord another pending recruit node of the act already shows is left to it, so two
     // Loom cards never promise the same lord; with no other lord free, the full list.
     const claimed = new Set(Array.isArray(claimedLordNames) ? claimedLordNames : []);
@@ -407,7 +411,8 @@ function planRecruitNodeSpawn(
   if (npcClassData.tier !== 'promoted')
     return { isLord: false, npcClassData, className: npcClassData.name };
   const roll = rollRecruitPromotion(promotionContext, npcClassData, metaEffects, () => rng());
-  const baseName = roll.eligible ? npcClassData.promotesFrom : null;
+  // A called name keeps the line they came from (a Soldier's Paladin is no Cavalier).
+  const baseName = roll.eligible ? called?.className || npcClassData.promotesFrom : null;
   const baseClass = baseName ? classes.find((c) => c.name === baseName) : null;
   return {
     isLord: false,
@@ -438,6 +443,7 @@ export function resolveRecruitNodeSpawnClass(opts = {}) {
     startingLordNames,
     claimedLordNames = [],
     lordOdds = null,
+    called = null,
     rng: rngOverride = null,
   } = opts;
   if (!isValidPreview(preview)) return null;
@@ -456,6 +462,7 @@ export function resolveRecruitNodeSpawnClass(opts = {}) {
       startingLordNames,
       claimedLordNames,
       lordOdds,
+      called,
     },
     rng,
   );
@@ -487,6 +494,10 @@ export function resolveRecruitNodeSpawnClass(opts = {}) {
  * @param {number} [opts.recruitLevelBonus]
  * @param {number} [opts.deployBonus]
  * @param {boolean} [opts.seasoned=true]
+ * @param {object} [opts.called] the remembered person this recruit is (RememberedNames.js): no
+ *   lord roll, and their own line, traits, face and title; the rest rolls as anyone's does
+ * @param {string} [opts.promotionSource] whose promotion odds apply (RECRUIT_PROMOTION_CONTEXT)
+ * @param {number} [opts.level] the level to join at, in place of the node's own
  * @param {() => number} [opts.rng]  test override for the seeded stream
  * @returns {{ unit: object, isLord: boolean, level: number } | null}
  */
@@ -506,6 +517,9 @@ export function buildRecruitNodeUnit(opts = {}) {
     recruitLevelBonus = 0,
     deployBonus = 0,
     seasoned = true,
+    called = null,
+    promotionSource,
+    level: levelOverride = null,
     rng: rngOverride = null,
   } = opts;
   if (!isValidPreview(preview)) return null;
@@ -514,13 +528,15 @@ export function buildRecruitNodeUnit(opts = {}) {
   return withRecruitSeed(
     key,
     (rng) => {
-      const level = resolveRecruitNodeLevel({
-        roster,
-        act,
-        enemies: gameData.enemies,
-        deployBonus,
-        recruitLevelBonus,
-      });
+      const level =
+        levelOverride ??
+        resolveRecruitNodeLevel({
+          roster,
+          act,
+          enemies: gameData.enemies,
+          deployBonus,
+          recruitLevelBonus,
+        });
       const { dynamicPromotionLevel, promotedLevelTarget, failBaseLevelCap } =
         resolveRecruitScalingTargets(roster);
       const plan = planRecruitNodeSpawn(
@@ -534,6 +550,8 @@ export function buildRecruitNodeUnit(opts = {}) {
           startingLordNames,
           claimedLordNames,
           lordOdds,
+          called,
+          promotionSource,
         },
         rng,
       );
@@ -574,6 +592,7 @@ export function buildRecruitNodeUnit(opts = {}) {
         runSeed: seedBase(runSeed),
         metaEffects,
         marksData: gameData.marks || null,
+        fixedTraits: called?.traits,
       };
       const def = { name: preview.name, className: preview.className, level };
       let unit;
@@ -622,7 +641,9 @@ export function buildRecruitNodeUnit(opts = {}) {
           unit = make({ ...def, level: Math.min(level, BASE_CLASS_LEVEL_CAP) }, npcClassData);
         }
       } else {
-        unit = make(def, npcClassData);
+        // A called name can be a base class where the act's recruits are promoted ones.
+        const baseLevel = called ? Math.min(level, BASE_CLASS_LEVEL_CAP) : level;
+        unit = make({ ...def, level: baseLevel }, npcClassData);
         for (const sid of getClassInnateSkills(npcClassData.name, gameData.skills))
           learnSkill(unit, sid);
       }
@@ -645,6 +666,8 @@ export function buildRecruitNodeUnit(opts = {}) {
         const vulnerary = consumableTemplateFor(gameData.consumables, VULNERARY_NAME, metaEffects);
         if (vulnerary) addToConsumables(unit, vulnerary);
       }
+      if (called?.portraitVariant) unit.portraitVariant = called.portraitVariant;
+      rememberTitle(unit, called?.title);
       unit.faction = 'npc';
       return { unit, isLord: false, level: unit.level };
     },

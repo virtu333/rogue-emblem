@@ -256,20 +256,23 @@ function applyGrowthMods(unit, growthMods, attackStat) {
  * @param {Function} rng - seeded rng (0..1); defaults to Math.random.
  * @param {object} [options] - `profile`: unit-like stand-in whose class decides
  *   eligibility and the ATTACK stat (the promoted class a recruit is about to
- *   become); defaults to the unit itself.
+ *   become); defaults to the unit itself. `fixed`: trait ids the unit has instead of
+ *   rolling any (a remembered recruit's own, engine/CalledRecruits.js).
  */
 export function rollAndApplyTraits(unit, traitsData, rng = Math.random, options = {}) {
   unit.traits = [];
   if (!Array.isArray(traitsData) || traitsData.length === 0) return unit;
   const roll = typeof rng === 'function' ? rng : Math.random;
   const profile = options.profile || unit;
-  const count = rollTraitCount(roll);
-  const ids = rollTraits(
-    traitsData.filter((t) => t.rarity !== 'legendary'),
-    count,
-    roll,
-    profile,
-  );
+  const own = (options.fixed || []).filter((id) => traitsData.some((t) => t.id === id));
+  const ids = own.length
+    ? own
+    : rollTraits(
+        traitsData.filter((t) => t.rarity !== 'legendary'),
+        rollTraitCount(roll),
+        roll,
+        profile,
+      );
   unit.traits = ids;
   for (const id of ids) {
     const trait = traitsData.find((t) => t.id === id);

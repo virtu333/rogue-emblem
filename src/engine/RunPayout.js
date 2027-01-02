@@ -1,5 +1,6 @@
 // RunPayout.js - what a finished run pays into the save's Home Base record (Valor, Supply,
 // milestones, records), once. RunManager keeps a method of the same name for each function here.
+import { rememberedRunEnd } from './CalledRecruits.js';
 import { difficultyVictoryMilestone } from './DifficultyEngine.js';
 import { payFirstLossTopUp } from './FirstUpgrades.js';
 import { everFallenUnits } from './LaidToRest.js';
@@ -85,6 +86,7 @@ export function applySettledRewardsToMeta(run, meta, summary) {
     if (summary.result === 'victory' && ladderMilestone) m.recordMilestone(ladderMilestone);
     // Exactly-once under this guard: NG+'s run end (NgPlusRun.js), achievements, narrative.
     m.recordNgPlusRunEnd?.(ngPlusRunEnd(run, summary));
+    m.recordRememberedRunEnd?.(rememberedRunEnd(run)); // "Who will you remember?", won or lost
     const heatMark = heatVictoryMilestone(run, summary); // a won run's Heat (Omens.js)
     if (heatMark) m.recordMilestone(heatMark);
     if (run.defeatContext) payFirstLossTopUp(m, summary); // a fall, never an abandon

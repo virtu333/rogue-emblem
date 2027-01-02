@@ -87,7 +87,8 @@ function resolveActId(actRef) {
   return 'act1';
 }
 
-function resolveRecruitPoolKey(actId, recruits) {
+/** The act whose recruits the draft after `actId`'s boss offers: the next one's. */
+export function resolveRecruitPoolKey(actId, recruits) {
   const hasAct4Pool =
     Array.isArray(recruits?.act4?.classPool) || Array.isArray(recruits?.act4?.pool);
   if (actId === 'act1') return 'act2';

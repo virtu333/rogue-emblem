@@ -4,6 +4,7 @@ import { showArrivalMenu } from './PartyMenus.js';
  * BossRecruitOverlay — the post-boss recruit draft (PartyMenus.showArrivalMenu).
  * Uses a one-shot resolution guard to prevent double-tap.
  */
+import { calledRecord } from '../engine/CalledRecruits.js';
 import { prepareBossRecruit } from '../engine/PendingBossRecruit.js';
 
 export class BossRecruitOverlay {
@@ -49,7 +50,11 @@ export class BossRecruitOverlay {
       onComplete(unit);
     };
     // The boss's reward is the player's own call: no draft marks.
-    showArrivalMenu(this, 'Boss recruit', candidates, resolve, { skip: true, hints: false });
+    showArrivalMenu(this, 'Boss recruit', candidates, resolve, {
+      skip: true,
+      hints: false,
+      remembered: (unit) => calledRecord(this.runManager, unit.name) !== null,
+    });
   }
 
   _cleanup() {
