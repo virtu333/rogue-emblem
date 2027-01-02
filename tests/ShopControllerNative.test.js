@@ -43,6 +43,64 @@ it('restock Back changes nothing; confirm spends once and persists', async () =>
   expect(d.run.gold).toBe(after);
   d.assertPersisted('restock');
 });
+it('after a purchase the button says Refill: only the gaps draw again', async () => {
+  const kept = d.scene.shopBuyItems.length - 1;
+  d.scene.shopBuyItems.splice(0, 1); // one ware bought
+  d.shop.nativeMenu.render();
+  const left = d.scene.shopBuyItems.map((entry) => entry.item.name);
+  const pressed = d.buttons().map((b) => b.textContent);
+  expect(pressed.some((label) => /^Restock/.test(label))).toBe(false);
+  await d.step({ type: 'press', label: /^Refill for/ });
+  await d.step({ type: 'confirm', index: 0 });
+  expect(d.scene.shopBuyItems.length).toBeGreaterThan(kept);
+  expect(d.scene.shopBuyItems.slice(0, kept).map((entry) => entry.item.name)).toEqual(left);
+});
+it('restock opens the first of the new goods, which join the end of the list', async () => {
+  const menu = d.shop.nativeMenu,
+    held = d.scene.shopBuyItems.slice(1).map((entry) => entry.item);
+  d.scene.shopBuyItems = d.scene.shopBuyItems.slice(1); // one bought: its slot refills
+  menu.selected = held[0];
+  menu.render();
+  await d.step({ type: 'press', label: /^Refill for/ });
+  await d.step({ type: 'confirm', index: 0 });
+  const fresh = d.scene.shopBuyItems.map((entry) => entry.item).filter((i) => !held.includes(i));
+  expect(fresh.length).toBeGreaterThan(0);
+  expect(menu.selected).toBe(fresh[0]);
+});
+it('a refused save reads as bad news, a plain result does not', () => {
+  const menu = d.shop.nativeMenu;
+  const line = () => menu.surface.root.all().find((n) => n.attributes?.role === 'status');
+  menu.status = 'Shop restocked.';
+  menu.render();
+  expect(line().classList.contains('is-bad')).toBe(false);
+  vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+    throw new Error('full');
+  });
+  menu.complete({ ok: true, message: 'Shop restocked.' });
+  expect(line().textContent).toContain('Save failed');
+  expect(line().classList.contains('is-bad')).toBe(true);
+});
+it('a purchase with no room anywhere says which bag is full, and that the convoy is', () => {
+  const menu = d.shop.nativeMenu,
+    unit = d.run.roster[0],
+    item = structuredClone(unit.weapon),
+    supply = structuredClone(d.data.consumables.find((i) => i.name === 'Poultice'));
+  unit.inventory = Array.from({ length: 5 }, () => structuredClone(item));
+  unit.consumables = Array.from({ length: 3 }, () => structuredClone(supply));
+  vi.spyOn(d.run, 'canAddToConvoy').mockReturnValue(false);
+  const why = (entry, who) => {
+    d.scene.shopBuyItems = [entry];
+    menu.child = null; // the picker before this one
+    menu.buy(entry);
+    return menu.child.options.blocked(who);
+  };
+  const weapon = { type: 'weapon', item, price: 1 };
+  expect(why(weapon, unit)).toBe('Items 5/5, and the convoy is full.');
+  expect(why({ type: 'consumable', item: supply, price: 1 }, unit)).toBe(
+    'Supplies 3/3, and the convoy is full.',
+  );
+  expect(why(weapon, 'convoy')).toBe('The convoy is full.');
+});
 it('forge displays the same stacked-discount price charged and rejects a stale second apply', () => {
   d.scene._currentShopHasAmbushDiscount = true;
   vi.spyOn(d.run, 'getForgeCostDiscount').mockReturnValue(0.2);
@@ -273,6 +331,7 @@ it('a shop without Restock (the prologue market, a caravan) never offers one in 
   const item = structuredClone(d.data.weapons.find((i) => i.name === 'Steel Sword'));
   d.run.gold = 100;
   d.scene.shopBuyItems = [{ type: 'weapon', item, price: 1690 }];
+  d.scene._shopOriginalSlotCount = 1; // a shop nothing has been bought from
   const menu = d.shop.nativeMenu;
   const text = () =>
     menu.surface.body

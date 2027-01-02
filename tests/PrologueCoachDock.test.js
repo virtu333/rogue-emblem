@@ -7,7 +7,9 @@ import { installFakeDom } from './helpers/fakeDom.js';
 const TILE = 40;
 const MAP = { left: 0, top: 80, width: 390, height: 565 };
 let coach;
+let onDock;
 beforeEach(() => {
+  onDock = vi.fn();
   // The phone's rail layout, where the strip sits 8 px in from the map's edge.
   installFakeDom(vi).host.classList.add('battlefield-lab');
 });
@@ -45,7 +47,7 @@ function phone({ units = [], enemies = [], scroll = { y: 0 } }) {
     detail: '',
     anchor: { kind: 'tile', col: 4, row: 3 },
   };
-  coach = new PrologueCoach(scene, { scripted: () => goal, gated: () => false });
+  coach = new PrologueCoach(scene, { scripted: () => goal, gated: () => false, onDock });
   // 64 px tall across the map, as on a 390 px phone.
   coach.root.rect = { left: 8, top: 0, width: 374, height: 64 };
   coach.reveal();
@@ -76,4 +78,25 @@ it('panning the map never swings it', () => {
   scroll.y = -160; // Edric is now under the strip
   coach.sync();
   expect(bottom()).toBe(true);
+});
+
+it('tells the board when it comes, grows and goes, and not when a menu covers it', () => {
+  phone({ units: [at('Edric', 4, 8)] });
+  expect(onDock).toHaveBeenCalledTimes(1);
+  coach.sync();
+  expect(onDock).toHaveBeenCalledTimes(1);
+  coach.root.rect = { left: 8, top: 0, width: 374, height: 96 };
+  coach.sync();
+  expect(onDock).toHaveBeenCalledTimes(2);
+  coach.covered = () => true;
+  coach.sync();
+  expect(coach.root.hidden).toBe(true);
+  coach.covered = () => false;
+  coach.sync();
+  expect(onDock).toHaveBeenCalledTimes(2);
+  coach.current = () => null;
+  coach.sync();
+  coach.sync();
+  expect(coach.root.hidden).toBe(true);
+  expect(onDock).toHaveBeenCalledTimes(3);
 });

@@ -16,6 +16,36 @@ function speakerPlate(unit) {
   return unit.isLord ? 'ember' : 'steel';
 }
 
+/** A press this soon after a line appears was meant for the one before it (a double tap). */
+const LINE_GUARD_MS = 350;
+const TAP_SLOP_PX = 12;
+
+/**
+ * A tap or click anywhere on the line's surface moves on, as Continue does. It must begin and
+ * end there: one that began on the line before never reaches this surface, and one that began
+ * on a button, or dragged, is not a tap. Acts on the click, the last event of a press, so
+ * nothing of it is left to fall on what is under the surface.
+ */
+function bindSurfaceTap(root, panel, onTap) {
+  const shownAt = Date.now();
+  const onButton = (event) => Boolean(event.target?.closest?.('button'));
+  let press = null;
+  root.addEventListener('pointerdown', (event) => {
+    press = null;
+    if (onButton(event) || Date.now() - shownAt < LINE_GUARD_MS) return;
+    // Under an act's title the panel holds back a beat: a line nobody has seen is not passed.
+    if (Number(globalThis.getComputedStyle?.(panel)?.opacity ?? 1) < 0.5) return;
+    press = { x: event.clientX, y: event.clientY };
+  });
+  root.addEventListener('click', (event) => {
+    const from = press;
+    press = null;
+    if (!from || onButton(event)) return;
+    if (Math.hypot(event.clientX - from.x, event.clientY - from.y) > TAP_SLOP_PX) return;
+    onTap();
+  });
+}
+
 export class DialogueOverlay {
   /**
    * @param {Phaser.Scene} scene
@@ -158,6 +188,7 @@ export class DialogueOverlay {
       footer.append(next);
       panel.append(copy, footer);
       this.surface.root.append(panel);
+      bindSurfaceTap(this.surface.root, panel, () => this.hide(true));
       next.focus();
       if (autoAdvance) this._timer = this.scene.time.delayedCall(3000, () => this.hide());
     });

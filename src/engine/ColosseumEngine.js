@@ -2,6 +2,8 @@
 // No Phaser deps. All functions are deterministic given an rng function.
 
 import { spareRecruitName } from './SpareRecruitName.js';
+import { createSeededRng } from './SeededRng.js';
+import { fnv1a } from './CasterGear.js';
 import {
   ACT_SEQUENCE,
   RECRUIT_SKILL_POOL,
@@ -24,6 +26,8 @@ import {
   learnSkill,
   getClassInnateSkills,
   getCombatWeapons,
+  getDefaultWeapon,
+  parseWeaponProficiencies,
 } from './UnitManager.js';
 import { applyRecruitJoinBonus } from './RecruitScaling.js';
 import { applyRecruitLevelBonus } from './RecruitJoinLevel.js';
@@ -55,6 +59,30 @@ export function getAvailableTiers(actId, colosseumData) {
     const minIdx = ACT_SEQUENCE.indexOf(tier.minAct);
     return minIdx >= 0 && actIdx >= minIdx;
   });
+}
+
+/** Whether a class fights at all: it can hold something other than a staff. */
+function fightsAtAll(classData) {
+  return parseWeaponProficiencies(classData?.weaponProficiencies || '').some(
+    (p) => p.type !== 'Staff',
+  );
+}
+
+/**
+ * Runs `make(rng)` on the stream of one bout, so the challenger waiting in a tier is the same
+ * however often its forecast is opened or the game reopened; the next bout has a stream of its
+ * own. The unit builder rolls levels from Math.random: it takes this stream, then the run's dice
+ * go back untouched.
+ */
+export function challengerForBout({ runSeed, nodeId, tierName, bout }, make) {
+  const rng = createSeededRng(fnv1a(`arena:${runSeed ?? 0}:${nodeId}:${tierName}:${bout}`));
+  const dice = Math.random;
+  Math.random = rng;
+  try {
+    return make(rng);
+  } finally {
+    Math.random = dice;
+  }
 }
 
 /**
@@ -94,7 +122,11 @@ export function generateChallenger(
   classPool = filterClassPoolByDifficulty(classPool, difficultyMode, {
     act: actId,
     difficulty: difficultyData,
-  }).filter((name) => !isNeverCopiedClass(name)); // a bout has no raise, no sigil and no rite
+  }).filter(
+    (name) =>
+      !isNeverCopiedClass(name) && // a bout has no raise, no sigil and no rite
+      fightsAtAll(classesData.find((c) => c.name === name)), // nor anyone to heal
+  );
   if (classPool.length === 0) throw new Error(`Empty class pool for act: ${actId}`);
 
   const className = classPool[Math.floor(rng() * classPool.length)];
@@ -141,6 +173,12 @@ export function generateChallenger(
     }
   } else {
     unit = createEnemyUnit(classData, level, weaponsData, 1.0, null, actId);
+  }
+
+  // A healer's base class left it with a staff alone: it fights with its promoted class's weapon.
+  if (!getArenaWeapon(unit)) {
+    unit.weapon = structuredClone(getDefaultWeapon(unit.proficiencies, weaponsData));
+    unit.inventory.push(unit.weapon);
   }
 
   // Assign skills per difficulty

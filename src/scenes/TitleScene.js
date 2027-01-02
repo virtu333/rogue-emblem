@@ -333,6 +333,7 @@ export class TitleScene extends Phaser.Scene {
           try {
             localStorage.setItem('emblem_rogue_seen_how_to_play', '1');
           } catch (_) {}
+          this.titleView?.clearBadge('howToPlay');
         });
         this.howToPlayOverlay.show();
         return undefined;

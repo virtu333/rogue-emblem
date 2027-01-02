@@ -37,7 +37,7 @@ test('the Market road: New Game to Home Base through ordinary play, Varro to the
   // P1: the guided steps, then the fight.
   await playP1(d);
   await toRoute(d);
-  expect(d.lines()).toContain('Gaspar: Gaspar The saddle was not consulted. Continue');
+  expect(d.lines().filter((l) => l.startsWith('Gaspar: Gaspar The saddle was not consulted.'))).toHaveLength(1); // prettier-ignore
   expect((await slotMeta(page)).prologue.chaptersCompleted).toEqual(['p1_banner_at_dawn']);
 
   // The sword picked after the win is in Edric's hand.

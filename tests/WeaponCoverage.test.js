@@ -116,7 +116,14 @@ describe('every sprite with every weapon', () => {
   it('gives the bosses with a critical hit of their own the weapon it is made for', () => {
     const bosses = Object.values(enemies.bosses).flat();
     for (const [key, name] of [
+      ['boss_iron_captain', 'Iron Captain'],
+      ['boss_warchief', 'Warchief'],
+      ['boss_knight_commander', 'Knight Commander'],
+      ['boss_archmage', 'Archmage'],
+      ['boss_dark_rider', 'Dark Rider'],
       ['boss_blade_lord', 'Blade Lord'],
+      ['boss_iron_wall', 'Iron Wall'],
+      ['boss_berserker_king', 'Berserker King'],
       ['boss_the_emperor', 'The Emperor'],
     ]) {
       const boss = bosses.find((b) => b.name === name);
@@ -128,7 +135,8 @@ describe('every sprite with every weapon', () => {
       );
       expect(critFor(key, { weaponType: type, distance: 1 })?.name, name).toBe(castOf(key).name);
       // thrown, it is anybody's
-      expect(critFor(key, { weaponType: type, distance: 2 }), name).toBeNull();
+      if (!SPELLS.includes(type))
+        expect(critFor(key, { weaponType: type, distance: 2 }), name).toBeNull();
     }
   });
 
@@ -152,7 +160,11 @@ describe('every sprite with every weapon', () => {
         .map(plain)
         .sort(),
     ).toEqual(['boss_the_entity', 'enemy_entity', 'enemy_iron_guardian', 'enemy_iron_guardian']);
-    for (const key of Object.keys(DRAWN_WITH)) expect(castOf(key), key).toBeNull();
+    // of those only the Guardian has poses drawn for it, and they are for the axe it always holds
+    for (const key of SPRITE_KEYS.filter(LARGE)) {
+      const guardian = plain(key) === 'enemy_iron_guardian';
+      expect(castOf(key)?.move.weapon ?? null, key).toBe(guardian ? 'Axe' : null);
+    }
   });
 });
 

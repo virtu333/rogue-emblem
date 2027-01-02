@@ -8,7 +8,7 @@ import { legendaryLordChanceFor } from '../engine/RunManager.js';
 import { isRepeatableUpgrade } from '../engine/RepeatableUpgrades.js';
 import { STAT_NAMES } from './rosterHeroModel.js';
 
-const plain = (text) => (text || '').replace(/^(\+\d+)G$/, '$1');
+const plain = (text) => (text || '').replace(/^(\+[\d,]+) G$/, '$1');
 
 /** The stat an upgrade raises and for whom, or null: `{ stat, growth, who }`. */
 export function upgradeStat(upgrade) {

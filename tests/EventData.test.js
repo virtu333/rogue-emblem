@@ -123,6 +123,15 @@ describe('the shipped events.json', () => {
     }
   });
 
+  it('speaks in single quotes, as the rest of the game does', () => {
+    const spoken = [];
+    JSON.stringify(data.events, (key, value) => {
+      if (typeof value === 'string' && /["“”]/.test(value)) spoken.push(value);
+      return value;
+    });
+    expect(spoken).toEqual([]);
+  });
+
   it('every event keeps at least one choice that is always available', () => {
     for (const e of data.events.events) {
       const free = e.choices.filter(

@@ -1,3 +1,4 @@
+import { ownsAnyUpgrade } from '../engine/FirstUpgrades.js';
 import { ignoreRepeatedActivation } from '../utils/domInputBoundary.js';
 import { DOM_INPUT_EVENTS } from '../utils/domUI.js';
 import { MobileUpgradeMenu } from './MobileUpgradeMenu.js';
@@ -146,6 +147,11 @@ export class MobileHomeBase {
   survivorsButton() {
     const b = this.button('Darkest Before Dawn', () => void this.transition('Survivors'));
     b.className = 'mh-second';
+    // The name alone says nothing about what it is.
+    const note = node('small', 'mh-second-note', 'Side game');
+    note.setAttribute('aria-hidden', 'true');
+    b.setAttribute('aria-description', 'Side game');
+    b.append(note);
     b.dataset.focus = 'survivors';
     return b;
   }
@@ -353,9 +359,10 @@ export class MobileHomeBase {
         e.preventDefault();
         this.back();
       }
-      if (e.key === 'Tab') {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (['Tab', 'ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
         e.preventDefault();
-        this.moveFocus(e.shiftKey ? -1 : 1);
+        this.moveFocus(e.shiftKey || ['ArrowUp', 'ArrowLeft'].includes(e.key) ? -1 : 1);
       }
     });
     document.getElementById('game-wrapper').append(this.root);
@@ -499,7 +506,8 @@ export class MobileHomeBase {
     // The copy scrolls above Begin Run: fade the edge that has more to read.
     this.copyEdges?.destroy();
     this.copyEdges = trackScrollEdges(copy);
-    if (this.onboarding) {
+    // The note asks for a first upgrade: once one is owned it has nothing left to ask.
+    if (this.onboarding && !ownsAnyUpgrade(this.meta)) {
       const hint = node('aside', 'mh-onboarding');
       hint.append(
         node('span', '', this.onboarding),

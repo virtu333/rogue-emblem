@@ -14,6 +14,17 @@ export function rewardDetailText(gameData, choice, item) {
     return Number.isFinite(n) ? n : fb;
   };
 
+  // Staves heal: no Might, Hit or Crit to weigh.
+  if (item.type === 'Staff') {
+    const range = item.range == null ? '1' : String(item.range);
+    const lines = [
+      item.type,
+      `Wt ${asNum(item.weight)}  Range ${range}  ${rankRequirementText(item.type, item.rankRequired)}`,
+    ];
+    if (item.special) lines.push('', item.special);
+    return lines.join('\n');
+  }
+
   // Weapons (non-scroll)
   if (
     (item.might !== undefined && item.type !== 'Scroll') ||
@@ -33,12 +44,12 @@ export function rewardDetailText(gameData, choice, item) {
 
   // Weapon art scrolls
   if (item.teachesWeaponArtId || type === 'weaponArtScroll') {
-    return weaponArtScrollText(item, gameData?.weaponArts?.arts || []);
+    return weaponArtScrollText(item, gameData?.weaponArts?.arts || [], { use: false });
   }
 
   // Skill scrolls
   if (item.type === 'Scroll' || type === 'skillScroll')
-    return skillScrollText(item, gameData?.skills || []);
+    return skillScrollText(item, gameData?.skills || [], { use: false });
 
   // Accessories
   if (item.type === 'Accessory' || type === 'accessory') {

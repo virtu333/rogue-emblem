@@ -38,7 +38,7 @@ describe('the skills', () => {
     });
     expect(skill('defiant')).toMatchObject({
       trigger: 'on-combat-start',
-      condition: 'below25',
+      condition: 'below50',
       effects: { defBonus: 4, resBonus: 4 },
     });
   });
@@ -118,7 +118,8 @@ describe('the scrolls', () => {
   });
 
   it('drop from the act 2 to 4 skill-scroll pools; act 1 has all but the heal on a kill', () => {
-    const names = NEW_SKILLS.map((id) => scrollFor(id).name);
+    // Warded Advance was retired in January 2027 (tests/RetiredSkills.test.js).
+    const names = NEW_SKILLS.filter((id) => !skill(id).retired).map((id) => scrollFor(id).name);
     for (const act of ['act2', 'act3', 'act4']) {
       const pool = data.lootTables[act].skillScroll;
       for (const name of names) expect(pool, `${act} ${name}`).toContain(name);
@@ -150,12 +151,12 @@ describe('the teachers', () => {
     );
   };
 
-  it('the Old Swordmaster teaches Uncanny Blow to swords and Warded Advance to lances', () => {
+  it('the Old Swordmaster teaches Uncanny Blow to swords alone', () => {
     const effects = teaching('old_swordmaster');
     expect(effects.length).toBeGreaterThan(0);
     for (const effect of effects) {
       expect(effect.poolByType.Sword).toContain('uncanny_blow');
-      expect(effect.poolByType.Lance).toContain('warding_blow');
+      expect(effect.poolByType.Lance).not.toContain('uncanny_blow');
       expect(effect.poolByType.Axe).not.toContain('uncanny_blow');
     }
   });

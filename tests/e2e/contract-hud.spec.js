@@ -13,6 +13,7 @@ import {
   quietSettings,
 } from './portraitHelpers.js';
 import { phoneSizes } from './sizes.js';
+import { clickEndTurn } from './helpers.js';
 
 // The open contract on the battle HUD (docs/specs/event-nodes-phase2.md §2E): "Contract · Under
 // par" beside the turn and par counter, "— missed" once a victory would break it, and its terms
@@ -112,7 +113,7 @@ test.describe('desktop 640x480', () => {
     for (const turn of [1, 2]) {
       expect(await turnOf(page)).toBe(turn);
       await expect(line(page)).toHaveText('Contract · Under par');
-      await page.locator('.desk-panel').getByRole('button', { name: 'End turn' }).click();
+      await clickEndTurn(page.locator('.desk-panel'));
       await battleIdle(page);
       await expect.poll(() => turnOf(page)).toBe(turn + 1);
     }

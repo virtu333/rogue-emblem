@@ -356,10 +356,13 @@ export class PortraitBattleController {
   // over the map too (top or bottom, and it re-docks as the layout turns): where the
   // note's own place would cover it, the note sits just below the guide instead,
   // never over its button. Checked every frame while the note
-  // shows (a few seconds).
+  // shows (a few seconds). Under a sideways forecast it waits: the dialog fills the map.
   _placeNotice() {
     const notice = this.notice;
     if (!notice?.isConnected) return;
+    const forecast = document.querySelector('.mb-forecast-backdrop:not([hidden])');
+    notice.hidden = Boolean(forecast) && !isPortraitViewport();
+    if (notice.hidden) return;
     const map = document.getElementById('game-container')?.getBoundingClientRect();
     const left = map?.width > 0 ? `${Math.round(map.left + map.width / 2)}px` : '';
     const room = map?.width > 0 ? Math.max(160, Math.floor(map.width - 16)) : 0;

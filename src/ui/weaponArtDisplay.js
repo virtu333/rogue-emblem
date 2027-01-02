@@ -373,10 +373,14 @@ export function weaponArtCostParts(art, { mapLimit = art?.perMapLimit } = {}) {
   return { hp: `${Math.max(0, Number(art?.hpCost) || 0)} HP`, limits };
 }
 
+/** The rank an art asks for: "Proficient", "Master rank". */
+export const weaponArtRankText = (art) =>
+  RANK_NAMES[art?.requiredRank] || art?.requiredRank || RANK_NAMES.Prof;
+
 /** Who can use the art: "Sword · Master rank". */
 export function weaponArtNeedsText(art) {
   const types = art.allowedTypes?.length ? art.allowedTypes : [art.weaponType].filter(Boolean);
-  return `${types.join(' / ')} · ${RANK_NAMES[art.requiredRank] || art.requiredRank || 'Proficient'}`;
+  return `${types.join(' / ')} · ${weaponArtRankText(art)}`;
 }
 
 /**
@@ -424,22 +428,28 @@ export function weaponArtScrollIntro(scroll, catalog = []) {
   ].join('\n');
 }
 
-/** An art scroll in plain lines: what it does, then the art. */
-export function weaponArtScrollText(scroll, catalog = []) {
+/**
+ * An art scroll in plain lines: the art first, then what the scroll does with it. `use: false`
+ * leaves out where to use it, for a card that says so itself.
+ */
+export function weaponArtScrollText(scroll, catalog = [], { use = true } = {}) {
   const art = catalog.find((a) => a.id === scroll?.teachesWeaponArtId);
-  return [weaponArtScrollIntro(scroll, catalog), '', ...weaponArtDetailLines(art)].join('\n');
+  const intro = weaponArtScrollIntro(scroll, catalog).split('\n');
+  return [...weaponArtDetailLines(art), '', ...(use ? intro : intro.slice(0, 1))].join('\n');
 }
 
 /**
- * A skill scroll's text: what it teaches (an action skill says it adds a command, the
- * answer to "is Blink a weapon art?"), then the skill's own description.
+ * A skill scroll's text: the skill's own description, then what the scroll teaches (an action
+ * skill says it adds a command, the answer to "is Blink a weapon art?"). `use: false` leaves
+ * out where to use it, for a card that says so itself.
  */
-export function skillScrollText(scroll, skills = []) {
+export function skillScrollText(scroll, skills = [], { use = true } = {}) {
   const skill = skills.find((s) => s.id === scroll?.skillId);
   const name = skill?.name || scroll?.name?.replace(/ Scroll$/, '') || 'a skill';
   const kind = skill?.trigger === 'action' ? ', a battle command,' : '';
-  const lines = [`Skill scroll: teaches ${name}${kind} to one unit.`, SCROLL_USE.skill];
   const about = skill?.description || scroll?.special;
-  if (about) lines.push('', about);
+  const lines = about ? [about, ''] : [];
+  lines.push(`Skill scroll: teaches ${name}${kind} to one unit.`);
+  if (use) lines.push(SCROLL_USE.skill);
   return lines.join('\n');
 }

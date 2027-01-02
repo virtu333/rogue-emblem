@@ -4,14 +4,14 @@
     "tabLabel": "Adv",
     "tabTitle": "Advanced Mechanics",
     "notes": [
-      "Forecast AS is full effective combat speed and should include active combat bonuses.",
+      "Forecast AS (attack speed) already counts every bonus active in that fight.",
       "Promoted units gain Mast rank in all currently held weapon proficiencies.",
       "Relocation staves: Deliverance Staff targets an ally within staff range and pulls them to a free tile beside the caster; Fold Staff targets an adjacent ally and sends them to a free tile within staff range of the caster. MAG range bonuses apply to the targeting range (Deliverance Staff) or destination radius (Fold Staff); destinations must be passable for the moved ally."
     ]
   },
   "combat": {
     "atkFormula": "Atk = Weapon Might + STR/MAG + combat bonuses",
-    "asFormula": "AS = SPD - max(Weapon Wt - floor(STR / 5), 0) + SPD bonuses",
+    "asFormula": "Attack speed (AS) = SPD - (weapon Weight - STR ÷ 5, never below 0) + SPD bonuses",
     "doublingRule": "Double attack if your AS is at least foe AS + 5",
     "effectiveDamageRule": "Effective weapons multiply weapon Might (usually x3) against matching targets, before defense"
   },

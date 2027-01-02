@@ -17,8 +17,10 @@ import {
   terrainRuleLines,
   visibleBallistaAt,
   wardInfo,
+  TERRAIN_DEFENSE_LABEL,
 } from '../engine/BattleInformation.js';
 import { affixSummaryText } from '../engine/AffixForecast.js';
+import { formatParTooltip, ratingDeadlines } from '../engine/TurnBonusCalculator.js';
 import { getAttackRange } from '../engine/AttackOptions.js';
 import { getEffectivenessMultiplier, isStaff } from '../engine/Combat.js';
 import { hasEffectiveSkill } from '../engine/EffectiveSkills.js';
@@ -37,6 +39,7 @@ import { DesktopBattlefield } from './DesktopBattlefield.js';
 import { renderFormationPanel, startButton } from './FormationPanel.js';
 import { bindHoldBattleSpeed, canHoldBattleSpeed } from './HoldBattleSpeed.js';
 import { objectiveRail, threatPreviewLine } from './MobileBattleHUD.js';
+import { END_TURN_ASK, pendingEndTurn, requestEndTurn } from './endTurnAsk.js';
 import { flashLocator, locateUnit } from './UnitLocator.js';
 import { battleItemBrief, battleItemSummary, ITEM_ACTION_NOTE } from './battleItemSummary.js';
 import {
@@ -55,6 +58,7 @@ import {
   objectiveLine,
   panelMode,
   stepMenuCell,
+  stillPress,
   turnLine,
   unitSubtitle,
   unitTiles,
@@ -94,6 +98,20 @@ const idOf = (unit) => unit && (unit.battleEntityId ?? unit.uid ?? unit.name);
 
 const MOUSE_MOVES = ['pointermove', 'pointerdown'];
 
+/** Who can be picked in the states that wait for a click on one unit, as their handlers keep them. */
+const PICKS = {
+  SELECTING_CURE_TARGET: (s) => s.healTargets,
+  SELECTING_STAFF_ALLY: (s) => s.staffRelocateTargets,
+  SELECTING_SHOVE_TARGET: (s) => s.shoveTargets,
+  SELECTING_PULL_TARGET: (s) => s.pullTargets,
+  SELECTING_TRADE_TARGET: (s) => s.tradeTargets,
+  SELECTING_SWAP_TARGET: (s) => s.swapTargets,
+  SELECTING_DANCE_TARGET: (s) => s.danceTargets,
+  // An ability aims at units (Smite, Steal) or at empty tiles (Blink), which the map alone offers.
+  SELECTING_ABILITY_TILE: (s) => (s.abilityTiles || []).map((t) => s.getUnitAt(t.col, t.row)),
+};
+const PICK_KEYS = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 };
+
 /** The panel is for a computer: touch keeps its rail, and without a page there is none. */
 export function canUseDesktopPanel(scene) {
   return hasDOMHost() && inputHint(scene, true, false) && typeof ResizeObserver === 'function';
@@ -132,9 +150,12 @@ export class DesktopBattlePanel {
     // Whether the mouse has truly moved. Rows drawn anew under a still mouse get events too, and
     // counting those took the arrow keys' choice back to the row under it.
     this.mouse = null;
-    this.onMouse = ({ type, clientX: x, clientY: y }) => {
+    this.press = null; // the last press in the panel, until the mouse leaves it (stillPress)
+    this.onMouse = ({ type, clientX: x, clientY: y, target }) => {
       const was = this.mouse;
       this.mouse = { x, y, moved: type === 'pointermove' && !(was?.x === x && was?.y === y) };
+      const on = type === 'pointerdown' && this.root.contains(target) && target.closest('button');
+      this.press = stillPress(this.press, { x, y, command: on ? on.dataset.command || '' : null });
     };
     for (const type of MOUSE_MOVES) window.addEventListener(type, this.onMouse, true);
 
@@ -149,6 +170,7 @@ export class DesktopBattlePanel {
 
   /** Run `over` when the mouse itself moves on a row. */
   onHover(row, over) {
+    row.classList.add('dk-tracked'); // the cursor is its hover look
     row.addEventListener('pointermove', () => {
       if (this.mouse?.moved) over();
     });
@@ -202,6 +224,7 @@ export class DesktopBattlePanel {
   // --- Keys ---------------------------------------------------------------------
 
   handleKey(event) {
+    this.press = null;
     if (!event || event.defaultPrevented || event.repeat) return;
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
@@ -217,6 +240,13 @@ export class DesktopBattlePanel {
     ) {
       event.preventDefault?.();
       this.menuMove(event.key === 'ArrowLeft' ? -1 : 1, 0);
+    } else if (this.mode === 'choose' && this.pickState === this.scene.battleState) {
+      const count = this.numbered.length;
+      if (PICK_KEYS[event.key])
+        this.focusPick((this.picked + PICK_KEYS[event.key] + count) % count);
+      else if (event.key === 'Enter' || event.key === ' ') this.numbered[this.picked]?.click();
+      else return;
+      event.preventDefault?.();
     }
   }
 
@@ -256,8 +286,8 @@ export class DesktopBattlePanel {
     if (label) button.append(el('span', 'dk-label', label));
     bindCancelablePress(
       button,
-      () => {
-        action();
+      (event) => {
+        action(event);
         this.sync();
       },
       { enabled: () => this.available() },
@@ -327,6 +357,12 @@ export class DesktopBattlePanel {
       if (text?.visible) text.setVisible(false);
   }
 
+  /** Whether End turn is among the commands now: its key works only then. */
+  offersEndTurn() {
+    const open = { menu: Boolean(this.menu), forecast: Boolean(this.forecast) };
+    return panelMode(this.scene, open) === 'turn';
+  }
+
   openHelp(title, blocks) {
     this.help = new ContextHelp(this.scene, this.root, title, blocks, () => {
       this.help = null;
@@ -348,16 +384,19 @@ export class DesktopBattlePanel {
     const contract = s._contractHud?.model?.() || null;
     const doubleTurn = s._sightCtrl?.model?.() || null;
     const fog = Boolean(s.grid.fogEnabled);
-    const parNote = s.parTooltipText?.text || '';
-    const key = [turn, enemyTurn, line, objective, shadow, tone, side, boss, warning];
+    const placing = s.battleState === 'DEPLOY_POSITIONING';
+    const parNote = formatParTooltip(turn, s.turnPar, s.turnBonusConfig) || '';
+    // How long the best grade lasts, while it can still be had: only it holds the sun.
+    const best = ratingDeadlines(turn, s.turnPar, s.turnBonusConfig).find((d) => d.rating === 'S');
+    const key = [placing, turn, enemyTurn, line, objective, shadow, tone, side, boss, warning];
     key.push(contract?.title, contract?.text, contract?.status, doubleTurn, fog, parNote);
     this.section('top', this.top, key, () => {
-      const placing = s.battleState === 'DEPLOY_POSITIONING';
       const head = el('div', 'dk-turn', el('h2', '', placing ? 'Formation' : `Turn ${turn}`));
       if (enemyTurn) head.append(el('span', 'dk-phase', 'Enemy'));
       if (line.par) {
         const grade = el('b', `is-${line.par.grade.toLowerCase()}`, line.par.grade);
         const par = el('span', 'dk-par', `Par ${line.par.turns} · `, grade);
+        if (best && line.par.grade === 'S') par.append(` to turn ${best.turn}`);
         par.title = parNote;
         head.append(par);
       }
@@ -376,10 +415,7 @@ export class DesktopBattlePanel {
         if (title) part.title = title;
         more.append(part);
       };
-      for (const extra of objectiveExtra(objective)) {
-        // The village, caravan and waves have their own short parts.
-        if (!side.length) add(extra);
-      }
+      for (const extra of objectiveExtra(objective, side)) add(extra);
       for (const part of side) add(part.text, `is-${part.tone}`);
       if (fog) add('Fog of war');
       if (line.pressure) add(`Slow turns: ${line.pressure}`, 'is-warn');
@@ -451,6 +487,7 @@ export class DesktopBattlePanel {
       unit && this.unitLines(unit),
       tile && [tile.col, tile.row],
       tile && s.grid.terrainRevision,
+      tile && s._sightCtrl?.infoLine(tile.col, tile.row),
       threat ? [planned.result?.count, planned.result?.aimed, planned.result?.hazards] : null,
       inspected && Boolean(s.isThreatPinned?.(unit)),
       inspected,
@@ -470,13 +507,14 @@ export class DesktopBattlePanel {
         const placement = el('div', 'dk-formation');
         renderFormationPanel(placement, s._formation, (label, action, cls) => this.button(label, action, { cls }), { withStart: false }); // prettier-ignore
         out.push(placement);
-        if (unit && !s._formation.units.includes(unit))
-          out.push(this.unitCard(unit, { brief: true }));
+        if (unit && !s._formation.units.includes(unit)) out.push(this.unitCard(unit));
         if (tile) out.push(this.tileLine(tile, null));
         return out;
       }
       if (unit) {
-        out.push(this.unitCard(unit, { brief: submenu || (coach && mode !== 'turn') }));
+        const ground =
+          !submenu && tile ? this.tileLine(tile, threat ? planned.result : null) : null;
+        out.push(this.unitCard(unit, { brief: submenu || (coach && mode !== 'turn'), ground }));
         if (inspected) out.push(this.inspectRow(unit));
       }
       if (submenu) {
@@ -484,7 +522,7 @@ export class DesktopBattlePanel {
         if (full) out.push(full);
         if (this.menu.items.some((entry) => entry.item?.type === 'Consumable'))
           out.push(el('p', 'dk-hint', ITEM_ACTION_NOTE));
-      } else if (tile) out.push(this.tileLine(tile, threat ? planned.result : null));
+      } else if (tile && !unit) out.push(this.tileLine(tile, threat ? planned.result : null));
       // Reading a foe between moves, the room is its rules'.
       const reading = unit?.faction === 'enemy' && s.battleState === 'PLAYER_IDLE';
       const hint = mode === 'menu' || reading ? '' : actionHint(s);
@@ -520,7 +558,11 @@ export class DesktopBattlePanel {
     return `Range ${min === max ? min : `${min}-${max}`}${uses ? ` · ${uses} uses` : ''}`;
   }
 
-  unitCard(unit, { brief = false } = {}) {
+  /**
+   * `ground`: its tile and who can reach it, straight under its HP. The panel scrolls when it is
+   * short of room, and this is what a player choosing a tile reads.
+   */
+  unitCard(unit, { brief = false, ground = null } = {}) {
     const s = this.scene;
     const foe = unit.faction === 'enemy';
     const card = el('article', `dk-unit${foe ? ' is-foe' : ''}`);
@@ -544,6 +586,7 @@ export class DesktopBattlePanel {
         createHealthBar(unit),
       ),
     );
+    if (ground) card.append(ground);
     const weapon = unit.weapon;
     card.append(
       el(
@@ -607,7 +650,7 @@ export class DesktopBattlePanel {
     const line = el('div', 'dk-tile');
     if (!terrain) return line;
     const bonus = [
-      ['Def', terrain.defBonus],
+      [TERRAIN_DEFENSE_LABEL, terrain.defBonus],
       ['Avoid', terrain.avoidBonus],
     ]
       .filter(([, value]) => parseInt(value, 10))
@@ -630,6 +673,9 @@ export class DesktopBattlePanel {
     if (chest) note(chest);
     const stall = s._hiddenShopCtrl?.infoLine(col, row);
     if (stall) note(stall);
+    // A move preview's own line says what the threads would do to that unit.
+    const threads = threat ? null : s._sightCtrl?.infoLine(col, row);
+    if (threads) note(threads);
     if (threat) line.append(threatPreviewLine(threat));
     return line;
   }
@@ -720,9 +766,11 @@ export class DesktopBattlePanel {
 
   syncCommands(mode) {
     const s = this.scene;
+    if (!pendingEndTurn(this)) this.endTurnPending = null;
     const live = this.available();
     const key = [mode, s.battleState];
     let build;
+    if (mode !== 'choose') this.pickState = null;
     if (mode === 'forecast') {
       key.push(this.forecastKey());
       build = () => this.forecastCommands();
@@ -747,6 +795,7 @@ export class DesktopBattlePanel {
         s.dangerZone?.outline,
         s.getVisionChargesRemaining?.(),
         s.canForceEndTurn?.(),
+        Boolean(pendingEndTurn(this)),
         canHoldBattleSpeed(s),
         Boolean(s._isPrologueGateActive?.()),
         Boolean(s._escapeController),
@@ -759,6 +808,12 @@ export class DesktopBattlePanel {
       this.commands.scrollTop = 0;
       return build();
     });
+    // Held as the enemy phase ended: the button is gone, so its release can no longer arrive.
+    const hold = this.speedHold;
+    if (!hold.isConnected && hold.getAttribute('aria-pressed') === 'true') {
+      s._holdBattleFast = false;
+      hold.setAttribute('aria-pressed', 'false');
+    }
     if (mode === 'menu')
       for (const item of this.menu.items)
         item.domButton?.classList.toggle('is-focused', item === this.focused);
@@ -792,20 +847,39 @@ export class DesktopBattlePanel {
   menuOrBack() {
     const s = this.scene;
     if (s.battleState === 'UNIT_SELECTED') return this.backButton();
-    const menu = this.button('Menu', () => s.requestCancel(), { key: 'Esc' });
+    const menu = this.button('Menu', () => s.requestCancel(), {
+      key: 'Esc',
+      disabled: s.turnManager?.currentPhase === 'enemy',
+    });
     menu.dataset.command = 'menu';
     return menu;
+  }
+
+  /** A press of End turn or its key: a turn nobody has used asks once (endTurnAsk.js). */
+  requestEndTurn() {
+    requestEndTurn(this);
+    this.sync();
+  }
+
+  /** Back, Escape and a click on the board take End turn's question back. */
+  cancelEndTurn() {
+    if (!pendingEndTurn(this)) return false;
+    this.endTurnPending = null;
+    this.sync();
+    return true;
   }
 
   turnCommands() {
     const s = this.scene;
     const enemy = s.turnManager?.currentPhase === 'enemy';
-    const roster = this.button('Roster', () => s._onRosterClick(), { key: 'O' });
+    // None of these opens while the enemy moves.
+    const roster = this.button('Roster', () => s._onRosterClick(), { key: 'O', disabled: enemy });
     roster.dataset.command = 'roster';
     const left = s.getVisionChargesRemaining?.() ?? 0;
     const rewind = this.button('Rewind', () => s.requestVisionRewind(), {
       key: 'R',
       cls: `dk-rewind${left > 0 ? '' : ' is-spent'}`,
+      disabled: enemy,
     });
     rewind.prepend(menuGlyph(left > 0 ? 'eye' : 'eyeShut'));
     if (left > 0) rewind.querySelector('.dk-label').append(el('b', '', ` ×${left}`));
@@ -816,7 +890,11 @@ export class DesktopBattlePanel {
       this.speedHold.disabled = false;
       out.push(this.speedHold);
     } else {
-      const end = this.button('End turn', () => s.forceEndTurn(), {
+      // The second click of a double click on a row that was here (Back, Wait) ends no turn.
+      const stray = (event) =>
+        event.detail !== 0 && this.press && this.press.command !== 'end-turn';
+      const label = pendingEndTurn(this) ? END_TURN_ASK : 'End turn';
+      const end = this.button(label, (event) => stray(event) || this.requestEndTurn(), {
         key: 'E',
         // A guided step points elsewhere: only its own goal is gold then.
         cls: `dk-wide${s._isPrologueGateActive?.() ? '' : ' dk-gold'}`,
@@ -853,7 +931,10 @@ export class DesktopBattlePanel {
     const leave = back
       ? this.backButton('Back', () => this.activate(menu, back))
       : this.backButton();
-    if (back) back.domButton = leave;
+    if (back) {
+      back.domButton = leave;
+      this.trackMenuRow(leave, back);
+    }
     if (list || rows.length % 2 === 0) leave.classList.add('dk-wide');
     this.menuRows = back ? [...rows, back] : rows;
     return [...buttons, leave];
@@ -911,16 +992,46 @@ export class DesktopBattlePanel {
     if (lines.length) button.classList.add('dk-item');
     for (const text of lines) button.append(el('small', 'dk-sub', text.trim()));
     item.domButton = button;
-    // The mouse moves the same cursor the arrow keys do.
-    this.onHover(button, () => {
-      const index = s._menuFocus?.items.indexOf(item) ?? -1;
-      if (index >= 0 && index !== s._menuFocus.index) s._menuFocus.focusIndex(index);
-    });
+    this.trackMenuRow(button, item);
     return button;
+  }
+
+  /** The mouse moves the same cursor the arrow keys do. */
+  trackMenuRow(button, item) {
+    this.onHover(button, () => {
+      const focus = this.scene._menuFocus;
+      const index = focus?.items.indexOf(item) ?? -1;
+      if (index >= 0 && index !== focus.index) focus.focusIndex(index);
+    });
   }
 
   /** What the player may choose from as rows, or null when the map alone offers it. */
   targets() {
+    const rows = this.targetRows();
+    const state = this.scene.battleState;
+    // The attack flow keeps its own cursor; every other list shares this one.
+    if (!rows?.length || state === 'SELECTING_TARGET') {
+      this.pickState = null;
+      return rows;
+    }
+    if (this.pickState !== state) this.picked = 0;
+    this.pickState = state;
+    return rows.map((row, i) => ({
+      ...row,
+      focused: i === this.picked,
+      over: () => i !== this.picked && this.focusPick(i),
+    }));
+  }
+
+  /** The cursor on one row of such a list, and on its tile. */
+  focusPick(index) {
+    this.picked = index;
+    const at = this.targetRows()?.[index]?.at;
+    if (at) this.scene._gridCursor?.snapTo?.(at.col, at.row);
+    this.sync();
+  }
+
+  targetRows() {
     const s = this.scene;
     const unit = s.selectedUnit;
     if (!unit) return null;
@@ -945,6 +1056,7 @@ export class DesktopBattlePanel {
         if (!preview) return [];
         return {
           unit: target,
+          at: target,
           label: target.name,
           text: preview.conditions
             ? preview.text
@@ -966,9 +1078,26 @@ export class DesktopBattlePanel {
       return (s._remainsCtrl?.targetRows(unit) || []).map((row) => ({
         label: row.label,
         text: row.detail,
+        at: row.target,
         pick: () => s._remainsCtrl.choose(row.target),
       }));
-    return null;
+    const picks = PICKS[s.battleState]?.(s) || [];
+    const units = picks
+      .map((entry) => entry?.ally || entry)
+      .filter((u) => canInspectUnit(s.grid, u));
+    if (!units.length) return null;
+    const state = s.battleState;
+    return [...new Set(units)].map((target) => ({
+      unit: target,
+      at: target,
+      label: target.name,
+      text: hp(target),
+      // As a click on the unit: that state's own handler checks it and acts.
+      pick: () => {
+        if (s.battleState === state && s.selectedUnit === unit)
+          s._inputController?._dispatchBoardTap({ col: target.col, row: target.row });
+      },
+    }));
   }
 
   chooseCommands() {

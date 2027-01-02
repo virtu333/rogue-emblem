@@ -12,6 +12,7 @@
 import { NODE_TYPES } from '../utils/constants.js';
 import { isPrologueRun } from './ScriptedBattle.js';
 import { churchEntryGoldOf } from './EarnedBoons.js';
+import { withCommas } from '../utils/numberText.js';
 
 function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -41,5 +42,5 @@ export function payChurchTithe(run, nodeId) {
   if (run.churchTitheByNodeId[nodeId] === true) return none;
   run.churchTitheByNodeId[nodeId] = true;
   run.addGold(gold);
-  return { paid: gold, message: `Tithe Box: the priests add ${gold} G.` };
+  return { paid: gold, message: `Tithe Box: the priests add ${withCommas(gold)} G.` };
 }

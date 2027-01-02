@@ -38,6 +38,18 @@ describe('the route map after a service', () => {
     expect(m.selected).toBe('shop');
   });
 
+  it('steps off a finished event or Colosseum, which nothing re-enters', () => {
+    const m = menu({ selected: 'done', reenter: false });
+    const stops = [{ id: 'done', type: 'event', completed: true }, ...nodes.slice(1)];
+    m.scene.runManager.currentNodeId = 'done';
+    m._selectOnward(stops, new Set(['a', 'b']));
+    expect(m.selected).toBe('a');
+    // A tap back on it stays, so what was chosen there can be read again.
+    m.selected = 'done';
+    m._selectOnward(stops, new Set(['a', 'b']));
+    expect(m.selected).toBe('done');
+  });
+
   it('leaves a choice on the road ahead alone, and a stop with nowhere to go on to', () => {
     const chosen = menu({ selected: 'b' });
     chosen.select();

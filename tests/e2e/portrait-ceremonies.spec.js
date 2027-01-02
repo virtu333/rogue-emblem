@@ -295,7 +295,7 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES)) {
         });
       });
       const victory = page.locator('.ce-band-layer--victory');
-      await expect(victory.locator('.ce-band-word')).toHaveText('ROUTED');
+      await expect(victory.locator('.ce-band-word')).toHaveText('VICTORY');
       await expectSingleLine(victory.locator('.ce-band-word'));
       await expectSingleLine(victory.locator('.ce-band-sub > .ce-part'));
       expect(

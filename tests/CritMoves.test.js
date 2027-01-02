@@ -11,6 +11,7 @@ import {
   MOVES,
   CritStage,
   SHARED,
+  STILL,
   sharedPoses,
   castOf,
   colourSheet,
@@ -229,8 +230,12 @@ describe.each(NAMES)('the move of %s', (name) => {
     const mirrored = turn?.[0] === 'scale' && turn[1] === -1;
     const own = bodyIn({ width: rest.w, px: rest.px }, 0, 0, rest.w, rest.h);
     const at = mirrored ? 2 * front.drawn[i - 3][1] - (x + body.x) : x + body.x;
-    // a sprite's own feet are in the middle of its cell, 24 px under its centre
-    return [at - stage.x - (own.x - rest.w / 2), y + body.y - stage.y - (own.y - rest.h / 2 - 24)];
+    // a sprite's own feet are in the middle of its cell, 24 px under its centre (56 in a 2x2 body's)
+    const foot = rest.h === 192 ? 56 : 24;
+    return [
+      at - stage.x - (own.x - rest.w / 2),
+      y + body.y - stage.y - (own.y - rest.h / 2 - foot),
+    ];
   };
   const foes = isFar(name)
     ? [
@@ -239,7 +244,14 @@ describe.each(NAMES)('the move of %s', (name) => {
         { x: 64, y: -64 },
         ...(move.anywhere ? [{ x: 0, y: 128 }] : []),
       ]
-    : [{ x: 64, y: 0 }];
+    : name === 'guardian' // beside either of its rows, above it and below it
+      ? [
+          { x: 96, y: 0 },
+          { x: 96, y: -64 },
+          { x: 32, y: -128 },
+          { x: 32, y: 64 },
+        ]
+      : [{ x: 64, y: 0 }];
 
   it('can be painted at every moment, in place and from another tile', () => {
     const tone = ['#111111', '#222222', '#333333', '#444444'];
@@ -709,7 +721,7 @@ describe('a critical strike anyone can play', () => {
   });
 
   it('is not played by a body that is not cut like the others', async () => {
-    const b = await battle({ key: 'boss_the_entity', weapon: { name: 'X', type: 'Sword' } });
+    const b = await battle({ key: 'enemy_iron_guardian', weapon: { name: 'X', type: 'Sword' } });
     await b.choreo.playStrike(b.strike);
     expect(own(b)).toBe(false);
   });
@@ -817,8 +829,25 @@ describe('with someone past the foe and someone behind', () => {
     return { move, body, sheet };
   };
   const THROUGH = NAMES.filter(
-    (name) => !isFar(name) && !/pegasus|wyvern|falcon|astrid/.test(name),
+    // who flies is over their heads, and the Iron Captain sends shades
+    (name) => !isFar(name) && !/pegasus|wyvern|falcon|astrid|captain/.test(name),
   );
+
+  it('the Iron Captain himself never leaves his post', async () => {
+    const { move, body, sheet } = await made('captain');
+    for (const foe of [FOE, { x: 0, y: 64 }, { x: 0, y: -64 }]) {
+      const stage = new CritStage({ move, body, sheet, foe, makeCanvas: canvasOf });
+      const [front, back] = [0, 1].map(() => new Painting(stage.width, stage.height));
+      for (let ms = 0; ms < stage.length; ms += 24) {
+        stage.paint(front.getContext(), back.getContext(), ms);
+        // the shades are drawn from canvases of their own
+        const himself = front.figures.filter(([from]) => from === sheet);
+        expect(himself.map((f) => f.slice(5))).toEqual([
+          [stage.x - body.feet[0], stage.y - body.feet[1]],
+        ]);
+      }
+    }
+  });
 
   it.each(THROUGH)('%s stands in neither of their tiles', async (name) => {
     const fighter = await made(name);
@@ -912,6 +941,14 @@ describe('where it is played from', () => {
     expect(own(b)).toBe(false);
   });
 
+  it('a sword swung at the tile beside it is no thrown one, however far its corner', async () => {
+    const weapon = { name: 'Steel Sword', type: 'Sword', range: '1' };
+    const b = await battle({ weapon, to: [0, 2] }); // fills (0..1, 2..3); Edric is at (2, 2)
+    b.target.footprint = { width: 2, height: 2 };
+    Object.assign(b.target.graphic, { x: 32, y: 96 });
+    expect(b.choreo.describe(b.strike).critMove).toBeFalsy();
+  });
+
   it('the Emperor strikes from where he stands, whoever is beside his foe', async () => {
     const both = [
       [1, 1],
@@ -929,17 +966,37 @@ describe('where it is played from', () => {
     }
   });
 
-  it('knows whether there is room past the foe, and behind', async () => {
-    const shut = async (how) => {
-      const b = await battle(how);
-      let seen;
-      const paint = vi.spyOn(CritStage.prototype, 'paint').mockImplementation(function () {
-        seen = this.shut;
-      });
-      await b.choreo.playStrike(b.strike);
-      paint.mockRestore();
-      return seen;
+  const shut = async (how) => {
+    const b = await battle(how);
+    let seen;
+    const paint = vi.spyOn(CritStage.prototype, 'paint').mockImplementation(function () {
+      seen = this.shut;
+    });
+    await b.choreo.playStrike(b.strike);
+    paint.mockRestore();
+    return seen;
+  };
+
+  it('the Dark Rider comes down beside a foe below where there is room', async () => {
+    const rider = (...others) => ({ name: 'rider', to: [2, 3], others });
+    expect((await placed(rider())).flip).toBe(false); // on the left of it, facing right
+    expect((await placed(rider([1, 3]))).flip).toBe(true); // that is taken: on the right
+    expect(await shut(rider([1, 3]))).toEqual({});
+    expect(await shut(rider([1, 3], [3, 3]))).toEqual({ near: true });
+    const at = async (near) => {
+      const { move, body } = castOf('boss_dark_rider');
+      const file = await sheetFile('rider');
+      const sheet = canvasOf(file.width, file.height);
+      const stage = new CritStage({ move, body, sheet, foe: { x: 0, y: 64 }, shut: { near }, makeCanvas: canvasOf }); // prettier-ignore
+      const front = new Painting(stage.width, stage.height);
+      stage.paint(front.getContext(), canvasOf().getContext(), move.hit + move.freeze + 60);
+      return front.figures.at(-1)[5] + body.feet[0] - stage.x;
     };
+    expect(await at(false)).toBeLessThan(-32);
+    expect(await at(true)).toBeGreaterThan(-32); // on the foe's own tile
+  });
+
+  it('knows whether there is room past the foe, and behind', async () => {
     expect(await shut({ to: [3, 2] })).toEqual({ past: false, behind: false });
     expect(await shut({ to: [3, 2], others: [[4, 2]] })).toEqual({ past: true, behind: false });
     expect(await shut({ to: [3, 2], others: [[1, 2]] })).toEqual({ past: false, behind: true });
@@ -981,11 +1038,141 @@ describe('what it costs in time', () => {
   });
 });
 
+describe('the critical hit of the Iron Guardian, which fills 2x2 tiles', () => {
+  /** It stands on (2, 2) to (3, 3), its sprite (192 px, at half size) over the middle of them. */
+  const stand = (b) => {
+    Object.assign(b.striker, { col: 2, row: 2, footprint: { width: 2, height: 2 } });
+    Object.assign(b.striker.graphic, { x: 96, y: 96, scaleX: 0.5, scaleY: 0.5 });
+  };
+  const ALL_ROUND = [
+    [4, 2],
+    [4, 3],
+    [1, 2],
+    [1, 3],
+    [2, 1],
+    [3, 1],
+    [2, 4],
+    [3, 4],
+  ];
+
+  it.each(ALL_ROUND)('goes through the ground to a foe at (%i, %i)', async (col, row) => {
+    const b = await battle({ name: 'guardian', to: [col, row] });
+    stand(b);
+    let stage = null;
+    let image = null;
+    b.look.each = () => {
+      const now = b.fx.crits._now;
+      if (now) ({ stage, image } = { stage: now.stage, image: now.layers[0].image });
+    };
+    await b.choreo.playStrike(b.strike);
+    expect(own(b)).toBe(true);
+    // on the map its feet are 28 px under its middle; a foe's are 12 px under its own
+    const across = (x) => (b.striker.graphic.flipX ? stage.width - x : x) * 0.5 + image.x;
+    expect(across(stage.x)).toBe(96);
+    expect(image.y + stage.y * 0.5).toBe(96 + 28);
+    expect(across(stage.x + stage.foe.x)).toBe(col * 32 + 16);
+    expect(image.y + (stage.y + stage.foe.y) * 0.5).toBe(row * 32 + 16 + 12);
+    expect(rest(b.striker.graphic).slice(0, 2)).toEqual([96, 96]);
+  });
+
+  it('breaks the ground open under its foe, and not before the maul is down', () => {
+    const { move, body, colours } = castOf('enemy_iron_guardian');
+    expect(move.anywhere).toBe(true);
+    const sheet = canvasOf(body.cell[0] * body.across, body.cell[1] * 2);
+    const foe = { x: 32, y: -128 };
+    const stage = new CritStage({ move, body, sheet, colours, foe, makeCanvas: canvasOf });
+    const [front, back] = [0, 1].map(() => new Painting(stage.width, stage.height));
+    /** What is painted on the ground within a tile of the foe's feet. */
+    const under = (q) => {
+      stage.paint(front.getContext(), back.getContext(), q);
+      return back.drawn.filter(
+        ([what, x, y]) =>
+          what === 'fillRect' &&
+          Math.abs(x - stage.x - foe.x) < 32 &&
+          Math.abs(y - stage.y - foe.y) < 12,
+      ).length;
+    };
+    expect(under(700)).toBe(0);
+    expect(under(move.hit - 1)).toBeGreaterThan(50);
+    expect(under(stage.length - 1)).toBeLessThan(under(move.hit - 1));
+  });
+});
+
+describe('the critical hit of the Entity, which has no poses', () => {
+  const strike = (type, more = {}) =>
+    battle({ key: 'boss_the_entity', weapon: { name: 'X', type }, to: [5, 2], ...more });
+
+  it.each(['Sword', 'Tome'])('with a %s happens where its foe stands', async (type) => {
+    for (const to of [
+      [5, 2],
+      [2, 5],
+      [3, 1],
+    ]) {
+      const b = await strike(type, { to });
+      b.striker.isEntity = true;
+      const g = b.striker.graphic;
+      const before = [g.x, g.y, g.flipX, g.frame.name];
+      const seen = new Set();
+      let painted = 0;
+      b.look.each = (label) => {
+        if (label !== 'combat_fx_crit_move') return;
+        seen.add(JSON.stringify([g.x, g.y, g.flipX, g.frame.name]));
+        for (const { painting } of b.textures.values()) painted += painting?.drawn.length ?? 0;
+      };
+      await b.choreo.playStrike(b.strike);
+      expect(own(b)).toBe(true);
+      // it does not stir, and it is there to be seen all the while
+      expect([...seen]).toEqual([JSON.stringify(before)]);
+      expect(painted).toBeGreaterThan(5000);
+      const [front, back] = b.scene.created.filter((o) => o.kind === 'image');
+      expect([front.x, front.y]).toEqual([back.x, back.y]);
+      // its middle is the foe's: it paints as far to the left as to the right
+      expect(front.x + STILL.boss_the_entity.reach[0] / 2).toBe(b.target.graphic.x);
+      b.fx.finishStrike(b.striker, b.target);
+      runTimers(b.scene);
+      expect(leftOver(b)).toEqual([]);
+      expect([g.x, g.y, g.flipX, g.frame.name]).toEqual(before);
+    }
+  });
+
+  it('is an eye that opens under the foe, and lids that close over it', () => {
+    const stage = new CritStage({
+      move: STILL.boss_the_entity,
+      foe: { x: 0, y: 0 },
+      makeCanvas: canvasOf,
+    });
+    const [front, back] = [0, 1].map(() => new Painting(stage.width, stage.height));
+    const { hit } = STILL.boss_the_entity;
+    /** What stands in front of the foe's body, and what lies behind it, at `ms`. */
+    const at = (ms) => {
+      stage.paint(front.getContext(), back.getContext(), ms);
+      const body = ([what, x, y]) =>
+        what === 'fillRect' && Math.abs(x - stage.x) < 12 && y < stage.y - 20 && y > stage.y - 50;
+      return [front.drawn.filter(body).length, back.drawn.length];
+    };
+    expect(at(0)[1]).toBe(0);
+    const [near, far] = at(hit - 200); // it looks at its foe, whom nothing hides
+    expect(near).toBeLessThan(6);
+    expect(far).toBeGreaterThan(500);
+    expect(at(hit)[0]).toBeGreaterThan(300); // shut
+    stage.paint(front.getContext(), back.getContext(), stage.length - 1);
+    expect(back.drawn.length).toBe(0);
+  });
+
+  it('is not what the Entity suffers', async () => {
+    const b = await battle();
+    b.target.isEntity = true;
+    await b.choreo.playStrike(b.strike);
+    expect(own(b)).toBe(false);
+  });
+});
+
 it('the review page shows each of them once', () => {
-  expect(CRIT_SHOW.map(([, sprite]) => castOf(sprite)?.name).sort()).toEqual([...NAMES].sort());
+  const nameOf = (sprite) => castOf(sprite)?.name ?? (STILL[sprite] && 'still');
+  expect(CRIT_SHOW.map(([, sprite]) => nameOf(sprite)).sort()).toEqual([...NAMES, 'still'].sort());
   const weapons = new Map(loadGameData().weapons.map((w) => [w.name, w.type]));
-  for (const [who, sprite, weapon] of CRIT_SHOW)
-    expect(weapons.get(weapon), who).toBe(castOf(sprite).move.weapon);
+  for (const [who, sprite, weapon, type] of CRIT_SHOW)
+    expect(weapons.get(weapon), who).toBe(type ?? castOf(sprite).move.weapon);
   for (const [who, sprite, weapon, type, distance] of SHARED_SHOW) {
     expect(weapons.get(weapon), who).toBe(type);
     expect(critFor(sprite, { weaponType: type, distance }), who).toBeNull();

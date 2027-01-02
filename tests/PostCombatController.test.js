@@ -35,7 +35,13 @@ vi.mock('../src/utils/domUI.js', async () => {
 });
 
 import { TRANSITION_REASONS } from '../src/utils/SceneRouter.js';
+import { ChestController } from '../src/ui/ChestController.js';
 import { PostCombatController } from '../src/ui/PostCombatController.js';
+import { VillageController } from '../src/ui/VillageController.js';
+import { VILLAGE_GOLD_BY_ACT } from '../src/utils/constants.js';
+import { loadGameData } from './testData.js';
+
+const gameData = loadGameData();
 
 function makeTextObject() {
   return {
@@ -182,6 +188,41 @@ describe('PostCombatController', () => {
     const completeOrder = scene.runManager.completeBattle.mock.invocationCallOrder[0];
     const persistOrder = scene._persistBattleRunState.mock.invocationCallOrder[0];
     expect(persistOrder).toBeGreaterThan(completeOrder);
+  });
+
+  // The last foe falls before the action's own end, which is where a chest or a village pays.
+  describe('a winning blow struck from', () => {
+    const winnerAt = (tile) => {
+      const scene = makeScene();
+      scene.gameData = gameData;
+      scene.goldEarned = 0;
+      scene.runManager.addToConvoy = vi.fn(() => true);
+      const winner = { name: 'Nyx', className: 'Thief', faction: 'player', currentHP: 9, stats: { HP: 20 }, inventory: [], consumables: [], ...tile }; // prettier-ignore
+      scene.playerUnits = [winner];
+      scene.runManager.roster = [winner];
+      return scene;
+    };
+    const settled = (scene) => scene.runManager.completeBattle.mock.calls[0];
+
+    it('the broken chest takes its item', () => {
+      const scene = winnerAt({ col: 1, row: 1 });
+      scene.battleConfig = { chest: { col: 1, row: 1, under: 0, rewards: ['Poultice'], uid: 'c' } };
+      scene._chestState = { col: 1, row: 1, status: 'open' };
+      scene._chestCtrl = new ChestController(scene);
+      new PostCombatController(scene).onVictory();
+      expect(settled(scene)[0][0].consumables.map((c) => c.name)).toEqual(['Poultice']);
+      expect(scene._chestState.status).toBe('taken');
+    });
+
+    it('the village visits it', () => {
+      const scene = winnerAt({ col: 4, row: 6 });
+      scene.battleConfig = { villageTile: { col: 4, row: 6 } };
+      scene._villageState = { col: 4, row: 6, status: 'intact' };
+      scene._villageController = new VillageController(scene);
+      new PostCombatController(scene).onVictory();
+      expect(scene._villageState.status).toBe('visited');
+      expect(settled(scene)[2]).toBe(VILLAGE_GOLD_BY_ACT.act1);
+    });
   });
 
   it('hands recruits who joined and then fell this battle to completeBattle (fallen allies)', () => {

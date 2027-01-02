@@ -8,8 +8,8 @@ names do.
 
 A weapon card says two things beside the name:
 
-- **What it is:** the base line. `Silver Lance`, `Steel Axe`, `Legend Sword`, `Rare Bow`,
-  `Tome`, `Light Tome`, `Staff`. It is left out when the name already says it
+- **What it is:** the base line. `Silver · Lance`, `Steel · Axe`, `Legend Sword`, `Rare Bow`,
+  `Tome`, `Light Tome`, `Staff`. The dot keeps a metal tier from reading as a weapon's name. It is left out when the name already says it
   (`Iron Sword +2`, `Vampiric Steel Axe`).
 - **What it does:** one tag per rule. `Crit 30`, `Strikes twice`, `Beats Axes`,
   `x3 vs Armored`, `Uses MAG`, `Halves DEF`, `Poison 5`, `Drains HP`, `Thrown`,

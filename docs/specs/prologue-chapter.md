@@ -237,8 +237,9 @@ they go.
 
 **Cast.**
 - **Edric** — banner-lord of the Marches. Earnest, counts his people.
-- **Gaspar** — Edric's father's old knight, retired. His bio already reads "He rides ahead so the
-  young can learn to follow", which makes him the natural Jagen.
+- **Gaspar** — Edric's father's old knight, retired. He carried Edric out of the burning hall and
+  taught him the sword for ten years, as The Far Side of the Glass shows just before P1. His bio
+  ends "He rides ahead so the young can learn to follow", which makes him the natural Jagen.
 - **Sera** — a seer of the order (Light Sage). She has seen what the court circle's ritual will
   wake, and she is running to the one person her visions keep showing her: Edric. She is the
   Lieutenant's rival.
@@ -248,8 +249,9 @@ they go.
 - **Captain Varro** — the imperial officer holding the quarry gate. Prologue-only boss.
 
 **Beats.**
-1. *Dawn, the quarry road.* Deserters raid a farmstead. Edric rides out alone, and Gaspar
-   arrives behind him at the end of P1.
+1. *Dawn, the quarry road.* Deserters raid a farmstead. Edric rides out alone, and Gaspar,
+   who has been with him since he carried him out of the burning hall, comes after him at the
+   end of P1. Everything up to the quarry gate happens on this one day.
 2. *Old hands.* Gaspar insists on riding with Edric, but "the blows that teach you must be your
    own". An imperial outrider squad is camped by the ford.
 3. *Harrow's Crossing.* The village is emptying ahead of the columns. Tamsin joins because
@@ -276,11 +278,11 @@ goes straight to him. The first run's opening line says so (§10).
 Lines follow the voice sheet (lore style guide): ≤ 90 characters, one line, no double quotes.
 Samples:
 
-- Gaspar, joining: "I will ride ahead. Watch my hands, then choose your own stroke." (his
-  existing intro; it moves here)
+- Gaspar, joining: "The Emperor's men hold the ford. I will ride ahead. Watch my hands
+  first." (his run intro with the chapter's reason in front)
 - Gaspar, the chip lesson: "I leave the opening. You take the blow that teaches."
 - Edric, after P1: "Gaspar? You swore you were done with saddles." Gaspar: "The saddle was not
-  consulted."
+  consulted. Ten years I taught you, and you came out here alone."
 - Sera, on Glimmer: "I don't stand at the front. I stand where they can't reach me."
 - Varro, pre-battle: "Lord of a border? There is no border. There is only the road east."
 
@@ -304,7 +306,8 @@ prologue.
 
 ### P1 — Banner at Dawn (Edric alone)
 
-Story: deserters loot a farmstead on the quarry road. Edric rides out alone.
+Story: deserters loot a farmstead on the quarry road. Gaspar, who raised Edric, told him to wait
+for the watch; he goes out alone and flies his father's banner for the first time in ten years.
 
 **Opening:** before the first turn, once a run, the chapter's `opening` (`{ dialogue, place }`)
 plays: a painted card (the act card with the `prologue` plate, where the sun is still whole) and
@@ -755,7 +758,7 @@ spares (1,4), (1,6).)
 | 2 | First forecast of Gaspar with the lance against an axe | One line in the forecast's notes: "Axes beat lances. A sword would have the edge here." | tip (forecast) |
 | 3 | First forecast against Varro on the throne (`forecastOpened` with `targetTerrain: "Throne"`) | One line in the forecast's notes: "The throne guards Captain Varro and heals him." | tip (forecast) |
 | 4 | Varro below half | His half-health line (existing boss beat). | story |
-| 5 | Varro falls | Edric: "Varro is down. The gate is ours to take, before the column regroups." The strip turns to "Seize the gate" / "Move Edric or another lord onto it, then Seize." and the gate is highlighted. | goal |
+| 5 | Varro falls | Edric: "Varro is down. The gate is ours to take, before his soldiers regroup." The strip turns to "Seize the gate" / "Move Edric or another lord onto it, then Seize." and the gate is highlighted. | goal |
 | 6 | Seize | Varro's defeat lines (a boss's defeat lines play at victory), then the ending (§5 beat 7). | story |
 
 **Prompts fade here.** The coach shows only the objective ("Defeat Captain Varro, then Seize
@@ -1645,7 +1648,10 @@ field before the roster took her in (`VisionRewindController`); on an upright ph
 docked over the board hid a whole row that no pan could bring out (the battle camera now
 takes the coach's strip as covered: `BattleCameraController` `getInsets`,
 `PrologueController.coveredInsets`; `portrait-prologue.spec.js` checks every tile can be
-brought clear and tapped).
+brought clear and tapped). A map that fits stands in the middle of the view and moves only as
+far as the strip covers it. It moves once when the strip comes, grows or goes, with nobody
+picked up and no finger down (`PrologueController.settleBoard`), and picking up a unit that is
+on show never moves the view.
 
 ### Novice playtest (the measure that matters)
 
@@ -1696,17 +1702,19 @@ minutes, change it.
 
 - The first-run cold open (`actTransitions.runStart`, the `maxRunsStarted: 1` variant: the
   robed mages, the crowned man, the sleeper) moves into the watchtower and ending scenes
-  (built: `watchtower_vision`; skippers keep the cold open).
+  (built: `watchtower_vision`; a skipper gets a shorter one of their own).
 - **A new NarrativeDirector `when` key,** `prologue: 'none' | 'complete' | 'skipped'`, added to
   `KNOWN_WHEN_KEYS` (the contract tests check that set). It lets the first real run open on a
   post-loop line:
-  - Sera: "I came straight to you this time. I know this road now. It ended once."
+  - Sera: "I came straight to you this time. If this road ends too, I bring us back to camp."
   - Edric: "Then we walk it again. Everyone count off."
 - **Variant order matters.** The first matching variant wins, and the existing cold-open variant
   (`{maxRunsStarted: 1, lastRunResult: 'none'}`) also matches the first run after the prologue.
   So the `prologue: 'complete'` variant comes first, and the cold open gains
   `prologue: 'none' | 'skipped'`.
-- Skippers keep today's cold open.
+- Skippers hear three lines from Sera: she has watched this road, the Emperor's Lieutenant waits
+  at its end, and there is a way past him. They leave out the sleeper, since a First Light run
+  ends at the Lieutenant.
 - Gaspar's run-start intro line is skipped only in the first real run after a prologue that
   introduced him (`firstRunAfterPrologue`: the run being played counts, as the cold open's
   `maxRunsStarted: 1` reads it); every later run introduces him as before.

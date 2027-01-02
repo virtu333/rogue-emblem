@@ -59,13 +59,14 @@ export function markedWeapon(sp, mark) {
       if (!near && !(mark.box || []).some((b) => inBox(x, y, b))) continue;
       if (!(mark.not || []).some((b) => inBox(x, y, b))) pts.push([x, y]);
     }
-  return { pts, gone, grip: mark.grip, tip: mark.tip, bare: mark.bare };
+  return { pts, gone, grip: mark.grip, tip: mark.tip, bare: mark.bare, body: mark.body };
 }
 
 /**
  * Small pieces of a weapon its mark or its shape missed (the last pixels of a point, a barb):
  * they touch the weapon and, with it gone, nothing else, so a swing would leave them in the
- * air. They swing with it.
+ * air. They swing with it, unless the mark's `body` boxes say they are the figure's own (a
+ * shin below the blade that crosses it).
  */
 function withLooseEnds(sp, weapon) {
   const { w, h } = sp;
@@ -93,7 +94,11 @@ function withLooseEnds(sp, weapon) {
           }
         }
     }
-    if (touches && piece.length <= LOOSE_END) for (const j of piece) pts.push([j % w, (j / w) | 0]);
+    const own = (weapon.body || []).some(([x0, y0, x1, y1]) =>
+      piece.some((j) => j % w >= x0 && j % w <= x1 && j >= y0 * w && j < (y1 + 1) * w),
+    );
+    if (touches && !own && piece.length <= LOOSE_END)
+      for (const j of piece) pts.push([j % w, (j / w) | 0]);
   }
   return { ...weapon, pts };
 }
@@ -131,10 +136,10 @@ function castPoint(sp, body) {
 }
 
 /** Runs of rows [y, count] whose back edge (left: every figure faces right) hangs loose. */
-function looseRows(sp, body, weapon) {
+function looseRows(sp, body, weapon, hem = sp.h) {
   const rows = [];
   const own = new Set(weapon.map(([x, y]) => y * sp.w + x));
-  for (let y = body.y + 2; y < body.y + body.height - 1; y++) {
+  for (let y = body.y + 2; y < Math.min(hem + 1, body.y + body.height - 1); y++) {
     let edge = -1;
     for (let x = 0; x < sp.w && edge < 0; x++) if (sp.at(x, y) && !own.has(y * sp.w + x)) edge = x;
     if (edge < 0 || !LOOSE_SLOTS.has(sp.at(edge, y))) continue;
@@ -183,6 +188,6 @@ export function rigOf(sp, { pose, hint = null, mark = null, cast = null } = {}) 
     cast: cast || castPoint(sp, body),
     ...(still.length ? { still: runsOf(still) } : {}),
     ...(a.rider ? { rider: 1 } : {}),
-    loose: looseRows(sp, body, pts),
+    loose: looseRows(sp, body, pts, mark?.hem),
   };
 }

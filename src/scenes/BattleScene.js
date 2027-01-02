@@ -138,6 +138,7 @@ import {
   setUnitHP,
 } from '../engine/UnitHealth.js';
 import { applyEnemySpawnGear, applySpawnLoadout } from '../engine/EnemySpawnGear.js';
+import { applyEnemySpawnStats } from '../engine/EnemySpawnStats.js';
 import { resetFortHealStreak, settleTerrainHeal } from '../engine/TerrainHealing.js';
 import {
   spendCombatShots,
@@ -274,13 +275,7 @@ import { computeDangerTiles } from '../engine/ThreatForecast.js';
 import { processThreadBurns } from '../ui/ThreadbindController.js';
 import { ThreatSightController } from '../ui/ThreatSightController.js';
 import { GuidanceController } from '../ui/GuidanceController.js';
-import {
-  TILE_SIZE,
-  FACTION_COLORS,
-  BOSS_STAT_BONUS,
-  TERRAIN,
-  LAVA_CRACK_DAMAGE,
-} from '../utils/constants.js';
+import { TILE_SIZE, FACTION_COLORS, TERRAIN, LAVA_CRACK_DAMAGE } from '../utils/constants.js';
 import { displayEdge, displayFootprint, hasRoomRightOf } from '../utils/boardOrientation.js';
 import { getHPBarColor, UI_PALETTE, UI_HEX } from '../utils/uiStyles.js';
 import { generateBattle, seatRecruitNpc } from '../engine/MapGenerator.js';
@@ -1393,8 +1388,8 @@ export class BattleScene extends Phaser.Scene {
           return;
         if (event?.target?.closest?.('input, textarea, select, button, [contenteditable="true"]'))
           return;
-        if (!['PLAYER_IDLE', 'UNIT_SELECTED', 'UNIT_ACTION_MENU'].includes(this.battleState))
-          return;
+        const pins = ['PLAYER_IDLE', 'UNIT_SELECTED', 'UNIT_ACTION_MENU', FORMATION_STATE];
+        if (!pins.includes(this.battleState)) return;
         const panel = this.inspectionPanel;
         if (panel?.visible && this.togglePinnedThreat(panel._unit)) {
           panel.show(panel._unit, panel._terrain, panel._gameData);
@@ -1422,11 +1417,15 @@ export class BattleScene extends Phaser.Scene {
           this.openUnitDetailOverlay();
         }
       },
-      forceEndTurn: () => {
-        if (this.isStoryInputLocked()) return;
+      forceEndTurn: (event) => {
+        // Held down, E must not answer its own question.
+        if (event?.repeat || this.isStoryInputLocked()) return;
         // Aiming a chosen-center art, E steps to the next foe (AreaTargetingController).
         if (this.battleState === AREA_CENTER_STATE) return;
-        this.forceEndTurn();
+        // On the desktop the key is End turn's own: it does nothing while that is not shown.
+        if (this._desktopPanel?.offersEndTurn() === false) return;
+        if (this._desktopPanel) this._desktopPanel.requestEndTurn();
+        else this.forceEndTurn();
       },
       cancel: (event) => {
         if (event?.repeat) return;
@@ -1804,7 +1803,9 @@ export class BattleScene extends Phaser.Scene {
         this.initializeAntiTurtleState();
       }
       this._bossName = this._resolveBossDialogueName(
-        this.enemyUnits.find((unit) => unit.isBoss)?.name || null,
+        this.enemyUnits.find((unit) => unit.isBoss)?.name ||
+          bc.enemySpawns?.find((spawn) => spawn.isBoss)?.name || // felled before this resume
+          null,
       );
       warmBossPicture(this);
 
@@ -2754,14 +2755,10 @@ export class BattleScene extends Phaser.Scene {
         enemy.mov = enemy.stats.MOV;
       }
     }
-    if (spawn.isBoss) {
-      enemy.isBoss = true;
-      enemy.name = spawn.name || enemy.name;
-      for (const stat of Object.keys(enemy.stats)) {
-        enemy.stats[stat] += BOSS_STAT_BONUS;
-      }
-      enemy.currentHP = enemy.stats.HP;
-    }
+    applyEnemySpawnStats(enemy, spawn, {
+      act: this.battleParams?.act,
+      enemies: this.gameData.enemies,
+    });
     if (spawn.isEntity) enemy.isEntity = true;
     // Entity weapons, Sunder/Poison, siege (own weapons kept behind it), status staff,
     // Nightfall+ secondaries: shared with the headless harness.
@@ -4077,7 +4074,7 @@ export class BattleScene extends Phaser.Scene {
     if (this.battleState === FORMATION_STATE && this._formation?.ready) return true;
     if (this.isDevToolsEnabled() && this.debugOverlay?.visible) return true;
     if (this.visionDialog) return true;
-    if (this._mobileBattleHud?.endTurnPending) return true;
+    if (battleRail(this)?.endTurnPending) return true;
     if (this.unitDetailOverlay?.visible) return true;
     if (this.inspectionPanel?.visible) return true;
     if (this.isMobileInput && this.inspectMode) return true;
@@ -4107,8 +4104,8 @@ export class BattleScene extends Phaser.Scene {
       }
       return true;
     }
-    // The phone's end-turn confirm closes first (it has no button of its own to keep playing).
-    if (this._mobileBattleHud?.cancelEndTurn?.()) return true;
+    // End turn's question is taken back first (it has no button of its own to keep playing).
+    if (battleRail(this)?.cancelEndTurn?.()) return true;
     // The Entity rally's card takes an explicit Cancel only when nothing else has something to
     // close: a menu, forecast, selection, overlay or panel keeps its Back, and Pause waits one press.
     if (
@@ -4851,7 +4848,7 @@ export class BattleScene extends Phaser.Scene {
       movementOptionsFor(unit),
     );
     this.grid.showMovementRange(this.movementRange, unit.col, unit.row);
-    this._gridCursor?.snapTo(unit.col, unit.row);
+    this._gridCursor?.snapTo(unit.col, unit.row, { margin: 0 });
 
     this._prologue?.onUnitSelected(unit);
   }
@@ -6299,11 +6296,12 @@ export class BattleScene extends Phaser.Scene {
         });
       }
     }
-    // Seize: Lord on throne, boss dead
-    if (this.battleConfig.objective === 'seize' && unit.isLord) {
+    // Seize: on the throne, boss dead. Anyone else there is told it takes a lord.
+    if (this.battleConfig.objective === 'seize') {
       const throne = this.battleConfig.thronePos;
       const bossAlive = this.enemyUnits.some((u) => u.isBoss && u.currentHP > 0);
       if (throne && unit.col === throne.col && unit.row === throne.row && !bossAlive) {
+        if (!unit.isLord) blockedActions.set('seize', 'Only a lord can seize.');
         command('seize', 'Seize', async () => {
           const session = battleSession(this);
           this.hideActionMenu();
@@ -11217,6 +11215,9 @@ export class BattleScene extends Phaser.Scene {
     if (!this.objectiveText) return;
     let label;
     let color = UI_PALETTE.accentText; // default gold
+    const recruitLine = hasRecruitNpc(this.npcUnits)
+      ? this._recruitBeacon?.getObjectiveSuffix() || 'Recruit: Talk to green unit'
+      : '';
     if (this.battleConfig.objective === 'seize') {
       const bossAlive = this.enemyUnits.some((u) => u.isBoss && u.currentHP > 0);
       if (bossAlive) {
@@ -11233,7 +11234,8 @@ export class BattleScene extends Phaser.Scene {
       // A map with an objectives model: its strip, one line per primary ("Defeat · the Voices
       // (2/4)"), never the rout's enemy count. Words and counts only (BattleObjectives.statusView).
       const view = statusView(objectivesOf(this.battleConfig), this.objectiveField());
-      label = view.primary.map((p) => p.compact).join('\n');
+      // A captor down, the prisoner is the goal: their line leads, ahead of the waves'.
+      label = view.primary.map((p) => p.compact).join('\n') || recruitLine;
       if (view.primary.every((p) => p.tone === 'good')) color = UI_PALETTE.good;
       const ladderLine = this.getLadderObjectiveLine();
       if (ladderLine) label += `\n${ladderLine}`;
@@ -11246,14 +11248,12 @@ export class BattleScene extends Phaser.Scene {
       const ladderLine = this.getLadderObjectiveLine();
       if (ladderLine) label += `\n${ladderLine}`;
     }
-    if (hasRecruitNpc(this.npcUnits)) {
-      label += `\n${this._recruitBeacon?.getObjectiveSuffix() || 'Recruit: Talk to green unit'}`;
-    }
+    if (recruitLine && !label.startsWith(recruitLine)) label += `\n${recruitLine}`;
     const villageSuffix = this._villageController?.getObjectiveSuffix();
     if (villageSuffix) {
       label += `\n${villageSuffix}`;
     }
-    this.objectiveText.setText(label.replace(/^\n/, '')); // no first line once a captor is down
+    this.objectiveText.setText(label);
     this.objectiveText.setColor(color);
   }
 

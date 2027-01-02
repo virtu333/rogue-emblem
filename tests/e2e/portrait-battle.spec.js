@@ -317,6 +317,23 @@ for (const viewport of phoneSizes([
   });
 }
 
+/** The passing note with these words shows, and no button lies under it. */
+async function expectNoteClear(page, text) {
+  const note = page.locator('.re-hint-toast', { hasText: text });
+  await expect(note).toBeVisible();
+  const covered = () =>
+    note.evaluate((el) => {
+      const n = el.getBoundingClientRect();
+      return [...document.querySelectorAll('button')]
+        .filter((b) => {
+          const r = b.getBoundingClientRect();
+          return r.width && r.left < n.right && r.right > n.left && r.top < n.bottom && r.bottom > n.top; // prettier-ignore
+        })
+        .map((b) => b.textContent.trim());
+    });
+  await expect.poll(covered).toEqual([]);
+}
+
 test('turning the phone re-opens the battle exactly as it stood', async ({ page }) => {
   // Boots a battle: give it the slow-runner budget (CI runners are slower).
   test.slow();
@@ -335,6 +352,7 @@ test('turning the phone re-opens the battle exactly as it stood', async ({ page 
 
   await page.setViewportSize({ width: 844, height: 390 });
   await expect.poll(async () => (await battleSnapshot(page)).rotation).toBe('none');
+  await expectNoteClear(page, 'Landscape view.');
   await page.waitForFunction(() => window.__sceneState?.battle?.state === 'PLAYER_IDLE');
   const landscape = await battleSnapshot(page);
   expect(landscape.units).toEqual(before.units);
@@ -344,6 +362,7 @@ test('turning the phone re-opens the battle exactly as it stood', async ({ page 
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(async () => (await battleSnapshot(page)).rotation).toBe('ccw');
+  await expectNoteClear(page, 'Portrait view.');
   await page.waitForFunction(() => window.__sceneState?.battle?.state === 'PLAYER_IDLE');
   const upright = await battleSnapshot(page);
   expect(upright.units).toEqual(before.units);

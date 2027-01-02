@@ -4,8 +4,9 @@
 // nothing here is saved, and no blow is real: the map shows one and nobody is hurt.
 import { castOf } from '../art/critMoves/index.js';
 import { readyCrit } from '../ui/critSheets.js';
+import { bodyCenter } from '../engine/EntitySystem.js';
 
-/** [who, sprite, weapon] in the order "Play all" shows them. */
+/** [who, sprite, weapon (its type and the distance, if not its move's)] in "Play all"'s order. */
 export const CRIT_SHOW = Object.freeze([
   ['Edric', 'lord_edric', 'Steel Sword'],
   ['Rowan', 'lord_rowan', 'Godsend'],
@@ -82,9 +83,18 @@ export const CRIT_SHOW = Object.freeze([
   ['Fighter 3', 'fighter-fighter_c', 'Steel Axe'],
   ['Mercenary 3', 'mercenary-mercenary_b', 'Steel Sword'],
   ['Dancer 3', 'dancer-dancer_c', 'Steel Sword'],
+  ['Iron Captain', 'boss_iron_captain', 'Steel Lance'],
+  ['Warchief', 'boss_warchief', 'Steel Axe'],
+  ['Knight Commander', 'boss_knight_commander', 'Steel Lance'],
+  ['Archmage', 'boss_archmage', 'Breachbolt'],
+  ['Dark Rider', 'boss_dark_rider', 'Steel Lance'],
   ['Blade Lord', 'boss_blade_lord', 'Silver Sword'],
+  ['Iron Wall', 'boss_iron_wall', 'Steel Lance'],
+  ['Berserker King', 'boss_berserker_king', 'Steel Axe'],
   ['The Lieutenant', 'boss_the_lieutenant', 'Foregone'],
   ['The Emperor', 'boss_the_emperor', 'Silver Lance'],
+  ['Iron Guardian', 'enemy_iron_guardian', 'Ironfall Maul'],
+  ['The Entity', 'boss_the_entity', 'Silver Sword', 'Sword', 3],
 ]);
 /**
  * The ones everybody has with a weapon (critMoves/shared.js), on some of those who play them:
@@ -115,6 +125,7 @@ export const SHARED_SHOW = Object.freeze([
   ['Enemy Fighter', 'enemy_fighter', 'Steel Axe', 'Axe', 1],
   ['Enemy Mercenary', 'enemy_mercenary', 'Steel Sword', 'Sword', 1],
 ]);
+const LARGE = ['enemy_iron_guardian']; // fills 2x2 tiles
 const SHOW = [...SHARED_SHOW, ...CRIT_SHOW];
 const SIDES = { right: [1, 0], left: [-1, 0], above: [0, -1], below: [0, 1] };
 const FAR = ['Bow', 'Tome', 'Light'];
@@ -135,7 +146,8 @@ export function showCrits(scene) {
     const [dx, dy] = onTheMap(scene.grid, SIDES[side]);
     dress(scene, striker, who, sprite, { name: weapon, type, range });
     place(scene, striker, middle.col, middle.row);
-    place(scene, foe, striker.col + dx * far, middle.row + dy * far);
+    const past = far + (dx + dy > 0 ? striker.footprint.width - 1 : 0);
+    place(scene, foe, striker.col + dx * past, middle.row + dy * past);
     // its drawings are fetched and coloured while the battle idles
     for (let i = 0; i < 60 && !stopped; i++) {
       if (readyCrit(striker, { weaponType: type, distance: far })) break;
@@ -194,6 +206,8 @@ function dress(scene, unit, who, sprite, weapon) {
   unit.name = who.split(',')[0];
   unit.isLord = sprite.startsWith('lord_');
   if (!unit.isLord) unit.className = unit.name.replace(/ \d$/, '');
+  const body = LARGE.includes(sprite) ? 2 : 1;
+  unit.footprint = { width: body, height: body };
   unit.weapon = { ...unit.weapon, ...weapon };
   unit.graphic.setTexture(`traced-${sprite}`, 'idle0').setFlipX(false);
 }
@@ -201,6 +215,9 @@ function dress(scene, unit, who, sprite, weapon) {
 function place(scene, unit, col, row) {
   Object.assign(unit, { col, row });
   scene.updateUnitPosition(unit);
+  const center = bodyCenter(unit);
+  const { x, y } = scene.grid.gridToPixel(center.col, center.row);
+  unit.graphic.setPosition(x, y);
 }
 
 /** The tile nearest the map's middle with open ground two tiles about it, and nobody there. */

@@ -105,12 +105,12 @@ line in `ART_FAMILY` (`tests/ArtMoves.test.js` fails without it).
 ## Critical hits
 
 The lords, every class a recruit can have (but the Cleric, who never attacks, and the Bow Knight)
-and three bosses (the Blade Lord, the Lieutenant, the Emperor) have a critical hit of their own,
-played on the map in place of the ordinary blow.
+every act's bosses and the Iron Guardian have a critical hit of their own, played on the map in place of the
+ordinary blow.
 Most classes come in two or more bodies that share one move; a promoted class has a move that
 adds to that of the class it came from. `src/art/critMoves/` is pure: `casts.json` says which
 sprite has which body and its colours (`move` when that has another name), a move (`lords.js`,
-`onFoot.js`, `mounted.js`, `ranged.js`, `promoted.js`, `bosses.js`; the fields are listed in
+`onFoot.js`, `mounted.js`, `ranged.js`, `promoted.js`, `bosses.js`, `commanders.js`, `guardian.js`; the fields are listed in
 `index.js`) says what the body does when, and `stage.js` paints any moment of it in sprite pixels. `src/ui/CritMoves.js` plays it: the unit's sprite shows
 the empty frame `pose-none` while the move is drawn on two canvases, behind the units and before
 them. `CombatChoreography` gives it two steps, `critMove` (to the blow) and `critEnd` (home);
@@ -119,11 +119,19 @@ number, HP bar and flash come at the blow as in any strike.
 - **Who and when.** The sprite must be one of `casts.json`'s looks, hold the weapon the move is
   made for, and crit with an opening blow that is no weapon art. Normal speed, full motion and
   effects above low only. Anything else gets the shared one below; a second blow and what has no
-  shared one (claws, breath, the Entity) is the ordinary crit.
+  shared one (claws, breath) is the ordinary crit.
+- **The Entity** has no poses (`entity.js`, `STILL`): its sprite stays as it is, and with any
+  weapon an eye opens in the ground under its foe and shuts on it. A crit against the Entity is
+  the ordinary one.
+- **The Iron Guardian** fills 2x2 tiles and stays on them: its maul comes down in front of it, and a
+  crack runs through the ground to its foe on whichever side. Its sheet is cut larger (`LARGE` in
+  `build.py`) and its feet lie lower under its sprite's middle (`foot` in the move). How far apart
+  two units are is measured from the nearest tile of a large body (`combatDistance`), for ordinary
+  blows too.
 - **With any weapon.** `shared.js` has a move for each: a sword, an axe and a lance at hand, one
   charge for everyone in the saddle, a bow, a spell, and for weapons that also reach two tiles a
   thrown lance, an axe that comes back and a sword whose cuts fly (in its spell family's colours).
-  So a class's second weapon, a Javelin, an enemy, a boss without its own and a promoted lord all
+  So a class's second weapon, a Javelin, an enemy, a boss's second weapon and a promoted lord all
   have one. The poses are the sprite's own runtime poses with the weapon it really uses in its
   hand, as in an ordinary blow. `critSheets.js` cuts these sheets while the battle idles.
 - **Ready in time.** The sheets are made on the idle ticker, first for the weapon every unit
@@ -139,12 +147,17 @@ number, HP bar and flash come at the blow as in any strike.
   fighter could stand on. A large unit counts for every tile it fills; a unit hidden by fog gives
   nothing away. With neither side free the crit is the ordinary one, and so is one by hand at a
   foe of several tiles. What is marked `anywhere` strikes from its own tile in any direction:
-  spells, thrown weapons, and the Emperor, who plants his lance for a foe above or below him. An
+  spells, thrown weapons, the Emperor, who plants his lance for a foe above or below him, the
+  Iron Captain, whose riders come for him, the Dark Rider, who rises under his foe, and the Iron
+  Guardian. An
   archer is drawn shooting to one side; at a foe straight above or below every archer plays the
   shared shot up or down (`bowUp`, `bowDown`).
 - **With someone past the foe.** A dash ends in the tile past its foe. With a unit, a wall or the
   edge of the map there (`shut.past`) it stops just through the foe and is home as the blow lands.
-  Rowan backs up only as far as there is room (`shut.behind`). What flies goes over anybody.
+  Rowan backs up only as far as there is room (`shut.behind`), and the Knight Commander, who
+  turns beyond his foe and comes back, makes both charges from his own side. The Dark Rider lands
+  on the free side of a foe above or below (`lands`), or on its own tile with neither free
+  (`shut.near`). What flies goes over anybody, and so do the Iron Captain's shades.
 - **Time.** 0.9 to 1.9 s, against 1.1 for the ordinary crit. The weapon is heard as it lands.
 - **Pictures.** `assets/sprites/crits/<body>.webp` (10 to 45 KB each) holds colour numbers, so the
   recolours of a body share one sheet. `src/ui/critSheets.js` colours the sheets of the units on

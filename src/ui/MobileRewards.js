@@ -5,6 +5,7 @@ import {
   changeTable,
   comparisonFragment,
   equipmentComparisonSegments,
+  accessoryChangeText,
   stackedLines,
   weaponComparisonRows,
 } from './equipmentComparison.js';
@@ -60,6 +61,7 @@ import { itemKeywordRow } from './itemKeywordChips.js';
 
 import { itemKeywords, itemBaseLineFor } from '../engine/ItemKeywords.js';
 import { lotteryCardLine } from '../engine/LotteryLoot.js';
+import { withCommas } from '../utils/numberText.js';
 
 const node = (tag, text, cls = '') => {
   const el = document.createElement(tag);
@@ -253,7 +255,7 @@ export class MobileRewards {
     const header = node('header', null, 'mu-header');
     header.append(
       node('h1', this.title()),
-      node('span', `${scene.runManager.gold.toLocaleString('en-US')} gold`, 'mu-currency active'),
+      node('span', `${withCommas(scene.runManager.gold)} gold`, 'mu-currency active'),
     );
     this.tools(header);
     // What the battle itself paid, already counted in the gold beside it.
@@ -277,10 +279,10 @@ export class MobileRewards {
     }
     const label = (c) =>
       c.type === 'skip'
-        ? `${this.skipGold} gold`
+        ? `${withCommas(this.skipGold)} gold`
         : (c.item
             ? `${itemDisplayName(c.item, scene.gameData?.skills)}${c.quantity > 1 ? ` ×${c.quantity}` : ''}`
-            : '') || `${c.goldAmount || 0} gold${c.xpAmount ? ` + ${c.xpAmount} team XP` : ''}`;
+            : '') || `${withCommas(c.goldAmount)} gold${c.xpAmount ? ` + ${c.xpAmount} XP` : ''}`;
     const describe = (c) =>
       c.type === 'skip'
         ? 'Pass on the remaining rewards and add this gold to your vault.'
@@ -288,7 +290,7 @@ export class MobileRewards {
           ? c.note
           : c.item
             ? rewardDetailText(scene.gameData, c, c.item)
-            : 'Gold is added to your vault. Team XP is shared with your roster.';
+            : 'Gold is added to your vault.';
     // The spoils as cards: art, rarity frame, what it does, and for whom. Upright
     // they are a list that scrolls, its edges fading while there is more.
     const row = softList(node('div', null, 'ch-draft ch-rewards'));
@@ -357,7 +359,7 @@ export class MobileRewards {
       b.setAttribute(
         'aria-label',
         [
-          c.type === 'skip' ? `Take ${this.skipGold} gold instead` : label(c),
+          c.type === 'skip' ? `Take ${withCommas(this.skipGold)} gold instead` : label(c),
           presentation.label,
           lottery,
           whom?.who,
@@ -846,7 +848,7 @@ export class MobileRewards {
         describe: (unit) =>
           unit === 'pool'
             ? 'Choose who equips it later.'
-            : `Equip now${unit.accessory ? `; ${itemDisplayName(unit.accessory, this.scene.gameData?.skills)} returns to the shared pool` : ''}.`,
+            : `${accessoryChangeText(unit, item) || 'Equip now'}${unit.accessory ? `; ${itemDisplayName(unit.accessory, this.scene.gameData?.skills)} returns to the shared pool` : ''}.`,
         final: true,
         apply: (unit) => applyAccessoryReward(run, item, unit),
       });
@@ -862,7 +864,12 @@ export class MobileRewards {
             : !isImbueStone(item) && rewardWeaponCandidates(item, unit.inventory).length
               ? 'Weapons at their forge limit'
               : 'No eligible weapons',
-        describe: () => 'Choose the unit carrying the weapon.',
+        // Each row names the weapons the stone can take, so the units can be told apart.
+        describe: (unit) =>
+          inventoryDisplayOrder(unit)
+            .filter((w) => rewardWeaponEligible(item, w))
+            .map((w) => w.name)
+            .join(' · '),
         next: (unit) => this.weaponStep(item, unit),
       });
     } else {

@@ -81,7 +81,9 @@ test('a skip worth less than a gold card on offer is not shown until that card i
     rewards.render();
     return rewards.skipGold;
   });
-  const skip = dialog.getByRole('button', { name: new RegExp(`^Take ${skipGold} gold instead`) });
+  const skip = dialog.getByRole('button', {
+    name: new RegExp(`^Take ${skipGold.toLocaleString('en-US')} gold instead`),
+  });
   await expect(dialog.locator('.reward-card')).toHaveCount(3);
   await expect(skip).toHaveCount(0);
   // Taking the gold card leaves the skip a fair offer for the second pick.

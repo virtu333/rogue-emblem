@@ -15,6 +15,7 @@ import {
   statusDescriptions,
   statusStaffInfo,
   carriedItemInfo,
+  TERRAIN_DEFENSE_LABEL,
 } from '../engine/BattleInformation.js';
 import { entityReachInfo } from '../engine/EntityReach.js';
 import { guardianCardLines } from '../engine/IronGuardian.js';
@@ -23,6 +24,7 @@ import {
   formatWeaponArtEffects,
   weaponArtCostText,
   weaponArtUsesText,
+  weaponArtRankText,
 } from './weaponArtDisplay.js';
 import { bindCancelablePress } from '../utils/cancelablePress.js';
 import { ignoreRepeatedActivation } from '../utils/domInputBoundary.js';
@@ -611,12 +613,12 @@ export class MobileRosterSheet {
     if (portraitListLayout()) revealInStrip(nav, nav.querySelector('[aria-pressed="true"]'));
     const focusAfter = this._focusAfterRender;
     this._focusAfterRender = null;
-    if (focusAfter && this.root.querySelector(focusAfter))
-      this.root.querySelector(focusAfter).focus({ preventScroll: true });
-    else if (focusKey)
-      (this.root.querySelector(`[data-focus-key="${focusKey}"]`) || this.root).focus({
-        preventScroll: true,
-      });
+    // A button this greyed (the last Use) takes no focus: the sheet itself keeps the keys then,
+    // or Escape and the arrows would go to the screen behind it.
+    const target =
+      (focusAfter && this.root.querySelector(focusAfter)) ||
+      (focusKey && this.root.querySelector(`[data-focus-key="${focusKey}"]`));
+    if (target || focusKey) (target && !target.disabled ? target : this.root).focus({ preventScroll: true }); // prettier-ignore
   }
   /** The overview: a header with the count and deploy cap, then every unit as a card. */
   renderOverview(message = '') {
@@ -793,7 +795,7 @@ export class MobileRosterSheet {
         `Terrain: ${terrainAsSeen(this.scene, terrain).name}`,
         unit.moveType === 'Flying'
           ? 'Flying — no terrain defense or avoid bonus.'
-          : `Defense +${parseInt(terrain.defBonus) || 0} · Avoid +${parseInt(terrain.avoidBonus) || 0}`,
+          : `${TERRAIN_DEFENSE_LABEL} +${parseInt(terrain.defBonus) || 0} · Avoid +${parseInt(terrain.avoidBonus) || 0}`,
       );
     if (unit.faction !== 'enemy' && !skipsClassProgression(unit)) {
       const mastered = isMastered(unit, this.gameData.classes, this.gameData.traits);
@@ -1298,11 +1300,11 @@ export class MobileRosterSheet {
     const artDescription = (id, unit) => {
       const art = arts.find((entry) => entry.id === id);
       return art
-        ? `${art.name} · ${weaponArtCostText(unit, art, weaponArtRunOptions(this.run))} · ${art.requiredRank || 'Prof'}\n${formatWeaponArtEffects(art)}`
+        ? `${art.name} · ${weaponArtCostText(unit, art, weaponArtRunOptions(this.run))} · ${weaponArtRankText(art)}\n${formatWeaponArtEffects(art)}`
         : id;
     };
     const sourceLabel = (source) =>
-      ({ meta_innate: 'Meta Innate', scroll: 'Scroll', innate: 'Innate' })[source] || 'Innate';
+      ({ meta_innate: 'From Upgrades', scroll: 'Scroll' })[source] || 'Innate';
     const flow = {
       weapon: null,
       replacement: null,
@@ -1393,7 +1395,7 @@ export class MobileRosterSheet {
           initialChoice: flow.weapon,
           label: (c) => `${c.unit.name} · ${c.weapon.name}`,
           describe: (c) =>
-            `${getWeaponArtBindings(c.weapon).length}/3 art slots. ${getWeaponArtBindings(c.weapon).length < 3 ? `Uses one ${scroll.name} on Confirm. Back uses nothing.` : 'Next: choose an art to replace.'}`,
+            `${getWeaponArtBindings(c.weapon).length}/3 art slots. ${getWeaponArtBindings(c.weapon).length < 3 ? `Uses one ${scroll.name} on Confirm. Close uses nothing.` : 'Next: choose an art to replace.'}`,
           preview: (c) => artDescription(scroll.teachesWeaponArtId?.trim(), c.unit),
           blocked: (c) => rosterArtBlock(this.run, c.unit, c.weapon, scroll, arts),
           apply: (choice) => {
@@ -1417,8 +1419,10 @@ export class MobileRosterSheet {
     showWeapons();
   }
 
-  chooseUnit(title, blocked, apply, describe = (unit) => unit.className) {
+  /** The unit whose page is open is picked to start with, unless it can't take this. */
+  chooseUnit(title, blocked, apply, describe = (unit) => unit.className, confirmLabel) {
     if (this.picker || this.destroyed) return;
+    const shown = this.units[this.index];
     this.picker = new ChoicePicker({
       scene: this.scene,
       title,
@@ -1427,6 +1431,9 @@ export class MobileRosterSheet {
       describe,
       blocked,
       apply,
+      initialChoice: shown && !blocked(shown) ? shown : null,
+      confirmLabel,
+      face: (unit) => this.portrait(unit, 'mr-unit-face'),
       onClose: () => {
         this.picker = null;
         this.root.querySelector('button')?.focus();
@@ -1560,6 +1567,7 @@ export class MobileRosterSheet {
         const count = equippedOfKind(unit, kind, this.gameData.skills).length;
         return `${unit.className} · ${count}/${slotCapOf(kind)} ${kind === ABILITY_SLOT ? 'abilities' : 'skills'}`;
       },
+      'Teach',
     );
   }
   /**

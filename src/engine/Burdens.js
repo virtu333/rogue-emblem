@@ -74,6 +74,7 @@
 
 import { unitUidOf } from './UnitIdentity.js';
 import { actLabel } from '../utils/actNames.js';
+import { withCommas } from '../utils/numberText.js';
 
 export const BURDEN_IDS = Object.freeze(['ill_omen', 'debt', 'hunted', 'sworn_enemy', 'wounded']);
 
@@ -733,9 +734,9 @@ export function describeBurden(burden, { def = {}, roster = [] } = {}) {
     if (!event)
       return {
         label,
-        line: 'Each victory gathers more shadow.',
+        line: `Each victory gathers +${burden.extraShadow} more shadow.`,
         short: 'Never ends',
-        detail: `never ends: +${burden.extraShadow} shadow each victory; no altar lifts it`,
+        detail: 'Never ends; no altar lifts it',
       };
     const shadow = illOmenShadowOf(burden);
     const more = plural(event.battles, 'more battle');
@@ -744,7 +745,7 @@ export function describeBurden(burden, { def = {}, roster = [] } = {}) {
       line: 'Each victory gathers more shadow.',
       short: `Never ends; +${shadow} for ${more}`,
       detail:
-        `never ends: +${burden.extraShadow} shadow each victory, +${shadow} for ${more} while a ` +
+        `Never ends: +${burden.extraShadow} shadow each victory, +${shadow} for ${more} while a ` +
         `passing omen lasts (+${event.extraShadow}); an altar lifts only the passing omen`,
     };
   }
@@ -759,8 +760,8 @@ export function describeBurden(burden, { def = {}, roster = [] } = {}) {
     return {
       label,
       line,
-      short: `${burden.owed} G`,
-      detail: `${burden.owed} G owed, ${Math.round(burden.garnish * 100)}% of each victory's gold`,
+      short: `${withCommas(burden.owed)} G`,
+      detail: `${withCommas(burden.owed)} G owed, ${Math.round(burden.garnish * 100)}% of each victory's gold`,
     };
   if (burden.id === 'hunted') {
     const wave = waveText(burden.wave);
@@ -831,7 +832,7 @@ export function burdenPreview(id, params = {}, { catalog = null, difficultyId = 
     return {
       label,
       line,
-      detail: `${owed} G owed: the lender takes ${share}% of each victory's gold until it is paid`,
+      detail: `${withCommas(owed)} G owed: the lender takes ${share}% of each victory's gold until it is paid`,
     };
   }
   if (id === 'hunted') {
@@ -897,7 +898,9 @@ export function describeBurdens(run, catalog = null) {
 export function settlementLines(settlement) {
   const lines = [];
   if (settlement?.debt && settlement.debt.paid > 0)
-    lines.push(`Debt −${settlement.debt.paid} G${settlement.debt.cleared ? ' (paid off)' : ''}`);
+    lines.push(
+      `Debt −${withCommas(settlement.debt.paid)} G${settlement.debt.cleared ? ' (paid off)' : ''}`,
+    );
   else if (settlement?.debt?.cleared) lines.push('Debt paid off');
   if (settlement?.illOmen && settlement.illOmen.extraShadow > 0)
     lines.push(

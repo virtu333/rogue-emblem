@@ -29,7 +29,9 @@ import { safeBattlePresentation } from './safeBattlePresentation.js';
 export const CHEST_DEPTH = 2;
 /** Once, on the first map with a chest. */
 export const CHEST_HINT =
-  'There is a treasure chest on this map. Break it with any weapon, or step onto it with a thief and use Steal.';
+  'There is a treasure chest on this map. Break it with any weapon, then end an action on its tile to take what was inside. A thief can step onto it and use Steal.';
+/** As it breaks: the item is still to be picked up. */
+export const CHEST_BROKEN = 'Broken open. End an action on its tile to take the item.';
 const NO_ROOM = 'Bag and convoy full';
 /** Under Wait for a unit standing on a broken chest. */
 export const CHEST_WAIT_NOTE = 'Takes the item';
@@ -131,8 +133,7 @@ export class ChestController {
       present: () => {
         scene.registry?.get?.('audio')?.playSFX?.('sfx_hit');
         this.sync();
-        const { x, y } = scene.grid.gridToPixel(state.col, state.row);
-        scene.showMinorHintAt?.(x, y, 'Broken open!', UI_PALETTE.accentText);
+        scene.showBriefBanner?.(CHEST_BROKEN);
       },
     });
   }

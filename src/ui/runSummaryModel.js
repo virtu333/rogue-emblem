@@ -10,6 +10,7 @@ import { actRegion, runEndContent } from './ceremonyContent.js';
 import { actPhaseName, runEclipseSummary } from './eclipseContent.js';
 import { runCreditsModel } from './runCreditsModel.js';
 import { runRoadModel } from './runRoadModel.js';
+import { withCommas } from '../utils/numberText.js';
 
 /** The plate behind the summary, by the card's tone (art/keyart/runEndVista.js). */
 export const RUN_END_PLATES = Object.freeze({ holds: 'threadHolds', cut: 'threadCut' });
@@ -159,20 +160,20 @@ export function runSummaryModel(
           key: 'valor',
           label: 'Valor',
           amount: whole(rewards.valor),
-          value: `+${whole(rewards.valor)}`,
+          value: `+${withCommas(whole(rewards.valor))}`,
           tier: 'gold',
         },
         {
           key: 'supply',
           label: 'Supply',
           amount: whole(rewards.supply),
-          value: `+${whole(rewards.supply)}`,
+          value: `+${withCommas(whole(rewards.supply))}`,
           tier: 'silver',
         },
       ],
       total:
         meta && paid && typeof meta.getTotalValor === 'function'
-          ? `Total: ${meta.getTotalValor()} Valor · ${meta.getTotalSupply()} Supply`
+          ? `Total: ${withCommas(meta.getTotalValor())} Valor · ${withCommas(meta.getTotalSupply())} Supply`
           : '',
     },
     ledger: {

@@ -155,6 +155,9 @@
   html.portrait-battle-capable .battlefield-lab .mobile-battle-hud .mb-terrain > span {
     white-space: nowrap;
   }
+  html.portrait-battle-capable .battlefield-lab .mobile-battle-hud .mb-terrain > .mb-remains {
+    white-space: normal;
+  }
   html.portrait-battle-capable .battlefield-lab .mobile-battle-hud .mb-terrain > .mb-threat-line,
   html.portrait-battle-capable .battlefield-lab .mobile-battle-hud .mb-terrain > .mb-ballista,
   html.portrait-battle-capable .battlefield-lab .mobile-battle-hud .mb-terrain > .mb-terrain-help {

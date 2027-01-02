@@ -138,7 +138,9 @@ describe('a bound skill is effective on every battle path', () => {
   it('on-attack: a ring’s Reclaim procs on a strike; a ring’s Shieldwall halves a blow', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
     const foe = unit({ faction: 'enemy' });
-    expect(rollStrikeSkills(unit({ accessory: ring('sol') }), 9, foe, skills).heal).toBe(9);
+    expect(rollStrikeSkills(unit({ accessory: ring('sol') }), 9, foe, skills).healPercent).toBe(
+      100,
+    );
     expect(
       rollDefenseSkills(unit({ accessory: ring('pavise') }), 10, true, skills).modifiedDamage,
     ).toBe(5);
@@ -276,7 +278,7 @@ describe('a bound skill is effective on every battle path', () => {
     expect(specialistJob(unit())).toBe(null);
   });
 
-  it('forecast: a counter proc lent by the defender’s ring warns, and keeps HP unprojected', () => {
+  it('forecast: a counter proc lent by the defender’s ring warns, and the outcome is not called certain', () => {
     const a = unit({ name: 'A' });
     const plain = unit({ name: 'D', faction: 'enemy' });
     const lent = unit({ name: 'D', faction: 'enemy', accessory: ring('luna') });
@@ -289,7 +291,7 @@ describe('a bound skill is effective on every battle path', () => {
     expect(warned.display.simpleExchange).toBe(false);
   });
 
-  it('forecast: a proc lent by the attacker’s weapon in the forecast keeps HP unprojected', () => {
+  it('forecast: a proc lent by the attacker’s weapon is not called certain', () => {
     const a = unit({ name: 'A' });
     const d = unit({ name: 'D', faction: 'enemy' });
     const planned = lends('aegis');

@@ -63,7 +63,6 @@ const RAW_DISTANCES = {
   'src/ui/AreaTargetingController.js': [1, ORDER],
   'src/ui/BattleBeatsController.js': [1, ARMY],
   'src/ui/BattlePresentationCheckpoint.js': [1, ARMY],
-  'src/ui/CombatChoreography.js': [1, 'how long a drawn shot flies'],
   'src/ui/CombatFxController.js': [1, 'how long a drawn ballista bolt flies'],
   'src/ui/HealController.js': [1, ARMY],
   'src/ui/PrologueController.js': [3, PROLOGUE],

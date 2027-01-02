@@ -1,6 +1,8 @@
 // The desktop battle's side panel: what it says, how its map is scaled, and which row an arrow
-// key goes to. The panel itself is exercised in tests/e2e/desktop-battle-panel.spec.js.
+// key goes to. How it follows the battle: DesktopBattlePanelSync.test.js, and in a browser
+// tests/e2e/desktop-battle-panel.spec.js.
 import { afterEach, describe, expect, it, vi } from 'vitest';
+vi.mock('phaser', () => ({ default: { Scene: class {} } }));
 import {
   actionHint,
   isBackRow,
@@ -8,17 +10,20 @@ import {
   objectiveLine,
   panelMode,
   stepMenuCell,
+  stillPress,
   turnLine,
   unitSubtitle,
   unitTiles,
 } from '../src/ui/desktopBattleModel.js';
 import { MAX_TILE_CSS, desktopCanvasSize, desktopMapZoom } from '../src/ui/DesktopBattlefield.js';
-import { battleRail } from '../src/ui/battleRail.js';
-import { railOwnsMenus } from '../src/ui/battleMenuModel.js';
-
 import { DesktopBattlePanel } from '../src/ui/DesktopBattlePanel.js';
 import { installMenuDom } from './helpers/menuDom.js';
 import { loadGameData } from './testData.js';
+import { VILLAGE_KINDS } from '../src/engine/VillageKinds.js';
+import { villageObjectiveLine } from '../src/engine/VillageSystem.js';
+import { battleRail } from '../src/ui/battleRail.js';
+import { secondaryObjectiveStatus } from '../src/ui/battleSidebarDisplay.js';
+import { railOwnsMenus } from '../src/ui/battleMenuModel.js';
 
 const TILE = 32;
 /** A tile's side on screen, in CSS px: world px × zoom × CSS px per canvas px. */
@@ -92,6 +97,19 @@ describe('the lines at the top', () => {
   });
 });
 
+describe('the objective’s later lines beside its side parts', () => {
+  const recruit = 'Recruit: reach Rowan with a lord';
+  const tiles = [{}, { uncontested: true }, ...VILLAGE_KINDS.map((kind) => ({ kind }))];
+  it.each(tiles)('leaves out what a village’s own part says (%o), and nothing else', (tile) => {
+    const village = villageObjectiveLine(tile);
+    const text = `Rout: 5 enemies remaining\n${recruit}\n${village}`;
+    expect(objectiveExtra(text, secondaryObjectiveStatus({ village: 'intact' }))).toEqual([
+      recruit,
+    ]);
+    expect(objectiveExtra(text)).toEqual([recruit, village]);
+  });
+});
+
 describe('the unit card', () => {
   const unit = (over = {}) => ({
     name: 'Edric',
@@ -159,7 +177,7 @@ describe('the skills and affixes on a unit card', () => {
   it('a foe’s say their rule in the card, where the mouse can’t follow', () => {
     expect(lines('enemy')).toEqual([
       'Thorns Reflects 25% of adjacent hit damage; cannot kill',
-      'Seethe +30 Crit when below 50% HP',
+      'Seethe +30 Crit at half HP or less',
     ]);
   });
 
@@ -240,6 +258,27 @@ describe('arrow keys in a two-column menu', () => {
   });
 });
 
+describe('a press under a mouse that has not moved', () => {
+  const at = (x, y, command = null) => ({ x, y, command });
+  const pressed = stillPress(null, at(1300, 860, 'back'));
+
+  it('stays the first one through a double click, a shake of the hand included', () => {
+    expect(stillPress(pressed, at(1300, 860, 'end-turn')).command).toBe('back');
+    expect(stillPress(pressed, at(1302, 861, 'end-turn')).command).toBe('back');
+  });
+
+  it('is over once the mouse goes anywhere, so the next press counts', () => {
+    const moved = stillPress(pressed, at(1310, 860));
+    expect(moved).toBeNull();
+    expect(stillPress(moved, at(1310, 860, 'end-turn')).command).toBe('end-turn');
+    expect(stillPress(pressed, at(1310, 860, 'end-turn')).command).toBe('end-turn');
+  });
+
+  it('is none for a press on the map', () => {
+    expect(stillPress(null, at(400, 300))).toBeNull();
+  });
+});
+
 describe('who owns the menus', () => {
   it('is the phone’s rail or the desktop’s panel, else the canvas', () => {
     const phone = {};
@@ -249,5 +288,103 @@ describe('who owns the menus', () => {
     expect(battleRail({})).toBeNull();
     expect(railOwnsMenus({ _desktopPanel: panel })).toBe(true);
     expect(railOwnsMenus({})).toBe(false);
+  });
+});
+
+describe('the panel as it is drawn', () => {
+  const data = loadGameData();
+  const edric = () => ({
+    name: 'Edric',
+    className: 'Lord',
+    faction: 'player',
+    level: 1,
+    col: 1,
+    row: 1,
+    mov: 4,
+    moveType: 'Infantry',
+    currentHP: 20,
+    stats: { HP: 20, STR: 6, MAG: 0, SKL: 6, SPD: 7, DEF: 5, RES: 2, LCK: 5 },
+    weapon: null,
+    inventory: [],
+    skills: [],
+  });
+
+  /** The panel's own sections over a small board, without the map or the keyboard. */
+  function panel(over = {}) {
+    const { doc } = installMenuDom(vi);
+    const unit = edric();
+    const terrain = (name) => data.terrain.find((t) => t.name === name);
+    const scene = {
+      gameData: data,
+      battleState: 'PLAYER_IDLE',
+      battleParams: {},
+      battleConfig: {},
+      turnManager: { turnNumber: 1, currentPhase: 'player' },
+      turnCounterText: { text: 'Turn: 1' },
+      objectiveText: { text: 'Rout: 6 enemies remaining' },
+      turnPar: null,
+      turnBonusConfig: data.turnBonus,
+      grid: { fogEnabled: false, terrainRevision: 0, getTerrainAt: () => terrain('Forest') },
+      playerUnits: [unit],
+      enemyUnits: [],
+      npcUnits: [],
+      getUnitAt: (col, row) => (col === 1 && row === 1 ? unit : null),
+      _inputController: { _hoverTile: { col: 1, row: 1 } },
+      textures: { exists: () => false },
+      registry: { get: () => null },
+      events: { on() {}, off() {} },
+      ...over,
+    };
+    const view = Object.create(DesktopBattlePanel.prototype);
+    const section = () => doc.body.appendChild(doc.createElement('div'));
+    Object.assign(view, { scene, keys: {}, sideMemory: {}, numbered: [], menu: null });
+    Object.assign(view, { top: section(), body: section(), coachSlot: section() });
+    return { scene, view };
+  }
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('explains the par under the mouse, and says how long the S lasts', () => {
+    const { scene, view } = panel({
+      turnPar: 8,
+      turnCounterText: { text: 'Turn: 1 / Par: 8 (S)' },
+    });
+    view.syncTop();
+    const par = () => view.top.querySelector('.dk-par');
+    expect(par().textContent).toBe('Par 8 · S to turn 5'); // S is three turns under par
+    expect(par().title).toContain('S to turn 5, A to turn 8, B to turn 11');
+    scene.turnManager.turnNumber = 6;
+    scene.turnCounterText.text = 'Turn: 6 / Par: 8 (A)';
+    view.syncTop();
+    expect(par().textContent).toBe('Par 8 · A');
+    expect(par().title).toMatch(/^A-rank/);
+  });
+
+  it('turns from Formation to Turn 1 as the battle starts', () => {
+    const { scene, view } = panel({ battleState: 'DEPLOY_POSITIONING' });
+    view.syncTop();
+    expect(view.top.querySelector('h2').textContent).toBe('Formation');
+    scene.battleState = 'PLAYER_IDLE';
+    view.syncTop();
+    expect(view.top.querySelector('h2').textContent).toBe('Turn 1');
+  });
+
+  it('puts the tile and who can reach it under the name and HP, above the stats', () => {
+    const { view } = panel({
+      _threatSight: { current: { col: 1, row: 1, result: { count: 2 } } },
+    });
+    view.syncBody('turn');
+    const card = view.body.querySelector('.dk-unit');
+    const order = card.children.map((node) => node.className.split(' ')[0]);
+    expect(order.slice(0, 3)).toEqual(['dk-who', 'dk-hp', 'dk-tile']);
+    expect(order.indexOf('dk-tiles')).toBeGreaterThan(2);
+    expect(card.querySelector('.dk-tile').textContent).toMatch(/2 foes/);
+    expect(view.body.querySelectorAll('.dk-tile')).toHaveLength(1);
+  });
+
+  it('names the terrain’s defense for what it stops: blades and magic', () => {
+    const { view } = panel();
+    view.syncBody('turn');
+    expect(view.body.querySelector('.dk-tile').textContent).toContain('Def/Res +1 · Avoid +20');
   });
 });

@@ -2,6 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { isMagical, getCombatForecast, resolveCombat } from '../src/engine/Combat.js';
 import { rollDefenseSkills } from '../src/engine/SkillSystem.js';
 import { filterClassPoolByDifficulty } from '../src/utils/constants.js';
+import { restoreEquippedReference } from '../src/engine/BattleUnitState.js';
+import { relinkWeapon } from '../src/engine/RelinkWeapon.js';
 import { loadGameData } from './testData.js';
 
 const data = loadGameData();
@@ -258,6 +260,44 @@ describe('Enemy pool inclusion', () => {
   it('act4 promoted pool includes Revenant and Dragon Lord', () => {
     expect(pools.act4.promoted).toContain('Revenant');
     expect(pools.act4.promoted).toContain('Dragon Lord');
+  });
+});
+
+describe('a Dragon whose breath is above its rank', () => {
+  const weapon = (name) => structuredClone(data.weapons.find((w) => w.name === name));
+  // Base-tier Dragons are Prof; Ancient Breath, which Act III deals them, asks for Mastery.
+  const dragon = (held) => ({
+    name: 'Dragon',
+    faction: 'enemy',
+    weaponRank: 'Prof',
+    proficiencies: [{ type: 'Breath', rank: 'Prof' }],
+    weapon: held,
+    inventory: [held],
+  });
+  const reload = (unit) => {
+    const back = JSON.parse(JSON.stringify(unit));
+    restoreEquippedReference(back);
+    relinkWeapon(back);
+    return back;
+  };
+
+  it('still holds it after a reload or a rewind', () => {
+    const back = reload(dragon(weapon('Ancient Breath')));
+    expect(back.weapon?.name).toBe('Ancient Breath');
+    expect(back.inventory).toContain(back.weapon);
+  });
+
+  it('a weapon that is not in its bag gives way to the first there it may use', () => {
+    const unit = dragon(weapon('Ancient Breath'));
+    unit.inventory = [weapon('Iron Sword'), weapon('Fire Breath')];
+    relinkWeapon(unit);
+    expect(unit.weapon).toBe(unit.inventory[1]);
+  });
+
+  it('a soldier of the player still cannot hold a weapon above their rank', () => {
+    const unit = { ...dragon(weapon('Ancient Breath')), faction: 'player' };
+    relinkWeapon(unit);
+    expect(unit.weapon).toBeNull();
   });
 });
 

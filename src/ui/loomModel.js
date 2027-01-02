@@ -16,6 +16,7 @@ import { villageGiftLine, villageTitle } from '../engine/VillageKinds.js';
 import { isRescueBattle } from '../engine/RescueObjective.js';
 import { fadedLetters, placeLine, placeNameView, placeOfNode } from '../engine/PlaceNames.js';
 import { linesFor } from '../engine/RoadLines.js';
+import { withCommas } from '../utils/numberText.js';
 
 export const LOOM_LANES = 5;
 
@@ -445,7 +446,7 @@ export const RESCUE_HIDDEN_TEXT =
 
 const SERVICE = {
   shop: 'Buy, sell and forge equipment.',
-  church: 'Heal, revive allies and promote units.',
+  church: 'Free healing. Then one vow: a blessing or a promotion.',
   ruins: 'Rest (heal, revive) or scavenge the wares. Only one.',
   colosseum: 'Arena and mercenary board.',
   recruit: 'Battle with a potential ally.',
@@ -718,7 +719,10 @@ export function describeLoomNode(
     const { min, max } = mercPrices;
     if (Number.isFinite(min) && Number.isFinite(max))
       tags.push({
-        text: min === max ? `Mercenaries ${min} G` : `Mercenaries ${min}–${max} G`,
+        text:
+          min === max
+            ? `Mercenaries ${withCommas(min)} G`
+            : `Mercenaries ${withCommas(min)}–${withCommas(max)} G`,
         tone: 'plain',
         detail: 'What a hire on its board can cost. Dancers and promoted classes cost the most.',
       });
@@ -783,8 +787,7 @@ export function describeLoomNode(
             ? 'The fight is won · the spoils await'
             : 'Still open · Purchases and services retained',
     };
-  else if (state === 'current')
-    stateLine = { tone: 'done', text: activeLabel || 'The party rests here' };
+  else if (state === 'current') stateLine = { tone: 'done', text: activeLabel || 'You are here' };
   else if (state === 'done') stateLine = { tone: 'done', text: 'Woven · already walked' };
   else if (state === 'live') stateLine = { tone: 'live', text: 'Within reach · the next stop' };
   else if (state === 'future')

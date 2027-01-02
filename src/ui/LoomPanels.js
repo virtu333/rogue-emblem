@@ -243,6 +243,9 @@ function recruitAlternateBlock(view, onSwap) {
   return block;
 }
 
+/** Overheard talk comes with its own quotes; any other line gets the card's. */
+const quoted = (line) => (/^(['"]).*\1$/s.test(line) ? line : `“${line}”`);
+
 /** The place's name. One the dark took keeps its room, with the letters that are left. */
 function placeLineElement({ place, faded }) {
   const line = element('p', null, 're-loom-place');
@@ -431,7 +434,7 @@ export function renderLoomCard(card, node, ctx = {}) {
     card.append(
       element(
         'p',
-        `${info.flavorBy ? `${info.flavorBy}: ` : ''}“${info.flavor}”`,
+        `${info.flavorBy ? `${info.flavorBy}: ` : ''}${quoted(info.flavor)}`,
         're-loom-flavor',
       ),
     );

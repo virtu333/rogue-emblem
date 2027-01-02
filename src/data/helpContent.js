@@ -7,6 +7,7 @@ import { isDescentEnabled, isDescentOnly } from '../engine/DescentSwitch.js';
 import { CHURCH_PROMOTE_COST_LORD, CHURCH_PROMOTE_COST_RECRUIT } from '../utils/constants.js';
 import { isSkillClosed } from '../engine/ClosedContent.js';
 import { isWeaponUsesEnabled, weaponUsesConfig } from '../engine/WeaponUses.js';
+import { withCommas } from '../utils/numberText.js';
 
 // A page is a list of blocks, drawn by ui/helpBlocks.js. Every `text` is a whole sentence or
 // phrase: the screen wraps it, so never break one by hand or line columns up with spaces.
@@ -354,7 +355,6 @@ const STATIC_HELP_TABS = [
           head('On-Defend: proc when attacked'),
           term('Shieldwall / Spellward', 'Halve physical / magical damage'),
           term('Reprieve', 'Survive lethal at 1 HP (once)'),
-          term('Stifle', 'SPD% to negate the enemy follow-up'),
           head('Combat Start'),
           p("Forestall, Seethe, Guard, Death's Door, Riposte, Onslaught, Quickstep"),
         ],
@@ -369,9 +369,8 @@ const STATIC_HELP_TABS = [
           p('Deathburst, terrain and poison do not.'),
           head('Combat Start (you attack)'),
           term('Uncanny Blow', '+30 Hit.'),
-          term('Warded Advance', '+6 RES.'),
           head('Combat Start (low HP)'),
-          term('Defiant', '+4 DEF and RES at 25% HP or less.'),
+          term('Defiant', '+4 DEF and RES at half HP or less.'),
         ],
       },
       {
@@ -751,7 +750,7 @@ const STATIC_HELP_TABS = [
             'Battle with an NPC to recruit. Talk to them with your lord! Some are prisoners: beat their Captor too.',
           ),
           term(
-            'Village',
+            'Shop',
             'Buy, sell, and forge weapons. Forging costs more on better weapons: Iron ×0.6, Steel ×1, Silver and Epic ×1.5, Legend ×2.',
           ),
           term(
@@ -765,7 +764,9 @@ const STATIC_HELP_TABS = [
         lines: [
           head('Church'),
           p('Heal and revive allies. Then one vow: promote units, or take a blessing.'),
-          p(`Promotion: ${CHURCH_PROMOTE_COST_RECRUIT} G, lords ${CHURCH_PROMOTE_COST_LORD} G.`),
+          p(
+            `Promotion: ${withCommas(CHURCH_PROMOTE_COST_RECRUIT)} G, lords ${withCommas(CHURCH_PROMOTE_COST_LORD)} G.`,
+          ),
           head('Colosseum'),
           p('Wager on fights or hire mercenaries.'),
           head('Boss'),
@@ -797,7 +798,7 @@ const STATIC_HELP_TABS = [
           p('He earns little XP and barely grows. Let him weaken foes; others take kills.'),
           p('Measured Step uses remaining movement after a noncombat action, never a fight.'),
           p('His personal skills cannot be benched.'),
-          p('Win with meta disabled to earn the no-meta victory badge.'),
+          p('Win with Army upgrades: Off to earn the No Meta Victory badge.'),
         ],
       },
       {
@@ -871,9 +872,9 @@ const STATIC_HELP_TABS = [
             mobileTerm: 'Wait',
             mobileText: 'Finish the unit action',
           }),
-          term('R', 'Rewind (restore: 1 Vision)', {
+          term('R', 'Rewind (costs 1 Vision)', {
             mobileTerm: 'Rewind',
-            mobileText: 'Restore costs 1 Vision',
+            mobileText: 'Rewind costs 1 Vision',
           }),
           term('Left/Right', 'Swap weapon in forecast', {
             mobileTerm: 'Weapon ‹/›',
@@ -929,7 +930,7 @@ export const HOW_TO_PLAY_PAGES = [
       },
       {
         lead: 'The Eclipse.',
-        text: "It is the run's clock. The longer your battles run against their par (the turn count each one shows), the darker the Hollow Sun grows, and the dark swallows places on the road ahead, turning them into harder fights with richer spoils.",
+        text: "It is the run's clock. Every turn a battle runs past three under its par (the turn count it shows) darkens the Hollow Sun, and the dark swallows places on the road ahead, turning them into harder fights with richer spoils.",
       },
     ],
   },
@@ -955,7 +956,7 @@ export const HOW_TO_PLAY_PAGES = [
       },
       {
         lead: 'Terrain.',
-        text: 'Forests and forts add Avoid and Defense, and a fort or throne mends the unit standing on it, less each turn it rests there.',
+        text: 'Forests and forts add Avoid, Defense and Resistance, and a fort or throne mends the unit standing on it, less each turn it rests there.',
       },
       {
         lead: 'Danger.',

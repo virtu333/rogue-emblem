@@ -184,6 +184,20 @@ describe('UnitShadows', () => {
     expect(made[0].visible).toBe(true);
   });
 
+  it('goes while nothing of the unit is drawn (a critical hit of its own plays), and comes back', () => {
+    const g = sprite();
+    const { ctl, made } = setup([{ graphic: g }]);
+    ctl._textureFor = (graphic) => (graphic.frame.name === 'pose-none' ? null : 'shadow');
+    ctl.update();
+    const idle = g.frame;
+    g.frame = { ...idle, name: 'pose-none' };
+    ctl.update();
+    expect(made[0].visible).toBe(false);
+    g.frame = idle;
+    ctl.update();
+    expect(made[0].visible).toBe(true);
+  });
+
   it('stays on the ground, thinner, under a unit that leaps', () => {
     const g = sprite();
     const { ctl, made } = setup([{ graphic: g }]);

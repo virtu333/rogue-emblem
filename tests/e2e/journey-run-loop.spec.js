@@ -174,7 +174,7 @@ test('journey: first run from Title, abandon, then a full second run and Save & 
     'Title',
   ]);
   // The suspended second run is what Title now offers to resume.
-  await expect(page.getByRole('button', { name: /^Resume · Act 1/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Resume · Act I/ })).toBeVisible();
   await assertNoInvariantErrors(page);
   expect(errors).toEqual([]);
 });

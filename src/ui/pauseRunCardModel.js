@@ -6,6 +6,7 @@ import { loomHeader } from './loomModel.js';
 import { regionName } from './placeDisplay.js';
 import { ACT_CONFIG } from '../utils/constants.js';
 import { isPrologueRun } from '../engine/ScriptedBattle.js';
+import { withCommas } from '../utils/numberText.js';
 
 /** Faces the card shows before it counts the rest ("+3"). */
 export const PAUSE_ARMY_FACES = 12;
@@ -120,7 +121,7 @@ export function pauseRunCardModel({ run, battle = null, prologueTitle = null, ec
     });
   }
   const gold = Math.max(0, Math.trunc(Number(run.gold) || 0));
-  stats.push({ kind: 'gold', text: `${gold.toLocaleString('en-US')} G`, label: `${gold} gold` });
+  stats.push({ kind: 'gold', text: `${withCommas(gold)} G`, label: `${withCommas(gold)} gold` });
   const vision = Math.max(0, Math.trunc(Number(battle?.vision ?? run.visionChargesRemaining) || 0));
   // The prologue grants Vision on the road: before then it has none to speak of.
   if (vision || !prologue)

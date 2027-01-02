@@ -31,12 +31,12 @@ const R = (name) => `docs/art/rebuilt-sprite-sources/${name}.png`;
 //       stored as their recovered pixel grid at 6x
 const G = (name) => `docs/art/sprite-candidates-2026-09-25/sources/${name}.png`;
 
-//   H   docs/art/sprite-candidates-2026-12-27/sources — drawings finished by hand on their own
-//       pixel grid (the Lieutenant, slim, after his portrait and the opening film's sheet;
-//       the generated figure under him: prompts.json there)
-const H = (name) => `docs/art/sprite-candidates-2026-12-27/sources/${name}.png`;
 // the Archmage after his portrait, 2026-12-29 (docs/art/sprite-candidates-2026-12-29)
 const H2 = (name) => `docs/art/sprite-candidates-2026-12-29/sources/${name}.png`;
+// four bosses from their own full-size sprites (R), 2027-01-02, edited on their pixel grid: the
+// Iron Captain and the Knight Commander with the lance slid down to fit the map's height, the
+// Blade Lord with a katana, the Lieutenant leaner and with his red blade (prompts.json there)
+const H4 = (name) => `docs/art/sprite-candidates-2027-01-02/sources/${name}.png`;
 
 // Mount overrides (normalised boxes): the horse / pegasus body is its own material so
 // faction and corruption treatments leave a white pegasus white and a bay horse bay.
@@ -49,12 +49,23 @@ const PEGASUS = [
   { slot: 'mount', box: [0, 0.2, 0.42, 0.62], from: ['armor', 'linen', 'skin', 'metal'] },
   { slot: 'mount', box: [0.62, 0.15, 0.9, 0.55], from: ['armor', 'linen', 'skin', 'hair'] },
 ];
-// The Lieutenant's red blade (46 x 72 px drawing): drawn in his cape's red, so the colour
-// rules read it as cloth. One box a row down its slant, four pixels wide.
-const RED_BLADE = Array.from({ length: 21 }, (_, i) => {
-  const [x, y] = [13 + i * 1.53, 40 + i];
-  return { slot: 'metal', box: [x / 46, y / 72, (x + 4) / 46, (y + 1) / 72] };
-});
+// A lance with a flag on it, held beside the rider: steel and wood, so neither counts as his height.
+const FLAG_LANCE = [
+  { slot: 'metal', box: [0, 0, 0.29, 0.16], from: ['armor', 'linen'] },
+  { slot: 'wood', box: [0, 0, 0.29, 0.41], from: ['main', 'sub', 'trim', 'leather', 'skin'] },
+  { slot: 'wood', box: [0.22, 0.12, 0.37, 0.41], from: ['leather', 'skin'] },
+];
+// A thin blade across the body, for a drawing whose colour rules read it as cloth: one box a
+// row of the w x h drawing from hilt to point, `sag` px below the straight line for a curve.
+// The Lieutenant's is his cape's red, the Blade Lord's katana lies over his coat.
+const along = (w, h, [x0, y0], [x1, y1], sag = 0) =>
+  Array.from({ length: y1 - y0 + 1 }, (_, i) => {
+    const k = i / (y1 - y0);
+    const x = x0 + (x1 - x0) * k - sag * 4 * k * (1 - k);
+    return { slot: 'metal', box: [(x - 3) / w, (y0 + i) / h, (x + 4) / w, (y0 + i + 1) / h] };
+  });
+const RED_BLADE = along(97, 118, [38, 71], [94, 98]);
+const KATANA = along(99, 117, [40, 63], [96, 90], 6);
 
 export const ROSTER = {
   sources: {
@@ -732,22 +743,31 @@ const GENERATED = {
   sera_promoted: {},
   astrid: { rects: PEGASUS },
   astrid_promoted: { rects: PEGASUS },
-  boss_iron_captain: { rects: HORSE },
+  // R's picture is a twentieth taller than its grid (`aspect`)
+  boss_iron_captain: {
+    src: H4('boss_iron_captain'),
+    rects: [...HORSE, ...FLAG_LANCE],
+    aspect: 1.057,
+  },
   // grey dapple horse, silver hair and the gold of his rank
-  boss_knight_commander: { rects: WHITE_HORSE, hair: 'silver', keep: ['trim'] },
+  boss_knight_commander: {
+    src: H4('boss_knight_commander'),
+    rects: [...WHITE_HORSE, ...FLAG_LANCE],
+    hair: 'silver',
+    keep: ['trim'],
+  },
   boss_dark_rider: { rects: HORSE },
   boss_iron_wall: {},
-  // a pale, bloodless face reads as plate to the colour rules
+  // the full-size art with a katana in place of its basket-hilted sword
   boss_blade_lord: {
-    head: [0.3, 0.02, 0.7, 0.3],
-    rects: [
-      { slot: 'skin', box: [0.4, 0.12, 0.6, 0.29], from: ['armor', 'linen', 'metal', 'sub'] },
-    ],
+    src: H4('boss_blade_lord'),
+    rects: KATANA,
+    keep: ['trim', 'metal', 'armor', 'linen'],
   },
   // the Emperor's gold plate and crown are his; the empire's iron swap would grey them
   boss_the_emperor: { keep: ['trim', 'armor'] },
   boss_the_lieutenant: {
-    src: H('boss_the_lieutenant'),
+    src: H4('boss_the_lieutenant'),
     rects: RED_BLADE,
     keep: ['metal', 'armor', 'linen'],
   },

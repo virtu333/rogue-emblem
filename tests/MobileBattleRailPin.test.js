@@ -296,3 +296,23 @@ describe('the upright header yields to a unit in action', () => {
     expect(unitFocusedRail({ state: 'SELECTING_TARGET', selected: false })).toBe(false);
   });
 });
+
+describe('the canvas labels the rail says itself', () => {
+  const label = () => ({ visible: true, setVisible(on) { this.visible = on; } }); // prettier-ignore
+
+  it('never show behind the boss card, talk or note a battle opens with', () => {
+    const { hud, scene } = hudFor('CEREMONY', null);
+    const names = ['infoText', 'objectiveText', 'turnCounterText', 'visionHudText'];
+    for (const name of names) scene[name] = label();
+    Object.assign(hud, {
+      root: fakeElement('div'),
+      wrapper: fakeElement('div'),
+      speedHold: fakeElement('button'),
+      visible: false,
+      lab: {}, // a phone: the map fills the view and the rail has its own place
+    });
+    hud.root.getAttribute = () => null;
+    hud.sync(); // the rail has not opened once yet
+    expect(names.filter((name) => scene[name].visible)).toEqual([]);
+  });
+});

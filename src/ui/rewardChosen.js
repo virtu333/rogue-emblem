@@ -27,7 +27,7 @@ export function rewardRowLine(choice, gameData) {
   if (!choice) return '';
   if (choice.type === 'skip') return 'Instead of an item';
   if (choice.type === 'gold')
-    return choice.xpAmount ? 'The whole army shares the XP' : 'Added to your gold';
+    return choice.xpAmount ? `Every unit gets ${choice.xpAmount} XP` : 'Added to your gold';
   return choice.note || itemRowLine(choice, gameData);
 }
 

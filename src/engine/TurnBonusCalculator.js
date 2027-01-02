@@ -292,12 +292,28 @@ export function formatParTooltip(turnsTaken, par, config) {
   const pressure = getLatePressureState(turnsTaken, par, config);
 
   let text = `${rating}-rank \u00b7 XP \u00d7${xpMult.toFixed(2)} \u00b7 Par Gold \u00d7${goldMult.toFixed(2)}`;
+  const deadlines = ratingDeadlines(turnsTaken, par, config);
+  if (deadlines.length)
+    text += `\n${deadlines.map(({ rating: r, turn }) => `${r} to turn ${turn}`).join(', ')}`;
   if (pressure.active) {
     const effXp = xpMult * pressure.xpMultiplier;
     const effGold = goldMult * pressure.goldMultiplier;
     text += `\nLate: eff XP \u00d7${effXp.toFixed(2)} \u00b7 eff gold \u00d7${effGold.toFixed(2)} \u00b7 kill gold \u00d7${pressure.goldMultiplier.toFixed(2)}`;
   }
   return text;
+}
+
+/**
+ * The last turn that still earns each rating, best first, from the turn being played: a rating
+ * already out of reach, and the last one, which has no end, are left out.
+ * @returns {{ rating: string, turn: number }[]}
+ */
+export function ratingDeadlines(turnsTaken, par, config) {
+  if (!config?.brackets || !Number.isFinite(par)) return [];
+  return config.brackets
+    .slice(0, -1)
+    .map(({ rating, threshold }) => ({ rating, turn: par + threshold }))
+    .filter(({ turn }) => turn >= Math.max(1, turnsTaken));
 }
 
 /**

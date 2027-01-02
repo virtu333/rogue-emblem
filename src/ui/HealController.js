@@ -61,6 +61,13 @@ function healSource(source, target, scene) {
   };
 }
 
+/** By HP missing, the most first; green units stay after the army. */
+function mostHurtFirst(targets) {
+  const green = (u) => Number(u.faction !== 'player');
+  const missing = (u) => u.stats.HP - u.currentHP;
+  return [...targets].sort((a, b) => green(a) - green(b) || missing(b) - missing(a));
+}
+
 export class HealController {
   constructor(scene) {
     this.scene = scene;
@@ -211,8 +218,10 @@ export class HealController {
       return;
     }
 
-    scene.healTargets = targets;
-    const healTiles = targets.map((a) => ({ col: a.col, row: a.row }));
+    // The worst hurt first, where a target is chosen: the panel's rows and number keys.
+    const listed = isCureStaff(staff) ? targets : mostHurtFirst(targets);
+    scene.healTargets = listed;
+    const healTiles = listed.map((a) => ({ col: a.col, row: a.row }));
     scene.grid.showHealRange(healTiles);
     scene.battleState = 'SELECTING_HEAL_TARGET';
   }

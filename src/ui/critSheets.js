@@ -132,6 +132,7 @@ function needed(graphic, blow) {
   const key = spriteKey(graphic);
   if (!key) return null;
   const own = crits.critFor(key, blow);
+  if (own?.move.still) return { name: null, crit: own }; // nothing to cut
   if (own) return { name: key, crit: own, start: () => begin(key, crits.castOf(key)) };
   const crit = crits.sharedFor(rigOf(graphic), blow);
   if (!crit) return null;
@@ -146,7 +147,7 @@ function wanted({ graphic }, weapons) {
     if (type === 'Bow') blows.push({ distance: 2, steep: 'up' });
     for (const each of blows) {
       const need = needed(graphic, { weaponType: type, ...each });
-      if (need) out.set(need.name, need);
+      if (need?.name) out.set(need.name, need);
     }
   }
   return [...out.values()];
@@ -234,7 +235,7 @@ export function warmCritSheets(units) {
 /** A crit is coming, its cut-in first: have its sheet ready when that is over. */
 export function hurryCrit(unit, blow) {
   const need = crits && typeof document !== 'undefined' && needed(unit?.graphic, blow);
-  if (!need) return;
+  if (!need?.name) return;
   if (!sheets.has(need.name)) need.start();
   const entry = sheets.get(need.name);
   const on = () => {
@@ -253,6 +254,7 @@ export function readyCrit(unit, blow, { finish = false } = {}) {
   const need = crits && needed(unit?.graphic, blow);
   if (!need) return null;
   const { name, crit } = need;
+  if (!name) return { ...crit, body: null, sheet: null, length: crits.lengthOf(crit.move) };
   if (finish && !sheets.get(name)?.ready && typeof document !== 'undefined') {
     if (!sheets.has(name)) need.start();
     workAt(name, Infinity);

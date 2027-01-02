@@ -49,6 +49,14 @@ describe('the shipped rig table', () => {
     }
   }, 30000);
 
+  it('leaves a leg that a low blade crosses to the body', () => {
+    // the Lieutenant's blade ends at the shin of his forward leg, 12 rows above the ground
+    const { weapon, size, body } = rigFor('boss_the_lieutenant');
+    const rows = indicesOf(weapon).map((i) => Math.floor(i / size));
+    expect(rows.length).toBeGreaterThan(60);
+    expect(Math.max(...rows)).toBeLessThan(body[2] - 8);
+  });
+
   it.each(['special_old_knight', table.bodies[40].source, table.bodies[90].source])(
     'is what the tracer makes of %s today',
     async (source) => {

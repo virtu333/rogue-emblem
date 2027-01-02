@@ -2424,6 +2424,15 @@ describe('RunManager', () => {
       expect([...ironIds, ...steelIds]).toHaveLength(3);
     });
 
+    it('artAdept needs no Arms upgrade beside it: one starting weapon has an art', () => {
+      for (let seed = 1; seed <= 10; seed++) {
+        const rm = new RunManager(gameData, { artAdept: 1 });
+        rm.startRun({ runSeed: seed });
+        const armed = rm.roster.flatMap((u) => u.inventory).filter((w) => w.weaponArtIds?.length);
+        expect(armed.map((w) => w.weaponArtIds.length)).toEqual([1]);
+      }
+    });
+
     it('weapon_forge applies forge levels to Edric combat weapons', () => {
       const metaEffects = { startingWeaponForge: 2 };
       const rmMeta = new RunManager(gameData, metaEffects);

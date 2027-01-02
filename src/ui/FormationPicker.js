@@ -2,6 +2,7 @@
 // unit (swapping with whoever was there); the tile can also be emptied. Opened
 // for a placed unit (`subject`), the same list is that unit's menu: swap it with
 // anyone, send it back to wait, or open its details.
+import { TERRAIN_DEFENSE_LABEL } from '../engine/BattleInformation.js';
 import { terrainAsSeen } from '../art/placeLooks.js';
 import { MenuSurface, element, button } from './MenuSurface.js';
 import { unitPortrait } from './unitPortrait.js';
@@ -39,7 +40,7 @@ export class FormationPicker {
       body.append(
         element(
           'p',
-          `${terrain.name} · Def ${bonus(terrain.defBonus)} · Avoid ${bonus(terrain.avoidBonus)}`,
+          `${terrain.name} · ${TERRAIN_DEFENSE_LABEL} ${bonus(terrain.defBonus)} · Avoid ${bonus(terrain.avoidBonus)}`,
           'fm-picker-tile',
         ),
       );

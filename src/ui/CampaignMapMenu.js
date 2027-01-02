@@ -9,7 +9,7 @@ import { throttledRead } from '../utils/throttledRead.js';
  * is the current battle; opened from a service (a village, shop, church or ruins,
  * which completes only when the party leaves) it is just where the party stands. The
  * service flag, not the node type, decides: a village ambush is fought on a shop knot.
- * A null card label falls back to the travel screen's own "The party rests here".
+ * A null card label falls back to the travel screen's own "You are here".
  */
 export function partyKnotLabels(party, { service = false } = {}) {
   const fighting = !!party && !party.completed && !service;

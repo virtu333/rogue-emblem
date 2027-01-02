@@ -8,6 +8,9 @@ import { battleTradeController } from '../src/ui/BattleTradeController.js';
 import { unitHolder } from '../src/engine/ItemTrade.js';
 import { InputController } from '../src/ui/InputController.js';
 import { VillageController } from '../src/ui/VillageController.js';
+import BattleMusicController from '../src/ui/BattleMusicController.js';
+import { lieutenantStand } from '../src/engine/LieutenantSight.js';
+import { LIEUTENANT_LAST } from '../src/utils/musicConfig.js';
 import { Grid } from '../src/engine/Grid.js';
 import { addToInventory, removeFromInventory } from '../src/engine/UnitManager.js';
 import { canCounter } from '../src/engine/Combat.js';
@@ -233,6 +236,25 @@ describe('battle commitment and Canto completion contracts', () => {
 });
 
 describe('Vision world state and hydration', () => {
+  it('the music goes back with the battle: a boss at full health again has his own theme', () => {
+    const s = scene();
+    const boss = s.enemyUnits[0];
+    Object.assign(boss, { name: 'The Lieutenant', isBoss: true });
+    const audio = { playMusic: vi.fn(async () => {}), setMusicIntensity() {}, preloadMusic() {} };
+    s.registry.get = (key) => (key === 'audio' ? audio : null);
+    s._musicCtrl = new BattleMusicController(s, {
+      lieutenantStand: () => lieutenantStand(s.enemyUnits),
+    });
+    s._musicCtrl.create({ act: 'finalBoss', isBoss: true, bossName: boss.name });
+    const playing = () => audio.playMusic.mock.calls.at(-1)[0];
+    s.captureVisionSnapshot();
+    boss.currentHP = 9; // of 20: his last stand, and its song
+    s._musicCtrl.onCombatResolved();
+    expect(playing()).toBe(LIEUTENANT_LAST.track);
+    s._visionController._applySnapshot();
+    expect(playing()).toBe(LIEUTENANT_LAST.theme);
+  });
+
   it('save -> resume -> Vision -> equipped weapon trade removes the exact forged/art item', () => {
     const s = scene(),
       u = s.playerUnits[0];

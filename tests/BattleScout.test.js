@@ -465,6 +465,22 @@ describe('the route map’s card', () => {
   };
   const scoutPanel = (card) => card.querySelector('.re-loom-scout');
 
+  it('puts one pair of quotes round its line, whoever says it', () => {
+    const said = (line) => {
+      const rm = runHolding([], { seed: 61 });
+      const node = battleNodes(rm).find((n) => n.type === 'battle');
+      rm.gameData = {
+        ...rm.gameData,
+        dialogue: { ...rm.gameData.dialogue, nodeFlavor: { battle: { act1: [line] } } },
+      };
+      return render(rm, { ...node, place: null }).querySelector('.re-loom-flavor').textContent;
+    };
+    expect(said("'Is that smoke ours?' 'Nothing out here is ours.'")).toBe(
+      "'Is that smoke ours?' 'Nothing out here is ours.'",
+    );
+    expect(said('The road bends here.')).toBe('“The road bends here.”');
+  });
+
   it("lists the Eye's foes on a battle node, as the scout found them", () => {
     // Failure: the card never shows the scout (the panel is wired to no caller), or shows
     // something other than what the scout found.

@@ -980,7 +980,9 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES))
 
       // The last card, the gold that pays more, can be chosen and pays.
       const gold = rewards.locator('.reward-card').last();
-      await expect(gold.locator('.ch-reward-name')).toHaveText(`${goldCard} gold`);
+      await expect(gold.locator('.ch-reward-name')).toHaveText(
+        `${goldCard.toLocaleString('en-US')} gold`,
+      );
       await gold.scrollIntoViewIfNeeded();
       await gold.tap();
       await expect(gold).toHaveAttribute('aria-pressed', 'true');

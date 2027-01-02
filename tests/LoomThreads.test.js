@@ -159,12 +159,54 @@ describe('Loom weave: horizontal is unchanged', () => {
       falls: [{ id: 'e2', start: 1000 }],
     });
     // Golden digests recorded from the pre-portrait renderer (origin/main 1dfd3ee9); fx
-    // re-recorded when the inspected stop's onward roads joined it (d2 has one).
+    // re-recorded when the inspected stop's onward roads joined it (d2 has one); eclipse
+    // when the dark's bruise lost its hard leading edge.
     expect({ plain: digest(plain.log), eclipse: digest(dark.log), fx: digest(fx.log) }).toEqual({
       plain: 'b1b495771c5da40a',
-      eclipse: 'c99c9dd8f8bd81d0',
+      eclipse: 'bc204dc0fc81e471',
       fx: '12af3b2aa196f545',
     });
+  });
+});
+
+// The dark over a fallen outer lane lies on painted country, so where it starts must not
+// show as a line. The bruise is the layer that used to end in a wall of near-black.
+describe.each(['horizontal', 'vertical'])('the Eclipse dark, %s', (axis) => {
+  it('starts faint: no step where it begins, deepening further ahead', () => {
+    const canvases = [];
+    const orig = globalThis.document.createElement;
+    globalThis.document.createElement = () => {
+      const c = fakeCanvas();
+      canvases.push(c);
+      return c;
+    };
+    const { log } = paint(axis, { width: 420, height: 520, eclipse: ECLIPSE });
+    globalThis.document.createElement = orig;
+    // Soft-edged layers: drawn at their own size, with alpha between none and full.
+    const soft = canvases.filter((c) => c.__data?.some((v, i) => i % 4 === 3 && v > 0 && v < 255));
+    const bruises = soft.filter((c) =>
+      log.some((op) => op[0] === 'drawImage' && op[1] === c.__hash && op.length === 4),
+    );
+    expect(bruises.length).toBeGreaterThan(0);
+    for (const c of bruises) {
+      const alpha = (x, y) => c.__data[(y * c.width + x) * 4 + 3];
+      // Walking away from the party: rightwards when sideways, upwards when upright.
+      const along = axis === 'horizontal' ? c.width : c.height;
+      const across = axis === 'horizontal' ? c.height : c.width;
+      const line = (n) =>
+        Math.max(
+          ...Array.from({ length: across }, (_, k) =>
+            axis === 'horizontal' ? alpha(n, k) : alpha(k, c.height - 1 - n),
+          ),
+        );
+      const levels = Array.from({ length: along }, (_, n) => line(n));
+      expect(levels[0]).toBeLessThanOrEqual(6);
+      for (let n = 1; n < levels.length; n++)
+        expect(Math.abs(levels[n] - levels[n - 1])).toBeLessThanOrEqual(6);
+      expect(Math.max(...levels)).toBeGreaterThan(20);
+    }
+    // Nothing near-black is painted over it (the old "softening" was a hard edge).
+    expect(log.filter((op) => String(op[2]).startsWith('rgba(14,12,20,0.9'))).toEqual([]);
   });
 });
 

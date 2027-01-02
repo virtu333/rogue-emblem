@@ -16,6 +16,7 @@ import {
   forkStop,
   enterP3,
 } from './prologueJourney.js';
+import { keyEndTurn } from './helpers.js';
 
 test.setTimeout(900_000);
 
@@ -57,7 +58,7 @@ async function sacrifice(d, victim, others) {
       const all = await d.page.evaluate(() =>
         window.__emblemRogueGame.scene.getScene('Battle').playerUnits.every((u) => u.hasActed),
       );
-      if (!all) await d.page.keyboard.press('e');
+      if (!all) await keyEndTurn(d.page);
     }
   }
   throw new Error(`${victim} never fell`);

@@ -652,7 +652,7 @@ describe('Loom inspect card', () => {
     const shop = describeLoomNode({ id: 's', type: 'shop' }, { state: 'current', shopOpen: true });
     expect(shop.stateLine.text).toBe('Shop still open · Stock and prices retained');
     const here = describeLoomNode({ id: 'h', type: 'church' }, { state: 'current' });
-    expect(here.stateLine.text).toBe('The party rests here');
+    expect(here.stateLine.text).toBe('You are here');
     const boss = describeLoomNode(
       { id: 'b', type: 'boss', battleParams: { objective: 'seize' } },
       { state: 'future', steps: 1 },
@@ -677,7 +677,7 @@ describe('Loom inspect card', () => {
     // A choice never leaks onto another kind of node.
     expect(
       describeLoomNode({ id: 'c', type: 'church' }, { state: 'live', ruinsChoice: 'rest' }).text,
-    ).toBe('Heal, revive allies and promote units.');
+    ).toBe('Free healing. Then one vow: a blessing or a promotion.');
   });
 });
 
@@ -730,9 +730,9 @@ describe('the colosseum card names what a mercenary costs', () => {
     );
 
   it('shows the range ahead of arrival', () => {
-    expect(tag({ mercPrices: { min: 1050, max: 3000 } })?.text).toBe('Mercenaries 1050–3000 G');
+    expect(tag({ mercPrices: { min: 1050, max: 3000 } })?.text).toBe('Mercenaries 1,050–3,000 G');
     expect(tag({ state: 'future', mercPrices: { min: 700, max: 2000 } })?.text).toBe(
-      'Mercenaries 700–2000 G',
+      'Mercenaries 700–2,000 G',
     );
   });
 

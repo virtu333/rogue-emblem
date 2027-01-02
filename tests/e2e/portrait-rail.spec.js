@@ -568,6 +568,18 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES)) {
       expect(hpOnOneLine).toEqual([true, true]);
       for (const name of ['Back', 'Confirm attack'])
         await expectTappable(dialog.getByRole('button', { name, exact: true }));
+      // Its Back stands over the rail's own Back, not in the corner where Wait is pinned.
+      const backs = await page.evaluate(() => {
+        const sheet = document.querySelector('.mb-forecast [data-forecast-role="cancel"]');
+        const rail = [...document.querySelectorAll('.mobile-battle-hud button')].find(
+          (b) => b.textContent.trim() === 'Back',
+        );
+        const { left, right } = sheet.getBoundingClientRect();
+        const box = rail.getBoundingClientRect();
+        return { left, right, middle: (box.left + box.right) / 2 };
+      });
+      expect(backs.middle).toBeGreaterThan(backs.left);
+      expect(backs.middle).toBeLessThan(backs.right);
       if (safe)
         await expectInsideSafeArea(
           page,

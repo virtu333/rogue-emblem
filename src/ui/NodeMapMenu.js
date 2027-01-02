@@ -37,6 +37,7 @@ import { riteNoteContent } from './RiteView.js';
 import { showRunGold } from './countUp.js';
 import { guidanceLevelOf } from './guidanceGate.js';
 import { createMoreAboveArrow } from './moreAboveArrow.js';
+import { withCommas } from '../utils/numberText.js';
 
 const ECLIPSE_TOAST_MS = 4200;
 // How long an event's change to the route (a new road, a redrawn place) stays ringed.
@@ -74,6 +75,11 @@ export class NodeMapMenu {
         e.preventDefault();
         scene.requestCancel();
       }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+        e.preventDefault();
+        this._moveFocus(['ArrowUp', 'ArrowLeft'].includes(e.key) ? -1 : 1);
+      }
     });
     document.getElementById('game-wrapper').append(this.root);
     this.sync = () => {
@@ -99,12 +105,7 @@ export class NodeMapMenu {
           pushInputScope(this, (action, payload) => {
             if ([InputAction.CANCEL, InputAction.PAUSE].includes(action)) scene.requestCancel();
             if (action === InputAction.ROSTER) scene._openRoster();
-            if (action === InputAction.NAVIGATE) {
-              const nodes = [...this.root.querySelectorAll('button:not(:disabled)')];
-              const i = nodes.indexOf(document.activeElement),
-                d = payload?.dy || payload?.dx || 1;
-              nodes[(i + d + nodes.length) % nodes.length]?.focus();
-            }
+            if (action === InputAction.NAVIGATE) this._moveFocus(payload?.dy || payload?.dx || 1);
             if (action === InputAction.CONFIRM && this.root.contains(document.activeElement))
               document.activeElement.click();
           });
@@ -155,8 +156,9 @@ export class NodeMapMenu {
 
   /**
    * Keep the selection on the road ahead. Nothing selected yet, or the stop the party has just
-   * finished (a shop, church or ruins it may still re-enter): the next stop is selected, so the
-   * gold button travels on. Once per stop: a player who taps the finished stop keeps it.
+   * finished (a shop, church or ruins it may still re-enter, an event, the Colosseum): the next
+   * stop is selected, so the gold button travels on. Once per stop: a player who taps the
+   * finished stop keeps it.
    */
   _selectOnward(nodes, available) {
     const rm = this.scene.runManager;
@@ -167,7 +169,8 @@ export class NodeMapMenu {
     if (
       this.selected === rm.currentNodeId &&
       this._leftStop !== this.selected &&
-      rm.canReenterService?.(this.selected)
+      (nodes.find((n) => n.id === this.selected)?.completed ||
+        rm.canReenterService?.(this.selected))
     ) {
       this._leftStop = this.selected;
       if (first) this.selected = first;
@@ -221,7 +224,7 @@ export class NodeMapMenu {
     const gold = element('span', null, 're-loom-gold');
     const goldValue = element('span');
     gold.append(goldValue);
-    showRunGold(goldValue, rm, (n) => `${n.toLocaleString('en-US')} G`);
+    showRunGold(goldValue, rm, (n) => `${withCommas(n)} G`);
     meta.append(gold);
     meta.append(
       element(
@@ -632,7 +635,7 @@ export class NodeMapMenu {
         if (this.destroyed || s.scene?.isActive?.() === false) return;
         void showMinorHint(
           s,
-          'Time spent in battle darkens the Hollow Sun. When the dark takes a place, it becomes a harder battle with elite spoils. Tap the Eclipse to see what falls next.',
+          'Time spent in battle darkens the Hollow Sun. When the dark takes a place, it becomes a harder battle with elite spoils. The sun, top right, shows what falls next.',
         );
       };
       if (s.time?.delayedCall) s.time.delayedCall(ECLIPSE_TOAST_MS * 0.6, teach);
@@ -681,6 +684,12 @@ export class NodeMapMenu {
       b.removeAttribute('aria-description');
       b.removeAttribute('title');
     }
+  }
+  /** The next control from the focused one, in reading order (arrow keys and the pad). */
+  _moveFocus(delta) {
+    const controls = [...this.root.querySelectorAll('button:not(:disabled)')];
+    const i = controls.indexOf(document.activeElement);
+    controls[(i + delta + controls.length) % controls.length]?.focus();
   }
   destroy() {
     if (this.destroyed) return;

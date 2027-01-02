@@ -321,7 +321,7 @@
   white-space: normal;
   min-width: 0;
 }
-.battlefield-lab .mobile-battle-hud.has-unit .mb-terrain > .mb-ballista {
+.battlefield-lab .mobile-battle-hud.has-unit .mb-terrain > :is(.mb-ballista, .mb-remains) {
   white-space: normal;
   min-width: 0;
 }

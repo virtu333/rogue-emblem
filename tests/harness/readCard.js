@@ -173,7 +173,7 @@ const OUTSIDE_A_FIGHT =
   /^(\+150 gold a kill|Each kill with it pays|6 a battle|Siege magic: strikes from range|Canto 2|After a fight, may move|Foes beside|Locked in hand|−200 G a win|Tally \d+ kills|Every 4 kills|Hungers|Each turn the wielder did not kill|\+1 shadow|Each battle it is used in|\+2 vision|Marks its foe|\+2 fog vision)/;
 // Names, places and buttons.
 const NO_RULE =
-  /^(i|E|Equipped|One per run|Weapon arts|Thrown|Wind gust|Close range|Lightest magic|Swings loose a gust of wind that strikes at range 1-2\.|(Iron|Steel|Silver|Legend|Epic|Rare) .+|Tome|Light Tome|.* \(\d+\))$/;
+  /^(i|E|Equipped|One per run|Weapon arts|Thrown|Wind gust|Close range|Lightest magic|Swings loose a gust of wind that strikes at range 1-2\.|(Iron|Steel|Silver|Legend|Epic|Rare)( .+)?|Sword|Lance|Axe|Bow|Tome|Light Tome|.* \(\d+\))$/;
 
 const ART_CLAIMS = [
   [

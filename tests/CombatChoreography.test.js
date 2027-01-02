@@ -113,6 +113,26 @@ describe('CombatChoreography', () => {
     });
   });
 
+  // The Iron Guardian fills 2 x 2 tiles from (5, 5): from (7, 6) it is one tile away, as the
+  // rules count it, though its corner is three.
+  it('a blow by hand at, or by, a body of several tiles is drawn by hand', () => {
+    const edric = unit('Edric', 'player', 7, 6);
+    const guardian = { ...unit('Guardian', 'enemy', 5, 5), footprint: { width: 2, height: 2 } };
+    edric.weapon = { name: 'Iron Sword', type: 'Sword', range: '1' };
+    guardian.weapon = { name: 'Steel Axe', type: 'Axe', range: '1' };
+    for (const [striker, target] of [
+      [edric, guardian],
+      [guardian, edric],
+    ]) {
+      const drawn = new CombatChoreography(makeScene()).describe({
+        event: { damage: 5, isCrit: false },
+        striker,
+        target,
+      });
+      expect(drawn.family.projectile, striker.name).toBeFalsy();
+    }
+  });
+
   it('ranged: the arrow travels before contact and the archer settles without a wait', async () => {
     const scene = makeScene();
     const { a, b, before } = await strike(scene, { distance: 2, weapon: 'Iron Bow', type: 'Bow' });
@@ -314,6 +334,29 @@ describe('CombatChoreography', () => {
       }
       expect(rng).not.toHaveBeenCalled();
     });
+
+  it('a blow beside any tile of a large body is at hand, not thrown', () => {
+    const choreo = new CombatChoreography(makeScene());
+    const big = unit('Guardian', 'enemy', 2, 2);
+    big.footprint = { width: 2, height: 2 };
+    for (const [col, row] of [
+      [1, 3],
+      [4, 2],
+      [4, 3],
+      [2, 4],
+      [3, 1],
+    ]) {
+      const a = unit('Edric', 'player', col, row);
+      a.weapon = { name: 'Iron Sword', type: 'Sword' };
+      for (const [striker, target] of [
+        [a, big],
+        [big, a],
+      ])
+        expect(choreo.describe({ event: {}, striker, target }).distance, `${col},${row}`).toBe(1);
+    }
+    const far = unit('Voss', 'player', 5, 3);
+    expect(choreo.describe({ event: {}, striker: far, target: big }).distance).toBe(2);
+  });
 
   it('a rewind while the lunge tween is still running stops it (the unit stays home)', async () => {
     // Traced sprites hold their pose from the start of the lunge, so a rewind can land

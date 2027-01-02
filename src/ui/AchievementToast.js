@@ -27,6 +27,16 @@ export const TOAST_MAX_SHOWN = 3;
 /** How often a waiting card looks again while a story card holds the screen. */
 export const TOAST_RETRY_MS = 250;
 export const TOAST_SFX = 'sfx_chime';
+// A card never covers a ceremony: the story cards and the growth rites
+// (docs/specs/achievements.md, "The unlock card").
+const CEREMONY_LAYERS = [
+  '.ce-story-layer',
+  '.gr-rite-layer',
+  '.gr-level-layer',
+  '.gr-join-layer',
+  '.gr-sealed-layer',
+  '.gr-deed-layer',
+];
 
 function defaultHost() {
   return document.getElementById('game-wrapper') || document.body;
@@ -82,8 +92,10 @@ export function installAchievementToasts({
   };
   const storyCardUp = () =>
     battleEnding() ||
-    [...(host().querySelectorAll?.('.ce-story-layer') || [])].some(
-      (layer) => !layer.classList.contains('is-leaving'),
+    CEREMONY_LAYERS.some((selector) =>
+      [...(host().querySelectorAll?.(selector) || [])].some(
+        (layer) => !layer.classList.contains('is-leaving'),
+      ),
     );
   let retrying = false;
   const retryIn = (ms) => {

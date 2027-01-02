@@ -3,6 +3,7 @@ vi.mock('phaser', () => ({ default: { Scene: class {} } }));
 import { PinnedThreatController } from '../src/ui/PinnedThreatController.js';
 import { BattleScene } from '../src/scenes/BattleScene.js';
 import { Grid } from '../src/engine/Grid.js';
+import { popInputScope, pushInputScope } from '../src/utils/inputFocus.js';
 import { BattleSuspendController } from '../src/ui/BattleSuspendController.js';
 
 function fixture(count = 6) {
@@ -69,6 +70,23 @@ describe('pinned enemy threat lifecycle', () => {
     ]);
     controller.toggle(scene.enemyUnits[0]);
     expect([...controller.enemies].at(-1)).toBe(scene.enemyUnits[0]);
+  });
+
+  it('T pins the foe on show, while the army is placed as on a turn', () => {
+    for (const battleState of ['DEPLOY_POSITIONING', 'PLAYER_IDLE']) {
+      const { scene } = fixture();
+      const keys = new Map();
+      scene.input = { keyboard: { on: (name, press) => keys.set(name, press), off: vi.fn() } };
+      scene.isStoryInputLocked = () => false;
+      pushInputScope(scene, () => {});
+      scene._bindGameplayKeyboardHandlers();
+      const [foe] = scene.enemyUnits;
+      Object.assign(scene, { battleState });
+      scene.inspectionPanel = { visible: true, _unit: foe, show: vi.fn() };
+      keys.get('keydown-T')({});
+      popInputScope(scene);
+      expect([...scene.pinnedThreatEnemies], battleState).toEqual([foe]);
+    }
   });
 
   it('rejects non-roster, dead and fog-hidden targets, pruning existing pins even when clean', () => {

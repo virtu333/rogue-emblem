@@ -1,3 +1,4 @@
+import { TERRAIN_DEFENSE_LABEL } from '../engine/BattleInformation.js';
 import { runReferenceEntries } from './runReference.js';
 import { statReferenceEntries } from './statReference.js';
 import { ReferenceMenu, compendiumEntries } from './ReferenceMenu.js';
@@ -168,9 +169,11 @@ export class CompendiumOverlay {
             (!isOutOfPrint(w) || this._discoveryView().isItemSeen(w)),
         );
       case 'skills':
-        // A skill only a closed class learns (ClosedContent.js), unless this save has met it.
+        // A skill only a closed class learns (ClosedContent.js) or a retired one (skills.json
+        // `retired`), unless this save has met it.
         return (gd.skills || []).filter(
-          (s) => !isSkillClosed(s.id) || this._discoveryView().isSkillSeen(s),
+          (s) =>
+            (!isSkillClosed(s.id) && s.retired !== true) || this._discoveryView().isSkillSeen(s),
         );
       case 'weaponArts':
         return gd.weaponArts?.arts || [];
@@ -236,10 +239,10 @@ export class CompendiumOverlay {
     // act. Read cross-slot so Title-screen access (no registry meta) matches
     // in-run access. Classes below are always visible.
     const bossActs = [
-      ['act1', 'Act 1', 'reachedAct1'],
-      ['act2', 'Act 2', 'reachedAct2'],
-      ['act3', 'Act 3', 'reachedAct3'],
-      ['act4', 'Act 4', 'reachedAct4'],
+      ['act1', 'Act I', 'reachedAct1'],
+      ['act2', 'Act II', 'reachedAct2'],
+      ['act3', 'Act III', 'reachedAct3'],
+      ['act4', 'Act IV', 'reachedAct4'],
       ['finalBoss', 'Final', 'reachedFinalBoss'],
     ];
     const bosses = [];
@@ -324,12 +327,16 @@ export class CompendiumOverlay {
   }
 
   _terrainLines(item) {
-    const mc = item.moveCost || {};
-    const special = item.special ? `  ${item.special}` : '';
+    const signed = (n) => (Number(n) > 0 ? `+${n}` : String(Number(n) || 0).replace('-', '\u2212'));
+    const costs = ['Infantry', 'Armored', 'Cavalry', 'Flying'].map((type) => {
+      const cost = Number(item.moveCost?.[type]);
+      return `${type}: ${cost > 0 ? `${cost} Move` : 'cannot enter'}`;
+    });
     return [
-      `Avo:${item.avoidBonus ?? 0}  Def:${item.defBonus ?? 0}`,
-      `Move \u2014 Inf:${mc.Infantry ?? '-'} Arm:${mc.Armored ?? '-'} Cav:${mc.Cavalry ?? '-'} Fly:${mc.Flying ?? '-'}${special}`,
-    ];
+      `Avoid ${signed(item.avoidBonus)} · ${TERRAIN_DEFENSE_LABEL} ${signed(item.defBonus)}`,
+      ...costs,
+      item.special,
+    ].filter(Boolean);
   }
 
   hide() {

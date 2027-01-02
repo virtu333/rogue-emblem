@@ -40,9 +40,13 @@ Now (pointer and pad on desktop; touch unchanged):
   menu stays.
 - **Attack tile choice** (`AttackOptions.chooseAttackTile`, pure): among the unit's tile
   and its stoppable, free destinations from which any usable weapon reaches (the same
-  range union Attack uses): least movement → the equipped weapon reaches (the forecast
-  opens on it) → better terrain (Def + Avoid) → reading order. Predictable over clever:
-  never moves when it can already strike.
+  range union Attack uses). It never moves when it can already strike. Otherwise: the
+  equipped weapon reaches (the forecast opens on it) → the foe can't strike back from there
+  (`foeCanAnswer`: the weapon it holds, sleep, silence; it is a foe the player sees) → least
+  movement → on a Seize map, not the throne for a unit that isn't a lord → better terrain
+  (Def + Avoid) → reading order.
+- **A drag onto a foe** (phone) keeps the finger's own path: the last tile it crossed where
+  the weapon in hand reaches and the foe can't strike back, else the last that reaches.
 - **Hover preview:** pointing at such an enemy draws the walk to that tile (the normal
   path dots), so the destination is known before the click.
 - **Unwinding:** Esc/Cancel → targets → action menu → undo move, exactly as after a

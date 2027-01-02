@@ -285,7 +285,8 @@ skills are sim work of their own.
 - Lifetaker's heal is blocked by Wounded.
 - Speedtaker caps at +5, its bonus is reverted at battle end, and its stacks survive a
   suspend and a rewind.
-- `below25` holds at the boundary: HP 10 → 2 holds, 3 does not.
+- `below25` holds at the boundary: HP 10 → 2 holds, 3 does not. (Defiant moved to `below50` and
+  Warded Advance was retired in January 2027: `balance-2027-01.md`.)
 - Every on-kill test runs through the real generator in both the scene world and the harness
   world.
 
@@ -349,9 +350,9 @@ stream, which the checkpoint restores).
 
 - **Proc banner:** a fifth category, `mark`, in `ProcVisualTheme.classifyActivation`, with
   its own colour. An unknown id would otherwise show as neutral cyan.
-- **Forecast:** Hunt and Veil are listed as possible procs, as Luna and Aegis are. The
-  projection hides HP outcomes it cannot promise, using the list `Combat.js` keeps for
-  Miracle and the like.
+- **Forecast:** Hunt and Veil are possible procs, as Luna and Aegis are. The HP
+  projection ("If every hit lands, with no crits or skills") stays beside all of them; the
+  lethal-counter warning does not count on a kill they could prevent.
 - **Unit card:** one "Mark" line under the traits wherever `traitLines` is read: the unit
   detail overlay, the roster, the mobile roster sheet, recruit cards (`choiceContent`), the
   party menus and the Loom panels.

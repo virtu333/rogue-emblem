@@ -3,7 +3,7 @@
 // layout is covered by tests/e2e/portrait-ceremonies.spec.js.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installFakeDom } from './helpers/fakeDom.js';
-import { CeremonyLayer, partedLine, uprightPage } from '../src/ui/ceremonyDom.js';
+import { CeremonyLayer, partedLine, skipHint, uprightPage } from '../src/ui/ceremonyDom.js';
 import { figureSize, stackedFigureSize } from '../src/ui/GrowthCeremonyController.js';
 import { PORTRAIT_UI_CHANGE_EVENT } from '../src/utils/portraitBattle.js';
 
@@ -50,6 +50,19 @@ describe('part-by-part lines', () => {
       'Turn 12',
     ]);
     expect(partedLine('ce-band-sub', 'Edric has fallen').textContent).toBe('Edric has fallen');
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('the line that says how to go on', () => {
+  it('speaks of a click with a mouse and a tap on a phone', () => {
+    installFakeDom(vi);
+    const hintFor = (isMobile) => {
+      vi.stubGlobal('__emblemRogueStartupFlags', { isMobile });
+      return skipHint().textContent;
+    };
+    expect(hintFor(false)).toBe('Click to continue');
+    expect(hintFor(true)).toBe('Tap to continue');
     vi.unstubAllGlobals();
   });
 });

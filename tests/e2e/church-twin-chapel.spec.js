@@ -121,3 +121,41 @@ test.describe('phone upright', () => {
     await twoVows(page, { preview: false });
   });
 });
+
+test.describe('phone upright, healing', () => {
+  test.use(phone(PORTRAIT_PHONES[0]));
+  test('Heal everyone keeps its place, so a second tap cannot open Kindle', async ({ page }) => {
+    await page.goto('/?devScene=nodemap&seed=42&mobilePreview=1');
+    await waitForScene(page, 'NodeMap');
+    const skip = page.getByRole('button', { name: 'Skip conversation', exact: true });
+    await skip.waitFor({ state: 'visible' });
+    await skip.click();
+    await page.evaluate(async () => {
+      const game = window.__emblemRogueGame;
+      const { HintManager } = await import('/src/engine/HintManager.js');
+      game.registry.set('hints', new HintManager(1));
+      const s = game.scene.getScene('NodeMap');
+      const rm = s.runManager;
+      for (const unit of rm.roster) unit.currentHP = 1;
+      rm.eclipse.shadow = 10; // Kindle is offered once the sun has darkened
+      rm.gold = 5000;
+      const node = rm.getAvailableNodes()[0];
+      node.type = 'church';
+      rm.currentNodeId = node.id;
+      s.handleChurch(node);
+    });
+    const church = page.getByRole('dialog', { name: 'Church', exact: true });
+    const heal = church.locator('.church-heal');
+    const kindle = church.getByRole('button', { name: /^Kindle · / });
+    // The church's first note is on the status line, as a new player sees it.
+    await expect(church.getByRole('status')).toContainText('Each church takes one vow');
+    const before = [await heal.boundingBox(), await kindle.boundingBox()];
+    await heal.click();
+    await expect(church.getByRole('status')).toContainText('All units healed.');
+    const after = [await heal.boundingBox(), await kindle.boundingBox()];
+    for (const [i, box] of after.entries()) {
+      expect(Math.abs(box.y - before[i].y)).toBeLessThanOrEqual(2);
+      expect(Math.abs(box.height - before[i].height)).toBeLessThanOrEqual(2);
+    }
+  });
+});

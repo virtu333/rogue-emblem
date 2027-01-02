@@ -313,6 +313,12 @@
   font: 500 14px/1 var(--re-body);
   color: var(--re-muted);
 }
+.mu-screen .mu-actions > button.mh-second > .mh-second-note {
+  display: block;
+  margin-top: 4px;
+  font: 400 11px/1.2 var(--re-body);
+  opacity: 0.8;
+}
 .mh-screen .mu-status:empty {
   display: none;
 }
@@ -493,11 +499,11 @@
 }
 @media (max-width: 359px), (orientation: landscape) and (max-width: 620px) {
   .mu-screen button.mh-door {
-    gap: 8px;
-    padding: 0 10px;
+    gap: 6px;
+    padding: 0 8px;
   }
   .mh-purses {
-    gap: 10px;
+    gap: 6px;
   }
 }
 @media (orientation: landscape) and (max-width: 620px) {
@@ -549,8 +555,9 @@
     max-height: none;
     padding: 4px 2px 0;
   }
-  /* The camp keeps a height a person can be tapped at; a long card scrolls over its button. */
-  html.portrait-ui .mh-screen .mu-split:has(> .is-camp) {
+  /* The camp, or the Barracks' list of survivors, keeps a height a person can be tapped at;
+     a long card scrolls over its button. */
+  html.portrait-ui .mh-screen .mu-split:not(:has(> .mh-pair)) {
     grid-template-rows: minmax(136px, 1fr) minmax(0, max-content);
   }
   html.portrait-ui .mh-screen .mu-split:has(> .mh-pair) {
