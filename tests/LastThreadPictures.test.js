@@ -6,6 +6,7 @@ import { loadGameData } from './testData.js';
 import { LOOM_LORDS, paintTapestry } from '../src/art/lastThread/tapestry.js';
 import { paintPool, poolDepths, POOL_REACH, POOL_TEXELS } from '../src/art/entityPool.js';
 import { CLOTH_SPAN, paintCloth, paintPit, paintWater } from '../src/art/lastThread/mapCloth.js';
+import { hallNamed, MEMORY_PLATES } from '../src/art/lastThread/hallShots.js';
 import { loomView, wovenLords } from '../src/ui/lastThread/CampLoom.js';
 
 const gameData = loadGameData();
@@ -96,6 +97,33 @@ describe('the black water the Entity lies in', () => {
     for (let y = 0; y < side; y++)
       for (let x = 0; x < side; x++) there.push(px[(from + y) * w + from + x] & 0xffffff);
     expect([...flood.px].map((ink) => ink & 0xffffff)).toEqual(there);
+  });
+});
+
+describe('he hears his name', () => {
+  const plate = (w, h, ink) => ({ w, h, px: new Uint32Array(w * h).fill(ink) });
+  const hall = {
+    'hall-many': plate(480, 480, 0xff101010),
+    'hall-child': plate(480, 480, 0xffc0c0c0),
+    sera: plate(54, 159, 0xff2020a0),
+  };
+  const frame = (t, plates) => {
+    const f = new Uint32Array(480 * 270);
+    hallNamed.paint(f, t, { plates });
+    return f.join();
+  };
+
+  it('each thing she carried is seen in the glass, and the scene plays on without one', () => {
+    const dice = vi.spyOn(Math, 'random');
+    const all = Object.fromEntries(MEMORY_PLATES.map((name) => [name, plate(96, 96, 0xff00ff00)]));
+    const seen = [3.4, 4.9, 6.2, 7.5];
+    MEMORY_PLATES.forEach((name, i) => {
+      const without = { ...hall, ...all };
+      delete without[name];
+      for (const [j, t] of seen.entries())
+        expect(frame(t, without) === frame(t, { ...hall, ...all })).toBe(i !== j);
+    });
+    expect(dice).not.toHaveBeenCalled();
   });
 });
 

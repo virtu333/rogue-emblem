@@ -4,6 +4,7 @@
 import {
   clamp,
   copy,
+  bayer,
   dim,
   dissolve,
   dot,
@@ -19,6 +20,7 @@ import {
   shimmer,
   thread,
   W,
+  wash,
 } from './pixelKit.js';
 
 const GOLD = rgb(255, 222, 140);
@@ -67,24 +69,148 @@ export const hallBefore = {
   },
 };
 
-/** His name: mirror by mirror the man in them is a boy in a novice's robe. */
+/** When each stroke of the handbell falls in `hallNamed`, in seconds: twice, then twice again. */
+const STROKES = [0.5, 0.826, 1.804, 2.13];
+/** The cue for them starts with the first. */
+export const NAMED_BELL_MS = STROKES[0] * 1000;
+/**
+ * What she carried up to him, as the middle mirror shows it: `cx` is the thing's middle on its
+ * picture, `letters` are those of his name that were on it.
+ */
+const MEMORIES = [
+  { plate: 'keepsake-bell', at: 2.8, cx: 33 },
+  { plate: 'keepsake-boat', at: 4, cx: 49, letters: [0, 1] },
+  { plate: 'keepsake-sleeve', at: 5.4, cx: 54, letters: [2, 3, 4] },
+  { plate: 'keepsake-page', at: 6.8, cx: 50 },
+];
+/** The plates they need besides the hall's. */
+export const MEMORY_PLATES = MEMORIES.map(({ plate }) => plate);
+const NIGHT = rgb(52, 36, 86); // the water they lie by, all the glass over
+const GONE = 8.1; // the last of them leaves the glass, and the boy is in it
+const GLYPHS = {
+  E: [31, 16, 16, 30, 16, 16, 31],
+  M: [17, 27, 21, 21, 17, 17, 17],
+  R: [30, 17, 17, 30, 20, 18, 17],
+  Y: [17, 17, 10, 4, 4, 4, 4],
+  S: [15, 16, 16, 14, 1, 1, 30],
+};
+const NAME = 'EMRYS';
+const MID = 240; // the middle mirror's own middle
+/** Is this point of the hall inside the middle mirror's arch? */
+const inGlass = (x, q) => {
+  if (x < 198 || x > 282 || q > 283) return false;
+  return q >= 112 || Math.hypot((x - MID) / 43, (q - 112) / 43) < 1;
+};
+
+/** The hall with a boy in every mirror but the middle one, which is clear glass. */
+const clearHalls = new WeakMap();
+function clearHall(child, many) {
+  if (!clearHalls.has(child)) {
+    const px = child.px.slice();
+    const { w } = child;
+    // What both halls share is him, standing in front of the glass; a lone pixel is chance.
+    const same = (i) => child.px[i] === many.px[i];
+    const isHim = (i) =>
+      Math.abs((i % w) - MID) < 26 &&
+      same(i) &&
+      [-w, w, -1, 1, -w - 1, 1 - w, w - 1, w + 1].filter((d) => same(i + d)).length > 3;
+    for (let q = 180; q < 286; q++)
+      for (let x = 241; x < 282; x++) {
+        const i = q * w + x;
+        if (!inGlass(x, q) || isHim(i)) continue;
+        const far = 2 * MID - x;
+        const own = q * w + far;
+        px[i] = child.px[q > 246 && isHim(own) ? (q - 40) * w + far : own];
+      }
+    clearHalls.set(child, { ...child, px, isHim });
+  }
+  return clearHalls.get(child);
+}
+
+function letters(f, top, lit) {
+  const left = MID - 33;
+  [...NAME].forEach((letter, i) => {
+    const k = lit(i);
+    if (k <= 0) return;
+    GLYPHS[letter].forEach((row, j) => {
+      for (let c = 0; c < 5; c++) {
+        if (!(row & (16 >> c))) continue;
+        for (let n = 0; n < 4; n++) {
+          const x = left + i * 14 + c * 2 + (n & 1);
+          const y = top + j * 2 + (n >> 1);
+          dot(f, x + 1, y + 1, rgb(74, 40, 66), 0.8 * k);
+          dot(f, x, y, j < 3 ? PALE : GOLD, k);
+        }
+      }
+    });
+  });
+}
+
+/**
+ * He hears his name, and it all comes back. At each stroke of the bell a pair of mirrors has a boy
+ * in a novice's robe where the man was, and the middle one goes clear. It shows him the four things
+ * she carried, the two halves of the name on them come together, and the boy is there too.
+ */
 export const hallNamed = {
-  ms: 5200,
-  rest: 5.2,
+  ms: 10600,
+  rest: 9,
   focus: [226, 150],
   sounds: [
     [600, 'sfx_mirror_stir', 0.6],
-    [3900, 'sfx_chime', 0.5],
+    ...MEMORIES.map(({ at }) => [at * 1000, 'sfx_mirror_stir', 0.3]),
+    [GONE * 1000, 'sfx_chime', 0.5],
   ],
   paint(f, t, { plates }) {
-    const y = 126;
-    hall(f, plates['hall-many'], y, t);
+    // Up to the middle mirror, and down again to where he walks off (`hallOpens`).
+    const y = Math.round(126 - 66 * (ease(t, 0.3, 2.4) - ease(t, 9.2, 10.5)));
+    const many = plates['hall-many'];
+    const child = plates['hall-child'];
+    hall(f, many, y, t);
     const turned = COLUMNS.map((_, i) => {
-      const at = i < 6 ? 0.6 + i * 0.45 : 3.7;
-      return ease(t, at, at + (i < 6 ? 0.55 : 1.2));
+      const at = STROKES[i >> 1];
+      return ease(t, at, at + 0.5);
     });
-    dissolve(f, plates['hall-child'], (px) => turned[columnOf[px]], 0, y);
-    shimmer(f, LAKE - y, t, 1, (px, py) => px >= 215 && px < 262 && py + y < 338);
+    const him = (px, py) => px >= 215 && px < 262 && py + y < 338;
+    const clear = clearHall(child, many);
+    dissolve(f, clear, (px) => turned[columnOf[px]], 0, y);
+    const back = ease(t, GONE, GONE + 0.9);
+    if (back > 0) dissolve(f, child, (px, py) => (inGlass(px, py + y) ? back : 0), 0, y);
+    const top = 84 - y; // under the arch's round head, and over his
+    const night = ease(t, 2.4, 3);
+    if (night > 0)
+      wash(f, NIGHT, (px, py) => {
+        const q = py + y;
+        if (!inGlass(px, q) || (q > 246 && clear.isHim(q * child.w + px))) return 0;
+        // It clears from the boy's feet up, and stays dark behind the name.
+        return night * 0.94 * (1 - 0.55 * smooth(200, 283, q)) * (1 - back * smooth(96, 136, q));
+      });
+    MEMORIES.forEach(({ plate, at, cx }, i) => {
+      const end = MEMORIES[i + 1]?.at ?? GONE;
+      const k = ease(t, at, at + 0.35) * (1 - ease(t, end - 0.1, end + 0.3));
+      const picture = plates[plate];
+      if (k <= 0 || !picture) return;
+      const tall = i < 3 ? 78 : picture.h; // above the edge of her open book
+      put(f, picture, MID - cx, top + 26, {
+        clip: (px, py) => {
+          if (!inGlass(px, py + y)) return false;
+          // Soft at its edges: it is in the glass, not on it.
+          const j = py - top - 26;
+          const side = px - MID + cx;
+          const fade = Math.min(j / 14, (tall - 1 - j) / 12, side / 12, (picture.w - side) / 12);
+          return k * clamp(fade, 0, 1) > bayer(px, py);
+        },
+      });
+    });
+    letters(f, top + 4, (i) => {
+      const from = MEMORIES.find((memory) => memory.letters?.includes(i)).at;
+      const glass = t < GONE ? 0.85 : 1;
+      return ease(t, from + 0.35, from + 0.75) * glass;
+    });
+    for (const at of STROKES)
+      for (const late of [0, 0.16])
+        if (t > at + late && t < at + late + 1.1)
+          ring(f, MID, 334 - y, 5 + (t - at - late) * 90, 1 - (t - at - late) / 1.1, PALE);
+    shimmer(f, LAKE - y, t, 1, him);
     sera(f, plates, y, t);
   },
 };

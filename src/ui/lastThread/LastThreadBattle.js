@@ -764,10 +764,10 @@ export class LastThreadBattle {
     const live = () => this._live(session);
     const { FilmStage } = await import('./FilmStage.js');
     const { HIM_HEAD } = await import('./plates.js');
-    const { hallBefore, hallNamed, hallOpens } = await import('../../art/lastThread/hallShots.js');
+    const { hallBefore, hallNamed, hallOpens, MEMORY_PLATES, NAMED_BELL_MS } = await import('../../art/lastThread/hallShots.js'); // prettier-ignore
     if (!live()) return;
     const stage = new FilmStage(scene, { label: 'The hall of mirrors' });
-    const shown = await stage.open(['hall-many', 'hall-child', 'hall-bare', 'hall-open', 'figures']); // prettier-ignore
+    const shown = await stage.open(['hall-many', 'hall-child', 'hall-bare', 'hall-open', 'figures', ...MEMORY_PLATES]); // prettier-ignore
     if (!live()) return;
     try {
       this._audio()?.stopMusic?.(scene, 1600, true);
@@ -780,11 +780,22 @@ export class LastThreadBattle {
       boss._look = { name: boss.name, isBoss: true };
       boss.name = ALLY_NAME;
       scene._bossPresence?.sync?.({ silent: true });
-      void this._audio()?.playMusic?.(NAMED_TRACK, scene, 500);
+      const bell = () =>
+        void playCue(scene, BELL.cue, { waitMs: 300, duck: 0.25, overHush: true }).catch(() => {});
       if (shown) {
+        // The bell alone, as the child rang it; then the music under what comes back to him.
         stage.show(hallNamed);
-        await stage.wait(hallNamed.ms);
-      } else await wait(1600);
+        if (stage.still) bell();
+        else stage.at(NAMED_BELL_MS, bell);
+        await stage.wait(2600);
+        if (!live()) return;
+        void this._audio()?.playMusic?.(NAMED_TRACK, scene, 900);
+        await stage.hold(hallNamed.ms - 2600);
+      } else {
+        bell();
+        await wait(1600);
+        void this._audio()?.playMusic?.(NAMED_TRACK, scene, 900);
+      }
       if (!live()) return;
       await this._say(config.gate.named);
       if (!live()) return;

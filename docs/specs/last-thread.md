@@ -37,7 +37,9 @@ ordinary battle; a wave that fell due during the truce does not come later. Sera
 a save and a rewind carry it. With fewer keepsakes there is no truce. He is there to kill
 whoever Sera would go back for, and to wear her down; the handbell that once called him stops him
 (`gate.truce` in the data). He remembers nothing of who he was until his name is said (`gate.talk`), and
-only then that he wrote in her book (`gate.named`).
+only then that he wrote in her book (`gate.named`). Between the two the mirrors show it coming back
+(`hallNamed`): the bell turns each mirror into the boy he was, then the middle one shows the four
+keepsakes, and the letters on two of them spell his name.
 
 The record is `run.lastThread` (a `RUN_FORMAT_FIELDS` key, absent until something is written): the
 keepsakes, the people who stood up again because of a rewind, the promise, `named`, `tied`, `given`,
