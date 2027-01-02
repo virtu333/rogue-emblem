@@ -50,6 +50,7 @@ dotted-quarter strokes, D minor, B-flat, E) | C 35-42 at 116.
 from engine.patterns import Kit, arp, bass, chart, drums, ostinato
 from engine.score import Score
 
+from scores._bands import border
 from scores._battle import Battle
 
 KEY = 'music_battle_act1_5'
@@ -326,4 +327,4 @@ def build():
     ostinato(cp, A2 + 6, tail2, 'e3', '0 1', lo=57, hi=76, vel=0.42, accents='> -')
     ostinato(cp, B2 + 5, stroke_ch, 'q.', '0', lo=57, hi=76, vel=0.5)
     ostinato(cp, B2 + 5, stroke_ch, 'q.', '2', lo=57, hi=76, vel=0.46)
-    return b.finish()
+    return border(b.finish())

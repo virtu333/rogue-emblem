@@ -19,6 +19,7 @@ DRAFT = True
 FIFES = """
 G5h. Eb5q | C6h Bb5h | D6h Bb5h | G5w | G5h. Eb5q | C6h D6h | Ab5h C6h | D6h B5h |
 """
+ROUND = [('peak', 2900, 0.8, -2.0), ('highshelf', 5000, 0.7, -3.0)]
 MARCH = 'x.xxx.x.x.xxx.xx'
 ROLL_OFF = 'x.xxx.xxxxxxXXXX'
 
@@ -40,15 +41,18 @@ def build():
                role='bass', gain=2.0)
 
     # the occupiers: fifes and a bell lyre
-    b.lead('A', MEL_A2, inst='piccolo', name='fife1', transpose=24, dyn='f')
-    b.lead('A', MEL_A2, inst='flute', name='fife2', transpose=12, dyn='f', role='lead2')
+    # wooden fifes, not a piccolo on top: the tune an octave lower, a clarinet inside it
+    b.lead('A', MEL_A2, inst='flute', name='fife1', transpose=12, dyn='f', eq=ROUND,
+           fader=[(1, 0.0), (26.9, 0.0), (27, -4.0)])
+    b.lead('A', MEL_A2, inst='clarinet', name='fife_cl', transpose=12, dyn='mf', role='lead2')
+    b.lead('A', MEL_A2, inst='piccolo', name='fife2', transpose=12, dyn='mf', role='counter', eq=ROUND)
     b.lead('A2', MEL_A2, inst='trumpets', transpose=12, dyn='ff')
     b.lead('A2', MEL_A2, inst='horns', name='hn', dyn='ff', role='lead2')
-    b.lead('A2', FIFES, inst='piccolo', name='fife1', transpose=12, dyn='f')
-    b.lead('A2', FIFES, inst='flute', name='fife2', dyn='f', role='lead2')
+    b.lead('A2', FIFES, inst='flute', name='fife1', dyn='f')
+    b.lead('A2', FIFES, inst='piccolo', name='fife2', dyn='mf', role='counter')
     lyre = b.part('lyre', 'glock', role='accent', gain=-3.0)
-    for bar, notes in ((3, 'C6q G5q C6q Eb6q'), (7, 'C6q G5q C6q Eb6q'), (27, 'C6q G5q C6q Eb6q'),
-                       (31, 'C6q G5q C6q Eb6q')):
+    for bar, notes in ((3, 'C5q G4q C5q Eb5q'), (7, 'C5q G4q C5q Eb5q'), (27, 'C5q G4q C5q Eb5q'),
+                       (31, 'C5q G4q C5q Eb5q')):
         lyre.at(bar).play(f'@f {notes} |')
 
     # somebody indoors
@@ -94,7 +98,7 @@ def build():
         drums(cym, bar, {'crash': 'X', 'bd': 'X'}, vel=0.72)
     end = '@ff C4q rq rh |'
     for inst, name, tr in (('trumpets', 'lead_trumpets', 12), ('horns', 'hn', 0),
-                           ('trombones', 'riff_tbn', -12), ('piccolo', 'fife1', 36),
+                           ('trombones', 'riff_tbn', -12), ('flute', 'fife1', 24),
                            ('tuba', 'riff_tuba', -24)):
         s.parts[name].at(35).play(end, transpose=tr)
     return b.finish()

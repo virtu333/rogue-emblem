@@ -10,6 +10,7 @@ end the violins and choir carry it over the riff at full weight.
 from engine.patterns import chart
 from engine.score import Score
 
+from scores._bands import heavy
 from scores._battle import Battle
 
 KEY = 'music_battle_act4'
@@ -115,4 +116,4 @@ def build():
 
     for sec in ('A', 'B', 'C', 'A2'):
         b.calm_bed(sec, piano='0 2 4 2', pad_n=2)
-    return b.finish()
+    return heavy(b.finish())

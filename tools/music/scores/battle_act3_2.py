@@ -15,6 +15,7 @@ end. The choir sings only the second chorus, and no trumpets double it.
 from engine.patterns import chart
 from engine.score import Score
 
+from scores._bands import church
 from scores._battle import Battle
 
 KEY = 'music_battle_act3_2'
@@ -119,4 +120,4 @@ def build():
 
     for sec in ('A', 'B', 'C', 'B2'):
         b.calm_bed(sec)
-    return b.finish()
+    return church(b.finish())

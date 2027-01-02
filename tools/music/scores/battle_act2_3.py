@@ -65,6 +65,7 @@ three beats, twelve bars of four).
 from engine.patterns import Kit, bass, chart, drums, ostinato, pad
 from engine.score import Score
 
+from scores._bands import march
 from scores._battle import Battle
 
 KEY = 'music_battle_act2_3'
@@ -330,4 +331,4 @@ def build():
     pad(cpad, D0, b.chart('D'), n=2, lo=53, hi=69, vel=0.45, art='soft')
     for i in range(16):
         b.calm_kit.play(tb(i), {'kick': 'x...........'}, vel=0.42, step=0.25)
-    return b.finish()
+    return march(b.finish(), army=[(1, 99)])
