@@ -17,6 +17,9 @@ import { HEADS_FROM, HEAD_FITS } from '../head-fits.mjs';
 import { recolour } from './recolour.mjs';
 import { RECOLOURS } from '../recolours.mjs';
 import { repaint } from './repaint.mjs';
+import { figureAt, marksAt } from './figureSize.mjs';
+import { BODY_EXCLUDE } from './slots.mjs';
+import { CROWNS, STANDS, STANDS_OWN } from '../size-fits.mjs';
 import { REPAINTS } from '../repaints.mjs';
 import { ROSTER, bakeEntries, peopleForClass } from '../roster.mjs';
 
@@ -51,8 +54,8 @@ export async function loadNative(id) {
   return out;
 }
 
-export async function traceId(id, { density = DENSITY } = {}) {
-  const k = `${id}@${density}`;
+export async function traceId(id, { density = DENSITY, ...opts } = {}) {
+  const k = `${id}@${density}${opts.drawn ? ' as drawn' : ''}`;
   if (traces.has(k)) return traces.get(k);
   const { native, pitch } = await loadNative(id);
   const aspect = pitch && pitch.x ? pitch.y / pitch.x : 1;
@@ -67,11 +70,19 @@ export async function traceId(id, { density = DENSITY } = {}) {
   }
   const face = HEADS_FROM[id];
   if (face) {
-    const other = await traceId(face.from, { density });
+    const other = await traceId(face.from, { density, drawn: true });
     t.sprite = wearHead(t.sprite, other.sprite, face);
   }
   if (RECOLOURS[id]) t.sprite = recolour(t.sprite, RECOLOURS[id]);
   if (REPAINTS[id]) t.sprite = repaint(t.sprite, REPAINTS[id]);
+  // last of all, so what is painted and marked by hand keeps the drawing's own places
+  const figureId = recipe.recolourOf ?? id;
+  const stands = STANDS_OWN[figureId] ?? STANDS[recipe.kind];
+  if (stands && !opts.drawn) {
+    const body = t.sprite.bounds((slot) => !BODY_EXCLUDE.has(slot));
+    const by = stands / (CROWNS[figureId] ?? body.height + 1);
+    if (Math.abs(by - 1) > 0.02) Object.assign(t, figureAt(t.sprite, by));
+  }
   traces.set(k, t);
   return t;
 }
@@ -84,9 +95,8 @@ export async function bakeFrames(entry, { density = DENSITY } = {}) {
   const t = await traceId(entry.source, { density });
   const grade = entry.faction === 'corrupted' ? unlightGrade() : entry.grade || null;
   // a recruit wears another person's hair and skin
-  const found = entry.identity
-    ? findPerson(t.sprite, PERSON_MARKS[entry.source])
-    : { sprite: t.sprite };
+  const marks = marksAt(PERSON_MARKS[entry.source], t.point, 1);
+  const found = entry.identity ? findPerson(t.sprite, marks) : { sprite: t.sprite };
   const { swaps, ...palette } = paletteFor(
     { ...t, like: found.like },
     {
@@ -98,7 +108,7 @@ export async function bakeFrames(entry, { density = DENSITY } = {}) {
     },
   );
   let { sprite } = found;
-  if (entry.identity?.band) sprite = addHeadband(sprite, PERSON_MARKS[entry.source]?.brow);
+  if (entry.identity?.band) sprite = addHeadband(sprite, marks?.brow);
   // after the band, so a circlet stays on the scalp
   if (entry.identity?.bald) sprite = makeBald(sprite, found.like);
   const painted = paint(sprite, { ramps: t.ramps, swaps });
