@@ -660,6 +660,31 @@ describe('validatePrologueConfig', () => {
       ]);
     });
 
+    it('a pick made for a unit goes to one in the chapter, says one short line, and is a weapon or a scroll', () => {
+      const loot = (entry) => errorsAfter((p) => (p1(p).loot = [entry]));
+      // P2's tips name P1's swords, so a P1 without them leaves those beats pointing at nothing.
+      const own = (errors) => errors.filter((e) => e.startsWith(P1));
+      expect(own(loot({ item: 'Jian', for: 'Edric', note: 'Sharp.' }))).toEqual([]);
+      expect(own(loot({ item: 'Jian', for: 'Gaspar' }))).toEqual([
+        `${P1}.loot[0].for "Gaspar" is not in the chapter's roster`,
+      ]);
+      expect(own(loot({ item: 'Poultice', for: 'Edric' }))).toEqual([
+        `${P1}.loot[0].for: only a weapon or a scroll goes to a unit at once`,
+      ]);
+      expect(own(loot({ item: 'Jian', note: 'x'.repeat(61) }))).toEqual([
+        `${P1}.loot[0].note must be one line of at most 60 characters`,
+      ]);
+    });
+
+    it("a beat about a pick names one an earlier chapter's reward gives", () => {
+      const swordBeat = (p) => p.chapters[1].beats.find((b) => b.id === 'p2_rapier');
+      const where = `chapters[1] (p2_old_hands).beats[${data.prologue.chapters[1].beats.findIndex((b) => b.id === 'p2_rapier')}]`;
+      for (const name of ['Silver Sword', 'guard'])
+        expect(errorsAfter((p) => (swordBeat(p).with = name))).toEqual([
+          `${where}.with "${name}" is no weapon, skill or art a chapter's loot gives`,
+        ]);
+    });
+
     it('the seed is an integer', () => {
       expect(errorsAfter((p) => (p.seed = 'x'))).toEqual(['seed must be an integer']);
     });

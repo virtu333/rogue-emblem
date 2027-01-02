@@ -36,14 +36,14 @@ test('the Chapel road the wrong way round: nudges, cancelled forecasts, Gaspar t
   await startPrologue(d);
 
   // P1: the wrong tiles before each guided step, the forecast cancelled three times.
-  await playP1(d, { wrongWay: true, cancels: 3 });
+  await playP1(d, { wrongWay: true, cancels: 3, sword: 'Steel Sword' });
   await toRoute(d);
   // No note over any of it, however often the forecast opened.
   expect(d.notes()).toEqual([]);
   expect((await slotMeta(page)).prologue.practised).toEqual(['forecast']);
 
   // P2: Gaspar takes every kill. The chapter completes; the lesson is not practised.
-  await playP2(d, { gasparKills: true });
+  await playP2(d, { gasparKills: true, lesson: 'Onslaught' });
   await toRoute(d);
   const afterP2 = await slotMeta(page);
   expect(afterP2.prologue.chaptersCompleted).toEqual(['p1_banner_at_dawn', 'p2_old_hands']);

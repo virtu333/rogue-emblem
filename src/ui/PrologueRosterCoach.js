@@ -8,9 +8,8 @@
 // The strip is a goal, never a gate: every button of the sheet keeps working, Skip
 // lesson is always there (Next too, on a step the army can't do now), and Close leaves
 // the lesson where it was (it resumes on the next Roster open at the same node; travel
-// ends it). The core is
-// Withdraw and Equip; then Trade and Store are offered as more ("Show me" / "Done"),
-// never as steps the lesson waits on.
+// ends it). The core is Withdraw and the scroll picked after P2; then Equip, Trade and
+// Store are offered as more ("Show me" / "Done"), never as steps the lesson waits on.
 
 import {
   advanceRosterLesson,
@@ -60,6 +59,8 @@ export class PrologueRosterCoach {
     this.sheet = sheet;
     this.run = sheet.run;
     this.message = '';
+    this.stepDone = false;
+    this.scrollShown = false;
     this.destroyed = false;
   }
 
@@ -89,10 +90,34 @@ export class PrologueRosterCoach {
     const done = observeRosterAction(this.run, event);
     if (done.length) {
       const titles = done.map((step) => rosterLessonCopy(step, {})?.title).filter(Boolean);
+      this.stepDone = true;
       this.message = `${titles.join(' and ')}: done.`;
       this.markTaught();
     }
     return done;
+  }
+
+  /**
+   * After a render: a step just done brings the strip back into view, and the scroll step
+   * points at its way, the Skills tab, then the scroll's Teach or Bind (far down an empty
+   * Skills tab on a phone), once per visit to the tab.
+   */
+  point(body) {
+    if (this.destroyed) return;
+    if (this.stepDone) body.scrollTop = 0;
+    this.stepDone = false;
+    const view = rosterLessonView(this.run);
+    const onSkills = this.sheet.tab === 'skills';
+    if (view?.step !== 'learn' || !onSkills) this.scrollShown = false;
+    if (view?.step !== 'learn') return;
+    const card = [...body.querySelectorAll('.mr-item-card')].find((c) => c.dataset.scroll === view.target.item); // prettier-ignore
+    const here = onSkills
+      ? [...(card?.querySelectorAll('button') || [])].at(-1)
+      : this.sheet.root.querySelector('.mr-tabs [data-tab="skills"]');
+    here?.classList.add('mr-lesson-here');
+    if (!onSkills || this.scrollShown || !here) return;
+    this.scrollShown = true;
+    here.scrollIntoView?.({ block: 'center' });
   }
 
   skipStep() {
@@ -112,7 +137,7 @@ export class PrologueRosterCoach {
     this.sheet.render(`Roster lesson skipped.${warning}`);
   }
 
-  /** The offer after the core: show Trade and Store, or end the lesson here. */
+  /** The offer after the core: show the optional goals, or end the lesson here. */
   chooseMore(accept) {
     if (this.destroyed) return;
     chooseRosterLessonMore(this.run, accept);
@@ -130,6 +155,7 @@ export class PrologueRosterCoach {
       unit: t.unit || null,
       giver: t.giver || null,
       item: t.item || null,
+      weapon: t.weapon || null,
       touch: Boolean(this.sheet.scene?.isMobileInput),
     };
   }
@@ -156,7 +182,8 @@ export class PrologueRosterCoach {
     box.dataset.step = view.step;
     box.dataset.phase = view.phase;
     const kicker = view.phase === 'more' ? PROLOGUE_ROSTER_LESSON_MORE.kicker : 'Roster lesson';
-    box.append(el('p', `${kicker} · ${view.index} of ${view.total} · ${copy.title}`, 'mr-lesson-kicker')); // prettier-ignore
+    const count = view.total > 1 ? `${view.index} of ${view.total} · ` : '';
+    box.append(el('p', `${kicker} · ${count}${copy.title}`, 'mr-lesson-kicker'));
     if (this.message) box.append(el('p', this.message, 'mr-lesson-done'));
     box.append(el('h4', copy.goal, 'mr-lesson-goal'));
     box.append(el('p', copy.text, 'mr-lesson-text'));
@@ -191,7 +218,7 @@ export class PrologueRosterCoach {
     this.sheet.render(warning.trim());
   }
 
-  /** The core is done: Trade and Store, offered as more, never as steps. */
+  /** The core is done: Equip, Trade and Store, offered as more, never as steps. */
   renderOffer(container, box, view) {
     const copy = PROLOGUE_ROSTER_LESSON_MORE;
     box.dataset.phase = 'offer';

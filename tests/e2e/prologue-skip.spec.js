@@ -6,7 +6,15 @@
 // that pays nothing twice. A standalone replay offers Leave the same way.
 import { test, expect } from '@playwright/test';
 import { bootDesktop, driver, activeScene, slotMeta, slotRun } from './prologueDriver.js';
-import { startPrologue, playP1, playP2, toRoute, travel, fightOut } from './prologueJourney.js';
+import {
+  startPrologue,
+  playP1,
+  playP2,
+  claimReward,
+  toRoute,
+  travel,
+  fightOut,
+} from './prologueJourney.js';
 
 test.setTimeout(600_000);
 
@@ -66,6 +74,7 @@ test('P1: Skip Prologue asks first and Cancel gives the turn back, nothing commi
   expect(await d.unit('Edric')).toMatchObject({ hp: edric.hp, acted: false });
   // P1 played to its end.
   await fightOut(d, ['Edric']);
+  await claimReward(d, 'Rapier');
   await toRoute(d);
   // P2: Esc, Skip Prologue, confirm.
   await travel(d, 'prologue_1');

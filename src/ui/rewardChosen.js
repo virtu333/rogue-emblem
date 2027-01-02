@@ -16,13 +16,19 @@ import { weaponRuleText, weaponStatRows } from './referenceDetailModel.js';
 import { weaponArtCard } from './weaponArtCard.js';
 import { weaponComparisons } from './weaponComparisons.js';
 
+/** The one unit every reward on offer is for (a prologue pick, `choice.for`), or ''. */
+export function rewardsForUnit(choices) {
+  const who = choices?.[0]?.for || '';
+  return who && choices.every((choice) => choice.for === who) ? who : '';
+}
+
 /** What a reward gives, in one line for its row. */
 export function rewardRowLine(choice, gameData) {
   if (!choice) return '';
   if (choice.type === 'skip') return 'Instead of an item';
   if (choice.type === 'gold')
     return choice.xpAmount ? 'The whole army shares the XP' : 'Added to your gold';
-  return itemRowLine(choice, gameData);
+  return choice.note || itemRowLine(choice, gameData);
 }
 
 /** Who gains from it, only where the row and the numbers have not said so already. */
@@ -62,9 +68,9 @@ export function chosenReward(choice, { name, scene, gameData, run, folds, openDe
     info.dataset.focus = 'info';
   }
   const weapon = isCombatWeapon(item);
-  const comparisons = weapon
-    ? weaponComparisons(item, { scene, gameData, roster: run?.roster || [], folds })
-    : [];
+  const army = run?.roster || [];
+  const roster = choice.for ? army.filter((unit) => unit.name === choice.for) : army;
+  const comparisons = weapon ? weaponComparisons(item, { scene, gameData, roster, folds }) : [];
   const keys = weapon ? itemKeywordRow(item) : null;
   if (keys) panel.append(keys);
   if (weapon) {

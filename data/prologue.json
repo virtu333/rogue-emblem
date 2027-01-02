@@ -170,7 +170,23 @@
       ],
       "npc": null,
       "villageTile": null,
-      "loot": null,
+      "loot": [
+        {
+          "item": "Steel Sword",
+          "for": "Edric",
+          "note": "Hits hardest, but heavy: fewer double strikes."
+        },
+        {
+          "item": "Rapier",
+          "for": "Edric",
+          "note": "Light and sure: more double strikes."
+        },
+        {
+          "item": "Jian",
+          "for": "Edric",
+          "note": "One strike in three does triple damage."
+        }
+      ],
       "beats": [
         {
           "id": "p1_select_edric",
@@ -370,14 +386,19 @@
       },
       "loot": [
         {
-          "item": "Iron Lance"
+          "item": "Guard Scroll",
+          "for": "Edric",
+          "note": "Beside an ally, he takes 2 less damage."
         },
         {
-          "item": "Poultice",
-          "quantity": 3
+          "item": "Onslaught Scroll",
+          "for": "Edric",
+          "note": "+6 damage whenever he attacks first."
         },
         {
-          "gold": 150
+          "item": "Grim Stroke Scroll",
+          "for": "Edric",
+          "note": "One heavier blow for 3 HP: choose Weapon Art."
         }
       ],
       "beats": [
@@ -418,6 +439,42 @@
           "do": [
             {
               "tip": "p2_lances_beat_swords"
+            }
+          ]
+        },
+        {
+          "id": "p2_steel_sword",
+          "on": "forecastOpened",
+          "unit": "Edric",
+          "with": "Steel Sword",
+          "once": true,
+          "do": [
+            {
+              "tip": "p2_steel_sword"
+            }
+          ]
+        },
+        {
+          "id": "p2_rapier",
+          "on": "forecastOpened",
+          "unit": "Edric",
+          "with": "Rapier",
+          "once": true,
+          "do": [
+            {
+              "tip": "p2_rapier"
+            }
+          ]
+        },
+        {
+          "id": "p2_jian",
+          "on": "forecastOpened",
+          "unit": "Edric",
+          "with": "Jian",
+          "once": true,
+          "do": [
+            {
+              "tip": "p2_jian"
             }
           ]
         },
@@ -519,7 +576,10 @@
           "col": 5,
           "row": 2,
           "weapon": "Iron Lance",
-          "skills": []
+          "skills": [],
+          "stats": {
+            "STR": 5
+          }
         },
         {
           "id": "a",
@@ -529,7 +589,10 @@
           "col": 10,
           "row": 1,
           "weapon": "Iron Lance",
-          "skills": []
+          "skills": [],
+          "stats": {
+            "STR": 5
+          }
         },
         {
           "id": "b",
@@ -542,7 +605,10 @@
           "skills": [],
           "aiMode": "hold",
           "holdPack": 0,
-          "holdPackSize": 1
+          "holdPackSize": 1,
+          "stats": {
+            "STR": 5
+          }
         }
       ],
       "npc": {
@@ -728,6 +794,44 @@
                 "id": "aura",
                 "kind": "shown"
               }
+            }
+          ]
+        },
+        {
+          "id": "p3_guard",
+          "on": "afterMove",
+          "unit": "Edric",
+          "with": "guard",
+          "besideAlly": true,
+          "once": true,
+          "do": [
+            {
+              "tip": "p3_guard"
+            }
+          ]
+        },
+        {
+          "id": "p3_onslaught",
+          "on": "forecastOpened",
+          "unit": "Edric",
+          "with": "death_blow",
+          "once": true,
+          "do": [
+            {
+              "tip": "p3_onslaught"
+            }
+          ]
+        },
+        {
+          "id": "p3_grim_stroke",
+          "on": "afterMove",
+          "unit": "Edric",
+          "with": "sword_wrath_strike",
+          "inRange": true,
+          "once": true,
+          "do": [
+            {
+              "tip": "p3_grim_stroke"
             }
           ]
         },
@@ -1049,7 +1153,11 @@
         "type": "church",
         "title": "Harrow's Chapel",
         "preview": "Heal the whole army for free and take a blessing; revive the fallen for gold. The crossing's watch archer waits at either stop.",
-        "blessings": ["field_medic", "blessed_vigor", "steady_hands"]
+        "blessings": [
+          "field_medic",
+          "blessed_vigor",
+          "steady_hands"
+        ]
       },
       {
         "id": "prologue_3",
@@ -1137,17 +1245,33 @@
         "cue": "eclipse",
         "shake": true,
         "veil": "hollow_sun",
-        "beats": ["light", "ring", "quake", "bite", ["hollow", "stir"]]
+        "beats": [
+          "light",
+          "ring",
+          "quake",
+          "bite",
+          [
+            "hollow",
+            "stir"
+          ]
+        ]
       },
       {
         "dialogue": "ending_ridge",
-        "beats": ["ridge", null]
+        "beats": [
+          "ridge",
+          null
+        ]
       },
       {
         "dialogue": "ending_thread",
         "cue": "rewind",
         "veil": "thread",
-        "beats": ["apart", null, null],
+        "beats": [
+          "apart",
+          null,
+          null
+        ],
         "after": "rewind"
       }
     ],

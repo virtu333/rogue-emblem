@@ -154,6 +154,12 @@ test('a fresh prologue says one short thing at a time, in the guide strip or the
   const gasparLine = page.getByRole('dialog', { name: 'Gaspar', exact: true });
   await expect(gasparLine).toContainText('The saddle was not consulted.');
   await gasparLine.getByRole('button', { name: 'Continue', exact: true }).tap();
+  // His first pick: each card says what it does in one line, and there is nothing to dismiss.
+  const rewards = page.getByRole('dialog', { name: 'Battle rewards', exact: true });
+  await expect(rewards).toContainText('Choose one for Edric');
+  await expect(rewards.locator('.reward-card')).toHaveCount(3);
+  await expect(rewards).toContainText('One strike in three does triple damage.');
+  await rewards.locator('[data-focus="claim"]').tap();
   await waitForScene(page, 'NodeMap');
   // One node to tap, so the route map opens without its first-visit note.
   await expect(page.locator('.re-node.is-live')).toHaveCount(1);

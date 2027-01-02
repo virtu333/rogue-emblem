@@ -6,6 +6,7 @@ import {
   canEquip,
   applyStatBoost,
   equipIfUnarmed,
+  equipWeapon,
 } from './UnitManager.js';
 import {
   canForge,
@@ -164,4 +165,22 @@ export function applyAccessoryReward(run, item, target) {
   (run.accessories ||= []).push(copy);
   if (target !== 'pool') rosterAccessoryAction(run, target, copy);
   return { ok: true };
+}
+
+/**
+ * A reward whose taker is named on the card (`choice.for`, the prologue's picks): the unit wields
+ * the weapon in the same claim (a full bag sends it to the convoy). A scroll waits with the army's
+ * scrolls, as any scroll does: teaching it is the roster lesson's (PrologueRosterLesson).
+ */
+export function applyRewardFor(run, choice) {
+  const unit = run.roster?.find((u) => u.name === choice.for);
+  const item = structuredClone(choice.item);
+  if (item.type === 'Scroll') {
+    (run.scrolls ||= []).push(item);
+    return { ok: true };
+  }
+  const given = applyRewardTarget(run, item, unit);
+  if (!given.ok) return applyRewardTarget(run, item, 'convoy');
+  equipWeapon(unit, unit.inventory.at(-1));
+  return given;
 }

@@ -6,7 +6,12 @@
 // tip or did the thing.
 import { describe, expect, it } from 'vitest';
 import { loadGameData } from './testData.js';
-import { forecastConcepts, prologueBeatsFor, prologueNoteBudget } from '../src/engine/Prologue.js';
+import {
+  forecastConcepts,
+  prologueBeatsFor,
+  prologueKitOf,
+  prologueNoteBudget,
+} from '../src/engine/Prologue.js';
 import { getCombatForecast } from '../src/engine/Combat.js';
 import { NOTE_HINT_IDS, PRACTISED_HINT_IDS, PROLOGUE_NOTES } from '../src/data/prologueContent.js';
 import { TUTORIAL_HINT_IDS } from '../src/ui/prologueLessons.js';
@@ -34,6 +39,10 @@ describe('each chapter says little, and never stops play to say it', () => {
     expect(prologueNoteBudget(P2).tips).toEqual([
       'p2_veteran_kills',
       'p2_lances_beat_swords',
+      // One of three: the sword taken after P1.
+      'p2_steel_sword',
+      'p2_rapier',
+      'p2_jian',
       'battle_danger_zone',
     ]);
     expect(prologueNoteBudget(P3).tips).toEqual([
@@ -43,9 +52,31 @@ describe('each chapter says little, and never stops play to say it', () => {
       'p3_plan_cancel',
       'p3_range',
       'p3_aura',
+      // One of three: what was learned after P2.
+      'p3_guard',
+      'p3_onslaught',
+      'p3_grim_stroke',
       'p3_rewind',
     ]);
     expect(prologueNoteBudget(P4).tips).toEqual(['p4_lance', 'p4_throne']);
+  });
+
+  it("P2's first forecast with the sword Edric took says what it changes, once, and no other sword's line", () => {
+    for (const [sword, tip] of [
+      ['Iron Sword', null],
+      ['Steel Sword', 'p2_steel_sword'],
+      ['Rapier', 'p2_rapier'],
+      ['Jian', 'p2_jian'],
+    ]) {
+      const kit = prologueKitOf({ weapon: arm(sword), skills: [] });
+      const event = { type: 'forecastOpened', unit: 'Edric', with: kit, target: 'a', concepts: [] };
+      const first = prologueBeatsFor(P2, event, {}, { oneNote: true });
+      expect(first.actions.map((a) => a.tip)).toEqual(tip ? [tip] : []);
+      expect(tips(P2, event, first.state, true)).toEqual([]);
+      // Against the Soldier the triangle comes first: his sword's line waits its turn.
+      const lance = { ...event, target: 'd', concepts: ['triangle'] };
+      expect(tips(P2, lance, {}, true)).toEqual(['p2_lances_beat_swords']);
+    }
   });
 
   it('every tip a chapter names has copy, and no copy is orphaned', () => {
