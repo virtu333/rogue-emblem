@@ -31,14 +31,11 @@ const R = (name) => `docs/art/rebuilt-sprite-sources/${name}.png`;
 //       stored as their recovered pixel grid at 6x
 const G = (name) => `docs/art/sprite-candidates-2026-09-25/sources/${name}.png`;
 
-//   H   docs/art/sprite-candidates-2026-12-27/sources — drawings finished by hand on their own
-//       pixel grid (the Lieutenant, slim, after his portrait and the opening film's sheet;
-//       the generated figure under him: prompts.json there)
-const H = (name) => `docs/art/sprite-candidates-2026-12-27/sources/${name}.png`;
 // the Archmage after his portrait, 2026-12-29 (docs/art/sprite-candidates-2026-12-29)
 const H2 = (name) => `docs/art/sprite-candidates-2026-12-29/sources/${name}.png`;
-// the Iron Captain and the Knight Commander from their own full-size sprites (R), 2027-01-02:
-// the lance slid down to fit the map's height (docs/art/sprite-candidates-2027-01-02)
+// four bosses from their own full-size sprites (R), 2027-01-02, edited on their pixel grid: the
+// Iron Captain and the Knight Commander with the lance slid down to fit the map's height, the
+// Blade Lord with a katana, the Lieutenant leaner and with his red blade (prompts.json there)
 const H4 = (name) => `docs/art/sprite-candidates-2027-01-02/sources/${name}.png`;
 
 // Mount overrides (normalised boxes): the horse / pegasus body is its own material so
