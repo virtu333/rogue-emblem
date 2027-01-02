@@ -24,6 +24,16 @@ from Act IV on (before: 1, 1 and 2), on the average hero.
 Unyielding is meant for slow units, which the average hero in these fights is not. Saved heroes,
 scrolls and accessories keep a retired skill (`.claude/rules/skills-and-arts.md`).
 
+## Two axe arts
+
+| | Was | Now | Worth using before | Now |
+|---|---|---|---|---|
+| Gamble (4 HP, −15 Hit) | +7 Atk | +10 | 25% | 41% |
+| Shieldwall Strike (6 HP, halves the answer) | +15 Hit | +15 Hit, +4 Atk | 9% | 27% |
+
+"Worth using" is the share of 91 simulated axe attacks, those a plain strike would not surely win,
+where the art raised the chance of a kill by 20 points or more. No enemy carries either art.
+
 ## Enemies
 
 Of what the sweep found among enemies, two changes went in and one was turned down.

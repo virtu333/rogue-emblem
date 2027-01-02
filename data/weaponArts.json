@@ -778,7 +778,7 @@
       "targeting": "normal_attack",
       "description": "Trade accuracy for raw power and pray it lands.",
       "combatMods": {
-        "atkBonus": 7,
+        "atkBonus": 10,
         "hitBonus": -15,
         "activated": [
           {
@@ -994,7 +994,7 @@
         "player"
       ],
       "combatMods": {
-        "atkBonus": 0,
+        "atkBonus": 4,
         "hitBonus": 15,
         "halfPhysicalDamage": true,
         "activated": [
