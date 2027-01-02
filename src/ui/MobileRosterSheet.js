@@ -23,6 +23,7 @@ import {
   formatWeaponArtEffects,
   weaponArtCostText,
   weaponArtUsesText,
+  weaponArtRankText,
 } from './weaponArtDisplay.js';
 import { bindCancelablePress } from '../utils/cancelablePress.js';
 import { ignoreRepeatedActivation } from '../utils/domInputBoundary.js';
@@ -1298,11 +1299,11 @@ export class MobileRosterSheet {
     const artDescription = (id, unit) => {
       const art = arts.find((entry) => entry.id === id);
       return art
-        ? `${art.name} · ${weaponArtCostText(unit, art, weaponArtRunOptions(this.run))} · ${art.requiredRank || 'Prof'}\n${formatWeaponArtEffects(art)}`
+        ? `${art.name} · ${weaponArtCostText(unit, art, weaponArtRunOptions(this.run))} · ${weaponArtRankText(art)}\n${formatWeaponArtEffects(art)}`
         : id;
     };
     const sourceLabel = (source) =>
-      ({ meta_innate: 'Meta Innate', scroll: 'Scroll', innate: 'Innate' })[source] || 'Innate';
+      ({ meta_innate: 'From Upgrades', scroll: 'Scroll' })[source] || 'Innate';
     const flow = {
       weapon: null,
       replacement: null,
@@ -1393,7 +1394,7 @@ export class MobileRosterSheet {
           initialChoice: flow.weapon,
           label: (c) => `${c.unit.name} · ${c.weapon.name}`,
           describe: (c) =>
-            `${getWeaponArtBindings(c.weapon).length}/3 art slots. ${getWeaponArtBindings(c.weapon).length < 3 ? `Uses one ${scroll.name} on Confirm. Back uses nothing.` : 'Next: choose an art to replace.'}`,
+            `${getWeaponArtBindings(c.weapon).length}/3 art slots. ${getWeaponArtBindings(c.weapon).length < 3 ? `Uses one ${scroll.name} on Confirm. Close uses nothing.` : 'Next: choose an art to replace.'}`,
           preview: (c) => artDescription(scroll.teachesWeaponArtId?.trim(), c.unit),
           blocked: (c) => rosterArtBlock(this.run, c.unit, c.weapon, scroll, arts),
           apply: (choice) => {

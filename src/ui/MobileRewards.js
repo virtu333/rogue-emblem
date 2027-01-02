@@ -60,6 +60,7 @@ import { itemKeywordRow } from './itemKeywordChips.js';
 
 import { itemKeywords, itemBaseLineFor } from '../engine/ItemKeywords.js';
 import { lotteryCardLine } from '../engine/LotteryLoot.js';
+import { withCommas } from '../utils/numberText.js';
 
 const node = (tag, text, cls = '') => {
   const el = document.createElement(tag);
@@ -253,7 +254,7 @@ export class MobileRewards {
     const header = node('header', null, 'mu-header');
     header.append(
       node('h1', this.title()),
-      node('span', `${scene.runManager.gold.toLocaleString('en-US')} gold`, 'mu-currency active'),
+      node('span', `${withCommas(scene.runManager.gold)} gold`, 'mu-currency active'),
     );
     this.tools(header);
     // What the battle itself paid, already counted in the gold beside it.
@@ -276,10 +277,11 @@ export class MobileRewards {
     );
     const label = (c) =>
       c.type === 'skip'
-        ? `${this.skipGold} gold`
+        ? `${withCommas(this.skipGold)} gold`
         : (c.item
             ? `${itemDisplayName(c.item, scene.gameData?.skills)}${c.quantity > 1 ? ` ×${c.quantity}` : ''}`
-            : '') || `${c.goldAmount || 0} gold${c.xpAmount ? ` + ${c.xpAmount} team XP` : ''}`;
+            : '') ||
+          `${withCommas(c.goldAmount)} gold${c.xpAmount ? ` + ${c.xpAmount} team XP` : ''}`;
     const describe = (c) =>
       c.type === 'skip'
         ? skipDominated
@@ -359,7 +361,7 @@ export class MobileRewards {
       b.setAttribute(
         'aria-label',
         [
-          c.type === 'skip' ? `Take ${this.skipGold} gold instead` : label(c),
+          c.type === 'skip' ? `Take ${withCommas(this.skipGold)} gold instead` : label(c),
           presentation.label,
           lottery,
           whom?.who,

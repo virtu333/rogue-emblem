@@ -195,6 +195,15 @@ for (const size of phoneSizes(SIZES)) {
       await page.screenshot({ path: info.outputPath('stress-page-2.png') });
     });
 
+    test('a page whose first choice is greyed still opens at its title', async ({ page }) => {
+      await bootEvent(page, query('seed=42&event=wandering_smith'), { tap });
+      await enterNode(page, 'Event', { tap });
+      const dialog = page.getByRole('dialog', { name: 'The Wandering Smith', exact: true });
+      await expect(dialog.getByRole('button', { name: /^Mend a worn weapon/ })).toBeDisabled();
+      await expect(dialog.getByRole('button', { name: /^Temper a weapon/ })).toBeFocused();
+      expect(await dialog.locator('.re-menu-body').evaluate((el) => el.scrollTop)).toBe(0);
+    });
+
     test('a contract: the chip on the route, its terms, the pause list, the line on the victory band', async ({
       page,
     }, info) => {
@@ -497,7 +506,7 @@ for (const size of phoneSizes(SIZES)) {
       // The route preview says what a hire costs before the party arrives (First Light, Act I).
       const knot = page.getByRole('button', { name: /^Colosseum · (Available|You are here)/ });
       await press(knot.first(), tap);
-      await expect(page.locator('.re-loom-card')).toContainText('Mercenaries 700–2000 G');
+      await expect(page.locator('.re-loom-card')).toContainText('Mercenaries 700–2,000 G');
       await page.screenshot({ path: info.outputPath('colosseum-card.png') });
       await enterNode(page, 'Colosseum', { tap });
       const menu = page.getByRole('dialog', { name: 'Colosseum', exact: true });

@@ -9,6 +9,7 @@
 import { ChoicePicker } from './ChoicePicker.js';
 import { ROUTE_REDRAW_MAX, redrawRoute, routeRedrawBlockText } from '../engine/RouteRedraw.js';
 import { routeRedrawConfirmText, routeRedrawView } from './routeRedrawModel.js';
+import { withCommas } from '../utils/numberText.js';
 
 /** The slot's Valor as the route map shows it (0 without a meta: a dev route). */
 export function heldValor(scene) {
@@ -57,7 +58,7 @@ export function openRouteRedraw(scene, onDone) {
     choices: ['redraw'],
     confirmation: true,
     closeLabel: 'Cancel',
-    confirmLabel: `Redraw · ${view.price.toLocaleString('en-US')} Valor`,
+    confirmLabel: `Redraw · ${withCommas(view.price)} Valor`,
     label: () => 'Redraw road',
     describe: () => routeRedrawConfirmText(view),
     apply: () => {

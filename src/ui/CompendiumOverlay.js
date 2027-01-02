@@ -236,10 +236,10 @@ export class CompendiumOverlay {
     // act. Read cross-slot so Title-screen access (no registry meta) matches
     // in-run access. Classes below are always visible.
     const bossActs = [
-      ['act1', 'Act 1', 'reachedAct1'],
-      ['act2', 'Act 2', 'reachedAct2'],
-      ['act3', 'Act 3', 'reachedAct3'],
-      ['act4', 'Act 4', 'reachedAct4'],
+      ['act1', 'Act I', 'reachedAct1'],
+      ['act2', 'Act II', 'reachedAct2'],
+      ['act3', 'Act III', 'reachedAct3'],
+      ['act4', 'Act IV', 'reachedAct4'],
       ['finalBoss', 'Final', 'reachedFinalBoss'],
     ];
     const bosses = [];
@@ -324,12 +324,16 @@ export class CompendiumOverlay {
   }
 
   _terrainLines(item) {
-    const mc = item.moveCost || {};
-    const special = item.special ? `  ${item.special}` : '';
+    const signed = (n) => (Number(n) > 0 ? `+${n}` : String(Number(n) || 0).replace('-', '\u2212'));
+    const costs = ['Infantry', 'Armored', 'Cavalry', 'Flying'].map((type) => {
+      const cost = Number(item.moveCost?.[type]);
+      return `${type}: ${cost > 0 ? `${cost} Move` : 'cannot enter'}`;
+    });
     return [
-      `Avo:${item.avoidBonus ?? 0}  Def:${item.defBonus ?? 0}`,
-      `Move \u2014 Inf:${mc.Infantry ?? '-'} Arm:${mc.Armored ?? '-'} Cav:${mc.Cavalry ?? '-'} Fly:${mc.Flying ?? '-'}${special}`,
-    ];
+      `Avoid ${signed(item.avoidBonus)} · Defense ${signed(item.defBonus)}`,
+      ...costs,
+      item.special,
+    ].filter(Boolean);
   }
 
   hide() {

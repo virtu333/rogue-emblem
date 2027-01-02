@@ -88,7 +88,7 @@
         "act2"
       ],
       "weight": 1,
-      "intro": "An old woman is splitting firewood with a practice sword. She hasn't missed a log. \"You're staring,\" she says, without looking up.",
+      "intro": "An old woman is splitting firewood with a practice sword. She hasn't missed a log. 'You're staring,' she says, without looking up.",
       "choices": [
         {
           "id": "train",
@@ -113,7 +113,7 @@
                 "hard": 60,
                 "lunatic": 55
               },
-              "text": "She drills them until dark. \"Again.\" Again. Then, at last: \"Fine.\"",
+              "text": "She drills them until dark. 'Again.' Again. Then, at last: 'Fine.'",
               "effects": [
                 {
                   "type": "learnSkill",
@@ -145,7 +145,7 @@
                   "scope": "target"
                 }
               ],
-              "fallbackText": "She drills them until dark, then shakes her head. \"Nothing left to show you.\" She feeds you instead.",
+              "fallbackText": "She drills them until dark, then shakes her head. 'Nothing left to show you.' She feeds you instead.",
               "fallback": [
                 {
                   "type": "hp",
@@ -158,7 +158,7 @@
             {
               "id": "refused",
               "weight": 30,
-              "text": "\"No.\" She doesn't explain. She does, however, feed you.",
+              "text": "'No.' She doesn't explain. She does, however, feed you.",
               "effects": [
                 {
                   "type": "hp",
@@ -238,7 +238,7 @@
                   "to": "target"
                 }
               ],
-              "fallbackText": "Their blade stops at her collar. She laughs, and fetches something wrapped in oilcloth. \"I've taught you all I know.\"",
+              "fallbackText": "Their blade stops at her collar. She laughs, and fetches something wrapped in oilcloth. 'I've taught you all I know.'",
               "fallback": [
                 {
                   "type": "item",
@@ -253,7 +253,7 @@
             },
             {
               "id": "fail",
-              "text": "She taps their wrist. The sword drops. \"Dead,\" she says. \"Twice.\"",
+              "text": "She taps their wrist. The sword drops. 'Dead,' she says. 'Twice.'",
               "effects": [
                 {
                   "type": "hp",
@@ -706,7 +706,7 @@
             {
               "id": "grateful",
               "weight": 70,
-              "text": "He presses a worn seer's token into your hand. \"For the road. Mine's done.\"",
+              "text": "He presses a worn seer's token into your hand. 'For the road. Mine's done.'",
               "effects": [
                 {
                   "type": "vision",
@@ -799,7 +799,7 @@
             {
               "id": "spared",
               "weight": 100,
-              "text": "\"We won't forget.\" Deserters always say that. They leave you their rations.",
+              "text": "'We won't forget.' Deserters always say that. They leave you their rations.",
               "effects": [
                 {
                   "type": "hp",
@@ -944,7 +944,7 @@
             {
               "id": "taught",
               "weight": 100,
-              "text": "\"Watch my feet, not my hands.\" Then the voice is only wind.",
+              "text": "'Watch my feet, not my hands.' Then the voice is only wind.",
               "effects": [
                 {
                   "type": "fallenSkill",
@@ -959,7 +959,7 @@
         },
         {
           "id": "walk_on",
-          "label": "\"Not yet.\" Walk on",
+          "label": "'Not yet.' Walk on",
           "hint": "A church can still bring them back.",
           "hintNoRevival": "Your pact will not let a church bring them back.",
           "outcomes": [
@@ -982,7 +982,7 @@
         "act3"
       ],
       "weight": 1,
-      "intro": "A rope bridge, a hut, and a man with a crossbow and a ledger. \"Toll,\" he says, and names a sum. It's a lot.",
+      "intro": "A rope bridge, a hut, and a man with a crossbow and a ledger. 'Toll,' he says, and names a sum. It's a lot.",
       "dark": {
         "intro": "The hut is dark and the ledger lies open. The toll-keeper sits in his chair very still, crossbow on his knee, aimed at the door. It was not the road that took him.",
         "choices": [
@@ -1149,7 +1149,7 @@
             },
             {
               "id": "fail",
-              "text": "\"Nice try.\" He whistles. The hut was bigger than it looked.",
+              "text": "'Nice try.' He whistles. The hut was bigger than it looked.",
               "effects": [
                 {
                   "type": "battle",
@@ -1211,7 +1211,7 @@
       "requires": {
         "notBurden": "debt"
       },
-      "intro": "A gilded cart with four guards and a man in very good gloves. \"Short of coin, captain? My terms are very reasonable.\"",
+      "intro": "A gilded cart with four guards and a man in very good gloves. 'Short of coin, captain? My terms are very reasonable.'",
       "choices": [
         {
           "id": "borrow",
@@ -1281,7 +1281,7 @@
             {
               "id": "declined",
               "weight": 100,
-              "text": "\"Another time.\" He seems certain there will be one.",
+              "text": "'Another time.' He seems certain there will be one.",
               "effects": []
             }
           ]

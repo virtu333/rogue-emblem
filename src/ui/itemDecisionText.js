@@ -39,10 +39,16 @@ const IMPACT_FIELDS = {
   ],
 };
 
+/** A lighter weapon is for its Attack Speed: the Attack beside it is named only if it moves. */
+const shownFields = (key, before, after) =>
+  (IMPACT_FIELDS[key] || []).filter(
+    ([stat], i, all) => i === all.length - 1 || before[stat] !== after[stat],
+  );
+
 function impactLine(owner, weapon, next, key) {
   const before = getStaticCombatStats(owner, weapon);
   const after = getStaticCombatStats(owner, next);
-  return (IMPACT_FIELDS[key] || [])
+  return shownFields(key, before, after)
     .map(([stat, label]) => `${label} ${before[stat]} → ${after[stat]}`)
     .join(' · ');
 }
@@ -69,7 +75,7 @@ export function forgeImpactSegments(owner, weapon, key) {
   if (!applyForge(next, key).success) return [];
   const before = getStaticCombatStats(owner, weapon);
   const after = getStaticCombatStats(owner, next);
-  return (IMPACT_FIELDS[key] || []).flatMap(([stat, label], i) => [
+  return shownFields(key, before, after).flatMap(([stat, label], i) => [
     ...(i ? [{ text: ' · ', better: null }] : []),
     {
       text: `${label} ${before[stat]} → ${after[stat]}`,

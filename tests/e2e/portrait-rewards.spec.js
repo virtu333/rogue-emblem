@@ -98,3 +98,31 @@ test('what the battle paid sits behind the ⓘ by the gold; sideways the cards r
   await expect(dialog.locator('.rw-chosen')).toBeHidden();
   await expect(dialog.locator('.ch-reward .ch-forwhom').first()).toBeVisible();
 });
+
+test('sideways, notes never squash the cards: each comparison shows whole', async ({
+  page,
+}, info) => {
+  const dialog = await openRewards(page, ['Breachbolt', 'Steel Sword']);
+  for (const viewport of [
+    { width: 844, height: 390 },
+    { width: 667, height: 375 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await expect(dialog.locator('.ch-notes .item-art-details').first()).toBeVisible();
+    const cut = await dialog.locator('.ch-reward').evaluateAll((cards) =>
+      cards
+        .filter((card) => {
+          const box = card.getBoundingClientRect();
+          const who = card.querySelector('.ch-forwhom')?.getBoundingClientRect();
+          const lines = card.querySelector('.ch-lines');
+          return (
+            (who && who.bottom > box.bottom) ||
+            (lines && lines.scrollHeight > lines.clientHeight + 1)
+          );
+        })
+        .map((card) => card.getAttribute('aria-label')),
+    );
+    expect(cut).toEqual([]);
+    await page.screenshot({ path: info.outputPath(`sideways-notes-${viewport.width}.png`) });
+  }
+});

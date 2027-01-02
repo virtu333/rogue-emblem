@@ -1169,7 +1169,7 @@ describe('MetaProgressionManager', () => {
     const meta = new MetaProgressionManager(upgradesData);
     const info = meta.getPrerequisiteInfo('loot_quality');
     expect(info.met).toBe(false);
-    expect(info.missing).toContain('Beat Act 1');
+    expect(info.missing).toContain('Beat Act I');
   });
 
   it('getPrerequisiteInfo returns combined missing info', () => {
@@ -1177,7 +1177,7 @@ describe('MetaProgressionManager', () => {
     const info = meta.getPrerequisiteInfo('lord_str_flat');
     expect(info.met).toBe(false);
     expect(info.missing).toContain('Lord Combat Training Lv3');
-    expect(info.missing).toContain('Beat Act 1');
+    expect(info.missing).toContain('Beat Act I');
   });
 
   it('isMilestoneLocked returns false for upgrade with no requires field', () => {

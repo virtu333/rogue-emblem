@@ -13,6 +13,7 @@ import { createHealthBar } from './healthBar.js';
 import { itemIcon } from './itemIcons.js';
 import { unitPortrait } from './unitPortrait.js';
 import serviceArt from './serviceIcons.json';
+import { withCommas } from '../utils/numberText.js';
 
 let lineIds = 0;
 
@@ -145,5 +146,8 @@ export function serviceHurt(scene, gameData, units) {
 }
 
 /** "1,700": gold as the service screens and the shop show it. */
-export const goldAmount = (gold) => Number(gold || 0).toLocaleString('en-US');
+export const goldAmount = (gold) => withCommas(gold);
 export const goldText = (gold) => `${goldAmount(gold)} gold`;
+
+/** Does a status line carry a refused save (serviceSave.js)? It reads as bad news, not a result. */
+export const saysSaveFailed = (status) => String(status || '').includes('Save failed');

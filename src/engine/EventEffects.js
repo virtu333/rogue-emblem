@@ -130,6 +130,7 @@ import {
   usesLeft,
   withFlag,
 } from './EventSystem.js';
+import { withCommas } from '../utils/numberText.js';
 
 export const EVENT_EFFECT_TYPES = Object.freeze([
   'gold',
@@ -1345,7 +1346,7 @@ export function applyStep(ctx, step) {
             step.id === 'ill_omen' && !b.permanent
               ? `${b.battles} battles, +${b.extraShadow} shadow each`
               : step.id === 'debt'
-                ? `${b.owed} G owed`
+                ? `${withCommas(b.owed)} G owed`
                 : words.detail,
         },
       ];

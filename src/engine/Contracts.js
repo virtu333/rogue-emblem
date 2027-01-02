@@ -61,6 +61,7 @@
 import { eventCatalogOf, resolveAmount } from './EventSystem.js';
 import { burdenDefFor } from './Burdens.js';
 import { describeResult } from './EventResultWords.js';
+import { withCommas } from '../utils/numberText.js';
 
 export const CONTRACT_GOALS = Object.freeze(['underPar', 'noLosses']);
 
@@ -195,7 +196,7 @@ function effectPhrase(effect, run) {
   switch (effect?.type) {
     case 'gold': {
       const value = resolveAmount(effect.value, run?.currentAct);
-      return value < 0 ? `−${-value} G` : `+${value} G`;
+      return value < 0 ? `−${withCommas(-value)} G` : `+${withCommas(value)} G`;
     }
     case 'item': {
       if (effect.name) return effect.name;
@@ -217,7 +218,7 @@ function effectPhrase(effect, run) {
       const label = burdenDefFor(catalog, effect.id, run?.difficultyId)?.label || effect.id;
       const owed =
         effect.params?.owed !== undefined ? resolveAmount(effect.params.owed, run?.currentAct) : 0;
-      return owed > 0 ? `${label} ${owed} G` : label;
+      return owed > 0 ? `${label} ${withCommas(owed)} G` : label;
     }
     case 'stat': {
       const stats = Array.isArray(effect.stat) ? effect.stat.join('/') : effect.stat;

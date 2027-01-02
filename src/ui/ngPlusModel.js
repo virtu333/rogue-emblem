@@ -25,13 +25,14 @@ import {
 import { isOnePerRunWeapon } from '../engine/LegendaryOwnership.js';
 import { itemDisplayName, stripItemNameSuffix } from '../utils/itemNames.js';
 import { echoEffectLines, recordEcho } from '../engine/NgPlusEcho.js';
+import { withCommas } from '../utils/numberText.js';
 
 export const NG_PLUS_TAB_LABEL = 'NG+';
 
 const UNLOCK_BLOCK_TEXT = {
   milestone: 'Win a Black Sun run to open New Game+.',
-  valor: `Needs ${NG_PLUS_COST.valor} Valor.`,
-  supply: `Needs ${NG_PLUS_COST.supply} Supply.`,
+  valor: `Needs ${withCommas(NG_PLUS_COST.valor)} Valor.`,
+  supply: `Needs ${withCommas(NG_PLUS_COST.supply)} Supply.`,
 };
 
 const PICK_BLOCK_TEXT = {
@@ -86,7 +87,7 @@ export function unlockView(meta) {
       'Veterans come back at level 1 in their base class, with their growths, traits and Mark.',
       'Anyone from the Barracks who falls leaves it for good, except a lost run’s commander, who loses only their latest ride.',
     ],
-    cost: `${NG_PLUS_COST.valor} Valor + ${NG_PLUS_COST.supply} Supply · never refunded`,
+    cost: `${withCommas(NG_PLUS_COST.valor)} Valor + ${withCommas(NG_PLUS_COST.supply)} Supply · never refunded`,
     buyLabel: 'Unlock New Game+',
     canBuy: block === null,
     blockText: block && block !== 'unlocked' ? UNLOCK_BLOCK_TEXT[block] : '',
@@ -401,7 +402,9 @@ export function upgradesView(meta) {
       tierLine: `Tier ${tier}/${upgrade.maxTier}`,
       lead: words.lead,
       now: words.now(tier),
-      cost: cost ? `Next: ${cost.valor} Valor + ${cost.supply} Supply · never refunded` : '',
+      cost: cost
+        ? `Next: ${withCommas(cost.valor)} Valor + ${withCommas(cost.supply)} Supply · never refunded`
+        : '',
       buyLabel: cost ? `Buy tier ${tier + 1}` : 'Fully upgraded',
       canBuy: block === null,
       blockText:

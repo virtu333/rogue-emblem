@@ -3,6 +3,7 @@
 import { showCount } from './countUp.js';
 import { menuGlyph } from './menuGlyphs.js';
 import './purse.css';
+import { withCommas } from '../utils/numberText.js';
 
 export const currencyName = (currency) => (currency === 'valor' ? 'Valor' : 'Supply');
 
@@ -15,7 +16,10 @@ export function purse(meta, currency) {
   box.dataset.currency = currency;
   const picture = menuGlyph(currency);
   const amount = document.createElement('b');
-  showCount(amount, heldOf(meta, currency), { key: `${currency}:${meta.storageKey || ''}` });
+  showCount(amount, heldOf(meta, currency), {
+    key: `${currency}:${meta.storageKey || ''}`,
+    format: withCommas,
+  });
   const sum = document.createElement('span');
   sum.className = 'mu-purse-sum';
   if (picture) sum.append(picture);
