@@ -221,7 +221,8 @@ export function plannedWeaponUsesNote(item, unit) {
 }
 
 /**
- * What the item is, in plain words: "Silver Lance", "Legend Sword", "Light Tome".
+ * What the item is, in plain words: "Silver · Lance", "Legend Sword", "Light Tome".
+ * The dot keeps a metal tier from reading as another weapon's name ("Steel Sword").
  * Null for anything that isn't a combat weapon or staff.
  */
 export function itemBaseLine(item) {
@@ -231,7 +232,7 @@ export function itemBaseLine(item) {
   if (item.tier === 'Rare') return `Rare ${noun}`;
   if (item.tier === EPIC_TIER) return `Epic ${noun}`;
   if (TIER_WORDS.has(item.tier) && ['Sword', 'Lance', 'Axe', 'Bow'].includes(item.type))
-    return `${item.tier} ${noun}`;
+    return `${item.tier} · ${noun}`;
   return noun;
 }
 
@@ -243,5 +244,5 @@ export function itemBaseLineFor(item, displayName = item?.name) {
   const line = itemBaseLine(item);
   if (!line) return null;
   const name = String(displayName || '').toLowerCase();
-  return name.includes(line.toLowerCase()) ? null : line;
+  return name.includes(line.toLowerCase().replace(' ·', '')) ? null : line;
 }

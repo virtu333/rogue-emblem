@@ -2,7 +2,7 @@ import { appendDetailScrollControls } from './DetailScrollControls.js';
 import { InputAction } from '../utils/InputActions.js';
 import { MenuSurface, element, button } from './MenuSurface.js';
 import { itemKeywordRow, itemKeywordText } from './itemKeywordChips.js';
-import { itemBaseLine, isCombatWeapon } from '../engine/ItemKeywords.js';
+import { itemBaseLineFor, isCombatWeapon } from '../engine/ItemKeywords.js';
 import { itemHero, itemIcon } from './itemIcons.js';
 import { portraitListLayout, watchPortraitListLayout } from './portraitListLayout.js';
 import { trackScrollEdges } from './scrollEdgeCue.js';
@@ -465,7 +465,7 @@ export function compendiumEntries(controller, tab, filter, tabKey = null) {
     });
     // Weapons list as what they are and their rules ("Silver Sword · Crit 30").
     const summary = isCombatWeapon(item)
-      ? [itemBaseLine(item), itemKeywordText(item)].filter(Boolean).join(' · ')
+      ? [itemBaseLineFor(item), itemKeywordText(item)].filter(Boolean).join(' · ')
       : item.earned === true
         ? 'Earned'
         : [item.type, item.tier, item.className].filter(Boolean).join(' · ');

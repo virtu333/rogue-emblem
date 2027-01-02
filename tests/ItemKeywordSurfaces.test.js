@@ -91,7 +91,7 @@ describe('keyword row', () => {
   it('draws the base line and one tag per rule, each with its full rule', () => {
     const row = itemKeywordRow(weapon('Axehook'));
     const all = row._descendants();
-    expect(all.find((n) => n.classList?.contains('re-item-base')).textContent).toBe('Steel Lance');
+    expect(all.find((n) => n.classList?.contains('re-item-base')).textContent).toBe('Steel · Lance');
     const tag = all.find((n) => n.classList?.contains('re-item-tag'));
     expect(tag.textContent).toBe('Beats Axes');
     expect(tag.title).toMatch(/loses to Swords/);
@@ -109,7 +109,7 @@ describe('roster sheet', () => {
     const sheet = rosterSheet([weapon('Axehook'), weapon('Iron Lance')]);
     const cards = sheet.root.querySelectorAll('.mr-item-card').map(keysOf);
     const reaver = cards.find((c) => c.title.startsWith('Axehook'));
-    expect(reaver.base).toBe('Steel Lance');
+    expect(reaver.base).toBe('Steel · Lance');
     expect(reaver.tags).toEqual(['Beats Axes']);
     expect(reaver.paragraphs.some((p) => p.includes('Reverses weapon triangle'))).toBe(false);
     // Its tag names the rule; the sentence a phone can't hover for is written out.
@@ -160,10 +160,10 @@ describe('compendium', () => {
   it('weapons list as what they are and their rules, and keep the item for the detail', () => {
     const entries = compendiumEntries(view(), tab('weapons'), 0);
     const byName = (name) => entries.find((e) => e.name === name);
-    expect(byName('Keen Sword').summary).toBe('Silver Sword · Crit 30');
-    expect(byName('Axehook').summary).toBe('Steel Lance · Beats Axes');
+    expect(byName('Keen Sword').summary).toBe('Silver · Sword · Crit 30');
+    expect(byName('Axehook').summary).toBe('Steel · Lance · Beats Axes');
     expect(byName('Twinsworn').summary).toBe('Legend Sword · Strikes twice');
-    expect(byName('Iron Sword').summary).toBe('Iron Sword');
+    expect(byName('Iron Sword').summary).toBe('');
     expect(byName('Axehook').item.name).toBe('Axehook');
   });
 
