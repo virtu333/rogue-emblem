@@ -36,6 +36,35 @@ function toSetByName(entries) {
   );
 }
 
+/**
+ * An act boss's ground and soldiers (enemies.json `bosses.<act>`, engine/ActBoss.js): each of his
+ * maps is a seize map of his act, each class he leans on is one the act fields, and an act's
+ * bosses all say where they fight or none does.
+ */
+function actBossErrors(enemiesData, mapTemplates) {
+  const errors = [];
+  for (const [act, bosses] of Object.entries(enemiesData?.bosses || {})) {
+    const pool = enemiesData.pools?.[act] || {};
+    const fielded = [...toStringArray(pool.base), ...toStringArray(pool.promoted)];
+    const named = bosses.filter((boss) => boss.usualMaps).length;
+    if (named && named < bosses.length)
+      errors.push(`enemies.json:bosses.${act}: some bosses list usualMaps and some do not`);
+    for (const boss of bosses) {
+      const at = `enemies.json:bosses.${act} "${boss.name}"`;
+      for (const id of boss.usualMaps || []) {
+        const map = (mapTemplates?.seize || []).find((t) => t.id === id);
+        if (!map) errors.push(`${at}.usualMaps: no seize map "${id}"`);
+        else if (map.enabled === false || (map.acts && !map.acts.includes(act)))
+          errors.push(`${at}.usualMaps: "${id}" is not drawn in ${act}`);
+      }
+      for (const className of Object.keys(boss.soldierWeights || {}))
+        if (!fielded.includes(className))
+          errors.push(`${at}.soldierWeights: ${act} never fields a ${className}`);
+    }
+  }
+  return errors;
+}
+
 export function validateCrossReferences(datasets = null) {
   const errors = [];
 
@@ -52,6 +81,7 @@ export function validateCrossReferences(datasets = null) {
   const deedsData = datasets?.deeds ?? readJson('deeds.json');
   const terrain = datasets?.terrain ?? readJson('terrain.json');
   const enemiesData = datasets?.enemies ?? readJson('enemies.json');
+  const mapTemplates = datasets?.mapTemplates ?? readJson('mapTemplates.json');
 
   const classByName = new Map(
     (Array.isArray(classes) ? classes : [])
@@ -494,6 +524,8 @@ export function validateCrossReferences(datasets = null) {
         errors.push(`${at}: "${artId}" moves units (no enemy knockback)`);
     }
   }
+
+  errors.push(...actBossErrors(enemiesData, mapTemplates));
 
   // Accessory skills (docs/specs/phase3.md 3H): every pool skill exists and can be lent.
   errors.push(...validateAccessorySkillData({ lootTables, skills, accessories }));

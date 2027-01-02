@@ -23,6 +23,7 @@ import {
 import { calculateBattleGold } from './LootSystem.js';
 import { reconcileRecruitSpawnTile, sanitizeEscapeTilePassability } from './MapGenerator.js';
 import { battleMetaReward } from './MetaProgressionManager.js';
+import { seatActBoss } from './ActBoss.js';
 import { generateNodeMap, nodeMapOptionsForRun } from './NodeMapGenerator.js';
 import { buildDescentNodeMap, descentRouteIdFor, isDescentMap, isGateBossNode } from './Descent.js';
 import {
@@ -2604,6 +2605,7 @@ export class RunManager {
         nodeMapOptionsForRun(this),
       ),
     );
+    seatActBoss(this, nodeMap); // who waits at the end, and where (engine/ActBoss.js), likewise
     markLieutenantStop(this, nodeMap); // his stop (engine/LieutenantMark.js), on its own stream
     mixBattleGoals(this, nodeMap); // more Escapes and Rescues (engine/BattleGoalMix.js), likewise
     assignChests(this, nodeMap); // treasure chests (engine/ChestSystem.js), likewise

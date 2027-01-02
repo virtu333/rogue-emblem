@@ -16,6 +16,7 @@ import { normalizeContract } from '../engine/Contracts.js';
 import { DEV_EVENT_FIXTURES } from './devEventFixtures.js';
 import { withDevSetPiece } from './devSetPieceFixtures.js';
 import { applyDevDescent, withDevDescent } from './devDescentFixtures.js';
+import { withBossReview } from './devBossReview.js';
 import { withPlainReviewMaps } from './devPlainMaps.js';
 import { isGateBossParams } from '../engine/Descent.js';
 import { findSetPiece, setPieceDeployCap } from '../engine/SetPieces.js';
@@ -582,8 +583,10 @@ function templateReviewAct(mapTemplates, id, actSequence) {
   return null;
 }
 
-export function buildDevStartupRoute(sourceGameData, registry, config) {
-  if (!sourceGameData || !registry || !config?.enabled) return null;
+export function buildDevStartupRoute(sourceGameData, registry, routeConfig) {
+  if (!sourceGameData || !registry || !routeConfig?.enabled) return null;
+  // `&boss=iron-wall`: that act boss's own fight (devBossReview.js).
+  const config = withBossReview(routeConfig, sourceGameData.enemies);
   // `&setPiece=dev_vigil`: a review-only set piece (utils/devSetPieceFixtures.js) joins this
   // page's game data; any other id leaves it as loaded.
   const withPiece = config.setPiece
@@ -698,6 +701,7 @@ export function buildDevStartupRoute(sourceGameData, registry, config) {
     reviewsRescue ? NODE_TYPES.RECRUIT : config.nodeType,
   );
   if (reviewsRescue && battleNode?.battleParams) battleNode.battleParams.rescue = true;
+  if (config.actBoss && battleNode?.battleParams) battleNode.battleParams.actBoss = config.actBoss;
   const battleParams = (battleNode && runManager.getBattleParams(battleNode)) || {
     act: runManager.currentAct || 'act1',
     objective: 'rout',

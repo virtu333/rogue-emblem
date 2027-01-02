@@ -16,6 +16,7 @@ import { villageGiftLine, villageTitle } from '../engine/VillageKinds.js';
 import { isRescueBattle } from '../engine/RescueObjective.js';
 import { fadedLetters, placeLine, placeNameView, placeOfNode } from '../engine/PlaceNames.js';
 import { linesFor } from '../engine/RoadLines.js';
+import { actBossOf } from '../engine/SeatedBoss.js';
 
 export const LOOM_LANES = 5;
 
@@ -452,8 +453,16 @@ const SERVICE = {
   event: 'Something waits on the road.',
 };
 
-/** Short pixel label shown under a reachable medal. */
+/** The name of the boss this stop's road chose (engine/ActBoss.js), or null. */
+export function loomBossName(node) {
+  const name = node?.type === 'boss' && !node.bossLine ? node.battleParams?.actBoss : null;
+  return typeof name === 'string' && name ? name : null;
+}
+
+/** Short pixel label shown under a reachable medal, and under the act's boss from the first stop. */
 export function loomShortLabel(node) {
+  const boss = loomBossName(node);
+  if (boss) return boss.toUpperCase();
   // A Dark Omen is a fallen event that kept its story (EclipseSystem.eclipseNode).
   if (node?.darkOmen === true) return 'OMEN';
   if (node?.eclipse) return 'ECLIPSED';
@@ -559,6 +568,17 @@ export function describeRecruitPreview(built, { traitLines = null, markLine = nu
 }
 
 /**
+ * The boss a stop names: an authored node's own line (the prologue's Varro:
+ * Prologue.prologueBossLine; the Descent's), else the act's boss and his class.
+ */
+function bossLineOf(node, enemies) {
+  if (typeof node.bossLine === 'string' && node.bossLine) return node.bossLine;
+  const name = loomBossName(node);
+  if (!name) return null;
+  return [name, actBossOf(node, enemies)?.className].filter(Boolean).join(' · ');
+}
+
+/**
  * The inspect card for one node: kind, place, tags, copy and the thread line.
  * `placeKnown` and `placeVisits` are what the save knows of the place (engine/PlaceRecord.js):
  * whether an Act II stop goes by its old name, and which of a place's own lines it says.
@@ -589,6 +609,7 @@ export function describeLoomNode(
     eventChoice = null,
     sanctumStatus = null,
     mercPrices = null,
+    enemies = null,
     placeKnown = false,
     placeVisits = 0,
   } = {},
@@ -828,8 +849,7 @@ export function describeLoomNode(
     flavorBy: marked && flavor ? 'The Lieutenant' : null,
     warning,
     detail,
-    // An authored node names the boss it holds (the prologue's Varro: Prologue.prologueBossLine).
-    boss: !eclipsed && typeof node.bossLine === 'string' && node.bossLine ? node.bossLine : null,
+    boss: eclipsed ? null : bossLineOf(node, enemies),
     recruit: recruitView,
     place,
     // The letters left of a name the dark took.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RunManager } from '../src/engine/RunManager.js';
+import { seatActBoss } from '../src/engine/ActBoss.js';
 import { mixBattleGoals } from '../src/engine/BattleGoalMix.js';
 import { assignChests } from '../src/engine/ChestStops.js';
 import { generateNodeMap } from '../src/engine/NodeMapGenerator.js';
@@ -193,9 +194,10 @@ describe('RunManager · the dark takes the map', () => {
         caravanChanceBonus: 0,
       }),
     );
-    // Recruit previews, place names, the goals' mix and the chests are added after generation, each
-    // on its own seeded stream (RecruitNodeSystem, PlaceNames, BattleGoalMix, ChestStops);
-    // everything else the generator produced is unchanged.
+    // The act's boss, recruit previews, place names, the goals' mix and the chests are added after
+    // generation, each on its own seeded stream (ActBoss, RecruitNodeSystem, PlaceNames,
+    // BattleGoalMix, ChestStops); everything else the generator produced is unchanged.
+    seatActBoss(rm, direct);
     mixBattleGoals(rm, direct);
     assignChests(rm, direct);
     const withoutPreviews = structuredClone(rm.nodeMap);

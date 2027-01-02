@@ -13,6 +13,8 @@
 // * `params.bossName` seats that boss by name from `bosses.<act>`, past both filters, and still
 //   spends the draw, so a config that names the boss the draw would have picked is byte-identical
 //   to one that does not. A name the act does not have falls back to the draw's pick.
+//   `params.actBoss` does the same for the boss an act's route map chose (ActBoss.js); `bossName`
+//   wins over it. It is a key of its own because `bossName` marks a save as the Descent's.
 // Level: the definition's level plus the rung's `bossLevelBonus` (an elite captain's level is
 // already scaled to the node and takes none). Stones: RevivalStones' kind for the seat, plus the
 // Rite's (`params.riteMods.revivalStones`, act-v-descent §4); the Entity never carries one.
@@ -64,16 +66,32 @@ function rungCandidates(candidates, difficultyId) {
   return filtered.length > 0 ? filtered : candidates;
 }
 
-/** The boss `params.bossName` names in `bosses.<act>` (past both filters), or null. */
+/** The name these params ask for: the Descent's boss, else the one the act's road chose. */
+function askedBossName(params) {
+  return [params?.bossName, params?.actBoss].find((n) => typeof n === 'string' && n) || null;
+}
+
+/** The boss the params name in `bosses.<act>` (past both filters), or null. */
 function namedBoss(params, enemies) {
-  if (typeof params?.bossName !== 'string' || !params.bossName) return null;
-  const act = params.act || 'act1';
-  return (enemies?.bosses?.[act] || []).find((b) => b?.name === params.bossName) || null;
+  const name = askedBossName(params);
+  if (!name) return null;
+  return (enemies?.bosses?.[params.act || 'act1'] || []).find((b) => b?.name === name) || null;
 }
 
 /**
- * Every definition the seat may hold for these params, whatever the draw: the boss `bossName`
- * names, or (no name, or one the act does not have) every candidate the rung's filter leaves.
+ * The boss a route stop's road already named (`battleParams.actBoss`, ActBoss.js), from his
+ * enemies.json entry, or null.
+ * @param {object} nodeOrParams a route node or its battle params
+ * @param {object} enemies enemies.json
+ */
+export function actBossOf(nodeOrParams, enemies) {
+  const params = nodeOrParams?.battleParams || nodeOrParams;
+  return params?.actBoss && !params.bossName ? namedBoss(params, enemies) : null;
+}
+
+/**
+ * Every definition the seat may hold for these params, whatever the draw: the boss they name
+ * (`bossName`, `actBoss`), or (no name, or one the act does not have) every candidate the rung's filter leaves.
  * What a validator reads to ask who could sit (SetPieces.validateSetPieceAt: never the Entity on
  * one tile); resolveSeatedBoss picks from the same list.
  * @param {object} params battle params ({ act, difficultyId, bossName?, isElite?, isBoss?,
@@ -89,7 +107,7 @@ export function possibleSeats(params = {}, deps = {}) {
 
 /**
  * Pick the boss a battle seats.
- * @param {object} params battle params: { act, difficultyId, bossName?, bossLevelBonus?,
+ * @param {object} params battle params: { act, difficultyId, bossName?, actBoss?, bossLevelBonus?,
  *   revivalStones?, isElite?, isBoss?, excludeOpeningCavaliers? }
  * @param {{ enemies: object, levelRange?: number[], random?: () => number,
  *   candidates?: object[] }} deps `candidates` overrides seatedBossCandidates (the template path
@@ -107,10 +125,11 @@ export function resolveSeatedBoss(params = {}, deps = {}) {
   candidates = rungCandidates(candidates, params.difficultyId || null);
   let bossDef = candidates[Math.floor(random() * candidates.length)];
   const isEliteCaptain = seatsEliteCaptain(params);
-  if (typeof params.bossName === 'string' && params.bossName) {
+  const asked = askedBossName(params);
+  if (asked) {
     const named = namedBoss(params, deps.enemies);
     if (named) bossDef = named;
-    else console.warn(`[SeatedBoss] no boss "${params.bossName}" in ${act}; seating the draw's`);
+    else console.warn(`[SeatedBoss] no boss "${asked}" in ${act}; seating the draw's`);
   }
   // The rung's boss level bonus (difficulty.json `bossLevelBonus`): boss levels are
   // otherwise fixed by their definitions and ignore `enemyLevelBonus`. Elite captains

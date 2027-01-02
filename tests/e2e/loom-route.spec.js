@@ -38,6 +38,20 @@ test('the loom reflects run state, header and inspect card', async ({ page }) =>
   await expect(route.locator('.re-node.is-current')).toHaveCount(1);
   await expect(route.locator(`.re-node.is-current[data-node="${counts.current}"]`)).toHaveCount(1);
   await expect(route.locator('.re-node.is-live .re-loom-label').first()).toBeVisible();
+  // The act's boss is named at his stop from the start, inside the loom however long the name.
+  const bossName = await page.evaluate(() => {
+    const { nodes, bossNodeId } =
+      window.__emblemRogueGame.scene.getScene('NodeMap').runManager.nodeMap;
+    return nodes.find((n) => n.id === bossNodeId).battleParams.actBoss;
+  });
+  const bossLabel = route.locator('.re-node.is-boss .re-loom-label');
+  await expect(bossLabel).toHaveText(bossName.toUpperCase());
+  await bossLabel.scrollIntoViewIfNeeded();
+  const [name, loom] = await Promise.all([
+    bossLabel.boundingBox(),
+    route.locator('.re-loom-frame').boundingBox(),
+  ]);
+  expect(name.x + name.width).toBeLessThanOrEqual(loom.x + loom.width);
   // Header: Cinzel act title + pixel subline with the act name and row.
   await expect(route.getByRole('heading', { level: 2 })).toHaveAccessibleName(
     'Act II · Old Kingdom Roads',
@@ -58,6 +72,7 @@ test('the loom reflects run state, header and inspect card', async ({ page }) =>
   // A future knot is inspectable but not travelable.
   await route.locator('.re-node.is-future').last().tap();
   await expect(route.locator('.re-loom-state')).toHaveText(/^Possible future/);
+  await expect(route.locator('.re-loom-boss')).toHaveText(new RegExp(`^Boss · ${bossName} · `));
   await expect(route.getByRole('button', { name: 'Travel', exact: true })).toBeDisabled();
   // Canvases are sized to the weave.
   const canvas = await route

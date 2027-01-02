@@ -40,6 +40,7 @@ import {
 import { createScopedLogger } from '../utils/logger.js';
 import { buildRoutLadder, fogRoutFrontOnly, routLadderEdges } from './RoutLadder.js';
 import { assignHolders, holdShareFor } from './HoldActivation.js';
+import { bossSoldierWeights, classAtBossStop } from './BossSoldiers.js';
 import { eliteCaptains, resolveSeatedBoss, seatedBossCandidates } from './SeatedBoss.js';
 import { bossSpawnBonus } from './EnemySpawnStats.js';
 import { BOSS_REF, legacyObjectiveKind, objectivesShapeErrors } from './BattleObjectives.js';
@@ -2323,15 +2324,17 @@ function resolveClassWeight(className, enemyWeights, classData) {
 
 /**
  * Pick a class from the pool using template-weighted selection.
- * Falls back to uniform random if no enemyWeights defined.
+ * Falls back to uniform random if no weights are defined.
+ * @param {object|null} [soldierWeights] the act boss's own, by class name, over the template's
+ *   (BossSoldiers.bossSoldierWeights)
  */
-function weightedClassPick(classList, enemyWeights, classData) {
-  if (!enemyWeights || classList.length === 0) {
+function weightedClassPick(classList, enemyWeights, classData, soldierWeights = null) {
+  if ((!enemyWeights && !soldierWeights) || classList.length === 0) {
     return classList[Math.floor(Math.random() * classList.length)];
   }
   const entries = classList.map((name) => ({
     item: name,
-    weight: resolveClassWeight(name, enemyWeights, classData),
+    weight: resolveClassWeight(name, enemyWeights, classData) * (soldierWeights?.[name] ?? 1),
   }));
   return weightedPick(entries);
 }
@@ -2362,6 +2365,7 @@ function generateEnemies(
 ) {
   const spawns = [];
   const usedPositions = new Set();
+  let soldierWeights = null;
 
   // For Seize: place boss first
   if (objective === 'seize' && bossData[act]?.length > 0) {
@@ -2372,6 +2376,7 @@ function generateEnemies(
       { candidates: bossData[act], enemies: extraOptions.enemies, random: () => Math.random() },
     );
     const { bossDef, stones } = seat;
+    soldierWeights = bossSoldierWeights(seat, extraOptions.seatParams);
 
     // Entity boss: place at entitySpawn coords if template provides them
     const entityFootprintInBounds =
@@ -2580,7 +2585,7 @@ function generateEnemies(
       group >= 0 ? groupEnemyWeights(groupZones[group].group, enemyWeights) : enemyWeights;
     let className;
     if (usePromoted && Math.random() < promotedShare) {
-      className = weightedClassPick(pool.promoted, slotWeights, classes);
+      className = weightedClassPick(pool.promoted, slotWeights, classes, soldierWeights);
     } else if (pool.base.length > 0) {
       className = weightedClassPick(
         spawns.some((s) => s.className === 'Cleric')
@@ -2588,9 +2593,10 @@ function generateEnemies(
           : pool.base,
         slotWeights,
         classes,
+        soldierWeights,
       );
     } else {
-      className = weightedClassPick(allClasses, slotWeights, classes);
+      className = weightedClassPick(allClasses, slotWeights, classes, soldierWeights);
     }
 
     // One Necromancer per battle: a further pick is mapped to the pool's next class (no
@@ -2599,6 +2605,13 @@ function generateEnemies(
     // The Lieutenant's stop: a third of it is his own soldiers (mapped too, no draw).
     if (extraOptions.seatParams?.lieutenantMark === true)
       className = classAtMarkedStop(className, spawns, count);
+    // The act boss's own: a quarter of them at least are his kind (mapped too, no draw).
+    className = classAtBossStop(className, soldierWeights, {
+      spawns,
+      slotsLeft: remaining - i,
+      total: count - 1,
+      pool,
+    });
 
     const unit = { className };
 

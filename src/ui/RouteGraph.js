@@ -6,6 +6,7 @@ import {
   loomAnchorScroll,
   loomMedalSize,
   loomScrollToRow,
+  loomBossName,
   loomShortLabel,
   loomViewRow,
   LOOM_MEDAL,
@@ -200,6 +201,7 @@ export function createRouteGraph({
     b.classList.toggle('is-boss', n.type === 'boss');
     b.classList.toggle('is-event', n.type === 'event');
     b.classList.toggle('is-sanctum', isSanctum(n));
+    const bossName = loomBossName(n);
     const marked = isLieutenantMark(n);
     b.classList.toggle('is-marked', marked);
     const fallen = isEclipsed(n);
@@ -218,7 +220,7 @@ export function createRouteGraph({
     const warn = `${waning ? ` · falls in ${eclipseInfo.remaining} shadow` : ''}${foretold ? ` · omen: falls ${eclipseInfo.omenRank === 1 ? 'next' : `${ordinal(eclipseInfo.omenRank)}`}${omenWith}` : ''}`;
     b.setAttribute(
       'aria-label',
-      `${nodeLabel(n)}${marked ? ", the Lieutenant's mark" : ''} · ${stateText}${warn} · row ${n.row + 1} lane ${n.col + 1}`,
+      `${nodeLabel(n)}${bossName ? `, ${bossName}` : ''}${marked ? ", the Lieutenant's mark" : ''} · ${stateText}${warn} · row ${n.row + 1} lane ${n.col + 1}`,
     );
     const medal = span('re-loom-medal');
     // A fall still waiting for its ceremony shows the place as it was.
@@ -241,7 +243,9 @@ export function createRouteGraph({
       b.append(omen);
     }
     if (state === 'current') b.append(span('re-loom-here'));
-    if (state === 'live') b.append(span('re-loom-label', loomShortLabel(n)));
+    // The act's boss is named from its first stop; any other stop is once it is a next step.
+    if (state === 'live' || (bossName && state === 'future'))
+      b.append(span('re-loom-label', loomShortLabel(n)));
     const opacity = model.nodeOpacity(n.id);
     if (opacity < 1) b.style.setProperty('--re-loom-fade', String(opacity));
     graph.append(b);
