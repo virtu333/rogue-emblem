@@ -47,7 +47,7 @@ for (const viewport of phoneSizes([
         })
         .toBe(true);
     };
-    await visibleWithoutScroll('End turn…');
+    await visibleWithoutScroll('End turn');
     await page.screenshot({ path: info.outputPath('idle.png') });
     await hud.getByRole('button', { name: /^Objective details:/ }).click();
     const help = page.getByRole('dialog', { name: 'Battle objective', exact: true });
@@ -61,7 +61,7 @@ for (const viewport of phoneSizes([
       s._mobileTerrainFocus = { col: u.col, row: u.row };
     });
     await expect(hud.getByRole('button', { name: 'View unit details', exact: true })).toBeVisible();
-    await visibleWithoutScroll('End turn…');
+    await visibleWithoutScroll('End turn');
     await page.screenshot({ path: info.outputPath('enemy.png') });
     await page.evaluate(() => {
       const s = window.__emblemRogueGame.scene.getScene('Battle');

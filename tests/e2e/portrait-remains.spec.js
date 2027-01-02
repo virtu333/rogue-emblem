@@ -6,7 +6,7 @@
 //   - the rail's tile card, Smash or its list of piles missing upright
 //   - the count not following the enemy phases, or the last Smash not winning the Rout
 import { test, expect } from '@playwright/test';
-import { waitForScene } from './helpers.js';
+import { waitForScene, pressEndTurn } from './helpers.js';
 import {
   PORTRAIT_PHONES,
   expectPortraitUi,
@@ -112,8 +112,7 @@ test('upright: fell the Zombie, the pile counts down on its turned tile, Smash w
   await expect(hud.locator('.mb-remains')).toHaveText('Zombie remains · rises in 3 enemy phases');
 
   // One enemy phase: 2.
-  await hud.getByRole('button', { name: 'End turn…', exact: true }).tap();
-  await hud.getByRole('button', { name: 'End turn now', exact: true }).tap();
+  await pressEndTurn(hud);
   await expect
     .poll(
       async () => {

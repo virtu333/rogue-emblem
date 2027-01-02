@@ -619,7 +619,7 @@ export class InputController {
       this._ballistaRangeShown ? 1 : 0,
       scene.inspectMode ? 1 : 0,
       scene.unitDetailOverlay?.visible ? 1 : 0,
-      scene._mobileBattleHud?.endTurnPending ? 1 : 0,
+      battleRail(scene)?.endTurnPending ? 1 : 0,
       locked ? `a:${locked.col},${locked.row}` : '',
       f
         ? [

@@ -9,6 +9,7 @@
 // past (a Field note, a spoken line, a recruit card, a level-up) is logged in `d.log`, so a
 // spec can assert what was taught and that nothing played twice.
 import { expect } from '@playwright/test';
+import { keyEndTurn, pressEndTurn } from './helpers.js';
 
 /** Settings for a quiet, fast browser run (the teaching stays on: hints default). */
 export const QUIET = { musicVolume: 0, sfxVolume: 0, reduceMotion: true, battleSpeed: 'instant' };
@@ -922,20 +923,13 @@ export function driver(page, { touch = false } = {}) {
       await d.acted(lord);
     },
 
-    /** End the player turn (E on desktop; the rail, confirming, on a phone) and wait for the next. */
+    /** End the player turn (E on desktop, the rail on a phone) and wait for the next. */
     async endTurn() {
       const turn = (await d.battleState()).turn;
       if (touch) {
         const rail = page.getByRole('complementary', { name: 'Battle commands' });
-        await rail.getByRole('button', { name: /^End turn/ }).tap();
-        const confirm = rail.getByRole('button', { name: 'End turn now', exact: true });
-        await expect
-          .poll(
-            async () => (await confirm.isVisible()) || (await d.battleState()).phase !== 'player',
-          ) // prettier-ignore
-          .toBe(true);
-        if ((await d.battleState()).phase === 'player') await confirm.tap();
-      } else await page.keyboard.press('e');
+        await pressEndTurn(rail);
+      } else await keyEndTurn(page);
       await d.nextTurn(turn);
     },
 

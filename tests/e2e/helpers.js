@@ -282,6 +282,21 @@ export async function pressDeploy(dialog, { tap = false } = {}) {
   if (await anyway.isVisible()) await press(anyway);
 }
 
+/** Press End turn in a battle panel, and again when it asks because nobody has acted. */
+export async function pressEndTurn(panel, { tap = true } = {}) {
+  const press = (button) => (tap ? button.tap() : button.click());
+  await press(panel.getByRole('button', { name: /^End turn/ }));
+  const asking = panel.getByRole('button', { name: /^No one .*acted\. End turn\?/ });
+  if (await asking.isVisible()) await press(asking);
+}
+
+/** The same with the E key. */
+export async function keyEndTurn(page) {
+  await page.keyboard.press('e');
+  const asking = page.getByRole('button', { name: /^No one .*acted\. End turn\?/ });
+  if (await asking.isVisible()) await page.keyboard.press('e');
+}
+
 /**
  * A real run that fields 3+ units opens Formation before turn 1 (dev routes skip it
  * unless formation=1). Take the default placement and start, so a spec about

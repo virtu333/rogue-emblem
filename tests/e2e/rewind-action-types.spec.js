@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { waitForScene } from './helpers.js';
+import { waitForScene, pressEndTurn } from './helpers.js';
 
 // Every kind of player action becomes a rewind point "Before <unit>'s
 // <action>", and rewinding to it restores the board exactly (units, HP,
@@ -373,8 +373,7 @@ test('End turn: the enemy phase is undone by returning to before ending the turn
   await hud(page).getByRole('button', { name: 'Wait', exact: true }).tap();
   await idle(page);
   const beforeEnd = await digest(page);
-  await hud(page).getByRole('button', { name: 'End turn…', exact: true }).tap();
-  await hud(page).getByRole('button', { name: 'End turn now', exact: true }).tap();
+  await pressEndTurn(hud(page));
   await page.waitForFunction(
     () => {
       const s = window.__emblemRogueGame.scene.getScene('Battle');

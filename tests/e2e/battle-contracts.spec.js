@@ -1,4 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
+import { pressEndTurn } from './helpers.js';
 import { phoneSizes } from './sizes.js';
 const phone = { ...devices['iPhone SE'], viewport: { width: 667, height: 375 } };
 delete phone.defaultBrowserType;
@@ -694,8 +695,7 @@ test.describe('phone Canto and rewind contracts', () => {
       });
     });
     const hud = page.getByRole('complementary', { name: 'Battle commands' });
-    await hud.getByRole('button', { name: 'End turn…', exact: true }).tap();
-    await hud.getByRole('button', { name: 'End turn now', exact: true }).tap();
+    await pressEndTurn(hud);
     await page.waitForFunction(() => {
       const s = window.__emblemRogueGame.scene.getScene('Battle');
       return s.turnManager.turnNumber === 2 && s.battleState === 'PLAYER_IDLE';

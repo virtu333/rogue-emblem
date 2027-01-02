@@ -87,15 +87,14 @@ for (const width of phoneSizes([667, 844], { shapeOf: () => 'sideways' })) {
     });
     expect(await markersInView(page)).toBe(false);
     const commandOrder = await hud.locator('button').allTextContents();
-    expect(commandOrder.indexOf('Show exits')).toBeGreaterThan(commandOrder.indexOf('End turn…'));
+    expect(commandOrder.indexOf('Show exits')).toBeGreaterThan(commandOrder.indexOf('End turn'));
     await hud.getByRole('button', { name: 'Show exits', exact: true }).tap();
     await expect.poll(() => markersInView(page)).toBe(true);
     await page.screenshot({ path: info.outputPath('escape-overview.png') });
-    await hud.getByRole('button', { name: 'End turn…', exact: true }).tap();
-    await expect(hud.getByRole('button', { name: 'End turn now', exact: true })).toBeVisible();
-    await expect(hud.getByRole('button', { name: 'Show exits', exact: true })).toHaveCount(0);
+    await hud.getByRole('button', { name: 'End turn', exact: true }).tap();
+    await expect(hud.getByRole('button', { name: 'No one acted. End turn?' })).toBeVisible();
     await page.evaluate(() => window.__emblemRogueGame.events.emit('mobile:cancel'));
-    await expect(hud.getByRole('button', { name: 'End turn now', exact: true })).toHaveCount(0);
+    await expect(hud.getByRole('button', { name: 'End turn', exact: true })).toBeVisible();
     expect(errors).toEqual([]);
   });
 

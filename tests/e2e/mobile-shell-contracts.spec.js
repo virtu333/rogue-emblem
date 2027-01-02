@@ -31,9 +31,7 @@ async function drag(page, x, y, dx, dy) {
   await session.detach();
 }
 
-test('HUD drag cancels; rail End turn shares the safe two-step prompt and singular copy', async ({
-  page,
-}) => {
+test('HUD drag cancels; rail End turn asks once when nobody has acted', async ({ page }) => {
   await boot(page);
   const danger = page.getByRole('button', { name: 'Danger', exact: true });
   const box = await danger.boundingBox();
@@ -43,25 +41,30 @@ test('HUD drag cancels; rail End turn shares the safe two-step prompt and singul
   await expect(danger).toHaveAttribute('aria-pressed', 'true');
   await page.evaluate(() => {
     const s = window.__emblemRogueGame.scene.getScene('Battle');
-    s.playerUnits.forEach((u, i) => (u.hasActed = i > 0));
+    s.playerUnits.forEach((u) => (u.hasActed = false));
     window.__ended = 0;
     s.forceEndTurn = () => window.__ended++;
     s.game.events.emit('mobile:endTurn');
   });
   const hud = page.getByRole('complementary', { name: 'Battle commands' });
-  await expect(hud).toContainText('1 unit still has actions.');
-  // The confirm leads with the unit still to act; there is no Keep playing button.
-  await expect(hud.locator('button.mb-locate')).toBeFocused();
-  await expect(hud.locator('button.mb-locate')).toHaveText(/^Show /);
-  await expect(hud.getByRole('button', { name: 'Keep playing' })).toHaveCount(0);
+  const asking = hud.getByRole('button', { name: 'No one acted. End turn?' });
+  // It asks in the button itself, which keeps the focus for a keyboard or a pad.
+  await expect(asking).toBeFocused();
   expect(await page.evaluate(() => window.__ended)).toBe(0);
-  // Back (Android Back, the pad's B) closes it without ending the turn.
+  // Back (Android Back, the pad's B) takes it back without ending the turn.
   await page.evaluate(() => window.__emblemRogueGame.events.emit('mobile:cancel'));
-  await expect(hud.getByRole('button', { name: 'End turn now', exact: true })).toHaveCount(0);
+  await expect(asking).toHaveCount(0);
   expect(await page.evaluate(() => window.__ended)).toBe(0);
-  await hud.getByRole('button', { name: 'End turn…', exact: true }).tap();
-  await hud.getByRole('button', { name: 'End turn now', exact: true }).tap();
+  await hud.getByRole('button', { name: 'End turn', exact: true }).tap();
+  await asking.tap();
   expect(await page.evaluate(() => window.__ended)).toBe(1);
+  // Once one unit has acted, it asks nothing.
+  await page.evaluate(() => {
+    const s = window.__emblemRogueGame.scene.getScene('Battle');
+    s.playerUnits[0].hasActed = true;
+  });
+  await hud.getByRole('button', { name: 'End turn', exact: true }).tap();
+  expect(await page.evaluate(() => window.__ended)).toBe(2);
 });
 
 test('shared press guard rejects detached, hidden, canceled and changed-context releases but accepts keyboard', async ({

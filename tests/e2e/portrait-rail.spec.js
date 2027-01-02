@@ -728,7 +728,7 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES)) {
       const tools = ['Overview', 'Back', 'Menu'];
       await expect(hud.locator('.mb-terrain')).toBeVisible();
       await expect.poll(async () => (await bottomRow(page)).length).toBe(5);
-      expectWholeRow(await bottomRow(page), ['End turn…', 'Danger', ...tools]);
+      expectWholeRow(await bottomRow(page), ['End turn', 'Danger', ...tools]);
       // The idle commands and Battle details are whole with the terrain card showing.
       const idle = await bodyControls(page);
       expect(idle.map((c) => [c.name, c.whole])).toEqual([
@@ -1047,11 +1047,9 @@ test.describe('deployment upright', () => {
         notice: document.querySelectorAll('.portrait-battle-notice').length,
       })),
     ).toEqual({ board: true, notice: 0 });
-    await expect(rail(page).getByRole('button', { name: 'End turn…', exact: true })).toBeInViewport(
-      {
-        ratio: 1,
-      },
-    );
+    await expect(rail(page).getByRole('button', { name: 'End turn', exact: true })).toBeInViewport({
+      ratio: 1,
+    });
   });
 });
 

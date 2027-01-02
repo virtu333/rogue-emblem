@@ -18,7 +18,6 @@ used to switch to the idle commands (Inspect / Roster / Rewind / End turn) becau
   planning inspection first). During a tutorial movement gate only the prompt shows.
 - Tapping another blue tile still moves (unchanged input); the rail returns to the action
   menu after the move.
-- Also locator-selected units (End turn → Show <name>) read the same way.
 
 ## 2. Desktop: clicking an enemy while a unit is selected attacks it
 
