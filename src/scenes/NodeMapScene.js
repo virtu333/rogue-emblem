@@ -2021,6 +2021,7 @@ export class NodeMapScene extends Phaser.Scene {
   }
 
   showActCompleteBanner(onComplete) {
+    this.isTransitioning = true; // the finished act's map is done: no buttons under the banner
     const banner = applyTextResolution(
       this.add.text(this.cameras.main.centerX, this.cameras.main.centerY, 'Act Complete!', {
         fontFamily: 'Arial',
@@ -2042,6 +2043,7 @@ export class NodeMapScene extends Phaser.Scene {
       hold: 1200,
       onComplete: () => {
         banner.destroy();
+        this.isTransitioning = false;
         if (onComplete) onComplete();
       },
     });
