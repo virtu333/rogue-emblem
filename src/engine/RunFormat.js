@@ -259,6 +259,8 @@ export const RUN_FORMAT_FIELDS = Object.freeze({
     // A set piece slot's own weapon (the Lieutenant's Foregone): a client without that weapon
     // in its data leaves the foe the one its level gives.
     weapon: 'inert',
+    // The Entity's extra health (EntityKitConfig.js): a client without the rule plays 126.
+    extraHp: 'inert',
   }),
   // A battle checkpoint's top level (and a Vision snapshot's, a timeline destination's).
   checkpoint: Object.freeze({

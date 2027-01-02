@@ -1,6 +1,8 @@
 // The Entity's anti-kiting kit (engine/EntityKit.js, EntityKitConfig.js): a longer reach on its
 // own turn, the Grasping Limbs on Nightfall and Black Sun, and Black Sun's undertow. Ways this
 // breaks, one test (or a few) each:
+//   - Black Sun's Entity has another rung's health, gets its extra health twice, or loses it on a
+//     suspend; a map made before the extra health gains it
 //   - a rung gets the wrong kit, a malformed kit is half-read, or the validator lets one through
 //   - the Entity still only strikes within 2, or strikes past its limbs' reach, or through a
 //     fallen limb
@@ -63,6 +65,13 @@ import {
   restoreBattleWorldState,
 } from '../src/engine/BattleSnapshotState.js';
 import { ENTITY_PRIMARY_ATTACK_RANGE, ENTITY_LIMB_REACH } from '../src/utils/constants.js';
+import { RunManager } from '../src/engine/RunManager.js';
+import {
+  applyGenerationFields,
+  battleGenerationSeed,
+  generateSeededBattle,
+} from '../src/engine/BattleScout.js';
+import { HeadlessBattle } from './harness/HeadlessBattle.js';
 import { loadGameData } from './testData.js';
 
 const gameData = loadGameData();
@@ -136,6 +145,46 @@ const limbAt = (col, row, extra = {}) => ({
 const gapToBody = (bc, br, c, r) =>
   Math.max(bc - c, 0, c - (bc + 2)) + Math.max(br - r, 0, r - (br + 2));
 
+describe("the Entity's health", () => {
+  /** A run of this rung standing at the Entity, its battle generated the way the game does. */
+  function finale(difficultyId, editParams = (p) => p) {
+    const rm = new RunManager(gameData);
+    rm.startRun({ runSeed: 23, applyBlessingsAtStart: false, difficultyId });
+    rm.actIndex = rm.actSequence.indexOf('finalBoss') - 1;
+    rm.advanceAct();
+    const boss = rm.nodeMap.nodes.find((n) => n.id === rm.nodeMap.bossNodeId);
+    const params = editParams(
+      applyGenerationFields(rm.getBattleParams(boss), { deployCount: 6, isBoss: true }),
+    );
+    const seed = battleGenerationSeed(params, { runSeed: rm.runSeed, nodeId: boss.id });
+    return { rm, params, config: generateSeededBattle(params, gameData, seed) };
+  }
+  const entityOf = ({ rm, params, config }) => {
+    const battle = new HeadlessBattle(gameData, params, rm.getRoster());
+    battle.init({ battleConfig: JSON.parse(JSON.stringify(config)) });
+    return battle.enemyUnits.find((u) => u.isEntity);
+  };
+
+  // 120 in classes.json, 2 for being a boss's level, 2 a point of the rung's stat bonus
+  // (Nightfall 1, Black Sun 2), and Black Sun's 24.
+  it.each([
+    ['hard', 124],
+    ['lunatic', 150],
+  ])('%s: %i, full', (difficultyId, hp) => {
+    const entity = entityOf(finale(difficultyId));
+    expect([entity.stats.HP, entity.currentHP]).toEqual([hp, hp]);
+  });
+
+  it('a map made before the extra health keeps the health it had', () => {
+    const old = finale('lunatic', (p) => {
+      const { extraHp: _gone, ...entityKit } = p.entityKit;
+      return { ...p, entityKit };
+    });
+    const entity = entityOf(old);
+    expect([entity.stats.HP, entity.currentHP]).toEqual([126, 126]);
+  });
+});
+
 describe('the kit on each rung (difficulty.json entityKit)', () => {
   it('First Light and Dusk hold none; Nightfall limbs; Black Sun limbs and the undertow', () => {
     const d = gameData.difficulty.modes;
@@ -148,6 +197,7 @@ describe('the kit on each rung (difficulty.json entityKit)', () => {
     expect(sanitizeEntityKit(d.lunatic.entityKit)).toEqual({
       limbs: { maxAlive: 4, maxSprouted: 12, woundPercent: 4 },
       undertow: true,
+      extraHp: 24,
     });
     for (const [id, mode] of Object.entries(d))
       expect(validateEntityKitConfig(mode.entityKit, id), id).toEqual([]);
@@ -179,6 +229,16 @@ describe('the kit on each rung (difficulty.json entityKit)', () => {
     expect(validateEntityKitConfig({ limbs: null, undertow: false, more: 1 }, 'x')).toEqual([
       'x.entityKit.more is unknown',
     ]);
+    // Extra health is a whole number or it isn't there.
+    for (const extraHp of [0, -4, 2.5, '24', 201]) {
+      expect(sanitizeEntityKit({ limbs: null, undertow: true, extraHp })).toEqual({
+        limbs: null,
+        undertow: true,
+      });
+      expect(validateEntityKitConfig({ limbs: null, undertow: true, extraHp }, 'x')).toEqual([
+        'x.entityKit.extraHp must be a whole number 1-200',
+      ]);
+    }
   });
 
   it('the difficulty screen names what the rung adds, and nothing on the lower rungs', () => {
@@ -187,7 +247,11 @@ describe('the kit on each rung (difficulty.json entityKit)', () => {
     expect(entityKitSummaryLines(d.hard.entityKit)).toEqual([
       'The Entity grows limbs where it is struck from (up to 2 at once)',
     ]);
-    expect(entityKitSummaryLines(d.lunatic.entityKit)).toHaveLength(2);
+    expect(entityKitSummaryLines(d.lunatic.entityKit)).toEqual([
+      'The Entity grows limbs where it is struck from (up to 4 at once)',
+      "The Entity's counter drags you in and holds you",
+      'The Entity has 24 more HP',
+    ]);
   });
 
   it('a locked config carries it, and the run format refuses it to an older client', () => {

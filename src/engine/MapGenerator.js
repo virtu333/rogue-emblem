@@ -91,6 +91,12 @@ function entityKitConfig(params, enemySpawns) {
   return kit && enemySpawns.some((spawn) => spawn?.isEntity) ? { entityKit: kit } : {};
 }
 
+/** What the kit writes on the Entity's own spawn (EnemySpawnGear.js puts it on the unit). */
+function entityExtraHpSpawn(params) {
+  const extraHp = sanitizeEntityKit(params?.entityKit)?.extraHp;
+  return extraHp ? { extraHp } : {};
+}
+
 /** The Lieutenant's sight (battleParams.lieutenantSight), locked only on a map that seats whoever
  *  holds it: himself, or a marked stop's captain. */
 function lieutenantSightConfig(params, enemySpawns) {
@@ -2401,6 +2407,7 @@ function generateEnemies(
         isBoss: true,
         isEntity: true,
         name: bossDef.name,
+        ...entityExtraHpSpawn(extraOptions.seatParams),
       });
     } else {
       if (bossDef.isEntity && template.entitySpawn && !entityFootprintInBounds) {
