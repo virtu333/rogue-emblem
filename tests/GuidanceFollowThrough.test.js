@@ -7,7 +7,6 @@
 //   guide_prepare            the first route map after a battle that left someone below
 //                            half HP: HP carries, staves refill, consumables don't
 //   guide_objective_changed  a seize map's boss fell: the throne is the goal (points at it)
-//   guide_ally_fell          the first ally to fall: Rewind while it can, and the church
 //   guide_specialist_*       the first Dancer / flyer picked: its one job
 //   guide_armor              the first blade forecast on armour: on the forecast itself
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -74,7 +73,6 @@ const FOLLOW_THROUGH = [
   'guide_first_event',
   'guide_prepare',
   'guide_objective_changed',
-  'guide_ally_fell',
   'guide_specialist_dance',
   'guide_specialist_flyer',
   'guide_canto',
@@ -436,53 +434,6 @@ describe('guide_armor: the first blade forecast on armour, on the forecast itsel
     const off = battleScene({ guidance: 'off' });
     off.scene._guidance = off.g;
     expect(lesson(off.scene, knight, sword)).toBeNull();
-  });
-});
-
-describe('guide_ally_fell: the first ally to fall in a save', () => {
-  const lost = ({ charges = 1, churchClosed = false, ...rest } = {}) =>
-    battleScene({
-      _fallenBattleRecords: [{ name: 'Astrid' }],
-      _visionController: { canRewind: () => charges > 0 },
-      runManager: { isChurchReviveDisabled: () => churchClosed },
-      ...rest,
-    });
-  const said = (options) => {
-    const note = lost(options).g.pick();
-    return note?.id === 'guide_ally_fell' ? guidanceText(note.id, note.context) : null;
-  };
-
-  it('tells the ways back that are open to this run, and only those', () => {
-    // Failure: a new player reloads, or plays on thinking the unit gone, with a charge in hand.
-    expect(said()).toBe(
-      'Astrid has fallen. Rewind can undo it now, or a church can bring Astrid back for gold.',
-    );
-    expect(said({ charges: 0 })).toBe(
-      'Astrid has fallen, but a church can bring Astrid back for gold.',
-    );
-    expect(said({ churchClosed: true })).toBe('Astrid has fallen. Rewind can undo it.');
-    expect(said({ charges: 0, churchClosed: true })).toBeNull();
-  });
-
-  it('once per save, never in a scripted battle or with Guidance off, and not before a fall', () => {
-    const { g, scene } = lost();
-    scene.hints.markSeen('guide_ally_fell');
-    expect(g.pick()).toBeNull();
-    expect(lost({ battleParams: { prologueChapter: 'p2_quarry_road' } }).g.pick()).toBeNull();
-    expect(said({ guidance: 'off' })).toBeNull();
-    expect(said({ guidance: 'light' })).not.toBeNull();
-    expect(said({ _fallenBattleRecords: [] })).toBeNull();
-  });
-
-  it('steps aside when Rewind takes the fall back', () => {
-    const { g, scene } = lost();
-    g.show(g.pick());
-    const [note] = notes;
-    g.sync();
-    expect(note.close).not.toHaveBeenCalled();
-    scene._fallenBattleRecords = [];
-    g.sync();
-    expect(note.close).toHaveBeenCalledWith(false);
   });
 });
 

@@ -10,7 +10,6 @@ import {
 } from '../src/engine/BattleTimeline.js';
 import { serializedBytes } from '../src/engine/BattleStateSnapshot.js';
 import { captureBattleState } from '../src/ui/BattleCheckpointAdapter.js';
-import { VisionRewindController } from '../src/ui/VisionRewindController.js';
 
 const json = (value) => JSON.parse(JSON.stringify(value));
 function state(turn = 1, phase = 'player', extra = {}) {
@@ -51,25 +50,6 @@ function append(history, turn = 1, kind = 'player_action', options = {}) {
   });
 }
 afterEach(() => vi.restoreAllMocks());
-
-describe('whether Rewind can take anything back (the fallen ally’s note reads it)', () => {
-  const able = (history, { charges = 1, difficultyId = 'normal' } = {}) =>
-    new VisionRewindController(
-      { _battleTimeline: history },
-      { visionChargesRemaining: charges, difficultyId },
-    ).canRewind();
-  it('needs a charge, and a moment this rung returns to', () => {
-    const action = append(createBattleTimeline());
-    const turn = append(createBattleTimeline(), 1, 'turn_start');
-    expect(able(action)).toBe(true);
-    expect(able(turn)).toBe(true);
-    expect(able(turn, { charges: 0 })).toBe(false);
-    expect(able(createBattleTimeline())).toBe(false);
-    // Black Sun goes back to turn starts alone.
-    expect(able(action, { difficultyId: 'lunatic' })).toBe(false);
-    expect(able(turn, { difficultyId: 'lunatic' })).toBe(true);
-  });
-});
 
 describe('bounded battle timeline', () => {
   it('captures immutable facts, projections and canonical states without RNG', () => {

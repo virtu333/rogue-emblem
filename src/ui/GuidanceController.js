@@ -11,7 +11,6 @@
 //                           healer's staff can mend it this turn (names it)
 //   guide_no_attack         a unit ended its move with nobody in weapon reach
 //   guide_commander_low_hp  the commander starts a player phase at half HP or less
-//   guide_ally_fell         the first ally to fall: Rewind while it can, and the church
 //   guide_recruit_on_map    a recruitable (green) unit is on the map: names the recruit
 //                           and how to win them (the recruit battle's only intro note)
 //   guide_veteran_kills     a low-XP veteran (Gaspar: SpecialCharacterPolicy) is selected
@@ -186,7 +185,6 @@ export class GuidanceController {
       s._threatSight?.current?.result?.count ?? '',
       (s.npcUnits || []).length,
       s._remainsCtrl?.markers?.shown?.length || 0,
-      s._fallenBattleRecords?.length || 0,
     ].join('|');
     const now = globalThis.performance?.now?.() ?? Date.now();
     if (key === this._key && (!this._blocked || now < this._retryAt)) return;
@@ -208,7 +206,6 @@ export class GuidanceController {
     const scope = this.scope;
     if (!scope) return true;
     const s = this.scene;
-    if (scope.kind === 'loss') return Boolean(s._fallenBattleRecords?.length);
     const unit = scope.unit;
     // A rider has acted by the time its extra move (Canto) is offered.
     const spent = unit?.hasActed && s.battleState !== 'CANTO_MOVING';
@@ -297,8 +294,6 @@ export class GuidanceController {
     if (state === 'CANTO_MOVING' && unit && this.allows('guide_canto'))
       return { id: 'guide_canto', context: { unit, touch }, anchor: unit };
     if (state !== 'PLAYER_IDLE') return null;
-    const fell = this.fallenNote();
-    if (fell) return fell;
     // The objective changed mid-battle (the boss fell: the throne now): said the moment
     // the player can act, pointing at the new goal.
     const changed = this.objectiveChange();
@@ -317,20 +312,6 @@ export class GuidanceController {
     if ((s.turnManager?.turnNumber ?? 1) <= 1 && coach('guide_first_turn'))
       return { id: 'guide_first_turn', context: { touch }, anchor: commander };
     return null;
-  }
-
-  /**
-   * The first ally lost in this battle and the ways back open to this run: Rewind (a charge and
-   * a moment to return to), a church (unless a blessing closed its revivals). Null without either.
-   */
-  fallenNote() {
-    const s = this.scene;
-    const name = s._fallenBattleRecords?.at(-1)?.name;
-    if (!name || !this.allows('guide_ally_fell')) return null;
-    const rewind = s._visionController?.canRewind?.() === true;
-    const church = s.runManager?.isChurchReviveDisabled?.() === false;
-    if (!rewind && !church) return null;
-    return { id: 'guide_ally_fell', context: { unit: { name }, rewind, church } };
   }
 
   /**
