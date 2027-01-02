@@ -689,6 +689,12 @@ describe('the first-event note', () => {
     expect(second.text()).not.toContain(guidanceText('guide_first_event'));
   });
 
+  it('promises no ⓘ on a page where no choice has one (the Drill Yard)', () => {
+    const d = driver('drill_yard');
+    expect(d.body.all().some((n) => n.classList?.contains('ev-info'))).toBe(false);
+    expect(d.menu.status).toBe('An event: choose how to meet it.');
+  });
+
   it('is off with Guidance Off, and never in the prologue', () => {
     const off = new EventDriver({ eventId: 'quiet_road', guidance: 'off' });
     off.open();
