@@ -473,8 +473,8 @@
   outline-offset: 1px;
 }
 .desk-panel .dk-rewind {
-  gap: 0 6px;
-  padding-left: 9px;
+  gap: 0 5px;
+  padding-inline: 7px 8px;
 }
 .dk-rewind .dk-label {
   white-space: nowrap;
