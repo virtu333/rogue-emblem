@@ -37,6 +37,7 @@ import { openMenuCommand } from './battleMenuModel.js';
 import { restUnitTint } from './UnitRestAppearance.js';
 import { UnitDragController } from './UnitDragController.js';
 import { approachFromTrail } from './unitDragModel.js';
+import { battleRail } from './battleRail.js';
 
 /** Battle states where a long press on a unit opens its detail sheet (planning only). */
 const HOLD_DETAIL_STATES = new Set([
@@ -542,7 +543,7 @@ export class InputController {
       return;
     }
     // A tap on the board closes the end-turn confirm and then acts as a tap.
-    scene._mobileBattleHud?.cancelEndTurn?.();
+    battleRail(scene)?.cancelEndTurn?.();
 
     if (scene.isMobileInput) this.refreshTileInfo(gp.col, gp.row);
 
@@ -727,7 +728,7 @@ export class InputController {
     if (unit?.faction === 'player' && isSleeping(unit)) {
       const point = scene.grid.gridToPixel(unit.col, unit.row);
       this._showInspectionAtPixel(point.x, point.y);
-      scene._mobileBattleHud?.sync();
+      battleRail(scene)?.sync();
       return;
     }
     // Mobile: touch has no hover or right-click, so a plain tap on a visible
@@ -811,7 +812,7 @@ export class InputController {
     this._planningInspection = false;
     this._planningThreat?.hide();
     this.scene.inspectionPanel?.hide();
-    this.scene._mobileBattleHud?.sync?.();
+    battleRail(this.scene)?.sync?.();
   }
 
   handleSelectedClick(gp) {
@@ -1128,7 +1129,7 @@ export class InputController {
     const unit = gp ? scene.getUnitAt(gp.col, gp.row) : null;
     if (!unit || scene.inspectionPanel?._unit !== unit || !scene.unitDetailOverlay) return false;
     this.openUnitDetailOverlay();
-    scene._mobileBattleHud?.sync?.();
+    battleRail(scene)?.sync?.();
     return Boolean(scene.unitDetailOverlay.visible);
   }
 
@@ -1270,7 +1271,7 @@ export class InputController {
       this._planningInspection = true;
       this._planningThreat ||= new DangerZoneOverlay(scene, scene.grid, { variant: 'focus' });
       this._planningThreat.show(unit.faction === 'enemy' ? scene.calculateDangerZone(unit) : []);
-      scene._mobileBattleHud?.sync?.();
+      battleRail(scene)?.sync?.();
     }
     if (showsInspectedReach(scene, unit)) {
       const isPlayer = unit.faction === 'player';
@@ -1397,11 +1398,7 @@ export class InputController {
 
   updateTopLeftHudLayout() {
     const scene = this.scene;
-    // The restyled desktop HUD owns its plate layout (turn/Eye fixed, hover info below).
-    if (scene._desktopHud?.active) {
-      scene._desktopHud.layout();
-      return;
-    }
+    if (scene._desktopPanel) return; // the side panel shows these words
     if (!scene.infoText || !scene.turnCounterText) return;
     const hasInfo = Boolean(scene.infoText.text);
     const baseY = 28;

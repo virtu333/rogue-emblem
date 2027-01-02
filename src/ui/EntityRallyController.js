@@ -21,6 +21,7 @@ import { flashLocator } from './UnitLocator.js';
 import { createRallyCard } from './RallyCard.js';
 import { canInspectUnit } from '../engine/BattleInformation.js';
 import { RALLY_FADE_MS, rallyCardEdge, rallyCardModel, rallySchedule } from './rallyCardModel.js';
+import { battleRail } from './battleRail.js';
 
 const TICK_MS = 200;
 
@@ -220,7 +221,7 @@ export default class EntityRallyController {
         .filter(inFrame)
         .map((p) => p.y);
       const selected =
-        !s._mobileBattleHud && s.selectedUnit && s.battleState !== 'PLAYER_IDLE'
+        !battleRail(s) && s.selectedUnit && s.battleState !== 'PLAYER_IDLE'
           ? point(s.selectedUnit)
           : null;
       return rallyCardEdge({

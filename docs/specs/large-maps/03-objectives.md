@@ -871,7 +871,7 @@ New kinds get `battle_objective_<kind>`. `OBJECTIVE_WORDS.defend` is removed.
   most 4 on screen at once (01 §2.8, `max: 4`, the one statement of that cap), by 01's
   priority: the primary objective first, the active bonus fifth.
 - **The canvas objective text** is `objectiveLines(model)`, the same strings. Desktop keeps
-  its plate (`DesktopBattleHud.js:230`); a hover tooltip adds rewards and costs.
+  its plate (the side panel, `docs/specs/desktop-battle.md`); a hover tooltip adds rewards and costs.
 - **Phone, landscape and portrait.** The rail button shows `primary[0].compact` (a "+1"
   when there are more). The strip has at most **two rows**: the primary, then the first
   open bonus ("Village · ~2 turns · +300 G"). A tap opens the details sheet,

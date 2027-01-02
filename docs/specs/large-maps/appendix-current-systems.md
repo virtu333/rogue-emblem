@@ -59,7 +59,7 @@ The checks run in this order:
   - The first line is per objective: seize → red/green text by boss status; escape → `EscapeObjectiveController.getObjectiveLabel()` (:70); rout → `routObjectiveLabel` (RoutObjective.js:73) plus the ladder line (`routLadderObjectiveLine`).
   - Suffix lines are appended for the recruit beacon (`RecruitBeaconController.getObjectiveSuffix`) and the village (`VillageController.getObjectiveSuffix`, `villageObjectiveLine` VillageSystem.js:417).
   - It is called after deaths (BS:9334), arrivals, terrain overrides and Talk.
-- **Desktop HUD**: `DesktopBattleHud.js:230` lays `objectiveText` out top-right. Boss presence sits under it.
+- **Desktop HUD**: the side panel (`docs/specs/desktop-battle.md`) shows the goal and the boss under it.
 - **Mobile HUD**: `MobileBattleHUD.js:981-1014`. The rail button shows `compactBattleObjective(objectiveText.text)`. Its details sheet is `objectiveHelp(text, bossLine, objective)` (helpTopics.js:211), which lists the lines after the first as points.
   - Side chips come from `secondaryObjectiveStatus(sideObjectiveInputs(scene))` (battleSidebarDisplay.js:40/76), with village, caravan and ladder parts of `{id,text,tone}`. This is the existing **secondary-objective status model**.
   - Fog-aware: the caravan shows "in fog" when it is out of sight.

@@ -333,14 +333,12 @@ test.describe('Gamepad battle loop', () => {
     const unit = await firstUnitPos(page);
     expect(unit).not.toBeNull();
 
-    const infoText = () =>
-      page.evaluate(() => window.__emblemRogueGame.scene.getScene('Battle')?.infoText?.text ?? '');
-
-    // Any cursor move fills the panel with the tile's terrain summary.
+    // Any cursor move shows that tile's terrain in the side panel.
+    const panel = page.getByRole('complementary', { name: 'Battle commands' });
     await tap(page, BTN.RIGHT);
-    expect(await infoText()).toContain('| Move:');
+    await expect(panel.locator('.dk-tile')).toBeVisible();
 
-    // Parking the cursor on a player unit appends the unit line.
+    // Parking the cursor on a player unit shows its card.
     await moveCursorTo(page, unit.col, unit.row);
     const unitName = await page.evaluate(() => {
       const b = window.__emblemRogueGame.scene.getScene('Battle');
@@ -350,7 +348,7 @@ test.describe('Gamepad battle loop', () => {
       return u?.name ?? null;
     });
     expect(unitName).toBeTruthy();
-    expect(await infoText()).toContain(unitName);
+    await expect(panel.locator('.dk-unit')).toHaveAttribute('data-unit', unitName);
   });
 
   test('Start opens the DOM pause menu and captures the pad without grid leaks', async ({

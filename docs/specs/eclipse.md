@@ -210,7 +210,7 @@ Captures: `docs/art-direction/gameplay/eclipse/`.
   then one line names the loss ("The dark takes the village and 2 more."). Reduced motion:
   instant swap + the line. Marked seen and saved when it has played; covering the loom
   finishes it early. A one-time teaching note follows the first fall of a save.
-- **Battle HUD** — desktop status plate (a painted eclipsed-sun glyph + `Shadow +N`) and
+- **Battle HUD** — the desktop's side panel (an eclipsed-sun glyph + `Shadow +N` beside the goal) and
   the phone counters row (a separate element under the parsed counters). The
   `Turn: N / Par: P (R)` label is unchanged. A one-time contextual hint the first time a
   projection rises above 0.

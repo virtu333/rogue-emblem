@@ -1,10 +1,9 @@
 // The placement controls: what to do, who is still waiting, Auto-place / Clear and
-// Start. The phone rail renders them inside the battle HUD; desktop gets a dock.
+// Start. The phone's rail and the desktop's side panel both render them.
 import { unitPortrait } from './unitPortrait.js';
 import { formationUnitLine } from './FormationPicker.js';
 import { isUnarmed } from '../engine/UnitManager.js';
-import { DOM_INPUT_EVENTS } from '../utils/domUI.js';
-import { DOM_UI_DEPTHS } from '../utils/uiDepths.js';
+import { inputHint } from '../utils/inputHint.js';
 
 export const DANGER_STATUS_LEGEND =
   'Purple outline: a foe’s status staff (Sleep, Silence) can reach.';
@@ -28,17 +27,18 @@ export function renderFormationPanel(container, formation, makeButton, { withSta
   // A placed unit in hand moves, swaps or goes back to wait; a waiting one is placed.
   const moving = held && formation.heldTile() !== null;
   const bench = formation.benched();
+  const press = inputHint(s, 'Click', 'Tap');
   container.append(
     el(
       'p',
       'fm-lead',
       moving
-        ? `Move ${held.name}: tap a tile, or a unit to swap.`
+        ? `Move ${held.name}: ${press.toLowerCase()} a tile, or a unit to swap.`
         : held
-          ? `Tap a blue tile for ${held.name}.`
+          ? `${press} a blue tile for ${held.name}.`
           : placed < n
-            ? 'Tap a tile to fill it, or a unit to move it.'
-            : 'Everyone is in place. Tap a unit to move it.',
+            ? `${press} a tile to fill it, or a unit to move it.`
+            : `Everyone is in place. ${press} a unit to move it.`,
     ),
   );
   const count = el('p', 'fm-count', `${placed} / ${n} placed`);
@@ -123,87 +123,4 @@ export function startButton(formation, makeButton) {
     start.setAttribute('aria-label', `Start battle (${why})`);
   }
   return start;
-}
-
-/** Desktop: a fixed dock at the bottom-left of the battle view. */
-export class FormationDock {
-  constructor(formation) {
-    this.formation = formation;
-    this.root = el('section', 're fm-dock');
-    this.root.setAttribute('aria-label', 'Formation');
-    this.root.style.zIndex = DOM_UI_DEPTHS.FORMATION;
-    for (const type of DOM_INPUT_EVENTS)
-      this.root.addEventListener(type, (event) => event.stopPropagation());
-    (document.getElementById('game-wrapper') || document.body).append(this.root);
-    this.onResize = () => this.layout();
-    globalThis.addEventListener?.('resize', this.onResize);
-    this.render();
-  }
-
-  /**
-   * Sit in the wider margin beside the map so the dock never covers a spawn tile;
-   * with no room on either side it overlays the bottom-right corner.
-   */
-  layout() {
-    const root = this.root;
-    const s = this.formation.scene;
-    const canvas = s.game?.canvas;
-    const host = root?.offsetParent || root?.parentElement;
-    if (!root || !canvas || !s.grid || !host) return;
-    const rect = canvas.getBoundingClientRect();
-    const hostRect = host.getBoundingClientRect();
-    const toPage = (x, y) => {
-      const p = s._worldToScreen?.(x, y) || { x, y };
-      return {
-        x: rect.left + (p.x * rect.width) / s.scale.width,
-        y: rect.top + (p.y * rect.height) / s.scale.height,
-      };
-    };
-    const half = 16;
-    const topLeft = toPage(s.grid.gridToPixel(0, 0).x - half, 0);
-    const last = s.grid.gridToPixel(s.grid.cols - 1, 0);
-    const right = toPage(last.x + half, 0);
-    const leftRoom = topLeft.x - hostRect.left;
-    const rightRoom = hostRect.right - right.x;
-    const room = Math.max(leftRoom, rightRoom);
-    root.style.left = root.style.right = '';
-    root.classList.toggle('is-overlay', room < 200);
-    if (room < 200) {
-      root.style.right = '12px';
-      root.style.width = '';
-      return;
-    }
-    const width = Math.min(300, room - 16);
-    root.style.width = `${width}px`;
-    if (rightRoom >= leftRoom) root.style.right = '8px';
-    else root.style.left = '8px';
-  }
-
-  render() {
-    if (!this.root?.isConnected) return;
-    const f = this.formation;
-    this.root.hidden = !f.ready;
-    this.root.replaceChildren(el('h2', 'fm-title', 'Formation'));
-    const button = (label, action, cls = '') => {
-      const b = el('button', `re-btn ${cls}`, label);
-      b.type = 'button';
-      b.addEventListener('click', () => {
-        // The desktop detail sheet is drawn on the canvas, under this dock.
-        if (!f.ready || f.scene.unitDetailOverlay?.visible) return;
-        action();
-      });
-      return b;
-    };
-    renderFormationPanel(this.root, f, button);
-    this.layout();
-    const danger = button('Danger [D]', () => f.scene._onDangerClick?.(), 'fm-danger');
-    danger.setAttribute('aria-pressed', String(Boolean(f.scene.dangerZone?.visible)));
-    this.root.append(danger);
-  }
-
-  destroy() {
-    globalThis.removeEventListener?.('resize', this.onResize);
-    this.root?.remove();
-    this.root = null;
-  }
 }

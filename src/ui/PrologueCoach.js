@@ -15,6 +15,7 @@ import { unitReach } from '../engine/ThreatForecast.js';
 import { DOM_INPUT_EVENTS } from '../utils/domUI.js';
 import { hintReadingPolicy } from './HintDisplay.js';
 import { availableMenuLabels, coachDocksBottom, prologueCoachState } from './prologueCoachModel.js';
+import { battleRail } from './battleRail.js';
 
 const COVERING_STATES = new Set([
   'TUTORIAL_HINT',
@@ -294,11 +295,14 @@ export class PrologueCoach {
 
   sync() {
     if (this.destroyed) return;
+    // On a computer it stands in the side panel and never covers the map.
+    this.slot = this.scene._desktopPanel?.coachSlot || null;
+    if (this.slot && this.root.parentElement !== this.slot) this.slot.append(this.root);
     const hidden = !this.revealed || this.covered();
     this.tip?.tick(!hidden);
     const state = hidden ? null : this.current();
     // The rail's matching command glows while the coach points at it.
-    const hud = this.scene._mobileBattleHud?.root;
+    const hud = battleRail(this.scene)?.root;
     if (hud) {
       const target = state?.anchor?.kind === 'hud' ? state.anchor.hud : '';
       if ((hud.dataset.coachTarget || '') !== target) {
@@ -342,7 +346,7 @@ export class PrologueCoach {
       this.lastKey = key;
       this.render(state, map);
     }
-    if (map) this.dock(state, map);
+    if (map && !this.slot) this.dock(state, map);
   }
 
   /** The strip's words and width; its edge is dock()'s. */
@@ -354,9 +358,9 @@ export class PrologueCoach {
     this.detail.hidden = this.folded || !state.detail || !this.nudgeLine.hidden;
     this.fold.hidden = Boolean(this.tip);
     this.root.dataset.step = state.id;
-    if (map) {
-      // Phone rail layout: the canvas is the map pane, dock in its corner. Desktop:
-      // the canvas carries HUD plates at its edges, so center and clear them.
+    if (map && !this.slot) {
+      // Phone rail layout: the canvas is the map pane, dock in its corner. Without a rail
+      // the canvas carries the HUD at its edges, so center and clear them.
       const pane = this.wrapper?.classList?.contains('battlefield-lab');
       const width = Math.min(pane ? 500 : 480, Math.max(220, map.width - 16));
       const left = pane ? map.left + 8 : map.left + (map.width - width) / 2;
@@ -521,7 +525,7 @@ export class PrologueCoach {
     clearTimeout(this.nudgeTimer);
     this.scene.game?.events?.off?.('poststep', this.tick);
     this.scene.events?.off?.('shutdown', this.shutdown);
-    const hud = this.scene._mobileBattleHud?.root;
+    const hud = battleRail(this.scene)?.root;
     if (hud) delete hud.dataset.coachTarget;
     this.root.remove();
   }

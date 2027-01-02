@@ -14,6 +14,7 @@ import { equippedWeaponUsesLine } from '../engine/ItemKeywords.js';
 import { UI_COLORS, UI_HEX } from '../utils/uiStyles.js';
 import { TILE_SIZE } from '../utils/constants.js';
 import { presentationText } from '../utils/presentationText.js';
+import { battleRail } from './battleRail.js';
 
 export class UnitInspectionPanel {
   constructor(scene) {
@@ -33,10 +34,11 @@ export class UnitInspectionPanel {
     this._terrain = terrain;
     this._gameData = gameData;
 
-    // The DOM sidebar owns inspection on touch layouts. Keep the shared
+    // The panel beside the map owns inspection. Keep the shared
     // inspection state for range/Back/detail handling without a second popup.
-    if (this.scene._mobileBattleHud?.root) {
-      this.scene._mobileBattleHud.lastSnapshot = null;
+    const rail = battleRail(this.scene);
+    if (rail?.root) {
+      rail.lastSnapshot = null;
       return;
     }
 

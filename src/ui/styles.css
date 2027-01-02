@@ -45,6 +45,8 @@
 @import './prologueCoach.css';
 /* Battle rail: Danger toggle, 44px commands, details row, bottom tool glyphs. */
 @import './battleRail.css';
+/* Desktop battles: the map fills the window beside one side panel. */
+@import './desktopBattle.css';
 
 /* PC-98 portraits: pixel-true figures over faction plates. */
 @import './portraits.css';

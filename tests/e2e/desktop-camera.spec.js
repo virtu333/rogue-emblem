@@ -1,25 +1,13 @@
 // The desktop battle camera (docs/specs/large-maps/01-camera-and-navigation.md).
 //
-// Desktop has no battle camera controller today: the board is centred on the main camera
-// once, at scroll 0, and the HUD plates are world objects drawn at the canvas corners.
-// §1.5.1: [N] on a unit near the view's edge used to `centerOn` the main camera with
-// nothing to clamp it, carrying the whole battle (plates included) off by a quarter of
-// the canvas and leaving it there. [N] must locate the unit and leave the view alone.
+// Desktop shows the whole board at one zoom beside the side panel (ui/DesktopBattlefield.js).
+// §1.5.1: [N] on a unit near the view's edge used to `centerOn` the main camera, carrying the
+// battle off by a quarter of the canvas and leaving it there. [N] must locate the unit and
+// leave the view alone.
 import { test, expect } from '@playwright/test';
 import { waitForScene } from './helpers.js';
 
 test.setTimeout(120000);
-
-// The HUD objects the desktop plates are drawn from (DesktopBattleHud), by scene key.
-const PLATE_KEYS = [
-  'turnCounterText',
-  'visionHudText',
-  'objectiveText',
-  'dangerButton',
-  'rosterButton',
-  'endTurnButton',
-  'instructionText2',
-];
 
 async function bootDesktopBattle(page) {
   const errors = [];
@@ -89,44 +77,36 @@ function placeOnColumnZero(page, name) {
   }, name);
 }
 
-/** The main camera and where each plate is drawn on the canvas (world − scroll × factor). */
-function readView(page, keys) {
-  return page.evaluate((keys) => {
-    const s = window.__emblemRogueGame.scene.getScene('Battle');
-    const cam = s.cameras.main;
-    const onCanvas = (obj) => ({
-      x: Math.round((obj.x - cam.scrollX * obj.scrollFactorX) * cam.zoom),
-      y: Math.round((obj.y - cam.scrollY * obj.scrollFactorY) * cam.zoom),
-    });
-    const plates = {};
-    for (const key of keys) if (s[key]) plates[key] = onCanvas(s[key]);
-    if (s._desktopHud?.plates) plates.platesGraphic = onCanvas(s._desktopHud.plates);
-    return {
-      scroll: { x: cam.scrollX, y: cam.scrollY, zoom: cam.zoom },
-      view: { x: cam.worldView.x, y: cam.worldView.y },
-      plates,
-    };
-  }, keys);
-}
+/** What the main camera shows. */
+const readView = (page) =>
+  page.evaluate(() => {
+    const cam = window.__emblemRogueGame.scene.getScene('Battle').cameras.main;
+    const v = cam.worldView;
+    return { scrollX: cam.scrollX, scrollY: cam.scrollY, zoom: cam.zoom, x: v.x, y: v.y };
+  });
 
-test('desktop: [N] on a column-0 unit keeps the view and the HUD plates put', async ({
-  browser,
-}) => {
+test('desktop: [N] on a column-0 unit keeps the view put', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
   const errors = await bootDesktopBattle(page);
   await reopenOnLargeBoard(page);
 
+  // The whole 18-column board is in view, at the one zoom the window allows.
   const setup = await page.evaluate(() => {
     const s = window.__emblemRogueGame.scene.getScene('Battle');
+    const v = s.cameras.main.worldView;
+    const map = s._getBattleMapBounds();
     return {
       cols: s.grid.cols,
-      controller: Boolean(s._battleCamera),
-      desktopHud: Boolean(s._desktopHud?.active),
+      fixed: s._battleCamera.minZoom === s._battleCamera.maxZoom,
+      whole:
+        v.x <= map.left &&
+        v.y <= map.top &&
+        v.right >= map.left + map.width &&
+        v.bottom >= map.top + map.height,
     };
   });
-  // A desktop battle: no camera controller, the canvas HUD plates in use.
-  expect(setup).toEqual({ cols: 18, controller: false, desktopHud: true });
+  expect(setup).toEqual({ cols: 18, fixed: true, whole: true });
 
   const target = await page.evaluate(() => {
     const s = window.__emblemRogueGame.scene.getScene('Battle');
@@ -143,12 +123,10 @@ test('desktop: [N] on a column-0 unit keeps the view and the HUD plates put', as
   }, tile);
   expect(uncomfortable).toBe(true);
 
-  const before = await readView(page, PLATE_KEYS);
-  expect(before.scroll).toEqual({ x: 0, y: 0, zoom: 1 });
-  expect(Object.keys(before.plates)).toEqual([...PLATE_KEYS, 'platesGraphic']);
+  const before = await readView(page);
 
   // Walk every ready unit with [N] (reading order), cancelling in between; the column-0
-  // unit is one of them. After each, the view and every plate are exactly where they were.
+  // unit is one of them. After each, the view is exactly where it was.
   const ready = await page.evaluate(
     () =>
       window.__emblemRogueGame.scene
@@ -172,7 +150,7 @@ test('desktop: [N] on a column-0 unit keeps the view and the HUD plates put', as
         () => window.__emblemRogueGame.scene.getScene('Battle').selectedUnit?.name,
       ),
     );
-    expect(await readView(page, PLATE_KEYS)).toEqual(before);
+    expect(await readView(page)).toEqual(before);
     await page.keyboard.press('Escape');
     await page.waitForFunction(
       () => window.__emblemRogueGame.scene.getScene('Battle').battleState === 'PLAYER_IDLE',
@@ -183,7 +161,7 @@ test('desktop: [N] on a column-0 unit keeps the view and the HUD plates put', as
   expect(located).toContain(target);
   // Still put once the locator's brackets have faded.
   await page.waitForFunction(() => !window.__emblemRogueGame.scene.getScene('Battle')._unitLocator);
-  expect(await readView(page, PLATE_KEYS)).toEqual(before);
+  expect(await readView(page)).toEqual(before);
   expect(errors).toEqual([]);
   await context.close();
 });

@@ -208,8 +208,8 @@ one exists (`:174-205`).
       unchanged.
   - Hover info and the path preview pause while dragging.
   - **Right button:** never pans. It acts on press.
-- **Edge pan:** not built. The HUD plates sit at the canvas corners
-  (`DesktopBattleHud.js:9-15`). Open question 7.
+- **Edge pan:** not built. The HUD plates sat at the canvas corners when this was written
+  (now the side panel, `docs/specs/desktop-battle.md`). Open question 7.
 - **Keyboard:**
   - Arrows pan a tile a press and 8 tiles a second held, only where they are free (§1.2)
     and never after `preventDefault`.

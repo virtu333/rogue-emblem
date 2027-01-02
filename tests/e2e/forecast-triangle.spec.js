@@ -92,28 +92,16 @@ for (const vp of VIEWPORTS)
         );
         expect(Math.max(...widths)).toBeGreaterThan(0);
       } else {
-        const panel = await page.evaluate(async () => {
-          const { UI_HEX } = await import('/src/utils/uiStyles.js');
-          const s = window.__emblemRogueGame.scene.getScene('Battle');
-          const objects = s._forecastOverlay.displayObjects;
-          // The hatching is drawn with the bright accent-text color, which no
-          // HP fill uses; find it in the bars' draw commands.
-          const hatched = objects.filter(
-            (o) =>
-              Array.isArray(o.commandBuffer) &&
-              o.commandBuffer.includes(UI_HEX.accentText) &&
-              o.commandBuffer.includes(UI_HEX.sunken),
-          ).length;
-          return {
-            texts: objects.filter((o) => o.text).map((o) => o.text),
-            hatched,
-          };
-        });
-        expect(panel.texts.some((t) => /Triangle disadvantage/.test(t))).toBe(true);
-        expect(panel.texts).toContain('If all hits land: 6 HP (no crits/procs)');
-        expect(panel.texts).toContain('3');
-        // Both bars show a projected loss (the Cavalier's 9 → 6, and the counter on Daska).
-        expect(panel.hatched).toBe(2);
+        const panel = page.getByRole('complementary', { name: 'Battle commands' });
+        await expect(panel).toContainText('Weapon triangle: -1 damage, -10 hit.');
+        await expect(panel).toContainText('If every hit lands, with no crits or skills');
+        await expect(panel.locator('[data-stat=damage]')).toContainText('3');
+        // The Cavalier's 9 → 6; both bars show a projected loss (the counter on Daska).
+        await expect(panel.locator('.dk-outcome')).toContainText('9 → 6');
+        const loss = panel.locator('.re-health-projection');
+        await expect(loss).toHaveCount(2);
+        for (const bar of await loss.all())
+          expect((await bar.boundingBox()).width).toBeGreaterThan(0);
       }
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/forecast-triangle-${vp.name}.png` });
 

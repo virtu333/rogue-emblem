@@ -245,7 +245,7 @@ export class CombatFxController {
     // each sprite returns to its unit's resting look (an acted unit stays dimmed).
     for (const [g, unit] of this._tinted) if (g && g.active !== false) restUnitTint(unit, g);
     this._tinted.clear();
-    if (this._zoomCamera) this._zoomCamera.setZoom(1);
+    if (this._zoomCamera) this._zoomCamera.setZoom(this.scene._battleCamera?.minZoom || 1);
     this._zoomCamera = null;
     // Strike-owned effects must settle even if a held speed override was released.
     for (const timer of this._timers) timer.remove?.(false);
@@ -715,24 +715,25 @@ export class CombatFxController {
   }
 
   /**
-   * Camera zoom pulse for crit / Legendary-art impacts. Desktop only: the
-   * mobile pinch camera owns zoom state, so it is skipped there, and it only
-   * pulses when the camera is at rest to avoid fighting any other zoom.
+   * Camera zoom pulse for crit / Legendary-art impacts. Desktop only: the mobile
+   * pinch camera owns zoom state, so it is skipped there, and it only pulses when
+   * the camera is at rest (the desktop's fixed view) to avoid fighting any other zoom.
    */
   zoomPunch() {
     if (this._reduced()) return;
     const scene = this.scene;
     const cam = scene.cameras?.main;
-    if (!cam || scene._battleCamera) return;
-    if (Math.abs(cam.zoom - 1) > 0.001) return;
+    if (!cam || (scene._battleCamera && scene.isMobileInput)) return;
+    const rest = scene._battleCamera?.minZoom || 1;
+    if (Math.abs(cam.zoom - rest) > 0.001) return;
     this._zoomCamera = cam;
     this._motion({
       targets: cam,
-      zoom: 1.06,
+      zoom: rest * 1.06,
       duration: 70,
       yoyo: true,
       ease: 'Quad.easeOut',
-      onComplete: () => cam.setZoom(1),
+      onComplete: () => cam.setZoom(scene._battleCamera?.minZoom || 1),
     });
   }
 

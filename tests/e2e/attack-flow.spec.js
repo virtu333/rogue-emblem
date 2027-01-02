@@ -102,10 +102,10 @@ test.describe('desktop attack flow', () => {
     const errors = await bootBattle(page, { mobile: false });
     await openActionMenu(page);
     const cursorBefore = await rngCursor(page);
-    await page.evaluate(() => {
-      const s = window.__emblemRogueGame.scene.getScene('Battle');
-      s.actionMenu.find((o) => o.text === 'Attack').emit('pointerdown', { button: 0 });
-    });
+    await page
+      .getByRole('complementary', { name: 'Battle commands' })
+      .getByRole('button', { name: 'Attack', exact: true })
+      .click();
     expect(await state(page)).toBe('SELECTING_TARGET');
     const targets = await page.evaluate(() =>
       window.__emblemRogueGame.scene
@@ -134,23 +134,16 @@ test.describe('desktop attack flow', () => {
       .toBe(true);
     // A new target starts from the equipped weapon.
     expect(await plannedName(page)).toBe('Iron Sword');
-    const texts = () =>
-      page.evaluate(() =>
-        window.__emblemRogueGame.scene
-          .getScene('Battle')
-          ._forecastOverlay.displayObjects.filter((o) => o.text)
-          .map((o) => o.text),
-      );
-    const before = await texts();
-    expect(before).toContain('E');
-    expect(before).toContain('1/2');
+    const panel = page.getByRole('complementary', { name: 'Battle commands' });
+    const numbers = panel.getByRole('table');
+    const weapon = panel.getByRole('group', { name: 'Weapon' });
+    await expect(weapon).toContainText('Weapon 1 of 2');
+    const before = await numbers.innerText();
     await page.keyboard.press('ArrowRight');
     expect(await plannedName(page)).toBe('Steel Sword');
     expect(await weaponName(page)).toBe('Iron Sword');
-    const after = await texts();
-    expect(after).toContain('2/2');
-    expect(after.join('|')).not.toBe(before.join('|'));
-    expect(after).not.toContain('E');
+    await expect(weapon).toContainText('Weapon 2 of 2');
+    expect(await numbers.innerText()).not.toBe(before);
     // Planning only: the bag does not move while cycling.
     expect(await bagOrder(page)).toEqual(['Iron Sword', 'Steel Sword', 'Iron Bow']);
     await page.screenshot({ path: info.outputPath('forecast-steel.png') });
@@ -176,10 +169,10 @@ test.describe('desktop attack flow', () => {
   test('confirming with another weapon equips it at the top of the inventory', async ({ page }) => {
     const errors = await bootBattle(page, { mobile: false });
     await openActionMenu(page);
-    await page.evaluate(() => {
-      const s = window.__emblemRogueGame.scene.getScene('Battle');
-      s.actionMenu.find((o) => o.text === 'Attack').emit('pointerdown', { button: 0 });
-    });
+    await page
+      .getByRole('complementary', { name: 'Battle commands' })
+      .getByRole('button', { name: 'Attack', exact: true })
+      .click();
     // Click the near enemy on the map (real pointer path) to open its forecast.
     await page.evaluate(() => {
       const s = window.__emblemRogueGame.scene.getScene('Battle');

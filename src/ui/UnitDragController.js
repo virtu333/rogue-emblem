@@ -43,6 +43,7 @@ import {
   followShare,
   hasLeftHome,
 } from './unitDragModel.js';
+import { battleRail } from './battleRail.js';
 
 /** The carried unit over a tile it can't be dropped on. */
 const NO_DROP_ALPHA = 0.55;
@@ -213,7 +214,7 @@ export class UnitDragController {
     const press = this.press;
     this.press = null;
     this.input.cancelTouchInspectHold();
-    s._mobileBattleHud?.cancelEndTurn?.();
+    battleRail(s)?.cancelEndTurn?.();
     const inHand = mode === 'formation' && s._formation.heldUnit === unit;
     const taken = this._pickUp(unit, mode);
     this.drag = {

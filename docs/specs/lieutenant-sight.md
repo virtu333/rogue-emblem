@@ -74,7 +74,7 @@ without his sight.
 ## Drawing
 
 `ui/LieutenantSightController.js`: the tiles (crossed threads over a dark wash, outlined as one
-patch), the banners, the HUD line (`model()`, read by `DesktopBattleHud`, `MobileBattleHUD` and
+patch), the banners, the HUD line (`model()`, read by `DesktopBattlePanel`, `MobileBattleHUD` and
 `battleDetails`). `ui/ThreadbindController.js` draws the binding on a held unit: Sera's gold on
 foes, his red on the army. His two lines for it are `bossBarks['The Lieutenant'].again`.
 

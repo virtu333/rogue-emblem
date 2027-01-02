@@ -116,28 +116,29 @@ test.describe('phone', () => {
   });
 });
 
-test('desktop: the dock offers Roster; O opens it, Escape comes back to placement', async ({
+test('desktop: the side panel offers Roster; O opens it, Escape comes back to placement', async ({
   page,
 }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.setViewportSize({ width: 1280, height: 720 });
   await ready(page, DESKTOP);
-  const dock = page.getByRole('region', { name: 'Formation' });
-  await expect(dock.getByRole('button', { name: /^Roster/ })).toBeVisible();
+  const panel = page.getByRole('complementary', { name: 'Battle commands' });
+  await expect(panel.getByRole('button', { name: /^Roster/ })).toBeVisible();
   const before = await snapshot(page);
 
   await page.keyboard.press('o');
   const sheet = page.getByRole('dialog', { name: 'Manage roster', exact: true });
   await expect(sheet).toBeVisible();
-  await expect(page.locator('.fm-dock')).toBeHidden();
   await page.keyboard.press('Escape');
   await expect(sheet).toHaveCount(0);
   await reopened(page, before.session);
   const after = await snapshot(page);
   expect(after.tiles).toEqual(before.tiles);
   // Nothing changed in the Roster: no "saved" line.
-  await expect(page.getByRole('region', { name: 'Formation' })).not.toContainText('Roster saved');
+  await expect(page.getByRole('complementary', { name: 'Battle commands' })).not.toContainText(
+    'Roster saved',
+  );
   expect(errors).toEqual([]);
 });
 
@@ -168,7 +169,7 @@ test('desktop: a refused save keeps the Roster shut, Retry opens it, the return 
        return window.__frWrite.call(this, key, value);
      };`,
   );
-  const dock = page.getByRole('region', { name: 'Formation' });
+  const panel = page.getByRole('complementary', { name: 'Battle commands' });
   const before = await snapshot(page);
   await refuse(true);
 
@@ -209,8 +210,8 @@ test('desktop: a refused save keeps the Roster shut, Retry opens it, the return 
   await page.keyboard.press('Escape');
   await expect(sheet).toHaveCount(0);
   await reopened(page, before.session);
-  await expect(dock).toContainText('Battle not saved');
-  await expect(dock).not.toContainText('Roster saved');
+  await expect(panel).toContainText('Battle not saved');
+  await expect(panel).not.toContainText('Roster saved');
   await refuse(false);
   expect(errors).toEqual([]);
 });

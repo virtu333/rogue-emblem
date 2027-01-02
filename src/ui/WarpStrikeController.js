@@ -47,6 +47,7 @@ import { combatDistance, getFootprint } from '../engine/EntitySystem.js';
 import { seenTileOccupant } from '../engine/BattleInformation.js';
 import { playerKnowledgeOf } from './battleKnowledge.js';
 import { UI_HEX, UI_PALETTE } from '../utils/uiStyles.js';
+import { battleRail } from './battleRail.js';
 
 const DESTINATION_COLOR = UI_HEX.lineStrong;
 const MARK_FILL = UI_HEX.warn;
@@ -125,7 +126,7 @@ export class WarpStrikeController {
     scene.abilityTiles = tiles;
     scene._pendingAbility = { unitName: unit.name, skillId: skill.id, step: 'destination' };
     scene.grid.showAttackRange(tiles, DESTINATION_COLOR, 0.4);
-    scene._mobileBattleHud?.sync?.();
+    battleRail(scene)?.sync?.();
   }
 
   // --- Step 2: the foe ---
@@ -151,7 +152,7 @@ export class WarpStrikeController {
       fill: MARK_FILL,
       edge: MARK_EDGE,
     });
-    scene._mobileBattleHud?.sync?.();
+    battleRail(scene)?.sync?.();
   }
 
   /** A tap while choosing: a destination, then a foe. */
