@@ -10,6 +10,7 @@ import {
   startTracedIdle,
 } from '../src/ui/TracedSprites.js';
 import { loadGameData } from './testData.js';
+import { isBossOwnClass } from '../src/engine/BossClasses.js';
 import { displayedPerson } from '../src/engine/PortraitVariants.js';
 
 const sprites = TRACED_MANIFEST.sprites;
@@ -26,7 +27,17 @@ describe('traced sprites are the battlefield default', () => {
 });
 
 describe('traced sprite coverage (every unit the game can spawn)', () => {
-  const generic = data.classes.filter((c) => !LORD_CLASSES.has(c.name) && c.tier !== 'boss');
+  const generic = data.classes.filter(
+    (c) => !LORD_CLASSES.has(c.name) && c.tier !== 'boss' && !isBossOwnClass(c.name),
+  );
+
+  it("a class one boss holds wears that boss's sprite, whoever shows it", () => {
+    for (const faction of ['player', 'npc', 'enemy']) {
+      const shown = (name) => tracedKeyFor({ name, className: name, faction }, sprites);
+      expect(shown('Glasswalker')).toBe('boss_the_lieutenant');
+      expect(shown('Autocrat')).toBe('boss_the_emperor');
+    }
+  });
 
   it('every class a player unit can hold (recruits, promotions, reclass seals, boss recruits)', () => {
     const missing = [];

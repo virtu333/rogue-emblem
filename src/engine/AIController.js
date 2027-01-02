@@ -9,7 +9,7 @@ import {
   gridDistance,
   isInRange,
   getWeaponTriangleBonus,
-  isMagical,
+  usesMagic,
   getCombatForecast,
   forecastStrikeGroups,
   getStaffRemainingUses,
@@ -414,8 +414,8 @@ export class AIController {
     // Pick best weapon for selected target
     if (bestTarget && entity.inventory?.length > 1) {
       const best = pickBestWeapon(entity, bestTarget, (ent, wpn, tgt) => {
-        const atkStat = isMagical(wpn) ? ent.stats.MAG : ent.stats.STR;
-        const defStat = isMagical(wpn) ? tgt.stats.RES : tgt.stats.DEF;
+        const atkStat = usesMagic(wpn) ? ent.stats.MAG : ent.stats.STR;
+        const defStat = usesMagic(wpn) ? tgt.stats.RES : tgt.stats.DEF;
         return Math.max(0, atkStat + (wpn.might || 0) - defStat);
       });
       entity.weapon = best;
@@ -841,8 +841,8 @@ export class AIController {
         );
         const best = pickBestWeapon(enemy, bestAttack.target, (ent, wpn, tgt) => {
           if (!isInRange(wpn, dist) || !hasPerBattleUsesLeft(wpn, ent)) return -Infinity;
-          const atkStat = isMagical(wpn) ? ent.stats.MAG : ent.stats.STR;
-          const defStat = isMagical(wpn) ? tgt.stats.RES : tgt.stats.DEF;
+          const atkStat = usesMagic(wpn) ? ent.stats.MAG : ent.stats.STR;
+          const defStat = usesMagic(wpn) ? tgt.stats.RES : tgt.stats.DEF;
           let score = Math.max(0, atkStat + (wpn.might || 0) - defStat);
           if (tgt.weapon) {
             const tri = getWeaponTriangleBonus(wpn, tgt.weapon, ent.weaponRank);

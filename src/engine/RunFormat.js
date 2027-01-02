@@ -29,6 +29,7 @@
 // cloud lift (CloudSync.CLOUD_SAFE_RUN_FORMAT); a miss lets an older client corrupt a run.
 
 import { peekBattleStatePatch } from './BattleStateDelta.js';
+import { isBossOwnClass } from './BossClasses.js';
 
 /** The format of a save that holds no capability: every client reads it. */
 export const LEGACY_RUN_FORMAT = 1;
@@ -101,6 +102,9 @@ export const RUN_CAPABILITIES = Object.freeze({
   // (index 20), a locked config's `chest`, a checkpoint's `chestState`. An older client has no such
   // terrain index and could not build the map.
   chest: 2,
+  // The Lieutenant's and the Emperor's own classes (engine/BossClasses.js): a locked spawn or a
+  // saved unit of one. An older client has no such class, so the map would stand without its boss.
+  bossClass: 2,
 });
 
 export const CAPABILITY_IDS = Object.freeze(Object.keys(RUN_CAPABILITIES));
@@ -126,6 +130,7 @@ export const CLIENT_CAPABILITIES = Object.freeze([
   'abyss',
   'hammerfall',
   'chest',
+  'bossClass',
 ]);
 
 /** The Abyss's terrain index (data/terrain.json, utils/constants.js TERRAIN.Abyss). */
@@ -533,6 +538,7 @@ function scanBattleConfig(config, found) {
     if (unitHoldsEncounter(spawn)) found.add('encounters');
     if (unitHoldsObjective(spawn)) found.add('objectives');
     if (present(spawn, 'bossKit')) found.add('bossKit');
+    if (isBossOwnClass(spawn?.className)) found.add('bossClass');
   }
 }
 
@@ -572,6 +578,7 @@ function scanBattleState(state, found) {
       if (unitHoldsEncounter(unit)) found.add('encounters');
       if (unitHoldsObjective(unit)) found.add('objectives');
       if (present(unit, 'bossKit')) found.add('bossKit');
+      if (isBossOwnClass(unit?.className)) found.add('bossClass');
     }
   }
   if (isRecord(state.battleConfig)) scanBattleConfig(state.battleConfig, found);

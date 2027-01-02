@@ -22,7 +22,8 @@ paths:
 
 # Enemies and bosses
 
-- **classes.json** holds: 59 entries: 24 base + 32 promoted + 3 boss-tier classes (the Entity, its Grasping Limb, and the 2x2 Iron Guardian of the Sunken Mine's hall: docs/specs/large-units.md; enemy-only: Zombie/Revenant, Dragon/Dragon Lord, Skeleton/Necromancer, Hollowed/Circle Adept)
+- **classes.json** holds: 61 entries: 24 base + 34 promoted + 3 boss-tier classes (the Entity, its Grasping Limb, and the 2x2 Iron Guardian of the Sunken Mine's hall: docs/specs/large-units.md; enemy-only: Zombie/Revenant, Dragon/Dragon Lord, Skeleton/Necromancer, Hollowed/Circle Adept, and one boss each: Glasswalker, Autocrat)
+- **The Lieutenant is a Glasswalker, the Emperor an Autocrat** (`docs/specs/boss-classes.md`; `engine/BossClasses.js`, a leaf): classes no one else holds. `enemySkills` in classes.json lists what an enemy of a promoted class always knows. A run locked before them is reseated on load (`reseatLockedBosses`); a save holding one needs the `bossClass` capability. Foregone is a Magic sword and carries Every Ending (`tests/BossClasses.test.js`).
 - **enemies.json** holds: Enemy pools by act (act1-act4, postAct, finalBoss), boss defs, count scaling
 - **affixes.json** holds: 13 enemy affixes: difficulty-gated modifiers with exclusion rules
 - **enemies.json** — In Acts I to IV a pool's `levelRange` is overridden by the node's row, from `ACT_LEVEL_SCALING` in NodeMapGenerator.js (Act I: row 0 `[1,1]`, row 1 `[1,2]`, row 2 `[1,3]`, default `[2,3]`; only an act without an entry uses the pool's range; boss nodes take the act's `default` row range for their escorts). A pool's `promotedShare` is the chance each filler enemy comes from its promoted list (default `DEFAULT_ENEMY_PROMOTED_SHARE` 0.3; Act IV 0.6). Act bosses keep their listed `level` plus the rung's `bossLevelBonus` (difficulty.json; Dusk +2, Nightfall +3, Black Sun +4): `enemyLevelBonus` never reaches them.

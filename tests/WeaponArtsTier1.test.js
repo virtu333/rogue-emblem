@@ -27,8 +27,8 @@ describe('Tier 1 Weapon Arts Expansion', () => {
   // Benediction, Battering Ram), plus Lunar Brace and Override (docs/specs/phase3.md 3F).
   // Plus Hermit's Bow's Fan Shot (docs/specs/legendary-arts-rework.md §2), Daybreak's
   // Dawnwave (docs/specs/epic-weapons.md) and Toppling Blow. Plus Threadlight's Threadbind.
-  it('has exactly 94 arts', () => {
-    expect(allArts.length).toBe(94);
+  it('has exactly 95 arts', () => {
+    expect(allArts.length).toBe(95);
   });
 
   it('all art IDs are unique', () => {
@@ -70,7 +70,7 @@ describe('Tier 1 Weapon Arts Expansion', () => {
     });
 
     it('legendary tier has correct count', () => {
-      expect(legendaryArts.length).toBe(18); // + Dawnwave
+      expect(legendaryArts.length).toBe(19); // + Dawnwave, Every Ending
     });
 
     it('all legendary arts have legendaryWeaponIds', () => {

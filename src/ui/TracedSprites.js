@@ -16,6 +16,7 @@
 // traced sprite falls back to the next-best traced key, then to the classic class sprite
 // (BattleUnitVisuals).
 import bakedManifest from './TracedSpriteManifest.json';
+import { bossOfClass } from '../engine/BossClasses.js';
 import { battlefieldTracedSpritesEnabled, TRACED_PREFIX } from './battlefieldArtFlags.js';
 import { followSpriteSampling, sampleSprite } from './spriteSampling.js';
 import { isPoseFrame, loadUnitPoses, releaseUnitPoses, warmUnitPoses } from './unitPoses.js';
@@ -138,6 +139,10 @@ export function tracedKeyFor(
   if (!unit) return null;
   const cls = classKey(unit.className);
   const has = (k) => Object.prototype.hasOwnProperty.call(sprites, k);
+  // A class one boss holds has no art of its own: whoever shows it wears his (its Compendium page).
+  const holder = bossOfClass(unit.className);
+  if (holder && !unit.isLord && !unit.specialCharId && has(`boss_${classKey(holder)}`))
+    return `boss_${classKey(holder)}`;
   if (unit.faction === 'enemy') {
     if (unit.isBoss) {
       const boss = `boss_${classKey(unit.name)}`;

@@ -43,6 +43,8 @@ const ENEMY_ONLY = new Set([
   'Skeleton',
   'Circle Adept',
   'Hollowed',
+  'Glasswalker',
+  'Autocrat',
   'Entity',
 ]);
 const recruitClasses = gameData.classes

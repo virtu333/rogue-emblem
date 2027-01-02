@@ -3721,7 +3721,13 @@
     "crit": 0,
     "weight": 4,
     "range": "1",
-    "special": "",
+    "special": "Magic sword: uses MAG, targets RES",
+    "weaponArtIds": [
+      "legend_every_ending"
+    ],
+    "weaponArtSources": [
+      "innate"
+    ],
     "price": 0,
     "descentOnly": true
   }

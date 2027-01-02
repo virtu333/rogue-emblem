@@ -393,7 +393,7 @@ Act 4 enemies are a mix of high-level base classes and promoted classes — the 
 
 ### 8.5 Act 4 Boss: The Emperor
 
-The Emperor is a General-class boss — an armored conqueror who rules through military might rather than magic. Enhanced stats (+4 all over class base, compared to the normal +2). Pre-fixed boss map uses a fortress/throne room setting (see `gdd_biomes_maps.md`).
+(Since January 2027 the Emperor has his own class, the Autocrat: docs/specs/boss-classes.md.) The Emperor is a General-class boss — an armored conqueror who rules through military might rather than magic. Enhanced stats (+4 all over class base, compared to the normal +2). Pre-fixed boss map uses a fortress/throne room setting (see `gdd_biomes_maps.md`).
 
 ```json
 {
