@@ -291,6 +291,9 @@ before a run that marches for weeks. Now one leads to the other.
   tells them what comes of waiting, and Edric decides: "Then we don't wait. We carry the banner
   to them." Then the Act I card with the commander's line. The gate has not been won on this
   thread, and they never go to it.
+- The fire and the act card are one conversation to the player: "Skip conversation" at the fire
+  goes straight to the map. Only a run that has not fought yet opens there; a review route that
+  starts further on has its act card.
 - The map is covered from the moment it is drawn (`RunOpening.cover`), so it is not seen between
   the two pictures. Without the picture the lines are read over the dark. It plays once a run,
   saved before its first line.
