@@ -85,7 +85,7 @@ import { CeremonyController } from '../ui/CeremonyController.js';
 import { isPrologueRun } from '../engine/ScriptedBattle.js';
 import { firstRunAfterPrologue, prologueJoinedKeys } from '../engine/Prologue.js';
 import { finishPrologue, offerSkipRetry } from '../ui/PrologueEnding.js';
-import { PROLOGUE_FORK_NOTE } from '../data/prologueContent.js';
+import { mapIntroNote, prologueForkNote } from '../ui/routeMapNotes.js';
 import { arriveAtPrologueNode } from '../ui/PrologueArrival.js';
 import { unpreparedDeparture } from '../engine/PrologueDeparture.js';
 import { confirmPrologueDeparture } from '../ui/PrologueDepartureWarning.js';
@@ -602,7 +602,7 @@ export class NodeMapScene extends Phaser.Scene {
     this._pendingNodeMapHints = null;
     if (!pending) return;
     if (pending.showPrologueFork && this.registry.get('hints')?.shouldShow('prologue_fork')) {
-      void showMinorHint(this, PROLOGUE_FORK_NOTE);
+      void showMinorHint(this, prologueForkNote(this));
       return;
     }
     // After the prologue the route map and Home Base are known, and its handoff screen has
@@ -611,12 +611,7 @@ export class NodeMapScene extends Phaser.Scene {
     const showFirstRun = pending.showFirstRun && !afterPrologue;
     const showIntro = pending.showIntro && !(pending.showFirstRun && afterPrologue);
     if (showFirstRun || showIntro) {
-      void showMinorHint(
-        this,
-        showFirstRun
-          ? 'Your first run begins here. Home Base upgrades, difficulty and blessings unlock after it ends. Tap a node to preview; Travel commits.'
-          : 'Tap any node to preview it. Travel enters a connected available node. Inspect service nodes to see what this route offers.',
-      );
+      void showMinorHint(this, mapIntroNote(this, showFirstRun));
     } else if (pending.prepareFor && canShowRunNote(this, 'guide_prepare')) {
       markNoteSeen(this, 'guide_prepare');
       void showMinorHint(this, guidanceText('guide_prepare', { hurt: pending.prepareFor }));

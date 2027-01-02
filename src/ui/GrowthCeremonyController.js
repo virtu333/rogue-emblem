@@ -25,6 +25,7 @@ import {
   fitText,
   flowOverflow,
   hairline,
+  skipHint,
 } from './ceremonyDom.js';
 import {
   deedCardContent,
@@ -1308,8 +1309,6 @@ export function buildJoinCard(scene, unit, content) {
   text.append(hairline('gold'));
   band.append(text);
   card.append(band);
-  const hint = el('div', 'ce-skip', 'Tap to continue');
-  hint.setAttribute('aria-hidden', 'true');
-  card.append(hint);
+  card.append(skipHint(scene));
   return { card, name };
 }
