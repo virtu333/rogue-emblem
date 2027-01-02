@@ -1,7 +1,8 @@
 // Where each recruit design's face is, by hand (2026-12-29). The tracer finds a face by its
 // colours and took a hand, a spear head or a breastplate for one in a dozen of these drawings;
 // a recruit's hair and skin are read from the face (lib/person.mjs), so it has to be right.
-// Boxes are [x0, y0, x1, y1] in the 128 px picture's pixels, x1 and y1 excluded:
+// Boxes are [x0, y0, x1, y1] in the 128 px picture's pixels before it is sized for the map
+// (size-fits.mjs), x1 and y1 excluded:
 //   face       the bare face and neck
 //   skin       more bare skin the tracer files as something else (hands, arms)
 //   hair       hair it files as something else

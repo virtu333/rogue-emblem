@@ -208,14 +208,12 @@
   },
   "bishop-cleric_b": {
     "sprite": "bishop-cleric_b",
-    "by": 0.93,
     "backdrop": "magenta",
     "move": "bishop",
     "job": "216d0bd9-2b9b-420b-86f9-06feafc38262"
   },
   "bishop-cleric_c": {
     "sprite": "bishop-cleric_c",
-    "by": 0.9,
     "backdrop": "magenta",
     "move": "bishop",
     "job": "ac734038-d3d3-4f18-829c-8ac227b3f977"
@@ -398,7 +396,6 @@
   },
   "battle_monk-cleric_a": {
     "sprite": "battle_monk-cleric_a",
-    "by": 0.96,
     "backdrop": "magenta",
     "move": "battle_monk",
     "job": "8bc36264-3e6e-490d-bf35-7cb420383842"
@@ -411,7 +408,7 @@
   },
   "warrior-fighter_d": {
     "sprite": "warrior-fighter_d",
-    "by": 0.88,
+    "by": 0.91,
     "backdrop": "magenta",
     "move": "warrior",
     "job": "fca12484-4f8f-4ed1-ad1e-706c28a54342"
@@ -432,7 +429,7 @@
   },
   "assassin-thief_c": {
     "sprite": "assassin-thief_c",
-    "by": 0.88,
+    "by": 0.91,
     "backdrop": "magenta",
     "move": "assassin",
     "air": [4, 5],

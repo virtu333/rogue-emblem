@@ -1,6 +1,7 @@
 // Weapons marked by hand, for the drawings whose weapon the shape rules (lib/motion.mjs
 // weaponOf) misread: a blade drawn in the coat's own colours, a haft that runs behind the
-// body, a bow whose curve breaks the line. Texture px of the 128 px cell; `lib/rig.mjs`
+// body, a bow whose curve breaks the line. Px of the 128 px cell before the
+// figure is sized for the map (size-fits.mjs); `lib/rig.mjs`
 // markedWeapon says how a mark selects pixels.
 //
 //   grip, tip   the hand and the business end

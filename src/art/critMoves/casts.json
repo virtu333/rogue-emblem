@@ -660,31 +660,29 @@
   },
   "bishop-cleric_b": {
    "cell": [
-    61,
-    69
+    66,
+    74
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    33,
-    69
+    36,
+    74
    ],
-   "move": "bishop",
-   "by": 0.93
+   "move": "bishop"
   },
   "bishop-cleric_c": {
    "cell": [
-    66,
-    69
+    73,
+    77
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    37,
-    69
+    41,
+    77
    ],
-   "move": "bishop",
-   "by": 0.9
+   "move": "bishop"
   },
   "paladin-soldier_a": {
    "cell": [
@@ -992,17 +990,16 @@
   },
   "battle_monk-cleric_a": {
    "cell": [
-    68,
-    88
+    71,
+    92
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    30,
-    88
+    31,
+    92
    ],
-   "move": "battle_monk",
-   "by": 0.96
+   "move": "battle_monk"
   },
   "general-knight_c": {
    "cell": [
@@ -1019,17 +1016,17 @@
   },
   "warrior-fighter_d": {
    "cell": [
-    75,
-    81
+    78,
+    84
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    40,
-    81
+    42,
+    84
    ],
    "move": "warrior",
-   "by": 0.88
+   "by": 0.91
   },
   "sniper-archer_d": {
    "cell": [
@@ -1061,17 +1058,17 @@
   },
   "assassin-thief_c": {
    "cell": [
-    71,
-    70
+    73,
+    72
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    30,
-    70
+    31,
+    72
    ],
    "move": "assassin",
-   "by": 0.88
+   "by": 0.91
   },
   "berserker-fighter_e": {
    "cell": [

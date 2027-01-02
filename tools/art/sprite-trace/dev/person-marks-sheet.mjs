@@ -36,7 +36,7 @@ const designs = [
 const cells = [];
 for (const design of designs) {
   const marks = PERSON_MARKS[design];
-  const { sprite } = findPerson((await traceId(design)).sprite, marks);
+  const { sprite } = findPerson((await traceId(design, { drawn: true })).sprite, marks);
   const drawn = new Raster(sprite.w, sprite.h);
   const slots = new Raster(sprite.w, sprite.h);
   for (let y = 0; y < sprite.h; y++)

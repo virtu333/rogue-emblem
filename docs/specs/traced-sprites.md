@@ -42,6 +42,20 @@ Resume the stopped traced-sprites v3 work on the newest main and finish it.
   `docs/art/rebuilt-sprite-sources/`, edited on the drawing's own pixel grid
   (`docs/art/sprite-candidates-2027-01-02/prompts.json` says how), with the head painted at map
   size in `repaints.mjs`. They replace the map-size redraws above.
+- **Sizes** (2027-01-02). How tall a figure stands is from the crown of its head, marked by hand in
+  `tools/art/sprite-trace/heads.mjs`, to its soles, so a plume, a banner or a raised wing is not
+  height. Of the 128 px picture a foot soldier has 60, a mage 55, a knight 61, a thief 49, a boss
+  66; a rider's crown is at 60 to 72 (`STANDS`, `RIDERS` in `size-fits.mjs`, with the few who
+  differ on purpose). Foot and riders were about level before, and the owner found the foot
+  soldiers too big beside the riders. The traced and painted figure is brought to its size last,
+  by `lib/figureSize.mjs`: whole rows and columns go, the ones most like their neighbours, so no
+  pixel is blended and a face keeps its eyes. A head loses as many rows as columns, or none for a
+  change under 6 %: one row alone makes it look flat. Every mark typed by hand (repaints, faces,
+  weapons) stays in the drawing's own px and is moved along.
+  To change a size: edit `size-fits.mjs`, run `cli.mjs bake` and `cli.mjs rigs`, then
+  `node tools/art/crit-poses/arms.mjs`, `node tools/art/video-poses/build.mjs`, and bring the
+  fighter's critical hit along (`tools/art/crit-poses/README.md`). `dev/heads-sheet.mjs` shows every
+  head before and after. Tests: `tests/TracedSpriteMass.test.js`, `tests/FigureSize.test.js`.
 - `paletteFor(..., { keep })`: a named boss keeps its own gold / plate through the
   empire's faction swap (Emperor, Knight Commander).
 - Review tooling: `dev/takes-sheet.mjs`, `dev/takes-scales.mjs`, `capture-game.mjs --cast

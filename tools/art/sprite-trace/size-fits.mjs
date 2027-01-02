@@ -16,8 +16,8 @@ export const SIZE_FITS = {
   knight_e: 1.15,
   cavalier_e: 1.12,
   cleric_e: 1.1,
-  // a smaller head took his height (repaints.mjs)
   boss_the_emperor_g: 1.13,
+  // a smaller head took his height (repaints.mjs)
   boss_warchief_g: 0.83,
   // helmet to hoof as tall as the Dark Rider; the height rule would count their lances
   boss_iron_captain_g: 0.65,
@@ -44,15 +44,16 @@ export const SIZE_FITS = {
   wyvern_lord_e: 0.71,
   dark_knight_b: 0.55,
   dark_knight_e: 0.61,
-  // small beside the others of their kind (their eyes: repaints.mjs)
+  // small beside the others of their kind
   special_old_knight: 1.2,
   dragon_lord_e: 0.95,
 };
 
-// How tall a figure stands, from the crown of the head to the soles, in px of the 128 px picture
-// (owner, 2027-01-02: "some of our foot soldiers, esp voss, seem too big relative to mounted
-// units"). A rider's crown is at about 72, so a soldier beside one reaches his thigh and not his
-// eyes; Fire Emblem's map sprites keep about the same five to four.
+// How tall a figure on foot stands, from the crown of its head (heads.mjs) to the soles, in px of
+// the 128 px picture (owner, 2027-01-02: "some of our foot soldiers, esp voss, seem too big
+// relative to mounted units"). The finished figure is brought to it by whole rows and columns
+// (lib/figureSize.mjs). A rider's crown is at 64 to 72, so a soldier beside one comes up to the
+// chin; Fire Emblem's map sprites keep a little more between them, its battle scenes much more.
 export const STANDS = { infantry: 60, mage: 55, heavy: 61, crouch: 49, boss: 66 };
 /** Riders, as a share of the size they trace to (the same note: "a tad smaller"). */
 export const RIDERS = 0.95;
@@ -62,6 +63,8 @@ export const RIDERS_OWN = {
   astrid_promoted_g: 0.93,
   astrid__storm_rider: 0.93,
   astrid_promoted__storm_rider: 0.93,
+  // a head over the other bow knights
+  bow_knight_b: 0.9,
   // already the smallest riders
   wyvern_lord_a: 1,
   wyvern_lord_b: 1,

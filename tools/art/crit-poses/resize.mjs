@@ -12,7 +12,7 @@ import { parseArgs } from 'node:util';
 import sharp from 'sharp';
 import { figureAt } from '../sprite-trace/lib/figureSize.mjs';
 import { IndexedSprite } from '../sprite-trace/lib/indexed.mjs';
-import { allEntries, bakeFrames } from '../sprite-trace/lib/pipeline.mjs';
+import { slotsOf } from '../sprite-trace/lib/colourSlots.mjs';
 import { rgbToLab } from '../sprite-trace/lib/color.mjs';
 import { SLOT } from '../sprite-trace/lib/slots.mjs';
 
@@ -20,21 +20,6 @@ const ROOT = new URL('../../../', import.meta.url);
 const CASTS = new URL('src/art/critMoves/casts.json', ROOT);
 const MARGIN = 24; // round a pose, for one that grows
 const read = async (url) => JSON.parse(await readFile(url, 'utf8'));
-
-/** What each colour of a sprite is mostly used for: { 'r,g,b': slot }. */
-async function slotsOf(key) {
-  const entry = allEntries().find((e) => e.key === key);
-  if (!entry) return {};
-  const { still, sprite } = await bakeFrames(entry);
-  const seen = {};
-  for (let i = 0; i < sprite.slot.length; i++) {
-    if (!sprite.slot[i]) continue;
-    const uses = (seen[[...still.d.subarray(i * 4, i * 4 + 3)]] ??= {});
-    uses[sprite.slot[i]] = (uses[sprite.slot[i]] ?? 0) + 1;
-  }
-  const most = (uses) => Number(Object.keys(uses).sort((a, b) => uses[b] - uses[a])[0]);
-  return Object.fromEntries(Object.entries(seen).map(([rgb, uses]) => [rgb, most(uses)]));
-}
 
 /** A sheet's poses as sprites: the colour number of each pixel is its shade. */
 function posesOf({ data, info }, body, colours, slots) {

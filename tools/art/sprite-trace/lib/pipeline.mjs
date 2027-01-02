@@ -57,7 +57,7 @@ export async function loadNative(id) {
 const GROUND = 88; // the row under the soles
 
 /** How much smaller or larger than it is traced a figure is to stand on the map (size-fits.mjs). */
-function sizeOf(id, kind) {
+export function sizeOf(id, kind) {
   if (kind === 'mounted' || kind === 'flyer') return RIDERS_OWN[id] ?? RIDERS;
   const stands = STANDS_OWN[id] ?? STANDS[kind];
   return stands ? stands / (GROUND - HEADS[id][1]) : 1;
