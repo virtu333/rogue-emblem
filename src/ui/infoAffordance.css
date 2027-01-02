@@ -215,10 +215,7 @@
   margin-right: 10px;
 }
 
-/* Rewards: mastery notices carry the ⓘ beside the line. */
-.mu-mastery-notice.re-info-heading {
+/* A class mastered (levelUpList.js) carries the ⓘ beside its line. */
+.lu-news.re-info-heading {
   justify-content: space-between;
-}
-.mu-mastery-notice > p {
-  margin: 0;
 }

@@ -5,6 +5,7 @@ import {
   changeTable,
   comparisonFragment,
   equipmentComparisonSegments,
+  accessoryChangeText,
   stackedLines,
   weaponComparisonRows,
 } from './equipmentComparison.js';
@@ -12,7 +13,7 @@ import { comparisonRows } from './comparisonCard.js';
 import { trackScrollEdges } from './scrollEdgeCue.js';
 import { inventoryDisplayOrder } from '../engine/UnitManager.js';
 import { appendItemArtDetails } from './ItemArtDetails.js';
-import { formatPerkMods, MASTERY_HELP } from './rosterDisplay.js';
+import { MASTERY_HELP } from './rosterDisplay.js';
 import { ContextHelp, helpPreview } from './ContextHelp.js';
 import { attachInfo, bindHold } from './infoAffordance.js';
 import { appendItemDetail } from './itemDetailView.js';
@@ -33,7 +34,7 @@ import {
   softList,
 } from './choiceCards.js';
 import { unitPortrait } from './unitPortrait.js';
-import { createXpRow } from './xpBar.js';
+import { levelUpRow } from './levelUpList.js';
 import { MobileRosterSheet } from './MobileRosterSheet.js';
 import { DOM_UI_DEPTHS } from '../utils/uiDepths.js';
 import { itemDisplayName } from '../utils/itemNames.js';
@@ -266,32 +267,30 @@ export class MobileRewards {
       });
     // Picks made for one unit (the prologue's) are the lesson: no gold to take instead.
     const picker = rewardsForUnit(this.choices);
-    const all = picker ? [...this.choices] : [...this.choices, { type: 'skip' }];
-    if (!this.controller.isRewardAvailable(this.selected)) {
+    // A gold card still on offer that pays at least as much makes the skip a loss: not drawn. It
+    // is always the last index, so saves and drafts point where they did.
+    const noSkip =
+      picker ||
+      isSkipDominated(this.choices, this.skipGold, (i) => this.controller.isRewardAvailable(i));
+    const all = noSkip ? [...this.choices] : [...this.choices, { type: 'skip' }];
+    if (!all[this.selected] || !this.controller.isRewardAvailable(this.selected)) {
       const available = all.findIndex((_, i) => this.controller.isRewardAvailable(i));
       if (available >= 0) this.selected = available;
     }
-    // A gold card still on offer that pays at least as much makes the skip a loss.
-    const skipDominated = isSkipDominated(this.choices, this.skipGold, (i) =>
-      this.controller.isRewardAvailable(i),
-    );
     const label = (c) =>
       c.type === 'skip'
         ? `${withCommas(this.skipGold)} gold`
         : (c.item
             ? `${itemDisplayName(c.item, scene.gameData?.skills)}${c.quantity > 1 ? ` ×${c.quantity}` : ''}`
-            : '') ||
-          `${withCommas(c.goldAmount)} gold${c.xpAmount ? ` + ${c.xpAmount} team XP` : ''}`;
+            : '') || `${withCommas(c.goldAmount)} gold${c.xpAmount ? ` + ${c.xpAmount} XP` : ''}`;
     const describe = (c) =>
       c.type === 'skip'
-        ? skipDominated
-          ? 'The gold reward pays more.'
-          : 'Pass on the remaining rewards and add this gold to your vault.'
+        ? 'Pass on the remaining rewards and add this gold to your vault.'
         : c.note
           ? c.note
           : c.item
             ? rewardDetailText(scene.gameData, c, c.item)
-            : 'Gold is added to your vault. Team XP is shared with your roster.';
+            : 'Gold is added to your vault.';
     // The spoils as cards: art, rarity frame, what it does, and for whom. Upright
     // they are a list that scrolls, its edges fading while there is more.
     const row = softList(node('div', null, 'ch-draft ch-rewards'));
@@ -316,7 +315,6 @@ export class MobileRewards {
         presentation.tier || (c.type === 'skip' || c.type === 'gold' ? 'Gold' : 'none');
       b.classList.toggle('reward-legend', presentation.tier === 'Legend');
       b.classList.toggle('is-claimed', claimed);
-      b.classList.toggle('is-dominated', c.type === 'skip' && skipDominated);
       const plate = node('span', null, 'ch-plate');
       const top = node('span', null, 'ch-reward-top');
       const rarity = node('span', null, 'ch-rarity reward-quality');
@@ -408,27 +406,6 @@ export class MobileRewards {
     if (c?.item?.lore) notes.append(node('p', c.item.lore, 'ch-reward-lore'));
     for (const notice of scene.runManager.lastBattleCasualtyNotices || []) {
       notes.append(node('p', notice, 'mu-help'));
-    }
-    const openMasteryHelp = () => this.openHelp('Class mastery', MASTERY_HELP);
-    for (const [index, mastery] of (this.masteryNotices || []).entries()) {
-      const notice = node('div', null, 'mu-help mu-mastery-notice');
-      const line = node(
-        'p',
-        `${mastery.name} mastered ${mastery.className}! ${mastery.perk?.name || ''}${mastery.perk?.mods ? ` — ${formatPerkMods(mastery.perk.mods)}` : ''}`,
-      );
-      line.setAttribute('role', 'status');
-      notice.append(line);
-      notes.append(notice);
-      // One ⓘ for the topic (first notice); every notice answers press-and-hold.
-      if (index === 0)
-        attachInfo(notice, {
-          title: 'class mastery',
-          heading: notice,
-          preview: helpPreview(MASTERY_HELP),
-          open: openMasteryHelp,
-          enabled: () => !this.child && !this.busy,
-        });
-      else bindHold(notice, openMasteryHelp, { enabled: () => !this.child && !this.busy });
     }
     const actions = node('div', null, 'ch-footer ch-rewards-footer');
     const lead = node(
@@ -665,55 +642,55 @@ export class MobileRewards {
     );
   }
   /**
-   * A claimed reward's news (team XP: who levelled, which class skill was learned or
-   * found every slot full), shown before the flow moves on. Continue (or Back) goes on.
+   * A claimed reward's news before the flow moves on (Team XP, a class mastered): one page, a
+   * row a unit (levelUpList.js), and Continue (or Back) goes on. `rows[i].reroll` (optional) is
+   * that row's Branching Threads Reroll (ui/LevelUpRerollController.js): `state()` for the
+   * button, `run()` to commit one, which renews the row's gains, or a message.
+   * @param {{ title: string, rows: object[], onContinue: () => void }} notice
    */
-  /**
-   * A claimed reward's news before the flow moves on. `bars` (optional, one per line):
-   * `{ unit, extendedLevelingEnabled }` draws that unit's EXP bar under its line, at
-   * its final value (Team XP: docs/specs/exp-bars.md §2.6; a list, not a moment).
-   */
-  /**
-   * A notice over the rewards (Team XP). `rerolls[i]` (optional) is line i's Branching
-   * Threads Reroll (ui/LevelUpRerollController.js): `state()` for the button, `run()` to
-   * commit one, returning `{ ok, line }` (the line rewritten for the new gains) or a message.
-   */
-  showNotice(title, lines, onContinue, { bars = null, rerolls = null } = {}) {
-    this.notice = { title, lines: [...lines], onContinue, bars, rerolls };
+  showNotice(notice) {
+    this.notice = { ...notice };
     if (this.visible) this.render();
     else this.open();
     this.root?.querySelector('[data-focus="notice-continue"]')?.focus();
   }
   renderNotice() {
-    const { title, lines, bars, rerolls, message } = this.notice;
+    const { title, rows, message } = this.notice;
     this.renderedStep = null;
     this.root.replaceChildren();
     this.root.classList.remove('ch-reward-screen');
     const header = node('header', null, 'mu-header');
     header.append(node('h1', title));
     const list = node('ul', null, 'reward-notice');
-    lines.forEach((line, i) => {
-      const item = node('li', line);
-      const bar = bars?.[i];
-      const row = bar?.unit
-        ? createXpRow(bar.unit, { extendedLevelingEnabled: bar.extendedLevelingEnabled === true })
-        : null;
-      if (row) {
-        row.classList.add('reward-notice-xp');
-        item.append(row);
-      }
+    rows.forEach((row, i) => {
       // Branching Threads: this unit's level, rolled again (the shared count on every line).
-      const shown = rerolls?.[i]?.state?.() || { hidden: true };
+      const shown = row.reroll?.state?.() || { hidden: true };
+      let reroll = null;
       if (!shown.hidden) {
-        const reroll = this.button(shown.label, () => this.rerollNoticeLine(i));
+        reroll = this.button(shown.label, () => this.rerollNoticeRow(i));
         reroll.className = 'ch-reroll reward-notice-reroll';
         reroll.dataset.focus = `notice-reroll-${i}`;
         reroll.title = shown.reason;
         reroll.disabled = shown.disabled;
-        item.append(reroll);
       }
-      list.append(item);
+      list.append(
+        levelUpRow(row, {
+          scene: this.overlayScene,
+          gameData: this.scene?.gameData,
+          reroll,
+        }),
+      );
     });
+    // One ⓘ for the topic, on the first class mastered.
+    const mastered = list.querySelector('.is-mastery');
+    if (mastered)
+      attachInfo(mastered, {
+        title: 'class mastery',
+        heading: mastered,
+        preview: helpPreview(MASTERY_HELP),
+        open: () => this.openHelp('Class mastery', MASTERY_HELP),
+        enabled: () => !this.child && !this.busy,
+      });
     const actions = node('div', null, 'mu-actions');
     if (message) {
       const status = node('p', message, 'mu-help reward-notice-status');
@@ -726,15 +703,14 @@ export class MobileRewards {
     actions.append(go);
     this.root.append(header, list, actions);
   }
-  /** Reroll line i's level (the controller commits and saves; a failure changes nothing). */
-  rerollNoticeLine(i) {
+  /** Reroll row i's level (the controller commits and saves; a failure changes nothing). */
+  rerollNoticeRow(i) {
     const notice = this.notice;
-    const reroll = notice?.rerolls?.[i];
+    const reroll = notice?.rows[i]?.reroll;
     if (!reroll || this.busy) return;
     const out = reroll.run();
     if (this.notice !== notice) return;
     if (out?.ok) {
-      if (out.line) notice.lines[i] = out.line;
       notice.message = 'New gains rolled.';
       this.scene.registry?.get?.('audio')?.playSFX('sfx_confirm');
     } else notice.message = out?.message || 'Could not reroll: nothing changed.';
@@ -872,7 +848,7 @@ export class MobileRewards {
         describe: (unit) =>
           unit === 'pool'
             ? 'Choose who equips it later.'
-            : `Equip now${unit.accessory ? `; ${itemDisplayName(unit.accessory, this.scene.gameData?.skills)} returns to the shared pool` : ''}.`,
+            : `${accessoryChangeText(unit, item) || 'Equip now'}${unit.accessory ? `; ${itemDisplayName(unit.accessory, this.scene.gameData?.skills)} returns to the shared pool` : ''}.`,
         final: true,
         apply: (unit) => applyAccessoryReward(run, item, unit),
       });
@@ -888,7 +864,12 @@ export class MobileRewards {
             : !isImbueStone(item) && rewardWeaponCandidates(item, unit.inventory).length
               ? 'Weapons at their forge limit'
               : 'No eligible weapons',
-        describe: () => 'Choose the unit carrying the weapon.',
+        // Each row names the weapons the stone can take, so the units can be told apart.
+        describe: (unit) =>
+          inventoryDisplayOrder(unit)
+            .filter((w) => rewardWeaponEligible(item, w))
+            .map((w) => w.name)
+            .join(' · '),
         next: (unit) => this.weaponStep(item, unit),
       });
     } else {

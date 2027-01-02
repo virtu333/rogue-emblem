@@ -800,7 +800,7 @@ describe('the on-kill step is built for a Mark as well as for skills', () => {
   });
 });
 
-describe('the forecast does not promise what a Mark could change', () => {
+describe('the forecast and a Mark that could change it', () => {
   const forecastFor = (attackerMark, defenderMark) => {
     const edric = makeEdric({ markId: attackerMark, hp: 40 });
     const foe = makeFoe('Raider', 1, 40, {
@@ -818,16 +818,21 @@ describe('the forecast does not promise what a Mark could change', () => {
     expect(forecastProjection(forecast)).not.toBeNull();
   });
 
-  it.each(['hunt', 'veil'])('%s on either side hides the HP projection', (id) => {
-    for (const [a, d] of [
-      [id, undefined],
-      [undefined, id],
-    ]) {
-      const forecast = forecastFor(a, d);
-      expect(forecast.display.simpleExchange, `${a}/${d}`).toBe(false);
-      expect(forecastProjection(forecast)).toBeNull();
-    }
-  });
+  it.each(['hunt', 'veil'])(
+    '%s on either side is a chance: HP is projected, the outcome not called certain',
+    (id) => {
+      for (const [a, d] of [
+        [id, undefined],
+        [undefined, id],
+      ]) {
+        const forecast = forecastFor(a, d);
+        expect(forecast.display.simpleExchange, `${a}/${d}`).toBe(false);
+        expect(forecastProjection(forecast)).toEqual(
+          forecastProjection(forecastFor(undefined, undefined)),
+        );
+      }
+    },
+  );
 
   it.each(['forge', 'ember', 'road'])(
     '%s never acts inside the exchange: the projection stays',

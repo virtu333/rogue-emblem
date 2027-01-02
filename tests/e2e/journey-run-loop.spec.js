@@ -15,6 +15,7 @@ import {
   assertNoInvariantErrors,
   collectErrors,
   attachSceneCrashArtifacts,
+  pressDeploy,
 } from './helpers.js';
 
 function installSaveStateReset(page) {
@@ -89,8 +90,7 @@ async function travelToBattle(page) {
     { timeout: 30_000 },
   );
   const deploy = page.getByRole('dialog', { name: 'Deploy units', exact: true });
-  if (await deploy.isVisible())
-    await deploy.getByRole('button', { name: 'Deploy', exact: true }).click();
+  if (await deploy.isVisible()) await pressDeploy(deploy);
   if ((await page.evaluate(() => window.__sceneState?.battle?.state)) === 'DEPLOY_POSITIONING') {
     await page.getByRole('button', { name: 'Start battle', exact: true }).click();
   }

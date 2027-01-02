@@ -262,13 +262,13 @@ describe('each rule resolves in combat', () => {
 
 describe('tags say what combat does', () => {
   it.each([
-    ['Rapier', ['x2 vs Armored, Cavalry'], 'Steel Sword'],
-    ['Godsend', ['x2 vs Armored, Cavalry'], 'Steel Lance'],
-    ['Windward', ['Alone: +2 STR, +2 SPD'], 'Steel Lance'],
-    ['Holdfast', ['+3 DEF'], 'Steel Axe'],
+    ['Rapier', ['x2 vs Armored, Cavalry'], 'Steel · Sword'],
+    ['Godsend', ['x2 vs Armored, Cavalry'], 'Steel · Lance'],
+    ['Windward', ['Alone: +2 STR, +2 SPD'], 'Steel · Lance'],
+    ['Holdfast', ['+3 DEF'], 'Steel · Axe'],
     ['Endgame', ['x2 vs Cavalry, Flying'], 'Tome'],
     ['Threadlight', ['+1 SPD'], 'Light Tome'],
-    ['Last Watch', ['Close range', '+2 RES'], 'Steel Bow'],
+    ['Last Watch', ['Close range', '+2 RES'], 'Steel · Bow'],
   ])('%s', (name, tags, base) => {
     expect(itemKeywords(weapon(name)).map((t) => t.text)).toEqual(tags);
     expect(itemBaseLine(weapon(name))).toBe(base);

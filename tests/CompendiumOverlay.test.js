@@ -439,13 +439,13 @@ describe('CompendiumOverlay', () => {
     it('a terrain says its numbers in whole words, and who cannot enter it', () => {
       const terrain = (name) => gameData.terrain.find((t) => t.name === name);
       expect(linesOf('terrain', terrain('Mountain')).slice(0, 5)).toEqual([
-        'Avoid +30 · Defense +2',
+        'Avoid +30 · Def/Res +2',
         'Infantry: 3 Move',
         'Armored: cannot enter',
         'Cavalry: cannot enter',
         'Flying: 1 Move',
       ]);
-      expect(linesOf('terrain', terrain('Plain'))[0]).toBe('Avoid 0 · Defense 0');
+      expect(linesOf('terrain', terrain('Plain'))[0]).toBe('Avoid 0 · Def/Res 0');
     });
 
     it('a row names its tier in words, never the bare number or the stored key', () => {

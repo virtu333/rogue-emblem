@@ -1417,13 +1417,15 @@ export class BattleScene extends Phaser.Scene {
           this.openUnitDetailOverlay();
         }
       },
-      forceEndTurn: () => {
-        if (this.isStoryInputLocked()) return;
+      forceEndTurn: (event) => {
+        // Held down, E must not answer its own question.
+        if (event?.repeat || this.isStoryInputLocked()) return;
         // Aiming a chosen-center art, E steps to the next foe (AreaTargetingController).
         if (this.battleState === AREA_CENTER_STATE) return;
         // On the desktop the key is End turn's own: it does nothing while that is not shown.
         if (this._desktopPanel?.offersEndTurn() === false) return;
-        this.forceEndTurn();
+        if (this._desktopPanel) this._desktopPanel.requestEndTurn();
+        else this.forceEndTurn();
       },
       cancel: (event) => {
         if (event?.repeat) return;
@@ -4073,7 +4075,7 @@ export class BattleScene extends Phaser.Scene {
     if (this.battleState === FORMATION_STATE && this._formation?.ready) return true;
     if (this.isDevToolsEnabled() && this.debugOverlay?.visible) return true;
     if (this.visionDialog) return true;
-    if (this._mobileBattleHud?.endTurnPending) return true;
+    if (battleRail(this)?.endTurnPending) return true;
     if (this.unitDetailOverlay?.visible) return true;
     if (this.inspectionPanel?.visible) return true;
     if (this.isMobileInput && this.inspectMode) return true;
@@ -4103,8 +4105,8 @@ export class BattleScene extends Phaser.Scene {
       }
       return true;
     }
-    // The phone's end-turn confirm closes first (it has no button of its own to keep playing).
-    if (this._mobileBattleHud?.cancelEndTurn?.()) return true;
+    // End turn's question is taken back first (it has no button of its own to keep playing).
+    if (battleRail(this)?.cancelEndTurn?.()) return true;
     // The Entity rally's card takes an explicit Cancel only when nothing else has something to
     // close: a menu, forecast, selection, overlay or panel keeps its Back, and Pause waits one press.
     if (
@@ -4863,7 +4865,7 @@ export class BattleScene extends Phaser.Scene {
       movementOptionsFor(unit),
     );
     this.grid.showMovementRange(this.movementRange, unit.col, unit.row);
-    this._gridCursor?.snapTo(unit.col, unit.row);
+    this._gridCursor?.snapTo(unit.col, unit.row, { margin: 0 });
 
     this._prologue?.onUnitSelected(unit);
   }
@@ -6311,11 +6313,12 @@ export class BattleScene extends Phaser.Scene {
         });
       }
     }
-    // Seize: Lord on throne, boss dead
-    if (this.battleConfig.objective === 'seize' && unit.isLord) {
+    // Seize: on the throne, boss dead. Anyone else there is told it takes a lord.
+    if (this.battleConfig.objective === 'seize') {
       const throne = this.battleConfig.thronePos;
       const bossAlive = this.enemyUnits.some((u) => u.isBoss && u.currentHP > 0);
       if (throne && unit.col === throne.col && unit.row === throne.row && !bossAlive) {
+        if (!unit.isLord) blockedActions.set('seize', 'Only a lord can seize.');
         command('seize', 'Seize', async () => {
           const session = battleSession(this);
           this.hideActionMenu();

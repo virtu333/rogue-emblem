@@ -13,6 +13,8 @@ vi.mock('phaser', () => ({
 const { BattleScene } = await import('../src/scenes/BattleScene.js');
 const { InputController } = await import('../src/ui/InputController.js');
 const { MobileBattleHUD } = await import('../src/ui/MobileBattleHUD.js');
+const { DesktopBattlePanel } = await import('../src/ui/DesktopBattlePanel.js');
+const { pendingEndTurn } = await import('../src/ui/endTurnAsk.js');
 
 function hudWithPending() {
   const hud = Object.create(MobileBattleHUD.prototype);
@@ -104,5 +106,64 @@ describe('end-turn confirm dismissal', () => {
     expect(hud.endTurnPending).toBeNull();
     expect(input.handleIdleClick).toHaveBeenCalledWith({ col: 2, row: 3 });
     expect(scene.forceEndTurn).not.toHaveBeenCalled();
+  });
+});
+
+describe('End turn on the desktop', () => {
+  /** A battle where pressing End turn is allowed. */
+  function planning(units) {
+    const scene = {
+      battleState: 'PLAYER_IDLE',
+      turnManager: { turnNumber: 2, currentPhase: 'player' },
+      playerUnits: units.map((unit) => ({ currentHP: 10, hasActed: false, ...unit })),
+      canForceEndTurn: () => true,
+      _isPrologueGateActive: () => false,
+      forceEndTurn: vi.fn(),
+    };
+    const panel = Object.create(DesktopBattlePanel.prototype);
+    Object.assign(panel, { scene, endTurnPending: null, sync: vi.fn() });
+    return { scene, panel };
+  }
+
+  it('asks once when nobody has acted, and the same press again ends the turn', () => {
+    // Failure: the press that ended the last turn lands on the new one and throws it away.
+    const { scene, panel } = planning([{}, {}]);
+    panel.requestEndTurn();
+    expect(scene.forceEndTurn).not.toHaveBeenCalled();
+    expect(pendingEndTurn(panel)).not.toBeNull();
+    panel.requestEndTurn();
+    expect(scene.forceEndTurn).toHaveBeenCalledTimes(1);
+    expect(pendingEndTurn(panel)).toBeNull();
+  });
+
+  it('asks nothing once one unit has acted, however many still can', () => {
+    const { scene, panel } = planning([{ hasActed: true }, {}, {}]);
+    panel.requestEndTurn();
+    expect(scene.forceEndTurn).toHaveBeenCalledTimes(1);
+    // A move that can no longer be taken back counts; the fallen do not.
+    const moved = planning([{ _movementCommitted: true }, {}]);
+    moved.panel.requestEndTurn();
+    expect(moved.scene.forceEndTurn).toHaveBeenCalledTimes(1);
+    const fallen = planning([{ hasActed: true, currentHP: 0 }, {}]);
+    fallen.panel.requestEndTurn();
+    expect(fallen.scene.forceEndTurn).not.toHaveBeenCalled();
+  });
+
+  it('forgets the question on a new turn, and when it is taken back', () => {
+    const { scene, panel } = planning([{}]);
+    panel.requestEndTurn();
+    scene.turnManager.turnNumber = 3;
+    panel.requestEndTurn();
+    expect(scene.forceEndTurn).not.toHaveBeenCalled();
+    expect(pendingEndTurn(panel)).not.toBeNull();
+    panel.cancelEndTurn();
+    expect(pendingEndTurn(panel)).toBeNull();
+  });
+
+  it('asks nothing where a guided step answers instead', () => {
+    const { scene, panel } = planning([{}]);
+    scene._isPrologueGateActive = () => true;
+    panel.requestEndTurn();
+    expect(scene.forceEndTurn).toHaveBeenCalledTimes(1);
   });
 });

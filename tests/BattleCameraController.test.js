@@ -335,16 +335,42 @@ describe('BattleCameraController covered insets', () => {
     expect(camera.scrollY).toBe(-30); // 450 - 480
   });
 
-  it('a map that fits the open view centres in it, below the panel', () => {
+  // The view is 480 tall and the map 300, so in the middle it runs from screen 90 to 390.
+  const small = { left: 0, top: 0, width: 640, height: 300 };
+  const withInsets = (getInsets) => {
     const camera = createCamera();
-    const small = { left: 0, top: 0, width: 640, height: 300 };
-    const controller = new BattleCameraController(camera, {
-      getBounds: () => small,
-      getInsets: () => coachTop,
-    });
+    const controller = new BattleCameraController(camera, { getBounds: () => small, getInsets });
     controller.resetView();
-    // Open view: screen 90..480 (390 tall); the 300 map centres in it: top at 135.
-    expect(camera.scrollY).toBe(-135);
+    return { camera, controller };
+  };
+
+  it('a map that fits beside the panel stays in the middle of the view while it is clear', () => {
+    expect(withInsets(() => null).camera.scrollY).toBe(-90);
+    expect(withInsets(() => ({ top: 90 })).camera.scrollY).toBe(-90); // it only touches
+    expect(withInsets(() => ({ bottom: 40 })).camera.scrollY).toBe(-90);
+  });
+
+  it('a map that fits moves only as far as the panel covers it', () => {
+    // A 120 panel covers 30 of it from above: its top edge goes to screen 120.
+    expect(withInsets(() => ({ top: 120 })).camera.scrollY).toBe(-120);
+    // And 30 from below: its bottom edge goes to screen 360.
+    expect(withInsets(() => ({ bottom: 120 })).camera.scrollY).toBe(-60);
+  });
+
+  it('settle moves the board when the panel comes and goes, but never under a finger', () => {
+    let insets = null;
+    const { camera, controller } = withInsets(() => insets);
+    insets = { top: 120 };
+    const finger = { id: 1, x: 300, y: 300, isDown: true, pointerType: 'touch' };
+    controller.handlePointerDown(finger);
+    expect(controller.settle()).toBe(false);
+    expect(camera.scrollY).toBe(-90);
+    controller.handlePointerUp({ ...finger, isDown: false });
+    expect(controller.settle()).toBe(true);
+    expect(camera.scrollY).toBe(-120);
+    insets = null;
+    controller.settle();
+    expect(camera.scrollY).toBe(-90);
   });
 
   it('ensureWorldVisible brings a point under the panel out from under it', () => {

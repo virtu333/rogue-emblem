@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { skipPrologueOpening, waitForScene } from './helpers.js';
+import { pressDeploy, skipPrologueOpening, waitForScene } from './helpers.js';
 import {
   DESKTOPS,
   LANDSCAPE_PHONES,
@@ -568,6 +568,18 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES)) {
       expect(hpOnOneLine).toEqual([true, true]);
       for (const name of ['Back', 'Confirm attack'])
         await expectTappable(dialog.getByRole('button', { name, exact: true }));
+      // Its Back stands over the rail's own Back, not in the corner where Wait is pinned.
+      const backs = await page.evaluate(() => {
+        const sheet = document.querySelector('.mb-forecast [data-forecast-role="cancel"]');
+        const rail = [...document.querySelectorAll('.mobile-battle-hud button')].find(
+          (b) => b.textContent.trim() === 'Back',
+        );
+        const { left, right } = sheet.getBoundingClientRect();
+        const box = rail.getBoundingClientRect();
+        return { left, right, middle: (box.left + box.right) / 2 };
+      });
+      expect(backs.middle).toBeGreaterThan(backs.left);
+      expect(backs.middle).toBeLessThan(backs.right);
       if (safe)
         await expectInsideSafeArea(
           page,
@@ -1030,9 +1042,8 @@ test.describe('deployment upright', () => {
     expect(
       await page.evaluate(() => document.documentElement.classList.contains('portrait-battle')),
     ).toBe(false);
-    const deploy = menu.getByRole('button', { name: 'Deploy', exact: true });
-    await expectTappable(deploy);
-    await deploy.tap();
+    await expectTappable(menu.getByRole('button', { name: /^Deploy/ }));
+    await pressDeploy(menu, { tap: true });
     await page.waitForFunction(() => window.__sceneState?.battle?.state === 'PLAYER_IDLE', null, {
       timeout: 30_000,
     });

@@ -43,13 +43,25 @@ it('restock Back changes nothing; confirm spends once and persists', async () =>
   expect(d.run.gold).toBe(after);
   d.assertPersisted('restock');
 });
+it('after a purchase the button says Refill: only the gaps draw again', async () => {
+  const kept = d.scene.shopBuyItems.length - 1;
+  d.scene.shopBuyItems.splice(0, 1); // one ware bought
+  d.shop.nativeMenu.render();
+  const left = d.scene.shopBuyItems.map((entry) => entry.item.name);
+  const pressed = d.buttons().map((b) => b.textContent);
+  expect(pressed.some((label) => /^Restock/.test(label))).toBe(false);
+  await d.step({ type: 'press', label: /^Refill for/ });
+  await d.step({ type: 'confirm', index: 0 });
+  expect(d.scene.shopBuyItems.length).toBeGreaterThan(kept);
+  expect(d.scene.shopBuyItems.slice(0, kept).map((entry) => entry.item.name)).toEqual(left);
+});
 it('restock opens the first of the new goods, which join the end of the list', async () => {
   const menu = d.shop.nativeMenu,
     held = d.scene.shopBuyItems.slice(1).map((entry) => entry.item);
   d.scene.shopBuyItems = d.scene.shopBuyItems.slice(1); // one bought: its slot refills
   menu.selected = held[0];
   menu.render();
-  await d.step({ type: 'press', label: /^Restock for/ });
+  await d.step({ type: 'press', label: /^Refill for/ });
   await d.step({ type: 'confirm', index: 0 });
   const fresh = d.scene.shopBuyItems.map((entry) => entry.item).filter((i) => !held.includes(i));
   expect(fresh.length).toBeGreaterThan(0);
@@ -319,6 +331,7 @@ it('a shop without Restock (the prologue market, a caravan) never offers one in 
   const item = structuredClone(d.data.weapons.find((i) => i.name === 'Steel Sword'));
   d.run.gold = 100;
   d.scene.shopBuyItems = [{ type: 'weapon', item, price: 1690 }];
+  d.scene._shopOriginalSlotCount = 1; // a shop nothing has been bought from
   const menu = d.shop.nativeMenu;
   const text = () =>
     menu.surface.body

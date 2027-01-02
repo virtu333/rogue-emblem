@@ -70,7 +70,7 @@ export function statReferenceEntries(gameData = {}) {
       'RES — Resistance',
       'RES',
       'Reduces magical damage.',
-      'Magical damage uses RES instead of DEF. Weapon and skill effects may change which defense applies.',
+      'Magical damage uses RES instead of DEF, with the same terrain defense. Weapon and skill effects may change which defense applies.',
     ],
     [
       'LCK — Luck',

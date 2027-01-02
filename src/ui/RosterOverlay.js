@@ -26,7 +26,7 @@ export class RosterOverlay {
         ? identityIndex
         : roster.findIndex((u) => unitUidOf(initial) && unitUidOf(u) === unitUidOf(initial));
     this.initialIndex = Math.max(0, index);
-    // A lord chip names its unit: the Roster opens on that unit, the overview behind Back.
+    // A unit was named: the Roster opens on that unit, the overview behind Back.
     this._openOnUnit = index >= 0;
   }
 

@@ -17,7 +17,10 @@ import {
   terrainRuleLines,
   visibleBallistaAt,
   wardInfo,
+  TERRAIN_DEFENSE_LABEL,
 } from '../engine/BattleInformation.js';
+import { affixSummaryText } from '../engine/AffixForecast.js';
+import { formatParTooltip, ratingDeadlines } from '../engine/TurnBonusCalculator.js';
 import { getAttackRange } from '../engine/AttackOptions.js';
 import { getEffectivenessMultiplier, isStaff } from '../engine/Combat.js';
 import { hasEffectiveSkill } from '../engine/EffectiveSkills.js';
@@ -36,6 +39,7 @@ import { DesktopBattlefield } from './DesktopBattlefield.js';
 import { renderFormationPanel, startButton } from './FormationPanel.js';
 import { bindHoldBattleSpeed, canHoldBattleSpeed } from './HoldBattleSpeed.js';
 import { objectiveRail, threatPreviewLine } from './MobileBattleHUD.js';
+import { END_TURN_ASK, pendingEndTurn, requestEndTurn } from './endTurnAsk.js';
 import { flashLocator, locateUnit } from './UnitLocator.js';
 import { battleItemBrief, battleItemSummary, ITEM_ACTION_NOTE } from './battleItemSummary.js';
 import {
@@ -45,7 +49,6 @@ import {
   isStaffCommand,
   isUnitMenuState,
 } from './battleMenuModel.js';
-import { formatParTooltip } from '../engine/TurnBonusCalculator.js';
 import { secondaryObjectiveStatus, sideObjectiveInputs } from './battleSidebarDisplay.js';
 import { contractHelpBlocks } from './contractHudModel.js';
 import {
@@ -276,7 +279,7 @@ export class DesktopBattlePanel {
     node.replaceChildren(...[build()].flat(3).filter(Boolean));
   }
 
-  button(label, action, { key = '', cls = '', number = false, disabled = false } = {}) {
+  button(label, action, { key = '', cls = '', number = false, disabled = false, onHold } = {}) {
     const button = el('button', `dk-b ${cls}`.trim());
     button.type = 'button';
     button.disabled = disabled;
@@ -287,7 +290,15 @@ export class DesktopBattlePanel {
         action(event);
         this.sync();
       },
-      { enabled: () => this.available() },
+      {
+        enabled: () => this.available(),
+        onLongPress: onHold
+          ? () => {
+              onHold();
+              this.sync();
+            }
+          : null,
+      },
     );
     if (number && !disabled) {
       this.numbered.push(button);
@@ -381,16 +392,19 @@ export class DesktopBattlePanel {
     const contract = s._contractHud?.model?.() || null;
     const doubleTurn = s._sightCtrl?.model?.() || null;
     const fog = Boolean(s.grid.fogEnabled);
-    const parNote = formatParTooltip(turn, s.turnPar, s.turnBonusConfig) || '';
     const placing = s.battleState === 'DEPLOY_POSITIONING';
-    const key = [turn, enemyTurn, line, objective, shadow, tone, side, boss, warning];
-    key.push(contract?.title, contract?.text, contract?.status, doubleTurn, fog, parNote, placing);
+    const parNote = formatParTooltip(turn, s.turnPar, s.turnBonusConfig) || '';
+    // How long the best grade lasts, while it can still be had: only it holds the sun.
+    const best = ratingDeadlines(turn, s.turnPar, s.turnBonusConfig).find((d) => d.rating === 'S');
+    const key = [placing, turn, enemyTurn, line, objective, shadow, tone, side, boss, warning];
+    key.push(contract?.title, contract?.text, contract?.status, doubleTurn, fog, parNote);
     this.section('top', this.top, key, () => {
       const head = el('div', 'dk-turn', el('h2', '', placing ? 'Formation' : `Turn ${turn}`));
       if (enemyTurn) head.append(el('span', 'dk-phase', 'Enemy'));
       if (line.par) {
         const grade = el('b', `is-${line.par.grade.toLowerCase()}`, line.par.grade);
         const par = el('span', 'dk-par', `Par ${line.par.turns} · `, grade);
+        if (best && line.par.grade === 'S') par.append(` to turn ${best.turn}`);
         par.title = parNote;
         head.append(par);
       }
@@ -506,7 +520,9 @@ export class DesktopBattlePanel {
         return out;
       }
       if (unit) {
-        out.push(this.unitCard(unit, { brief: submenu || (coach && mode !== 'turn') }));
+        const ground =
+          !submenu && tile ? this.tileLine(tile, threat ? planned.result : null) : null;
+        out.push(this.unitCard(unit, { brief: submenu || (coach && mode !== 'turn'), ground }));
         if (inspected) out.push(this.inspectRow(unit));
       }
       if (submenu) {
@@ -514,8 +530,10 @@ export class DesktopBattlePanel {
         if (full) out.push(full);
         if (this.menu.items.some((entry) => entry.item?.type === 'Consumable'))
           out.push(el('p', 'dk-hint', ITEM_ACTION_NOTE));
-      } else if (tile) out.push(this.tileLine(tile, threat ? planned.result : null));
-      const hint = mode === 'menu' ? '' : actionHint(s);
+      } else if (tile && !unit) out.push(this.tileLine(tile, threat ? planned.result : null));
+      // Reading a foe between moves, the room is its rules'.
+      const reading = unit?.faction === 'enemy' && s.battleState === 'PLAYER_IDLE';
+      const hint = mode === 'menu' || reading ? '' : actionHint(s);
       if (hint && !(coach && mode === 'turn')) out.push(el('p', 'dk-hint', hint));
       return out;
     });
@@ -548,7 +566,11 @@ export class DesktopBattlePanel {
     return `Range ${min === max ? min : `${min}-${max}`}${uses ? ` · ${uses} uses` : ''}`;
   }
 
-  unitCard(unit, { brief = false } = {}) {
+  /**
+   * `ground`: its tile and who can reach it, straight under its HP. The panel scrolls when it is
+   * short of room, and this is what a player choosing a tile reads.
+   */
+  unitCard(unit, { brief = false, ground = null } = {}) {
     const s = this.scene;
     const foe = unit.faction === 'enemy';
     const card = el('article', `dk-unit${foe ? ' is-foe' : ''}`);
@@ -572,6 +594,7 @@ export class DesktopBattlePanel {
         createHealthBar(unit),
       ),
     );
+    if (ground) card.append(ground);
     const weapon = unit.weapon;
     card.append(
       el(
@@ -587,26 +610,30 @@ export class DesktopBattlePanel {
     for (const [name, value] of unitTiles(unit))
       tiles.append(el('div', '', el('dt', '', name), el('dd', '', value)));
     card.append(tiles);
-    const traits = el('p', 'dk-skills');
-    const name = (entry, cls) => {
-      if (!entry) return;
-      const chip = el('span', cls, entry.name);
-      if (entry.description) chip.title = entry.description;
-      traits.append(chip);
-    };
-    for (const id of unit.affixes || [])
-      name(
-        s.gameData?.affixes?.affixes?.find((a) => a.id === id),
-        'is-affix',
-      );
-    for (const id of unit.skills || [])
-      name(
-        s.gameData?.skills?.find((k) => k.id === id),
-        '',
-      );
-    if (traits.childElementCount) card.append(traits);
+    const named = (ids, list, cls) =>
+      (ids || [])
+        .map((id) => list?.find((entry) => entry.id === id))
+        .filter(Boolean)
+        .map((entry) => this.ruleEntry(entry, cls, foe));
+    const rules = [
+      ...named(unit.affixes, s.gameData?.affixes?.affixes, 'is-affix'),
+      ...named(unit.skills, s.gameData?.skills, ''),
+    ];
+    if (rules.length) card.append(el('div', `dk-skills${foe ? ' is-told' : ''}`, ...rules));
     for (const line of this.unitLines(unit)) card.append(el('p', 'dk-gear', line));
     return card;
+  }
+
+  /**
+   * A skill or affix by name. A foe's says its rule beside it: the card closes as the mouse
+   * leaves the map, so a tooltip on it is out of reach. An ally's page is a click away.
+   */
+  ruleEntry(entry, cls, told) {
+    const rule = affixSummaryText(entry) || entry.description;
+    if (told && rule) return el('p', cls, el('b', '', entry.name), ` ${rule}`);
+    const chip = el('span', cls, entry.name);
+    if (entry.description) chip.title = entry.description;
+    return chip;
   }
 
   /** A right-clicked unit: its full page, and its reach kept on the map. */
@@ -631,7 +658,7 @@ export class DesktopBattlePanel {
     const line = el('div', 'dk-tile');
     if (!terrain) return line;
     const bonus = [
-      ['Def', terrain.defBonus],
+      [TERRAIN_DEFENSE_LABEL, terrain.defBonus],
       ['Avoid', terrain.avoidBonus],
     ]
       .filter(([, value]) => parseInt(value, 10))
@@ -747,6 +774,7 @@ export class DesktopBattlePanel {
 
   syncCommands(mode) {
     const s = this.scene;
+    if (!pendingEndTurn(this)) this.endTurnPending = null;
     const live = this.available();
     const key = [mode, s.battleState];
     let build;
@@ -776,6 +804,7 @@ export class DesktopBattlePanel {
         s.keepDangerVisible,
         s.getVisionChargesRemaining?.(),
         s.canForceEndTurn?.(),
+        Boolean(pendingEndTurn(this)),
         canHoldBattleSpeed(s),
         Boolean(s._isPrologueGateActive?.()),
         Boolean(s._escapeController),
@@ -812,14 +841,19 @@ export class DesktopBattlePanel {
     const s = this.scene;
     const zone = s.dangerZone;
     const shown = Boolean(zone?.visible);
-    const danger = this.button('Danger', () => s._onDangerClick(), {
+    const pinned = Boolean(s.keepDangerVisible);
+    const danger = this.button(pinned ? 'Pinned' : 'Danger', () => s._onDangerClick(), {
       key: 'D',
       cls: `dk-danger${shown ? ' is-on' : ''}${shown && zone.outline ? ' is-outline' : ''}`,
       disabled: !canUseDanger(s),
+      onHold: () => s.togglePersistentDanger(),
     });
     danger.prepend(el('i', 'dk-swatch'));
     danger.setAttribute('aria-pressed', String(shown));
-    danger.title = 'Every tile the enemy can reach. Press again for its outline only.';
+    danger.setAttribute('aria-label', pinned ? 'Danger, pinned' : 'Danger');
+    danger.title = pinned
+      ? 'Danger stays on through every move. Hold to unpin.'
+      : 'Every tile the enemy can reach. Press again for its outline only. Hold to keep it on.';
     danger.dataset.command = 'danger';
     return danger;
   }
@@ -833,6 +867,20 @@ export class DesktopBattlePanel {
     });
     menu.dataset.command = 'menu';
     return menu;
+  }
+
+  /** A press of End turn or its key: a turn nobody has used asks once (endTurnAsk.js). */
+  requestEndTurn() {
+    requestEndTurn(this);
+    this.sync();
+  }
+
+  /** Back, Escape and a click on the board take End turn's question back. */
+  cancelEndTurn() {
+    if (!pendingEndTurn(this)) return false;
+    this.endTurnPending = null;
+    this.sync();
+    return true;
   }
 
   turnCommands() {
@@ -859,7 +907,8 @@ export class DesktopBattlePanel {
       // The second click of a double click on a row that was here (Back, Wait) ends no turn.
       const stray = (event) =>
         event.detail !== 0 && this.press && this.press.command !== 'end-turn';
-      const end = this.button('End turn', (event) => stray(event) || s.forceEndTurn(), {
+      const label = pendingEndTurn(this) ? END_TURN_ASK : 'End turn';
+      const end = this.button(label, (event) => stray(event) || this.requestEndTurn(), {
         key: 'E',
         // A guided step points elsewhere: only its own goal is gold then.
         cls: `dk-wide${s._isPrologueGateActive?.() ? '' : ' dk-gold'}`,

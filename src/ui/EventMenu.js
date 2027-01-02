@@ -73,9 +73,11 @@ export class EventMenu {
     this.then = null;
     // A real run's first event says what an event is, as its status line on the page
     // that offers the choices (never over a result): once per slot (guidanceGate).
-    if (eventView(this.run, this.nodeId)?.phase === 'choosing') {
+    const arrival = eventView(this.run, this.nodeId);
+    if (arrival?.phase === 'choosing') {
       if (canShowRunNote(this.scene, 'guide_first_event')) {
-        this.status = guidanceText('guide_first_event');
+        const hasNotes = arrival.choices.some((c) => eventPreviewNotes(c.preview).length > 0);
+        this.status = guidanceText('guide_first_event', { hasNotes });
         markNoteSeen(this.scene, 'guide_first_event');
       }
     }

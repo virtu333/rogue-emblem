@@ -194,9 +194,9 @@ describe('roster equipment comparison', () => {
     sheet.destroy();
     expect(boxes.length).toBe(1);
     expect(title).toBe('Compared with Wildfire');
-    // Folded, it still tells the first number that changes (Attack and its speed stay).
+    // Folded, it tells the number that changes (Attack and its speed stay).
     expect(box.open).toBeFalsy();
-    expect(glance).toBe('Crit +30');
+    expect(plain(glance)).toBe('Crit +30');
     // Crit 5 → 35 (SKL 10 / 2, plus Witchfire's 30); the Mire art has its own disclosure.
     expect(terms).toEqual(['Attack', 'Attack speed', 'Crit']);
     expect(values).toEqual([

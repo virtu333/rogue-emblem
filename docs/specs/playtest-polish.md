@@ -40,9 +40,13 @@ Now (pointer and pad on desktop; touch unchanged):
   menu stays.
 - **Attack tile choice** (`AttackOptions.chooseAttackTile`, pure): among the unit's tile
   and its stoppable, free destinations from which any usable weapon reaches (the same
-  range union Attack uses): least movement → the equipped weapon reaches (the forecast
-  opens on it) → better terrain (Def + Avoid) → reading order. Predictable over clever:
-  never moves when it can already strike.
+  range union Attack uses). It never moves when it can already strike. Otherwise: the
+  equipped weapon reaches (the forecast opens on it) → the foe can't strike back from there
+  (`foeCanAnswer`: the weapon it holds, sleep, silence; it is a foe the player sees) → least
+  movement → on a Seize map, not the throne for a unit that isn't a lord → better terrain
+  (Def + Avoid) → reading order.
+- **A drag onto a foe** (phone) keeps the finger's own path: the last tile it crossed where
+  the weapon in hand reaches and the foe can't strike back, else the last that reaches.
 - **Hover preview:** pointing at such an enemy draws the walk to that tile (the normal
   path dots), so the destination is known before the click.
 - **Unwinding:** Esc/Cancel → targets → action menu → undo move, exactly as after a
@@ -77,7 +81,7 @@ reward cards render on phone and desktop).
 
 Pointer-only and ≥ 1100 px wide: the side pane is `clamp(204px, 18vw, 300px)` (230 px at
 1280, 300 px from ~1670) and its reading text steps up one size (body 12 → 13.5 px, place
-13 → 15 px, state/notes, tags, lord chips, recruit preview). Phones and the 640×480
+13 → 15 px, state/notes, tags, recruit preview). Phones and the 640×480
 fallback keep 184/204 px and the old sizes. Checked at 640×480, 1280×800, 1676×858 and
 1920×1080: no element leaves the pane, no page or card horizontal scroll.
 

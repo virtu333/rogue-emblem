@@ -739,7 +739,7 @@
     0 0 0 8px var(--re-info);
 }
 
-/* ───────── Pane: Menu/Roster, inspect card, Travel, lord chips ───────── */
+/* ───────── Pane: Menu/Roster, inspect card, Travel ───────── */
 .re-loom-screen .re-node-side {
   min-height: 0;
   display: flex;
@@ -1029,80 +1029,6 @@
       no-repeat;
 }
 
-.re-loom-party {
-  flex: none;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 6px;
-}
-.re-loom-screen .re-node-unit {
-  min-width: 0;
-  min-height: var(--re-tap);
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 5px;
-  padding: 4px 5px 4px 4px;
-  text-align: left;
-  overflow: hidden;
-  background: var(--re-bg);
-  border-color: var(--re-raised);
-  box-shadow: none;
-}
-.re-loom-screen .re-node-unit img {
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 2px;
-  object-fit: cover;
-  object-position: 50% 10%;
-  image-rendering: pixelated;
-  background: var(--re-raised);
-  box-shadow: 0 0 0 1px var(--re-line-soft);
-}
-.re-loom-screen .re-node-unit > span {
-  flex: 1;
-  min-width: 0;
-}
-.re-loom-screen .re-node-unit strong {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
-  font: 700 11px/1.1 var(--re-body);
-  color: var(--re-parchment);
-  white-space: nowrap;
-  overflow: hidden;
-}
-.re-loom-class {
-  display: none;
-  font: 400 10px/1.1 var(--re-body);
-  color: var(--re-muted-dim);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.re-loom-screen .re-node-unit > span > small {
-  display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin-top: 2px;
-  font: 600 10px/1.1 var(--re-body);
-  font-variant-numeric: tabular-nums;
-  color: var(--re-muted);
-}
-.re-loom-hp-unit {
-  font-size: 9px;
-  color: var(--re-muted-dim);
-}
-.re-loom-screen .re-node-unit .re-health {
-  height: 4px;
-  margin: 4px 0 0;
-  border: 0;
-  background: var(--re-raised);
-  box-shadow: 0 0 0 1px var(--re-void);
-}
-
 /* ───────── Recruit preview (who waits at a recruit node) ───────── */
 .re-loom-recruit {
   margin: 8px 0 0;
@@ -1334,24 +1260,6 @@
   .re-loom-screen .re-loom-kind {
     font-size: var(--re-pf-11, 11px);
   }
-  .re-loom-screen .re-node-unit img {
-    width: 32px;
-    height: 32px;
-  }
-  .re-loom-screen .re-node-unit {
-    gap: 5px;
-    padding-right: 5px;
-  }
-  /* A ~41 px text column: "99/99 HP" did not fit and read "99/9…". The numbers
-     stay whole above their health bar; "HP" is kept for screen readers only. */
-  .re-loom-screen .re-node-unit .re-loom-hp-unit {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
 }
 /* A phone held sideways: the card is short, so its head is too, and what a stop asks for
    still shows under it. */
@@ -1390,12 +1298,6 @@
   }
 }
 /* Desktop pointer: one chip per row with the class name. */
-html:not(.touch-ui):not(.mobile-preview) .re-loom-party {
-  grid-template-columns: minmax(0, 1fr);
-}
-html:not(.touch-ui):not(.mobile-preview) .re-loom-class {
-  display: inline;
-}
 html:not(.touch-ui):not(.mobile-preview) .re-loom-card {
   padding: 11px 11px 10px 12px;
 }
@@ -1422,13 +1324,6 @@ html:not(.touch-ui):not(.mobile-preview) .re-loom-card {
   html:not(.touch-ui):not(.mobile-preview) .re-loom-tag {
     font-size: 11px;
   }
-  html:not(.touch-ui):not(.mobile-preview) .re-loom-screen .re-node-unit strong {
-    font-size: 12.5px;
-  }
-  html:not(.touch-ui):not(.mobile-preview) .re-loom-class,
-  html:not(.touch-ui):not(.mobile-preview) .re-loom-screen .re-node-unit > span > small {
-    font-size: 11px;
-  }
   html:not(.touch-ui):not(.mobile-preview) .re-loom-screen .re-loom-recruit-name {
     font-size: 14px;
   }
@@ -1443,7 +1338,7 @@ html:not(.touch-ui):not(.mobile-preview) .re-loom-card {
    portrait orientation; without both, nothing here applies. RouteGraph reads
    --re-loom-axis and lays the act out bottom (row I, where the party enters) to top
    (the Hollow Sun). The pane becomes a sheet under the loom: the inspect card, Travel
-   within thumb reach, then Menu/Roster and the lord chips on one row. */
+   within thumb reach, then Menu/Roster on one row. */
 @media (orientation: portrait) {
   html.portrait-ui .re-loom-screen {
     --re-loom-axis: vertical;
@@ -1534,11 +1429,11 @@ html:not(.touch-ui):not(.mobile-preview) .re-loom-card {
   /* The sheet. */
   html.portrait-ui .re-loom-screen .re-node-side {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
-      'card card card card'
-      'travel travel travel travel'
-      'actions actions party party';
+      'card'
+      'travel'
+      'actions';
     gap: 6px;
     margin: 0 -4px;
     padding: 8px 4px 0;
@@ -1617,9 +1512,6 @@ html:not(.touch-ui):not(.mobile-preview) .re-loom-card {
   html.portrait-ui .re-loom-screen .re-loom-travel {
     grid-area: travel;
     min-height: 48px;
-  }
-  html.portrait-ui .re-loom-screen .re-loom-party {
-    grid-area: party;
   }
   /* The Eclipse's fall line reads at the head of the loom (NodeMapMenu puts it in the
      loom's frame), not over the header's gold or the sheet's buttons, and wraps

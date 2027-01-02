@@ -126,7 +126,7 @@ describe('a legendary weapon’s _grantedSkill, read today', () => {
     expect(plain.display.counterHasDamageProc).toBe(false);
   });
 
-  it('the forecast keeps a proc-carrying exchange from projecting HP', () => {
+  it('the forecast never calls a proc-carrying exchange certain', () => {
     const a = unit({ name: 'A' });
     const d = unit({ name: 'D', faction: 'enemy' });
     const f = getCombatForecast(a, a.weapon, d, granted('pavise'), 1, null, null, {

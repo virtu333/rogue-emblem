@@ -1621,9 +1621,8 @@ const EXCHANGE_NEUTRAL_ACCESSORY_EFFECTS = new Set([
 
 /**
  * True when a unit's Mark can change the exchange's HP outcome: Hunt adds damage on a
- * strike, Veil halves a magic strike (docs/specs/phase3.md 3C). They are listed with Umbra
- * and Spellward below, so the forecast hides its projection instead of promising an outcome
- * they could change. Forge, Ember and Road never act inside the exchange.
+ * strike, Veil halves a magic strike (docs/specs/phase3.md 3C). Both are chances, so they
+ * count with Umbra and Spellward below. Forge, Ember and Road never act inside the exchange.
  */
 export function markChangesExchangeHp(unit, marksData) {
   const mark = getUnitMark(unit, marksData);
@@ -1648,6 +1647,27 @@ const COUNTER_DAMAGE_PROCS = new Set([
   'adept',
   'astra',
 ]);
+
+// Skills that only MAY fire in an exchange: "if every hit lands, with no skills" stays true
+// beside them, so they never hide the HP projection. They still keep an exchange from being
+// `simpleExchange` (certain), which the lethal-counter warning reads.
+const CHANCE_EXCHANGE_SKILLS = new Set([
+  'miracle',
+  'sol',
+  'luna',
+  'astra',
+  'aether',
+  'flare',
+  'seraph_strike',
+  'lethality',
+  'adept',
+  'cancel',
+  'pavise',
+  'aegis',
+]);
+
+// Skills that act on every hit and are not in the forecast's numbers.
+const CONSTANT_EXCHANGE_SKILLS = new Set(['dragon_scale', 'drain', 'zombie_drain']);
 
 /**
  * Returns what WOULD happen — no RNG, just the numbers.
@@ -1807,6 +1827,43 @@ export function getCombatForecast(
     return poison > 0 ? { poisonTaken: poison } : {};
   };
 
+  const sides = [
+    [attacker, atkWeapon],
+    [defender, defWeapon],
+  ];
+  // Whether the HP after the exchange can be worked out when every hit lands, with no crits
+  // or skills: false for whatever always applies and is not in these numbers.
+  const projectable =
+    ![atkMods, defMods].some(
+      (m) =>
+        m?.vantage ||
+        m?.desperation ||
+        m?.drainPercent ||
+        m?.drainPerHit ||
+        m?.vengeance ||
+        (hasWeaponArtActivation(m) && !m.weaponArtProjectionSafe),
+    ) &&
+    !getImbuePostCombatPoison(atkWeapon, skillCtx?.imbuesData) &&
+    !(defCanCounter && getImbuePostCombatPoison(defWeapon, skillCtx?.imbuesData)) &&
+    !weaponSpecialChangesExchangeHp(atkWeapon) &&
+    !(defCanCounter && weaponSpecialChangesExchangeHp(defWeapon)) &&
+    !notesHideProjection(affixNotes.defender, atkThornsPct) &&
+    !notesHideProjection(affixNotes.attacker, defThornsPct) &&
+    !sides.some(
+      ([u, weapon]) =>
+        accessoryChangesExchangeHp(u) ||
+        (u.affixes || []).some((id) => {
+          const affix = skillCtx?.affixData?.affixes?.find((entry) => entry.id === id);
+          return !affix || (affix.forecast === 'exchange' && !affix.forecastProjectionSafe);
+        }) ||
+        effectiveSkills(u, { weapon }).some((id) => CONSTANT_EXCHANGE_SKILLS.has(id)),
+    );
+  const chanceEffects = sides.some(
+    ([u, weapon]) =>
+      markChangesExchangeHp(u, skillCtx?.marksData) ||
+      effectiveSkills(u, { weapon }).some((id) => CHANCE_EXCHANGE_SKILLS.has(id)),
+  );
+
   // Read-only display metadata. Resolution order and RNG are untouched.
   const forecast = {
     display: {
@@ -1838,55 +1895,10 @@ export function getCombatForecast(
                 : !defWeapon || isStaff(defWeapon)
                   ? 'No combat weapon equipped'
                   : 'Target is outside weapon range',
-      // Conservative baseline: omit projections for exchanges with changing
-      // HP, ordering or special effects rather than imply a guaranteed outcome.
-      simpleExchange:
-        ![atkMods, defMods].some(
-          (m) =>
-            m?.vantage ||
-            m?.desperation ||
-            m?.drainPercent ||
-            m?.drainPerHit ||
-            m?.vengeance ||
-            (hasWeaponArtActivation(m) && !m.weaponArtProjectionSafe),
-        ) &&
-        !getImbuePostCombatPoison(atkWeapon, skillCtx?.imbuesData) &&
-        !(defCanCounter && getImbuePostCombatPoison(defWeapon, skillCtx?.imbuesData)) &&
-        !weaponSpecialChangesExchangeHp(atkWeapon) &&
-        !(defCanCounter && weaponSpecialChangesExchangeHp(defWeapon)) &&
-        !notesHideProjection(affixNotes.defender, atkThornsPct) &&
-        !notesHideProjection(affixNotes.attacker, defThornsPct) &&
-        ![
-          [attacker, atkWeapon],
-          [defender, defWeapon],
-        ].some(
-          ([u, weapon]) =>
-            accessoryChangesExchangeHp(u) ||
-            markChangesExchangeHp(u, skillCtx?.marksData) ||
-            (u.affixes || []).some((id) => {
-              const affix = skillCtx?.affixData?.affixes?.find((entry) => entry.id === id);
-              return !affix || (affix.forecast === 'exchange' && !affix.forecastProjectionSafe);
-            }) ||
-            effectiveSkills(u, { weapon }).some((id) =>
-              [
-                'miracle',
-                'sol',
-                'luna',
-                'astra',
-                'aether',
-                'flare',
-                'seraph_strike',
-                'lethality',
-                'adept',
-                'cancel',
-                'pavise',
-                'aegis',
-                'dragon_scale',
-                'drain',
-                'zombie_drain',
-              ].includes(id),
-            ),
-        ),
+      // The HP projection may be shown (forecastDisplay.forecastProjection).
+      projectable,
+      // Nothing but hit and crit rolls can change the outcome (the lethal-counter warning).
+      simpleExchange: projectable && !chanceEffects,
     },
     attacker: {
       name: attacker.name,

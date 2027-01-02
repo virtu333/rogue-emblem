@@ -123,7 +123,7 @@ test('Scouring Fire reward explains the scroll before claiming', async ({ page }
     r.render();
   });
   await expect(rewards).toContainText('Rare · Weapon Art Scroll');
-  await expect(rewards).toContainText('Roster → Skills → Bind to weapon');
+  await expect(rewards).toContainText('Teach it from the roster');
   await expect(rewards).toContainText('Cost: 6 HP · 2 per battle');
   expect(await rewards.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
   await expect(rewards.locator('[data-focus="claim"]')).toBeInViewport();

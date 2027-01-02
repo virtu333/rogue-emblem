@@ -335,6 +335,12 @@
   font: 500 14px/1 var(--re-body);
   color: var(--re-muted);
 }
+.mu-screen .mu-actions > button.mh-second > .mh-second-note {
+  display: block;
+  margin-top: 4px;
+  font: 400 11px/1.2 var(--re-body);
+  opacity: 0.8;
+}
 .mh-screen .mu-status:empty {
   display: none;
 }

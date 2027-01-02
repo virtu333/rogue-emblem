@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, devices } from '@playwright/test';
-import { waitForScene, collectErrors, closeRoster, stepBeside } from './helpers.js';
+import { waitForScene, collectErrors, stepBeside } from './helpers.js';
 import {
   PORTRAIT_PHONES,
   DESKTOPS,
@@ -21,7 +21,7 @@ import { phoneSizes } from './sizes.js';
 
 // The upright Loom (html.portrait-ui on an upright phone): the act climbs from the
 // party's first knot at the bottom to the Hollow Sun at the top, scrolls vertically,
-// and the side pane becomes a bottom sheet (card, Travel, Menu/Roster, lord chips).
+// and the side pane becomes a bottom sheet (card, Travel, Menu/Roster).
 // The portrait shell sets the class for a real opt-in (the stored preference, a touch
 // screen, upright), so the spec opts in; it also sets the class itself and hides the
 // legacy rotate prompt for a build without the shell.
@@ -168,7 +168,7 @@ for (const { fit, ...viewport } of phoneSizes([
       await expect(route.locator(`.re-node[data-node="${g.bossId}"]`)).toBeInViewport();
     }
 
-    // The sheet: card, Travel, then Menu/Roster and the lord chips, all under the loom
+    // The sheet: card, Travel, then Menu/Roster, all under the loom
     // and on screen without scrolling the page.
     const sheet = await page.evaluate(() => {
       const r = (sel) => {
@@ -179,17 +179,15 @@ for (const { fit, ...viewport } of phoneSizes([
         card: r('.re-node-map .re-loom-card'),
         travel: r('.re-node-map .re-loom-travel'),
         actions: r('.re-node-map .re-node-actions'),
-        party: r('.re-node-map .re-loom-party'),
         loom: r('.re-node-map .re-node-scroll'),
       };
     });
     expect(sheet.card.top).toBeGreaterThanOrEqual(sheet.loom.bottom);
     expect(sheet.travel.top).toBeGreaterThanOrEqual(sheet.card.bottom);
     expect(sheet.actions.top).toBeGreaterThanOrEqual(sheet.travel.bottom);
-    expect(Math.abs(sheet.party.top - sheet.actions.top)).toBeLessThan(1);
     expect(sheet.travel.h).toBeGreaterThanOrEqual(44);
     expect(sheet.travel.bottom).toBeLessThanOrEqual(g.innerH);
-    expect(sheet.party.bottom).toBeLessThanOrEqual(g.innerH);
+    expect(sheet.actions.bottom).toBeLessThanOrEqual(g.innerH);
     // Thumb reach: Travel sits in the lower third of the screen.
     expect(sheet.travel.top).toBeGreaterThan(g.innerH * 0.66);
 
@@ -509,12 +507,9 @@ async function fullestSheet(page) {
   return id;
 }
 
-/**
- * Cut text in the sheet. A phone's lord chip keeps " HP" for screen readers only
- * (visually hidden in a 1 px box, loom.css): that is intended, not clipped.
- */
-async function sheetClippedText(page) {
-  return (await clippedText(page, '.re-node-map .re-node-side')).filter((c) => c.text !== 'HP');
+/** Cut text in the sheet. */
+function sheetClippedText(page) {
+  return clippedText(page, '.re-node-map .re-node-side');
 }
 
 /** Text boxes (a range's rect, so a wide box's empty end does not count). */
@@ -574,12 +569,6 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES)) {
       const sheet = route.getByRole('complementary', { name: 'Route actions' });
       for (const name of ['Travel', 'Menu', 'Roster'])
         await expectTappable(sheet.getByRole('button', { name, exact: true }));
-      for (const lord of await sheet.locator('.re-node-unit').all()) await expectTappable(lord);
-      await expect(sheet.locator('.re-node-unit strong > span')).toHaveText(['Astrid', 'Rowan']);
-      await expect(sheet.locator('.re-node-unit > span > small')).toHaveText([
-        /^99\/99/,
-        /^99\/99/,
-      ]);
       expect(await sheetClippedText(page)).toEqual([]);
       expect(
         await route
@@ -748,9 +737,7 @@ async function sheetTabOrder(page) {
     (ids) =>
       ids.map((id) => {
         const el = document.querySelector(`[data-tab-probe="${id}"]`);
-        const name = el.matches('.re-node-unit')
-          ? el.querySelector('strong > span')?.textContent
-          : el.getAttribute('aria-label') || el.textContent;
+        const name = el.getAttribute('aria-label') || el.textContent;
         return (name || el.className).trim();
       }),
     visited,
@@ -758,7 +745,7 @@ async function sheetTabOrder(page) {
   return { visited, reading, labels };
 }
 
-test.describe('upright 390x844: keyboard order and lords', () => {
+test.describe('upright 390x844: keyboard order', () => {
   test.use(uprightPhone(PORTRAIT_PHONES[1]));
 
   test('Tab walks the sheet in the order it reads, upright and sideways', async ({ page }) => {
@@ -770,7 +757,7 @@ test.describe('upright 390x844: keyboard order and lords', () => {
 
     // 5. Upright: the card, Travel, then Menu, Roster and the lords.
     let order = await sheetTabOrder(page);
-    expect(order.labels.slice(-5)).toEqual(['Travel', 'Menu', 'Roster', 'Edric', 'Sera']);
+    expect(order.labels.slice(-3)).toEqual(['Travel', 'Menu', 'Roster']);
     expect(order.visited).toEqual(order.reading);
 
     // Sideways (the shell drops portrait-ui on the turn): Menu and Roster lead again.
@@ -780,7 +767,7 @@ test.describe('upright 390x844: keyboard order and lords', () => {
     await expect(travel).toBeFocused();
     order = await sheetTabOrder(page);
     expect(order.labels.slice(0, 2)).toEqual(['Menu', 'Roster']);
-    expect(order.labels.slice(-3)).toEqual(['Travel', 'Edric', 'Sera']);
+    expect(order.labels.at(-1)).toBe('Travel');
     expect(order.visited).toEqual(order.reading);
 
     // And upright again, focus kept on a control that moved.
@@ -790,24 +777,7 @@ test.describe('upright 390x844: keyboard order and lords', () => {
     await expectPortraitUi(page);
     await expect(menu).toBeFocused();
     order = await sheetTabOrder(page);
-    expect(order.labels.slice(-5)).toEqual(['Travel', 'Menu', 'Roster', 'Edric', 'Sera']);
-    expect(errors).toEqual([]);
-  });
-
-  test('a lord row opens the roster on that lord', async ({ page }) => {
-    const errors = collectErrors(page);
-    const route = await openUprightRoute(page);
-    const lords = route.locator('.re-node-unit');
-    await expect(lords).toHaveCount(2);
-    const second = (await lords.nth(1).locator('strong > span').innerText()).trim();
-    await expectTappable(lords.nth(1));
-    await lords.nth(1).tap();
-    const sheet = page.getByRole('dialog', { name: 'Manage roster' });
-    await expect(sheet).toBeVisible();
-    await expect(sheet.locator('.mr-unit-card[aria-pressed="true"]')).toContainText(second);
-    await closeRoster(sheet, 'Close', { tap: true });
-    await expect(sheet).toHaveCount(0);
-    await expect(route).toBeVisible();
+    expect(order.labels.slice(-3)).toEqual(['Travel', 'Menu', 'Roster']);
     expect(errors).toEqual([]);
   });
 });
@@ -956,17 +926,17 @@ test.describe('upright 375x667: the Eclipse, the Campaign Map and the ruins', ()
 
 // ── Landscape phones and desktops: unchanged ─────────────────────────────────────
 // Boxes (x, y, width, height) measured before this change on the same flows; each
-// must sit exactly there (±1 px). Heights that follow body text (the lord chips on a
+// must sit exactly there (±1 px). Heights that follow body text (the card on a
 // desktop, the campaign card above its note) are left out, so a system font cannot
-// move them. The sideways pane keeps its reading order: Menu/Roster, card, Travel, lords.
+// move them. The sideways pane keeps its reading order: Menu/Roster, card, Travel.
 const SIDEWAYS_PINS = {
   '568x320': {
     header: [12, 10, 544, 36],
     loom: [12, 52, 350, 258],
     side: [372, 52, 184, 258],
     actions: [372, 52, 184, 44],
-    card: [372, 102, 184, 106],
-    travel: [372, 214, 184, 46],
+    card: [372, 102, 184, 156],
+    travel: [372, 264, 184, 46],
     map: [12, 58, 350, 252],
     mapSide: [372, 58, 184, 252],
     mapCard: [372, 58, 184],
@@ -976,8 +946,8 @@ const SIDEWAYS_PINS = {
     loom: [12, 52, 449, 313],
     side: [471, 52, 184, 313],
     actions: [471, 52, 184, 44],
-    card: [471, 102, 184, 161],
-    travel: [471, 269, 184, 46],
+    card: [471, 102, 184, 211],
+    travel: [471, 319, 184, 46],
     map: [12, 58, 449, 307],
     mapSide: [471, 58, 184, 307],
     mapCard: [471, 58, 184],
@@ -987,8 +957,8 @@ const SIDEWAYS_PINS = {
     loom: [12, 52, 606, 328],
     side: [628, 52, 204, 328],
     actions: [628, 52, 204, 44],
-    card: [628, 102, 204, 176],
-    travel: [628, 284, 204, 46],
+    card: [628, 102, 204, 226],
+    travel: [628, 334, 204, 46],
     map: [12, 62, 606, 318],
     mapSide: [628, 62, 204, 318],
     mapCard: [628, 62, 204],
@@ -1083,12 +1053,12 @@ for (const viewport of phoneSizes([...LANDSCAPE_PHONES, ...DESKTOPS])) {
           .locator('.re-node-side')
           .evaluate((el) =>
             [...el.children].map((c) =>
-              ['re-node-actions', 're-loom-card', 're-loom-travel', 're-loom-party'].find((k) =>
+              ['re-node-actions', 're-loom-card', 're-loom-travel'].find((k) =>
                 c.classList.contains(k),
               ),
             ),
           ),
-      ).toEqual(['re-node-actions', 're-loom-card', 're-loom-travel', 're-loom-party']);
+      ).toEqual(['re-node-actions', 're-loom-card', 're-loom-travel']);
       // The sideways card keeps its authored order (flavour before the state line).
       expect(
         await route.locator('.re-loom-card').evaluate((el) => getComputedStyle(el).display),

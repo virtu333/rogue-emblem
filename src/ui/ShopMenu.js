@@ -3,6 +3,7 @@ import { forgeImpactSuffix, repairImpactSuffix } from './itemDecisionText.js';
 import {
   comparisonFragment,
   equipmentComparisonSegments,
+  accessoryChangeText,
   stackedLines,
 } from './equipmentComparison.js';
 import { appendItemDetail } from './itemDetailView.js';
@@ -79,15 +80,15 @@ import { goldText, saysSaveFailed } from './serviceCards.js';
 import { withCommas } from '../utils/numberText.js';
 
 /**
- * A forge or repair's price as the shop shows it, naming Smith's Mark's credit when it applies
- * (`short`: the forge picker's line, which leaves the card's name out).
+ * A forge or repair's price as the shop shows it, saying a blessing's credit when it applies
+ * (Smith's Mark or Covenant; `short`: the forge picker's line, which leaves that out).
  */
 function creditedCost(price, saved, { short = false } = {}) {
   if (!(saved > 0)) return `${withCommas(price)} gold`;
-  if (price <= 0) return short ? 'Free' : "Free (Smith's Mark)";
+  if (price <= 0) return short ? 'Free' : 'Free (blessing)';
   return short
     ? `${withCommas(price)} gold (${withCommas(saved)} off)`
-    : `${withCommas(price)} gold (Smith's Mark: ${withCommas(saved)} off)`;
+    : `${withCommas(price)} gold (blessing: ${withCommas(saved)} off)`;
 }
 
 export class ShopMenu {
@@ -222,6 +223,9 @@ export class ShopMenu {
     const stock = el('div', null, 'shop-stock re-scroll');
     // The prologue's Market and a caravan have no Restock: their lines never offer it.
     const canRestock = this.controller.canReroll?.() !== false && !this.scene._currentShopIsCaravan;
+    // After a purchase only the empty slots draw again (ShopController.rerollShop): "Refill".
+    const bought = this.scene.shopBuyItems.length < Number(this.scene._shopOriginalSlotCount || 0);
+    const verb = bought ? 'Refill' : 'Restock';
     stock.setAttribute('aria-label', 'Shop items');
     if (!rows.length)
       stock.append(
@@ -229,7 +233,7 @@ export class ShopMenu {
           'p',
           this.scene.activeShopTab === 'buy'
             ? canRestock
-              ? 'Sold out. You can restock or leave.'
+              ? `Sold out. You can ${verb.toLowerCase()} or leave.`
               : 'Sold out.'
             : 'No eligible items.',
         ),
@@ -243,7 +247,7 @@ export class ShopMenu {
       stock.append(
         el(
           'p',
-          `Nothing here is within ${goldText(this.run.gold)}. ${canRestock ? 'Sell, restock or leave.' : 'Sell or leave.'}`,
+          `Nothing here is within ${goldText(this.run.gold)}. ${canRestock ? `Sell, ${verb.toLowerCase()} or leave.` : 'Sell or leave.'}`,
           'shop-reason shop-reason--gold',
         ),
       );
@@ -303,10 +307,12 @@ export class ShopMenu {
     const actions = el('div', null, 'shop-tools');
     if (this.scene.activeShopTab === 'buy' && canRestock) {
       const cost = SHOP_REROLL_COST + this.scene.shopRerollCount * SHOP_REROLL_ESCALATION;
-      const reroll = button(`Restock for ${withCommas(cost)}`, () =>
+      const reroll = button(`${verb} for ${withCommas(cost)}`, () =>
         this.confirm(
-          'Restock shop?',
-          `Spend ${withCommas(cost)} gold. Existing unpurchased stock is kept after a purchase; remaining slots refill.`,
+          `${verb} shop?`,
+          bought
+            ? `Spend ${withCommas(cost)} gold. What is left stays; the empty slots refill.`
+            : `Spend ${withCommas(cost)} gold. All the wares here are replaced.`,
           () => {
             if (
               this.run.gold < cost ||
@@ -317,7 +323,10 @@ export class ShopMenu {
             if (!this.controller.rerollShop()) return { ok: false, reason: 'Not enough gold.' };
             // The new goods join the end of the list: open the first of them, in view.
             this.selected = this.scene.shopBuyItems.find(({ item }) => !held.includes(item))?.item;
-            const done = this.complete({ ok: true, message: 'Shop restocked.' });
+            const done = this.complete({
+              ok: true,
+              message: bought ? 'Shop refilled.' : 'Shop restocked.',
+            });
             this.surface?.body
               .querySelector('.shop-stock [aria-pressed="true"]')
               ?.scrollIntoView?.({ block: 'start' });
@@ -547,7 +556,7 @@ export class ShopMenu {
           `${withCommas(entry.price)} gold · ` +
           (unit === 'pool'
             ? 'Equip later.'
-            : `Equip now${unit.accessory ? `; ${this.shown(unit.accessory)} returns to the shared pool` : ''}.`),
+            : `${accessoryChangeText(unit, entry.item) || 'Equip now'}${unit.accessory ? `; ${this.shown(unit.accessory)} returns to the shared pool` : ''}.`),
         blocked: () => shopBuyBlock(this.run, this.scene.shopBuyItems, entry),
         apply: (unit) =>
           this.complete(

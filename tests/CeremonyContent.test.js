@@ -147,8 +147,8 @@ describe('battle outcomes', () => {
 
   it('victory band reads turn · par · rank and tolerates missing par', () => {
     expect(victoryContent({ objective: 'rout', turn: 7, par: 8, rating: 'S' })).toEqual({
-      word: 'ROUTED',
-      sub: 'Turn 7 · Par 8 · Rank S',
+      word: 'VICTORY',
+      sub: 'Foes routed · Turn 7 · Par 8 · Rank S',
     });
     expect(victoryContent({ objective: 'seize', turn: 3, par: null, rating: null })).toEqual({
       word: 'SEIZED',

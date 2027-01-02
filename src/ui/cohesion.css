@@ -634,6 +634,17 @@ html.mobile-preview .re-screen.re-compact-menu.re-stopped {
   margin-bottom: 4px;
 }
 
+/* A tall enough screen: the picker is as tall as its choices, up to most of the screen, so a
+   short question is not half empty and a full party is not cut off under the button. */
+@media (orientation: landscape) and (min-height: 600px) {
+  .re-compact-menu.re-choice-picker:not(.is-sheet) {
+    max-height: min(640px, calc(100% - 16px));
+  }
+  .re-compact-menu.re-choice-picker:not(.is-sheet, .has-preview) {
+    height: fit-content;
+  }
+}
+
 /* Portrait rows shared by deployment and post-battle recruitment. */
 .re-party-list {
   flex: 1;

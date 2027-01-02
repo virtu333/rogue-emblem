@@ -5,8 +5,6 @@ import { element, button } from './MenuSurface.js';
 import { hasOpenOverlay, isTopOverlay } from '../utils/overlayStack.js';
 import { pushInputScope, popInputScope } from '../utils/inputFocus.js';
 import { InputAction } from '../utils/InputActions.js';
-import { createHealthBar } from './healthBar.js';
-import { pc98PortraitElement, portraitFaction, portraitIdForUnit } from './portraitArt.js';
 import { createRouteGraph } from './RouteGraph.js';
 import {
   appendLoomCardNote,
@@ -155,8 +153,9 @@ export class NodeMapMenu {
 
   /**
    * Keep the selection on the road ahead. Nothing selected yet, or the stop the party has just
-   * finished (a shop, church or ruins it may still re-enter): the next stop is selected, so the
-   * gold button travels on. Once per stop: a player who taps the finished stop keeps it.
+   * finished (a shop, church or ruins it may still re-enter, an event, the Colosseum): the next
+   * stop is selected, so the gold button travels on. Once per stop: a player who taps the
+   * finished stop keeps it.
    */
   _selectOnward(nodes, available) {
     const rm = this.scene.runManager;
@@ -167,7 +166,8 @@ export class NodeMapMenu {
     if (
       this.selected === rm.currentNodeId &&
       this._leftStop !== this.selected &&
-      rm.canReenterService?.(this.selected)
+      (nodes.find((n) => n.id === this.selected)?.completed ||
+        rm.canReenterService?.(this.selected))
     ) {
       this._leftStop = this.selected;
       if (first) this.selected = first;
@@ -258,8 +258,8 @@ export class NodeMapMenu {
     wrap.append(this.scroll, frame, createMoreAboveArrow());
     this._syncScrollHint();
 
-    // Pane order (README): Menu/Roster, inspect card, Travel, lord chips. Upright the
-    // sheet reads card, Travel, then Menu/Roster beside the lords (_orderSheet).
+    // Pane order (README): Menu/Roster, inspect card, Travel. Upright the
+    // sheet reads card, Travel, then Menu/Roster (_orderSheet).
     const side = element('aside', null, 're-node-side');
     side.setAttribute('aria-label', 'Route actions');
     const actions = element('div', null, 're-node-actions');
@@ -286,29 +286,8 @@ export class NodeMapMenu {
       },
       're-btn re-btn--primary re-loom-travel',
     );
-    const party = element('div', null, 're-node-party re-loom-party');
-    for (const unit of (rm.roster || []).filter((u) => u.isLord).slice(0, 2)) {
-      const row = button(null, () => s._openRoster(unit), 're-btn re-node-unit');
-      const pc98Id = portraitIdForUnit(unit, s.gameData || {});
-      if (pc98Id) {
-        row.append(
-          pc98PortraitElement({ id: pc98Id, size: 32, faction: portraitFaction(unit, pc98Id) }),
-        );
-      }
-      const info = element('span');
-      const name = element('strong');
-      name.append(
-        element('span', unit.name),
-        element('small', unit.className || '', 're-loom-class'),
-      );
-      const hp = element('small', `${unit.currentHP}/${unit.stats.HP}`);
-      hp.append(element('span', ' HP', 're-loom-hp-unit'));
-      info.append(name, hp, createHealthBar(unit));
-      row.append(info);
-      party.append(row);
-    }
-    side.append(actions, this.detail, this.travel, party);
-    Object.assign(this, { side, actions, party, wrap });
+    side.append(actions, this.detail, this.travel);
+    Object.assign(this, { side, actions, wrap });
     this._orderSheet();
     layout.append(wrap, side);
     // The run's burdens (an event's lasting price), when it carries any: a chip each.
@@ -484,12 +463,12 @@ export class NodeMapMenu {
   /**
    * Keyboard, gamepad and screen-reader order follow what the player sees: sideways
    * the pane reads Menu/Roster, card, Travel, lords; upright the sheet reads card,
-   * Travel, then Menu/Roster beside the lords (loom.css grid areas).
+   * Travel, then Menu/Roster (loom.css grid areas).
    */
   _orderSheet() {
-    const { side, actions, party, detail } = this;
-    if (!side || !actions || !party || !detail || this.destroyed) return;
-    const before = portraitListLayout() ? party : detail;
+    const { side, actions, detail } = this;
+    if (!side || !actions || !detail || this.destroyed) return;
+    const before = portraitListLayout() ? null : detail;
     if (actions.nextElementSibling === before) return;
     const focused = actions.contains(document.activeElement) ? document.activeElement : null;
     side.insertBefore(actions, before);
@@ -632,7 +611,7 @@ export class NodeMapMenu {
         if (this.destroyed || s.scene?.isActive?.() === false) return;
         void showMinorHint(
           s,
-          'Time spent in battle darkens the Hollow Sun. When the dark takes a place, it becomes a harder battle with elite spoils. Tap the Eclipse to see what falls next.',
+          'Time spent in battle darkens the Hollow Sun. When the dark takes a place, it becomes a harder battle with elite spoils. The sun, top right, shows what falls next.',
         );
       };
       if (s.time?.delayedCall) s.time.delayedCall(ECLIPSE_TOAST_MS * 0.6, teach);

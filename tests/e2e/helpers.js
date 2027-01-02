@@ -274,6 +274,14 @@ export async function padTap(page, index) {
   );
 }
 
+/** Press Deploy on the deploy screen, and again when it asks about going short. */
+export async function pressDeploy(dialog, { tap = false } = {}) {
+  const press = (button) => (tap ? button.tap() : button.click());
+  await press(dialog.getByRole('button', { name: /^Deploy( \d+ of \d+)?$/ }));
+  const anyway = dialog.getByRole('button', { name: 'Deploy anyway', exact: true });
+  if (await anyway.isVisible()) await press(anyway);
+}
+
 /**
  * A real run that fields 3+ units opens Formation before turn 1 (dev routes skip it
  * unless formation=1). Take the default placement and start, so a spec about
@@ -402,4 +410,19 @@ export async function keepAtmosphere(page) {
   await page.addInitScript(() => {
     window.__e2eKeepAtmosphere = true;
   });
+}
+
+const ASKS_END_TURN = { name: /^No one has acted\. End turn\?/ };
+
+/** End the turn on a desktop with its button, and again when it asks because nobody has acted. */
+export async function clickEndTurn(panel) {
+  await panel.getByRole('button', { name: /^End turn/ }).click();
+  const asking = panel.getByRole('button', ASKS_END_TURN);
+  if (await asking.isVisible()) await asking.click();
+}
+
+/** The same with the E key. */
+export async function keyEndTurn(page) {
+  await page.keyboard.press('e');
+  if (await page.getByRole('button', ASKS_END_TURN).isVisible()) await page.keyboard.press('e');
 }

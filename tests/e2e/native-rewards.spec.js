@@ -135,9 +135,9 @@ test('a team XP reward names who levelled before the rewards move on', async ({ 
   await dialog.locator('[data-focus="claim"]').tap();
   await expect(dialog.getByRole('heading', { name: 'Team XP', exact: true })).toBeVisible();
   const level = await page.evaluate(() => window.levelBefore);
-  await expect(dialog.locator('.reward-notice li').first()).toContainText(
-    `${name}: Lv ${level} → ${level + 1}`,
-  );
+  const row = dialog.locator('.reward-notice li').first();
+  await expect(row.locator('strong')).toHaveText(name);
+  await expect(row.locator('.lu-level')).toHaveText(`Lv ${level} → ${level + 1}`);
   await expect(dialog.getByRole('button', { name: 'Continue', exact: true })).toBeFocused();
   await dialog.getByRole('button', { name: 'Continue', exact: true }).tap();
   await expect(dialog.getByRole('heading', { name: 'Team XP', exact: true })).toHaveCount(0);

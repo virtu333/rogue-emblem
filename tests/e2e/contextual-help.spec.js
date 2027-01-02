@@ -71,7 +71,9 @@ test('mastery help preserves roster focus, scroll and data through keyboard/cont
   await expect(page.getByRole('dialog', { name: 'Weapon arts', exact: true })).toHaveCount(0);
 });
 
-test('earned mastery remains visible above rewards after selection changes', async ({ page }) => {
+test('a class mastered is told once the reward is taken, with what it gives and its ⓘ', async ({
+  page,
+}) => {
   await page.goto('/?devScene=battle&preset=battle_smoke&seed=42&mobilePreview=1&battleLab=1');
   await waitForScene(page, 'Battle');
   await waitForBattleState(page, 'PLAYER_IDLE');
@@ -82,10 +84,12 @@ test('earned mastery remains visible above rewards after selection changes', asy
   });
   const rewards = page.getByRole('dialog', { name: 'Battle rewards', exact: true });
   await expect(rewards).toBeVisible();
-  await expect(rewards.getByRole('status')).toContainText('Edric mastered Lord!');
-  await expect(rewards.getByRole('status')).toContainText('Front Rank');
-  await rewards.locator('.reward-card').nth(1).click();
-  await expect(rewards.getByRole('status')).toContainText('Edric mastered Lord!');
+  await expect(rewards).not.toContainText('Mastered Lord');
+  await rewards.locator('.reward-card').last().click();
+  await rewards.locator('[data-focus="claim"]').click();
+  const row = rewards.locator('.reward-notice li', { hasText: 'Mastered Lord' });
+  await expect(row.locator('strong')).toHaveText('Edric');
+  await expect(row).toContainText('Front Rank');
   await rewards.getByRole('button', { name: 'About class mastery', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Class mastery', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');

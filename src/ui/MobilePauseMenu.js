@@ -408,6 +408,7 @@ export class MobilePauseMenu {
           lists.append(heading, list);
         }
         body.append(lists);
+        this.watchMore(lists);
       }
       body.append(foot);
     }
@@ -419,9 +420,23 @@ export class MobilePauseMenu {
       : list.querySelector('.mp-primary') || list.firstChild;
     initial?.focus();
   }
+  /** Keep `data-more` true while rows of the run's lists lie below the fold. */
+  watchMore(lists) {
+    this.listsObserver?.disconnect();
+    const update = () => {
+      if (lists.scrollHeight - lists.scrollTop - lists.clientHeight > 1)
+        lists.setAttribute('data-more', '');
+      else lists.removeAttribute('data-more');
+    };
+    lists.addEventListener('scroll', update, { passive: true });
+    if (typeof ResizeObserver !== 'function') return;
+    this.listsObserver = new ResizeObserver(update);
+    this.listsObserver.observe(lists);
+  }
   destroy() {
     if (this.destroyed) return;
     this.destroyed = true;
+    this.listsObserver?.disconnect();
     this.endEntering?.();
     this.overlay.scene.game.events.off('poststep', this.tick);
     this.overlay.scene.events.off('shutdown', this.shutdown);

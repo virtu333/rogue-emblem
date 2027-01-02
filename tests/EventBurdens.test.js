@@ -298,3 +298,15 @@ describe('the burden helpers', () => {
     expect(settlementLines(null)).toEqual([]);
   });
 });
+
+describe('the omen that never ends, as the route map and the pause menu say it', () => {
+  it('says it once, as two sentences', () => {
+    const [omen] = describeBurdens({
+      burdens: [{ id: 'ill_omen', battles: 0, extraShadow: 2, permanent: true }],
+      roster: [],
+    });
+    expect(`${omen.line} ${omen.detail}.`).toBe(
+      'Each victory gathers +2 more shadow. Never ends; no altar lifts it.',
+    );
+  });
+});

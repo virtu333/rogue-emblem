@@ -1,3 +1,4 @@
+import { TERRAIN_DEFENSE_LABEL } from '../engine/BattleInformation.js';
 import { runReferenceEntries } from './runReference.js';
 import { statReferenceEntries } from './statReference.js';
 import { ReferenceMenu, compendiumEntries } from './ReferenceMenu.js';
@@ -332,7 +333,7 @@ export class CompendiumOverlay {
       return `${type}: ${cost > 0 ? `${cost} Move` : 'cannot enter'}`;
     });
     return [
-      `Avoid ${signed(item.avoidBonus)} · Defense ${signed(item.defBonus)}`,
+      `Avoid ${signed(item.avoidBonus)} · ${TERRAIN_DEFENSE_LABEL} ${signed(item.defBonus)}`,
       ...costs,
       item.special,
     ].filter(Boolean);

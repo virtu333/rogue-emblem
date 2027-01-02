@@ -4,6 +4,13 @@ import { helpTabsFor } from '../data/helpContent.js';
 import { helpBlockFor, helpBlockText } from './helpBlocks.js';
 
 // HelpOverlay — the tabbed reference (the title's and the pause menu's Help).
+/** On a touch screen the page written for it (it has a `mobileTitle`) comes first. */
+function pagesForInput(pages, touch) {
+  return touch
+    ? [...pages].sort((a, b) => Number(!!b.mobileTitle) - Number(!!a.mobileTitle))
+    : pages;
+}
+
 export class HelpOverlay {
   constructor(scene, onClose, gameData = scene?.gameData) {
     this.scene = scene;
@@ -22,7 +29,7 @@ export class HelpOverlay {
       'Help',
       this.tabs,
       (tab) =>
-        this.tabs[tab].pages.map((page) => {
+        pagesForInput(this.tabs[tab].pages, inputHint(this.scene, false, true)).map((page) => {
           const mobile = inputHint(this.scene, false, true);
           const blocks = page.lines.map((line) => helpBlockFor(line, mobile));
           return {

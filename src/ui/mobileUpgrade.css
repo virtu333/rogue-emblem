@@ -351,26 +351,6 @@ html.mobile-preview .mu-screen {
   color: var(--re-muted);
 }
 
-/* A claimed reward's news (team XP level-ups, class skills), before the flow moves on. */
-.mu-screen .reward-notice {
-  margin: 0;
-  padding: 0 0 0 18px;
-  overflow-y: auto;
-  line-height: 1.5;
-}
-.mu-screen .reward-notice li + li {
-  margin-top: 6px;
-}
-/* Team XP: each levelled unit's EXP bar under its line, at the value it now holds. */
-.mu-screen .reward-notice .reward-notice-xp {
-  display: flex;
-  margin-top: 2px;
-}
-/* Branching Threads: a levelled unit's Reroll, under its line. */
-.mu-screen .reward-notice .reward-notice-reroll {
-  display: block;
-  margin-top: 4px;
-}
 .mu-screen .reward-notice-status {
   flex: 1 1 auto;
   margin: 0;

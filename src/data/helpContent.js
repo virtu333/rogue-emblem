@@ -798,7 +798,7 @@ const STATIC_HELP_TABS = [
           p('He earns little XP and barely grows. Let him weaken foes; others take kills.'),
           p('Measured Step uses remaining movement after a noncombat action, never a fight.'),
           p('His personal skills cannot be benched.'),
-          p('Win with meta disabled to earn the no-meta victory badge.'),
+          p('Win with Army upgrades: Off to earn the No Meta Victory badge.'),
         ],
       },
       {
@@ -872,9 +872,9 @@ const STATIC_HELP_TABS = [
             mobileTerm: 'Wait',
             mobileText: 'Finish the unit action',
           }),
-          term('R', 'Rewind (restore: 1 Vision)', {
+          term('R', 'Rewind (costs 1 Vision)', {
             mobileTerm: 'Rewind',
-            mobileText: 'Restore costs 1 Vision',
+            mobileText: 'Rewind costs 1 Vision',
           }),
           term('Left/Right', 'Swap weapon in forecast', {
             mobileTerm: 'Weapon ‹/›',
@@ -930,7 +930,7 @@ export const HOW_TO_PLAY_PAGES = [
       },
       {
         lead: 'The Eclipse.',
-        text: "It is the run's clock. The longer your battles run against their par (the turn count each one shows), the darker the Hollow Sun grows, and the dark swallows places on the road ahead, turning them into harder fights with richer spoils.",
+        text: "It is the run's clock. Every turn a battle runs past three under its par (the turn count it shows) darkens the Hollow Sun, and the dark swallows places on the road ahead, turning them into harder fights with richer spoils.",
       },
     ],
   },
@@ -956,7 +956,7 @@ export const HOW_TO_PLAY_PAGES = [
       },
       {
         lead: 'Terrain.',
-        text: 'Forests and forts add Avoid and Defense, and a fort or throne mends the unit standing on it, less each turn it rests there.',
+        text: 'Forests and forts add Avoid, Defense and Resistance, and a fort or throne mends the unit standing on it, less each turn it rests there.',
       },
       {
         lead: 'Danger.',

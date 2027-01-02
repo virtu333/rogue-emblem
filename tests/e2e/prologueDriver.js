@@ -9,6 +9,7 @@
 // past (a Field note, a spoken line, a recruit card, a level-up) is logged in `d.log`, so a
 // spec can assert what was taught and that nothing played twice.
 import { expect } from '@playwright/test';
+import { keyEndTurn } from './helpers.js';
 
 /** Settings for a quiet, fast browser run (the teaching stays on: hints default). */
 export const QUIET = { musicVolume: 0, sfxVolume: 0, reduceMotion: true, battleSpeed: 'instant' };
@@ -935,7 +936,7 @@ export function driver(page, { touch = false } = {}) {
           ) // prettier-ignore
           .toBe(true);
         if ((await d.battleState()).phase === 'player') await confirm.tap();
-      } else await page.keyboard.press('e');
+      } else await keyEndTurn(page);
       await d.nextTurn(turn);
     },
 

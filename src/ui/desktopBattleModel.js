@@ -47,7 +47,7 @@ export function unitTiles(unit) {
     ['Attack', combat ? n(combat.atk) : '–'],
     ['Hit', combat ? n(combat.hit) : '–'],
     ['Crit', combat ? n(combat.crit) : '–'],
-    ['Speed', n(combat?.as ?? stats.SPD)],
+    ['Atk speed', n(combat?.as ?? stats.SPD)],
     ['Def', n(stats.DEF)],
     ['Res', n(stats.RES)],
     ['Avoid', n((Number(stats.SPD) || 0) * 2 + (Number(stats.LCK) || 0))],

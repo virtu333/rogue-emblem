@@ -201,8 +201,9 @@ describe('formatBuildReport', () => {
     expect(between).toBe(
       'Rogue Dawn · web (phone)\nCommit: 2fd2847 (built 2026-10-12)\nRun: First Light · Act I\nLast node: act1_0_2 (shop)',
     );
-    expect(formatBuildReport({ stamp, platform: 'web (desktop)' }).split('\n').at(-1)).toBe(
-      'Run: none in progress',
+    // At the title no run is loaded, so the report says nothing about one.
+    expect(formatBuildReport({ stamp, platform: 'web (desktop)' })).toBe(
+      'Rogue Dawn · web (desktop)\nCommit: 2fd2847 (built 2026-10-12)',
     );
   });
 });

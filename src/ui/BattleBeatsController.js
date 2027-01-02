@@ -57,6 +57,9 @@ import EntityRallyController from './EntityRallyController.js';
 
 const QUIP_DEPTH = 501; // Screen-pinned above battlefield effects.
 const QUIP_FADE_MS = 400;
+// The phase band crosses the middle of the board for this long: a line spoken late in the
+// enemy's phase stays up that much longer, so it can still be read once the band has gone.
+const PHASE_BAND_MS = 1400;
 const QUIP_COOLDOWN_MS = 10000; // shared across ALL quips so exchanges never chain
 const QUIP_CHANCE = 0.2;
 // A lord's tune lasts about two seconds: the next one waits for the music to have come back.
@@ -345,7 +348,8 @@ export class BattleBeatsController {
     this._speech?.remove?.(false);
     this._speech = null;
     const now = scene.time?.now ?? 0;
-    const total = lines.reduce((ms, { line }) => ms + lineHoldMs(line) + SPEECH_FADE_MS, 0);
+    const hold = ({ line, extraMs = 0 }) => lineHoldMs(line) + extraMs;
+    const total = lines.reduce((ms, entry) => ms + hold(entry) + SPEECH_FADE_MS, 0);
     const wait = Math.max(0, this._quipEndsAt - now) || 0;
     this._speechEndsAt = now + wait + total;
     this._lastQuipAt = this._speechEndsAt; // the quips' cooldown starts when the talk ends
@@ -357,7 +361,7 @@ export class BattleBeatsController {
       const entry = lines[index];
       if (!entry || !(entry.unit?.currentHP > 0)) return;
       if ((index > 0 || wait) && scene.battleState === 'BATTLE_END') return;
-      const holdMs = lineHoldMs(entry.line);
+      const holdMs = hold(entry);
       clear = this.speakOver(entry.unit, entry.line, {
         foe: entry.foe === true,
         holdMs,
@@ -536,6 +540,7 @@ export class BattleBeatsController {
    * The commander speaks if it stands, else the lord nearest the fallen (ties by
    * name). Always shown, as a quip over the speaker; never for the commander's own
    * fall (that ends the run) or in a prologue chapter. A boss that felled it speaks first.
+   * In the enemy's phase it outlasts the phase band that may come over it.
    */
   onAllyFall(fallen, killer = null) {
     const scene = this.scene;
@@ -557,6 +562,7 @@ export class BattleBeatsController {
       guaranteed: true,
       tokens: { '{fallen}': fallen.name },
       after: taunt ? { unit: killer, line: taunt, foe: true } : null,
+      extraMs: scene.turnManager?.currentPhase === 'enemy' ? PHASE_BAND_MS : 0,
     });
   }
 
@@ -569,6 +575,7 @@ export class BattleBeatsController {
       tokens = null,
       specialCooldown = false,
       after = null, // a line said first: this one answers it
+      extraMs = 0, // held this much longer than it takes to read
     } = {},
   ) {
     const scene = this.scene;
@@ -596,21 +603,21 @@ export class BattleBeatsController {
     }
     if (specialCooldown) this._lastSpecialQuipAt = now;
     else this._lastQuipAt = now;
-    if (after) this._say([after, { unit: lord, line }]);
-    else this._showQuipText(lord, line);
+    if (after) this._say([after, { unit: lord, line, extraMs }]);
+    else this._showQuipText(lord, line, lineHoldMs(line) + extraMs);
     return { speaker: lord.name, line };
   }
 
-  _showQuipText(lord, line) {
+  _showQuipText(lord, line, holdMs = lineHoldMs(line)) {
     const scene = this.scene;
-    this._quipEndsAt = (scene.time?.now ?? 0) + lineHoldMs(line) + QUIP_FADE_MS;
+    this._quipEndsAt = (scene.time?.now ?? 0) + holdMs + QUIP_FADE_MS;
     safeBattlePresentation(
       'battle quip',
       () =>
         showSpeechBubble(scene, {
           unit: lord,
           line,
-          holdMs: lineHoldMs(line),
+          holdMs,
           fadeMs: QUIP_FADE_MS,
           depth: QUIP_DEPTH,
           live: this._live,

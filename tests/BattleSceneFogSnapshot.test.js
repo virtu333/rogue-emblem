@@ -1,4 +1,6 @@
 // BattleSceneFogSnapshot.test.js - Integration tests for fog snapshot lifecycle in BattleScene
+import { BattleCameraController } from '../src/utils/BattleCameraController.js';
+import { GridCursorController } from '../src/ui/GridCursorController.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { transitionToSceneMock } = vi.hoisted(() => ({
@@ -267,6 +269,29 @@ describe('BattleScene deferred vision snapshot commit', () => {
 
     expect(scene.visionSnapshot).toBe(previous);
     expect(scene.pendingVisionSnapshot).toBe(pending);
+  });
+
+  it('picking up a unit on show leaves the view where it is', () => {
+    const { scene, unit } = setupScene();
+    primeVisionSnapshots(scene);
+    unit.mov = 5;
+    prepareSelectUnitDeps(scene);
+    // A map twice the view; the unit stands in the view's top row, half a tile from its edge.
+    const camera = { x: 0, y: 0, width: 640, height: 480, zoom: 1, scrollX: 200, scrollY: 320 };
+    camera.setScroll = (x, y) => Object.assign(camera, { scrollX: x, scrollY: y });
+    Object.assign(unit, { col: 12, row: 10 });
+    Object.assign(scene.grid, { cols: 40, rows: 30 });
+    scene.grid.gridToPixel = (col, row) => ({ x: col * 32 + 16, y: row * 32 + 16 });
+    scene._battleCamera = new BattleCameraController(camera, {
+      getBounds: () => ({ left: 0, top: 0, width: 1280, height: 960 }),
+    });
+    scene._gridCursor = new GridCursorController(scene);
+
+    BattleScene.prototype.selectUnit.call(scene, unit);
+
+    expect(scene.selectedUnit).toBe(unit);
+    expect(scene._gridCursor.cursorCol).toBe(12);
+    expect([camera.scrollX, camera.scrollY]).toEqual([200, 320]);
   });
 
   it('promotes pending snapshot on confirmForecastCombat', () => {
@@ -689,7 +714,8 @@ describe('BattleScene deploy controls', () => {
 
     expect(sheet.root.isConnected).toBe(false);
     expect(runManager.getRoster).toHaveBeenCalled();
-    press(root, 'Deploy');
+    press(root, 'Deploy 2 of 3');
+    press(root, 'Deploy anyway');
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onConfirm.mock.calls[0][0]).toEqual([refreshed[0], refreshed[2]]);
   });
@@ -702,12 +728,16 @@ describe('BattleScene deploy controls', () => {
     const { root } = open(roster, { min: 6, max: 6 });
     const list = root.querySelector('.re-scroll');
     expect(list.contains(rowOf(root, 'Unit12'))).toBe(true);
-    expect(list.contains(buttonNamed(root, 'Deploy'))).toBe(false);
+    // Only the commander is chosen so far: Deploy says who is missing.
+    const deploy = buttonNamed(root, 'Choose 5 more');
+    expect(deploy).toBeTruthy();
+    expect(list.contains(deploy)).toBe(false);
   });
 
   it('leaves no menu listener on the scene once deployed', () => {
     const { scene, root } = open(pair(), { min: 1, max: 2 });
     const held = scene.events.count('shutdown');
+    rowOf(root, 'Sera').click();
     press(root, 'Deploy');
     // The menu's own listener is gone (the overlay stack keeps its one per scene).
     expect(scene.events.count('shutdown')).toBe(held - 1);

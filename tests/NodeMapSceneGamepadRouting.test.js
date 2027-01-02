@@ -13,7 +13,7 @@ import { NodeMapScene } from '../src/scenes/NodeMapScene.js';
 import { InputAction } from '../src/utils/InputActions.js';
 import { dispatchInputAction, pushInputScope, _resetInputFocus } from '../src/utils/inputFocus.js';
 import { installMenuDom, menuScene, press } from './helpers/menuDom.js';
-import { addUnit, newRun } from './eventKit.js';
+import { newRun } from './eventKit.js';
 
 let dom;
 beforeEach(() => {
@@ -127,19 +127,6 @@ describe('NodeMapScene gamepad routing', () => {
     expect(scene._openRoster).not.toHaveBeenCalled();
     pad(InputAction.CANCEL);
     expect(scene.requestCancel).toHaveBeenCalledTimes(1);
-  });
-
-  it('the party row names the lords only, and a lord opens the roster on themself', () => {
-    const run = newRun();
-    addUnit(run, 'Fighter', { name: 'Axehand' });
-    const { scene, root } = openMap({ runManager: run });
-    const chips = root.querySelectorAll('.re-node-unit');
-    const lords = run.roster.filter((u) => u.isLord);
-    expect(chips.map((c) => c.querySelector('strong').textContent)).toEqual(
-      lords.map((u) => `${u.name}${u.className}`),
-    );
-    chips[1].click();
-    expect(scene._openRoster).toHaveBeenCalledWith(lords[1]);
   });
 
   it('the Menu and Roster buttons open what they name', () => {

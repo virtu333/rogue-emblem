@@ -121,6 +121,54 @@ for (const size of SIZES)
 test.describe('1280x800', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
+  test('E asks once when nobody has acted, in its own button', async ({ page }) => {
+    const errors = await boot(page);
+    const turn = () =>
+      battle(page, 'return [s.turnManager.turnNumber, s.turnManager.currentPhase]');
+    const asking = row(page, 'No one has acted. End turn?');
+    await page.keyboard.press('e');
+    await expect(asking).toBeVisible();
+    expect(await asking.evaluate((b) => b.scrollWidth <= b.clientWidth + 1)).toBe(true);
+    // Esc takes it back and opens nothing.
+    await page.keyboard.press('Escape');
+    await expect(row(page, 'End turn')).toBeVisible();
+    expect(await state(page)).toBe('PLAYER_IDLE');
+    expect(await turn()).toEqual([1, 'player']);
+    await page.keyboard.press('e');
+    await page.keyboard.press('e');
+    await expect.poll(turn).not.toEqual([1, 'player']);
+    expect(errors).toEqual([]);
+  });
+
+  test('holding Danger pins it: it stays on when a unit is picked up', async ({ page }) => {
+    const errors = await boot(page);
+    const danger = page.locator('.desk-panel [data-command="danger"]');
+    const shown = () => battle(page, 'return s.dangerZone.visible');
+    const holdUntil = async (name) => {
+      await danger.hover();
+      await page.mouse.down();
+      await expect(danger).toHaveAccessibleName(name);
+      await page.mouse.up();
+    };
+    // A plain press shows it until a unit is picked up.
+    await danger.click();
+    expect(await shown()).toBe(true);
+    await click(page, [4, 4]);
+    expect(await shown()).toBe(false);
+    await page.keyboard.press('Escape');
+    await holdUntil('Danger, pinned');
+    await expect(danger).toContainText('Pinned');
+    await click(page, [4, 4]);
+    await expect.poll(() => state(page)).toBe('UNIT_SELECTED');
+    expect(await shown()).toBe(true);
+    await page.screenshot({ path: 'test-results/desktop-danger-pinned.png' });
+    await page.keyboard.press('Escape');
+    await holdUntil('Danger');
+    await click(page, [4, 4]);
+    expect(await shown()).toBe(false);
+    expect(errors).toEqual([]);
+  });
+
   test('number keys play a whole attack from the panel', async ({ page }) => {
     const errors = await boot(page);
     await click(page, [4, 4]);
@@ -210,8 +258,11 @@ test.describe('1280x800', () => {
     expect(await page.evaluate(under, at)).toBe('end-turn');
     await page.mouse.click(...at);
     expect(await battle(page, 'return s.turnManager.currentPhase')).toBe('player');
-    // Once the mouse has moved, the button is a button.
+    await expect(row(page, 'End turn')).toBeVisible();
+    // Once the mouse has moved, the button is a button: it asks, as nobody has acted, then ends.
     await page.mouse.move(at[0] + 20, at[1]);
+    await page.mouse.click(at[0] + 20, at[1]);
+    await expect(row(page, 'No one has acted. End turn?')).toBeVisible();
     await page.mouse.click(at[0] + 20, at[1]);
     await expect
       .poll(() =>

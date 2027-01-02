@@ -161,7 +161,7 @@ test('Skills teaching, trading and convoy recipient work without leaving DOM ros
   await roster.getByRole('button', { name: 'Skills', exact: true }).tap();
   await roster.getByRole('button', { name: 'Teach…', exact: true }).tap();
   const teach = page.getByRole('dialog', { name: 'Teach Test scroll' });
-  await teach.getByRole('button', { name: 'Confirm', exact: true }).tap();
+  await teach.getByRole('button', { name: 'Teach', exact: true }).tap();
   await expect(roster.getByRole('status')).toContainText(skillName);
   await roster.getByRole('button', { name: 'Equipment', exact: true }).tap();
   await roster

@@ -338,7 +338,7 @@ describe('the felled band', () => {
     );
     expect(
       victoryContent({ objective: objectiveKindOf({ objective: 'rout' }), turn: 4 }).word,
-    ).toBe('ROUTED');
+    ).toBe('VICTORY');
   });
 });
 

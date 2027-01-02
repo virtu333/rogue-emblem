@@ -97,7 +97,8 @@ describe('DeployScreenOverlay', () => {
     const { root, names } = open();
     expect(root.getAttribute('aria-label')).toBe('Deploy units');
     expect(names()).toEqual(['Edric', 'Sera', 'Brom']);
-    for (const label of ['Deploy', 'Back', 'Roster']) expect(buttonNamed(root, label)).toBeTruthy();
+    for (const label of ['Deploy 1 of 3', 'Back', 'Roster'])
+      expect(buttonNamed(root, label)).toBeTruthy();
   });
 
   it('lists every unit of a long roster, and any of them can be chosen', () => {
@@ -149,12 +150,39 @@ describe('DeployScreenOverlay', () => {
     expect(chosen()).toEqual(['Edric']);
   });
 
+  it('going short is asked about once, and says how many places are open', () => {
+    const { root, row, note, onConfirm, deployed } = open({
+      roster: units('Edric', 'Sera', 'Brom', 'Thorn'),
+      limits: { min: 1, max: 4 },
+      initial: new Set(['Sera', 'Brom']),
+    });
+    press(root, 'Deploy 3 of 4');
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(note()).toBe('One place is open.');
+    // Changing their mind takes the question away; the answer is not asked for again.
+    row('Brom').click();
+    expect(note()).toBe('');
+    press(root, 'Deploy 2 of 4');
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(deployed()).toEqual(['Edric', 'Sera']);
+  });
+
+  it('asks nothing when the field is full, or when nobody is left to take a place', () => {
+    const full = open({ limits: { min: 1, max: 2 }, initial: new Set(['Sera']) });
+    press(full.root, 'Deploy');
+    expect(full.onConfirm).toHaveBeenCalledTimes(1);
+    const everyone = open({ limits: { min: 1, max: 5 }, initial: new Set(['Sera', 'Brom']) });
+    press(everyone.root, 'Deploy');
+    expect(everyone.onConfirm).toHaveBeenCalledTimes(1);
+  });
+
   it('Deploy hands back the chosen units in roster order', () => {
     const { root, row, onConfirm, deployed } = open();
     row('Brom').click();
     row('Sera').click();
     row('Sera').click();
-    press(root, 'Deploy');
+    press(root, 'Deploy 2 of 3');
+    press(root, 'Deploy anyway');
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(deployed()).toEqual(['Edric', 'Brom']);
   });
@@ -169,7 +197,7 @@ describe('DeployScreenOverlay', () => {
     expect(onConfirm).not.toHaveBeenCalled();
     expect(overlay._closed).toBe(false);
     row('Sera').click();
-    expect(deploy.textContent).toBe('Deploy');
+    expect(deploy.textContent).toBe('Deploy 2 of 3');
     expect(deploy.disabled).toBe(false);
   });
 
@@ -245,7 +273,8 @@ describe('DeployScreenOverlay', () => {
     expect(rosterSheets[0].destroyed).toBe(true);
     expect(chosen()).toEqual(['Edric', 'Sera']);
     expect(scene.roster).toBe(refreshed);
-    press(root, 'Deploy');
+    press(root, 'Deploy 2 of 3');
+    press(root, 'Deploy anyway');
     expect(onConfirm.mock.calls[0][0]).toEqual([refreshed[0], refreshed[2]]);
   });
 
@@ -258,7 +287,7 @@ describe('DeployScreenOverlay', () => {
   });
 
   it('a second Deploy press after the first starts nothing more', () => {
-    const { root, onConfirm, overlay } = open();
+    const { root, onConfirm, overlay } = open({ initial: new Set(['Sera', 'Brom']) });
     const deploy = buttonNamed(root, 'Deploy');
     deploy.click();
     deploy.click();

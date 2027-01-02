@@ -74,10 +74,10 @@ const DEED_COMMANDS = [
 ];
 const LAST_COMMANDS = ['item', 'equip', 'trade', 'swap', 'shove', 'pull', 'break', 'promote', 'reclass', 'wait']; // prettier-ignore
 
-/** `commands` ([{ id }]) in that order; a greyed deed follows the ones that can be done. */
+/** `commands` ([{ id }]) in that order; a greyed one follows the deeds that can be done. */
 export function inCommandOrder(commands, isBlocked = () => false) {
   const rank = ({ id }) => {
-    if (FIRST_COMMANDS.includes(id)) return FIRST_COMMANDS.indexOf(id);
+    if (FIRST_COMMANDS.includes(id)) return (isBlocked(id) ? 200 : 0) + FIRST_COMMANDS.indexOf(id);
     if (DEED_COMMANDS.includes(id)) return (isBlocked(id) ? 200 : 100) + DEED_COMMANDS.indexOf(id);
     if (LAST_COMMANDS.includes(id)) return 400 + LAST_COMMANDS.indexOf(id);
     return 300;

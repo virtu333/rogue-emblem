@@ -99,7 +99,11 @@ describe('DeployScreenOverlay gamepad navigation', () => {
 
   it('Confirm on Deploy starts the battle with the commander', () => {
     const { root, roster, stepTo, onConfirm } = show(5);
-    stepTo(() => buttonNamed(root, 'Deploy'));
+    stepTo(() => buttonNamed(root, 'Deploy 1 of 6'));
+    confirm();
+    // Going short is asked about once, on the same button, which keeps the focus.
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(buttonNamed(root, 'Deploy anyway'));
     confirm();
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onConfirm.mock.calls[0][0]).toContain(roster[0]);

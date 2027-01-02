@@ -89,6 +89,41 @@ function makeTextObj() {
 
 const LORD = { isLord: true, faction: 'player', name: 'Edric', currentHP: 15, col: 1, row: 1 };
 
+describe('a line for a fallen ally', () => {
+  // How long the words stand before they start to fade.
+  const standsFor = (phase, killer = null) => {
+    const edric = { ...LORD, isCommander: true };
+    const { scene } = makeScene({
+      playerUnits: [edric],
+      turnManager: { currentPhase: phase },
+      gameData: {
+        dialogue: {
+          lordQuips: { onAllyFall: { Edric: ['Not {fallen}.'] } },
+          bossBarks: { 'Iron Captain': { fells: ['Next.'] } },
+        },
+      },
+    });
+    scene.runManager.pickNarrativeLine = (pool) => pool[0];
+    const later = [];
+    scene.time.delayedCall = (ms, fn) => later.push(fn) && { remove() {} };
+    const fallen = { name: 'Galvin', faction: 'player', currentHP: 0, col: 2, row: 1 };
+    new BattleBeatsController(scene, () => 0).onAllyFall(fallen, killer);
+    for (const fn of later) fn();
+    return scene.tweens.add.mock.calls.map(([t]) => t.delay).filter((ms) => ms !== undefined);
+  };
+
+  it('outlasts the phase band that may come over it in the enemy’s phase', () => {
+    const [own] = standsFor('player');
+    expect(own).toBe(1500); // a short line's reading time
+    expect(standsFor('enemy')).toEqual([1500 + 1400]);
+  });
+
+  it('a boss that felled it speaks at its own pace; only the answer is held', () => {
+    const boss = { isBoss: true, faction: 'enemy', name: 'Iron Captain', currentHP: 9, col: 3, row: 1 }; // prettier-ignore
+    expect(standsFor('enemy', boss)).toEqual([1500, 2900]);
+  });
+});
+
 describe('checkBossHalfHealth', () => {
   it('fires once when boss is strictly below half, marking before showing', async () => {
     const order = [];

@@ -24,6 +24,7 @@ import { blessingCardContent } from './choiceContent.js';
 import { MobileRosterSheet } from './MobileRosterSheet.js';
 import { saveServiceRun } from './serviceSave.js';
 import {
+  canPromote,
   hasPromotionOpen,
   resolvePromotionTargets,
   getDisplayLevel,
@@ -74,7 +75,7 @@ import {
 } from '../engine/ChurchVow.js';
 import { isSanctum } from '../engine/SanctumPass.js';
 import { describeBurdens, woundHealLine } from '../engine/Burdens.js';
-import { kingmakerOf } from '../engine/TwistedBoons.js';
+import { classChangeItemBlock, kingmakerOf } from '../engine/TwistedBoons.js';
 import { createEclipseSunCanvas } from '../art/eclipse/eclipseSun.js';
 import { CHURCH_REVIVE_LIMIT, RUINS_SHOP_MARKUP, INVENTORY_MAX } from '../utils/constants.js';
 import { headWithPlace, servicePlaceName } from './placeHeading.js';
@@ -132,10 +133,31 @@ export function churchPromoteNote(unit, run) {
   return `${withCommas(churchPromoteCost(unit, run))} G · you have ${withCommas(run.gold)} G`;
 }
 
+// A seal in the army that would promote one of these units without the church.
+function usableSeal(run, units) {
+  if (isPrologueRun(run) || !units.some(canPromote)) return null;
+  const carried = [
+    ...(run.convoy?.consumables || []),
+    ...run.roster.flatMap((unit) => unit.consumables || []),
+  ];
+  return (
+    carried.find(
+      (item) =>
+        item.effect === 'promote' && (item.uses ?? 1) > 0 && !classChangeItemBlock(run, item),
+    ) || null
+  );
+}
+
+function keepHeight(node, height) {
+  if (!(height > 0)) return;
+  node.style.boxSizing = 'border-box';
+  node.style.minHeight = `${height}px`;
+}
+
 export function ruinsPathLabel(path) {
   return path === 'rest'
     ? 'Rest — heal everyone, revive one fallen'
-    : `Scavenge — the ruins' wares (+${ruinsMarkupPct()}%)`;
+    : `Scavenge: buy and sell, prices ${ruinsMarkupPct()}% higher`;
 }
 export class ChurchMenu {
   constructor(c) {
@@ -205,6 +227,7 @@ export class ChurchMenu {
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
     body.append(status);
+    keepHeight(status, this.healHeld?.status);
     if (this.flavor) body.append(el('p', this.flavor, 'svc-flavor'));
     if (ruins && !path) {
       this.renderRuinsChoice(body, run, nodeId);
@@ -218,7 +241,7 @@ export class ChurchMenu {
         serviceCard('Browse wares', () => this.browseWares(), {
           icon: serviceIcon('Gold Pouch'),
           name: 'Browse wares',
-          line: `Buy and sell the ruins' stock at +${ruinsMarkupPct()}% over shop prices.`,
+          line: `Buying costs ${ruinsMarkupPct()}% more than in a shop. Selling pays the usual price.`,
           className: 'ruins-wares',
         }),
       );
@@ -229,30 +252,33 @@ export class ChurchMenu {
     // A lingering injury is mended by this heal, with no vow: say so where the player looks for a cure.
     const woundLine = woundHealLine(run, { nodeId: ruins ? nodeId : null });
     const hurt = run.roster.filter((unit) => unit.currentHP < unit.stats.HP);
-    body.append(
-      serviceCard(
-        'Heal all · Free',
-        () => {
-          if (ruins) {
-            this.finish(healAtRuins(run, nodeId));
-            return;
-          }
-          this.finish(healRosterAtChurch(run));
-        },
-        {
-          icon: serviceArtIcon('heal-all'),
-          name: 'Heal everyone',
-          line: [
-            !hurt.length && 'Everyone is at full health.',
-            woundLine && { text: woundLine, className: 'church-wound-line' },
-          ],
-          extra: hurt.length ? serviceHurt(this.scene, this.scene.gameData, hurt) : null,
-          price: 'Free',
-          priceTone: 'free',
-          className: 'church-heal',
-        },
-      ),
+    const heal = serviceCard(
+      'Heal all · Free',
+      () => {
+        // Hold what is above the next rows where it is: a second tap must not find
+        // Kindle's price risen into the place of Heal.
+        this.healHeld = { status: status.offsetHeight, heal: heal.offsetHeight };
+        if (ruins) {
+          this.finish(healAtRuins(run, nodeId));
+          return;
+        }
+        this.finish(healRosterAtChurch(run));
+      },
+      {
+        icon: serviceArtIcon('heal-all'),
+        name: 'Heal everyone',
+        line: [
+          !hurt.length && 'Everyone is at full health.',
+          woundLine && { text: woundLine, className: 'church-wound-line' },
+        ],
+        extra: hurt.length ? serviceHurt(this.scene, this.scene.gameData, hurt) : null,
+        price: 'Free',
+        priceTone: 'free',
+        className: 'church-heal',
+      },
     );
+    body.append(heal);
+    keepHeight(heal, this.healHeld?.heal);
     if (!ruins) this.renderKindle(body, run);
     const reviveBlock = (u) =>
       ruins ? ruinsReviveBlock(run, nodeId, u) : churchReviveBlock(run, u, nodeId);
@@ -333,6 +359,15 @@ export class ChurchMenu {
       );
       const eligible = run.roster.filter((unit) => hasPromotionOpen(unit, this.scene.gameData));
       if (eligible.length) body.append(serviceHeading(churchPromoteHeading(run)));
+      const seal = churchVows(run, nodeId).length ? null : usableSeal(run, eligible);
+      if (seal)
+        body.append(
+          el(
+            'p',
+            `You carry a ${seal.name}: use it from the Roster and keep this vow.`,
+            'svc-note church-seal-note',
+          ),
+        );
       for (const unit of eligible) {
         const reason = churchPromotionBlock(run, unit, nodeId, this.scene.gameData);
         const level = getDisplayLevel(unit);
@@ -560,9 +595,9 @@ export class ChurchMenu {
         path: 'scavenge',
         title: 'Scavenge the ruins?',
         confirmLabel: 'Scavenge',
-        describe: `Buy and sell from the ruins' stock at ${markup}% over shop prices. No healing or revival here. This cannot be undone.`,
+        describe: `Buying costs ${markup}% more than in a shop. Selling pays the usual price. No healing or revival here. This cannot be undone.`,
         effects: [
-          `Buy and sell the ruins' stock · +${markup}% over shop prices`,
+          `Buying costs ${markup}% more · Selling pays the usual price`,
           'No healing or revival here',
         ],
       },

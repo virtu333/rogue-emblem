@@ -10,9 +10,9 @@
 //   - the FE-style default: the equipped weapon when it can hit that target,
 //     otherwise the first weapon in inventory order that can.
 
-import { parseRange, hasPerBattleUsesLeft, isStaff } from './Combat.js';
+import { canCounter, parseRange, hasPerBattleUsesLeft, isStaff } from './Combat.js';
 import { getWeaponRangeBonus } from './SkillSystem.js';
-import { isSilenced } from './StatusConditionSystem.js';
+import { isSilenced, isSleeping } from './StatusConditionSystem.js';
 import { getWeaponArtCombatMods } from './WeaponArtSystem.js';
 import { getCombatWeapons, inventoryDisplayOrder } from './UnitManager.js';
 import { weaponSwapLocked } from './WeaponSwapLock.js';
@@ -120,24 +120,46 @@ export function stepTarget(ordered, current, direction = 1) {
 }
 
 /**
+ * Whether `foe`, as it stands and with the weapon it holds, could strike back at `distance`.
+ * For choosing where to fight from: the forecast has the last word (an art or a boon can
+ * still stop a counter).
+ */
+export function foeCanAnswer(foe, distance) {
+  if (!foe || isSleeping(foe)) return false;
+  if (isSilenced(foe) && isSilenceBlockedWeapon(foe.weapon)) return false;
+  return canCounter(foe, foe.weapon, distance);
+}
+
+/**
  * Move-then-attack from a pre-move selection (desktop: click an enemy while a unit is
  * selected). The tile from which `unit` can attack `target` with any usable weapon,
  * or null. Candidates are the unit's own tile and every stoppable, free destination
  * of `movementRange` (Grid.getMovementRange entries: `{ cost, stoppable? }`).
  *
- * Preference, most important first — predictable rather than clever:
- *   1. least movement (the own tile first: never move when you can already strike),
- *   2. the equipped weapon reaches (the forecast then opens on it),
- *   3. better terrain (`terrainScore`, e.g. Def + Avoid),
- *   4. reading order (row, then column) for a stable tie-break.
+ * The own tile wins whenever the unit can already strike from it. Otherwise, most important
+ * first — predictable rather than clever:
+ *   1. the equipped weapon reaches (the forecast then opens on it),
+ *   2. the target can't strike back from there (`foeAnswers`),
+ *   3. least movement,
+ *   4. not a tile this unit has no use for (`keepOff`: the throne, for a unit that isn't a lord),
+ *   5. better terrain (`terrainScore`, e.g. Def + Avoid),
+ *   6. reading order (row, then column) for a stable tie-break.
  * `distanceFrom(col, row)` is the combat distance to the target from that tile
- * (entity footprints aware); `isFree(col, row)` rejects occupied tiles.
+ * (entity footprints aware); `isFree(col, row)` rejects occupied tiles. What the callbacks
+ * answer is the caller's: only what the player knows.
  */
 export function chooseAttackTile(
   unit,
   target,
   movementRange,
-  { distanceFrom, isFree = () => true, terrainScore = () => 0, skillsData = null } = {},
+  {
+    distanceFrom,
+    isFree = () => true,
+    foeAnswers = () => false,
+    keepOff = () => false,
+    terrainScore = () => 0,
+    skillsData = null,
+  } = {},
 ) {
   if (!unit || !target || typeof distanceFrom !== 'function') return null;
   const weapons = getAttackWeapons(unit);
@@ -153,11 +175,14 @@ export function chooseAttackTile(
     if (!own && (entry?.stoppable === false || !isFree(col, row))) continue;
     const reach = weaponsForDistance(unit, weapons, distanceFrom(col, row), { skillsData });
     if (!reach.length) continue;
+    if (own) return { col, row, cost: 0 };
     const candidate = {
       col,
       row,
-      cost: own ? 0 : Number(entry?.cost) || 0,
+      cost: Number(entry?.cost) || 0,
       equipped: Boolean(equipped && reach.includes(equipped)),
+      answered: Boolean(foeAnswers(col, row)),
+      keepOff: Boolean(keepOff(col, row)),
       terrain: Number(terrainScore(col, row)) || 0,
     };
     if (!best || compareAttackTiles(candidate, best) < 0) best = candidate;
@@ -167,8 +192,10 @@ export function chooseAttackTile(
 
 function compareAttackTiles(a, b) {
   return (
-    a.cost - b.cost ||
     Number(b.equipped) - Number(a.equipped) ||
+    Number(a.answered) - Number(b.answered) ||
+    a.cost - b.cost ||
+    Number(a.keepOff) - Number(b.keepOff) ||
     b.terrain - a.terrain ||
     a.row - b.row ||
     a.col - b.col

@@ -285,10 +285,10 @@ test('terrain advantages update on touch without persistent tutorial copy', asyn
   await expect(terrain).toContainText('Forest');
   // The shipped card (#64) reads "Move <cost> · <move type>".
   await expect(terrain).toContainText('Move 2 · Infantry');
-  await expect(terrain).toContainText('Def +1 · Avoid +20');
+  await expect(terrain).toContainText('Def/Res +1 · Avoid +20');
   await tapTile(page, 6, 2);
   await expect(terrain).toContainText('Plain');
-  await expect(terrain).toContainText('Def +0 · Avoid +0');
+  await expect(terrain).toContainText('Def/Res +0 · Avoid +0');
   await page.getByRole('button', { name: 'Back', exact: true }).tap();
   await page.getByRole('button', { name: 'Back', exact: true }).tap();
   await expect(page.locator('.mb-hint')).toHaveCount(0);

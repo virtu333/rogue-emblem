@@ -734,9 +734,9 @@ export function describeBurden(burden, { def = {}, roster = [] } = {}) {
     if (!event)
       return {
         label,
-        line: 'Each victory gathers more shadow.',
+        line: `Each victory gathers +${burden.extraShadow} more shadow.`,
         short: 'Never ends',
-        detail: `never ends: +${burden.extraShadow} shadow each victory; no altar lifts it`,
+        detail: 'Never ends; no altar lifts it',
       };
     const shadow = illOmenShadowOf(burden);
     const more = plural(event.battles, 'more battle');
@@ -745,7 +745,7 @@ export function describeBurden(burden, { def = {}, roster = [] } = {}) {
       line: 'Each victory gathers more shadow.',
       short: `Never ends; +${shadow} for ${more}`,
       detail:
-        `never ends: +${burden.extraShadow} shadow each victory, +${shadow} for ${more} while a ` +
+        `Never ends: +${burden.extraShadow} shadow each victory, +${shadow} for ${more} while a ` +
         `passing omen lasts (+${event.extraShadow}); an altar lifts only the passing omen`,
     };
   }

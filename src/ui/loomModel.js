@@ -446,7 +446,7 @@ export const RESCUE_HIDDEN_TEXT =
 
 const SERVICE = {
   shop: 'Buy, sell and forge equipment.',
-  church: 'Heal, revive allies and promote units.',
+  church: 'Free healing. Then one vow: a blessing or a promotion.',
   ruins: 'Rest (heal, revive) or scavenge the wares. Only one.',
   colosseum: 'Arena and mercenary board.',
   recruit: 'Battle with a potential ally.',
@@ -787,8 +787,7 @@ export function describeLoomNode(
             ? 'The fight is won · the spoils await'
             : 'Still open · Purchases and services retained',
     };
-  else if (state === 'current')
-    stateLine = { tone: 'done', text: activeLabel || 'The party rests here' };
+  else if (state === 'current') stateLine = { tone: 'done', text: activeLabel || 'You are here' };
   else if (state === 'done') stateLine = { tone: 'done', text: 'Woven · already walked' };
   else if (state === 'live') stateLine = { tone: 'live', text: 'Within reach · the next stop' };
   else if (state === 'future')

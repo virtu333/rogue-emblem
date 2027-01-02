@@ -379,13 +379,13 @@ describe('Keen Eye in the forecast display', () => {
       ...extra,
     });
     const projection = forecastProjection({
-      display: { simpleExchange: true },
+      display: { projectable: true },
       attacker: side({ firstHit: 10 }),
       defender: side({ canCounter: false, damage: 0, attackCount: 0 }),
     });
     expect(projection.defenderHP).toBe(0);
     const without = forecastProjection({
-      display: { simpleExchange: true },
+      display: { projectable: true },
       attacker: side({}),
       defender: side({ canCounter: false, damage: 0, attackCount: 0 }),
     });

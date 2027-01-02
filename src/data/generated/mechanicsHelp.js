@@ -14,7 +14,7 @@ export const GENERATED_HELP_TABS = [
             "text": ""
           },
           {
-            "text": "AS = SPD - max(Weapon Wt - floor(STR / 5), 0) + SPD bonuses",
+            "text": "Attack speed (AS) = SPD - (weapon Weight - STR ÷ 5, never below 0) + SPD bonuses",
             "color": "#66ddff"
           },
           {
@@ -35,7 +35,7 @@ export const GENERATED_HELP_TABS = [
             "text": ""
           },
           {
-            "text": "Forecast AS is full effective combat speed and should include active combat bonuses.",
+            "text": "Forecast AS (attack speed) already counts every bonus active in that fight.",
             "color": "#888888"
           }
         ]
@@ -125,7 +125,7 @@ export const GENERATED_MECHANICS_REFERENCE = {
   "helpTabLabel": "Adv",
   "combat": {
     "atkFormula": "Atk = Weapon Might + STR/MAG + combat bonuses",
-    "asFormula": "AS = SPD - max(Weapon Wt - floor(STR / 5), 0) + SPD bonuses",
+    "asFormula": "Attack speed (AS) = SPD - (weapon Weight - STR ÷ 5, never below 0) + SPD bonuses",
     "doublingRule": "Double attack if your AS is at least foe AS + 5",
     "effectiveDamageRule": "Effective weapons multiply weapon Might (usually x3) against matching targets, before defense"
   },
@@ -372,6 +372,6 @@ export const GENERATED_MECHANICS_REFERENCE = {
   ],
   "rules": {
     "promotedMastery": "Promoted units gain Mast rank in all currently held weapon proficiencies.",
-    "forecastAs": "Forecast AS is full effective combat speed and should include active combat bonuses."
+    "forecastAs": "Forecast AS (attack speed) already counts every bonus active in that fight."
   }
 };

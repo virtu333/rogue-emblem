@@ -170,6 +170,37 @@ describe('a unit’s action menu as rows', () => {
     expect(rows.find((row) => row._rowId === 'wait')._menuColor).toBe(UI_PALETTE.text);
   });
 
+  it('someone who is no lord reads on the throne that a lord must take it', () => {
+    const { scene, unit } = menuScene({ rail: true });
+    scene.battleConfig = { objective: 'seize', thronePos: { col: 1, row: 1 } };
+    scene.onVictory = vi.fn();
+    scene.showActionMenu(unit);
+    // Greyed, under what can be done here.
+    expect(published(scene).map((row) => row.id)).toEqual([
+      'attack',
+      'seize',
+      'item',
+      'equip',
+      'wait',
+    ]);
+    const seize = openMenuCommand(scene, 'seize');
+    expect(seize).toMatchObject({
+      label: 'Seize',
+      disabled: true,
+      description: 'Only a lord can seize.',
+    });
+    seize.onActivate();
+    expect(scene.onVictory).not.toHaveBeenCalled();
+    // Not before the boss has fallen, nor off the throne.
+    scene.enemyUnits[0].isBoss = true;
+    scene.showActionMenu(unit);
+    expect(published(scene).map((row) => row.id)).not.toContain('seize');
+    scene.enemyUnits[0].isBoss = false;
+    scene.battleConfig.thronePos = { col: 5, row: 1 };
+    scene.showActionMenu(unit);
+    expect(published(scene).map((row) => row.id)).not.toContain('seize');
+  });
+
   it('on desktop: Attack is drawn in gold, and the focused row wears a plate of its own', () => {
     const { scene, unit } = menuScene({ rail: false });
     scene._menuFocus = new MenuFocusController(scene);

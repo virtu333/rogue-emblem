@@ -61,7 +61,7 @@ test('Escape after claiming rewards never opens Settings on the finishing battle
   expect(await page.evaluate(() => window.__settingsSeen)).toEqual([]);
 });
 
-test('a skip worth less than a gold card on offer is quieted until that card is taken', async ({
+test('a skip worth less than a gold card on offer is not shown until that card is taken', async ({
   page,
 }) => {
   await page.goto('/?devScene=battle&preset=battle_smoke&seed=42&battleLab=1');
@@ -84,13 +84,11 @@ test('a skip worth less than a gold card on offer is quieted until that card is 
   const skip = dialog.getByRole('button', {
     name: new RegExp(`^Take ${skipGold.toLocaleString('en-US')} gold instead`),
   });
-  await expect(skip).toHaveClass(/\bis-dominated\b/);
-  await expect(skip).toContainText('The gold reward pays more.');
-  await expect(skip).toBeEnabled();
+  await expect(dialog.locator('.reward-card')).toHaveCount(3);
+  await expect(skip).toHaveCount(0);
   // Taking the gold card leaves the skip a fair offer for the second pick.
   await dialog.locator('[data-focus="claim"]').click();
   await expect(dialog.locator('.ch-stamp')).toHaveText('Claimed');
-  await expect(skip).not.toHaveClass(/\bis-dominated\b/);
   await expect(skip).toContainText('Pass on the remaining rewards');
 });
 

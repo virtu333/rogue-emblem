@@ -1027,7 +1027,7 @@ describe("a twist's burden and a passing one share a record: the twist's part an
     expect(second.rm.burdens).toEqual(expected);
     // The event's result says what now stands: an omen that never ends, +2 while the event's lasts.
     const line = result.results.find((r) => r.kind === 'burden');
-    expect(line.detail).toMatch(/^never ends: \+1 shadow each victory, \+2 for 3 more battles/);
+    expect(line.detail).toMatch(/^Never ends: \+1 shadow each victory, \+2 for 3 more battles/);
     expect(line.line).not.toMatch(/passes/);
     // The save keeps both parts.
     expect(roundTrip(first.rm).burdens).toEqual(expected);

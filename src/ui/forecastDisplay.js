@@ -40,9 +40,10 @@ export function formatPlannedStrikes(info) {
   return `${formatStrikes(firstCount)} then ${formatStrikes(fu.attackCount)} (${fu.damage})`;
 }
 
-// Conservative, RNG-free display estimate. Never used to resolve combat.
+// RNG-free display estimate: HP after the exchange if every hit lands, with no crits and no
+// skill that only may fire. Never used to resolve combat.
 export function forecastProjection(forecast) {
-  if (!forecast?.display?.simpleExchange) return null;
+  if (!forecast?.display?.projectable) return null;
   const a = forecast.attacker,
     d = forecast.defender;
   let attackerHP = a.hp,

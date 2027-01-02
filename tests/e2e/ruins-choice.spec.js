@@ -13,7 +13,7 @@ const SIZES = [
   { name: 'phone 667x375', viewport: { width: 667, height: 375 }, mobile: true },
 ];
 const REST = 'Rest — heal everyone, revive one fallen';
-const SCAVENGE = "Scavenge — the ruins' wares (+25%)";
+const SCAVENGE = 'Scavenge: buy and sell, prices 25% higher';
 
 // No horizontal overflow, and the whole box inside the viewport's width.
 async function expectFits(locator, viewport) {

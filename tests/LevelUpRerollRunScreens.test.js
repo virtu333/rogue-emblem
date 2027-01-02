@@ -11,7 +11,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installFakeDom } from './helpers/fakeDom.js';
 import { RunManager, loadRun } from '../src/engine/RunManager.js';
-import { awardTeamXp, teamXpLines } from '../src/engine/TeamXp.js';
+import { awardTeamXp } from '../src/engine/TeamXp.js';
 import { PendingRewardController } from '../src/ui/PendingRewardController.js';
 import { MobileRewards } from '../src/ui/MobileRewards.js';
 import { ColosseumOverlay } from '../src/ui/ColosseumOverlay.js';
@@ -67,7 +67,7 @@ function rewardScreen(run) {
 const statsOf = (u) => ({ ...Object.fromEntries(STATS.map((s) => [s, u.stats[s]])), hp: u.currentHP }); // prettier-ignore
 
 describe('Team XP', () => {
-  it('a line’s reroll is saved with its charge, and the line shows the new gains', () => {
+  it('a row’s reroll is saved with its charge, and the row shows the new gains', () => {
     const run = runWith(2);
     const { unit, entry } = teamXp(run);
     const screen = rewardScreen(run);
@@ -75,7 +75,6 @@ describe('Team XP', () => {
     expect(reroll.state()).toMatchObject({ hidden: false, label: 'Reroll (2)' });
     const out = reroll.run();
     expect(out.ok).toBe(true);
-    expect(out.line).toBe(teamXpLines([entry], data.skills)[0]);
     expect(entry.gains).toEqual(entry.levelUps[0].gains);
     const saved = loadRun(data, 1);
     expect(saved.rewardRerollsSpent).toBe(1);
@@ -105,10 +104,18 @@ describe('Team XP', () => {
     expect(rewardScreen(prologue).teamXpReroll(teamXp(prologue).entry)).toBeNull();
   });
 
-  it('the notice shows a Reroll under each levelled line and rerolls that line', () => {
+  it('the notice shows a Reroll on each levelled row and rerolls that row', () => {
     const dom = installFakeDom(vi);
     const view = Object.create(MobileRewards.prototype);
     const audio = { playSFX: vi.fn() };
+    const units = ['Ada', 'Bo', 'Cy'].map((name) => ({ name, stats: { STR: 5, SPD: 5 } }));
+    const entries = units.map((unit) => ({
+      unit,
+      gains: { STR: 1 },
+      levelUps: [{ newLevel: 2, gains: { STR: 1 } }],
+      learned: [],
+      blocked: [],
+    }));
     const handle = (i) => ({
       left: 2,
       state() {
@@ -116,7 +123,8 @@ describe('Team XP', () => {
       },
       run: vi.fn(function () {
         this.left--;
-        return { ok: true, line: `line ${i} rerolled` };
+        entries[i].gains = { SPD: 1 };
+        return { ok: true };
       }),
     });
     const rerolls = [handle(0), null, handle(2)];
@@ -129,20 +137,21 @@ describe('Team XP', () => {
       steps: [],
       notice: {
         title: 'Team XP',
-        lines: ['a', 'b', 'c'],
-        bars: null,
-        rerolls,
+        rows: units.map((unit, i) => ({ unit, entry: entries[i], reroll: rerolls[i] })),
         message: '',
       },
     });
     dom.doc.body.append(view.root);
     view.render();
+    const grown = () =>
+      view.root.querySelectorAll('li').map((li) => li.querySelector('dt').textContent);
+    expect(grown()).toEqual(['STR', 'STR', 'STR']);
     const buttons = () => view.root.querySelectorAll('.reward-notice-reroll');
     expect(buttons()).toHaveLength(2);
     buttons()[1].click();
     expect(rerolls[2].run).toHaveBeenCalledTimes(1);
     expect(rerolls[0].run).not.toHaveBeenCalled();
-    expect(view.notice.lines).toEqual(['a', 'b', 'line 2 rerolled']);
+    expect(grown()).toEqual(['STR', 'STR', 'SPD']);
     expect(view.root.querySelector('.reward-notice-status').textContent).toBe('New gains rolled.');
     expect(audio.playSFX).toHaveBeenCalledWith('sfx_confirm');
   });

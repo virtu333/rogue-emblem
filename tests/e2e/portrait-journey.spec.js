@@ -15,7 +15,7 @@
 //     revert to the route;
 //   - the prologue and a slotless battle keep the board they started with.
 import { test, expect } from '@playwright/test';
-import { waitForGame, attachSceneCrashArtifacts } from './helpers.js';
+import { waitForGame, attachSceneCrashArtifacts, pressDeploy } from './helpers.js';
 import {
   PORTRAIT_PHONES,
   TAP,
@@ -162,9 +162,8 @@ async function enterBattle(page, errors) {
       continue;
     }
     if (await deploy.isVisible()) {
-      const confirm = deploy.getByRole('button', { name: 'Deploy', exact: true });
-      await uprightStep(page, errors, confirm);
-      await confirm.tap();
+      await uprightStep(page, errors, deploy.getByRole('button', { name: /^Deploy/ }));
+      await pressDeploy(deploy, { tap: true });
       continue;
     }
     const state = await battleSnapshot(page);

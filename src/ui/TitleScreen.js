@@ -149,6 +149,7 @@ export class TitleScreen {
     reference.setAttribute('aria-label', 'Guides and records');
     this.buttons = [];
     this.byId = new Map();
+    this.badges = new Map();
     for (const item of opts.items) {
       const b = element('button', null, 're-btn re-title-btn');
       b.type = 'button';
@@ -162,7 +163,9 @@ export class TitleScreen {
         b.classList.add('has-badge');
         const badge = element('span', item.badge, 're-title-badge');
         badge.setAttribute('aria-hidden', 'true');
-        b.append(badge, element('span', ` (${item.badge.toLowerCase()})`, 're-visually-hidden'));
+        const said = element('span', ` (${item.badge.toLowerCase()})`, 're-visually-hidden');
+        b.append(badge, said);
+        this.badges.set(item.id, [badge, said]);
       }
       b.addEventListener('click', () => this._activate(item.id));
       (item.group === 'reference' ? reference : run).append(b);
@@ -307,6 +310,13 @@ export class TitleScreen {
       figure: TITLE_ART_ANCHORS.figure,
     });
     return { anchorX };
+  }
+
+  /** What the badge pointed at has been seen: take it off without redrawing the title. */
+  clearBadge(id) {
+    for (const node of this.badges.get(id) || []) node.remove();
+    this.badges.delete(id);
+    this.byId.get(id)?.classList.remove('has-badge');
   }
 
   _cornerButton(label, onClick) {

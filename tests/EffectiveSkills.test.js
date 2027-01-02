@@ -278,7 +278,7 @@ describe('a bound skill is effective on every battle path', () => {
     expect(specialistJob(unit())).toBe(null);
   });
 
-  it('forecast: a counter proc lent by the defender’s ring warns, and keeps HP unprojected', () => {
+  it('forecast: a counter proc lent by the defender’s ring warns, and the outcome is not called certain', () => {
     const a = unit({ name: 'A' });
     const plain = unit({ name: 'D', faction: 'enemy' });
     const lent = unit({ name: 'D', faction: 'enemy', accessory: ring('luna') });
@@ -291,7 +291,7 @@ describe('a bound skill is effective on every battle path', () => {
     expect(warned.display.simpleExchange).toBe(false);
   });
 
-  it('forecast: a proc lent by the attacker’s weapon in the forecast keeps HP unprojected', () => {
+  it('forecast: a proc lent by the attacker’s weapon is not called certain', () => {
     const a = unit({ name: 'A' });
     const d = unit({ name: 'D', faction: 'enemy' });
     const planned = lends('aegis');
