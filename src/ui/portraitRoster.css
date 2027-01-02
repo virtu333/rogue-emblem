@@ -327,6 +327,10 @@
     clip-path: none;
     text-align: left;
   }
+  /* The one the prologue's lesson frames. */
+  html.portrait-ui .mr-sheet .mr-card > button.mr-lesson-here {
+    padding-inline: 14px;
+  }
   html.portrait-ui .mr-sheet .mr-heading-row > button {
     margin-right: 0;
     color: var(--re-muted);

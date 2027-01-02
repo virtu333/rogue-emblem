@@ -87,7 +87,7 @@ describe('Prologue P2: Old Hands', () => {
     expect(config.villageTile).toEqual({ col: 3, row: 4, uncontested: true, reward: 'Iron Bow' });
     expect(config.hidePar).toBe(true);
     expect(battle.turnPar).toBeNull();
-    expect(config.loot.map((l) => l.item || `${l.gold}g`)).toEqual(['Iron Lance', 'Poultice', '150g']); // prettier-ignore
+    expect(config.loot.map((l) => l.item || `${l.gold}g`)).toEqual(['Guard Scroll', 'Onslaught Scroll', 'Grim Stroke Scroll']); // prettier-ignore
   });
 
   it('a kill earns Gaspar the minimum XP while the same kill grows Edric', () => {

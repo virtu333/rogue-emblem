@@ -10,6 +10,7 @@ as a full brass-and-violin unison.
 from engine.patterns import chart
 from engine.score import Score
 
+from scores._bands import march
 from scores._battle import Battle
 
 KEY = 'music_battle_act2'
@@ -133,4 +134,4 @@ def build():
 
     for sec in ('A', 'B', 'A2', 'C', 'D'):
         b.calm_bed(sec)
-    return b.finish()
+    return march(b.finish(), army=[(13, 21), (45, 49)], hush=[(29, 37)], seats={'lone': 'piano'})

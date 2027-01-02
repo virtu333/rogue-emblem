@@ -238,7 +238,10 @@ function sideChanges(unit, item) {
  * only (never a recipient). Reads only.
  */
 export function rewardForWhom(choice, run) {
-  const roster = Array.isArray(run?.roster) ? run.roster : [];
+  const taker = choice?.for || '';
+  const army = Array.isArray(run?.roster) ? run.roster : [];
+  // A prologue pick is one unit's: only its numbers count.
+  const roster = taker ? army.filter((u) => u?.name === taker) : army;
   const item = choice?.item;
   if (!choice || choice.type === 'skip')
     return { who: 'Your vault', detail: 'Gold now, no reward', tone: 'gold' };
@@ -253,6 +256,8 @@ export function rewardForWhom(choice, run) {
   if (!item) return null;
   if (choice.type === 'accessory' || item.type === 'Accessory')
     return { who: 'Any unit', detail: 'Equip now or keep in the pool', tone: 'muted' };
+  if (taker && item.type === 'Scroll')
+    return { who: `For ${taker}`, detail: 'Teach it from the Roster', tone: 'good' };
   if (item.type === 'Scroll' || item.teachesWeaponArtId)
     return { who: 'Team scrolls', detail: 'Teach it from the roster', tone: 'muted' };
   if (item.type === 'Whetstone' || choice.type === 'forge') {
@@ -347,7 +352,7 @@ export function rewardForWhom(choice, run) {
   const parts = [
     { text: `Atk ${best.now} → ${best.next}`, better: best.delta === 0 ? null : best.delta > 0 },
     ...sideChanges(best.u, item),
-    { text: count, better: null },
+    ...(taker ? [] : [{ text: count, better: null }]),
   ];
   return {
     who: `For ${best.u.name}`,

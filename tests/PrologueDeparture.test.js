@@ -21,7 +21,10 @@ vi.mock('../src/ui/PrologueDepartureWarning.js', async () => {
 
 import { loadGameData } from './testData.js';
 import { RunManager } from '../src/engine/RunManager.js';
-import { hasUsableWeapon, unarmedDeparture } from '../src/engine/PrologueDeparture.js';
+import { hasUsableWeapon, unpreparedDeparture } from '../src/engine/PrologueDeparture.js';
+import { applyRewardFor } from '../src/engine/LootRewardCommands.js';
+import { bindRosterArt } from '../src/engine/RosterArtCommands.js';
+import { teachRosterScroll } from '../src/engine/RosterTransfers.js';
 import { NodeMapScene } from '../src/scenes/NodeMapScene.js';
 import { PROLOGUE_UNARMED_DEPARTURE } from '../src/data/prologueContent.js';
 import { installMenuDom, menuScene } from './helpers/menuDom.js';
@@ -49,7 +52,7 @@ describe('when the departure asks (pure)', () => {
     for (const id of ['prologue_2a', 'prologue_2b']) {
       const rm = atFork(id);
       expect(tamsin(rm).inventory).toEqual([]);
-      expect(unarmedDeparture(rm, node(rm, 'prologue_3'))).toEqual({ unit: 'Tamsin' });
+      expect(unpreparedDeparture(rm, node(rm, 'prologue_3'))).toEqual({ unit: 'Tamsin' });
     }
   });
 
@@ -57,7 +60,7 @@ describe('when the departure asks (pure)', () => {
     const rm = atFork();
     tamsin(rm).inventory.push(weapon('Iron Bow'));
     expect(hasUsableWeapon(tamsin(rm))).toBe(true);
-    expect(unarmedDeparture(rm, node(rm, 'prologue_3'))).toBeNull();
+    expect(unpreparedDeparture(rm, node(rm, 'prologue_3'))).toBeNull();
   });
 
   it('a weapon she cannot wield, or a staff or a Poultice, is still no weapon', () => {
@@ -65,17 +68,41 @@ describe('when the departure asks (pure)', () => {
     tamsin(rm).inventory.push(weapon('Iron Lance'));
     tamsin(rm).consumables = [structuredClone(data.consumables.find((c) => c.name === 'Poultice'))]; // prettier-ignore
     expect(hasUsableWeapon(tamsin(rm))).toBe(false);
-    expect(unarmedDeparture(rm, node(rm, 'prologue_3'))).toEqual({ unit: 'Tamsin' });
+    expect(unpreparedDeparture(rm, node(rm, 'prologue_3'))).toEqual({ unit: 'Tamsin' });
+  });
+
+  it('armed, but the scroll picked after P2 is still unused: it names the scroll and who can use it', () => {
+    for (const [scroll, use] of [
+      ['Guard Scroll', (rm, edric, item) => teachRosterScroll(rm, edric, item, data.skills)],
+      [
+        'Grim Stroke Scroll',
+        (rm, edric, item) => bindRosterArt(rm, edric, edric.weapon, item, data.weaponArts.arts),
+      ],
+    ]) {
+      const rm = atFork();
+      applyRewardFor(rm, { for: 'Edric', item: weapon(scroll) });
+      // Her bow first: one question at a time.
+      expect(unpreparedDeparture(rm, node(rm, 'prologue_3'))).toEqual({ unit: 'Tamsin' });
+      tamsin(rm).inventory.push(weapon('Iron Bow'));
+      expect(unpreparedDeparture(rm, node(rm, 'prologue_3'))).toEqual({ unit: 'Edric', scroll });
+      const edric = rm.roster.find((u) => u.name === 'Edric');
+      expect(use(rm, edric, rm.scrolls[0])).toMatchObject({ ok: true });
+      expect(unpreparedDeparture(rm, node(rm, 'prologue_3'))).toBeNull();
+      // Only at the fork, where the lesson is.
+      applyRewardFor(rm, { for: 'Edric', item: weapon('Onslaught Scroll') });
+      rm.currentNodeId = 'prologue_3';
+      expect(unpreparedDeparture(rm, node(rm, 'prologue_4'))).toBeNull();
+    }
   });
 
   it('not when re-entering the service she joined at, not from any other node, not in a real run', () => {
     const rm = atFork();
-    expect(unarmedDeparture(rm, node(rm, 'prologue_2a'))).toBeNull();
+    expect(unpreparedDeparture(rm, node(rm, 'prologue_2a'))).toBeNull();
     rm.currentNodeId = 'prologue_3';
-    expect(unarmedDeparture(rm, node(rm, 'prologue_4'))).toBeNull();
+    expect(unpreparedDeparture(rm, node(rm, 'prologue_4'))).toBeNull();
     const standard = new RunManager(data, null);
     standard.startRun({ difficultyId: 'normal' });
-    expect(unarmedDeparture(standard, standard.getAvailableNodes()[0])).toBeNull();
+    expect(unpreparedDeparture(standard, standard.getAvailableNodes()[0])).toBeNull();
   });
 });
 
@@ -192,6 +219,8 @@ describe('the route map asks once per Travel attempt, and never blocks', () => {
 
   it('the copy names her, says what it costs, and offers both ways', () => {
     expect(PROLOGUE_UNARMED_DEPARTURE.body('Tamsin')).toMatch(/^Tamsin has no usable weapon\./);
+    const unused = PROLOGUE_UNARMED_DEPARTURE.body('Edric', 'Guard Scroll');
+    expect(unused).toMatch(/^The Guard Scroll is still unused\.\nEdric can learn it/);
     expect(PROLOGUE_UNARMED_DEPARTURE.roster).toBe('Open Roster');
     expect(PROLOGUE_UNARMED_DEPARTURE.go).toBe('Continue anyway');
   });

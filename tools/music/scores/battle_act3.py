@@ -10,6 +10,7 @@ breakdown chants on E and the Phrygian F while something underneath stirs.
 from engine.patterns import chart, pad
 from engine.score import Score
 
+from scores._bands import church
 from scores._battle import Battle
 
 KEY = 'music_battle_act3'
@@ -21,6 +22,15 @@ B4q E5q F#5q. | B5q C6q D6q. | C6q B5q A#5q. | B5h. re |
 MEL_B = """
 E5q G#5q B5q. | C#6h B5q. | A5q G#5q F#5q. | E5h. re |
 E5q G#5q B5q. | D6h C#6q. | B5q A#5q F#5q. | B5h. re |
+"""
+# the priests, and the one reed that answers them
+PRIESTS = """
+E3q E3q E3e E3q | F3q F3q F3q. | E3q E3q G3e F3q | F3h. re |
+D3q D3q D3e E3q | F3q F3q A3q. | G3q F3q E3q. | B2h. re |
+"""
+CRY = """
+rh. re | rh. re | rq rq B4e E5q | F5h. re |
+rh. re | rq rq A4e D5q | E5q F5q E5q. | D#5h. re |
 """
 CH_A = chart('Em:3.5 G:2 F:1.5 Em:3.5 Em:3.5 Em:3.5 C:3.5 Am:2 F#:1.5 B:3.5')
 CH_B = chart('E:3.5 A:3.5 F#m:3.5 E:3.5 E:3.5 D:2 A:1.5 B:3.5 B:3.5')
@@ -68,6 +78,10 @@ def build():
     b.lead('B', MEL_B, inst='oohs', name='calm_choir', transpose=-12, dyn='mf', layer='calm')
     b.lead('A2', MEL_A, inst='oboe', dyn='mf', layer='calm')
 
+    # the rite itself
+    b.lead('C', PRIESTS, inst='choir', name='priests', dyn='ff', calm_db=-3, gain=1.5)
+    b.lead('C', CRY, inst='clarinet', name='cry', dyn='ff', calm_db=0, gain=1.5)
+
     # strings in 7
     for sec in ('A1', 'A1b', 'C', 'A2', 'build'):
         b.spic8(sec, 'celli', degrees='b b b b b b b', lo=40, hi=57, accents='> - > - > - -')
@@ -109,4 +123,4 @@ def build():
 
     for sec in ('A1', 'A1b', 'B', 'C', 'A2'):
         b.calm_bed(sec, piano='0 2 4 2 3 2 1', piano_step=0.5, pad_n=0)
-    return b.finish()
+    return church(b.finish(), seats={'priests': 'priests'})

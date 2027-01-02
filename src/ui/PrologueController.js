@@ -29,6 +29,7 @@
 
 import {
   prologueBeatsFor,
+  prologueKitOf,
   forecastConcepts,
   buildPrologueRoster,
   prologueFinalNodeId,
@@ -1029,6 +1030,7 @@ export class PrologueController {
     const event = {
       type: 'afterMove',
       unit: unit.name,
+      with: prologueKitOf(unit),
       tile: { col: unit.col, row: unit.row },
       terrain: terrain?.name || null,
       dangerFrom,
@@ -1142,6 +1144,7 @@ export class PrologueController {
     const event = {
       type: 'forecastOpened',
       unit: attacker.name,
+      with: prologueKitOf(weapon ? { ...attacker, weapon } : attacker),
       target: this.unitKey(defender),
       nth: this.forecastCount,
       concepts: forecastConcepts(forecast, { weapon }),

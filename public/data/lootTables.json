@@ -70,6 +70,7 @@
       { "item": "Poultice", "weight": 6 },
       { "item": "Gold Pouch", "weight": 3, "value": 300 }
     ],
+    "villageGifts": {"scholar": [{"items": ["Precise Cut Scroll", "Grim Stroke Scroll", "Dueling Blade Scroll", "Advancing Strike Scroll", "Hamstring Scroll", "Piercing Drive Scroll", "Surging Thrust Scroll", "Countering Strike Scroll", "Strike and Fade Scroll", "Guardsplitter Scroll", "Smash Scroll", "Gamble Scroll", "Longshot Scroll", "Arcing Shot Scroll", "Full Draw Scroll", "Joint Shot Scroll", "Focused Bolt Scroll", "Resonance Scroll"]}], "hunter": [{"from": "accessories"}]},
     "hiddenShop": [
       { "from": "accessories", "of": "act2" },
       { "from": "epicWeapons" },
@@ -251,6 +252,7 @@
       { "item": "Gold Pouch", "weight": 3, "value": 300 },
       { "from": "statBooster", "weight": 1 }
     ],
+    "villageGifts": {"scholar": [{"from": "skillScroll"}, {"items": ["Gale Cut Scroll", "Lunge Scroll", "Witchcut Scroll", "Kneebreaker Scroll", "Vengeance Scroll", "Reckless Swing Scroll", "Charging Cut Scroll", "Pinning Shot Scroll", "Gag Arrow Scroll", "Healing Light Scroll", "Scouring Fire Scroll", "Sweeping Cleave Scroll", "Skewer Scroll", "Lunar Brace Scroll", "Toppling Blow Scroll", "Poison Strike Scroll", "Vaulting Thrust Scroll", "Adamant Cleave Scroll", "War Cry Scroll", "Hunter's Focus Scroll", "Purifying Light Scroll"]}], "hunter": [{"from": "accessories"}]},
     "hiddenShop": [
       { "from": "accessories", "of": "act3" },
       { "from": "epicWeapons" },
@@ -435,6 +437,7 @@
       { "item": "Gold Pouch", "weight": 3, "value": 500 },
       { "from": "statBooster", "weight": 1 }
     ],
+    "villageGifts": {"scholar": [{"from": "skillScroll"}, {"from": "weaponArtScroll"}], "hunter": [{"from": "accessories"}]},
     "hiddenShop": [
       { "from": "accessories", "of": "act4" },
       { "from": "legendaryWeapon", "price": 6000 },
@@ -607,6 +610,7 @@
       { "from": "statBooster", "weight": 1 },
       { "item": "Sovereign Seal", "weight": 1 }
     ],
+    "villageGifts": {"scholar": [{"from": "skillScroll"}, {"from": "weaponArtScroll"}], "hunter": [{"from": "accessories"}]},
     "hiddenShop": [
       { "from": "accessories" },
       { "from": "legendaryWeapon", "price": 6000 },

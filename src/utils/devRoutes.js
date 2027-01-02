@@ -210,6 +210,8 @@ export function parseDevStartupConfig(search, options = {}) {
     ...(parseBool(params.get('chest')) ? { chest: true } : {}),
     // `&shop=1`: its map holds a hidden shop, and the purse is full enough to buy.
     ...(parseBool(params.get('shop')) ? { hiddenShop: true } : {}),
+    // `&village=smith` (scholar, healer, hunter, plain): its map holds that village.
+    ...(params.get('village') ? { village: params.get('village') } : {}),
     // `&army=N` on the template review: the army it fields (0 keeps the starter roster; default
     // the act's full deploy, utils/devReviewArmy.js).
     ...(params.has('army') && Number.isInteger(Number(params.get('army')))

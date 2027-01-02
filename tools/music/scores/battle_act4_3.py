@@ -84,6 +84,7 @@ from engine.patterns import Kit, arp, bass, chart, drums, pad
 from engine.score import Score
 from engine.theory import pitch as P
 
+from scores._bands import heavy
 from scores._battle import Battle
 
 KEY = 'music_battle_act4_3'
@@ -557,4 +558,9 @@ def build():
     c_fl = b.part('c_fl', 'flute', layer='calm', role='lead2')
     c_fl.at(87).play('@mp ' + anthem_upto(4), transpose=12)
     c_fl.expr(*fall)
-    return b.finish()
+    # the crowd still sings its chant over the heavy band, and hums it in the calm mix
+    return heavy(b.finish(),
+                 seats={'t_cl': 'cello', 'choir_w': '=+bone', 'choir_m': '=+bone', 'choir_x': '=',
+                        'c_oohs': '='},
+                 gains={'full_cello': 5.0, 'full_bone': -3.5, 'calm_soft_low': 3.5,
+                        'calm_horn': -1.5})

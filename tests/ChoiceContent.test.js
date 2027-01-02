@@ -152,6 +152,20 @@ describe('rewardForWhom', () => {
     expect(result.detail).toMatch(/^Atk \d+ → \d+ · .*2 can wield$/);
     expect(result.tone).toBe('good');
   });
+  it('a pick made for one unit counts only that unit, and a scroll says where it is used', () => {
+    const edric = recruit('Myrmidon', 'Edric');
+    const brom = recruit('Mercenary', 'Brom');
+    brom.stats.STR += 6;
+    const steel = structuredClone(data.weapons.find((w) => w.name === 'Steel Sword'));
+    const sword = rewardForWhom({ type: 'weapon', item: steel, for: 'Edric' }, run([edric, brom]));
+    expect(sword.who).toBe('For Edric');
+    expect(sword.detail).not.toMatch(/wield/);
+    const guard = { type: 'Scroll', name: 'Guard Scroll', skillId: 'guard' };
+    expect(rewardForWhom({ item: guard, for: 'Edric' }, run([edric]))).toMatchObject({
+      who: 'For Edric',
+      detail: 'Teach it from the Roster',
+    });
+  });
   it('beside attack, names what else changes against the weapon held', () => {
     // The playtest's ask: a weapon card said only "Atk 13 → 16". Brom swaps an Iron
     // Sword (Mt 5, Hit 90, Crit 0, Wt 5) for a Killing Edge-like blade, worked by hand.

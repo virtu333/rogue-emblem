@@ -1,7 +1,7 @@
 // The whole first thread on desktop, through ordinary play only (docs/specs/prologue-
 // chapter.md §9, "Tests"): New Game's offer, P1's guided steps and its fight, P2 the
 // lesson's way (Gaspar chips the Archer, Edric finishes it), the reward card, the fork's
-// Market (Tamsin's card, the roster lesson's Withdraw and Equip on the real buttons),
+// Market (Tamsin's card, the roster lesson's Withdraw and Teach on the real buttons),
 // P3 (Edric Talks to Sera on turn 1, she heals him), the watchtower's Rest, P4's
 // formation with all four, Varro felled by the player's own attack, Edric's Seize on the
 // gate from the action menu, the ending once, the handoff, Home Base with the grant,
@@ -40,10 +40,15 @@ test('the Market road: New Game to Home Base through ordinary play, Varro to the
   expect(d.lines()).toContain('Gaspar: Gaspar The saddle was not consulted. Continue');
   expect((await slotMeta(page)).prologue.chaptersCompleted).toEqual(['p1_banner_at_dawn']);
 
+  // The sword picked after the win is in Edric's hand.
+  const edric = async () => (await slotRun(page)).roster.find((u) => u.name === 'Edric');
+  expect((await edric()).weapon.name).toBe('Rapier');
+
   // P2: the chip-then-finish practised for real.
   await playP2(d);
   await toRoute(d);
   expect(d.notes(), 'nothing stopped play on the way').toEqual([]);
+  expect((await slotRun(page)).scrolls.map((s) => s.name)).toEqual(['Guard Scroll']);
   const afterP2 = await slotMeta(page);
   expect(afterP2.prologue.chaptersCompleted).toEqual(['p1_banner_at_dawn', 'p2_old_hands']);
   expect(afterP2.prologue.practised).toEqual(expect.arrayContaining(['forecast', 'veteran_kills'])); // prettier-ignore
@@ -51,11 +56,13 @@ test('the Market road: New Game to Home Base through ordinary play, Varro to the
   // The fork: Harrow's Market, Tamsin's card, the roster lesson's core on the real buttons.
   await forkStop(d, 'market', { lesson: 'core' });
   const atMarket = await slotRun(page);
+  expect(atMarket.scrolls).toEqual([]);
+  expect((await edric()).skills).toContain('guard');
   expect(atMarket.roster.map((u) => u.name)).toEqual(['Edric', 'Gaspar', 'Tamsin']);
   expect(atMarket.prologueRosterLesson).toMatchObject({ more: 'declined' });
   expect(atMarket.roster.find((u) => u.name === 'Tamsin').weapon?.name).toBe('Iron Bow');
 
-  // P3: armed, so Travel asks nothing; Edric reaches Sera and Talks; she heals him.
+  // P3: armed, the scroll used, so Travel asks nothing; Edric reaches Sera and Talks; she heals him.
   await enterP3(d);
   await playP3TalkFirst(d);
   await toRoute(d);

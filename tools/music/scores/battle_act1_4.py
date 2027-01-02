@@ -57,6 +57,7 @@ trumpets at all (Act I budget).
 from engine.patterns import Kit, arp, bass, chart, drums, ostinato, pad
 from engine.score import Score
 
+from scores._bands import border
 from scores._battle import Battle
 
 KEY = 'music_battle_act1_4'
@@ -312,4 +313,4 @@ def build():
                 cw.at(bar + i).play('@0.5 %soft E1w')
         for i in range(8):
             ckit.play(bar + i, {'kick': 'x.......x.......'}, vel=0.42)
-    return b.finish()
+    return border(b.finish(), gains={'full_horn': 4.0})

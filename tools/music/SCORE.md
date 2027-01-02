@@ -110,7 +110,7 @@ it was heard when the wound was dealt).
 | `music_battle_elite_act2` | The Iron Line | Act II elite companies. 148 bpm, F minor: an Imperial heavy company. The stabs spell the Empire drill (F–Gb–F–Eb, falling to Db) at the speed of armour, in a three-bar cycle that crosses the bar line (a landing on beat 1, the next chord struck on beat 3 as a pickup to the following landing; in A the bass spells the drill with the top, in outer voices, and only C's bass rises by step); a two-bar low riff with one Gb/G pair walks the harmony away and home only by moving its root. The song leaps an octave onto each landing. No V–i (after *God-Shattering Star*) |
 | `music_battle_elite_act3` | The Consecrated | Act III elite companies. Cut time at half = 80, A with the Phrygian Bb: the rite's own guard. The choir recites on one tone (E), a syllable a beat, over stabs rising A–Bb–C–D with every other bar empty; the dominant is a pedal the bass leaves by step, never V–i. The hymn goes to horns and trumpets in F over hammering trombones while the choir holds one note into it and stops; when the choir takes the hymn back it climbs to G# and falls silent where A should be (the Hollow Sun; after *God-Shattering Star*) |
 | `music_battle_elite_act4` | The Emperor's Own | Act IV elite companies. 164 bpm, Bb minor, the Emperor's key: square strains of 3 bars + a stop bar + 3 bars + a tonic bar; in each stop bar, after a stamp on its downbeat, the bass and the stabs withdraw, the kit keeps going and the trumpets re-enter with a three-note pickup; the tonic arrives only by anticipation. Bass, snare and brass stabs interlock (the stabs are the snare hits). Once per loop the company's standard: the head of the Emperor's anthem, turned minor, with the choir (after *Tearing Through Heaven*) |
-| `music_battle_act4_3` | The Name Is Not Spoken | Act IV. 176 bpm, B minor, 3/4 into 4/4: the tune that stands for a person is only ever played, never sung, a new instrument and a new key each time (clarinet in B, piano in D, horns in E), and it climbs to the leading tone and stops (the Hollow Sun). The choir sings only the Empire's public chant, a syllable a beat over a marcato ostinato; then the anthem in 4/4, the imperial drill chant ("Left, and the line") on the tonic and its semitone shadow, climbing a step at a time to end on B (not a dotted march head: that is the Emperor's, and his guard's standard), over an eight-bar modal cycle whose only leading tone is a bass walking G#–A–A#–B, built in three blocks, which falls away so the loop turns on the lone tune (after *Id ~ Purpose*) |
+| `music_battle_act4_3` | The Name Is Not Spoken | Act IV. 176 bpm, B minor, 3/4 into 4/4: the tune that stands for a person is only ever played, never sung, a new instrument and a new key each time (cello in B, piano in D, horns in E), and it climbs to the leading tone and stops (the Hollow Sun). The choir sings only the Empire's public chant, a syllable a beat over a marcato ostinato; then the anthem in 4/4, the imperial drill chant ("Left, and the line") on the tonic and its semitone shadow, climbing a step at a time to end on B (not a dotted march head: that is the Emperor's, and his guard's standard), over an eight-bar modal cycle whose only leading tone is a bass walking G#–A–A#–B, built in three blocks, which falls away so the loop turns on the lone tune (after *Id ~ Purpose*) |
 | `music_battle_fog` | What the Fog Keeps | Fog of war. 100 bpm, G Dorian, no drum kit: the calm mix hears the tune only in fragments (its notes passed between distant voices, most of them missing); the full mix, when blows are exchanged, fills it in, so the crossfade is the fog lifting. A phrase's last notes come back a dotted quarter later from the other side of the room; the harmony has no third until the full mix's cadences |
 | `music_battle_caravan` | Coin and Canvas | A merchant caravan to protect. 146 bpm, E major, the first joyful battle theme: the tune states the tonic plainly (5–1–3, then a leap to the tonic an octave up) while the bass never plays E at all, sitting on IV and inversions, so the loop never closes (after *Conquest*). The wheel: the bass rolling in eighths with one missing, a strummed nylon guitar, tambourine and harness bells; B turns to C# minor over a G# pedal when the wagons can burn |
 | `music_battle_escape_2` | We Came This Far Also | Escape maps, Acts III–IV and the final act, shared in Act II. 4/4 at 174, F minor: an endless climb (a Shepard–Risset scale) in the strings, one pitch class in every octave under a loudness bell, each section climbing its two octaves and handing over without a leap, twelve octaves a loop so it returns to itself; the wrap is hidden mid-phrase, never under the tonic. Over it a head that worries the semitone above the fifth (G Ab G Ab C) and a long answer falling while the climb rises. The climb's speed is the form (one step a bar, two, then four and eight in the sprint); after it, one blow and three beats of stillness on the leading tone. Named for the oldest carving on the old kings' stair |
@@ -187,14 +187,33 @@ the Act II battle sounds in C and one in the shop sounds in G.
 | `entity_answer` | the Entity's first wound (the hinge) | one violin's Thread; its `handoff` is the finale's first downbeat |
 | `voice_silenced` | a Voice of the Vigil falls | the chant's last chord, the Hollow Sun's leading tone in four-voice organum; the top Voice stops where the tam-tam is scraped and the bass drum rubbed (the theme's fall) while the other three hold open fifths and thin away. Nothing resolves. Keyed (D → the Vigil's G) |
 
+## A band for each act
+
+Thirteen of the sixteen act battle themes are written for one orchestra and then handed, note
+for note, to their act's own players by `scores/_bands.py` (the tune, harmony, form, tempo and
+loop points stay; only who plays changes). The cue list above describes the composition, so
+where a row names an instrument, this table says who has it now.
+
+| Act | Players | Themes |
+|---|---|---|
+| I `border` | village players: fiddle, flute, clarinet, bassoon, accordion, guitar, plucked bass, marimba, hand drums | `act1_2` to `act1_5` |
+| II `march` | the Empire's band: fifes (flute and clarinet, written low so they stay round), trumpets, trombones, tuba, field drums, one piano indoors | `act2`, `act2_2`, `act2_3` |
+| III `church` | organ, choir, bells, harp, clarinet or bassoon; no drum kit, no string sections | `act3`, `act3_2`, `act3_3` |
+| IV `heavy` | celli, basses, trombones, tuba, electric bass, drum kit, anvils | `act4`, `act4_2`, `act4_3` |
+
+The solo violin and the horns are the player's army and play in every band. Three themes keep
+the full orchestra because they are better in it: Ember Dusk (`act1`), Every Other Word
+(`act2_4`) and Dawn by Degrees (`act3_4`). The Name Is Not Spoken keeps its choir over the
+heavy band (`seats={'choir_w': '=+bone'}`: the part stays as written and the trombones double it).
+
 ## Device budget
 
 What each cue may spend, so escalation stays earned (after the Reference Track
 Analysis dossier):
 
 - **Choir** is not used in Act I (battles, boss, route). In Act II it is a far colour
-  under the tune (oohs and a choir pad in Iron Rain and Steel and Thread, oohs under Every
-  Other Word's last strain, and the Act II boss's last two strains); voices take the foreground with the rite in Act III, the
+  under the tune (oohs under Every Other Word's last strain, and the Act II boss's last two
+  strains); voices take the foreground with the rite in Act III, the
   Emperor, the Lieutenant and the Vigil (the court circle's four Voices, in organum). The
   Entity never sings; its finale is where the choir finally sings Ember Dusk. The Descent's
   battle theme never lets it sing the tune (oohs, far).
@@ -219,8 +238,8 @@ Every field battle theme exists as two mixes on one timeline (`<key>` and
 
 - **calm**: a solo voice (solo violin, flute, oboe, clarinet) carries the tune over
   legato low strings, piano in quarters and a soft heartbeat kick.
-- **full**: rock kit, bass guitar, brass unisons and string ostinati (a far choir colour in
-  Act II, the choir itself from Act III on).
+- **full**: the act's whole band ("A band for each act"); the themes of places and situations
+  have the orchestra's rock kit, bass guitar, brass unisons and string ostinati.
 
 `src/engine/MusicIntensity.js` decides the layer and `src/ui/BattleMusicController.js`
 drives it. A battle opens calm. Any exchange of blows raises it to full, and so does an
@@ -290,11 +309,13 @@ The shipped files measure between −53 and −130 dB.
 ## Drafts (not in the game)
 
 A score that declares `DRAFT = True` is an audition: `build.py --all` leaves it out and
-`musicConfig.js` does not know it.
+`musicConfig.js` does not know it. A draft stinger's file name starts with `_draft_`.
 
 | Score | Title | Notes |
 |---|---|---|
-| `draft_border_marches_folk` | Border Marches, the Border Band | The same notes for Act I's village players: fiddle, flute, accordion, guitar and hand drums, no kit |
-| `draft_iron_rain_band` | Iron Rain, the Occupation Band | Act II's band: fifes, bell lyre, low brass and field drums; one piano alone; then the army's horns and violin. No strings, no kit |
-| `draft_bleached_rite_choir` | Bleached Rite, in the Nave | Act III's band: an organ toccata, oboe, bells, the priests' chant and the choir. No kit, no bass guitar, no string sections |
-| `draft_ashfall_heavy` | Ashfall, the Heavy Band | Act IV's band: celli, basses, low brass, electric bass, kit and anvils, under the army's horns and violin |
+| `draft_entity_dawn` | Everyone Made It Home | The Entity's finale in the true ending: the opening film's song with the army's whole orchestra, a roll call of the lords' tunes in the middle. Same tempo, key and loop points as `boss_entity_finale`, so that theme's `_hum` stem runs under it |
+| `draft_home_base_whole` | Somebody Else's Turn to Sing | The camp after the true ending: the song in 12/8, passed round the fire by one instrument at a time, with the camp's own tune in the middle |
+| `draft_boss_emperor_2` | What I Was Holding Back | A new Emperor: a sarabande at battle speed over an eight-chord ground. In its fourth strain the ground stops and the Entity's hum is heard. Its KEY is the shipped theme's, which it would replace |
+| `draft_emrys_named` | Page Nine | The Lieutenant's own sign on one violin, without its tritone shadow, for when Sera says his name |
+| `stingers/_draft_song_answer` | Somewhere, Everyone | The hinge into `draft_entity_dawn`, as `entity_answer` is into the finale |
+| `stingers/_draft_emrys_bell` | Twice, Then Twice Again | Sera's handbell in the true ending's last battle |

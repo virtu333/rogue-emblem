@@ -545,6 +545,7 @@ export class MobileRosterSheet {
         this.render();
       });
       b.setAttribute('aria-pressed', String(this.tab === id));
+      b.dataset.tab = id;
       tabs.append(b);
     }
     head.insertBefore(tabs, head.lastElementChild);
@@ -605,6 +606,7 @@ export class MobileRosterSheet {
       b.dataset.focusKey = String(i);
     });
     body.scrollTop = oldScroll;
+    this.lesson?.point(body);
     nav.scrollLeft = oldStrip;
     if (portraitListLayout()) revealInStrip(nav, nav.querySelector('[aria-pressed="true"]'));
     const focusAfter = this._focusAfterRender;
@@ -1273,6 +1275,7 @@ export class MobileRosterSheet {
             card
               .querySelector('.mr-card-head')
               .append(el('small', skillKindText(skill), 'mr-skill-kind'));
+          card.dataset.scroll = scroll.name;
           this.aboutItem(card, scroll);
           if (!scroll.teachesWeaponArtId)
             card.append(this.button('Teach…', () => this.teachScroll(scroll)));
@@ -1348,6 +1351,7 @@ export class MobileRosterSheet {
       const result = bindRosterArt(this.run, unit, weapon, scroll, arts, replacement);
       if (result.ok) {
         flow.bound = true;
+        this.lesson?.observe({ action: 'learn', unit: unit.name, item: scroll.name });
         this.render(`${scroll.name} bound to ${weapon.name}.${this.persistNow()}`);
       }
       return result;
@@ -1539,6 +1543,7 @@ export class MobileRosterSheet {
         if (result.ok) {
           const skillName =
             this.gameData.skills.find((s) => s.id === scroll.skillId)?.name || scroll.skillId;
+          this.lesson?.observe({ action: 'learn', unit: unit.name, item: scroll.name });
           this.render(
             `${unit.name} learned ${skillName}${result.benched ? ` (on the bench: ${allSlotsPhrase(slotKindOf(scroll.skillId, this.gameData.skills))} are full)` : ''}.${this.persistNow()}`,
           );

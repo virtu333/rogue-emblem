@@ -10,6 +10,7 @@ returns at full strength.
 from engine.patterns import arp, bass, chart, pad
 from engine.score import Score
 
+from scores._bands import march
 from scores._battle import Battle
 
 KEY = 'music_battle_act2_2'
@@ -122,4 +123,4 @@ def build():
         bass(lp, b.bar(sec), b.chart(sec), 'h h', 'r 5', floor=38, vel=0.5, art='soft')
         vp = b.part('c_pad', 'violas', layer='calm', role='pad', art='soft')
         pad(vp, b.bar(sec), b.chart(sec), n=2, lo=53, hi=69, vel=0.45, art='soft')
-    return b.finish()
+    return march(b.finish(), army=[(5, 13), (29, 41)], hush=[(21, 29)])

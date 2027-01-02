@@ -1,10 +1,11 @@
 // The row-2 roster lesson (engine/PrologueRosterLesson.js; docs/specs/prologue-chapter.md
 // §6 "Route map, row 2"): live only in the prologue run at the node Tamsin joined, a
-// core of two goals (Withdraw, Equip), then Trade and Store offered as more (Show me /
+// core of two goals (Withdraw, then the scroll the army holds), then Equip, Trade and Store offered as more (Show me /
 // Done), never required; each goal completed by the real action the roster sheet
 // reports (any order: a goal met early counts), a goal the army can't do skipped with
 // its reason, Skip step / Skip lesson, never a gate, and the ledger saved with the run.
 import { describe, expect, it } from 'vitest';
+import { applyRewardFor } from '../src/engine/LootRewardCommands.js';
 import { RunManager } from '../src/engine/RunManager.js';
 import { loadGameData } from './testData.js';
 import {
@@ -23,6 +24,8 @@ import {
   skipRosterLessonStep,
 } from '../src/engine/PrologueRosterLesson.js';
 import { rosterItemAction } from '../src/engine/RosterInventory.js';
+import { bindRosterArt } from '../src/engine/RosterArtCommands.js';
+import { teachRosterScroll } from '../src/engine/RosterTransfers.js';
 import { applyTrade, CONVOY_HOLDER, unitHolder } from '../src/engine/ItemTrade.js';
 import { rosterTradeEvents } from '../src/ui/PrologueRosterCoach.js';
 
@@ -30,12 +33,13 @@ const data = loadGameData();
 const weapon = (name) => structuredClone(data.weapons.find((w) => w.name === name));
 
 /** A prologue run that won P1 and P2, at the Market with Tamsin joined (the bow in the convoy). */
-function atFork({ nodeId = 'prologue_2a', bow = true } = {}) {
+function atFork({ nodeId = 'prologue_2a', bow = true, scroll = null } = {}) {
   const rm = new RunManager(data, null);
   rm.startPrologue(data, data.prologue);
   rm.completeBattle(rm.roster, 'prologue_0', 0);
   rm.completeBattle(rm.roster, 'prologue_1', 0);
   if (bow) rm.addToConvoy(weapon('Iron Bow'));
+  if (scroll) applyRewardFor(rm, { for: 'Edric', item: weapon(scroll) });
   rm.currentNodeId = nodeId;
   rm.arriveAtPrologueNode(nodeId);
   return rm;
@@ -55,6 +59,17 @@ function equipSpare(rm) {
   const sword = gaspar.inventory.find((w) => w.name === 'Iron Sword');
   expect(rosterItemAction(rm, gaspar, sword, 'equip')).toBe('');
   return observeRosterAction(rm, { action: 'equip', unit: 'Gaspar', item: 'Iron Sword' });
+}
+
+/** The real Teach (or Bind) of the scroll the lesson names, then its report. */
+function useScroll(rm) {
+  const scroll = rm.scrolls[0];
+  const edric = named(rm, 'Edric');
+  const result = scroll.teachesWeaponArtId
+    ? bindRosterArt(rm, edric, edric.weapon, scroll, data.weaponArts.arts)
+    : teachRosterScroll(rm, edric, scroll, data.skills);
+  expect(result).toMatchObject({ ok: true });
+  return observeRosterAction(rm, { action: 'learn', unit: 'Edric', item: scroll.name });
 }
 
 describe('when the lesson runs', () => {
@@ -79,8 +94,20 @@ describe('when the lesson runs', () => {
 });
 
 describe('the steps, each done by its real action', () => {
-  it('Withdraw and Equip (the core), then Trade and Store once asked for, through the roster commands the sheet runs', () => {
+  it("the sword picked after P1 stays in Edric's hand: Equip practises on Gaspar", () => {
     const rm = atFork();
+    applyRewardFor(rm, { for: 'Edric', item: weapon('Steel Sword') });
+    advanceRosterLesson(rm);
+    withdrawBow(rm);
+    chooseRosterLessonMore(rm, true);
+    expect(rosterLessonView(rm)).toMatchObject({
+      step: 'equip',
+      target: { available: true, unit: 'Gaspar', item: 'Iron Sword' },
+    });
+  });
+
+  it('Withdraw and the scroll (the core), then Equip, Trade and Store once asked for, through the roster commands the sheet runs', () => {
+    const rm = atFork({ scroll: 'Guard Scroll' });
     expect(advanceRosterLesson(rm)).toMatchObject({
       phase: 'core',
       step: 'withdraw',
@@ -95,6 +122,19 @@ describe('the steps, each done by its real action', () => {
     expect(rosterItemAction(rm, tamsin, bow, 'withdraw')).toBe('');
     expect(tamsin.weapon?.name).toBe('Iron Bow');
     expect(observeRosterAction(rm, { action: 'withdraw', unit: 'Tamsin', item: 'Iron Bow' })).toEqual(['withdraw']); // prettier-ignore
+    // The scroll picked after P2, taught to Edric.
+    expect(rosterLessonView(rm)).toMatchObject({
+      step: 'learn',
+      index: 2,
+      total: 2,
+      target: { available: true, unit: 'Edric', item: 'Guard Scroll', weapon: null },
+    });
+    expect(useScroll(rm)).toEqual(['learn']);
+    expect(named(rm, 'Edric').skills).toContain('guard');
+    // The core is done: the rest is offered, not required.
+    expect(rosterLessonView(rm)).toMatchObject({ phase: 'offer', step: null, total: 3 });
+    expect(isRosterLessonLive(rm)).toBe(true);
+    expect(chooseRosterLessonMore(rm, true)).toMatchObject({ phase: 'more', step: 'equip', index: 1, total: 3 }); // prettier-ignore
     // Equip: the auto-equip is not the practice; Gaspar's spare is the target.
     expect(rosterLessonView(rm)).toMatchObject({
       step: 'equip',
@@ -104,10 +144,6 @@ describe('the steps, each done by its real action', () => {
     const sword = gaspar.inventory.find((w) => w.name === 'Iron Sword');
     expect(rosterItemAction(rm, gaspar, sword, 'equip')).toBe('');
     expect(observeRosterAction(rm, { action: 'equip', unit: 'Gaspar', item: 'Iron Sword' })).toEqual(['equip']); // prettier-ignore
-    // The core is done: Trade and Store are offered, not required.
-    expect(rosterLessonView(rm)).toMatchObject({ phase: 'offer', step: null, total: 2 });
-    expect(isRosterLessonLive(rm)).toBe(true);
-    expect(chooseRosterLessonMore(rm, true)).toMatchObject({ phase: 'more', step: 'trade', index: 1, total: 2 }); // prettier-ignore
     // Trade: Edric's Poultice to Tamsin, unit to unit.
     expect(rosterLessonView(rm)).toMatchObject({
       step: 'trade',
@@ -129,40 +165,74 @@ describe('the steps, each done by its real action', () => {
     expect(isRosterLessonFinished(rm)).toBe(true);
     expect(isRosterLessonLive(rm)).toBe(false);
     expect(rm.prologueRosterLesson).toEqual({
-      completed: ['withdraw', 'equip', 'trade', 'store'],
+      completed: ['withdraw', 'learn', 'equip', 'trade', 'store'],
       skipped: [],
       dismissed: false,
       more: 'accepted',
     });
   });
 
-  it('Done at the offer ends the lesson after the core: Trade and Store are never required', () => {
-    const rm = atFork();
+  it('Done at the offer ends the lesson after the core: the rest is never required', () => {
+    const rm = atFork({ scroll: 'Guard Scroll' });
     advanceRosterLesson(rm);
     withdrawBow(rm);
-    equipSpare(rm);
+    useScroll(rm);
     expect(rosterLessonView(rm).phase).toBe('offer');
     expect(chooseRosterLessonMore(rm, false)).toBeNull();
     expect(isRosterLessonFinished(rm)).toBe(true);
     expect(isRosterLessonLive(rm)).toBe(false);
-    expect(rm.prologueRosterLesson).toMatchObject({ completed: ['withdraw', 'equip'], skipped: [], more: 'declined' }); // prettier-ignore
+    expect(rm.prologueRosterLesson).toMatchObject({ completed: ['withdraw', 'learn'], skipped: [], more: 'declined' }); // prettier-ignore
     // The offer answers only at the offer: during the core it does nothing.
     const early = atFork();
     advanceRosterLesson(early);
     expect(chooseRosterLessonMore(early, false)).toBeNull();
     expect(step(early)).toBe('withdraw');
-    expect(ROSTER_LESSON_CORE).toEqual(['withdraw', 'equip']);
-    expect(ROSTER_LESSON_MORE).toEqual(['trade', 'store']);
+    expect(ROSTER_LESSON_CORE).toEqual(['withdraw', 'learn']);
+    expect(ROSTER_LESSON_MORE).toEqual(['equip', 'trade', 'store']);
   });
 
-  it('a trade and a store done during the core leave nothing to offer: the lesson ends with the core', () => {
+  it('an art scroll goes on the sword in his hand', () => {
+    const rm = atFork({ scroll: 'Grim Stroke Scroll' });
+    applyRewardFor(rm, { for: 'Edric', item: weapon('Jian') });
+    advanceRosterLesson(rm);
+    withdrawBow(rm);
+    expect(rosterLessonView(rm).target).toMatchObject({ unit: 'Edric', weapon: 'Jian' });
+    expect(useScroll(rm)).toEqual(['learn']);
+    expect(named(rm, 'Edric').weapon.weaponArtIds).toContain('sword_wrath_strike');
+    expect(rosterLessonView(rm).phase).toBe('offer');
+  });
+
+  it('a scroll counts only once it is used up, and whoever learned it', () => {
+    const rm = atFork({ scroll: 'Guard Scroll' });
+    advanceRosterLesson(rm);
+    withdrawBow(rm);
+    expect(observeRosterAction(rm, { action: 'learn', unit: 'Edric', item: 'Guard Scroll' })).toEqual([]); // prettier-ignore
+    const gaspar = named(rm, 'Gaspar');
+    expect(teachRosterScroll(rm, gaspar, rm.scrolls[0], data.skills).ok).toBe(true);
+    expect(observeRosterAction(rm, { action: 'learn', unit: 'Gaspar', item: 'Guard Scroll' })).toEqual(['learn']); // prettier-ignore
+  });
+
+  it('no scroll to use (taught on the road, or an older prologue): the core is the bow alone', () => {
+    const rm = atFork();
+    expect(advanceRosterLesson(rm)).toMatchObject({ step: 'withdraw', index: 1, total: 1 });
+    withdrawBow(rm);
+    expect(rosterLessonView(rm)).toMatchObject({ phase: 'offer', steps: ['equip', 'trade', 'store'] }); // prettier-ignore
+    // A lesson finished before the scroll step existed stays finished.
+    for (const scroll of [null, 'Guard Scroll']) {
+      const old = atFork({ scroll });
+      old.prologueRosterLesson = { completed: ['withdraw', 'equip'], skipped: [], dismissed: false, more: 'declined' }; // prettier-ignore
+      expect(isRosterLessonLive(old)).toBe(false);
+    }
+  });
+
+  it('an equip, a trade and a store done during the core leave nothing to offer: the lesson ends with the core', () => {
     const rm = atFork();
     advanceRosterLesson(rm);
     observeRosterAction(rm, { action: 'trade', from: 'Edric', to: 'Tamsin', item: 'Poultice' });
-    observeRosterAction(rm, { action: 'store', unit: 'Gaspar', item: 'Iron Sword' });
-    withdrawBow(rm);
-    expect(step(rm)).toBe('equip');
     equipSpare(rm);
+    observeRosterAction(rm, { action: 'store', unit: 'Gaspar', item: 'Steel Lance' });
+    expect(step(rm)).toBe('withdraw');
+    withdrawBow(rm);
     expect(rosterLessonView(rm)).toBeNull();
     expect(isRosterLessonFinished(rm)).toBe(true);
   });
@@ -177,13 +247,13 @@ describe('the steps, each done by its real action', () => {
   });
 
   it('a goal met early counts, in any order', () => {
-    const rm = atFork();
+    const rm = atFork({ scroll: 'Guard Scroll' });
     advanceRosterLesson(rm);
-    expect(observeRosterAction(rm, { action: 'store', unit: 'Gaspar', item: 'Iron Sword' })).toEqual(['store']); // prettier-ignore
+    expect(useScroll(rm)).toEqual(['learn']);
     expect(step(rm)).toBe('withdraw');
     expect(withdrawBow(rm)).toEqual(['withdraw']);
-    expect(step(rm)).toBe('equip');
-    expect(rm.prologueRosterLesson.completed).toEqual(['store', 'withdraw']);
+    expect(rosterLessonView(rm).phase).toBe('offer');
+    expect(rm.prologueRosterLesson.completed).toEqual(['learn', 'withdraw']);
   });
 
   it('Withdraw completes only when a combat weapon she can wield reached her bag (review, 2026-10-04)', () => {
@@ -213,6 +283,7 @@ describe('the steps, each done by its real action', () => {
     const rm = atFork();
     advanceRosterLesson(rm);
     withdrawBow(rm);
+    chooseRosterLessonMore(rm, true);
     expect(step(rm)).toBe('equip');
     const gaspar = named(rm, 'Gaspar');
     // Reported, but nothing equipped: Gaspar still holds his lance.
@@ -225,7 +296,7 @@ describe('the steps, each done by its real action', () => {
     expect(step(rm)).toBe('equip');
     expect(equipSpare(rm)).toEqual(['equip']);
     expect(gaspar.weapon?.name).toBe('Iron Sword');
-    expect(rosterLessonView(rm).phase).toBe('offer');
+    expect(step(rm)).toBe('trade');
   });
 
   it('a trade, a withdraw and a store made in the trade menu are read as such', () => {
@@ -243,7 +314,7 @@ describe('the army decides what can be taught', () => {
   it('Tamsin armed before the lesson (a bow bought at the Market) has withdrawn: the goal is met', () => {
     const rm = atFork();
     named(rm, 'Tamsin').inventory.push(weapon('Iron Bow'));
-    expect(advanceRosterLesson(rm).step).toBe('equip');
+    expect(advanceRosterLesson(rm).phase).toBe('offer');
     expect(rm.prologueRosterLesson.completed).toEqual(['withdraw']);
   });
 
@@ -251,7 +322,7 @@ describe('the army decides what can be taught', () => {
     const rm = atFork();
     rm.convoy.weapons = rm.convoy.weapons.filter((w) => w.name !== 'Iron Bow');
     expect(rosterLessonView(rm).target).toMatchObject({ available: false, reason: 'no_weapon_in_convoy' }); // prettier-ignore
-    expect(advanceRosterLesson(rm).step).toBe('equip');
+    expect(advanceRosterLesson(rm).phase).toBe('offer');
     expect(rm.prologueRosterLesson.skipped).toEqual(['withdraw']);
   });
 
@@ -259,8 +330,8 @@ describe('the army decides what can be taught', () => {
     const rm = atFork();
     advanceRosterLesson(rm);
     withdrawBow(rm);
-    equipSpare(rm);
     chooseRosterLessonMore(rm, true);
+    equipSpare(rm);
     named(rm, 'Edric').consumables = [];
     named(rm, 'Gaspar').consumables = [{ name: 'Poultice', type: 'Consumable', uses: 3 }];
     expect(rosterLessonView(rm).target).toMatchObject({ giver: 'Gaspar', item: 'Poultice' });
@@ -273,10 +344,10 @@ describe('the army decides what can be taught', () => {
 
 describe('skip and leave', () => {
   it('Skip step moves on; Skip lesson ends it; neither ever blocks travel', () => {
-    const rm = atFork();
+    const rm = atFork({ scroll: 'Guard Scroll' });
     advanceRosterLesson(rm);
     expect(skipRosterLessonStep(rm)).toBe('withdraw');
-    expect(step(rm)).toBe('equip');
+    expect(step(rm)).toBe('learn');
     expect(dismissRosterLesson(rm)).toBe(true);
     expect(rosterLessonView(rm)).toBeNull();
     expect(isRosterLessonLive(rm)).toBe(false);
@@ -287,12 +358,12 @@ describe('skip and leave', () => {
   });
 
   it('the ledger is saved with the run and shows once: a finished lesson never comes back', () => {
-    const rm = atFork();
+    const rm = atFork({ scroll: 'Guard Scroll' });
     advanceRosterLesson(rm);
     withdrawBow(rm);
     const loaded = RunManager.fromJSON(rm.toJSON(), data);
     expect(loaded.prologueRosterLesson).toEqual({ completed: ['withdraw'], skipped: [], dismissed: false, more: null }); // prettier-ignore
-    expect(step(loaded)).toBe('equip');
+    expect(step(loaded)).toBe('learn');
     dismissRosterLesson(loaded);
     const again = RunManager.fromJSON(loaded.toJSON(), data);
     expect(isRosterLessonLive(again)).toBe(false);
@@ -305,6 +376,6 @@ describe('skip and leave', () => {
     expect(normalizeRosterLesson({ completed: ['withdraw', 'bogus', 'withdraw'], skipped: 'x', dismissed: 1 })).toEqual({ completed: ['withdraw'], skipped: [], dismissed: false, more: null }); // prettier-ignore
     expect(normalizeRosterLesson({ completed: [], skipped: [], more: 'maybe' }).more).toBeNull();
     expect(normalizeRosterLesson({ completed: [], skipped: [], more: 'declined' }).more).toBe('declined'); // prettier-ignore
-    expect(ROSTER_LESSON_STEPS).toEqual(['withdraw', 'equip', 'trade', 'store']);
+    expect(ROSTER_LESSON_STEPS).toEqual(['withdraw', 'learn', 'equip', 'trade', 'store']);
   });
 });

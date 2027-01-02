@@ -12,6 +12,7 @@ import { isSanctum } from '../engine/SanctumPass.js';
 import { isLieutenantMark } from '../engine/LieutenantMark.js';
 import { sanitizeLieutenantSight } from '../engine/LieutenantSightConfig.js';
 import { previewObjectives } from '../engine/ObjectivePreview.js';
+import { villageGiftLine, villageTitle } from '../engine/VillageKinds.js';
 import { isRescueBattle } from '../engine/RescueObjective.js';
 import { fadedLetters, placeLine, placeNameView, placeOfNode } from '../engine/PlaceNames.js';
 import { linesFor } from '../engine/RoadLines.js';
@@ -662,7 +663,17 @@ export function describeLoomNode(
     tags.push({ text: lo === hi ? `Foes Lv ${lo}` : `Foes Lv ${lo}–${hi}`, tone: 'plain' });
   }
   if (params && node.fogEnabled && !firstBattle) tags.push({ text: 'Fog', tone: 'info' });
-  if (params?.hasVillage) tags.push({ text: 'Village', tone: 'good' });
+  if (params?.hasVillage) {
+    const village = { kind: params.villageKind };
+    const gift = villageGiftLine(village);
+    tags.push({
+      text: villageTitle(village),
+      tone: 'good',
+      ...(gift
+        ? { detail: `The ${params.villageKind} ${gift}, if a unit gets there before the bandits.` }
+        : {}),
+    });
+  }
   if (params?.hasCaravan) tags.push({ text: 'Caravan', tone: 'good' });
   if (params?.hasChest) tags.push({ text: 'Chest', tone: 'good' });
   if (elite && eliteLoot?.choices && eliteLoot?.picks)

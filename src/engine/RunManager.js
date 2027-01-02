@@ -2089,6 +2089,7 @@ export class RunManager {
       gold: finalGold,
       battle: {
         boss: bossNode,
+        healed: options.mendsInjury === true, // a healer's village (VillageKinds.js)
         hunted: !bossNode && (lockedConfig ? isHuntedBattle(lockedConfig) : true),
       },
     });

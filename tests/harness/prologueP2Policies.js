@@ -18,11 +18,15 @@ export const SEEDS = 300;
 export const VILLAGE = chapter.villageTile;
 export const BRIDGE = { col: 5, row: 2 };
 
-/** Edric at the chapter's expected level (a replay), or at his P1 stats (`floor`). */
-export function startP2(seed, { floor = false } = {}) {
+/**
+ * Edric at the chapter's expected level (a replay), or at his P1 stats (`floor`). `adjust`
+ * changes the roster before the battle (the sword picked after P1).
+ */
+export function startP2(seed, { floor = false, adjust = null } = {}) {
   installSeed(seed);
   const spec = floor ? { ...chapter, rosterLevels: undefined } : chapter;
   const roster = buildPrologueRoster(prologue, data, spec);
+  adjust?.(roster);
   const battle = new HeadlessBattle(data, { ...PARAMS }, roster);
   battle.init({ battleConfig: config });
   return battle;
