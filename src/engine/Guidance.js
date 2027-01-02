@@ -58,6 +58,7 @@ export function prologueGuidanceAllows(level, kind) {
 //           moves, acts, is deselected, or the turn moves on.
 //   'unit'  this unit ("Sera heals with a staff"): gone when it acts, is
 //           deselected, or the turn moves on; moving it is following the advice.
+//   'loss'  a fall in this battle: gone when a rewind takes it back.
 //   none    the battle as a whole: stays until read or dismissed.
 export const GUIDANCE_NOTES = Object.freeze({
   guide_first_turn: { tier: 'coach' },
@@ -65,6 +66,8 @@ export const GUIDANCE_NOTES = Object.freeze({
   guide_healer_heals: { tier: 'coach', scope: 'unit' },
   guide_no_attack: { tier: 'coach', scope: 'tile' },
   guide_commander_low_hp: { tier: 'essential' },
+  // The first ally to fall in a real battle: the ways back (GuidanceController.fallenNote).
+  guide_ally_fell: { tier: 'essential', scope: 'loss' },
   guide_recruit_on_map: { tier: 'essential' },
   guide_veteran_kills: { tier: 'essential', scope: 'unit' },
   guide_convoy: { tier: 'essential' },
@@ -90,7 +93,7 @@ export function noteTier(id) {
   return GUIDANCE_NOTES[id]?.tier || 'essential';
 }
 
-/** 'tile' | 'unit' for a note about one unit's moment, else null. */
+/** 'tile' | 'unit' | 'loss' for a note about one unit's moment, else null. */
 export function noteScope(id) {
   return GUIDANCE_NOTES[id]?.scope || null;
 }
@@ -182,6 +185,13 @@ export function guidanceText(id, context = {}) {
       } to try a closer tile, or Wait.`;
     case 'guide_commander_low_hp':
       return `${lord} is badly hurt. If ${lord} falls, the run ends. Pull back, heal with a staff, or use a Poultice from Item.`;
+    case 'guide_ally_fell': {
+      const rewind = 'Rewind can undo it';
+      const church = `a church can bring ${name} back for gold`;
+      if (!context.church) return `${name} has fallen. ${rewind}.`;
+      if (!context.rewind) return `${name} has fallen, but ${church}.`;
+      return `${name} has fallen. ${rewind} now, or ${church}.`;
+    }
     case 'guide_recruit_on_map':
       if (isPrisoner(npc))
         return `${recruitWho(npc)} under the gold banner is a prisoner. Foes leave them alone. Beat the Captor, and have a Lord stand next to them and choose Talk.`;

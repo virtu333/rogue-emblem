@@ -478,6 +478,14 @@ export class VisionRewindController {
     );
   }
 
+  /** True with a charge left and a moment of this battle the rung lets it return to. */
+  canRewind() {
+    const history = this._history();
+    if (!history?.entries || this.getChargesRemaining() <= 0) return false;
+    const rules = this._rewindRules();
+    return history.entries.some((entry) => canRewindToEntry(history, entry.id, rules));
+  }
+
   _rewindRules() {
     return {
       difficulty: this.runManager?.difficultyId || 'normal',
