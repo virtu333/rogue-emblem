@@ -140,8 +140,19 @@
 .mobile-battle-hud .mb-rewind .mg-glyph {
   width: 18px;
   height: 18px;
-  margin-block: -3px;
   flex: none;
+}
+/* The eye and the Visions left read as one mark, so the button keeps its two lines. */
+.mb-rewind-mark {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-block: -3px;
+}
+.mb-rewind-count {
+  color: var(--re-muted);
+  font-size: 13px;
+  line-height: 1;
 }
 .mobile-battle-hud .mb-rewind.is-spent {
   border-color: var(--re-line-soft);

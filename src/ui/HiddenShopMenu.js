@@ -2,6 +2,7 @@
 // the offers on one side, the chosen one in full on the other, and one button that buys it.
 import { ContextHelp } from './ContextHelp.js';
 import { appendItemDetail, itemDetailText } from './itemDetailView.js';
+import { goldPurse } from './goldPurse.js';
 import { itemIcon } from './itemIcons.js';
 import { itemRowLine } from './itemRowLine.js';
 import { dressLeaveButton } from './leaveButton.js';
@@ -27,10 +28,9 @@ export class HiddenShopMenu {
     });
     this.surface.root.classList.add('shop-menu', 'hidden-shop-menu');
     dressLeaveButton(this.surface.header.querySelector('button'), 'Leave');
-    this.surface.header.insertBefore(
-      el('span', goldText(this.scene.runManager?.gold), 'shop-gold'),
-      this.surface.header.lastChild,
-    );
+    const purse = goldPurse();
+    purse.show(this.scene.runManager);
+    this.surface.header.insertBefore(purse.el, this.surface.header.lastChild);
     this.render();
     this.surface.focusContent();
   }

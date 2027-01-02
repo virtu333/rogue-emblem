@@ -1,0 +1,13 @@
+/* See goldPurse.js. */
+.gold-purse {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.gold-purse .mg-glyph {
+  width: 18px;
+  height: 18px;
+}

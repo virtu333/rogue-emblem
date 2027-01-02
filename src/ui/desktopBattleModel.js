@@ -3,7 +3,6 @@ import { getStaticCombatStats, isStaff } from '../engine/Combat.js';
 import { getDisplayLevel } from '../engine/UnitManager.js';
 import { relocatePrompt } from '../engine/StaffRelocation.js';
 import { CANTO_CONFIRM_STATE, isUnitMenuState } from './battleMenuModel.js';
-import { compactBattleObjective } from './battleSidebarDisplay.js';
 
 /** "Turn: 3 / Par: 7 (S) | Pressure: ..." (BattleScene.renderTurnCounter) in parts. */
 export function turnLine(text = '') {
@@ -14,14 +13,6 @@ export function turnLine(text = '') {
     par: par ? { turns: Number(par[1]), grade: par[2] } : null,
     pressure: pressure ? pressure[1].trim() : '',
   };
-}
-
-/** The objective in a few words: "Rout · 6 foes left" for the strip's longer count. */
-export function objectiveLine(text) {
-  const line = compactBattleObjective(text);
-  const left = line.match(/^(.* · )?(\d+) enem(?:y|ies) remains?$/);
-  if (!left) return line;
-  return `${left[1] || ''}${left[2]} ${left[2] === '1' ? 'foe' : 'foes'} left`;
 }
 
 /** The objective's lines that `side` (secondaryObjectiveStatus) already says in short ("Smith village: …"). */

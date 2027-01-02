@@ -1260,11 +1260,7 @@ export class MobileBattleHUD {
     this.phase.textContent = formation
       ? 'FORMATION'
       : `TURN ${turn}  /  ${s.turnManager?.currentPhase === 'enemy' ? 'ENEMY' : 'PLAYER'}`;
-    const counters = el(
-      'div',
-      'mb-counters',
-      sidebarCounters(s.turnCounterText?.text, s.getVisionChargesRemaining?.()),
-    );
+    const counters = el('div', 'mb-counters', sidebarCounters(s.turnCounterText?.text));
     // The Eclipse projection rides its own element (the counters text above is parsed
     // from the turn label and must keep its format).
     const shadow = s._eclipseHud?.label?.();
@@ -1694,8 +1690,13 @@ export class MobileBattleHUD {
     button.classList.add('mb-rewind');
     button.classList.toggle('is-spent', spent);
     if (spent) button.title = 'No Vision left';
+    // For the eye only: the button's name stays "Rewind".
+    const mark = el('span', 'mb-rewind-mark');
+    mark.setAttribute('aria-hidden', 'true');
     const eye = menuGlyph(spent ? 'eyeShut' : 'eye');
-    if (eye) button.prepend(eye);
+    if (eye) mark.append(eye);
+    mark.append(el('span', 'mb-rewind-count', `×${Math.max(0, left)}`));
+    button.prepend(mark);
   }
 
   /**

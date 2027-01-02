@@ -7,7 +7,6 @@ import {
   actionHint,
   isBackRow,
   objectiveExtra,
-  objectiveLine,
   panelMode,
   stepMenuCell,
   stillPress,
@@ -22,7 +21,10 @@ import { loadGameData } from './testData.js';
 import { VILLAGE_KINDS } from '../src/engine/VillageKinds.js';
 import { villageObjectiveLine } from '../src/engine/VillageSystem.js';
 import { battleRail } from '../src/ui/battleRail.js';
-import { secondaryObjectiveStatus } from '../src/ui/battleSidebarDisplay.js';
+import {
+  compactBattleObjective,
+  secondaryObjectiveStatus,
+} from '../src/ui/battleSidebarDisplay.js';
 import { railOwnsMenus } from '../src/ui/battleMenuModel.js';
 
 const TILE = 32;
@@ -84,8 +86,8 @@ describe('the lines at the top', () => {
   });
 
   it('counts the foes left in plain words', () => {
-    expect(objectiveLine('Rout: 6 enemies remaining')).toMatch(/^Rout · 6 foes left$/);
-    expect(objectiveLine('Rout: 1 enemy remaining')).toMatch(/1 foe left$/);
+    expect(compactBattleObjective('Rout: 6 enemies remaining')).toMatch(/^Rout · 6 foes left$/);
+    expect(compactBattleObjective('Rout: 1 enemy remaining')).toMatch(/1 foe left$/);
   });
 
   it('keeps the objective’s later lines apart', () => {

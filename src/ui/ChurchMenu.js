@@ -9,7 +9,6 @@ import { ChoicePicker } from './ChoicePicker.js';
 import { dressLeaveButton } from './leaveButton.js';
 import {
   goldAmount,
-  goldText,
   saysSaveFailed,
   serviceArtIcon,
   serviceCard,
@@ -85,7 +84,7 @@ import { isPrologueRun } from '../engine/ScriptedBattle.js';
 import { PROLOGUE_SERVICE_LINES } from '../data/prologueContent.js';
 import { canShowRunNote, markNoteSeen } from './guidanceGate.js';
 import { guidanceText } from '../engine/Guidance.js';
-import { showRunGold } from './countUp.js';
+import { goldPurse } from './goldPurse.js';
 import { withCommas } from '../utils/numberText.js';
 // The sanctuary's band kicker: both paths before the choice, the chosen one after.
 const RUINS_KICKER = Object.freeze({
@@ -190,8 +189,8 @@ export class ChurchMenu {
       headWithPlace(this.surface, this.scene._churchNode, serviceTitle(this.scene));
     this.surface.root.classList.add('service-menu');
     dressLeaveButton(this.surface.header.querySelector('button'), 'Leave');
-    this.gold = el('span', '', 'shop-gold');
-    this.surface.header.insertBefore(this.gold, this.surface.header.lastChild);
+    this.gold = goldPurse();
+    this.surface.header.insertBefore(this.gold.el, this.surface.header.lastChild);
     this.render();
     this.surface.focusContent();
   }
@@ -221,7 +220,7 @@ export class ChurchMenu {
         backdrop: true,
       }),
     );
-    showRunGold(this.gold, run, goldText);
+    this.gold.show(run);
     const status = el('p', this.status, 'svc-status');
     status.classList.toggle('is-bad', saysSaveFailed(this.status));
     status.setAttribute('role', 'status');

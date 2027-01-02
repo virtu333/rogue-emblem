@@ -37,49 +37,59 @@
   box-shadow: inset 0 2px 0 var(--re-accent);
 }
 
-/* ───────── Medals: a disc in the tier's metal, the Black Sun's dark with a burning rim */
+/* ───────── Trophies: the cup in its tier's metal, lit from the upper left; the Black Sun's is
+   dark inside a burning rim. An arena tier's blades take the same metals. */
 .ach-medal {
-  --ach-tier: var(--re-tier-bronze);
-  position: relative;
+  --ach-lit: #ecb680;
+  --ach-body: var(--re-tier-bronze);
+  --ach-shade: #6f4526;
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 2px solid var(--ach-tier);
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 35% 30%,
-    var(--re-parchment) 0 8%,
-    var(--ach-tier) 30%,
-    var(--re-sunken) 100%
-  );
-  box-shadow: 0 0 0 1px var(--re-void);
+  width: 24px;
+  height: 24px;
 }
 .ach-medal[data-tier='silver'] {
-  --ach-tier: var(--re-tier-silver);
+  --ach-lit: #ffffff;
+  --ach-body: #b9bdcb;
+  --ach-shade: #666b7e;
 }
 .ach-medal[data-tier='gold'] {
-  --ach-tier: var(--re-tier-gold);
+  --ach-lit: #fff0bd;
+  --ach-body: #eeb94a;
+  --ach-shade: #99611f;
+}
+/* Arena only. */
+.ach-medal[data-tier='platinum'] {
+  --ach-lit: #ffffff;
+  --ach-body: #a9dcec;
+  --ach-shade: #4c8096;
 }
 .ach-medal[data-tier='blacksun'] {
-  --ach-tier: var(--re-tier-black-sun);
-  background: radial-gradient(
-    circle,
-    var(--re-void) 0 42%,
-    var(--ach-tier) 60%,
-    var(--re-void) 74%
-  );
+  --ach-lit: #ff9a5e;
+  --ach-body: #43121a;
+  --ach-shade: var(--re-tier-black-sun);
 }
-.ach-medal-face {
-  color: var(--re-text);
-  font: var(--re-pf-8, 8px) / 1 var(--re-pixel);
+.ach-medal .mg-glyph {
+  width: 100%;
+  height: 100%;
+}
+.ach-medal .mg-l {
+  fill: var(--ach-lit);
+}
+.ach-medal .mg-g {
+  fill: var(--ach-body);
+}
+.ach-medal .mg-s {
+  fill: var(--ach-shade);
+}
+.ach-medal.is-hidden {
+  color: var(--re-muted);
+  font: var(--re-pf-12, 12px) / 1 var(--re-pixel);
 }
 .ach-medal.is-locked {
-  border-color: var(--re-line-dim);
-  background: var(--re-sunken);
   filter: grayscale(1);
-  opacity: 0.55;
+  opacity: 0.45;
 }
 
 /* ───────── The tab */
@@ -139,8 +149,8 @@
   font: var(--re-t-small);
 }
 .ach-tier-count .ach-medal {
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
 }
 .ach-list {
   display: grid;

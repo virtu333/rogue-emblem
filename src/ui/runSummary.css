@@ -369,29 +369,8 @@
 }
 .rs-coin-face {
   grid-area: face;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 35% 32%,
-    var(--re-ember-pale),
-    var(--re-accent) 45%,
-    var(--re-gilt-lo) 100%
-  );
-  box-shadow:
-    0 0 0 1px rgba(7, 6, 11, 0.6),
-    0 0 12px rgba(220, 160, 68, 0.35);
-}
-.rs-coin[data-currency='supply'] .rs-coin-face {
-  background: radial-gradient(
-    circle at 35% 32%,
-    var(--re-parchment),
-    var(--re-tier-silver) 45%,
-    var(--re-line) 100%
-  );
-  box-shadow:
-    0 0 0 1px rgba(7, 6, 11, 0.6),
-    0 0 12px rgba(201, 204, 214, 0.28);
+  width: 36px;
+  height: 36px;
 }
 .rs-coin b {
   grid-area: value;

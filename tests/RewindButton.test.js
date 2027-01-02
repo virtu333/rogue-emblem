@@ -18,7 +18,7 @@ const rewind = (left) => {
   hud.dressRewind(button);
   return button;
 };
-const eye = (button) => button.children[0].attributes.class;
+const eye = (button) => button.children[0].children[0].attributes.class;
 
 describe('Rewind on the rail', () => {
   it('opens its eye while a Vision is left', () => {
@@ -26,6 +26,14 @@ describe('Rewind on the rail', () => {
     expect(eye(button)).toContain('mg-eye');
     expect(eye(button)).not.toContain('mg-eyeShut');
     expect(button.classList.contains('is-spent')).toBe(false);
+  });
+
+  it('counts the Visions left beside the eye, and never as part of its name', () => {
+    for (const left of [3, 0]) {
+      const mark = rewind(left).children[0];
+      expect(mark.children[1].textContent).toBe(`×${left}`);
+      expect(mark.attributes['aria-hidden']).toBe('true');
+    }
   });
 
   it('shuts it and says so with none, and can still be pressed', () => {

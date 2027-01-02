@@ -63,25 +63,9 @@
   flex-shrink: 0;
 }
 .re-loom-gold {
-  display: flex;
-  align-items: center;
-  gap: 6px;
   font: var(--re-pf-10, 10px)/1 var(--re-pixel);
   color: var(--re-accent-text);
   white-space: nowrap;
-}
-.re-loom-gold::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 35% 35%,
-    var(--re-ember-pale),
-    var(--re-accent) 45%,
-    var(--re-gilt-lo) 100%
-  );
-  box-shadow: 0 0 0 1px var(--re-ember-deep);
 }
 .re-loom-diff {
   font: var(--re-pf-8, 8px)/1 var(--re-pixel);

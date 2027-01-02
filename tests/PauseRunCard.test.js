@@ -119,7 +119,7 @@ describe('the run card model', () => {
     });
     expect(card.stats.map((s) => [s.kind, s.text])).toEqual([
       ['eclipse', 'Pale'],
-      ['gold', '12,200 G'],
+      ['gold', '12,200'],
       ['vision', 'Vision 2'],
     ]);
     expect(card.stats[0].detail).toBe('4 shadow');
@@ -174,8 +174,8 @@ describe('the run card model', () => {
 });
 
 describe('the menu glyphs', () => {
-  it('are 12x12 maps, in the three bronze tones but for the two currencies', () => {
-    const coloured = new Set(['valor', 'supply']);
+  it('are 12x12 maps, in the three bronze tones but for money', () => {
+    const coloured = new Set(['valor', 'supply', 'coins']);
     expect(MENU_GLYPH_NAMES.length).toBeGreaterThan(0);
     for (const name of MENU_GLYPH_NAMES) {
       const runs = menuGlyphRuns(name);

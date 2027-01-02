@@ -97,6 +97,21 @@ const GLYPHS = Object.freeze({
     '...lllgss...',
     '..lggggggs..',
   ],
+  // An arena tier: two blades crossed.
+  blades: [
+    'ls........ls',
+    'lgs......lgs',
+    '.lgs....lgs.',
+    '..lgs..lgs..',
+    '...lgslgs...',
+    '....lggs....',
+    '....lggs....',
+    '.s.lgslgs.s.',
+    '.sggs..lggs.',
+    '..ss....ss..',
+    '.gs.s..s.gs.',
+    'gs........gs',
+  ],
   // Back to Map: an arrow home.
   back: [
     '............',
@@ -217,6 +232,21 @@ const GLYPHS = Object.freeze({
     '...oooobb...',
     '....obbb....',
   ],
+  // The run's gold: coins in a stack, one more behind.
+  coins: [
+    '............',
+    '......yyyy..',
+    '.....yoooob.',
+    '.....byoobb.',
+    '.yyyyobbbbb.',
+    'yyooooboooo.',
+    'byyooobbbbb.',
+    'obbbbbboooo.',
+    'yyoooobbbbb.',
+    'obbbbbboooo.',
+    'yyoooobbbbb.',
+    '.bbbbbb.....',
+  ],
   // Supply: a crate bound in verdigris.
   supply: [
     '............',
@@ -236,7 +266,7 @@ const GLYPHS = Object.freeze({
 
 export const MENU_GLYPH_NAMES = Object.freeze(Object.keys(GLYPHS));
 
-// The bronze three, and the two currencies' own colours (purse.css): money is a thing, so it
+// The bronze three, and money's own colours (purse.css): money is a thing, so it
 // keeps its colours where a menu action's picture stays bronze.
 const TONES = Object.freeze(
   Object.fromEntries([...'lgsrRdyobtvVk'].map((tone) => [tone, `mg-${tone}`])),

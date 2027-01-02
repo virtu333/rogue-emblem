@@ -11,18 +11,16 @@ export function compactBattleObjective(text = 'Battle') {
   if (/^Seize: Capture throne/.test(first)) return 'Seize · Capture throne';
   // A defeat map's strip is already compact: "Defeat · the Voices (2/4)" (BattleObjectives.statusView).
   if (/^Defeat · /.test(first)) return first;
-  // "Rout: 1 enemy remaining" → "Rout · 1 enemy remains" (verb agrees with the count).
-  const remaining = first.match(/^(.*?)(\d+) (\S+) remaining$/);
-  if (remaining) {
-    const [, head, count, noun] = remaining;
-    const verb = Number(count) === 1 ? 'remains' : 'remain';
-    return `${head}${count} ${noun} ${verb}`.replace(': ', ' · ');
-  }
+  // "Rout: 6 enemies remaining" → "Rout · 6 foes left".
+  const foes = first.match(/^(.*?)(\d+) enem(?:y|ies) remaining$/);
+  if (foes)
+    return `${foes[1]}${foes[2]} ${foes[2] === '1' ? 'foe' : 'foes'} left`.replace(': ', ' · ');
   return first.replace(': ', ' · ');
 }
-export function sidebarCounters(turnText, charges) {
+/** "Par 7 · S", or '' on a battle without par. Visions are on the Rewind button. */
+export function sidebarCounters(turnText) {
   const par = String(turnText || '').match(/Par:\s*(\d+)\s*\(([^)]+)\)/);
-  return `${par ? `Par ${par[1]} · ${par[2]} | ` : ''}Visions ${Math.max(0, Math.trunc(charges || 0))}`;
+  return par ? `Par ${par[1]} · ${par[2]}` : '';
 }
 
 /**

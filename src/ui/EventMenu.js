@@ -54,7 +54,7 @@ import {
   eventTellModel,
   eventTrailModel,
 } from './eventMenuModel.js';
-import { showRunGold } from './countUp.js';
+import { goldPurse } from './goldPurse.js';
 
 export class EventMenu {
   constructor(controller) {
@@ -98,9 +98,9 @@ export class EventMenu {
     const heading = this.surface.header.querySelector?.('h2');
     if (heading) heading.textContent = 'Event';
     this.closeButton = this.surface.header.querySelector('button');
-    this.gold = el('span', '', 'shop-gold');
+    this.gold = goldPurse();
     this.surface.header.prepend(this.closeButton);
-    this.surface.header.append(this.gold);
+    this.surface.header.append(this.gold.el);
     // A tap anywhere else puts an open explanation away.
     this.surface.root.addEventListener?.('pointerdown', (event) => {
       if (this.notes && !event.target.closest?.('.ev-notes, .ev-info')) this.closeNotes();
@@ -136,7 +136,7 @@ export class EventMenu {
     this.primary = null;
     this.notes = null;
     const run = this.run;
-    showRunGold(this.gold, run);
+    this.gold.show(run);
     const view = eventView(run, this.nodeId);
     this.closeButton.textContent = eventCloseLabel(view);
     // Once something is chosen the page's own Continue is the way on: said once.

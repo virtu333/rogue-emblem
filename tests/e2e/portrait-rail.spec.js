@@ -120,8 +120,12 @@ function bodyControls(page) {
       .filter((el) => el.getClientRects().length && !el.closest('details:not([open]) > div'))
       .map((el) => {
         const r = el.getBoundingClientRect();
+        // The name a screen reader gives it: Rewind's count of Visions is for the eye only.
+        let name = el.getAttribute('aria-label') || el.innerText;
+        for (const mark of el.querySelectorAll('span[aria-hidden="true"]'))
+          if (mark.innerText) name = name.replace(mark.innerText, '');
         return {
-          name: (el.getAttribute('aria-label') || el.innerText).replace(/\s+/g, ' ').trim(),
+          name: name.replace(/\s+/g, ' ').trim(),
           disabled: el.disabled === true,
           top: r.top,
           left: r.left,
@@ -755,14 +759,14 @@ for (const viewport of phoneSizes(PORTRAIT_PHONES)) {
         /Village intact\s*Caravan 8\/\d+ HP/,
       );
       await expectSingleLine(hud.locator('.mb-objective-part'));
-      const header = await page.evaluate(() => ({
-        phase: document.querySelector('.mobile-battle-hud .mb-phase').getBoundingClientRect()
-          .height,
-        objective: document
-          .querySelector('.mobile-battle-hud .mb-objective-slot')
-          .getBoundingClientRect().height,
-      }));
-      expect(header.objective).toBeLessThanOrEqual(header.phase + 0.5);
+      // 45px is the turn line over two lines of counters, the header's height without them.
+      const header = await page.evaluate(() =>
+        ['.mb-phase', '.mb-objective-slot'].map(
+          (part) =>
+            document.querySelector(`.mobile-battle-hud ${part}`).getBoundingClientRect().height,
+        ),
+      );
+      expect(Math.max(...header)).toBeLessThanOrEqual(45);
       expect(await clippedText(page, '.mobile-battle-hud')).toEqual([]);
 
       // Support on the village: Wait is pinned with its note, whole.

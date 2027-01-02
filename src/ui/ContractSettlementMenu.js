@@ -26,7 +26,7 @@ import {
   contractSettlementCloseLabel,
   contractSettlementView,
 } from './contractSettlementModel.js';
-import { showRunGold } from './countUp.js';
+import { goldPurse } from './goldPurse.js';
 
 export class ContractSettlementMenu {
   constructor(controller) {
@@ -51,9 +51,9 @@ export class ContractSettlementMenu {
     const heading = this.surface.header.querySelector?.('h2');
     if (heading) heading.textContent = 'Contract';
     this.closeButton = this.surface.header.querySelector('button');
-    this.gold = el('span', '', 'shop-gold');
+    this.gold = goldPurse();
     this.surface.header.prepend(this.closeButton);
-    this.surface.header.append(this.gold);
+    this.surface.header.append(this.gold.el);
     this.render();
     this.focusPrimary();
   }
@@ -77,7 +77,7 @@ export class ContractSettlementMenu {
     const scroll = body.scrollTop;
     body.replaceChildren();
     this.primary = null;
-    showRunGold(this.gold, this.run);
+    this.gold.show(this.run);
     const view = this.view();
     this.closeButton.textContent = contractSettlementCloseLabel(view);
     // Once settled the page's own Continue is the way on: said once.

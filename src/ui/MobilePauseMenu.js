@@ -144,7 +144,7 @@ function runCardStats(card) {
           seed: 'pause',
         }),
       );
-    } else if (stat.kind === 'gold') item.append(element('i', null, 'mp-coin'));
+    } else if (stat.kind === 'gold') item.append(menuGlyph('coins') || '');
     else if (stat.kind === 'vision') {
       const eye = menuGlyph('eye');
       if (eye) item.append(eye);
