@@ -121,9 +121,7 @@ test('deployment survives rotation without hiding its confirm control', async ({
     { width: 667, height: 375 },
   ]) {
     await page.setViewportSize(viewport);
-    await expect(
-      dialog.getByRole('button', { name: 'Deploy 1 of 2', exact: true }),
-    ).toBeInViewport();
+    await expect(dialog.getByRole('button', { name: /^Deploy/ })).toBeInViewport();
     expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   }
 });

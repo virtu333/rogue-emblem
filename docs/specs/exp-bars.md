@@ -243,8 +243,10 @@ The gauge needs the XP **before** the gain, and nothing records it today.
 
 - **Arena result** (`ArenaMenu.result`, "XP +N"): the same bar inside the result card,
   filling once and handing off to the arena's level card (`ColosseumOverlay.js:450-484`).
-- **Team XP notice** ("+N XP All"): one small bar per unit in the notice list, drawn at
-  the final value. There is no fill animation: it is a list, not a moment.
+- **Team XP notice** ("+N XP All"): a row a unit that levelled, with its face, "Lv 4 → 5" and
+  the stats that grew, set as on the level card (`ui/levelUpList.js`). No EXP bar: a level just
+  gained leaves it near empty. A class mastered in the battle has its line on the same page, or
+  the page to itself. It is a list, not a moment.
 
 ## 3. EXP bar in unit profiles
 

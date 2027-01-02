@@ -1,7 +1,7 @@
 // Team XP ("+N XP All" on a gold reward) levels the whole roster away from the
 // battlefield's level-up cards. It used to do so silently: a unit reaching Lv 10
 // learned its class skill (or found all five slots full) and nothing said so.
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const notices = [];
 vi.mock('../src/ui/MobileRewards.js', () => ({
@@ -9,8 +9,8 @@ vi.mock('../src/ui/MobileRewards.js', () => ({
     constructor() {
       this.steps = [];
     }
-    showNotice(title, lines, onContinue, options) {
-      notices.push({ title, lines, onContinue, options });
+    showNotice(notice) {
+      notices.push(notice);
     }
     destroy() {}
     open() {}
@@ -19,13 +19,15 @@ vi.mock('../src/ui/MobileRewards.js', () => ({
   },
 }));
 
-import { awardTeamXp, teamXpLines } from '../src/engine/TeamXp.js';
+import { awardTeamXp } from '../src/engine/TeamXp.js';
 import { createUnit } from '../src/engine/UnitManager.js';
 import { RunManager } from '../src/engine/RunManager.js';
 import { prepareBattleRewards } from '../src/engine/PendingBattleRewards.js';
+import { levelUpRow } from '../src/ui/levelUpList.js';
 import { PendingRewardController } from '../src/ui/PendingRewardController.js';
 import { loadGameData } from './testData.js';
 import { createFakeStorage } from './helpers/fakeStorage.js';
+import { installFakeDom } from './helpers/fakeDom.js';
 
 const data = loadGameData();
 const cls = (name) => data.classes.find((c) => c.name === name);
@@ -52,12 +54,7 @@ describe('awardTeamXp', () => {
     expect(kira.skills).toContain(vantage);
     expect(report).toHaveLength(1);
     expect(report[0]).toMatchObject({ fromLevel: 9, toLevel: 10, learned: [vantage], blocked: [] });
-    const [line] = teamXpLines(report, data.skills);
-    expect(line.startsWith('Kira: Lv 9 → 10')).toBe(true);
-    expect(line.endsWith(`Learned ${vantageName}.`)).toBe(true);
-    // The gains shown are the gains applied.
-    const hpGain = kira.stats.HP - hpBefore;
-    expect(line.includes('+1 HP')).toBe(hpGain === 1);
+    expect(report[0].gains.HP || 0).toBe(kira.stats.HP - hpBefore);
   });
 
   it('a class skill that finds all five slots full is named, once', () => {
@@ -66,9 +63,6 @@ describe('awardTeamXp', () => {
     expect(rowan.skills).toEqual(five);
     expect(rowan.benchedSkills).toEqual([vantage]); // kept, not lost
     expect(report[0].blocked).toEqual([vantage]);
-    expect(teamXpLines(report, data.skills)[0]).toContain(
-      `${vantageName} is on the bench (all 5 skill slots are full).`,
-    );
     // The next level-up retries it silently, as the battlefield card does.
     rowan.xp = 90;
     const again = awardTeamXp([rowan], 25, data.classes);
@@ -112,17 +106,8 @@ describe('claiming a team XP reward from the route map', () => {
     expect(kira.skills).toContain(vantage);
     expect(notices).toHaveLength(1);
     expect(notices[0].title).toBe('Team XP');
-    expect(notices[0].lines.some((l) => l.startsWith('Kira: Lv 9 → 10'))).toBe(true);
-    // One EXP bar per line, for the unit the line names (drawn at its final value).
-    const bars = notices[0].options.bars;
-    expect(bars).toHaveLength(notices[0].lines.length);
-    notices[0].lines.forEach((line, i) =>
-      expect(line.startsWith(`${bars[i].unit.name}:`)).toBe(true),
-    );
-    expect(bars.find((b) => b.unit === kira)).toEqual({
-      unit: kira,
-      extendedLevelingEnabled: false,
-    });
+    const row = notices[0].rows.find((r) => r.unit === kira);
+    expect(row.entry).toMatchObject({ fromLevel: 9, toLevel: 10, learned: [vantage] });
     expect(onComplete).not.toHaveBeenCalled();
     notices[0].onContinue();
     expect(onComplete).toHaveBeenCalledOnce();
@@ -130,38 +115,96 @@ describe('claiming a team XP reward from the route map', () => {
   });
 });
 
-describe('the Team XP notice', () => {
-  it('draws each levelled unit’s EXP bar under its line, at the value it now holds', async () => {
-    const { installFakeDom } = await import('./helpers/fakeDom.js');
-    const { MobileRewards } = await vi.importActual('../src/ui/MobileRewards.js');
-    const dom = installFakeDom(vi);
-    try {
-      const kira = myrmidon('Kira', 9, 90);
-      const report = awardTeamXp([kira], 25, data.classes);
-      // Lv 9, 90 XP, +25: Lv 10 with 15.
-      expect([kira.level, kira.xp]).toEqual([10, 15]);
-      const host = {
-        root: dom.doc.createElement('div'),
-        button: () => dom.doc.createElement('button'),
-        notice: {
-          title: 'Team XP',
-          lines: teamXpLines(report, data.skills),
-          bars: report.map((e) => ({ unit: e.unit })),
-        },
-      };
-      MobileRewards.prototype.renderNotice.call(host);
-      const items = host.root.querySelectorAll('li');
-      expect(items).toHaveLength(1);
-      const meter = items[0].querySelector('.re-xp');
-      expect(meter.getAttribute('role')).toBe('meter');
-      expect(meter.getAttribute('aria-valuenow')).toBe('15');
-      expect(items[0].querySelector('.re-xp-value').textContent).toBe('15/100');
-      // Lines with no bars stay text only.
-      host.notice.bars = null;
-      MobileRewards.prototype.renderNotice.call(host);
-      expect(host.root.querySelectorAll('.re-xp')).toHaveLength(0);
-    } finally {
-      vi.unstubAllGlobals();
-    }
+describe('a class mastered in the battle', () => {
+  const perk = { name: 'Front Rank', mods: { defBonus: 1 } };
+  function open({ xpAmount }) {
+    notices.length = 0;
+    vi.stubGlobal('localStorage', createFakeStorage());
+    const runManager = new RunManager(data);
+    runManager.startRun();
+    const [edric, other] = runManager.roster;
+    edric.xp = 90;
+    other.xp = 0;
+    const scene = {
+      gameData: data,
+      runManager,
+      registry: { get: (k) => (k === 'activeSlot' ? 1 : null) },
+      events: { once() {}, off() {} },
+    };
+    prepareBattleRewards(runManager, data, { isElite: false, goldEarned: 0 });
+    runManager.pendingBattleReward.choices = [{ type: 'gold', goldAmount: 10, xpAmount }];
+    const onComplete = vi.fn();
+    runManager.classesMastered = [edric, other].map((u) => ({
+      name: u.name,
+      className: u.className,
+      perk,
+    }));
+    const c = new PendingRewardController(scene, { onLeave: vi.fn(), onComplete });
+    return { c, onComplete, edric, other };
+  }
+
+  it('shares the page of the levels the reward gave, a row a unit', () => {
+    const { c, onComplete, edric, other } = open({ xpAmount: 25 });
+    c.activateReward(0);
+    expect(notices).toHaveLength(1);
+    expect(notices[0].title).toBe('Team XP');
+    const told = notices[0].rows.map((r) => [r.unit.name, !!r.entry, r.mastery?.className]);
+    expect(told).toEqual([
+      [edric.name, true, edric.className],
+      [other.name, false, other.className],
+    ]);
+    // Read once: the page does not come back.
+    notices[0].onContinue();
+    expect(notices).toHaveLength(1);
+    expect(onComplete).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals();
+  });
+
+  it('has the page to itself when the reward gave no level', () => {
+    const { c, onComplete } = open({ xpAmount: 0 });
+    c.activateReward(0);
+    expect(notices.map((n) => [n.title, n.rows.length])).toEqual([['Class mastered', 2]]);
+    notices[0].onContinue();
+    expect(onComplete).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('a row of the notice', () => {
+  const show = (row) => levelUpRow(row, { scene: null, gameData: data });
+  beforeEach(() => installFakeDom(vi));
+  afterEach(() => vi.unstubAllGlobals());
+  const gainsOf = (item) => item.querySelector('.lu-gains')?.children.map((c) => c.textContent);
+
+  it('says the level, each stat that grew with what it is now, and the skill learned', () => {
+    const kira = myrmidon('Kira', 9, 90);
+    const [entry] = awardTeamXp([kira], 25, data.classes);
+    const item = show({ unit: kira, entry });
+    expect(item.querySelector('strong').textContent).toBe('Kira');
+    expect(item.querySelector('.lu-level').textContent).toBe('Lv 9 → 10');
+    const grown = ['HP', 'MAG', 'STR', 'SKL', 'SPD', 'DEF', 'RES', 'LCK']
+      .filter((stat) => entry.gains[stat])
+      .map((stat) => `${stat} ${kira.stats[stat]} +${entry.gains[stat]}`);
+    expect(grown.length).toBeGreaterThan(0);
+    expect(gainsOf(item)).toEqual(grown);
+    expect(item.textContent).toContain(`Learned ${vantageName}`);
+  });
+
+  it('names a class skill that found every slot full', () => {
+    const rowan = myrmidon('Rowan', 9, 90, five);
+    const [entry] = awardTeamXp([rowan], 25, data.classes);
+    expect(show({ unit: rowan, entry }).querySelector('.lu-news').textContent).toContain(
+      vantageName,
+    );
+  });
+
+  it('a class mastered says its perk and what it gives; without a level, no "Lv"', () => {
+    const kira = myrmidon('Kira', 3, 0);
+    const perk = { name: 'Front Rank', mods: { defBonus: 1 } };
+    const item = show({ unit: kira, mastery: { className: 'Myrmidon', perk } });
+    expect(item.querySelector('.lu-level')).toBeNull();
+    expect(item.querySelector('.lu-news').textContent).toBe(
+      'Mastered Myrmidon: Front Rank, +1 Def',
+    );
   });
 });

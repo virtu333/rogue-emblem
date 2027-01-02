@@ -1,0 +1,112 @@
+/* The levels given away from the battlefield (levelUpList.js): the list in the middle of the
+   screen with Continue under it; upright, Continue keeps to the bottom, under the thumb. */
+.mu-screen .reward-notice {
+  display: flex;
+  flex-direction: column;
+  width: min(440px, 100%);
+  min-height: 0;
+  margin: auto auto 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.mu-screen .reward-notice + .mu-actions {
+  width: min(440px, 100%);
+  margin: var(--re-s4) auto auto;
+}
+.lu-row {
+  display: flex;
+  flex-shrink: 0;
+  gap: 12px;
+  padding: 12px 0;
+}
+.lu-row + .lu-row {
+  border-top: 1px solid var(--re-line-soft);
+}
+.lu-face {
+  flex: none;
+  display: block;
+  width: 48px;
+  height: 48px;
+  image-rendering: pixelated;
+}
+.lu-body {
+  flex: 1;
+  min-width: 0;
+}
+.lu-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lu-head strong {
+  min-width: 0;
+  overflow: hidden;
+  font: 700 16px/1.3 var(--re-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lu-level {
+  flex: none;
+  color: var(--re-muted);
+  font: 600 15px/1.3 var(--re-display);
+}
+.lu-level small {
+  font: var(--re-t-small);
+}
+.lu-level i {
+  font: 15px/1 var(--re-body);
+}
+.lu-level b {
+  color: var(--re-accent-text);
+  font-size: 20px;
+}
+/* Four to a line, in columns, so two units' gains stand under each other. */
+.lu-gains {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 8px;
+  margin: 6px 0 0;
+}
+.lu-gains > div {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+.lu-gains dt {
+  color: var(--re-muted);
+  font: var(--re-t-micro);
+}
+.lu-gains dd {
+  margin: 0;
+  color: var(--re-accent-text);
+  font: 600 14px/1.2 var(--re-body);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.lu-gains dd b {
+  color: var(--re-good);
+  font-size: 12px;
+}
+.lu-news {
+  margin: 6px 0 0;
+  color: var(--re-muted);
+  line-height: 1.35;
+}
+.lu-news b {
+  color: var(--re-text);
+}
+.mu-screen .lu-body .reward-notice-reroll {
+  display: block;
+  margin-top: 8px;
+}
+@media (orientation: portrait) {
+  html.portrait-ui .mu-screen .reward-notice {
+    margin-bottom: auto;
+  }
+  html.portrait-ui .mu-screen .reward-notice + .mu-actions {
+    width: 100%;
+    margin: 0;
+  }
+}

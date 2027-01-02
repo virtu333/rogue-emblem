@@ -33,6 +33,8 @@ const PC98_SLOTS = Object.freeze({
   'rs-face-small': { size: 48, media: [[PAUSE_SIDEWAYS_QUERY, 40]] },
   // The deploy screen: a unit's card, and the faces in its slots (32px once there are eight).
   'dp-face': { size: 48 },
+  // A level given away from the battlefield (levelUpList.js).
+  'lu-face': { size: 48 },
   'dp-slot-face': { size: 40 },
   'dp-slot-face-small': { size: 32 },
   // The desktop battle's side panel: the unit card, the army's faces, the two fighters.

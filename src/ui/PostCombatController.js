@@ -989,6 +989,8 @@ export class PostCombatController {
     const audio = scene.registry.get('audio');
     if (audio) audio.playMusic(MUSIC.loot, scene, 300);
     prepareBattleRewards(scene.runManager, scene.gameData, this.rewardContext());
+    // Told after a reward is taken (PendingRewardController), here or back from the route map.
+    scene.runManager.classesMastered = scene._newlyMasteredUnits || [];
     scene._persistBattleRunState?.(null, { session: session });
     scene._lootController = new PendingRewardController(scene, {
       onLeave: () => this.transitionAfterBattle(),
@@ -1007,9 +1009,8 @@ export class PostCombatController {
     scene._newlyMasteredUnits = null;
     const rewards = scene._lootController?.mobileRewards;
     if (rewards?.visible) {
-      rewards.masteryNotices = mastered;
-      rewards.render();
-      // A class mastered is growth: a sealed beat stamps it over the rewards.
+      // A class mastered is growth: a sealed beat stamps it over the rewards. What the perk
+      // gives waits on the page after them (PendingRewardController.levelUpNotice).
       const first = mastered[0];
       growthCeremonies(scene)?.showSealed({
         title:

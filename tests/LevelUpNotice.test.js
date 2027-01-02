@@ -49,7 +49,7 @@ afterEach(() => {
 const button = (name) =>
   dom.doc.querySelectorAll('button').find((b) => b.textContent.startsWith(name)) ?? null;
 const heading = () => dom.doc.querySelector('h1')?.textContent ?? null;
-const lines = () => dom.doc.querySelectorAll('.reward-notice li').map((li) => li._text ?? li.textContent); // prettier-ignore
+const lines = () => dom.doc.querySelectorAll('.reward-notice li').map((li) => li.textContent);
 const xpOf = (run) => run.roster.map((u) => [u.name, u.level, u.xp]);
 const statsOf = (run) => run.roster.map((u) => [u.name, { ...u.stats }, u.currentHP]);
 
@@ -118,10 +118,10 @@ const claim = (way, o) => {
 };
 
 describe('a Team XP reward', () => {
-  it('offers the same news, bars and reroll however its notice is reached', () => {
+  it('offers the same news and reroll however its notice is reached', () => {
     const seen = Object.keys(WAYS).map((way) => {
       const at = claim(way);
-      const met = { title: heading(), lines: lines(), bars: dom.doc.querySelectorAll('.reward-notice-xp').length, reroll: button('Reroll')?.textContent, xp: xpOf(at.run), gold: at.run.gold }; // prettier-ignore
+      const met = { title: heading(), lines: lines(), reroll: button('Reroll')?.textContent, xp: xpOf(at.run), gold: at.run.gold }; // prettier-ignore
       expect(at.onComplete, way).not.toHaveBeenCalled();
       button('Reroll').click();
       met.after = [lines(), statsOf(at.run), at.run.rewardRerollsSpent];
@@ -134,7 +134,6 @@ describe('a Team XP reward', () => {
     });
     expect(seen[0].title).toBe('Team XP');
     expect(seen[0].lines[0]).toContain('Lv 1 → 2');
-    expect(seen[0].bars).toBe(seen[0].lines.length);
     expect(seen[0].reroll).toBe('Reroll (2)');
     expect(seen[0].after[2]).toBe(1);
     for (const met of seen.slice(1)) expect(met).toEqual(seen[0]);
