@@ -22,6 +22,7 @@ import {
 } from './upgradeModel.js';
 import './upgradeMenu.css';
 import './wordTabs.css';
+import { withCommas } from '../utils/numberText.js';
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const roman = (n) => ROMAN[n] || String(n);
 const categories = [
@@ -88,9 +89,10 @@ export class MobileUpgradeMenu {
         e.preventDefault();
         this.back();
       }
-      if (e.key === 'Tab') {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (['Tab', 'ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
         e.preventDefault();
-        this.moveFocus(e.shiftKey ? -1 : 1);
+        this.moveFocus(e.shiftKey || ['ArrowUp', 'ArrowLeft'].includes(e.key) ? -1 : 1);
       }
     });
     this.header = node('header', 'mu-header');
@@ -189,7 +191,12 @@ export class MobileUpgradeMenu {
     const u = items.find((item) => item.id === this.selected);
     if (u) this.renderDetail(u, { firstBuy: picks.includes(u.id) });
     else this.detail.replaceChildren();
-    if (focus) this.root.querySelector(`[data-focus="${focus}"]`)?.focus({ preventScroll: true });
+    // Buying the last tier disables Buy: focus falls to the upgrade's row, not out of the menu.
+    if (focus)
+      (
+        this.root.querySelector(`[data-focus="${focus}"]:not(:disabled)`) ||
+        this.root.querySelector(`[data-focus="row-${this.selected}"]`)
+      )?.focus({ preventScroll: true });
   }
   /** The way out and the title; then a row per currency: its purse and the lists it pays for. */
   renderHeader() {
@@ -246,7 +253,7 @@ export class MobileUpgradeMenu {
   priceOf(item, { maxed }) {
     if (maxed) return node('span', 'mu-price', 'Max');
     const m = this.meta;
-    const price = node('span', 'mu-price', String(m.getNextCost(item.id)));
+    const price = node('span', 'mu-price', withCommas(m.getNextCost(item.id)));
     price.classList.toggle('is-ok', m.canAfford(item.id));
     price.append(
       node('span', 're-visually-hidden', ` ${currencyName(m.getCurrencyForUpgrade(item.id))}`),
@@ -350,7 +357,7 @@ export class MobileUpgradeMenu {
         node(
           'p',
           'mu-refund-info',
-          `You get ${net} ${currency} back: ${check.refundAmount} less a ${check.refundFee} fee.`,
+          `You get ${withCommas(net)} ${currency} back: ${withCommas(check.refundAmount)} less a ${withCommas(check.refundFee)} fee.`,
         ),
       );
       const keep = this.button('Keep upgrade', () => {
@@ -368,7 +375,10 @@ export class MobileUpgradeMenu {
     const buy = this.button(
       maxed
         ? 'Fully upgraded'
-        : needs || (short > 0 ? `${short} more ${currency} needed` : `Buy for ${cost} ${currency}`),
+        : needs ||
+            (short > 0
+              ? `${withCommas(short)} more ${currency} needed`
+              : `Buy for ${withCommas(cost)} ${currency}`),
       () => this.purchase(u),
     );
     buy.dataset.focus = 'buy';

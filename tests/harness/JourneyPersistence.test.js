@@ -140,6 +140,9 @@ describe('Journey A1–A2: production lifecycle adapters', () => {
     await d.step(enter('arena'));
     expect(d.arena).not.toBe(oldArena);
     expect(d.arena._fightsPerUnit[fighter]).toBe(1);
+    // Both may still stand after round 1: the bout is waiting, and yielding ends it.
+    if (d.buttons().some((b) => b.textContent.startsWith('Yield (')))
+      await d.step(press(/^Yield \(/)).then(() => d.step(press('Back to colosseum')));
     await d.step(press('Mercenary board'));
     const candidate = d.arena._mercCandidates[0].unit.name;
     const candidateButton = d.buttons().find((b) => b.textContent.startsWith(`${candidate} ·`));

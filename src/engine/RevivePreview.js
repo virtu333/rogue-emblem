@@ -6,11 +6,14 @@
 import { reviveCostFor } from './RevivePricing.js';
 import { churchRevivesLeft } from './ChurchCommands.js';
 import { ruinsChoice, ruinsReviveSpent } from './RuinsCommands.js';
+import { withCommas } from '../utils/numberText.js';
 
 const MAX_NAMED = 4;
 
 function priceList(run, fallen) {
-  const named = fallen.slice(0, MAX_NAMED).map((u) => `${u.name} ${reviveCostFor(run, u).price} G`);
+  const named = fallen
+    .slice(0, MAX_NAMED)
+    .map((u) => `${u.name} ${withCommas(reviveCostFor(run, u).price)} G`);
   const more = fallen.length - named.length;
   return `${named.join(', ')}${more > 0 ? `, +${more} more` : ''}`;
 }

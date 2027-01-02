@@ -26,7 +26,7 @@
   {
     "id": "resolve",
     "name": "Resolve",
-    "description": "+4 STR/DEF when below 50% HP",
+    "description": "+4 STR/DEF at half HP or less",
     "lore": "In Voss's ledger of the dead, under his family's names, he has ruled a line for his own.",
     "trigger": "on-combat-start",
     "condition": "below50",
@@ -75,14 +75,14 @@
   {
     "id": "vantage",
     "name": "Forestall",
-    "description": "Attack first when defending below 50% HP",
+    "description": "Attack first when defending at half HP or less",
     "trigger": "on-combat-start",
     "condition": "below50"
   },
   {
     "id": "wrath",
     "name": "Seethe",
-    "description": "+30 Crit when below 50% HP",
+    "description": "+30 Crit at half HP or less",
     "trigger": "on-combat-start",
     "condition": "below50",
     "effects": {
@@ -223,7 +223,7 @@
   {
     "id": "desperation",
     "name": "Death's Door",
-    "description": "Below 50% HP: follow-up attacks land before enemy can counter",
+    "description": "At half HP or less: follow-up attacks land before enemy can counter",
     "trigger": "on-combat-start",
     "condition": "below50"
   },

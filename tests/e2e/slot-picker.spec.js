@@ -333,6 +333,9 @@ for (const vp of phoneSizes(VIEWPORTS)) {
           const r = b.getBoundingClientRect();
           return Math.min(r.width, r.height);
         }),
+        cutSaved: [...document.querySelectorAll('.sp-saved')].filter(
+          (el) => el.scrollWidth > el.clientWidth + 1,
+        ).length,
         // Titles clamp at two lines; nothing spills sideways.
         spill: [...document.querySelectorAll('.sp-card *')].some(
           (el) =>
@@ -347,6 +350,7 @@ for (const vp of phoneSizes(VIEWPORTS)) {
     expect(layout.deletes).toHaveLength(2);
     expect(layout.deletes.every((size) => size >= 44)).toBe(true);
     expect(layout.spill).toBe(false);
+    expect(layout.cutSaved).toBe(0);
     // Contract names stay: routing tests select and delete by these.
     await expect(page.getByRole('button', { name: 'Select Slot 1', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Delete Slot 2', exact: true })).toBeVisible();

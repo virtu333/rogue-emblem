@@ -1,5 +1,7 @@
 import { getRunKey, getMetaKey } from './SlotManager.js';
 import { settleMetaCopies } from './MetaSaveFields.js';
+import { romanNumeral } from '../utils/actNames.js';
+import { withCommas } from '../utils/numberText.js';
 
 export const cloudConflictKey = (slot) => `emblem_rogue_slot_${slot}_cloud_conflict`;
 export function getCloudSaveConflict(slot) {
@@ -127,5 +129,5 @@ export function describeSavedRun(run) {
   const saved = Number.isFinite(run.savedAt)
     ? new Date(run.savedAt).toLocaleString()
     : 'time unavailable';
-  return `${roster || 'Army'} · Act ${(run.actIndex || 0) + 1} · ${run.completedBattles || 0} battles won · ${run.gold || 0} gold · ${run.battleInProgress?.checkpoint ? 'Battle suspended' : location ? `${location.type} node` : 'Act start'} · Saved ${saved}`;
+  return `${roster || 'Army'} · Act ${romanNumeral((run.actIndex || 0) + 1)} · ${run.completedBattles || 0} battles won · ${withCommas(run.gold)} gold · ${run.battleInProgress?.checkpoint ? 'Battle suspended' : location ? `${location.type} node` : 'Act start'} · Saved ${saved}`;
 }

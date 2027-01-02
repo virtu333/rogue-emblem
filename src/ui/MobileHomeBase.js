@@ -353,9 +353,10 @@ export class MobileHomeBase {
         e.preventDefault();
         this.back();
       }
-      if (e.key === 'Tab') {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (['Tab', 'ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
         e.preventDefault();
-        this.moveFocus(e.shiftKey ? -1 : 1);
+        this.moveFocus(e.shiftKey || ['ArrowUp', 'ArrowLeft'].includes(e.key) ? -1 : 1);
       }
     });
     document.getElementById('game-wrapper').append(this.root);

@@ -112,8 +112,15 @@ describe('slotCardModel', () => {
     }
     const event = activeSummary({ battleSuspended: false, nodeType: 'event' });
     expect(slotCardModel(1, event, { gameData, now: NOW }).status).toBe(
-      'On the road · Event, stage 3',
+      'On the road · Event, row 3',
     );
+  });
+
+  it('names a shop and the colosseum as the route map does', () => {
+    const at = (nodeType) =>
+      slotCardModel(1, activeSummary({ battleSuspended: false, nodeType }), { gameData, now: NOW });
+    expect(at('shop').status).toBe('On the road · Shop, row 3');
+    expect(at('colosseum').status).toBe('On the road · Colosseum, row 3');
   });
 
   it('a run on the route map continues; act start says where it sets out', () => {
@@ -122,7 +129,7 @@ describe('slotCardModel', () => {
       now: NOW,
     });
     expect(route.state).toBe('route');
-    expect(route.status).toBe('On the road · Battle, stage 3');
+    expect(route.status).toBe('On the road · Battle, row 3');
     expect(route.primary.label).toBe('Continue run');
     const start = slotCardModel(
       2,
@@ -192,6 +199,11 @@ describe('slotCardModel', () => {
     const conflict = slotCardModel(1, activeSummary(), { gameData, conflict: true });
     expect(conflict.primary.label).toBe('Choose version');
     expect(conflict.note).toMatch(/Cloud and device differ/);
+  });
+
+  it('writes thousands with a comma', () => {
+    const rich = { ...activeSummary(), valor: 12400, supply: 860 };
+    expect(slotCardModel(1, rich, { gameData }).currency).toBe('12,400 Valor · 860 Supply');
   });
 
   it('an empty slot is an unlit candle that begins a new run', () => {

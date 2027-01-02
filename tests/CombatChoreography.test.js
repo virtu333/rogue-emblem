@@ -113,6 +113,26 @@ describe('CombatChoreography', () => {
     });
   });
 
+  // The Iron Guardian fills 2 x 2 tiles from (5, 5): from (7, 6) it is one tile away, as the
+  // rules count it, though its corner is three.
+  it('a blow by hand at, or by, a body of several tiles is drawn by hand', () => {
+    const edric = unit('Edric', 'player', 7, 6);
+    const guardian = { ...unit('Guardian', 'enemy', 5, 5), footprint: { width: 2, height: 2 } };
+    edric.weapon = { name: 'Iron Sword', type: 'Sword', range: '1' };
+    guardian.weapon = { name: 'Steel Axe', type: 'Axe', range: '1' };
+    for (const [striker, target] of [
+      [edric, guardian],
+      [guardian, edric],
+    ]) {
+      const drawn = new CombatChoreography(makeScene()).describe({
+        event: { damage: 5, isCrit: false },
+        striker,
+        target,
+      });
+      expect(drawn.family.projectile, striker.name).toBeFalsy();
+    }
+  });
+
   it('ranged: the arrow travels before contact and the archer settles without a wait', async () => {
     const scene = makeScene();
     const { a, b, before } = await strike(scene, { distance: 2, weapon: 'Iron Bow', type: 'Bow' });

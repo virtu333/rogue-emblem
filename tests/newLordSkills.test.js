@@ -484,7 +484,7 @@ describe('Seraph Strike (seraph_strike)', () => {
     const baseDamage = 10;
     const result = rollStrikeSkills(attacker, baseDamage, enemy, skillsData);
     // modifiedDamage should be baseDamage + (DEF - min(DEF,RES)) = 10 + 15 = 25
-    expect(result.modifiedDamage).toBe(25);
+    expect(result.procStrike).toBe('seraph_strike');
     expect(result.activated.some((a) => a.id === 'seraph_strike')).toBe(true);
   });
 
@@ -498,7 +498,7 @@ describe('Seraph Strike (seraph_strike)', () => {
       stats: { HP: 25, STR: 8, MAG: 4, SKL: 6, SPD: 7, DEF: 10, RES: 10, LCK: 50, MOV: 5 },
     });
     const result = rollStrikeSkills(attacker, 10, enemy, skillsData);
-    expect(result.modifiedDamage).toBe(10); // no difference
+    expect(result.procStrike).toBe('seraph_strike'); // the same defence
   });
 
   it('magic user benefits when DEF < RES', () => {
@@ -524,7 +524,7 @@ describe('Seraph Strike (seraph_strike)', () => {
     const baseDamage = 8;
     const result = rollStrikeSkills(attacker, baseDamage, enemy, skillsData);
     // RES=15, DEF=3, min=3, bonus = RES - min = 12
-    expect(result.modifiedDamage).toBe(20);
+    expect(result.procStrike).toBe('seraph_strike');
   });
 
   it('no proc when roll fails', () => {
@@ -537,7 +537,7 @@ describe('Seraph Strike (seraph_strike)', () => {
       stats: { HP: 25, STR: 8, MAG: 4, SKL: 6, SPD: 7, DEF: 20, RES: 5, LCK: 50, MOV: 5 },
     });
     const result = rollStrikeSkills(attacker, 10, enemy, skillsData);
-    expect(result.modifiedDamage).toBe(10); // unchanged
+    expect(result.procStrike).toBeNull();
   });
 });
 

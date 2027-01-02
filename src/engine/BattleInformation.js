@@ -6,6 +6,7 @@ import { ACID_DAMAGE_TURNS } from './TerrainHazards.js';
 import { isRecruitNpc } from './RecruitNpc.js';
 import { goldPouchValue } from './GoldPouch.js';
 import { BALLISTA_HIT, BALLISTA_MIGHT, getBallistaRange } from './BallistaEngine.js';
+import { withCommas } from '../utils/numberText.js';
 
 // All inspection entry points use the same information boundary as map graphics.
 // A recruit waiting on the map is always in view: the army knows who it came for
@@ -174,7 +175,7 @@ export function carriedItemInfo(unit) {
   const item = unit?.carriedItem;
   if (!item || typeof item.name !== 'string' || unit.faction === 'player') return null;
   const gold = goldPouchValue(item);
-  return { item, text: `Carrying: ${item.name}${gold > 0 ? ` (${gold} G)` : ''}` };
+  return { item, text: `Carrying: ${item.name}${gold > 0 ? ` (${withCommas(gold)} G)` : ''}` };
 }
 
 /**

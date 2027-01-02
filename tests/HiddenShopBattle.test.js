@@ -185,6 +185,10 @@ describe('buying', () => {
     ).toBeTruthy();
     pickers.at(-1).options.onConfirm(row.id);
     expect(holdings(scene, run)).toEqual(NOTHING);
+    // And it can be bought again, a one-per-run weapon too.
+    const again = scene.playerUnits.find((u) => u.name === 'Buyer');
+    expect(await buy(scene, again, shelf)).toBe(true);
+    expect(holdings(scene, run)).toEqual(after);
   });
 
   it('a purchase the purse no longer covers changes nothing', async () => {

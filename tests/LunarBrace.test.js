@@ -204,8 +204,8 @@ describe('Lunar Brace in the forecast and in combat', () => {
     });
     expect(withShare.damage).toBe(7);
     // Umbra halves DEF first: 12 + 9 - 10 = 11, and the share reads that DEF 10: floor(3) = 3.
-    expect(none.lunaDamage).toBe(11);
-    expect(withShare.lunaDamage).toBe(14);
+    expect(none.procDamage.luna).toBe(11);
+    expect(withShare.procDamage.luna).toBe(14);
   });
 
   it("a Umbra strike halves the foe's DEF and so does its share", () => {
@@ -215,9 +215,7 @@ describe('Lunar Brace in the forecast and in combat', () => {
     const luna = {
       ...ctx(),
       rollStrikeSkills: () => ({
-        luna: true,
-        modifiedDamage: 0,
-        heal: 0,
+        procStrike: 'luna',
         extraStrike: false,
         activated: [{ id: 'luna', name: 'Umbra' }],
       }),

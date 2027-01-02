@@ -251,7 +251,7 @@ describe('the whole summary', () => {
       { key: 'valor', label: 'Valor', amount: 640, value: '+640', tier: 'gold' },
       { key: 'supply', label: 'Supply', amount: 212, value: '+212', tier: 'silver' },
     ]);
-    expect(purse.total).toBe('Total: 1900 Valor · 880 Supply');
+    expect(purse.total).toBe('Total: 1,900 Valor · 880 Supply');
   });
 
   it('no totals while the payout is still to be saved, or with no meta; nothing reads negative', () => {

@@ -25,6 +25,7 @@ import { chooseEventOption, eventView } from '../src/engine/EventCommands.js';
 import { choicePreview, effectPreview } from '../src/engine/EventChoicePreview.js';
 import { EVENT_EFFECT_TYPES, applyPlan, planEffects } from '../src/engine/EventEffects.js';
 import { DIFFICULTY_IDS } from '../src/engine/DifficultyEngine.js';
+import { withCommas } from '../src/utils/numberText.js';
 
 vi.mock('../src/ui/MobileRosterSheet.js', () => ({
   MobileRosterSheet: class {
@@ -362,7 +363,9 @@ describe('the numbers are the ones the engine applies', () => {
     const debts = choiceOf('moneylender', 'borrow').outcomes.map(
       (o) => o.effects[1].params.owed.base + o.effects[1].params.owed.perAct,
     );
-    expect(lines.map((l) => l.text)).toEqual(debts.map((sum) => `+500 gold, Debt of ${sum} gold`));
+    expect(lines.map((l) => l.text)).toEqual(
+      debts.map((sum) => `+500 gold, Debt of ${withCommas(sum)} gold`),
+    );
   });
 
   it("an HP share reads the rung's own figure (fording on Nightfall)", () => {

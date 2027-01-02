@@ -469,7 +469,7 @@
         "name": "Keen Foes",
         "lore": "Every blade on the road has learned a trick.",
         "ranks": [
-          { "heat": 2, "text": "Every foe carries a combat skill.", "effects": { "enemySkillChance": 1 } }
+          { "heat": 2, "text": "Every foe of level 5 or more carries a combat skill.", "effects": { "enemySkillChance": 1 } }
         ]
       },
       {

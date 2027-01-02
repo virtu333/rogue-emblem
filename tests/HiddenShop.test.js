@@ -21,6 +21,7 @@ import { chestItemDestination } from '../src/engine/ChestSystem.js';
 import { migrateSavedItemNames } from '../src/engine/ItemNameMigration.js';
 import { getSellPrice } from '../src/engine/LootSystem.js';
 import { validateBattleConfig } from '../src/engine/MapGenerator.js';
+import { ownedLegendaryNames } from '../src/engine/LegendaryOwnership.js';
 import { RunManager } from '../src/engine/RunManager.js';
 import { canEquip } from '../src/engine/UnitManager.js';
 import { loadGameData } from './testData.js';
@@ -220,7 +221,9 @@ describe('buying', () => {
   it('a one-per-run weapon stays out of the run’s later loot', () => {
     const { run, unit, state, offers } = setup();
     buyFromHiddenShop(state, unit, offers[1], run);
-    expect(run.legendaryGrants).toContain('Parrying Blade');
+    // Held: counted. The ledger takes it at the victory, so a rewind can give it back.
+    expect(ownedLegendaryNames(run)).toContain('Parrying Blade');
+    expect(run.legendaryGrants).toEqual([]);
   });
 });
 

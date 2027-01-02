@@ -90,7 +90,11 @@ export class UnitShadows {
           const sig = `${f.texture.key}|${f.name}|${g.flipX ? 1 : 0}|${g.x}|${g.y}|${g.displayWidth}|${g.displayHeight}|${g.alpha}|${lift}`;
           if (shadow?.scene && shadow.visible && this.signatures.get(unit) === sig) continue;
           const key = this._textureFor(g);
-          if (!key) continue;
+          if (!key) {
+            // Nothing of it is drawn (a critical hit of its own plays): no shadow stands either.
+            shadow?.setVisible(false);
+            continue;
+          }
           if (!shadow?.scene) {
             shadow = scene.add.image(0, 0, key).setOrigin(0, 0).setDepth(UNIT_SHADOW_DEPTH);
             this.shadows.set(unit, shadow);

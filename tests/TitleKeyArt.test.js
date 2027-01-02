@@ -199,7 +199,7 @@ describe('title menu model', () => {
       'moreInfo',
       'records',
     ]);
-    expect(items[0]).toMatchObject({ label: 'Resume · Act 3', primary: true });
+    expect(items[0]).toMatchObject({ label: 'Resume · Act III', primary: true });
     expect(items.filter((i) => i.primary)).toHaveLength(1);
     expect(items.find((i) => i.id === 'prologue')).toMatchObject({ badge: 'New' });
     expect(items.find((i) => i.id === 'prologue').sub).toBeUndefined();
@@ -228,7 +228,7 @@ describe('title menu model', () => {
     const items = buildTitleMenu({ hasSlots: true, prologueDone: true, resumeSlot });
     expect(items[0]).toMatchObject({
       id: 'resume',
-      label: 'Resume · Act 4',
+      label: 'Resume · Act IV',
       sub: 'Latest · Slot 2',
       primary: true,
     });

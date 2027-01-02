@@ -100,6 +100,21 @@ for (const width of [640, 844])
     await page.screenshot({ path: `test-results/mobile-upgrades-${width}.png` });
   });
 
+test('buying the last tier leaves the focus on its row', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => {
+    const s = window.__emblemRogueGame.scene.getScene('HomeBase');
+    s.meta.totalSupply = 5000;
+    s.meta.purchasedUpgrades.recruit_hp_growth = 4;
+    s.mobileUpgrades.render();
+  });
+  await page.locator('[data-upgrade="recruit_hp_growth"]').tap();
+  await page.locator('.mu-buy').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.mu-buy')).toHaveText('Fully upgraded');
+  await expect(page.locator('[data-upgrade="recruit_hp_growth"]')).toBeFocused();
+});
+
 test('unaffordable, maxed and milestone-locked upgrades explain their state', async ({ page }) => {
   await boot(page);
   await page.evaluate(() => {
@@ -153,7 +168,7 @@ test('Branching Threads repeats past its listed tiers: Tier 6, 400 a tier, refun
   await page.getByRole('button', { name: 'Buy for 400 Supply', exact: true }).tap();
   await expect(tierOf(row, 'Tier 6')).toBeVisible();
   await expect(row.locator('.mu-pips-more')).toHaveText('+2');
-  await expect(purse(page, 'supply')).toHaveText('1200 Supply');
+  await expect(purse(page, 'supply')).toHaveText('1,200 Supply');
   await expect(page.locator('.mu-step')).toContainText('6 rerolls per run');
   await page.screenshot({ path: info.outputPath('branching-threads-tier6.png') });
   await page.getByRole('button', { name: 'Refund one tier', exact: true }).tap();
@@ -162,7 +177,7 @@ test('Branching Threads repeats past its listed tiers: Tier 6, 400 a tier, refun
   );
   await page.getByRole('button', { name: 'Confirm refund' }).tap();
   await expect(tierOf(row, 'Tier 5')).toBeVisible();
-  await expect(purse(page, 'supply')).toHaveText('1580 Supply');
+  await expect(purse(page, 'supply')).toHaveText('1,580 Supply');
   const saved = await page.evaluate(() =>
     window.__emblemRogueGame.scene.getScene('HomeBase').meta.getActiveEffects(),
   );

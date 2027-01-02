@@ -518,8 +518,10 @@ export function getSkillCombatMods(
 // --- Per-strike skill checks ---
 
 /**
- * Roll per-strike skill effects after a hit lands.
- * Returns: { modifiedDamage, heal, lethal, astra, activated: [{id, name}] }
+ * Roll per-strike skill effects after a hit lands. What a proc does to the blow is worked out by
+ * Combat.rollStrike: `procStrike` names the strike that lands instead (Combat.PROC_STRIKES: the
+ * same formula with another defence), `healPercent` the share of the damage dealt that heals.
+ * Returns: { procStrike, healPercent, lethal, extraStrike, activated: [{id, name}] }
  */
 export function rollStrikeSkills(
   attacker,
@@ -531,8 +533,8 @@ export function rollStrikeSkills(
   procStatBonus = null,
 ) {
   const result = {
-    modifiedDamage: normalDamage,
-    heal: 0,
+    procStrike: null,
+    healPercent: 0,
     lethal: false,
     extraStrike: false,
     activated: [],
@@ -608,47 +610,39 @@ export function rollStrikeSkills(
         });
         break;
 
-      case 'seraph_strike': {
-        const defStat = Number(target.stats?.DEF) || 0;
-        const resStat = Number(target.stats?.RES) || 0;
-        const lowerDef = Math.min(defStat, resStat);
-        const normalDef = usesMagic(attacker.weapon) ? resStat : defStat;
-        const defBonus = Math.max(0, normalDef - lowerDef);
-        result.modifiedDamage = normalDamage + defBonus;
+      case 'seraph_strike':
+        result.procStrike ??= 'seraph_strike';
         result.activated.push({
           id: 'seraph_strike',
           name: skillDisplayName('seraph_strike', skillsData),
         });
         break;
-      }
 
       case 'drain':
-      case 'zombie_drain': {
-        const percent = skill.effects?.drainPercent || 20;
-        result.heal = Math.max(1, Math.floor((normalDamage * percent) / 100));
+      case 'zombie_drain':
+        result.healPercent = Math.max(result.healPercent, skill.effects?.drainPercent || 20);
         result.activated.push({ id: skill.id, name: skill.name });
         break;
-      }
     }
   }
 
   if (selectedOffensiveProcId === 'aether') {
-    result.heal = normalDamage;
+    result.healPercent = 100;
     result.extraStrike = true;
     result.aetherLuna = true;
     result.activated.push({ id: 'aether', name: skillDisplayName('aether', skillsData) });
   } else if (selectedOffensiveProcId === 'flare') {
-    result.modifiedDamage = normalDamage + (target.stats?.RES || 0);
-    result.heal = result.modifiedDamage;
+    result.procStrike = 'flare';
+    result.healPercent = 100;
     result.activated.push({
       id: 'flare',
       name: skillDisplayName('flare', skillsData),
     });
   } else if (selectedOffensiveProcId === 'luna') {
-    result.luna = true;
+    result.procStrike = 'luna';
     result.activated.push({ id: 'luna', name: skillDisplayName('luna', skillsData) });
   } else if (selectedOffensiveProcId === 'sol') {
-    result.heal = normalDamage;
+    result.healPercent = 100;
     result.activated.push({ id: 'sol', name: skillDisplayName('sol', skillsData) });
   }
 

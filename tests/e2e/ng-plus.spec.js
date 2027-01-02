@@ -174,6 +174,7 @@ test('buy NG+, pick who rides again, bring a veteran, and start NG+ on Black Sun
 for (const [width, height] of [
   [640, 480],
   [844, 390],
+  [390, 844],
 ])
   test(`the NG+ tab fits ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
@@ -187,6 +188,9 @@ for (const [width, height] of [
         .locator('.mh-screen')
         .evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight),
     ).toBe(true);
+    // The list never shrinks to a sliver under a long card.
+    const list = await page.locator('.mh-screen .mu-list').boundingBox();
+    expect(list.height).toBeGreaterThanOrEqual(100);
     const commit = await page.locator('[data-focus="ng-commit"]').boundingBox();
     expect(commit.height).toBeGreaterThanOrEqual(32);
     await page.screenshot({ path: `test-results/ng-plus-${width}.png` });

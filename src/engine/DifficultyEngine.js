@@ -371,11 +371,13 @@ export function modifierRules(mode, defaults = DIFFICULTY_DEFAULTS, { stoneKinds
     const cfg = mode.statusStaffConfig;
     const firstAct = ['act1', 'act2', 'act3', 'act4'].find((a) => cfg[a] > 0);
     if (firstAct) {
-      const actNum = firstAct.replace('act', '');
       const kinds = Array.isArray(cfg.kinds) ? cfg.kinds : null;
       const name =
         kinds?.length === 1 ? `${kinds[0][0].toUpperCase()}${kinds[0].slice(1)}` : 'Status';
-      add('foes', `${name} staves from Act ${actNum}+ (max ${cfg.maxPerBattle}/battle)`);
+      add(
+        'foes',
+        `${name} staves from Act ${ACT_NUMERALS[firstAct]}+ (max ${cfg.maxPerBattle}/battle)`,
+      );
     }
   }
   if (Number.isFinite(mode.churchPromotionLimit) && mode.churchPromotionLimit >= 0) {
@@ -410,10 +412,9 @@ export function modifierRules(mode, defaults = DIFFICULTY_DEFAULTS, { stoneKinds
     const cfg = mode.carryConfig;
     const firstAct = ['act1', 'act2', 'act3', 'act4'].find((a) => cfg[a] > 0);
     if (firstAct && cfg.maxPerBattle > 0) {
-      const actNum = firstAct.replace('act', '');
       add(
         'foes',
-        `Foes carry items a Thief can steal from Act ${actNum}+ (max ${cfg.maxPerBattle}/battle)`,
+        `Foes carry items a Thief can steal from Act ${ACT_NUMERALS[firstAct]}+ (max ${cfg.maxPerBattle}/battle)`,
       );
     }
   }
@@ -437,8 +438,10 @@ export function modifierRules(mode, defaults = DIFFICULTY_DEFAULTS, { stoneKinds
     const cfg = mode.siegeWeaponConfig;
     const firstAct = ['act1', 'act2', 'act3', 'act4'].find((a) => cfg[a] > 0);
     if (firstAct) {
-      const actNum = firstAct.replace('act', '');
-      add('foes', `Siege magic from Act ${actNum}+ (max ${cfg.maxPerBattle}/battle)`);
+      add(
+        'foes',
+        `Siege magic from Act ${ACT_NUMERALS[firstAct]}+ (max ${cfg.maxPerBattle}/battle)`,
+      );
     }
   }
   return rules;

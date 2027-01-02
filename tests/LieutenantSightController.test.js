@@ -64,6 +64,14 @@ describe('LieutenantSightController', () => {
     expect(ctrl.shown).toEqual([]);
   });
 
+  it('says what the threads do on their own tiles only', async () => {
+    const { ctrl } = setup();
+    expect(ctrl.infoLine(5, 5)).toBeNull();
+    await ctrl.processPhase();
+    expect(ctrl.infoLine(5, 5)).toMatch(/^Red threads: .*rooted\.$/);
+    expect(ctrl.infoLine(4, 4)).toBeNull();
+  });
+
   it('readies every foe once on the doubled turn, and on no other', async () => {
     const early = setup({ turn: 3 });
     expect(await early.ctrl.secondGo()).toBe(false);
