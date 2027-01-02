@@ -854,6 +854,13 @@ test.describe('upright 375x667: the Eclipse, the Campaign Map and the ruins', ()
     await card.getByRole('button', { name: 'Close', exact: true }).tap();
     await expect(card).toHaveCount(0);
     await expect(medal).toBeFocused();
+    // A short note ("Save failed…") lies over the loom too, not on Travel and Menu.
+    const note = await page.evaluate(async () => {
+      const { showMinorHint } = await import('/src/ui/HintDisplay.js');
+      void showMinorHint(window.__emblemRogueGame.scene.getScene('NodeMap'), 'A short note.');
+      return document.querySelector('.re-hint-toast').getBoundingClientRect().toJSON();
+    });
+    expect(inside(note, boxes.loom), 'the note lies over the loom').toBe(true);
     expect(errors).toEqual([]);
   });
 

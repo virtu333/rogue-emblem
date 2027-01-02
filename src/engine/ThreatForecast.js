@@ -593,7 +593,7 @@ export function threatSummaryText(result) {
     text = hazardText.length ? '' : 'No foe can reach';
   }
   if (hazardText.length) text = [text, ...hazardText].filter(Boolean).join(' · ');
-  if (result.threads) text += ' · Red threads close here: rooted next turn';
+  if (result.threads) text += ' · Red threads here: rooted next turn';
   const counters = result.counter || [];
   if (counters.length === 1) text += ` · ${counters[0].name || 'A foe'} counters from here`;
   else if (counters.length) text += ` · ${counters.length} foes counter from here`;

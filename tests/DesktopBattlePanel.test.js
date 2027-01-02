@@ -9,6 +9,7 @@ import {
   objectiveLine,
   panelMode,
   stepMenuCell,
+  stillPress,
   turnLine,
   unitSubtitle,
   unitTiles,
@@ -217,6 +218,27 @@ describe('arrow keys in a two-column menu', () => {
   });
   it('has nowhere to go in a menu with nothing to choose', () => {
     expect(stepMenuCell([false, false], 0, 0, 1)).toBe(-1);
+  });
+});
+
+describe('a press under a mouse that has not moved', () => {
+  const at = (x, y, command = null) => ({ x, y, command });
+  const pressed = stillPress(null, at(1300, 860, 'back'));
+
+  it('stays the first one through a double click, a shake of the hand included', () => {
+    expect(stillPress(pressed, at(1300, 860, 'end-turn')).command).toBe('back');
+    expect(stillPress(pressed, at(1302, 861, 'end-turn')).command).toBe('back');
+  });
+
+  it('is over once the mouse goes anywhere, so the next press counts', () => {
+    const moved = stillPress(pressed, at(1310, 860));
+    expect(moved).toBeNull();
+    expect(stillPress(moved, at(1310, 860, 'end-turn')).command).toBe('end-turn');
+    expect(stillPress(pressed, at(1310, 860, 'end-turn')).command).toBe('end-turn');
+  });
+
+  it('is none for a press on the map', () => {
+    expect(stillPress(null, at(400, 300))).toBeNull();
   });
 });
 
