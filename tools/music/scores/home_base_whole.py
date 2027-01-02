@@ -19,7 +19,6 @@ from scores._opening_song import (CHORDS_1, CHORDS_2, CHORUS_1, CHORUS_2, THREAD
                                   lilt)
 
 KEY = 'music_home_base_whole'
-DRAFT = True
 ROCK = '0 2 4 5 4 2'
 
 
@@ -35,7 +34,7 @@ def _bars(text, a, b):
 
 
 def build():
-    s = Score('draft_home_base_whole', tonic='D', bpm=108, meter=(12, 8), intro_bars=2,
+    s = Score('home_base_whole', tonic='D', bpm=108, meter=(12, 8), intro_bars=2,
               loop_bars=32, title="Somebody Else's Turn to Sing", seed=1302)
     s.reverb = dict(rt60=2.4, predelay_ms=26, wet_db=0.0)
     s.master = dict(lufs=-17.0, glue_ratio=1.2, lead_duck=1.5)

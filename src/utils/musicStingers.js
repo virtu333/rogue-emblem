@@ -51,6 +51,7 @@ export const MUSIC_STINGERS = {
     notesEnd: 3.636,
     duration: 6.742,
   },
+  emrys_bell: { keyed: false, tonics: [], notesEnd: 2.609, duration: 4.565 },
   entity_answer: { keyed: false, tonics: [], notesEnd: 3.529, duration: 4.799, handoff: 3.529412 },
   levelup: {
     keyed: true,
@@ -148,6 +149,8 @@ export const MUSIC_STINGERS = {
     notesEnd: 2.0,
     duration: 4.2,
   },
+  song_answer: { keyed: false, tonics: [], notesEnd: 3.529, duration: 5.025, handoff: 3.529412 },
+  taken_back: { keyed: false, tonics: [], notesEnd: 9.6, duration: 9.794 },
   voice_silenced: {
     keyed: true,
     tonics: ['C', 'Db', 'D', 'E', 'F', 'G', 'A', 'Bb', 'B'],

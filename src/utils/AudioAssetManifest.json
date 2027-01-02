@@ -1,5 +1,5 @@
 {
-  "revision": "38ab8eb187289c538ac7b096e619d520112d3941480ecb5c0e3ae43c88314bc6",
+  "revision": "18f7779e04c4dd7f8f696f6f4dd8b3597d19317f3f4a4f958ebb0ddc1e631727",
   "entries": {
     "music_battle_act1": {
       "url": "assets/audio/versioned/music/music_battle_act1-f9f91e86d64fdbc100e9534bc029ada011b5fbe657ff231c7bc44e6211724493.mp3",
@@ -442,19 +442,29 @@
       "timeline": "9d1132f52a43049171051cf2ba9ac6ff612d6f8f5d24850b02c74276849dd02e"
     },
     "music_boss_emperor": {
-      "url": "assets/audio/versioned/music/music_boss_emperor-1fb6200e68be7dac2dd8798331e65c25bb34b2152eff36c11ac4eea49f00899d.mp3",
-      "sha256": "1fb6200e68be7dac2dd8798331e65c25bb34b2152eff36c11ac4eea49f00899d",
-      "timeline": "a2866cbe969e7f00492148501c6f7646c5682a8b58e17554c5b4adbd4b59960f"
+      "url": "assets/audio/versioned/music/music_boss_emperor-114b8a2d63daff493c68967211e092bce616da293a711bcdaabb21c95df20032.mp3",
+      "sha256": "114b8a2d63daff493c68967211e092bce616da293a711bcdaabb21c95df20032",
+      "timeline": "7f538de7b2c7c291d7197cd07059563149b7510760ec313170152d177c48fde8"
     },
     "music_boss_emperor_enrage_emperor": {
-      "url": "assets/audio/versioned/music/music_boss_emperor_enrage_emperor-90e071cd069ead7add1bf1b278c030ae7dba9592c1402890bbf583963b38b20b.mp3",
-      "sha256": "90e071cd069ead7add1bf1b278c030ae7dba9592c1402890bbf583963b38b20b",
-      "timeline": "a2866cbe969e7f00492148501c6f7646c5682a8b58e17554c5b4adbd4b59960f"
+      "url": "assets/audio/versioned/music/music_boss_emperor_enrage_emperor-c1cfae1f2940edd926fed1c05d180b0a87d9d1e5c6396937ef1ea9f8744550b9.mp3",
+      "sha256": "c1cfae1f2940edd926fed1c05d180b0a87d9d1e5c6396937ef1ea9f8744550b9",
+      "timeline": "7f538de7b2c7c291d7197cd07059563149b7510760ec313170152d177c48fde8"
     },
     "music_boss_entity": {
       "url": "assets/audio/versioned/music/music_boss_entity-2cfbf5b894673c89dfea9cc68a2f333731a82579f5a9e599cbb1f117e15c51dd.mp3",
       "sha256": "2cfbf5b894673c89dfea9cc68a2f333731a82579f5a9e599cbb1f117e15c51dd",
       "timeline": "7d38e805876c02025d8a919ce8e6a2b0f1825cc275a3da0bf1aef318f38db534"
+    },
+    "music_boss_entity_dawn": {
+      "url": "assets/audio/versioned/music/music_boss_entity_dawn-859305cd566c11edc910e2e4466bc208e3ef5100d9a52365132d8fec9e8bc457.mp3",
+      "sha256": "859305cd566c11edc910e2e4466bc208e3ef5100d9a52365132d8fec9e8bc457",
+      "timeline": "b8b1260b76f0a0691b00480f34bfcf699758e9e9e2b17cd8d150d3ec8d8f12d3"
+    },
+    "music_boss_entity_dawn_last": {
+      "url": "assets/audio/versioned/music/music_boss_entity_dawn_last-783d0e261e2599793e3e11abe0a9f10a10b2a8a1494bfd0b98faea7580c687d7.mp3",
+      "sha256": "783d0e261e2599793e3e11abe0a9f10a10b2a8a1494bfd0b98faea7580c687d7",
+      "timeline": "b8b1260b76f0a0691b00480f34bfcf699758e9e9e2b17cd8d150d3ec8d8f12d3"
     },
     "music_boss_entity_finale": {
       "url": "assets/audio/versioned/music/music_boss_entity_finale-5df144f66defccf9f24f1f9e446422bbb78accd68d0730211e436f28fff26494.mp3",
@@ -526,6 +536,11 @@
       "sha256": "c3b78df8e5c3384aab11482fb677bc88d7921a17e78c65d4b3c23365f6b5cbbe",
       "timeline": "feeb067d8c586a55945bd59189ad105c5ea3ada6062011859598f5f7a61abec4"
     },
+    "music_emrys_named": {
+      "url": "assets/audio/versioned/music/music_emrys_named-6c330c52bd193ae86f462c741b3cb0db1214bd215920c6b878f14a3e9e1c3e62.mp3",
+      "sha256": "6c330c52bd193ae86f462c741b3cb0db1214bd215920c6b878f14a3e9e1c3e62",
+      "timeline": "6e5cbeed7fcaec1150f81ee0c8a97106d476c32358d9567bfa66ed0f1c1d24de"
+    },
     "music_explore_act1": {
       "url": "assets/audio/versioned/music/music_explore_act1-78338b6ebbf1edb0b71037b1e1b84c94c85e9af974123909d3bf8bb64dc83639.mp3",
       "sha256": "78338b6ebbf1edb0b71037b1e1b84c94c85e9af974123909d3bf8bb64dc83639",
@@ -560,6 +575,11 @@
       "url": "assets/audio/versioned/music/music_home_base_dawn-e433ef4fdf7cbb56d500676166fa9713b682e649901c6c07896674cc135c1107.mp3",
       "sha256": "e433ef4fdf7cbb56d500676166fa9713b682e649901c6c07896674cc135c1107",
       "timeline": "fda7e718587f868909b2a7e5cceeb8aefb1c7ca1683cdba46bf6df6aeaebeae1"
+    },
+    "music_home_base_whole": {
+      "url": "assets/audio/versioned/music/music_home_base_whole-9e1f1d7b0e9aeb0a49ddee38df8e41abf340c5e4a0faa9c2aa671fa9a24b8d33.mp3",
+      "sha256": "9e1f1d7b0e9aeb0a49ddee38df8e41abf340c5e4a0faa9c2aa671fa9a24b8d33",
+      "timeline": "3bd629c81744f2cc34bb26653fb4d8370d7e4303dc35e2be9ae1d591c35ec52f"
     },
     "music_login": {
       "url": "assets/audio/versioned/music/music_login-711fafbc12089cf12445168c43089c6904f7d4812feb424a3185aaba796b7fe5.mp3",
@@ -1033,6 +1053,10 @@
     "stinger_eclipse_G": {
       "url": "assets/audio/versioned/stingers/stinger_eclipse_G-0d65cd70be6630d875d81f7638c3d85689f472700c6e24a875c08208b1e17ab7.mp3",
       "sha256": "0d65cd70be6630d875d81f7638c3d85689f472700c6e24a875c08208b1e17ab7"
+    },
+    "stinger_emrys_bell": {
+      "url": "assets/audio/versioned/stingers/stinger_emrys_bell-e113c469d8d210fee88e1597003b814dca1bb29b42fd5bdd2a3a6c9d4f5d229f.mp3",
+      "sha256": "e113c469d8d210fee88e1597003b814dca1bb29b42fd5bdd2a3a6c9d4f5d229f"
     },
     "stinger_entity_answer": {
       "url": "assets/audio/versioned/stingers/stinger_entity_answer-ce5e5734855ace2d4eaeb61cb73e2c01bf95ff3986ef04bee77040c3f0ba4bf7.mp3",
@@ -1613,6 +1637,14 @@
     "stinger_sealed_G": {
       "url": "assets/audio/versioned/stingers/stinger_sealed_G-c122be96771bd3092a2bb04128d1c6f3388c95e241065f504d5a8215cce1f21f.mp3",
       "sha256": "c122be96771bd3092a2bb04128d1c6f3388c95e241065f504d5a8215cce1f21f"
+    },
+    "stinger_song_answer": {
+      "url": "assets/audio/versioned/stingers/stinger_song_answer-3776f69631cd472f4a403e08ab73db30974028a0d54d466b4c038b73b71777fb.mp3",
+      "sha256": "3776f69631cd472f4a403e08ab73db30974028a0d54d466b4c038b73b71777fb"
+    },
+    "stinger_taken_back": {
+      "url": "assets/audio/versioned/stingers/stinger_taken_back-8e4b132d0ef0e9386d9318d6f926b2b08e3feb0e2d805de843573f63fcbe1e1b.mp3",
+      "sha256": "8e4b132d0ef0e9386d9318d6f926b2b08e3feb0e2d805de843573f63fcbe1e1b"
     },
     "stinger_voice_silenced_A": {
       "url": "assets/audio/versioned/stingers/stinger_voice_silenced_A-c4c10e17107bd9c7c921733c227b81892d4b2b019ccd66de003193f5bb7e7206.mp3",

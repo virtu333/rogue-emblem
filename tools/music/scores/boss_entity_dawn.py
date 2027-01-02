@@ -16,12 +16,17 @@ film's song, three quarters as fast, sung by the army that one stranger sang abo
          above it the run's first battle theme (Ember Dusk), turned major at last. The last
          bar turns to A, so D comes round again.
 
+The `last` mix is for the Sleeper's last third of health, on the same timeline: the second half
+of the battle is long, so the song has somewhere left to go. The band and the guitars play from
+the first chorus on, the men join the tune an octave down, Ember Dusk is heard over both
+halves, and the kit keeps going under the names.
+
 It shares its bar (1.765 s), its form (4 + 40 bars) and so its loop points with
 boss_entity_finale: the game plays that score's hum stem under this one too, its level the
 Sleeper's health, and the army's rally keeps its timing.
 """
 
-from engine.patterns import chart, drums
+from engine.patterns import Kit, chart, drums
 from engine.score import Score
 
 from scores._battle import Battle
@@ -29,7 +34,6 @@ from scores._opening_song import (CHORDS_1, CHORDS_2, CHORUS_1, CHORUS_2, THREAD
                                   THREAD_UNDER_2)
 
 KEY = 'music_boss_entity_dawn'
-DRAFT = True
 
 UP = 3      # B is in F
 CH_B1 = 'Bb C F A5 Dm Am Bb:2 C:2 F'
@@ -56,11 +60,14 @@ TWOS = {'kick': 'x.......x.x.....', 'tom_lo': '......x.......x.', 'snare': '....
 TWOS_FILL = {'kick': 'x.......x.......', 'snare': '........X...xxxx', 'tom_lo': '......x.....x.x.'}
 OPEN = {'kick': 'x.....x...x.....', 'snare': '....X.......X...', 'ride': 'x.x.x.x.x.x.x.x.'}
 DRIVE = {'kick': 'x..x..x.x..x..x.', 'snare': '....X.......X...', 'hat': 'X.x.X.x.X.x.X.x.'}
+LAST = {'kick': 'x.xx..x.x.xx..x.', 'snare': '....X.......X...', 'ride': 'X.x.X.x.X.x.X.x.'}
+LAST_NAMES = {'kick': 'x.x.x.x.x.x.x.x.', 'snare': '....X.......X...', 'tom_lo': 'x.xx..x.x.xx..x.'}
+ROLL = {'kick': 'x.x.x.x.x.x.x.x.', 'snare': '....X...xxxxXXXX', 'tom_lo': '............xx..'}
 FILL = {'kick': 'x.....x.x.......', 'snare': '....X...xxxxXXXX', 'tom_lo': '............xx..'}
 
 
 def build():
-    s = Score('draft_entity_dawn', tonic='D', bpm=136, intro_bars=4, loop_bars=40,
+    s = Score('boss_entity_dawn', tonic='D', bpm=136, intro_bars=4, loop_bars=40,
               title='Everyone Made It Home', seed=1301)
     s.reverb = dict(rt60=2.5, predelay_ms=28, wet_db=-0.3)
     s.master = dict(lufs=-13.5, glue_ratio=1.6)
@@ -170,18 +177,38 @@ def build():
     drums(perc, 28, {'sn': 'xxxxxxxxxxxxXXXX'}, vel=0.62, ramp=0.6)
     b.groove('b1', DRIVE, FILL, every=8)
     b.groove('b2', DRIVE, FILL, every=8)
+    last = lambda name, inst, **kw: b.extra('last', name, inst, **kw)   # noqa: E731
     amp = dict(rig=True, gain_db=23, mid_hz=650, mid_db=1.5, bias=0.3, treble_db=0.5)
     for name, inst, pan in (('gtr_L', 'egtr', -0.9), ('gtr_R', 'egtr2', 0.9)):
         g = b.part(name, inst, role='section', pan=pan, width=0.0, amp=amp, reverb=0.06)
-        for sec in ('b1', 'b2'):
+        g2 = last(f'last_{name}', inst, role='section', pan=pan, width=0.0, amp=amp, reverb=0.06)
+        for sec in ('a1', 'a2', 'b1', 'b2'):
             t = s.bar(b.bar(sec))
             for c, beats in b.chart(sec):
                 r = 40 + (c.root - 4) % 12
                 r -= 12 if r > 47 else 0
                 r += 12 if r < 38 else 0
                 for p in (r, r + 7, r + 12):
-                    g.note(t, p, beats * 0.96, vel=0.76)
+                    for part in ((g, g2) if sec[0] == 'b' else (g2,)):
+                        part.note(t, p, beats * 0.96, vel=0.76)
                 t += beats
+    b.extra_variant('last', mute=[*b.kit.names(), 'gtr_L', 'gtr_R'], lufs=-13.0)
+    men = last('last_men', 'choir', role='lead2', gain=2, pan=-0.15)
+    for bar, text, up in ((5, CHORUS_1, 0), (13, CHORUS_2, 0), (29, CHORUS_1, UP),
+                          (37, _short(CHORUS_2), UP)):
+        men.at(bar).play('@fff' + text, transpose=up - 12)
+    last('last_vn', 'violins', role='lead', art='sus').at(5).play('@ff' + CHORUS_1, transpose=12)
+    last('last_tpt', 'trumpets', role='lead2').at(5).play('@ff' + CHORUS_1)
+    for bar, text in ((5, DESCANT_1), (13, DESCANT_2)):
+        last('last_ember', 'solo_violin', role='lead2', gain=1).at(bar).play('@ff' + text)
+        last('last_ember_fl', 'flute', role='counter').at(bar).play('@f' + text)
+    kit = Kit(s, 'last_kit')
+    b.variant_only['last'].update(kit.names())
+    for bar in range(5, 45):
+        kit.play(bar, ROLL if bar in (12, 20, 28, 36, 44) else
+                 LAST_NAMES if 21 <= bar < 28 else LAST, vel=0.76)
+        if bar in (5, 9, 13, 17, 21, 25, 29, 33, 37, 41):
+            kit.play(bar, {'crash': 'X'})
     b.timp('intro', '@ff D2h. rq | D2q rq D2q rq | G2q rq G2q rq | %roll A2w |')
     b.timp('a1', '%default @f D2q rq rq A2q | A2q rq rh | D2q rq rq A2q | F#2q rq rh |'
                  ' B2q rq rq B2q | F#2q rq rh | G2q rq A2q rq | D2q rq %roll D2h |')
