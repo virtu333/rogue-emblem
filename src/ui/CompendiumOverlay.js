@@ -168,9 +168,11 @@ export class CompendiumOverlay {
             (!isOutOfPrint(w) || this._discoveryView().isItemSeen(w)),
         );
       case 'skills':
-        // A skill only a closed class learns (ClosedContent.js), unless this save has met it.
+        // A skill only a closed class learns (ClosedContent.js) or a retired one (skills.json
+        // `retired`), unless this save has met it.
         return (gd.skills || []).filter(
-          (s) => !isSkillClosed(s.id) || this._discoveryView().isSkillSeen(s),
+          (s) =>
+            (!isSkillClosed(s.id) && s.retired !== true) || this._discoveryView().isSkillSeen(s),
         );
       case 'weaponArts':
         return gd.weaponArts?.arts || [];

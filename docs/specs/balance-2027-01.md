@@ -1,7 +1,32 @@
-# Enemy balance pass (January 2027)
+# Balance pass (January 2027)
 
-The owner asked for a balance sweep (2027-01-02). Of what it found among enemies, two changes went
-in and one was turned down.
+The owner asked for a balance sweep (2027-01-02) and set every number here.
+
+## Skills and Astrid
+
+| | Was | Now | Worth before | Worth now |
+|---|---|---|---|---|
+| Drain | Heals 25% of damage dealt | 20% | 12.9 | 10.4 |
+| Juggernaut | +3 damage | +2 damage | 11.2 | 8.0 |
+| Hellfire Charge | +5 Atk when attacking | +6 | 8.4 | 9.3 |
+| Skirmisher | +10 Hit, +5 Avoid when attacking | +15, +10 | 2.4 | 3.0 |
+| Unyielding | Foes can't double | The same, and +1 Def and Res | 0.3 | 2.5 |
+| Defiant | +4 Def and Res at a quarter of HP or less | At half HP or less | 0.7 | 2.5 |
+| Spellward | Skill% chance to halve magic | 2 x Skill + 20% | 0.2 | 0.8 |
+| Stifle, Warded Advance | | Retired: nothing gives them | 0.0, 0.3 | |
+| Astrid | 8 base Speed | 10 | | |
+
+"Worth" is damage added plus health saved, in percent of a health bar, over one attack made and one
+taken, from about 1,400 sampled fights replayed on the same dice. Spellward scores low because few
+blows are magic. Against a spell it is worth about 2 Resistance in Act II, 3 in Act III and 4 to 5
+from Act IV on (before: 1, 1 and 2), on the average hero.
+
+Unyielding is meant for slow units, which the average hero in these fights is not. Saved heroes,
+scrolls and accessories keep a retired skill (`.claude/rules/skills-and-arts.md`).
+
+## Enemies
+
+Of what the sweep found among enemies, two changes went in and one was turned down.
 
 | Foe | Change |
 |---|---|
