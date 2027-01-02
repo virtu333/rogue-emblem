@@ -1,5 +1,11 @@
 import { test, expect } from '@playwright/test';
-import { waitForBattleState, waitForScene, openRosterUnit, closeRoster } from './helpers.js';
+import {
+  waitForBattleState,
+  waitForScene,
+  openRosterUnit,
+  closeRoster,
+  waitForRouteMapReady,
+} from './helpers.js';
 test.use({ viewport: { width: 844, height: 390 } });
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() =>
@@ -53,8 +59,7 @@ test('shop accessory can be equipped immediately and tabs reset their list scrol
 }) => {
   await page.goto('/?devScene=nodemap&mobilePreview=1');
   await waitForScene(page, 'NodeMap');
-  const skip = page.getByRole('button', { name: 'Skip conversation', exact: true });
-  await skip.click();
+  await waitForRouteMapReady(page);
   await page.evaluate(() => {
     const s = window.__emblemRogueGame.scene.getScene('NodeMap');
     const n = s.runManager.getAvailableNodes()[0];

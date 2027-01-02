@@ -3,7 +3,7 @@
 // labels must not overflow their boxes, and supersampled canvas text must be
 // downsampled smoothly (LINEAR), not by dropping texels.
 import { test, expect } from '@playwright/test';
-import { waitForScene } from './helpers.js';
+import { waitForScene, waitForRouteMapReady } from './helpers.js';
 
 const MAC_UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36';
@@ -86,18 +86,7 @@ for (const [label, viewport, deviceScaleFactor] of MACS) {
       await boot(page, '/?devScene=blessing&preset=weapon_arts', 'BlessingSelect');
       results.push(['blessing', await auditPixelFonts(page)]);
       await boot(page, '/?devScene=nodemap&preset=weapon_arts', 'NodeMap');
-      for (let i = 0; i < 4; i++) {
-        const skip = page.getByRole('button', { name: /^(Continue|Skip conversation)$/ });
-        if (
-          !(await skip
-            .first()
-            .isVisible()
-            .catch(() => false))
-        )
-          break;
-        await skip.first().click();
-        await page.waitForTimeout(300);
-      }
+      await waitForRouteMapReady(page);
       results.push(['nodemap', await auditPixelFonts(page)]);
       await page
         .getByRole('button', { name: /Roster/ })

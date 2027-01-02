@@ -5,6 +5,7 @@ import {
   collectErrors,
   openRosterUnit,
   closeRoster,
+  waitForRouteMapReady,
 } from './helpers.js';
 test.use({ ...devices['iPhone SE'], viewport: { width: 667, height: 375 } });
 test('Mire details are tappable in shop and roster; revival previews and saves catch-up', async ({
@@ -14,8 +15,7 @@ test('Mire details are tappable in shop and roster; revival previews and saves c
   await page.goto('/?devScene=nodemap&mobilePreview=1');
   await waitForGame(page);
   await waitForScene(page, 'NodeMap');
-  const skip = page.getByRole('button', { name: 'Skip conversation', exact: true });
-  if (await skip.isVisible()) await skip.tap();
+  await waitForRouteMapReady(page);
   await page.evaluate(async () => {
     const s = window.__emblemRogueGame.scene.getScene('NodeMap');
     s.dialogueOverlay?.hide();

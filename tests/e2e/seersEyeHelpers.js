@@ -3,7 +3,7 @@
 // portrait-seers-eye.spec.js (upright, the portrait lane). Every wait is on state.
 import { expect } from '@playwright/test';
 import { attachSlot, quietSettings } from './portraitHelpers.js';
-import { waitForGame, waitForScene } from './helpers.js';
+import { waitForGame, waitForScene, waitForRouteMapReady } from './helpers.js';
 
 /** The dev route map, with Seer's Eye held and the first reachable node a fogged battle. */
 export async function routeWithTheEye(page) {
@@ -11,8 +11,7 @@ export async function routeWithTheEye(page) {
   await page.goto('/?devScene=nodemap&mobilePreview=1');
   await waitForGame(page);
   await waitForScene(page, 'NodeMap');
-  const skip = page.getByRole('button', { name: 'Skip conversation', exact: true });
-  if (await skip.isVisible()) await skip.tap();
+  await waitForRouteMapReady(page);
   await attachSlot(page);
   await expect
     .poll(() =>

@@ -5,7 +5,7 @@
 // slot's save), never on time.
 import { test, expect } from '@playwright/test';
 import { attachSlot, pageErrors, phone, quietSettings } from './portraitHelpers.js';
-import { waitForGame, waitForScene } from './helpers.js';
+import { waitForGame, waitForScene, waitForRouteMapReady } from './helpers.js';
 import { pauseBlessingNames, reloadToRouteMap, savedRun } from './earnedPickHelpers.js';
 
 test.setTimeout(150_000);
@@ -36,8 +36,7 @@ test('the Old Sanctum offers an earned pair as its vow; the take survives a relo
   await page.goto('/?devScene=nodemap&mobilePreview=1');
   await waitForGame(page);
   await waitForScene(page, 'NodeMap');
-  const skip = page.getByRole('button', { name: 'Skip conversation', exact: true });
-  if (await skip.isVisible()) await skip.tap();
+  await waitForRouteMapReady(page);
   await attachSlot(page);
   await expect
     .poll(() =>

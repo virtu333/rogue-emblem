@@ -7,7 +7,8 @@
 //   2. the run start plays again on a resume, or is not saved before its first line;
 //   3. without the picture (no plates, or an old browser) the lines are lost or the run stalls;
 //   4. Gaspar speaks at the fire in a run he does not ride with, or a later run hears it again;
-//   5. the dark, the caption or the picture outlives the opening, or blocks the map under it.
+//   5. the dark, the caption or the picture outlives the opening, or blocks the map under it;
+//   6. "Skip conversation" at the fire leads to another conversation, not to the map.
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -25,6 +26,7 @@ vi.mock('../src/art/keyart/keyArtBackdrop.js', async (original) => ({
 import { RunOpening, NIGHT_CAPTION, runStartLines } from '../src/ui/RunOpening.js';
 import '../src/ui/HollowSunPicture.js'; // its chunk, here from the start: loading it is no fake time
 import { PICTURE_WAIT_MS } from '../src/ui/openPicture.js';
+import { DialogueOverlay } from '../src/ui/DialogueOverlay.js';
 import { RunManager } from '../src/engine/RunManager.js';
 import { installFakeDom } from './helpers/fakeDom.js';
 import { loadGameData } from './testData.js';
@@ -172,6 +174,23 @@ describe('a save’s first run', () => {
     expect(q('.ce-layer')).toBeNull();
   });
 
+  it('one "Skip conversation" at the fire goes to the map: no more lines, no card, no dark', async () => {
+    const scene = makeScene();
+    const overlay = new DialogueOverlay(scene);
+    const shown = [];
+    overlay._showEntry = async (speaker, line, portrait, keep, { onSkip }) => {
+      shown.push(line);
+      if (shown.length === 2) onSkip();
+      return true;
+    };
+    scene.dialogueOverlay = overlay;
+    await open(scene);
+    expect(shown).toHaveLength(2);
+    expect(shown[0]).toBe(FIRST);
+    expect(q('.ce-layer')).toBeNull();
+    expect(scene._storyDialogueActive).toBe(false);
+  });
+
   it('a player who leaves the map while it opens leaves nothing up', async () => {
     const scene = makeScene();
     let here = true;
@@ -191,6 +210,17 @@ describe('a save’s first run', () => {
     expect(fire).toContain('Sera');
     expect(fire).not.toContain('Gaspar');
   });
+});
+
+it('a run opened further on (a review route) has its act card, never the night', () => {
+  for (const further of [{ actIndex: 2 }, { completedBattles: 1 }]) {
+    const scene = makeScene();
+    Object.assign(scene.runManager, further);
+    const { night, words } = runStartLines(scene);
+    expect(night, JSON.stringify(further)).toEqual([]);
+    expect(words.map((e) => e.line)).toContain(MARCH);
+    expect(words.map((e) => e.line)).not.toContain(FIRST);
+  }
 });
 
 describe('later runs', () => {

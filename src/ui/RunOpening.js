@@ -2,7 +2,8 @@
 // the act's title card. A save's first run, and its second after a defeat, opens on the night
 // before the banner instead (lines with `picture: 'night_before'` in dialogue.json
 // `actTransitions.runStart`): the living picture of a camp fire over the fens, which is where
-// the prologue's ending leads back to. Then the act card, with the commander's line.
+// the prologue's ending leads back to. Then the act card, with the commander's line. It is one
+// conversation to the player: "Skip conversation" at the fire goes straight to the map.
 //
 // Plays once per run (the `runStart` dialogue mark, saved before the first line), and is
 // presentation only: without the picture the lines are read over a dark sky.
@@ -40,7 +41,12 @@ export function runStartLines(scene) {
     veteran && introduced.has(veteran.specialCharId)
       ? []
       : specialCharacterEntries(gameData, veteran, 'intro');
-  if (!vision.some((e) => e?.picture === NIGHT)) return { night: [], words: [...vision, ...voice, ...intro] }; // prettier-ignore
+  // The night is where a road begins: a run opened further on (the review routes) has its card.
+  const begun = runManager.actIndex > 0 || runManager.completedBattles > 0;
+  if (begun || !vision.some((e) => e?.picture === NIGHT)) {
+    const seer = vision.filter((e) => e?.picture !== NIGHT);
+    return { night: [], words: [...seer, ...voice, ...intro] };
+  }
   // Gaspar speaks at the fire only when he rides with this run.
   const lords = new Set((gameData?.lords || []).map((lord) => lord?.name));
   const here = new Set((runManager.roster || []).map((unit) => unit?.name));
@@ -94,10 +100,13 @@ export class RunOpening {
         ?.recordLinesPlayed?.([...night, ...words].map((e) => e?.lineKey).filter(Boolean));
       scene.persistRunSave();
       if (night.length) await this._playNight(night);
-      if (this.live()) await this._playTitle(words);
+      const skipped = night.length > 0 && scene.dialogueOverlay.lastSequenceSkipped === true;
+      if (this.live() && !skipped) await this._playTitle(words);
     } finally {
       if (this.live()) scene._storyDialogueActive = false;
-      this.dark?.destroy();
+      this.dark?.root.classList.remove('is-blocking'); // the map can be used as it appears
+      if (this.live()) void this.dark?.close();
+      else this.dark?.destroy();
       this.dark = null;
     }
   }

@@ -5,6 +5,7 @@ import {
   collectErrors,
   openRosterUnit,
   closeRoster,
+  waitForRouteMapReady,
 } from './helpers.js';
 test.use({ ...devices['iPhone 13'], viewport: { width: 844, height: 390 } });
 
@@ -86,12 +87,9 @@ test('touch run: loadout, battle action, rewards, shop, equipment, next battle a
   await page.getByRole('button', { name: 'No blessing', exact: true }).tap();
   await page.getByRole('button', { name: 'Confirm', exact: true }).tap();
   await waitForScene(page, 'NodeMap');
-  // Skip narrative/hint presentation so the test can deterministically reach combat.
-  await page.evaluate(() => {
-    const s = window.__emblemRogueGame.scene.getScene('NodeMap');
-    s.requestCancel({ allowPause: false });
-  });
-  await page.waitForTimeout(1000);
+  // Past the run's opening (the night before, then the act card), so the test can
+  // deterministically reach combat.
+  await waitForRouteMapReady(page);
   await enterNode(page, 'battle');
   await waitForScene(page, 'Battle');
   await page.waitForFunction(() =>
