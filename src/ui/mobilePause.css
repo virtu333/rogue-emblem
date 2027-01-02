@@ -674,6 +674,17 @@
     overflow-y: auto;
     overscroll-behavior: contain;
   }
+  /* The column scrolls as one: neither list is held to a share of it, and it fades at its foot
+     while there is more below. */
+  .mp-card .mp-burdens,
+  .mp-card .mp-blessings {
+    flex-shrink: 0;
+    max-height: none;
+  }
+  .mp-card .mp-lists[data-more] {
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+  }
   .mp-card .mp-foot {
     grid-area: foot;
     align-self: end;
