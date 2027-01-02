@@ -202,7 +202,7 @@ export function guidanceText(id, context = {}) {
     case 'guide_prepare':
       return `${context.hurt?.name || 'A unit'} is badly hurt. HP carries between battles: staves refill, consumables don't. Roster › Equipment heals now, or a church or ruins Rest heals everyone.`;
     case 'guide_first_shadow':
-      return 'Long battles darken the Hollow Sun: finish well under par and it holds. As shadow gathers, places on the road fall to the dark and become harder fights. Tap the sun to see what falls next.';
+      return 'Long battles darken the Hollow Sun: finish well under par and it holds. As shadow gathers, places on the road fall to the dark and become harder fights. The sun, top right, shows what falls next.';
     case 'guide_objective_changed':
       return context.objective === 'seize'
         ? `${context.boss || 'The boss'} has fallen. The objective is the throne now: move a Lord onto it (the SEIZE tile) and choose Seize.`

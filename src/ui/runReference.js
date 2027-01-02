@@ -63,7 +63,7 @@ export function runReferenceEntries() {
       'Route',
       'Battle time darkens the Hollow Sun: every turn past three under par adds shadow when you win.',
       'Shadow takes the land ahead. Outer lanes fall first; a fallen place becomes a harder battle with elite spoils.',
-      'Act bosses and church Kindle lift shadow. Deeper phases raise enemy levels and affixes. Tap the Eclipse on the route for details.',
+      'Act bosses and church Kindle lift shadow. Deeper phases raise enemy levels and affixes. The sun on the route map has details.',
     ],
     [
       'Reward choices',

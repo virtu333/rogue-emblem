@@ -633,7 +633,7 @@ export class NodeMapMenu {
         if (this.destroyed || s.scene?.isActive?.() === false) return;
         void showMinorHint(
           s,
-          'Time spent in battle darkens the Hollow Sun. When the dark takes a place, it becomes a harder battle with elite spoils. Tap the Eclipse to see what falls next.',
+          'Time spent in battle darkens the Hollow Sun. When the dark takes a place, it becomes a harder battle with elite spoils. The sun, top right, shows what falls next.',
         );
       };
       if (s.time?.delayedCall) s.time.delayedCall(ECLIPSE_TOAST_MS * 0.6, teach);
