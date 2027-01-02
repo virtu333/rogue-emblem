@@ -24,6 +24,7 @@ import { sampleSprite } from './spriteSampling.js';
 const FRONT = 11.4; // over the units and their labels, under the effects and the HP bars
 const BACK = 9.5; // on the ground, over its marks, under every unit
 const SWING_MS = 90;
+const FX_SCALE = 0.5; // of a fighter's sprite on the map
 const FEET = 24; // from a sprite's middle down to its feet, in its own pixels
 
 let seq = 0;
@@ -60,7 +61,7 @@ export class CritMoves {
     if (!g?.scene || !t || g.visible === false || t.visible === false) return null;
     if (battleSpeed(fx.scene) !== 'normal' || fx._reduced() || fx._low()) return null;
     if (this._failed || !fx.scene.textures?.createCanvas) return null;
-    if (striker.isEntity || target.isEntity) return null;
+    if (target.isEntity) return null;
     const [dx, dy] = between(g, t);
     const steep = Math.abs(dx) >= Math.abs(dy) ? null : dy < 0 ? 'up' : 'down';
     return { weaponType: striker.weapon?.type, familyId, distance, steep };
@@ -93,6 +94,8 @@ export class CritMoves {
     const [g, t] = [striker.graphic, target.graphic];
     const [x, y] = [g._fxHomeX ?? g.x, g._fxHomeY ?? g.y];
     const [tx, ty] = [t._fxHomeX ?? t.x, t._fxHomeY ?? t.y];
+    // all of it where the foe stands
+    if (move.still) return { x: tx, y: ty, flip: false, dx: 0, dy: 0, away: false };
     const [dx, dy] = between(g, t);
     const beside = Math.abs(dx) >= Math.abs(dy);
     if (far && !beside && !move.anywhere) return null;
@@ -100,18 +103,21 @@ export class CritMoves {
     if (!far && !move.anywhere && isLargeUnit(target)) return null;
     const free = (side, tiles) => this._free(striker, tx + side * tiles * FX_TILE, ty);
     const shut = (side) => ({ past: !free(-side, 1), behind: !free(side, 2) });
+    // one that comes down next to its foe does so where there is room
+    const sides = g.flipX ? [1, -1] : [-1, 1];
+    const near = !far && !beside && move.lands ? (sides.find((side) => free(side, 1)) ?? 0) : null;
     if (far || beside || move.anywhere)
       return {
         x,
         y,
-        flip: dx ? dx < 0 : Boolean(g.flipX),
+        flip: near ? near > 0 : dx ? dx < 0 : Boolean(g.flipX),
         dx,
         dy,
         away: false,
-        shut: far || !beside ? {} : shut(dx < 0 ? 1 : -1),
+        shut: near === 0 ? { near: true } : far || !beside ? {} : shut(dx < 0 ? 1 : -1),
       };
     // the side it is turned to first
-    for (const side of g.flipX ? [1, -1] : [-1, 1])
+    for (const side of sides)
       if (free(side, 1))
         return {
           x: tx + side * FX_TILE,
@@ -150,8 +156,10 @@ export class CritMoves {
     fx.settle(striker);
     fx.settle(target);
     fx.stances.begin(striker, target, { fresh: true });
-    fx.stances.faceAway(striker, plan.flip);
-    fx.stances.faceAway(target, !plan.flip);
+    if (!plan.move.still) {
+      fx.stances.faceAway(striker, plan.flip);
+      fx.stances.faceAway(target, !plan.flip);
+    }
     if (!this._try(() => this._begin(plan, striker))) {
       onSound?.();
       await fx.lungeForward(striker, target, { tempo: plan.far ? 'ranged' : 'normal' });
@@ -168,7 +176,7 @@ export class CritMoves {
     const { scene } = fx;
     this.end();
     const g = striker.graphic;
-    const scale = g.scaleX;
+    const scale = plan.move.still ? FX_SCALE : g.scaleX;
     const stage = stageOf(plan, {
       foe: { x: Math.abs(plan.dx) / scale, y: plan.dy / scale },
       away: plan.away,
@@ -187,7 +195,7 @@ export class CritMoves {
       layer.image = scene.add.image(plan.x - left, plan.y + (FEET - stage.y) * scale, layer.key);
       layer.image.setOrigin(0, 0).setScale(scale).setFlipX(plan.flip).setDepth(depth);
     }
-    fx.setPose(striker, hiddenFrame(g));
+    if (!plan.move.still) fx.setPose(striker, hiddenFrame(g));
     scene.events.on('postupdate', this._onFrame);
     this._draw();
   }

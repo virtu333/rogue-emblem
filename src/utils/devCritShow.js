@@ -5,7 +5,7 @@
 import { castOf } from '../art/critMoves/index.js';
 import { readyCrit } from '../ui/critSheets.js';
 
-/** [who, sprite, weapon] in the order "Play all" shows them. */
+/** [who, sprite, weapon (its type and the distance, if not its move's)] in "Play all"'s order. */
 export const CRIT_SHOW = Object.freeze([
   ['Edric', 'lord_edric', 'Steel Sword'],
   ['Rowan', 'lord_rowan', 'Godsend'],
@@ -82,9 +82,17 @@ export const CRIT_SHOW = Object.freeze([
   ['Fighter 3', 'fighter-fighter_c', 'Steel Axe'],
   ['Mercenary 3', 'mercenary-mercenary_b', 'Steel Sword'],
   ['Dancer 3', 'dancer-dancer_c', 'Steel Sword'],
+  ['Iron Captain', 'boss_iron_captain', 'Steel Lance'],
+  ['Warchief', 'boss_warchief', 'Steel Axe'],
+  ['Knight Commander', 'boss_knight_commander', 'Steel Lance'],
+  ['Archmage', 'boss_archmage', 'Breachbolt'],
+  ['Dark Rider', 'boss_dark_rider', 'Steel Lance'],
   ['Blade Lord', 'boss_blade_lord', 'Silver Sword'],
+  ['Iron Wall', 'boss_iron_wall', 'Steel Lance'],
+  ['Berserker King', 'boss_berserker_king', 'Steel Axe'],
   ['The Lieutenant', 'boss_the_lieutenant', 'Foregone'],
   ['The Emperor', 'boss_the_emperor', 'Silver Lance'],
+  ['The Entity', 'boss_the_entity', 'Silver Sword', 'Sword', 3],
 ]);
 /**
  * The ones everybody has with a weapon (critMoves/shared.js), on some of those who play them:
