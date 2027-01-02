@@ -54,6 +54,22 @@ export const SIZE_FITS = {
 // units"). A rider's crown is at about 72, so a soldier beside one reaches his thigh and not his
 // eyes; Fire Emblem's map sprites keep about the same five to four.
 export const STANDS = { infantry: 60, mage: 55, heavy: 61, crouch: 49, boss: 66 };
+/** Riders, as a share of the size they trace to (the same note: "a tad smaller"). */
+export const RIDERS = 0.95;
+export const RIDERS_OWN = {
+  // his first words on her: "looks a bit big"
+  astrid_g: 0.93,
+  astrid_promoted_g: 0.93,
+  astrid__storm_rider: 0.93,
+  astrid_promoted__storm_rider: 0.93,
+  // already the smallest riders
+  wyvern_lord_a: 1,
+  wyvern_lord_b: 1,
+  wyvern_lord_e: 1,
+  // beasts, big on purpose
+  dragon_e: 1,
+  dragon_lord_e: 1,
+};
 /** Figures meant to be taller or shorter than their kind. */
 export const STANDS_OWN = {
   voss_g: 63,
