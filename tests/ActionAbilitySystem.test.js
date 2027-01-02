@@ -165,13 +165,14 @@ describe('scroll + loot data contract', () => {
 
   it('ability scrolls sit in the act2+/act3+ skillScroll loot pools', () => {
     const lootTables = gameData.lootTables;
-    expect(lootTables.act1.skillScroll).toEqual([]);
     for (const name of ['Rally Cry Scroll', 'Healing Circle Scroll', 'Ensnare Scroll']) {
+      expect(lootTables.act1.skillScroll).not.toContain(name);
       expect(lootTables.act2.skillScroll).toContain(name);
       expect(lootTables.act3.skillScroll).toContain(name);
       expect(lootTables.act4.skillScroll).toContain(name);
     }
     // Blink is the strongest — act3+ only
+    expect(lootTables.act1.skillScroll).not.toContain('Blink Scroll');
     expect(lootTables.act2.skillScroll).not.toContain('Blink Scroll');
     expect(lootTables.act3.skillScroll).toContain('Blink Scroll');
     expect(lootTables.act4.skillScroll).toContain('Blink Scroll');

@@ -1,5 +1,10 @@
-import { it, expect } from 'vitest';
-import { applyRewardTarget, applyRewardForge } from '../src/engine/LootRewardCommands.js';
+import { describe, it, expect } from 'vitest';
+import {
+  applyRewardTarget,
+  applyRewardForge,
+  applyRewardFor,
+} from '../src/engine/LootRewardCommands.js';
+import { loadGameData } from './testData.js';
 function fixture() {
   const weapon = {
     name: 'Iron Sword',
@@ -67,3 +72,54 @@ it.each(['weight', 'choice'])(
     expect(applyRewardForge(run, {}, { forgeStat: 'choice' }, unit, weapon, 'might').ok).toBe(true);
   },
 );
+
+describe('a reward made for one unit (the prologue picks)', () => {
+  const data = loadGameData();
+  const named = (name) => structuredClone(data.weapons.find((w) => w.name === name));
+  function army() {
+    const iron = named('Iron Sword');
+    const edric = {
+      name: 'Edric',
+      inventory: [iron],
+      weapon: iron,
+      consumables: [],
+      skills: [],
+      proficiencies: [{ type: 'Sword', rank: 'Prof' }],
+      stats: { STR: 6 },
+    };
+    const convoy = [];
+    const run = {
+      roster: [{ name: 'Gaspar', inventory: [], consumables: [], skills: [] }, edric],
+      scrolls: [],
+      canAddToConvoy: () => true,
+      addToConvoy: (item) => convoy.push(item) > 0,
+    };
+    return { run, edric, convoy };
+  }
+  const take = (run, name) => applyRewardFor(run, { for: 'Edric', item: named(name) });
+
+  it('a weapon is in his hand at once, the old one still in his bag', () => {
+    const { run, edric } = army();
+    expect(take(run, 'Steel Sword').ok).toBe(true);
+    expect(edric.weapon.name).toBe('Steel Sword');
+    expect(edric.inventory.map((w) => w.name)).toEqual(['Steel Sword', 'Iron Sword']);
+    expect(edric.inventory).toContain(edric.weapon);
+  });
+
+  it('a scroll waits with the scrolls of the army, for the player to use', () => {
+    const { run, edric } = army();
+    take(run, 'Guard Scroll');
+    take(run, 'Grim Stroke Scroll');
+    expect(run.scrolls.map((s) => s.name)).toEqual(['Guard Scroll', 'Grim Stroke Scroll']);
+    expect(edric.skills).toEqual([]);
+    expect(edric.weapon.weaponArtIds || []).toEqual([]);
+  });
+
+  it('a full bag sends the sword to the convoy', () => {
+    const { run, edric, convoy } = army();
+    while (edric.inventory.length < 5) edric.inventory.push(named('Iron Sword'));
+    expect(take(run, 'Jian').ok).toBe(true);
+    expect(convoy.map((w) => w.name)).toEqual(['Jian']);
+    expect(edric.weapon.name).toBe('Iron Sword');
+  });
+});

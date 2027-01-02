@@ -414,6 +414,9 @@ export function villageRewardItem(
 
 /** Objective subtext while the village stands: the race, or (uncontested) the visit. */
 export function villageObjectiveLine(tile) {
+  // A village of some kind says whose it is (VillageKinds.villageTitle); its tile says what it gives.
+  if (!tile?.uncontested && typeof tile?.kind === 'string')
+    return `${tile.kind[0].toUpperCase()}${tile.kind.slice(1)} village: end a unit's action on it before bandits`;
   return tile?.uncontested
     ? "Village: end a unit's action on it to visit"
     : "Village: end a unit's action on it before bandits";

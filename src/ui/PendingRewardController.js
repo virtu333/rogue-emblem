@@ -10,6 +10,7 @@ import {
   oweLevelUpNotice,
   owedLevelUpNotice,
 } from '../engine/LevelUpNotice.js';
+import { applyRewardFor } from '../engine/LootRewardCommands.js';
 import { runLevelUpReroll } from './LevelUpRerollController.js';
 import { saveServiceRun } from './serviceSave.js';
 
@@ -152,6 +153,7 @@ export class PendingRewardController {
       const run = this.host.runManager,
         choice = this.choices[index];
       if (!choice) run.awardGold(this.record.skipGold);
+      else if (choice.for) return applyRewardFor(run, choice);
       else if (choice.type === 'gold') {
         run.awardGold(choice.goldAmount || 0);
         const extendedLevelingEnabled = run.getDifficultyModifier('extendedLevelingEnabled', false);

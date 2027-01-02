@@ -8,6 +8,7 @@ Empire drill hammered against the gallop in low brass.
 
 from engine.score import Score
 
+from scores._bands import border
 from scores._battle import Battle
 from engine.patterns import chart, drums
 
@@ -134,4 +135,4 @@ def build():
 
     for sec in ('A1', 'A2', 'B', 'C', 'B2', 'A3'):
         b.calm_bed(sec, piano='0 2 4', piano_step=1.0)
-    return b.finish()
+    return border(b.finish())

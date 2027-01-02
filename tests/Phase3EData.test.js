@@ -123,11 +123,11 @@ describe('scrolls', () => {
     expect(pooled.filter((name) => /goddess/i.test(name))).toEqual([]);
   });
 
-  it('sit in the Act II–IV pools the spec names, and never in Act I or the finale', () => {
+  it('sit in the Act II–IV pools the spec names, and only Pass in Act I, none in the finale', () => {
     const pool = (act) => data.lootTables[act].skillScroll;
-    expect(pool('act1')).toEqual([]);
+    expect(pool('act1').filter((name) => name in taught)).toEqual(['Pass Scroll']);
     expect(pool('finalBoss')).toEqual([]);
-    // Pass is the modest one (Act II on); the other two are strong and wait for Act III.
+    // Pass is the modest one (from Act I); the other two are strong and wait for Act III.
     expect(pool('act2')).toContain('Pass Scroll');
     expect(pool('act2')).not.toContain('Great Sacrifice Scroll');
     expect(pool('act2')).not.toContain('Blink Strike Scroll');

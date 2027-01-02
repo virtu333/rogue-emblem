@@ -95,6 +95,10 @@ const ACT1 = [
   'Soothing Stone',
   "Hunter's Cloak",
   "Gambler's Coin",
+  'Power Ring',
+  'Skill Ring',
+  'Barrier Ring',
+  'Briar Cloak',
 ];
 const ACT2 = ['Power Ring', 'Speed Ring', 'Barrier Ring', 'Skill Ring', 'Life Ring', "Veteran's Crest", 'Vanguard Crest', 'Diamond Medallion', 'Moontide Amulet', "Bounty Hunter's Mark", "Vampire's Bloodshard", 'Courier\'s Boots', 'Warding Charm', "Mentor's Band", 'Gemini Ring', 'Briar Cloak']; // prettier-ignore
 const ACT3 = ['Sisters\' Mantle', 'Magic Ring', 'Courier\'s Boots', 'Picket Buckler', 'Wrath Band', 'Counter Seal', 'Pursuit Ring', 'Blood Gem', 'Recoil Guard', 'Phoenix Brooch', "Duelist's Glove", 'Warding Charm', "Mentor's Band", 'Mercury Sandals', 'Phalanx Band', 'Gemini Ring', "Warden's Buckler", 'Briar Cloak', 'Anchor Stone', 'Grudge Locket']; // prettier-ignore

@@ -569,6 +569,21 @@
     "title": "The Eclipse",
     "tonics": ["C", "Db", "D", "E", "F", "G", "A", "Bb", "B"]
   },
+  "emrys_bell": {
+    "duration": 4.565,
+    "files": {
+      "stinger_emrys_bell": {
+        "duration": 4.565,
+        "lufs": -20.0,
+        "notesEnd": 2.609,
+        "peakDb": -7.29
+      }
+    },
+    "keyed": false,
+    "notesEnd": 2.609,
+    "title": "Twice, Then Twice Again",
+    "tonics": []
+  },
   "entity_answer": {
     "duration": 4.799,
     "files": {
@@ -1592,6 +1607,37 @@
     "notesEnd": 2.0,
     "title": "Sealed",
     "tonics": ["C", "Db", "D", "E", "F", "G", "A", "Bb", "B"]
+  },
+  "song_answer": {
+    "duration": 5.025,
+    "files": {
+      "stinger_song_answer": {
+        "duration": 5.025,
+        "lufs": -18.0,
+        "notesEnd": 3.529,
+        "peakDb": -6.29
+      }
+    },
+    "handoff": 3.529412,
+    "keyed": false,
+    "notesEnd": 3.529,
+    "title": "Somewhere, Everyone",
+    "tonics": []
+  },
+  "taken_back": {
+    "duration": 9.794,
+    "files": {
+      "stinger_taken_back": {
+        "duration": 9.794,
+        "lufs": -15.13,
+        "notesEnd": 9.6,
+        "peakDb": -1.09
+      }
+    },
+    "keyed": false,
+    "notesEnd": 9.6,
+    "title": "Taken Back",
+    "tonics": []
   },
   "voice_silenced": {
     "duration": 5.892,

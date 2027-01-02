@@ -3,7 +3,7 @@
 // the same sheet — the route map's Roster on desktop (RosterOverlay hands its DOM host
 // to MobileRosterSheet) and on a phone, the Market's and the Chapel's Roster buttons —
 // so the lesson attaches there. Each step completes on the button the player presses,
-// the core is Withdraw and Equip and Trade and Store are offered as more (Show me /
+// the core is Withdraw and the scroll, and Equip, Trade and Store are offered as more (Show me /
 // Done), Skip lesson works, nothing is ever blocked, it runs once, and the
 // in-run convoy note is read on the slot.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,6 +16,7 @@ import { loadGameData } from './testData.js';
 import { MobileRosterSheet } from '../src/ui/MobileRosterSheet.js';
 import { RosterOverlay } from '../src/ui/RosterOverlay.js';
 import { saveServiceRun } from '../src/ui/serviceSave.js';
+import { applyRewardFor } from '../src/engine/LootRewardCommands.js';
 import { RunManager } from '../src/engine/RunManager.js';
 import { _resetInputFocus } from '../src/utils/inputFocus.js';
 import { isRosterLessonLive } from '../src/engine/PrologueRosterLesson.js';
@@ -34,12 +35,14 @@ function eventsFor() {
 }
 
 /** The prologue run at the Market, Tamsin just joined, her bow in the convoy. */
-function forkRun({ nodeId = 'prologue_2a' } = {}) {
+function forkRun({ nodeId = 'prologue_2a', scroll = 'Guard Scroll' } = {}) {
   const run = new RunManager(gameData, null);
   run.startPrologue(gameData, gameData.prologue);
   run.completeBattle(run.roster, 'prologue_0', 0);
   run.completeBattle(run.roster, 'prologue_1', 0);
   run.addToConvoy(structuredClone(gameData.weapons.find((w) => w.name === 'Iron Bow')));
+  if (scroll)
+    applyRewardFor(run, { for: 'Edric', item: gameData.weapons.find((w) => w.name === scroll) });
   run.currentNodeId = nodeId;
   run.arriveAtPrologueNode(nodeId);
   return run;
@@ -84,6 +87,15 @@ const show = (sheet, unitName, tab) => {
 const cardFor = (sheet, itemName) =>
   sheet.root.querySelectorAll('.mr-item-card').find((c) => c.querySelector('h4')?.textContent?.startsWith(itemName)); // prettier-ignore
 
+/** The player's way to use the scroll: Skills, Teach… on its card, Edric, Confirm. */
+async function teachGuard(sheet) {
+  show(sheet, 'Tamsin', 'skills');
+  press(sheet, 'Teach…', { within: cardFor(sheet, 'Guard Scroll') });
+  sheet.picker.selected = sheet.run.roster.find((u) => u.name === 'Edric');
+  await sheet.picker.confirm();
+  await vi.advanceTimersByTimeAsync(0);
+}
+
 beforeEach(() => {
   vi.useFakeTimers();
   installFakeDom(vi);
@@ -125,7 +137,7 @@ describe('the roster lesson in the sheet', () => {
     sheet.destroy();
   });
 
-  it('each step completes on the real button: Withdraw, Equip, then (Show me) Trade, Store', async () => {
+  it('each step completes on the real button: Withdraw, Teach, then (Show me) Equip, Trade, Store', async () => {
     const run = forkRun();
     const { sheet } = open(run);
     // Withdraw: Tamsin selected, Convoy tab, the bow's Withdraw.
@@ -133,19 +145,25 @@ describe('the roster lesson in the sheet', () => {
     press(sheet, 'Withdraw', { within: cardFor(sheet, 'Iron Bow') });
     const tamsin = run.roster.find((u) => u.name === 'Tamsin');
     expect(tamsin.weapon?.name).toBe('Iron Bow');
-    expect(strip(sheet).dataset.step).toBe('equip');
+    expect(strip(sheet).dataset.step).toBe('learn');
     expect(strip(sheet).textContent).toContain('Withdraw: done.');
+    expect(strip(sheet).textContent).toContain('Teach Edric the Guard Scroll');
+    await teachGuard(sheet);
+    expect(run.roster.find((u) => u.name === 'Edric').skills).toContain('guard');
+    expect(run.scrolls).toEqual([]);
+    // The core is done: more is offered, as a choice, not a step.
+    expect(strip(sheet).dataset.phase).toBe('offer');
+    expect(strip(sheet).textContent).toContain('Scrolls: done.');
+    expect(strip(sheet).textContent).toContain('More, if you like: Equip, Trade and Store');
+    press(sheet, 'Show me', { within: strip(sheet) });
+    expect(strip(sheet).dataset.step).toBe('equip');
     expect(strip(sheet).textContent).toContain("Equip Gaspar's Iron Sword");
     // Equip: Gaspar's Iron Sword on his Equipment tab.
     show(sheet, 'Gaspar', 'gear');
     press(sheet, 'Equip', { within: cardFor(sheet, 'Iron Sword') });
-    // The core is done: more is offered, as a choice, not a step.
-    expect(strip(sheet).dataset.phase).toBe('offer');
-    expect(strip(sheet).textContent).toContain('Equip: done.');
-    expect(strip(sheet).textContent).toContain('More, if you like: Trade and Store');
-    press(sheet, 'Show me', { within: strip(sheet) });
     expect(strip(sheet).dataset.step).toBe('trade');
-    expect(strip(sheet).textContent).toContain('More · 1 of 2 · Trade');
+    expect(strip(sheet).textContent).toContain('Equip: done.');
+    expect(strip(sheet).textContent).toContain('More · 2 of 3 · Trade');
     expect(strip(sheet).textContent).toContain("Give Tamsin Edric's Poultice");
     // Trade: Edric's Poultice → Tamsin through the trade menu.
     show(sheet, 'Edric', 'gear');
@@ -165,7 +183,13 @@ describe('the roster lesson in the sheet', () => {
     // Store: Gaspar's spare (the Steel Lance now that the sword is equipped).
     show(sheet, 'Gaspar', 'gear');
     press(sheet, 'Store', { within: cardFor(sheet, 'Steel Lance') });
-    expect(run.prologueRosterLesson.completed).toEqual(['withdraw', 'equip', 'trade', 'store']);
+    expect(run.prologueRosterLesson.completed).toEqual([
+      'withdraw',
+      'learn',
+      'equip',
+      'trade',
+      'store',
+    ]);
     expect(strip(sheet).textContent).toContain('Roster lesson complete.');
     expect(strip(sheet).textContent).not.toContain('complete. Roster lesson complete.');
     // Done once: the next render (and the next sheet) has no lesson.
@@ -192,13 +216,13 @@ describe('the roster lesson in the sheet', () => {
     expect(strip(sheet).textContent).toContain('No weapon Tamsin can use is in the convoy.');
     expect(buttons()).toEqual(['Next', 'Skip lesson']);
     press(sheet, 'Next', { within: strip(sheet) });
-    expect(strip(sheet).dataset.step).toBe('equip');
+    expect(strip(sheet).dataset.step).toBe('learn');
     expect(run.prologueRosterLesson.skipped).toEqual(['withdraw']);
-    // Not a gate: anything else can be done with the lesson on Equip.
+    // Not a gate: anything else can be done with the lesson on the scroll.
     show(sheet, 'Edric', 'gear');
     press(sheet, 'Store', { within: cardFor(sheet, 'Poultice') });
     expect(run.getConvoyItems().consumables.map((c) => c.name)).toEqual(['Poultice']);
-    expect(strip(sheet).dataset.step).toBe('equip');
+    expect(strip(sheet).dataset.step).toBe('learn');
     press(sheet, 'Skip lesson', { within: strip(sheet) });
     expect(strip(sheet)).toBeNull();
     expect(run.prologueRosterLesson.dismissed).toBe(true);
@@ -206,19 +230,52 @@ describe('the roster lesson in the sheet', () => {
     sheet.destroy();
   });
 
-  it('Done at the offer ends the lesson with the core: nothing more is asked', () => {
+  it('Done at the offer ends the lesson with the core: nothing more is asked', async () => {
     const run = forkRun();
     const { sheet } = open(run);
     show(sheet, 'Tamsin', 'convoy');
     press(sheet, 'Withdraw', { within: cardFor(sheet, 'Iron Bow') });
-    show(sheet, 'Gaspar', 'gear');
-    press(sheet, 'Equip', { within: cardFor(sheet, 'Iron Sword') });
+    await teachGuard(sheet);
     press(sheet, 'Done', { within: strip(sheet) });
     expect(strip(sheet).textContent).toBe('Roster lesson complete.');
-    expect(run.prologueRosterLesson).toMatchObject({ completed: ['withdraw', 'equip'], more: 'declined' }); // prettier-ignore
+    expect(run.prologueRosterLesson).toMatchObject({ completed: ['withdraw', 'learn'], more: 'declined' }); // prettier-ignore
     sheet.render();
     expect(strip(sheet)).toBeNull();
     expect(isRosterLessonLive(run)).toBe(false);
+    sheet.destroy();
+  });
+
+  it('the scroll step points at the Skills tab, then at its Teach button, in view once', () => {
+    const run = forkRun();
+    const { sheet } = open(run);
+    show(sheet, 'Tamsin', 'convoy');
+    const here = () => sheet.root.querySelectorAll('.mr-lesson-here');
+    expect(here()).toHaveLength(0);
+    press(sheet, 'Withdraw', { within: cardFor(sheet, 'Iron Bow') });
+    expect(here().map((n) => n.textContent)).toEqual(['Skills']);
+    sheet.root.querySelector('.mr-tabs [data-tab="skills"]').click();
+    expect(here().map((n) => n.textContent)).toEqual(['Teach…']);
+    // Only on arrival: a later render leaves the player where they scrolled to.
+    expect(sheet.lesson.scrollShown).toBe(true);
+    press(sheet, 'Skip lesson', { within: strip(sheet) });
+    expect(here()).toHaveLength(0);
+    sheet.destroy();
+  });
+
+  it('an art scroll names the sword it goes on, and Bind to weapon completes it', async () => {
+    const run = forkRun({ scroll: 'Grim Stroke Scroll' });
+    const { sheet } = open(run);
+    show(sheet, 'Tamsin', 'convoy');
+    press(sheet, 'Withdraw', { within: cardFor(sheet, 'Iron Bow') });
+    expect(strip(sheet).textContent).toContain("Put the Grim Stroke Scroll on Edric's Iron Sword");
+    show(sheet, 'Edric', 'skills');
+    press(sheet, 'Bind to weapon…', { within: cardFor(sheet, 'Grim Stroke Scroll') });
+    const { picker } = sheet;
+    picker.selected = picker.choices.find((c) => c.unit.name === 'Edric');
+    await picker.confirm();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(run.roster.find((u) => u.name === 'Edric').weapon.weaponArtIds).toEqual(['sword_wrath_strike']); // prettier-ignore
+    expect(strip(sheet).dataset.phase).toBe('offer');
     sheet.destroy();
   });
 
@@ -229,7 +286,7 @@ describe('the roster lesson in the sheet', () => {
     press(sheet, 'Withdraw', { within: cardFor(sheet, 'Iron Bow') });
     sheet.destroy();
     const { sheet: again } = open(run);
-    expect(strip(again).dataset.step).toBe('equip');
+    expect(strip(again).dataset.step).toBe('learn');
     again.destroy();
   });
 

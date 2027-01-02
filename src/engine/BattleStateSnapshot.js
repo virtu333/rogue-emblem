@@ -2,6 +2,7 @@ import { isBattleRngState } from './BattleRng.js';
 import { BATTLE_UNIT_GROUPS, isBattleEntityId } from './BattleEntityIdentity.js';
 import { readActionContinuation } from './ActionContinuation.js';
 import { sanitizeChestState } from './ChestSystem.js';
+import { sanitizeHiddenShopState } from './HiddenShop.js';
 
 export const BATTLE_STATE_VERSION = 2;
 export const MAX_BATTLE_STATE_BYTES = 2 * 1024 * 1024;
@@ -146,6 +147,8 @@ function validRestoreFields(state, width, height) {
   )
     return false;
   if (state.chestState != null && sanitizeChestState(state.chestState) === null) return false;
+  if (state.hiddenShopState != null && sanitizeHiddenShopState(state.hiddenShopState) === null)
+    return false;
   if (
     !optional(state, 'battleRecruits', (value) =>
       list(

@@ -87,7 +87,7 @@ import { firstRunAfterPrologue, prologueJoinedKeys } from '../engine/Prologue.js
 import { finishPrologue, offerSkipRetry } from '../ui/PrologueEnding.js';
 import { PROLOGUE_FORK_NOTE } from '../data/prologueContent.js';
 import { arriveAtPrologueNode } from '../ui/PrologueArrival.js';
-import { unarmedDeparture } from '../engine/PrologueDeparture.js';
+import { unpreparedDeparture } from '../engine/PrologueDeparture.js';
 import { confirmPrologueDeparture } from '../ui/PrologueDepartureWarning.js';
 import { canShowRunNote, eclipseNoteDue, markNoteSeen } from '../ui/guidanceGate.js';
 import { guidanceText } from '../engine/Guidance.js';
@@ -1537,9 +1537,9 @@ export class NodeMapScene extends Phaser.Scene {
       return;
     }
     if (this._prologueArrivalBusy || this._prologueDepartureBusy) return;
-    // Leaving the fork with Tamsin unarmed: a choice, once per Travel attempt, never a
-    // gate (Continue anyway travels; Open Roster opens the roster on her).
-    const departure = departureChecked ? null : unarmedDeparture(this.runManager, node);
+    // Leaving the fork with Tamsin unarmed or a scroll unused: a choice, once per Travel attempt, never a
+    // gate (Continue anyway travels; Open Roster opens the roster on that unit).
+    const departure = departureChecked ? null : unpreparedDeparture(this.runManager, node);
     if (departure) {
       this._prologueDepartureBusy = true;
       const generation = this._sceneLifecycleGeneration;

@@ -74,6 +74,7 @@ import re
 from engine.patterns import Kit, _art, bass, chart, pad
 from engine.score import Score, parse_duration
 
+from scores._bands import border
 from scores._battle import Battle
 
 KEY = 'music_battle_act1_3'
@@ -509,4 +510,4 @@ def build():
 
     # lift, hold, cut, hit: two beats of snare alone before the A-flat refrain
     cut(s, s.bar(36) + 2, s.bar(37))
-    return b.finish()
+    return border(b.finish())

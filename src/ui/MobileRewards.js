@@ -52,7 +52,7 @@ import { forgeStatBlock, forgeStatusLine, forgeWakeNote } from '../engine/ForgeS
 import { pushOverlay, removeOverlay } from '../utils/overlayStack.js';
 import { pushInputScope, popInputScope } from '../utils/inputFocus.js';
 import { InputAction } from '../utils/InputActions.js';
-import { chosenReward, rewardRowLine } from './rewardChosen.js';
+import { chosenReward, rewardRowLine, rewardsForUnit } from './rewardChosen.js';
 import { playRewardReveal, rewardRevealPending } from './rewardReveal.js';
 import { rewardRerollButtonState } from './rewardRerollButton.js';
 import { itemIcon, itemHero } from './itemIcons.js';
@@ -263,7 +263,9 @@ export class MobileRewards {
         heading: header.querySelector('.mu-currency'),
         open: () => this.openHelp('Battle earnings, already added', [this.summary]),
       });
-    const all = [...this.choices, { type: 'skip' }];
+    // Picks made for one unit (the prologue's) are the lesson: no gold to take instead.
+    const picker = rewardsForUnit(this.choices);
+    const all = picker ? [...this.choices] : [...this.choices, { type: 'skip' }];
     if (!this.controller.isRewardAvailable(this.selected)) {
       const available = all.findIndex((_, i) => this.controller.isRewardAvailable(i));
       if (available >= 0) this.selected = available;
@@ -283,9 +285,11 @@ export class MobileRewards {
         ? skipDominated
           ? 'The gold reward pays more.'
           : 'Pass on the remaining rewards and add this gold to your vault.'
-        : c.item
-          ? rewardDetailText(scene.gameData, c, c.item)
-          : 'Gold is added to your vault. Team XP is shared with your roster.';
+        : c.note
+          ? c.note
+          : c.item
+            ? rewardDetailText(scene.gameData, c, c.item)
+            : 'Gold is added to your vault. Team XP is shared with your roster.';
     // The spoils as cards: art, rarity frame, what it does, and for whom. Upright
     // they are a list that scrolls, its edges fading while there is more.
     const row = softList(node('div', null, 'ch-draft ch-rewards'));
@@ -455,7 +459,7 @@ export class MobileRewards {
     }
     const claim = this.button(`Take ${label(c)}`, () => {
       if (!this.controller.isRewardAvailable(this.selected)) return;
-      if (c.type === 'skip' || c.type === 'gold' || c.item?.type === 'Scroll') {
+      if (c.type === 'skip' || c.type === 'gold' || c.item?.type === 'Scroll' || c.for) {
         this.hide();
         this.controller.activateReward(this.selected);
       } else this.startChoice(c);
@@ -484,6 +488,8 @@ export class MobileRewards {
   }
   /** What the screen asks for: one reward, or an elite's and a boss's several. */
   title() {
+    const picker = rewardsForUnit(this.choices);
+    if (picker) return `Choose one for ${picker}`;
     const picks = this.scene._elitePicksRemaining || 1;
     if (this.controller.claimed?.size)
       return picks > 1 ? `Choose ${picks} more` : 'Choose one more';

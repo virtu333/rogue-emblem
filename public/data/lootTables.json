@@ -29,7 +29,18 @@
     "promotion": [
       "Sovereign Seal"
     ],
-    "skillScroll": [],
+    "skillScroll": [
+      "Guard Scroll",
+      "Stifle Scroll",
+      "Death's Door Scroll",
+      "Uncanny Blow Scroll",
+      "Warded Advance Scroll",
+      "Quickening Scroll",
+      "Defiant Scroll",
+      "Pass Scroll"
+    ],
+    "scrollsFromBattle": 2,
+    "lootOnly": ["skillScroll"],
     "weaponArtScroll": ["Sweep Scroll", "Helmcleaver Scroll"],
     "artTiers": {
       "innateChance": {"Iron": 0.3, "Steel": 0.1},
@@ -44,7 +55,11 @@
       "Forest Charm",
       "Soothing Stone",
       "Hunter's Cloak",
-      "Gambler's Coin"
+      "Gambler's Coin",
+      "Power Ring",
+      "Skill Ring",
+      "Barrier Ring",
+      "Briar Cloak"
     ],
     "forge": [
       "Might Whetstone",
@@ -55,6 +70,12 @@
       { "item": "Poultice", "weight": 6 },
       { "item": "Gold Pouch", "weight": 3, "value": 300 }
     ],
+    "villageGifts": {"scholar": [{"items": ["Precise Cut Scroll", "Grim Stroke Scroll", "Dueling Blade Scroll", "Advancing Strike Scroll", "Hamstring Scroll", "Piercing Drive Scroll", "Surging Thrust Scroll", "Countering Strike Scroll", "Strike and Fade Scroll", "Guardsplitter Scroll", "Smash Scroll", "Gamble Scroll", "Longshot Scroll", "Arcing Shot Scroll", "Full Draw Scroll", "Joint Shot Scroll", "Focused Bolt Scroll", "Resonance Scroll"]}], "hunter": [{"from": "accessories"}]},
+    "hiddenShop": [
+      { "from": "accessories", "of": "act2" },
+      { "from": "epicWeapons" },
+      { "items": ["Guard Scroll", "Umbra Scroll", "Reclaim Scroll", "Stifle Scroll", "Pass Scroll", "Rally Cry Scroll", "Healing Circle Scroll"] }
+    ],
     "chestPool": [
       { "from": "accessories", "of": "act2", "weight": 4 },
       { "from": "statBooster", "of": "act2", "weight": 3 },
@@ -62,15 +83,15 @@
     ],
     "weights": {
       "weapon": 20,
-      "healing": 12,
+      "healing": 10,
       "statBooster": 0,
       "promotion": 3,
-      "skillScroll": 0,
-      "weaponArtScroll": 0,
+      "skillScroll": 5,
+      "weaponArtScroll": 7,
       "legendaryWeapon": 0,
-      "accessory": 15,
-      "forge": 15,
-      "gold": 35
+      "accessory": 17,
+      "forge": 13,
+      "gold": 25
     },
     "goldRange": [
       360,
@@ -230,6 +251,12 @@
       { "item": "Poultice", "weight": 5 },
       { "item": "Gold Pouch", "weight": 3, "value": 300 },
       { "from": "statBooster", "weight": 1 }
+    ],
+    "villageGifts": {"scholar": [{"from": "skillScroll"}, {"items": ["Gale Cut Scroll", "Lunge Scroll", "Witchcut Scroll", "Kneebreaker Scroll", "Vengeance Scroll", "Reckless Swing Scroll", "Charging Cut Scroll", "Pinning Shot Scroll", "Gag Arrow Scroll", "Healing Light Scroll", "Scouring Fire Scroll", "Sweeping Cleave Scroll", "Skewer Scroll", "Lunar Brace Scroll", "Toppling Blow Scroll", "Poison Strike Scroll", "Vaulting Thrust Scroll", "Adamant Cleave Scroll", "War Cry Scroll", "Hunter's Focus Scroll", "Purifying Light Scroll"]}], "hunter": [{"from": "accessories"}]},
+    "hiddenShop": [
+      { "from": "accessories", "of": "act3" },
+      { "from": "epicWeapons" },
+      { "from": "skillScroll", "of": "act3" }
     ],
     "chestPool": [
       { "from": "accessories", "of": "act3", "weight": 4 },
@@ -410,6 +437,12 @@
       { "item": "Gold Pouch", "weight": 3, "value": 500 },
       { "from": "statBooster", "weight": 1 }
     ],
+    "villageGifts": {"scholar": [{"from": "skillScroll"}, {"from": "weaponArtScroll"}], "hunter": [{"from": "accessories"}]},
+    "hiddenShop": [
+      { "from": "accessories", "of": "act4" },
+      { "from": "legendaryWeapon", "price": 6000 },
+      { "from": "skillScroll" }
+    ],
     "chestPool": [
       { "from": "accessories", "of": "act4", "weight": 3 },
       { "from": "statBooster", "weight": 2 },
@@ -576,6 +609,12 @@
       { "item": "Gold Pouch", "weight": 3, "value": 800 },
       { "from": "statBooster", "weight": 1 },
       { "item": "Sovereign Seal", "weight": 1 }
+    ],
+    "villageGifts": {"scholar": [{"from": "skillScroll"}, {"from": "weaponArtScroll"}], "hunter": [{"from": "accessories"}]},
+    "hiddenShop": [
+      { "from": "accessories" },
+      { "from": "legendaryWeapon", "price": 6000 },
+      { "from": "skillScroll" }
     ],
     "chestPool": [
       { "from": "accessories", "weight": 3 },

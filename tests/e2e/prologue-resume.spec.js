@@ -1,6 +1,6 @@
 // Refreshes in the middle of the prologue, reached through ordinary play
 // (docs/specs/prologue-chapter.md §9, "Persistence"): P2's reward screen (the reward is
-// offered again and paid once), P3 as its first turn opens, the action after Sera's join,
+// offered again and given once), P3 as its first turn opens, the action after Sera's join,
 // the turn the Vision charge is granted, and P4 as its first turn opens. Each time Resume
 // Battle brings the guide's goal back, no line replays, and nothing is paid or taught
 // twice (hint ids, the Vision grant, the gold).
@@ -9,6 +9,7 @@ import { bootDesktop, driver, activeScene, slotMeta, slotRun } from './prologueD
 import {
   startPrologue,
   playP1,
+  claimReward,
   toRoute,
   coach,
   forkStop,
@@ -45,7 +46,7 @@ test('refreshes mid-teaching: the reward, P3 as it opens, the Vision grant, P4 a
   await playP1(d);
   await toRoute(d);
 
-  // P2 won, its reward screen open: a refresh offers the reward again, paid once.
+  // P2 won, its reward screen open: a refresh offers the reward again, given once.
   await travel(d, 'prologue_1');
   await activeScene(page, 'Battle');
   await d.idle();
@@ -53,7 +54,6 @@ test('refreshes mid-teaching: the reward, P3 as it opens, the Vision grant, P4 a
   await d.act('Edric', { targets: ['a'] });
   await fightOut(d, ['Gaspar', 'Edric']);
   await d.dialog('Battle rewards');
-  const goldBefore = (await slotRun(page)).gold;
   await refreshAndResume(d, { battle: false });
   // Back on the route map with the reward unclaimed: the map says so and its main
   // button returns to the rewards (travel waits until they are chosen).
@@ -63,14 +63,21 @@ test('refreshes mid-teaching: the reward, P3 as it opens, the Vision grant, P4 a
     'Choose your remaining battle rewards',
   );
   await d.click(route.getByRole('button', { name: 'Return to rewards', exact: true }));
-  const rewards = await d.dialog('Battle rewards');
-  await d.click(rewards.getByRole('button', { name: /^150 gold/ }));
-  await d.click(rewards.locator('[data-focus="claim"]'));
+  await claimReward(d, 'Grim Stroke Scroll');
   await toRoute(d);
-  expect((await slotRun(page)).gold).toBe(goldBefore + 150);
-  expect((await slotRun(page)).pendingBattleReward ?? null).toBeNull();
+  const paid = await slotRun(page);
+  expect(paid.pendingBattleReward ?? null).toBeNull();
+  expect(
+    paid.scrolls.map((s) => s.name),
+    'claimed once',
+  ).toEqual(['Grim Stroke Scroll']);
 
+  // The fork's lesson puts it on the sword picked after P1, still in his hand.
   await forkStop(d, 'market');
+  const taught = await slotRun(page);
+  expect(taught.scrolls).toEqual([]);
+  const sword = taught.roster.find((u) => u.name === 'Edric').weapon;
+  expect([sword.name, sword.weaponArtIds]).toEqual(['Rapier', ['sword_wrath_strike']]);
   await enterP3(d, { idle: false });
 
   // P3's opening read, its first turn open: a refresh brings the goal back, not the lines.

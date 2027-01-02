@@ -7,6 +7,7 @@ import {
   LORD_CUES,
   MUSIC,
   MUSIC_LAYERS,
+  TRUE_FINALE,
   getBossEnrageLayer,
   hasOwnBossTheme,
   getBossMusicKey,
@@ -16,6 +17,7 @@ import {
 import { selectBattleMusic } from '../src/engine/BattleMusicSelection.js';
 import { MUSIC_LOOPS } from '../src/utils/musicLoops.js';
 import { MUSIC_STINGERS } from '../src/utils/musicStingers.js';
+import { shareAudioTimeline } from '../src/utils/audioAssets.js';
 
 const ROOT = join(import.meta.dirname, '..');
 const MUSIC_DIR = join(ROOT, 'assets', 'audio', 'music');
@@ -60,6 +62,10 @@ for (const { layer } of bossEnrage) if (layer) referenced.add(layer);
 // the Entity's finale and its hum stem (BattleMusicController)
 referenced.add(ENTITY_FINALE.track);
 referenced.add(ENTITY_FINALE.hum);
+// the true ending's last battle, Emrys's name and the camp afterwards
+for (const key of ['theme', 'hum', 'track', 'last', 'named', 'camp']) {
+  referenced.add(TRUE_FINALE[key]);
+}
 // the opening film's song on the Lieutenant's last health bar
 referenced.add(LIEUTENANT_LAST.track);
 // the HTML login screen plays this one directly (index.html)
@@ -152,6 +158,28 @@ describe('music library', () => {
     expect(Math.abs(hinge.handoff - hinge.notesEnd)).toBeLessThan(0.01);
     expect(hinge.handoff).toBeLessThan(hinge.duration);
     expect(ENTITY_FINALE.silenceMs).toBeGreaterThanOrEqual(1000);
+  });
+
+  it("the true ending's finale: the hum and the bigger mix run on its timeline, its cues hand over", () => {
+    const finale = getMusicLoop(TRUE_FINALE.track);
+    for (const key of [TRUE_FINALE.hum, TRUE_FINALE.last]) {
+      const loop = getMusicLoop(key);
+      for (const field of ['loopStart', 'loopEnd', 'duration']) {
+        expect(loop[field], `${key} ${field}`).toBe(finale[field]);
+      }
+      // the player drops a layer whose recording is not declared on the track's timeline
+      expect(shareAudioTimeline(TRUE_FINALE.track, key), key).toBe(true);
+    }
+    // one violin for two bars at 136 bpm, and the army comes in as its last note ends
+    const hinge = MUSIC_STINGERS[TRUE_FINALE.hinge];
+    expect(hinge.handoff).toBeCloseTo((8 * 60) / 136, 3);
+    expect(Math.abs(hinge.handoff - hinge.notesEnd)).toBeLessThan(0.01);
+    // the blow is on the third bar at 100 bpm, inside the cue
+    expect(TRUE_FINALE.blowMs).toBe(4800);
+    expect(MUSIC_STINGERS[TRUE_FINALE.tookBack].duration * 1000).toBeGreaterThan(
+      TRUE_FINALE.blowMs,
+    );
+    expect(MUSIC_STINGERS[TRUE_FINALE.bell]).toBeTruthy();
   });
 
   it('every field battle theme is adaptive: act pools, places and situations', () => {

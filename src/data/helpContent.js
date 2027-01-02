@@ -184,6 +184,7 @@ const STATIC_HELP_TABS = [
           row('Village', '+10', '+1', 'Gold and supplies'),
           p('Healing shrinks each turn a unit rests.'),
           p("Village: end any unit's action on it (Wait works) before bandits raze it."),
+          p('Some villages hang out a sign: see Village Signs.'),
           p('Move types: Foot, Armor, Cavalry, Flying. Flying ignores terrain cost.'),
         ],
       },
@@ -457,6 +458,33 @@ const STATIC_HELP_TABS = [
           head('Steal from it (Thief, Assassin, Trickster)'),
           p('Step onto the closed chest and choose Steal. That is one action in all.'),
           p('Foes leave the item alone. If the battle ends first, it is lost.'),
+        ],
+      },
+      {
+        title: 'Village Signs',
+        lines: [
+          p('A village with a sign gives something else than gold. The route map names it.'),
+          term('Smith', 'Forges the weapon of the unit that visits: +1 Might, free.'),
+          term('Scholar', 'A skill or weapon art scroll your army can use.'),
+          term(
+            'Healer',
+            'Your whole army back to full HP, and supplies. A win also mends a lingering injury.',
+          ),
+          term('Hunter', 'An accessory you do not have yet.'),
+          p('Nothing to forge or give? The village pays gold.'),
+        ],
+      },
+      {
+        title: 'Hidden Shops',
+        lines: [
+          p('Some maps hold a trader’s stall. The route map never says which.'),
+          p('Move a unit onto it and choose Shop. Looking is free.'),
+          p(
+            'You may buy one of its three rare items, below the usual price. That is the unit’s action, and the stall closes.',
+          ),
+          p(
+            'Only gold you carried into the battle counts. A foe standing on the stall keeps you out.',
+          ),
         ],
       },
       {

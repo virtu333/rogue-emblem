@@ -97,6 +97,8 @@ export async function restoreProfile(page, saved) {
 
 export function driver(page, { touch = false } = {}) {
   const log = [];
+  // The turn in which a unit last moved: `acted` must know when that turn is over.
+  let movedOnTurn = null;
   const d = {
     page,
     touch,
@@ -387,9 +389,8 @@ export function driver(page, { touch = false } = {}) {
      * menu is already open from the selection, so the wait is on the unit's tile too.
      */
     async moveSelected(col, row) {
-      const name = await page.evaluate(
-        () => window.__emblemRogueGame.scene.getScene('Battle').selectedUnit?.name ?? null,
-      );
+      const { selected: name, turn } = await d.battleState();
+      movedOnTurn = turn;
       await d.tile(col, row);
       await d.drain(
         ([n, col, row]) => {
@@ -462,31 +463,42 @@ export function driver(page, { touch = false } = {}) {
      * Wait until `name` has acted (or left the field) and the board is idle again. A rider
      * who stopped short of a full move is offered the rest (Canto): the extra move is
      * finished where the rider stands, as a player would (Esc, or the phone's Finish here).
+     * The last unit to act ends the turn, and a short enemy phase can be over before the
+     * next look at the page: a later turn therefore also counts as having acted.
      */
     async acted(name) {
       const riding = await d
-        .drain((n) => {
-          const b = window.__emblemRogueGame?.scene?.getScene('Battle');
-          if (!b || window.__sceneState?.activeScene !== 'Battle') return true;
-          if (b.battleState === 'BATTLE_END' || b.turnManager.currentPhase !== 'player')
-            return true;
-          if (b.battleState === 'CANTO_MOVING' && b.selectedUnit?.name === n) return true;
-          const u = b.playerUnits.find((x) => x.name === n);
-          return (!u || u.hasActed) && b.battleState === 'PLAYER_IDLE';
-        }, name)
+        .drain(
+          ([n, turn]) => {
+            const b = window.__emblemRogueGame?.scene?.getScene('Battle');
+            if (!b || window.__sceneState?.activeScene !== 'Battle') return true;
+            if (b.battleState === 'BATTLE_END' || b.turnManager.currentPhase !== 'player')
+              return true;
+            if (turn !== null && b.turnManager.turnNumber > turn)
+              return b.battleState === 'PLAYER_IDLE';
+            if (b.battleState === 'CANTO_MOVING' && b.selectedUnit?.name === n) return true;
+            const u = b.playerUnits.find((x) => x.name === n);
+            return (!u || u.hasActed) && b.battleState === 'PLAYER_IDLE';
+          },
+          [name, movedOnTurn],
+        )
         .then(() => d.battleState());
       if (riding?.state === 'CANTO_MOVING' && riding.selected === name) {
         if (touch) await page.getByRole('button', { name: 'Finish here', exact: true }).tap();
         else await page.keyboard.press('Escape');
       }
-      await d.drain((n) => {
-        const b = window.__emblemRogueGame?.scene?.getScene('Battle');
-        if (!b || window.__sceneState?.activeScene !== 'Battle') return true;
-        if (b.battleState === 'BATTLE_END') return true;
-        const u = b.playerUnits.find((x) => x.name === n);
-        if (b.turnManager.currentPhase !== 'player') return true;
-        return (!u || u.hasActed) && b.battleState === 'PLAYER_IDLE' && !b._prologue?.isPresenting?.(); // prettier-ignore
-      }, name);
+      await d.drain(
+        ([n, turn]) => {
+          const b = window.__emblemRogueGame?.scene?.getScene('Battle');
+          if (!b || window.__sceneState?.activeScene !== 'Battle') return true;
+          if (b.battleState === 'BATTLE_END') return true;
+          const u = b.playerUnits.find((x) => x.name === n);
+          if (b.turnManager.currentPhase !== 'player') return true;
+          const done = !u || u.hasActed || (turn !== null && b.turnManager.turnNumber > turn);
+          return done && b.battleState === 'PLAYER_IDLE' && !b._prologue?.isPresenting?.();
+        },
+        [name, movedOnTurn],
+      );
     },
 
     /** The forecast is open (a dialog on a phone, in the side panel on desktop). */

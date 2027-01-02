@@ -566,7 +566,8 @@ export function pruneGoneWounds(burdens, roster) {
  * @param {{ gold?: number, shadowGain?: number, battle?: { boss?: boolean, hunted?: boolean } }} input
  *   the battle's gold (final, after its multipliers) and its shadow gain before any burden;
  *   `battle.boss`: the battle is an act boss's (a Sworn Enemy ends; Hunted never rode it);
- *   `battle.hunted`: the battle carried the Hunted wave (so it counts one down)
+ *   `battle.hunted`: the battle carried the Hunted wave (so it counts one down);
+ *   `battle.healed`: a healer's village took the army in (a lingering injury ends)
  * @returns {{ gold: number, garnished: number, shadowGain: number, extraShadow: number,
  *   burdens: object[], record: object|null }} `gold` is what the army keeps; `burdens` is
  *   the next list (spent ones gone); `record` says what happened for the victory band:
@@ -641,9 +642,9 @@ export function burdenEffectsOnVictory(run, { gold = 0, shadowGain = 0, battle =
         stat: burden.stat,
         value: burden.value,
         remaining,
-        ended: remaining <= 0,
+        ended: remaining <= 0 || battle.healed === true,
       };
-      if (remaining > 0) next.push({ ...burden, battles: remaining });
+      if (!record.wounded.ended) next.push({ ...burden, battles: remaining });
     }
   }
   return {

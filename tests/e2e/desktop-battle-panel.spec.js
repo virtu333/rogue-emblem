@@ -242,6 +242,78 @@ test.describe('1280x800', () => {
     await expect(page.getByText(/^Chest: /)).toBeVisible();
   });
 
+  test('a hidden shop: look for free, buy one item with the unit’s action', async ({ page }) => {
+    await page.goto('/?devScene=battle&preset=fresh&template=open_field&act=1&shop=1&seed=7');
+    await waitForScene(page, 'Battle');
+    await page.waitForFunction(
+      () => window.__emblemRogueGame.scene.getScene('Battle').battleState === 'PLAYER_IDLE',
+    );
+    const [col, row, gold] = await battle(
+      page,
+      `const { col, row } = s._hiddenShopState;
+       const put = (u, c, r) => { u.col = c; u.row = r; s.updateUnitPosition(u); };
+       s.enemyUnits.forEach((u, i) => put(u, s.grid.cols - 1, s.grid.rows - 1 - i));
+       s.grid.setTerrainAt(col - 1, row, 0);
+       put(s.playerUnits.find((u) => u.name === 'Edric'), col - 1, row);
+       return [col, row, s.runManager.gold];`,
+    );
+    await click(page, [col - 1, row]);
+    await click(page, [col, row]);
+    const shop = panel(page).locator('[data-command="hiddenShop"]');
+    await shop.click();
+    const menu = page.locator('.hidden-shop-menu');
+    await expect(menu.locator('.shop-row')).toHaveCount(3);
+    // The whole menu is on screen, its buy button included.
+    await expect(menu.locator('.shop-commit button')).toBeInViewport({ ratio: 1 });
+    await menu.getByRole('button', { name: 'Leave' }).click();
+    await expect(menu).toHaveCount(0);
+    await shop.click();
+    await menu.locator('.shop-row').nth(1).click();
+    const buy = menu.locator('.shop-commit button');
+    const price = Number((await buy.textContent()).replace(/\D/g, ''));
+    expect(price).toBeGreaterThan(0);
+    await buy.click();
+    await expect(menu).toHaveCount(0);
+    const after = await battle(
+      page,
+      `return [s._hiddenShopState.status, s.runManager.gold, s.playerUnits.find((u) => u.name === 'Edric').hasActed];`,
+    );
+    expect(after).toEqual(['sold', gold - price, true]);
+  });
+
+  test('a smith’s village: its tile and Wait say what the visit gives', async ({ page }) => {
+    await page.goto(
+      '/?devScene=battle&preset=fresh&template=open_field&act=1&village=smith&seed=7',
+    );
+    await waitForScene(page, 'Battle');
+    await page.waitForFunction(
+      () => window.__emblemRogueGame.scene.getScene('Battle').battleState === 'PLAYER_IDLE',
+    );
+    const [col, row, might] = await battle(
+      page,
+      `const { col, row } = s._villageState;
+       const put = (u, c, r) => { u.col = c; u.row = r; s.updateUnitPosition(u); };
+       s.enemyUnits.forEach((u, i) => put(u, s.grid.cols - 1, s.grid.rows - 1 - i));
+       s.grid.setTerrainAt(col - 1, row, 0);
+       const edric = s.playerUnits.find((u) => u.name === 'Edric');
+       put(edric, col - 1, row);
+       return [col, row, edric.weapon.might];`,
+    );
+    const over = await tile(page, [col, row]);
+    await page.mouse.move(over.x, over.y);
+    await expect(panel(page).locator('.dk-tile')).toContainText('The smith forges +1 Might');
+    await expect(panel(page)).toContainText('Smith village intact');
+    await click(page, [col - 1, row]);
+    await click(page, [col, row]);
+    const wait = panel(page).locator('[data-command="wait"]');
+    await expect(wait).toContainText('Free +1 Might');
+    await wait.click();
+    await expect(page.getByText('Iron Sword forged: +1 Might')).toBeVisible();
+    await expect
+      .poll(() => battle(page, `return s.playerUnits.find((u) => u.name === 'Edric').weapon.might`))
+      .toBe(might + 1);
+  });
+
   test('a face in the army strip selects that unit', async ({ page }) => {
     await boot(page);
     const who = await battle(page, `return s.playerUnits.find((u) => u.name !== 'Edric').name`);

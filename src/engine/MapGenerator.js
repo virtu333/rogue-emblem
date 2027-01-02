@@ -28,6 +28,8 @@ import { createSeededRng } from './ReinforcementScheduler.js';
 import { assignEnemyAreaArts } from './EnemyAreaArts.js';
 import { pickCaravanSpawnTile } from './CaravanSystem.js';
 import { placeChest } from './ChestSystem.js';
+import { placeHiddenShop } from './HiddenShop.js';
+import { placeVillageKind } from './VillageKinds.js';
 import { ballistaRangeForAct, createBallistaState } from './BallistaEngine.js';
 import {
   pickVillageTile,
@@ -90,6 +92,12 @@ function entityKitConfig(params, enemySpawns) {
   return kit && enemySpawns.some((spawn) => spawn?.isEntity) ? { entityKit: kit } : {};
 }
 
+/** What the kit writes on the Entity's own spawn (EnemySpawnGear.js puts it on the unit). */
+function entityExtraHpSpawn(params) {
+  const extraHp = sanitizeEntityKit(params?.entityKit)?.extraHp;
+  return extraHp ? { extraHp } : {};
+}
+
 /** The Lieutenant's sight (battleParams.lieutenantSight), locked only on a map that seats whoever
  *  holds it: himself, or a marked stop's captain. */
 function lieutenantSightConfig(params, enemySpawns) {
@@ -113,6 +121,8 @@ export function generateBattle(params, deps) {
   // A stop that holds a treasure chest puts it on the finished map (ChestSystem.js, on a stream
   // of its own: nothing else of the map moves but the soldiers posted to guard it).
   if (params?.hasChest) return placeChest(first, params, deps);
+  if (params?.hasHiddenShop) return placeHiddenShop(first, params, deps);
+  if (params?.villageKind) return placeVillageKind(first, params, deps);
   if (!params?.hasCaravan || first.caravanSpawn) return first;
   for (let attempt = 1; attempt < CARAVAN_PLACEMENT_ATTEMPTS; attempt++) {
     const retry = generateBattleLayout(params, deps);
@@ -2399,6 +2409,7 @@ function generateEnemies(
         isBoss: true,
         isEntity: true,
         name: bossDef.name,
+        ...entityExtraHpSpawn(extraOptions.seatParams),
       });
     } else {
       if (bossDef.isEntity && template.entitySpawn && !entityFootprintInBounds) {
@@ -4261,6 +4272,14 @@ export function validateBattleConfig(config, deps, options = {}) {
         violations.push(`${at} stands on ground no one can walk`);
       if (occupancy.has(`${col},${row}`)) violations.push(`${at} overlaps a spawn`);
       if (!Array.isArray(rewards) || !rewards.length) violations.push(`${at} is empty`);
+    }
+
+    if (config.hiddenShop) {
+      const { col, row } = config.hiddenShop;
+      const at = `hidden shop (${col},${row})`;
+      if (!isPassable(terrainData, mapLayout[row]?.[col], 'Infantry'))
+        violations.push(`${at} stands on ground no one can walk`);
+      if (occupancy.has(`${col},${row}`)) violations.push(`${at} overlaps a spawn`);
     }
 
     // --- Objective-specific requirements ---

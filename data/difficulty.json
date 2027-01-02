@@ -412,7 +412,7 @@
       },
       "holdShare": { "seize": 0.55, "escape": 0.5 },
       "revivalStones": { "actBoss": 1, "emperor": 2, "lieutenant": 2, "eliteCaptain": 1 },
-      "entityKit": { "limbs": { "maxAlive": 4, "maxSprouted": 12, "woundPercent": 4 }, "undertow": true },
+      "entityKit": { "limbs": { "maxAlive": 4, "maxSprouted": 12, "woundPercent": 4 }, "undertow": true, "extraHp": 24 },
       "lieutenantSight": { "doubleTurn": { "every": 3 }, "threads": { "every": 2 } },
       "lieutenantMarkSight": { "doubleTurn": { "every": 3 }, "threads": { "every": 2 } },
       "objectiveParOffset": { "seize": -4, "escape": -1, "rout": { "act4": -1 } },

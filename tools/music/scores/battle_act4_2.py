@@ -49,6 +49,7 @@ from engine.patterns import Kit, arp, bass, chart, drums, ostinato, pad
 from engine.score import Score
 from engine.theory import Chord
 
+from scores._bands import heavy
 from scores.battle_act1 import BUILD_VN, EMPIRE_C, EMPIRE_C_TOP, MEL_A, MEL_A_BR, MEL_B, THREAD_B
 from scores.battle_act4 import DOOM, DOOM_FILL
 
@@ -389,4 +390,4 @@ def build():
     kc = Kit(s, 'ckit', gains={'kick': -4})
     for b in list(range(5, 29)) + list(range(37, 45)):
         kc.play(b, {'kick': 'x.......x.......'}, vel=0.42)
-    return s
+    return heavy(s, gains={'calm_floor': -4.0})

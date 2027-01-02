@@ -117,14 +117,16 @@ describe('the scrolls', () => {
       expect(ids.has(w.skillId), w.name).toBe(true);
   });
 
-  it('drop from the act 2 to 4 skill-scroll pools, never in act 1', () => {
+  it('drop from the act 2 to 4 skill-scroll pools; act 1 has all but the heal on a kill', () => {
     const names = NEW_SKILLS.map((id) => scrollFor(id).name);
     for (const act of ['act2', 'act3', 'act4']) {
       const pool = data.lootTables[act].skillScroll;
       for (const name of names) expect(pool, `${act} ${name}`).toContain(name);
     }
     const act1 = JSON.stringify(data.lootTables.act1);
-    for (const name of names) expect(act1).not.toContain(name);
+    for (const name of names.filter((n) => n !== "Reaper's Due Scroll"))
+      expect(act1).toContain(name);
+    expect(act1).not.toContain("Reaper's Due Scroll");
   });
 
   it('every skill-scroll pool entry is a real Scroll', () => {

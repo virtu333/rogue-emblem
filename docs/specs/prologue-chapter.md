@@ -7,7 +7,7 @@ grant; every chapter replays from the title. The Act 1 follow-through notes (§7
 Phase 4 (polish) is open. Loop ending approved by the user, 2026-10-04. A design review the
 same day thinned the teaching (blocking notes 29 → 9; one voice and none in the chapters since
 2026-12-26, §2 "One voice"), made the
-roster lesson's core Withdraw and Equip, asked before leaving the fork with Tamsin unarmed,
+roster lesson's core two goals, asked before leaving the fork with Tamsin unarmed,
 said the win before the world breaks and added the handoff (§9), and re-estimated the length
 (§9 "How long it takes").
 Date: 2026-10-04
@@ -335,6 +335,13 @@ E . . T a F . .
   distance 3 from `b` within reach; Forests at (5,2), (6,3) and (4,5) close the others), and every
   tile `b` can strike it from is Plain, so Edric's counters always land.
 - **Objective:** Rout. No reinforcements and no fog.
+- **Loot, the first pick** (Dave, 2027-01-01: "more interesting rewards in the tutorial"): one of
+  three swords for Edric, in his hand on the tap. *Steel Sword*, "Hits hardest, but heavy: fewer
+  double strikes."; *Rapier*, "Light and sure: more double strikes."; *Jian*, "One strike in
+  three does triple damage." `loot` names the unit (`for: "Edric"`) and the card's one line
+  (`note`), so there is no recipient to choose, and no gold to take instead
+  (`rewardChosen.rewardsForUnit`; `LootRewardCommands.applyRewardFor`). A Gust Blade was tried and
+  left out: 2 damage to P3's Soldiers, 1 to Varro. Like everything here it stays in the prologue.
 - **Verified numbers:** Edric's sword against a Fighter is 8 per hit (triangle advantage), and he
   doubles (AS 6 vs 0): 16 a round against 22 HP. A Fighter hits Edric for 9 at 56% on Plain, or
   7 at 36% on the Fort.
@@ -357,7 +364,7 @@ strip or the open forecast, only when its situation arises.
 | 4 | First forecast | **The triangle** (`battle_triangle`): "Swords beat axes, axes beat lances, lances beat swords." On a phone the sheet opens on HP, damage and Hit (below). The first Confirm is a gate: no weapon or target cycling. | tip (forecast) |
 | 5 | First enemy phase | "Enemy turn" / "Edric strikes back when attacked." | goal |
 | 6 | Turn 2 on | Nothing, unless Edric is badly hurt or `b` has to be walked to (the strip's own goals). | goal |
-| 7 | Victory | "Weapon uses refill after every battle.", a tooltip pointing at the rail's uses count (under the band where none shows, `ui/ceremonyTip.js`); the victory band holds 3.2 s for it; then Gaspar rides in (dialogue). | tip (tooltip), story |
+| 7 | Victory | "Weapon uses refill after every battle.", a tooltip pointing at the rail's uses count (under the band where none shows, `ui/ceremonyTip.js`); the victory band holds 3.2 s for it; then Gaspar rides in (dialogue), then the sword pick ("Choose one for Edric"). | tip (tooltip), story |
 
 Cut (2026-12-26): the terrain, forecast, Wait or End Turn, level-up, holding-foe and Poultice
 notes. The screen shows each, or Act 1 teaches it at its point of use.
@@ -407,8 +414,12 @@ Soldier `d` (L1, Iron Lance) `guard`s at (9, 0) on Plain. The village is (3, 4).
 - **Village:** an authored `villageTile` (painting `V` terrain alone is not a visitable village).
   It's uncontested: no bandit squad (§8). The visit reward is a fixed Iron Bow (`reward`),
   delivered to the convoy as village rewards always are. It sets up row 2.
-- **Loot:** an authored offer, not a random draw: an Iron Lance, three Vulneraries, or 150 gold
-  (`loot`; `buildPrologueLootChoices`). The Store step at row 2 needs a weapon to exist.
+- **Loot, the second pick:** a scroll, for Edric to use in row 2's roster lesson (Dave, 2027-01-02:
+  a chance to walk the player through using one; it was learned on the tap before that). *Guard*, "Beside an ally, he takes 2 less damage."; *Onslaught*, "+6 damage whenever he attacks
+  first."; the weapon art *Grim Stroke*, "One heavier blow for 3 HP: choose Weapon Art.", for
+  the sword in his hand. Each card ends "For Edric · Teach it from the Roster". It replaced an Iron Lance, three Vulneraries or 150 gold (2027-01-02).
+  Riposte was left out: Edric already strikes twice here, so it changed nothing. His old Iron
+  Sword is the spare that row 2's Store step needs.
 - **Objective:** Rout. No par (`showPar: false`): no HUD Par, no turn bonus, no late pressure.
 
 **The Jagen beat** (verified on real data, `getCombatForecast`):
@@ -434,10 +445,11 @@ Soldier `d` (L1, Iron Lance) `guard`s at (9, 0) on Plain. The village is (3, 4).
 | 4 | A forecast with no counter | `battle_no_counter`: bows reach two tiles only. | **cut**: the forecast already prints "Cannot counter · reason"; P3's range tip teaches the rule where it is the lesson, and a real run's forecast teaches it inline (`forecastTeachingHints`) |
 | 5 | A forecast under 100 Hit | Forecasts are possibilities (`p2_forecast_chances`). | **cut**: the forecast's own "How to read this forecast" points, and a real run's inline counter-risk note (`battle_counter_risk`) |
 | 6 | Edric's forecast against the Soldier | The triangle against Edric (`p2_lances_beat_swords`): "Lances beat swords: let Gaspar open, then Edric finish." One line in the forecast's notes. | tip (forecast) |
+| 6b | Edric's first forecast with the sword he took (`with`; after 6) | What the sword changes: "Heavy steel slows Edric. He needs 5 more Attack speed than the foe to strike twice." / "Light, so Edric is quick. With 5 more Attack speed than the foe he strikes twice." / "Crit is each strike's chance of triple damage. The Jian is made for it." One of the three; a replay, with the Iron Sword, says none. | tip (forecast) |
 | 7 | Edric's kill of a foe Gaspar already damaged | Marks `veteran_kills` practised (`p2_chip_then_finish`: `kill` and `damagedBy: "Gaspar"`; review, 2026-10-04). The controller keeps who damaged which foe from each exchange's HP before and after, the attack or the counter alike, and `combatResolved` carries it (`damagedBy`) with the committed `distance`; a kill on an untouched foe leaves the beat unspent. The ledger rides the suspend snapshot. | ledger |
 | 8 | Turn 2 | Danger (`battle_danger_zone`): "Danger shows every tile the enemy can strike next." | tip |
 | 9 | A unit moves onto the village (`terrain: Village`; the tip shows before the Wait that visits) | Visit: gold, and an Iron Bow sent to the convoy. Optional discovery: nothing points at the village; Tamsin's bow comes at row 2 either way. | **cut** (2026-12-27): the Wait button says "Visits village", and a run's first village still explains itself (`battle_village`) |
-| 10 | Victory | The victory lines (`p2_victory`), then the authored rewards. | story; the **loot** note is **cut**: the reward screen explains itself (each card says what it is and who can use it) |
+| 10 | Victory | The victory lines (`p2_victory`), then what Edric learns. | story; the **loot** note is **cut**: the reward screen explains itself (each card says what it does in one line) |
 
 Forecast notes fire one concept per forecast (`prologueBeatsFor`'s `oneNote`): the first
 matching beat shows, the rest wait for a later forecast.
@@ -507,25 +519,35 @@ the lesson.
   strip at the top of the roster sheet) runs once, the first time Roster opens at the node where
   Tamsin joined. Every Roster in a browser is the same sheet (`MobileRosterSheet`: the route
   map's Roster on desktop and phone, the Market's and the Chapel's Roster buttons), so the
-  lesson lives there. Its **core is two goals, Withdraw and Equip** ("Roster lesson · 1 of 2");
-  then **Trade and Store are offered as more**, never as steps ("More, if you like: Trade and
-  Store … Optional: the road waits either way", *Show me* / *Done*; review, 2026-10-04). Each
-  goal is completed by the real button (in any order: a goal met early counts, so a trade or
-  store made during the core leaves nothing to offer, and the lesson ends with the core):
+  lesson lives there. Its **core is two goals, Withdraw and the scroll** ("Roster lesson · 1 of 2");
+  then **Equip, Trade and Store are offered as more**, never as steps ("More, if you like: Equip,
+  Trade and Store", *Show me* / *Done*; review, 2026-10-04). Each goal is completed by the real
+  button (in any order: a goal met early counts, so one met during the core is not offered
+  again):
   1. *Withdraw:* give Tamsin the Iron Bow from the convoy. The step's text leads with the in-run
      `guide_convoy` copy ("The convoy is shared storage…"), and starting the lesson marks that
      hint read. It completes only when a combat weapon she can wield reached her bag (the
      sheet reports the item; a Vulnerary or a lance withdrawn to her is not the lesson;
      review, 2026-10-04).
-  2. *Equip:* a unit with nothing equipped takes the first weapon it gets, so Withdraw already
-     armed Tamsin. The practice is another unit's spare: "Equip Gaspar's Iron Sword". "Each unit
-     carries up to 5 weapons. The equipped one is the one they fight with." It completes
+  2. *Learn* (`learn`, titled "Scrolls"): use the scroll picked after P2. "Teach Edric the Guard
+     Scroll" / "Open Skills. Under Team scrolls, choose Teach, then Edric. A scroll works once.",
+     or for an art "Put the Grim Stroke Scroll on Edric's Jian" / "Open Skills. Under Team
+     scrolls, choose Bind to weapon. The art stays with that weapon." A gold frame points at the
+     Skills tab, then at the scroll's own button, brought into view (`PrologueRosterCoach.point`).
+     It completes once the scroll is used up, whoever learned it. An army with no scroll anybody
+     can use (taught on the road, or a prologue begun before the scrolls) has a core of Withdraw
+     alone.
+  3. *Equip* (more; in the core until 2027-01-02, when the scroll took its place so the lesson
+     stayed at two goals: Gaspar's sword is the worse weapon for P3's lances anyway): a unit with nothing equipped takes the first weapon it gets, so Withdraw already
+     armed Tamsin. The practice is another unit's spare: "Equip Gaspar's Iron Sword" (the
+     commander's only if nobody else has one: his spare is the sword P1's pick replaced). "The
+     equipped weapon is the one they fight with. Anyone can carry up to 5." It completes
      only when the named unit really fights with the named weapon afterwards.
-  3. *Trade* (more): give Tamsin a carried consumable, the commander's first ("Give Tamsin Edric's
+  4. *Trade* (more): give Tamsin a carried consumable, the commander's first ("Give Tamsin Edric's
      Vulnerary"), else anyone's. When nobody carries one (Edric drank his Vulnerary in P1) the
      step skips itself with the reason ("Nobody carries a spare item to trade. You can trade in
      battle with an adjacent ally, too.").
-  4. *Store* (more): a spare weapon (one its holder isn't fighting with), else a consumable. "Store puts
+  5. *Store* (more): a spare weapon (one its holder isn't fighting with), else a consumable. "Store puts
      a carried item in the convoy. Withdraw hands it back." (threat-and-onboarding §2: a
      playtester understood neither word.)
   "Skip lesson" is always there (in the optional part, "Done" ends it), with "Next" beside
@@ -538,14 +560,16 @@ the lesson.
 - **Leaving unarmed asks, never blocks** (review, 2026-10-04). Because the lesson can be skipped
   and never gates the road, a player could reach P3 with the bow still in the convoy. Travelling
   on from the node where Tamsin joined while she carries no combat weapon she can use
-  (`engine/PrologueDeparture.js` `unarmedDeparture`: a staff, a Vulnerary or a lance she
+  (`engine/PrologueDeparture.js` `unpreparedDeparture`: a staff, a Vulnerary or a lance she
   can't wield is no weapon) offers a choice (`ui/PrologueDepartureWarning.js`): "Tamsin has no
   usable weapon. She can't attack in the next battle until she carries one." *Open Roster*
   (the roster, on her; the lesson attaches if it is still live) or *Continue anyway* (travel
   now). It is asked once per Travel attempt (the attempt that continues is not asked again);
   Escape leaves the map as it was; without a DOM the road is open. It sits in
   `NodeMapScene.onNodeClick`, which every route-map travel path reaches (the loom's Travel
-  button, a click and a phone's tap-tap on a node). `tests/PrologueDeparture.test.js`.
+  button, a click and a phone's tap-tap on a node). Once she is armed, a scroll still unused is
+  asked about the same way: "The Guard Scroll is still unused. Edric can learn it from the
+  Roster, in Skills." `tests/PrologueDeparture.test.js`.
 
 ### P3 — The Seer on the Road (Sera's chapter)
 
@@ -576,7 +600,8 @@ E . . . . . . . . F . .
   Heal carried, a Vulnerary; Renewal Aura (her lord skill). Talk joins her at once
   (`p3_sera_joins`: "I have seen you before, Edric. Many times. You always come for me.") and she
   acts the same turn. She is protected green or blue: her fall restarts the chapter.
-- **Enemies:** three Soldiers (L1, Iron Lance, melee only). `s` (5, 2) stands beside Sera and is
+- **Enemies:** three Soldiers (L1, Iron Lance, melee only; STR 5, one under the class, `stats` on
+  each spawn). `s` (5, 2) stands beside Sera and is
   the only enemy that reaches her on enemy phase 1, and the only one that reaches any tile where
   Edric can Talk; `a` (10, 1) chases; `b` (10, 2) holds (a `hold` pack of one) until someone
   enters its reach. Enemies do attack NPCs, so the placement is what protects her.
@@ -599,7 +624,7 @@ E . . . . . . . . F . .
 - Glimmer against a Soldier from 2 tiles: 9, and the lance can't answer (No counter).
 - Edric's sword against the same Soldier: 4 (DEF 6 and the triangle against him). Magic past
   armour is more than twice the blade.
-- A Soldier on Sera: 9 of her 18, one strike, 0 crit: one hit never kills her.
+- A Soldier on Sera: 8 of her 18, one strike, 0 crit: one hit never kills her.
 - The threat exercise: the Forest pair at the front, (6, 1) and (6, 2), is reached by exactly
   the two far Soldiers; the plain tile (4, 3) behind the line by none.
 
@@ -617,6 +642,7 @@ E . . . . . . . . F . .
 | 6 | A forecast showing magic | Magic against RES. | **cut**: the forecast's numbers show it (9 against the blade's 4); Act 1's armor note (`guide_armor`, "Magic hits RES") teaches it where it decides a fight |
 | 7 | Sera moved where the blows that reach her would fell her (`couldFall`), or Tamsin into any reach | **Count every enemy that reaches you**: "Sera could fall here: {n} enemies can reach this tile." / "Tamsin is fragile, and {n} enemies can reach this tile." The action menu stays live: Back is the advice. | tip |
 | 8 | Sera ends next to an ally | **Aura:** "Allies next to Sera heal 3 HP each turn." | tip |
+| 8b | What Edric learned after P2, where it first matters (`with`) | *Guard*, when he ends a move by an ally: "Guard is on: Edric has +2 Defense while he stands by an ally." *Grim Stroke*, when he ends one with a foe in reach: "Choose Weapon Art to use Grim Stroke: one heavier blow for 3 HP." *Onslaught*, in his first forecast: "Onslaught: +6 damage when Edric attacks first, none when he strikes back." Only the one he took; a replay says none. | tip |
 | 9 | A player turn begins with someone hurt in this battle since the last (`wounded`; HP missing from P2 is not) | **Recover by changing the plan**, optional. Turn 2 always grants the run's one Vision charge (`p3_vision`, `grantVision`; `RunManager.grantPrologueVision`, once per run, reverted with the battle); the first such wound, while the charge is unspent, says: "{ally} got hurt. Sera's Vision can rewind to an earlier move, once.", with a *Rewind* button. Declining is fine; the charge stays for P4. | tip |
 | 10 | Victory | Sera: "I don't stand at the front. I stand where they can't reach me." Edric: "Then stand behind us. We hold the road, you hold us together." (`p3_victory`). | story |
 
@@ -624,13 +650,16 @@ E . . . . . . . . F . .
 - the intended script (the lessons as a player would apply them: Talk on turn 1, Sera heals the
   most hurt and strikes from 2 tiles, strikes only where the worst case leaves the striker
   standing, a counter accepted only for a sure kill, the commander pulled back at half HP) wins
-  300/300 from the replay roster (lowest HP Edric 8, Gaspar 5, Tamsin 12, Sera 18; 3 turns);
-  from every end state the intended P2 leaves it wins 299/300 through the Market (one seed lost
-  Edric) and 100/100 through the Chapel;
+  300/300 from the replay roster (lowest HP Edric 10, Gaspar 7, Tamsin 13, Sera 18; 3 turns);
+  from every end state the intended P2 leaves it wins 300/300 through the Market and 100/100
+  through the Chapel;
 - a naive policy (nearest enemy with the equipped weapon, plus only what the notes say: Talk,
   heal the hurt, Sera out of a tile where she could fall, Tamsin out of a fragile one, no strike into a lethal counter, the commander
-  pulls back at half HP) wins 300/300 from the replay; from the naive P2's end states, 99/100
-  through the Market with Tamsin armed, 99/100 with her unarmed, 100/100 through the Chapel;
+  pulls back at half HP) wins 300/300 from the replay; from the naive P2's end states, 100/100
+  through the Market with Tamsin armed, 100/100 with her unarmed, 100/100 through the Chapel;
+- with each of P1's swords and each of P2's lessons (`ProloguePicks.test.js`) the naive policy wins
+  100/100 from its own P2 through the Market, and the intended P4 60/60. At STR 6 the Soldiers made
+  the Steel Sword a trap there: 127 of 150, Gaspar falling, because it strikes a Soldier once;
 - no enemy-phase sequence (hits and crits) kills Edric or Sera from where the intended script
   leaves them;
 - battles last 2–6 turns (the replay's intended play: 3).
@@ -826,8 +855,8 @@ meets (§7).
 | Loot screen | P2's rewards (the screen explains itself; the loot note is cut) |
 | Route map, preview, path choice | after P1; the fork at row 2 |
 | Shop or Church | row 2 (the other in Act 1) |
-| Roster: withdraw, equip | row 2 (core of the roster lesson) |
-| Roster: trade, store | row 2 (offered as more); in-run `guide_convoy` |
+| Roster: withdraw, use a scroll | row 2 (core of the roster lesson) |
+| Roster: equip, trade, store | row 2 (offered as more); in-run `guide_convoy` |
 | Recruiting by Talk | P3 (goal) |
 | Sera: heal, 2-tile strike | P3 (tips) |
 | Sera: fragility (counting threats), aura | P3 (tips; hers only where she could fall) |
@@ -1591,7 +1620,7 @@ waits on state, logging each so a spec can count what was taught; a small planne
 live board (blue range, forecasts, Danger) to choose each unit's move.
 `tests/e2e/prologueJourney.js` plays each chapter on top of it. Specs:
 `prologue-journey-market.spec.js` (New Game's offer to Home Base: P1, P2 the lesson's way,
-the reward card, the Market's roster lesson Withdraw and Equip, P3 Talk first, the
+the reward card, the Market's roster lesson Withdraw and Teach, P3 Talk first, the
 watchtower's Rest, P4's formation, Varro felled by the player's own strike, the
 Seize from Edric's action menu, the ending once, the grant, a refresh paying nothing twice);
 `prologue-journey-chapel.spec.js` (the wrong way round: P1's wrong tiles and a forecast

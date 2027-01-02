@@ -425,6 +425,11 @@ export function drawTierArtScrolls(table, allWeapons, catalog, options = {}) {
   return drawn;
 }
 
+/** True while an act's loot holds no scrolls yet: `battle` is the run's battle just won (1 its first). */
+export function scrollsNotYet(table, battle) {
+  return battle < normalizeLootNumber(table?.scrollsFromBattle);
+}
+
 /** Every art scroll an act can offer: its own list plus each tier it draws from. */
 export function actArtScrollPool(table, allWeapons, catalog) {
   const pool = [...normalizeLootArray(table?.weaponArtScroll)];
@@ -903,7 +908,8 @@ export function shopEntryTypeForItem(item) {
  * @param {boolean} [isBoss=false] - shift weights toward high value drops for boss battles
  * @param {boolean} [isElite=false] - lighter boss-like shift
  * @param {object|null} weaponArtSpawnConfig - meta-art spawn settings
- * @param {object} [options={}] - optional settings, eg { lootCategoryWeightBonuses: { ... } }
+ * @param {object} [options={}] - optional settings, eg { lootCategoryWeightBonuses: { ... } };
+ *   withoutScrolls: the act's own scroll weights count as 0 (scrollsNotYet)
  * @returns {Array}
  */
 export function generateLootChoices(
@@ -949,6 +955,12 @@ export function generateLootChoices(
     imbueStoneItems.length > 0 ? [...(allWhetstones || []), ...imbueStoneItems] : allWhetstones;
 
   const adjustedWeights = { ...weights };
+  // An early battle's loot (`scrollsFromBattle`): the act's own scroll weights wait. Studied
+  // Training's, added below, do not: the player paid for those.
+  if (options.withoutScrolls) {
+    adjustedWeights.skillScroll = 0;
+    adjustedWeights.weaponArtScroll = 0;
+  }
   if (options.lootCategoryWeightBonuses || options.weightBonuses) {
     applyMetaWeightBonuses(adjustedWeights, options);
   }
@@ -1101,6 +1113,7 @@ export function generateShopInventory(
       ? lootTables.act4 || lootTables.act3
       : lootTables[actId] || lootTables.act3;
   const { pools } = buildLootTablesFromAct(table, allWeapons, consumables);
+  for (const category of normalizeLootArray(table?.lootOnly)) pools[category] = [];
   const bonusItems = Math.trunc(generateOptions?.itemCountBonus || 0);
   const requestedRange = generateOptions?.itemCountRange;
   const itemCountRange =

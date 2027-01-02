@@ -76,6 +76,12 @@ export const PROLOGUE_NOTES = Object.freeze({
   },
   p2_lances_beat_swords: (ctx) =>
     `Lances beat swords: let ${ctx?.veteran || 'Gaspar'} open, then ${lordOf(ctx)} finish.`,
+  // The sword taken after P1, in the first forecast it is used in: the number it changes.
+  p2_steel_sword: (ctx) =>
+    `Heavy steel slows ${lordOf(ctx)}. He needs 5 more Attack speed than the foe to strike twice.`,
+  p2_rapier: (ctx) =>
+    `Light, so ${lordOf(ctx)} is quick. With 5 more Attack speed than the foe he strikes twice.`,
+  p2_jian: () => "Crit is each strike's chance of triple damage. The Jian is made for it.",
   battle_danger_zone: (ctx) =>
     `${ctx?.touch ? 'Danger' : 'Danger [D]'} shows every tile the enemy can strike next.`,
   // P3, The Seer on the Road (§6 P3).
@@ -96,6 +102,11 @@ export const PROLOGUE_NOTES = Object.freeze({
   p3_aura: (ctx) => `Allies next to ${ctx?.npc || 'Sera'} heal 3 HP each turn.`,
   p3_rewind: (ctx) =>
     `${ctx?.ally || 'An ally'} got hurt. Sera's Vision can rewind to an earlier move, once.`,
+  // What was learned after P2, where it first matters.
+  p3_guard: (ctx) => `Guard is on: ${lordOf(ctx)} has +2 Defense while he stands by an ally.`,
+  p3_onslaught: (ctx) =>
+    `Onslaught: +6 damage when ${lordOf(ctx)} attacks first, none when he strikes back.`,
+  p3_grim_stroke: () => 'Choose Weapon Art to use Grim Stroke: one heavier blow for 3 HP.',
   // P4, The Quarry Gate (§6 P4): the first forecast that sets Gaspar's lance against an axe.
   p4_lance: () => 'Axes beat lances. A sword would have the edge here.',
   // A forecast tip (the first forecast against Varro on the throne).
@@ -164,12 +175,14 @@ export const PROLOGUE_BLESSING_LINES = Object.freeze({
 });
 
 /**
- * Travelling on from the fork with Tamsin unarmed (engine/PrologueDeparture): a
+ * Travelling on from the fork with Tamsin unarmed, or the scroll unused (engine/PrologueDeparture): a
  * choice, never a gate (ui/PrologueDepartureWarning).
  */
 export const PROLOGUE_UNARMED_DEPARTURE = Object.freeze({
-  body: (name = 'Tamsin') =>
-    `${name} has no usable weapon.\nShe can't attack in the next battle until she carries one.`,
+  body: (name = 'Tamsin', scroll = null) =>
+    scroll
+      ? `The ${scroll} is still unused.\n${name} can learn it from the Roster, in Skills.`
+      : `${name} has no usable weapon.\nShe can't attack in the next battle until she carries one.`,
   roster: 'Open Roster',
   go: 'Continue anyway',
 });
@@ -190,10 +203,25 @@ export const PROLOGUE_ROSTER_LESSON = Object.freeze({
     goal: `Give ${ctx?.subject || 'Tamsin'} the ${ctx?.item || 'bow'} from the convoy`,
     text: `The convoy is shared storage. Pick ${ctx?.subject || 'Tamsin'}, open Convoy, then Withdraw.`,
   }),
+  // An art goes on a weapon, a skill to a unit: the two scroll buttons of the Skills tab.
+  learn: (ctx) => {
+    const who = ctx?.unit || 'Edric';
+    return ctx?.weapon
+      ? {
+          title: 'Scrolls',
+          goal: `Put the ${ctx.item} on ${who}'s ${ctx.weapon}`,
+          text: 'Open Skills. Under Team scrolls, choose Bind to weapon. The art stays with that weapon.',
+        }
+      : {
+          title: 'Scrolls',
+          goal: `Teach ${who} the ${ctx?.item || 'scroll'}`,
+          text: `Open Skills. Under Team scrolls, choose Teach, then ${who}. A scroll works once.`,
+        };
+  },
   equip: (ctx) => ({
     title: 'Equip',
     goal: ctx?.unit ? `Equip ${ctx.unit}'s ${ctx.item}` : 'Equip a weapon',
-    text: `${ctx?.subject || 'Tamsin'} equipped the bow at once. Anyone can carry up to 5 weapons.`,
+    text: 'The equipped weapon is the one they fight with. Anyone can carry up to 5.',
   }),
   trade: (ctx) => ({
     title: 'Trade',
@@ -210,16 +238,19 @@ export const PROLOGUE_ROSTER_LESSON = Object.freeze({
 });
 
 /**
- * The roster lesson's optional part (after Withdraw and Equip): Trade and Store,
- * offered as more, never as steps the lesson waits on. `steps` are those still open.
+ * The roster lesson's optional part (after the bow and the scroll): Equip, Trade and
+ * Store, offered as more, never as steps the lesson waits on. `steps` are those still open.
  */
 export const PROLOGUE_ROSTER_LESSON_MORE = Object.freeze({
   coreDone: 'done',
   kicker: 'More',
-  goal: (steps = ['trade', 'store']) =>
-    `More, if you like: ${steps.map((s) => (s === 'trade' ? 'Trade' : 'Store')).join(' and ')}`,
-  text: (steps = ['trade', 'store']) =>
+  goal: (steps = ['equip', 'trade', 'store']) => {
+    const names = steps.map((s) => s[0].toUpperCase() + s.slice(1));
+    return `More, if you like: ${[names.slice(0, -1).join(', '), names.at(-1)].filter(Boolean).join(' and ')}`;
+  },
+  text: (steps = ['equip', 'trade', 'store']) =>
     [
+      steps.includes('equip') ? 'Equip changes the weapon in hand.' : '',
       steps.includes('trade') ? 'Trade swaps carried items between units.' : '',
       steps.includes('store') ? 'Store puts an item in the convoy.' : '',
     ]

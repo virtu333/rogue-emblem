@@ -46,7 +46,10 @@ function runOn(seed, difficultyId = 'normal') {
 }
 const withoutChests = (nodeMap) => {
   const copy = structuredClone(nodeMap);
-  for (const node of copy.nodes) delete node.battleParams?.hasChest;
+  for (const { battleParams } of copy.nodes) {
+    delete battleParams?.hasChest;
+    delete battleParams?.hasHiddenShop; // marked beside them (tests/HiddenShop.test.js)
+  }
   return copy;
 };
 const chestNodes = (nodeMap) => nodeMap.nodes.filter((n) => n.battleParams?.hasChest);

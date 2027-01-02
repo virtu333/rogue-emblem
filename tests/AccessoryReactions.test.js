@@ -85,11 +85,11 @@ describe('Briar Cloak', () => {
     unit('Sera', 'player', { DEF: 10 }, { accessory: accessory('Briar Cloak'), ...extra });
   const brigand = (extra = {}) => unit('Brigand', 'enemy', { STR: 14, SPD: 20, DEF: 5 }, extra);
 
-  it('drops in Acts II and III and says what it does', () => {
+  it('drops in Acts I to III and says what it does', () => {
     const acts = ['act1', 'act2', 'act3', 'act4'].filter((act) =>
       gameData.lootTables[act].accessories.includes('Briar Cloak'),
     );
-    expect(acts).toEqual(['act2', 'act3']);
+    expect(acts).toEqual(['act1', 'act2', 'act3']);
     expect(formatAccessoryDetail(accessory('Briar Cloak'))).toContain(
       'A foe that hits you from beside you takes 5 damage',
     );
