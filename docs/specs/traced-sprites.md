@@ -37,6 +37,11 @@ Resume the stopped traced-sprites v3 work on the newest main and finish it.
 - **Map-size redraws** for the 19 lord / boss sprites that traced at scale 0.11–0.45
   (`tools/art/sprite-trace/gen-refs.mjs`; details and the before/after table in the
   sprites-v3 README). The atlas is re-baked: 335 sprites, 2 pages, 24.8 MB decoded.
+- **Four bosses from their own full-size art** (2027-01-02): the Iron Captain, the Knight
+  Commander, the Blade Lord (with a katana) and the Lieutenant are traced from
+  `docs/art/rebuilt-sprite-sources/`, edited on the drawing's own pixel grid
+  (`docs/art/sprite-candidates-2027-01-02/prompts.json` says how), with the head painted at map
+  size in `repaints.mjs`. They replace the map-size redraws above.
 - `paletteFor(..., { keep })`: a named boss keeps its own gold / plate through the
   empire's faction swap (Emperor, Knight Commander).
 - Review tooling: `dev/takes-sheet.mjs`, `dev/takes-scales.mjs`, `capture-game.mjs --cast

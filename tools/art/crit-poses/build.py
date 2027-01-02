@@ -111,13 +111,22 @@ def phase(frame, axis, p):
 GRID = (4, 3)  # a still picture holds the twelve poses in cells, read like text
 
 
-def read(path):
-    """The twelve pictures of a GIF, or the twelve cells of a still, as RGBA."""
+def read(path, more=None):
+    """The twelve pictures of a GIF, or the twelve cells of a still, as RGBA. `more`: {pose:
+    [left, right]} for a still, only those cells, each with that many picture px more to a side."""
     with Image.open(path) as image:
         if getattr(image, 'n_frames', 1) > 1:
             return [np.asarray(f.convert('RGBA')).astype(float) for f in ImageSequence.Iterator(image)]
         whole = np.asarray(image.convert('RGBA')).astype(float)
     h, w = whole.shape[0] / GRID[1], whole.shape[1] / GRID[0]
+    if more is not None:
+        return {
+            i: whole[
+                round(i // GRID[0] * h) : round(i // GRID[0] * h) + int(h),
+                round(i % GRID[0] * w) - left : round(i % GRID[0] * w) + int(w) + right,
+            ]
+            for i, (left, right) in more.items()
+        }
     return [
         whole[round(y * h) : round(y * h) + int(h), round(x * w) : round(x * w) + int(w)]
         for y in range(GRID[1])
@@ -125,19 +134,22 @@ def read(path):
     ]
 
 
-def cut(path, sprite, backdrop, air=()):
+def cut(path, sprite, backdrop, air=(), wide=None):
     """Twelve cells in the sprite's own colours. `air`: the poses of a still with nobody on the
-    ground."""
+    ground. `wide`: the poses of a still that reach out of their cell, or that a neighbour
+    reaches into, as `read` takes them: the figure alone is kept of these."""
     still = path.suffix == '.png'
     raw = read(path)
     bg = BACKDROP[backdrop]
     pal = np.unique(sprite[sprite[..., 3] > 0][:, :3], axis=0).astype(float)
     pal_lab, weight = lab(pal), np.array([1, 1.15, 1.15])
-    masks = []
-    for f in raw:
+
+    def figure(f):
         m = (f[..., 3] > 128) & ~is_backdrop(f, backdrop, 30, 75)
         m[:EDGE] = m[-EDGE:] = m[:, :EDGE] = m[:, -EDGE:] = False
-        masks.append(drop_specks(m, 300))
+        return drop_specks(m, 300)
+
+    masks = [figure(f) for f in raw]
     full = [np.where(m[..., None], f[..., :3], bg) for f, m in zip(raw, masks)]
     # The tool draws the same pixels, only larger: the figure's size says about how large.
     sx0, sx1, sy0, sy1 = extent(sprite[..., 3] > 0)
@@ -163,14 +175,18 @@ def cut(path, sprite, backdrop, air=()):
         r[m, :3], r[m, 3] = pal[near], 255
         return r
 
+    more = {int(i): sides for i, sides in (wide or {}).items()}
+    for i, f in read(path, more).items() if more else ():
+        full[i] = np.where(largest(figure(f))[..., None], f[..., :3], bg)
     small = [shrink(f) for f in full]
     fx0, _, _, fy1 = extent(largest(small[0][..., 3] > 0))
     dx, dy = fx0 - sx0, fy1 - sy1  # the first picture stands where the sprite does
     cells = []
-    for r in small:
+    for i, r in enumerate(small):
+        out = round(more[i][0] / px) if i in more else 0
         cell = np.zeros((CELL_H, CELL_W, 4), np.uint8)
         for y, x in zip(*np.nonzero(r[..., 3])):
-            Y, X = y - dy + SPRITE_AT[1], x - dx + SPRITE_AT[0]
+            Y, X = y - dy + SPRITE_AT[1], x - dx - out + SPRITE_AT[0]
             if 0 <= Y < CELL_H and 0 <= X < CELL_W:
                 cell[Y, X] = r[y, x]
         cells.append(cell)
@@ -329,7 +345,7 @@ def draw(job):
     path = GIFS / f'{name}.gif'
     path = path if path.exists() else path.with_suffix('.png')
     air = recipe.get('air', [])
-    cells = cut(path, sprites[key], recipe['backdrop'], air)
+    cells = cut(path, sprites[key], recipe['backdrop'], air, recipe.get('wide'))
     for pose, other in recipe.get('swap', {}).items():
         cells[int(pose)] = cut(GIFS / other, sprites[key], recipe['backdrop'], air)[int(pose)]
     for pose, box in recipe.get('shade', {}).items():

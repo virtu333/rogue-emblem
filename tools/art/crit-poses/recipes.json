@@ -28,12 +28,16 @@
   "blade": {
     "sprite": "boss_blade_lord",
     "backdrop": "green",
-    "job": "0d063f6d-b9c0-4104-8d46-996d49ba2a72"
+    "job": "805c8498-2a5d-4ad3-9183-256539fbbf1c"
   },
   "lt": {
     "sprite": "boss_the_lieutenant",
     "backdrop": "green",
-    "job": "d798e469-83f5-4bbe-9b00-8095dfd5d818"
+    "job": "025f884d-eaee-443f-8567-a08fcd7ac137",
+    "wide": {
+      "6": [20, 90],
+      "7": [0, 0]
+    }
   },
   "emperor": {
     "sprite": "boss_the_emperor",
