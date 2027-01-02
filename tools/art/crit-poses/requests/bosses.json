@@ -1,0 +1,144 @@
+{
+  "requests": [
+    {
+      "index": 1,
+      "params": {
+        "model": "gpt_image_2_6",
+        "prompt": "The attached picture is a lineup of seven pixel art fighters. Draw only the first one in the top row: the grey-bearded captain in steel plate and a plumed steel helmet on the dark brown horse with a crimson and gold saddle cloth, holding a tall banner lance with a long crimson flag. Make one sprite sheet of this fighter: the same fighter twelve times, in twelve poses of an order given from the saddle, set out in an exact grid of 4 columns and 3 rows, read like text from top left to bottom right. Flat green background everywhere, the same as in the lineup.\n\nThe grid: the picture is divided into twelve equal square cells. There is exactly one animal with its rider in each cell, and nothing crosses into another cell. The banner lance too stays inside its cell with empty green all around it. Pick one size at which even the widest pose fits with empty green all around it, and keep that size in all twelve. In every cell the hooves stand on the same height, near the bottom of the cell, and the body is in the middle of the cell. No lines, no frames and no numbers between the cells, only green.\n\nThe fighter: copied exactly from the lineup, with the same large square pixels, the same colors, face, clothes and equipment, seen from the side and facing right. The size is exactly the same in all twelve: the same head, the same body, the same banner lance. It must look like twelve moments of one animation that stays on one spot. Nobody else is in the picture.\n\nThe twelve poses, hand-drawn like a handheld tactics game:\n1 the pose exactly as in the lineup. 2 the rider sits up straight and draws the banner lance in close, upright. 3 the banner lance raised high above the head, upright, the crimson flag streaming back to the left, the horse lifting its head. 4 same pose, held, the rider shouting. 5 the banner lance swings down level and points to the right, arm stretched out, the horse with one front hoof raised: the order to charge. 6 same pose, held. 7 full gallop, legs gathered under the body, lance level, pointing right, rider bent low over the neck. 8 full gallop, legs stretched out front and back, lance level, flag streaming back. 9 standing still again, the lance upright, the flag sinking. 10 standing still, the lance upright, the rider's head bowed. 11 standing still, the rider lifts the head. 12 back to the first pose.\nThe banner lance is one straight rigid pole with the same length and the same crimson flag in every cell. The horse always has four legs. The banner lance is never shortened: when it is held level or slanting it is exactly as long, compared with the body, as in pose 1. No slash effects, no dust, no shadow, no text, the background never changes.",
+        "medias": [
+          {
+            "value": "bdf82a69-2d84-4b3f-b7f4-75319eea87d6",
+            "role": "image_references"
+          }
+        ],
+        "aspect_ratio": "4:3",
+        "resolution": "2k",
+        "quality": "medium",
+        "output_format": "png",
+        "use_case": "characters",
+        "count": 1,
+        "use_unlim": true
+      }
+    },
+    {
+      "index": 2,
+      "params": {
+        "model": "gpt_image_2_6",
+        "prompt": "The attached picture is a lineup of seven pixel art fighters. Draw only the second one in the top row: the big bald warchief with the red topknot, red shoulder plates, red leather armor and bare scarred arms, holding one large single-bladed axe. Make one sprite sheet of this fighter: the same fighter twelve times, in twelve poses of two axe blows toward the right, with a laugh between them, set out in an exact grid of 4 columns and 3 rows, read like text from top left to bottom right. Flat green background everywhere, the same as in the lineup.\n\nThe grid: the picture is divided into twelve equal square cells. There is exactly one figure in each cell, and nothing crosses into another cell. The axe too stays inside its cell with empty green all around it. Each figure fills only about half of its cell's height. In every cell the feet stand on the same height, near the bottom of the cell, and the body is in the middle of the cell. No lines, no frames and no numbers between the cells, only green.\n\nThe fighter: copied exactly from the lineup, with the same large square pixels, the same colors, face, clothes and equipment, seen from the side and facing right. The size is exactly the same in all twelve: the same head, the same body, the same axe. It must look like twelve moments of one animation that stays on one spot. Nobody else is in the picture.\n\nThe twelve poses, hand-drawn like a handheld tactics game:\n1 the pose exactly as in the lineup. 2 both hands on the handle, axe raised high overhead, body leaning back. 3 the first blow: deep wide crouch, axe head driven into the ground in front on the right. 4 same pose, held. 5 stands up and lets go of the axe, which stays stuck upright in the ground on the right; hands on the hips, head thrown back, laughing. 6 same pose, mouth wide open, shoulders up, laughing harder; the axe still stuck in the ground. 7 bends down and grabs the handle with both hands. 8 axe torn free and swung far back to the left behind the body, shoulders wound up, teeth bared. 9 the second blow: one long step right, axe swept out level to the right at the full reach of both arms. 10 same pose, red cloth swinging forward. 11 stands up, axe lowered. 12 back to the first pose.\nThe axe is one rigid piece with the same length and the same blade in every cell. There is only one axe. The axe is never shortened: when it is held level or slanting it is exactly as long, compared with the body, as in pose 1. No slash effects, no dust, no shadow, no text, the background never changes.",
+        "medias": [
+          {
+            "value": "bdf82a69-2d84-4b3f-b7f4-75319eea87d6",
+            "role": "image_references"
+          }
+        ],
+        "aspect_ratio": "4:3",
+        "resolution": "2k",
+        "quality": "medium",
+        "output_format": "png",
+        "use_case": "characters",
+        "count": 1,
+        "use_unlim": true
+      }
+    },
+    {
+      "index": 3,
+      "params": {
+        "model": "gpt_image_2_6",
+        "prompt": "The attached picture is a lineup of seven pixel art fighters. Draw only the third one in the top row: the grey-haired commander without a helmet, in steel plate with gold edges, on the dappled grey horse with a crimson and gold saddle cloth, holding a tall lance with a small crimson and gold flag. Make one sprite sheet of this fighter: the same fighter twelve times, in twelve poses of two mounted lance charges toward the right, one right after the other, set out in an exact grid of 4 columns and 3 rows, read like text from top left to bottom right. Flat green background everywhere, the same as in the lineup.\n\nThe grid: the picture is divided into twelve equal square cells. There is exactly one animal with its rider in each cell, and nothing crosses into another cell. The lance too stays inside its cell with empty green all around it. Pick one size at which even the widest pose fits with empty green all around it, and keep that size in all twelve. In every cell the hooves stand on the same height, near the bottom of the cell, and the body is in the middle of the cell. Only the poses in the air are a little above that height. No lines, no frames and no numbers between the cells, only green.\n\nThe fighter: copied exactly from the lineup, with the same large square pixels, the same colors, face, clothes and equipment, seen from the side and facing right. The size is exactly the same in all twelve: the same head, the same body, the same lance. It must look like twelve moments of one animation that stays on one spot. Nobody else is in the picture.\n\nThe twelve poses, hand-drawn like a handheld tactics game:\n1 the pose exactly as in the lineup. 2 the lance swings down to level, pointing right, the rider bending low, the horse gathering on its back legs. 3 full gallop, legs gathered under the body, lance level, pointing right. 4 full gallop, legs stretched out front and back, lance level. 5 the first thrust: front legs braced, lance driven out level to the right. 6 the horse wheels round on its back legs, its chest turned to us, the rider looking over the shoulder to the right, lance held upright. 7 the horse rears up high, front hooves kicking, rider leaning forward, lance raised above the head, pointing down to the right. 8 full gallop, faster, legs gathered under the body, rider flat over the neck, lance level, pointing right. 9 full gallop, legs stretched out very far front and back, lance level. 10 the second thrust: front legs braced, rider standing in the stirrups and leaning far forward, lance driven out level to the right at full length. 11 the horse straightens up, lance rising. 12 back to the first pose.\nThe lance is one straight rigid pole with the same length and the same small flag in every cell. The horse always has four legs. The lance is never shortened: when it is held level or slanting it is exactly as long, compared with the body, as in pose 1. No slash effects, no dust, no shadow, no text, the background never changes.",
+        "medias": [
+          {
+            "value": "bdf82a69-2d84-4b3f-b7f4-75319eea87d6",
+            "role": "image_references"
+          }
+        ],
+        "aspect_ratio": "4:3",
+        "resolution": "2k",
+        "quality": "medium",
+        "output_format": "png",
+        "use_case": "characters",
+        "count": 1,
+        "use_unlim": true
+      }
+    },
+    {
+      "index": 4,
+      "params": {
+        "model": "gpt_image_2_6",
+        "prompt": "The attached picture is a lineup of seven pixel art fighters. Draw only the last one in the top row: the pale archmage with long white hair, a dark purple robe with cream chains over a crimson gown, a thin dark staff with a round red gem in one hand and an open dark red book in the other. Make one sprite sheet of this fighter: the same fighter twelve times, in twelve poses of a spell read from a book, cast toward the right, set out in an exact grid of 4 columns and 3 rows, read like text from top left to bottom right. Flat green background everywhere, the same as in the lineup.\n\nThe grid: the picture is divided into twelve equal square cells. There is exactly one figure in each cell, and nothing crosses into another cell. The staff too stays inside its cell with empty green all around it. Each figure fills only about half of its cell's height. In every cell the feet stand on the same height, near the bottom of the cell, and the body is in the middle of the cell. No lines, no frames and no numbers between the cells, only green.\n\nThe fighter: copied exactly from the lineup, with the same large square pixels, the same colors, face, clothes and equipment, seen from the side and facing right. The size is exactly the same in all twelve: the same head, the same body, the same staff. It must look like twelve moments of one animation that stays on one spot. Nobody else is in the picture.\n\nThe twelve poses, hand-drawn like a handheld tactics game:\n1 the pose exactly as in the lineup. 2 lifts the open book in front of the chest and looks down into it. 3 the book held out flat on the open hand, its pages standing up, the staff drawn back. 4 same pose, held, white hair and robe lifting as if in a wind. 5 the staff swung forward, level, pointing right, arm stretched out. 6 same pose, held, hair blowing back to the left. 7 the staff raised high overhead, red gem at the top, the open book held low, head lifted. 8 snaps the book shut with one hand, the staff struck on the ground, head bent down. 9 same pose, closed book pressed to the chest, hair and robe swinging forward. 10 same pose, settled, eyes closed. 11 straightens up and opens the book again. 12 back to the first pose.\nThe staff is one thin straight rigid pole with the same length and the same red gem in every cell. There is only one book. No loose pages in the air, no light, no runes. The staff is never shortened: when it is held level or slanting it is exactly as long, compared with the body, as in pose 1. No slash effects, no dust, no shadow, no text, the background never changes.",
+        "medias": [
+          {
+            "value": "bdf82a69-2d84-4b3f-b7f4-75319eea87d6",
+            "role": "image_references"
+          }
+        ],
+        "aspect_ratio": "4:3",
+        "resolution": "2k",
+        "quality": "medium",
+        "output_format": "png",
+        "use_case": "characters",
+        "count": 1,
+        "use_unlim": true
+      }
+    },
+    {
+      "index": 5,
+      "params": {
+        "model": "gpt_image_2_6",
+        "prompt": "The attached picture is a lineup of seven pixel art fighters. Draw only the first one in the bottom row: the dark rider in black and bone-colored armor with a horned helmet and a torn crimson cape, on the black horse with a bone-colored face plate and a crimson cloth, holding a long dark polearm with a grey blade. Make one sprite sheet of this fighter: the same fighter twelve times, in twelve poses of a mounted ambush that bursts up out of the ground, set out in an exact grid of 4 columns and 3 rows, read like text from top left to bottom right. Flat green background everywhere, the same as in the lineup.\n\nThe grid: the picture is divided into twelve equal square cells. There is exactly one animal with its rider in each cell, and nothing crosses into another cell. The polearm too stays inside its cell with empty green all around it. Pick one size at which even the widest pose fits with empty green all around it, and keep that size in all twelve. In every cell the hooves stand on the same height, near the bottom of the cell, and the body is in the middle of the cell. Only the poses in the air are a little above that height. No lines, no frames and no numbers between the cells, only green.\n\nThe fighter: copied exactly from the lineup, with the same large square pixels, the same colors, face, clothes and equipment, seen from the side and facing right. The size is exactly the same in all twelve: the same head, the same body, the same polearm. It must look like twelve moments of one animation that stays on one spot. Nobody else is in the picture.\n\nThe twelve poses, hand-drawn like a handheld tactics game:\n1 the pose exactly as in the lineup. 2 the horse lowers its head, ears back, the rider leaning in. 3 the rider draws the torn cape across the face, the horse bending its legs. 4 horse and rider folded low, close to the ground, the horse's legs bent under the body, the cape over them. 5 bursting straight up: the horse rearing steeply, almost upright, front legs kicking, polearm drawn back. 6 all four hooves off the ground, legs tucked up, the horse pointing steeply up to the right, polearm raised. 7 the highest point of the leap, the horse stretched out, the polearm thrust up and to the right. 8 coming down, the horse level, polearm swinging down. 9 lands on bent front legs, polearm driven down to the right. 10 same pose, held, cape and mane falling. 11 the horse straightens up, polearm lifted. 12 back to the first pose.\nThe polearm is one straight rigid pole with the same length and the same grey blade in every cell. The horse always has four legs. The polearm is never shortened: when it is held level or slanting it is exactly as long, compared with the body, as in pose 1. No slash effects, no dust, no shadow, no text, the background never changes.",
+        "medias": [
+          {
+            "value": "bdf82a69-2d84-4b3f-b7f4-75319eea87d6",
+            "role": "image_references"
+          }
+        ],
+        "aspect_ratio": "4:3",
+        "resolution": "2k",
+        "quality": "medium",
+        "output_format": "png",
+        "use_case": "characters",
+        "count": 1,
+        "use_unlim": true
+      }
+    },
+    {
+      "index": 6,
+      "params": {
+        "model": "gpt_image_2_6",
+        "prompt": "The attached picture is a lineup of seven pixel art fighters. Draw only the second one in the bottom row: the knight in heavy grey steel plate with a closed flat helmet, a crimson cape and tabard, a very tall crimson shield with one white stripe in front on the right, and a long spear in the back hand. Make one sprite sheet of this fighter: the same fighter twelve times, in twelve poses of a shield wall that moves forward and one spear thrust toward the right, set out in an exact grid of 4 columns and 3 rows, read like text from top left to bottom right. Flat green background everywhere, the same as in the lineup.\n\nThe grid: the picture is divided into twelve equal square cells. There is exactly one figure in each cell, and nothing crosses into another cell. The spear too stays inside its cell with empty green all around it. Each figure fills only about half of its cell's height. In every cell the feet stand on the same height, near the bottom of the cell, and the body is in the middle of the cell. No lines, no frames and no numbers between the cells, only green.\n\nThe fighter: copied exactly from the lineup, with the same large square pixels, the same colors, face, clothes and equipment, seen from the side and facing right. The size is exactly the same in all twelve: the same head, the same body, the same spear. It must look like twelve moments of one animation that stays on one spot. Nobody else is in the picture.\n\nThe twelve poses, hand-drawn like a handheld tactics game:\n1 the pose exactly as in the lineup. 2 lifts the tall shield with bent knees. 3 slams the bottom of the shield into the ground in front, head down behind it. 4 same pose, held, bracing. 5 stands tall behind the shield, the spear raised straight up above the head in one fist. 6 same pose, held. 7 sinks low behind the shield, one foot drawn far back. 8 one heavy step right, whole body behind the shield, shield pushed out to the right at arm's length. 9 spear drawn back over the shoulder, level, point to the right, above the edge of the shield. 10 the thrust: deep step, spear driven out level to the right at full length over the edge of the shield, cape swinging forward. 11 straightens up slowly, the spear upright again. 12 back to the first pose.\nThe spear is one straight rigid pole with the same length in every cell. The shield always has the same size, color and white stripe. The spear is never shortened: when it is held level or slanting it is exactly as long, compared with the body, as in pose 1. No slash effects, no dust, no shadow, no text, the background never changes.",
+        "medias": [
+          {
+            "value": "bdf82a69-2d84-4b3f-b7f4-75319eea87d6",
+            "role": "image_references"
+          }
+        ],
+        "aspect_ratio": "4:3",
+        "resolution": "2k",
+        "quality": "medium",
+        "output_format": "png",
+        "use_case": "characters",
+        "count": 1,
+        "use_unlim": true
+      }
+    },
+    {
+      "index": 7,
+      "params": {
+        "model": "gpt_image_2_6",
+        "prompt": "The attached picture is a lineup of seven pixel art fighters. Draw only the third one in the bottom row: the berserker king with the wild red mane, bare chest with crossed leather straps, a crimson loincloth, fur boots and a huge axe with one large pale blade. Make one sprite sheet of this fighter: the same fighter twelve times, in twelve poses of a brawl with bare fists toward the right that ends with the axe, set out in an exact grid of 4 columns and 3 rows, read like text from top left to bottom right. Flat green background everywhere, the same as in the lineup.\n\nThe grid: the picture is divided into twelve equal square cells. There is exactly one figure in each cell, and nothing crosses into another cell. The axe too stays inside its cell with empty green all around it. Each figure fills only about half of its cell's height. In every cell the feet stand on the same height, near the bottom of the cell, and the body is in the middle of the cell. Only the poses in the air are a little above that height. No lines, no frames and no numbers between the cells, only green.\n\nThe fighter: copied exactly from the lineup, with the same large square pixels, the same colors, face, clothes and equipment, seen from the side and facing right. The size is exactly the same in all twelve: the same head, the same body, the same axe. It must look like twelve moments of one animation that stays on one spot. Nobody else is in the picture.\n\nThe twelve poses, hand-drawn like a handheld tactics game:\n1 the pose exactly as in the lineup. 2 crouches low, axe swung down and back to the left in one hand. 3 has thrown the axe away upward: both arms flung up, both hands empty, fingers spread, head thrown back, roaring. 4 leaps to the right, both feet off the ground, one empty fist drawn far back. 5 a punch: that fist driven out level to the right, the other fist at the chest. 6 a hook with the other fist to the right, body twisted the other way. 7 both fists clasped together high above the head, body arched back, on the toes. 8 both fists swung down together to the right, body bent deep. 9 stands stretched up, one arm straight up, the axe caught above the head in that fist. 10 the axe brought down in both hands, axe head driven into the ground in front on the right, deep wide crouch. 11 rises, axe torn free, roaring. 12 back to the first pose.\nThe axe is one rigid piece with the same length and the same huge pale blade in every cell where it is seen. In poses 3, 4, 5, 6, 7 and 8 the hands are empty and there is no axe anywhere in the cell. The axe is never shortened: when it is held level or slanting it is exactly as long, compared with the body, as in pose 1. No slash effects, no dust, no shadow, no text, the background never changes.",
+        "medias": [
+          {
+            "value": "bdf82a69-2d84-4b3f-b7f4-75319eea87d6",
+            "role": "image_references"
+          }
+        ],
+        "aspect_ratio": "4:3",
+        "resolution": "2k",
+        "quality": "medium",
+        "output_format": "png",
+        "use_case": "characters",
+        "count": 1,
+        "use_unlim": true
+      }
+    }
+  ]
+}
