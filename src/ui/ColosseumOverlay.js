@@ -27,6 +27,7 @@ import {
 // if it is still owed when the party leaves.
 
 import {
+  challengerForBout,
   generateChallenger,
   calculateArenaReward,
   calculateArenaXP,
@@ -101,6 +102,7 @@ export class ColosseumOverlay {
         grantMercenaryClassSkills(candidate.unit, this.gameData.classes, this.gameData.skills);
       });
       this._mercHired = state.mercHired === true;
+      this._reopenBout(state.openBout);
     }
     this.visible = true;
 
@@ -112,7 +114,22 @@ export class ColosseumOverlay {
 
     this._shutdown = () => this.hide();
     this.scene.events?.once?.('shutdown', this._shutdown);
-    this._showMenu();
+    if (this._bout?.outcome === null) this._showRound([this._hpLine()]);
+    else this._showMenu();
+  }
+
+  /** A bout the game was closed on between rounds goes on where it stopped (_persistVisit). */
+  _reopenBout(saved) {
+    const unit = this.runManager.roster?.find((u) => u.name === saved?.fighter);
+    const weapon = getArenaWeapon(unit);
+    if (!weapon || !saved.challenger || !saved.tier) return;
+    if (weapon !== unit.weapon) equipWeapon(unit, weapon);
+    relinkWeapon(saved.challenger);
+    this._selectedUnit = unit;
+    this._selectedTier = saved.tier;
+    this._challenger = { unit: saved.challenger };
+    this._fightResolved = true;
+    this._bout = { tier: saved.tier, round: saved.round, feePaid: saved.feePaid, outcome: null };
   }
 
   /**
@@ -256,17 +273,26 @@ export class ColosseumOverlay {
     const rawEntrantLevel = Math.max(1, Math.trunc(Number(unit.level) || 1));
     const entrantEffectiveLevel =
       unit.tier === 'promoted' ? RECRUIT_PROMOTION_BASE_LEVEL + rawEntrantLevel : rawEntrantLevel;
-    this._challenger = generateChallenger(
-      entrantEffectiveLevel,
-      tier,
-      actId,
-      this.gameData.enemies,
-      this.gameData.classes,
-      this.gameData.weapons,
-      difficultyId,
-      colosseumData,
-      Math.random,
-      this.gameData.difficulty,
+    this._challenger = challengerForBout(
+      {
+        runSeed: this.runManager.runSeed,
+        nodeId: this._node?.id,
+        tierName: tier.name,
+        bout: this._visitBouts(),
+      },
+      (rng) =>
+        generateChallenger(
+          entrantEffectiveLevel,
+          tier,
+          actId,
+          this.gameData.enemies,
+          this.gameData.classes,
+          this.gameData.weapons,
+          difficultyId,
+          colosseumData,
+          rng,
+          this.gameData.difficulty,
+        ),
     );
 
     this._showForecast();
@@ -347,7 +373,7 @@ export class ColosseumOverlay {
     }
     if (this._entryBlock(unit)) return;
     // The entry fee is paid as the bout starts: a win returns it with the prize, a
-    // draw returns it, a loss or a yield keeps it. Leaving mid-bout is a yield. The fee is
+    // draw returns it, a loss or a yield keeps it. The fee is
     // the run's (the Mercenary Ledger halves it), and the bout keeps what it paid.
     const fee = this._entryFee(tier);
     if (fee > 0 && this.runManager.spendGold(fee) === false) {
@@ -374,15 +400,10 @@ export class ColosseumOverlay {
     bout.round += 1;
     const result = resolveArenaRound(this._selectedUnit, this._challenger.unit, this.gameData);
     const outcome = arenaRoundOutcome(result, bout.round, arenaMaxRounds(this._colosseumData));
-    const unit = this._selectedUnit;
-    const foe = this._challenger.unit;
     const lines = [
       { text: `Round ${bout.round}`, color: UI_PALETTE.accent },
       ...this._roundLines(result.events),
-      {
-        text: `${unit.name} HP ${unit.currentHP}/${unit.stats.HP} · ${foe.name} HP ${foe.currentHP}/${foe.stats.HP}`,
-        color: UI_PALETTE.muted,
-      },
+      this._hpLine(),
     ];
     if (outcome) {
       bout.outcome = outcome;
@@ -390,14 +411,24 @@ export class ColosseumOverlay {
       this._showCombatLog(lines, outcome, bout.tier);
       return;
     }
-    // Each round's HP is saved as it lands; a bout left here counts as a yield.
+    // Each round is saved as it lands: a game closed here opens on the same bout.
     this._persistVisit();
+    this._showRound(lines);
+  }
+
+  _hpLine() {
+    const hp = (u) => `${u.name} HP ${u.currentHP}/${u.stats.HP}`;
+    const text = `${hp(this._selectedUnit)} · ${hp(this._challenger.unit)}`;
+    return { text, color: UI_PALETTE.muted };
+  }
+
+  _showRound(lines) {
     this._clearScreen();
     this.nativeMenu = ArenaMenu.round(this, {
-      round: bout.round,
+      round: this._bout.round,
       maxRounds: arenaMaxRounds(this._colosseumData),
       lines,
-      fee: bout.feePaid,
+      fee: this._bout.feePaid,
     });
   }
 
@@ -813,12 +844,22 @@ export class ColosseumOverlay {
   }
 
   _persistVisit() {
+    const bout = this._bout?.outcome === null ? this._bout : null;
     if (this._node)
       this._node.colosseumState = structuredClone({
         fightsPerUnit: this._fightsPerUnit,
         levelsGained: this._levelsGainedThisVisit,
         mercCandidates: this._mercCandidates,
         mercHired: this._mercHired,
+        ...(bout && {
+          openBout: {
+            fighter: this._selectedUnit.name,
+            challenger: this._challenger.unit,
+            tier: bout.tier,
+            round: bout.round,
+            feePaid: bout.feePaid,
+          },
+        }),
       });
     this._saveWarning = saveServiceRun(this.scene);
   }

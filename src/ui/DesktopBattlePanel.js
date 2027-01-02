@@ -501,8 +501,7 @@ export class DesktopBattlePanel {
         const placement = el('div', 'dk-formation');
         renderFormationPanel(placement, s._formation, (label, action, cls) => this.button(label, action, { cls }), { withStart: false }); // prettier-ignore
         out.push(placement);
-        if (unit && !s._formation.units.includes(unit))
-          out.push(this.unitCard(unit, { brief: true }));
+        if (unit && !s._formation.units.includes(unit)) out.push(this.unitCard(unit));
         if (tile) out.push(this.tileLine(tile, null));
         return out;
       }

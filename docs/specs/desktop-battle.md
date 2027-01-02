@@ -21,7 +21,7 @@ panel. It is the same layout at every window size. Phones keep their own rail
    grade is worth), the goal (press it for help), then only what this battle has: waves, village,
    caravan, contract, double turn, boss, fog, the Eclipse. The goal's other lines follow it, but for
    those a part here says in short (`objectiveExtra`).
-2. **Middle**: the prologue's guide when it speaks, then one unit (right-clicked, else under the
+2. **Middle**: the prologue's guide when it speaks, then one unit (a clicked foe or a right-clicked unit, else under the
    mouse, else the target, else the selected one) with its tile. During an attack: the forecast.
    In a list of weapons, items or arts: the full text of the row under the cursor.
 3. **Army**: a face for each ally with its HP, dim once it has acted. A click selects it.

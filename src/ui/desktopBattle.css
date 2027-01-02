@@ -920,6 +920,10 @@
 }
 /* Too low for the army's faces as well: the map and the roster have them. */
 @media (max-height: 559px) {
+  /* Placement fills a short panel: a foe's numbers are a click away. */
+  .dk-formation ~ .dk-unit :is(.dk-tiles, .dk-skills) {
+    display: none;
+  }
   .dk-army {
     display: none;
   }
