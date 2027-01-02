@@ -18,7 +18,7 @@
 //   hit, hold  when the blow lands, and how long the pose after it is kept
 //   home       how it gets back: 'stay' (walks), 'step' (hops), 'flash' (there, then here)
 //   poses(H, foe)   [[from, pose number, turned over?]]; pose 11 is the unit standing
-//   along, lift   where it is, in sprite pixels; trail: when it leaves afterimages
+//   along, lift   where it is, in the drawing's pixels; trail: when it leaves afterimages
 //   body       in place of these three, for a move that puts itself anywhere
 //   back, front   what is painted behind the units and before them
 //   tint       its afterimages and its flash
@@ -125,6 +125,12 @@ const BOW_POSES = Object.freeze([
 ]);
 /** The poses on the sheet of a body that fights as `kind` ('bow', 'sword' ...). */
 export const sharedPoses = (kind) => (kind === 'bow' ? BOW_POSES : SHARED_POSES);
+
+/**
+ * How large a fighter is against the one the shared moves were written for (a body's `by`):
+ * map sprites were made smaller since, those on foot more (sprite-trace/size-fits.mjs).
+ */
+export const sharedSize = (rig) => (rig?.rider ? 0.95 : 0.88);
 
 /**
  * The critical hit anyone plays with this weapon (blow as in critFor), or null. What

@@ -29,7 +29,7 @@ async function slotsOf(key) {
   const seen = {};
   for (let i = 0; i < sprite.slot.length; i++) {
     if (!sprite.slot[i]) continue;
-    const uses = (seen[[...still.data.subarray(i * 4, i * 4 + 3)]] ??= {});
+    const uses = (seen[[...still.d.subarray(i * 4, i * 4 + 3)]] ??= {});
     uses[sprite.slot[i]] = (uses[sprite.slot[i]] ?? 0) + 1;
   }
   const most = (uses) => Number(Object.keys(uses).sort((a, b) => uses[b] - uses[a])[0]);
@@ -55,6 +55,39 @@ function posesOf({ data, info }, body, colours, slots) {
   });
 }
 
+const HEAD = new Set([SLOT.hair, SLOT.skin, SLOT.eye]);
+
+/** Where a pose's head is, [its middle, its top row]: the largest patch of hair and face, if any. */
+function headOf(pose) {
+  const seen = new Uint8Array(pose.slot.length);
+  let best = null;
+  for (let start = 0; start < seen.length; start++) {
+    if (seen[start] || !HEAD.has(pose.slot[start])) continue;
+    const patch = [];
+    const queue = [start];
+    seen[start] = 1;
+    for (let i = queue.pop(); i !== undefined; i = queue.pop()) {
+      patch.push(i);
+      for (const j of [1, pose.w - 1, pose.w, pose.w + 1].flatMap((d) => [i - d, i + d]))
+        if (!seen[j] && HEAD.has(pose.slot[j])) {
+          seen[j] = 1;
+          queue.push(j);
+        }
+    }
+    const of = (slot) => patch.filter((i) => pose.slot[i] === slot);
+    const face = of(SLOT.skin);
+    if (face.length < 6 || of(SLOT.hair).length < 12) continue;
+    if (!best || patch.length > best.size) {
+      const middle = face.reduce((sum, i) => sum + (i % pose.w), 0) / face.length;
+      best = {
+        size: patch.length,
+        at: [Math.round(middle) - 1, Math.floor(Math.min(...patch) / pose.w)],
+      };
+    }
+  }
+  return best?.at ?? null;
+}
+
 async function resize(name, body, look, by) {
   const file = new URL(`assets/sprites/crits/${name}.webp`, ROOT).pathname;
   const sheet = await sharp(file).raw().toBuffer({ resolveWithObject: true });
@@ -64,7 +97,7 @@ async function resize(name, body, look, by) {
     .map((c) => [0, 2, 4].map((i) => parseInt(c.slice(i, i + 2), 16)));
   const at = { ground: body.feet[1] + MARGIN - 1, middle: body.feet[0] + MARGIN };
   const poses = posesOf(sheet, body, colours, await slotsOf(key)).map(
-    (pose) => figureAt(pose, by, at).sprite,
+    (pose) => figureAt(pose, by, { ...at, head: headOf(pose) }).sprite,
   );
   const all = poses.map((p) => p.bounds());
   const x0 = Math.min(...all.map((b) => b.x));

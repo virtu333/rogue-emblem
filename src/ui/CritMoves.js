@@ -183,17 +183,18 @@ export class CritMoves {
       away: plan.away,
       shut: plan.shut,
     });
-    const left = (plan.flip ? stage.width - stage.x : stage.x) * scale;
+    const { width, height, x, y } = stage.canvas;
+    const left = (plan.flip ? width - x : x) * scale;
     // known to end() from the first texture on, whatever fails after it
     const layers = [];
     this._now = { stage, striker, layers, from: scene.time.now, landed: false };
     for (const depth of [FRONT, BACK]) {
       const layer = { key: `crit-move:${++seq}` };
       layers.push(layer);
-      layer.texture = scene.textures.createCanvas(layer.key, stage.width, stage.height);
+      layer.texture = scene.textures.createCanvas(layer.key, width, height);
       sampleSprite(layer.texture);
       layer.ctx = layer.texture.getContext();
-      layer.image = scene.add.image(plan.x - left, plan.y + (foot - stage.y) * scale, layer.key);
+      layer.image = scene.add.image(plan.x - left, plan.y + (foot - y) * scale, layer.key);
       layer.image.setOrigin(0, 0).setScale(scale).setFlipX(plan.flip).setDepth(depth);
     }
     if (!plan.move.still) fx.setPose(striker, hiddenFrame(g));

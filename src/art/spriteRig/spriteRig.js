@@ -19,6 +19,7 @@ import {
   dropSpecks,
   tiltFront,
   boundsOf,
+  indicesOf,
   pixelAt,
   packRgba,
 } from './rigPixels.js';
@@ -33,17 +34,6 @@ const STRING = packRgba(221, 208, 189);
 const SHAFT = packRgba(147, 140, 85);
 const HEAD = packRgba(244, 236, 219);
 const FLARE = [packRgba(255, 240, 189), packRgba(243, 203, 108), packRgba(220, 160, 68)];
-
-/** Runs [gap, length, ...] back to pixel indices. */
-export function indicesOf(runs = []) {
-  const out = [];
-  let at = 0;
-  for (let k = 0; k < runs.length; k += 2) {
-    at += runs[k];
-    for (let n = 0; n < runs[k + 1]; n++) out.push(at++);
-  }
-  return out;
-}
 
 /** The short way round from one direction to another. */
 function turnBetween(from, to) {

@@ -6,7 +6,7 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 import table from '../src/art/spriteRig/rigs.json';
 import { rigFor, rigSprite, boundsOf } from '../src/art/spriteRig/index.js';
 import { armOf, drawArm } from '../src/art/spriteRig/arms.js';
-import { indicesOf } from '../src/art/spriteRig/spriteRig.js';
+import { indicesOf } from '../src/art/spriteRig/rigPixels.js';
 import { splitAgain, mendSplit } from '../src/art/spriteRig/corruption.js';
 import { streamCloth } from '../src/art/spriteRig/rigPixels.js';
 import { SMEAR_PAD } from '../src/art/spriteRig/smearPad.js';

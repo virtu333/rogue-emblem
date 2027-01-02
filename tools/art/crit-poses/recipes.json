@@ -222,7 +222,6 @@
   },
   "paladin-soldier_a": {
     "sprite": "paladin-soldier_a",
-    "by": 1.04,
     "backdrop": "magenta",
     "move": "paladin",
     "job": "fe547889-3fab-4881-9178-4c74b221ffe3"
@@ -236,7 +235,6 @@
   },
   "general-knight_a": {
     "sprite": "general-knight_a",
-    "by": 1.03,
     "backdrop": "magenta",
     "move": "general",
     "job": "03487023-4d35-4229-9133-520dfa374d3d"
@@ -357,7 +355,6 @@
   },
   "paladin-soldier_b": {
     "sprite": "paladin-soldier_b",
-    "by": 1.04,
     "backdrop": "magenta",
     "move": "paladin",
     "job": "9a07a817-2935-49b8-8d6e-d1ada8d85ff4"
@@ -408,7 +405,6 @@
   },
   "general-knight_c": {
     "sprite": "general-knight_c",
-    "by": 1.03,
     "backdrop": "magenta",
     "move": "general",
     "job": "db0acd3a-b769-46d1-934e-80aa40b04f2f"
@@ -459,7 +455,6 @@
   },
   "dark_knight-cavalier_d": {
     "sprite": "dark_knight-cavalier_d",
-    "by": 1.03,
     "backdrop": "magenta",
     "move": "dark_knight",
     "job": "a63bb1d6-8017-44fa-a558-76aadbc7ee5c"

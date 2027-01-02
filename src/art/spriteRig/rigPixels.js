@@ -407,3 +407,14 @@ export function tiltFront(img, rise, x0, x1) {
   }
   return out;
 }
+
+/** Runs [gap, length, ...] back to pixel indices. */
+export function indicesOf(runs = []) {
+  const out = [];
+  let at = 0;
+  for (let k = 0; k < runs.length; k += 2) {
+    at += runs[k];
+    for (let n = 0; n < runs[k + 1]; n++) out.push(at++);
+  }
+  return out;
+}

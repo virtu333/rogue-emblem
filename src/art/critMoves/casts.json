@@ -2,135 +2,146 @@
  "bodies": {
   "axe": {
    "cell": [
-    99,
-    87
-   ],
-   "across": 4,
-   "count": 12,
-   "feet": [
-    58,
-    86
-   ]
-  },
-  "bow": {
-   "cell": [
-    90,
-    71
-   ],
-   "across": 4,
-   "count": 12,
-   "feet": [
-    46,
-    71
-   ]
-  },
-  "mage": {
-   "cell": [
-    65,
-    67
-   ],
-   "across": 4,
-   "count": 12,
-   "feet": [
-    36,
-    66
-   ]
-  },
-  "horse": {
-   "cell": [
-    104,
-    86
-   ],
-   "across": 4,
-   "count": 12,
-   "feet": [
-    44,
-    86
-   ]
-  },
-  "sword": {
-   "cell": [
-    88,
-    79
-   ],
-   "across": 4,
-   "count": 12,
-   "feet": [
-    39,
-    78
-   ]
-  },
-  "blade": {
-   "cell": [
-    95,
+    87,
     77
-   ],
-   "across": 4,
-   "count": 12,
-   "feet": [
-    46,
-    77
-   ]
-  },
-  "lt": {
-   "cell": [
-    100,
-    74
-   ],
-   "across": 4,
-   "count": 12,
-   "feet": [
-    39,
-    74
-   ]
-  },
-  "thief": {
-   "cell": [
-    85,
-    64
-   ],
-   "across": 4,
-   "count": 12,
-   "feet": [
-    44,
-    62
-   ]
-  },
-  "dancer": {
-   "cell": [
-    99,
-    82
    ],
    "across": 4,
    "count": 12,
    "feet": [
     51,
+    76
+   ],
+   "by": 0.88
+  },
+  "bow": {
+   "cell": [
+    74,
+    59
+   ],
+   "across": 4,
+   "count": 12,
+   "feet": [
+    38,
+    59
+   ],
+   "by": 0.83
+  },
+  "mage": {
+   "cell": [
+    60,
+    62
+   ],
+   "across": 4,
+   "count": 12,
+   "feet": [
+    33,
+    61
+   ],
+   "by": 0.92
+  },
+  "horse": {
+   "cell": [
+    99,
     82
-   ]
+   ],
+   "across": 4,
+   "count": 12,
+   "feet": [
+    42,
+    82
+   ],
+   "by": 0.95
+  },
+  "sword": {
+   "cell": [
+    86,
+    77
+   ],
+   "across": 4,
+   "count": 12,
+   "feet": [
+    38,
+    76
+   ],
+   "by": 0.97
+  },
+  "blade": {
+   "cell": [
+    85,
+    69
+   ],
+   "across": 4,
+   "count": 12,
+   "feet": [
+    41,
+    69
+   ],
+   "by": 0.89
+  },
+  "lt": {
+   "cell": [
+    89,
+    66
+   ],
+   "across": 4,
+   "count": 12,
+   "feet": [
+    35,
+    66
+   ],
+   "by": 0.89
+  },
+  "thief": {
+   "cell": [
+    73,
+    56
+   ],
+   "across": 4,
+   "count": 12,
+   "feet": [
+    38,
+    54
+   ],
+   "by": 0.87
+  },
+  "dancer": {
+   "cell": [
+    89,
+    74
+   ],
+   "across": 4,
+   "count": 12,
+   "feet": [
+    46,
+    74
+   ],
+   "by": 0.9
   },
   "merc": {
    "cell": [
-    94,
-    80
+    88,
+    75
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    49,
-    77
-   ]
+    46,
+    72
+   ],
+   "by": 0.93
   },
   "spear": {
    "cell": [
-    100,
-    77
+    92,
+    71
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    50,
-    77
-   ]
+    46,
+    71
+   ],
+   "by": 0.92
   },
   "knight": {
    "cell": [
@@ -146,27 +157,29 @@
   },
   "wyvern": {
    "cell": [
-    93,
-    72
+    98,
+    75
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    51,
-    66
-   ]
+    54,
+    69
+   ],
+   "by": 1.05
   },
   "pegasus": {
    "cell": [
-    86,
-    79
+    82,
+    75
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    46,
-    79
-   ]
+    44,
+    75
+   ],
+   "by": 0.95
   },
   "hero": {
    "cell": [
@@ -182,26 +195,27 @@
   },
   "bard": {
    "cell": [
-    87,
-    74
+    77,
+    64
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    42,
-    74
-   ]
+    37,
+    64
+   ],
+   "by": 0.87
   },
   "edric": {
    "cell": [
-    143,
-    138
+    122,
+    121
    ],
    "across": 4,
    "count": 28,
    "feet": [
-    47,
-    128
+    40,
+    111
    ],
    "frames": [
     "d9",
@@ -232,18 +246,19 @@
     "d66",
     "d90",
     "d93"
-   ]
+   ],
+   "by": 0.87
   },
   "rowan": {
    "cell": [
-    119,
-    133
+    113,
+    126
    ],
    "across": 4,
    "count": 23,
    "feet": [
-    48,
-    134
+    45,
+    127
    ],
    "frames": [
     "8",
@@ -269,18 +284,19 @@
     "58",
     "60",
     "62"
-   ]
+   ],
+   "by": 0.95
   },
   "cael": {
    "cell": [
-    148,
-    124
+    135,
+    113
    ],
    "across": 4,
    "count": 21,
    "feet": [
-    52,
-    124
+    48,
+    113
    ],
    "frames": [
     "8",
@@ -304,18 +320,19 @@
     "96",
     "100",
     "108"
-   ]
+   ],
+   "by": 0.91
   },
   "voss": {
    "cell": [
-    122,
-    123
+    105,
+    106
    ],
    "across": 4,
    "count": 25,
    "feet": [
-    70,
-    121
+    60,
+    104
    ],
    "frames": [
     "21",
@@ -343,18 +360,19 @@
     "108",
     "111",
     "117"
-   ]
+   ],
+   "by": 0.86
   },
   "kira": {
    "cell": [
-    61,
-    69
+    52,
+    59
    ],
    "across": 4,
    "count": 17,
    "feet": [
-    30,
-    69
+    25,
+    59
    ],
    "frames": [
     "6",
@@ -374,7 +392,8 @@
     "92",
     "100",
     "104"
-   ]
+   ],
+   "by": 0.85
   },
   "sera": {
    "cell": [
@@ -474,107 +493,115 @@
   },
   "myrmidon": {
    "cell": [
-    90,
-    78
+    82,
+    69
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    43,
-    78
+    39,
+    69
    ],
-   "move": "sword"
+   "move": "sword",
+   "by": 0.89
   },
   "myrmidon-myrmidon_a": {
    "cell": [
-    110,
-    71
+    107,
+    69
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    50,
-    71
+    49,
+    69
    ],
-   "move": "sword"
+   "move": "sword",
+   "by": 0.97
   },
   "soldier-soldier_b": {
    "cell": [
-    104,
-    79
+    95,
+    73
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    52,
-    79
+    48,
+    73
    ],
-   "move": "spear"
+   "move": "spear",
+   "by": 0.92
   },
   "mercenary-mercenary_d": {
    "cell": [
-    99,
-    98
+    96,
+    95
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    50,
-    98
+    48,
+    95
    ],
-   "move": "merc"
+   "move": "merc",
+   "by": 0.97
   },
   "thief-thief_c": {
    "cell": [
-    84,
-    73
+    72,
+    64
+   ],
+   "across": 4,
+   "count": 12,
+   "feet": [
+    32,
+    64
+   ],
+   "move": "thief_over",
+   "by": 0.87
+  },
+  "archer-archer_d": {
+   "cell": [
+    71,
+    64
    ],
    "across": 4,
    "count": 12,
    "feet": [
     37,
-    73
+    64
    ],
-   "move": "thief_over"
-  },
-  "archer-archer_d": {
-   "cell": [
-    82,
-    74
-   ],
-   "across": 4,
-   "count": 12,
-   "feet": [
-    42,
-    74
-   ],
-   "move": "bow"
+   "move": "bow",
+   "by": 0.86
   },
   "mage-mage_b": {
    "cell": [
-    58,
-    70
+    54,
+    65
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    31,
-    70
+    28,
+    65
    ],
-   "move": "mage"
+   "move": "mage",
+   "by": 0.93
   },
   "fighter-fighter_e": {
    "cell": [
-    89,
-    94
+    78,
+    83
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    56,
-    94
+    49,
+    83
    ],
-   "move": "axe"
+   "move": "axe",
+   "by": 0.88
   },
   "knight-knight_c": {
    "cell": [
@@ -591,68 +618,73 @@
   },
   "cavalier-cavalier_d": {
    "cell": [
-    94,
-    88
+    89,
+    84
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    45,
-    88
+    42,
+    84
    ],
-   "move": "horse"
+   "move": "horse",
+   "by": 0.95
   },
   "wyvern_rider-wyvern_e": {
    "cell": [
-    93,
-    87
+    98,
+    91
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    50,
-    83
+    53,
+    87
    ],
-   "move": "wyvern"
+   "move": "wyvern",
+   "by": 1.05
   },
   "dancer-dancer_e": {
    "cell": [
-    91,
-    85
+    81,
+    76
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    44,
-    85
+    39,
+    76
    ],
-   "move": "dancer_turn"
+   "move": "dancer_turn",
+   "by": 0.89
   },
   "bishop-cleric_b": {
    "cell": [
-    66,
-    74
+    61,
+    69
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    36,
-    74
+    33,
+    69
    ],
-   "move": "bishop"
+   "move": "bishop",
+   "by": 0.93
   },
   "bishop-cleric_c": {
    "cell": [
-    73,
-    77
+    66,
+    69
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    41,
-    77
+    37,
+    69
    ],
-   "move": "bishop"
+   "move": "bishop",
+   "by": 0.9
   },
   "paladin-soldier_a": {
    "cell": [
@@ -669,16 +701,17 @@
   },
   "swordmaster-myrmidon_e": {
    "cell": [
-    101,
-    80
+    90,
+    71
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    46,
-    80
+    41,
+    71
    ],
-   "move": "swordmaster"
+   "move": "swordmaster",
+   "by": 0.89
   },
   "general-knight_a": {
    "cell": [
@@ -695,120 +728,129 @@
   },
   "warrior-fighter_c": {
    "cell": [
-    80,
-    90
+    68,
+    76
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    43,
-    90
+    36,
+    76
    ],
-   "move": "warrior"
+   "move": "warrior",
+   "by": 0.85
   },
   "sniper-archer_a": {
    "cell": [
-    95,
-    76
-   ],
-   "across": 4,
-   "count": 12,
-   "feet": [
-    53,
-    76
-   ],
-   "move": "sniper"
-  },
-  "sage-mage_b": {
-   "cell": [
-    82,
-    66
-   ],
-   "across": 4,
-   "count": 12,
-   "feet": [
-    41,
-    66
-   ],
-   "move": "sage"
-  },
-  "falcon_knight-wyvern_e": {
-   "cell": [
-    84,
-    79
+    79,
+    63
    ],
    "across": 4,
    "count": 12,
    "feet": [
     44,
-    79
+    63
    ],
-   "move": "falcon_knight"
+   "move": "sniper",
+   "by": 0.83
   },
-  "assassin-thief_a": {
+  "sage-mage_b": {
    "cell": [
-    97,
-    76
+    74,
+    59
    ],
    "across": 4,
    "count": 12,
    "feet": [
     37,
-    76
+    59
    ],
-   "move": "assassin"
+   "move": "sage",
+   "by": 0.89
+  },
+  "falcon_knight-wyvern_e": {
+   "cell": [
+    90,
+    85
+   ],
+   "across": 4,
+   "count": 12,
+   "feet": [
+    47,
+    85
+   ],
+   "move": "falcon_knight",
+   "by": 1.07
+  },
+  "assassin-thief_a": {
+   "cell": [
+    85,
+    67
+   ],
+   "across": 4,
+   "count": 12,
+   "feet": [
+    32,
+    67
+   ],
+   "move": "assassin",
+   "by": 0.88
   },
   "wyvern_lord-wyvern_e": {
    "cell": [
-    91,
-    80
+    99,
+    87
+   ],
+   "across": 4,
+   "count": 12,
+   "feet": [
+    49,
+    81
+   ],
+   "move": "wyvern_lord",
+   "by": 1.09
+  },
+  "swordmaster-myrmidon_a": {
+   "cell": [
+    88,
+    68
+   ],
+   "across": 4,
+   "count": 12,
+   "feet": [
+    41,
+    68
+   ],
+   "move": "swordmaster",
+   "by": 0.9
+  },
+  "hero-mercenary_d": {
+   "cell": [
+    77,
+    97
+   ],
+   "across": 4,
+   "count": 12,
+   "feet": [
+    38,
+    97
+   ],
+   "move": "hero",
+   "by": 0.93
+  },
+  "wyvern_lord-pegasus_d": {
+   "cell": [
+    89,
+    78
    ],
    "across": 4,
    "count": 12,
    "feet": [
     45,
-    74
+    78
    ],
-   "move": "wyvern_lord"
-  },
-  "swordmaster-myrmidon_a": {
-   "cell": [
-    98,
-    76
-   ],
-   "across": 4,
-   "count": 12,
-   "feet": [
-    46,
-    76
-   ],
-   "move": "swordmaster"
-  },
-  "hero-mercenary_d": {
-   "cell": [
-    83,
-    104
-   ],
-   "across": 4,
-   "count": 12,
-   "feet": [
-    41,
-    104
-   ],
-   "move": "hero"
-  },
-  "wyvern_lord-pegasus_d": {
-   "cell": [
-    81,
-    71
-   ],
-   "across": 4,
-   "count": 12,
-   "feet": [
-    41,
-    71
-   ],
-   "move": "wyvern_lord"
+   "move": "wyvern_lord",
+   "by": 1.1
   },
   "falcon_knight-pegasus_d": {
    "cell": [
@@ -825,42 +867,45 @@
   },
   "duelist-myrmidon_c": {
    "cell": [
-    96,
-    92
+    91,
+    87
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    41,
-    92
+    39,
+    87
    ],
-   "move": "duelist"
+   "move": "duelist",
+   "by": 0.95
   },
   "duelist-soldier_b": {
    "cell": [
-    99,
-    87
+    93,
+    82
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    37,
-    87
+    35,
+    82
    ],
-   "move": "duelist"
+   "move": "duelist",
+   "by": 0.94
   },
   "berserker-fighter_c": {
    "cell": [
-    100,
-    89
+    90,
+    79
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    53,
-    89
+    48,
+    79
    ],
-   "move": "berserker"
+   "move": "berserker",
+   "by": 0.89
   },
   "paladin-soldier_b": {
    "cell": [
@@ -877,81 +922,87 @@
   },
   "great_knight-knight_a": {
    "cell": [
-    91,
-    89
+    87,
+    85
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    40,
-    89
+    38,
+    85
    ],
-   "move": "great_knight"
+   "move": "great_knight",
+   "by": 0.95
   },
   "dark_knight-cavalier_b": {
    "cell": [
-    98,
-    73
-   ],
-   "across": 4,
-   "count": 12,
-   "feet": [
-    49,
-    73
-   ],
-   "move": "dark_knight"
-  },
-  "warlock-mage_b": {
-   "cell": [
-    80,
-    76
+    93,
+    69
    ],
    "across": 4,
    "count": 12,
    "feet": [
     46,
-    76
+    69
    ],
-   "move": "warlock"
+   "move": "dark_knight",
+   "by": 0.95
+  },
+  "warlock-mage_b": {
+   "cell": [
+    67,
+    64
+   ],
+   "across": 4,
+   "count": 12,
+   "feet": [
+    38,
+    64
+   ],
+   "move": "warlock",
+   "by": 0.84
   },
   "trickster-thief_e": {
    "cell": [
-    91,
-    73
+    80,
+    64
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    39,
-    73
+    34,
+    64
    ],
-   "move": "trickster"
+   "move": "trickster",
+   "by": 0.88
   },
   "hunter-mercenary_a": {
    "cell": [
-    90,
-    79
+    78,
+    69
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    39,
-    79
+    34,
+    69
    ],
-   "move": "hunter"
+   "move": "hunter",
+   "by": 0.87
   },
   "battle_monk-cleric_a": {
    "cell": [
-    71,
-    92
+    68,
+    88
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    31,
-    92
+    30,
+    88
    ],
-   "move": "battle_monk"
+   "move": "battle_monk",
+   "by": 0.96
   },
   "general-knight_c": {
    "cell": [
@@ -968,81 +1019,87 @@
   },
   "warrior-fighter_d": {
    "cell": [
-    85,
-    92
+    75,
+    81
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    46,
-    92
+    40,
+    81
    ],
-   "move": "warrior"
+   "move": "warrior",
+   "by": 0.88
   },
   "sniper-archer_d": {
    "cell": [
-    86,
-    77
+    72,
+    64
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    46,
-    77
+    39,
+    64
    ],
-   "move": "sniper"
+   "move": "sniper",
+   "by": 0.83
   },
   "sage-mage_e": {
    "cell": [
-    90,
-    68
+    79,
+    60
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    43,
-    68
+    38,
+    60
    ],
-   "move": "sage"
+   "move": "sage",
+   "by": 0.88
   },
   "assassin-thief_c": {
    "cell": [
-    80,
-    79
+    71,
+    70
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    34,
-    79
+    30,
+    70
    ],
-   "move": "assassin"
+   "move": "assassin",
+   "by": 0.88
   },
   "berserker-fighter_e": {
    "cell": [
-    98,
-    83
+    89,
+    76
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    55,
-    83
+    50,
+    76
    ],
-   "move": "berserker"
+   "move": "berserker",
+   "by": 0.91
   },
   "great_knight-knight_c": {
    "cell": [
-    90,
-    83
+    85,
+    79
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    41,
-    83
+    38,
+    79
    ],
-   "move": "great_knight"
+   "move": "great_knight",
+   "by": 0.95
   },
   "dark_knight-cavalier_d": {
    "cell": [
@@ -1059,120 +1116,129 @@
   },
   "warlock-mage_e": {
    "cell": [
-    75,
-    69
+    65,
+    59
+   ],
+   "across": 4,
+   "count": 12,
+   "feet": [
+    38,
+    59
+   ],
+   "move": "warlock",
+   "by": 0.86
+  },
+  "trickster-thief_c": {
+   "cell": [
+    77,
+    73
+   ],
+   "across": 4,
+   "count": 12,
+   "feet": [
+    31,
+    73
+   ],
+   "move": "trickster",
+   "by": 0.88
+  },
+  "hunter-mercenary_d": {
+   "cell": [
+    81,
+    65
+   ],
+   "across": 4,
+   "count": 12,
+   "feet": [
+    32,
+    65
+   ],
+   "move": "hunter",
+   "by": 0.87
+  },
+  "battle_monk-cleric_c": {
+   "cell": [
+    73,
+    86
+   ],
+   "across": 4,
+   "count": 12,
+   "feet": [
+    31,
+    86
+   ],
+   "move": "battle_monk",
+   "by": 0.94
+  },
+  "bard-dancer_e": {
+   "cell": [
+    87,
+    74
+   ],
+   "across": 4,
+   "count": 12,
+   "feet": [
+    41,
+    74
+   ],
+   "move": "bard",
+   "by": 0.87
+  },
+  "pegasus_knight-pegasus_d": {
+   "cell": [
+    88,
+    77
    ],
    "across": 4,
    "count": 12,
    "feet": [
     44,
-    69
+    77
    ],
-   "move": "warlock"
-  },
-  "trickster-thief_c": {
-   "cell": [
-    87,
-    83
-   ],
-   "across": 4,
-   "count": 12,
-   "feet": [
-    35,
-    83
-   ],
-   "move": "trickster"
-  },
-  "hunter-mercenary_d": {
-   "cell": [
-    93,
-    75
-   ],
-   "across": 4,
-   "count": 12,
-   "feet": [
-    36,
-    75
-   ],
-   "move": "hunter"
-  },
-  "battle_monk-cleric_c": {
-   "cell": [
-    78,
-    91
-   ],
-   "across": 4,
-   "count": 12,
-   "feet": [
-    33,
-    91
-   ],
-   "move": "battle_monk"
-  },
-  "bard-dancer_e": {
-   "cell": [
-    100,
-    85
-   ],
-   "across": 4,
-   "count": 12,
-   "feet": [
-    47,
-    85
-   ],
-   "move": "bard"
-  },
-  "pegasus_knight-pegasus_d": {
-   "cell": [
-    92,
-    81
-   ],
-   "across": 4,
-   "count": 12,
-   "feet": [
-    46,
-    81
-   ],
-   "move": "pegasus"
+   "move": "pegasus",
+   "by": 0.95
   },
   "fighter-fighter_c": {
    "cell": [
-    94,
-    94
-   ],
-   "across": 4,
-   "count": 12,
-   "feet": [
-    58,
-    94
-   ],
-   "move": "axe"
-  },
-  "mercenary-mercenary_b": {
-   "cell": [
-    93,
-    99
+    83,
+    83
    ],
    "across": 4,
    "count": 12,
    "feet": [
     51,
-    99
-   ],
-   "move": "merc"
-  },
-  "dancer-dancer_c": {
-   "cell": [
-    91,
     83
+   ],
+   "move": "axe",
+   "by": 0.88
+  },
+  "mercenary-mercenary_b": {
+   "cell": [
+    86,
+    92
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    48,
-    83
+    47,
+    92
    ],
-   "move": "dancer_turn"
+   "move": "merc",
+   "by": 0.93
+  },
+  "dancer-dancer_c": {
+   "cell": [
+    82,
+    75
+   ],
+   "across": 4,
+   "count": 12,
+   "feet": [
+    43,
+    75
+   ],
+   "move": "dancer_turn",
+   "by": 0.9
   },
   "emperor": {
    "cell": [
@@ -1188,87 +1254,94 @@
   },
   "captain": {
    "cell": [
-    96,
-    96
-   ],
-   "across": 4,
-   "count": 12,
-   "feet": [
-    44,
-    96
-   ]
-  },
-  "warchief": {
-   "cell": [
-    85,
-    79
-   ],
-   "across": 4,
-   "count": 12,
-   "feet": [
-    38,
-    79
-   ]
-  },
-  "commander": {
-   "cell": [
-    104,
-    93
-   ],
-   "across": 4,
-   "count": 12,
-   "feet": [
-    52,
-    93
-   ]
-  },
-  "archmage": {
-   "cell": [
-    82,
-    84
-   ],
-   "across": 4,
-   "count": 12,
-   "feet": [
-    40,
-    84
-   ]
-  },
-  "rider": {
-   "cell": [
-    96,
-    88
-   ],
-   "across": 4,
-   "count": 12,
-   "feet": [
-    45,
-    88
-   ]
-  },
-  "wall": {
-   "cell": [
     91,
     91
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    46,
+    42,
     91
-   ]
+   ],
+   "by": 0.95
   },
-  "king": {
+  "warchief": {
    "cell": [
-    87,
-    93
+    76,
+    71
    ],
    "across": 4,
    "count": 12,
    "feet": [
-    46,
-    93
-   ]
+    34,
+    71
+   ],
+   "by": 0.9
+  },
+  "commander": {
+   "cell": [
+    99,
+    88
+   ],
+   "across": 4,
+   "count": 12,
+   "feet": [
+    49,
+    88
+   ],
+   "by": 0.95
+  },
+  "archmage": {
+   "cell": [
+    77,
+    80
+   ],
+   "across": 4,
+   "count": 12,
+   "feet": [
+    37,
+    80
+   ],
+   "by": 0.95
+  },
+  "rider": {
+   "cell": [
+    91,
+    84
+   ],
+   "across": 4,
+   "count": 12,
+   "feet": [
+    42,
+    84
+   ],
+   "by": 0.95
+  },
+  "wall": {
+   "cell": [
+    85,
+    86
+   ],
+   "across": 4,
+   "count": 12,
+   "feet": [
+    43,
+    86
+   ],
+   "by": 0.95
+  },
+  "king": {
+   "cell": [
+    82,
+    88
+   ],
+   "across": 4,
+   "count": 12,
+   "feet": [
+    43,
+    88
+   ],
+   "by": 0.95
   },
   "guardian": {
    "cell": [

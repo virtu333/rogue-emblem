@@ -57,8 +57,8 @@ function echo(s, q, poses, from, die, path, seed) {
   const [fx, fy] = s.body.feet;
   for (const [x, y, age, n] of loose)
     s.px(
-      dx - fx + x - age * 24 * (0.5 + n * 5),
-      dy - fy + y - age * 40 * (0.4 + n * 4),
+      dx + (x - fx) / s.by - age * 24 * (0.5 + n * 5),
+      dy + (y - fy) / s.by - age * 40 * (0.4 + n * 4),
       EMBERS[n < 0.06 ? 0 : n < 0.12 ? 1 : 2],
       n < 0.06 ? 2 : 1,
       n < 0.06 ? 2 : 1,
