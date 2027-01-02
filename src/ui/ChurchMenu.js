@@ -130,6 +130,12 @@ export function churchPromoteNote(unit, run) {
   return `${churchPromoteCost(unit, run)} G · you have ${run.gold} G`;
 }
 
+function keepHeight(node, height) {
+  if (!(height > 0)) return;
+  node.style.boxSizing = 'border-box';
+  node.style.minHeight = `${height}px`;
+}
+
 export function ruinsPathLabel(path) {
   return path === 'rest'
     ? 'Rest — heal everyone, revive one fallen'
@@ -202,6 +208,7 @@ export class ChurchMenu {
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
     body.append(status);
+    keepHeight(status, this.healHeld?.status);
     if (this.flavor) body.append(el('p', this.flavor, 'svc-flavor'));
     if (ruins && !path) {
       this.renderRuinsChoice(body, run, nodeId);
@@ -226,30 +233,33 @@ export class ChurchMenu {
     // A lingering injury is mended by this heal, with no vow: say so where the player looks for a cure.
     const woundLine = woundHealLine(run, { nodeId: ruins ? nodeId : null });
     const hurt = run.roster.filter((unit) => unit.currentHP < unit.stats.HP);
-    body.append(
-      serviceCard(
-        'Heal all · Free',
-        () => {
-          if (ruins) {
-            this.finish(healAtRuins(run, nodeId));
-            return;
-          }
-          this.finish(healRosterAtChurch(run));
-        },
-        {
-          icon: serviceArtIcon('heal-all'),
-          name: 'Heal everyone',
-          line: [
-            !hurt.length && 'Everyone is at full health.',
-            woundLine && { text: woundLine, className: 'church-wound-line' },
-          ],
-          extra: hurt.length ? serviceHurt(this.scene, this.scene.gameData, hurt) : null,
-          price: 'Free',
-          priceTone: 'free',
-          className: 'church-heal',
-        },
-      ),
+    const heal = serviceCard(
+      'Heal all · Free',
+      () => {
+        // Hold what is above the next rows where it is: a second tap must not find
+        // Kindle's price risen into the place of Heal.
+        this.healHeld = { status: status.offsetHeight, heal: heal.offsetHeight };
+        if (ruins) {
+          this.finish(healAtRuins(run, nodeId));
+          return;
+        }
+        this.finish(healRosterAtChurch(run));
+      },
+      {
+        icon: serviceArtIcon('heal-all'),
+        name: 'Heal everyone',
+        line: [
+          !hurt.length && 'Everyone is at full health.',
+          woundLine && { text: woundLine, className: 'church-wound-line' },
+        ],
+        extra: hurt.length ? serviceHurt(this.scene, this.scene.gameData, hurt) : null,
+        price: 'Free',
+        priceTone: 'free',
+        className: 'church-heal',
+      },
     );
+    body.append(heal);
+    keepHeight(heal, this.healHeld?.heal);
     if (!ruins) this.renderKindle(body, run);
     const reviveBlock = (u) =>
       ruins ? ruinsReviveBlock(run, nodeId, u) : churchReviveBlock(run, u, nodeId);
