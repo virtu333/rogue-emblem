@@ -240,5 +240,17 @@
     "avoidBonus": "0",
     "defBonus": "0",
     "special": "A drop into the dark. Flying only"
+  },
+  {
+    "name": "Chest",
+    "moveCost": {
+      "Infantry": "--",
+      "Armored": "--",
+      "Cavalry": "--",
+      "Flying": "--"
+    },
+    "avoidBonus": "0",
+    "defBonus": "0",
+    "special": "A closed treasure chest. Break it, or stand on it with Steal"
   }
 ]

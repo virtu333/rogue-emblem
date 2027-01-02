@@ -473,6 +473,22 @@ describe('the map-template review route', () => {
     });
   });
 
+  it('holds a chest, and a Thief to steal from it, only when the route asks', () => {
+    const asked = battleRoute('template=open_field&act=1&chest=1');
+    expect(asked.data.battleParams.hasChest).toBe(true);
+    const thief = asked.data.roster.find((u) => u.className === 'Thief');
+    expect(thief.skills).toContain('steal');
+    // Every seed: a run's own stops hold them, and the guards would move a spec's foes.
+    for (let seed = 1; seed <= 12; seed++) {
+      const { data } = buildDevStartupRoute(
+        loadGameData(),
+        createRegistry(),
+        parseDevStartupConfig(`?devScene=battle&preset=battle_smoke&seed=${seed}`, { devMode: true }), // prettier-ignore
+      );
+      expect(data.battleParams.hasChest, `seed ${seed}`).toBeUndefined();
+    }
+  });
+
   it("reaches the template's first act when no act is named, with the act's whole pool", () => {
     // The smoke preset's battle is its run's first, which draws Fighters only; a template review
     // shows the act's whole pool (the owner's Corner Camp review met six Fighters).
@@ -519,9 +535,52 @@ describe('the map-template review route', () => {
     expect(battleRoute('setPiece=toll_house&act=2').data.roster).toHaveLength(starter);
   });
 
+  it('fights a rescue template as the Rescue it is: a recruit knot, with its prisoner', () => {
+    for (const act of [2, 3]) {
+      const { battleParams, nodeId, runManager } = battleRoute(`template=rescue_camp&act=${act}`).data; // prettier-ignore
+      expect(battleParams).toMatchObject({
+        act: `act${act}`,
+        templateId: 'rescue_camp',
+        objective: 'rout',
+        isRecruitBattle: true,
+        rescue: true,
+      });
+      const node = runManager.nodeMap.nodes.find((n) => n.id === nodeId);
+      expect(node.type).toBe('recruit');
+      expect(battleParams.recruitPreview.name).toBe(node.recruitPreview.name);
+    }
+    expect(battleRoute('template=corner_camp&act=2').data.battleParams.rescue).toBeUndefined();
+  });
+
   it('ignores an unknown template id: the node keeps the template it drew', () => {
     expect(battleRoute('template=nowhere').data.battleParams.templateId).toBe(
       battleRoute('').data.battleParams.templateId,
+    );
+  });
+});
+
+describe('a battle review route that names no map', () => {
+  const gameData = loadGameData();
+  const captained = (data) =>
+    data.mapTemplates.rout.filter((t) => t.zones.some((z) => z.group?.captain)).map((t) => t.id);
+  const pageData = (query) =>
+    buildDevStartupRoute(
+      gameData,
+      createRegistry(),
+      parseDevStartupConfig(`?devScene=battle&${query}`, { devMode: true }),
+    ).data.gameData;
+
+  it('draws no captains map, so a fixture that clears the field has not won', () => {
+    const before = structuredClone(gameData.mapTemplates);
+    const left = captained(pageData('preset=combat_actions&seed=42'));
+    const rescues = gameData.mapTemplates.rout.filter((t) => t.rescue).map((t) => t.id);
+    expect(left.sort()).toEqual(rescues.sort()); // only a prisoner stop draws these
+    expect(gameData.mapTemplates).toEqual(before); // this page's copy only
+  });
+
+  it('a route that names its map fights it with its captains', () => {
+    expect(captained(pageData('preset=battle_smoke&template=warband&seed=42'))).toEqual(
+      captained(gameData),
     );
   });
 });

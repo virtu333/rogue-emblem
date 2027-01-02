@@ -101,7 +101,7 @@
           1
         ],
         "xpDecay": [
-          1.0,
+          1,
           0.75,
           0.5,
           0.25
@@ -281,7 +281,7 @@
           1
         ],
         "xpDecay": [
-          1.0,
+          1,
           0.75,
           0.5,
           0.25
@@ -423,7 +423,7 @@
           1
         ],
         "xpDecay": [
-          1.0,
+          1,
           0.75,
           0.5,
           0.25
@@ -613,7 +613,7 @@
           1
         ],
         "xpDecay": [
-          1.0,
+          1,
           0.75,
           0.5,
           0.25
@@ -790,7 +790,7 @@
           1
         ],
         "xpDecay": [
-          1.0,
+          1,
           0.75,
           0.5,
           0.25
@@ -942,7 +942,7 @@
           1
         ],
         "xpDecay": [
-          1.0,
+          1,
           0.75,
           0.5,
           0.25
@@ -1170,7 +1170,7 @@
           1
         ],
         "xpDecay": [
-          1.0,
+          1,
           0.75,
           0.5,
           0.25
@@ -1407,7 +1407,7 @@
           1
         ],
         "xpDecay": [
-          1.0,
+          1,
           0.75,
           0.5,
           0.25
@@ -1574,7 +1574,7 @@
           "lunatic": -3
         },
         "xpDecay": [
-          1.0,
+          1,
           0.75,
           0.5,
           0.25
@@ -2739,6 +2739,7 @@
     {
       "id": "two_camps",
       "name": "Two Camps",
+      "parBonus": 1,
       "acts": [
         "act2",
         "act3",
@@ -2830,10 +2831,12 @@
           "group": {
             "id": "camp",
             "share": 0.5,
-            "ai": "hold",
-            "wakeTurn": 4,
+            "ai": "guard",
             "role": "front",
-            "formation": "strongpoint"
+            "formation": "strongpoint",
+            "captain": {
+              "name": "Camp Captain"
+            }
           }
         }
       ],
@@ -2969,7 +2972,7 @@
     {
       "id": "warband",
       "name": "The Warband",
-      "enabled": false,
+      "parBonus": 2,
       "acts": [
         "act2",
         "act3",
@@ -3310,10 +3313,12 @@
           "group": {
             "id": "road",
             "share": 0.3,
-            "ai": "hold",
-            "wakeTurn": 5,
+            "ai": "guard",
             "role": "ranged",
-            "formation": "strongpoint"
+            "formation": "strongpoint",
+            "captain": {
+              "name": "Road Captain"
+            }
           }
         },
         {
@@ -3549,13 +3554,2318 @@
         }
       },
       "lore": "The old road runs straight and open; the drovers kept to the woods on either side."
+    },
+    {
+      "id": "bandit_captain",
+      "name": "The Bandit Camp",
+      "acts": [
+        "act1"
+      ],
+      "minRow": 1,
+      "weight": 2,
+      "mirror": "y",
+      "fogChance": 0.1,
+      "zones": [
+        {
+          "rect": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "terrain": {
+            "Plain": 66,
+            "Forest": 26,
+            "Mountain": 8
+          },
+          "priority": 0
+        },
+        {
+          "rect": [
+            0,
+            0.25,
+            0.22,
+            0.8
+          ],
+          "terrain": {
+            "Plain": 70,
+            "Forest": 25,
+            "Fort": 5
+          },
+          "priority": 2,
+          "role": "playerSpawn"
+        },
+        {
+          "rect": [
+            0.5,
+            0.25,
+            0.7,
+            1
+          ],
+          "terrain": {
+            "Plain": 65,
+            "Forest": 35
+          },
+          "priority": 2,
+          "role": "enemySpawn",
+          "group": {
+            "id": "line",
+            "share": 0.5,
+            "ai": "chase",
+            "formation": "screen"
+          }
+        },
+        {
+          "rect": [
+            0.74,
+            0,
+            1,
+            0.5
+          ],
+          "terrain": {
+            "Plain": 50,
+            "Forest": 20,
+            "Fort": 30
+          },
+          "priority": 2,
+          "role": "enemySpawn",
+          "group": {
+            "id": "camp",
+            "share": 0.5,
+            "ai": "guard",
+            "captain": {
+              "name": "Bandit Captain"
+            },
+            "formation": "strongpoint"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "approach",
+          "options": [
+            {
+              "zones": [
+                {
+                  "rect": [
+                    0.26,
+                    0,
+                    0.72,
+                    0.24
+                  ],
+                  "terrain": {
+                    "Plain": 30,
+                    "Forest": 70
+                  },
+                  "priority": 3
+                }
+              ]
+            },
+            {
+              "zones": [
+                {
+                  "rect": [
+                    0.7,
+                    0.5,
+                    0.82,
+                    0.9
+                  ],
+                  "terrain": {
+                    "Forest": 30,
+                    "Mountain": 70
+                  },
+                  "priority": 3
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "features": [],
+      "anchors": [],
+      "reinforcementContractVersion": 1,
+      "reinforcements": {
+        "spawnEdges": [
+          "right",
+          "top"
+        ],
+        "waves": [
+          {
+            "turn": 5,
+            "count": [
+              2,
+              3
+            ],
+            "edges": [
+              "right"
+            ]
+          },
+          {
+            "turn": 8,
+            "count": [
+              2,
+              3
+            ],
+            "edges": [
+              "top",
+              "right"
+            ]
+          }
+        ],
+        "difficultyScaling": true,
+        "turnOffsetByDifficulty": {
+          "normal": 0,
+          "dusk": 0,
+          "hard": -1,
+          "lunatic": -3
+        },
+        "turnJitter": [
+          -1,
+          1
+        ],
+        "xpDecay": [
+          1,
+          0.75,
+          0.5,
+          0.25
+        ],
+        "minActByDifficulty": {
+          "normal": "never",
+          "dusk": "act3",
+          "hard": "act2",
+          "lunatic": "act2"
+        },
+        "actTurnOffset": {
+          "hard": {
+            "act3": -1,
+            "act4": -1
+          }
+        },
+        "extraWavesByDifficulty": {
+          "lunatic": [
+            {
+              "turn": 11,
+              "count": [
+                2,
+                3
+              ],
+              "edges": [
+                "right"
+              ]
+            },
+            {
+              "turn": 14,
+              "count": [
+                3,
+                4
+              ],
+              "edges": [
+                "top",
+                "right"
+              ]
+            }
+          ]
+        }
+      },
+      "lore": "They eat well for men who own nothing. The one who shares it out sleeps behind the tents."
+    },
+    {
+      "id": "two_camps_hall",
+      "name": "Two Garrisons",
+      "parBonus": 1,
+      "acts": [
+        "act2",
+        "act3",
+        "act4"
+      ],
+      "biome": "castle",
+      "extraEnemies": 1,
+      "mirror": "y",
+      "fogChance": 0.1,
+      "zones": [
+        {
+          "rect": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "terrain": {
+            "Floor": 84,
+            "Pillar": 11,
+            "Wall": 5
+          },
+          "priority": 0
+        },
+        {
+          "rect": [
+            0.5,
+            0.42,
+            0.92,
+            0.58
+          ],
+          "terrain": {
+            "Wall": 90,
+            "Floor": 5,
+            "Pillar": 5
+          },
+          "priority": 2
+        },
+        {
+          "rect": [
+            0,
+            0.25,
+            0.24,
+            0.75
+          ],
+          "terrain": {
+            "Floor": 81,
+            "Pillar": 14,
+            "Fort": 5
+          },
+          "priority": 2,
+          "role": "playerSpawn"
+        },
+        {
+          "rect": [
+            0.66,
+            0,
+            1,
+            0.4
+          ],
+          "terrain": {
+            "Floor": 76,
+            "Pillar": 14,
+            "Fort": 10
+          },
+          "priority": 2,
+          "role": "enemySpawn",
+          "group": {
+            "id": "raiders",
+            "share": 0.5,
+            "ai": "chase",
+            "formation": "screen"
+          }
+        },
+        {
+          "rect": [
+            0.66,
+            0.6,
+            1,
+            1
+          ],
+          "terrain": {
+            "Floor": 59,
+            "Pillar": 11,
+            "Fort": 30
+          },
+          "priority": 2,
+          "role": "enemySpawn",
+          "group": {
+            "id": "camp",
+            "share": 0.5,
+            "ai": "guard",
+            "role": "front",
+            "formation": "strongpoint",
+            "captain": {
+              "name": "Camp Captain"
+            }
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "ridgeGap",
+          "options": [
+            {
+              "zones": [
+                {
+                  "rect": [
+                    0.54,
+                    0.42,
+                    0.62,
+                    0.58
+                  ],
+                  "terrain": {
+                    "Floor": 91,
+                    "Pillar": 9
+                  },
+                  "priority": 3
+                }
+              ]
+            },
+            {
+              "zones": [
+                {
+                  "rect": [
+                    0.82,
+                    0.42,
+                    0.9,
+                    0.58
+                  ],
+                  "terrain": {
+                    "Floor": 91,
+                    "Pillar": 9
+                  },
+                  "priority": 3
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "features": [],
+      "anchors": [],
+      "reinforcementContractVersion": 1,
+      "reinforcements": {
+        "spawnEdges": [
+          "right",
+          "top"
+        ],
+        "waves": [
+          {
+            "turn": 5,
+            "count": [
+              2,
+              3
+            ],
+            "edges": [
+              "right"
+            ]
+          },
+          {
+            "turn": 8,
+            "count": [
+              2,
+              3
+            ],
+            "edges": [
+              "top",
+              "right"
+            ]
+          }
+        ],
+        "difficultyScaling": true,
+        "turnOffsetByDifficulty": {
+          "normal": 0,
+          "dusk": 0,
+          "hard": -1,
+          "lunatic": -3
+        },
+        "turnJitter": [
+          -1,
+          1
+        ],
+        "xpDecay": [
+          1,
+          0.75,
+          0.5,
+          0.25
+        ],
+        "minActByDifficulty": {
+          "normal": "never",
+          "dusk": "act3",
+          "hard": "act2",
+          "lunatic": "act2"
+        },
+        "actTurnOffset": {
+          "hard": {
+            "act3": -1,
+            "act4": -1
+          }
+        },
+        "extraWavesByDifficulty": {
+          "lunatic": [
+            {
+              "turn": 11,
+              "count": [
+                2,
+                3
+              ],
+              "edges": [
+                "right"
+              ]
+            },
+            {
+              "turn": 14,
+              "count": [
+                3,
+                4
+              ],
+              "edges": [
+                "top",
+                "right"
+              ]
+            }
+          ]
+        }
+      },
+      "lore": "One keep, two lords, a wall built down the middle of the hall. Each side still sets a place for the other."
+    },
+    {
+      "id": "three_roads_hall",
+      "name": "Three Passages",
+      "parBonus": 3,
+      "acts": [
+        "act2",
+        "act3",
+        "act4"
+      ],
+      "biome": "castle",
+      "fogChance": 0.1,
+      "zones": [
+        {
+          "rect": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "terrain": {
+            "Floor": 86,
+            "Pillar": 14
+          },
+          "priority": 0
+        },
+        {
+          "rect": [
+            0.22,
+            0,
+            0.78,
+            0.26
+          ],
+          "terrain": {
+            "Floor": 65,
+            "Pillar": 25,
+            "Wall": 10
+          },
+          "priority": 1
+        },
+        {
+          "rect": [
+            0.22,
+            0.74,
+            0.78,
+            1
+          ],
+          "terrain": {
+            "Floor": 65,
+            "Pillar": 25,
+            "Wall": 10
+          },
+          "priority": 1
+        },
+        {
+          "rect": [
+            0.22,
+            0.36,
+            0.78,
+            0.64
+          ],
+          "terrain": {
+            "Floor": 95,
+            "Fort": 5
+          },
+          "priority": 1
+        },
+        {
+          "rect": [
+            0.22,
+            0.26,
+            0.78,
+            0.36
+          ],
+          "terrain": {
+            "Wall": 100
+          },
+          "priority": 2
+        },
+        {
+          "rect": [
+            0.22,
+            0.64,
+            0.78,
+            0.74
+          ],
+          "terrain": {
+            "Wall": 100
+          },
+          "priority": 2
+        },
+        {
+          "rect": [
+            0,
+            0.15,
+            0.2,
+            0.85
+          ],
+          "terrain": {
+            "Floor": 76,
+            "Pillar": 14,
+            "Fort": 10
+          },
+          "priority": 3,
+          "role": "playerSpawn"
+        },
+        {
+          "rect": [
+            0.72,
+            0.36,
+            0.88,
+            0.64
+          ],
+          "terrain": {
+            "Floor": 68,
+            "Fort": 25,
+            "Pillar": 7
+          },
+          "priority": 3,
+          "role": "enemySpawn",
+          "group": {
+            "id": "road",
+            "share": 0.3,
+            "ai": "guard",
+            "role": "ranged",
+            "formation": "strongpoint",
+            "captain": {
+              "name": "Road Captain"
+            }
+          }
+        },
+        {
+          "rect": [
+            0.8,
+            0,
+            1,
+            1
+          ],
+          "terrain": {
+            "Floor": 74,
+            "Pillar": 16,
+            "Fort": 10
+          },
+          "priority": 3,
+          "role": "enemySpawn",
+          "group": {
+            "id": "main",
+            "share": 0.7,
+            "ai": "chase",
+            "formation": "pincer"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "upperGap",
+          "options": [
+            {
+              "zones": [
+                {
+                  "rect": [
+                    0.32,
+                    0.26,
+                    0.4,
+                    0.36
+                  ],
+                  "terrain": {
+                    "Floor": 86,
+                    "Pillar": 14
+                  },
+                  "priority": 3
+                }
+              ]
+            },
+            {
+              "zones": [
+                {
+                  "rect": [
+                    0.46,
+                    0.26,
+                    0.54,
+                    0.36
+                  ],
+                  "terrain": {
+                    "Floor": 86,
+                    "Pillar": 14
+                  },
+                  "priority": 3
+                }
+              ]
+            },
+            {
+              "zones": [
+                {
+                  "rect": [
+                    0.6,
+                    0.26,
+                    0.68,
+                    0.36
+                  ],
+                  "terrain": {
+                    "Floor": 86,
+                    "Pillar": 14
+                  },
+                  "priority": 3
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "lowerGap",
+          "options": [
+            {
+              "zones": [
+                {
+                  "rect": [
+                    0.32,
+                    0.64,
+                    0.4,
+                    0.74
+                  ],
+                  "terrain": {
+                    "Floor": 86,
+                    "Pillar": 14
+                  },
+                  "priority": 3
+                }
+              ]
+            },
+            {
+              "zones": [
+                {
+                  "rect": [
+                    0.46,
+                    0.64,
+                    0.54,
+                    0.74
+                  ],
+                  "terrain": {
+                    "Floor": 86,
+                    "Pillar": 14
+                  },
+                  "priority": 3
+                }
+              ]
+            },
+            {
+              "zones": [
+                {
+                  "rect": [
+                    0.6,
+                    0.64,
+                    0.68,
+                    0.74
+                  ],
+                  "terrain": {
+                    "Floor": 86,
+                    "Pillar": 14
+                  },
+                  "priority": 3
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "features": [
+        {
+          "type": "Ballista",
+          "position": "right"
+        }
+      ],
+      "anchors": [],
+      "enemyWeights": {
+        "archer": 1.4,
+        "cavalry": 0.8
+      },
+      "reinforcementContractVersion": 1,
+      "reinforcements": {
+        "spawnEdges": [
+          "right",
+          "top",
+          "bottom"
+        ],
+        "waves": [
+          {
+            "turn": 5,
+            "count": [
+              1,
+              2
+            ],
+            "edges": [
+              "right"
+            ]
+          },
+          {
+            "turn": 8,
+            "count": [
+              2,
+              3
+            ],
+            "edges": [
+              "top",
+              "bottom"
+            ]
+          }
+        ],
+        "difficultyScaling": true,
+        "turnOffsetByDifficulty": {
+          "normal": 0,
+          "dusk": 0,
+          "hard": -1,
+          "lunatic": -3
+        },
+        "turnJitter": [
+          -1,
+          1
+        ],
+        "xpDecay": [
+          1,
+          0.75,
+          0.5,
+          0.25
+        ],
+        "minActByDifficulty": {
+          "normal": "never",
+          "dusk": "act3",
+          "hard": "act2",
+          "lunatic": "act2"
+        },
+        "actTurnOffset": {
+          "hard": {
+            "act3": -1,
+            "act4": -1
+          }
+        },
+        "extraWavesByDifficulty": {
+          "lunatic": [
+            {
+              "turn": 11,
+              "count": [
+                2,
+                3
+              ],
+              "edges": [
+                "right"
+              ]
+            },
+            {
+              "turn": 14,
+              "count": [
+                3,
+                4
+              ],
+              "edges": [
+                "top",
+                "right"
+              ]
+            }
+          ]
+        }
+      },
+      "lore": "The middle passage was for guests. The other two were for the people who carried the plates."
+    },
+    {
+      "id": "warband_hall",
+      "name": "The Mustered Hall",
+      "parBonus": 2,
+      "acts": [
+        "act2",
+        "act3",
+        "act4"
+      ],
+      "biome": "castle",
+      "extraEnemies": 1,
+      "mirror": "y",
+      "fogChance": 0.1,
+      "zones": [
+        {
+          "rect": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "terrain": {
+            "Floor": 82,
+            "Pillar": 12,
+            "Wall": 6
+          },
+          "priority": 0
+        },
+        {
+          "rect": [
+            0.7,
+            0.42,
+            1,
+            0.58
+          ],
+          "terrain": {
+            "Wall": 80,
+            "Floor": 11,
+            "Pillar": 9
+          },
+          "priority": 2
+        },
+        {
+          "rect": [
+            0,
+            0.28,
+            0.2,
+            0.72
+          ],
+          "terrain": {
+            "Floor": 81,
+            "Pillar": 14,
+            "Fort": 5
+          },
+          "priority": 2,
+          "role": "playerSpawn"
+        },
+        {
+          "rect": [
+            0.38,
+            0.25,
+            0.6,
+            0.75
+          ],
+          "terrain": {
+            "Floor": 79,
+            "Pillar": 16,
+            "Fort": 5
+          },
+          "priority": 2,
+          "role": "enemySpawn",
+          "group": {
+            "id": "screen",
+            "share": 0.4,
+            "ai": "chase",
+            "role": "front",
+            "formation": "screen"
+          }
+        },
+        {
+          "rect": [
+            0.74,
+            0,
+            1,
+            0.38
+          ],
+          "terrain": {
+            "Floor": 76,
+            "Pillar": 14,
+            "Fort": 10
+          },
+          "priority": 2,
+          "role": "enemySpawn",
+          "group": {
+            "id": "riders",
+            "share": 0.3,
+            "ai": "hold",
+            "wakeTurn": 4,
+            "role": "flank",
+            "captain": {
+              "name": "Rider Captain"
+            },
+            "formation": "strongpoint"
+          }
+        },
+        {
+          "rect": [
+            0.74,
+            0.62,
+            1,
+            1
+          ],
+          "terrain": {
+            "Floor": 59,
+            "Pillar": 11,
+            "Fort": 30
+          },
+          "priority": 2,
+          "role": "enemySpawn",
+          "group": {
+            "id": "camp",
+            "share": 0.3,
+            "ai": "guard",
+            "role": "ranged",
+            "captain": {
+              "name": "Camp Captain"
+            },
+            "formation": "strongpoint"
+          }
+        }
+      ],
+      "features": [],
+      "anchors": [],
+      "reinforcementContractVersion": 1,
+      "reinforcements": {
+        "spawnEdges": [
+          "right",
+          "top"
+        ],
+        "waves": [
+          {
+            "turn": 5,
+            "count": [
+              2,
+              3
+            ],
+            "edges": [
+              "right"
+            ]
+          },
+          {
+            "turn": 8,
+            "count": [
+              2,
+              3
+            ],
+            "edges": [
+              "top",
+              "right"
+            ]
+          }
+        ],
+        "difficultyScaling": true,
+        "turnOffsetByDifficulty": {
+          "normal": 0,
+          "dusk": 0,
+          "hard": -1,
+          "lunatic": -3
+        },
+        "turnJitter": [
+          -1,
+          1
+        ],
+        "xpDecay": [
+          1,
+          0.75,
+          0.5,
+          0.25
+        ],
+        "minActByDifficulty": {
+          "normal": "never",
+          "dusk": "act3",
+          "hard": "act2",
+          "lunatic": "act2"
+        },
+        "actTurnOffset": {
+          "hard": {
+            "act3": -1,
+            "act4": -1
+          }
+        },
+        "extraWavesByDifficulty": {
+          "lunatic": [
+            {
+              "turn": 11,
+              "count": [
+                2,
+                3
+              ],
+              "edges": [
+                "right"
+              ]
+            },
+            {
+              "turn": 14,
+              "count": [
+                3,
+                4
+              ],
+              "edges": [
+                "top",
+                "right"
+              ]
+            }
+          ]
+        }
+      },
+      "lore": "The roll is still nailed to the door. Two names at the bottom are underlined."
+    },
+    {
+      "id": "corner_camp_mire",
+      "name": "The Sunken Camp",
+      "acts": [
+        "act2",
+        "act3",
+        "act4"
+      ],
+      "biome": "swamp",
+      "extraEnemies": 2,
+      "mirror": "y",
+      "fogChance": 0.1,
+      "zones": [
+        {
+          "rect": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "terrain": {
+            "Plain": 29,
+            "Forest": 25,
+            "Bog": 27,
+            "Swamp": 19
+          },
+          "priority": 0
+        },
+        {
+          "rect": [
+            0.38,
+            0.3,
+            0.6,
+            0.6
+          ],
+          "terrain": {
+            "Forest": 45,
+            "Bog": 38,
+            "Plain": 11,
+            "Swamp": 6
+          },
+          "priority": 1
+        },
+        {
+          "rect": [
+            0,
+            0.58,
+            0.3,
+            1
+          ],
+          "terrain": {
+            "Plain": 60,
+            "Forest": 30,
+            "Fort": 10
+          },
+          "priority": 2,
+          "role": "playerSpawn"
+        },
+        {
+          "rect": [
+            0,
+            0,
+            0.4,
+            0.28
+          ],
+          "terrain": {
+            "Plain": 55,
+            "Forest": 35,
+            "Fort": 10
+          },
+          "priority": 2,
+          "role": "enemySpawn",
+          "group": {
+            "id": "raiders",
+            "share": 0.4,
+            "ai": "chase",
+            "role": "flank",
+            "formation": "screen"
+          }
+        },
+        {
+          "rect": [
+            0.7,
+            0,
+            1,
+            0.42
+          ],
+          "terrain": {
+            "Plain": 55,
+            "Forest": 35,
+            "Fort": 10
+          },
+          "priority": 2,
+          "role": "enemySpawn",
+          "group": {
+            "id": "main",
+            "share": 0.35,
+            "ai": "chase",
+            "formation": "strongpoint"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "flank",
+          "options": [
+            {
+              "zones": [
+                {
+                  "rect": [
+                    0.68,
+                    0.66,
+                    1,
+                    1
+                  ],
+                  "terrain": {
+                    "Plain": 55,
+                    "Forest": 35,
+                    "Fort": 10
+                  },
+                  "priority": 2,
+                  "role": "enemySpawn",
+                  "group": {
+                    "id": "flank",
+                    "share": 0.25,
+                    "ai": "hold",
+                    "wakeTurn": 3,
+                    "formation": "strongpoint"
+                  }
+                }
+              ]
+            },
+            {
+              "zones": [
+                {
+                  "rect": [
+                    0.4,
+                    0,
+                    0.66,
+                    0.24
+                  ],
+                  "terrain": {
+                    "Plain": 55,
+                    "Forest": 35,
+                    "Fort": 10
+                  },
+                  "priority": 2,
+                  "role": "enemySpawn",
+                  "group": {
+                    "id": "flank",
+                    "share": 0.25,
+                    "ai": "chase",
+                    "formation": "strongpoint"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "features": [
+        {
+          "type": "Ballista",
+          "position": "topRight"
+        }
+      ],
+      "anchors": [],
+      "enemyWeights": {
+        "cavalry": 1.2
+      },
+      "reinforcementContractVersion": 1,
+      "reinforcements": {
+        "spawnEdges": [
+          "right",
+          "top"
+        ],
+        "waves": [
+          {
+            "turn": 5,
+            "count": [
+              2,
+              3
+            ],
+            "edges": [
+              "right"
+            ]
+          },
+          {
+            "turn": 8,
+            "count": [
+              2,
+              3
+            ],
+            "edges": [
+              "top",
+              "right"
+            ]
+          }
+        ],
+        "difficultyScaling": true,
+        "turnOffsetByDifficulty": {
+          "normal": 0,
+          "dusk": 0,
+          "hard": -1,
+          "lunatic": -3
+        },
+        "turnJitter": [
+          -1,
+          1
+        ],
+        "xpDecay": [
+          1,
+          0.75,
+          0.5,
+          0.25
+        ],
+        "minActByDifficulty": {
+          "normal": "never",
+          "dusk": "act3",
+          "hard": "act2",
+          "lunatic": "act2"
+        },
+        "actTurnOffset": {
+          "hard": {
+            "act3": -1,
+            "act4": -1
+          }
+        },
+        "extraWavesByDifficulty": {
+          "lunatic": [
+            {
+              "turn": 11,
+              "count": [
+                2,
+                3
+              ],
+              "edges": [
+                "right"
+              ]
+            },
+            {
+              "turn": 14,
+              "count": [
+                3,
+                4
+              ],
+              "edges": [
+                "top",
+                "right"
+              ]
+            }
+          ]
+        }
+      },
+      "lore": "They pitched on the only dry corner. So did whoever was here before them."
+    },
+    {
+      "id": "caught_mire",
+      "name": "Caught in the Mire",
+      "acts": [
+        "act2",
+        "act3",
+        "act4"
+      ],
+      "biome": "swamp",
+      "sizeByAct": {
+        "act2": [
+          18,
+          11
+        ],
+        "act3": [
+          20,
+          12
+        ],
+        "act4": [
+          20,
+          13
+        ]
+      },
+      "extraEnemies": 1,
+      "mirror": "y",
+      "fogChance": 0.1,
+      "zones": [
+        {
+          "rect": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "terrain": {
+            "Plain": 34,
+            "Forest": 15,
+            "Swamp": 21,
+            "Bog": 30
+          },
+          "priority": 0
+        },
+        {
+          "rect": [
+            0.34,
+            0.28,
+            0.66,
+            0.72
+          ],
+          "terrain": {
+            "Plain": 31,
+            "Forest": 25,
+            "Fort": 5,
+            "Bog": 23,
+            "Swamp": 16
+          },
+          "priority": 1
+        },
+        {
+          "rect": [
+            0.06,
+            0.34,
+            0.3,
+            0.66
+          ],
+          "terrain": {
+            "Plain": 70,
+            "Forest": 25,
+            "Fort": 5
+          },
+          "priority": 2,
+          "role": "playerSpawn"
+        },
+        {
+          "rect": [
+            0.74,
+            0.18,
+            1,
+            0.82
+          ],
+          "terrain": {
+            "Plain": 55,
+            "Forest": 30,
+            "Fort": 15
+          },
+          "priority": 2,
+          "role": "enemySpawn",
+          "group": {
+            "id": "main",
+            "share": 0.6,
+            "ai": "chase",
+            "formation": "screen"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "pods",
+          "options": [
+            {
+              "zones": [
+                {
+                  "rect": [
+                    0.38,
+                    0,
+                    0.6,
+                    0.2
+                  ],
+                  "terrain": {
+                    "Plain": 55,
+                    "Forest": 30,
+                    "Fort": 15
+                  },
+                  "priority": 2,
+                  "role": "enemySpawn",
+                  "group": {
+                    "id": "podTop",
+                    "share": 0.2,
+                    "ai": "hold",
+                    "wakeTurn": 3,
+                    "role": "flank",
+                    "formation": "strongpoint"
+                  }
+                },
+                {
+                  "rect": [
+                    0.38,
+                    0.8,
+                    0.6,
+                    1
+                  ],
+                  "terrain": {
+                    "Plain": 55,
+                    "Forest": 30,
+                    "Fort": 15
+                  },
+                  "priority": 2,
+                  "role": "enemySpawn",
+                  "group": {
+                    "id": "podBottom",
+                    "share": 0.2,
+                    "ai": "hold",
+                    "wakeTurn": 3,
+                    "role": "flank",
+                    "formation": "strongpoint"
+                  }
+                }
+              ]
+            },
+            {
+              "zones": [
+                {
+                  "rect": [
+                    0.36,
+                    0,
+                    0.62,
+                    0.22
+                  ],
+                  "terrain": {
+                    "Plain": 55,
+                    "Forest": 30,
+                    "Fort": 15
+                  },
+                  "priority": 2,
+                  "role": "enemySpawn",
+                  "group": {
+                    "id": "podTop",
+                    "share": 0.4,
+                    "ai": "hold",
+                    "wakeTurn": 3,
+                    "role": "flank",
+                    "formation": "strongpoint"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "features": [],
+      "anchors": [],
+      "reinforcementContractVersion": 1,
+      "reinforcements": {
+        "spawnEdges": [
+          "right",
+          "top"
+        ],
+        "waves": [
+          {
+            "turn": 5,
+            "count": [
+              2,
+              3
+            ],
+            "edges": [
+              "right"
+            ]
+          },
+          {
+            "turn": 8,
+            "count": [
+              2,
+              3
+            ],
+            "edges": [
+              "top",
+              "right"
+            ]
+          }
+        ],
+        "difficultyScaling": true,
+        "turnOffsetByDifficulty": {
+          "normal": 0,
+          "dusk": 0,
+          "hard": -1,
+          "lunatic": -3
+        },
+        "turnJitter": [
+          -1,
+          1
+        ],
+        "xpDecay": [
+          1,
+          0.75,
+          0.5,
+          0.25
+        ],
+        "minActByDifficulty": {
+          "normal": "never",
+          "dusk": "act3",
+          "hard": "act2",
+          "lunatic": "act2"
+        },
+        "actTurnOffset": {
+          "hard": {
+            "act3": -1,
+            "act4": -1
+          }
+        },
+        "extraWavesByDifficulty": {
+          "lunatic": [
+            {
+              "turn": 11,
+              "count": [
+                2,
+                3
+              ],
+              "edges": [
+                "right"
+              ]
+            },
+            {
+              "turn": 14,
+              "count": [
+                3,
+                4
+              ],
+              "edges": [
+                "top",
+                "right"
+              ]
+            }
+          ]
+        }
+      },
+      "lore": "Halfway across, the reeds on both sides stopped moving with the wind."
+    },
+    {
+      "id": "warband_mire",
+      "name": "The Marsh Band",
+      "parBonus": 3,
+      "acts": [
+        "act2",
+        "act3",
+        "act4"
+      ],
+      "biome": "swamp",
+      "extraEnemies": 1,
+      "mirror": "y",
+      "fogChance": 0.1,
+      "zones": [
+        {
+          "rect": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "terrain": {
+            "Plain": 28,
+            "Forest": 26,
+            "Swamp": 20,
+            "Bog": 26
+          },
+          "priority": 0
+        },
+        {
+          "rect": [
+            0.7,
+            0.42,
+            1,
+            0.58
+          ],
+          "terrain": {
+            "Bog": 70,
+            "Forest": 20,
+            "Wall": 10
+          },
+          "priority": 2
+        },
+        {
+          "rect": [
+            0,
+            0.28,
+            0.2,
+            0.72
+          ],
+          "terrain": {
+            "Plain": 65,
+            "Forest": 30,
+            "Fort": 5
+          },
+          "priority": 2,
+          "role": "playerSpawn"
+        },
+        {
+          "rect": [
+            0.38,
+            0.25,
+            0.6,
+            0.75
+          ],
+          "terrain": {
+            "Plain": 60,
+            "Forest": 35,
+            "Fort": 5
+          },
+          "priority": 2,
+          "role": "enemySpawn",
+          "group": {
+            "id": "screen",
+            "share": 0.4,
+            "ai": "chase",
+            "role": "front",
+            "formation": "screen"
+          }
+        },
+        {
+          "rect": [
+            0.74,
+            0,
+            1,
+            0.38
+          ],
+          "terrain": {
+            "Plain": 60,
+            "Forest": 30,
+            "Fort": 10
+          },
+          "priority": 2,
+          "role": "enemySpawn",
+          "group": {
+            "id": "riders",
+            "share": 0.3,
+            "ai": "hold",
+            "wakeTurn": 4,
+            "role": "flank",
+            "captain": {
+              "name": "Rider Captain"
+            },
+            "formation": "strongpoint"
+          }
+        },
+        {
+          "rect": [
+            0.74,
+            0.62,
+            1,
+            1
+          ],
+          "terrain": {
+            "Plain": 45,
+            "Forest": 25,
+            "Fort": 30
+          },
+          "priority": 2,
+          "role": "enemySpawn",
+          "group": {
+            "id": "camp",
+            "share": 0.3,
+            "ai": "guard",
+            "role": "ranged",
+            "captain": {
+              "name": "Camp Captain"
+            },
+            "formation": "strongpoint"
+          }
+        }
+      ],
+      "features": [],
+      "anchors": [],
+      "reinforcementContractVersion": 1,
+      "reinforcements": {
+        "spawnEdges": [
+          "right",
+          "top"
+        ],
+        "waves": [
+          {
+            "turn": 5,
+            "count": [
+              2,
+              3
+            ],
+            "edges": [
+              "right"
+            ]
+          },
+          {
+            "turn": 8,
+            "count": [
+              2,
+              3
+            ],
+            "edges": [
+              "top",
+              "right"
+            ]
+          }
+        ],
+        "difficultyScaling": true,
+        "turnOffsetByDifficulty": {
+          "normal": 0,
+          "dusk": 0,
+          "hard": -1,
+          "lunatic": -3
+        },
+        "turnJitter": [
+          -1,
+          1
+        ],
+        "xpDecay": [
+          1,
+          0.75,
+          0.5,
+          0.25
+        ],
+        "minActByDifficulty": {
+          "normal": "never",
+          "dusk": "act3",
+          "hard": "act2",
+          "lunatic": "act2"
+        },
+        "actTurnOffset": {
+          "hard": {
+            "act3": -1,
+            "act4": -1
+          }
+        },
+        "extraWavesByDifficulty": {
+          "lunatic": [
+            {
+              "turn": 11,
+              "count": [
+                2,
+                3
+              ],
+              "edges": [
+                "right"
+              ]
+            },
+            {
+              "turn": 14,
+              "count": [
+                3,
+                4
+              ],
+              "edges": [
+                "top",
+                "right"
+              ]
+            }
+          ]
+        }
+      },
+      "lore": "Two fires on two islands. They signal each other at dusk, and nobody else knows the count."
+    },
+    {
+      "id": "rescue_camp",
+      "name": "The Captor's Camp",
+      "acts": [
+        "act1",
+        "act2",
+        "act3",
+        "act4"
+      ],
+      "rescue": true,
+      "parBonus": 1,
+      "mirror": "y",
+      "fogChance": 0.1,
+      "zones": [
+        {
+          "rect": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "terrain": {
+            "Plain": 64,
+            "Forest": 28,
+            "Mountain": 8
+          },
+          "priority": 0
+        },
+        {
+          "rect": [
+            0,
+            0.3,
+            0.22,
+            0.85
+          ],
+          "terrain": {
+            "Plain": 70,
+            "Forest": 25,
+            "Fort": 5
+          },
+          "priority": 2,
+          "role": "playerSpawn"
+        },
+        {
+          "rect": [
+            0.52,
+            0.35,
+            0.72,
+            0.85
+          ],
+          "terrain": {
+            "Plain": 65,
+            "Forest": 35
+          },
+          "priority": 2,
+          "role": "enemySpawn",
+          "group": {
+            "id": "squad",
+            "share": 0.45,
+            "ai": "chase",
+            "formation": "screen"
+          }
+        },
+        {
+          "rect": [
+            0.68,
+            0,
+            1,
+            0.52
+          ],
+          "terrain": {
+            "Plain": 55,
+            "Forest": 25,
+            "Fort": 20
+          },
+          "priority": 2,
+          "role": "enemySpawn",
+          "group": {
+            "id": "guards",
+            "share": 0.55,
+            "ai": "hold",
+            "wakeTurn": 6,
+            "captain": {
+              "name": "Captor"
+            },
+            "formation": "strongpoint"
+          }
+        }
+      ],
+      "features": [],
+      "anchors": [],
+      "reinforcementContractVersion": 1,
+      "reinforcements": {
+        "spawnEdges": [
+          "right",
+          "top"
+        ],
+        "waves": [
+          {
+            "turn": 5,
+            "count": [
+              2,
+              3
+            ],
+            "edges": [
+              "right"
+            ]
+          },
+          {
+            "turn": 8,
+            "count": [
+              2,
+              3
+            ],
+            "edges": [
+              "top",
+              "right"
+            ]
+          }
+        ],
+        "difficultyScaling": true,
+        "turnOffsetByDifficulty": {
+          "normal": 0,
+          "dusk": 0,
+          "hard": -1,
+          "lunatic": -3
+        },
+        "turnJitter": [
+          -1,
+          1
+        ],
+        "xpDecay": [
+          1,
+          0.75,
+          0.5,
+          0.25
+        ],
+        "minActByDifficulty": {
+          "normal": "never",
+          "dusk": "act3",
+          "hard": "act2",
+          "lunatic": "act2"
+        },
+        "actTurnOffset": {
+          "hard": {
+            "act3": -1,
+            "act4": -1
+          }
+        },
+        "extraWavesByDifficulty": {
+          "lunatic": [
+            {
+              "turn": 11,
+              "count": [
+                2,
+                3
+              ],
+              "edges": [
+                "right"
+              ]
+            },
+            {
+              "turn": 14,
+              "count": [
+                3,
+                4
+              ],
+              "edges": [
+                "top",
+                "right"
+              ]
+            }
+          ]
+        }
+      },
+      "lore": "One tent has a guard at the front and another at the back. Nobody posts two men on supplies."
+    },
+    {
+      "id": "rescue_cells",
+      "name": "The Cells",
+      "acts": [
+        "act2",
+        "act3",
+        "act4"
+      ],
+      "biome": "castle",
+      "rescue": true,
+      "parBonus": 1,
+      "mirror": "y",
+      "fogChance": 0.1,
+      "zones": [
+        {
+          "rect": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "terrain": {
+            "Floor": 70,
+            "Pillar": 22,
+            "Wall": 8
+          },
+          "priority": 0
+        },
+        {
+          "rect": [
+            0,
+            0.3,
+            0.22,
+            0.85
+          ],
+          "terrain": {
+            "Floor": 72,
+            "Pillar": 23,
+            "Fort": 5
+          },
+          "priority": 2,
+          "role": "playerSpawn"
+        },
+        {
+          "rect": [
+            0.52,
+            0.35,
+            0.72,
+            0.85
+          ],
+          "terrain": {
+            "Floor": 78,
+            "Pillar": 22
+          },
+          "priority": 2,
+          "role": "enemySpawn",
+          "group": {
+            "id": "squad",
+            "share": 0.45,
+            "ai": "chase",
+            "formation": "screen"
+          }
+        },
+        {
+          "rect": [
+            0.68,
+            0,
+            1,
+            0.52
+          ],
+          "terrain": {
+            "Floor": 69,
+            "Pillar": 11,
+            "Fort": 20
+          },
+          "priority": 2,
+          "role": "enemySpawn",
+          "group": {
+            "id": "guards",
+            "share": 0.55,
+            "ai": "hold",
+            "wakeTurn": 6,
+            "captain": {
+              "name": "Captor"
+            },
+            "formation": "strongpoint"
+          }
+        }
+      ],
+      "features": [],
+      "anchors": [],
+      "reinforcementContractVersion": 1,
+      "reinforcements": {
+        "spawnEdges": [
+          "right",
+          "top"
+        ],
+        "waves": [
+          {
+            "turn": 5,
+            "count": [
+              2,
+              3
+            ],
+            "edges": [
+              "right"
+            ]
+          },
+          {
+            "turn": 8,
+            "count": [
+              2,
+              3
+            ],
+            "edges": [
+              "top",
+              "right"
+            ]
+          }
+        ],
+        "difficultyScaling": true,
+        "turnOffsetByDifficulty": {
+          "normal": 0,
+          "dusk": 0,
+          "hard": -1,
+          "lunatic": -3
+        },
+        "turnJitter": [
+          -1,
+          1
+        ],
+        "xpDecay": [
+          1,
+          0.75,
+          0.5,
+          0.25
+        ],
+        "minActByDifficulty": {
+          "normal": "never",
+          "dusk": "act3",
+          "hard": "act2",
+          "lunatic": "act2"
+        },
+        "actTurnOffset": {
+          "hard": {
+            "act3": -1,
+            "act4": -1
+          }
+        },
+        "extraWavesByDifficulty": {
+          "lunatic": [
+            {
+              "turn": 11,
+              "count": [
+                2,
+                3
+              ],
+              "edges": [
+                "right"
+              ]
+            },
+            {
+              "turn": 14,
+              "count": [
+                3,
+                4
+              ],
+              "edges": [
+                "top",
+                "right"
+              ]
+            }
+          ]
+        }
+      },
+      "lore": "Six doors, five of them open. Someone has chalked the days beside the sixth."
+    },
+    {
+      "id": "rescue_stockade",
+      "name": "The Stockade",
+      "acts": [
+        "act2",
+        "act3",
+        "act4"
+      ],
+      "biome": "swamp",
+      "rescue": true,
+      "parBonus": 1,
+      "mirror": "y",
+      "fogChance": 0.1,
+      "zones": [
+        {
+          "rect": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "terrain": {
+            "Plain": 29,
+            "Forest": 28,
+            "Bog": 29,
+            "Swamp": 14
+          },
+          "priority": 0
+        },
+        {
+          "rect": [
+            0,
+            0.3,
+            0.22,
+            0.85
+          ],
+          "terrain": {
+            "Plain": 70,
+            "Forest": 25,
+            "Fort": 5
+          },
+          "priority": 2,
+          "role": "playerSpawn"
+        },
+        {
+          "rect": [
+            0.52,
+            0.35,
+            0.72,
+            0.85
+          ],
+          "terrain": {
+            "Plain": 65,
+            "Forest": 35
+          },
+          "priority": 2,
+          "role": "enemySpawn",
+          "group": {
+            "id": "squad",
+            "share": 0.45,
+            "ai": "chase",
+            "formation": "screen"
+          }
+        },
+        {
+          "rect": [
+            0.68,
+            0,
+            1,
+            0.52
+          ],
+          "terrain": {
+            "Plain": 55,
+            "Forest": 25,
+            "Fort": 20
+          },
+          "priority": 2,
+          "role": "enemySpawn",
+          "group": {
+            "id": "guards",
+            "share": 0.55,
+            "ai": "hold",
+            "wakeTurn": 6,
+            "captain": {
+              "name": "Captor"
+            },
+            "formation": "strongpoint"
+          }
+        }
+      ],
+      "features": [],
+      "anchors": [],
+      "reinforcementContractVersion": 1,
+      "reinforcements": {
+        "spawnEdges": [
+          "right",
+          "top"
+        ],
+        "waves": [
+          {
+            "turn": 5,
+            "count": [
+              2,
+              3
+            ],
+            "edges": [
+              "right"
+            ]
+          },
+          {
+            "turn": 8,
+            "count": [
+              2,
+              3
+            ],
+            "edges": [
+              "top",
+              "right"
+            ]
+          }
+        ],
+        "difficultyScaling": true,
+        "turnOffsetByDifficulty": {
+          "normal": 0,
+          "dusk": 0,
+          "hard": -1,
+          "lunatic": -3
+        },
+        "turnJitter": [
+          -1,
+          1
+        ],
+        "xpDecay": [
+          1,
+          0.75,
+          0.5,
+          0.25
+        ],
+        "minActByDifficulty": {
+          "normal": "never",
+          "dusk": "act3",
+          "hard": "act2",
+          "lunatic": "act2"
+        },
+        "actTurnOffset": {
+          "hard": {
+            "act3": -1,
+            "act4": -1
+          }
+        },
+        "extraWavesByDifficulty": {
+          "lunatic": [
+            {
+              "turn": 11,
+              "count": [
+                2,
+                3
+              ],
+              "edges": [
+                "right"
+              ]
+            },
+            {
+              "turn": 14,
+              "count": [
+                3,
+                4
+              ],
+              "edges": [
+                "top",
+                "right"
+              ]
+            }
+          ]
+        }
+      },
+      "lore": "The posts lean in. Driven by people in a hurry, to hold one person for a short while."
     }
   ],
   "seize": [
     {
       "id": "castle_assault",
       "name": "Castle Assault",
-      "fogChance": 0.0,
+      "fogChance": 0,
       "acts": [
         "act1",
         "act2",
@@ -3689,7 +5999,7 @@
           1
         ],
         "xpDecay": [
-          1.0,
+          1,
           0.75,
           0.5,
           0.25
@@ -3984,7 +6294,7 @@
           1
         ],
         "xpDecay": [
-          1.0,
+          1,
           0.75,
           0.5,
           0.25
@@ -4162,7 +6472,7 @@
           1
         ],
         "xpDecay": [
-          1.0,
+          1,
           0.75,
           0.5,
           0.25
@@ -4350,7 +6660,7 @@
           1
         ],
         "xpDecay": [
-          1.0,
+          1,
           0.75,
           0.5,
           0.25
@@ -4515,7 +6825,7 @@
           1
         ],
         "xpDecay": [
-          1.0,
+          1,
           0.75,
           0.5,
           0.25
@@ -4761,7 +7071,7 @@
           "lunatic": -1
         },
         "xpDecay": [
-          1.0,
+          1,
           0.75,
           0.5,
           0.25
@@ -5042,7 +7352,7 @@
           "lunatic": -1
         },
         "xpDecay": [
-          1.0,
+          1,
           0.75,
           0.5,
           0.25
@@ -5209,7 +7519,7 @@
           "lunatic": 0
         },
         "xpDecay": [
-          1.0,
+          1,
           0.75,
           0.5,
           0.25
@@ -6393,6 +8703,20 @@
           "hard": -1,
           "lunatic": -2
         },
+        "actTurnOffset": {
+          "normal": {
+            "act1": 2
+          },
+          "dusk": {
+            "act1": 2
+          },
+          "hard": {
+            "act1": 2
+          },
+          "lunatic": {
+            "act1": 2
+          }
+        },
         "xpDecay": [
           0.75,
           0.5,
@@ -6545,6 +8869,20 @@
           "hard": -1,
           "lunatic": -2
         },
+        "actTurnOffset": {
+          "normal": {
+            "act1": 2
+          },
+          "dusk": {
+            "act1": 2
+          },
+          "hard": {
+            "act1": 2
+          },
+          "lunatic": {
+            "act1": 2
+          }
+        },
         "xpDecay": [
           0.75,
           0.5,
@@ -6655,6 +8993,20 @@
           "dusk": 0,
           "hard": -1,
           "lunatic": -2
+        },
+        "actTurnOffset": {
+          "normal": {
+            "act1": 2
+          },
+          "dusk": {
+            "act1": 2
+          },
+          "hard": {
+            "act1": 2
+          },
+          "lunatic": {
+            "act1": 2
+          }
         },
         "xpDecay": [
           0.75,

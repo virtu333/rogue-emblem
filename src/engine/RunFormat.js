@@ -97,6 +97,10 @@ export const RUN_CAPABILITIES = Object.freeze({
   // `hammerfall` and a checkpoint's `hammerfallState`. An older client has no class for the
   // Guardian, no big body, no plates and no slam.
   hammerfall: 2,
+  // A treasure chest (engine/ChestSystem.js): a locked map or checkpoint layout holding its terrain
+  // (index 20), a locked config's `chest`, a checkpoint's `chestState`. An older client has no such
+  // terrain index and could not build the map.
+  chest: 2,
 });
 
 export const CAPABILITY_IDS = Object.freeze(Object.keys(RUN_CAPABILITIES));
@@ -121,16 +125,19 @@ export const CLIENT_CAPABILITIES = Object.freeze([
   'vigilWards',
   'abyss',
   'hammerfall',
+  'chest',
 ]);
 
 /** The Abyss's terrain index (data/terrain.json, utils/constants.js TERRAIN.Abyss). */
 export const ABYSS_TERRAIN_INDEX = 19;
+/** A closed chest's terrain index (TERRAIN.Chest). */
+export const CHEST_TERRAIN_INDEX = 20;
 
 /**
- * The terrain index the Gate takes (03 §5.7): terrain.json holds 0..19 today (the Abyss took 19,
- * which the Gate's spec had reserved before any Gate was written).
+ * The terrain index the Gate takes (03 §5.7): terrain.json holds 0..20 today (the Abyss took 19 and
+ * the chest 20, which the Gate's spec had reserved before any Gate was written).
  */
-export const GATE_TERRAIN_INDEX = 20;
+export const GATE_TERRAIN_INDEX = 21;
 
 /** A run that cannot be loaded by this client (thrown by RunManager.fromJSON). */
 export class RunFormatError extends Error {
@@ -185,6 +192,12 @@ export const RUN_FORMAT_FIELDS = Object.freeze({
     // The Lieutenant's stop (engine/LieutenantMark.js): an elite battle whose soldiers wear his
     // hood. An older client plays the same fight without them.
     lieutenantMark: 'inert',
+    // A recruit stop where the recruit is a prisoner (engine/RescueObjective.js): an older client
+    // plays an ordinary recruit battle.
+    rescue: 'inert',
+    // The stop's map holds a treasure chest (engine/ChestSystem.js): an older client builds the map
+    // without one.
+    hasChest: 'inert',
     // The rung's Entity kit (RunManager.getBattleParams, final act only): read by the map
     // generator, which locks it into the config of a map that seats the Entity (below).
     entityKit: 'inert',
@@ -203,6 +216,9 @@ export const RUN_FORMAT_FIELDS = Object.freeze({
     triggeredWaves: 'encounters',
     parModel: 'parModel',
     objectives: Object.freeze(['defeatObjective', 'objectives']),
+    // The win also waits for the prisoner (engine/RescueObjective.js): an older client wins at
+    // the captor's fall.
+    rescue: 'inert',
     npcAllies: 'objectives',
     structures: 'gateTerrain',
     bossKit: 'bossKit',
@@ -220,6 +236,7 @@ export const RUN_FORMAT_FIELDS = Object.freeze({
     entitySplashCount: 'rite',
     entityKit: 'entityKit',
     hammerfall: 'hammerfall',
+    chest: 'chest',
     // An older client fights the Lieutenant without his threads or his double turn.
     lieutenantSight: 'inert',
   }),
@@ -250,6 +267,7 @@ export const RUN_FORMAT_FIELDS = Object.freeze({
     // client plays on without it.
     battleFeats: 'inert',
     hammerfallState: 'hammerfall',
+    chestState: 'chest',
     lieutenantSightState: 'inert',
   }),
   // The serialized run's top level.
@@ -453,6 +471,7 @@ function mapLayoutHas(layout, index) {
 
 const mapLayoutHasGate = (layout) => mapLayoutHas(layout, GATE_TERRAIN_INDEX);
 const mapLayoutHasAbyss = (layout) => mapLayoutHas(layout, ABYSS_TERRAIN_INDEX);
+const mapLayoutHasChest = (layout) => mapLayoutHas(layout, CHEST_TERRAIN_INDEX);
 
 /** A locked vigil that fields the shields (engine/Vigil.js vigilHasShields, by its own keys). */
 const vigilHoldsWards = (vigil) =>
@@ -490,6 +509,7 @@ function scanBattleConfig(config, found) {
   if (present(config, 'vigil')) found.add('vigil');
   if (vigilHoldsWards(config.vigil)) found.add('vigilWards');
   if (mapLayoutHasAbyss(config.mapLayout)) found.add('abyss');
+  if (present(config, 'chest') || mapLayoutHasChest(config.mapLayout)) found.add('chest');
   if (present(config, 'entityKit')) found.add('entityKit');
   if (present(config, 'hammerfall')) found.add('hammerfall');
   if (present(config, 'riteMods') || present(config, 'entitySplashCount')) found.add('rite');
@@ -534,6 +554,7 @@ function scanBattleState(state, found) {
   if (present(state, 'vigilState')) found.add('vigil');
   if (isRecord(state.vigilState) && present(state.vigilState, 'broken')) found.add('vigilWards');
   if (mapLayoutHasAbyss(state.mapLayout)) found.add('abyss');
+  if (present(state, 'chestState') || mapLayoutHasChest(state.mapLayout)) found.add('chest');
   if (present(state, 'entityKitState')) found.add('entityKit');
   if (present(state, 'hammerfallState')) found.add('hammerfall');
   for (const list of STATE_UNIT_LISTS) {

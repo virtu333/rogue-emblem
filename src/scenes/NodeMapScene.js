@@ -30,6 +30,7 @@ import {
   settleAndPersistEndRun,
   endRunPayoutPending,
 } from '../engine/RunManager.js';
+import { isRescueBattle } from '../engine/RescueObjective.js';
 import { SAVE_SUPERSEDED, isRunSaveCurrent } from '../engine/RunSaveOwnership.js';
 import { NODE_TYPES } from '../utils/constants.js';
 import { mayLeaveMap } from '../ui/MapExitSave.js';
@@ -1887,7 +1888,9 @@ export class NodeMapScene extends Phaser.Scene {
           : node.type === 'boss'
             ? 'boss'
             : node.type === 'recruit'
-              ? 'recruit'
+              ? isRescueBattle(node.battleParams)
+                ? 'captive'
+                : 'recruit'
               : node.type === NODE_TYPES.EVENT && node.eventBattle !== true
                 ? 'event'
                 : 'battle';

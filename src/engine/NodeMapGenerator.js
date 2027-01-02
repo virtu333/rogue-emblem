@@ -7,7 +7,7 @@ import { rollBiome, getTemplateBiome } from './MapGenerator.js';
 import { rollCaravanSpawn, templateAllowsCaravan } from './CaravanSystem.js';
 import { rollVillageSpawn } from './VillageSystem.js';
 import { createScopedLogger } from '../utils/logger.js';
-import { isTemplateDrawable } from './TemplateLayout.js';
+import { isTemplateDrawable, pickWeightedTemplate, templateAllowsRow } from './TemplateLayout.js';
 
 const DEBUG_MAP_GEN = false;
 const nodeMapLog = createScopedLogger('NodeMapGen', { debug: DEBUG_MAP_GEN });
@@ -128,7 +128,7 @@ export function generateNodeMap(actId, actConfig, mapTemplates, options = {}) {
           actId,
           type === NODE_TYPES.BOSS,
           biome,
-          { caravan: node.battleParams?.hasCaravan === true },
+          { caravan: node.battleParams?.hasCaravan === true, row: r },
         );
         if (template) {
           node.templateId = template.id;
@@ -352,7 +352,9 @@ export function convertNodeToRoutBattle(node, actId, mapTemplates, options = {})
   }
 
   const biome = rollBiome(actId);
-  const template = pickTemplateForNode(objective, mapTemplates, actId, false, biome);
+  const template = pickTemplateForNode(objective, mapTemplates, actId, false, biome, {
+    row: node.row,
+  });
   if (template) {
     node.templateId = template.id;
     node.battleParams.templateId = template.id;
@@ -473,7 +475,7 @@ export function rebuildNodeAs(node, type, actId, totalRows, mapTemplates, option
       actId,
       false,
       rollBiome(actId),
-      { caravan: node.battleParams.hasCaravan === true },
+      { caravan: node.battleParams.hasCaravan === true, row: node.row },
     );
     if (template) {
       node.templateId = template.id;
@@ -698,7 +700,8 @@ function rollBattleSeed() {
  * @param {string} [actId] - optional act id for template act filtering
  * @param {boolean} [isBossNode] - whether this is a boss node
  * @param {string} [biome] - optional biome to prefer (falls back to full pool if no match)
- * @param {{ caravan?: boolean }} [options] - caravan: the node rolled a Merchant Caravan, so
+ * @param {{ caravan?: boolean, row?: number }} [options] - row: the node's row (a template's
+ *   `minRow`); caravan: the node rolled a Merchant Caravan, so
  *   templates marked `caravan: false` are left out (kept if nothing else fits). The pick
  *   is still one Math.random() draw, so a node's other rolls line up with or without it.
  * @returns {Object|null} template or null if mapTemplates not provided
@@ -709,11 +712,13 @@ export function pickTemplateForNode(
   actId = null,
   isBossNode = false,
   biome = null,
-  { caravan = false } = {},
+  { caravan = false, row = null } = {},
 ) {
   if (!mapTemplates) return null;
   // A template switched off (`enabled: false`, TemplateLayout.js) is never drawn for a node.
-  const pool = (mapTemplates[objective] || []).filter(isTemplateDrawable);
+  const pool = (mapTemplates[objective] || []).filter(
+    (t) => isTemplateDrawable(t) && templateAllowsRow(t, row),
+  );
   if (pool.length === 0) {
     const routPool = (mapTemplates.rout || []).filter(isTemplateDrawable);
     const actFilteredRout = actId
@@ -740,7 +745,7 @@ export function pickTemplateForNode(
   );
   const source = bossFiltered.length > 0 ? bossFiltered : fallbackBossFiltered;
   if (source.length === 0) return null;
-  return source[Math.floor(Math.random() * source.length)];
+  return pickWeightedTemplate(source, Math.random());
 }
 
 /**

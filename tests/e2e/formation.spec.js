@@ -289,33 +289,33 @@ test.describe('phone', () => {
   });
 });
 
-test('desktop: the dock stays off the map, Esc opens the formation menu, Start needs everyone', async ({
+test('desktop: placement is in the side panel, off the map, Esc opens the formation menu, Start needs everyone', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await ready(page, DESKTOP);
-  const dock = page.getByRole('region', { name: 'Formation' });
-  await expect(dock).toBeVisible();
-  // The dock never covers a formation tile.
-  const box = await dock.boundingBox();
+  const panel = page.getByRole('complementary', { name: 'Battle commands' });
+  await expect(panel).toBeVisible();
+  // The panel never covers a formation tile.
+  const box = await panel.boundingBox();
   for (let i = 0; i < 8; i++) {
     const t = await tileOnPage(page, i);
     const inside =
       t.x >= box.x && t.x <= box.x + box.width && t.y >= box.y && t.y <= box.y + box.height;
-    expect(inside, `tile ${i} under the dock`).toBe(false);
+    expect(inside, `tile ${i} under the panel`).toBe(false);
   }
-  await expect(dock.getByRole('button', { name: 'Start battle', exact: true })).toBeEnabled();
-  await dock.getByRole('button', { name: 'Clear', exact: true }).click();
-  await expect(dock.getByRole('button', { name: /^Start battle/ })).toBeDisabled();
+  await expect(panel.getByRole('button', { name: 'Start battle', exact: true })).toBeEnabled();
+  await panel.getByRole('button', { name: 'Clear', exact: true }).click();
+  await expect(panel.getByRole('button', { name: /^Start battle/ })).toBeDisabled();
   await page.keyboard.press('Escape');
   const menu = page.getByRole('dialog', { name: 'Formation', exact: true });
   await expect(menu).toBeVisible();
   await menu.getByRole('button', { name: 'Auto-place', exact: true }).click();
   await expect(menu).toHaveCount(0);
-  await expect(dock).toContainText('5 / 5 placed');
-  await dock.getByRole('button', { name: 'Start battle', exact: true }).click();
+  await expect(panel).toContainText('5 / 5 placed');
+  await panel.getByRole('button', { name: 'Start battle', exact: true }).click();
   await page.waitForFunction(() => window.__sceneState?.battle?.state === 'PLAYER_IDLE');
-  await expect(page.locator('.fm-dock')).toHaveCount(0);
+  await expect(page.locator('.dk-formation')).toHaveCount(0);
   expect(await battle(page, 'return s.playerUnits.length;')).toBe(5);
 });
 
@@ -324,12 +324,12 @@ test('desktop: click a placed unit to pick it up; Esc closes its menu, then sets
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await ready(page, DESKTOP);
-  const dock = page.getByRole('region', { name: 'Formation' });
+  const panel = page.getByRole('complementary', { name: 'Battle commands' });
   const snap = await snapshot(page);
   const at = await tileOnPage(page, snap.at[1]);
   await page.mouse.click(at.x, at.y);
   expect(await battle(page, 'return s._formation.heldUnit?.name ?? null;')).toBe('Sera');
-  await dock.getByRole('button', { name: 'Options', exact: true }).click();
+  await panel.getByRole('button', { name: 'Options', exact: true }).click();
   const menu = page.getByRole('dialog', { name: 'Sera', exact: true });
   await expect(menu).toBeVisible();
   await page.keyboard.press('Escape');
@@ -356,7 +356,7 @@ test('desktop: the formation menu reaches the pause menu and Back to Map', async
   await paused.getByRole('button', { name: 'Cancel', exact: true }).click();
   await paused.getByRole('button', { name: 'Resume', exact: true }).click();
   await expect.poll(async () => (await snapshot(page)).state).toBe('DEPLOY_POSITIONING');
-  await expect(page.getByRole('region', { name: 'Formation' })).toBeVisible();
+  await expect(page.getByRole('complementary', { name: 'Battle commands' })).toBeVisible();
 });
 
 test('dev routes without formation=1 still start on turn 1', async ({ page }) => {

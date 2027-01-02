@@ -44,6 +44,7 @@ import { TILE_SIZE } from '../utils/constants.js';
 import { UI_DEPTHS } from '../utils/uiDepths.js';
 import { UI_HEX } from '../utils/uiStyles.js';
 import { withPresentationRandom } from '../utils/presentationRandom.js';
+import { battleRail } from './battleRail.js';
 
 const ATTACK_STATES = new Set(['SELECTING_TARGET', 'SHOWING_FORECAST']);
 
@@ -115,7 +116,7 @@ export class AttackFlowController {
         scene.attackTargets[0],
     );
     if (direct) void this.openForecast(unit, direct);
-    scene._mobileBattleHud?.sync?.();
+    battleRail(scene)?.sync?.();
     return true;
   }
 
@@ -136,7 +137,7 @@ export class AttackFlowController {
     this.showReticle(target);
     // An area art shows where it reaches and whom (numbers wait for the forecast).
     if (scene.battleState === 'SELECTING_TARGET') this.showAreaPreview(target, { numbers: false });
-    scene._mobileBattleHud?.sync?.();
+    battleRail(scene)?.sync?.();
   }
 
   // --- Area preview (docs/specs/aoe-weapon-arts.md §5) ------------------------
@@ -506,7 +507,7 @@ export class AttackFlowController {
 
     // Swap panels in one frame (no empty frame between old and new) and keep
     // the phone panel's focused control and scroll position across rebuilds.
-    const hud = scene._mobileBattleHud;
+    const hud = battleRail(scene);
     const keep = rerender ? hud?.captureForecastView?.() : null;
     if (scene._forecastOverlay) {
       scene._forecastOverlay.destroy();

@@ -172,7 +172,6 @@ describe('ContractHudController', () => {
     const hud = new ContractHudController(scene).create();
     expect(hud.label()).toBe('Contract · Under par');
     scene.turnManager.turnNumber = 9;
-    hud.sync();
     expect(hud.label()).toBe('Contract · Under par — missed');
     expect(hud.model().missed).toBe(true);
     scene.turnPar = 12; // reinforcements raise par: a victory now would keep it

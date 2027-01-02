@@ -5,6 +5,7 @@ import { gridDistance, thornsReflectDamage } from './CombatGeometry.js';
 import { applyCondition } from './StatusConditionSystem.js';
 import { markHoldDisturbed } from './HoldDisturbance.js';
 import { combatDistance } from './EntitySystem.js';
+import { isPrisoner } from './RecruitNpc.js';
 import { isAnchoredByAccessory } from './AccessoryReactions.js';
 
 function getAffix(affixId, affixData) {
@@ -272,7 +273,9 @@ export function getOnDeathAffixes(unit, affixData) {
 export function deathburstVictims(tile, units, range = 1) {
   if (!tile || !Array.isArray(units)) return [];
   const origin = { col: tile.col, row: tile.row };
-  return units.filter((other) => other && combatDistance(origin, other) <= range);
+  return units.filter(
+    (other) => other && !isPrisoner(other) && combatDistance(origin, other) <= range,
+  );
 }
 
 /**

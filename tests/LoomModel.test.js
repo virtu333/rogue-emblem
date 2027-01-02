@@ -563,6 +563,14 @@ describe('Loom inspect card', () => {
     expect(floor.tags[0].text).toBe('Foes Lv 1');
   });
 
+  it('a stop that holds a treasure chest says so', () => {
+    const stop = (battleParams) =>
+      describeLoomNode({ id: 'n', row: 2, type: 'battle', battleParams }, { state: 'live' });
+    const words = (params) => stop({ objective: 'rout', ...params }).tags.map((t) => t.text);
+    expect(words({ hasChest: true })).toContain('Chest');
+    expect(words({})).not.toContain('Chest');
+  });
+
   it("an authored node says what it holds (the prologue's fork); others keep the service line", () => {
     const route = buildPrologueNodeMap(loadGameData().prologue);
     for (const id of ['prologue_2a', 'prologue_2b']) {

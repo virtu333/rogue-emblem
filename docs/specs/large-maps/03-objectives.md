@@ -474,7 +474,7 @@ keeps stat-line text plain.
 ### 5.8 Destroy: break structures
 
 - **The minimal gate.**
-  - `data/terrain.json` gains `Gate` **appended at index 20** (never reorder; 19 went to the Vigil's Abyss). It is
+  - `data/terrain.json` gains `Gate` **appended at index 21** (never reorder; 19 went to the Vigil's Abyss, 20 to the treasure chest). It is
     impassable to all four move types, like Wall.
   - `battleConfig.structures` gives each gate its HP and defences. `objectiveState`
     holds its live HP.
@@ -871,7 +871,7 @@ New kinds get `battle_objective_<kind>`. `OBJECTIVE_WORDS.defend` is removed.
   most 4 on screen at once (01 §2.8, `max: 4`, the one statement of that cap), by 01's
   priority: the primary objective first, the active bonus fifth.
 - **The canvas objective text** is `objectiveLines(model)`, the same strings. Desktop keeps
-  its plate (`DesktopBattleHud.js:230`); a hover tooltip adds rewards and costs.
+  its plate (the side panel, `docs/specs/desktop-battle.md`); a hover tooltip adds rewards and costs.
 - **Phone, landscape and portrait.** The rail button shows `primary[0].compact` (a "+1"
   when there are more). The strip has at most **two rows**: the primary, then the first
   open bonus ("Village · ~2 turns · +300 G"). A tap opens the details sheet,
@@ -1055,7 +1055,7 @@ outside an allowlist (generation, words fallbacks, prologue), no `src/` file may
   lists; an old checkpoint without it; gate HP and terrain together.
 - `tests/EscortRoute.test.js`, `tests/AssassinateCalibration.test.js`,
   `tests/Structures.test.js` (damage, Strike availability, `brokenTerrain`, a phase
-  opening it, terrain index 20 appended).
+  opening it, terrain index 21 appended).
 - `tests/TurnBonusCalculator.test.js`: every primary kind has a `turnBonus.json` base; a
   derived config's par is unchanged. `02`'s `groups-v1` tests own where `parAdjust` enters
   (added to `raw` before the max and the cap).

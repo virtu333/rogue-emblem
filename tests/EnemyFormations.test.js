@@ -303,10 +303,10 @@ const objectiveOf = (id) =>
   Object.keys(data.mapTemplates).find((k) => data.mapTemplates[k].some((t) => t.id === id));
 
 describe('the formation maps', () => {
-  it('are drawn in runs, all but the Warband (a captains map needs the defeat-objective save format)', () => {
+  it('are all drawn in runs', () => {
     expect(FORMATION_TEMPLATES.length).toBeGreaterThan(0);
     const off = FORMATION_TEMPLATES.filter((t) => t.enabled === false).map((t) => t.id);
-    expect(off).toEqual(['warband']);
+    expect(off).toEqual([]);
   });
 
   it('leave no foe the army can strike on turn 1 unanswered, and no group member alone', () => {

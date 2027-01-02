@@ -312,10 +312,10 @@ export async function enterP4(d) {
   await activeScene(page, 'Battle');
   await d.drain(
     () =>
-      Boolean(document.querySelector('[aria-label="Formation"]')) &&
+      Boolean(document.querySelector('.desk-panel .dk-formation')) &&
       ![...document.querySelectorAll('[role="dialog"]')].some((e) => e.getClientRects().length),
   );
-  const formation = page.getByRole('region', { name: 'Formation', exact: true });
+  const formation = page.getByRole('complementary', { name: 'Battle commands' });
   await d.click(formation.getByRole('button', { name: 'Start battle', exact: true }));
   await d.idle();
 }

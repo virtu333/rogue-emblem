@@ -15,6 +15,8 @@
 //   color        the canvas text colour
 //   invoke()     what choosing the row does
 
+import { battleRail } from './battleRail.js';
+
 /**
  * The commands that win the battle (Seize on the throne, Escape on an exit). Both menus
  * mark them apart from the ordinary commands, in the green the exits are drawn in: the
@@ -59,8 +61,17 @@ export function commandColor(row, palette) {
  * here, then what the unit does to a foe or for an ally, then its gear and small moves,
  * Wait last. An id not named here keeps its place among the middle ones.
  */
-const FIRST_COMMANDS = ['seize', 'escape', 'talk', 'unweave'];
-const DEED_COMMANDS = ['attack', 'weaponArt', 'staff', 'dance', 'ability', 'smash', 'capture'];
+const FIRST_COMMANDS = ['seize', 'escape', 'talk', 'unweave', 'stealChest'];
+const DEED_COMMANDS = [
+  'attack',
+  'weaponArt',
+  'staff',
+  'dance',
+  'ability',
+  'smash',
+  'breakChest',
+  'capture',
+];
 const LAST_COMMANDS = ['item', 'equip', 'trade', 'swap', 'shove', 'pull', 'break', 'promote', 'reclass', 'wait']; // prettier-ignore
 
 /** `commands` ([{ id }]) in that order; a greyed deed follows the ones that can be done. */
@@ -101,7 +112,7 @@ export function rowText(row) {
  * any canvas rows). A menu built from rows skips its canvas rows then.
  */
 export function railOwnsMenus(scene) {
-  return Boolean(scene?._mobileBattleHud);
+  return Boolean(battleRail(scene));
 }
 
 /**

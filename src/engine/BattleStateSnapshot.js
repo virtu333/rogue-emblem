@@ -1,6 +1,7 @@
 import { isBattleRngState } from './BattleRng.js';
 import { BATTLE_UNIT_GROUPS, isBattleEntityId } from './BattleEntityIdentity.js';
 import { readActionContinuation } from './ActionContinuation.js';
+import { sanitizeChestState } from './ChestSystem.js';
 
 export const BATTLE_STATE_VERSION = 2;
 export const MAX_BATTLE_STATE_BYTES = 2 * 1024 * 1024;
@@ -144,6 +145,7 @@ function validRestoreFields(state, width, height) {
       !optional(state.villageState, 'rewardItemUid', text))
   )
     return false;
+  if (state.chestState != null && sanitizeChestState(state.chestState) === null) return false;
   if (
     !optional(state, 'battleRecruits', (value) =>
       list(

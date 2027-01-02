@@ -65,7 +65,6 @@ const sightState = (page) =>
       eyesOnSources: (c?.result.damage || []).every((e) =>
         s._threatSight.sigils.some((g) => Math.abs(g.x - s.grid.gridToPixel(e.col, e.row).x) < 1),
       ),
-      info: s.infoText?.text || '',
       rng: s._battleRng?.getState?.() || null,
       rail: document.querySelector('.mb-threat-line')?.textContent || null,
     };
@@ -145,7 +144,9 @@ test.describe('desktop hover', () => {
     const hovered = await sightState(page);
     expect(hovered.eyes).toBeGreaterThanOrEqual(target.count);
     expect(hovered.eyesOnSources).toBe(true);
-    expect(hovered.info).toContain(`Threat: ${foes(target.count)} can reach`);
+    await expect(page.getByRole('complementary', { name: 'Battle commands' })).toContainText(
+      `${foes(target.count)} can reach`,
+    );
     // Presentation never touches battle RNG.
     expect(hovered.rng).toEqual(rngBefore);
     await page.screenshot({ path: test.info().outputPath('threat-sight-desktop.png') });

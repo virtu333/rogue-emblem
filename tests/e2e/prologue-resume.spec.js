@@ -133,10 +133,10 @@ test('refreshes mid-teaching: the reward, P3 as it opens, the Vision grant, P4 a
   await activeScene(page, 'Battle');
   await d.drain(
     () =>
-      Boolean(document.querySelector('[aria-label="Formation"]')) &&
+      Boolean(document.querySelector('.desk-panel .dk-formation')) &&
       ![...document.querySelectorAll('[role="dialog"]')].some((e) => e.getClientRects().length),
   );
-  const formation = page.getByRole('region', { name: 'Formation', exact: true });
+  const formation = page.getByRole('complementary', { name: 'Battle commands' });
   await d.click(formation.getByRole('button', { name: 'Start battle', exact: true }));
   await d.idle();
   await expect(coach(page)).toContainText('Defeat Captain Varro, then Seize the gate');
@@ -146,7 +146,7 @@ test('refreshes mid-teaching: the reward, P3 as it opens, the Vision grant, P4 a
   // No field note stopped play.
   expect(d.notes()).toEqual([]);
   expect(d.lines().filter((l) => l.includes('There is no border.'))).toHaveLength(1);
-  expect(await page.locator('[aria-label="Formation"]').count()).toBe(0);
+  expect(await page.locator('.dk-formation').count()).toBe(0);
   const p4 = await page.evaluate(() => {
     const b = window.__emblemRogueGame.scene.getScene('Battle');
     return { chapter: b.battleParams.prologueChapter, units: b.playerUnits.length, turn: b.turnManager.turnNumber }; // prettier-ignore

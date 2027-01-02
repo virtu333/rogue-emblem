@@ -219,8 +219,9 @@ const IMBUE_ADJECTIVES = new Set([
 
 // Keys whose lists hold bare item names: the prologue's shops keep their authored stock on the
 // node (`prologueStock`), and the blessing history lists the scrolls a boon gave (`granted`; a
-// start gift's own `granted` holds records, renamed by their `name` or `weapon`).
-const NAME_LIST_KEYS = new Set(['prologueStock', 'granted']);
+// start gift's own `granted` holds records, renamed by their `name` or `weapon`). A map's treasure
+// chest names what it holds (`config.chest.rewards`, engine/ChestSystem.js).
+const NAME_LIST_KEYS = new Set(['prologueStock', 'granted', 'rewards']);
 
 // Keys whose string values are item names wherever they appear: item and art
 // names, siege weapon names, battle-history weapon names, a prologue chapter's authored loot

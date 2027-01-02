@@ -42,14 +42,8 @@ import { presentTeleporterWarp } from '../ui/WarpPresentation.js';
 import { hasBattleDefeat } from '../engine/BattleDefeat.js';
 import { applyBlessingCombatMods, stampTurnAnchors } from '../engine/BlessingCombatMods.js';
 import { applyFogOpening } from '../engine/FogOpening.js';
+import { isRoutComplete, isRoutFieldClear, routObjectiveLabel } from '../engine/RoutObjective.js';
 import {
-  isRoutComplete,
-  isRoutFieldClear,
-  pendingRequiredRecruits,
-  routObjectiveLabel,
-} from '../engine/RoutObjective.js';
-import {
-  evaluateObjectives,
   felledObjectiveView,
   isObjectiveTarget,
   objectiveGoalSentences,
@@ -58,6 +52,7 @@ import {
   remainingObjectiveTargets,
   statusView,
 } from '../engine/BattleObjectives.js';
+import { heldPrisoner, objectivesWon, recruitsOwed } from '../engine/RescueObjective.js';
 import {
   battleSpeed,
   playerMoveStepDuration,
@@ -175,7 +170,8 @@ import { BATTLEFIELD_LAB_MAPS } from '../utils/battlefieldLabMaps.js';
 import { paintBattlefieldTerrain, battlefieldSpriteArtEnabled } from '../ui/BattlefieldArt.js';
 import { AtmosphereController } from '../ui/AtmosphereController.js';
 import { WeatherController } from '../ui/WeatherController.js';
-import { DesktopBattleHud } from '../ui/DesktopBattleHud.js';
+import { DesktopBattlePanel, canUseDesktopPanel } from '../ui/DesktopBattlePanel.js';
+import { battleRail } from '../ui/battleRail.js';
 import { EclipseHudController } from '../ui/EclipseHudController.js';
 import { ContractHudController } from '../ui/ContractHudController.js';
 import { createFactionRing, RING_OFFSET_Y } from '../ui/FactionRings.js';
@@ -287,7 +283,7 @@ import {
 } from '../utils/constants.js';
 import { displayEdge, displayFootprint, hasRoomRightOf } from '../utils/boardOrientation.js';
 import { getHPBarColor, UI_PALETTE, UI_HEX } from '../utils/uiStyles.js';
-import { generateBattle, reconcileRecruitSpawnTile } from '../engine/MapGenerator.js';
+import { generateBattle, seatRecruitNpc } from '../engine/MapGenerator.js';
 import {
   applyGenerationFields,
   battleGenerationSeed,
@@ -403,6 +399,8 @@ import { DeployScreenOverlay } from '../ui/DeployScreenOverlay.js';
 import { MobileBattleHUD } from '../ui/MobileBattleHUD.js';
 import { CaravanController } from '../ui/CaravanController.js';
 import { VillageController } from '../ui/VillageController.js';
+import { ChestController } from '../ui/ChestController.js';
+import { createChestState } from '../engine/ChestSystem.js';
 import { RecruitBeaconController } from '../ui/RecruitBeaconController.js';
 import { SMASH_TARGET_STATE, ZombieRemainsController } from '../ui/ZombieRemainsController.js';
 import { NecromancyController } from '../ui/NecromancyController.js';
@@ -782,6 +780,8 @@ export class BattleScene extends Phaser.Scene {
     this.hideForecast();
     this._mobileBattleHud?.destroy();
     this._mobileBattleHud = null;
+    this._desktopPanel?.destroy();
+    this._desktopPanel = null;
     this._portraitBattle?.destroy();
     this._portraitBattle = null;
     this.closeVisionDialog();
@@ -846,6 +846,8 @@ export class BattleScene extends Phaser.Scene {
       this._villageController.destroy();
       this._villageController = null;
     }
+    this._chestCtrl?.destroy();
+    this._chestCtrl = null;
     if (this._recruitBeacon) {
       this._recruitBeacon.destroy();
       this._recruitBeacon = null;
@@ -936,8 +938,6 @@ export class BattleScene extends Phaser.Scene {
     this._atmosphere = null;
     this._weather?.destroy();
     this._weather = null;
-    this._desktopHud?.destroy();
-    this._desktopHud = null;
     this._eclipseHud?.destroy();
     this._eclipseHud = null;
     this._contractHud?.destroy();
@@ -983,7 +983,8 @@ export class BattleScene extends Phaser.Scene {
     switch (action) {
       case InputAction.NAVIGATE:
         if (inMenu) {
-          if (payload?.dy) this._menuFocus?.move(payload.dy);
+          if (!this._desktopPanel?.menuMove(payload?.dx || 0, payload?.dy || 0) && payload?.dy)
+            this._menuFocus?.move(payload.dy);
         } else if (!battleOver) {
           this._gridCursor?.move(payload?.dx || 0, payload?.dy || 0);
         }
@@ -1368,7 +1369,8 @@ export class BattleScene extends Phaser.Scene {
           return;
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
           event.preventDefault();
-          this._menuFocus?.move(event.key === 'ArrowDown' ? 1 : -1);
+          const step = event.key === 'ArrowDown' ? 1 : -1;
+          if (!this._desktopPanel?.menuMove(0, step)) this._menuFocus?.move(step);
         } else if (event.key === 'Enter' && !event.repeat) {
           event.preventDefault();
           this._menuFocus?.activate();
@@ -1554,6 +1556,8 @@ export class BattleScene extends Phaser.Scene {
       this.mobileCameraEnabled = Boolean(
         typeof mobileCameraFlag === 'boolean' ? mobileCameraFlag : this.isMobileInput,
       );
+      // The side panel's map is scaled to the window by the same camera (DesktopBattlefield).
+      if (canUseDesktopPanel(this)) this.mobileCameraEnabled = true;
       this.inspectMode = false;
       this._playerDeathsThisBattle = 0;
       this._battleRecruits = [];
@@ -1649,7 +1653,7 @@ export class BattleScene extends Phaser.Scene {
         bc.mapLayout,
         fogEnabled,
         bc.biome || null,
-        boardPresentation,
+        { ...boardPresentation, chestGround: bc.chest?.under },
       );
       // Seer's Eye: fog never hides a foe on this map (canInspectUnit reads the grid's flag).
       markFoesShown(this.grid, this.battleParams);
@@ -1666,6 +1670,7 @@ export class BattleScene extends Phaser.Scene {
       this.npcUnits = [];
       this.ballistas = (this.battleConfig?.ballistas || []).map((b) => ({ ...b }));
       this._zombieTombstones = [];
+      this._chestState = createChestState(bc.chest); // ChestSystem.js, as the Vigil's below
       // The Vigil's words and calls (Vigil.js): fresh here; a resume's checkpoint puts its own back.
       this._vigilState = bc.vigil ? createVigilState() : null;
       this._entityKitState = initialEntityKitState(bc); // EntityKit.js: the limbs, as the Vigil
@@ -1857,13 +1862,7 @@ export class BattleScene extends Phaser.Scene {
           // The tile must suit the unit that actually spawned (a lord roll can turn a
           // Myrmidon preview into Cavalry Rowan); RNG-free re-seat if it does not. An
           // authored tile is validated with its data and never moves.
-          if (!npcSpawn.prologueUnit)
-            reconcileRecruitSpawnTile(bc, {
-              moveType: npc.moveType || 'Infantry',
-              terrainData: this.gameData.terrain,
-              classesData: this.gameData.classes,
-              weaponsData: this.gameData.weapons,
-            });
+          if (!npcSpawn.prologueUnit) seatRecruitNpc(npc, bc, this.gameData);
           npc.col = npcSpawn.col;
           npc.row = npcSpawn.row;
           // Run identity from the start, so a fallen-recruit record and a living
@@ -2239,6 +2238,8 @@ export class BattleScene extends Phaser.Scene {
       if (canUseTouchUI(this)) {
         this._mobileBattleHud = new MobileBattleHUD(this);
       }
+      this._desktopPanel?.destroy();
+      this._desktopPanel = canUseDesktopPanel(this) ? new DesktopBattlePanel(this) : null;
 
       // Start battle music: per-act tracks, the antagonists' own themes, and
       // the calm/full layers of adaptive battle themes.
@@ -2284,6 +2285,8 @@ export class BattleScene extends Phaser.Scene {
       (this._recruitBeacon ||= new RecruitBeaconController(this)).create();
       // Zombie remains: a bone pile and countdown on each seen record (ZombieRemains).
       remainsOf(this).create();
+      this._chestCtrl?.destroy();
+      this._chestCtrl = bc.chest ? new ChestController(this).create() : null;
 
       // FOG OF WAR indicator
       if (this.grid.fogEnabled) {
@@ -2323,14 +2326,12 @@ export class BattleScene extends Phaser.Scene {
       this._pinToScreen(this.visionHudText);
       this.updateVisionHud();
 
-      // Presentation: the Eclipse projection, reliquary desktop HUD plates, then the
-      // act mood (grade + night) and its weather.
+      // Presentation: the Eclipse projection, then the act
+      // mood (grade + night) and its weather.
       this._eclipseHud?.destroy();
       this._eclipseHud = new EclipseHudController(this).create();
       this._contractHud?.destroy();
       this._contractHud = new ContractHudController(this).create();
-      this._desktopHud?.destroy();
-      this._desktopHud = new DesktopBattleHud(this).create();
       this._atmosphere?.destroy();
       this._atmosphere = new AtmosphereController(this).create();
       // Weather over the map, matched to the mood (presentation only, its own RNG).
@@ -2338,7 +2339,7 @@ export class BattleScene extends Phaser.Scene {
       this._weather = new WeatherController(this).create();
 
       // Not in a recruit battle: it would open as a dialog there (see battle_first_turn_hints).
-      if (this.mobileCameraEnabled && !hasRecruitNpc(this.npcUnits)) {
+      if (this.mobileCameraEnabled && !this._desktopPanel && !hasRecruitNpc(this.npcUnits)) {
         const hints = this.registry.get('hints');
         // Upright, Recenter is not on the rail (portraitBattle.css): the lesson names
         // Overview, and a later upright battle says the phone can turn sideways.
@@ -3722,10 +3723,11 @@ export class BattleScene extends Phaser.Scene {
     this._pinnedThreats?.refresh();
     this._recruitBeacon?.sync();
     this._remainsCtrl?.sync();
+    this._chestCtrl?.sync();
     this._vigilCtrl?.sync();
     this._hammerfallCtrl?.sync();
     this._sightCtrl?.sync();
-    this._mobileBattleHud?.sync();
+    battleRail(this)?.sync();
     this._portraitBattle?.update();
     if (!this._uiCamera) return;
     const childCount = this.children?.list?.length || 0;
@@ -3776,7 +3778,7 @@ export class BattleScene extends Phaser.Scene {
       this._scaleResizeHandler = () => {
         if (!this._uiCamera) return;
         // The phone battle layout owns the UI camera's band (portrait battles).
-        const lab = this._mobileBattleHud?.lab;
+        const lab = battleRail(this)?.lab;
         if (lab && !lab.destroyed) {
           lab.syncUiCamera();
           return;
@@ -4423,7 +4425,7 @@ export class BattleScene extends Phaser.Scene {
       this.dangerZoneStale = false;
       this.dangerZone.show(this.dangerZoneCache);
     }
-    this._mobileBattleHud?.sync();
+    battleRail(this)?.sync();
   }
 
   _onRosterClick() {
@@ -5874,7 +5876,7 @@ export class BattleScene extends Phaser.Scene {
       menuRow({
         id: 'wait',
         label: 'Wait',
-        note: this._villageController?.getWaitNote(unit) || null,
+        note: this._waitNote(unit),
         color: UI_PALETTE.text,
         invoke: () => {
           this.registry.get('audio')?.playSFX('sfx_confirm');
@@ -6289,6 +6291,11 @@ export class BattleScene extends Phaser.Scene {
     // Smash: known Zombie remains in reach of a usable weapon (ZombieRemainsController)
     if (remainsOf(this).findTargets(unit).length > 0)
       command('smash', 'Smash', () => remainsOf(this).begin(unit));
+    // A treasure chest: Break it from here, or Steal from it on its tile (ChestController)
+    for (const { id, label, run, blocked } of this._chestCtrl?.commandsFor(unit) || []) {
+      command(id, label, run);
+      if (blocked) blockedActions.set(id, blocked);
+    }
     // Talk: Lord adjacent to NPC (the roster has no cap)
     if (unit.isLord && this.npcUnits.length > 0) {
       const talkTarget = this.findTalkTarget(unit);
@@ -6344,8 +6351,8 @@ export class BattleScene extends Phaser.Scene {
         id,
         label,
         description: blockedActions.get(id) || null,
-        // No Visit command exists: Wait says when ending here visits the village.
-        note: id === 'wait' ? this._villageController?.getWaitNote(unit) || null : null,
+        // No Visit command exists: Wait says when ending here visits the village or takes an item.
+        note: id === 'wait' ? this._waitNote(unit) : null,
         disabled: blocked,
         color: commandColor({ id, disabled: blocked }, UI_PALETTE),
         invoke: () => {
@@ -6360,6 +6367,11 @@ export class BattleScene extends Phaser.Scene {
     if (!railOwnsMenus(this)) this._drawActionMenuRows(unit, rows);
     this._registerActionMenu(rows);
     this._inputController?.registerSelectionMenu(unit);
+  }
+
+  /** Under Wait: what ending the action on this tile also does (a village, a broken chest). */
+  _waitNote(unit) {
+    return this._villageController?.getWaitNote(unit) || this._chestCtrl?.getWaitNote(unit) || null;
   }
 
   /** The desktop canvas menu for a unit's commands (the phone rail renders its own). */
@@ -6492,8 +6504,9 @@ export class BattleScene extends Phaser.Scene {
           return run();
         },
         onFocus: () => {
-          if (this._mobileBattleHud?.menu?.objects === objects) {
-            this._mobileBattleHud.focusMenuItem(item);
+          const rail = battleRail(this);
+          if (rail?.menu?.objects === objects) {
+            rail.focusMenuItem(item);
           } else {
             entry.button?.setColor?.(UI_PALETTE.accentText);
             entry.button?._focusPlate?.setVisible(true);
@@ -6508,13 +6521,13 @@ export class BattleScene extends Phaser.Scene {
     });
     // The open menu's commands, whichever renderer shows them (openMenuCommand).
     this._actionMenuPublished = { objects, items };
-    this._mobileBattleHud?.showMenu(items, objects);
+    battleRail(this)?.showMenu(items, objects);
     this._menuFocus?.setItems(items.filter((item) => !item.disabled));
   }
 
   hideActionMenu() {
     this._actionMenuPublished = null;
-    this._mobileBattleHud?.hideMenu();
+    battleRail(this)?.hideMenu();
     this._menuFocus?.clear();
     const cleanup = this._actionMenuCleanup;
     this._actionMenuCleanup = null;
@@ -11098,9 +11111,9 @@ export class BattleScene extends Phaser.Scene {
     }
     // A map with an objectives model (BattleObjectives.js: a defeat map) asks it, never the
     // legacy string; its victory waits for the enemy phase's end as a rout's does.
-    const objectives = objectivesOf(this.battleConfig);
-    if (objectives) {
-      if (evaluateObjectives(objectives, this.objectiveField()).outcome !== 'victory') return false;
+    const won = objectivesWon(this.battleConfig, this.objectiveField());
+    if (won !== null) {
+      if (!won) return false;
       if (this._reinforcementsPendingThisTurn) return false;
       this.onVictory();
       return true;
@@ -11154,6 +11167,8 @@ export class BattleScene extends Phaser.Scene {
       enemyUnits: this.enemyUnits || [],
       playerUnits: this.playerUnits || [],
       escapedUnits: this.escapedUnits || [],
+      npcUnits: this.npcUnits || [],
+      prisoner: heldPrisoner(this.battleConfig, this.npcUnits),
       spawns: this.battleConfig?.enemySpawns || [],
     };
   }
@@ -11169,8 +11184,7 @@ export class BattleScene extends Phaser.Scene {
 
   /** The required recruits still outside the army (RoutObjective), by name. */
   pendingRequiredRecruits() {
-    const state = this.routObjectiveState();
-    return pendingRequiredRecruits(state.requiredRecruits, state.playerUnits, state.escapedUnits);
+    return recruitsOwed(this.battleConfig, this.routObjectiveState(), this.npcUnits);
   }
 
   /**
@@ -11247,7 +11261,7 @@ export class BattleScene extends Phaser.Scene {
     if (villageSuffix) {
       label += `\n${villageSuffix}`;
     }
-    this.objectiveText.setText(label);
+    this.objectiveText.setText(label.replace(/^\n/, '')); // no first line once a captor is down
     this.objectiveText.setColor(color);
   }
 
@@ -11257,7 +11271,7 @@ export class BattleScene extends Phaser.Scene {
 
   togglePinnedThreat(unit) {
     const changed = this._pinnedThreats?.toggle(unit) || false;
-    this._mobileBattleHud?.sync();
+    battleRail(this)?.sync();
     return changed;
   }
 

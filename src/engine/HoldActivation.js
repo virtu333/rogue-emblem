@@ -23,6 +23,7 @@ import { enemyThreatTiles, isThreatSourceVisible } from './ThreatForecast.js';
 import { HOLD_AI_MODE } from './HoldDisturbance.js';
 import { isHazardTerrainIndex } from './TerrainHazards.js';
 import { NECROMANCER_CLASS } from './Necromancy.js';
+import { enemyTargets } from './RecruitNpc.js';
 
 export { HOLD_AI_MODE };
 export const HOLD_PACK_RADIUS = 3;
@@ -246,7 +247,8 @@ export function wakeHolders({
   // The player's own units, and the NPCs the player knows of (PlayerKnowledge: a fogged
   // NPC counts only through the recruit beacon), exactly as the Danger overlay sees them.
   const knows = threatContext?.isKnown || (() => true);
-  const targets = [...(playerUnits || []), ...(npcUnits || []).filter((u) => knows(u))].filter(
+  const known = (npcUnits || []).filter((u) => knows(u));
+  const targets = enemyTargets(playerUnits, known).filter(
     (u) => u && u.currentHP > 0 && !u._removing,
   );
   let positions = null;

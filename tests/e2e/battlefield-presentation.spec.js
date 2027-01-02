@@ -113,11 +113,11 @@ test('act moods follow the map and the Atmosphere setting applies live', async (
         ...a.state,
         pipeline: main.postPipelines.some((p) => p.name === 'AtmosphereFX'),
         light: Boolean(a.light?.light),
-        uiCamera: Boolean(a.uiCamera),
+        // The canvas's own words are drawn by the battle's UI camera, which the act's mood
+        // never tints.
         hudOnUi:
-          a.uiCamera && b.turnCounterText
-            ? b.turnCounterText.willRender(a.uiCamera) && !b.turnCounterText.willRender(main)
-            : null,
+          (b.turnCounterText.cameraFilter & main.id) !== 0 &&
+          (b.turnCounterText.cameraFilter & b._uiCamera.id) === 0,
         tileOnMain: b.grid.tiles[0][0].willRender(main),
       };
     });
@@ -129,7 +129,6 @@ test('act moods follow the map and the Atmosphere setting applies live', async (
     night: true,
     pipeline: true,
     light: true,
-    uiCamera: true,
   });
   await page.waitForTimeout(100);
   state = await read();
@@ -144,7 +143,7 @@ test('act moods follow the map and the Atmosphere setting applies live', async (
 
   await page.evaluate(() => window.__emblemRogueGame.registry.get('settings').setAtmosphere('off'));
   state = await read();
-  expect(state).toMatchObject({ mode: 'off', pipeline: false, light: false, uiCamera: false });
+  expect(state).toMatchObject({ mode: 'off', pipeline: false, light: false });
 
   await page.reload();
   await boot(page, '&labMap=caldera');
@@ -241,52 +240,6 @@ test('night light layer follows movement and rewind, then shuts down cleanly', a
     };
   });
   expect(leaks).toEqual({ staticTexture: false, terrainTextures: 0 });
-});
-
-test('desktop HUD plates keep every piece of information inside the frame', async ({ page }) => {
-  await boot(page, '&labMap=river_crossing');
-  const layout = await page.evaluate(() => {
-    const b = window.__emblemRogueGame.scene.getScene('Battle');
-    const box = (t) => {
-      const r = t.getBounds();
-      return { x: r.x, y: r.y, w: r.width, h: r.height, text: t.text, visible: t.visible };
-    };
-    return {
-      turn: box(b.turnCounterText),
-      eye: box(b.visionHudText),
-      objective: box(b.objectiveText),
-      buttons: [b.dangerButton, b.rosterButton, b.endTurnButton, b.cancelButton].map(box),
-      hint: box(b.instructionText2),
-      width: b.cameras.main.width,
-      height: b.cameras.main.height,
-      plates: Boolean(b._desktopHud?.plates),
-    };
-  });
-  expect(layout.plates).toBe(true);
-  expect(layout.turn.text).toMatch(/^Turn: 1 \/ Par: \d+ \([SABC]\)/);
-  expect(layout.eye.text).toMatch(/^Vision · \d+ left · \[R\] Rewind$/);
-  expect(layout.objective.text).toMatch(/^Rout:/);
-  const all = [layout.turn, layout.eye, layout.objective, ...layout.buttons, layout.hint];
-  for (const r of all.filter((r) => r.visible)) {
-    expect(r.x, r.text).toBeGreaterThanOrEqual(0);
-    expect(r.y, r.text).toBeGreaterThanOrEqual(0);
-    expect(r.x + r.w, r.text).toBeLessThanOrEqual(layout.width);
-    expect(r.y + r.h, r.text).toBeLessThanOrEqual(layout.height);
-  }
-  const overlap = (a, b) =>
-    a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-  expect(overlap(layout.turn, layout.objective)).toBe(false);
-  const bottom = [...layout.buttons, layout.hint].filter((r) => r.visible);
-  for (let i = 0; i < bottom.length; i++)
-    for (let j = i + 1; j < bottom.length; j++)
-      expect(overlap(bottom[i], bottom[j]), `${bottom[i].text} × ${bottom[j].text}`).toBe(false);
-  // Buttons stay clickable.
-  const clicked = await page.evaluate(() => {
-    const b = window.__emblemRogueGame.scene.getScene('Battle');
-    b.dangerButton.emit('pointerdown', { button: 0 });
-    return b.dangerZone.visible;
-  });
-  expect(clicked).toBe(true);
 });
 
 test('every terrain type paints on desktop, including rebuilt temporary cells', async ({

@@ -79,7 +79,7 @@ for (const mobile of [true, false]) {
       // It opens in place, and the panel names it.
       const bench = mobile
         ? page.getByRole('complementary', { name: 'Battle commands' })
-        : page.locator('.fm-dock');
+        : page.locator('.desk-panel');
       await expect(bench.locator('.fm-notice')).toHaveText('Unarmed: Patient.');
       // Sent back to wait, the bench marks it instead.
       await battle(page, 's._formation.clearAll();');
@@ -137,12 +137,11 @@ for (const mobile of [true, false]) {
       expect(await state(page)).toBe('UNIT_ACTION_MENU');
 
       // Wait acts.
-      if (mobile)
-        await page
-          .getByRole('complementary', { name: 'Battle commands' })
-          .getByRole('button', { name: 'Wait', exact: true })
-          .tap();
-      else await battle(page, `s.actionMenu.find((o) => o.text === 'Wait')._action();`);
+      const wait = page
+        .getByRole('complementary', { name: 'Battle commands' })
+        .getByRole('button', { name: 'Wait', exact: true });
+      if (mobile) await wait.tap();
+      else await wait.click();
       await page.waitForFunction(
         () =>
           window.__emblemRogueGame.scene

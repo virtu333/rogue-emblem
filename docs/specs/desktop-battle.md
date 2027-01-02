@@ -1,0 +1,54 @@
+# The desktop battle screen
+
+On a computer the map takes the whole window beside one side panel on the right, and nothing is
+drawn over the board: turn, goal, unit, terrain, menus and the attack forecast are all in the
+panel. It is the same layout at every window size. Phones keep their own rail
+(`MobileBattleHUD`).
+
+## Parts
+
+| File | What it does |
+|---|---|
+| `ui/DesktopBattlePanel.js` | The panel (`scene._desktopPanel`): a view over BattleScene's own actions, no rules. Four sections, each redrawn only when its content changes. |
+| `ui/desktopBattleModel.js` | What it says, as data: the turn line, the goal, the eight numbers of a unit, the hint, which layout a battle state gets, where an arrow key goes. |
+| `ui/DesktopBattlefield.js` | The canvas takes the space beside the panel; the camera shows the whole board as large as fits (22 px clear, tiles at most 112 px). The view never moves. |
+| `ui/battleRail.js` | `battleRail(scene)`: the phone's rail or the desktop's panel, whichever this battle has. |
+| `ui/desktopBattle.css` | The look. Panel width `--dk-w`: 220 px at 640 wide, 284 at 1280, 304 at 1440, 360 from 1900. |
+
+## What stands where
+
+1. **Top**: turn, par and grade (its tooltip explains par), the goal (press it for help), then only
+   what this battle has: waves, village, caravan, contract, double turn, boss, fog, the Eclipse.
+2. **Middle**: the prologue's guide when it speaks, then one unit (right-clicked, else under the
+   mouse, else the target, else the selected one) with its tile. During an attack: the forecast.
+   In a list of weapons, items or arts: the full text of the row under the cursor.
+3. **Army**: a face for each ally with its HP, dim once it has acted. A click selects it.
+4. **Commands**: Danger, Roster, Rewind, Menu, End turn; or the open menu, the targets to choose
+   from, Back and Attack.
+
+## Keys
+
+Rows that can be chosen carry the numbers 1 to 9. Arrows walk the menu as it is laid out (two
+columns for commands, one for lists), Enter presses, Esc goes back. D, O, R, V, T, N, E, Enter and
+Esc do what they did before; each button shows its key. A click in the panel never takes the
+keyboard from the battle (`mousedown` is cancelled there).
+
+The forecast is not a dialog: a second click on the target confirms, and the arrow keys change
+weapon and target.
+
+## Rules for changes
+
+- Ask `battleRail(scene)` for "is there a DOM panel for this"; ask `scene._mobileBattleHud` only
+  for touch: the phone's forecast is a dialog, its End turn asks first, and a selected unit's menu
+  opens at once.
+- `turnCounterText`, `parTooltipText` and `objectiveText` still hold the words the panel reads; they
+  and the canvas's buttons stay hidden.
+- A row follows the mouse only when the mouse really moved (`onHover`): a row redrawn under a still
+  mouse gets pointer events as well, and would take back what the arrow keys chose.
+- Desktop battles have a `_battleCamera` too, at a zoom other than 1. Turn a tile into a page
+  position with `grid.gridToPixel`, `_worldToScreen` and the canvas's rectangle; never assume that
+  a canvas pixel is a world pixel. `isMobileInput` tells a phone apart, not the camera.
+- Check a change at 1440x900, 1280x720 and 640x480, with an 18-wide map and a prologue map.
+
+Tests: `tests/DesktopBattlePanel.test.js`, `tests/e2e/desktop-battle-panel.spec.js`,
+`tests/e2e/desktop-camera.spec.js`.

@@ -23,6 +23,7 @@
 // Register with registerBattlefieldTerrainRenderer(); make it the default with
 // setDefaultBattlefieldTerrainRenderer(id). Callers never see atlases.
 
+import { groundIndex } from '../utils/terrainGround.js';
 import { placeLookForScene } from '../art/placeLooks.js';
 import { attachRangeDressing } from './RangeDressing.js';
 import { attachHpBarDressing } from './HpBarDressing.js';
@@ -253,14 +254,15 @@ export class BattlefieldTerrainPainting {
   _input() {
     const g = this.grid;
     const { cols, rows } = this._dims();
+    const layout = g.mapLayout.map((row) => row.map((index) => groundIndex(index, g.chestGround)));
     return {
-      mapLayout: displayLayout(g.mapLayout, g.board),
+      mapLayout: displayLayout(layout, g.board),
       terrainData: g.terrainData,
       cols,
       rows,
       // A named place may paint the map in its own look; the battle's biome stays as it is.
       biome: placeLookForScene(this.scene)?.terrain || g.biome || null,
-      seed: terrainPresentationSeed(g.mapLayout, g.biome),
+      seed: terrainPresentationSeed(layout, g.biome),
       softenGrass: this.softenGrass,
     };
   }

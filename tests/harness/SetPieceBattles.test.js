@@ -278,10 +278,12 @@ afterAll(() => {
 
 // act x rung, with the seeds each affords: a fight is cheap, the run that builds the army is not
 // (it is a whole act of play), so the deeper the cell the fewer seeds. `minWinRate` is the
-// careful policy's floor; where none is named the cell only has to end cleanly.
+// careful policy's floor; where none is named the cell only has to end cleanly. A floor needs the
+// seeds to be read from: Toll Crossing is won about 63% of the time on First Light (172 fights),
+// and a dozen fights come out under 50% of that about one time in five.
 const CELLS = [
-  { act: 'act1', difficultyId: 'normal', seeds: 12, minWinRate: 0.5 },
-  { act: 'act1', difficultyId: 'dusk', seeds: 8, minWinRate: 0.25 },
+  { act: 'act1', difficultyId: 'normal', seeds: 48, minWinRate: 0.5 },
+  { act: 'act1', difficultyId: 'dusk', seeds: 24, minWinRate: 0.25 },
 ];
 const SET_PIECES = ['toll_house', 'toll_crossing'];
 const POLICY_NAMES = ['tactician', 'scripted'];

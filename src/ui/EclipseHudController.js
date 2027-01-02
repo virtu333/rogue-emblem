@@ -9,24 +9,14 @@
 // so Vision rewind, suspend/resume and reinforcement par bumps are reflected for free.
 // Nothing is written to the run here: shadow is only committed at victory.
 //
-// Desktop: one Press Start 2P line in the reliquary status plate (DesktopBattleHud lays
-// it out). Phone: the DOM HUD reads label() into its counters row. Never touches the
-// turn/par string that battleSidebarDisplay.sidebarCounters parses.
+// The battle rail reads label() and tone() (desktop: beside the goal in DesktopBattlePanel;
+// phone: the counters row of MobileBattleHUD). Never touches the turn/par string that battleSidebarDisplay.sidebarCounters parses.
 
-import { UI_FONT_FAMILIES, UI_PALETTE, applyTextResolution } from '../utils/uiStyles.js';
 import { isScriptedBattle } from '../engine/ScriptedBattle.js';
-import { UI_DEPTHS } from '../utils/uiDepths.js';
-import { withPresentationRandom } from '../utils/presentationRandom.js';
 import { showContextualHint } from './HintDisplay.js';
 import { shadowProjectionLabel, shadowProjectionTone } from './eclipseContent.js';
 import { projectedMeterGain } from '../engine/EclipseSystem.js';
 import { burdenEffectsOnVictory } from '../engine/Burdens.js';
-
-const TONE_COLORS = {
-  held: UI_PALETTE.accentText,
-  rising: UI_PALETTE.warn,
-  dark: UI_PALETTE.bad,
-};
 
 /** True when this battle belongs to a run whose clock is the Eclipse. */
 export function isEclipseClock(scene) {
@@ -67,7 +57,6 @@ export function projectedRelief(scene) {
 export class EclipseHudController {
   constructor(scene) {
     this.scene = scene;
-    this.text = null;
     this.gain = null;
     this.meterGain = null;
     this._onPostUpdate = null;
@@ -77,21 +66,6 @@ export class EclipseHudController {
   create() {
     const s = this.scene;
     if (!isEclipseClock(s)) return this;
-    if (!s._mobileBattleHud && s.add?.text) {
-      withPresentationRandom(() => {
-        this.text = s.add
-          .text(8, 64, '', {
-            fontFamily: UI_FONT_FAMILIES.pixel,
-            fontSize: '8px',
-            color: UI_PALETTE.accentText,
-          })
-          .setOrigin(0, 0)
-          .setDepth(UI_DEPTHS.SCREEN_UI + 1);
-      });
-      applyTextResolution(this.text);
-      s._pinToScreen?.(this.text);
-      s.eclipseHudText = this.text;
-    }
     this._onPostUpdate = () => this.sync();
     s.events?.on?.('postupdate', this._onPostUpdate);
     this.sync();
@@ -115,11 +89,6 @@ export class EclipseHudController {
     const rose = gain > 0 && !(this.gain > 0);
     this.gain = gain;
     this.meterGain = meterGain;
-    if (this.text) {
-      this.text.setText(this.label());
-      this.text.setColor(TONE_COLORS[this.tone()] || UI_PALETTE.text);
-      this.text.setVisible(gain != null && !this.scene._mobileBattleHud);
-    }
     if (rose && this.scene?.registry?.get) {
       showContextualHint(
         this.scene,
@@ -137,8 +106,5 @@ export class EclipseHudController {
     this.destroyed = true;
     if (this._onPostUpdate) this.scene?.events?.off?.('postupdate', this._onPostUpdate);
     this._onPostUpdate = null;
-    if (this.scene?.eclipseHudText === this.text) this.scene.eclipseHudText = null;
-    this.text?.destroy?.();
-    this.text = null;
   }
 }

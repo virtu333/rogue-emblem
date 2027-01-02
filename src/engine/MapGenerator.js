@@ -27,6 +27,7 @@ import { sanitizeLieutenantSight, sightHolderAmong } from './LieutenantSightConf
 import { createSeededRng } from './ReinforcementScheduler.js';
 import { assignEnemyAreaArts } from './EnemyAreaArts.js';
 import { pickCaravanSpawnTile } from './CaravanSystem.js';
+import { placeChest } from './ChestSystem.js';
 import { ballistaRangeForAct, createBallistaState } from './BallistaEngine.js';
 import {
   pickVillageTile,
@@ -50,7 +51,10 @@ import {
   applyTemplateGroupOrders,
   enemyGroupZones,
   groupEnemyWeights,
+  isRescueTemplate,
   isTemplateDrawable,
+  templateAllowsRow,
+  templateCaptainGroups,
   isTemplateGroupSpawn,
   planGroupSlots,
   resolveTemplateLayout,
@@ -65,6 +69,7 @@ import {
   hasTemplateCaptain,
 } from './TemplateLayout.js';
 import { coverOpening, placeFormation } from './EnemyFormations.js';
+import { isRescueBattle, pickPrisonerTile } from './RescueObjective.js';
 import { isBackLineClass } from './EngagementScan.js';
 
 const DEBUG_MAP_GEN = false;
@@ -105,6 +110,9 @@ function lieutenantSightConfig(params, enemySpawns) {
  */
 export function generateBattle(params, deps) {
   const first = generateBattleLayout(params, deps);
+  // A stop that holds a treasure chest puts it on the finished map (ChestSystem.js, on a stream
+  // of its own: nothing else of the map moves but the soldiers posted to guard it).
+  if (params?.hasChest) return placeChest(first, params, deps);
   if (!params?.hasCaravan || first.caravanSpawn) return first;
   for (let attempt = 1; attempt < CARAVAN_PLACEMENT_ATTEMPTS; attempt++) {
     const retry = generateBattleLayout(params, deps);
@@ -161,7 +169,13 @@ export function generateBattleLayout(params, deps) {
   const pickedTemplate =
     preAssignedTemplateId && preAssignedAllowed
       ? preAssignedTemplate
-      : pickTemplate(objective, mapTemplates, act, { isBoss, biome: rollBiome(act) });
+      : pickTemplate(objective, mapTemplates, act, {
+          isBoss,
+          biome: rollBiome(act),
+          row,
+          rescue: isRescueBattle(params),
+          recruit: isRecruitBattle,
+        });
   if (!pickedTemplate) {
     throw new Error(`No valid map template found for objective "${objective}" in act "${act}"`);
   }
@@ -322,20 +336,26 @@ export function generateBattleLayout(params, deps) {
   // A captains map (TemplateLayout.js): each captain group's strongest foe is named its captain
   // before dressing (an authored foe never carries), and the map becomes a defeat of the
   // captains, its family the rout it was drawn for. No draw; never a boss's map.
+  const captainGroups = templateCaptainGroups(template);
   const captainObjectives =
     objective === 'rout' && !isBoss
       ? templateCaptainObjectives(
-          appointTemplateCaptains(
-            enemySpawns,
-            enemyGroupZones(template).map((z) => z.group),
-            { act, levelTop: adjustedLevelRange[1] },
-          ),
+          appointTemplateCaptains(enemySpawns, captainGroups, {
+            act,
+            levelTop: adjustedLevelRange[1],
+          }),
+          captainGroups,
         )
       : null;
   enemySpawns = dressEnemySpawns(enemySpawns, { params, deps, act, templateId: template?.id });
 
   // 7. NPC spawn for recruit battles
   let npcSpawn = null;
+  // A rescue (RescueObjective.js): the recruit is held beside the captor, the map's one captain.
+  const rescueCaptor =
+    isRescueBattle(params) && captainObjectives
+      ? enemySpawns.find((s) => s.authoredId === captainObjectives.primary[0].targets[0]) || null
+      : null;
   if (isRecruitBattle && recruits && (recruits[act] || recruits.namePool)) {
     // If recruits.namePool exists, we're using the new structure.
     const pool = recruits[act] ? { ...recruits[act], namePool: recruits.namePool } : null;
@@ -355,13 +375,17 @@ export function generateBattleLayout(params, deps) {
         biome,
         params.recruitPreview || null,
         params.reservedRecruitNames,
+        rescueCaptor,
       );
     }
   }
 
-  // 7b. Recruit guardian elite for Hard/Lunatic
+  const rescue = Boolean(npcSpawn && rescueCaptor);
+
+  // 7b. Recruit guardian elite for Hard/Lunatic (a rescue's captor and guards stand for theirs)
   if (
     npcSpawn &&
+    !rescue &&
     params.recruitGuardianChance > 0 &&
     Math.random() < params.recruitGuardianChance
   ) {
@@ -592,6 +616,8 @@ export function generateBattleLayout(params, deps) {
     objective,
     // A captains map's model (BattleObjectives.js), locked with the map; `objective` is its family.
     ...(captainObjectives ? { objectives: captainObjectives } : {}),
+    // A rescue also waits for its prisoner (RescueObjective.js).
+    ...(rescue ? { rescue: true } : {}),
     biome: template.biome || null,
     playerSpawns: npcSpawn
       ? orderSpawnsTowardTarget(mapLayout, cols, rows, terrain, playerSpawns, npcSpawn)
@@ -994,13 +1020,20 @@ function filterByBiome(pool, biome) {
 export { eliteCaptains };
 
 export function pickTemplate(objective, mapTemplates, act = null, options = {}) {
-  const { isBoss = false, biome = null } = options;
+  const { isBoss = false, biome = null, row = null, rescue = false, recruit = false } = options;
   const pool = mapTemplates[objective];
   if (!pool || pool.length === 0) {
     return null;
   }
   // A template switched off (`enabled: false`) is never drawn; a battle can still name it.
-  const drawable = pool.filter(isTemplateDrawable);
+  // A rescue stop (RescueObjective.js) draws only among the rescue templates. Any other recruit
+  // stop draws no captains map: its card says to beat every foe, and a captain's fall would end
+  // the battle with the recruit still to be spoken to.
+  const mayDraw = (t) =>
+    rescue
+      ? isRescueTemplate(t)
+      : isTemplateDrawable(t) && !(recruit && templateCaptainGroups(t).length > 0);
+  const drawable = pool.filter((t) => mayDraw(t) && templateAllowsRow(t, row));
   const filteredPool = act ? filterTemplatesByAct(drawable, act) : drawable;
   const biomeFilteredPool = filterByBiome(filteredPool, biome);
   const bossFilteredPool = biomeFilteredPool.filter((template) =>
@@ -3403,6 +3436,7 @@ function generateNPCSpawn(
   biome,
   preview = null,
   reservedNames = [],
+  captor = null,
 ) {
   const { classPool, namePool, levelRange } = recruitPool;
   // The node's preview (RecruitNodeSystem) fixes who waits here: the Loom already
@@ -3478,6 +3512,21 @@ function generateNPCSpawn(
   const spawnFields = spawnClassName !== className ? { spawnClassName } : {};
   const npcTilePassable = (idx) =>
     isPassable(terrainData, idx, 'Infantry') && isPassable(terrainData, idx, npcMoveType);
+
+  // A rescue's recruit is held beside the captor, wherever that is.
+  if (captor) {
+    const held = pickPrisonerTile({
+      captor,
+      cols,
+      rows,
+      playerSpawns,
+      occupied: new Set([...playerSpawns, ...enemySpawns].map((s) => `${s.col},${s.row}`)),
+      standable: (c, r) =>
+        npcTilePassable(mapLayout[r][c]) &&
+        !RECRUIT_TILE_EXCLUDED.has(terrainData[mapLayout[r][c]]?.name),
+    });
+    if (held) return { className, name, level, ...held, ...spawnFields };
+  }
 
   // Reachable-and-safe placement (strategy-layer spec): a lord on the nearest spawn
   // reaches the recruit's side within two turns, no foe can strike the recruit in
@@ -3637,6 +3686,7 @@ const RECRUIT_TILE_EXCLUDED = new Set([
   'Throne',
   'Ballista',
   'Abyss',
+  'Chest',
 ]);
 
 /**
@@ -3898,19 +3948,22 @@ export function reconcileRecruitSpawnTile(
     ...(Array.isArray(config.escapeTiles) ? config.escapeTiles : []),
     ...(Array.isArray(config.ballistas) ? config.ballistas : []),
   ].filter((t) => Number.isInteger(t?.col) && Number.isInteger(t?.row));
-  let tile = pickRecruitSpawnTile({
-    mapLayout,
-    cols,
-    rows,
-    terrainData,
-    playerSpawns,
-    enemySpawns,
-    classesData,
-    weaponsData,
-    tilePassable: standable,
-    blocked,
-    rng: () => 0,
-  });
+  // A rescue's prisoner stays by the captor: the nearest free tile, below.
+  let tile = isRescueBattle(config)
+    ? null
+    : pickRecruitSpawnTile({
+        mapLayout,
+        cols,
+        rows,
+        terrainData,
+        playerSpawns,
+        enemySpawns,
+        classesData,
+        weaponsData,
+        tilePassable: standable,
+        blocked,
+        rng: () => 0,
+      });
   if (!tile) {
     const taken = new Set(
       [...playerSpawns, ...enemySpawns, ...blocked].map((t) => `${t.col},${t.row}`),
@@ -3937,6 +3990,22 @@ export function reconcileRecruitSpawnTile(
     npc,
   );
   return true;
+}
+
+/**
+ * Stand a battle's recruit on its tile as the battle opens (the scene and the harness): re-seated
+ * when the tile does not suit who came (reconcileRecruitSpawnTile), and held if it is a rescue.
+ */
+export function seatRecruitNpc(npc, config, gameData) {
+  reconcileRecruitSpawnTile(config, {
+    moveType: npc.moveType || 'Infantry',
+    terrainData: gameData.terrain,
+    classesData: gameData.classes,
+    weaponsData: gameData.weapons,
+  });
+  npc.col = config.npcSpawn.col;
+  npc.row = config.npcSpawn.row;
+  if (isRescueBattle(config)) npc.prisoner = true;
 }
 
 /**
@@ -4182,6 +4251,16 @@ export function validateBattleConfig(config, deps, options = {}) {
           );
         }
       }
+    }
+
+    if (config.chest) {
+      const { col, row, under, rewards } = config.chest;
+      const at = `chest (${col},${row})`;
+      if (mapLayout[row]?.[col] !== TERRAIN.Chest) violations.push(`${at} is not on Chest terrain`);
+      if (!isPassable(terrainData, under, 'Infantry'))
+        violations.push(`${at} stands on ground no one can walk`);
+      if (occupancy.has(`${col},${row}`)) violations.push(`${at} overlaps a spawn`);
+      if (!Array.isArray(rewards) || !rewards.length) violations.push(`${at} is empty`);
     }
 
     // --- Objective-specific requirements ---

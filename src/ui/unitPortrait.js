@@ -35,6 +35,10 @@ const PC98_SLOTS = Object.freeze({
   'dp-face': { size: 48 },
   'dp-slot-face': { size: 40 },
   'dp-slot-face-small': { size: 32 },
+  // The desktop battle's side panel: the unit card, the army's faces, the two fighters.
+  'dk-face': { size: 64 },
+  'dk-ally-face': { size: 48 },
+  'dk-duel-face': { size: 64 },
   // The Entity rally's speaker card (rallyCard.css): 64px, 96px on a large desktop.
   'rc-face': { size: 64, media: [[ROSTER_DESKTOP_QUERY, 96]] },
 });

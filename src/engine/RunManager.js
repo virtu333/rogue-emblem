@@ -168,6 +168,8 @@ import {
   retryPendingEndRunPayoutWith,
 } from './RunSaves.js';
 import { markLieutenantStop } from './LieutenantMark.js';
+import { mixBattleGoals } from './BattleGoalMix.js';
+import { assignChests } from './ChestStops.js';
 import { stampPlaces } from './PlaceNames.js';
 import { sanitizeDefeatContext } from './RunRoad.js';
 import { chooseStartGift as takeStartGift, rollStartGiftOffer } from './StartGifts.js';
@@ -1737,12 +1739,13 @@ export class RunManager {
    * The route map's "Caravan" tag reads `battleParams.hasCaravan`. Once the node's map is
    * locked the tag follows the result: a map that found no room for the merchant (a rare
    * miss, or a save from before placement had rules) drops the flag, so nothing promised
-   * is missing. A placed caravan leaves it set.
+   * is missing. A placed caravan leaves it set. The "Chest" tag (`hasChest`) works the same way.
    */
   _settleCaravanPromise(node) {
-    if (!node?.battleParams?.hasCaravan) return;
-    const locked = this.battleConfigsByNodeId?.[node.id];
-    if (locked && !locked.caravanSpawn) node.battleParams.hasCaravan = false;
+    const params = node?.battleParams;
+    const locked = this.battleConfigsByNodeId?.[node?.id];
+    if (params?.hasCaravan && locked && !locked.caravanSpawn) params.hasCaravan = false;
+    if (params?.hasChest && locked && !locked.chest) params.hasChest = false;
   }
 
   canReenterService(nodeId) {
@@ -2600,6 +2603,8 @@ export class RunManager {
       ),
     );
     markLieutenantStop(this, nodeMap); // his stop (engine/LieutenantMark.js), on its own stream
+    mixBattleGoals(this, nodeMap); // more Escapes and Rescues (engine/BattleGoalMix.js), likewise
+    assignChests(this, nodeMap); // treasure chests (engine/ChestSystem.js), likewise
     return nodeMap;
   }
 

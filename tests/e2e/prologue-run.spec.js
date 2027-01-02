@@ -56,6 +56,12 @@ const battle = (page) =>
     };
   });
 
+/** A command in the side panel. */
+const command = (page, name) =>
+  page
+    .getByRole('complementary', { name: 'Battle commands' })
+    .getByRole('button', { name, exact: true });
+
 async function prologueIdle(page) {
   await page.waitForFunction(() => {
     const s = window.__emblemRogueGame.scene.getScene('Battle');
@@ -336,18 +342,8 @@ test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the
     if (!spot) throw new Error('Edric cannot reach Sera on turn 1');
     s.moveUnit(edric, ...spot);
   });
-  // The action menu (canvas rows on desktop) offers Talk beside her: choose it.
-  await page.waitForFunction(() => {
-    const s = window.__emblemRogueGame.scene.getScene('Battle');
-    return (
-      s.battleState === 'UNIT_ACTION_MENU' &&
-      (s.actionMenu || []).some((row) => row?.text === 'Talk' && typeof row._action === 'function')
-    );
-  });
-  await page.evaluate(() => {
-    const s = window.__emblemRogueGame.scene.getScene('Battle');
-    s.actionMenu.find((row) => row?.text === 'Talk')._action();
-  });
+  // The action menu offers Talk beside her: choose it.
+  await command(page, 'Talk').click();
   const seraCard = page.getByRole('dialog', { name: 'Sera joins your army', exact: true });
   await expect(seraCard).toContainText('I have seen you before, Edric.');
   await expect(async () => {
@@ -403,7 +399,7 @@ test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the
   await readLine(page, 'Captain Varro', 'There is no border.');
   await readLine(page, 'Edric', 'Then you will have to cross my people');
   // The first formation: the army stands as suggested, with the lesson line, ready to start.
-  const formation = page.getByRole('region', { name: 'Formation', exact: true });
+  const formation = page.getByRole('complementary', { name: 'Battle commands' });
   await expect(formation).toContainText('Whoever stands in front takes the first blow.');
   await expect(formation).toContainText('4 / 4 placed');
   await formation.getByRole('button', { name: 'Start battle', exact: true }).click();
@@ -704,7 +700,7 @@ test('a refresh at the gate: the formation returns to the route map, a battle un
   await resume();
   await travelToGate();
   // A refresh at the formation: nothing was entered yet, so the map has the gate.
-  const formation = page.getByRole('region', { name: 'Formation', exact: true });
+  const formation = page.getByRole('complementary', { name: 'Battle commands' });
   await readLine(page, 'Captain Varro', 'There is no border.');
   await readLine(page, 'Edric', 'Then you will have to cross my people');
   await expect(formation).toContainText('4 / 4 placed');
@@ -732,10 +728,7 @@ test('a refresh at the gate: the formation returns to the route map, a battle un
     const s = window.__emblemRogueGame.scene.getScene('Battle');
     return s.battleState === 'UNIT_ACTION_MENU';
   });
-  await page.evaluate(() => {
-    const s = window.__emblemRogueGame.scene.getScene('Battle');
-    s.actionMenu.find((row) => row?.text === 'Wait')._action();
-  });
+  await command(page, 'Wait').click();
   await prologueIdle(page);
   await page.waitForFunction(({ col, row }) => {
     const run = JSON.parse(localStorage.getItem('emblem_rogue_slot_1_run') || 'null');

@@ -14342,6 +14342,30 @@
         "Carved above the last door: WHAT SLEEPS HERE WAS NOT MEANT TO BE FED."
       ]
     },
+    "captive": {
+      "act1": [
+        "Goats tied to a tent pole, and somebody tied there the same way.",
+        "Scout's report: a prisoner. The bandits are still haggling over the price.",
+        "A farm wife points up the track. 'They took whoever fought back.'",
+        "Someone in the camp is telling the bandits what they think of them. At length."
+      ],
+      "act2": [
+        "An imperial arrest slip, pinned to a gate. The charge is left blank.",
+        "Scout's report: a prisoner at the post. The guards have orders not to talk to them.",
+        "A prison cart with a broken axle. The guards argue over who signs for the repair.",
+        "A clerk's list of detainees. Every name but the last is struck through in red."
+      ],
+      "act3": [
+        "Scout's report: they are keeping somebody alive. Nobody in the camp will say what for.",
+        "Someone behind the wall is humming a marching song from the border.",
+        "A tin of food pushed back out under a door, untouched."
+      ],
+      "act4": [
+        "A knock behind a barred door, slow and regular. It has gone on all day.",
+        "Scout's report: the guards draw lots for who stands nearest the cell.",
+        "A map of the road, scratched into a cell wall with a spoon. It is a good map."
+      ]
+    },
     "recruit": {
       "act1": [
         "Someone signals from the roadside.",

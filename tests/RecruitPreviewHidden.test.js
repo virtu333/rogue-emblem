@@ -8,20 +8,24 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installFakeDom } from './helpers/fakeDom.js';
 import { renderLoomCard } from '../src/ui/LoomPanels.js';
-import { RECRUIT_HIDDEN_TEXT, describeLoomNode } from '../src/ui/loomModel.js';
+import { RECRUIT_HIDDEN_TEXT, RESCUE_HIDDEN_TEXT, describeLoomNode } from '../src/ui/loomModel.js';
 import { RunManager } from '../src/engine/RunManager.js';
 import { loadGameData } from './testData.js';
 
 const data = loadGameData();
 
-/** A run whose Act 1 holds a recruit node that shows a lord (Hero's Call maxed out). */
-function runWithLordCard() {
+/** A run whose Act 1 holds a recruit node that shows a lord (Hero's Call maxed out): hunted, or
+ *  a prisoner (RescueObjective.js). */
+function runWithLordCard({ rescue = false } = {}) {
   for (let seed = 1; seed < 200; seed++) {
     const rm = new RunManager(data);
     rm.startRun({ runSeed: seed, difficultyId: 'normal', applyBlessingsAtStart: false });
     rm.metaEffects = { ...(rm.metaEffects || {}), lordRecruitChanceBonus: 1 };
     const node = rm.nodeMap.nodes.find(
-      (n) => n.type === 'recruit' && rm.getRecruitNodeUnit(n)?.isLord,
+      (n) =>
+        n.type === 'recruit' &&
+        (n.battleParams.rescue === true) === rescue &&
+        rm.getRecruitNodeUnit(n)?.isLord,
     );
     if (node) return { rm, node, name: rm.getRecruitNodeUnit(node).unit.name };
   }
@@ -55,18 +59,23 @@ describe('the route card of a recruit node', () => {
   });
 
   it('further down the road says only that someone waits, and never builds the unit', () => {
-    const { rm, node, name } = runWithLordCard();
-    const built = vi.spyOn(rm, 'getRecruitNodeUnit');
-    for (const state of ['future', 'cut']) {
-      const card = render(rm, node, state);
-      expect(card.querySelector('.re-loom-recruit'), state).toBeNull();
-      expect(card.textContent, state).not.toContain(name);
-      expect(card.textContent, state).not.toContain('a lord');
-      expect(card.textContent, state).not.toContain('LORD');
-      expect(card.textContent, state).toContain(RECRUIT_HIDDEN_TEXT);
-      expect(card.textContent, state).toContain('A potential ally');
+    for (const [rescue, text, place] of [
+      [false, RECRUIT_HIDDEN_TEXT, 'A potential ally'],
+      [true, RESCUE_HIDDEN_TEXT, 'A prisoner'],
+    ]) {
+      const { rm, node, name } = runWithLordCard({ rescue });
+      const built = vi.spyOn(rm, 'getRecruitNodeUnit');
+      for (const state of ['future', 'cut']) {
+        const card = render(rm, node, state);
+        expect(card.querySelector('.re-loom-recruit'), state).toBeNull();
+        expect(card.textContent, state).not.toContain(name);
+        expect(card.textContent, state).not.toContain('a lord');
+        expect(card.textContent, state).not.toContain('LORD');
+        expect(card.textContent, state).toContain(text);
+        expect(card.textContent, state).toContain(place);
+      }
+      expect(built).not.toHaveBeenCalled();
     }
-    expect(built).not.toHaveBeenCalled();
   });
 });
 

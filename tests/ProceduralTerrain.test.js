@@ -84,7 +84,10 @@ describe('procedural terrain: determinism and output', { timeout: 60000 }, () =>
   });
 
   it('pins a snapshot hash per biome (update deliberately when the art changes)', () => {
-    const names = randomNames(8, 6, 99);
+    // The chest is painted as the ground under it, so it stays out of the pool: with it in, each
+    // name of the map would shift and the hashes change though no art did.
+    const pool = TERRAIN_NAMES.filter((name) => name !== 'Chest');
+    const names = randomNames(8, 6, 99, pool);
     const hashes = Object.fromEntries(
       BIOME_NAMES.map((b) => [b, fnv(render(names, b, 1234).state.idx)]),
     );

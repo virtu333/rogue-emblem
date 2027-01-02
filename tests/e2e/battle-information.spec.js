@@ -422,20 +422,19 @@ test('canvas fallback keeps long affixes and full Gear above the footer at 640 b
   await page.screenshot({ path: info.outputPath('canvas-affix-details.png') });
 });
 
-test('first-time full affix rules fit the canvas forecast before confirmation', async ({
+test('first-time full affix rules fit the desktop forecast before confirmation', async ({
   page,
 }, info) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/?devScene=battle&preset=battle_smoke&seed=42&battleLab=1');
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/?devScene=battle&preset=battle_smoke&seed=42');
   await waitForScene(page, 'Battle');
   await page.waitForFunction(
     () => window.__emblemRogueGame.scene.getScene('Battle').battleState === 'PLAYER_IDLE',
   );
-  const result = await page.evaluate(async () => {
+  await page.evaluate(async () => {
     const s = window.__emblemRogueGame.scene.getScene('Battle');
-    s._mobileBattleHud?.destroy();
-    s._mobileBattleHud = null;
     const { HintManager } = await import('/src/engine/HintManager.js');
     s.registry.set('hints', new HintManager(1));
     s.registry.get('hints').reset();
@@ -447,23 +446,24 @@ test('first-time full affix rules fit the canvas forecast before confirmation', 
     enemy.col = attacker.col + 1;
     enemy.row = attacker.row;
     await s.showForecast(attacker, enemy);
-    const o = s._forecastOverlay;
-    const text = o.displayObjects.filter((t) => /^(Toxic|Corrosive|Deathburst) ·/.test(t.text));
-    return {
-      text: text.map((t) => t.text),
-      top: o.displayObjects[0].getBounds().top,
-      bottom: Math.max(...text.map((t) => t.getBounds().bottom)),
-      confirmTop: o.displayObjects.find((t) => t.text === 'CONFIRM ATTACK').getBounds().top,
-      confirmBottom: o.displayObjects.find((t) => t.text === 'CONFIRM ATTACK').getBounds().bottom,
-      seen: s.registry.get('hints').hasSeen('affix_deathburst'),
-    };
   });
-  expect(result.text).toHaveLength(3);
-  expect(result.text.every((t) => t.includes('\n'))).toBe(true);
-  expect(result.top).toBeGreaterThanOrEqual(0);
-  expect(result.bottom).toBeLessThan(result.confirmTop);
-  expect(result.confirmBottom).toBeLessThanOrEqual(480);
-  expect(result.seen).toBe(false);
-  await page.screenshot({ path: info.outputPath('canvas-first-affixes.png') });
+  const panel = page.getByRole('complementary', { name: 'Battle commands' });
+  const notes = panel.locator('.dk-notes li').filter({ hasText: /^(Toxic|Corrosive|Deathburst) / });
+  await expect(notes).toHaveCount(3);
+  // The whole rule the first time, not its short label, and all of it in view above Attack.
+  for (const text of await notes.allInnerTexts()) expect(text.length, text).toBeGreaterThan(40);
+  const attack = await panel.getByRole('button', { name: 'Attack', exact: true }).boundingBox();
+  const last = await notes.last().boundingBox();
+  expect(last.y + last.height).toBeLessThanOrEqual(attack.y);
+  expect(attack.y + attack.height).toBeLessThanOrEqual(720);
+  expect(
+    await page.evaluate(() =>
+      window.__emblemRogueGame.scene
+        .getScene('Battle')
+        .registry.get('hints')
+        .hasSeen('affix_deathburst'),
+    ),
+  ).toBe(false);
+  await page.screenshot({ path: info.outputPath('desktop-first-affixes.png') });
   expect(errors).toEqual([]);
 });

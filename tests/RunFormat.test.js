@@ -69,7 +69,7 @@ const battleNode = (run) => run.nodeMap.nodes.find((n) => n.type === 'battle' &&
 const ids = (saved) => requiredRunFormat(saved).capabilities;
 
 describe('the capability table', () => {
-  it('every capability needs format 2, and this build plays only the Descent’s, the Entity kit, NG+, Omens, the Vigil’s shields and Hammerfall', () => {
+  it('every capability needs format 2, and this build plays only the Descent’s, the Entity kit, NG+, Omens, the Vigil’s shields, Hammerfall and chests', () => {
     expect(RUN_FORMAT).toBe(2);
     expect(LEGACY_RUN_FORMAT).toBe(1);
     expect(CAPABILITY_IDS).toEqual([
@@ -91,6 +91,7 @@ describe('the capability table', () => {
       'vigilWards',
       'abyss',
       'hammerfall',
+      'chest',
     ]);
     for (const id of CAPABILITY_IDS) expect(RUN_CAPABILITIES[id]).toBe(2);
     // The Descent's writers have shipped; no large-maps writer has. A client never writes
@@ -108,6 +109,7 @@ describe('the capability table', () => {
       'vigilWards',
       'abyss',
       'hammerfall',
+      'chest',
     ]);
   });
 
@@ -214,7 +216,7 @@ const DETECTION_ROWS = [
   ['Vision rewards for objectives', 'objectives', { run: { bonusVisionActs: ['act2'] } }],
   // gateTerrain
   ['a structure', 'gateTerrain', { config: config({ structures: [{ id: 'gate' }] }) }],
-  ['a Gate tile', 'gateTerrain', { state: state({ mapLayout: [[0, 20]] }) }],
+  ['a Gate tile', 'gateTerrain', { state: state({ mapLayout: [[0, 21]] }) }],
   // bossKit
   ['a boss kit', 'bossKit', { config: config({ bossKit: { id: 'archmage' } }) }],
   ['a boss signature', 'bossKit', { config: config({ bossSignature: { id: 'calculation' } }) }],
@@ -235,6 +237,10 @@ const DETECTION_ROWS = [
   // abyss
   ['an Abyss tile on a locked map', 'abyss', { config: config({ mapLayout: [[0, 19]] }) }],
   ['an Abyss tile on a checkpoint', 'abyss', { state: state({ mapLayout: [[19, 0]] }) }],
+  // chest: on a locked map, on a checkpoint, and its tile while it is closed
+  ['a locked map’s chest', 'chest', { config: config({ chest: { col: 1, row: 0, under: 0, rewards: ['Veil'], uid: 'itm_chest_1' } }) }], // prettier-ignore
+  ['a chest tile', 'chest', { config: config({ mapLayout: [[0, 20]] }) }],
+  ['a checkpoint’s chest', 'chest', { state: state({ chestState: { col: 1, row: 0, status: 'open' } }) }], // prettier-ignore
 ];
 
 /** A run save holding `planted` in its place. */

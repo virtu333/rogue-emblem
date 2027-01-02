@@ -1576,7 +1576,7 @@ for (const viewport of phoneSizes(LANDSCAPE_PHONES)) {
 }
 
 for (const viewport of DESKTOPS) {
-  test(`desktop ${viewport.width}x${viewport.height}: no rail, no portrait classes, the formation dock unchanged`, async ({
+  test(`desktop ${viewport.width}x${viewport.height}: no rail, no portrait classes, the side panel holds the formation`, async ({
     page,
   }) => {
     test.setTimeout(60_000);
@@ -1596,8 +1596,8 @@ for (const viewport of DESKTOPS) {
         ),
       })),
     ).toEqual({ rail: 0, classes: [] });
-    // The desktop dock keeps each unit's class line on its bench (Clear fills it).
-    await page.locator('.fm-dock .fm-clearall').click();
-    await expect(page.locator('.fm-dock .fm-chip-text small').first()).toBeVisible();
+    // The panel keeps each unit's class line on its bench (Clear fills it).
+    await page.locator('.desk-panel .fm-clearall').click();
+    await expect(page.locator('.desk-panel .fm-chip-text small').first()).toBeVisible();
   });
 }

@@ -75,14 +75,9 @@ sprites, the contrast pass, ink background — without the phone side pane.
 - Weathered 4×4 atlas cells are sampled with a small inset: the generated sheets'
   borders drift a few pixels, which used to bleed a thin seam into tile edges.
 
-### Desktop battle HUD (`src/ui/DesktopBattleHud.js`)
+### Desktop battle HUD
 
-Chamfered ink plates with gilt hairlines: turn/par (Press Start 2P, rating colour) over
-Eye charges; objective plate top-right; hover terrain/unit plate under the status
-plate; par tooltip to its right; fog chip under the objective; one faint bottom line
-with the `[D] Danger / [O] Roster / [E] End Turn` buttons, the hint and `[X] Cancel`.
-BattleScene still owns and writes every text object (phone DOM HUD reads them); the
-controller only restyles and lays them out.
+Replaced in January 2027 by the side panel: `docs/specs/desktop-battle.md`.
 
 ### Faction rings (`src/art/factionRingStyles.js`, `src/ui/FactionRings.js`)
 

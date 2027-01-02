@@ -1,7 +1,6 @@
 // Drives the prologue through the game's own input paths (docs/specs/prologue-chapter.md §9,
-// "ordinary actions"): a mouse click or a touch tap on a board tile, the keyboard over the
-// desktop's canvas action menu (the same MenuFocusController a pad uses), the phone's
-// command rail, the DOM forecast / notes / lines / rewards / route map / roster. Nothing
+// "ordinary actions"): a mouse click or a touch tap on a board tile, the commands in the
+// desktop's side panel or the phone's command rail, the DOM forecast / notes / lines / rewards / route map / roster. Nothing
 // here calls onVictory, removeUnit, completeBattle or a setter to skip play: the page is
 // read (window.__emblemRogueGame) only to decide what a player would click next and to
 // wait on state, never on time.
@@ -429,45 +428,20 @@ export function driver(page, { touch = false } = {}) {
     },
 
     /**
-     * Choose an action-menu command. Phone: the command rail's button. Desktop: the
-     * keyboard over the canvas menu (arrows to the row, Enter), as MenuFocusController
-     * reads it. `label` is a string (exact) or a RegExp.
+     * Choose an action-menu command: its button in the desktop's side panel or the phone's
+     * command rail. `label` is a string (the command's start) or a RegExp.
      */
     async menu(label) {
-      const matches = (text) =>
-        label instanceof RegExp ? label.test(text || '') : (text || '') === label;
-      if (touch) {
-        const rail = page.getByRole('complementary', { name: 'Battle commands' });
-        // A greyed row carries its reason in its name: match the command's start.
-        const name =
-          typeof label === 'string'
-            ? new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`)
-            : label;
-        const button = rail.getByRole('button', { name });
-        await expect(button.first()).toBeVisible();
-        await button.first().tap();
-        return;
-      }
-      await expect
-        .poll(async () => (await d.menuItems()).some(matches), {
-          timeout: 15_000,
-          message: `menu ${label}: ${JSON.stringify(await d.publishedMenu())}`,
-        })
-        .toBe(true);
-      const items = await d.menuItems();
-      const target = items.findIndex(matches);
-      const at = await page.evaluate(
-        () => window.__emblemRogueGame.scene.getScene('Battle')._menuFocus.index,
-      );
-      const n = items.length;
-      const down = (((target - at) % n) + n) % n;
-      for (let i = 0; i < down; i++) await page.keyboard.press('ArrowDown');
-      await expect
-        .poll(() =>
-          page.evaluate(() => window.__emblemRogueGame.scene.getScene('Battle')._menuFocus.index),
-        ) // prettier-ignore
-        .toBe(target);
-      await page.keyboard.press('Enter');
+      const commands = page.getByRole('complementary', { name: 'Battle commands' });
+      // A greyed row carries its reason in its name: match the command's start.
+      const name =
+        typeof label === 'string'
+          ? new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`)
+          : label;
+      const button = commands.getByRole('button', { name }).first();
+      await expect(button, `menu ${label}`).toBeVisible();
+      if (touch) await button.tap();
+      else await button.click();
     },
 
     /** Move a unit to a tile (select, click the tile) and wait for its action menu. */
@@ -515,7 +489,7 @@ export function driver(page, { touch = false } = {}) {
       }, name);
     },
 
-    /** The forecast is open (the DOM dialog on a phone, the canvas panel on desktop). */
+    /** The forecast is open (a dialog on a phone, in the side panel on desktop). */
     async forecastOpen() {
       await d.drain(() => {
         const b = window.__emblemRogueGame.scene.getScene('Battle');
@@ -592,8 +566,6 @@ export function driver(page, { touch = false } = {}) {
       await d.moveTo(name, to.col, to.row);
       const e = await d.enemy(targetId);
       if (!e) throw new Error(`no living enemy ${targetId}`);
-      // Attack, then the foe: on desktop the canvas menu sits beside the unit and can
-      // cover an adjacent foe, so the command comes first (the keyboard), then the click.
       await d.menu('Attack');
       await d.drain(() => window.__emblemRogueGame.scene.getScene('Battle').battleState === 'SELECTING_TARGET'); // prettier-ignore
       await d.tile(e.col, e.row);

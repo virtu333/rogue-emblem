@@ -40,6 +40,8 @@ import {
 } from './NodeMapGenerator.js';
 import { checkNodeMapValidity, mapRowCount, serviceStreakProblems } from './RouteEdit.js';
 import { isLieutenantMark, markLieutenantStop } from './LieutenantMark.js';
+import { mixBattleGoals } from './BattleGoalMix.js';
+import { assignChests } from './ChestStops.js';
 import { sanctumCandidates } from './SanctumPass.js';
 import { isPrologueRun } from './ScriptedBattle.js';
 
@@ -290,6 +292,8 @@ export function redrawRoute(run) {
   const wasMarked = oldMap.nodes.some((node) => thrown.has(node.id) && isLieutenantMark(node));
   oldMap.nodes = nodes;
   if (wasMarked) markLieutenantStop(run, oldMap, { draw: n + 1, fromId: run.currentNodeId });
+  mixBattleGoals(run, oldMap, { draw: n + 1, fromRow: keptRow + 1 });
+  assignChests(run, oldMap, { fromRow: keptRow + 1 });
   // Nothing the old road ahead held may be read by a new node under the same id.
   for (const key of NODE_KEYED_STATE) {
     const table = run[key];

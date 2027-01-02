@@ -43,7 +43,7 @@ import {
   rosterReturnSaved,
   ROSTER_SAVE_REFUSED_COPY,
 } from './FormationRoster.js';
-import { FormationDock, renderFormationPanel } from './FormationPanel.js';
+import { renderFormationPanel } from './FormationPanel.js';
 import { MenuSurface, button as menuButton } from './MenuSurface.js';
 import {
   transitionToSceneWithBlockedRetry,
@@ -55,6 +55,7 @@ import { isRooted } from '../engine/StatusConditionSystem.js';
 import { UI_HEX } from '../utils/uiStyles.js';
 import { ATTACK_RANGE_ALPHA, ATTACK_RANGE_COLOR, TILE_SIZE } from '../utils/constants.js';
 import { restUnitTint } from './UnitRestAppearance.js';
+import { battleRail } from './battleRail.js';
 import './formation.css';
 
 export const FORMATION_STATE = 'DEPLOY_POSITIONING';
@@ -130,8 +131,6 @@ export class FormationController {
     this.picker = null;
     this.menu?.destroy();
     this.menu = null;
-    this.dock?.destroy();
-    this.dock = null;
     if (units.length) {
       for (const [i, unit] of units.entries()) {
         const tile = this.defaultTiles?.[i];
@@ -287,8 +286,6 @@ export class FormationController {
     if (!this.active) return Promise.resolve();
     this.ready = true;
     this.scene.battleState = FORMATION_STATE;
-    // Phones place from the battle rail; everything else gets a dock.
-    if (!this.scene._mobileBattleHud) this.dock ||= new FormationDock(this);
     this.touch();
     this.scene.refreshEndTurnControl?.();
     return new Promise((resolve) => {
@@ -675,8 +672,6 @@ export class FormationController {
       s.updateUnitPosition(unit);
     }
     this.clearMarkers();
-    this.dock?.destroy();
-    this.dock = null;
     this.active = false;
     s.battleState = 'PLAYER_IDLE';
     s.inspectionPanel?.hide?.();
@@ -690,7 +685,6 @@ export class FormationController {
     s._pinnedThreats?.invalidate?.();
     if (s.dangerZone?.visible) s.refreshVisibleDangerZone?.();
     s._recruitBeacon?.sync?.();
-    s._mobileBattleHud && (s._mobileBattleHud.lastSnapshot = '');
     this.touch();
     const resolve = this.resolve;
     this.resolve = null;
@@ -941,15 +935,15 @@ export class FormationController {
     }, 2400);
   }
 
-  /** Re-render the rail / dock. */
+  /** Re-render the panel beside the map. */
   touch() {
     this.version++;
     const s = this.scene;
-    if (s._mobileBattleHud) {
-      s._mobileBattleHud.lastSnapshot = '';
-      s._mobileBattleHud.sync?.();
+    const rail = battleRail(s);
+    if (rail) {
+      rail.lastSnapshot = '';
+      rail.sync?.();
     }
-    this.dock?.render();
   }
 
   destroy() {
@@ -958,8 +952,6 @@ export class FormationController {
     this.menu = null;
     this.picker?.destroy();
     this.picker = null;
-    this.dock?.destroy();
-    this.dock = null;
     this.clearMarkers();
     if (this.active) {
       // Scene teardown mid-placement: put the army back so shutdown cleanup sees

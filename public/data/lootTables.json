@@ -70,6 +70,11 @@
       { "item": "Poultice", "weight": 6 },
       { "item": "Gold Pouch", "weight": 3, "value": 300 }
     ],
+    "chestPool": [
+      { "from": "accessories", "of": "act2", "weight": 4 },
+      { "from": "statBooster", "of": "act2", "weight": 3 },
+      { "from": "epicWeapons", "weight": 3 }
+    ],
     "weights": {
       "weapon": 20,
       "healing": 10,
@@ -240,6 +245,12 @@
       { "item": "Poultice", "weight": 5 },
       { "item": "Gold Pouch", "weight": 3, "value": 300 },
       { "from": "statBooster", "weight": 1 }
+    ],
+    "chestPool": [
+      { "from": "accessories", "of": "act3", "weight": 4 },
+      { "from": "statBooster", "weight": 2 },
+      { "from": "epicWeapons", "weight": 2 },
+      { "from": "skillScroll", "of": "act3", "weight": 2 }
     ],
     "weights": {
       "weapon": 20,
@@ -414,6 +425,13 @@
       { "item": "Gold Pouch", "weight": 3, "value": 500 },
       { "from": "statBooster", "weight": 1 }
     ],
+    "chestPool": [
+      { "from": "accessories", "of": "act4", "weight": 3 },
+      { "from": "statBooster", "weight": 2 },
+      { "from": "epicWeapons", "weight": 2 },
+      { "from": "skillScroll", "weight": 2 },
+      { "from": "legendaryWeapon", "weight": 2 }
+    ],
     "weights": {
       "weapon": 25,
       "healing": 2,
@@ -573,6 +591,12 @@
       { "item": "Gold Pouch", "weight": 3, "value": 800 },
       { "from": "statBooster", "weight": 1 },
       { "item": "Sovereign Seal", "weight": 1 }
+    ],
+    "chestPool": [
+      { "from": "accessories", "weight": 3 },
+      { "from": "statBooster", "weight": 2 },
+      { "from": "skillScroll", "weight": 2 },
+      { "from": "legendaryWeapon", "weight": 3 }
     ],
     "weights": {
       "weapon": 15,

@@ -10,11 +10,12 @@ import {
   applyLevelUpGains,
   createUnit,
   getWeaponByTier,
+  learnSkill,
   levelUp,
   promoteUnit,
 } from '../engine/UnitManager.js';
 import { ensureItemUid } from './itemUid.js';
-import { DEPLOY_LIMITS } from './constants.js';
+import { DEPLOY_LIMITS, STEAL_SKILL_ID } from './constants.js';
 
 // The level the run's own units have reached at an act's battles (base class, never promoted here).
 const LORD_LEVEL_BY_ACT = { act1: 3, act2: 8, act3: 14, act4: 20 };
@@ -67,9 +68,9 @@ function equipTier(unit, tier, weapons) {
 /**
  * Grow `runManager.roster` to the review army: lords levelled to the act, then recruits from
  * the act's recruit pool (recruits.json) at the pool's top level, one class each before any
- * repeats. Returns the units added.
+ * repeats. `thief` puts a Thief (or the pool's promoted one) first. Returns the units added.
  */
-export function addReviewArmy(runManager, { act, seed = 0, army = null } = {}) {
+export function addReviewArmy(runManager, { act, seed = 0, army = null, thief = false } = {}) {
   const gameData = runManager.gameData;
   const size = reviewArmySize(act, army);
   const rng = keyedBattleRandom(Number(seed) >>> 0, `review-army:${act}`);
@@ -91,6 +92,11 @@ export function addReviewArmy(runManager, { act, seed = 0, army = null } = {}) {
     .map((c) => ({ c, k: rng() }))
     .sort((a, b) => a.k - b.k)
     .map((e) => e.c);
+  if (thief) {
+    const isThief = (c) => c.name === 'Thief' || c.promotesFrom === 'Thief';
+    const found = classes.find(isThief) || gameData.classes.find(isThief);
+    if (found) order.unshift(found);
+  }
   const taken = new Set(runManager.roster.map((u) => u.name));
   const added = [];
   for (let i = 0; runManager.roster.length < size && order.length && i < MAX_ARMY * 2; i++) {
@@ -100,6 +106,8 @@ export function addReviewArmy(runManager, { act, seed = 0, army = null } = {}) {
       names.find((n) => !taken.has(n)) || `${classData.name} ${Math.floor(i / order.length) + 1}`;
     const unit = buildRecruit(classData, level, gameData, rng, name);
     if (!unit) continue;
+    // The Thief the review asked for brings Steal, as one recruited in a run does.
+    if (thief && i === 0) learnSkill(unit, STEAL_SKILL_ID);
     equipTier(unit, tier, gameData.weapons);
     taken.add(name);
     runManager.assignUnitUid(unit);

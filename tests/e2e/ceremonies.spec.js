@@ -420,7 +420,7 @@ test.describe('battle notices on a small phone', () => {
 test.describe('desktop', () => {
   test.use({ viewport: { width: 960, height: 720 } });
 
-  test('cut-in and phase band stay inside the letterboxed canvas', async ({ page }) => {
+  test('cut-in and phase band stay over the map, clear of the side panel', async ({ page }) => {
     await quietSettings(page);
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto('/?devScene=battle&preset=late_act&seed=42');
@@ -443,6 +443,8 @@ test.describe('desktop', () => {
     expect(word).toBe('ENEMY PHASE');
     expect(Math.round(box.x)).toBe(Math.round(canvas.x));
     expect(Math.round(box.width)).toBe(Math.round(canvas.width));
-    expect(canvas.x).toBeGreaterThan(100); // truly letterboxed at 1280×720
+    const panel = await page.locator('.desk-panel').boundingBox();
+    expect(Math.round(box.x + box.width)).toBe(Math.round(panel.x));
+    expect(panel.width).toBeGreaterThan(200);
   });
 });

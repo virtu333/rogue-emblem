@@ -7,6 +7,7 @@ import { normalizePendingTerrainTiles } from './TerrainPhases.js';
 import { applyVigilWards, sanitizeVigilState } from './Vigil.js';
 import { sanitizeEntityKitState } from './EntityKit.js';
 import { sanitizeBattleFeats } from './BattleFeats.js';
+import { sanitizeChestState } from './ChestSystem.js';
 import { sanitizeHammerfallState } from './IronGuardian.js';
 import { sanitizeLieutenantSightState } from './LieutenantSight.js';
 // Shared world-state contract for Vision and suspend. Unit arrays are restored
@@ -55,6 +56,9 @@ export function captureBattleWorldState(scene) {
     ...(scene._hammerfallState
       ? { hammerfallState: sanitizeHammerfallState(scene._hammerfallState) }
       : {}),
+    // The treasure chest (engine/ChestSystem.js): only on a map that holds one. Its item moves with
+    // the taker's bag, the convoy and the accessories, which a rewind restores beside this.
+    ...(scene._chestState ? { chestState: sanitizeChestState(scene._chestState) } : {}),
     // The Lieutenant's threads and count (engine/LieutenantSight.js): only in his own battle.
     ...(scene._lieutenantSightState
       ? { lieutenantSightState: sanitizeLieutenantSightState(scene._lieutenantSightState) }
@@ -119,6 +123,8 @@ export function restoreBattleWorldState(scene, snapshot) {
   scene._battleFeats = sanitizeBattleFeats(snapshot.battleFeats);
   if (snapshot.hammerfallState !== undefined)
     scene._hammerfallState = sanitizeHammerfallState(snapshot.hammerfallState);
+  if (snapshot.chestState !== undefined)
+    scene._chestState = sanitizeChestState(snapshot.chestState);
   if (snapshot.lieutenantSightState !== undefined)
     scene._lieutenantSightState = sanitizeLieutenantSightState(snapshot.lieutenantSightState);
   // The Voices' wards are read again from the state and the roster just restored, never trusted

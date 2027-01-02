@@ -1,7 +1,7 @@
 // Blink Strike in the browser (docs/specs/phase3.md 3E): Ability → Blink Strike → a destination
 // → a foe → the forecast, read from the destination → Confirm, as ONE action; Cancel steps back
 // one stage and nothing has moved until Confirm. On the phone (taps on the board and the rail's
-// Confirm / Cancel) and on the desktop (canvas menu, mouse clicks, Enter / Escape).
+// Confirm / Cancel) and on the desktop (side panel, mouse clicks, Enter / Escape).
 //
 // The board is the combat_actions lab: Edric (3,3) with an Iron Sword, a Knight beside him at
 // (4,3), a Fighter at (6,4). Edric is given Blink Strike here (the lab's own loadout stays as the
@@ -135,7 +135,7 @@ test.describe('on the phone', () => {
 test.describe('on the desktop', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('canvas menu, mouse clicks, Enter confirms and Escape steps back', async ({ page }) => {
+  test('side panel, mouse clicks, Enter confirms and Escape steps back', async ({ page }) => {
     test.setTimeout(60_000);
     const errors = await boot(page);
     const click = async (col, row) => {
@@ -150,9 +150,10 @@ test.describe('on the desktop', () => {
       s.showActionMenu(u);
       s.showAbilityPicker(u);
     });
-    const rows = await battle(page, (s) => s.actionMenu.map((o) => o.text || '').join(' | '));
-    expect(rows).toContain('Blink Strike');
-    expect(rows).toContain('1/1 uses left');
+    const row = page
+      .getByRole('complementary', { name: 'Battle commands' })
+      .getByRole('button', { name: /^Blink Strike/ });
+    await expect(row).toContainText('1/1 uses left');
     await page.keyboard.press('Enter'); // the first row: Blink Strike
     expect(await state(page)).toBe('SELECTING_ABILITY_TILE');
 

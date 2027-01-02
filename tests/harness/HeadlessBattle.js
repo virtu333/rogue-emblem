@@ -1,14 +1,12 @@
 import { buildPrologueNpcUnit, battleRequiredRecruits } from '../../src/engine/Prologue.js';
-import {
-  isRoutComplete,
-  isRoutFieldClear,
-  pendingRequiredRecruits,
-} from '../../src/engine/RoutObjective.js';
-import { evaluateObjectives, objectivesOf } from '../../src/engine/BattleObjectives.js';
+import { isRoutComplete, isRoutFieldClear } from '../../src/engine/RoutObjective.js';
+import { objectivesWon, recruitsOwed } from '../../src/engine/RescueObjective.js';
 import { settleRecruitJoin } from '../../src/engine/BattleRecruits.js';
 import { settleStaffHeal } from '../../src/engine/StaffSettlement.js';
 import { staffRunOptions } from '../../src/engine/StaffBlessings.js';
 import { STEAL_ABILITY_KIND, settleSteal } from '../../src/engine/Steal.js';
+import { createChestState } from '../../src/engine/ChestSystem.js';
+import { chestActions, runChestAction, takeFromBrokenChest } from './HeadlessChest.js';
 import { stealRunOptions } from '../../src/engine/ShrineBoons.js';
 import {
   canUseAbility,
@@ -33,7 +31,7 @@ import {
 } from '../../src/engine/DeedSystem.js';
 import { AIController } from '../../src/engine/AIController.js';
 import { advanceCaravan, createCaravanUnit } from '../../src/engine/CaravanSystem.js';
-import { generateBattle, reconcileRecruitSpawnTile } from '../../src/engine/MapGenerator.js';
+import { generateBattle, seatRecruitNpc } from '../../src/engine/MapGenerator.js';
 import { parRaiseForArrivals } from '../../src/engine/ReinforcementScheduler.js';
 import {
   buildReinforcementSpawnSpec,
@@ -402,6 +400,7 @@ export class HeadlessBattle {
     this._reinforcementsPendingThisTurn = false;
     this._villageState = bc.villageTile ? createVillageState(bc.villageTile) : null;
     this.villageRewardItems = [];
+    this._chestState = createChestState(bc.chest);
     this._zombieTombstones = [];
     this.remainsTargets = [];
     // As BattleScene: a Vigil map counts its words and calls from a fresh state.
@@ -488,15 +487,7 @@ export class HeadlessBattle {
           });
       if (built?.unit) {
         const npc = built.unit;
-        // Mirrors BattleScene: the tile must suit the unit that spawned (lord roll).
-        reconcileRecruitSpawnTile(bc, {
-          moveType: npc.moveType || 'Infantry',
-          terrainData: this.gameData.terrain,
-          classesData: this.gameData.classes,
-          weaponsData: this.gameData.weapons,
-        });
-        npc.col = npcSpawn.col;
-        npc.row = npcSpawn.row;
+        seatRecruitNpc(npc, bc, this.gameData);
         npc._phoenixBroochUsed = false;
         this.npcUnits.push(npc);
       }
@@ -675,6 +666,7 @@ export class HeadlessBattle {
     // Steal (opt-in): a Thief beside a carrier it can rob (engine/Steal.js).
     if (this.stealEnabled && this._findStealTargets(unit).length > 0)
       actions.push({ label: 'Steal', supported: true });
+    actions.push(...chestActions(this, unit));
 
     // Deferred actions (listed but unsupported in MVP)
     const equippable = unit.inventory.filter(
@@ -741,6 +733,11 @@ export class HeadlessBattle {
         break;
       case 'Unweave':
         unweaveVigilCircle(this, this.selectedUnit);
+        this._finishUnitAction(this.selectedUnit);
+        break;
+      case 'Break Chest':
+      case 'Steal: Chest':
+        runChestAction(this, label);
         this._finishUnitAction(this.selectedUnit);
         break;
       case 'Talk': {
@@ -2209,7 +2206,7 @@ export class HeadlessBattle {
     const state = this.routObjectiveState();
     const routWaited =
       this.battleConfig.objective === 'rout' &&
-      pendingRequiredRecruits(state.requiredRecruits, state.playerUnits, state.escapedUnits).includes(npc?.name); // prettier-ignore
+      recruitsOwed(this.battleConfig, state, this.npcUnits).includes(npc?.name);
     const joined = settleRecruitJoin({
       npc,
       npcUnits: this.npcUnits,
@@ -2232,6 +2229,7 @@ export class HeadlessBattle {
       enemyUnits: this.enemyUnits || [],
       playerUnits: this.playerUnits || [],
       escapedUnits: this.escapedUnits || [],
+      npcUnits: this.npcUnits || [],
       spawns: this.battleConfig?.enemySpawns || [],
     };
   }
@@ -2260,6 +2258,7 @@ export class HeadlessBattle {
     // Canto (including Measured Step) is disabled in this harness; scene tests cover it.
     unit.hasActed = true;
     this._handleVillageVisit(unit);
+    takeFromBrokenChest(this, unit);
     // As BattleActionCompletion: a Onrush Charm that procced readies the unit again.
     const again = consumeGaleforce(unit);
     this.selectedUnit = null;
@@ -2438,9 +2437,9 @@ export class HeadlessBattle {
       return true;
     }
     // As BattleScene: a map with an objectives model (a defeat map) asks BattleObjectives.
-    const objectives = objectivesOf(this.battleConfig);
-    if (objectives) {
-      if (evaluateObjectives(objectives, this.objectiveField()).outcome !== 'victory') return false;
+    const won = objectivesWon(this.battleConfig, this.objectiveField());
+    if (won !== null) {
+      if (!won) return false;
       if (this._reinforcementsPendingThisTurn) return false;
       this._onVictory();
       return true;

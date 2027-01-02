@@ -63,6 +63,7 @@ vi.mock('../../src/ui/ItemArtDetails.js', async () => {
 vi.mock('../../src/ui/HintDisplay.js', () => ({
   showMinorHint: vi.fn(),
   showImportantHint: vi.fn(),
+  showContextualHint: vi.fn(),
 }));
 vi.mock('../../src/ui/serviceSave.js', async (original) => {
   const actual = await original();

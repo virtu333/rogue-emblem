@@ -215,6 +215,32 @@
             "additionalProperties": false
           }
         },
+        "chestPool": {
+          "description": "What a treasure chest on a battle map of this act may hold (docs/specs/chests.md, engine/ChestSystem.js): weighted entries, each a named item or a draw from one of the loot lists of act `of` (left out: this act).",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "item": { "type": "string", "minLength": 1 },
+              "from": {
+                "type": "string",
+                "enum": [
+                  "statBooster",
+                  "accessories",
+                  "epicWeapons",
+                  "legendaryWeapon",
+                  "skillScroll"
+                ]
+              },
+              "of": { "type": "string", "enum": ["act1", "act2", "act3", "act4"] },
+              "weight": { "type": "number", "exclusiveMinimum": 0 }
+            },
+            "required": ["weight"],
+            "oneOf": [{ "required": ["item"] }, { "required": ["from"] }],
+            "additionalProperties": false
+          }
+        },
         "weights": {
           "$ref": "#/$defs/weights"
         },

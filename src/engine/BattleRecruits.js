@@ -178,6 +178,7 @@ export function settleRecruitJoin({
   if (!validateRecruitJoin(npc, npcUnits, playerUnits)) return null;
   npcUnits.splice(npcUnits.indexOf(npc), 1);
   npc.faction = 'player';
+  delete npc.prisoner; // free: the foes see a soldier now (RescueObjective.js)
   runManager?.assignUnitUid?.(npc);
   runManager?.grantRecruitBlessingConsumables?.(npc);
   playerUnits.push(npc);

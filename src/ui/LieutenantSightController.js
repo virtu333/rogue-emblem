@@ -7,8 +7,8 @@
 //   processPhase   at each enemy-phase start, after the other conjurings: the threads close on
 //                  whoever stands there, then the next are laid
 //   secondGo       once every foe has acted: on the doubled turn they are readied again
-//   model          the HUD's line: desktop's status plate (DesktopBattleHud lays it out), the
-//                  phone's counters row (MobileBattleHUD), the Details sheet (battleDetails)
+//   model          the HUD's line: desktop's side panel (DesktopBattlePanel), the phone's
+//                  counters row (MobileBattleHUD), the Details sheet (battleDetails)
 //
 // The state first, then the drawing, every piece inside safeBattlePresentation, so a failed
 // graphic never costs the enemy phase. Nothing here draws from Math.random. The threads are
@@ -33,10 +33,9 @@ import { armyAndNpcAllies } from '../engine/RecruitNpc.js';
 import { TILE_SIZE } from '../utils/constants.js';
 import { withPresentationRandom } from '../utils/presentationRandom.js';
 import { UI_DEPTHS } from '../utils/uiDepths.js';
-import { UI_FONT_FAMILIES, UI_HEX, UI_PALETTE, applyTextResolution } from '../utils/uiStyles.js';
+import { UI_HEX, UI_PALETTE } from '../utils/uiStyles.js';
 
 const INSET = 2;
-const TONE_COLORS = { far: UI_PALETTE.accentText, near: UI_PALETTE.warn, now: UI_PALETTE.bad };
 
 /**
  * The HUD line for what `sightView` shows, or null with no count running.
@@ -62,38 +61,17 @@ export class LieutenantSightController {
     this.objects = [];
     /** The thread tiles drawn now: [{ col, row, x, y }]. */
     this.shown = [];
-    this.text = null;
     this._key = null;
     this._line = null;
   }
 
   create() {
-    const s = this.scene;
-    if (this.sight?.doubleTurn && !s._mobileBattleHud && s.add?.text) {
-      this.text = withPresentationRandom(() =>
-        s.add
-          .text(8, 96, '', {
-            fontFamily: UI_FONT_FAMILIES.pixel,
-            fontSize: '8px',
-            color: UI_PALETTE.accentText,
-          })
-          .setOrigin(0, 0)
-          .setDepth(UI_DEPTHS.SCREEN_UI + 1)
-          .setVisible(false),
-      );
-      applyTextResolution(this.text);
-      s._pinToScreen?.(this.text);
-      s.sightHudText = this.text;
-    }
     this.sync();
     return this;
   }
 
   destroy() {
     this._clear();
-    if (this.scene?.sightHudText === this.text) this.scene.sightHudText = null;
-    this.text?.destroy?.();
-    this.text = null;
     this._key = null;
     this.scene = null;
   }
@@ -153,9 +131,6 @@ export class LieutenantSightController {
     const first = this._line === null && model;
     const captains = this.sight.by === 'captain';
     this._line = line;
-    this.text?.setText(model?.text || '');
-    this.text?.setColor(TONE_COLORS[model?.tone] || UI_PALETTE.text);
-    this.text?.setVisible(Boolean(model) && !this.scene._mobileBattleHud);
     if ((first || model?.tone === 'near') && this.scene.registry?.get)
       showContextualHint(
         this.scene,

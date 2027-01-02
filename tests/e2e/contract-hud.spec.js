@@ -69,93 +69,60 @@ async function fell(page, except = null) {
   return name;
 }
 
-// ───────── Desktop: the canvas HUD ─────────
+// ───────── Desktop: the side panel ─────────
 
 test.describe('desktop 640x480', () => {
   test.use({ viewport: { width: 640, height: 480 } });
   test.setTimeout(90_000);
 
-  const line = (page) =>
-    battle(
-      page,
-      `const t = s.contractHudText;
-       return t ? { text: t.text, visible: t.visible, color: t.style.color,
-         x: t.x, y: t.y, w: t.displayWidth, h: t.displayHeight } : null;`,
-    );
+  const line = (page) => page.locator('.desk-panel .dk-contract');
+  const colour = (page) => line(page).evaluate((node) => getComputedStyle(node).color);
+  /** The whole line is inside the panel, under the goal it belongs to. */
+  const inPanel = async (page) => {
+    const [box, panel, goal] = await Promise.all([
+      line(page).boundingBox(),
+      page.locator('.desk-panel').boundingBox(),
+      page.locator('.desk-panel .dk-objective').boundingBox(),
+    ]);
+    expect(box.x).toBeGreaterThanOrEqual(panel.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(panel.x + panel.width);
+    expect(box.y).toBeGreaterThanOrEqual(goal.y + goal.height - 1);
+  };
 
-  /** The canvas point (CSS px) over a Phaser object's centre. */
-  const over = (page, object) =>
-    battle(
-      page,
-      `const t = s[a];
-       const r = s.game.canvas.getBoundingClientRect();
-       return { x: r.left + ((t.x + t.displayWidth / 2) * r.width) / s.scale.width,
-                y: r.top + ((t.y + t.displayHeight / 2) * r.height) / s.scale.height };`,
-      object,
-    );
-
-  test('underPar: the line sits in the status plate, its terms on hover; end turns past par miss it', async ({
+  test('underPar: the line sits under the goal, its terms one press away; end turns past par miss it', async ({
     page,
   }) => {
     const errors = pageErrors(page);
     await quietSettings(page);
     await openDevBattle(page, { query: '&contract=underPar&par=2' });
-    await expect
-      .poll(() => line(page))
-      .toMatchObject({
-        text: 'Contract · Under par',
-        visible: true,
-      });
-    const open = await line(page);
-    // Inside the canvas, below the turn line it belongs to, clear of the objective plate.
-    const hud = await battle(
-      page,
-      `const t = s.turnCounterText, o = s.objectiveText;
-       return { turnBottom: t.y + t.displayHeight, objectiveLeft: o.x - o.displayWidth, width: s.scale.width };`,
-    );
-    expect(open.y).toBeGreaterThan(hud.turnBottom);
-    expect(open.x + open.w).toBeLessThan(hud.objectiveLeft);
-    expect(open.x + open.w).toBeLessThan(hud.width);
+    await expect(line(page)).toHaveText('Contract · Under par');
+    const open = await colour(page);
+    await inPanel(page);
+    await expect(line(page)).toHaveAttribute('title', TERMS);
     await shot(page, 'desktop-open');
 
-    // Hover: the terms, wrapped inside the canvas and clear of the objective.
-    const at = await over(page, 'contractHudText');
-    await page.mouse.move(at.x, at.y);
-    await expect.poll(() => battle(page, 'return s.contractTipText.visible')).toBe(true);
-    const tip = await battle(
-      page,
-      `const t = s.contractTipText, o = s.objectiveText;
-       return { text: t.text, right: t.x + t.displayWidth, bottom: t.y + t.displayHeight,
-         left: t.x, objectiveLeft: o.x - o.displayWidth, width: s.scale.width, height: s.scale.height };`,
-    );
-    expect(tip.text).toMatch(TERMS);
-    expect(tip.right).toBeLessThanOrEqual(tip.objectiveLeft);
-    expect(tip.right).toBeLessThanOrEqual(tip.width);
-    expect(tip.bottom).toBeLessThanOrEqual(tip.height);
+    await line(page).click();
+    const terms = page.getByRole('dialog', { name: 'Contract' });
+    await expect(terms).toContainText(TERMS);
     await shot(page, 'desktop-terms');
-    await page.mouse.move(2, 470);
-    await expect.poll(() => battle(page, 'return s.contractTipText.visible')).toBe(false);
+    await page.keyboard.press('Escape');
+    await expect(terms).toHaveCount(0);
 
     // Par 2: turns 1 and 2 keep it; the end turn into turn 3 breaks it.
-    const endTurn = () => over(page, 'endTurnButton');
     for (const turn of [1, 2]) {
       expect(await turnOf(page)).toBe(turn);
-      await expect.poll(() => line(page)).toMatchObject({ text: 'Contract · Under par' });
-      const point = await endTurn();
-      await page.mouse.click(point.x, point.y);
+      await expect(line(page)).toHaveText('Contract · Under par');
+      await page.locator('.desk-panel').getByRole('button', { name: 'End turn' }).click();
       await battleIdle(page);
       await expect.poll(() => turnOf(page)).toBe(turn + 1);
     }
-    await expect
-      .poll(() => line(page))
-      .toMatchObject({ text: 'Contract · Under par — missed', visible: true });
-    const missed = await line(page);
-    expect(missed.color).not.toBe(open.color);
-    expect(missed.x + missed.w).toBeLessThan(hud.objectiveLeft);
-    await page.mouse.move(...Object.values(await over(page, 'contractHudText')));
-    await expect
-      .poll(() => battle(page, 'return s.contractTipText.text'))
-      .toMatch(/Turn par has passed: a victory now breaks the contract\./);
+    await expect(line(page)).toHaveText('Contract · Under par — missed');
+    expect(await colour(page)).not.toBe(open);
+    await inPanel(page);
+    await expect(line(page)).toHaveAttribute(
+      'title',
+      /Turn par has passed: a victory now breaks the contract\./,
+    );
     await shot(page, 'desktop-missed');
     expect(errors).toEqual([]);
   });
@@ -164,25 +131,19 @@ test.describe('desktop 640x480', () => {
     const errors = pageErrors(page);
     await quietSettings(page);
     await openDevBattle(page, { query: '&contract=noLosses' });
-    await expect.poll(() => line(page)).toMatchObject({ text: 'Contract · No losses' });
+    await expect(line(page)).toHaveText('Contract · No losses');
     await fell(page);
-    await expect
-      .poll(() => line(page))
-      .toMatchObject({ text: 'Contract · No losses — missed', visible: true });
-    const missed = await line(page);
-    const room = await battle(
-      page,
-      `const o = s.objectiveText; return { objectiveLeft: o.x - o.displayWidth };`,
-    );
-    expect(missed.x + missed.w).toBeLessThan(room.objectiveLeft);
+    await expect(line(page)).toHaveText('Contract · No losses — missed');
+    await inPanel(page);
     await shot(page, 'desktop-no-losses-missed');
     expect(errors).toEqual([]);
   });
 
-  test('no contract: no line, no object', async ({ page }) => {
+  test('no contract: no line', async ({ page }) => {
     await quietSettings(page);
     await openDevBattle(page);
-    expect(await line(page)).toBeNull();
+    await expect(page.locator('.desk-panel .dk-objective')).toBeVisible();
+    await expect(line(page)).toHaveCount(0);
     expect(await battle(page, 'return s._contractHud.model()')).toBeNull();
   });
 });

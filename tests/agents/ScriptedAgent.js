@@ -2,6 +2,7 @@
 
 import { gridDistance, isWardedUnit } from '../../src/engine/Combat.js';
 import { objectiveTargetUnits } from '../../src/engine/BattleObjectives.js';
+import { heldPrisoner } from '../../src/engine/RescueObjective.js';
 import { openWardCircles } from '../../src/engine/Vigil.js';
 
 /**
@@ -327,6 +328,9 @@ export class ScriptedAgent {
 
   _findNearestEnemy(unit) {
     const b = this.driver.battle;
+    // A rescue whose captor is down waits for its prisoner: a lord walks to them.
+    const held = unit.isLord ? heldPrisoner(b.battleConfig, b.npcUnits) : null;
+    if (held && !objectiveTargetUnits(b.battleConfig, b.objectiveField()).length) return held;
     let nearest = null;
     let minDist = Infinity;
     // With no foe left standing, a Rout waits on Zombie remains: head for them.

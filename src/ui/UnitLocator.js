@@ -9,6 +9,7 @@
 
 import { TILE_SIZE } from '../utils/constants.js';
 import { UI_HEX } from '../utils/uiStyles.js';
+import { battleRail } from './battleRail.js';
 
 const LOCATOR_DEPTH = 16; // above units (10-11), HP bars (12-13) and pips (14)
 
@@ -61,7 +62,7 @@ export function locateUnit(scene, unit, { select = true } = {}) {
     scene.selectUnit(unit);
   } else scene._gridCursor?.snapTo?.(unit.col, unit.row);
   flashLocator(scene, p.x, p.y);
-  scene._mobileBattleHud?.sync?.();
+  battleRail(scene)?.sync?.();
   return true;
 }
 
