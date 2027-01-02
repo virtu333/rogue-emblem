@@ -26,6 +26,7 @@ import { teachScrollBlock } from './RosterTransfers.js';
 import { forgeBlockReason } from './SmithsExile.js';
 import { healUnitFully } from './UnitHealth.js';
 import { getVillageGoldReward, villageRewardItem, visitVillage } from './VillageSystem.js';
+import { withCommas } from '../utils/numberText.js';
 
 export const VILLAGE_KINDS = Object.freeze(['smith', 'scholar', 'healer', 'hunter']);
 /** One in five stays an ordinary village. */
@@ -191,7 +192,7 @@ export function villageWaitNote(tile, unit, { act, run = null } = {}) {
   const kind = villageKindOf(tile);
   if (kind === 'smith') {
     const weapon = smithWeapon(unit, run);
-    if (!weapon) return `Takes ${getVillageGoldReward(act)} gold`;
+    if (!weapon) return `Takes ${withCommas(getVillageGoldReward(act))} gold`;
     return weapon === unit.weapon ? 'Free +1 Might' : `Forges ${weapon.name}`;
   }
   if (kind === 'scholar') return 'New scroll';

@@ -3,6 +3,8 @@
 // letter, it is shown beside it. How the run was set up (No Meta, a gift, a blessing's burden) is
 // not graded: No Meta is an achievement, not a bar every run is held to.
 
+import { withCommas } from '../utils/numberText.js';
+
 export const SURVIVAL_PENALTY_PER_LOSS = 5;
 
 // What each bar measures and how to score well on it, for the credits' helper tips. The numbers
@@ -71,7 +73,7 @@ export function gradeRun({ result, ledger, gold = 0 } = {}) {
     pace: `${ledger.underPar || 0} of ${ledger.parBattles || 0} battles at or under par`,
     survival: `${plural(ledger.losses, 'ally', 'allies')} lost`,
     resolve: `${Math.round(ledger.worstSurvival * 100)}% of your force came out of your worst battle alive`,
-    economy: `${unspent} gold unspent of ${received} received`,
+    economy: `${withCommas(unspent)} gold unspent of ${withCommas(received)} received`,
   };
   const bars = GRADE_BARS.map((bar) => ({
     ...bar,

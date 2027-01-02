@@ -324,7 +324,8 @@ export class ThreatSightController {
    */
   aimOf(result, unit, mover) {
     const intent = result.intents?.get(unit);
-    if (!intent) return { aim: 'mover' };
+    // On a double turn `intents` holds the first move alone: the second may be for anyone.
+    if (!intent || result.twice) return { aim: 'mover' };
     if (intent.target === mover && (intent.kind === 'attack' || intent.kind === 'status'))
       return { aim: 'mover' };
     if (intent.target && (intent.kind === 'attack' || intent.kind === 'status'))

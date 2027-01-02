@@ -57,6 +57,7 @@ import { applyHeatParams, putParam } from './HeatParams.js';
 import { applyOmensAtStart, omenDeployCut, omenEffect, overlayRunOmens } from './Omens.js';
 import { sanitizeEntityKit } from './EntityKitConfig.js'; // the Entity's kit, final act only
 import { lieutenantSightParam } from './LieutenantSightConfig.js';
+import { adoptHeldLegendaries } from './LegendaryOwnership.js';
 import { assignPortraitVariants, backfillPortraitVariants } from './PortraitVariants.js';
 import { serializeUnit } from './UnitSerialization.js';
 import {
@@ -2175,6 +2176,8 @@ export class RunManager {
       for (const item of [...(unit.inventory || []), unit.weapon]) refillBattleUses(item);
     }
     for (const item of this.convoy.weapons || []) refillBattleUses(item);
+    // What a chest or a hidden shop gave: never written mid-battle, where a rewind takes it back.
+    adoptHeldLegendaries(this);
     this._suppressPersonalSkillsForCurrentRosterIfNeeded();
     this.metaBattlePoints += battleMetaReward(this.currentAct, this.completedBattles === 0);
     recordVictoryFeats(this, { ...options, fallen: newlyFallen.length }); // the achievements

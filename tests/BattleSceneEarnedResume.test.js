@@ -254,3 +254,20 @@ describe('BattleScene · the earned blessings at the start of a battle', () => {
     }
   });
 });
+
+it('a resume after the boss fell still knows the boss by name', () => {
+  // Failure: the name comes from the foes still standing, so a Seize after a reload records no
+  // kill, and the boss's last words and the hall of the slain miss them.
+  const rm = bannerRun();
+  const deployed = deployedOf(rm);
+  const fresh = makeScene({ runManager: rm, deployed });
+  const config = rm.getLockedBattleConfig();
+  config.enemySpawns = [{ name: 'Iron Captain', isBoss: true, className: 'Knight', col: 5, row: 1 }]; // prettier-ignore
+  BattleScene.prototype.beginBattle.call(fresh, deployed);
+  const resumeCheckpoint = checkpointFrom(fresh); // no foe left in it
+  const resumed = makeScene({ runManager: rm, deployed: null, resumeCheckpoint });
+  rm.getLockedBattleConfig.mockReturnValue(config);
+  BattleScene.prototype.beginBattle.call(resumed, null);
+  expect(resumed.enemyUnits).toEqual([]);
+  expect(resumed._bossName).toBe('Iron Captain');
+});

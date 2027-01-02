@@ -100,6 +100,12 @@ export class PostCombatController {
     if (session !== this.session) return false;
     if (!isCurrentBattleSession(scene, session)) return;
     if (scene.battleState === 'BATTLE_END') return;
+    // The winning blow ends the battle before the action's own end: a unit that struck it from the
+    // broken chest or the village still takes what ending its action there gives.
+    for (const unit of scene.playerUnits || []) {
+      scene._villageController?.handleUnitActionEnd?.(unit);
+      scene._chestCtrl?.handleUnitActionEnd?.(unit);
+    }
     scene._reinforcementsPendingThisTurn = false;
     scene.battleState = 'BATTLE_END';
     const audio = scene.registry.get('audio');

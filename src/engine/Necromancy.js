@@ -86,6 +86,9 @@ const NEVER_COPIED_CLASSES = new Set([
   'Grasping Limb',
   // The Iron Guardian (engine/IronGuardian.js): a big body a set piece places by hand.
   'Iron Guardian',
+  // The Lieutenant's and the Emperor's own (engine/BossClasses.js).
+  'Glasswalker',
+  'Autocrat',
 ]);
 
 /** True for a class an arrival template or an arena bout may never copy or draw. */

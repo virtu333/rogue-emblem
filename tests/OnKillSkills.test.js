@@ -800,13 +800,13 @@ describe.each(WORLDS)(
       expect(mods(raider, edric).defMods.resBonus).toBe(0);
     });
 
-    it('Defiant holds at a quarter of max HP and below, not above (HP 10: 2 holds, 3 does not)', () => {
+    it('Defiant holds at half of max HP and below, not above (HP 11: 5 holds, 6 does not)', () => {
       const foe = makeFoe('Foe', 1, 30);
       for (const [current, holds] of [
-        [2, true],
-        [3, false],
+        [5, true],
+        [6, false],
       ]) {
-        const edric = makeEdric({ skills: ['defiant'], hp: current, maxHp: 10 });
+        const edric = makeEdric({ skills: ['defiant'], hp: current, maxHp: 11 });
         const ctx = mods(edric, foe);
         expect([current, ctx.atkMods.defBonus, ctx.atkMods.resBonus]).toEqual(
           holds ? [current, 4, 4] : [current, 0, 0],
@@ -815,7 +815,7 @@ describe.each(WORLDS)(
     });
 
     it('Defiant turns a lethal blow into a survivable one when defending', async () => {
-      // Edric at 10/40 HP (a quarter). The raider (STR 12, lance 5, triangle +1) hits him for
+      // Edric at 10/40 HP (under half). The raider (STR 12, lance 5, triangle +1) hits him for
       // 12 + 5 - 7 + 1 = 11, which fells him; with Defiant's +4 DEF it is 7, so he lives on 3.
       const fightWith = async (skills) => {
         const edric = makeEdric({ skills, hp: 10 });

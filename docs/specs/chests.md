@@ -16,7 +16,9 @@ warps, arrivals and the enemy AI treat its tile as a wall.
 
 - Foes never stand on a closed chest, even one with Steal, and never take the item. They may walk
   over a broken one.
-- A battle that ends first leaves the item behind.
+- Winning counts as ending the action: a unit that strikes the winning blow from the broken chest's
+  tile takes the item (so does anyone else of the army standing there). A battle won with nobody on
+  it leaves the item behind.
 - What it holds is not shown before it is taken.
 - Breaking costs no weapon wear and gives no XP.
 - The chest gives its item as the village does: at the end of the action, before the save
@@ -41,6 +43,9 @@ Act I has no skill scroll: one sells for 1,250 gold, and a run starts with 200.
   their bag; anything else to the convoy. With no room anywhere the take is refused ("Bag and
   convoy full"), and a broken chest's item stays on its tile.
 - A one-per-run weapon carries a second choice, used when the run already has the first.
+  Taking one is recorded at the victory (`LegendaryOwnership.adoptHeldLegendaries`), never mid-battle,
+  where a rewind can still take it back.
+- A weapon arrives forged once under Smith's Exile (`arrivalCopy`).
 - The item's uid is fixed with the map, so making it draws nothing, and a rewind makes the same one.
 
 ## Where they are

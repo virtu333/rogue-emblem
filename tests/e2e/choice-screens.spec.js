@@ -237,7 +237,7 @@ test('mercenary board: priced cards, a contract, one hire, the Hired stamp', asy
   const cost = await page.evaluate(() => window.arena._mercCandidates[0].hireCost);
   await first.tap();
   const contract = page.getByRole('dialog', { name: `Hire ${name}`, exact: true });
-  await expect(contract).toContainText(`Hire cost: ${cost} G`);
+  await expect(contract).toContainText(`Hire cost: ${cost.toLocaleString('en-US')} G`);
   await expect(contract.locator('.ch-card.is-chosen')).toHaveCount(1);
   await snap(page, info, 'mercenary-contract');
   await contract.getByRole('button', { name: 'Confirm hire', exact: true }).tap();

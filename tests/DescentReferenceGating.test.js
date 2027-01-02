@@ -44,7 +44,7 @@ const lit = { ...base, descent: { enabled: true } };
 // The Arms tab lists every weapon but those kept only for old saves.
 const LISTED_WEAPONS = base.weapons.length - OUT_OF_PRINT.length;
 
-const HIDDEN_CLASSES = ['Circle Adept', 'Hollowed'];
+const HIDDEN_CLASSES = ['Circle Adept', 'Glasswalker', 'Hollowed'];
 const HIDDEN_WEAPON = 'Greycord';
 const BOSS_WEAPON = 'Foregone'; // the Lieutenant's, whose hall is the Descent's
 const tab = (key) => TAB_DEFS.findIndex((t) => t.key === key);
@@ -63,7 +63,7 @@ function helpTitles(tabs) {
 }
 
 describe('the data tags', () => {
-  it('marks exactly the four Descent-only entries', () => {
+  it('marks exactly the five Descent-only entries', () => {
     expect(base.classes.filter(isDescentOnly).map((c) => c.name)).toEqual(HIDDEN_CLASSES);
     expect(base.weapons.filter(isDescentOnly).map((w) => w.name)).toEqual([
       HIDDEN_WEAPON,
@@ -172,10 +172,10 @@ describe('the Compendium', () => {
       expect(armsNames(gameData)).not.toContain(HIDDEN_WEAPON);
       expect(armsNames(gameData)).not.toContain(BOSS_WEAPON);
     }
-    // Only those four, and the closed Bard, go: every other class and weapon is still listed.
-    expect(classNames(dark)).toHaveLength(base.classes.length - 3);
+    // Only those five, and the closed Bard, go: every other class and weapon is still listed.
+    expect(classNames(dark)).toHaveLength(base.classes.length - 4);
     expect(armsNames(dark)).toHaveLength(LISTED_WEAPONS - 2);
-    expect(foeClassNames(dark)).toHaveLength(base.classes.length - 3);
+    expect(foeClassNames(dark)).toHaveLength(base.classes.length - 4);
   });
 
   it('lists them with the Descent on', () => {

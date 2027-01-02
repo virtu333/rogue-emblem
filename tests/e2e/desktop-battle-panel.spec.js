@@ -189,6 +189,87 @@ test.describe('1280x800', () => {
     await expect(row(page, 'Wait')).toBeVisible();
   });
 
+  test('a double click on Back never reaches End turn, and E works only where End turn shows', async ({
+    page,
+  }) => {
+    await boot(page);
+    const menu = async () => {
+      await click(page, [4, 4]);
+      await click(page, [4, 5]);
+      await expect.poll(() => state(page)).toBe('UNIT_ACTION_MENU');
+    };
+    await menu();
+    await page.keyboard.press('e');
+    expect(await state(page)).toBe('UNIT_ACTION_MENU');
+    const back = await row(page, 'Back').boundingBox();
+    const at = [back.x + back.width / 2, back.y + back.height / 2];
+    await page.mouse.dblclick(...at);
+    expect(await state(page)).toBe('UNIT_SELECTED');
+    // End turn is under the mouse now; a second click there is still the same hand.
+    const under = ([x, y]) => document.elementFromPoint(x, y).closest('button')?.dataset.command;
+    expect(await page.evaluate(under, at)).toBe('end-turn');
+    await page.mouse.click(...at);
+    expect(await battle(page, 'return s.turnManager.currentPhase')).toBe('player');
+    // Once the mouse has moved, the button is a button.
+    await page.mouse.move(at[0] + 20, at[1]);
+    await page.mouse.click(at[0] + 20, at[1]);
+    await expect
+      .poll(() =>
+        battle(
+          page,
+          `return s.turnManager.turnNumber > 1 || s.turnManager.currentPhase === 'enemy'`,
+        ),
+      )
+      .toBe(true);
+  });
+
+  test('allies to trade with are rows like any target: numbers, arrows, Enter, one cursor', async ({
+    page,
+  }) => {
+    await boot(page);
+    const allies = await battle(
+      page,
+      `const put = (u, c, r) => { u.col = c; u.row = r; s.updateUnitPosition(u); };
+       const others = s.playerUnits.filter((u) => u.name !== 'Edric').slice(0, 2);
+       s.grid.setTerrainAt(4, 3, 0);
+       put(others[0], 3, 4); put(others[1], 4, 3);
+       return others.map((u) => u.name);`,
+    );
+    const trade = async () => {
+      await click(page, [4, 4]);
+      await click(page, [4, 4]);
+      await row(page, 'Trade').click();
+      await expect.poll(() => state(page)).toBe('SELECTING_TRADE_TARGET');
+    };
+    await trade();
+    const rows = panel(page).locator('.dk-target');
+    await expect(rows).toHaveCount(2);
+    for (const name of allies) await expect(rows.filter({ hasText: name })).toHaveCount(1);
+    const lit = () =>
+      rows.evaluateAll((all) => {
+        const edge = all.map((b) => getComputedStyle(b).borderTopColor);
+        return all.flatMap((b, i) => (b.classList.contains('is-focused') ? [[i, edge[i]]] : []));
+      });
+    const first = await lit();
+    expect(first.map(([i]) => i)).toEqual([0]);
+    await page.keyboard.press('ArrowDown');
+    expect((await lit()).map(([i]) => i)).toEqual([1]);
+    // The mouse takes the cursor; left still there, it lights nothing once the keys go on.
+    await rows.nth(0).hover();
+    expect((await lit()).map(([i]) => i)).toEqual([0]);
+    await page.keyboard.press('ArrowDown');
+    expect((await lit()).map(([i]) => i)).toEqual([1]);
+    const edges = await rows.evaluateAll((all) =>
+      all.map((b) => getComputedStyle(b).borderTopColor),
+    );
+    expect(edges[1]).toBe(first[0][1]);
+    expect(edges[0]).not.toBe(edges[1]);
+    const chosen = (await rows.nth(1).locator('.dk-label').innerText()).trim();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => state(page)).toBe('TRADING');
+    await expect(page.getByRole('dialog')).toContainText(chosen);
+  });
+
   test('the mouse shows a foe, its tile and nothing the fog hides', async ({ page }) => {
     await boot(page);
     const foe = await battle(page, 'return s.enemyUnits[0].name');

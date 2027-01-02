@@ -245,10 +245,10 @@ describe('Keen Eye in a resolved combat', () => {
     const result = resolveAt(65, {
       extraCtx: {
         skillsData: [],
-        rollStrikeSkills: (striker, damage) => {
+        rollStrikeSkills: (striker) => {
           const extraStrike = striker.name === 'Attacker' && !granted;
           if (extraStrike) granted = true;
-          return { modifiedDamage: damage, activated: [], extraStrike };
+          return { activated: [], extraStrike };
         },
       },
     });

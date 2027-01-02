@@ -27,6 +27,7 @@ import { MetaProgressionManager } from '../engine/MetaProgressionManager.js';
 import { HintManager } from '../engine/HintManager.js';
 import { loadRun, saveRun, clearBattleInProgressInSave } from '../engine/RunManager.js';
 import { SAVE_SUPERSEDED, noteSlotOpened } from '../engine/RunSaveOwnership.js';
+import { savedFallContext } from '../engine/RunRoad.js';
 import { isPrologueRun } from '../engine/ScriptedBattle.js';
 import { MUSIC } from '../utils/musicConfig.js';
 import { pushChosenLocalRun, pushMeta, pushRunSave, deleteSlotCloud } from '../cloud/CloudSync.js';
@@ -597,7 +598,7 @@ export class SlotPickerScene extends Phaser.Scene {
         // The checkpoint recorded the commander's fall but cannot be read to
         // review it: settle the recorded defeat. Persist it first so a reload
         // lands on the same game-over, never back on a free revert.
-        rm.failRun();
+        rm.failRun(savedFallContext(rm.battleInProgress));
         const saved = saveRun(rm, cloud ? (d) => pushRunSave(cloud.userId, slot, d) : null, slot);
         if (!saved?.ok) {
           this.isTransitioning = false;

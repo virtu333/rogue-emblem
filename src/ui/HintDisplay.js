@@ -57,7 +57,8 @@ export function showImportantHint(scene, message, { minimumMs = 0, actions = nul
 
 /**
  * Queue a hint: short notes fade; long notes require acknowledgement.
- * Non-blocking. Returns a Promise for optional chaining.
+ * Non-blocking. Returns a Promise for optional chaining. `underScenes`: a note that can be
+ * missed stays under a boss picture, a card or a film that opens while it shows.
  */
 export function showMinorHint(scene, message, options = {}) {
   let canceled = false;
@@ -68,7 +69,7 @@ export function showMinorHint(scene, message, options = {}) {
   const render = () => {
     if (canceled || (options.canShow && !options.canShow())) return;
     options.onShown?.();
-    return renderMinorHint(scene, message).then((read) => {
+    return renderMinorHint(scene, message, options).then((read) => {
       if (read) options.onRead?.();
     });
   };
@@ -84,13 +85,36 @@ export function hintReadingPolicy(message) {
   return { requiresDismissal: words > 12, duration: Math.max(4000, words * 300) };
 }
 
-function renderMinorHint(scene, message) {
+/** Where the map is on screen: the route's loom, or the board beside or above the rail. */
+const MAP_AREA =
+  '.re-node-map:not([hidden]) .re-loom-wrap, :is(.desktop-battle, .battlefield-lab) > #game-container';
+
+/**
+ * A short note lies over the foot of the map, clear of the buttons below or beside it. Read on
+ * each frame it shows: the route map may open after it, and a phone may be turned.
+ */
+function placeOverMap(toast) {
+  const area = document.querySelector?.(MAP_AREA)?.getBoundingClientRect();
+  const at = area?.width > 0 ? area : null;
+  const place = at
+    ? [`${at.left + at.width / 2}px`, `${Math.max(0, innerHeight - at.bottom) + 12}px`, `${Math.min(540, at.width - 24)}px`] // prettier-ignore
+    : ['', '', ''];
+  if (toast.dataset.place === String(place)) return;
+  toast.dataset.place = String(place);
+  [toast.style.left, toast.style.bottom, toast.style.width] = place;
+}
+
+function renderMinorHint(scene, message, { underScenes = false } = {}) {
   const policy = hintReadingPolicy(message);
   if (policy.requiresDismissal) return showImportantHint(scene, message, { minimumMs: 500 });
   return new Promise((resolve) => {
     const toast = element('div', message, 're re-hint-toast');
     toast.setAttribute('role', 'status');
+    if (underScenes) toast.classList.add('is-under-scenes');
     document.getElementById('game-wrapper').append(toast);
+    const place = () => placeOverMap(toast);
+    place();
+    scene.events.on?.('postupdate', place);
     let remainedVisible = document.visibilityState !== 'hidden';
     const visibilityChanged = () => {
       if (document.visibilityState === 'hidden') remainedVisible = false;
@@ -100,6 +124,7 @@ function renderMinorHint(scene, message) {
     const finish = (read = true) => {
       clearTimeout(timer);
       scene.events.off('shutdown', shutdown);
+      scene.events.off('postupdate', place);
       document.removeEventListener('visibilitychange', visibilityChanged);
       toast.remove();
       resolve(read && remainedVisible);

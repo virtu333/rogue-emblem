@@ -474,7 +474,6 @@ export const RECRUIT_SKILL_POOL = [
   'adept',
   'miracle',
   'guard',
-  'cancel',
   'desperation',
   'quick_riposte',
   'death_blow',

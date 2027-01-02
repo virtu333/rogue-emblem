@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   formatWeaponArtEffects,
   weaponArtCostText,
+  weaponArtRankText,
   weaponArtUsesText,
 } from '../src/ui/weaponArtDisplay.js';
 import { getCombatForecast } from '../src/engine/Combat.js';
@@ -11,6 +12,11 @@ const data = loadGameData();
 const art = (id) => data.weaponArts.arts.find((entry) => entry.id === id);
 
 describe('contextual combat explanations', () => {
+  it('names the rank an art asks for in full', () => {
+    expect(weaponArtRankText({ requiredRank: 'Prof' })).toBe('Proficient');
+    expect(weaponArtRankText({ requiredRank: 'Mast' })).toBe('Master rank');
+    expect(weaponArtRankText({})).toBe('Proficient');
+  });
   it('makes flavor-only arts show their actual numeric effects', () => {
     expect(formatWeaponArtEffects(art('sword_wrath_strike'))).toContain('+5 Attack · +10 Hit');
     expect(formatWeaponArtEffects(art('sword_dueling_blade'))).toContain('+30 Avoid');

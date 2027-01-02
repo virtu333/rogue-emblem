@@ -26,7 +26,7 @@
   {
     "id": "resolve",
     "name": "Resolve",
-    "description": "+4 STR/DEF when below 50% HP",
+    "description": "+4 STR/DEF at half HP or less",
     "lore": "In Voss's ledger of the dead, under his family's names, he has ruled a line for his own.",
     "trigger": "on-combat-start",
     "condition": "below50",
@@ -75,14 +75,14 @@
   {
     "id": "vantage",
     "name": "Forestall",
-    "description": "Attack first when defending below 50% HP",
+    "description": "Attack first when defending at half HP or less",
     "trigger": "on-combat-start",
     "condition": "below50"
   },
   {
     "id": "wrath",
     "name": "Seethe",
-    "description": "+30 Crit when below 50% HP",
+    "description": "+30 Crit at half HP or less",
     "trigger": "on-combat-start",
     "condition": "below50",
     "effects": {
@@ -129,18 +129,18 @@
   {
     "id": "aegis",
     "name": "Spellward",
-    "description": "SKL% chance to halve magical damage taken",
+    "description": "SKL x2 + 20% chance to halve magical damage taken",
     "trigger": "on-defend",
-    "activation": "SKL",
+    "activation": "SKL_DOUBLE_PLUS_20",
     "classInnate": "Paladin"
   },
   {
     "id": "colossus",
     "name": "Juggernaut",
-    "description": "+3 damage on all attacks",
+    "description": "+2 damage on all attacks",
     "trigger": "passive",
     "effects": {
-      "atkBonus": 3
+      "atkBonus": 2
     },
     "classInnate": "Warrior"
   },
@@ -217,12 +217,13 @@
     "name": "Stifle",
     "description": "SPD% chance to negate enemy's follow-up attack",
     "trigger": "on-defend",
-    "activation": "SPD"
+    "activation": "SPD",
+    "retired": true
   },
   {
     "id": "desperation",
     "name": "Death's Door",
-    "description": "Below 50% HP: follow-up attacks land before enemy can counter",
+    "description": "At half HP or less: follow-up attacks land before enemy can counter",
     "trigger": "on-combat-start",
     "condition": "below50"
   },
@@ -546,10 +547,12 @@
   {
     "id": "unyielding",
     "name": "Unyielding",
-    "description": "Enemies cannot double-attack this unit",
+    "description": "+1 DEF/RES. Enemies cannot double-attack this unit",
     "lore": "Cael's orders end when someone gives him the watchword. A few have guessed. He shakes his head.",
     "trigger": "passive",
     "effects": {
+      "defBonus": 1,
+      "resBonus": 1,
       "preventEnemyDouble": true
     },
     "personal": true
@@ -593,34 +596,34 @@
   {
     "id": "fiendish_blow",
     "name": "Hellfire Charge",
-    "description": "+5 ATK when initiating combat",
+    "description": "+6 ATK when initiating combat",
     "trigger": "on-combat-start",
     "condition": "initiating",
     "effects": {
-      "atkBonus": 5
+      "atkBonus": 6
     },
     "classInnate": "Dark Knight"
   },
   {
     "id": "skirmisher",
     "name": "Skirmisher",
-    "description": "+10 Hit, +5 Avoid when initiating combat",
+    "description": "+15 Hit, +10 Avoid when initiating combat",
     "trigger": "on-combat-start",
     "condition": "initiating",
     "effects": {
-      "hitBonus": 10,
-      "avoidBonus": 5
+      "hitBonus": 15,
+      "avoidBonus": 10
     },
     "classInnate": "Bow Knight"
   },
   {
     "id": "drain",
     "name": "Drain",
-    "description": "Heal 25% of damage dealt on every hit",
+    "description": "Heal 20% of damage dealt on every hit",
     "trigger": "on-attack",
     "activation": "always",
     "effects": {
-      "drainPercent": 25
+      "drainPercent": 20
     },
     "classInnate": "Warlock"
   },
@@ -725,15 +728,16 @@
     "condition": "initiating",
     "effects": {
       "resBonus": 6
-    }
+    },
+    "retired": true
   },
   {
     "id": "defiant",
     "name": "Defiant",
-    "description": "+4 DEF/RES when at 25% HP or less",
+    "description": "+4 DEF/RES when at half HP or less",
     "lore": "They held the breach forty days, waiting for leave to fall back. It was sent on the third.",
     "trigger": "on-combat-start",
-    "condition": "below25",
+    "condition": "below50",
     "effects": {
       "defBonus": 4,
       "resBonus": 4

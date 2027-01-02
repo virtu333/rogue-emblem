@@ -1575,9 +1575,9 @@ export class MetaProgressionManager {
     }
     if (reqs.milestones) {
       const MILESTONE_LABELS = {
-        beatAct1: 'Beat Act 1',
-        beatAct2: 'Beat Act 2',
-        beatAct3: 'Beat Act 3',
+        beatAct1: 'Beat Act I',
+        beatAct2: 'Beat Act II',
+        beatAct3: 'Beat Act III',
         beatGame: 'Beat the Game',
         beatDusk: 'Beat the Game on Dusk',
         beatHard: 'Beat the Game on Nightfall',

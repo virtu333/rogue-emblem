@@ -9,6 +9,7 @@
 // requestAnimationFrame and the curve is fixed: no Math.random.
 
 import { isStillRoot } from '../utils/motionRoot.js';
+import { withCommas } from '../utils/numberText.js';
 
 const lastShown = new Map();
 const running = new WeakMap();
@@ -115,7 +116,7 @@ export function showCount(el, value, options = {}) {
 }
 
 /** The run's gold, keyed by the run, so a new run never counts from an old one's purse. */
-export function showRunGold(el, run, format = (n) => `${n} G`) {
+export function showRunGold(el, run, format = (n) => `${withCommas(n)} G`) {
   return showCount(el, Number(run?.gold) || 0, {
     key: `gold:${run?.runRecordId ?? run?.runSeed ?? ''}`,
     format,

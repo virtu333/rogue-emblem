@@ -94,13 +94,13 @@ describe('Fury (critScalesWithMissingHP)', () => {
 });
 
 describe('Drain (on-attack, deterministic)', () => {
-  it('heals 25% of damage dealt', () => {
+  it('heals 20% of damage dealt', () => {
     const unit = makeUnit({ skills: ['drain'] });
     // Force all rolls to succeed
     vi.spyOn(Math, 'random').mockReturnValue(0.0);
     const result = rollStrikeSkills(unit, 20, makeOpponent(), data.skills);
     vi.restoreAllMocks();
-    expect(result.heal).toBe(5); // floor(20 * 0.25)
+    expect(result.healPercent).toBe(20);
     expect(result.activated.some((a) => a.id === 'drain')).toBe(true);
   });
 
@@ -109,7 +109,7 @@ describe('Drain (on-attack, deterministic)', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.0);
     const result = rollStrikeSkills(unit, 2, makeOpponent(), data.skills);
     vi.restoreAllMocks();
-    expect(result.heal).toBe(1); // max(1, floor(2*0.25)) = max(1, 0) = 1
+    expect(result.healPercent).toBe(20);
   });
 });
 
@@ -139,7 +139,7 @@ describe('Blow skills (initiate-only)', () => {
     expect(defMods.defBonus).toBe(0);
   });
 
-  it('fiendish_blow grants +5 ATK when initiating', () => {
+  it('fiendish_blow grants +6 ATK when initiating', () => {
     const unit = makeUnit({ skills: ['fiendish_blow'] });
     const opp = makeOpponent();
     const initMods = getSkillCombatMods(
@@ -151,7 +151,7 @@ describe('Blow skills (initiate-only)', () => {
       { name: 'Plain' },
       true,
     );
-    expect(initMods.atkBonus).toBe(5);
+    expect(initMods.atkBonus).toBe(6);
     const defMods = getSkillCombatMods(
       unit,
       opp,
@@ -164,9 +164,9 @@ describe('Blow skills (initiate-only)', () => {
     expect(defMods.atkBonus).toBe(0);
   });
 
-  it('fiendish_blow stays below the Onslaught scroll skill', () => {
+  it('fiendish_blow gives what the Onslaught scroll does, and more than Juggernaut', () => {
     const byId = Object.fromEntries(data.skills.map((s) => [s.id, s]));
-    expect(byId.fiendish_blow.effects.atkBonus).toBeLessThan(byId.death_blow.effects.atkBonus);
+    expect(byId.fiendish_blow.effects.atkBonus).toBe(byId.death_blow.effects.atkBonus);
     expect(byId.fiendish_blow.effects.atkBonus).toBeGreaterThan(byId.colossus.effects.atkBonus);
   });
 
@@ -195,7 +195,7 @@ describe('Blow skills (initiate-only)', () => {
     expect(defMods.spdBonus).toBe(0);
   });
 
-  it('skirmisher grants +10 hit +5 avoid when initiating', () => {
+  it('skirmisher grants +15 hit +10 avoid when initiating', () => {
     const unit = makeUnit({ skills: ['skirmisher'] });
     const opp = makeOpponent();
     const initMods = getSkillCombatMods(
@@ -207,8 +207,8 @@ describe('Blow skills (initiate-only)', () => {
       { name: 'Plain' },
       true,
     );
-    expect(initMods.hitBonus).toBe(10);
-    expect(initMods.avoidBonus).toBe(5);
+    expect(initMods.hitBonus).toBe(15);
+    expect(initMods.avoidBonus).toBe(10);
     const defMods = getSkillCombatMods(
       unit,
       opp,

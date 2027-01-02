@@ -959,6 +959,11 @@ function strikeDefense(defender, atkWeapon, defenderTerrain, options = null) {
   if (options?.ignoreRES && (targetsRES || usesMagic(atkWeapon))) {
     def = 0;
   }
+  // Seraph Strike: the lower of the two stats
+  if (options?.lowerDefense) {
+    const other = targetsRES || usesMagic(atkWeapon) ? 'DEF' : 'RES';
+    def = Math.min(def, Number(defender?.stats?.[other]) || 0);
+  }
   return { def, terrainDef: getTerrainBonus(defender, defenderTerrain, 'defBonus') };
 }
 
@@ -1009,12 +1014,13 @@ function foeDefShareBonus(
   defTerrain,
   atkMods,
   defMods,
-  { halveDefense = false } = {},
+  { halveDefense = false, lowerDefense = false } = {},
 ) {
   const share = Number(atkMods?.foeDefShare) || 0;
   if (!(share > 0) || !atkWeapon || strikeHitsRes(atkWeapon, atkMods)) return 0;
   const { def, terrainDef } = strikeDefense(defender, atkWeapon, defTerrain, {
     halveDefense,
+    lowerDefense,
     ignoreRES: atkMods?.ignoreRES,
   });
   const weaponDef = defWeapon ? sumWeaponBonus(getWeaponStatBonuses(defWeapon), 'DEF') : 0;
@@ -1036,11 +1042,25 @@ function foeMaxHpShareBonus(defender, atkMods) {
 }
 
 /**
+ * The procs that change which defence a strike meets: Umbra halves it, Immolation leaves out RES,
+ * Seraph Strike takes the lower stat. Each lands the same strike worked out again with these
+ * options, so a wall's floor of 0, a crit and a multi-hit split treat it as they do any blow.
+ */
+const PROC_STRIKES = Object.freeze({
+  luna: { halveDefense: true },
+  flare: { ignoreRES: true },
+  seraph_strike: { lowerDefense: true },
+});
+const mapProcs = (fn) =>
+  Object.fromEntries(Object.keys(PROC_STRIKES).map((proc) => [proc, fn(proc)]));
+
+/**
  * One strike's damage before crits, procs and multi-hit (what the forecast shows and
  * resolveCombat rolls from): attack with the art/skill/imbue mods in `atkMods`, minus
  * the defender's DEF or RES, terrain, weapon stat bonuses and `defMods`. Deterministic.
  * `effectivenessCap` lowers the weapon/art effectiveness cap (area blows cap at 3×);
- * `halveDefense` is the same strike under Umbra; `isInitiating` is false for a counter.
+ * `halveDefense`, `ignoreRES` and `lowerDefense` are the same strike under a proc (PROC_STRIKES);
+ * `isInitiating` is false for a counter.
  */
 export function strikeDamage(
   attacker,
@@ -1050,7 +1070,14 @@ export function strikeDamage(
   defTerrain,
   atkMods = null,
   defMods = null,
-  { effectivenessCap = null, halveDefense = false, isInitiating = true, ignoreWard = false } = {},
+  {
+    effectivenessCap = null,
+    halveDefense = false,
+    ignoreRES = false,
+    lowerDefense = false,
+    isInitiating = true,
+    ignoreWard = false,
+  } = {},
 ) {
   if (!atkWeapon || (isWardedUnit(defender) && !ignoreWard)) return 0;
   const ignoreTriangle = Boolean(atkMods?.ignoreWeaponTriangle || defMods?.ignoreWeaponTriangle);
@@ -1068,7 +1095,8 @@ export function strikeDamage(
       halveDefense,
       effectivenessMultiplier: effectiveness,
       ignoreTriangle,
-      ignoreRES: atkMods?.ignoreRES,
+      ignoreRES: ignoreRES || atkMods?.ignoreRES,
+      lowerDefense,
     }) +
       (atkMods?.atkBonus || 0) -
       combatModDefense(defMods, hitsRes) -
@@ -1077,6 +1105,7 @@ export function strikeDamage(
   damage += getCombatStatScalingBonus(attacker, atkMods);
   damage += foeDefShareBonus(defender, atkWeapon, defWeapon, defTerrain, atkMods, defMods, {
     halveDefense,
+    lowerDefense,
   });
   damage += foeMaxHpShareBonus(defender, atkMods);
   if (atkMods?.vengeance) damage += getMissingHp(attacker);
@@ -1134,7 +1163,7 @@ export function artFollowUpStrike(
     targetWeapon && !(strikerMods?.ignoreWeaponTriangle || targetMods?.ignoreWeaponTriangle)
       ? getWeaponTriangleBonus(strikerWeapon, targetWeapon, striker.weaponRank)
       : NO_TRIANGLE;
-  const strikeDmg = (halveDefense) =>
+  const strikeDmg = (proc = null) =>
     strikeDamage(
       striker,
       strikerWeapon,
@@ -1143,7 +1172,7 @@ export function artFollowUpStrike(
       targetTerrain,
       strikerMods,
       targetMods,
-      { halveDefense, isInitiating },
+      { ...proc, isInitiating },
     );
   const { hit, crit } = strikeHitAndCrit(
     striker,
@@ -1155,8 +1184,8 @@ export function artFollowUpStrike(
     targetMods,
   );
   return {
-    damage: silenced ? 0 : strikeDmg(false),
-    lunaDamage: strikeDmg(true),
+    damage: silenced ? 0 : strikeDmg(),
+    procDamage: mapProcs((proc) => strikeDmg(PROC_STRIKES[proc])),
     hit: silenced ? 0 : hit,
     crit,
     mods: strikerMods,
@@ -1991,6 +2020,7 @@ function rollStrike(
   const isCrit = Math.random() * 100 < critRate;
   let finalDmg = isCrit ? Math.floor(damage * critMultiplier) : damage;
   let heal = 0;
+  let healPercent = 0;
   let extraStrike = false;
   let aetherLuna = false;
   let commandersGambit = false;
@@ -2021,16 +2051,12 @@ function rollStrike(
     if (skillResult.aetherLuna) aetherLuna = true;
     if (skillResult.lethal) {
       finalDmg = targetHP; // instant kill
-    } else if (skillResult.luna) {
-      finalDmg = isCrit
-        ? Math.floor(strikeSkills.lunaDamage * critMultiplier)
-        : strikeSkills.lunaDamage;
-    } else if (skillResult.modifiedDamage !== finalDmg) {
-      finalDmg = skillResult.modifiedDamage;
+    } else if (skillResult.procStrike) {
+      const procDmg = strikeSkills.procDamage[skillResult.procStrike];
+      // Never less than the plain blow: Lunar Brace's share shrinks with the DEF a proc takes away.
+      finalDmg = Math.max(finalDmg, isCrit ? Math.floor(procDmg * critMultiplier) : procDmg);
     }
-    if (skillResult.heal > 0) {
-      heal = skillResult.heal;
-    }
+    healPercent = Number(skillResult.healPercent) || 0;
     if (skillResult.extraStrike) {
       extraStrike = true;
     }
@@ -2051,7 +2077,6 @@ function rollStrike(
   const warded = isWardedUnit(targetUnit);
   if (warded) {
     finalDmg = 0;
-    heal = 0;
   }
 
   // Mark of the Hunt (3C): a strike-level chance of +damage on a strike that deals any, on the
@@ -2137,7 +2162,9 @@ function rollStrike(
   }
 
   // Drain resolution: highest resulting heal wins across skill/weapon/art sources.
+  // A skill's share (Reclaim, Immolation, Drain) is of the damage dealt, at least 1.
   if (finalDmg > 0) {
+    if (healPercent > 0) heal = Math.max(1, Math.floor((finalDmg * healPercent) / 100));
     if (weaponSpecial?.includes('Drains HP')) {
       heal = Math.max(heal, Math.min(finalDmg, targetHP));
     }
@@ -2317,29 +2344,33 @@ export function resolveCombat(
   const atkMods = atk.mods;
   const defMods = def.mods;
   const defCanCounter = def.canCounter;
-  // The same strikes under Umbra, whose proc halves the foe's DEF.
-  const atkLunaDmg = strikeDamage(
-    attacker,
-    atkWeapon,
-    defender,
-    defWeapon,
-    defTerrain,
-    atkMods,
-    defMods,
-    { halveDefense: true },
+  // The same strikes under each proc that changes the defence they meet.
+  const atkProcDmg = mapProcs((proc) =>
+    strikeDamage(
+      attacker,
+      atkWeapon,
+      defender,
+      defWeapon,
+      defTerrain,
+      atkMods,
+      defMods,
+      PROC_STRIKES[proc],
+    ),
   );
-  const defLunaDmg = defCanCounter
-    ? strikeDamage(defender, defWeapon, attacker, atkWeapon, atkTerrain, defMods, atkMods, {
-        ...COUNTER_STRIKE,
-        halveDefense: true,
-      })
-    : 0;
+  const defProcDmg = mapProcs((proc) =>
+    defCanCounter
+      ? strikeDamage(defender, defWeapon, attacker, atkWeapon, atkTerrain, defMods, atkMods, {
+          ...COUNTER_STRIKE,
+          ...PROC_STRIKES[proc],
+        })
+      : 0,
+  );
 
   // Build per-strike skill context for attacker and defender
   const isMelee = distance === 1;
   const atkStrikeSkills = skillCtx?.rollStrikeSkills
     ? {
-        lunaDamage: atkLunaDmg,
+        procDamage: atkProcDmg,
         striker: attacker,
         target: defender,
         rollStrikeSkills: skillCtx.rollStrikeSkills,
@@ -2363,7 +2394,7 @@ export function resolveCombat(
   const defStrikeSkills =
     skillCtx?.rollStrikeSkills && defCanCounter
       ? {
-          lunaDamage: defLunaDmg,
+          procDamage: defProcDmg,
           striker: defender,
           target: attacker,
           rollStrikeSkills: skillCtx.rollStrikeSkills,
@@ -2563,7 +2594,7 @@ export function resolveCombat(
     unit,
     weapon,
     strikerMods,
-    lunaDamage,
+    procDamage,
     firstStrikeHit = null,
   ) {
     if (exchangeEnded) return;
@@ -2591,13 +2622,13 @@ export function resolveCombat(
         events.push({ type: 'skill', name: astra.name, unit: aName });
       }
     }
-    const originalLunaDamage = strikeSkills?.lunaDamage;
-    const phaseLunaDamage = lunaDamage ?? originalLunaDamage;
+    const originalProcDamage = strikeSkills?.procDamage;
+    const phaseProcDamage = procDamage ?? originalProcDamage;
     if (strikeSkills) {
-      strikeSkills.lunaDamage =
+      strikeSkills.procDamage =
         phaseMultiplier !== null
-          ? Math.max(1, Math.floor(phaseLunaDamage * phaseMultiplier))
-          : phaseLunaDamage;
+          ? mapProcs((proc) => Math.max(1, Math.floor(phaseProcDamage[proc] * phaseMultiplier)))
+          : phaseProcDamage;
     }
     strike(
       aName,
@@ -2612,7 +2643,7 @@ export function resolveCombat(
       strikerMods,
       firstStrikeHit,
     );
-    if (strikeSkills) strikeSkills.lunaDamage = originalLunaDamage;
+    if (strikeSkills) strikeSkills.procDamage = originalProcDamage;
   }
 
   // One side's strike phase. A weapon art's follow-up (`followUp`) is a plain strike:
@@ -2632,7 +2663,7 @@ export function resolveCombat(
       attacker,
       atkWeapon,
       f ? f.mods : atkMods,
-      f ? f.lunaDamage : undefined,
+      f ? f.procDamage : undefined,
       f ? null : atk.firstHit,
     );
     if (f) markArtFollowUpStrikes(events, firstEvent);
@@ -2652,7 +2683,7 @@ export function resolveCombat(
       defender,
       defWeapon,
       f ? f.mods : defMods,
-      f ? f.lunaDamage : undefined,
+      f ? f.procDamage : undefined,
     );
     if (f) markArtFollowUpStrikes(events, firstEvent);
   }

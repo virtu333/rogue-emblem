@@ -81,7 +81,7 @@ function buildOrderedStatEntries(effects) {
 }
 
 function combatConditionLabel(condition) {
-  if (condition === 'below50') return 'below 50% HP';
+  if (condition === 'below50') return 'at half HP or less';
   if (condition === 'above75') return 'above 75% HP';
   if (condition === 'on_forest') return 'on a forest tile';
   if (condition === 'adjacent_ally') return 'next to an ally';

@@ -91,7 +91,8 @@ describe('CompendiumOverlay gamepad', () => {
     expect(dom.doc.activeElement.dataset.focus).toBe('filter-1');
     dispatchInputAction(InputAction.NEXT_UNIT);
     expect(filter()).toBe('All');
-    expect(rows()).toHaveLength(gameData.skills.length - 1);
+    // Less Dawn Dance (closed) and the retired ones.
+    expect(rows()).toHaveLength(gameData.skills.filter((s) => !s.retired).length - 1);
   });
 
   it('a category without filters shows no filter strip', () => {

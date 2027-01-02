@@ -232,13 +232,14 @@
         "className": "Berserker",
         "level": 17,
         "name": "Berserker King",
+        "statBonus": { "HP": 10, "SKL": 2, "DEF": 3 },
         "epithet": "Crowned by Frightened Acclaim",
         "lore": "Founder of the berserk school and its own cautionary tale, crowned by the acclaim of everyone too frightened to object. The corruption changed nothing in him."
       }
     ],
     "act4": [
       {
-        "className": "General",
+        "className": "Autocrat",
         "level": 20,
         "name": "The Emperor",
         "epithet": "Who Sold the Empire's Future",
@@ -247,7 +248,7 @@
     ],
     "finalBoss": [
       {
-        "className": "Hero",
+        "className": "Glasswalker",
         "level": 20,
         "name": "The Lieutenant",
         "epithet": "From the Far Side of the Glass",
@@ -270,6 +271,13 @@
       }
     ]
   },
+  "classStatBonuses": [
+    {
+      "classes": ["Fighter", "Warrior", "Berserker"],
+      "acts": ["act2", "act3", "act4", "postAct", "finalBoss"],
+      "stats": { "SKL": 4 }
+    }
+  ],
   "elites": {
     "act1": [
       { "className": "Fighter", "name": "Raider Captain" },

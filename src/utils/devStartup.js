@@ -682,14 +682,19 @@ export function buildDevStartupRoute(sourceGameData, registry, config) {
     (config.template && !config.setPiece
       ? templateReviewAct(gameData.mapTemplates, config.template, runManager.actSequence)
       : null);
-  if ((config.setPiece || config.template) && reviewAct) {
+  // `&devNode=boss&act=N` (and `gate`) fights that act's boss with that act's army.
+  const bossReview =
+    Boolean(config.eventAct) && (config.nodeType === NODE_TYPES.BOSS || config.nodeType === 'gate');
+  if ((config.setPiece || config.template || bossReview) && reviewAct) {
     const last = runManager.actSequence.length - 1;
     while (runManager.actIndex < Math.min(reviewAct - 1, last)) runManager.advanceAct();
   }
   // The template review fights with the act's full army (the enemy count follows the deploy).
-  if (config.template && !config.setPiece && config.army !== 0) {
+  if ((config.template || bossReview) && !config.setPiece && config.army !== 0) {
     addReviewArmy(runManager, {
-      act: runManager.currentAct,
+      // Act V has no recruit pool: its boss meets the army that left Act IV.
+      act: runManager.currentAct === 'finalBoss' ? 'act4' : runManager.currentAct,
+      boss: bossReview,
       seed: runManager.runSeed,
       army: config.army ?? null,
       thief: config.chest === true,

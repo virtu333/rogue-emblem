@@ -41,6 +41,7 @@ import { createScopedLogger } from '../utils/logger.js';
 import { buildRoutLadder, fogRoutFrontOnly, routLadderEdges } from './RoutLadder.js';
 import { assignHolders, holdShareFor } from './HoldActivation.js';
 import { eliteCaptains, resolveSeatedBoss, seatedBossCandidates } from './SeatedBoss.js';
+import { bossSpawnBonus } from './EnemySpawnStats.js';
 import { BOSS_REF, legacyObjectiveKind, objectivesShapeErrors } from './BattleObjectives.js';
 import { mapExtraNecromancer } from './Necromancy.js';
 import { seizeParFloor } from './SeizeParFloor.js';
@@ -742,6 +743,7 @@ function generateSetPieceLayout(params, deps) {
         name: seat.name,
         isBoss: true,
         ...(seat.stones > 0 ? { revivalStones: seat.stones } : {}),
+        ...bossSpawnBonus(seat.bossDef),
       };
     },
   });
@@ -2436,6 +2438,7 @@ function generateEnemies(
           isBoss: true,
           name: bossDef.name,
           ...(stones > 0 ? { revivalStones: stones } : {}),
+          ...bossSpawnBonus(bossDef),
         });
       }
     }

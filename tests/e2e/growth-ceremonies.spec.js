@@ -203,7 +203,9 @@ test('path chooser at 667×375: class names in full, a tall card scrolls instead
     const deeds = await import('/src/engine/DeedSystem.js');
     u._battleDeeds = { v: 1, maxKillLevelGap: 6 };
     deeds.commitBattleDeeds([u], s.gameData.deeds, { battleKey: 'chooser' });
-    const targets = s.gameData.classes.filter((c) => c.promotesFrom === 'Knight');
+    const targets = s.gameData.classes
+      .find((c) => c.name === 'Knight')
+      .promotesTo.map((name) => s.gameData.classes.find((c) => c.name === name));
     const { PromotionChoicePanel } = await import('/src/ui/PromotionChoicePanel.js');
     s.battleState = 'COMBAT_RESOLVING';
     window.__choice = new PromotionChoicePanel(s, u, targets, s.gameData.skills).show();
@@ -297,9 +299,9 @@ test('church: chooser shows the path; the rite plays after gold, promotion and s
   await church.getByRole('button', { name: /Edric.*Lord/ }).tap();
   const chooser = page.getByRole('dialog', { name: 'Promote Edric', exact: true });
   await expect(chooser.locator('.gr-path .re-crest')).toHaveCount(1);
-  await expect(chooser.locator('.gr-chooser-lead')).toContainText('3500 G');
+  await expect(chooser.locator('.gr-chooser-lead')).toContainText('3,500 G');
   await page.screenshot({ path: info.outputPath('church-chooser.png') });
-  await chooser.getByRole('button', { name: /^Promote to Great Lord · 3500 G$/ }).tap();
+  await chooser.getByRole('button', { name: /^Promote to Great Lord · 3,500 G$/ }).tap();
   const rite = page.getByRole('dialog', { name: 'Promotion', exact: true });
   await expect(rite).toBeVisible();
   // Over a menu the rite owns the whole screen.

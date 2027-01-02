@@ -5,7 +5,8 @@
 //
 // The clip starts from the sprite's own drawing, so one sprite pixel is a fixed number of
 // clip pixels. Each is read off the clip, given the nearest of the sprite's own colours, and
-// outlined as the standing sprite is.
+// outlined as the standing sprite is. That is the sprite at the size it was drawn: where the
+// build stands it smaller on the map (sprite-trace/size-fits.mjs), a finished pose is too.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
@@ -16,13 +17,20 @@ import {
   splitOutline,
 } from '../../../src/art/spriteRig/rigPixels.js';
 import { rgbToLab } from '../sprite-trace/lib/color.mjs';
+import { slotsOf } from '../sprite-trace/lib/colourSlots.mjs';
+import { figureAt, marksAt } from '../sprite-trace/lib/figureSize.mjs';
+import { IndexedSprite } from '../sprite-trace/lib/indexed.mjs';
 import { readRaster, writePng } from '../sprite-trace/lib/io.mjs';
+import { allEntries, sizeOf, traceId } from '../sprite-trace/lib/pipeline.mjs';
 import { Raster } from '../sprite-trace/lib/raster.mjs';
+import { SLOT } from '../sprite-trace/lib/slots.mjs';
+import { ROSTER } from '../sprite-trace/roster.mjs';
 import { VIDEO_POSES } from './recipes.mjs';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const OUT = `${ROOT}src/art/spriteRig/drawnPoses.json`;
 const CELL = 128;
+const GROUND = 87; // the lowest row of a figure on the ground
 /** The working picture is this much bigger than the texture on every side. */
 const PAD = 32;
 const SIDE = CELL + PAD * 2;
@@ -38,6 +46,7 @@ const N4 = [
 const N8 = [...N4, [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
 const rgb = (c) => [c & 255, (c >>> 8) & 255, (c >>> 16) & 255];
+const rgb24 = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const sum = (c) => rgb(c).reduce((a, b) => a + b);
 const hexOf = (c) =>
   `#${rgb(c)
@@ -268,7 +277,6 @@ function touches(look, name, pose, img) {
     .forEach((i, n) => put(i, look.hem[n % look.hem.length]));
   return out;
 }
-const rgb24 = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const turnOf = (i, [x, y]) => Math.atan2(((i / SIDE) | 0) - y, (i % SIDE) - x);
 /** Edric's teal. */
 const isCloth = (c) => {
@@ -276,7 +284,45 @@ const isCloth = (c) => {
   return a < -6 && b < -4 && L > 18;
 };
 
-async function buildBody(recipe) {
+/** How the standing sprite was resized from its drawing: { by, point }, point for its marks. */
+async function sizing(key) {
+  const { source } = allEntries().find((e) => e.key === key);
+  const { point } = await traceId(source);
+  return { by: point ? sizeOf(source, ROSTER.sources[source].kind) : 1, point };
+}
+
+/** A finished pose, a row of signs a line, at `by` of its size; `slotOf` a sign. */
+function poseAt(pose, by, head, slotOf) {
+  const sprite = new IndexedSprite(SIDE, SIDE);
+  sprite.lab = new Float32Array(SIDE * SIDE * 3).fill(NaN);
+  pose.rows.forEach((row, y) =>
+    [...row].forEach((sign, x) => {
+      if (sign === '.') return;
+      const { slot, lab } = slotOf(sign);
+      sprite.set(pose.x + PAD + x, pose.y + PAD + y, slot, SIGNS.indexOf(sign) + 1, lab);
+    }),
+  );
+  const at = { ground: GROUND + PAD, head: [(head[0] + head[2]) / 2 + PAD, head[1] + PAD] };
+  const { sprite: sized, point } = figureAt(sprite, by, at);
+  const b = sized.bounds();
+  const sign = (x, y) => (sized.at(x, y) ? SIGNS[sized.shadeAt(x, y) - 1] : '.');
+  const moved = (mark) =>
+    point(mark.map((v) => v + PAD)).map((v) => Math.round((v - PAD) * 10) / 10);
+  return {
+    x: b.x - PAD,
+    y: b.y - PAD,
+    grip: moved(pose.grip),
+    tip: moved(pose.tip),
+    rows: Array.from({ length: b.height }, (_, y) =>
+      Array.from({ length: b.width }, (_, x) => sign(b.x + x, b.y + y)).join(''),
+    ),
+  };
+}
+
+async function buildBody(drawn) {
+  const { by, point } = await sizing(drawn.sprite);
+  const recipe = { ...drawn, ...marksAt({ blade: drawn.blade, head: drawn.head }, point) };
+  const slots = await slotsOf(recipe.sprite);
   const rest = await standing(recipe.sprite);
   const { fill, inks } = splitOutline(rest);
   const ink = learnInk(rest, fill, inks);
@@ -327,6 +373,17 @@ async function buildBody(recipe) {
       rows,
     };
     pictures[name] = img;
+  }
+  if (by !== 1) {
+    const slotOf = (sign) => {
+      const c = rgb24(colours[0][SIGNS.indexOf(sign)]);
+      return { slot: slots[c] ?? SLOT.ink, lab: rgbToLab(c) };
+    };
+    for (const [name, pose] of Object.entries(poses)) {
+      const [x0, y0, x1, y1] = recipe.poses[name].head;
+      const head = [x0, y0 + recipe.drop, x1, y1 + recipe.drop];
+      poses[name] = poseAt(pose, by, head, slotOf);
+    }
   }
   const { again, smears, set } = recipe;
   return {

@@ -5,10 +5,12 @@
 Reads References/crit-poses/<move>.gif (raw material, not in git) and the traced sprites, and
 writes assets/sprites/crits/<move>.webp and src/art/critMoves/casts.json. Each picture of a
 sheet holds colour numbers, not colours: casts.json has the colours behind them for every
-sprite that shares the body, so a fighter in other colours costs one line.
+sprite that shares the body, so a fighter in other colours costs one line. resize.mjs, which
+this runs at the end, then brings a sheet to the size its fighter has on the map.
 """
 import argparse
 import json
+import subprocess
 from collections import Counter
 from multiprocessing import Pool
 from pathlib import Path
@@ -26,6 +28,8 @@ BACKDROP = {'magenta': np.array([200, 50, 190.0]), 'green': np.array([40, 170, 7
 CELL_W, CELL_H = 224, 192  # a pose's cell; the sprite's own 128 px square sits at 48, 52
 SPRITE_AT = (48, 52)
 FEET = (112, 140)  # the middle of the body on the ground line, in the cell
+LARGE = 100  # a body of 2x2 tiles (a 192 px sprite): how much further in all this lies
+LARGE_FOOT = (96, 152)  # and where its own ground line is
 EDGE = 12  # the picture's rim, where the tool leaves debris
 SURE = 0.86  # a colour that answers to one colour this often is taken to be that colour
 
@@ -69,6 +73,20 @@ class Sprites:
                 yield other
 
 
+def as_drawn(sprite, by):
+    """The sprite as large as it was when the picture was drawn from it: `by` in a recipe is its
+    size on the map now against that. About the middle of its feet, and only for measuring."""
+    size = len(sprite)
+    middle, ground = LARGE_FOOT if size > 128 else np.subtract(FEET, SPRITE_AT)
+    at = lambda origin: np.floor(origin + (np.arange(size) + 0.5 - origin) * by).astype(int)
+    return sprite[np.clip(at(ground), 0, size - 1)][:, np.clip(at(middle), 0, size - 1)]
+
+
+def resize(names):
+    """Bring the sheets just cut to the size their fighters have on the map."""
+    subprocess.run(['node', HERE / 'resize.mjs', '--only', ','.join(names)], check=True)
+
+
 def extent(mask):
     ys, xs = np.nonzero(mask)
     return xs.min(), xs.max(), ys.min(), ys.max()
@@ -108,38 +126,41 @@ def phase(frame, axis, p):
     return pitch([frame], axis, p, 0)[1]
 
 
-GRID = (4, 3)  # a still picture holds the twelve poses in cells, read like text
+GRID = (4, 3)  # a still picture holds its poses in cells, read like text
 
 
-def read(path, more=None):
-    """The twelve pictures of a GIF, or the twelve cells of a still, as RGBA. `more`: {pose:
+def read(path, more=None, grid=GRID):
+    """The twelve pictures of a GIF, or the cells of a still, as RGBA. `more`: {pose:
     [left, right]} for a still, only those cells, each with that many picture px more to a side."""
     with Image.open(path) as image:
         if getattr(image, 'n_frames', 1) > 1:
             return [np.asarray(f.convert('RGBA')).astype(float) for f in ImageSequence.Iterator(image)]
         whole = np.asarray(image.convert('RGBA')).astype(float)
-    h, w = whole.shape[0] / GRID[1], whole.shape[1] / GRID[0]
+    h, w = whole.shape[0] / grid[1], whole.shape[1] / grid[0]
     if more is not None:
         return {
             i: whole[
-                round(i // GRID[0] * h) : round(i // GRID[0] * h) + int(h),
-                round(i % GRID[0] * w) - left : round(i % GRID[0] * w) + int(w) + right,
+                round(i // grid[0] * h) : round(i // grid[0] * h) + int(h),
+                round(i % grid[0] * w) - left : round(i % grid[0] * w) + int(w) + right,
             ]
             for i, (left, right) in more.items()
         }
     return [
         whole[round(y * h) : round(y * h) + int(h), round(x * w) : round(x * w) + int(w)]
-        for y in range(GRID[1])
-        for x in range(GRID[0])
+        for y in range(grid[1])
+        for x in range(grid[0])
     ]
 
 
-def cut(path, sprite, backdrop, air=(), wide=None):
-    """Twelve cells in the sprite's own colours. `air`: the poses of a still with nobody on the
-    ground. `wide`: the poses of a still that reach out of their cell, or that a neighbour
-    reaches into, as `read` takes them: the figure alone is kept of these."""
+def cut(path, sprite, backdrop, air=(), wide=None, grid=GRID):
+    """The poses (twelve, or as `grid` has them) in the sprite's own colours. `air`: the poses of
+    a still with nobody on the ground. `wide`: the poses of a still that reach out of their cell,
+    or that a neighbour reaches into, as `read` takes them: the figure alone is kept of these."""
     still = path.suffix == '.png'
-    raw = read(path)
+    raw = read(path, grid=grid)
+    far = LARGE if len(sprite) > 128 else 0
+    at = [f + far - o for f, o in zip(FEET, LARGE_FOOT)] if far else SPRITE_AT
+    high, across, ground = CELL_H + far, CELL_W + 2 * far, FEET[1] + far
     bg = BACKDROP[backdrop]
     pal = np.unique(sprite[sprite[..., 3] > 0][:, :3], axis=0).astype(float)
     pal_lab, weight = lab(pal), np.array([1, 1.15, 1.15])
@@ -176,7 +197,7 @@ def cut(path, sprite, backdrop, air=(), wide=None):
         return r
 
     more = {int(i): sides for i, sides in (wide or {}).items()}
-    for i, f in read(path, more).items() if more else ():
+    for i, f in read(path, more, grid).items() if more else ():
         full[i] = np.where(largest(figure(f))[..., None], f[..., :3], bg)
     small = [shrink(f) for f in full]
     fx0, _, _, fy1 = extent(largest(small[0][..., 3] > 0))
@@ -184,26 +205,26 @@ def cut(path, sprite, backdrop, air=(), wide=None):
     cells = []
     for i, r in enumerate(small):
         out = round(more[i][0] / px) if i in more else 0
-        cell = np.zeros((CELL_H, CELL_W, 4), np.uint8)
+        cell = np.zeros((high, across, 4), np.uint8)
         for y, x in zip(*np.nonzero(r[..., 3])):
-            Y, X = y - dy + SPRITE_AT[1], x - dx - out + SPRITE_AT[0]
-            if 0 <= Y < CELL_H and 0 <= X < CELL_W:
+            Y, X = y - dy + at[1], x - dx - out + at[0]
+            if 0 <= Y < high and 0 <= X < across:
                 cell[Y, X] = r[y, x]
         cells.append(cell)
     if still:
         # its cells do not agree to the pixel where the ground is: whoever stands, stands on it
         for i, c in enumerate(cells):
-            over = FEET[1] - 1 - extent(c[..., 3] > 0)[3]
+            over = ground - 1 - extent(c[..., 3] > 0)[3]
             if abs(over) <= 3 or i not in air:
                 cells[i] = np.roll(c, over, 0)
             thicken(cells[i], pal)
-    # The figure drifts a little over the twelve pictures: the last two, back on its feet,
+    # The figure drifts a little over the pictures: the last two, back on its feet,
     # are put where the sprite itself stands.
-    own = np.zeros((CELL_H, CELL_W), bool)
-    own[SPRITE_AT[1] :, SPRITE_AT[0] :][: sprite.shape[0], : sprite.shape[1]] = sprite[..., 3] > 0
-    last = cells[11][..., 3] > 0
+    own = np.zeros((high, across), bool)
+    own[at[1] :, at[0] :][: sprite.shape[0], : sprite.shape[1]] = sprite[..., 3] > 0
+    last = cells[-1][..., 3] > 0
     off = max(range(-16, 17), key=lambda d: ((np.roll(last, d, 1) & own).sum(), -abs(d)))
-    return cells[:10] + [np.roll(c, off, 1) for c in cells[10:]]
+    return cells[:-2] + [np.roll(c, off, 1) for c in cells[-2:]]
 
 
 def thicken(cell, pal, least=9, pale=140):
@@ -345,9 +366,13 @@ def draw(job):
     path = GIFS / f'{name}.gif'
     path = path if path.exists() else path.with_suffix('.png')
     air = recipe.get('air', [])
-    cells = cut(path, sprites[key], recipe['backdrop'], air, recipe.get('wide'))
+    grid = recipe.get('grid', GRID)
+    drawn = as_drawn(sprites[key], recipe.get('by', 1))
+    cells = cut(path, drawn, recipe['backdrop'], air, recipe.get('wide'), grid)
+    for pose, by in recipe.get('nudge', {}).items():
+        cells[int(pose)] = np.roll(cells[int(pose)], by, (1, 0))
     for pose, other in recipe.get('swap', {}).items():
-        cells[int(pose)] = cut(GIFS / other, sprites[key], recipe['backdrop'], air)[int(pose)]
+        cells[int(pose)] = cut(GIFS / other, drawn, recipe['backdrop'], air)[int(pose)]
     for pose, box in recipe.get('shade', {}).items():
         shade(cells[int(pose)], box, sprites[key])
     for pose, boxes in recipe.get('rub', {}).items():
@@ -360,7 +385,7 @@ def draw(job):
     for pose, (box, *by) in recipe.get('behind', {}).items():
         behind(cells[int(pose)], box, *by)
     looks = {key: cells}
-    for other in sprites.same_body(key):
+    for other in [*sprites.same_body(key), *recipe.get('also', [])]:
         if other not in recipe.get('leave', []):
             turn = recolour(sprites[key], sprites[other])
             looks[other] = [turn(c) for c in cells]
@@ -381,9 +406,12 @@ def main():
     jobs = [(name, recipe, sprites) for name, recipe in recipes.items() if not only or name in only]
     with Pool() as pool:
         for (name, recipe, _), looks in zip(jobs, pool.imap(draw, jobs)):
-            write(casts, name, looks, body={'move': recipe['move']} if 'move' in recipe else None)
-            review.append([c for v in looks.values() for c in (v[6], v[9])])
+            body = {k: recipe[k] for k in ('move', 'home') if k in recipe}
+            large = len(sprites[recipe['sprite']]) > 128
+            write(casts, name, looks, LARGE if large else 0, body)
+            review.append([c for v in looks.values() for c in (v[len(v) // 2], v[-3])])
     CASTS.write_text(json.dumps(casts, indent=1) + '\n')
+    resize([name for name, *_ in jobs])
     if args.sheet:
         wide = max(map(len, review))
         im = Image.new('RGBA', (wide * 150, len(review) * 130), (104, 124, 86, 255))

@@ -7,6 +7,7 @@
 // completed again (a retry, a reload, a Vision rewind) tosses the same face for the same node.
 
 import { createSeededRng } from './SeededRng.js';
+import { withCommas } from '../utils/numberText.js';
 
 function hashToUint32(text) {
   let hash = 2166136261 >>> 0;
@@ -71,7 +72,7 @@ export function gambleLines(record) {
   if (!(record.goldBefore > 0)) return [];
   const delta = record.goldAfter - record.goldBefore;
   const sign = delta < 0 ? '−' : '+';
-  return [`Gambler's Toss: ${gambleWord(record)} (${sign}${Math.abs(delta)} G)`];
+  return [`Gambler's Toss: ${gambleWord(record)} (${sign}${withCommas(Math.abs(delta))} G)`];
 }
 
 /** The reward header's suffix for a toss record ("Gambler's Toss: doubled"), or ''. */

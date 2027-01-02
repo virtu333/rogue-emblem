@@ -61,7 +61,7 @@ describe('resolveSeatedBoss', () => {
       { enemies: data.enemies, random: counting(0.99) },
     );
     expect(named.name).toBe('The Lieutenant');
-    expect(named.className).toBe('Hero');
+    expect(named.className).toBe('Glasswalker');
   });
 
   it('level is the definition plus the rung bonus; stones by kind, never on the Entity', () => {
@@ -185,7 +185,7 @@ describe('the template path seats the same boss with or without its name', () =>
     expect(seated).toHaveLength(1);
     expect(seated[0]).toMatchObject({
       name: 'The Lieutenant',
-      className: 'Hero',
+      className: 'Glasswalker',
       level: 20 + modes.hard.bossLevelBonus,
       revivalStones: 2,
       col: config.thronePos.col,

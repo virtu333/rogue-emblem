@@ -2830,7 +2830,7 @@ describe('Entity map generation', () => {
     );
     const bossSpawn = config.enemySpawns.find((s) => s.isBoss);
     expect(bossSpawn).toBeDefined();
-    expect(bossSpawn.className).toBe('Hero');
+    expect(bossSpawn.className).toBe('Glasswalker');
   });
 });
 

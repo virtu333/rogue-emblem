@@ -7,6 +7,8 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import sharp from 'sharp';
 import { TRACED_MANIFEST } from '../src/ui/TracedSprites.js';
 import { PERSON_MARKS } from '../tools/art/sprite-trace/person-marks.mjs';
+import { marksAt } from '../tools/art/sprite-trace/lib/figureSize.mjs';
+import { traceId } from '../tools/art/sprite-trace/lib/pipeline.mjs';
 import { BIBLE_RAMPS } from '../tools/art/sprite-trace/lib/ramps.mjs';
 import { rgbToLab, lch } from '../tools/art/sprite-trace/lib/color.mjs';
 
@@ -15,13 +17,18 @@ const RECRUITS = Object.entries(TRACED_MANIFEST.sprites)
   .map(([key, s]) => ({
     key,
     s,
-    marks: PERSON_MARKS[`${key.split('-')[0]}_${s.person.design}`],
+    source: `${key.split('-')[0]}_${s.person.design}`,
   }));
 // hair that may itself be a dark red
 const REDDISH = /Copper|Auburn|Chestnut|Plum/;
 
 let pages;
 beforeAll(async () => {
+  // the faces are marked on the drawings: where they are on the figure at its size on the map
+  for (const recruit of RECRUITS) {
+    const { point } = await traceId(recruit.source);
+    recruit.marks = marksAt(PERSON_MARKS[recruit.source], point, 1);
+  }
   pages = await Promise.all(
     TRACED_MANIFEST.pages.map((_, i) =>
       sharp(`assets/sprites/traced/traced-atlas-${i}.webp`)
@@ -30,7 +37,7 @@ beforeAll(async () => {
         .toBuffer({ resolveWithObject: true }),
     ),
   );
-});
+}, 60000);
 
 /** Lab colours of the first idle frame inside a box of the 128 px cell. */
 function pixels(s, [x0, y0, x1, y1]) {

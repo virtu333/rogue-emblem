@@ -83,17 +83,18 @@ class Painting extends PixelCanvas {
     return this.drawn.filter(([what]) => what === 'drawImage').map((d) => d.slice(1, 8));
   }
 }
-/** The middle of what is seen in part of a picture, and its lowest row. */
+/** The middle of what is seen in part of a picture, its lowest row, and how tall it is. */
 function bodyIn({ width, px }, sx, sy, w, h) {
-  let [sum, n, low] = [0, 0, 0];
+  let [sum, n, low, high] = [0, 0, 0, h];
   for (let row = 0; row < h; row++)
     for (let col = 0; col < w; col++)
       if (px[(sy + row) * width + sx + col] >>> 24) {
         sum += col + 0.5;
         n++;
         low = row + 1;
+        high = Math.min(high, row);
       }
-  return { x: sum / n, y: low };
+  return { x: sum / n, y: low, tall: low - high };
 }
 
 const canvasOf = (width = 1, height = 1) => new Painting(width, height, true);
@@ -230,8 +231,12 @@ describe.each(NAMES)('the move of %s', (name) => {
     const mirrored = turn?.[0] === 'scale' && turn[1] === -1;
     const own = bodyIn({ width: rest.w, px: rest.px }, 0, 0, rest.w, rest.h);
     const at = mirrored ? 2 * front.drawn[i - 3][1] - (x + body.x) : x + body.x;
-    // a sprite's own feet are in the middle of its cell, 24 px under its centre
-    return [at - stage.x - (own.x - rest.w / 2), y + body.y - stage.y - (own.y - rest.h / 2 - 24)];
+    // a sprite's own feet are in the middle of its cell, 24 px under its centre (56 in a 2x2 body's)
+    const foot = rest.h === 192 ? 56 : 24;
+    return [
+      at - stage.canvas.x - (own.x - rest.w / 2),
+      y + body.y - stage.canvas.y - (own.y - rest.h / 2 - foot),
+    ];
   };
   const foes = isFar(name)
     ? [
@@ -240,14 +245,23 @@ describe.each(NAMES)('the move of %s', (name) => {
         { x: 64, y: -64 },
         ...(move.anywhere ? [{ x: 0, y: 128 }] : []),
       ]
-    : [{ x: 64, y: 0 }];
+    : name === 'guardian' // beside either of its rows, above it and below it
+      ? [
+          { x: 96, y: 0 },
+          { x: 96, y: -64 },
+          { x: 32, y: -128 },
+          { x: 32, y: 64 },
+        ]
+      : [{ x: 64, y: 0 }];
 
   it('can be painted at every moment, in place and from another tile', () => {
     const tone = ['#111111', '#222222', '#333333', '#444444'];
     for (const foe of foes)
       for (const away of isFar(name) ? [false] : [false, true]) {
         const stage = stageAt(foe, { away, tone });
-        const [front, back] = [0, 1].map(() => new Painting(stage.width, stage.height));
+        const [front, back] = [0, 1].map(
+          () => new Painting(stage.canvas.width, stage.canvas.height),
+        );
         let seen = 0;
         for (let ms = 0; ms < stage.length + 60; ms += 24) {
           stage.paint(front.getContext(), back.getContext(), ms);
@@ -266,7 +280,7 @@ describe.each(NAMES)('the move of %s', (name) => {
 
   it('starts where the unit stands and takes between half a second and two', () => {
     const stage = stageAt(foes[0], { tone: ['#111', '#222', '#333', '#444'] });
-    const [front, back] = [0, 1].map(() => new Painting(stage.width, stage.height));
+    const [front, back] = [0, 1].map(() => new Painting(stage.canvas.width, stage.canvas.height));
     stage.paint(front.getContext(), back.getContext(), 0);
     const [across, down] = offPlace(front, stage);
     expect(Math.abs(across)).toBeLessThan(12);
@@ -274,6 +288,22 @@ describe.each(NAMES)('the move of %s', (name) => {
     expect(move.hit).toBeGreaterThanOrEqual(350);
     expect(lengthOf(move)).toBeGreaterThan(move.hit + 300);
     expect(lengthOf(move)).toBeLessThan(2000);
+  });
+});
+
+describe('a fighter in a critical hit', () => {
+  // the clips of Rowan and Astrid end before they stand still
+  const STANDING = NAMES.filter((name) => !['rowan', 'astrid'].includes(name));
+  it.each(STANDING)('is as tall at the end as the sprite on the map: %s', async (name) => {
+    const { cell, across, count, home = [10, 11], frames } = BODIES[name];
+    const pose = frames ? count - 1 : home[1];
+    const at = [(pose % across) * cell[0], Math.floor(pose / across) * cell[1]];
+    const { width, pixels } = await sheetFile(name);
+    const inked = Uint32Array.from(pixels(), (c) => (c & 255 ? c : 0)); // 0 is no colour's number
+    const { tall } = bodyIn({ width, px: inked }, ...at, ...cell);
+    const own = await restPicture(lookOf(name));
+    const off = tall - bodyIn({ width: own.w, px: own.px }, 0, 0, own.w, own.h).tall;
+    expect(Math.abs(off)).toBeLessThanOrEqual(4);
   });
 });
 
@@ -776,12 +806,14 @@ describe('a critical strike anyone can play', () => {
         for (const tone of [null, ['#111111', '#222222', '#333333', '#444444']]) {
           if (name === 'spell' && !tone) continue; // a spell always has its colours
           const stage = new CritStage({ move, body, sheet, foe, tone, makeCanvas: canvasOf });
-          const [front, back] = [0, 1].map(() => new Painting(stage.width, stage.height));
+          const [front, back] = [0, 1].map(
+            () => new Painting(stage.canvas.width, stage.canvas.height),
+          );
           for (let ms = 0; ms < stage.length + 60; ms += 24)
             stage.paint(front.getContext(), back.getContext(), ms);
           // standing, its feet on its own tile
           const [, sx, , w, , x, y] = front.figures.at(-1);
-          expect([poses[sx / w], x + 64, y + 88]).toEqual(['rest', stage.x, stage.y]);
+          expect([poses[sx / w], x + 64, y + 88]).toEqual(['rest', stage.canvas.x, stage.canvas.y]);
         }
       expect(lengthOf(move)).toBeGreaterThan(move.hit + 300);
       expect(lengthOf(move)).toBeLessThan(2000);
@@ -798,14 +830,14 @@ describe('with someone past the foe and someone behind', () => {
   /** Where a move's figures on the ground stand, from its own tile, and for how long it plays. */
   async function steps({ move, body, sheet, rest }, shut) {
     const stage = new CritStage({ move, body, sheet, foe: FOE, shut, makeCanvas: canvasOf });
-    const [front, back] = [0, 1].map(() => new Painting(stage.width, stage.height));
+    const [front, back] = [0, 1].map(() => new Painting(stage.canvas.width, stage.canvas.height));
     const at = [];
     for (let ms = 0; ms < stage.length; ms += 12) {
       stage.paint(front.getContext(), back.getContext(), ms);
       for (const [what, , , , w, h, x, y] of front.drawn) {
         if (what !== 'drawImage' || w !== body.cell[0] || h !== body.cell[1]) continue;
-        const feet = y + body.feet[1] - stage.y;
-        if (feet > -12) at.push(x + body.feet[0] - stage.x);
+        const feet = y + body.feet[1] - stage.canvas.y;
+        if (feet > -12) at.push(x + body.feet[0] - stage.canvas.x);
       }
     }
     return { far: Math.max(...at), back: Math.min(...at), length: stage.length, rest };
@@ -826,13 +858,13 @@ describe('with someone past the foe and someone behind', () => {
     const { move, body, sheet } = await made('captain');
     for (const foe of [FOE, { x: 0, y: 64 }, { x: 0, y: -64 }]) {
       const stage = new CritStage({ move, body, sheet, foe, makeCanvas: canvasOf });
-      const [front, back] = [0, 1].map(() => new Painting(stage.width, stage.height));
+      const [front, back] = [0, 1].map(() => new Painting(stage.canvas.width, stage.canvas.height));
       for (let ms = 0; ms < stage.length; ms += 24) {
         stage.paint(front.getContext(), back.getContext(), ms);
         // the shades are drawn from canvases of their own
         const himself = front.figures.filter(([from]) => from === sheet);
         expect(himself.map((f) => f.slice(5))).toEqual([
-          [stage.x - body.feet[0], stage.y - body.feet[1]],
+          [stage.canvas.x - body.feet[0], stage.canvas.y - body.feet[1]],
         ]);
       }
     }
@@ -852,7 +884,7 @@ describe('with someone past the foe and someone behind', () => {
 
   it('leaves the others, and room that is there, as they were', async () => {
     const sword = await made('edric');
-    expect((await steps(sword, {})).far).toBeGreaterThan(110);
+    expect((await steps(sword, {})).far).toBeGreaterThan(64 + 32); // onto the tile past it
     const rowan = await made('rowan');
     expect((await steps(rowan, {})).back).toBeLessThan(-64);
   });
@@ -930,6 +962,14 @@ describe('where it is played from', () => {
     expect(own(b)).toBe(false);
   });
 
+  it('a sword swung at the tile beside it is no thrown one, however far its corner', async () => {
+    const weapon = { name: 'Steel Sword', type: 'Sword', range: '1' };
+    const b = await battle({ weapon, to: [0, 2] }); // fills (0..1, 2..3); Edric is at (2, 2)
+    b.target.footprint = { width: 2, height: 2 };
+    Object.assign(b.target.graphic, { x: 32, y: 96 });
+    expect(b.choreo.describe(b.strike).critMove).toBeFalsy();
+  });
+
   it('the Emperor strikes from where he stands, whoever is beside his foe', async () => {
     const both = [
       [1, 1],
@@ -969,9 +1009,9 @@ describe('where it is played from', () => {
       const file = await sheetFile('rider');
       const sheet = canvasOf(file.width, file.height);
       const stage = new CritStage({ move, body, sheet, foe: { x: 0, y: 64 }, shut: { near }, makeCanvas: canvasOf }); // prettier-ignore
-      const front = new Painting(stage.width, stage.height);
+      const front = new Painting(stage.canvas.width, stage.canvas.height);
       stage.paint(front.getContext(), canvasOf().getContext(), move.hit + move.freeze + 60);
-      return front.figures.at(-1)[5] + body.feet[0] - stage.x;
+      return front.figures.at(-1)[5] + body.feet[0] - stage.canvas.x;
     };
     expect(await at(false)).toBeLessThan(-32);
     expect(await at(true)).toBeGreaterThan(-32); // on the foe's own tile
@@ -1019,6 +1059,66 @@ describe('what it costs in time', () => {
   });
 });
 
+describe('the critical hit of the Iron Guardian, which fills 2x2 tiles', () => {
+  /** It stands on (2, 2) to (3, 3), its sprite (192 px, at half size) over the middle of them. */
+  const stand = (b) => {
+    Object.assign(b.striker, { col: 2, row: 2, footprint: { width: 2, height: 2 } });
+    Object.assign(b.striker.graphic, { x: 96, y: 96, scaleX: 0.5, scaleY: 0.5 });
+  };
+  const ALL_ROUND = [
+    [4, 2],
+    [4, 3],
+    [1, 2],
+    [1, 3],
+    [2, 1],
+    [3, 1],
+    [2, 4],
+    [3, 4],
+  ];
+
+  it.each(ALL_ROUND)('goes through the ground to a foe at (%i, %i)', async (col, row) => {
+    const b = await battle({ name: 'guardian', to: [col, row] });
+    stand(b);
+    let stage = null;
+    let image = null;
+    b.look.each = () => {
+      const now = b.fx.crits._now;
+      if (now) ({ stage, image } = { stage: now.stage, image: now.layers[0].image });
+    };
+    await b.choreo.playStrike(b.strike);
+    expect(own(b)).toBe(true);
+    // on the map its feet are 28 px under its middle; a foe's are 12 px under its own
+    const across = (x) => (b.striker.graphic.flipX ? stage.width - x : x) * 0.5 + image.x;
+    expect(across(stage.x)).toBe(96);
+    expect(image.y + stage.y * 0.5).toBe(96 + 28);
+    expect(across(stage.x + stage.foe.x)).toBe(col * 32 + 16);
+    expect(image.y + (stage.y + stage.foe.y) * 0.5).toBe(row * 32 + 16 + 12);
+    expect(rest(b.striker.graphic).slice(0, 2)).toEqual([96, 96]);
+  });
+
+  it('breaks the ground open under its foe, and not before the maul is down', () => {
+    const { move, body, colours } = castOf('enemy_iron_guardian');
+    expect(move.anywhere).toBe(true);
+    const sheet = canvasOf(body.cell[0] * body.across, body.cell[1] * 2);
+    const foe = { x: 32, y: -128 };
+    const stage = new CritStage({ move, body, sheet, colours, foe, makeCanvas: canvasOf });
+    const [front, back] = [0, 1].map(() => new Painting(stage.canvas.width, stage.canvas.height));
+    /** What is painted on the ground within a tile of the foe's feet. */
+    const under = (q) => {
+      stage.paint(front.getContext(), back.getContext(), q);
+      return back.drawn.filter(
+        ([what, x, y]) =>
+          what === 'fillRect' &&
+          Math.abs(x - stage.x - foe.x) < 32 &&
+          Math.abs(y - stage.y - foe.y) < 12,
+      ).length;
+    };
+    expect(under(700)).toBe(0);
+    expect(under(move.hit - 1)).toBeGreaterThan(50);
+    expect(under(stage.length - 1)).toBeLessThan(under(move.hit - 1));
+  });
+});
+
 describe('the critical hit of the Entity, which has no poses', () => {
   const strike = (type, more = {}) =>
     battle({ key: 'boss_the_entity', weapon: { name: 'X', type }, to: [5, 2], ...more });
@@ -1062,7 +1162,7 @@ describe('the critical hit of the Entity, which has no poses', () => {
       foe: { x: 0, y: 0 },
       makeCanvas: canvasOf,
     });
-    const [front, back] = [0, 1].map(() => new Painting(stage.width, stage.height));
+    const [front, back] = [0, 1].map(() => new Painting(stage.canvas.width, stage.canvas.height));
     const { hit } = STILL.boss_the_entity;
     /** What stands in front of the foe's body, and what lies behind it, at `ms`. */
     const at = (ms) => {

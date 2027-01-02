@@ -44,7 +44,8 @@ its marked stops as plain elites.
 - On the turn before it, Danger and Threat Sight read both moves (`ThreatForecast.eachStop`,
   `ctx.foesGoTwice`): "2 foes can reach in two moves". Who a foe goes for on its second move
   depends on its first, so "targets you" is left out that turn. The second walks are one search
-  from every stop at once (`ThreatForecast.eachStop`), exact on every seize map.
+  from every stop at once (`ThreatForecast.eachStop`), exact on every seize map. A caster that
+  spends the last cast holding it to its post on the first go is read as walking on the second.
 - The holder's fall ends it at once: mid-count, or in the middle of a second go, when the foes
   still to act take no more of it (`secondGoIsOver`, asked before each foe acts).
 

@@ -44,6 +44,20 @@ test('long rewind note waits for acknowledgement on a small phone', async ({ pag
   ).toBe(true);
 });
 
+test('a short note lies over the map, clear of the buttons beside it', async ({ page }) => {
+  await page.goto('/?devScene=battle&preset=combat_actions&seed=42&mobilePreview=1&battleLab=1');
+  await waitForScene(page, 'Battle');
+  await page.evaluate(async () => {
+    const { showMinorHint } = await import('/src/ui/HintDisplay.js');
+    void showMinorHint(window.__emblemRogueGame.scene.getScene('Battle'), 'Battle resumed.');
+  });
+  const note = await page.locator('.re-hint-toast').boundingBox();
+  const rail = await page.getByRole('complementary', { name: 'Battle commands' }).boundingBox();
+  expect(note.x).toBeGreaterThanOrEqual(0);
+  expect(note.x + note.width).toBeLessThanOrEqual(rail.x);
+  expect(note.y + note.height).toBeLessThanOrEqual(375);
+});
+
 test('item-menu teaching hint waits for idle and remains unread until dismissed', async ({
   page,
 }) => {

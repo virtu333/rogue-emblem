@@ -43,8 +43,7 @@
           "no_adjacent_ally",
           "above50_defending",
           "moved_3_plus_initiating",
-          "below50",
-          "below25"
+          "below50"
         ]
       },
       "range": {
@@ -189,6 +188,10 @@
       },
       "personal": {
         "type": "boolean"
+      },
+      "retired": {
+        "type": "boolean",
+        "description": "Taken out of the game: nothing teaches, lends or grants it. The entry stays so a saved hero who knows it keeps it; the Compendium lists it only once a save has met it."
       },
       "classInnate": {
         "oneOf": [

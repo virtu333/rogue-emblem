@@ -445,6 +445,7 @@ for (const viewport of phoneSizes(PORTRAIT_VIEWPORTS)) {
       await sheet.getByRole('button', { name: 'Equipment', exact: true }).tap();
       await expect(sheet.getByRole('heading', { name: /^Equipment/ })).toBeVisible();
       await expectNoSidewaysScroll(page, '.mr-sheet');
+      await expectNoSidewaysScroll(page, '.mr-content');
       await page.screenshot({ path: test.info().outputPath(`roster-${size}.png`) });
       await closeRoster(sheet, 'Close', { tap: true });
       await expect(sheet).toHaveCount(0);

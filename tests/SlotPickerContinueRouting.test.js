@@ -148,7 +148,8 @@ describe('SlotPickerScene continue routing', () => {
           return RunManager.prototype.revertBattleInProgressToEntry.call(this);
         }),
         removeFromConvoyByUid: vi.fn(),
-        failRun: vi.fn(function () {
+        failRun: vi.fn(function (fall) {
+          this.defeatContext = fall;
           this.status = 'defeat';
           this.battleInProgress = null;
         }),
@@ -259,7 +260,10 @@ describe('SlotPickerScene continue routing', () => {
       const scene = makeScene();
       const rm = makeSuspendedRm();
       rm._battleRecoveryInvalid = true;
-      rm.battleInProgress.checkpoint.recoveryKind = 'fatal_pending';
+      Object.assign(rm.battleInProgress.checkpoint, {
+        recoveryKind: 'fatal_pending',
+        bossName: 'The Warden',
+      });
 
       scene._showSuspendedBattleChoice(2, rm);
       expect(dialogButtons()).toEqual(['Accept defeat']);
@@ -270,6 +274,7 @@ describe('SlotPickerScene continue routing', () => {
 
       await scene._continueSuspendedRun(2, rm, 'defeat');
       expect(rm.failRun).toHaveBeenCalledTimes(1);
+      expect(rm.defeatContext).toMatchObject({ defeatedBy: 'The Warden', nodeId: 'node_7' });
       expect(saveRunMock).toHaveBeenCalledWith(rm, null, 2);
       expect(transitionToSceneMock).toHaveBeenCalledWith(
         scene,

@@ -331,7 +331,7 @@ describe('the colosseum visit cap, on a real run', () => {
     expect(texts(scene)).toContain('Bouts left here: 3');
   });
 
-  it('a bout left mid-round is a yield and still counts', () => {
+  it('a bout the game was closed on counts once, and yielding it ends it', () => {
     const { run, scene, node, a } = runFixture();
     const first = open(scene, run, node);
     // A challenger who survives round 1: leave while the bout is open.
@@ -342,6 +342,10 @@ describe('the colosseum visit cap, on a real run', () => {
     press(scene, 'Fight');
     expect(texts(scene)[0]).toMatch(/^Arena · Round 1/);
     first.hide();
+    const again = open(scene, run, node);
+    expect(texts(scene)[0]).toMatch(/^Arena · Round 1/);
+    press(scene, 'Yield (forfeit 50 G)');
+    again.hide();
     open(scene, run, node);
     expect(texts(scene)).toContain('Bouts left here: 4');
   });

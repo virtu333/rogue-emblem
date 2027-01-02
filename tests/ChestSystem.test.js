@@ -7,7 +7,7 @@
 //   - a unit without Steal, or a foe with it, can stand on the closed chest;
 //   - Break works through a wall of range, without a usable weapon, or twice;
 //   - the item is made, lost or doubled when the bag and convoy are full, or a second copy of a
-//     one-per-run weapon appears.
+//     one-per-run weapon appears, or a weapon skips the forge of Smith's Exile.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   CHEST_ACTS,
@@ -27,6 +27,7 @@ import {
 import { assignChests } from '../src/engine/ChestStops.js';
 import { generateSeededBattle } from '../src/engine/BattleScout.js';
 import { validateBattleConfig } from '../src/engine/MapGenerator.js';
+import { twistPriceOf } from '../src/engine/EarnedBlessings.js';
 import { movementOptionsFor } from '../src/engine/PassMovement.js';
 import { redrawRoute } from '../src/engine/RouteRedraw.js';
 import { RunManager } from '../src/engine/RunManager.js';
@@ -412,6 +413,16 @@ describe('taking the item', () => {
     expect(chestItem(pair, { ...data, run: real }).name).toBe(legend.name);
     real.convoy.weapons.push(structuredClone(legend));
     expect(chestItem(pair, { ...data, run: real }).name).toBe(tonic);
+  });
+
+  // Smith's Exile: every weapon the army finds is forged once (Might +1).
+  it('a weapon is forged on the way, for a run under Smith’s Exile', () => {
+    const real = runOn(3);
+    const exile = data.blessings.blessings.find((b) => b.id === 'smiths_exile');
+    real.addBlessingMidRun(exile.id, { earned: true, price: twistPriceOf(exile), source: 'act_boss' }); // prettier-ignore
+    const plain = data.weapons.find((w) => w.name === weaponName);
+    const item = chestItem(chest([weaponName]), { ...data, run: real });
+    expect([item.might, item.uid]).toEqual([plain.might + 1, 'itm_chest_7']);
   });
 
   it('making the item draws nothing from the battle’s dice', () => {

@@ -8,6 +8,7 @@ paths:
   - 'src/engine/RevivalStone*.js'
   - 'src/engine/SeatedBoss.js'
   - 'src/engine/EnemySpawnGear.js'
+  - 'src/engine/EnemySpawnStats.js'
   - 'src/engine/AIController.js'
   - 'src/engine/ConjuredUnits.js'
   - 'src/engine/LieutenantSight*.js'
@@ -22,10 +23,12 @@ paths:
 
 # Enemies and bosses
 
-- **classes.json** holds: 59 entries: 24 base + 32 promoted + 3 boss-tier classes (the Entity, its Grasping Limb, and the 2x2 Iron Guardian of the Sunken Mine's hall: docs/specs/large-units.md; enemy-only: Zombie/Revenant, Dragon/Dragon Lord, Skeleton/Necromancer, Hollowed/Circle Adept)
+- **classes.json** holds: 61 entries: 24 base + 34 promoted + 3 boss-tier classes (the Entity, its Grasping Limb, and the 2x2 Iron Guardian of the Sunken Mine's hall: docs/specs/large-units.md; enemy-only: Zombie/Revenant, Dragon/Dragon Lord, Skeleton/Necromancer, Hollowed/Circle Adept, and one boss each: Glasswalker, Autocrat)
+- **The Lieutenant is a Glasswalker, the Emperor an Autocrat** (`docs/specs/boss-classes.md`; `engine/BossClasses.js`, a leaf): classes no one else holds. `enemySkills` in classes.json lists what an enemy of a promoted class always knows. A run locked before them is reseated on load (`reseatLockedBosses`); a save holding one needs the `bossClass` capability. Foregone is a Magic sword and carries Every Ending (`tests/BossClasses.test.js`).
 - **enemies.json** holds: Enemy pools by act (act1-act4, postAct, finalBoss), boss defs, count scaling
 - **affixes.json** holds: 13 enemy affixes: difficulty-gated modifiers with exclusion rules
 - **enemies.json** — In Acts I to IV a pool's `levelRange` is overridden by the node's row, from `ACT_LEVEL_SCALING` in NodeMapGenerator.js (Act I: row 0 `[1,1]`, row 1 `[1,2]`, row 2 `[1,3]`, default `[2,3]`; only an act without an entry uses the pool's range; boss nodes take the act's `default` row range for their escorts). A pool's `promotedShare` is the chance each filler enemy comes from its promoted list (default `DEFAULT_ENEMY_PROMOTED_SHARE` 0.3; Act IV 0.6). Act bosses keep their listed `level` plus the rung's `bossLevelBonus` (difficulty.json; Dusk +2, Nightfall +3, Black Sun +4): `enemyLevelBonus` never reaches them.
+  - Flat stats after the levels are `engine/EnemySpawnStats.js`, one call for the scene and the harness: `classStatBonuses` (a class's extra stats in the acts listed: Fighter, Warrior and Berserker have + 4 Skill from Act II on, because the army's Avoid outgrows theirs) and, for a boss, `BOSS_STAT_BONUS` on every stat plus its own `statBonus` (the Berserker King: + 10 HP, + 2 Skill, + 3 Defense), which `MapGenerator` writes on the spawn so a locked map keeps it. Recruits of those classes and arena challengers get neither. The Iron Wall is meant to need a mage (Defense near 29, Resistance near 13): a party without one failing to finish him is not a fault in his numbers.
   - An elite seize node's captain (`elites.<act>`; a set piece's `captain` slot too: `SetPieces.captainLevelFor`) stands at the node's rung-adjusted range top plus the act's offset (`CAPTAIN_LEVEL_OFFSET`: Act I + 0, Act II + 2, + 1 from Act III on, postAct and the finale included) and takes no `bossLevelBonus`. Every spawn level is on one scale, promoted classes included (`createPromotedEnemyUnit`: the base class to 12, the rest promoted levels), never a recruit's promoted level (+ 10).
 - **affixes.json** — `difficultyGating`: First Light 5% and Dusk 8% (1 max, none in Act I), Nightfall 12%/1 max, Black Sun 30%/2 max; `actScaling` halves the chance in Act I and takes a quarter off in Act II. Mutual exclusion + class exclusion rules enforced by AffixEngine.
 - **A boss whose story waits** — `battleParams.storyBoss` (`engine/Profiles.js`) seats him for his act as `bossName` would, for the same one draw, while a full page in the Compendium waits for its talk; a route's own `bossName` comes first. `docs/specs/profiles.md`.
