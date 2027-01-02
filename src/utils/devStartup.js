@@ -681,6 +681,7 @@ export function buildDevStartupRoute(sourceGameData, registry, config) {
       act: runManager.currentAct,
       seed: runManager.runSeed,
       army: config.army ?? null,
+      thief: config.chest === true,
     });
   }
   // A rescue template (`&template=rescue_camp`) is fought as the Rescue it is for: at the act's
@@ -699,6 +700,13 @@ export function buildDevStartupRoute(sourceGameData, registry, config) {
     act: runManager.currentAct || 'act1',
     objective: 'rout',
   };
+  // A chest posts soldiers beside it, so a review battle holds one only when its route asks.
+  delete battleParams.hasChest;
+  if (config.chest && !config.setPiece) {
+    battleParams.hasChest = true;
+    delete battleParams.hasVillage;
+    delete battleParams.hasCaravan;
+  }
   // The fog review: a foggy battle with an enemy hidden on Edric's road (devScenarios.js).
   if (config.preset === 'fog_ambush') {
     battleParams.fogEnabled = true;

@@ -5,6 +5,8 @@ import { settleRecruitJoin } from '../../src/engine/BattleRecruits.js';
 import { settleStaffHeal } from '../../src/engine/StaffSettlement.js';
 import { staffRunOptions } from '../../src/engine/StaffBlessings.js';
 import { STEAL_ABILITY_KIND, settleSteal } from '../../src/engine/Steal.js';
+import { createChestState } from '../../src/engine/ChestSystem.js';
+import { chestActions, runChestAction, takeFromBrokenChest } from './HeadlessChest.js';
 import { stealRunOptions } from '../../src/engine/ShrineBoons.js';
 import {
   canUseAbility,
@@ -398,6 +400,7 @@ export class HeadlessBattle {
     this._reinforcementsPendingThisTurn = false;
     this._villageState = bc.villageTile ? createVillageState(bc.villageTile) : null;
     this.villageRewardItems = [];
+    this._chestState = createChestState(bc.chest);
     this._zombieTombstones = [];
     this.remainsTargets = [];
     // As BattleScene: a Vigil map counts its words and calls from a fresh state.
@@ -663,6 +666,7 @@ export class HeadlessBattle {
     // Steal (opt-in): a Thief beside a carrier it can rob (engine/Steal.js).
     if (this.stealEnabled && this._findStealTargets(unit).length > 0)
       actions.push({ label: 'Steal', supported: true });
+    actions.push(...chestActions(this, unit));
 
     // Deferred actions (listed but unsupported in MVP)
     const equippable = unit.inventory.filter(
@@ -729,6 +733,11 @@ export class HeadlessBattle {
         break;
       case 'Unweave':
         unweaveVigilCircle(this, this.selectedUnit);
+        this._finishUnitAction(this.selectedUnit);
+        break;
+      case 'Break Chest':
+      case 'Steal: Chest':
+        runChestAction(this, label);
         this._finishUnitAction(this.selectedUnit);
         break;
       case 'Talk': {
@@ -2249,6 +2258,7 @@ export class HeadlessBattle {
     // Canto (including Measured Step) is disabled in this harness; scene tests cover it.
     unit.hasActed = true;
     this._handleVillageVisit(unit);
+    takeFromBrokenChest(this, unit);
     // As BattleActionCompletion: a Onrush Charm that procced readies the unit again.
     const again = consumeGaleforce(unit);
     this.selectedUnit = null;

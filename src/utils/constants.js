@@ -136,6 +136,7 @@ export const TERRAIN = {
   AcidicSwamp: 17,
   AcidicBog: 18,
   Abyss: 19, // the Vigil's drop between platforms: fliers only
+  Chest: 20, // a closed treasure chest (engine/ChestSystem.js): units with Steal only
 };
 export const ACID_TERRAIN_TYPES = new Set([TERRAIN.AcidicSwamp, TERRAIN.AcidicBog]);
 
@@ -461,6 +462,8 @@ export const DEADLY_ARSENAL_SIGNATURE_WEAPONS = {
 // listed in ENEMY_NEVER_SKILLS is stripped from every generated enemy, so an enemy Trickster
 // (whose class innate it is) never shows a card that says it can walk through the player's units.
 export const PASS_SKILL_ID = 'pass';
+// Steal (Thief, Assassin, Trickster): its unit may also stand on a closed chest and take its item.
+export const STEAL_SKILL_ID = 'steal';
 export const ENEMY_NEVER_SKILLS = Object.freeze([PASS_SKILL_ID]);
 export const RECRUIT_SKILL_POOL = [
   'sol',
@@ -584,4 +587,5 @@ export const TERRAIN_COLORS = {
   'Acidic Swamp': 0x3a5030,
   'Acidic Bog': 0x5b6330,
   Abyss: 0x0e0b16,
+  Chest: 0x8a5a2b,
 };

@@ -205,6 +205,43 @@ test.describe('1280x800', () => {
     await expect(card).toHaveCount(0);
   });
 
+  test('a treasure chest: break it, then end an action on it for the item', async ({ page }) => {
+    await page.goto('/?devScene=battle&preset=fresh&template=open_field&act=1&chest=1&seed=7');
+    await waitForScene(page, 'Battle');
+    await page.waitForFunction(
+      () => window.__emblemRogueGame.scene.getScene('Battle').battleState === 'PLAYER_IDLE',
+    );
+    // Edric two tiles to the chest's left with the Thief above it, and every foe out of the way.
+    const at = await battle(
+      page,
+      `const { col, row } = s._chestState;
+       const put = (u, c, r) => { u.col = c; u.row = r; s.updateUnitPosition(u); };
+       s.enemyUnits.forEach((u, i) => put(u, s.grid.cols - 1, s.grid.rows - 1 - i));
+       for (const [c, r] of [[col - 1, row], [col - 2, row], [col, row - 1]]) s.grid.setTerrainAt(c, r, 0);
+       put(s.playerUnits.find((u) => u.name === 'Edric'), col - 2, row);
+       put(s.playerUnits.find((u) => u.className === 'Thief'), col, row - 1);
+       return [col, row];`,
+    );
+    const over = await tile(page, at);
+    await page.mouse.move(over.x, over.y);
+    await expect(panel(page).locator('.dk-tile')).toContainText('closed treasure chest');
+    await click(page, [at[0] - 2, at[1]]);
+    await click(page, [at[0] - 1, at[1]]);
+    await panel(page).locator('[data-command="breakChest"]').click();
+    await expect.poll(() => battle(page, 'return s._chestState.status')).toBe('open');
+    await click(page, [at[0], at[1] - 1]);
+    await click(page, at);
+    const wait = panel(page).locator('[data-command="wait"]');
+    await expect(wait).toContainText('Takes the item');
+    // The note stands under the name, not over it.
+    const [name, note] = [wait.locator('.dk-label'), wait.locator('.dk-sub')];
+    const bottom = await name.boundingBox().then((b) => b.y + b.height);
+    expect((await note.boundingBox()).y).toBeGreaterThanOrEqual(bottom - 1);
+    await wait.click();
+    await expect.poll(() => battle(page, 'return s._chestState.status')).toBe('taken');
+    await expect(page.getByText(/^Chest: /)).toBeVisible();
+  });
+
   test('a face in the army strip selects that unit', async ({ page }) => {
     await boot(page);
     const who = await battle(page, `return s.playerUnits.find((u) => u.name !== 'Edric').name`);

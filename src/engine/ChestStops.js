@@ -1,0 +1,54 @@
+// ChestStops - which stops of a route hold a treasure chest (docs/specs/chests.md).
+// Pure. Run over the finished road, after its goals are set (BattleGoalMix.js); ChestSystem.js
+// puts the chest on the stop's map and holds the rules of the battle.
+import { fnv1a, mulberry32 } from './CasterGear.js';
+import { CHEST_ACTS } from './ChestSystem.js';
+import { isAuthoredNode, isDescentMap } from './Descent.js';
+import { isPrologueRun, isScriptedBattle } from './ScriptedBattle.js';
+import { NODE_TYPES } from '../utils/constants.js';
+
+/** The chance that a battle with nothing else of its own on the map holds a chest. */
+export const CHEST_CHANCE = 0.3;
+/** The first row that may hold one: a run's opening battle teaches enough as it is. */
+export const CHEST_MIN_ROW = 1;
+/** May this stop hold a chest? An ordinary or elite battle with nothing else of its own on it. */
+function isChestStop(node) {
+  const params = node?.battleParams;
+  return Boolean(
+    node?.type === NODE_TYPES.BATTLE &&
+    params &&
+    CHEST_ACTS.includes(params.act) &&
+    node.row >= CHEST_MIN_ROW &&
+    !params.hasVillage &&
+    !params.hasCaravan &&
+    !params.setPiece &&
+    !params.lieutenantMark &&
+    !params.isRecruitBattle &&
+    !params.isAmbush &&
+    !node.isAmbush &&
+    !node.eventBattle &&
+    !node.eclipse &&
+    !node.completed &&
+    !node.encounterLocked &&
+    !isScriptedBattle(params) &&
+    !isAuthoredNode(node),
+  );
+}
+
+/**
+ * Mark the stops of `nodeMap` that hold a chest (`battleParams.hasChest`), in place, from
+ * `fromRow` on. Each stop's roll comes from its own battle seed, so a redrawn stop rolls anew.
+ * @returns {string[]} the marked stops' ids
+ */
+export function assignChests(run, nodeMap, { fromRow = 0 } = {}) {
+  if (!Array.isArray(nodeMap?.nodes) || isPrologueRun(run) || isDescentMap(nodeMap)) return [];
+  const marked = [];
+  for (const node of nodeMap.nodes) {
+    if (node.row < fromRow || !isChestStop(node)) continue;
+    const seed = Number(node.battleParams.battleSeed) >>> 0;
+    if (mulberry32(fnv1a(`chest:${seed}`))() >= CHEST_CHANCE) continue;
+    node.battleParams.hasChest = true;
+    marked.push(node.id);
+  }
+  return marked;
+}

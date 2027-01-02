@@ -30,10 +30,22 @@ export async function playedSaves(data, { seed, difficultyId }) {
   take();
   // A recruit gets its face as the battle map draws it (ui/BattlePortraitVariants.js), so it has
   // one by the victory. The driver draws nothing.
+  // And nothing is saved halfway through settling a battle: what is set inside it (a contract owed)
+  // is saved once it is done, when the Eclipse has taken what the battle's shadow owes it.
   const completeBattle = run.completeBattle.bind(run);
+  let settling = false;
+  let owed = false;
   run.completeBattle = (...args) => {
-    const result = completeBattle(...args);
+    settling = true;
+    let result;
+    try {
+      result = completeBattle(...args);
+    } finally {
+      settling = false;
+    }
     run.ensurePortraitVariants();
+    if (owed) take();
+    owed = false;
     return result;
   };
   for (const key of INSIDE_A_NODE) {
@@ -44,7 +56,9 @@ export async function playedSaves(data, { seed, difficultyId }) {
       get: () => held,
       set(value) {
         held = value;
-        if (value) take();
+        if (!value) return;
+        if (settling) owed = true;
+        else take();
       },
     });
   }

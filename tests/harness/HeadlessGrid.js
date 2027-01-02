@@ -169,7 +169,7 @@ export class HeadlessGrid {
   setTemporaryTerrain(col, row, terrainName, duration = 1) {
     if (col < 0 || col >= this.cols || row < 0 || row >= this.rows) return false;
     const terrainIndex = this.terrainData.findIndex((t) => t?.name === terrainName);
-    if (terrainIndex < 0) return false;
+    if (terrainIndex < 0 || this.getTerrainAt(col, row)?.name === 'Chest') return false;
     if (!this.temporaryTerrains) this.temporaryTerrains = [];
     const key = `${col},${row}`;
     const existing = this.temporaryTerrains.find((t) => t.key === key);

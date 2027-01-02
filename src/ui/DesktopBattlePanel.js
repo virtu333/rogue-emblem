@@ -458,6 +458,7 @@ export class DesktopBattlePanel {
       s.battleState,
       idOf(s.selectedUnit),
       s._remainsCtrl?.markers?._key,
+      s._chestState?.status,
       coach,
       mode === 'formation' ? [s._formation?.version, Boolean(s.dangerZone?.visible)] : null,
     ];
@@ -616,6 +617,9 @@ export class DesktopBattlePanel {
     else for (const text of terrainRuleLines(terrain)) note(text);
     const remains = s._zombieTombstones?.length ? s._zombieRemains?.().infoLine(col, row) : null;
     if (remains) note(remains);
+    // A broken chest's item on the ground (a closed chest is terrain, with its own note above).
+    const chest = terrain.name === 'Chest' ? null : s._chestCtrl?.infoLine(col, row);
+    if (chest) note(chest);
     if (threat) line.append(threatPreviewLine(threat));
     return line;
   }
@@ -893,8 +897,10 @@ export class DesktopBattlePanel {
         sub.push(...battleItemBrief(item.item, menu.unit, { run: s.runManager }).split('\n'));
       if (item.note) sub.push(item.note);
     }
-    for (const text of sub.filter((t) => t.trim()))
-      button.append(el('small', 'dk-sub', text.trim()));
+    const lines = sub.filter((t) => t.trim());
+    // A row of the two-column menu with a line under its name (Wait on a village or a broken chest).
+    if (lines.length) button.classList.add('dk-item');
+    for (const text of lines) button.append(el('small', 'dk-sub', text.trim()));
     item.domButton = button;
     // The mouse moves the same cursor the arrow keys do.
     this.onHover(button, () => {
