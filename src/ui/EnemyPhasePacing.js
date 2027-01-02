@@ -23,6 +23,7 @@
 //    (`enemyHealBanner`, `seenUnitName`).
 // 5. The phase opens as its band leaves (`enemyPhaseOpeningDuration`), at the battle speed.
 
+import { unitDisplayName } from '../engine/DeedTitles.js';
 import { canInspectUnit } from '../engine/BattleInformation.js';
 import { isIdleEnemyDecision } from '../engine/EnemyTurnOutcome.js';
 import { enemyPhaseBandTiming } from './ceremonyContent.js';
@@ -121,7 +122,7 @@ export function enemyPhaseOpeningDuration(scene) {
 
 /** A unit's name for a banner: its own when the player can see it, else `fallback`. */
 export function seenUnitName(grid, unit, fallback) {
-  return unit && canInspectUnit(grid, unit) ? unit.name : fallback;
+  return unit && canInspectUnit(grid, unit) ? unitDisplayName(unit) : fallback;
 }
 
 /**
@@ -131,8 +132,8 @@ export function seenUnitName(grid, unit, fallback) {
  * @returns {string|null}
  */
 export function enemyHealBanner(grid, healer, target, amount) {
-  if (canInspectUnit(grid, target)) return `${target.name} healed ${amount} HP`;
-  if (canInspectUnit(grid, healer)) return `${healer.name} healed an unseen ally`;
+  if (canInspectUnit(grid, target)) return `${unitDisplayName(target)} healed ${amount} HP`;
+  if (canInspectUnit(grid, healer)) return `${unitDisplayName(healer)} healed an unseen ally`;
   return null;
 }
 

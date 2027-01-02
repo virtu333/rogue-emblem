@@ -146,6 +146,7 @@ describe('story slice selection contracts', () => {
           'bossSlainBefore',
           'bossKilledYouBefore',
           'bossMetBefore',
+          'bossNamed',
           'firstClear',
           'commanderHasEpithet',
           'roadThroughEmperor',

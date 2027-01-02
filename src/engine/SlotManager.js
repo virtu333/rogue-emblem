@@ -467,6 +467,20 @@ export function hasAnySlotMilestone(milestone) {
   return false;
 }
 
+/** The meta saves of the slots that hold one, as written. An unreadable slot is left out. */
+export function metaSavesInSlots() {
+  const saves = [];
+  for (let i = 1; i <= MAX_SLOTS; i++) {
+    try {
+      const meta = JSON.parse(localStorage.getItem(getMetaKey(i)) || 'null');
+      if (meta && typeof meta === 'object') saves.push(meta);
+    } catch (_) {
+      /* an unreadable slot adds nothing */
+    }
+  }
+  return saves;
+}
+
 /**
  * Deed ids earned in any slot (1-3): each save's record, plus the deeds on its run's
  * units (living and fallen), so saves from before the record still count. Read

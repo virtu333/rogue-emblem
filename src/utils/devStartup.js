@@ -20,6 +20,8 @@ import { withPlainReviewMaps } from './devPlainMaps.js';
 import { isGateBossParams } from '../engine/Descent.js';
 import { findSetPiece, setPieceDeployCap } from '../engine/SetPieces.js';
 import { addReviewArmy } from './devReviewArmy.js';
+import { applyProfileReviewMeta, prepareProfileReviewRun } from './devProfileReview.js';
+import { leanRunToProfiles } from '../engine/Profiles.js';
 import { isRescueTemplate } from '../engine/TemplateLayout.js';
 import { COMBAT_LOADOUT_PRESETS } from './devRoutes.js';
 
@@ -64,7 +66,7 @@ function applyWardrobeReviewMeta(meta, gameData) {
   meta.lordOutfitsWorn = { Kira: 'field_marshal' };
 }
 
-function applyMetaPreset(meta, preset, gameData) {
+function applyMetaPreset(meta, preset, gameData, story) {
   if (!meta) return;
   if (preset === 'fresh' || preset === 'event') return;
 
@@ -75,6 +77,7 @@ function applyMetaPreset(meta, preset, gameData) {
   if (preset === 'ladder') meta.milestones.add('beatDusk');
   if (preset === 'ngplus') applyNgPlusReviewMeta(meta, gameData);
   if (preset === 'wardrobe') applyWardrobeReviewMeta(meta, gameData);
+  if (preset === 'profile') applyProfileReviewMeta(meta, gameData, story);
 
   if (
     preset === 'weapon_arts' ||
@@ -102,6 +105,11 @@ function createRunPreset(gameData, meta, config) {
     runSeed: Number.isFinite(config.seed) ? config.seed : Date.now(),
     difficultyId: config.difficultyId || 'normal',
   });
+
+  if (config.preset === 'profile') {
+    prepareProfileReviewRun(runManager);
+    leanRunToProfiles(meta, runManager);
+  }
 
   if (config.preset === 'weapon_arts') {
     runManager.addGold(15000);
@@ -549,13 +557,13 @@ export function sessionHints(registry, teach = []) {
   };
 }
 
-function ensureMetaRegistry(registry, gameData, preset) {
+function ensureMetaRegistry(registry, gameData, { preset, story }) {
   let meta = registry.get('meta');
   if (!meta) {
     meta = new MetaProgressionManager(gameData.metaUpgrades, DEV_META_STORAGE_KEY);
     registry.set('meta', meta);
   }
-  applyMetaPreset(meta, preset, gameData);
+  applyMetaPreset(meta, preset, gameData, story);
   return meta;
 }
 
@@ -612,6 +620,7 @@ export function buildDevStartupRoute(sourceGameData, registry, config) {
     config.preset === 'roster_checks' ||
     config.preset === 'roster_review' ||
     config.preset === 'crits' ||
+    config.preset === 'profile' ||
     config.sceneKey === 'RunComplete'
   )
     registry.set('activeSlot', null);
@@ -623,7 +632,7 @@ export function buildDevStartupRoute(sourceGameData, registry, config) {
   if (config.preset === 'event' && !registry.get('hints'))
     registry.set('hints', sessionHints(registry, ['guide_first_event']));
 
-  const meta = ensureMetaRegistry(registry, gameData, config.preset);
+  const meta = ensureMetaRegistry(registry, gameData, config);
 
   if (config.sceneKey === 'Survivors') {
     return {

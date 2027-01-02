@@ -36,9 +36,12 @@ export function titledName(name, epithet) {
   return `${base}${isAppositive(epithet.form) ? ', ' : ' '}${text.trim()}`;
 }
 
-/** The single display helper: the name, with the title when asked. */
+/**
+ * The single display helper: the name, with the title when asked. A boss who was talked to goes
+ * by his own name (`knownAs`, engine/Profiles.js); `name` stays what he is found by.
+ */
 export function unitDisplayName(unit, { epithet = false } = {}) {
-  const name = typeof unit?.name === 'string' ? unit.name : '';
+  const name = [unit?.knownAs, unit?.name].find((text) => typeof text === 'string') ?? '';
   return epithet ? titledName(name, unitEpithet(unit)) : name;
 }
 

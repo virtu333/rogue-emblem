@@ -26,6 +26,7 @@ import { riteBand, riteConfigOf, sanitizeRite } from './Rite.js';
 import { descentRouteIdFor, isDescentMap, isGateBossNode } from './Descent.js';
 import { isPrologueRun } from './ScriptedBattle.js';
 import { everFallenUnits } from './LaidToRest.js';
+import { knownBossName } from './Profiles.js';
 import { lineHash, narrativeLineKey } from '../utils/lineKey.js';
 
 export { narrativeLineKey };
@@ -97,6 +98,8 @@ export const KNOWN_WHEN_KEYS = new Set([
   'minBestActCleared',
   // The boss of this scene has been slain at least N times on this save.
   'minBossSlain',
+  // The boss of this scene was talked to on this save and has his own name back (Profiles.js).
+  'bossNamed',
 ]);
 
 /** True when `value` (one value or a list) admits `actual`. */
@@ -178,9 +181,11 @@ export function buildNarrativeContext({
     lastRunAct: typeof lastRun?.act === 'string' ? lastRun.act : null,
     currentDefeatWasBoss: runManager?.defeatContext?.wasBoss === true,
     lastRunDefeatedBy: typeof lastRun?.defeatedBy === 'string' ? lastRun.defeatedBy : null,
+    lastFoeName: knownBossName(meta, lastRun?.defeatedBy),
     bossName: resolvedBossName,
     bossSlainCount: resolvedBossName ? (meta?.getBossSlainCount?.(resolvedBossName) ?? 0) : 0,
     bossKilledYouCount: resolvedBossName ? (meta?.getDefeatedByCount?.(resolvedBossName) ?? 0) : 0,
+    bossNamed: knownBossName(meta, resolvedBossName) !== null,
     firstClear: runManager?.endRunRewards?.firstClear === true,
     linesPlayed: Array.isArray(flags?.linesPlayed) ? [...flags.linesPlayed] : [],
     prologue: prologueStateOf(meta),
@@ -324,6 +329,9 @@ export function evaluateWhen(when, ctx) {
         case 'bossMetBefore':
           if (ctx.bossSlainCount + ctx.bossKilledYouCount > 0 !== value) return false;
           break;
+        case 'bossNamed':
+          if ((ctx.bossNamed === true) !== value) return false;
+          break;
         case 'firstClear':
           if (ctx.firstClear !== value) return false;
           break;
@@ -386,7 +394,7 @@ export function evaluateWhen(when, ctx) {
 /** Substitute {lastFoe} and {epithet} in entry lines. Returns a new array;
  *  untouched entries pass through by reference (mirrors adaptDialogueEntries). */
 function applyNarrativeTokens(entries, ctx) {
-  const foe = ctx?.lastRunDefeatedBy || LAST_FOE_FALLBACK;
+  const foe = ctx?.lastFoeName || ctx?.lastRunDefeatedBy || LAST_FOE_FALLBACK;
   // No title: fall back to the {commander} token (DialogueCast resolves it).
   const titled = ctx?.commanderTitled || ctx?.commander || '{commander}';
   const fallen = ctx?.fallenName || FALLEN_FALLBACK;

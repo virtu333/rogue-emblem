@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 vi.mock('phaser', () => ({ default: { Scene: class {} } }));
 
 import { selectDialogueEntries, narrativeLineKey } from '../src/engine/NarrativeDirector.js';
+import { profileOf } from '../src/engine/Profiles.js';
 import { BattleBeatsController } from '../src/ui/BattleBeatsController.js';
 import { BattleScene } from '../src/scenes/BattleScene.js';
 
@@ -196,9 +197,18 @@ describe('a save that keeps meeting a boss', () => {
 
   // Contextual exchanges (memory, the rung) take the even runs and general ones the odd
   // runs, so each set is walked on its own runs without a repeat.
-  it.each(bosses.map(([name]) => name))(
-    '%s: every exchange this save can hear plays before any of its set repeats',
-    (name) => {
+  // A boss with a name of his own (engine/Profiles.js) has other lines once he has it back.
+  const saves = bosses.flatMap(([name]) =>
+    profileOf(name)
+      ? [
+          [name, false],
+          [name, true],
+        ]
+      : [[name, false]],
+  );
+  it.each(saves)(
+    '%s (named: %s): every exchange this save can hear plays before any of its set repeats',
+    (name, bossNamed) => {
       const boss = dialogue.bossEncounters[name];
       const rung = rungsFor(name).at(-1);
       const pool = rematchPool(boss);
@@ -208,6 +218,7 @@ describe('a save that keeps meeting a boss', () => {
         .filter(
           (e) =>
             e.when &&
+            (e.when.bossNamed === undefined || e.when.bossNamed === bossNamed) &&
             (!e.when.difficulty || e.when.difficulty === rung) &&
             (e.when.roadThroughEmperor === undefined || passesEmperor(rung)) &&
             // a Rite tier is never this context's (no Descent battle here)
@@ -221,6 +232,7 @@ describe('a save that keeps meeting a boss', () => {
           boss.preBattleExchange,
           ctx(name, run, {
             difficulty: rung,
+            bossNamed,
             roadThroughEmperor: passesEmperor(rung),
             linesPlayed: [...played],
           }),

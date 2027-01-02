@@ -1,3 +1,4 @@
+import { unitDisplayName } from '../engine/DeedTitles.js';
 import { battleTimelinePreview } from '../engine/BattleTimelineFacts.js';
 import { groundIndex } from '../utils/terrainGround.js';
 import { historyFrameAt } from '../engine/BattleHistoryPresentation.js';
@@ -29,8 +30,8 @@ export function observeHistoryAction(
   const a = historyUnitVisible(scene, actor),
     t = historyUnitVisible(scene, target);
   if (!a && !t) return;
-  const name = a ? actor.name : 'Unseen enemy';
-  const targetName = t ? target.name : target ? 'unseen enemy' : '';
+  const name = a ? unitDisplayName(actor) : 'Unseen enemy';
+  const targetName = t ? unitDisplayName(target) : target ? 'unseen enemy' : '';
   const label = `${name} ${type}${targetName ? ` ${targetName}` : ''}${detail ? ` · ${detail}` : ''}.`;
   if (a) commitHistoryPath(scene, actor);
   const beats = (scene._historyBeats ||= []);
@@ -65,7 +66,7 @@ export function rememberHistoryPath(scene, unit, path, staged = true) {
     actorId: visible ? unit.battleEntityId : null,
     targetId: null,
     path: clipped,
-    label: `${visible ? unit.name : 'An enemy'} moved.`,
+    label: `${visible ? unitDisplayName(unit) : 'An enemy'} moved.`,
   };
   if (staged) (scene._historyStagedPaths ||= new Map()).set(unit.battleEntityId, beat);
   else {
@@ -208,7 +209,7 @@ export function historyRecordInfo(scene, history, entry, frame) {
         type: 'changed',
         actorId: null,
         targetId: unit.id,
-        label: `${unit.name}: ${changes.join(' · ')}.`,
+        label: `${unitDisplayName(unit)}: ${changes.join(' · ')}.`,
       });
   }
   if (['player_action', 'enemy_action'].includes(entry.kind) && actorId) delete parents[actorId];

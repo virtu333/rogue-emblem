@@ -365,6 +365,11 @@
 .ach-toast[data-tier='blacksun'] {
   --ach-toast-tier: var(--re-tier-black-sun);
 }
+.ach-toast-portrait {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
 .ach-toast.is-leaving {
   animation: ach-toast-out 260ms ease-in both;
 }

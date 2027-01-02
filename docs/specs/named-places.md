@@ -62,11 +62,17 @@ it, and a save from before it is named on load).
   keep the names they have.
 - About one stop in six hundred finds no free name for its ground. It goes by its map's name.
 
+A save with a boss's page open in the Compendium leans towards the places it still misses
+(`wanted`, `docs/specs/profiles.md`), on a stream of its own (`place:<act>:<redraws>:<node>:wanted`).
+
 ## Visits (`engine/PlaceRecord.js`)
 
 `meta.placesWalked`: `{ <id>: [visits, last run's key, talks heard] }`, counted beside each run
 save, once a run. A stop the dark took is no visit. Two copies of a save keep the fuller count of
 each place and every talk either has heard (`MetaSaveFields`).
+
+The Compendium's Places list shows the places walked, with the lines seen so far
+(`ui/placeReference.js`).
 
 ## Road lines (`engine/RoadLines.js`)
 

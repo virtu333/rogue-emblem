@@ -10,6 +10,7 @@ import {
   recruitShownAt,
   loomHeader,
 } from './loomModel.js';
+import { knownBossName } from '../engine/Profiles.js';
 import { scoutBattle } from '../engine/BattleScout.js';
 import { traitLines, markLine } from './traitContent.js';
 import { ruinsChoice } from '../engine/RuinsCommands.js';
@@ -210,14 +211,18 @@ function scoutBlock(view) {
 }
 
 /** The scout's view of `node` for the card, or null (none held, not a battle, a failed build). */
-function scoutView(rm, node, gameData) {
+function scoutView(rm, node, { gameData, meta }) {
   try {
     const scout = rm ? scoutBattle(rm, node) : null;
     if (!scout) return null;
     const affixNames = Object.fromEntries(
       (gameData?.affixes?.affixes || []).map((a) => [a.id, a.name]),
     );
-    return describeBattleScout(scout, { affixNames });
+    const foes = scout.foes?.map((foe) => ({
+      ...foe,
+      name: knownBossName(meta, foe.name) || foe.name,
+    }));
+    return describeBattleScout({ ...scout, foes }, { affixNames });
   } catch (err) {
     console.warn('[Loom] scout failed:', err);
     return null;
@@ -397,7 +402,7 @@ export function renderLoomCard(card, node, ctx = {}) {
   // Thief's Lantern and Seer's Eye show the foes waiting at a battle still ahead (a live or
   // future node, an eclipsed battle too: its foes are as real as any), never where the party
   // stands, a road cut off or a node already walked.
-  const scout = SCOUTED_LOOM_STATES.includes(state) ? scoutView(rm, node, gameData) : null;
+  const scout = SCOUTED_LOOM_STATES.includes(state) ? scoutView(rm, node, ctx) : null;
   if (scout) card.append(scoutBlock(scout));
   if (info.recruit) card.append(recruitBlock(info.recruit));
   // Open Roll: the other candidate, swappable until the encounter is set (travel only: the

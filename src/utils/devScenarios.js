@@ -127,6 +127,43 @@ export function setShortPar(scene) {
   return par;
 }
 
+/** beside_boss: the commander stands two steps from the boss, so he can be reached on the first turn. */
+export function placeBesideBoss(scene) {
+  const { grid } = scene;
+  const lead = scene.playerUnits.find((unit) => unit.isCommander) || scene.playerUnits[0];
+  const boss = scene.enemyUnits.find((unit) => unit.isBoss);
+  if (!grid || !lead || !boss) return null;
+  const taken = new Set(
+    [...scene.playerUnits, ...scene.enemyUnits, ...(scene.npcUnits || [])].map(
+      (unit) => `${unit.col},${unit.row}`,
+    ),
+  );
+  const open = (col, row) => {
+    if (col < 0 || row < 0 || col >= grid.cols || row >= grid.rows) return false;
+    const cost = grid.getTerrainAt(col, row)?.moveCost?.[lead.moveType || 'Infantry'];
+    return Number(cost) > 0 && !taken.has(`${col},${row}`);
+  };
+  const sides = [
+    [0, 1],
+    [1, 0],
+    [-1, 0],
+    [0, -1],
+  ];
+  for (const [dc, dr] of sides) {
+    const [col, row] = [boss.col + dc * 2, boss.row + dr * 2];
+    if (!open(boss.col + dc, boss.row + dr) || !open(col, row)) continue;
+    Object.assign(lead, { col, row });
+    scene.updateUnitPosition?.(lead);
+    if (grid.fogEnabled) {
+      grid.updateFogOfWar(scene.playerUnits);
+      scene.updateEnemyVisibility?.();
+    }
+    scene.dangerZoneStale = true;
+    return { unit: lead, boss };
+  }
+  return null;
+}
+
 export function applyDevScenario(scene) {
   const scenario = scene?.battleParams?.devScenario;
   if (scenario === 'short_par') {
@@ -140,6 +177,10 @@ export function applyDevScenario(scene) {
       scene._devScenarioResult = showCrits(scene);
     });
     return null;
+  }
+  if (scenario === 'beside_boss') {
+    scene._devScenarioResult = placeBesideBoss(scene);
+    return scene._devScenarioResult;
   }
   if (scenario === 'zombie_remains') {
     const placed = placeZombieRemains(scene);

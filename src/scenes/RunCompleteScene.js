@@ -168,7 +168,7 @@ export class RunCompleteScene extends Phaser.Scene {
 
   /** Where and when the run ended, for the result card (presentation only). */
   _runEndContext() {
-    return runEndContextOf(this.runManager, this.result);
+    return runEndContextOf(this.runManager, this.result, this.registry?.get?.('meta'));
   }
 
   _getRunCompleteDialogue() {

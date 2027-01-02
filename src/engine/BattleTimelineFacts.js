@@ -1,5 +1,6 @@
 import { isUnitSeenAt, savedFogView } from './BattleInformation.js';
 import { BANNER_NAME } from './BattleBlessings.js';
+import { unitDisplayName } from './DeedTitles.js';
 // Presentation projection is captured at the event's visibility, never at the
 // later viewer's visibility. No live objects or hidden-unit identifiers escape.
 // `grid`: the live battle grid, for Seer's Eye (savedFogView); the fog itself is the state's.
@@ -12,7 +13,7 @@ export function battleTimelinePreview(state, terrain = [], { grid = null } = {})
     .filter((unit) => timelineUnitVisible(state, unit, { view }))
     .map((unit) => ({
       id: unit.battleEntityId,
-      name: unit.name,
+      name: unitDisplayName(unit),
       faction: unit.faction,
       col: unit.col,
       row: unit.row,
@@ -147,7 +148,7 @@ export function bannerHoldFact(unit) {
 export function combatTimelineFacts(scene, attacker, defender, result) {
   // The one fog rule (isUnitSeenAt: Seer's Eye shows every foe).
   const visible = (unit) => isUnitSeenAt(scene.grid, unit);
-  const name = (unit) => (visible(unit) ? unit.name : 'Unseen enemy');
+  const name = (unit) => (visible(unit) ? unitDisplayName(unit) : 'Unseen enemy');
   const facts = [];
   for (const event of result.events || []) {
     if (event.type !== 'strike') continue;

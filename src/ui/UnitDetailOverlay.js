@@ -67,7 +67,7 @@ import {
 } from '../utils/tooltipTiming.js';
 import { STAT_DESCRIPTIONS } from '../data/helpContent.js';
 import { portraitCanvasFrame } from './portraitArt.js';
-import { epithetText } from '../engine/DeedTitles.js';
+import { epithetText, unitDisplayName } from '../engine/DeedTitles.js';
 import { fitCanvasText } from './deedDisplay.js';
 import { drawCanvasXpRow } from './xpBar.js';
 import { isWorn, wearCount, wearLine, wearStatDelta } from '../engine/WeaponWear.js';
@@ -250,7 +250,13 @@ export class UnitDetailOverlay {
     // --- Header ---
     const factionLabel =
       unit.faction === 'player' ? '' : unit.faction === 'npc' ? ' [NPC]' : ' [Enemy]';
-    const nameText = this._unitText(lx, y, `${unit.name}${factionLabel}`, UI_COLORS.gold, '12px');
+    const nameText = this._unitText(
+      lx,
+      y,
+      `${unitDisplayName(unit)}${factionLabel}`,
+      UI_COLORS.gold,
+      '12px',
+    );
     // Canvas fallback: the epithet follows the name, clear of the nav/portrait.
     const epithet = unit.faction === 'player' ? epithetText(unit) : '';
     if (epithet && nameText) {

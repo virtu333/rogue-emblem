@@ -11,6 +11,7 @@ vi.mock('../src/engine/AchievementStore.js', () => ({
 }));
 const { installAchievementToasts, TOAST_HOLD_MS } = await import('../src/ui/AchievementToast.js');
 const { achievementEntries } = await import('../src/engine/Achievements.js');
+const { announceProfileNews } = await import('../src/engine/Profiles.js');
 const { swipeDirection } = await import('../src/ui/swipeAway.js');
 
 const id = achievementEntries()[0].id;
@@ -38,6 +39,16 @@ afterEach(() => {
 const toasts = () => host.querySelectorAll('.ach-toast').length;
 
 describe('achievement cards', () => {
+  it("says when a boss's page in the Compendium opens or fills, with what it holds now", () => {
+    announceProfileNews([
+      { id: 'iron_wall', name: 'Iron Wall', text: 'Where he stood', count: '2 of 5' },
+    ]);
+    vi.advanceTimersByTime(1000);
+    expect(toasts()).toBe(1);
+    const card = host.querySelector('.ach-toast');
+    expect(card.textContent).toBe('CompendiumIron WallWhere he stood · 2 of 5');
+  });
+
   it('waits while the end-of-run card, opened just after the notice, has the screen', () => {
     announce([id]);
     const card = dom.doc.createElement('div');

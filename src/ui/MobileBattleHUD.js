@@ -1,3 +1,4 @@
+import { unitDisplayName } from '../engine/DeedTitles.js';
 import { terrainAsSeen } from '../art/placeLooks.js';
 import { sceneHealPreview } from './healTargetPreview.js';
 import { ContextHelp } from './ContextHelp.js';
@@ -640,7 +641,7 @@ export class MobileBattleHUD {
     const triangle = triangleText(config.forecast);
     if (triangle)
       forecastNote.prepend(
-        el('li', 'mb-upright-only', `▲▼ ${triangle} for ${config.attacker.name}`),
+        el('li', 'mb-upright-only', `▲▼ ${triangle} for ${unitDisplayName(config.attacker)}`),
       );
     if (forecastProjection(config.forecast))
       forecastNote.prepend(
@@ -840,11 +841,11 @@ export class MobileBattleHUD {
     // A word too long for half an upright sheet sets smaller, never breaks.
     const longWord =
       Math.max(
-        ...String(unit.name)
+        ...unitDisplayName(unit)
           .split(/\s+/)
           .map((word) => word.length),
       ) > 8;
-    who.append(el('h3', longWord ? 'is-long' : '', unit.name));
+    who.append(el('h3', longWord ? 'is-long' : '', unitDisplayName(unit)));
     side.append(who);
     const projection = forecastProjection(config.forecast);
     const hpAfter = projection ? (attacking ? projection.attackerHP : projection.defenderHP) : null;
@@ -974,7 +975,7 @@ export class MobileBattleHUD {
       notes.append(disclosure);
     }
     // Upright, each side's notes run the sheet's width under its name (portraitBattle.css).
-    notes.dataset.who = unit.name;
+    notes.dataset.who = unitDisplayName(unit);
     side.append(notes);
     return side;
   }
@@ -1308,7 +1309,7 @@ export class MobileBattleHUD {
     }
     const focus = isUnitMenuState(state) && unit ? unit : s._mobileTerrainFocus || unit;
     if (unit) {
-      this.summary.append(el('h2', '', unit.name));
+      this.summary.append(el('h2', '', unitDisplayName(unit)));
       const kit = `${unit.className} · ${unit.weapon?.name || 'Unarmed'}`;
       const kitLine = el('div', 'mb-detail', kit);
       const uses = usesCount(unit);
@@ -1725,7 +1726,7 @@ export class MobileBattleHUD {
     for (const target of s.healTargets || []) {
       const preview = sceneHealPreview(s, target);
       if (!preview) continue;
-      const button = this.button(target.name, () => {
+      const button = this.button(unitDisplayName(target), () => {
         if (
           s.battleState !== 'SELECTING_HEAL_TARGET' ||
           s.selectedUnit !== healer ||
@@ -1829,7 +1830,7 @@ export class MobileBattleHUD {
     const focused = s._attackFlowController?.focusedTarget;
     for (const target of targets) {
       const button = this.button(
-        target.name,
+        unitDisplayName(target),
         () => {
           if (s.battleState !== 'SELECTING_TARGET' || !s.attackTargets?.includes(target)) return;
           s._attackFlow().openForecast(unit, target);

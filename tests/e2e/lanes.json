@@ -53,6 +53,7 @@
         "audio-device-fault.spec.js",
         "shop-reentry.spec.js",
         "compendium-stats.spec.js",
+        "boss-profile.spec.js",
         "escape-exits.spec.js",
         "item-explanations-revival.spec.js",
         "playtest-followups.spec.js",

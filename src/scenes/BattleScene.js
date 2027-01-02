@@ -432,6 +432,7 @@ import { VisionRewindController } from '../ui/VisionRewindController.js';
 import { SaveRetryController } from '../ui/SaveRetryController.js';
 import { BattleSuspendController } from '../ui/BattleSuspendController.js';
 import { PortraitBattleController } from '../ui/PortraitBattleController.js';
+import { bossTalkCommand, greetBoss } from '../ui/BossTalkController.js';
 import { EscapeObjectiveController } from '../ui/EscapeObjectiveController.js';
 import { WeaponArtController } from '../ui/WeaponArtController.js';
 import { AbilityController } from '../ui/AbilityController.js';
@@ -638,6 +639,7 @@ export class BattleScene extends Phaser.Scene {
     this._deedController = null;
     this._newDeeds = null;
     this._bossName = null;
+    this._talkedDown = null;
     this._commanderKillerName = null;
     this._battleCommanderName = null;
     this._levelUpSfxKey = null;
@@ -1805,6 +1807,7 @@ export class BattleScene extends Phaser.Scene {
           bc.enemySpawns?.find((spawn) => spawn.isBoss)?.name || // felled before this resume
           null,
       );
+      greetBoss(this);
       warmBossPicture(this);
 
       // Merchant Caravan: spawn from battleConfig.caravanSpawn if rolled for
@@ -6311,6 +6314,9 @@ export class BattleScene extends Phaser.Scene {
         });
       }
     }
+    // A boss whose page in the Compendium waits only for this (BossTalkController)
+    const bossTalk = bossTalkCommand(this, unit);
+    if (bossTalk) command('talk', ...bossTalk);
     // Seize: Lord on throne, boss dead
     if (this.battleConfig.objective === 'seize' && unit.isLord) {
       const throne = this.battleConfig.thronePos;

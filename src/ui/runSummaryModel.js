@@ -3,6 +3,7 @@
 // place, who walked it (or stood when it was cut), the grade, the run in six tiles, what was
 // carried home, and the full ledger folded away under the seed.
 
+import { knownBossName } from '../engine/Profiles.js';
 import { everFallenUnits } from '../engine/LaidToRest.js';
 import { formatPlayTime } from '../engine/RunGrade.js';
 import { runPlayTimeOf } from '../engine/RunLedger.js';
@@ -20,7 +21,7 @@ export const RUN_END_PLATES = Object.freeze({ holds: 'threadHolds', cut: 'thread
  * run ended, the turn it was cut on (a defeat with a defeat record only: an abandoned run has
  * none) and the Eclipse.
  */
-export function runEndContextOf(rm, result) {
+export function runEndContextOf(rm, result, meta = null) {
   let commander;
   try {
     commander = rm?.getStartingLordNames?.()?.[0] || null;
@@ -41,6 +42,8 @@ export function runEndContextOf(rm, result) {
     // The report's last turn is where the run died; an abandoned run has none.
     turn: result !== 'victory' && rm?.defeatContext ? turn : null,
     defeatContext: rm?.defeatContext || null,
+    // A boss who was talked to, by his own name (engine/Profiles.js).
+    foeKnownAs: knownBossName(meta, rm?.defeatContext?.defeatedBy),
     battlesWon: rm?.completedBattles,
     eclipse: runEclipseSummary(rm),
   };
@@ -123,7 +126,7 @@ export function runSummaryModel(
   rm,
   { result, rewards = {}, meta = null, gameData = null, grade = null, now } = {},
 ) {
-  const content = runEndContent(runEndContextOf(rm, result));
+  const content = runEndContent(runEndContextOf(rm, result, meta));
   const rung = rungLabelOf(rm, gameData);
   const region = actRegion(rm?.currentAct);
   const credits = runCreditsModel(rm, { result, grade, gameData, now });

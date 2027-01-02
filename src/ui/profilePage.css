@@ -1,0 +1,143 @@
+/* A boss's page in the Compendium (profilePage.js): a portrait and a count beside his name,
+   then a card for each clue, solid once it is known and dashed while it is blank. */
+.re-reference-detail .pf-portrait {
+  flex: none;
+  width: 84px;
+  height: 84px;
+  border: 1px solid var(--re-line-soft);
+  image-rendering: auto;
+}
+.rd-title p.pf-count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 13px/1.3 var(--re-body);
+  color: var(--re-parchment-dim);
+}
+.pf-pips {
+  display: flex;
+  gap: 4px;
+}
+.pf-pips i {
+  width: 16px;
+  height: 5px;
+  background: var(--re-line);
+}
+.pf-pips i.is-on {
+  background: var(--re-accent);
+}
+.pf-clue {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  background: linear-gradient(180deg, var(--re-raised), var(--re-sunken));
+  border: 1px solid var(--re-line-soft);
+}
+.pf-clue.is-blank {
+  background: none;
+  border: 1px dashed var(--re-line);
+}
+.pf-clue.is-asking {
+  border-color: var(--re-accent);
+}
+.pf-clue-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  font: 600 13px/1.4 var(--re-body);
+}
+.re-reference-detail .pf-clue-head > h4 {
+  font: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--re-parchment-dim);
+}
+.pf-clue-head > strong {
+  font-weight: 600;
+  color: var(--re-accent-text);
+}
+.has-parts p.pf-clue-text {
+  font-style: italic;
+  line-height: 1.45;
+  color: var(--re-text);
+}
+.has-parts .is-blank p.pf-clue-text {
+  color: var(--re-muted);
+}
+.has-parts p.pf-clue-note {
+  font: 13px/1.4 var(--re-body);
+  color: var(--re-muted);
+}
+.pf-clue > .re-btn {
+  justify-self: start;
+  margin-top: 4px;
+}
+.pf-letter-page {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 8px 4px;
+  font: italic 17px/1.5 var(--re-body);
+  color: var(--re-text);
+}
+.pf-letter-page > p,
+.pf-question-hint,
+.pf-question-note {
+  margin: 0;
+}
+/* A letter is as tall as what it says. */
+.re-screen.re-compact-menu.pf-letter {
+  height: fit-content;
+}
+.re-compact-menu.pf-question {
+  max-height: min(640px, 100%);
+}
+.pf-question .re-menu-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+.pf-question-hint {
+  font: italic 15px/1.4 var(--re-body);
+  color: var(--re-text);
+}
+.pf-question-note {
+  font: 13px/1.4 var(--re-body);
+  color: var(--re-muted);
+}
+.pf-choices {
+  flex: 1;
+  min-height: 0;
+  margin-top: 4px;
+  grid-auto-rows: max-content;
+}
+.pf-choices > .re-btn {
+  flex: none;
+  height: auto;
+  padding-block: 9px;
+  overflow: visible;
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  width: 100%;
+  text-align: left;
+}
+.pf-choices > .re-btn > small {
+  font: 13px/1.35 var(--re-body);
+  color: var(--re-muted);
+  white-space: normal;
+}
+.pf-choices > .re-btn[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--re-accent);
+}
+.pf-answer:not(:disabled) {
+  border-color: var(--re-accent);
+}
+/* A short sideways phone: the answer's own hint gives its room to the list. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .pf-question-hint {
+    display: none;
+  }
+}

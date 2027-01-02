@@ -2,6 +2,7 @@
 // thing does in plain text, each weapon art as a card of its own, and its story in italics.
 import './referenceDetail.css';
 import { element } from './MenuSurface.js';
+import { clueCard, profileCount, profilePortrait } from './profilePage.js';
 import { weaponArtCard } from './weaponArtCard.js';
 
 /** Numbers under their labels, six to a row (a unit's eight or nine take two) or `columns`. */
@@ -33,6 +34,7 @@ export function namedRule(name, text, className = '') {
 const DRAW = {
   stats: (part) => statTiles(part.rows, { title: part.title }),
   text: (part) => element('p', part.text, 'rd-text'),
+  clue: clueCard, // a boss's page (profilePage.js)
   note: (part) => element('p', part.text, 'rd-note'),
   lore: (part) => element('p', part.text, 'rd-lore'),
   art: (part) => weaponArtCard(part.art, { weapon: part.weapon, titled: part.titled !== false }),
@@ -57,7 +59,9 @@ export function appendReferenceDetail(article, { name, detail, hero = null, keys
     meta.append(...detail.meta.map((fact) => element('span', fact)));
     title.append(meta);
   }
-  if (hero) head.append(hero);
+  if (detail.progress) title.append(profileCount(detail.progress));
+  const picture = hero || (detail.portrait ? profilePortrait(detail.portrait) : null);
+  if (picture) head.append(picture);
   head.append(title);
   article.append(head, ...detail.parts.map((part) => DRAW[part.kind](part)));
 }
