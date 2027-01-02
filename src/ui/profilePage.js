@@ -1,15 +1,15 @@
-// The parts of a boss's page in the Compendium that other entries don't have: his portrait and
-// how full the page is, its clues, the letter and the skill question. The words come from
+// The parts of a page with blanks in the Compendium that other entries don't have: a portrait and
+// how full the page is, its clues, the letter and the questions. The words come from
 // profilePageModel.js. DOM only.
 import './profilePage.css';
 import { MenuSurface, button, element } from './MenuSurface.js';
 import { pc98PortraitElement, portraitIdFromKey } from './portraitArt.js';
-import { guessText } from './profilePageModel.js';
+import { guessText, questionText } from './profilePageModel.js';
 
-/** His portrait, or null when there is no art for him. */
-export function profilePortrait(id, className = 'pf-portrait') {
-  const art = portraitIdFromKey(`portrait_boss_${id}`);
-  return art ? pc98PortraitElement({ id: art, size: 192, faction: 'blood', className }) : null;
+/** The portrait of a page (its key), or null when there is no art for it. */
+export function profilePortrait(key, className = 'pf-portrait') {
+  const id = portraitIdFromKey(key);
+  return id ? pc98PortraitElement({ id, size: 192, className }) : null;
 }
 
 /** "3 of 5", with a pip for each. */
@@ -51,24 +51,25 @@ export function openLetter(scene, letter) {
 }
 
 /**
- * The question: pick a skill, then answer with it. A wrong answer stays greyed while the
+ * A question: pick a skill, a place or a book (`kind`), then answer with it. A wrong answer stays greyed while the
  * Compendium is open (`wrong`, a Set the caller keeps).
  * @param {object} options
  * @param {{ id: string, name: string, text: string }[]} options.choices
  * @param {() => number} options.guesses  answers left
- * @param {(skillId: string) => { ok: boolean, outcome?: string }} options.answer
+ * @param {(id: string) => { ok: boolean, outcome?: string }} options.answer
  * @param {() => void} options.onRight  called once the right answer is saved
  */
-export function openSkillQuestion(
+export function openQuestion(
   scene,
-  { title, hint, choices, guesses, wrong, answer, onRight },
+  { kind, title, hint, choices, guesses, wrong, answer, onRight },
 ) {
+  const { choose, from } = questionText(kind, choices.length);
   const menu = new MenuSurface(scene, title, () => menu.destroy(), { modal: true });
   menu.root.classList.add('pf-question');
   const said = element('p', null, 'pf-question-note');
   said.setAttribute('aria-live', 'polite');
   const list = element('div', null, 're-scroll re-menu pf-choices');
-  const give = button('Choose a skill', () => submit(), 're-btn pf-answer');
+  const give = button(choose, () => submit(), 're-btn pf-answer');
   let chosen = null;
 
   const rows = choices.map((choice) => {
@@ -77,7 +78,7 @@ export function openSkillQuestion(
       draw();
     });
     row.append(element('strong', choice.name), element('small', choice.text));
-    row.dataset.skill = choice.id;
+    row.dataset.choice = choice.id;
     return [choice, row];
   });
   const draw = (lead = '') => {
@@ -88,7 +89,7 @@ export function openSkillQuestion(
       row.setAttribute('aria-pressed', String(choice === chosen));
     }
     give.disabled = !chosen || left <= 0;
-    give.textContent = chosen ? `Answer: ${chosen.name}` : 'Choose a skill';
+    give.textContent = chosen ? `Answer: ${chosen.name}` : choose;
   };
   const submit = () => {
     if (!chosen) return;
@@ -108,11 +109,7 @@ export function openSkillQuestion(
   list.append(...rows.map(([, row]) => row));
   menu.body.append(
     element('p', hint, 'pf-question-hint'),
-    element(
-      'p',
-      `From the ${choices.length} skills you have found. It may not be one of them yet.`,
-      'pf-question-note',
-    ),
+    element('p', from, 'pf-question-note'),
     said,
     list,
     give,

@@ -62,13 +62,13 @@ for (const [name, use] of SCREENS) {
       const question = page.getByRole('dialog', { name: 'What they call his stand' });
       await expect(question.getByText(/Three answers left/)).toBeVisible();
       const rows = question.locator('.pf-choices button');
-      const wrong = rows.and(question.locator(':not([data-skill="defiant"])')).first();
+      const wrong = rows.and(question.locator(':not([data-choice="defiant"])')).first();
       await wrong.click();
       await question.getByRole('button', { name: /^Answer: / }).click();
       await expect(question.getByText(/Not that one\. Two answers left/)).toBeVisible();
       await expect(wrong).toBeDisabled();
       await page.screenshot({ path: info.outputPath('question.png') });
-      await question.locator('[data-skill="defiant"]').click(); // scrolls the list to it
+      await question.locator('[data-choice="defiant"]').click(); // scrolls the list to it
       await question.getByRole('button', { name: 'Answer: Defiant', exact: true }).click();
       await expect(question).toHaveCount(0);
       await expect(book.getByText('4 of 5')).toBeVisible();
@@ -78,6 +78,39 @@ for (const [name, use] of SCREENS) {
       if (await back.isVisible()) await back.click();
       await book.getByRole('button', { name: 'Places', exact: true }).click();
       await expect(book.getByRole('button', { name: /^The Breach/ })).toBeVisible();
+      expect(await book.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+      expect(errors).toEqual([]);
+    });
+
+    test("the Lieutenant's page takes a place for an answer, and Sera's is under her entry", async ({
+      page,
+    }, info) => {
+      const errors = collectErrors(page);
+      await quietSettings(page);
+      await page.goto('/?devScene=nodemap&preset=profile&seed=7');
+      await waitForScene(page, 'NodeMap');
+      await waitForRouteMapReady(page);
+      await openCompendium(page, 'NodeMap');
+      const book = page.getByRole('dialog', { name: 'Compendium', exact: true });
+      await book.getByRole('button', { name: 'Foes', exact: true }).click();
+      await book.getByRole('button', { name: /^The Lieutenant/ }).click();
+      await expect(book.getByText('0 of 4')).toBeVisible();
+      await book.locator('[data-focus="clue-years"]').click();
+      const question = page.getByRole('dialog', { name: 'Who still counts the years' });
+      await question.locator('[data-choice="a_drowned_village"]').click();
+      await page.screenshot({ path: info.outputPath('place.png') });
+      await question.getByRole('button', { name: 'Answer: A Drowned Village' }).click();
+      await expect(question).toHaveCount(0);
+      await expect(book.getByText('1 of 4')).toBeVisible();
+      await expect(book.getByText(/Reed boats tied up/)).toBeVisible();
+
+      const back = book.locator('[data-focus="detail-back"]');
+      if (await back.isVisible()) await back.click();
+      await book.getByRole('button', { name: 'Lords', exact: true }).click();
+      await book.getByRole('button', { name: /^Sera/ }).click();
+      await expect(book.getByText('2 of 5')).toBeVisible();
+      await expect(book.getByText('Who set a place for her')).toBeAttached();
+      await page.screenshot({ path: info.outputPath('sera.png') });
       expect(await book.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
       expect(errors).toEqual([]);
     });

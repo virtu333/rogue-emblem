@@ -1,15 +1,17 @@
-// The Iron Wall's page, its question and its letter, and the Places list, as a player meets them
+// The Iron Wall's page, its question and its letter, the pages held back, and the Places list, as a player meets them
 // in the Compendium (docs/specs/profiles.md, named-places.md; ui/profilePage.js,
 // placeReference.js). The rules behind them: tests/Profiles.test.js.
 //
 // Ways this can fail: his page tells his story before he is met; a blank looks filled; the
 // question offers a skill this save never found, or takes an answer that isn't saved; a page
-// read from the title screen asks what no save could keep; a place not seen yet is named, or a
+// read from the title screen asks what no save could keep; a page held back shows; an answer that
+// is wrong for one blank can't be given to another; a place not seen yet is named, or a
 // line the player hasn't reached is shown.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CompendiumOverlay, TAB_DEFS } from '../src/ui/CompendiumOverlay.js';
 import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js';
 import { placeById, placesOf } from '../src/engine/PlaceNames.js';
+import { showHeldProfiles } from '../src/engine/Profiles.js';
 import { getMetaKey } from '../src/engine/SlotManager.js';
 import { _resetInputFocus } from '../src/utils/inputFocus.js';
 import { loadGameData } from './testData.js';
@@ -28,6 +30,7 @@ beforeEach(() => {
   dom = installMenuDom(vi);
 });
 afterEach(() => {
+  showHeldProfiles(false);
   _resetInputFocus();
   vi.unstubAllGlobals();
 });
@@ -117,7 +120,7 @@ describe('the question', () => {
   function answer(id) {
     const row = question()
       .querySelectorAll('button')
-      .find((b) => b.dataset.skill === id);
+      .find((b) => b.dataset.choice === id);
     row.click();
     press(question(), `Answer: ${skill(id)}`);
   }
@@ -128,13 +131,13 @@ describe('the question', () => {
     press(page(WALL), 'Choose a skill');
     const ids = question()
       .querySelectorAll('.pf-choices button')
-      .map((b) => b.dataset.skill);
+      .map((b) => b.dataset.choice);
     expect(ids.sort()).toEqual([...FOUND].sort());
     answer('vantage');
     expect(question().textContent).toContain('Two answers left');
     const wrong = question()
       .querySelectorAll('button')
-      .find((b) => b.dataset.skill === 'vantage');
+      .find((b) => b.dataset.choice === 'vantage');
     expect(wrong.disabled).toBe(true);
     answer('defiant');
     expect(question()).toBeNull();
@@ -163,6 +166,80 @@ describe('the question', () => {
     answer('defiant');
     expect(question().textContent).toContain("That couldn't be saved. Try again.");
     expect(question().textContent).toContain('Three answers left');
+  });
+});
+
+describe('the pages held back', () => {
+  const LT = 'The Lieutenant';
+  const WALKED = {
+    a_drowned_village: [1, '', 1],
+    birchwick: [1, '', 0],
+    the_chapter_house: [1, '', 0],
+  };
+  /** A save that has met the Lieutenant, been about, and found three books. */
+  function farther() {
+    const meta = save({ places: WALKED });
+    meta.recordMilestone('reachedFinalBoss');
+    meta.itemsSeen = ['Drill Primer', 'Iron Sword', 'Lunge Scroll', 'Pass Scroll'];
+    meta.meetProfile(LT);
+    return meta;
+  }
+  const choices = () =>
+    question()
+      .querySelectorAll('.pf-choices button')
+      .map((b) => b.dataset.choice);
+  function answer(id, name) {
+    question()
+      .querySelectorAll('button')
+      .find((b) => b.dataset.choice === id)
+      .click();
+    press(question(), `Answer: ${name}`);
+  }
+  const ask = (page, id) => page.querySelector(`[data-focus="clue-${id}"]`).click();
+
+  it('leave his entry and hers as they were', () => {
+    const meta = farther();
+    const { page } = open('foes', meta);
+    expect(page(LT).querySelectorAll('.pf-clue, .pf-count')).toHaveLength(0);
+    expect(open('lords', meta).page('Sera').querySelectorAll('.pf-clue')).toHaveLength(0);
+  });
+
+  it('his takes a place and a book, each from what the save has', () => {
+    showHeldProfiles();
+    const { menu, page } = open('foes', farther());
+    ask(page(LT), 'slept');
+    expect(choices()).toEqual(['a_drowned_village', 'birchwick', 'the_chapter_house']);
+    expect(question().textContent).toContain('From the 3 places you have been.');
+    answer('a_drowned_village', 'A Drowned Village');
+    answer('the_chapter_house', 'The Chapter-House');
+    expect(menu.detail.textContent).toContain('1 of 4');
+    // Wrong there, and right here.
+    ask(menu.detail, 'years');
+    answer('a_drowned_village', 'A Drowned Village');
+    ask(menu.detail, 'book');
+    expect(choices()).toEqual(['Drill Primer', 'Lunge Scroll', 'Pass Scroll']);
+    answer('Drill Primer', 'Drill Primer');
+    expect(menu.detail.textContent).toContain('3 of 4');
+    expect(menu.detail.textContent).toContain('page nine is wrong');
+    expect(menu.detail.textContent).not.toContain('Emrys');
+  });
+
+  it('his goes by his own name once it is known', () => {
+    showHeldProfiles();
+    const meta = farther();
+    meta.recordMilestone('lastThread:named');
+    const { rows, page } = open('foes', meta);
+    expect(rows()).not.toContain(LT);
+    expect(page('Emrys').querySelector('.rd-kicker').textContent).toBe(LT);
+  });
+
+  it('hers stands under what the Lords list said of her already', () => {
+    showHeldProfiles();
+    const text = open('lords', farther()).page('Sera').textContent;
+    expect(text).toContain('1 of 5');
+    expect(text).toContain('Renewal Aura');
+    expect(text).toContain('I told her yes. She set out another bowl.');
+    expect(text).not.toMatch(/Serafen|Copying Room/);
   });
 });
 

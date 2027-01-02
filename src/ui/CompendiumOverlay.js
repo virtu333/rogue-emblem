@@ -18,6 +18,7 @@ import {
   guessesLeft,
   leanRunToProfiles,
   profileProgress,
+  profileView,
 } from '../engine/Profiles.js';
 import { lordRemarkText } from './lordBio.js';
 import {
@@ -28,8 +29,8 @@ import {
 import { deedReferenceEntries } from './deedReference.js';
 import { isOutOfPrint, mysteryDetail } from './compendiumHintModel.js';
 import { detailLines, referenceDetail } from './referenceDetailModel.js';
-import { bossReferenceEntry, skillChoices } from './profilePageModel.js';
-import { openLetter, openSkillQuestion } from './profilePage.js';
+import { bookAnswers, bossReferenceEntry, placeAnswers, skillChoices } from './profilePageModel.js';
+import { openLetter, openQuestion } from './profilePage.js';
 import { placeReferenceEntries } from './placeReference.js';
 import { getImbueStoneItems } from '../engine/ImbueSystem.js';
 import { isDescentEnabled, isDescentOnly } from '../engine/DescentSwitch.js';
@@ -94,8 +95,8 @@ export class CompendiumOverlay {
     this._deedsItems = null;
     this._lordsItems = null;
     this._placesItems = null;
-    // Skills answered wrongly on a boss's page while the Compendium is open.
-    this._wrongSkills = new Set();
+    // What was answered wrongly on each blank of a page while the Compendium is open.
+    this._wrongAnswers = new Map();
     // What this save has met (items and skills), read once per show().
     this._discovery = null;
   }
@@ -109,7 +110,7 @@ export class CompendiumOverlay {
     this._deedsItems = null;
     this._lordsItems = null;
     this._placesItems = null;
-    this._wrongSkills = new Set();
+    this._wrongAnswers = new Map();
     this._discovery = null;
     this.domMenu = new ReferenceMenu(
       this.scene,
@@ -303,17 +304,27 @@ export class CompendiumOverlay {
     );
   }
 
-  /** A page's question: the skill is one this save has found (docs/specs/profiles.md). */
-  _askSkill(profile, blank) {
-    const meta = this._openMeta();
+  /** What a page's question may be answered with: what this save has found or walked. */
+  _answersOf(kind) {
+    if (kind === 'place') return placeAnswers(this._openMeta());
     const found = this._discoveryView();
-    openSkillQuestion(this.scene, {
+    if (kind === 'item') return bookAnswers(this.gameData, (book) => found.isItemSeen(book));
+    return skillChoices(this._getItemsForTab(SKILLS_TAB), (skill) => found.isSkillSeen(skill));
+  }
+
+  /** A page's question (docs/specs/profiles.md). */
+  _ask(profile, blank) {
+    const meta = this._openMeta();
+    const key = `${profile.id}:${blank.id}`;
+    if (!this._wrongAnswers.has(key)) this._wrongAnswers.set(key, new Set());
+    openQuestion(this.scene, {
+      kind: blank.asks,
       title: blank.label,
       hint: blank.text,
-      choices: skillChoices(this._getItemsForTab(SKILLS_TAB), (skill) => found.isSkillSeen(skill)),
+      choices: this._answersOf(blank.asks),
       guesses: () => guessesLeft(meta, profile.boss),
-      wrong: this._wrongSkills,
-      answer: (skill) => meta.answerProfile(profile.boss, blank.id, { skill }),
+      wrong: this._wrongAnswers.get(key),
+      answer: (id) => meta.answerProfile(profile.boss, blank.id, { [blank.asks]: id }),
       onRight: () => {
         this.scene.registry.get('audio')?.playSFX?.('sfx_chime');
         leanRunToProfiles(meta, this.scene.runManager);
@@ -377,12 +388,16 @@ export class CompendiumOverlay {
       context.legendaryTraits = (gd?.traits || []).filter(
         (trait) => trait.lordName === item.name && trait.rarity === 'legendary',
       );
+      context.profile = profileView(this._profileFacts(), item.name);
     }
     if (key === 'places') return item.detail;
     if (key === 'foes') {
       context.modeName = (id) => gd?.difficulty?.modes?.[id]?.label || id;
+      context.profile = item.profile;
+    }
+    if (context.profile) {
       context.read = (letter) => openLetter(this.scene, letter);
-      if (this._openMeta()) context.ask = (blank) => this._askSkill(item.profile, blank);
+      if (this._openMeta()) context.ask = (blank) => this._ask(context.profile, blank);
     }
     return referenceDetail(key, item, context);
   }

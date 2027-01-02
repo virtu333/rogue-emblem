@@ -1,18 +1,21 @@
-// Profiles.js — what a save knows about a boss with a story (docs/specs/profiles.md). Pure.
+// Profiles.js — what a save knows about a boss or a lord with a story (docs/specs/profiles.md).
+// Pure.
 //
-// A profile (data/profiles.json) is a Compendium page of blanks. Most fill by themselves from
-// what the save already records: a place walked (PlaceRecord.js), a boss beaten (story flags).
-// One is the player's to answer. The last is filled by talking to the boss, once a save, when
-// all the others are; from then on he goes by his own name, and the fight is the usual one.
+// A profile (data/profiles.json) is a Compendium page of blanks. Some fill by themselves from
+// what the save already records: a place walked or a talk heard there (PlaceRecord.js), a boss
+// beaten (story flags), a milestone. Some are the player's to answer, with a skill, a place or a
+// book. A boss's last may wait for a talk with him, once a save, when all the others are filled;
+// from then on he goes by his own name, and the fight is the usual one.
 //
-// `meta.profiles`: `{ <profile id>: { met, answered: [blank ids], misses, named } }` holds only
-// what nothing else remembers. It only grows, except `misses`, which a won battle clears.
+// `meta.profiles`: `{ <profile id>: { met, answered, misses, named } }` holds only what nothing
+// else remembers. `answered` has a blank's id, or `<id>:<what was answered>` where more than one
+// answer is right. It only grows, except `misses`, which a won battle clears.
 //
 // Everything here reads `facts`: a MetaProgressionManager, or `factsOfMetaSave` of a saved
-// payload. Both have `profiles`, `placesWalked` and `storyFlags`.
+// payload. Both have `profiles`, `placesWalked`, `storyFlags` and `milestones`.
 
 import profilesData from '../../data/profiles.json' with { type: 'json' };
-import { placeById } from './PlaceNames.js';
+import { placeById, placesOf } from './PlaceNames.js';
 import { combatDistance } from './EntitySystem.js';
 
 /** Wrong answers a save may give before it has to win a battle. */
@@ -21,9 +24,22 @@ export const PROFILE_GUESSES = 3;
 const PROFILES = Object.entries(profilesData).map(([boss, profile]) => ({ boss, ...profile }));
 const BY_BOSS = new Map(PROFILES.map((profile) => [profile.boss, profile]));
 
-/** The profile of a boss (by its catalog name), or null for a boss without a story. */
-export const profileOf = (boss) => BY_BOSS.get(boss) || null;
-export const allProfiles = () => PROFILES;
+// A page marked `held` in the data is finished and not in the game yet: no list, card or map
+// knows of it until the mark is taken off. The review links and the tests turn them on.
+let heldShown = false;
+export function showHeldProfiles(on = true) {
+  heldShown = on;
+}
+const isShown = (profile) => heldShown || profile.held !== true;
+
+/** Every page in the game. */
+export const allProfiles = () => PROFILES.filter(isShown);
+
+/** The profile of a boss or a lord (by catalog name), or null for one without a story. */
+export function profileOf(name) {
+  const profile = BY_BOSS.get(name);
+  return profile && isShown(profile) ? profile : null;
+}
 
 // ── The record ───────────────────────────────────────────────────────────
 
@@ -68,6 +84,7 @@ export function factsOfMetaSave(saved) {
     profiles: normalizeProfiles(saved?.profiles),
     placesWalked: saved?.placesWalked || {},
     storyFlags: saved?.storyFlags || {},
+    milestones: new Set(Array.isArray(saved?.milestones) ? saved.milestones : []),
   };
 }
 
@@ -85,31 +102,77 @@ function patched(profiles, profile, patch) {
 const beaten = (facts, boss) => whole(facts?.storyFlags?.bossSlain?.[boss]) > 0;
 const fellTo = (facts, boss) => whole(facts?.storyFlags?.defeatedBy?.[boss]) > 0;
 const walked = (facts, place) => whole(facts?.placesWalked?.[place]?.[0]) > 0;
+const talksHeard = (facts, place) => whole(facts?.placesWalked?.[place]?.[2]);
 
-const holds = (facts, source) =>
-  source.place ? walked(facts, source.place) : beaten(facts, source.boss);
+function holds(facts, source) {
+  if (source.milestone) return facts?.milestones?.has?.(source.milestone) === true;
+  if (source.boss) return beaten(facts, source.boss);
+  return source.talk ? talksHeard(facts, source.place) >= source.talk : walked(facts, source.place);
+}
+
+/** `{ name, text }` of a place: one of its own lines, or of the `talk`th talk the army has there. */
+function quotePlace({ place: id, talk = 0, line = 1 }) {
+  const place = placeById(id);
+  const text = talk ? place?.after?.[talk - 1]?.say[line - 1]?.line : place?.lines[line - 1];
+  return { name: place?.name ?? null, text: text ?? '' };
+}
 
 /** What filled a blank: `{ name, text }` of its first source that holds, or null. */
 function sourceOf(facts, blank) {
   const source = blank.from?.find((entry) => holds(facts, entry));
   if (!source) return null;
-  if (!source.place) return { name: `The ${source.boss.replace(/^The /, '')}`, text: source.text };
-  const place = placeById(source.place);
-  return { name: place.name, text: place.lines[0] };
+  if (source.place) return quotePlace(source);
+  return { name: source.name ?? `The ${source.boss.replace(/^The /, '')}`, text: source.text };
 }
 
+// ── Questions ────────────────────────────────────────────────────────────
+
+const ANSWER_KINDS = Object.freeze(['skill', 'place', 'item']);
+
+/** What a blank is answered with and what is right: `{ kind, right: [ids] }`, or null. */
+function questionOf(blank) {
+  const kind = ANSWER_KINDS.find((key) => blank.answer?.[key]);
+  return kind ? { kind, right: [].concat(blank.answer[kind]) } : null;
+}
+
+/** The right answer this save gave a blank, or null while it has given none. */
+function givenAnswer(facts, profile, blank) {
+  const question = questionOf(blank);
+  if (!question) return null;
+  const { answered } = entryOf(facts, profile);
+  const noted = answered.find((entry) => entry.startsWith(`${blank.id}:`));
+  const choice = noted?.slice(blank.id.length + 1);
+  if (question.right.includes(choice)) return choice;
+  return noted || answered.includes(blank.id) ? question.right[0] : null;
+}
+
+/** The blank that comes last: his own name, from a talk or from the story's end. */
+const isLast = (blank) => blank.talk === true || blank.last === true;
+
 function isFilled(facts, profile, blank) {
-  const entry = entryOf(facts, profile);
-  if (entry.named) return true;
+  if (entryOf(facts, profile).named) return true;
   if (blank.talk) return false;
-  if (blank.answer) return entry.answered.includes(blank.id);
+  if (blank.answer) return givenAnswer(facts, profile, blank) !== null;
   return sourceOf(facts, blank) !== null;
 }
 
-/** Has this save stood in a battle with him? A kill or a fall from before the record counts. */
+/** Is everything filled but the last blank? */
+const waitsForLast = (facts, profile) =>
+  profile.blanks.every((blank) => isFilled(facts, profile, blank) !== isLast(blank));
+
+/** The places the player may answer with: the ones this save has walked. */
+export function placeChoices(facts) {
+  return placesOf().filter(({ id }) => walked(facts, id));
+}
+
+/**
+ * Is the page open? A lord's is from the start; a boss's once this save has stood in a battle
+ * with him. A kill or a fall from before the record counts.
+ */
 export function isProfileMet(facts, boss) {
   const profile = profileOf(boss);
   if (!profile) return false;
+  if (profile.lord) return true;
   return entryOf(facts, profile).met || beaten(facts, boss) || fellTo(facts, boss);
 }
 
@@ -121,8 +184,8 @@ function filledBlanks(facts, profile) {
 /** Everything but his name is known, and he has not been talked to. */
 export function isReadyToTalk(facts, boss) {
   const profile = profileOf(boss);
-  if (!profile || entryOf(facts, profile).named || !isProfileMet(facts, boss)) return false;
-  return profile.blanks.every((blank) => blank.talk || isFilled(facts, profile, blank));
+  if (!profile?.talk || !isProfileMet(facts, boss)) return false;
+  return waitsForLast(facts, profile);
 }
 
 /** Wrong answers left until a battle is won. */
@@ -132,38 +195,49 @@ export function guessesLeft(facts, boss) {
 }
 
 /**
- * A boss's page for a save, or null for a boss without a story.
- * @returns {{ id, boss, met, named, name, filled, total, ready, guesses, blanks: {
+ * A page for a save, or null for a boss or a lord without a story.
+ * @returns {{ id, boss, portrait, met, named, name, filled, total, ready, guesses, blanks: {
  *   id, label, filled: boolean, source: string|null, text: string, skill: string|null,
- *   asks: boolean, letter: object|null }[] }|null}
- *   `text`: what it says, or its hint while blank. `skill`: the right answer, only once given.
+ *   item: string|null, asks: 'skill'|'place'|'item'|null, letter: object|null }[] }|null}
+ *   `named`: the blank with his own name is filled. `text`: what a blank says, or its hint.
+ *   `skill`, `item`: the right answer, only once given.
  */
 export function profileView(facts, boss) {
   const profile = profileOf(boss);
   if (!profile) return null;
-  const { named } = entryOf(facts, profile);
-  const ready = isReadyToTalk(facts, boss);
+  const ready = waitsForLast(facts, profile);
   const blanks = profile.blanks.map((blank) => {
     const filled = isFilled(facts, profile, blank);
-    const source = filled ? sourceOf(facts, blank) : null;
-    const hint = blank.talk && ready ? profile.ready : blank.hint;
+    const question = questionOf(blank);
+    const given = filled ? givenAnswer(facts, profile, blank) : null;
+    const answer = filled && question ? (given ?? question.right[0]) : null;
+    const source = !filled
+      ? null
+      : question?.kind === 'place'
+        ? quotePlace({ place: answer, line: blank.answer.line })
+        : sourceOf(facts, blank);
+    const hint = isLast(blank) && ready && profile.ready ? profile.ready : blank.hint;
     return {
       id: blank.id,
       label: blank.label,
       filled,
       source: source?.name ?? null,
       text: filled ? (source?.text ?? blank.text ?? '') : hint,
-      skill: filled ? (blank.answer?.skill ?? null) : null,
-      asks: !filled && Boolean(blank.answer),
+      skill: question?.kind === 'skill' ? answer : null,
+      item: question?.kind === 'item' ? answer : null,
+      asks: !filled && question ? question.kind : null,
       letter: filled ? (blank.letter ?? null) : null,
     };
   });
+  const last = profile.blanks.findIndex(isLast);
+  const named = blanks[last]?.filled === true;
   return {
     id: profile.id,
     boss,
+    portrait: profilePortraitKey(profile),
     met: isProfileMet(facts, boss),
     named,
-    name: named ? profile.name : boss,
+    name: named && profile.name ? profile.name : boss,
     filled: blanks.filter((blank) => blank.filled).length,
     total: blanks.length,
     ready,
@@ -171,6 +245,8 @@ export function profileView(facts, boss) {
     blanks,
   };
 }
+
+const profilePortraitKey = ({ id, lord }) => `portrait_${lord ? 'lord' : 'boss'}_${id}`;
 
 // ── Changing it (MetaProgressionManager writes the results) ──────────────
 
@@ -195,22 +271,26 @@ export function withGuessesBack(profiles) {
 }
 
 /**
- * Answer a blank. A page already answered, or out of guesses, takes none.
+ * Answer a blank with `{ skill }`, `{ place }` or `{ item }`. A blank already answered, or out of guesses, takes none.
  * @returns {{ outcome: 'right'|'wrong'|'refused', profiles: object }}
  */
 export function answerProfile(facts, boss, blankId, answer) {
   const profile = profileOf(boss);
   const blank = profile?.blanks.find((entry) => entry.id === blankId && entry.answer);
   const profiles = facts?.profiles || {};
-  if (!blank || isFilled(facts, profile, blank) || !isProfileMet(facts, boss))
+  const question = blank && questionOf(blank);
+  if (!question || isFilled(facts, profile, blank) || !isProfileMet(facts, boss))
     return { outcome: 'refused', profiles };
   if (guessesLeft(facts, boss) <= 0) return { outcome: 'refused', profiles };
   const entry = entryOf(facts, profile);
-  if (answer?.skill === blank.answer.skill)
+  const choice = answer?.[question.kind];
+  if (question.right.includes(choice)) {
+    const noted = question.right.length > 1 ? `${blankId}:${choice}` : blankId;
     return {
       outcome: 'right',
-      profiles: patched(profiles, profile, { answered: [...entry.answered, blankId].sort() }),
+      profiles: patched(profiles, profile, { answered: [...entry.answered, noted].sort() }),
     };
+  }
   return { outcome: 'wrong', profiles: patched(profiles, profile, { misses: entry.misses + 1 }) };
 }
 
@@ -232,19 +312,23 @@ export function withKnownNames(entries, facts) {
 }
 
 /**
- * What the next maps and bosses lean towards for this save: the places a met boss's page still
+ * What the next maps and bosses lean towards for this save: the places an open page still
  * misses (PlaceNames.stampPlaces), and the boss a full page waits for (SeatedBoss.js), by act.
  * @returns {{ places: string[], bosses: Record<string, string> }}
  */
 export function profileWants(facts) {
   const places = new Set();
   const bosses = {};
-  for (const profile of PROFILES) {
+  for (const profile of allProfiles()) {
     if (!isProfileMet(facts, profile.boss)) continue;
     if (isReadyToTalk(facts, profile.boss)) bosses[profile.act] ??= profile.boss;
     for (const blank of profile.blanks) {
       if (isFilled(facts, profile, blank)) continue;
       for (const source of blank.from || []) if (source.place) places.add(source.place);
+      // A question about a place can't be answered before one that is right has been walked.
+      const { kind, right = [] } = questionOf(blank) || {};
+      if (kind === 'place' && !right.some((place) => walked(facts, place)))
+        for (const place of right) places.add(place);
     }
   }
   return { places: [...places], bosses };
@@ -272,7 +356,7 @@ export function bossTalkTarget(facts, lord, enemies) {
 /** The conversation, as story entries: `lord` is whoever stands beside him. */
 export function bossTalkEntries(boss, lordName) {
   const profile = profileOf(boss);
-  if (!profile) return [];
+  if (!profile?.talk) return [];
   return [
     ...profile.talk.lines.map(({ who, line, as }) =>
       who === 'lord'
@@ -281,7 +365,7 @@ export function bossTalkEntries(boss, lordName) {
             portrait: `portrait_lord_${lordName.toLowerCase()}`,
             line: as?.[lordName] ?? line,
           }
-        : { speaker: profile.name, portrait: `portrait_boss_${profile.id}`, line },
+        : { speaker: profile.name, portrait: profilePortraitKey(profile), line },
     ),
     { speaker: null, portrait: null, line: profile.talk.left },
   ];
@@ -293,11 +377,13 @@ export function bossTalkEntries(boss, lordName) {
  */
 export function foundOnFirstFall(facts, boss) {
   if (beaten(facts, boss)) return [];
-  return PROFILES.flatMap((profile) =>
-    profile.blanks
-      .filter((blank) => blank.found && blank.from.some((source) => source.boss === boss))
-      .flatMap((blank) => [blank.found, ...blank.letter.lines]),
-  ).map((line) => ({ speaker: null, portrait: null, line }));
+  return allProfiles()
+    .flatMap((profile) =>
+      profile.blanks
+        .filter((blank) => blank.found && blank.from.some((source) => source.boss === boss))
+        .flatMap((blank) => [blank.found, ...blank.letter.lines]),
+    )
+    .map((line) => ({ speaker: null, portrait: null, line }));
 }
 
 // ── News ─────────────────────────────────────────────────────────────────
@@ -305,7 +391,7 @@ export function foundOnFirstFall(facts, boss) {
 /** Where each page a save has open stands: `{ <boss>: [filled blank ids] }`. */
 export function profileProgress(facts) {
   const out = {};
-  for (const profile of PROFILES)
+  for (const profile of allProfiles())
     if (isProfileMet(facts, profile.boss)) out[profile.boss] = filledBlanks(facts, profile);
   return out;
 }
@@ -323,6 +409,7 @@ export function profileNews(before, facts) {
     return [
       {
         id: profile.id,
+        portrait: view.portrait,
         name: view.name,
         text: was ? fresh.map(label).join(', ') : 'New page',
         count: `${view.filled} of ${view.total}`,

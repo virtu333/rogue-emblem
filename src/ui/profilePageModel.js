@@ -1,6 +1,7 @@
-// What a boss's page in the Compendium says (docs/specs/profiles.md): the rules are
+// What a page with blanks in the Compendium says (docs/specs/profiles.md): the rules are
 // engine/Profiles.js, the drawing is profilePage.js. Pure.
-import { knownBossName, profileOf, profileView } from '../engine/Profiles.js';
+import { placeChoices, profileOf, profileView } from '../engine/Profiles.js';
+import { actLabel } from '../utils/actNames.js';
 import { LOCKED_NAME } from './compendiumLocked.js';
 
 const NUMBERS = ['No', 'One', 'Two', 'Three'];
@@ -20,33 +21,53 @@ export function bossReferenceEntry(boss, facts) {
       _kind: 'boss',
       mystery: { kicker: boss._actLabel, parts: [{ kind: 'lore', text: profile.unmet }] },
     };
-  const own = knownBossName(facts, boss.name);
   return {
     ...boss,
     name: view.name,
-    epithet: own ? `The ${boss.name}` : boss.epithet,
+    epithet: view.named ? `The ${boss.name.replace(/^The /, '')}` : boss.epithet,
     profile: view,
   };
 }
 
-/** The page's blanks as parts. A skill given as the answer is named and quoted from the data. */
-export function clueParts(view, { skills = [], ask = null, read = null } = {}) {
+/** What each kind of question asks for, and what the player has to choose from. */
+const QUESTIONS = Object.freeze({
+  skill: { choose: 'Choose a skill', one: 'skill', many: 'skills', had: 'you have found' },
+  place: { choose: 'Choose a place', one: 'place', many: 'places', had: 'you have been' },
+  item: { choose: 'Choose a book', one: 'book', many: 'books and scrolls', had: 'you have found' },
+});
+
+/** The words of a question of this `kind` with this many choices. */
+export function questionText(kind, count) {
+  const { choose, one, many, had } = QUESTIONS[kind];
+  const from = count
+    ? `From the ${count} ${count === 1 ? one : many} ${had}. It may not be one of them yet.`
+    : 'You have found nothing to answer with yet.';
+  return { choose, from };
+}
+
+/**
+ * The page's blanks as parts. A skill or a book given as the answer is named and quoted from
+ * the data (`gameData`).
+ */
+export function clueParts(view, { gameData = null, ask = null, read = null } = {}) {
   return view.blanks.map((blank) => {
-    const skill = blank.skill ? skills.find(({ id }) => id === blank.skill) : null;
+    const quoted = blank.skill
+      ? (gameData?.skills || []).find(({ id }) => id === blank.skill)
+      : blank.item && books(gameData).find(({ name }) => name === blank.item);
     const clue = {
       kind: 'clue',
       id: blank.id,
       label: blank.label,
       filled: blank.filled,
       asks: blank.asks,
-      source: skill?.name ?? blank.source ?? '',
-      text: skill ? (skill.lore ?? '') : blank.text,
+      source: quoted?.name ?? blank.source ?? '',
+      text: quoted ? (quoted.lore ?? '') : blank.text,
       button: null,
     };
     if (blank.letter && read)
       clue.button = { label: blank.letter.button, run: () => read(blank.letter) };
     if (blank.asks) {
-      if (ask) clue.button = { label: 'Choose a skill', run: () => ask(blank) };
+      if (ask) clue.button = { label: QUESTIONS[blank.asks].choose, run: () => ask(blank) };
       else clue.note = 'Open a save to answer.';
     }
     return clue;
@@ -64,5 +85,28 @@ export function skillChoices(skills, isFound) {
   return (skills || [])
     .filter((skill) => skill?.id && skill.name && isFound(skill))
     .map(({ id, name, description }) => ({ id, name, text: description || '' }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The places a save may answer with: the ones it has walked, by name, each with its act. */
+export function placeAnswers(facts) {
+  return placeChoices(facts)
+    .map(({ id, name, act }) => ({ id, name, text: actLabel(act) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The items that are books, beside the scrolls. */
+const BOOK_ITEMS = new Set(['Drill Primer']);
+
+const books = (gameData) => [
+  ...(gameData?.weapons || []).filter(({ type }) => type === 'Scroll'),
+  ...(gameData?.consumables || []).filter(({ name }) => BOOK_ITEMS.has(name)),
+];
+
+/** The books a save may answer with: the ones it has found, by name, each with what it says. */
+export function bookAnswers(gameData, isFound) {
+  return books(gameData)
+    .filter(isFound)
+    .map(({ name, lore }) => ({ id: name, name, text: lore || '' }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }

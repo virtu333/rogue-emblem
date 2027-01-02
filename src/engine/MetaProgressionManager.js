@@ -919,7 +919,7 @@ export class MetaProgressionManager {
 
   recordMilestone(milestone) {
     if (this.milestones.has(milestone)) return { ok: true };
-    return this._commit(() => {
+    return this._commitProfiles(() => {
       this.milestones.add(milestone);
       return { ok: true };
     });
@@ -1412,7 +1412,7 @@ export class MetaProgressionManager {
 
   /** Remember that the army said its words at a place (PlaceRecord.placeTalk's index). */
   recordPlaceTalk(id, index) {
-    return this._commit(() => {
+    return this._commitProfiles(() => {
       const walked = withTalkHeard(this.placesWalked, id, index);
       if (walked === this.placesWalked) return { ok: true, unchanged: true };
       this.placesWalked = walked;

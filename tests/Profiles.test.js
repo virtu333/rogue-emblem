@@ -2,11 +2,13 @@
 //
 // Ways this can fail: a page opens before its boss is met, or fills from something the save never
 // did; an old save that already beat him starts blank; the question takes more than three wrong
-// answers, or a win doesn't give them back; the talk comes before the page is ready, twice, or to
+// answers, or a win doesn't give them back; a question with two right answers takes one of them only,
+// or forgets which was given; what Sera says somewhere counts before she has said it; a page held
+// back shows in a list, on a card or on a map; the talk comes before the page is ready, twice, or to
 // somebody who is no lord or not beside him; two devices lose what one of them found; a save that
 // wants nothing gets other places or another boss than its seed always had; a name in the data
 // points at nothing.
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   allProfiles,
   answerProfile,
@@ -20,8 +22,10 @@ import {
   knownBossName,
   normalizeProfiles,
   onProfileNews,
+  placeChoices,
   profileView,
   profileWants,
+  showHeldProfiles,
 } from '../src/engine/Profiles.js';
 import { recordRunDiscoveries } from '../src/engine/CompendiumDiscovery.js';
 import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js';
@@ -53,6 +57,7 @@ const knows = ({ places = [], beaten = [], ...profile } = {}) =>
 const allButHisName = { places: ['the_breach'], beaten: ['Dark Rider'], answered: ['stand'] };
 
 beforeEach(() => store.clear());
+afterEach(() => showHeldProfiles(false));
 
 describe('what fills a page', () => {
   it('is nothing until he is met, then only what the save has done', () => {
@@ -113,6 +118,120 @@ describe('the question', () => {
     );
     expect(answerProfile(knows(), WALL, 'where', right).outcome).toBe('refused');
     expect(answerProfile(factsOfMetaSave({}), WALL, 'stand', right).outcome).toBe('refused');
+  });
+});
+
+describe('the pages held back', () => {
+  const [LT, SERA] = ['The Lieutenant', 'Sera'];
+  const ids = (facts, name) =>
+    profileView(facts, name)
+      .blanks.filter(({ filled }) => filled)
+      .map(({ id }) => id);
+  const blankOf = (facts, name, id) => profileView(facts, name).blanks.find((b) => b.id === id);
+
+  it('are nowhere in the game: no page, no card, no place asked for', () => {
+    const heard = [];
+    const stop = onProfileNews((news) => heard.push(...news));
+    const meta = open();
+    meta.meetProfile(LT);
+    meta.recordBossSlain(LT);
+    meta.recordPlaceTalk('the_copying_room', 0);
+    meta.recordMilestone('lastThread:named');
+    stop();
+    expect(heard).toEqual([]);
+    expect(allProfiles().map(({ boss }) => boss)).toEqual([WALL]);
+    expect([LT, SERA].map((name) => profileView(meta, name))).toEqual([null, null]);
+    expect(profileWants(meta)).toEqual({ places: [], bosses: {} });
+  });
+
+  it("the Lieutenant's opens once he is met and fills only from answers", () => {
+    showHeldProfiles();
+    expect(profileView(factsOfMetaSave({}), LT).met).toBe(false);
+    const meta = open();
+    meta.meetProfile(LT);
+    meta.placesWalked = { the_chapter_house: [3, '', 1], a_drowned_village: [3, '', 2] };
+    expect(ids(meta, LT)).toEqual([]);
+    expect(placeChoices(meta).map(({ id }) => id)).toEqual([
+      'a_drowned_village',
+      'the_chapter_house',
+    ]);
+    const say = (blank, answer) => meta.answerProfile(LT, blank, answer).outcome;
+    expect(say('slept', { place: 'a_drowned_village' })).toBe('wrong');
+    expect(say('slept', { item: 'the_chapter_house' })).toBe('wrong');
+    expect(say('years', { place: 'a_drowned_village' })).toBe('right');
+    expect(say('book', { item: 'Lunge Scroll' })).toBe('right');
+    expect(blankOf(meta, LT, 'name').text).toBe('No book in the empire has it.');
+    expect(say('slept', { place: 'the_novices_wing' })).toBe('right');
+    // The one of the two that was given is the one the page keeps, through the save.
+    const kept = open();
+    expect(blankOf(kept, LT, 'slept').source).toBe("The Novices' Wing");
+    expect(blankOf(kept, LT, 'book').item).toBe('Lunge Scroll');
+    expect(blankOf(kept, LT, 'years').text).toBe(
+      'Reed boats tied up at one door, one for every year.',
+    );
+    expect(blankOf(kept, LT, 'name').text).toMatch(/Sera still carries it/);
+  });
+
+  it('his name comes with the milestone, for the page only, whatever else is blank', () => {
+    showHeldProfiles();
+    const heard = [];
+    const meta = open();
+    meta.meetProfile(LT);
+    const stop = onProfileNews((news) => heard.push(...news.map((n) => `${n.name}: ${n.text}`)));
+    meta.recordMilestone('lastThread:named');
+    stop();
+    expect(heard).toEqual(['Emrys: His name']);
+    const saved = factsOfMetaSave({
+      profiles: { the_lieutenant: { met: true } },
+      milestones: ['lastThread:named'],
+    });
+    expect(profileView(saved, LT)).toMatchObject({ name: 'Emrys', named: true, filled: 1 });
+    expect(knownBossName(saved, LT)).toBeNull(); // in battle he is still the Lieutenant
+    expect(isReadyToTalk(saved, LT)).toBe(false);
+  });
+
+  it("Sera's is open from the start, and waits for her to say it", () => {
+    showHeldProfiles();
+    const walked = (placesWalked, milestones = []) => factsOfMetaSave({ placesWalked, milestones });
+    expect(profileView(walked({}), SERA)).toMatchObject({ met: true, name: 'Sera', filled: 0 });
+    // Been there without her, or before she says it: nothing.
+    expect(ids(walked({ the_copying_room: [2, '', 0] }), SERA)).toEqual([]);
+    const said = walked({
+      the_copying_room: [1, '', 1],
+      the_chapter_house: [2, '', 1],
+      a_drowned_village: [1, '', 1],
+    });
+    expect(ids(said, SERA)).toEqual(['read', 'slept', 'bowl']);
+    expect(blankOf(said, SERA, 'slept').text).toBe(
+      'The one with no bell was mine. It never had one.',
+    );
+    expect(blankOf(said, SERA, 'bowl').text).toBe('I told her yes. She set out another bowl.');
+    for (const place of ['cockcrow_chapel', 'the_weather_tower'])
+      expect(answerProfile(said, SERA, 'twice', { place }).outcome).toBe('right');
+    expect(blankOf(walked({}, ['lastThread:done']), SERA, 'name').text).toMatch(/^Serafen\./);
+  });
+
+  it('asks the maps for a place until it has given what the page needs', () => {
+    showHeldProfiles();
+    const wants = (placesWalked, profiles = {}) =>
+      profileWants(factsOfMetaSave({ placesWalked, profiles })).places;
+    expect(wants({})).toEqual([
+      'the_copying_room',
+      'the_chapter_house',
+      'a_drowned_village',
+      'cockcrow_chapel',
+      'the_weather_tower',
+    ]);
+    // The Chapter-House once more, for what she says the second time; one of two places is enough.
+    const once = { the_chapter_house: [1, '', 0], cockcrow_chapel: [1, '', 0] };
+    expect(wants(once)).toEqual(['the_copying_room', 'the_chapter_house', 'a_drowned_village']);
+    const all = {
+      the_copying_room: [1, '', 1],
+      the_chapter_house: [2, '', 1],
+      cockcrow_chapel: [1, '', 0],
+      a_drowned_village: [1, '', 1],
+    };
+    expect(wants(all, { the_lieutenant: { met: true } })).toEqual([]);
   });
 });
 
@@ -276,24 +395,40 @@ describe('what it changes in a run', () => {
 });
 
 describe('data/profiles.json', () => {
-  it('points at places, bosses and skills the game has, and its lines fit their boxes', () => {
+  it('points at places, bosses, skills and books the game has, and its lines fit their boxes', () => {
+    showHeldProfiles();
+    const known = {
+      skill: data.skills.map(({ id }) => id),
+      item: [...data.weapons, ...data.consumables].map(({ name }) => name),
+    };
     for (const profile of allProfiles()) {
       const bosses = data.enemies.bosses;
-      expect(bosses[profile.act].map(({ name }) => name)).toContain(profile.boss);
+      const cast = profile.lord ? data.lords : bosses[profile.act];
+      expect(cast.map(({ name }) => name)).toContain(profile.boss);
       expect(new Set(profile.blanks.map(({ id }) => id)).size).toBe(profile.blanks.length);
-      expect(profile.blanks.filter((blank) => blank.talk)).toHaveLength(1);
+      expect(profile.blanks.filter((blank) => blank.talk || blank.last)).toHaveLength(1);
+      expect(Boolean(profile.talk)).toBe(profile.blanks.some((blank) => blank.talk));
       for (const blank of profile.blanks) {
         // One way in each: something done, something answered, or the talk.
         expect([blank.from, blank.answer, blank.talk].filter(Boolean), blank.id).toHaveLength(1);
         for (const source of blank.from || [])
-          if (source.place) expect(placeById(source.place), source.place).toBeTruthy();
+          if (source.milestone) expect(source.name && source.text).toBeTruthy();
+          else if (source.talk) {
+            const say = placeById(source.place).after[source.talk - 1].say[source.line - 1];
+            expect(say.speaker, source.place).toBe(profile.boss);
+          } else if (source.place) expect(placeById(source.place), source.place).toBeTruthy();
           else
             expect(
               Object.values(bosses)
                 .flat()
                 .map(({ name }) => name),
             ).toContain(source.boss);
-        if (blank.answer) expect(data.skills.map(({ id }) => id)).toContain(blank.answer.skill);
+        const { line = 1, ...answer } = blank.answer || {};
+        for (const [kind, right] of Object.entries(answer))
+          for (const id of [].concat(right))
+            if (kind === 'place') expect(placeById(id)?.lines[line - 1], id).toBeTruthy();
+            else expect(known[kind], id).toContain(id);
+        expect(blank.hint.length, blank.hint).toBeLessThanOrEqual(90);
       }
       for (const entry of LORD_NAMES.flatMap((lord) => bossTalkEntries(profile.boss, lord))) {
         expect(entry.line.length, entry.line).toBeLessThanOrEqual(90);

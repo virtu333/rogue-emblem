@@ -193,7 +193,7 @@ function classDetail(item) {
   };
 }
 
-function lordDetail(item, { remark = '', legendaryTraits = [] } = {}) {
+function lordDetail(item, { remark = '', legendaryTraits = [], profile = null, ...page } = {}) {
   const [skillName, ...skillText] = String(item.personalSkill || '').split(': ');
   return {
     kicker: dotted(item.class, item.promotedClass && `promotes to ${item.promotedClass}`),
@@ -210,9 +210,14 @@ function lordDetail(item, { remark = '', legendaryTraits = [] } = {}) {
       ),
       ...lore(item.bio),
       ...lore(remark),
+      ...(profile ? clueParts(profile, page) : []),
     ],
+    ...(profile && pageHead(profile)),
   };
 }
+
+/** What a page with blanks adds to its entry's heading (profilePageModel.js). */
+const pageHead = ({ portrait, filled, total }) => ({ portrait, progress: { filled, total } });
 
 const blessingDetail = (item) => ({
   kicker: item.earned === true ? 'Earned blessing' : `Tier ${romanNumeral(item.tier)} blessing`,
@@ -241,10 +246,9 @@ function foeDetail(item, { modeName = (id) => id, gameData, ask, read } = {}) {
   };
   const { profile } = item;
   if (!profile) return detail;
-  // A boss with a story (profilePageModel.js): his portrait, how full the page is, its clues.
-  detail.portrait = profile.id;
-  detail.progress = { filled: profile.filled, total: profile.total };
-  detail.parts.push(...clueParts(profile, { skills: gameData?.skills, ask, read }));
+  // A boss with a story: his portrait, how full the page is, its clues.
+  Object.assign(detail, pageHead(profile));
+  detail.parts.push(...clueParts(profile, { gameData, ask, read }));
   return detail;
 }
 

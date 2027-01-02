@@ -119,8 +119,8 @@ export function installAchievementToasts({
         element('strong', card.name, 'ach-toast-name'),
         element('span', card.rule, 'ach-toast-rule'),
       );
-      const picture = card.boss
-        ? profilePortrait(card.boss, 'ach-toast-portrait')
+      const picture = card.portrait
+        ? profilePortrait(card.portrait, 'ach-toast-portrait')
         : achievementMedal(card.tier);
       toast.append(...[picture, text].filter(Boolean));
       parent.append(toast);
@@ -186,9 +186,9 @@ export function installAchievementToasts({
     ),
     onProfileNews((news) =>
       queue(() =>
-        news.map(({ id, name, text, count }) => ({
+        news.map(({ portrait, name, text, count }) => ({
           kind: 'profile',
-          boss: id,
+          portrait,
           heading: 'Compendium',
           name,
           rule: `${text} · ${count}`,

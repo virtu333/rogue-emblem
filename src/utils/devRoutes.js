@@ -46,7 +46,7 @@ const DEV_PRESETS = new Set([
   'ngplus',
   // The Wardrobe review (docs/specs/lord-outfits.md): every lord met, Kira's outfit owned.
   'wardrobe',
-  // A boss's page in the Compendium (docs/specs/profiles.md): see devProfileReview.js.
+  // The Compendium's pages with blanks (docs/specs/profiles.md): see devProfileReview.js.
   'profile',
 ]);
 // Presets built on the combat_actions loadout (Edric, Sera and three utility units).
