@@ -1,4 +1,28 @@
 /* comparisonCard.js: a label column and old → new with the change. */
+/* Every change on the closed line; a line too narrow for them sets them under the name. Its
+   height is in whole px: the sheet scrolls by whole px, and what stands below must land whole. */
+.fold-card.mr-compare > summary {
+  position: relative;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 8px;
+  padding-block: 4px;
+  padding-left: 25px;
+  line-height: 20px;
+}
+.fold-card.mr-compare > summary::before {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  margin-top: -4px;
+}
+.fold-card.mr-compare .fold-glance {
+  flex: 0 1 auto;
+  margin-left: 0;
+}
+.mr-compare-change {
+  white-space: nowrap;
+}
 /* Open, the rows say it. */
 .mr-compare[open] .fold-glance {
   display: none;

@@ -1,6 +1,6 @@
 // A card that folds over what a weapon changes for one unit: one row per stat, old → new with
 // the change (green better, red worse); an unchanged number shows once, marked "same". Closed,
-// it still tells the first number that changes. The roster compares an item with the one in
+// it still tells every number that changes ("Atk +3 · AS −2 · Hit −10"). The roster compares an item with the one in
 // hand; the battle rewards compare the same item for each unit that can wield it.
 import './comparisonCard.css';
 import { foldCard } from './foldCard.js';
@@ -30,13 +30,26 @@ export function comparisonRows(rows) {
   return list;
 }
 
+const SHORT = { atk: 'Atk', as: 'AS' };
+const NBSP = '\u00a0';
+
+/** What a closed card tells: each number that changes, short, a loss beside the gain it costs. */
+function changesGlance(rows) {
+  const changed = rows.filter((row) => row.delta !== 0);
+  const glance = element('span', changed.length ? null : 'Same numbers');
+  changed.forEach((row, i) => {
+    if (i) glance.append(' · ');
+    const change = element('span', `${SHORT[row.id] || row.label}${NBSP}`, 'mr-compare-change');
+    change.append(row.delta == null ? String(row.to) : deltaText(row));
+    glance.append(change);
+  });
+  return glance;
+}
+
 /** `title`: text or nodes. `rows`: weaponComparisonRows. `folds`: foldCard's `folds` and `page`. */
 export function comparisonCard(title, rows, folds = {}) {
-  const changed = rows.find((row) => row.delta !== 0);
-  const glance = element('span', changed ? `${changed.label} ` : 'Same numbers');
-  if (changed) glance.append(changed.delta == null ? String(changed.to) : deltaText(changed));
   return foldCard(title, comparisonRows(rows), {
-    glance,
+    glance: changesGlance(rows),
     ...folds,
     className: 'mr-compare',
     key: 'compare',

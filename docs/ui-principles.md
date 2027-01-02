@@ -59,7 +59,7 @@ weapons, a shop's ware against what a unit holds, two sides of a fight, a unit's
 - Follow the weapon cards ([PR 546](https://github.com/virtu333/rogue-emblem/pull/546)): Might,
   Hit, Crit, Weight, Range and Uses in a row of number boxes, the rule in one sentence, then the
   comparison ("21 → 27 +6"), the forges and each weapon art in cards that fold. A closed card
-  keeps its headline ("Attack +6").
+  keeps its headline; a comparison's is every number that changes ("Atk +6 · AS −2").
 - Use those parts (`statTiles` in `ui/referenceDetail.js`, `ui/weaponArtCard.js`,
   `ui/foldCard.js`) wherever a weapon, an item or an art is shown, so it reads the same in the
   roster, the shop, the rewards and the Compendium.

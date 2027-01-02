@@ -1,5 +1,5 @@
 // A weapon beside what each unit that can wield it holds now: one card a unit, folded, its
-// face and name over the first number that changes. The shop's detail, the battle rewards and
+// face and name over every number that changes. The shop's detail, the battle rewards and
 // their detail sheet all compare this way.
 import './weaponComparisons.css';
 import { canEquip } from '../engine/UnitManager.js';
