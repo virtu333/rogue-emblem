@@ -34,8 +34,9 @@ moves, strikes or takes a second turn, no wave comes, the danger zone is empty a
 row step aside. The first blow either side lands ends it for good (`settleTruce`), and then it is the
 ordinary battle; a wave that fell due during the truce does not come later. Sera can choose Talk within
 `TRUCE_REACH` tiles of him while it holds, and beside him once it is broken. `_truce` is on the units, so
-a save and a rewind carry it. With fewer keepsakes there is no truce. Why he lets her through is still
-being decided: his line there (`gate.truce` in the data) is a placeholder.
+a save and a rewind carry it. With fewer keepsakes there is no truce. He is there to kill
+whoever Sera would go back for, and to wear her down; the handbell that once called him stops him
+(`gate.truce` in the data).
 
 The record is `run.lastThread` (a `RUN_FORMAT_FIELDS` key, absent until something is written): the
 keepsakes, the people who stood up again because of a rewind, the promise, `named`, `tied`, `given`,
