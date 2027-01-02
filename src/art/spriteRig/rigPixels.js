@@ -131,15 +131,23 @@ export function learnInk(img, fill, inks) {
     }
   const ink = new Map();
   ink.inks = inks;
-  for (const [id, tally] of seen) {
-    let most = 0;
-    for (const [c, n] of tally)
-      if (n > most) {
-        most = n;
-        ink.set(id, c);
-      }
-  }
+  for (const [id, tally] of seen) ink.set(id, usualInk([...tally]));
   return ink;
+}
+
+/** As good as the same ink to the eye: one grey line is often three greys a step apart. */
+const alike = (a, b) =>
+  Math.abs((a & 255) - (b & 255)) +
+    Math.abs(((a >>> 8) & 255) - ((b >>> 8) & 255)) +
+    Math.abs(((a >>> 16) & 255) - ((b >>> 16) & 255)) <
+  30;
+
+/** The ink most of the line wears, out of [colour, how often]; like inks count together. */
+function usualInk(tally) {
+  const most = (list, of) => list.reduce((best, each) => (of(each) > of(best) ? each : best));
+  const like = (c) => tally.filter(([other]) => alike(c, other));
+  const [kind] = most(tally, ([c]) => like(c).reduce((n, [, times]) => n + times, 0));
+  return most(like(kind), ([, times]) => times)[0];
 }
 
 /** Draw the outline round a fill, in the sprite's own ink where it is known. */
@@ -404,6 +412,17 @@ export function tiltFront(img, rise, x0, x1) {
       const c = img.px[y * img.w + x];
       if (c) setPixel(out, x, y + dy, c);
     }
+  }
+  return out;
+}
+
+/** Runs [gap, length, ...] back to pixel indices. */
+export function indicesOf(runs = []) {
+  const out = [];
+  let at = 0;
+  for (let k = 0; k < runs.length; k += 2) {
+    at += runs[k];
+    for (let n = 0; n < runs[k + 1]; n++) out.push(at++);
   }
   return out;
 }

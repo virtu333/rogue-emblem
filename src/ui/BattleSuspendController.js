@@ -511,7 +511,7 @@ export class BattleSuspendController {
           ? 'Portrait view.'
           : 'Landscape view.'
         : 'Battle resumed.';
-      Promise.resolve(showMinorHint(scene, note)).catch(() => {});
+      Promise.resolve(showMinorHint(scene, note, { underScenes: true })).catch(() => {});
     } catch (_) {
       /* cosmetic only */
     }

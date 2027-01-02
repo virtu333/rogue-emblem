@@ -23,6 +23,7 @@
 import { combatDistance } from './EntitySystem.js';
 import { isHoldingGround } from './TurnAnchor.js';
 import { keyedBattleRandom } from './BattleRng.js';
+import { withCommas } from '../utils/numberText.js';
 
 /** The tier word. Every tier list that picks gear by tier leaves it out on purpose. */
 export const EPIC_TIER = 'Epic';
@@ -547,7 +548,7 @@ export function settleEpicVictory(run, nodeId = null, terms = null, eclipseCommi
     if (paid <= 0) continue;
     run.gold -= paid;
     upkeep += paid;
-    lines.push(`${name} −${paid} G`);
+    lines.push(`${name} −${withCommas(paid)} G`);
   }
   return lines.length > 0 ? { nodeId, upkeep, lines } : null;
 }

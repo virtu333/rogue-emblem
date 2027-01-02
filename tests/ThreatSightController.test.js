@@ -602,6 +602,20 @@ describe('ThreatSightController: reach is not intent', () => {
     expect(images[0].threatAim).toBe('mover');
   });
 
+  it('on a double turn every eye is bright: the second move may be for anyone', () => {
+    const { scene, fighter, images } = setup('Knight');
+    const base = scene.threatContext;
+    scene.threatContext = function () {
+      return { ...base.call(this), foesGoTwice: true };
+    };
+    scene._threatFocusTile = { col: 7, row: 3 };
+    const sight = new ThreatSightController(scene).create();
+    sight.sync();
+    expect(sight.current.result.damage).toEqual([fighter]);
+    expect(sight.describe(7, 3)).toBe('1 foe can reach in two moves');
+    expect(images.map((eye) => eye.threatAim)).toEqual(['mover']);
+  });
+
   it('asks for the coming phase’s flags with the unit on the tile it previews', () => {
     const { scene, knight } = setup('Knight');
     scene.nextEnemyPhaseAiFlags = vi.fn(() => ({}));

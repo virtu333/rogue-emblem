@@ -1,3 +1,4 @@
+import { safeBattlePresentation } from './safeBattlePresentation.js';
 import { battleSession } from './BattleSession.js';
 import {
   lastThreadRules,
@@ -391,6 +392,7 @@ export class VisionRewindController {
     if (audio && audio.currentMusicKey) {
       audio.playMusic(audio.currentMusicKey, scene, 0);
     }
+    safeBattlePresentation('rewind music', () => scene._musicCtrl?.onRewind?.(), { scene });
     if (
       committed &&
       scene.playerUnits.length &&

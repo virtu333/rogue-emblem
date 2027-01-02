@@ -249,16 +249,25 @@ describe('arena overlay: a bout round by round', () => {
     expect(unit.xp).toBeGreaterThan(0);
   });
 
-  it('each round is saved; leaving mid-bout keeps the fee and the HP (a yield)', () => {
+  it('a game closed between rounds opens on the same bout, and it can still be won', () => {
     const unit = entrant();
     const { scene, run, node, overlay } = arena({ unit, foe: brute() });
     press(scene, 'Fight');
-    expect(node.colosseumState.fightsPerUnit.Ada).toBe(1);
     overlay.hide();
+    const saved = JSON.parse(JSON.stringify({ unit, node }));
+    run.roster = [saved.unit];
     const again = new ColosseumOverlay(scene, run, gameData);
-    again.show(node, vi.fn());
-    expect(again._fightsPerUnit.Ada).toBe(1);
-    expect([run.gold, unit.currentHP]).toEqual([950, 22]);
+    again.show(saved.node, vi.fn());
+    expect(texts(scene)).toContain('Arena · Round 1');
+    // Round 1: Ada took 8, the brute 10; the fee is not paid again.
+    expect(texts(scene)).toContain('Ada HP 22/30 · Brute HP 15/25');
+    expect([run.gold, again._fightsPerUnit.Ada]).toEqual([950, 1]);
+    press(scene, 'Next round');
+    press(scene, 'Next round');
+    expect(run.gold).toBe(1200);
+    // Settled: nothing is left to go back to.
+    again.hide();
+    new ColosseumOverlay(scene, run, gameData).show(saved.node, vi.fn());
     expect(texts(scene)).toContain('Colosseum');
   });
 
@@ -269,5 +278,24 @@ describe('arena overlay: a bout round by round', () => {
     expect(run.gold).toBe(40);
     expect(unit.currentHP).toBe(30);
     expect(texts(scene)).toContain('Arena · Choose tier');
+  });
+  it('the same foe waits however often its forecast is opened; the next bout draws another', () => {
+    vi.restoreAllMocks();
+    const unit = entrant();
+    const { scene, run, node } = arena({ unit, foe: brute() });
+    run.runSeed = 11;
+    const foeOf = (bouts) => {
+      const o = new ColosseumOverlay(scene, run, gameData);
+      o.show(node, vi.fn());
+      o._fightsPerUnit = { Ada: bouts };
+      o._selectedUnit = unit;
+      o._selectedTier = { name: 'bronze', ...gameData.colosseum.arena.tiers.bronze };
+      o._generateAndShowForecast();
+      const { name, className, level, stats, skills, weapon } = o._challenger.unit;
+      return JSON.stringify({ name, className, level, stats, skills, weapon: weapon.name });
+    };
+    const first = foeOf(0);
+    for (let i = 0; i < 5; i++) expect(foeOf(0)).toBe(first);
+    expect(new Set([1, 2, 3, 4].map(foeOf).concat(first)).size).toBeGreaterThan(2);
   });
 });

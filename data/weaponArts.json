@@ -2495,6 +2495,40 @@
       "noFollowUp": true
     },
     {
+      "id": "legend_every_ending",
+      "name": "Every Ending",
+      "weaponType": "Sword",
+      "tierAffinity": "Legendary",
+      "unlockAct": "act3",
+      "requiredRank": "Mast",
+      "hpCost": 6,
+      "perTurnLimit": 1,
+      "perMapLimit": 2,
+      "targeting": "normal_attack",
+      "area": {
+        "shape": "arc",
+        "width": 1,
+        "damage": {
+          "kind": "scaled",
+          "multiplier": 0.5
+        },
+        "strikes": "once"
+      },
+      "description": "He has seen every way this goes. One stroke covers them all.",
+      "legendaryWeaponIds": ["Foregone"],
+      "combatMods": {
+        "atkBonus": 8,
+        "hitBonus": 20,
+        "activated": [
+          {
+            "id": "weapon_art",
+            "name": "Every Ending"
+          }
+        ]
+      },
+      "noFollowUp": true
+    },
+    {
       "id": "sword_courtbreaker",
       "name": "Courtbreaker",
       "weaponType": "Sword",

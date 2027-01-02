@@ -16,6 +16,7 @@ import { villageGiftLine, villageTitle } from '../engine/VillageKinds.js';
 import { isRescueBattle } from '../engine/RescueObjective.js';
 import { fadedLetters, placeLine, placeNameView, placeOfNode } from '../engine/PlaceNames.js';
 import { linesFor } from '../engine/RoadLines.js';
+import { withCommas } from '../utils/numberText.js';
 
 export const LOOM_LANES = 5;
 
@@ -718,7 +719,10 @@ export function describeLoomNode(
     const { min, max } = mercPrices;
     if (Number.isFinite(min) && Number.isFinite(max))
       tags.push({
-        text: min === max ? `Mercenaries ${min} G` : `Mercenaries ${min}–${max} G`,
+        text:
+          min === max
+            ? `Mercenaries ${withCommas(min)} G`
+            : `Mercenaries ${withCommas(min)}–${withCommas(max)} G`,
         tone: 'plain',
         detail: 'What a hire on its board can cost. Dancers and promoted classes cost the most.',
       });

@@ -97,6 +97,7 @@ describe('the Descent’s capabilities', () => {
       'abyss',
       'hammerfall',
       'chest',
+      'bossClass',
       'lastBattle',
     ]);
     // Not the large-maps model: a written objectives model beyond `defeat` is still refused.
@@ -166,6 +167,7 @@ describe('each stage of a Descent run is refused by an older client', () => {
       'defeatObjective',
       'vigilWards',
       'abyss',
+      'bossClass', // the Lieutenant's own
     ]);
     expect(olderClientBlock(saved)?.missing).toEqual(
       expect.arrayContaining(['descent', 'defeatObjective']),
@@ -178,7 +180,7 @@ describe('each stage of a Descent run is refused by an older client', () => {
     delete saved.requiresCapabilities;
     expect(runFormatBlock(saved, GUARD_ONLY)).toMatchObject({
       format: 2,
-      missing: ['descent', 'rite', 'vigil', 'defeatObjective', 'vigilWards', 'abyss'],
+      missing: ['descent', 'rite', 'vigil', 'defeatObjective', 'vigilWards', 'abyss', 'bossClass'],
     });
   });
 });

@@ -3,6 +3,7 @@ import BattleMusicController, {
   HUM_MAX_GAIN,
   entityHumGain,
 } from '../src/ui/BattleMusicController.js';
+import { BattleBeatsController } from '../src/ui/BattleBeatsController.js';
 import { entityHealth } from '../src/engine/EntitySystem.js';
 import { lieutenantStand } from '../src/engine/LieutenantSight.js';
 import { ENTITY_FINALE, LIEUTENANT_LAST, MUSIC, MUSIC_LAYERS } from '../src/utils/musicConfig.js';
@@ -107,6 +108,21 @@ describe('BattleMusicController', () => {
     const ctrl = new BattleMusicController(scene, { bossEnraged: () => true });
     ctrl.create({ act: 'act3', isBoss: true, bossName: 'Blade Lord' });
     expect(audio.setMusicIntensity).toHaveBeenCalledWith('enrage', 0);
+  });
+
+  it('a rewind to before the enrage ends its layer, and a later enrage brings it back', () => {
+    const { audio, scene } = makeScene();
+    let enraged = true;
+    const ctrl = new BattleMusicController(scene, { bossEnraged: () => enraged });
+    ctrl.create({ act: 'act1', isBoss: true, bossName: 'Warchief' });
+    const layer = () => audio.setMusicIntensity.mock.calls.at(-1)[0];
+    expect(layer()).toBe('enrage');
+    enraged = false;
+    ctrl.onRewind();
+    expect(layer()).toBe('full');
+    enraged = true;
+    ctrl.onPhaseStart('enemy');
+    expect(layer()).toBe('enrage');
   });
 
   it('catches up at the next phase when the enrage came without the hook', () => {
@@ -306,6 +322,22 @@ describe("BattleMusicController — the Entity's finale", () => {
     entity.currentHP = 0;
     ctrl.onPhaseStart('enemy');
     expect(audio.setMusicLayerGain).toHaveBeenLastCalledWith('hum', 0, expect.any(Number));
+  });
+
+  // Edric's own tune (over two seconds) would otherwise sound through the silence.
+  it("cuts a lord's tune short when their critical hit was the first wound", () => {
+    const { audio, entity, scene, ctrl } = makeEntityScene();
+    const sounding = new Set();
+    audio.playStinger = vi.fn(async (name) => sounding.add(name));
+    audio.stopStingers = vi.fn(() => sounding.clear());
+    startEntity(ctrl);
+    Object.assign(scene, { time: { now: 0 }, gameData: {} });
+    const edric = { name: 'Edric', isLord: true, faction: 'player' };
+    new BattleBeatsController(scene, () => 0.99).onCritStrike(edric);
+    expect([...sounding]).toEqual(['lord_edric']);
+    entity.currentHP = 60;
+    ctrl.onCombatResolved();
+    expect([...sounding]).toEqual([]);
   });
 
   it('tells the allies when the answer lands, on the audio clock', async () => {
@@ -629,6 +661,12 @@ describe("the Lieutenant's last health bar", () => {
     unit.currentHP = 30;
     ctrl.onCombatResolved();
     expect(last(audio)).toBe(LIEUTENANT_LAST.track);
+    unit.currentHP = 40; // his throne mends him: the song, once begun, goes on
+    ctrl.onPhaseStart('player');
+    ctrl.onCombatResolved();
+    expect(audio.playMusic).toHaveBeenCalledTimes(2);
+    ctrl.onRewind(); // he stands over half again because that time is undone
+    expect(last(audio)).toBe(LIEUTENANT_LAST.theme);
   });
 
   it('a resumed battle opens on it; a rewind that gives him a bar back brings his theme back', () => {
@@ -637,7 +675,7 @@ describe("the Lieutenant's last health bar", () => {
     expect(audio.playMusic).toHaveBeenCalledTimes(1);
     expect(last(audio)).toBe(LIEUTENANT_LAST.track);
     unit.revivalStones = 1;
-    ctrl.onPhaseStart('player');
+    ctrl.onRewind();
     expect(last(audio)).toBe(LIEUTENANT_LAST.theme);
     expect(audio.playMusic.mock.calls.at(-1)[3].layers.enrage).toMatch(/_enrage_lieutenant$/);
   });

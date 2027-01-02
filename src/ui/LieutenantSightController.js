@@ -100,6 +100,13 @@ export class LieutenantSightController {
     return doubleTurnHud(this.view(), { enemyPhase: turns.currentPhase === 'enemy' });
   }
 
+  /** The tile inspector's line, or null away from his threads. */
+  infoLine(col, row) {
+    return this.view().threads.some((t) => t.col === col && t.row === row)
+      ? 'Red threads: whoever is here when your turn ends is rooted.'
+      : null;
+  }
+
   /** Per-frame reconciliation; redrawn only when something changes. Presentation only. */
   sync() {
     const scene = this.scene;

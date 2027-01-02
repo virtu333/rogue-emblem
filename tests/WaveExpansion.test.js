@@ -445,7 +445,7 @@ describe('Weapon-granted skills in combat', () => {
     const attacker = makeUnit({ weapon, skills: [], stats: { ...makeUnit().stats, SKL: 200 } });
     const target = makeUnit({ faction: 'enemy' });
     const result = rollStrikeSkills(attacker, 10, target, data.skills);
-    expect(result.heal).toBe(10);
+    expect(result.healPercent).toBe(100);
     expect(result.activated.some((a) => a.id === 'sol')).toBe(true);
   });
 
@@ -584,7 +584,7 @@ describe('Corona skill', () => {
     const attacker = makeUnit({ skills: ['aether'], stats: { ...makeUnit().stats, SKL: 200 } });
     const target = makeUnit({ faction: 'enemy' });
     const result = rollStrikeSkills(attacker, 10, target, data.skills);
-    expect(result.heal).toBe(10); // Reclaim heal
+    expect(result.healPercent).toBe(100); // Reclaim heal
     expect(result.extraStrike).toBe(true);
     expect(result.aetherLuna).toBe(true);
     expect(result.activated.some((a) => a.id === 'aether')).toBe(true);
@@ -596,8 +596,8 @@ describe('Immolation skill', () => {
     const attacker = makeUnit({ skills: ['flare'], stats: { ...makeUnit().stats, SKL: 100 } });
     const target = makeUnit({ faction: 'enemy', stats: { ...makeUnit().stats, RES: 8 } });
     const result = rollStrikeSkills(attacker, 10, target, data.skills);
-    expect(result.modifiedDamage).toBe(10 + 8); // normalDamage + target RES
-    expect(result.heal).toBe(18); // drain equal to modified damage
+    expect(result.procStrike).toBe('flare');
+    expect(result.healPercent).toBe(100);
     expect(result.activated.some((a) => a.id === 'flare')).toBe(true);
   });
 });

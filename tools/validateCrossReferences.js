@@ -87,6 +87,11 @@ export function validateCrossReferences(datasets = null) {
       }
     }
 
+    for (const id of toStringArray(cls?.enemySkills)) {
+      if (!skillIds.has(id))
+        errors.push(`classes.json:${cls.name}.enemySkills references unknown skill "${id}"`);
+    }
+
     const promotesTo = toStringArray(cls?.promotesTo);
     for (const targetName of promotesTo) {
       if (!classNames.has(targetName)) {

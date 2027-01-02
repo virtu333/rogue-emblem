@@ -43,7 +43,7 @@ import { fallingTerrains, nextEnemyPhaseGrid } from './GridView.js';
 import { ENTITY_LIMB_REACH, ENTITY_PRIMARY_ATTACK_RANGE } from '../utils/constants.js';
 import { getPerBattleRemainingUses, isStaff, nextStrikeWeapon, parseRange } from './Combat.js';
 import { entityCounterOnlyTiles } from './EntityReach.js';
-import { artilleryWeapon, holdsPost } from './SiegeArtillery.js';
+import { artilleryWeapon, holdsAuthoredPost, holdsPost } from './SiegeArtillery.js';
 import { movementOptionsFor } from './PassMovement.js';
 import { getAttackRange, getAttackWeapons } from './AttackOptions.js';
 import { slamDamage } from './IronGuardian.js';
@@ -142,7 +142,28 @@ export function enemyThreatTiles(ctx, enemy, positions = ctx.positions()) {
     stop: (key) => struckFrom(key, (tiles, t) => tiles.add(t)),
     adds: (key) => !struckFrom(key, (tiles, t) => tiles.has(t)),
   });
+  const spent = ctx.foesGoTwice && planted ? afterLastCast(enemy) : null;
+  if (spent) {
+    const second = enemyThreatTiles({ ...ctx, foesGoTwice: false }, spent, positions);
+    for (const t of second.damage) damage.add(t);
+    for (const t of second.status) status.add(t);
+  }
   return { damage, status, counter };
+}
+
+/**
+ * A planted caster as its second go of a double turn finds it, when its first spends the last cast
+ * that holds it: free to walk. Null while it stays planted.
+ */
+function afterLastCast(enemy) {
+  if (holdsAuthoredPost(enemy)) return null;
+  const tome = artilleryWeapon(enemy);
+  const item = tome || enemy.statusStaff;
+  if (!item || getPerBattleRemainingUses(item, enemy) !== 1) return null;
+  const used = { ...item, _usesSpent: (item._usesSpent || 0) + 1 };
+  if (!tome) return { ...enemy, statusStaff: used };
+  const swap = (w) => (w === item ? used : w);
+  return { ...enemy, weapon: swap(enemy.weapon), inventory: (enemy.inventory || []).map(swap) };
 }
 
 /**
@@ -574,7 +595,7 @@ export function threatSummaryText(result) {
     text = hazardText.length ? '' : 'No foe can reach';
   }
   if (hazardText.length) text = [text, ...hazardText].filter(Boolean).join(' · ');
-  if (result.threads) text += ' · Red threads close here: rooted next turn';
+  if (result.threads) text += ' · Red threads here: rooted next turn';
   const counters = result.counter || [];
   if (counters.length === 1) text += ` · ${counters[0].name || 'A foe'} counters from here`;
   else if (counters.length) text += ` · ${counters.length} foes counter from here`;

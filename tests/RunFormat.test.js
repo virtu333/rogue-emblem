@@ -92,6 +92,7 @@ describe('the capability table', () => {
       'abyss',
       'hammerfall',
       'chest',
+      'bossClass',
       'lastBattle',
     ]);
     for (const id of CAPABILITY_IDS) expect(RUN_CAPABILITIES[id]).toBe(2);
@@ -111,6 +112,7 @@ describe('the capability table', () => {
       'abyss',
       'hammerfall',
       'chest',
+      'bossClass',
       'lastBattle',
     ]);
   });
@@ -242,6 +244,8 @@ const DETECTION_ROWS = [
   // chest: on a locked map, on a checkpoint, and its tile while it is closed
   ['a locked map’s chest', 'chest', { config: config({ chest: { col: 1, row: 0, under: 0, rewards: ['Veil'], uid: 'itm_chest_1' } }) }], // prettier-ignore
   ['a chest tile', 'chest', { config: config({ mapLayout: [[0, 20]] }) }],
+  ['a locked boss of his own class', 'bossClass', { config: config({ enemySpawns: [{ className: 'Glasswalker' }] }) }], // prettier-ignore
+  ['a fielded boss of his own class', 'bossClass', { state: state({ enemyUnits: [{ className: 'Autocrat' }] }) }], // prettier-ignore
   ['a checkpoint’s chest', 'chest', { state: state({ chestState: { col: 1, row: 0, status: 'open' } }) }], // prettier-ignore
 ];
 

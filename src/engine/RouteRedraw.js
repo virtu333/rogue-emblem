@@ -44,6 +44,7 @@ import { mixBattleGoals } from './BattleGoalMix.js';
 import { assignChests } from './ChestStops.js';
 import { sanctumCandidates } from './SanctumPass.js';
 import { isPrologueRun } from './ScriptedBattle.js';
+import { withCommas } from '../utils/numberText.js';
 
 /** Valor for the 1st..5th redraw of a run. */
 export const ROUTE_REDRAW_PRICES = Object.freeze([300, 400, 500, 650, 800]);
@@ -140,9 +141,7 @@ export function routeRedrawBlockText(reason, { price = null, valor = null } = {}
     case 'no_road':
       return 'Only the boss lies ahead.';
     case 'short':
-      return `Need ${Number(price || 0).toLocaleString('en-US')} Valor (you have ${Number(
-        valor || 0,
-      ).toLocaleString('en-US')}).`;
+      return `Need ${withCommas(price)} Valor (you have ${withCommas(valor)}).`;
     case 'save_failed':
       return 'Could not save. Nothing was spent.';
     case 'no_draw':

@@ -62,7 +62,8 @@ const SWORD_BY_NAME = {
   Mailbane: { variant: 'falchion' },
   Ragnarok: { variant: 'viking' },
   Twinsworn: { variant: 'twin' },
-  Foregone: { variant: 'needle', blade: 'blood', fit: 'blackened', grip: 'cord' },
+  // no pale core for its Magic: the blade stays red from edge to edge
+  Foregone: { variant: 'needle', blade: 'blood', fit: 'blackened', grip: 'cord', core: null },
 };
 
 const LANCE_BY_NAME = {

@@ -158,7 +158,7 @@ describe('Toppling Blow in the forecast and in combat', () => {
     expect(none.damage).toBe(8);
     expect(withShare.damage).toBe(26);
     // Umbra halves DEF: 10 + 8 - 5 = 13; the share is the same 18.
-    expect(none.lunaDamage).toBe(13);
-    expect(withShare.lunaDamage).toBe(31);
+    expect(none.procDamage.luna).toBe(13);
+    expect(withShare.procDamage.luna).toBe(31);
   });
 });

@@ -22,6 +22,7 @@ import {
 import { keptForgeAwakeTable } from './NgPlusEcho.js';
 import { forgeBlockReason } from './SmithsExile.js';
 import { shopOwnedItems } from './ShopCommands.js';
+import { withCommas } from '../utils/numberText.js';
 
 const STAT_LABELS = { might: '+1 Might', hit: '+5 Hit', crit: '+5 Crit', weight: '−1 Weight' };
 
@@ -77,5 +78,9 @@ export function wakeShopWeapon(run, weapon, options = {}) {
   if (wakeForges(weapon, awake + 1) !== 1)
     return { ok: false, reason: 'This wake is unavailable.' };
   run.spendGold(cost);
-  return { ok: true, cost, message: `Woke ${next.label} on ${weapon.name} for ${cost}G.` };
+  return {
+    ok: true,
+    cost,
+    message: `Woke ${next.label} on ${weapon.name} for ${withCommas(cost)} G.`,
+  };
 }

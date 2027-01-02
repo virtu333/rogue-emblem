@@ -52,10 +52,11 @@ import {
 } from './EventSystem.js';
 import { gearLostWith } from './LaidToRest.js';
 import { itemDisplayName } from '../utils/itemNames.js';
+import { withCommas } from '../utils/numberText.js';
 
 const MINUS = '−';
 const num = (value) => Math.trunc(Number(value) || 0);
-const signed = (n) => (n < 0 ? `${MINUS}${Math.abs(n)}` : `+${n}`);
+const signed = (n) => (n < 0 ? `${MINUS}${withCommas(-n)}` : `+${withCommas(n)}`);
 const upper = (text) => (text ? text[0].toUpperCase() + text.slice(1) : '');
 const lower = (text) => (text ? text[0].toLowerCase() + text.slice(1) : '');
 
@@ -278,7 +279,8 @@ export function effectPreview(effect, ctx) {
         difficultyId: run?.difficultyId,
       });
       // A Debt names what it owes in the line itself: two outcomes owing different sums differ.
-      const owed = effect.id === 'debt' && params.owed > 0 ? ` of ${params.owed} gold` : '';
+      const owed =
+        effect.id === 'debt' && params.owed > 0 ? ` of ${withCommas(params.owed)} gold` : '';
       return say(`${words.label}${owed}`, {
         notes: [note(words.label, `${upper(words.detail.replace(/^\d+ G owed: /, ''))}.`)],
         proper: true,

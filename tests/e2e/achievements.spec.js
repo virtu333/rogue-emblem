@@ -104,6 +104,13 @@ test('upright phone: the tab fits the width and scrolls', async ({ page }, info)
   await expectTab(records);
   await expectPieces(records);
   await expectNoSidewaysSpill(records);
+  // The tabs are slim, but answer a thumb above them too.
+  const tab = records.getByRole('tab', { name: 'Achievements' });
+  const box = await tab.boundingBox();
+  const over = [box.x + box.width / 2, box.y + box.height - 43];
+  expect(
+    await tab.evaluate((el, [x, y]) => el.contains(document.elementFromPoint(x, y)), over),
+  ).toBe(true);
   await page.screenshot({ path: info.outputPath('achievements-phone.png') });
   const body = records.locator('.re-menu-body');
   await body.evaluate((el) => (el.scrollTop = el.scrollHeight));

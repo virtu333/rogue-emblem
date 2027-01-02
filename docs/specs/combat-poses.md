@@ -105,12 +105,12 @@ line in `ART_FAMILY` (`tests/ArtMoves.test.js` fails without it).
 ## Critical hits
 
 The lords, every class a recruit can have (but the Cleric, who never attacks, and the Bow Knight)
-and every act's bosses have a critical hit of their own, played on the map in place of the
+every act's bosses and the Iron Guardian have a critical hit of their own, played on the map in place of the
 ordinary blow.
 Most classes come in two or more bodies that share one move; a promoted class has a move that
 adds to that of the class it came from. `src/art/critMoves/` is pure: `casts.json` says which
 sprite has which body and its colours (`move` when that has another name), a move (`lords.js`,
-`onFoot.js`, `mounted.js`, `ranged.js`, `promoted.js`, `bosses.js`, `commanders.js`; the fields are listed in
+`onFoot.js`, `mounted.js`, `ranged.js`, `promoted.js`, `bosses.js`, `commanders.js`, `guardian.js`; the fields are listed in
 `index.js`) says what the body does when, and `stage.js` paints any moment of it in sprite pixels. `src/ui/CritMoves.js` plays it: the unit's sprite shows
 the empty frame `pose-none` while the move is drawn on two canvases, behind the units and before
 them. `CombatChoreography` gives it two steps, `critMove` (to the blow) and `critEnd` (home);
@@ -119,10 +119,15 @@ number, HP bar and flash come at the blow as in any strike.
 - **Who and when.** The sprite must be one of `casts.json`'s looks, hold the weapon the move is
   made for, and crit with an opening blow that is no weapon art. Normal speed, full motion and
   effects above low only. Anything else gets the shared one below; a second blow and what has no
-  shared one (claws, breath, the Iron Guardian) is the ordinary crit.
+  shared one (claws, breath) is the ordinary crit.
 - **The Entity** has no poses (`entity.js`, `STILL`): its sprite stays as it is, and with any
   weapon an eye opens in the ground under its foe and shuts on it. A crit against the Entity is
   the ordinary one.
+- **The Iron Guardian** fills 2x2 tiles and stays on them: its maul comes down in front of it, and a
+  crack runs through the ground to its foe on whichever side. Its sheet is cut larger (`LARGE` in
+  `build.py`) and its feet lie lower under its sprite's middle (`foot` in the move). How far apart
+  two units are is measured from the nearest tile of a large body (`combatDistance`), for ordinary
+  blows too.
 - **With any weapon.** `shared.js` has a move for each: a sword, an axe and a lance at hand, one
   charge for everyone in the saddle, a bow, a spell, and for weapons that also reach two tiles a
   thrown lance, an axe that comes back and a sword whose cuts fly (in its spell family's colours).
@@ -143,7 +148,8 @@ number, HP bar and flash come at the blow as in any strike.
   nothing away. With neither side free the crit is the ordinary one, and so is one by hand at a
   foe of several tiles. What is marked `anywhere` strikes from its own tile in any direction:
   spells, thrown weapons, the Emperor, who plants his lance for a foe above or below him, the
-  Iron Captain, whose riders come for him, and the Dark Rider, who rises under his foe. An
+  Iron Captain, whose riders come for him, the Dark Rider, who rises under his foe, and the Iron
+  Guardian. An
   archer is drawn shooting to one side; at a foe straight above or below every archer plays the
   shared shot up or down (`bowUp`, `bowDown`).
 - **With someone past the foe.** A dash ends in the tile past its foe. With a unit, a wall or the
@@ -157,6 +163,10 @@ number, HP bar and flash come at the blow as in any strike.
   recolours of a body share one sheet. `src/ui/critSheets.js` colours the sheets of the units on
   the map while the battle idles. They are precached with the atlases, because sheet and
   `casts.json` must be of one deploy. Making more: `tools/art/crit-poses/README.md`.
+- **Size.** A move is written in the pixels of the picture it was drawn with. Most fighters stand
+  smaller on the map since (`docs/specs/traced-sprites.md`, "Sizes"), and their sheets are resized
+  with them; `by` in `casts.json` says how much, and the stage paints a move's glints, streaks and
+  sparks through it (`src/art/critMoves/scaled.js`), where the foe stands included.
 - **Looking at them.** `?devScene=battle&preset=crits&seed=8` (also on a deploy preview) has a bar
   that plays any of them at a foe on any side.
 

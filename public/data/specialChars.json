@@ -5,7 +5,7 @@
     "class": "Paladin",
     "baseClass": "Cavalier",
     "temperament": "wry",
-    "bio": "A retired knight whose steady hand outlasted his strength. He rides ahead so the young can learn to follow.",
+    "bio": "A retired knight. He carried Edric out of a burning hall and taught him the sword for ten years. He rides ahead so the young can learn to follow.",
     "baseStats": {
       "HP": 18,
       "STR": 10,

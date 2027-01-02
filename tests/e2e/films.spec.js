@@ -1,5 +1,5 @@
 // The films (docs/specs/films.md): the opening plays once at the first launch, The Far
-// Side of the Glass once before the first real run, and the title's Films entry replays
+// Side of the Glass once before the prologue or a first run that skips it, and the title's Films entry replays
 // them. The files are stand-ins: a six second clip answered for both addresses.
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
@@ -82,6 +82,24 @@ test('Skip the prologue: The Far Side plays before the first run, then the run o
   await expect(player(page)).toHaveCount(0);
   const seen = await page.evaluate(() => localStorage.getItem('emblem_rogue_films_seen'));
   expect(JSON.parse(seen)).toEqual(['opening', 'farSide']);
+});
+
+test('Play the Prologue: The Far Side plays first, then the first chapter opens', async ({
+  page,
+}) => {
+  await serveFilms(page);
+  await openTitle(page);
+  await startPlaying(page);
+  await page.keyboard.press('Escape');
+  await expect(player(page)).toHaveCount(0);
+
+  await page.locator('.re-title-btn[data-action="newGame"]').click();
+  await page.getByRole('button', { name: /^Play the Prologue/ }).click();
+  await startPlaying(page);
+  await expect(player(page)).toHaveAttribute('aria-label', 'The Far Side of the Glass');
+  await page.keyboard.press('Escape');
+  await waitForScene(page, 'Battle');
+  await expect(player(page)).toHaveCount(0);
 });
 
 test('without shipped films nothing plays and nothing is listed', async ({ page }) => {

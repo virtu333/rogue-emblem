@@ -102,6 +102,17 @@ export function settleRoad(meta, run, result) {
   return { at, best };
 }
 
+/** The defeat a suspended battle recorded (its fatal checkpoint), for a fall settled from the slot screen. */
+export function savedFallContext(flag) {
+  const checkpoint = flag?.checkpoint;
+  const boss = (flag?.isBoss === true && checkpoint?.bossName) || null;
+  return {
+    defeatedBy: boss || checkpoint?.commanderKillerName || null,
+    wasBoss: Boolean(boss),
+    nodeId: flag?.nodeId,
+  };
+}
+
 /** How a run was lost, as saved (`defeatContext`); null for a run given up. */
 export function sanitizeDefeatContext(raw) {
   if (!raw || typeof raw !== 'object') return null;

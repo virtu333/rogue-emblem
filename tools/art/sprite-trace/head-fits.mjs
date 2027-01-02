@@ -8,6 +8,11 @@ const box = (x0, y0, x1, y1) => [
   [x1, y1],
   [x0, y1],
 ];
+// Astrid (owner, 2027-01-02: "her head seems too large"): her far wing and her collar are behind her.
+// prettier-ignore
+const ASTRID_BEHIND = [[49, 9], [54, 9], [54, 32], [34, 32], [34, 27], [44, 24], [49, 16]];
+// prettier-ignore
+const STORM_RIDER_HEAD = [[27, 9.5], [41.5, 9.5], [42, 11.5], [49, 11.5], [51, 13.5], [53, 16], [53, 21], [51.5, 22], [51.5, 31], [48.5, 31], [48.5, 28], [47.5, 29], [42, 29], [41, 28], [41, 31.5], [39, 31.5], [39, 27], [36, 27], [34, 29], [31, 29], [27, 26]];
 // prettier-ignore
 export const HEAD_FITS = {
   kira_g: {
@@ -33,6 +38,19 @@ export const HEAD_FITS = {
   cael__old_guard: {
     by: 0.88, figure: 1.03, chin: [50, 25], behind: box(36, 18, 60, 30),
     outline: [[36.5, -1], [60, -1], [60, 19], [56, 21], [55, 25], [47, 25.5], [44, 23.5], [41, 20.5], [39.5, 19], [36.5, 19]],
+  },
+  astrid_g: {
+    by: 0.84, chin: [44.5, 27], behind: ASTRID_BEHIND,
+    dabs: [[65, 32, 'white'], [66, 32, [66, 31]]],
+    outline: [[27, 9.5], [41.5, 9.5], [42, 11.5], [48.5, 11.5], [50, 13.5], [51, 15], [51, 27], [48, 27], [47, 28], [43, 28], [41, 26.9], [37, 26], [36, 25], [35, 26], [27, 26]],
+  },
+  astrid__storm_rider: {
+    by: 0.84, chin: [44.5, 28], behind: ASTRID_BEHIND, outline: STORM_RIDER_HEAD,
+    dabs: [[67, 32, 'white'], [68, 32, [67, 31]]],
+  },
+  astrid_promoted__storm_rider: {
+    by: 0.84, chin: [44.5, 28], behind: ASTRID_BEHIND, outline: STORM_RIDER_HEAD,
+    dabs: [[65, 32, 'white'], [66, 32, [66, 31]]],
   },
 };
 

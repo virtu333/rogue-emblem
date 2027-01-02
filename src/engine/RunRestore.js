@@ -3,6 +3,7 @@
 // the comments before moving one.
 
 import { sanitizeLastThread } from './LastThread.js';
+import { reseatLockedBosses } from './BossClasses.js';
 import * as Ledger from './RunLedger.js';
 import { parseBattleGoldGamble } from './BattleGoldGamble.js';
 import { validateBattleState } from './BattleStateSnapshot.js';
@@ -826,6 +827,7 @@ export function restoreRun(createRun, saved, gameData) {
   // so reloading it without saving shows the same faces.
   rm.ensurePortraitVariants(Number.isFinite(saved.runSeed) ? Number(saved.runSeed) : 0);
   // A save from before advanceAct pruned still carries every earlier act's maps.
+  reseatLockedBosses(saved.battleConfigsByNodeId);
   rm.battleConfigsByNodeId = pruneLockedBattleConfigs(saved.battleConfigsByNodeId, rm.nodeMap, {
     keepNodeId: saved.battleInProgress?.nodeId,
   });
@@ -943,7 +945,8 @@ export function restoreRun(createRun, saved, gameData) {
   rm.legendaryGrants = sanitizeLegendaryGrants(saved.legendaryGrants);
   rm.ngPlus = restoreNgPlusRun(rm, saved);
   rm.omens = sanitizeOmensRecord(saved.omens);
-  adoptHeldLegendaries(rm);
+  // Not over a suspended battle: a rewind or Continue from Map may yet take its finds back.
+  if (!saved.battleInProgress) adoptHeldLegendaries(rm);
   rm.pendingBossRecruit = restorePendingBossRecruit(saved.pendingBossRecruit, {
     actId: rm.currentAct,
     hasPendingReward: Boolean(rm.pendingBattleReward),

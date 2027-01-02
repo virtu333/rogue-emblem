@@ -473,7 +473,7 @@ describe('the last battle', () => {
     const ally = () => buildAlly({ seed: 42, ...gameData });
     expect(ally()).toEqual(ally());
     const unit = ally();
-    expect(unit).toMatchObject({ name: 'Emrys', faction: 'player', className: 'Hero' });
+    expect(unit).toMatchObject({ name: 'Emrys', faction: 'player', className: 'Glasswalker' });
     expect(unit.weapon.name).toBe('Foregone');
     damageUnit(unit, 999);
     expect(unit.currentHP).toBe(1);

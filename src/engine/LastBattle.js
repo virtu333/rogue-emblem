@@ -46,7 +46,7 @@ const LIMB_ORDINAL = 100;
 /** Its two bars, in the HP this run gives it. */
 const barHP = (state, rules, bar) =>
   Math.max(1, Math.round((state.fullHP * rules[bar]) / rules.plainHP));
-const ALLY_CLASS = 'Hero';
+const ALLY_CLASS = 'Glasswalker';
 // The strength he had at his own door on Black Sun: a boss's level there, and 2 to each stat for the
 // rung and 2 more for the seat he held.
 const ALLY_LEVEL = 25;

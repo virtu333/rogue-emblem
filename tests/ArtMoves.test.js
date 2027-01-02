@@ -270,12 +270,14 @@ describe('a strike with a weapon art', () => {
     const { x, y } = g;
     await choreo.playStrike(strike);
     const light = scene.created.find((o) => o.play?.mock.calls[0]?.[0].key === 'fx_art_gather');
-    // Edric holds his sword high and behind him: its point is 38 px behind the cell's middle
-    // and 58 above it in the drawing, shown here at half size, and he leans back a few more.
-    expect((light.x - x) * -way).toBeGreaterThan(17);
-    expect((light.x - x) * -way).toBeLessThan(26);
-    expect(light.y).toBeLessThan(y - 27);
-    expect(light.y).toBeGreaterThan(y - 31);
+    // Edric holds his sword high and behind him: as drawn, its point is 38 px behind the cell's
+    // middle and 82 above the ground (row 88). He stands at 0.87 of that on the map, so it is 33
+    // behind and 71 above the ground, 47 above the middle (row 64), shown here at half size; and
+    // he leans back a few more.
+    expect((light.x - x) * -way).toBeGreaterThan(15);
+    expect((light.x - x) * -way).toBeLessThan(24);
+    expect(light.y).toBeLessThan(y - 22);
+    expect(light.y).toBeGreaterThan(y - 26);
   });
 
   it('strikes a foe above it upward, and one behind it facing it', async () => {

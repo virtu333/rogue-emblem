@@ -31,10 +31,8 @@
     ],
     "skillScroll": [
       "Guard Scroll",
-      "Stifle Scroll",
       "Death's Door Scroll",
       "Uncanny Blow Scroll",
-      "Warded Advance Scroll",
       "Quickening Scroll",
       "Defiant Scroll",
       "Pass Scroll"
@@ -74,7 +72,7 @@
     "hiddenShop": [
       { "from": "accessories", "of": "act2" },
       { "from": "epicWeapons" },
-      { "items": ["Guard Scroll", "Umbra Scroll", "Reclaim Scroll", "Stifle Scroll", "Pass Scroll", "Rally Cry Scroll", "Healing Circle Scroll"] }
+      { "items": ["Guard Scroll", "Umbra Scroll", "Reclaim Scroll", "Pass Scroll", "Rally Cry Scroll", "Healing Circle Scroll"] }
     ],
     "chestPool": [
       { "from": "accessories", "of": "act2", "weight": 4 },
@@ -196,14 +194,12 @@
       "Reclaim Scroll",
       "Umbra Scroll",
       "Guard Scroll",
-      "Stifle Scroll",
       "Death's Door Scroll",
       "Rally Cry Scroll",
       "Healing Circle Scroll",
       "Ensnare Scroll",
       "Pass Scroll",
       "Uncanny Blow Scroll",
-      "Warded Advance Scroll",
       "Reaper's Due Scroll",
       "Quickening Scroll",
       "Defiant Scroll"
@@ -349,7 +345,6 @@
       "Healing Circle Scroll",
       "Ensnare Scroll",
       "Uncanny Blow Scroll",
-      "Warded Advance Scroll",
       "Reaper's Due Scroll",
       "Quickening Scroll",
       "Defiant Scroll"
@@ -530,7 +525,6 @@
       "Healing Circle Scroll",
       "Ensnare Scroll",
       "Uncanny Blow Scroll",
-      "Warded Advance Scroll",
       "Reaper's Due Scroll",
       "Quickening Scroll",
       "Defiant Scroll"
@@ -667,11 +661,11 @@
     "chanceByAct": { "act1": 0.03, "act2": 0.05, "act3": 0.06, "act4": 0.08 },
     "poolByAct": {
       "act1": [
-        "uncanny_blow", "warding_blow", "armored_blow", "darting_blow", "death_blow", "pathfinder",
+        "uncanny_blow", "armored_blow", "darting_blow", "death_blow", "pathfinder",
         "vantage", "wrath", "defiant", "guard", "skirmisher", "foresight", "canto"
       ],
       "act2": [
-        "uncanny_blow", "warding_blow", "armored_blow", "darting_blow", "death_blow", "pathfinder",
+        "uncanny_blow", "armored_blow", "darting_blow", "death_blow", "pathfinder",
         "vantage", "wrath", "defiant", "guard", "skirmisher", "foresight", "canto"
       ],
       "act3": [

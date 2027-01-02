@@ -13,6 +13,7 @@ import {
   learnSkill,
   levelUp,
   promoteUnit,
+  resolvePromotionTargetClass,
 } from '../engine/UnitManager.js';
 import { ensureItemUid } from './itemUid.js';
 import { DEPLOY_LIMITS, STEAL_SKILL_ID } from './constants.js';
@@ -24,6 +25,8 @@ const WEAPON_TIER_BY_ACT = { act1: 'Iron', act2: 'Steel', act3: 'Steel', act4: '
 // The base level a promoted recruit is built to before it promotes.
 const PROMOTE_AT_LEVEL = 10;
 const MAX_ARMY = 12;
+// The promoted level the run's own units stand at when a late boss is reviewed.
+const BOSS_REVIEW_LEVEL = 8;
 
 /** How many units the review army fields: `army` when given (0 keeps the roster), else the act's max deploy. */
 export function reviewArmySize(act, army = null) {
@@ -65,12 +68,29 @@ function equipTier(unit, tier, weapons) {
   unit.weapon = copy;
 }
 
+/** An own unit as it meets a late boss: promoted, levelled and in the tier's weapon. */
+function readyForBoss(unit, tier, gameData, rng) {
+  const target = resolvePromotionTargetClass(unit, gameData.classes, gameData.lords);
+  if (target) {
+    const lord = gameData.lords.find((l) => l.name === unit.name);
+    const bonuses = lord?.promotionBonuses || target.promotionBonuses || {};
+    promoteUnit(unit, target, bonuses, gameData.skills);
+    unit.level = 1;
+  }
+  levelTo(unit, BOSS_REVIEW_LEVEL, rng);
+  equipTier(unit, tier, gameData.weapons);
+  unit.currentHP = unit.stats.HP;
+}
+
 /**
  * Grow `runManager.roster` to the review army: lords levelled to the act, then recruits from
  * the act's recruit pool (recruits.json) at the pool's top level, one class each before any
- * repeats. `thief` puts a Thief (or the pool's promoted one) first. Returns the units added.
+ * repeats. `boss` readies the lords for a late act's boss. `thief` puts a Thief (or the pool's promoted one) first. Returns the units added.
  */
-export function addReviewArmy(runManager, { act, seed = 0, army = null, thief = false } = {}) {
+export function addReviewArmy(
+  runManager,
+  { act, seed = 0, army = null, thief = false, boss = false } = {},
+) {
   const gameData = runManager.gameData;
   const size = reviewArmySize(act, army);
   const rng = keyedBattleRandom(Number(seed) >>> 0, `review-army:${act}`);
@@ -81,12 +101,14 @@ export function addReviewArmy(runManager, { act, seed = 0, army = null, thief = 
     levelTo(unit, lordLevel, rng);
     unit.currentHP = unit.stats.HP;
   }
+  const tier = WEAPON_TIER_BY_ACT[act] || 'Iron';
+  if (boss && tier === 'Silver')
+    for (const unit of runManager.roster) readyForBoss(unit, tier, gameData, rng);
   const pool = gameData.recruits?.[act] || gameData.recruits?.act1;
   const classes = (pool?.classPool || [])
     .map((name) => gameData.classes.find((c) => c.name === name))
     .filter(Boolean);
   const level = pool?.levelRange?.[1] || 1;
-  const tier = WEAPON_TIER_BY_ACT[act] || 'Iron';
   // A seeded order of the pool, walked round and round.
   const order = classes
     .map((c) => ({ c, k: rng() }))

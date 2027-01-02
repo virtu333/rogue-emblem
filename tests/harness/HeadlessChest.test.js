@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { HeadlessBattle } from './HeadlessBattle.js';
 import { installSeed, restoreMathRandom } from '../../sim/lib/SeededRNG.js';
 import { loadGameData } from '../testData.js';
+import { breakChest } from '../../src/engine/ChestSystem.js';
 import { RunManager } from '../../src/engine/RunManager.js';
 import { learnSkill } from '../../src/engine/UnitManager.js';
 import { TERRAIN } from '../../src/utils/constants.js';
@@ -85,6 +86,15 @@ describe('a chest in a headless battle', () => {
     battle.chooseAction('Wait');
     expect(holds(battle, run, chest.uid)).toBe(1);
     expect(battle._chestState.status).toBe('taken');
+  });
+
+  it('the winning blow struck from the broken chest takes the item', () => {
+    const { battle, run, chest } = chestBattle();
+    breakChest(battle._chestState);
+    Object.assign(battle.playerUnits[0], { col: chest.col, row: chest.row });
+    battle.enemyUnits.length = 0;
+    expect(battle._checkBattleEnd()).toBe(true);
+    expect(holds(battle, run, chest.uid)).toBe(1);
   });
 
   it('a Thief walks onto the closed chest and steals from it in the same action', () => {

@@ -40,7 +40,8 @@ function loadCrits() {
 }
 
 /** A shared crit's sheet as casts.json would have it: the poses in a row, each in its cell. */
-const sharedBody = (names) => ({
+const sharedBody = (names, rig) => ({
+  by: crits.sharedSize(rig),
   cell: [CELL, CELL],
   across: names.length,
   count: names.length,
@@ -120,7 +121,7 @@ function* cutPoses(entry, graphic, arm) {
     yield;
   }
   entry.canvas = canvas;
-  entry.body = sharedBody(names);
+  entry.body = sharedBody(names, sprite.rig);
   entry.ready = true;
 }
 

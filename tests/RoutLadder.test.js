@@ -928,4 +928,21 @@ describe('the objective line', () => {
     const rewound = scene({ turn: 4, phase: 'player', resolvedTurn: 4 });
     expect(rewound.getLadderObjectiveLine()).toBe('Reinforcements 0/2 · T4: up to 2, right edge');
   });
+
+  it('a prisoner whose captor is down leads it, ahead of the waves', () => {
+    const s = scene({ turn: 4, phase: 'player' });
+    const primary = [{ id: 'captains', kind: 'defeat', targets: ['captor'], label: 'Captor' }];
+    Object.assign(s.battleConfig, {
+      rescue: true,
+      enemySpawns: [{ authoredId: 'captor' }],
+      objectives: { version: 1, primary },
+    });
+    s.npcUnits = [{ name: 'Rowan', faction: 'npc', prisoner: true, currentHP: 20, col: 3, row: 3 }];
+    s._recruitBeacon = { getObjectiveSuffix: () => 'Prisoner: Rowan' };
+    s.updateObjectiveText();
+    expect(s.objectiveText.text.split('\n')).toEqual([
+      'Prisoner: Rowan',
+      'Reinforcements 0/2 · T4: up to 2, right edge',
+    ]);
+  });
 });

@@ -1,10 +1,11 @@
 // wardrobeModel.js - the words and state of Home Base's Wardrobe tab
 // (docs/specs/lord-outfits.md), pure: WardrobePanel draws it, the meta commands change it.
 import { metLords } from '../engine/LordsMet.js';
+import { withCommas } from '../utils/numberText.js';
 
 export const WARDROBE_TAB_LABEL = 'Wardrobe';
 
-const valor = (n) => `${Math.max(0, Math.floor(Number(n) || 0)).toLocaleString('en-US')} Valor`;
+const valor = (n) => `${withCommas(Math.max(0, Math.floor(Number(n) || 0)))} Valor`;
 
 /** Why a Buy was refused, in words. */
 export function wardrobeBlockText(reason, { lord, price, held } = {}) {

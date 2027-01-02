@@ -26,12 +26,21 @@
   width: 18px;
   height: 18px;
 }
-@media (max-width: 359px), (orientation: landscape) and (max-width: 620px) {
+@media (max-width: 359px), (orientation: landscape) and (max-width: 680px) {
   .mu-purse-sum {
     gap: 4px;
   }
   .mu-purse b {
     font-size: 14px;
+  }
+}
+/* Five figures and their comma still fit here. */
+@media (max-width: 359px), (orientation: landscape) and (max-width: 620px) {
+  .mu-purse-sum {
+    gap: 3px;
+  }
+  .mu-purse b {
+    font-size: 13px;
   }
 }
 /* The pictures' own colours: a crimson ribbon over a gilt medal, a crate in verdigris. */

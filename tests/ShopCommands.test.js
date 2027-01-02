@@ -160,7 +160,7 @@ describe('shop sell ownership and equipment safety', () => {
     const gold = run.gold;
     expect(sellShopItem(run, row)).toEqual({
       ok: true,
-      message: `Sold Iron Sword for ${getSellPrice(last)}G. Edric is now unarmed.`,
+      message: `Sold Iron Sword for ${getSellPrice(last)} G. Edric is now unarmed.`,
     });
     // He keeps the bow he can't wield; nothing is equipped.
     expect(unit.inventory).toEqual([bow]);
@@ -248,7 +248,7 @@ describe('shop sell risk: whose only weapon, staff or weapon type a row is', () 
     expect(warnings.map(tradeWarningText)).toEqual(['Leaves Sera without a staff']);
     expect(sellShopItem(run, row)).toEqual({
       ok: true,
-      message: `Sold Heal for ${getSellPrice(heal)}G. Sera has no staff now.`,
+      message: `Sold Heal for ${getSellPrice(heal)} G. Sera has no staff now.`,
     });
     expect(sera.inventory).toEqual([]);
   });
@@ -284,7 +284,7 @@ describe('shop sell risk: whose only weapon, staff or weapon type a row is', () 
     // Selling a softly tagged weapon adds nothing after: the unit is still armed.
     expect(sellShopItem(run, ownedRow(bow))).toEqual({
       ok: true,
-      message: `Sold Iron Bow for ${getSellPrice(bow)}G.`,
+      message: `Sold Iron Bow for ${getSellPrice(bow)} G.`,
     });
   });
 

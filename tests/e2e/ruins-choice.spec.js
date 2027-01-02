@@ -177,7 +177,7 @@ for (const size of phoneSizes(SIZES)) {
         'The first revival each act costs no more than hiring a replacement.',
       );
       await sanctuary
-        .getByRole('button', { name: /Ruinsfallen · Fighter · Revive 1000 G/ })
+        .getByRole('button', { name: /Ruinsfallen · Fighter · Revive 1,000 G/ })
         .click();
       await page
         .getByRole('dialog', { name: 'Revive Ruinsfallen?', exact: true })

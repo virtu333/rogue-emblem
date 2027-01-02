@@ -548,6 +548,7 @@
 }
 .re-filter-tabs .re-btn {
   font: 12px/1.4 var(--re-body);
+  min-width: 44px;
   min-height: 44px;
 }
 @media (min-width: 1000px) {

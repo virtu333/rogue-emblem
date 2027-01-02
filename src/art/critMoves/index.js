@@ -8,6 +8,7 @@
 // lords.js     the lords' own, filmed
 // shared.js    a move for each weapon, at hand and thrown, for anyone else: with poses cut from
 //              the fighter's map sprite (spriteRig/) and the weapon it really uses
+// guardian.js  the Iron Guardian's, six poses of a body of 2x2 tiles
 // entity.js    the Entity's, which has no poses
 // stage.js     paints any of them for a moment in time
 //
@@ -17,13 +18,14 @@
 //   hit, hold  when the blow lands, and how long the pose after it is kept
 //   home       how it gets back: 'stay' (walks), 'step' (hops), 'flash' (there, then here)
 //   poses(H, foe)   [[from, pose number, turned over?]]; pose 11 is the unit standing
-//   along, lift   where it is, in sprite pixels; trail: when it leaves afterimages
+//   along, lift   where it is, in the drawing's pixels; trail: when it leaves afterimages
 //   body       in place of these three, for a move that puts itself anywhere
 //   back, front   what is painted behind the units and before them
 //   tint       its afterimages and its flash
 //   sky, reach how far above the ground, and left of it and right of its foe, it paints
 //   anywhere   it finds its foe in any direction, from where the unit stands (all others need
 //              the foe to one side)
+//   foot       from the middle of its sprite down to its feet, in sprite pixels (else 24)
 //   lands      it comes down next to its foe: on the side with room (else shut.near)
 //   after      its length past the blow, if that is not `hold` and the way home
 //   still      it has no poses: the fighter stays as it is, and the move (back(stage, q) and
@@ -37,6 +39,7 @@ import ranged from './ranged.js';
 import promoted from './promoted.js';
 import bosses from './bosses.js';
 import commanders from './commanders.js';
+import guardian from './guardian.js';
 import entity from './entity.js';
 import lords from './lords.js';
 import shared from './shared.js';
@@ -52,6 +55,7 @@ export const MOVES = Object.freeze({
   ...promoted,
   ...bosses,
   ...commanders,
+  ...guardian,
   ...lords,
 });
 export const BODIES = CASTS.bodies;
@@ -121,6 +125,12 @@ const BOW_POSES = Object.freeze([
 ]);
 /** The poses on the sheet of a body that fights as `kind` ('bow', 'sword' ...). */
 export const sharedPoses = (kind) => (kind === 'bow' ? BOW_POSES : SHARED_POSES);
+
+/**
+ * How large a fighter is against the one the shared moves were written for (a body's `by`):
+ * map sprites were made smaller since, those on foot more (sprite-trace/size-fits.mjs).
+ */
+export const sharedSize = (rig) => (rig?.rider ? 0.95 : 0.88);
 
 /**
  * The critical hit anyone plays with this weapon (blow as in critFor), or null. What
