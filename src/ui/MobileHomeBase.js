@@ -147,6 +147,11 @@ export class MobileHomeBase {
   survivorsButton() {
     const b = this.button('Darkest Before Dawn', () => void this.transition('Survivors'));
     b.className = 'mh-second';
+    // The name alone says nothing about what it is.
+    const note = node('small', 'mh-second-note', 'Side game');
+    note.setAttribute('aria-hidden', 'true');
+    b.setAttribute('aria-description', 'Side game');
+    b.append(note);
     b.dataset.focus = 'survivors';
     return b;
   }

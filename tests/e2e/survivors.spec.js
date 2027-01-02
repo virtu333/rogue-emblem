@@ -75,6 +75,7 @@ test('Home Base offers the night on the web, and the picker begins it', async ({
   await waitForGame(page);
   await waitForScene(page, 'HomeBase');
   const entry = page.getByRole('button', { name: 'Darkest Before Dawn', exact: true });
+  await expect(entry).toContainText('Side game');
   await expect(entry).toBeVisible();
   await entry.tap();
   await waitForScene(page, 'Survivors');
