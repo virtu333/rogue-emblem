@@ -229,8 +229,11 @@ test.describe('1280x800', () => {
     expect(await page.evaluate(under, at)).toBe('end-turn');
     await page.mouse.click(...at);
     expect(await battle(page, 'return s.turnManager.currentPhase')).toBe('player');
-    // Once the mouse has moved, the button is a button.
+    await expect(row(page, 'End turn')).toBeVisible();
+    // Once the mouse has moved, the button is a button: it asks, as nobody has acted, then ends.
     await page.mouse.move(at[0] + 20, at[1]);
+    await page.mouse.click(at[0] + 20, at[1]);
+    await expect(row(page, 'No one has acted. End turn?')).toBeVisible();
     await page.mouse.click(at[0] + 20, at[1]);
     await expect
       .poll(() =>
