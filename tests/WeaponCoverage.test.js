@@ -160,8 +160,11 @@ describe('every sprite with every weapon', () => {
         .map(plain)
         .sort(),
     ).toEqual(['boss_the_entity', 'enemy_entity', 'enemy_iron_guardian', 'enemy_iron_guardian']);
-    // and those have no poses drawn for them
-    for (const key of SPRITE_KEYS.filter(LARGE)) expect(castOf(key), key).toBeNull();
+    // of those only the Guardian has poses drawn for it, and they are for the axe it always holds
+    for (const key of SPRITE_KEYS.filter(LARGE)) {
+      const guardian = plain(key) === 'enemy_iron_guardian';
+      expect(castOf(key)?.move.weapon ?? null, key).toBe(guardian ? 'Axe' : null);
+    }
   });
 });
 

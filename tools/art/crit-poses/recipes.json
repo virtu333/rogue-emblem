@@ -508,5 +508,17 @@
     "backdrop": "green",
     "job": "cceb7d77-20a5-479d-be25-2c244a1ccf0d",
     "air": [3]
+  },
+  "guardian": {
+    "sprite": "enemy_iron_guardian",
+    "backdrop": "green",
+    "grid": [3, 2],
+    "nudge": {
+      "3": [9, 3],
+      "4": [10, 3]
+    },
+    "home": [5, 5],
+    "job": "3dadef66-4eef-413f-929a-3167ac95ffed",
+    "also": ["enemy_iron_guardian-corrupt"]
   }
 }

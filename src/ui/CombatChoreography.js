@@ -34,9 +34,10 @@ import { UI_HEX } from '../utils/uiStyles.js';
 const MISS_FOLLOW_MS = 70;
 const HIT_FLASH = MOTE_COLORS.emberHot;
 
-/** As the rules count it: a large body is as near as its nearest tile. */
+/** How far apart they are, from the nearest tile of a body that fills several. */
 function tileDistance(a, b) {
-  return a && b ? Math.max(1, combatDistance(a, b)) : 1;
+  if (!a || !b) return 1;
+  return Math.max(1, combatDistance(a, b) || 1);
 }
 
 export class CombatChoreography {

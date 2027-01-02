@@ -8,6 +8,7 @@
 // lords.js     the lords' own, filmed
 // shared.js    a move for each weapon, at hand and thrown, for anyone else: with poses cut from
 //              the fighter's map sprite (spriteRig/) and the weapon it really uses
+// guardian.js  the Iron Guardian's, six poses of a body of 2x2 tiles
 // entity.js    the Entity's, which has no poses
 // stage.js     paints any of them for a moment in time
 //
@@ -24,6 +25,7 @@
 //   sky, reach how far above the ground, and left of it and right of its foe, it paints
 //   anywhere   it finds its foe in any direction, from where the unit stands (all others need
 //              the foe to one side)
+//   foot       from the middle of its sprite down to its feet, in sprite pixels (else 24)
 //   lands      it comes down next to its foe: on the side with room (else shut.near)
 //   after      its length past the blow, if that is not `hold` and the way home
 //   still      it has no poses: the fighter stays as it is, and the move (back(stage, q) and
@@ -37,6 +39,7 @@ import ranged from './ranged.js';
 import promoted from './promoted.js';
 import bosses from './bosses.js';
 import commanders from './commanders.js';
+import guardian from './guardian.js';
 import entity from './entity.js';
 import lords from './lords.js';
 import shared from './shared.js';
@@ -52,6 +55,7 @@ export const MOVES = Object.freeze({
   ...promoted,
   ...bosses,
   ...commanders,
+  ...guardian,
   ...lords,
 });
 export const BODIES = CASTS.bodies;
