@@ -1,4 +1,4 @@
-// The skill numbers the owner set in January 2027 (docs/specs/balance-2027-01.md), as a
+// The skill and axe art numbers the owner set in January 2027 (docs/specs/balance-2027-01.md), as a
 // fight reads them.
 import { describe, expect, it, afterEach, vi } from 'vitest';
 import {
@@ -6,7 +6,9 @@ import {
   getSkillCombatMods,
   rollDefenseSkills,
 } from '../src/engine/SkillSystem.js';
+import { getCombatForecast } from '../src/engine/Combat.js';
 import { createLordUnit } from '../src/engine/UnitManager.js';
+import { getWeaponArtCombatMods } from '../src/engine/WeaponArtSystem.js';
 import { loadGameData } from './testData.js';
 
 const data = loadGameData();
@@ -60,5 +62,38 @@ describe('the others', () => {
     const lord = data.lords.find((l) => l.name === 'Astrid');
     const cls = data.classes.find((c) => c.name === lord.class);
     expect(createLordUnit(lord, cls, data.weapons).stats.SPD).toBe(10);
+  });
+});
+
+describe('the two axe arts', () => {
+  const swing = (weaponName, artId) => {
+    const fighter = (faction, stats) => ({
+      ...unit([], stats),
+      faction,
+      currentHP: 30,
+      weapon: data.weapons.find((w) => w.name === (faction === 'player' ? weaponName : 'Iron Axe')),
+      inventory: [],
+      proficiencies: [{ type: 'Axe', rank: 'Prof' }],
+      moveType: 'Infantry',
+    });
+    const hero = fighter('player', { HP: 30, STR: 10, DEF: 5 });
+    const enemy = fighter('enemy', { HP: 30, STR: 12, SPD: 12, DEF: 6 });
+    const plain = data.terrain.find((t) => t.name === 'Plain');
+    const art = data.weaponArts.arts.find((a) => a.id === artId);
+    return getCombatForecast(hero, hero.weapon, enemy, enemy.weapon, 1, plain, plain, {
+      atkWeaponArtMods: getWeaponArtCombatMods(art),
+    });
+  };
+
+  it('Gamble adds 10 Attack for 15 Hit', () => {
+    // 10 STR + 7 Might + 10 - 6 DEF; 80 + 20 + 5 - 15, less 29 Avoid.
+    expect(swing('Iron Axe', 'axe_gamble').attacker).toMatchObject({ damage: 21, hit: 61 });
+  });
+
+  it('Shieldwall Strike adds 4 Attack and still halves the answer', () => {
+    // 10 STR + 13 Might + 4 - 6 DEF. The answer is 12 STR + 7 Might - 5 DEF = 14, halved.
+    const fight = swing('Silver Axe', 'axe_pavise_strike');
+    expect(fight.attacker.damage).toBe(21);
+    expect(fight.defender.damage).toBe(7);
   });
 });
