@@ -33,6 +33,19 @@ export const endOf = (move) => move.hit + (move.after ?? move.hold + 170);
 /** How long it takes: a blow may hang in the air for `freeze` ms, and there time crawls. */
 export const lengthOf = (move) => endOf(move) + (move.freeze ?? 0) * 0.9;
 
+/** Each pixel in one of `colours`, dark to light, by how light it is (RGBA bytes, in place). */
+function toned(data, colours) {
+  const rgb = colours.map((c) => parseInt(c.slice(1), 16));
+  for (let i = 0; i < data.length; i += 4) {
+    if (!data[i + 3]) continue;
+    const light = (data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11) / 190;
+    const c = rgb[Math.min(rgb.length - 1, Math.floor(light * rgb.length))];
+    data[i] = c >> 16;
+    data[i + 1] = (c >> 8) & 255;
+    data[i + 2] = c & 255;
+  }
+}
+
 export class CritStage {
   /**
    * @param {object} o
@@ -42,8 +55,9 @@ export class CritStage {
    * @param {{x: number, y: number}} o.foe  where the foe stands, in sprite pixels
    * @param {string[]} [o.tone]  a spell's colours, dark to light
    * @param {boolean} [o.away]   it strikes from a tile that is not its own: it ends by vanishing
-   * @param {{past?: boolean, behind?: boolean}} [o.shut]  the tile past its foe, or the one
-   *   behind it, is taken (or no ground to stand on): a dash is home as soon as it is through
+   * @param {{past?: boolean, behind?: boolean, near?: boolean}} [o.shut]  the tile past its foe,
+   *   or the one behind it, is taken (or no ground to stand on): a dash is home as soon as it is
+   *   through. `near`: so are both beside a foe above or below
    * @param {(w: number, h: number) => object} o.makeCanvas
    */
   constructor({ move, body, sheet, foe, tone = null, away = false, shut = {}, makeCanvas }) {
@@ -177,7 +191,7 @@ export class CritStage {
     return [(i % across) * cell[0], Math.floor(i / across) * cell[1], cell[0], cell[1]];
   }
 
-  /** A pose in one colour. */
+  /** A pose in one colour, or in a list of them from dark to light. */
   _tinted(pose, colour) {
     const key = `${pose} ${colour}`;
     let canvas = this._flat.get(key);
@@ -185,10 +199,16 @@ export class CritStage {
       const [sx, sy, w, h] = this._source(pose);
       canvas = this.makeCanvas(w, h);
       const ctx = canvas.getContext('2d');
-      ctx.drawImage(this.sheet, sx, sy, w, h, 0, 0, w, h);
-      ctx.globalCompositeOperation = 'source-in';
-      ctx.fillStyle = colour;
-      ctx.fillRect(0, 0, w, h);
+      if (Array.isArray(colour)) {
+        const image = this.sheet.getContext('2d').getImageData(sx, sy, w, h);
+        toned(image.data, colour);
+        ctx.putImageData(image, 0, 0);
+      } else {
+        ctx.drawImage(this.sheet, sx, sy, w, h, 0, 0, w, h);
+        ctx.globalCompositeOperation = 'source-in';
+        ctx.fillStyle = colour;
+        ctx.fillRect(0, 0, w, h);
+      }
       this._flat.set(key, canvas);
     }
     return canvas;
@@ -250,6 +270,27 @@ export class CritStage {
     ctx.translate(Math.round(this.x + dx), Math.round(this.y + dy));
     if (angle) ctx.rotate(angle);
     ctx.drawImage(this.sheet, sx, sy, w, h, -Math.round(mx), -Math.round(my), w, h);
+    ctx.restore();
+  }
+
+  /**
+   * A part of a pose, [left, top, right, bottom] from its feet, with its middle at (dx, dy):
+   * a shield or an axe that is not in anyone's hand. `wide`: how much of its width is seen.
+   */
+  piece(pose, [x0, y0, x1, y1], dx, dy, { colour = null, alpha = 1, angle = 0, wide = 1 } = {}) {
+    if (alpha <= 0) return;
+    const { ctx, body } = this;
+    const [sx, sy] = colour ? [0, 0] : this._source(pose);
+    const [w, h] = [x1 - x0, y1 - y0];
+    const from = [sx + body.feet[0] + x0, sy + body.feet[1] + y0, w, h];
+    const to = Math.max(1, Math.round(w * Math.abs(wide)));
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, alpha);
+    ctx.translate(Math.round(this.x + dx), Math.round(this.y + dy));
+    if (angle) ctx.rotate(angle);
+    if (wide < 0) ctx.scale(-1, 1);
+    const sheet = colour ? this._tinted(pose, colour) : this.sheet;
+    ctx.drawImage(sheet, ...from, -(to >> 1), -(h >> 1), to, h);
     ctx.restore();
   }
 

@@ -32,6 +32,8 @@ with numpy, scipy and Pillow.
    `rub` takes a part out that the fighter does not have, `shaft` gives a dark level shaft its
    second row (a pale blade gets one by itself), and `behind` draws a part once more, moved by so
    much, behind the rest: the Emperor's levelled lance came without its back end.
+   `wide` is for a pose drawn past the edge of its cell, and for the neighbour it reaches into: how
+   many more picture pixels to read to the left and to the right of it (`{"6": [20, 90], "7": [0, 0]}`).
 3. Give the body a move in `src/art/critMoves/`, unless it shares one, and a line in `src/utils/devCritShow.js`.
    `tests/CritMoves.test.js` checks the rest, such as that it ends where the unit stands.
 
