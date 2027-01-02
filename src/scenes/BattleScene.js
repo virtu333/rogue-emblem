@@ -138,6 +138,7 @@ import {
   setUnitHP,
 } from '../engine/UnitHealth.js';
 import { applyEnemySpawnGear, applySpawnLoadout } from '../engine/EnemySpawnGear.js';
+import { applyEnemySpawnStats } from '../engine/EnemySpawnStats.js';
 import { resetFortHealStreak, settleTerrainHeal } from '../engine/TerrainHealing.js';
 import {
   spendCombatShots,
@@ -274,13 +275,7 @@ import { computeDangerTiles } from '../engine/ThreatForecast.js';
 import { processThreadBurns } from '../ui/ThreadbindController.js';
 import { ThreatSightController } from '../ui/ThreatSightController.js';
 import { GuidanceController } from '../ui/GuidanceController.js';
-import {
-  TILE_SIZE,
-  FACTION_COLORS,
-  BOSS_STAT_BONUS,
-  TERRAIN,
-  LAVA_CRACK_DAMAGE,
-} from '../utils/constants.js';
+import { TILE_SIZE, FACTION_COLORS, TERRAIN, LAVA_CRACK_DAMAGE } from '../utils/constants.js';
 import { displayEdge, displayFootprint, hasRoomRightOf } from '../utils/boardOrientation.js';
 import { getHPBarColor, UI_PALETTE, UI_HEX } from '../utils/uiStyles.js';
 import { generateBattle, seatRecruitNpc } from '../engine/MapGenerator.js';
@@ -2755,14 +2750,10 @@ export class BattleScene extends Phaser.Scene {
         enemy.mov = enemy.stats.MOV;
       }
     }
-    if (spawn.isBoss) {
-      enemy.isBoss = true;
-      enemy.name = spawn.name || enemy.name;
-      for (const stat of Object.keys(enemy.stats)) {
-        enemy.stats[stat] += BOSS_STAT_BONUS;
-      }
-      enemy.currentHP = enemy.stats.HP;
-    }
+    applyEnemySpawnStats(enemy, spawn, {
+      act: this.battleParams?.act,
+      enemies: this.gameData.enemies,
+    });
     if (spawn.isEntity) enemy.isEntity = true;
     // Entity weapons, Sunder/Poison, siege (own weapons kept behind it), status staff,
     // Nightfall+ secondaries: shared with the headless harness.

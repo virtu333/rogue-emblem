@@ -112,6 +112,7 @@ import {
 } from '../../src/engine/StatusConditionSystem.js';
 import { burnThreads } from '../../src/engine/ThreadBind.js';
 import { applyEnemySpawnGear, applySpawnLoadout } from '../../src/engine/EnemySpawnGear.js';
+import { applyEnemySpawnStats } from '../../src/engine/EnemySpawnStats.js';
 import { applyHoldSpawn } from '../../src/engine/HoldActivation.js';
 import { crumbleFor, isNecromancer } from '../../src/engine/Necromancy.js';
 import { entityKitWorld, initialEntityKitState } from '../../src/engine/EntityKit.js';
@@ -182,12 +183,7 @@ import {
   buildRecruitNodeUnit,
   spawnTilesForDeployment,
 } from '../../src/engine/RecruitNodeSystem.js';
-import {
-  BOSS_STAT_BONUS,
-  TERRAIN,
-  XP_BASE_HEAL,
-  ESCAPE_EVAC_GOLD_BY_ACT,
-} from '../../src/utils/constants.js';
+import { TERRAIN, XP_BASE_HEAL, ESCAPE_EVAC_GOLD_BY_ACT } from '../../src/utils/constants.js';
 import { applyCombatHP, damageUnit, healUnit, setUnitHP } from '../../src/engine/UnitHealth.js';
 import {
   battleBlessingsAtStart,
@@ -1086,14 +1082,10 @@ export class HeadlessBattle {
     if (Array.isArray(spawn.affixes) && spawn.affixes.length > 0) {
       enemy.affixes = [...spawn.affixes];
     }
-    if (spawn.isBoss) {
-      enemy.isBoss = true;
-      enemy.name = spawn.name || enemy.name;
-      for (const stat of Object.keys(enemy.stats)) {
-        enemy.stats[stat] += BOSS_STAT_BONUS;
-      }
-      enemy.currentHP = enemy.stats.HP;
-    }
+    applyEnemySpawnStats(enemy, spawn, {
+      act: this.battleParams?.act,
+      enemies: this.gameData.enemies,
+    });
     if (spawn.isEntity) enemy.isEntity = true;
     // As BattleScene.addEnemyFromSpawn (engine/EnemySpawnGear.js): Entity weapons,
     // Sunder/Poison, siege with its fallback, status staff, Nightfall+ secondaries.
