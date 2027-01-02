@@ -689,7 +689,8 @@ describe('BattleScene deploy controls', () => {
 
     expect(sheet.root.isConnected).toBe(false);
     expect(runManager.getRoster).toHaveBeenCalled();
-    press(root, 'Deploy');
+    press(root, 'Deploy 2 of 3');
+    press(root, 'Deploy anyway');
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onConfirm.mock.calls[0][0]).toEqual([refreshed[0], refreshed[2]]);
   });
@@ -702,12 +703,16 @@ describe('BattleScene deploy controls', () => {
     const { root } = open(roster, { min: 6, max: 6 });
     const list = root.querySelector('.re-scroll');
     expect(list.contains(rowOf(root, 'Unit12'))).toBe(true);
-    expect(list.contains(buttonNamed(root, 'Deploy'))).toBe(false);
+    // Only the commander is chosen so far: Deploy says who is missing.
+    const deploy = buttonNamed(root, 'Choose 5 more');
+    expect(deploy).toBeTruthy();
+    expect(list.contains(deploy)).toBe(false);
   });
 
   it('leaves no menu listener on the scene once deployed', () => {
     const { scene, root } = open(pair(), { min: 1, max: 2 });
     const held = scene.events.count('shutdown');
+    rowOf(root, 'Sera').click();
     press(root, 'Deploy');
     // The menu's own listener is gone (the overlay stack keeps its one per scene).
     expect(scene.events.count('shutdown')).toBe(held - 1);

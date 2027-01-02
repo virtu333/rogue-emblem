@@ -2,7 +2,7 @@
 // at the beginning of the map"). The route's track plays on through Travel, the deploy
 // screen and the battle track's load, then gives way to the battle's own track.
 import { test, expect } from '@playwright/test';
-import { waitForScene } from './helpers.js';
+import { pressDeploy, waitForScene } from './helpers.js';
 
 test.setTimeout(120_000);
 
@@ -71,7 +71,7 @@ test('the route track bridges into the battle track with no silent gap', async (
     expect(await page.evaluate(() => window.__musicLog.at(-1))).toBe(routeKey);
     await deploy.getByRole('button', { name: /^Sera/ }).click();
     await deploy.getByRole('button', { name: /^Gaspar/ }).click();
-    await deploy.getByRole('button', { name: 'Deploy', exact: true }).click();
+    await pressDeploy(deploy);
   }
   await page.waitForFunction(
     () => /^music_(battle|boss)/.test(window.__musicLog.at(-1) || ''),

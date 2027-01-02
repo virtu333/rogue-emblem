@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { skipPrologueOpening, waitForScene } from './helpers.js';
+import { pressDeploy, skipPrologueOpening, waitForScene } from './helpers.js';
 import {
   DESKTOPS,
   LANDSCAPE_PHONES,
@@ -1030,9 +1030,8 @@ test.describe('deployment upright', () => {
     expect(
       await page.evaluate(() => document.documentElement.classList.contains('portrait-battle')),
     ).toBe(false);
-    const deploy = menu.getByRole('button', { name: 'Deploy', exact: true });
-    await expectTappable(deploy);
-    await deploy.tap();
+    await expectTappable(menu.getByRole('button', { name: /^Deploy/ }));
+    await pressDeploy(menu, { tap: true });
     await page.waitForFunction(() => window.__sceneState?.battle?.state === 'PLAYER_IDLE', null, {
       timeout: 30_000,
     });

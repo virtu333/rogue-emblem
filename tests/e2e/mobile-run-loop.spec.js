@@ -5,6 +5,7 @@ import {
   collectErrors,
   openRosterUnit,
   closeRoster,
+  pressDeploy,
 } from './helpers.js';
 test.use({ ...devices['iPhone 13'], viewport: { width: 844, height: 390 } });
 
@@ -101,10 +102,9 @@ test('touch run: loadout, battle action, rewards, shop, equipment, next battle a
   );
   const deploy = page.getByRole('dialog', { name: 'Deploy units', exact: true });
   if (await deploy.isVisible()) {
-    const confirm = deploy.getByRole('button', { name: 'Deploy', exact: true });
-    if (await confirm.isDisabled())
+    if (await deploy.getByRole('button', { name: /^Choose/ }).isVisible())
       await deploy.locator('.re-party-row[aria-pressed="false"]').first().tap();
-    await confirm.tap();
+    await pressDeploy(deploy, { tap: true });
   }
   await page.waitForFunction(
     () => window.__emblemRogueGame.scene.getScene('Battle').battleState === 'PLAYER_IDLE',

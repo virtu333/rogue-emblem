@@ -353,11 +353,22 @@ export function showDeploymentMenu(owner, roster, limits, onConfirm, initialName
   const slots = element('div', null, 'dp-slots');
   slots.setAttribute('aria-hidden', 'true');
   const list = element('div', null, 're-scroll re-party-list dp-units');
+  /** Places left open though somebody is free to take one: going short is asked about once. */
+  const openPlaces = () =>
+    roster.some((unit) => !selected.has(unit)) ? Math.max(0, limits.max - selected.size) : 0;
+  let askedShort = false;
   const confirm = button(
     'Deploy',
     () => {
       if (busy || surface.destroyed || selected.size < limits.min || selected.size > limits.max)
         return;
+      const open = openPlaces();
+      if (open && !askedShort) {
+        askedShort = true;
+        say(open === 1 ? 'One place is open.' : `${open} places are open.`);
+        confirm.textContent = 'Deploy anyway';
+        return;
+      }
       busy = true;
       owner._cleanup();
       onConfirm(roster.filter((unit) => selected.has(unit)));
@@ -378,7 +389,12 @@ export function showDeploymentMenu(owner, roster, limits, onConfirm, initialName
     const missing = limits.min - selected.size;
     status.textContent = `${selected.size} / ${limits.max} selected · Minimum ${limits.min} · ${objectiveLine}${lockedLine && ` · ${lockedLine}`}`;
     confirm.disabled = missing > 0 || selected.size > limits.max;
-    confirm.textContent = missing > 0 ? `Choose ${missing} more` : 'Deploy';
+    confirm.textContent =
+      missing > 0
+        ? `Choose ${missing} more`
+        : openPlaces()
+          ? `Deploy ${selected.size} of ${limits.max}`
+          : 'Deploy';
     deploySlots(slots, scene, gameData, {
       chosen: roster.filter((unit) => selected.has(unit)),
       limits,

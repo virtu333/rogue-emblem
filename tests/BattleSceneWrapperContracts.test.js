@@ -755,8 +755,9 @@ describe('BattleScene shim delegation contracts', () => {
       const overlay = scene._deployOverlay;
       expect(overlay).toBeTruthy();
 
-      // Edric is always chosen, so min=1 is satisfied
-      press(overlay.domMenu.root, 'Deploy');
+      // Edric is always chosen, so min=1 is satisfied; Sera could still come, so it asks once.
+      press(overlay.domMenu.root, 'Deploy 1 of 2');
+      press(overlay.domMenu.root, 'Deploy anyway');
 
       expect(onConfirm).toHaveBeenCalledTimes(1);
       const selectedNames = onConfirm.mock.calls[0][0].map((u) => u.name);

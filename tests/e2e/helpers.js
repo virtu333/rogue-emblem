@@ -274,6 +274,14 @@ export async function padTap(page, index) {
   );
 }
 
+/** Press Deploy on the deploy screen, and again when it asks about going short. */
+export async function pressDeploy(dialog, { tap = false } = {}) {
+  const press = (button) => (tap ? button.tap() : button.click());
+  await press(dialog.getByRole('button', { name: /^Deploy( \d+ of \d+)?$/ }));
+  const anyway = dialog.getByRole('button', { name: 'Deploy anyway', exact: true });
+  if (await anyway.isVisible()) await press(anyway);
+}
+
 /**
  * A real run that fields 3+ units opens Formation before turn 1 (dev routes skip it
  * unless formation=1). Take the default placement and start, so a spec about
