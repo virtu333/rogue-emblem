@@ -1,7 +1,7 @@
 // Battle rail and explain affordance at phone and desktop sizes:
 // - Danger lives in a fixed dock: reachable without scrolling, even with the largest
 //   action menu; the menu's primary action shows first; overflow is cued, never sliced.
-// - Danger paints a readable threat overlay (fill + edges).
+// - Danger paints a readable threat overlay (fill + edges) and pins on hold.
 // - [N] / the end-turn prompt locate the next ready unit (desktop).
 // - ⓘ + press-and-hold explain roster cards; the hold gesture is taught once.
 import { test, expect } from '@playwright/test';

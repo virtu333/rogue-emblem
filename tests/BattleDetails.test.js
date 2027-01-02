@@ -90,7 +90,7 @@ describe('battleDetailsModel', () => {
   });
 
   it('offers no Danger control while Danger can’t be used', () => {
-    expect(battleDetailsModel(battle(), null).danger).toEqual({ note: '' });
+    expect(battleDetailsModel(battle(), null).danger).toMatchObject({ pinned: false });
     expect(
       battleDetailsModel(battle({ turnManager: { currentPhase: 'enemy' } }), null).danger,
     ).toBeNull();
@@ -110,6 +110,7 @@ describe('the panel', () => {
         node.addEventListener('click', action);
         return node;
       },
+      togglePin: vi.fn(),
       openHelp: vi.fn(),
     };
     appendBattleDetails(panel, battleDetailsModel(scene, unit), actions);
@@ -133,12 +134,17 @@ describe('the panel', () => {
       expect(text).not.toContain(repeated);
   });
 
-  it('keeps how Danger works behind its ⓘ', () => {
+  it('keeps how Danger works behind its ⓘ, and pins from one button', () => {
     const { panel, actions } = draw(battle(), edric());
     const buttons = panel.querySelectorAll('button');
     buttons.find((b) => b.className.includes('re-info-btn')).click();
     expect(actions.openHelp).toHaveBeenCalledWith('Danger', DANGER_HELP);
     const help = DANGER_HELP.map(helpBlockText).join(' ');
-    for (const word of ['outline', 'Darker red', 'Purple', 'Dashed']) expect(help).toContain(word);
+    for (const word of ['outline', 'Hold', 'Darker red', 'Purple', 'Dashed'])
+      expect(help).toContain(word);
+    buttons.find((b) => b.textContent === 'Pin Danger').click();
+    expect(actions.togglePin).toHaveBeenCalledTimes(1);
+    const pinned = draw(battle({ keepDangerVisible: true }), null).panel;
+    expect(pinned.textContent).toContain('Unpin Danger');
   });
 });

@@ -211,14 +211,14 @@
   /* With no Danger dock (enemy phase, targeting) its column stays empty: Overview, Back and
      Menu keep their places under the thumb. */
   /* Beside the tools the Danger toggle is ~140px: its state is the crimson plate. */
-  html.portrait-battle-capable .battlefield-lab .mobile-battle-hud .mb-dock .mb-danger-reach {
+  html.portrait-battle-capable .battlefield-lab .mobile-battle-hud .mb-dock .mb-hold-cue {
     display: none;
   }
   /* In a unit's action menu Wait is pinned in the dock beside a compact Danger (playtest
      4). Split evenly, the ~140px dock left each ~68px: Wait cramped and "Danger" broken
      mid-word. Wait takes the wider share and Danger becomes a fifth tool cell (swatch
      over its name, like Overview … Menu), so the bottom edge reads as one row of six
-     whole labels. Its state stays on the plate: crimson when shown. */
+     whole labels. Its state stays on the plate: crimson when shown, ringed when pinned. */
   /* Formation's dock is laid out the same way: Start battle takes the wider share and
      Danger is the tool cell. Split evenly it broke "Dan / ger" mid-word. */
   html.portrait-battle-capable .battlefield-lab .mobile-battle-hud .mb-dock.has-pinned,

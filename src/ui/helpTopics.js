@@ -99,6 +99,7 @@ export const DANGER_HELP = [
     title: 'The button',
     points: [
       { term: 'Tap', text: 'to show it, again for just its outline, a third time to hide it.' },
+      { term: 'Hold', text: 'to pin it. A pinned Danger stays up until the battle ends.' },
     ],
   },
   {

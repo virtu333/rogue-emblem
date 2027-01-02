@@ -65,6 +65,7 @@ export function battleDetailsModel(scene, unit, { headerHidden = false } = {}) {
     facts,
     danger: canUseDanger(scene)
       ? {
+          pinned: Boolean(scene.keepDangerVisible),
           note:
             scene.pinnedThreatEnemies?.size >= MAX_PINS
               ? `${MAX_PINS} enemy ranges pinned. The next one replaces the oldest.`
@@ -87,9 +88,10 @@ const FACT_CLASS = { boss: 'mb-boss-line', contract: 'mb-contract-detail' };
  * Fill the open panel.
  * @param {HTMLElement} panel
  * @param {object} model battleDetailsModel's
- * @param {{ openHelp: (title: string, blocks: Array) => void }} actions
+ * @param {{ button: (label: string, action: () => void) => HTMLElement, togglePin: () => void,
+ *   openHelp: (title: string, blocks: Array) => void }} actions
  */
-export function appendBattleDetails(panel, model, { openHelp }) {
+export function appendBattleDetails(panel, model, { button, togglePin, openHelp }) {
   panel.classList.add('has-parts', 'bd-panel');
   const { place, battle, facts, danger } = model;
   if (place.title) {
@@ -116,6 +118,7 @@ export function appendBattleDetails(panel, model, { openHelp }) {
       open: () => openHelp('Danger', DANGER_HELP),
     });
     if (danger.note) block.append(el('p', 'rd-text', danger.note));
+    block.append(button(danger.pinned ? 'Unpin Danger' : 'Pin Danger', togglePin));
     panel.append(block);
   }
 }

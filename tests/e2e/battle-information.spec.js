@@ -174,13 +174,28 @@ test('boss pressure is visible before enrage and remains while active', async ({
   await expect(hud).toContainText('Boss enraged');
 });
 
-test('Canto Danger works through mobile events and the keyboard, with Back and Wait intact', async ({
+test('Canto Danger works through mobile events, keyboard and hold, with Back and Wait intact', async ({
   page,
 }) => {
   const errors = await boot(page);
   await page.evaluate(() => {
     const s = window.__emblemRogueGame.scene.getScene('Battle');
     const u = s.playerUnits[0];
+    // Observe the rail's post-hold click guard. A rail rebuild may detach the
+    // pressed button, so Chrome can omit the lifting pointer's synthetic click.
+    const rail = s._mobileBattleHud.root;
+    const heldClicks = new Set();
+    window.__cantoHeldClicks = heldClicks;
+    const add = rail.addEventListener.bind(rail),
+      remove = rail.removeEventListener.bind(rail);
+    rail.addEventListener = (type, listener, options) => {
+      if (type === 'click' && options === true) heldClicks.add(listener);
+      return add(type, listener, options);
+    };
+    rail.removeEventListener = (type, listener, options) => {
+      if (type === 'click' && options === true) heldClicks.delete(listener);
+      return remove(type, listener, options);
+    };
     window.cantoUnit = u;
     window.cantoOrigin = { col: u.col, row: u.row };
     u.skills = [...new Set([...(u.skills || []), 'canto'])];
@@ -219,6 +234,16 @@ test('Canto Danger works through mobile events and the keyboard, with Back and W
   await expect(page.getByRole('button', { name: 'Wait', exact: true })).toBeVisible();
   await danger.click();
   await expect(danger).toHaveAttribute('aria-pressed', 'true');
+  const pinned = await danger.boundingBox();
+  await page.mouse.move(pinned.x + pinned.width / 2, pinned.y + pinned.height / 2);
+  await page.mouse.down();
+  // Hold until the page has seen the hold (a busy page can take the press late, so a
+  // fixed wait may lift before its 550 ms hold timer runs and read as a tap).
+  await page.waitForFunction(
+    () => window.__emblemRogueGame.scene.getScene('Battle').keepDangerVisible === true,
+  );
+  await page.mouse.up();
+  await expect(page.getByRole('button', { name: 'Danger · pinned' })).toBeVisible();
   expect(
     await page.evaluate(() => {
       const s = window.__emblemRogueGame.scene.getScene('Battle');
@@ -239,23 +264,25 @@ test('Canto Danger works through mobile events and the keyboard, with Back and W
       const s = window.__emblemRogueGame.scene.getScene('Battle');
       return {
         state: s.battleState,
-        danger: s.dangerZone.visible,
+        pinned: s.keepDangerVisible,
         origin:
           window.cantoUnit.col === window.cantoOrigin.col &&
           window.cantoUnit.row === window.cantoOrigin.row,
       };
     }),
-  ).toEqual({ state: 'CANTO_MOVING', danger: true, origin: true });
+  ).toEqual({ state: 'CANTO_MOVING', pinned: true, origin: true });
   await page.evaluate(() =>
     window.__emblemRogueGame.scene.getScene('Battle').handleCantoClick(window.cantoTile),
   );
   await page.waitForFunction(
     () => window.__emblemRogueGame.scene.getScene('Battle').battleState === 'CANTO_CONFIRM',
   );
-  // The fixture directly begins a new Canto move. Wait must target that menu.
+  // The fixture directly begins a new Canto move. Wait must target that menu,
+  // after the completed hold's release-click guard has cleared.
   await page.waitForFunction(() => {
     const s = window.__emblemRogueGame.scene.getScene('Battle');
     return (
+      window.__cantoHeldClicks.size === 0 &&
       s._mobileBattleHud.menu?.objects === s.actionMenu &&
       s._mobileBattleHud.menu?.unit === s.selectedUnit
     );
@@ -265,7 +292,7 @@ test('Canto Danger works through mobile events and the keyboard, with Back and W
     () => window.__emblemRogueGame.scene.getScene('Battle').battleState === 'PLAYER_IDLE',
   );
   expect(
-    await page.evaluate(() => window.__emblemRogueGame.scene.getScene('Battle').dangerZone.visible),
+    await page.evaluate(() => window.__emblemRogueGame.scene.getScene('Battle').keepDangerVisible),
   ).toBe(true);
   expect(errors).toEqual([]);
 });

@@ -2145,6 +2145,7 @@ export class BattleScene extends Phaser.Scene {
 
       // Danger zone overlay
       this.dangerZone = new DangerZoneOverlay(this, this.grid);
+      this.keepDangerVisible = false;
       this._pinnedThreats = new PinnedThreatController(this);
       this.pinnedThreatEnemies = this._pinnedThreats.enemies;
       this.dangerZoneCache = null;
@@ -4397,14 +4398,16 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
-  // Each press steps Off -> Filled -> Outline -> Off (nextDangerMode). It stays as the player
-  // leaves it: picking up a unit, an action and a new phase redraw it, never hide it.
+  // Each press steps Off -> Filled -> Outline -> Off (nextDangerMode); a pin outlasts the
+  // Filled -> Outline step and ends with the zone.
   _onDangerClick() {
     if (canUseDanger(this)) {
       const zone = this.dangerZone;
       const next = nextDangerMode(zone.mode ?? (zone.visible ? 'filled' : 'off'));
-      if (next === 'off') zone.hide();
-      else {
+      if (next === 'off') {
+        zone.hide();
+        this.keepDangerVisible = false;
+      } else {
         if (this.dangerZoneStale || !this.dangerZoneCache) {
           this.dangerZoneCache = this.calculateDangerZone();
           this.dangerZoneStale = false;
@@ -4414,6 +4417,19 @@ export class BattleScene extends Phaser.Scene {
       }
       this._formation?.touch?.();
     }
+  }
+
+  togglePersistentDanger() {
+    if (!canUseDanger(this)) return;
+    this.keepDangerVisible = !this.keepDangerVisible;
+    if (this.keepDangerVisible) {
+      // Pinning a hidden zone shows it filled; a shown one keeps its style.
+      if (!this.dangerZone.visible) this.dangerZone.setOutline?.(false);
+      this.dangerZoneCache = this.calculateDangerZone();
+      this.dangerZoneStale = false;
+      this.dangerZone.show(this.dangerZoneCache);
+    }
+    battleRail(this)?.sync();
   }
 
   _onRosterClick() {
@@ -4819,6 +4835,7 @@ export class BattleScene extends Phaser.Scene {
     }
     if (this.unitDetailOverlay?.visible) this.unitDetailOverlay.hide();
     this.inspectionPanel.hide();
+    if (!this.keepDangerVisible) this.dangerZone.hide();
     this._clearCombatRollSession();
     this._clearSelectedWeaponArt();
     this.selectedUnit = unit;
@@ -9443,6 +9460,7 @@ export class BattleScene extends Phaser.Scene {
     this.dangerZoneStale = true;
     this._pinnedThreats?.invalidate();
     this._musicCtrl?.onPhaseStart(phase);
+    if (!this.keepDangerVisible) this.dangerZone.hide();
     if (typeof this._expireTimedWeaponArtBuffs === 'function') {
       this._expireTimedWeaponArtBuffs(phase, turn);
     }
@@ -9680,7 +9698,7 @@ export class BattleScene extends Phaser.Scene {
                   inputHint(
                     this,
                     'Press [D] to show enemy threat range. Press again for just its outline.',
-                    'Tap Danger to show enemy threat range, again for just its outline, a third time to hide it.',
+                    'Tap Danger to show enemy threat range, again for just its outline, a third time to hide it. Hold Danger to keep it visible while planning.',
                   ),
                 );
               }

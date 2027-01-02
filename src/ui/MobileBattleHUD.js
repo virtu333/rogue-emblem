@@ -481,7 +481,7 @@ export class MobileBattleHUD {
     return line;
   }
 
-  button(label, action, className = '') {
+  button(label, action, className = '', onLongPress = null) {
     const button = el('button', `mb-button ${className}`, label);
     button.type = 'button';
     bindCancelablePress(
@@ -493,9 +493,37 @@ export class MobileBattleHUD {
       },
       {
         enabled: () => this.available() && (!hasInputFocus(this) || this.modal?.contains(button)),
+        onLongPress: onLongPress
+          ? () => {
+              onLongPress();
+              this.lastSnapshot = '';
+              this.sync();
+              // The hold usually rebuilds the rail: the lifting finger's click
+              // would land on the new copy of this control (which never saw
+              // the press) and fire its tap action too. Swallow that one click.
+              this.swallowNextClick();
+            }
+          : null,
       },
     );
     return button;
+  }
+
+  /** Ignore the click that follows a completed hold, wherever in the rail it lands. */
+  swallowNextClick(ms = 600) {
+    const root = this.root;
+    if (!root?.addEventListener) return;
+    const swallow = (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      done();
+    };
+    const timer = setTimeout(() => done(), ms);
+    const done = () => {
+      clearTimeout(timer);
+      root.removeEventListener('click', swallow, true);
+    };
+    root.addEventListener('click', swallow, true);
   }
 
   requestEndTurn() {
@@ -1185,6 +1213,7 @@ export class MobileBattleHUD {
       // Danger's state line counts allies in reach: re-render when either side moves.
       s.dangerZone?.visible &&
         `${(s.dangerZone.tiles || []).reduce((a, t) => (a * 33 + t.col * 97 + t.row * 13 + t.tier) % 1e9, 7)}:${(s.playerUnits || []).map((u) => `${u.col},${u.row},${u.currentHP > 0}`).join(';')}`,
+      Boolean(s.keepDangerVisible),
       s.dangerZone?.mode,
       Boolean(s.isThreatPinned?.(unit)),
       s.pinnedThreatEnemies?.size,
@@ -1463,6 +1492,8 @@ export class MobileBattleHUD {
         headerHidden: upright && this.root.classList.contains('is-acting'),
       }),
       {
+        button: (label, action) => this.button(label, action),
+        togglePin: () => s.togglePersistentDanger(),
         openHelp: (title, blocks) => {
           this.help = new ContextHelp(s, this.root, title, blocks, () => {
             this.help = null;
@@ -1988,13 +2019,15 @@ export class MobileBattleHUD {
 
   dangerToggle({ compact = false, viaEvent = false } = {}) {
     const s = this.scene;
+    const pinned = Boolean(s.keepDangerVisible);
     const shown = Boolean(s.dangerZone?.visible);
     const outline = shown && Boolean(s.dangerZone?.outline);
-    const label = outline ? 'Danger · outline' : 'Danger';
+    const label = ['Danger', outline && 'outline', pinned && 'pinned'].filter(Boolean).join(' · ');
     const button = this.button(
       '',
       () => (viaEvent ? s.game.events.emit('mobile:danger') : s._onDangerClick()),
-      `mb-danger-toggle${compact ? ' is-compact' : ''}${shown ? ' is-on' : ''}${outline ? ' is-outline' : ''}`,
+      `mb-danger-toggle${compact ? ' is-compact' : ''}${shown ? ' is-on' : ''}${outline ? ' is-outline' : ''}${pinned ? ' is-pinned' : ''}`,
+      () => s.togglePersistentDanger(),
     );
     button.setAttribute('aria-label', label);
     button.setAttribute('aria-pressed', String(shown));
@@ -2002,7 +2035,7 @@ export class MobileBattleHUD {
     swatch.setAttribute('aria-hidden', 'true');
     const text = el('span', 'mb-danger-text');
     text.append(el('strong', '', compact ? 'Danger' : label));
-    let state = 'Enemy reach';
+    let state;
     if (shown) {
       const tiles = new Set(
         (s.dangerZone?.tiles || []).filter((t) => t.tier > 0).map((t) => `${t.col},${t.row}`),
@@ -2010,9 +2043,11 @@ export class MobileBattleHUD {
       const exposed = (s.playerUnits || []).filter(
         (u) => u.currentHP > 0 && tiles.has(`${u.col},${u.row}`),
       ).length;
-      state = exposed ? `${exposed} in reach` : 'None in reach';
-    }
-    text.append(el('small', 'mb-danger-reach', state));
+      const reach = exposed ? `${exposed} in reach` : 'None in reach';
+      // Half a dock row (beside the pinned Wait): the reading, without the gesture.
+      state = compact ? reach : `${reach} · ${pinned ? 'hold to unpin' : 'hold to pin'}`;
+    } else state = compact ? 'Hold to pin' : 'Enemy reach · hold to pin';
+    text.append(el('small', 'mb-hold-cue', state));
     button.append(swatch, text);
     return button;
   }

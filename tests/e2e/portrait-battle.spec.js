@@ -291,13 +291,18 @@ for (const viewport of phoneSizes([
     const [wait, danger] = await bottomRow(page);
     expect(wait.width).toBeGreaterThan(danger.width);
 
-    // Danger works from the pinned row and keeps its place, and stays shown after the action.
+    // Danger works from the pinned row and keeps its place; pinned, it says so by name.
     await hud.getByRole('button', { name: 'Danger', exact: true }).tap();
     await expect(hud.getByRole('button', { name: 'Danger', exact: true })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
     expectWholeRow(await bottomRow(page), ['Wait', 'Danger', ...tools]);
+    await page.evaluate(() =>
+      window.__emblemRogueGame.scene.getScene('Battle').togglePersistentDanger(),
+    );
+    await expect(hud.getByRole('button', { name: 'Danger · pinned', exact: true })).toBeVisible();
+    expectWholeRow(await bottomRow(page), ['Wait', 'Danger · pinned', ...tools]);
 
     // A real tap on the pinned Wait ends Support's action.
     await hud.getByRole('button', { name: 'Wait', exact: true }).tap();
@@ -309,11 +314,7 @@ for (const viewport of phoneSizes([
         }),
       )
       .toEqual(['PLAYER_IDLE', true]);
-    expectWholeRow(await bottomRow(page), ['End turn…', 'Danger', ...tools]);
-    await expect(hud.getByRole('button', { name: 'Danger', exact: true })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expectWholeRow(await bottomRow(page), ['End turn…', 'Danger · pinned', ...tools]);
   });
 }
 
