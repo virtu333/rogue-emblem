@@ -82,6 +82,7 @@ function build(makeBuilder, params, seed) {
 
 // Captured from the code before applySpawnLoadout existed (2026-10-04). A change here
 // means a generated spawn is no longer built as it was.
+// (The two Act III Fighters were given 4 more Skill in January 2027: EnemySpawnStats.js.)
 const GOLDEN = [
   {
     lines: [
@@ -99,12 +100,12 @@ const GOLDEN = [
   },
   {
     lines: [
-      'Fighter|Fighter|L1|24,9,1,4,6,5,2,3,4|24|Iron Axe|Iron Axe||-|-|-|-',
+      'Fighter|Fighter|L1|24,9,1,8,6,5,2,3,4|24|Iron Axe|Iron Axe||-|-|-|-',
       'Soldier|Soldier|L7|29,12,1,6,10,8,2,5,4|29|Steel Lance|Steel Lance|sol|guard|-|-|-',
       'Iron Captain|Archer|L4|23,8,3,12,9,8,5,10,6|23|Iron Bow|Iron Bow||-|-|-|-',
       'Hero|Hero|L3|33,16,2,17,15,15,10,12,5|33|Silver Sword|Silver Sword+Silver Axe|vigilance+vantage|-|-|-|-',
       'Sage|Sage|L4|31,3,21,15,14,8,13,6,5|31|Breachbolt|Breachbolt+Conflagration|spell_harmony+adept|-|-|-|-',
-      'Fighter|Fighter|L6|28,10,1,6,9,6,2,5,4|28|Sunder Axe|Sunder Axe|luna|-|-|-|-',
+      'Fighter|Fighter|L6|28,10,1,10,9,6,2,5,4|28|Sunder Axe|Sunder Axe|luna|-|-|-|-',
       'Mage|Mage|L8|21,2,11,7,13,4,6,7,4|21|Wildfire|Wildfire||-|Lullaby Staff|-|-',
       'Myrmidon|Myrmidon|L9|24,9,2,13,15,5,3,7,4|24|Steel Sword|Steel Sword|adept|hold|-|0|-',
       'Ranger|Ranger|L12|30,17,4,11,8,13,5,4,4|30|Steel Sword|Steel Sword+Steel Bow||-|-|-|-',

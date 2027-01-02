@@ -75,7 +75,7 @@ function open(data = gameData, key = 'weapons') {
 
 // All but the closed Bard and its Dawn Dance (engine/ClosedContent.js).
 const openClassCount = gameData.classes.length - 1;
-const openSkillCount = gameData.skills.length - 1;
+const openSkillCount = gameData.skills.filter((s) => !s.retired).length - 1;
 
 describe('CompendiumOverlay', () => {
   it('show() sets visible=true; hide() sets visible=false and calls onClose', () => {

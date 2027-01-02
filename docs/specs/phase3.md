@@ -285,7 +285,8 @@ skills are sim work of their own.
 - Lifetaker's heal is blocked by Wounded.
 - Speedtaker caps at +5, its bonus is reverted at battle end, and its stacks survive a
   suspend and a rewind.
-- `below25` holds at the boundary: HP 10 → 2 holds, 3 does not.
+- `below25` holds at the boundary: HP 10 → 2 holds, 3 does not. (Defiant moved to `below50` and
+  Warded Advance was retired in January 2027: `balance-2027-01.md`.)
 - Every on-kill test runs through the real generator in both the scene world and the harness
   world.
 

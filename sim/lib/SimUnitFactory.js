@@ -13,6 +13,7 @@ import {
   canPromote,
   parseWeaponProficiencies,
 } from '../../src/engine/UnitManager.js';
+import { applyEnemySpawnStats } from '../../src/engine/EnemySpawnStats.js';
 import { BOSS_STAT_BONUS, XP_STAT_NAMES } from '../../src/utils/constants.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -73,10 +74,11 @@ export function createEnemy(className, level, skillsData = null, act = 'act1') {
       data.classes,
     );
     if (!unit) throw new Error(`Base class "${classData.promotesFrom}" not found`);
-    return unit;
+    return applyEnemySpawnStats(unit, {}, { act, enemies: data.enemies });
   }
 
-  return createEnemyUnit(classData, level, data.weapons, 1.0, skills, act);
+  const unit = createEnemyUnit(classData, level, data.weapons, 1.0, skills, act);
+  return applyEnemySpawnStats(unit, {}, { act, enemies: data.enemies });
 }
 
 /** Create a boss enemy: createEnemy + BOSS_STAT_BONUS to all stats. */

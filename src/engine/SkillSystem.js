@@ -46,11 +46,6 @@ function isBelow50(unit) {
   return unit.currentHP <= Math.floor(unit.stats.HP / 2);
 }
 
-/** Defiant's threshold: a quarter of max HP or less (HP 10: 2 holds, 3 does not). */
-function isBelow25(unit) {
-  return unit.currentHP <= Math.floor(unit.stats.HP / 4);
-}
-
 /**
  * A skill's proc chance (0-100). `statBonus` (`{ SKL: 2 }`, a side's `procStatBonus`: a Gemini
  * partner's stat, engine/GeminiRing.js) is added to the unit's own stat before the activation
@@ -75,6 +70,9 @@ function baseActivationChance(unit, activation, statBonus = null) {
   switch (activation) {
     case 'SKL':
       return stat('SKL');
+    case 'SKL_DOUBLE_PLUS_20':
+      // Spellward: 20 and twice Skill, never over 100.
+      return Math.min(100, 20 + stat('SKL') * 2);
     case 'SKL_HALF':
       return Math.floor(stat('SKL') / 2);
     case 'LCK_QUARTER':
@@ -391,7 +389,6 @@ export function getSkillCombatMods(
     if (skill.trigger === 'on-combat-start') {
       let condMet = !skill.condition;
       if (skill.condition === 'below50') condMet = isBelow50(unit);
-      if (skill.condition === 'below25') condMet = isBelow25(unit);
       if (skill.condition === 'adjacent_ally') {
         condMet = allies.some((a) => a !== unit && combatDistance(unit, a) === 1);
       }
@@ -623,7 +620,7 @@ export function rollStrikeSkills(
 
       case 'drain':
       case 'zombie_drain':
-        result.healPercent = Math.max(result.healPercent, skill.effects?.drainPercent || 25);
+        result.healPercent = Math.max(result.healPercent, skill.effects?.drainPercent || 20);
         result.activated.push({ id: skill.id, name: skill.name });
         break;
     }

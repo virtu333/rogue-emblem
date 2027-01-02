@@ -76,14 +76,7 @@ const config = data.lootTables.accessorySkills;
 // The pools by act as the owner set them (written out here on purpose): Acts I and II the
 // old C and B skills, Act III B and A, Act IV A and S. Pass is not listed: it arrives with
 // Phase 3E.
-const C = [
-  'uncanny_blow',
-  'warding_blow',
-  'armored_blow',
-  'darting_blow',
-  'death_blow',
-  'pathfinder',
-];
+const C = ['uncanny_blow', 'armored_blow', 'darting_blow', 'death_blow', 'pathfinder'];
 const B = ['vantage', 'wrath', 'defiant', 'guard', 'skirmisher', 'foresight', 'canto'];
 const A = ['luna', 'sol', 'lifetaker', 'speedtaker', 'pavise', 'aegis', 'renewal'];
 const S = ['astra', 'aether', 'miracle', 'blink', 'pass']; // Pass: Phase 3E, Act IV only (a Trickster innate, lent)

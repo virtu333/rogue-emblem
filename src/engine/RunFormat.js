@@ -264,6 +264,8 @@ export const RUN_FORMAT_FIELDS = Object.freeze({
     weapon: 'inert',
     // The Entity's extra health (EntityKitConfig.js): a client without the rule plays 126.
     extraHp: 'inert',
+    // A boss's own stats (EnemySpawnStats.js): a client without the rule plays the plain boss.
+    statBonus: 'inert',
   }),
   // A battle checkpoint's top level (and a Vision snapshot's, a timeline destination's).
   checkpoint: Object.freeze({

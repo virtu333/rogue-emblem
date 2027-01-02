@@ -77,7 +77,8 @@ describe('a mystery page', () => {
   });
 
   it('has a riddle and a place for every skill, and neither says its name', () => {
-    for (const skill of skills) {
+    // A retired skill (skills.json `retired`) has no place: its page shows only once met.
+    for (const skill of skills.filter((s) => s.retired !== true)) {
       const detail = skillPage(skill.id);
       expect(riddleOf(detail), skill.id).toBeTruthy();
       expect(partOf(detail, 'fact').length, skill.id).toBeGreaterThan(0);
