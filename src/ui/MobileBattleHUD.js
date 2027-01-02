@@ -1156,19 +1156,14 @@ export class MobileBattleHUD {
       s._holdBattleFast = false;
       this.speedHold.setAttribute('aria-pressed', 'false');
     }
+    // The lab's canvas has no room of its own for them: under a boss card, a talk or a note they
+    // would stand on the map, loose.
+    if (show || this.lab) this.hideLabels();
     if (tutorialHint) return;
     if (!show) {
       if (!this.lab) this.restoreLabels();
       this.endTurnPending = null;
       return;
-    }
-    // Keep source text updated by the game, but present it at a readable CSS size.
-    const canvasLabels = [s.infoText, s.objectiveText, s.turnCounterText, s.visionHudText];
-    for (const label of canvasLabels) {
-      if (!label) continue;
-      this.hiddenLabels ||= new Map();
-      if (!this.hiddenLabels.has(label)) this.hiddenLabels.set(label, label.visible);
-      label.setVisible(false);
     }
     if (s.dangerZone?.visible && s.dangerZoneStale) s.refreshVisibleDangerZone?.();
     const candidate =
@@ -2081,6 +2076,17 @@ export class MobileBattleHUD {
         : 'Keep this enemy’s threat visible during planning. Pins reset on reload.',
     );
     container.append(control);
+  }
+
+  /** The game keeps the canvas labels' text up to date; the rail says it at a readable size. */
+  hideLabels() {
+    const s = this.scene;
+    for (const label of [s.infoText, s.objectiveText, s.turnCounterText, s.visionHudText]) {
+      if (!label) continue;
+      this.hiddenLabels ||= new Map();
+      if (!this.hiddenLabels.has(label)) this.hiddenLabels.set(label, label.visible);
+      label.setVisible(false);
+    }
   }
 
   restoreLabels() {
