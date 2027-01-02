@@ -81,7 +81,7 @@ reward cards render on phone and desktop).
 
 Pointer-only and ≥ 1100 px wide: the side pane is `clamp(204px, 18vw, 300px)` (230 px at
 1280, 300 px from ~1670) and its reading text steps up one size (body 12 → 13.5 px, place
-13 → 15 px, state/notes, tags, lord chips, recruit preview). Phones and the 640×480
+13 → 15 px, state/notes, tags, recruit preview). Phones and the 640×480
 fallback keep 184/204 px and the old sizes. Checked at 640×480, 1280×800, 1676×858 and
 1920×1080: no element leaves the pane, no page or card horizontal scroll.
 

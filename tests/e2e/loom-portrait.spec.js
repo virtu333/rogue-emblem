@@ -21,7 +21,7 @@ import { phoneSizes } from './sizes.js';
 
 // The upright Loom (html.portrait-ui on an upright phone): the act climbs from the
 // party's first knot at the bottom to the Hollow Sun at the top, scrolls vertically,
-// and the side pane becomes a bottom sheet (card, Travel, Menu/Roster, lord chips).
+// and the side pane becomes a bottom sheet (card, Travel, Menu/Roster).
 // The portrait shell sets the class for a real opt-in (the stored preference, a touch
 // screen, upright), so the spec opts in; it also sets the class itself and hides the
 // legacy rotate prompt for a build without the shell.
@@ -507,12 +507,9 @@ async function fullestSheet(page) {
   return id;
 }
 
-/**
- * Cut text in the sheet. A phone's lord chip keeps " HP" for screen readers only
- * (visually hidden in a 1 px box, loom.css): that is intended, not clipped.
- */
-async function sheetClippedText(page) {
-  return (await clippedText(page, '.re-node-map .re-node-side')).filter((c) => c.text !== 'HP');
+/** Cut text in the sheet. */
+function sheetClippedText(page) {
+  return clippedText(page, '.re-node-map .re-node-side');
 }
 
 /** Text boxes (a range's rect, so a wide box's empty end does not count). */
@@ -929,9 +926,9 @@ test.describe('upright 375x667: the Eclipse, the Campaign Map and the ruins', ()
 
 // ── Landscape phones and desktops: unchanged ─────────────────────────────────────
 // Boxes (x, y, width, height) measured before this change on the same flows; each
-// must sit exactly there (±1 px). Heights that follow body text (the lord chips on a
+// must sit exactly there (±1 px). Heights that follow body text (the card on a
 // desktop, the campaign card above its note) are left out, so a system font cannot
-// move them. The sideways pane keeps its reading order: Menu/Roster, card, Travel, lords.
+// move them. The sideways pane keeps its reading order: Menu/Roster, card, Travel.
 const SIDEWAYS_PINS = {
   '568x320': {
     header: [12, 10, 544, 36],

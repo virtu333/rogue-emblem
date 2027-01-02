@@ -739,7 +739,7 @@
     0 0 0 8px var(--re-info);
 }
 
-/* ───────── Pane: Menu/Roster, inspect card, Travel, lord chips ───────── */
+/* ───────── Pane: Menu/Roster, inspect card, Travel ───────── */
 .re-loom-screen .re-node-side {
   min-height: 0;
   display: flex;
@@ -1338,7 +1338,7 @@ html:not(.touch-ui):not(.mobile-preview) .re-loom-card {
    portrait orientation; without both, nothing here applies. RouteGraph reads
    --re-loom-axis and lays the act out bottom (row I, where the party enters) to top
    (the Hollow Sun). The pane becomes a sheet under the loom: the inspect card, Travel
-   within thumb reach, then Menu/Roster and the lord chips on one row. */
+   within thumb reach, then Menu/Roster on one row. */
 @media (orientation: portrait) {
   html.portrait-ui .re-loom-screen {
     --re-loom-axis: vertical;
