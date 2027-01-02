@@ -80,7 +80,7 @@ for (const vp of phoneSizes(VIEWPORTS)) {
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/boss-recruit-${vp.label}.png` });
       if ((await cards.count()) > 1) {
         await expect(effect(cards.nth(1), 'Reckless')).toHaveText(
-          '+3 Atk when it initiates; -2 Def when an enemy initiates.',
+          '+5 Atk and -10 Hit when it initiates.',
         );
         await expect(effect(cards.nth(1), 'Stalwart')).toHaveText(
           '+2 Def when an enemy initiates.',
