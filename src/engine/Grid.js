@@ -11,6 +11,7 @@ import {
   VISION_TERRAIN_BONUS,
   VISION_CLASS_BONUS,
 } from '../utils/constants.js';
+import { groundIndex } from '../utils/terrainGround.js';
 import { parseRange } from './Combat.js';
 import { epicVisionBonus } from './EpicWeapons.js';
 import { createBoardTransform } from '../utils/boardOrientation.js';
@@ -281,6 +282,13 @@ export function computeEffectivePath(
   };
 }
 
+/** What entering a tile costs: `getMoveCost`, and 1 for a closed chest when the mover has Steal. */
+function enterCost(grid, col, row, moveType, costModifier, options) {
+  const cost = grid.getMoveCost(col, row, moveType, costModifier);
+  if (cost !== Infinity || options?.chests !== true) return cost;
+  return grid.getTerrainAt(col, row)?.name === 'Chest' ? 1 : cost;
+}
+
 /**
  * Dijkstra flood-fill: all tiles reachable within `mov` movement points. Shared by the
  * scene's Grid and the headless harness's grid (anything with cols, rows, mapLayout,
@@ -305,6 +313,7 @@ export function computeEffectivePath(
  *   `pass`: the mover has Pass (passesThrough): it walks through enemy units and may not stop on one, the rule an ally's tile (and, for a
  *   player unit, the merchant's) already follows (walksThrough). An occupied tile still
  *   ends an ice slide.
+ *   `chests`: the mover has Steal: a closed chest's tile, a wall to everyone else, costs it 1.
  *   `from`: [{ col, row }] free tiles the walk may start at instead, each with the whole
  *   allowance (ThreatForecast's second walk): one search in place of one a tile. It finds every
  *   tile the walks from each would, but for those a long slide stops on when the allowance runs
@@ -372,7 +381,7 @@ export function computeMovementRange(
       const nr = current.row + dr;
       if (nc < 0 || nc >= grid.cols || nr < 0 || nr >= grid.rows) continue;
 
-      const moveCost = grid.getMoveCost(nc, nr, moveType, costModifier);
+      const moveCost = enterCost(grid, nc, nr, moveType, costModifier, options);
       if (moveCost === Infinity) continue;
 
       // Check unit occupancy for walk-through
@@ -559,7 +568,7 @@ export function computePath(
       goalCol >= cols ||
       goalRow < 0 ||
       goalRow >= rows ||
-      grid.getMoveCost(goalCol, goalRow, moveType, costModifier) === Infinity ||
+      enterCost(grid, goalCol, goalRow, moveType, costModifier, options) === Infinity ||
       blocks(goalCol, goalRow))
   ) {
     return null;
@@ -612,7 +621,7 @@ export function computePath(
       const nr = current.row + dr;
       if (nc < 0 || nc >= cols || nr < 0 || nr >= rows) continue;
 
-      const moveCost = grid.getMoveCost(nc, nr, moveType, costModifier);
+      const moveCost = enterCost(grid, nc, nr, moveType, costModifier, options);
       if (moveCost === Infinity) continue;
       if (blocks(nc, nr)) continue;
 
@@ -648,6 +657,8 @@ export class Grid {
     this.board = createBoardTransform(cols, rows, presentation?.rotation);
     this.terrainData = terrainData;
     this.mapLayout = mapLayout; // 2D array of terrain indices
+    // Presentation only: the ground drawn under a closed chest (the chest is drawn over the map).
+    this.chestGround = presentation?.chestGround ?? null;
     this.biome = biome;
     this.tiles = [];
     this.highlightTiles = [];
@@ -692,7 +703,7 @@ export class Grid {
     const { x, y } = this.gridToPixel(col, row);
     return createBattleTerrain(
       this.scene,
-      this.terrainData[this.mapLayout[row][col]]?.name,
+      this.terrainData[groundIndex(this.mapLayout[row][col], this.chestGround)]?.name,
       x,
       y,
       this.biome,
@@ -738,7 +749,7 @@ export class Grid {
   setTemporaryTerrain(col, row, terrainName, duration = 1, sourceUnit = null) {
     if (col < 0 || col >= this.cols || row < 0 || row >= this.rows) return false;
     const terrainIndex = this.terrainData.findIndex((t) => t?.name === terrainName);
-    if (terrainIndex < 0) return false;
+    if (terrainIndex < 0 || this.getTerrainAt(col, row)?.name === 'Chest') return false;
     const key = `${col},${row}`;
     const existing = this.temporaryTerrains.find((t) => t.key === key);
     if (existing) {

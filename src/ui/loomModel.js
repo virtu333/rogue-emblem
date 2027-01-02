@@ -664,6 +664,7 @@ export function describeLoomNode(
   if (params && node.fogEnabled && !firstBattle) tags.push({ text: 'Fog', tone: 'info' });
   if (params?.hasVillage) tags.push({ text: 'Village', tone: 'good' });
   if (params?.hasCaravan) tags.push({ text: 'Caravan', tone: 'good' });
+  if (params?.hasChest) tags.push({ text: 'Chest', tone: 'good' });
   if (elite && eliteLoot?.choices && eliteLoot?.picks)
     tags.push({ text: `Loot: pick ${eliteLoot.picks} of ${eliteLoot.choices}`, tone: 'bad' });
   // What his marked stop plays beside the elite fight (LieutenantSightConfig.js).

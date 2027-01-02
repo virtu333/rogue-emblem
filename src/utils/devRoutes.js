@@ -204,6 +204,8 @@ export function parseDevStartupConfig(search, options = {}) {
     // `&template=<id>` on the battle route: that map template, switched off or not
     // (docs/specs/map-variety.md), with `&act=N` for its act.
     ...(params.get('template') ? { template: params.get('template') } : {}),
+    // `&chest=1`: the template review's map holds a treasure chest, and a Thief joins the army.
+    ...(parseBool(params.get('chest')) ? { chest: true } : {}),
     // `&army=N` on the template review: the army it fields (0 keeps the starter roster; default
     // the act's full deploy, utils/devReviewArmy.js).
     ...(params.has('army') && Number.isInteger(Number(params.get('army')))

@@ -4,6 +4,7 @@ import { DIFFICULTY_IDS } from '../src/engine/DifficultyEngine.js';
 import { getWeaponArtTier2Effects } from '../src/engine/WeaponArtSystem.js';
 import { validateAccessorySkillData } from '../src/engine/AccessorySkills.js';
 import { validateCarryPools } from '../src/engine/EnemyCarry.js';
+import { validateChestPools } from '../src/engine/ChestSystem.js';
 import { ENEMY_ONLY_CLASS_NAMES } from '../src/engine/UnitManager.js';
 import { ENTITY_WEAPON_NAMES } from '../src/utils/constants.js';
 import {
@@ -497,6 +498,7 @@ export function validateCrossReferences(datasets = null) {
 
   // Carried items (docs/specs/phase3.md 3G): every act's carry pool names real items.
   errors.push(...validateCarryPools({ lootTables, consumables, weapons }));
+  errors.push(...validateChestPools({ lootTables, consumables, weapons, accessories }));
 
   return { valid: errors.length === 0, errors };
 }

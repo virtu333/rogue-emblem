@@ -22,6 +22,8 @@ export const WEATHERED_TERRAINS = new Set([
   'Throne',
   'Pillar',
   'Abyss',
+  // Open ground: the chest is drawn over the map (ui/ChestController.js).
+  'Chest',
 ]);
 export async function loadWeatheredArt(base) {
   const entries = await Promise.all(
@@ -206,7 +208,12 @@ export function drawWeatheredTile(ctx, art, at, x, y, options = {}) {
     ctx.drawImage(art['fort-compact'], 0, 0, size, size);
     return true;
   }
-  const index = { Plain: (x * 31 + y * 17) % 19 === 0 ? 1 : 0, Forest: 2, Mountain: 3 }[name];
+  const index = {
+    Plain: (x * 31 + y * 17) % 19 === 0 ? 1 : 0,
+    Chest: 0,
+    Forest: 2,
+    Mountain: 3,
+  }[name];
   if (index !== undefined) meadow(index);
   else
     stamp(

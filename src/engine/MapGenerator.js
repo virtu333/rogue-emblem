@@ -27,6 +27,7 @@ import { sanitizeLieutenantSight, sightHolderAmong } from './LieutenantSightConf
 import { createSeededRng } from './ReinforcementScheduler.js';
 import { assignEnemyAreaArts } from './EnemyAreaArts.js';
 import { pickCaravanSpawnTile } from './CaravanSystem.js';
+import { placeChest } from './ChestSystem.js';
 import { ballistaRangeForAct, createBallistaState } from './BallistaEngine.js';
 import {
   pickVillageTile,
@@ -109,6 +110,9 @@ function lieutenantSightConfig(params, enemySpawns) {
  */
 export function generateBattle(params, deps) {
   const first = generateBattleLayout(params, deps);
+  // A stop that holds a treasure chest puts it on the finished map (ChestSystem.js, on a stream
+  // of its own: nothing else of the map moves but the soldiers posted to guard it).
+  if (params?.hasChest) return placeChest(first, params, deps);
   if (!params?.hasCaravan || first.caravanSpawn) return first;
   for (let attempt = 1; attempt < CARAVAN_PLACEMENT_ATTEMPTS; attempt++) {
     const retry = generateBattleLayout(params, deps);
@@ -3682,6 +3686,7 @@ const RECRUIT_TILE_EXCLUDED = new Set([
   'Throne',
   'Ballista',
   'Abyss',
+  'Chest',
 ]);
 
 /**
@@ -4246,6 +4251,16 @@ export function validateBattleConfig(config, deps, options = {}) {
           );
         }
       }
+    }
+
+    if (config.chest) {
+      const { col, row, under, rewards } = config.chest;
+      const at = `chest (${col},${row})`;
+      if (mapLayout[row]?.[col] !== TERRAIN.Chest) violations.push(`${at} is not on Chest terrain`);
+      if (!isPassable(terrainData, under, 'Infantry'))
+        violations.push(`${at} stands on ground no one can walk`);
+      if (occupancy.has(`${col},${row}`)) violations.push(`${at} overlaps a spawn`);
+      if (!Array.isArray(rewards) || !rewards.length) violations.push(`${at} is empty`);
     }
 
     // --- Objective-specific requirements ---

@@ -399,6 +399,8 @@ import { DeployScreenOverlay } from '../ui/DeployScreenOverlay.js';
 import { MobileBattleHUD } from '../ui/MobileBattleHUD.js';
 import { CaravanController } from '../ui/CaravanController.js';
 import { VillageController } from '../ui/VillageController.js';
+import { ChestController } from '../ui/ChestController.js';
+import { createChestState } from '../engine/ChestSystem.js';
 import { RecruitBeaconController } from '../ui/RecruitBeaconController.js';
 import { SMASH_TARGET_STATE, ZombieRemainsController } from '../ui/ZombieRemainsController.js';
 import { NecromancyController } from '../ui/NecromancyController.js';
@@ -844,6 +846,8 @@ export class BattleScene extends Phaser.Scene {
       this._villageController.destroy();
       this._villageController = null;
     }
+    this._chestCtrl?.destroy();
+    this._chestCtrl = null;
     if (this._recruitBeacon) {
       this._recruitBeacon.destroy();
       this._recruitBeacon = null;
@@ -1649,7 +1653,7 @@ export class BattleScene extends Phaser.Scene {
         bc.mapLayout,
         fogEnabled,
         bc.biome || null,
-        boardPresentation,
+        { ...boardPresentation, chestGround: bc.chest?.under },
       );
       // Seer's Eye: fog never hides a foe on this map (canInspectUnit reads the grid's flag).
       markFoesShown(this.grid, this.battleParams);
@@ -1666,6 +1670,7 @@ export class BattleScene extends Phaser.Scene {
       this.npcUnits = [];
       this.ballistas = (this.battleConfig?.ballistas || []).map((b) => ({ ...b }));
       this._zombieTombstones = [];
+      this._chestState = createChestState(bc.chest); // ChestSystem.js, as the Vigil's below
       // The Vigil's words and calls (Vigil.js): fresh here; a resume's checkpoint puts its own back.
       this._vigilState = bc.vigil ? createVigilState() : null;
       this._entityKitState = initialEntityKitState(bc); // EntityKit.js: the limbs, as the Vigil
@@ -2280,6 +2285,8 @@ export class BattleScene extends Phaser.Scene {
       (this._recruitBeacon ||= new RecruitBeaconController(this)).create();
       // Zombie remains: a bone pile and countdown on each seen record (ZombieRemains).
       remainsOf(this).create();
+      this._chestCtrl?.destroy();
+      this._chestCtrl = bc.chest ? new ChestController(this).create() : null;
 
       // FOG OF WAR indicator
       if (this.grid.fogEnabled) {
@@ -3716,6 +3723,7 @@ export class BattleScene extends Phaser.Scene {
     this._pinnedThreats?.refresh();
     this._recruitBeacon?.sync();
     this._remainsCtrl?.sync();
+    this._chestCtrl?.sync();
     this._vigilCtrl?.sync();
     this._hammerfallCtrl?.sync();
     this._sightCtrl?.sync();
@@ -5868,7 +5876,7 @@ export class BattleScene extends Phaser.Scene {
       menuRow({
         id: 'wait',
         label: 'Wait',
-        note: this._villageController?.getWaitNote(unit) || null,
+        note: this._waitNote(unit),
         color: UI_PALETTE.text,
         invoke: () => {
           this.registry.get('audio')?.playSFX('sfx_confirm');
@@ -6283,6 +6291,11 @@ export class BattleScene extends Phaser.Scene {
     // Smash: known Zombie remains in reach of a usable weapon (ZombieRemainsController)
     if (remainsOf(this).findTargets(unit).length > 0)
       command('smash', 'Smash', () => remainsOf(this).begin(unit));
+    // A treasure chest: Break it from here, or Steal from it on its tile (ChestController)
+    for (const { id, label, run, blocked } of this._chestCtrl?.commandsFor(unit) || []) {
+      command(id, label, run);
+      if (blocked) blockedActions.set(id, blocked);
+    }
     // Talk: Lord adjacent to NPC (the roster has no cap)
     if (unit.isLord && this.npcUnits.length > 0) {
       const talkTarget = this.findTalkTarget(unit);
@@ -6338,8 +6351,8 @@ export class BattleScene extends Phaser.Scene {
         id,
         label,
         description: blockedActions.get(id) || null,
-        // No Visit command exists: Wait says when ending here visits the village.
-        note: id === 'wait' ? this._villageController?.getWaitNote(unit) || null : null,
+        // No Visit command exists: Wait says when ending here visits the village or takes an item.
+        note: id === 'wait' ? this._waitNote(unit) : null,
         disabled: blocked,
         color: commandColor({ id, disabled: blocked }, UI_PALETTE),
         invoke: () => {
@@ -6354,6 +6367,11 @@ export class BattleScene extends Phaser.Scene {
     if (!railOwnsMenus(this)) this._drawActionMenuRows(unit, rows);
     this._registerActionMenu(rows);
     this._inputController?.registerSelectionMenu(unit);
+  }
+
+  /** Under Wait: what ending the action on this tile also does (a village, a broken chest). */
+  _waitNote(unit) {
+    return this._villageController?.getWaitNote(unit) || this._chestCtrl?.getWaitNote(unit) || null;
   }
 
   /** The desktop canvas menu for a unit's commands (the phone rail renders its own). */

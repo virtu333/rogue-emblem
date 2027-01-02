@@ -135,7 +135,7 @@ reads the four plates learns to silence it first, or to ignore it and race the c
 Playtests found the ring hall too easy: the Voices sat inside four doorways and the Waking could
 fall on turn 1. The Vigil is now **The Bridges of the Rite** (16x14, every rung): stone platforms
 over the **Abyss** (terrain index 19, appended: impassable on foot, Flying moves 1; the Gate's
-reserved index is 20), joined by bridges one tile wide, after FE6's "The Truth of the Legend".
+reserved index is now 21), joined by bridges one tile wide, after FE6's "The Truth of the Legend".
 The army deploys on the west platform; the Calling holds the north platform, the Feeding the
 south, the Binding the east and the Waking the centre dais with the Warden; each circle stands on
 a corner landing across the dark from its Voice (a General and a Hero hold the two near landings,

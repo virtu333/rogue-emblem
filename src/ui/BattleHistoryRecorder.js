@@ -1,4 +1,5 @@
 import { battleTimelinePreview } from '../engine/BattleTimelineFacts.js';
+import { groundIndex } from '../utils/terrainGround.js';
 import { historyFrameAt } from '../engine/BattleHistoryPresentation.js';
 import { isUnitSeenAt } from '../engine/BattleInformation.js';
 import { footprintSize } from '../engine/EntitySystem.js';
@@ -121,6 +122,8 @@ export function captureHistoryFrame(scene, state, archive) {
           details.push(`Ballista · ${ballista.owner}${ballista.captured ? ' · captured' : ''}`);
         if (state.villageState?.col === x && state.villageState?.row === y)
           details.push(`Village · ${state.villageState.status}`);
+        if (state.chestState?.col === x && state.chestState?.row === y)
+          details.push(`Treasure chest · ${state.chestState.status}`);
         const temporary = state.temporaryTerrains?.find((t) => t.col === x && t.row === y);
         if (temporary) details.push('Temporary terrain');
       } else if (known) details.push(...(old.details || []));
@@ -130,7 +133,8 @@ export function captureHistoryFrame(scene, state, archive) {
         known: Boolean(known),
         details,
         label: knownNow
-          ? scene.gameData?.terrain?.[terrain]?.name || 'Terrain'
+          ? scene.gameData?.terrain?.[groundIndex(terrain, scene.battleConfig?.chest?.under)]
+              ?.name || 'Terrain'
           : known
             ? old.label
             : 'Unknown',

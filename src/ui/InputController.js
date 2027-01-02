@@ -153,6 +153,9 @@ export class InputController {
       ? scene._zombieRemains?.().infoLine(col, row)
       : null;
     if (remains) info += `\n${remains}`;
+    // A broken chest's item on the ground (a closed chest is terrain, with its own note above).
+    const chest = terrain.name === 'Chest' ? null : scene._chestCtrl?.infoLine(col, row);
+    if (chest) info += `\n${chest}`;
 
     if (ballista) info += `\n${ballista.title}\n${ballista.lines.join('\n')}`;
 

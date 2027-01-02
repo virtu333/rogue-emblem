@@ -448,6 +448,18 @@ const STATIC_HELP_TABS = [
         ],
       },
       {
+        title: 'Treasure Chests',
+        lines: [
+          p('Some maps hold a chest. Nothing can walk over it while it is closed.'),
+          head('Break it'),
+          p('Any unit with a weapon in reach can. That is its action.'),
+          p('The first of your units to end an action on the tile takes the item.'),
+          head('Steal from it (Thief, Assassin, Trickster)'),
+          p('Step onto the closed chest and choose Steal. That is one action in all.'),
+          p('Foes leave the item alone. If the battle ends first, it is lost.'),
+        ],
+      },
+      {
         title: 'Learning Skills',
         lines: [
           p('Three ways to learn skills:'),

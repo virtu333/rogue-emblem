@@ -12,7 +12,7 @@
 // movement code (AIController, ThreatForecast.enemyThreatTiles) never asks for it.
 import { hasEffectiveSkill } from './EffectiveSkills.js';
 import { walksThrough } from './Grid.js';
-import { PASS_SKILL_ID } from '../utils/constants.js';
+import { PASS_SKILL_ID, STEAL_SKILL_ID } from '../utils/constants.js';
 
 export { PASS_SKILL_ID };
 
@@ -21,12 +21,20 @@ export function hasPass(unit) {
   return unit?.faction === 'player' && hasEffectiveSkill(unit, PASS_SKILL_ID);
 }
 
+/** May this unit walk onto a closed treasure chest: a player unit with Steal (ChestSystem.js)? */
+export function canStandOnChest(unit) {
+  return unit?.faction === 'player' && hasEffectiveSkill(unit, STEAL_SKILL_ID);
+}
+
 /**
  * The movement options for `unit`: `{ pass }`, passed as the last argument of
- * `Grid.getMovementRange` / `findPath`. `{ pass: false }` for anyone without Pass.
+ * `Grid.getMovementRange` / `findPath`, and `chests: true` for a unit that may stand on a closed
+ * chest. `{ pass: false }` for anyone with neither.
  */
 export function movementOptionsFor(unit) {
-  return { pass: hasPass(unit) };
+  const options = { pass: hasPass(unit) };
+  if (canStandOnChest(unit)) options.chests = true;
+  return options;
 }
 
 /**

@@ -473,6 +473,22 @@ describe('the map-template review route', () => {
     });
   });
 
+  it('holds a chest, and a Thief to steal from it, only when the route asks', () => {
+    const asked = battleRoute('template=open_field&act=1&chest=1');
+    expect(asked.data.battleParams.hasChest).toBe(true);
+    const thief = asked.data.roster.find((u) => u.className === 'Thief');
+    expect(thief.skills).toContain('steal');
+    // Every seed: a run's own stops hold them, and the guards would move a spec's foes.
+    for (let seed = 1; seed <= 12; seed++) {
+      const { data } = buildDevStartupRoute(
+        loadGameData(),
+        createRegistry(),
+        parseDevStartupConfig(`?devScene=battle&preset=battle_smoke&seed=${seed}`, { devMode: true }), // prettier-ignore
+      );
+      expect(data.battleParams.hasChest, `seed ${seed}`).toBeUndefined();
+    }
+  });
+
   it("reaches the template's first act when no act is named, with the act's whole pool", () => {
     // The smoke preset's battle is its run's first, which draws Fighters only; a template review
     // shows the act's whole pool (the owner's Corner Camp review met six Fighters).

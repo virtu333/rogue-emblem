@@ -95,6 +95,8 @@ export const PAINTED_TERRAIN = Object.freeze([
   'Acidic Swamp',
   'Acidic Bog',
   'Abyss',
+  // Painted as the open ground under it; the chest itself is drawn over the map (ui/ChestController).
+  'Chest',
 ]);
 
 const f = (i) => R('foliage', i);
