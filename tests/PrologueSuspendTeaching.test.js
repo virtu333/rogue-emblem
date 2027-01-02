@@ -238,6 +238,56 @@ describe('checkpoints from earlier builds', () => {
   });
 });
 
+describe('P3: a rewind, then a reload before the next action', () => {
+  // The rewind saves the restored board before the chapter hears of it, so the checkpoint's own
+  // note still says nobody rewound; the run's record of the battle knows better.
+  const reloaded = async () => {
+    const made = makeScene('p3_seer_on_the_road');
+    const { scene, rm } = made;
+    const before = new PrologueController(scene).create();
+    before.onResume({ version: 2, started: true, fired: ['p3_intro', 'p3_vision'] }, { turn: 2, phase: 'player' }); // prettier-ignore
+    const state = structuredClone(before.snapshot());
+    before.destroy();
+    rm.visionChargesRemaining = 0;
+    rm.battleInProgress.rewindRevision = 1;
+    const prologue = new PrologueController(scene).create();
+    prologue.onResume(state, { turn: 2, phase: 'player' });
+    return { ...made, prologue };
+  };
+
+  it('is not offered a Rewind again, and the better plan is still watched for', async () => {
+    const { scene, prologue } = await reloaded();
+    expect(prologue.snapshot().rewound).toBe(true);
+    scene.playerUnits[0].currentHP -= 8;
+    void prologue.emit({ type: 'turnStart', turn: 3, phase: 'player', wounded: true, afterRewind: prologue.rewound }); // prettier-ignore
+    await flush(prologue);
+    expect(showPrologueTip).not.toHaveBeenCalled();
+  });
+});
+
+describe('P3: the Rewind tip and the charge it needs', () => {
+  const hurtAtTurnTwo = async (charges) => {
+    const { scene } = makeScene('p3_seer_on_the_road');
+    const prologue = new PrologueController(scene).create();
+    prologue.onResume({ version: 2, started: true, fired: ['p3_intro'] }, { turn: 1, phase: 'player' }); // prettier-ignore
+    scene.battleState = 'TURN_START_RESOLVING';
+    scene.playerUnits[0].currentHP -= 8;
+    void prologue.emit({ type: 'turnStart', turn: 2, phase: 'player', wounded: true, afterRewind: false }); // prettier-ignore
+    if (charges !== undefined) scene.runManager.visionChargesRemaining = charges;
+    scene.battleState = 'PLAYER_IDLE';
+    await flush(prologue);
+    return showPrologueTip.mock.calls.map(([, tip]) => tip.id);
+  };
+
+  it('comes with the charge granted in the same turn start', async () => {
+    expect(await hurtAtTurnTwo()).toEqual(['p3_rewind']);
+  });
+
+  it('stays away with none left', async () => {
+    expect(await hurtAtTurnTwo(0)).toEqual([]);
+  });
+});
+
 describe('cancelled teaching settles', () => {
   // The coach's strip waits for the turn: a tip raised at a turn start, deferred.
   const waiting = async () => {

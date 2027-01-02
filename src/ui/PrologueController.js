@@ -558,6 +558,10 @@ export class PrologueController {
   /** A tip in the coach's strip (one at a time: a new one replaces the last, unread). */
   openTip(id, text, event = {}) {
     if (!this.sceneLive() || !this.allows('tip')) return null;
+    // Never offer a Rewind with no Vision left. Asked as it shows: a chapter can grant the
+    // charge in the same turn start that raises the tip.
+    const rewinds = PROLOGUE_NOTE_ACTIONS[id]?.some((a) => a.value === 'rewind');
+    if (rewinds && this.scene.getVisionChargesRemaining?.() === 0) return null;
     this.closeTip();
     const name = SCOPED_TIP_EVENTS.has(event.type) && event.unit ? event.unit : null;
     const unit = name ? (this.scene.playerUnits || []).find((u) => u?.name === name) : null;
@@ -975,7 +979,9 @@ export class PrologueController {
         shown: new Set(Array.isArray(state.shown) ? state.shown : []),
         practised: new Set(Array.isArray(state.practised) ? state.practised : []),
       };
-      this.rewound = state.rewound === true;
+      // The rewind that made this checkpoint saved the board before the chapter heard of it.
+      this.rewound =
+        state.rewound === true || this.scene.runManager?.battleInProgress?.rewindRevision > 0;
       this.standaloneVisionGranted = state.standaloneVisionGranted === true;
       this.damaged = new Map(
         (Array.isArray(state.damaged) ? state.damaged : [])
