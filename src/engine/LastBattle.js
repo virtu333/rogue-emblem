@@ -47,8 +47,10 @@ const LIMB_ORDINAL = 100;
 const barHP = (state, rules, bar) =>
   Math.max(1, Math.round((state.fullHP * rules[bar]) / rules.plainHP));
 const ALLY_CLASS = 'Hero';
-const ALLY_LEVEL = 22;
-const ALLY_EXTRA_HP = 10;
+// The strength he had at his own door on Black Sun: a boss's level there, and 2 to each stat for the
+// rung and 2 more for the seat he held.
+const ALLY_LEVEL = 25;
+const ALLY_RUNG = Object.freeze({ enemyStatBonus: 4 });
 const ALLY_WEAPON = 'Foregone';
 const TAKEN_STATS = Object.freeze(['STR', 'MAG', 'SKL', 'SPD', 'DEF', 'RES', 'LCK']);
 const PHASES = Object.freeze(['nameless', 'taken', 'named', 'loose']);
@@ -445,7 +447,15 @@ export function buildAlly({ seed = 0, classes, weapons, skills }) {
   const classData = (classes || []).find((c) => c?.name === ALLY_CLASS);
   if (!classData) return null;
   const unit = withEclipseSeed(`last-battle:ally:${Number(seed) >>> 0}`, () =>
-    createPromotedEnemyUnit(classData, ALLY_LEVEL, weapons, 1, skills, 'finalBoss', classes),
+    createPromotedEnemyUnit(
+      classData,
+      ALLY_LEVEL,
+      weapons,
+      ALLY_RUNG,
+      skills,
+      'finalBoss',
+      classes,
+    ),
   );
   const blade = (weapons || []).find((w) => w?.name === ALLY_WEAPON);
   if (blade) {
@@ -453,7 +463,6 @@ export function buildAlly({ seed = 0, classes, weapons, skills }) {
     unit.weapon = weapon;
     unit.inventory = [weapon];
   }
-  unit.stats.HP += ALLY_EXTRA_HP;
   Object.assign(unit, {
     name: ALLY_NAME,
     faction: 'player',

@@ -61,7 +61,7 @@ the battle they happened in is taken back to the map.
 
 Both bars scale with what the run gives the Entity (`plainHP` is an unchanged Black Sun run's). If Sera
 falls, the bar becomes the ordinary one with the damage so far kept, and the win is an ordinary win.
-Emrys kneels at 1 HP and cannot die. A rewind restores the phase with the board.
+Emrys is as strong as he was at his own door (`buildAlly`), kneels at 1 HP and cannot die. A rewind restores the phase with the board.
 
 The rules are pure and tested directly (`tests/LastThread.test.js`). The headless harness does not run
 this battle yet: `HeadlessBattle.js` is at its line budget.

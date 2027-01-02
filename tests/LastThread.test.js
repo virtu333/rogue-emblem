@@ -481,13 +481,13 @@ describe('the last battle', () => {
 
   // His class has to be good at what his blade strikes with (Strength or Magic), whichever that is.
   it('hits the Entity for real damage with the blade he brings', () => {
-    const entity = { stats: { HP: 150, STR: 28, MAG: 26, SKL: 24, SPD: 16, DEF: 26, RES: 24, LCK: 19 } }; // prettier-ignore
-    for (const seed of [1, 42, 900]) {
+    const stats = { HP: 150, STR: 28, MAG: 26, SKL: 24, SPD: 16, DEF: 26, RES: 24, LCK: 19 };
+    const foe = { name: 'The Entity', faction: 'enemy', skills: [], currentHP: 150, stats };
+    const blows = Array.from({ length: 40 }, (_, seed) => {
       const unit = buildAlly({ seed, ...gameData });
-      const foe = { name: 'The Entity', faction: 'enemy', skills: [], currentHP: 150, ...entity };
-      const { attacker } = getCombatForecast(unit, unit.weapon, foe, null, 1, null, null);
-      expect(attacker.damage).toBeGreaterThan(5);
-    }
+      return getCombatForecast(unit, unit.weapon, foe, null, 1, null, null).attacker.damage;
+    });
+    expect(blows.reduce((sum, n) => sum + n, 0) / blows.length).toBeGreaterThan(8);
   });
 });
 
