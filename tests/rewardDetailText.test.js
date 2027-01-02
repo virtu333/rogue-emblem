@@ -37,6 +37,16 @@ describe('rewardDetailText', () => {
     );
   });
 
+  it('a staff: no Might, Hit or Crit, only what it costs to carry and what it does', () => {
+    const heal = gameData.weapons.find((w) => w.name === 'Heal');
+    expect(lines({ type: 'weapon' }, heal)).toEqual([
+      'Staff',
+      'Wt 1  Range 1  Needs Staff proficiency',
+      '',
+      'Heals MAG + 5 HP',
+    ]);
+  });
+
   it('a supply counts its uses, and a bundle says each copy has its own', () => {
     const one = lines({ type: 'consumable' }, poultice);
     expect(one[0]).toBe('Poultice');
