@@ -1167,17 +1167,17 @@ describe('LootSystem', () => {
       expect(promotion.length).toBe(1);
     });
 
-    it('act1 weights are rebalanced (more gold, less weapon)', () => {
+    it('act1 loot is a mix: gold is the commonest card but under a third of the weight', () => {
       const w = gameData.lootTables.act1.weights;
-      expect(w.weapon).toBe(20);
-      expect(w.gold).toBe(35);
-      expect(w.healing).toBe(12);
+      const total = Object.values(w).reduce((sum, weight) => sum + weight, 0);
+      expect(total).toBe(100);
+      expect(w.gold).toBe(Math.max(...Object.values(w)));
+      expect(w.gold / total).toBeLessThan(1 / 3);
+      // Skills and arts are there, and rarer together than weapons or accessories are alone.
+      expect(w.skillScroll).toBeGreaterThan(0);
+      expect(w.weaponArtScroll).toBeGreaterThan(0);
+      expect(w.skillScroll + w.weaponArtScroll).toBeLessThan(w.accessory);
       expect(w.statBooster).toBe(0);
-      expect(w.promotion).toBe(3);
-      expect(w.accessory).toBe(15);
-      expect(w.forge).toBe(15);
-      expect(w.skillScroll).toBe(0);
-      expect(w.weaponArtScroll).toBe(0);
       expect(w.legendaryWeapon).toBe(0);
     });
 

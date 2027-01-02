@@ -34,8 +34,8 @@ describe('weapon art data', () => {
         expect.arrayContaining(['Sweep Scroll', 'Helmcleaver Scroll']),
       );
     }
-    // Act 1 sells them but never drops them.
-    expect(data.lootTables.act1.weights.weaponArtScroll).toBe(0);
+    // Act 1 sells them, and its battles can drop them.
+    expect(data.lootTables.act1.weights.weaponArtScroll).toBeGreaterThan(0);
   });
 
   it('Hollow Feast strikes from two tiles and drains its splash', () => {

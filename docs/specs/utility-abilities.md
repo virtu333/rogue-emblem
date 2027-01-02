@@ -94,7 +94,7 @@ Design constraints that keep UI cost low:
 
 - Four new scrolls in `weapons.json` (`type:"Scroll"`, `skillId`, price ~2500 like skill scrolls)
   taught out of battle via the existing RosterOverlay flow. Added to `lootTables.json`
-  `skillScroll` pools act2+ (Blink act3+ — strongest). Skills occupy normal skill slots — the
+  `skillScroll` pools act2+ (Blink act3+ — strongest; Act I's pool holds no active ability). Skills occupy normal skill slots — the
   opportunity cost is real (an ability competes with Sol/Vantage/etc.).
 - Optional meta hook explicitly out of scope (a future `starting_skills` unlock can come later).
 

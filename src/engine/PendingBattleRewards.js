@@ -1,4 +1,4 @@
-import { generateLootChoices, calculateSkipLootBonus } from './LootSystem.js';
+import { generateLootChoices, calculateSkipLootBonus, scrollsNotYet } from './LootSystem.js';
 import { ownedLegendaryNames } from './LegendaryOwnership.js';
 import { getRating, calculateBonusGold } from './TurnBonusCalculator.js';
 import { buildPrologueLootChoices } from './Prologue.js';
@@ -60,6 +60,11 @@ export function rewardDrawParams(run, ctx) {
     ...(arrivalForgeSteps(run) > 0 ? { arrivalForge: arrivalForgeSteps(run) } : {}),
     // Lottery Loot: which table its card comes from (engine/LotteryLoot.js); absent without it.
     ...(lotteryDrawParams(run, { nodeId: ctx.nodeId || run.currentNodeId }) || {}),
+    // Act I's first battle holds no scrolls (LootSystem.scrollsNotYet). The victory is already
+    // counted when its reward is prepared. Frozen here, so a reroll draws by the same rule.
+    ...(scrollsNotYet(run.gameData?.lootTables?.[actId], run.completedBattles)
+      ? { withoutScrolls: true }
+      : {}),
     // Absent until a trophy is unlocked, so every record saved before draws as it did.
     ...(epicTrophies.length > 0 ? { epicTrophies } : {}),
   };
@@ -99,6 +104,7 @@ export function rollBattleRewardChoices(run, data, draw, { round = 0 } = {}) {
     {
       lootCategoryWeightBonuses: draw.lootCategoryWeightBonuses || undefined,
       imbues: data.imbues || null,
+      withoutScrolls: draw.withoutScrolls === true,
       excludeLegendaryNames: [...ownedLegendaryNames(run)],
       epicTrophies: Array.isArray(draw.epicTrophies) ? draw.epicTrophies : undefined,
     },

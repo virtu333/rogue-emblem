@@ -532,9 +532,9 @@ describe('loot', () => {
     );
 
   it('the category weights are exactly the ones the game had', () => {
-    // Copied from data/lootTables.json before 3H; only the legendary weights moved since (Act III 7 to 5, Act IV 18 to 7).
+    // Copied from data/lootTables.json before 3H; since then the legendary weights moved (Act III 7 to 5, Act IV 18 to 7), and Act I gave some gold, forging and healing for scrolls and accessories.
     const before = {
-      act1: { weapon: 20, healing: 12, statBooster: 0, promotion: 3, skillScroll: 0, weaponArtScroll: 0, legendaryWeapon: 0, accessory: 15, forge: 15, gold: 35 }, // prettier-ignore
+      act1: { weapon: 20, healing: 10, statBooster: 0, promotion: 3, skillScroll: 5, weaponArtScroll: 7, legendaryWeapon: 0, accessory: 17, forge: 13, gold: 25 }, // prettier-ignore
       act2: { weapon: 20, healing: 3, statBooster: 10, promotion: 2, skillScroll: 4, weaponArtScroll: 6, legendaryWeapon: 0, accessory: 15, forge: 20, gold: 20 }, // prettier-ignore
       act3: { weapon: 25, healing: 2, statBooster: 11, promotion: 2, skillScroll: 5, weaponArtScroll: 5, legendaryWeapon: 5, accessory: 15, forge: 15, gold: 15 }, // prettier-ignore
       act4: { weapon: 15, healing: 2, statBooster: 10, promotion: 1, skillScroll: 5, weaponArtScroll: 10, legendaryWeapon: 7, accessory: 12, forge: 20, gold: 7 }, // prettier-ignore

@@ -262,7 +262,8 @@ target's `currentHP <= 0` when the step runs.
 
 Each skill gets a scroll in `weapons.json`: `type: "Scroll"`, `tier: "Rare"`, price 2500, and
 an icon from the icon grammar (art item 5). The scrolls join the act 2–4 `skillScroll` loot
-pools. Act 1 keeps none.
+pools. Since January 2027 act 1 battles can drop them too, all but Reaper's Due
+(`.claude/rules/items.md`).
 
 Event teachers widen their pools:
 
