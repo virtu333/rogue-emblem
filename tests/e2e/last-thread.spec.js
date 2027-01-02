@@ -210,7 +210,16 @@ test.describe('the ending', () => {
     await open(page, 'camp&seen=1');
     await page.getByRole('button', { name: 'The loom' }).click();
     const card = page.locator('.lt-loom-card');
-    await expect(card.locator('.lt-loom-names .is-on')).toHaveCount(7);
+    // The review camp has met five of the seven: every one is in it, and the others stay unnamed.
+    await expect(card).toContainText('The cloth is whole');
+    await expect(card.locator('.lt-loom-names .is-on span')).toHaveText([
+      'Edric',
+      'Sera',
+      'Voss',
+      'Kira',
+      'Rowan',
+    ]);
+    await expect(card).toContainText('2 still to meet');
     await card.getByRole('button', { name: 'Close' }).click();
     await expect(card).toHaveCount(0);
     expect(errors).toEqual([]);
