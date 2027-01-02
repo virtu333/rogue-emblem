@@ -18,6 +18,7 @@ import {
   visibleBallistaAt,
   wardInfo,
 } from '../engine/BattleInformation.js';
+import { affixSummaryText } from '../engine/AffixForecast.js';
 import { getAttackRange } from '../engine/AttackOptions.js';
 import { getEffectivenessMultiplier, isStaff } from '../engine/Combat.js';
 import { hasEffectiveSkill } from '../engine/EffectiveSkills.js';
@@ -485,7 +486,9 @@ export class DesktopBattlePanel {
         if (this.menu.items.some((entry) => entry.item?.type === 'Consumable'))
           out.push(el('p', 'dk-hint', ITEM_ACTION_NOTE));
       } else if (tile) out.push(this.tileLine(tile, threat ? planned.result : null));
-      const hint = mode === 'menu' ? '' : actionHint(s);
+      // Reading a foe between moves, the room is its rules'.
+      const reading = unit?.faction === 'enemy' && s.battleState === 'PLAYER_IDLE';
+      const hint = mode === 'menu' || reading ? '' : actionHint(s);
       if (hint && !(coach && mode === 'turn')) out.push(el('p', 'dk-hint', hint));
       return out;
     });
@@ -557,26 +560,30 @@ export class DesktopBattlePanel {
     for (const [name, value] of unitTiles(unit))
       tiles.append(el('div', '', el('dt', '', name), el('dd', '', value)));
     card.append(tiles);
-    const traits = el('p', 'dk-skills');
-    const name = (entry, cls) => {
-      if (!entry) return;
-      const chip = el('span', cls, entry.name);
-      if (entry.description) chip.title = entry.description;
-      traits.append(chip);
-    };
-    for (const id of unit.affixes || [])
-      name(
-        s.gameData?.affixes?.affixes?.find((a) => a.id === id),
-        'is-affix',
-      );
-    for (const id of unit.skills || [])
-      name(
-        s.gameData?.skills?.find((k) => k.id === id),
-        '',
-      );
-    if (traits.childElementCount) card.append(traits);
+    const named = (ids, list, cls) =>
+      (ids || [])
+        .map((id) => list?.find((entry) => entry.id === id))
+        .filter(Boolean)
+        .map((entry) => this.ruleEntry(entry, cls, foe));
+    const rules = [
+      ...named(unit.affixes, s.gameData?.affixes?.affixes, 'is-affix'),
+      ...named(unit.skills, s.gameData?.skills, ''),
+    ];
+    if (rules.length) card.append(el('div', `dk-skills${foe ? ' is-told' : ''}`, ...rules));
     for (const line of this.unitLines(unit)) card.append(el('p', 'dk-gear', line));
     return card;
+  }
+
+  /**
+   * A skill or affix by name. A foe's says its rule beside it: the card closes as the mouse
+   * leaves the map, so a tooltip on it is out of reach. An ally's page is a click away.
+   */
+  ruleEntry(entry, cls, told) {
+    const rule = affixSummaryText(entry) || entry.description;
+    if (told && rule) return el('p', cls, el('b', '', entry.name), ` ${rule}`);
+    const chip = el('span', cls, entry.name);
+    if (entry.description) chip.title = entry.description;
+    return chip;
   }
 
   /** A right-clicked unit: its full page, and its reach kept on the map. */

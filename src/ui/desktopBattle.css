@@ -307,6 +307,20 @@
 .dk-skills .is-affix {
   color: var(--re-warn);
 }
+/* A foe's: each with its rule, a line of its own. */
+.dk-skills.is-told {
+  display: grid;
+}
+.dk-skills.is-told p {
+  color: var(--re-muted);
+}
+.dk-skills.is-told b {
+  color: var(--re-info);
+  font-weight: 400;
+}
+.dk-skills.is-told .is-affix b {
+  color: var(--re-warn);
+}
 .dk-gear {
   color: var(--re-muted);
   font-size: 13px;
@@ -817,6 +831,10 @@
 }
 /* A narrow panel has no room for the eye beside "Rewind ×1" and its key. */
 @container desk-panel (max-width: 235px) {
+  .desk-panel .dk-tiles dt {
+    font-size: 9px;
+    white-space: nowrap;
+  }
   .dk-rewind .mg-glyph {
     display: none;
   }

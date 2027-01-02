@@ -21,7 +21,9 @@ panel. It is the same layout at every window size. Phones keep their own rail
    what this battle has: waves, village, caravan, contract, double turn, boss, fog, the Eclipse.
 2. **Middle**: the prologue's guide when it speaks, then one unit (right-clicked, else under the
    mouse, else the target, else the selected one) with its tile. During an attack: the forecast.
-   In a list of weapons, items or arts: the full text of the row under the cursor.
+   A foe's skills and affixes each say their rule in a line, since its card closes as the mouse
+   leaves the map; an ally's are names, with the rule in a tooltip. In a list of weapons,
+   items or arts: the full text of the row under the cursor.
 3. **Army**: a face for each ally with its HP, dim once it has acted. A click selects it.
 4. **Commands**: Danger, Roster, Rewind, Menu, End turn; or the open menu, the targets to choose
    from, Back and Attack.

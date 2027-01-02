@@ -1,6 +1,6 @@
 // The desktop battle's side panel: what it says, how its map is scaled, and which row an arrow
 // key goes to. The panel itself is exercised in tests/e2e/desktop-battle-panel.spec.js.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   actionHint,
   isBackRow,
@@ -15,6 +15,10 @@ import {
 import { MAX_TILE_CSS, desktopCanvasSize, desktopMapZoom } from '../src/ui/DesktopBattlefield.js';
 import { battleRail } from '../src/ui/battleRail.js';
 import { railOwnsMenus } from '../src/ui/battleMenuModel.js';
+
+import { DesktopBattlePanel } from '../src/ui/DesktopBattlePanel.js';
+import { installMenuDom } from './helpers/menuDom.js';
+import { loadGameData } from './testData.js';
 
 const TILE = 32;
 /** A tile's side on screen, in CSS px: world px × zoom × CSS px per canvas px. */
@@ -112,7 +116,7 @@ describe('the unit card', () => {
   it('shows the eight numbers a fight is judged by', () => {
     const card = tiles(unit());
     expect(card.Attack).toBe('15'); // STR 10 + Might 5
-    expect(card.Speed).toBe('9'); // SPD 12 - (Weight 5 - STR 10 / 5)
+    expect(card['Atk speed']).toBe('9'); // SPD 12 - (Weight 5 - STR 10 / 5)
     expect(card.Avoid).toBe('33'); // SPD 12 × 2 + LCK 9
     expect(card).toMatchObject({ Def: '6', Res: '3', Move: '4' });
   });
@@ -121,13 +125,46 @@ describe('the unit card', () => {
     for (const weapon of [null, { name: 'Heal', type: 'Staff', range: '1' }]) {
       const card = tiles(unit({ weapon }));
       expect([card.Attack, card.Hit, card.Crit]).toEqual(['–', '–', '–']);
-      expect(card.Speed).toBe('12');
+      expect(card['Atk speed']).toBe('12');
     }
   });
 
   it('does not repeat a foe’s class under its name', () => {
     expect(unitSubtitle(unit())).toBe('Lord · Lv 8');
     expect(unitSubtitle(unit({ name: 'Fighter', className: 'Fighter', level: 4 }))).toBe('Level 4');
+  });
+});
+
+describe('the skills and affixes on a unit card', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const lines = (faction) => {
+    installMenuDom(vi);
+    const panel = Object.create(DesktopBattlePanel.prototype);
+    panel.scene = { gameData: loadGameData() };
+    panel.face = () => null;
+    const card = panel.unitCard({
+      name: 'Knight',
+      className: 'Knight',
+      faction,
+      level: 9,
+      currentHP: 20,
+      stats: { HP: 20, STR: 8, MAG: 0, SKL: 6, SPD: 4, DEF: 9, RES: 2, LCK: 3 },
+      weapon: null,
+      affixes: ['thorns'],
+      skills: ['wrath'],
+    });
+    return [...card.querySelector('.dk-skills').children].map((line) => line.textContent);
+  };
+
+  it('a foe’s say their rule in the card, where the mouse can’t follow', () => {
+    expect(lines('enemy')).toEqual([
+      'Thorns Reflects 25% of adjacent hit damage; cannot kill',
+      'Seethe +30 Crit when below 50% HP',
+    ]);
+  });
+
+  it('an ally’s are names', () => {
+    expect(lines('player')).toEqual(['Thorns', 'Seethe']);
   });
 });
 
