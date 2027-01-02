@@ -3,7 +3,7 @@
 // on the turned board (a tap on Edric, a tap on the Fort), Confirm on the
 // phone's forecast, the fight on the rail, Gaspar's lines, the route map,
 // P2 played the lesson's way, the reward card, then the fork's Market and the roster
-// lesson's Withdraw and Equip on the phone's roster sheet. Portrait mode is on by the
+// lesson's Withdraw and Teach on the phone's roster sheet. Portrait mode is on by the
 // device default; every step stays upright with nothing scrolling sideways.
 import { test, expect } from '@playwright/test';
 import {

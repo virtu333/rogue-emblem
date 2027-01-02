@@ -153,7 +153,7 @@ export class PendingRewardController {
       const run = this.host.runManager,
         choice = this.choices[index];
       if (!choice) run.awardGold(this.record.skipGold);
-      else if (choice.for) return applyRewardFor(run, this.host.gameData, choice);
+      else if (choice.for) return applyRewardFor(run, choice);
       else if (choice.type === 'gold') {
         run.awardGold(choice.goldAmount || 0);
         const extendedLevelingEnabled = run.getDifficultyModifier('extendedLevelingEnabled', false);

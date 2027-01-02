@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadGameData } from './testData.js';
 import { installMenuDom } from './helpers/menuDom.js';
-import { chosenReward, pickName, rewardRowLine, rewardsForUnit } from '../src/ui/rewardChosen.js';
+import { chosenReward, rewardRowLine, rewardsForUnit } from '../src/ui/rewardChosen.js';
 
 const gameData = loadGameData();
 const accessories = gameData.accessories.accessories || gameData.accessories;
@@ -42,7 +42,7 @@ describe('a spoil in one line', () => {
     ]);
   });
 
-  it("a pick made for one unit says its own plain line, under the skill's or art's name", () => {
+  it('a pick made for one unit says its own plain line', () => {
     const picks = gameData.prologue.chapters.flatMap((chapter) =>
       (chapter.loot || []).map((entry) => ({
         item: named(entry.item),
@@ -50,14 +50,7 @@ describe('a spoil in one line', () => {
         note: entry.note,
       })),
     );
-    expect(picks.map((pick) => pickName(pick, gameData))).toEqual([
-      'Steel Sword',
-      'Rapier',
-      'Jian',
-      'Guard',
-      'Onslaught',
-      'Grim Stroke',
-    ]);
+    expect(picks).toHaveLength(6);
     for (const pick of picks) expect(rewardRowLine(pick, gameData)).toBe(pick.note);
     expect(rewardsForUnit(picks)).toBe('Edric');
     // A card for anyone among them, and it is a choice for the army again.

@@ -1,7 +1,5 @@
 import { rankRequirementText } from '../ui/rosterDisplay.js';
 import { rosterAccessoryAction } from './RosterInventory.js';
-import { bindRosterArt } from './RosterArtCommands.js';
-import { teachRosterScroll } from './RosterTransfers.js';
 import {
   addToInventory,
   addToConsumables,
@@ -171,22 +169,18 @@ export function applyAccessoryReward(run, item, target) {
 
 /**
  * A reward whose taker is named on the card (`choice.for`, the prologue's picks): the unit wields
- * the weapon or learns the scroll in the same claim. Nothing is ever lost: a full bag sends the
- * weapon to the convoy, and a scroll that can't be taught waits with the army's scrolls.
+ * the weapon in the same claim (a full bag sends it to the convoy). A scroll waits with the army's
+ * scrolls, as any scroll does: teaching it is the roster lesson's (PrologueRosterLesson).
  */
-export function applyRewardFor(run, gameData, choice) {
+export function applyRewardFor(run, choice) {
   const unit = run.roster?.find((u) => u.name === choice.for);
   const item = structuredClone(choice.item);
-  if (item.type !== 'Scroll') {
-    const given = applyRewardTarget(run, item, unit);
-    if (!given.ok) return applyRewardTarget(run, item, 'convoy');
-    equipWeapon(unit, unit.inventory.at(-1));
-    return given;
+  if (item.type === 'Scroll') {
+    (run.scrolls ||= []).push(item);
+    return { ok: true };
   }
-  (run.scrolls ||= []).push(item);
-  if (!unit) return { ok: true };
-  if (item.teachesWeaponArtId)
-    bindRosterArt(run, unit, unit.weapon, item, gameData.weaponArts?.arts || []);
-  else teachRosterScroll(run, unit, item, gameData.skills || []);
-  return { ok: true };
+  const given = applyRewardTarget(run, item, unit);
+  if (!given.ok) return applyRewardTarget(run, item, 'convoy');
+  equipWeapon(unit, unit.inventory.at(-1));
+  return given;
 }

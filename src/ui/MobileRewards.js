@@ -52,7 +52,7 @@ import { forgeStatBlock, forgeStatusLine, forgeWakeNote } from '../engine/ForgeS
 import { pushOverlay, removeOverlay } from '../utils/overlayStack.js';
 import { pushInputScope, popInputScope } from '../utils/inputFocus.js';
 import { InputAction } from '../utils/InputActions.js';
-import { chosenReward, pickName, rewardRowLine, rewardsForUnit } from './rewardChosen.js';
+import { chosenReward, rewardRowLine, rewardsForUnit } from './rewardChosen.js';
 import { playRewardReveal, rewardRevealPending } from './rewardReveal.js';
 import { rewardRerollButtonState } from './rewardRerollButton.js';
 import { itemIcon, itemHero } from './itemIcons.js';
@@ -277,11 +277,9 @@ export class MobileRewards {
     const label = (c) =>
       c.type === 'skip'
         ? `${this.skipGold} gold`
-        : c.for
-          ? pickName(c, scene.gameData)
-          : (c.item
-              ? `${itemDisplayName(c.item, scene.gameData?.skills)}${c.quantity > 1 ? ` ×${c.quantity}` : ''}`
-              : '') || `${c.goldAmount || 0} gold${c.xpAmount ? ` + ${c.xpAmount} team XP` : ''}`;
+        : (c.item
+            ? `${itemDisplayName(c.item, scene.gameData?.skills)}${c.quantity > 1 ? ` ×${c.quantity}` : ''}`
+            : '') || `${c.goldAmount || 0} gold${c.xpAmount ? ` + ${c.xpAmount} team XP` : ''}`;
     const describe = (c) =>
       c.type === 'skip'
         ? skipDominated
@@ -401,15 +399,9 @@ export class MobileRewards {
           openDetails: c.item ? () => this.openDetails(this.selected) : null,
         }),
       );
-    // A pick is learned on the spot: how scrolls are kept and taught can wait for one that is.
-    appendItemArtDetails(
-      notes,
-      c?.for && c.item.type === 'Scroll' ? null : c?.item,
-      scene.gameData.weaponArts?.arts || [],
-      {
-        openHelp: (title, blocks) => this.openHelp(title, blocks),
-      },
-    );
+    appendItemArtDetails(notes, c?.item, scene.gameData.weaponArts?.arts || [], {
+      openHelp: (title, blocks) => this.openHelp(title, blocks),
+    });
     // The chosen item's story comes after everything it does.
     if (c?.item?.lore) notes.append(node('p', c.item.lore, 'ch-reward-lore'));
     for (const notice of scene.runManager.lastBattleCasualtyNotices || []) {
@@ -465,16 +457,13 @@ export class MobileRewards {
       details.title = 'Press and hold a card, or right-click it, for its details';
       actions.append(details);
     }
-    const claim = this.button(
-      `${c.for && c.item?.type === 'Scroll' ? 'Learn' : 'Take'} ${label(c)}`,
-      () => {
-        if (!this.controller.isRewardAvailable(this.selected)) return;
-        if (c.type === 'skip' || c.type === 'gold' || c.item?.type === 'Scroll' || c.for) {
-          this.hide();
-          this.controller.activateReward(this.selected);
-        } else this.startChoice(c);
-      },
-    );
+    const claim = this.button(`Take ${label(c)}`, () => {
+      if (!this.controller.isRewardAvailable(this.selected)) return;
+      if (c.type === 'skip' || c.type === 'gold' || c.item?.type === 'Scroll' || c.for) {
+        this.hide();
+        this.controller.activateReward(this.selected);
+      } else this.startChoice(c);
+    });
     claim.dataset.focus = 'claim';
     claim.className = 'mu-buy';
     claim.disabled = !this.controller.isRewardAvailable(this.selected);

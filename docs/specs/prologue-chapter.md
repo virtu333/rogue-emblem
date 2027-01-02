@@ -7,7 +7,7 @@ grant; every chapter replays from the title. The Act 1 follow-through notes (§7
 Phase 4 (polish) is open. Loop ending approved by the user, 2026-10-04. A design review the
 same day thinned the teaching (blocking notes 29 → 9; one voice and none in the chapters since
 2026-12-26, §2 "One voice"), made the
-roster lesson's core Withdraw and Equip, asked before leaving the fork with Tamsin unarmed,
+roster lesson's core two goals, asked before leaving the fork with Tamsin unarmed,
 said the win before the world breaks and added the handoff (§9), and re-estimated the length
 (§9 "How long it takes").
 Date: 2026-10-04
@@ -414,10 +414,10 @@ Soldier `d` (L1, Iron Lance) `guard`s at (9, 0) on Plain. The village is (3, 4).
 - **Village:** an authored `villageTile` (painting `V` terrain alone is not a visitable village).
   It's uncontested: no bandit squad (§8). The visit reward is a fixed Iron Bow (`reward`),
   delivered to the convoy as village rewards always are. It sets up row 2.
-- **Loot, the second pick:** something Edric learns on the spot, with no scroll to teach later.
-  *Guard*, "Beside an ally, he takes 2 less damage."; *Onslaught*, "+6 damage whenever he attacks
-  first."; the weapon art *Grim Stroke*, "One heavier blow for 3 HP: choose Weapon Art.", bound to
-  the sword in his hand. It replaced an Iron Lance, three Vulneraries or 150 gold (2027-01-02).
+- **Loot, the second pick:** a scroll, for Edric to use in row 2's roster lesson (Dave, 2027-01-02:
+  a chance to walk the player through using one; it was learned on the tap before that). *Guard*, "Beside an ally, he takes 2 less damage."; *Onslaught*, "+6 damage whenever he attacks
+  first."; the weapon art *Grim Stroke*, "One heavier blow for 3 HP: choose Weapon Art.", for
+  the sword in his hand. Each card ends "For Edric · Teach it from the Roster". It replaced an Iron Lance, three Vulneraries or 150 gold (2027-01-02).
   Riposte was left out: Edric already strikes twice here, so it changed nothing. His old Iron
   Sword is the spare that row 2's Store step needs.
 - **Objective:** Rout. No par (`showPar: false`): no HUD Par, no turn bonus, no late pressure.
@@ -519,26 +519,35 @@ the lesson.
   strip at the top of the roster sheet) runs once, the first time Roster opens at the node where
   Tamsin joined. Every Roster in a browser is the same sheet (`MobileRosterSheet`: the route
   map's Roster on desktop and phone, the Market's and the Chapel's Roster buttons), so the
-  lesson lives there. Its **core is two goals, Withdraw and Equip** ("Roster lesson · 1 of 2");
-  then **Trade and Store are offered as more**, never as steps ("More, if you like: Trade and
-  Store … Optional: the road waits either way", *Show me* / *Done*; review, 2026-10-04). Each
-  goal is completed by the real button (in any order: a goal met early counts, so a trade or
-  store made during the core leaves nothing to offer, and the lesson ends with the core):
+  lesson lives there. Its **core is two goals, Withdraw and the scroll** ("Roster lesson · 1 of 2");
+  then **Equip, Trade and Store are offered as more**, never as steps ("More, if you like: Equip,
+  Trade and Store", *Show me* / *Done*; review, 2026-10-04). Each goal is completed by the real
+  button (in any order: a goal met early counts, so one met during the core is not offered
+  again):
   1. *Withdraw:* give Tamsin the Iron Bow from the convoy. The step's text leads with the in-run
      `guide_convoy` copy ("The convoy is shared storage…"), and starting the lesson marks that
      hint read. It completes only when a combat weapon she can wield reached her bag (the
      sheet reports the item; a Vulnerary or a lance withdrawn to her is not the lesson;
      review, 2026-10-04).
-  2. *Equip:* a unit with nothing equipped takes the first weapon it gets, so Withdraw already
+  2. *Learn* (`learn`, titled "Scrolls"): use the scroll picked after P2. "Teach Edric the Guard
+     Scroll" / "Open Skills. Under Team scrolls, choose Teach, then Edric. A scroll works once.",
+     or for an art "Put the Grim Stroke Scroll on Edric's Jian" / "Open Skills. Under Team
+     scrolls, choose Bind to weapon. The art stays with that weapon." A gold frame points at the
+     Skills tab, then at the scroll's own button, brought into view (`PrologueRosterCoach.point`).
+     It completes once the scroll is used up, whoever learned it. An army with no scroll anybody
+     can use (taught on the road, or a prologue begun before the scrolls) has a core of Withdraw
+     alone.
+  3. *Equip* (more; in the core until 2027-01-02, when the scroll took its place so the lesson
+     stayed at two goals: Gaspar's sword is the worse weapon for P3's lances anyway): a unit with nothing equipped takes the first weapon it gets, so Withdraw already
      armed Tamsin. The practice is another unit's spare: "Equip Gaspar's Iron Sword" (the
-     commander's only if nobody else has one: his spare is the sword P1's pick replaced). "Each unit
-     carries up to 5 weapons. The equipped one is the one they fight with." It completes
+     commander's only if nobody else has one: his spare is the sword P1's pick replaced). "The
+     equipped weapon is the one they fight with. Anyone can carry up to 5." It completes
      only when the named unit really fights with the named weapon afterwards.
-  3. *Trade* (more): give Tamsin a carried consumable, the commander's first ("Give Tamsin Edric's
+  4. *Trade* (more): give Tamsin a carried consumable, the commander's first ("Give Tamsin Edric's
      Vulnerary"), else anyone's. When nobody carries one (Edric drank his Vulnerary in P1) the
      step skips itself with the reason ("Nobody carries a spare item to trade. You can trade in
      battle with an adjacent ally, too.").
-  4. *Store* (more): a spare weapon (one its holder isn't fighting with), else a consumable. "Store puts
+  5. *Store* (more): a spare weapon (one its holder isn't fighting with), else a consumable. "Store puts
      a carried item in the convoy. Withdraw hands it back." (threat-and-onboarding §2: a
      playtester understood neither word.)
   "Skip lesson" is always there (in the optional part, "Done" ends it), with "Next" beside
@@ -551,14 +560,16 @@ the lesson.
 - **Leaving unarmed asks, never blocks** (review, 2026-10-04). Because the lesson can be skipped
   and never gates the road, a player could reach P3 with the bow still in the convoy. Travelling
   on from the node where Tamsin joined while she carries no combat weapon she can use
-  (`engine/PrologueDeparture.js` `unarmedDeparture`: a staff, a Vulnerary or a lance she
+  (`engine/PrologueDeparture.js` `unpreparedDeparture`: a staff, a Vulnerary or a lance she
   can't wield is no weapon) offers a choice (`ui/PrologueDepartureWarning.js`): "Tamsin has no
   usable weapon. She can't attack in the next battle until she carries one." *Open Roster*
   (the roster, on her; the lesson attaches if it is still live) or *Continue anyway* (travel
   now). It is asked once per Travel attempt (the attempt that continues is not asked again);
   Escape leaves the map as it was; without a DOM the road is open. It sits in
   `NodeMapScene.onNodeClick`, which every route-map travel path reaches (the loom's Travel
-  button, a click and a phone's tap-tap on a node). `tests/PrologueDeparture.test.js`.
+  button, a click and a phone's tap-tap on a node). Once she is armed, a scroll still unused is
+  asked about the same way: "The Guard Scroll is still unused. Edric can learn it from the
+  Roster, in Skills." `tests/PrologueDeparture.test.js`.
 
 ### P3 — The Seer on the Road (Sera's chapter)
 
@@ -844,8 +855,8 @@ meets (§7).
 | Loot screen | P2's rewards (the screen explains itself; the loot note is cut) |
 | Route map, preview, path choice | after P1; the fork at row 2 |
 | Shop or Church | row 2 (the other in Act 1) |
-| Roster: withdraw, equip | row 2 (core of the roster lesson) |
-| Roster: trade, store | row 2 (offered as more); in-run `guide_convoy` |
+| Roster: withdraw, use a scroll | row 2 (core of the roster lesson) |
+| Roster: equip, trade, store | row 2 (offered as more); in-run `guide_convoy` |
 | Recruiting by Talk | P3 (goal) |
 | Sera: heal, 2-tile strike | P3 (tips) |
 | Sera: fragility (counting threats), aura | P3 (tips; hers only where she could fall) |
@@ -1609,7 +1620,7 @@ waits on state, logging each so a spec can count what was taught; a small planne
 live board (blue range, forecasts, Danger) to choose each unit's move.
 `tests/e2e/prologueJourney.js` plays each chapter on top of it. Specs:
 `prologue-journey-market.spec.js` (New Game's offer to Home Base: P1, P2 the lesson's way,
-the reward card, the Market's roster lesson Withdraw and Equip, P3 Talk first, the
+the reward card, the Market's roster lesson Withdraw and Teach, P3 Talk first, the
 watchtower's Rest, P4's formation, Varro felled by the player's own strike, the
 Seize from Edric's action menu, the ending once, the grant, a refresh paying nothing twice);
 `prologue-journey-chapel.spec.js` (the wrong way round: P1's wrong tiles and a forecast

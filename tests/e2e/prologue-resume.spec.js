@@ -63,16 +63,21 @@ test('refreshes mid-teaching: the reward, P3 as it opens, the Vision grant, P4 a
     'Choose your remaining battle rewards',
   );
   await d.click(route.getByRole('button', { name: 'Return to rewards', exact: true }));
-  await claimReward(d, 'Grim Stroke');
+  await claimReward(d, 'Grim Stroke Scroll');
   await toRoute(d);
   const paid = await slotRun(page);
   expect(paid.pendingBattleReward ?? null).toBeNull();
-  expect(paid.scrolls).toEqual([]);
-  // The sword picked after P1 is still in his hand, and the art is on it, once.
-  const sword = paid.roster.find((u) => u.name === 'Edric').weapon;
-  expect([sword.name, sword.weaponArtIds]).toEqual(['Rapier', ['sword_wrath_strike']]);
+  expect(
+    paid.scrolls.map((s) => s.name),
+    'claimed once',
+  ).toEqual(['Grim Stroke Scroll']);
 
+  // The fork's lesson puts it on the sword picked after P1, still in his hand.
   await forkStop(d, 'market');
+  const taught = await slotRun(page);
+  expect(taught.scrolls).toEqual([]);
+  const sword = taught.roster.find((u) => u.name === 'Edric').weapon;
+  expect([sword.name, sword.weaponArtIds]).toEqual(['Rapier', ['sword_wrath_strike']]);
   await enterP3(d, { idle: false });
 
   // P3's opening read, its first turn open: a refresh brings the goal back, not the lines.

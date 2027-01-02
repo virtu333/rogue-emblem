@@ -96,7 +96,7 @@ describe('a reward made for one unit (the prologue picks)', () => {
     };
     return { run, edric, convoy };
   }
-  const take = (run, name) => applyRewardFor(run, data, { for: 'Edric', item: named(name) });
+  const take = (run, name) => applyRewardFor(run, { for: 'Edric', item: named(name) });
 
   it('a weapon is in his hand at once, the old one still in his bag', () => {
     const { run, edric } = army();
@@ -106,23 +106,20 @@ describe('a reward made for one unit (the prologue picks)', () => {
     expect(edric.inventory).toContain(edric.weapon);
   });
 
-  it('a skill is learned and an art bound to the sword he holds, with no scroll left over', () => {
+  it('a scroll waits with the scrolls of the army, for the player to use', () => {
     const { run, edric } = army();
     take(run, 'Guard Scroll');
     take(run, 'Grim Stroke Scroll');
-    expect(edric.skills).toEqual(['guard']);
-    expect(edric.weapon.weaponArtIds).toEqual(['sword_wrath_strike']);
-    expect(run.scrolls).toEqual([]);
+    expect(run.scrolls.map((s) => s.name)).toEqual(['Guard Scroll', 'Grim Stroke Scroll']);
+    expect(edric.skills).toEqual([]);
+    expect(edric.weapon.weaponArtIds || []).toEqual([]);
   });
 
-  it('nothing is lost when he cannot take it: a full bag sends the sword to the convoy, a known skill keeps its scroll', () => {
+  it('a full bag sends the sword to the convoy', () => {
     const { run, edric, convoy } = army();
     while (edric.inventory.length < 5) edric.inventory.push(named('Iron Sword'));
-    edric.skills.push('guard');
     expect(take(run, 'Jian').ok).toBe(true);
     expect(convoy.map((w) => w.name)).toEqual(['Jian']);
     expect(edric.weapon.name).toBe('Iron Sword');
-    expect(take(run, 'Guard Scroll').ok).toBe(true);
-    expect(run.scrolls.map((s) => s.name)).toEqual(['Guard Scroll']);
   });
 });

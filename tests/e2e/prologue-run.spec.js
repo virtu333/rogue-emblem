@@ -196,7 +196,11 @@ test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the
       .getByRole('dialog', { name: 'Field notes', exact: true })
       .filter({ hasText: 'Victory pays' }),
   ).toHaveCount(0);
-  await pickForEdric(page, 'Onslaught', ['Guard', 'Onslaught', 'Grim Stroke']);
+  await pickForEdric(page, 'Onslaught Scroll', [
+    'Guard Scroll',
+    'Onslaught Scroll',
+    'Grim Stroke Scroll',
+  ]);
 
   // Row 2: the fork. Its own note (never a stop), two service nodes that say what they hold.
   await waitForScene(page, 'NodeMap');
@@ -264,7 +268,7 @@ test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the
     .getByRole('button', { name: 'Withdraw', exact: true })
     .click();
   await expect(lesson).toContainText('Withdraw: done.');
-  await expect(lesson).toContainText('2 of 2 · Equip');
+  await expect(lesson).toContainText('2 of 2 · Scrolls');
   expect(
     await page.evaluate(() => {
       const rm = window.__emblemRogueGame.scene.getScene('NodeMap').runManager;
@@ -277,12 +281,17 @@ test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the
   await closeRoster(roster);
   await expect(roster).toHaveCount(0);
 
-  // P3: the seer on the road. Tamsin armed, Travel asks nothing. Sera green beside a
+  // P3: the seer on the road. Tamsin is armed, but the scroll was never used: Travel asks
+  // once more, and Continue anyway rides on. Sera green beside a
   // Soldier; Edric reaches her and Talks.
   await expect(route.locator('.re-node[data-node="prologue_3"]')).toHaveClass(/is-live/);
   await route.locator('.re-node[data-node="prologue_3"]').click();
   await expect(route.locator('.re-loom-card')).toContainText('The Seer on the Road');
   await route.getByRole('button', { name: 'Travel', exact: true }).click();
+  const unused = page
+    .getByRole('dialog', { name: 'Field notes', exact: true })
+    .filter({ hasText: 'The Onslaught Scroll is still unused.' });
+  await unused.getByRole('button', { name: 'Continue anyway', exact: true }).click();
   await waitForScene(page, 'Battle');
   await readLine(page, 'Gaspar', 'A robed woman on the road, and soldiers at her heels.');
   await readLine(page, 'Edric', 'Then we reach her first. Count off and ride.');

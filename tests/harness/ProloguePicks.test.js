@@ -1,10 +1,12 @@
 // The prologue's two reward picks (docs/specs/prologue-chapter.md §6 P1, P2): a sword after P1,
-// then a skill or a weapon art after P2, both Edric's at once. Whatever the player takes, a
+// then a scroll after P2 (a skill or a weapon art) that the roster lesson has him use. Whatever the player takes, a
 // careless one still gets through the chapters it is used in. Each pick is claimed the way the
 // reward screen claims it (LootRewardCommands.applyRewardFor).
 import { afterEach, describe, expect, it } from 'vitest';
 import { restoreMathRandom } from '../../sim/lib/SeededRNG.js';
 import { applyRewardFor } from '../../src/engine/LootRewardCommands.js';
+import { bindRosterArt } from '../../src/engine/RosterArtCommands.js';
+import { teachRosterScroll } from '../../src/engine/RosterTransfers.js';
 import { buildPrologueLootChoices } from '../../src/engine/Prologue.js';
 import { refillBattleUses } from '../../src/engine/WeaponUses.js';
 import * as P2 from './prologueP2Policies.js';
@@ -18,11 +20,18 @@ const SWORDS = picksOf('p1_banner_at_dawn');
 const LESSONS = picksOf('p2_old_hands');
 const edricOf = (units) => units.find((u) => u.name === 'Edric');
 
-/** Claim `choice` for an army, as the reward screen does. */
+/** Claim `choice` for an army, as the reward screen does, and use a scroll as the Roster does. */
 function claim(units, choice) {
   const run = { roster: units, scrolls: [], convoy: [], canAddToConvoy: () => true };
-  expect(applyRewardFor(run, P2.data, choice)).toMatchObject({ ok: true });
-  expect(run.scrolls).toEqual([]);
+  expect(applyRewardFor(run, choice)).toMatchObject({ ok: true });
+  const [scroll] = run.scrolls;
+  if (scroll) {
+    const edric = edricOf(units);
+    const used = scroll.teachesWeaponArtId
+      ? bindRosterArt(run, edric, edric.weapon, scroll, P2.data.weaponArts.arts)
+      : teachRosterScroll(run, edric, scroll, P2.data.skills);
+    expect(used).toMatchObject({ ok: true });
+  }
   return units;
 }
 

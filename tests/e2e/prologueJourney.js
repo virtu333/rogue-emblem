@@ -140,7 +140,7 @@ export async function claimReward(d, name) {
  * P2, "Old Hands". The lesson's way (default): Gaspar's lance chips the Archer, Edric
  * finishes it, then the two fight it out. `gasparKills`: the player ignores the lesson,
  * Edric only ever chips (never a strike that could kill) and Gaspar takes the kills.
- * `lesson`: what Edric learns after the win.
+ * `lesson`: the scroll taken after the win, by what it teaches.
  */
 export async function playP2(d, { gasparKills = false, lesson = 'Guard' } = {}) {
   await travel(d, 'prologue_1');
@@ -155,17 +155,21 @@ export async function playP2(d, { gasparKills = false, lesson = 'Guard' } = {}) 
     await d.act('Edric', { targets: ['a'] });
     await fightOut(d, ['Gaspar', 'Edric']);
   }
-  await claimReward(d, lesson);
+  await claimReward(d, `${lesson} Scroll`);
 }
 
 /**
  * The row-2 fork. `node`: 'market' (Harrow's Market) or 'chapel' (Harrow's Chapel).
  * Tamsin joins on arrival; the roster lesson runs from the service's Roster button:
- * `lesson` 'core' (Withdraw, then Equip, then Done on the offer) or 'skip-withdraw'
+ * `lesson` 'core' (Withdraw, then the scroll taken after P2, then Done on the offer) or 'skip-withdraw'
  * (Skip lesson at Withdraw: Tamsin stays unarmed). Leaves the service on the route
  * map. `blessing`: the name of the chapel's blessing to take.
  */
-export async function forkStop(d, node, { lesson = 'core', healAll = true, blessing = null } = {}) {
+export async function forkStop(
+  d,
+  node,
+  { lesson = 'core', healAll = true, blessing = null, onStep = async () => {} } = {},
+) {
   const { page } = d;
   const id = node === 'market' ? 'prologue_2a' : 'prologue_2b';
   const route = page.locator('.re-node-map');
@@ -199,14 +203,12 @@ export async function forkStop(d, node, { lesson = 'core', healAll = true, bless
         .getByRole('button', { name: 'Withdraw', exact: true }),
     );
     await expect(strip).toContainText('Withdraw: done.');
-    await expect(strip).toContainText('2 of 2 · Equip');
-    // Equip: Gaspar's other weapon (whichever he is not holding now).
-    await expect(strip).toContainText(/Equip Gaspar's (Iron Sword|Steel Lance)/);
-    await d.click(roster.locator('.mr-unit-card', { hasText: 'Gaspar' }));
-    await d.click(roster.getByRole('button', { name: 'Equipment', exact: true }));
-    await d.click(roster.getByRole('button', { name: 'Equip', exact: true }));
-    await expect(strip).toContainText('Equip: done.');
-    await expect(strip).toContainText('More, if you like: Trade and Store');
+    await expect(strip).toContainText('2 of 2 · Scrolls');
+    await onStep('scroll');
+    await useScroll(d, roster);
+    await expect(strip).toContainText('Scrolls: done.');
+    await expect(strip).toContainText('More, if you like: Equip, Trade and Store');
+    await onStep('done');
     await d.click(strip.getByRole('button', { name: 'Done', exact: true }));
   } else {
     await d.click(strip.getByRole('button', { name: 'Skip lesson', exact: true }));
@@ -220,6 +222,18 @@ export async function forkStop(d, node, { lesson = 'core', healAll = true, bless
   await d.click(service.getByRole('button', { name: 'Leave', exact: true }));
   await expect(service).toHaveCount(0);
   await toRoute(d);
+}
+
+/** Use the army's one scroll as the strip says: a skill to Edric, or an art on the sword in his hand. */
+async function useScroll(d, roster) {
+  const { page } = d;
+  await d.click(roster.getByRole('button', { name: 'Skills', exact: true }));
+  const card = roster.locator('.mr-item-card', { has: page.locator('h4', { hasText: 'Scroll' }) });
+  await d.click(card.getByRole('button', { name: /^(Teach|Bind to weapon)…$/ }));
+  const picker = page.getByRole('dialog', { name: /^(Teach|Choose weapon for) .+ Scroll$/ });
+  await d.click(picker.getByRole('button', { name: /^Edric/ }).first());
+  await d.click(picker.getByRole('button', { name: 'Confirm', exact: true }));
+  await expect(picker).toHaveCount(0);
 }
 
 /**

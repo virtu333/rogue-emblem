@@ -257,11 +257,7 @@ export function rewardForWhom(choice, run) {
   if (choice.type === 'accessory' || item.type === 'Accessory')
     return { who: 'Any unit', detail: 'Equip now or keep in the pool', tone: 'muted' };
   if (taker && item.type === 'Scroll')
-    return {
-      who: `${taker} learns it now`,
-      detail: item.teachesWeaponArtId ? 'On the sword in his hand' : '',
-      tone: 'good',
-    };
+    return { who: `For ${taker}`, detail: 'Teach it from the Roster', tone: 'good' };
   if (item.type === 'Scroll' || item.teachesWeaponArtId)
     return { who: 'Team scrolls', detail: 'Teach it from the roster', tone: 'muted' };
   if (item.type === 'Whetstone' || choice.type === 'forge') {

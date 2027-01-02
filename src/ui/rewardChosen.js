@@ -22,13 +22,6 @@ export function rewardsForUnit(choices) {
   return who && choices.every((choice) => choice.for === who) ? who : '';
 }
 
-/** A pick by what its unit gains: the skill or art itself, never the scroll that taught it. */
-export function pickName({ item }, gameData) {
-  if (item.type !== 'Scroll') return item.name;
-  const skill = (gameData?.skills || []).find((s) => s.id === item.skillId);
-  return (taughtArt(item, gameData) || skill || item).name;
-}
-
 /** What a reward gives, in one line for its row. */
 export function rewardRowLine(choice, gameData) {
   if (!choice) return '';

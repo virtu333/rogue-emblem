@@ -693,6 +693,11 @@
 .mr-lesson .mr-lesson-done {
   color: var(--re-good);
 }
+/* What the lesson's scroll step points at: the Skills tab, then the scroll's button. */
+.mr-lesson-here {
+  outline: 2px solid var(--re-gold);
+  outline-offset: -2px;
+}
 .mr-lesson-actions button {
   margin: 4px 8px 0 0;
 }
