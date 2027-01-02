@@ -16,7 +16,6 @@ export const SIZE_FITS = {
   knight_e: 1.15,
   cavalier_e: 1.12,
   cleric_e: 1.1,
-  boss_the_emperor_g: 1.13,
   // a smaller head took his height (repaints.mjs)
   boss_warchief_g: 0.83,
   // helmet to hoof as tall as the Dark Rider; the height rule would count their lances
@@ -24,4 +23,39 @@ export const SIZE_FITS = {
   boss_knight_commander_g: 0.65,
   boss_the_lieutenant_g: 0.61,
   boss_blade_lord_g: 0.61,
+  // banners and plumes over the head counted as height, so the figure under them came out small (2027-01-02)
+  general_a: 0.72,
+  general_b: 0.72,
+  general_e: 0.72,
+  hood_general: 0.69,
+  knight_a: 0.52,
+  knight_b: 0.55,
+  paladin_a: 0.67,
+  paladin_b: 0.67,
+  paladin_e: 0.66,
+  // raised wings counted as height
+  astrid_g: 0.9,
+  astrid_promoted_g: 0.93,
+  astrid__storm_rider: 0.89,
+  astrid_promoted__storm_rider: 0.89,
+  falcon_knight_a: 0.77,
+  falcon_knight_b: 0.72,
+  falcon_knight_e: 0.71,
+  // a long lance or a tail made them too wide for the rule
+  wyvern_rider_a: 0.61,
+  wyvern_rider_b: 0.63,
+  wyvern_lord_a: 0.71,
+  wyvern_lord_b: 0.72,
+  wyvern_lord_e: 0.71,
+  dark_knight_b: 0.55,
+  dark_knight_e: 0.61,
+  // small beside the others of their kind (their eyes: repaints.mjs)
+  special_old_knight: 1.2,
+  hero_a: 1.1,
+  sera: 1.08,
+  boss_the_emperor_g: 1.22,
+  dragon_lord_e: 0.95,
+  // too tall and broad: a head over the other lords
+  edric_promoted_s: 0.93,
+  edric_promoted__ashen_crown: 0.93,
 };
