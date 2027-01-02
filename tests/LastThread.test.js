@@ -44,6 +44,7 @@ import {
   takeFightBack,
   wayIn,
 } from '../src/engine/LastBattle.js';
+import { getCombatForecast } from '../src/engine/Combat.js';
 import { callTruce } from '../src/engine/Truce.js';
 import { lookOf, trueNameOf } from '../src/engine/TakenNames.js';
 import { serializeUnit } from '../src/engine/UnitSerialization.js';
@@ -476,6 +477,17 @@ describe('the last battle', () => {
     expect(unit.weapon.name).toBe('Foregone');
     damageUnit(unit, 999);
     expect(unit.currentHP).toBe(1);
+  });
+
+  // His class has to be good at what his blade strikes with (Strength or Magic), whichever that is.
+  it('hits the Entity for real damage with the blade he brings', () => {
+    const entity = { stats: { HP: 150, STR: 28, MAG: 26, SKL: 24, SPD: 16, DEF: 26, RES: 24, LCK: 19 } }; // prettier-ignore
+    for (const seed of [1, 42, 900]) {
+      const unit = buildAlly({ seed, ...gameData });
+      const foe = { name: 'The Entity', faction: 'enemy', skills: [], currentHP: 150, ...entity };
+      const { attacker } = getCombatForecast(unit, unit.weapon, foe, null, 1, null, null);
+      expect(attacker.damage).toBeGreaterThan(5);
+    }
   });
 });
 
