@@ -115,21 +115,12 @@
 .mp-stat.is-gold .mp-stat-text {
   color: var(--re-accent-text);
 }
-.mp-coin {
-  flex: none;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 35% 35%,
-    var(--re-ember-pale),
-    var(--re-accent) 45%,
-    var(--re-gilt-lo) 100%
-  );
-  box-shadow: 0 0 0 1px rgba(7, 6, 11, 0.6);
-}
 .mp-stat canvas {
   flex: none;
+}
+.mp-stat .mg-glyph {
+  width: 18px;
+  height: 18px;
 }
 
 /* The army: a face per unit, its health a bar under it, and how the army stands. */

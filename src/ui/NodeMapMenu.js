@@ -31,10 +31,9 @@ import {
 import { contractChipModel, owedContractChipModel } from './eventMenuModel.js';
 import { riteChipModel } from './riteModel.js';
 import { riteNoteContent } from './RiteView.js';
-import { showRunGold } from './countUp.js';
+import { goldPurse } from './goldPurse.js';
 import { guidanceLevelOf } from './guidanceGate.js';
 import { createMoreAboveArrow } from './moreAboveArrow.js';
-import { withCommas } from '../utils/numberText.js';
 
 const ECLIPSE_TOAST_MS = 4200;
 // How long an event's change to the route (a new road, a redrawn place) stays ringed.
@@ -217,12 +216,9 @@ export class NodeMapMenu {
     const header = element('header', null, 're-header re-loom-header');
     const meta = element('div', null, 're-loom-meta');
     if (eclipse) meta.append(createEclipseMedallion(eclipse, () => this._openEclipse()));
-    // The coin is the chip's own ::before; the number counts in a span of its own.
-    const gold = element('span', null, 're-loom-gold');
-    const goldValue = element('span');
-    gold.append(goldValue);
-    showRunGold(goldValue, rm, (n) => `${withCommas(n)} G`);
-    meta.append(gold);
+    const gold = goldPurse('re-loom-gold');
+    gold.show(rm);
+    meta.append(gold.el);
     meta.append(
       element(
         'span',

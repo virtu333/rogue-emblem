@@ -121,7 +121,7 @@ export function pauseRunCardModel({ run, battle = null, prologueTitle = null, ec
     });
   }
   const gold = Math.max(0, Math.trunc(Number(run.gold) || 0));
-  stats.push({ kind: 'gold', text: `${withCommas(gold)} G`, label: `${withCommas(gold)} gold` });
+  stats.push({ kind: 'gold', text: withCommas(gold), label: `${withCommas(gold)} gold` });
   const vision = Math.max(0, Math.trunc(Number(battle?.vision ?? run.visionChargesRemaining) || 0));
   // The prologue grants Vision on the road: before then it has none to speak of.
   if (vision || !prologue)

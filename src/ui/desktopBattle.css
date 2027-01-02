@@ -133,29 +133,6 @@
   color: var(--re-muted);
   font-size: 13px;
 }
-/* The Hollow Sun in miniature: a gold disc bitten by ink, deeper as the eclipse grows. */
-.dk-sun i {
-  position: relative;
-  overflow: hidden;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--re-accent-text);
-}
-.dk-sun i::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: var(--re-void);
-  transform: translate(7px, -2px);
-}
-.dk-sun.is-rising i::after {
-  transform: translate(4px, -1px);
-}
-.dk-sun.is-dark i::after {
-  transform: translate(1.5px, -0.5px);
-}
 .dk-side {
   display: flex;
   flex-wrap: wrap;

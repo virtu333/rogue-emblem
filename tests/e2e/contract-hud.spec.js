@@ -222,7 +222,7 @@ for (const vp of phoneSizes(PHONES)) {
       });
       expect(gap.below).toBeGreaterThanOrEqual(-1);
       expect(gap.below).toBeLessThanOrEqual(30);
-      await expect(rail.locator('.mb-counters')).toContainText(/Par \d+ · [SABC] \| Visions/);
+      await expect(rail.locator('.mb-counters')).toContainText(/Par \d+ · [SABC]/);
       await shot(page, `phone-${vp.width}x${vp.height}-open`);
 
       // A tap reads the terms.

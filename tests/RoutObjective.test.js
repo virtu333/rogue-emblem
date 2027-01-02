@@ -48,7 +48,7 @@ describe('routObjectiveLabel', () => {
     expect(routObjectiveLabel({ remaining: 3 })).toBe('Rout: 3 enemies remaining');
     expect(routObjectiveLabel({ remaining: 1 })).toBe('Rout: 1 enemy remaining');
     expect(routObjectiveLabel({ remaining: 1, reviving: 2 })).toBe('Rout: 1 enemy + 2 reviving');
-    expect(compactBattleObjective(routObjectiveLabel({ remaining: 1 }))).toBe('Rout · 1 enemy remains'); // prettier-ignore
+    expect(compactBattleObjective(routObjectiveLabel({ remaining: 1 }))).toBe('Rout · 1 foe left'); // prettier-ignore
   });
 
   it('names who must still join: beside the count, or alone once the field is clear', () => {

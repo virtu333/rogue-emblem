@@ -28,6 +28,9 @@ One fact, one place, one form.
 People, items and money have art, so show it. Tabs, buttons and labels are words.
 
 - Yes: a portrait, an item's icon, the Valor medal beside an amount.
+- One picture, one meaning: gold is stacked coins (`ui/goldPurse.js`), Valor the ribboned medal,
+  Supply the green crate, an achievement the cup in its tier's metal, a round gold disc the
+  Eclipse's sun.
 - No: an icon on each tab, or an icon in front of each line of a list.
 - Health is a bar. An amount is a number. A chance is a percentage.
 

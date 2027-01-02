@@ -5,18 +5,23 @@
 // this file only lays it out. Styles: achievements.css.
 
 import { button, element } from './MenuSurface.js';
+import { menuGlyph } from './menuGlyphs.js';
 import { HIDDEN_TEXT, achievementPieceNames, achievementsView } from './achievementsModel.js';
 import { achievementsOnDevice } from '../engine/AchievementStore.js';
 import { achievementTotals } from '../engine/AchievementFacts.js';
 
-/** A tier's medal: a CSS disc (the Black Sun's with its dark corona). Decorative. */
+/**
+ * A tier's trophy: the Achievements cup in its metal (the Black Sun's dark with a burning rim),
+ * or a "?" for a secret. Never a disc, which is money beside it. Decorative.
+ */
 export function achievementMedal(tier, { earned = true, hidden = false } = {}) {
-  const medal = element('span', null, 'ach-medal');
+  const medal = element('span', hidden ? '?' : null, 'ach-medal');
   medal.dataset.tier = tier;
   if (!earned) medal.classList.add('is-locked');
   if (hidden) medal.classList.add('is-hidden');
   medal.setAttribute('aria-hidden', 'true');
-  medal.append(element('span', hidden ? '?' : null, 'ach-medal-face'));
+  const cup = hidden ? null : menuGlyph('cup');
+  if (cup) medal.append(cup);
   return medal;
 }
 

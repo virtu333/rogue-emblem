@@ -49,13 +49,16 @@ import {
   isStaffCommand,
   isUnitMenuState,
 } from './battleMenuModel.js';
-import { secondaryObjectiveStatus, sideObjectiveInputs } from './battleSidebarDisplay.js';
+import {
+  compactBattleObjective,
+  secondaryObjectiveStatus,
+  sideObjectiveInputs,
+} from './battleSidebarDisplay.js';
 import { contractHelpBlocks } from './contractHudModel.js';
 import {
   actionHint,
   isBackRow,
   objectiveExtra,
-  objectiveLine,
   panelMode,
   stepMenuCell,
   stillPress,
@@ -408,10 +411,13 @@ export class DesktopBattlePanel {
         par.title = parNote;
         head.append(par);
       }
-      const goal = el('button', 'dk-objective', el('span', '', objectiveLine(objective)));
+      const goal = el('button', 'dk-objective', el('span', '', compactBattleObjective(objective)));
       goal.type = 'button';
       goal.append(el('i', 'dk-info', 'i'));
-      goal.setAttribute('aria-label', `Objective: ${objectiveLine(objective)}. More about it`);
+      goal.setAttribute(
+        'aria-label',
+        `Objective: ${compactBattleObjective(objective)}. More about it`,
+      );
       bindCancelablePress(goal, () => this.openHelp('Battle objective', objectiveRail(s).help()), {
         enabled: () => this.available(),
       });

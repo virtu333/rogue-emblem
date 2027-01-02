@@ -160,7 +160,7 @@ describe('the phone rail and the help sentence', () => {
       'Defeat · the Voices (2/4)',
     );
     // The others, as they were.
-    expect(compactBattleObjective('Rout: 2 enemies remaining')).toBe('Rout · 2 enemies remain');
+    expect(compactBattleObjective('Rout: 2 enemies remaining')).toBe('Rout · 2 foes left');
     expect(compactBattleObjective('Seize: Defeat boss, then capture throne')).toBe(
       'Seize · Defeat the boss',
     );
@@ -198,7 +198,7 @@ describe('the phone rail and the help sentence', () => {
     expect(rail.help()[1].points).toEqual(['Defeat the Voices. The rest need not fall.']);
     // A rout through the same path: its strip shortened, its stock sentence.
     const rout = { battleConfig: { objective: 'rout' }, objectiveText: { text: 'Rout: 3 enemies remaining' } }; // prettier-ignore
-    expect(objectiveRail(rout).compact).toBe('Rout · 3 enemies remain');
+    expect(objectiveRail(rout).compact).toBe('Rout · 3 foes left');
     expect(objectiveRail(rout).help()[1].points).toEqual(['Defeat every enemy on the map.']);
   });
 

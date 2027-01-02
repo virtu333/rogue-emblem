@@ -75,7 +75,7 @@ import {
   prefersStill,
   vignetteMotes,
 } from './itemMoments.js';
-import { showRunGold } from './countUp.js';
+import { goldPurse } from './goldPurse.js';
 import { goldText, saysSaveFailed } from './serviceCards.js';
 import { withCommas } from '../utils/numberText.js';
 
@@ -122,8 +122,8 @@ export class ShopMenu {
       this.surface.header.querySelector('button'),
       s._currentShopIsRuins ? 'Return to ruins' : 'Leave',
     );
-    this.gold = el('span', '', 'shop-gold');
-    this.surface.header.insertBefore(this.gold, this.surface.header.lastChild);
+    this.gold = goldPurse();
+    this.surface.header.insertBefore(this.gold.el, this.surface.header.lastChild);
     this.surface.onKey = (event) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return false;
       if (['ArrowLeft', 'ArrowRight'].includes(event.key)) {
@@ -202,7 +202,7 @@ export class ShopMenu {
       },
     );
     body.append(band);
-    showRunGold(this.gold, this.run, goldText);
+    this.gold.show(this.run);
     const tabs = el('nav', null, 'shop-tabs');
     tabs.setAttribute('aria-label', 'Shop sections');
     for (const tab of this.controller._getShopTabs()) {

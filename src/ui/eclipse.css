@@ -520,33 +520,31 @@
   margin-top: 2px;
   font: 700 11px/1.2 var(--re-body);
 }
-.mb-counters .mb-shadow::before {
-  /* The eclipsed sun in miniature: a gold disc bitten by ink. */
+/* What a win now does to the sun, on the phone's strip and the desktop panel: whole with its
+   rays while it holds, then a black disc in a burning ring. Never a bitten disc, a moon. */
+.mb-counters .mb-shadow::before,
+.dk-sun i {
+  --sun-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cpath d='M4 3h4v1h1v4h-1v1h-4v-1h-1v-4h1zM5 0h2v2h-2zM5 10h2v2h-2zM0 5h2v2h-2zM10 5h2v2h-2zM1 1h1v1h1v1h-1v-1h-1zM10 1h1v1h-1v1h-1v-1h1zM1 10h1v-1h1v1h-1v1h-1zM9 9h1v1h1v1h-1v-1h-1z'/%3E%3C/svg%3E");
   content: '';
   flex: none;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 72% 32%,
-    var(--re-void) 0 46%,
-    var(--re-accent-text) 50% 100%
-  );
-  box-shadow: 0 0 0 1px var(--re-void);
+  width: 12px;
+  height: 12px;
+  background: currentColor;
+  mask: var(--sun-mark) center / contain no-repeat;
+  -webkit-mask: var(--sun-mark) center / contain no-repeat;
 }
-.mb-shadow.is-held::before {
-  background: radial-gradient(
-    circle at 92% 12%,
-    var(--re-void) 0 30%,
-    var(--re-accent-text) 34% 100%
-  );
+.mb-counters .mb-shadow:not(.is-held)::before,
+.dk-sun:not(.is-held) i {
+  --sun-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cpath fill-rule='evenodd' d='M4 0h4v1h2v1h1v2h1v4h-1v2h-1v1h-2v1h-4v-1h-2v-1h-1v-2h-1v-4h1v-2h1v-1h2zM4 2v1h-1v1h-1v4h1v1h1v1h4v-1h1v-1h1v-4h-1v-1h-1v-1z'/%3E%3C/svg%3E");
 }
-.mb-shadow.is-dark::before {
-  background: radial-gradient(
-    circle at 58% 42%,
-    var(--re-void) 0 56%,
-    var(--re-accent-text) 60% 100%
-  );
+.dk-sun.is-held i {
+  color: var(--re-accent-text);
+}
+.dk-sun.is-rising i {
+  color: var(--re-warn);
+}
+.dk-sun.is-dark i {
+  color: var(--re-bad);
 }
 .mb-shadow.is-held {
   color: var(--re-accent-text);

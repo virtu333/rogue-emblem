@@ -16,7 +16,8 @@ import {
   serviceIcon,
   serviceInfo,
 } from './serviceCards.js';
-import { achievementMedal } from './AchievementsTab.js';
+import { menuGlyph } from './menuGlyphs.js';
+import { goldPurse } from './goldPurse.js';
 import { formatCritChance, formatHitChance, formatStrikes } from './forecastDisplay.js';
 import { candidateCards } from './choiceContent.js';
 import {
@@ -31,6 +32,16 @@ import { recruitLine } from './growthContent.js';
 import { buildXpGauge } from './XpGaugeController.js';
 import { canRenderCeremony } from './ceremonyDom.js';
 import { withCommas } from '../utils/numberText.js';
+
+/** A tier's crossed blades in its metal. Not a trophy, which is an achievement. Decorative. */
+function tierBlades(tier) {
+  const mark = el('span', null, 'ach-medal');
+  mark.dataset.tier = tier;
+  mark.setAttribute('aria-hidden', 'true');
+  const blades = menuGlyph('blades');
+  if (blades) mark.append(blades);
+  return mark;
+}
 
 // Mercenary cards compare the whole board (best-of-board marks).
 function mercContent(c) {
@@ -85,10 +96,9 @@ export class ArenaMenu {
       }),
     );
     this.wayOut('Back');
-    this.surface.header.insertBefore(
-      el('span', goldText(controller.runManager.gold), 'shop-gold'),
-      this.surface.header.lastChild,
-    );
+    const purse = goldPurse();
+    purse.show(controller.runManager);
+    this.surface.header.insertBefore(purse.el, this.surface.header.lastChild);
   }
   /** The header's button: the way out, under this screen's word for it. */
   wayOut(label) {
@@ -265,8 +275,8 @@ export class ArenaMenu {
         },
         c._canAffordTier(tier) ? '' : `Requires ${withCommas(fee)} gold.`,
         {
-          // The tier's medal: a disc in its metal (achievements.css; platinum: serviceCards.css).
-          icon: achievementMedal(name),
+          // The tier's blades, in its metal (achievements.css).
+          icon: tierBlades(name),
           name: title,
           sub: `XP ×${tier.xpMultiplier}`,
           line: `Win ${goldAmount(tier.goldReward)} gold`,

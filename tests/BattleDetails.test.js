@@ -55,7 +55,7 @@ describe('battleDetailsModel', () => {
     expect(shown.facts).toEqual([]);
     const away = battleDetailsModel(battle(), edric(), { headerHidden: true });
     expect(values(away.battle)).toEqual({ Turn: '9', Par: '7', Rating: 'B', Vision: '2' });
-    expect(texts(away.facts)).toEqual({ goal: 'Rout · 5 enemies remain' });
+    expect(texts(away.facts)).toEqual({ goal: 'Rout · 5 foes left' });
   });
 
   it('shows no empty Par box in a chapter without one', () => {

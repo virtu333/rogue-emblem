@@ -12,6 +12,8 @@ import { actVistaId } from '../art/keyart/actVista.js';
 import { runRoad } from './runRoadView.js';
 import { showCount } from './countUp.js';
 import { withCommas } from '../utils/numberText.js';
+import { menuGlyph } from './menuGlyphs.js';
+import './purse.css'; // the two currencies' own colours
 
 // The purse counts up once it has risen into place (runSummary.css: `.rs-purse` rises at
 // 1080 ms for 520 ms); until then it holds at nothing.
@@ -108,16 +110,16 @@ function tilesBlock(model) {
   return node;
 }
 
-function purseBlock(model, notes, still) {
+export function purseBlock(model, notes, still) {
   const node = section('rs-purse', 'Carried home');
   const coins = element('div', null, 'rs-coins');
   for (const coin of model.purse.coins) {
     const card = element('p', null, 'rs-coin');
     card.dataset.currency = coin.key;
-    const mark = element('i', null, 'rs-coin-face');
-    mark.setAttribute('aria-hidden', 'true');
     const amount = element('b', coin.value);
-    card.append(mark, amount, element('span', coin.label));
+    const picture = menuGlyph(coin.key, 'rs-coin-face');
+    if (picture) card.append(picture);
+    card.append(amount, element('span', coin.label));
     if (Number.isFinite(coin.amount))
       showCount(amount, coin.amount, {
         from: 0,
