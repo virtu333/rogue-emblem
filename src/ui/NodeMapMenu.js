@@ -154,8 +154,9 @@ export class NodeMapMenu {
 
   /**
    * Keep the selection on the road ahead. Nothing selected yet, or the stop the party has just
-   * finished (a shop, church or ruins it may still re-enter): the next stop is selected, so the
-   * gold button travels on. Once per stop: a player who taps the finished stop keeps it.
+   * finished (a shop, church or ruins it may still re-enter, an event, the Colosseum): the next
+   * stop is selected, so the gold button travels on. Once per stop: a player who taps the
+   * finished stop keeps it.
    */
   _selectOnward(nodes, available) {
     const rm = this.scene.runManager;
@@ -166,7 +167,8 @@ export class NodeMapMenu {
     if (
       this.selected === rm.currentNodeId &&
       this._leftStop !== this.selected &&
-      rm.canReenterService?.(this.selected)
+      (nodes.find((n) => n.id === this.selected)?.completed ||
+        rm.canReenterService?.(this.selected))
     ) {
       this._leftStop = this.selected;
       if (first) this.selected = first;
