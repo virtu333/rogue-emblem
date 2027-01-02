@@ -9,6 +9,9 @@
 //   box, not    boxes [x0, y0, x1, y1] added and left out
 //   wood        boxes where a haft was traced in the horse's, hair's or skin's colours, which
 //               a mark never takes otherwise
+//   body        boxes of the figure's own pixels that the weapon cuts off from the rest (a shin
+//               below a blade lying across it): a swing leaves them where they are
+//   hem         the last row whose back edge is loose cloth, when a boot below it reads as cloth
 //   bare        px from the grip that the drawing hides (a blade behind a head)
 //   gone        boxes of the weapon that a swing leaves behind and must not draw: the far end
 //               of a haft held in two hands, which would sweep out of the other side
@@ -370,23 +373,29 @@ export const WEAPON_MARKS = {
   hood_hero: line([42, 55], [24, 79], 4, { from: [39, 58] }),
   // --- bosses
   boss_blade_lord_g: {
-    grip: [53, 60],
-    tip: [87, 74],
+    grip: [55, 53],
+    tip: [93, 70],
     path: [
-      [55, 61],
-      [65, 66],
-      [75, 72],
-      [87, 74],
+      [57, 54.5],
+      [61, 56.7],
+      [65, 59.2],
+      [69, 61.6],
+      [73, 63.9],
+      [77, 65.8],
+      [81, 67.5],
+      [85, 68.8],
+      [93, 70],
     ],
-    width: 2.4,
+    width: 1.5,
+    box: [[41, 44, 50, 49]],
   },
-  boss_iron_captain_g: line([71, 39], [86, 11], 2.5, {
-    from: [69, 40],
-    to: [81, 20],
+  boss_iron_captain_g: line([57, 35], [45, 3], 2.2, {
+    from: [62, 46],
     box: [
-      [58, 8, 89, 17],
-      [64, 17, 84, 21],
+      [39, 15, 50, 36],
+      [44, 2, 52, 15],
     ],
+    wood: [[50, 16, 62, 33]],
   }),
   boss_iron_wall_g: line([40, 49], [39, 13], 1.6, { from: [41, 81], box: [[35, 11, 42, 28]] }),
   boss_the_emperor_g: line([43.1, 47.8], [43.1, 11.6], 2, {
@@ -394,9 +403,19 @@ export const WEAPON_MARKS = {
     box: [[39, 10, 48, 33]],
   }),
   boss_warchief_g: false,
-  boss_knight_commander_g: line([72, 41], [72, 14], 1.5, { box: [[73, 19, 80, 38]] }),
+  boss_knight_commander_g: line([58, 38], [40, 5], 2, {
+    box: [
+      [40, 18, 50, 38],
+      [39, 5, 47, 16],
+      [46, 17, 52, 28],
+    ],
+  }),
   boss_archmage_g: line([82, 55], [87, 46], 0.8, { box: [[76, 40, 95, 53]] }),
-  boss_the_lieutenant_g: line([55, 55], [87, 76], 1.2, { from: [57, 56.7] }),
+  boss_the_lieutenant_g: line([56, 58.5], [92, 76], 1.6, {
+    from: [57, 59.2],
+    body: [[70, 76, 86, 90]],
+    hem: 74,
+  }),
 };
 
 /** Where a spell leaves the body, for the drawings whose foremost hand is not the one casting. */

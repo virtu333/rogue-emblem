@@ -19,4 +19,9 @@ export const SIZE_FITS = {
   boss_the_emperor_g: 1.13,
   // a smaller head took his height (repaints.mjs)
   boss_warchief_g: 0.83,
+  // helmet to hoof as tall as the Dark Rider; the height rule would count their lances
+  boss_iron_captain_g: 0.65,
+  boss_knight_commander_g: 0.65,
+  boss_the_lieutenant_g: 0.61,
+  boss_blade_lord_g: 0.61,
 };

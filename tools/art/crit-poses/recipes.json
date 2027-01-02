@@ -28,12 +28,16 @@
   "blade": {
     "sprite": "boss_blade_lord",
     "backdrop": "green",
-    "job": "0d063f6d-b9c0-4104-8d46-996d49ba2a72"
+    "job": "805c8498-2a5d-4ad3-9183-256539fbbf1c"
   },
   "lt": {
     "sprite": "boss_the_lieutenant",
     "backdrop": "green",
-    "job": "d798e469-83f5-4bbe-9b00-8095dfd5d818"
+    "job": "025f884d-eaee-443f-8567-a08fcd7ac137",
+    "wide": {
+      "6": [20, 90],
+      "7": [0, 0]
+    }
   },
   "emperor": {
     "sprite": "boss_the_emperor",
@@ -467,5 +471,42 @@
     "move": "dancer_turn",
     "job": "83858e6d-1970-488c-9f6b-8788bb294a27",
     "leave": ["dancer-dancer_a", "dancer-dancer_b", "dancer-dancer_d"]
+  },
+  "captain": {
+    "sprite": "boss_iron_captain",
+    "backdrop": "green",
+    "job": "b4b4bc89-1358-4ca6-aa60-87a01a72af2b"
+  },
+  "warchief": {
+    "sprite": "boss_warchief",
+    "backdrop": "green",
+    "job": "fd3265c2-19e2-4e1c-90d7-5c6c91d6d7c7"
+  },
+  "commander": {
+    "sprite": "boss_knight_commander",
+    "backdrop": "green",
+    "job": "32a2838d-0d60-45f2-b26b-964a871cfd04"
+  },
+  "archmage": {
+    "sprite": "boss_archmage",
+    "backdrop": "green",
+    "job": "1a99ca34-5bac-4363-8802-6b746bdc3ce5"
+  },
+  "rider": {
+    "sprite": "boss_dark_rider",
+    "backdrop": "green",
+    "job": "e7312dc2-7a0b-431e-81f1-a429530c24e5",
+    "air": [5, 6]
+  },
+  "wall": {
+    "sprite": "boss_iron_wall",
+    "backdrop": "green",
+    "job": "2171d281-d45f-4f42-9141-13715d89bed1"
+  },
+  "king": {
+    "sprite": "boss_berserker_king",
+    "backdrop": "green",
+    "job": "cceb7d77-20a5-479d-be25-2c244a1ccf0d",
+    "air": [3]
   }
 }
