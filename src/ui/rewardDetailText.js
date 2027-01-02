@@ -44,12 +44,12 @@ export function rewardDetailText(gameData, choice, item) {
 
   // Weapon art scrolls
   if (item.teachesWeaponArtId || type === 'weaponArtScroll') {
-    return weaponArtScrollText(item, gameData?.weaponArts?.arts || []);
+    return weaponArtScrollText(item, gameData?.weaponArts?.arts || [], { use: false });
   }
 
   // Skill scrolls
   if (item.type === 'Scroll' || type === 'skillScroll')
-    return skillScrollText(item, gameData?.skills || []);
+    return skillScrollText(item, gameData?.skills || [], { use: false });
 
   // Accessories
   if (item.type === 'Accessory' || type === 'accessory') {

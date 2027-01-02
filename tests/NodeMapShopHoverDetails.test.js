@@ -73,10 +73,10 @@ describe('Shop item detail formatting', () => {
       },
     );
     expect(text.split('\n')).toEqual([
+      skills[0].description,
+      '',
       'Skill scroll: teaches Flurry to one unit.',
       'Use: Roster → Skills → Teach. Kept until taught.',
-      '',
-      skills[0].description,
     ]);
   });
   it('formats detail text for cure consumable (Herb)', () => {

@@ -106,14 +106,14 @@ describe('rewardDetailText', () => {
       type: 'Scroll',
       name: 'Heavy Blade Scroll',
     };
+    // Effect first; where to use it is the card's own foot.
     expect(lines({ type: 'weaponArtScroll' }, scroll, { weaponArts: { arts: [art] } })).toEqual([
-      'Weapon art scroll: binds Heavy Blade to one Sword weapon for this run.',
-      'Use: Roster → Skills → Bind to weapon. Kept until bound.',
-      '',
       'Cost: 5 HP · 3 per battle · 1 per turn',
       'Effect: +8 Attack · -10 Hit',
       'Needs: Sword · Proficient',
       'A powerful overhead strike.',
+      '',
+      'Weapon art scroll: binds Heavy Blade to one Sword weapon for this run.',
     ]);
   });
 
@@ -127,8 +127,8 @@ describe('rewardDetailText', () => {
     const scroll = { type: 'Scroll', skillId: 'vantage', name: 'Forestall Scroll' };
     const text = rewardDetailText({ skills: [skill] }, { type: 'skillScroll' }, scroll);
     expect(text).toContain('Skill scroll: teaches Forestall to one unit.');
-    expect(text).toContain('Strike first when below 50% HP.');
-    expect(text).toContain('Roster → Skills → Teach');
+    expect(text.split('\n')[0]).toBe('Strike first when below 50% HP.');
+    expect(text).not.toContain('Roster →');
     expect(text).not.toContain('on-combat-start');
   });
 });
