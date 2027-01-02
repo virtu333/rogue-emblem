@@ -312,7 +312,9 @@ test('battle rewards: rarity-framed cards with art, for whom, and an elite secon
 test.describe('battle rewards on a computer', () => {
   test.use({ viewport: { width: 1280, height: 800 }, hasTouch: false, userAgent: DESKTOP_UA });
 
-  test('a mercenary with a trait and a long skill is read whole, without scrolling', async ({ page }) => {
+  test('a mercenary with a trait and a long skill is read whole, without scrolling', async ({
+    page,
+  }) => {
     await settings(page);
     await page.goto('/?devScene=nodemap&seed=42');
     await waitForScene(page, 'NodeMap');
@@ -339,6 +341,37 @@ test.describe('battle rewards on a computer', () => {
     await expect(lines.first()).toContainText('Umbra');
     for (const line of await lines.all())
       expect(await line.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  });
+
+  test('a picker is as tall as its choices: five units in view, no blank half', async ({
+    page,
+  }) => {
+    await settings(page);
+    await page.goto('/?devScene=nodemap&seed=42');
+    await waitForScene(page, 'NodeMap');
+    await page.getByRole('button', { name: 'Skip conversation', exact: true }).click();
+    await expect(page.locator('.re-node-map')).toBeVisible();
+    const open = (names) =>
+      page.evaluate(async (list) => {
+        const { ChoicePicker } = await import('/src/ui/ChoicePicker.js');
+        window.picker?.close();
+        window.picker = new ChoicePicker({
+          scene: window.__emblemRogueGame.scene.getScene('NodeMap'),
+          title: 'Buy and equip',
+          choices: list,
+          label: (name) => name,
+          describe: () => '2000 gold · Equip now.',
+          apply: () => ({ ok: true }),
+        });
+      }, names);
+    await open(['Edric', 'Sera', 'Gaspar', 'Theron', 'Keep in shared pool']);
+    const dialog = page.getByRole('dialog', { name: 'Buy and equip', exact: true });
+    const list = dialog.locator('.re-choice-list');
+    await expect(list.locator('.re-row')).toHaveCount(5);
+    expect(await list.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    await open(['Edric']);
+    await expect(list.locator('.re-row')).toHaveCount(1);
+    expect((await dialog.boundingBox()).height).toBeLessThan(300);
   });
 
   test('every painted plate fills its card, however short its text', async ({ page }) => {
