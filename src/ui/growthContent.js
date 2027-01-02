@@ -421,7 +421,12 @@ export function recruitCardContent(
 ) {
   if (!unit) return null;
   const level = unit.extendedLevels > 0 ? `${unit.level}+${unit.extendedLevels}` : unit.level;
-  const kicker = kind === 'lord' ? 'A lord arrives' : kind === 'boss' ? 'Sworn to your cause' : 'Joins your army'; // prettier-ignore
+  const kicker =
+    {
+      lord: 'A lord arrives',
+      boss: 'Sworn to your cause',
+      start: 'Your lord',
+    }[kind] || 'Joins your army';
   return {
     kind,
     kicker,
@@ -431,7 +436,8 @@ export function recruitCardContent(
     meta: [unit.className, Number.isFinite(Number(unit.level)) ? `Lv ${level}` : null]
       .filter(Boolean)
       .join(' · '),
-    line: recruitLine(unit, dialogue, classes, line),
+    // A lord who sets out with you was never recruited: the card is its trait's alone.
+    line: kind === 'start' ? '' : recruitLine(unit, dialogue, classes, line),
     // A legendary lord trait is the arrival's news: it gets its own seal.
     legendary: legendaryTrait(unit, traits),
   };

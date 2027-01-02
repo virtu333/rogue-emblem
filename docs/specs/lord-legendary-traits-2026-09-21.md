@@ -60,7 +60,8 @@ Cael uses the approved defensive alternative (+10 Hit when defending). Intimidat
   their baked stat bonuses remain untouched.
 - Present a clear Traits heading in roster Stats; label signature traits
   Legendary and show the full condition/effect. Show starting traits before the
-  first battle, without offering an in-place reroll button.
+  first battle, without offering an in-place reroll button (a legendary one on the
+  lord's card on the route map, once per run: `ui/LordTraitCard.js`).
 - Monitor restart fishing. Keep ordinary starts viable; no pity system or free
   reroll feature in this first slice.
 

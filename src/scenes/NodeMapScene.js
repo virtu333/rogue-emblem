@@ -3,6 +3,7 @@ import { startDeferredAssetWarmup } from '../utils/assetWarmup.js';
 import { PendingRewardController } from '../ui/PendingRewardController.js';
 import { resumeBossRecruit } from '../ui/BossRecruitResume.js';
 import { resumeLordArrival } from '../ui/LordArrivalResume.js';
+import { showLordTraits } from '../ui/LordTraitCard.js';
 import { EarnedBlessingPick } from '../ui/EarnedBlessingPick.js';
 import { saveServiceRun } from '../ui/serviceSave.js';
 import { descentFlavorLines } from '../ui/loomModel.js';
@@ -546,6 +547,7 @@ export class NodeMapScene extends Phaser.Scene {
           }
         }
 
+        await showLordTraits(this, () => isSceneLifecycleActive(this, lifecycleGeneration));
         if (this.sys?.isActive?.() !== false && isSceneLifecycleActive(this, lifecycleGeneration)) {
           await this._showPendingNodeMapHints(lifecycleGeneration);
         } else {
