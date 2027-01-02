@@ -3,7 +3,7 @@
 // MapGenerator decides *what* a spawn carries (sunderWeapon / poisonWeapon /
 // siegeWeapon / statusStaff flags, isEntity); this turns those flags into the unit's
 // inventory, the same way for BattleScene and the headless harness:
-// * the Entity: both of its weapons;
+// * the Entity: both of its weapons, and the rung's extra health (EntityKitConfig.js);
 // * a Sunder or Poison spawn: that weapon in place of its own;
 // * a siege spawn: the siege tome equipped, its own weapons kept behind it, so a
 //   siege caster that has spent its shots still fights (AIController re-equips);
@@ -24,6 +24,7 @@ import { canEquip, grantSecondaryWeapons } from './UnitManager.js';
 import { ensureItemUid } from '../utils/itemUid.js';
 import { isDifficultyAtLeast } from './DifficultyEngine.js';
 import { buildCarriedItem, isCarrierEligible } from './EnemyCarry.js';
+import { applyEntityExtraHp } from './EntityKitConfig.js';
 import { applyRevivalStones } from './RevivalStones.js';
 import {
   SUNDER_WEAPON_BY_TYPE,
@@ -51,6 +52,7 @@ export function applyEnemySpawnGear(
 ) {
   if (!enemy || !spawn) return enemy;
   applyRevivalStones(enemy, spawn);
+  applyEntityExtraHp(enemy, spawn);
   if (spawn.isEntity) {
     const entityWeapons = (weapons || [])
       .filter((w) => ENTITY_WEAPON_NAMES.includes(w.name))

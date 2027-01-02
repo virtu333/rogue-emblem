@@ -11,6 +11,9 @@
 //             `woundPercent` of the Entity's max HP with it.
 //   undertow  true: an Entity counter that lands drags its attacker one tile toward the body
 //             and roots it (no Canto, Swap, Shove or Pull) until its next phase.
+//   extraHp   optional: max HP on top of the class's and the rung's stat bonus (Black Sun 24,
+//             which makes 150). Written on the Entity's spawn with the map, so a map made before
+//             it, or a run saved before it, keeps the health it had.
 //
 // RunManager.getBattleParams carries the rung's kit on a battle's params (only when it holds
 // something); MapGenerator writes it into the locked config only when the map seats the Entity,
@@ -20,14 +23,18 @@
 export const LIMB_ALIVE_CAP = 8;
 export const LIMB_SPROUTED_CAP = 32;
 
+/** The most extra health a kit may name. */
+export const ENTITY_EXTRA_HP_CAP = 200;
+
 const isRecord = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const wholeIn = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 
 /**
- * A kit made whole, or null when it holds nothing (no limbs, no undertow). Anything malformed
- * reads as off, never as a partial rule.
+ * A kit made whole, or null when it holds nothing (no limbs, no undertow, no extra health).
+ * Anything malformed reads as off, never as a partial rule. `extraHp` is there only when it
+ * adds something.
  * @returns {{ limbs: { maxAlive: number, maxSprouted: number, woundPercent: number } | null,
- *   undertow: boolean } | null}
+ *   undertow: boolean, extraHp?: number } | null}
  */
 export function sanitizeEntityKit(raw) {
   if (!isRecord(raw)) return null;
@@ -40,7 +47,17 @@ export function sanitizeEntityKit(raw) {
       ? { maxAlive: l.maxAlive, maxSprouted: l.maxSprouted, woundPercent: l.woundPercent }
       : null;
   const undertow = raw.undertow === true;
-  return limbs || undertow ? { limbs, undertow } : null;
+  const extraHp = wholeIn(raw.extraHp, 1, ENTITY_EXTRA_HP_CAP) ? { extraHp: raw.extraHp } : {};
+  return limbs || undertow || extraHp.extraHp ? { limbs, undertow, ...extraHp } : null;
+}
+
+/** The unit built from the Entity's spawn takes the extra health its map gave it (mutated). */
+export function applyEntityExtraHp(unit, spawn) {
+  if (!unit || spawn?.isEntity !== true) return unit;
+  if (!wholeIn(spawn.extraHp, 1, ENTITY_EXTRA_HP_CAP)) return unit;
+  unit.stats.HP += spawn.extraHp;
+  unit.currentHP = unit.stats.HP;
+  return unit;
 }
 
 /** The kit a locked battle config plays (null: the Entity fights as it always has). */
@@ -53,8 +70,11 @@ export function validateEntityKitConfig(raw, path) {
   if (!isRecord(raw)) return [`${path}.entityKit must be an object ({ limbs, undertow })`];
   const errors = [];
   for (const key of Object.keys(raw))
-    if (key !== 'limbs' && key !== 'undertow') errors.push(`${path}.entityKit.${key} is unknown`);
+    if (!['limbs', 'undertow', 'extraHp'].includes(key))
+      errors.push(`${path}.entityKit.${key} is unknown`);
   if (typeof raw.undertow !== 'boolean') errors.push(`${path}.entityKit.undertow must be boolean`);
+  if (raw.extraHp !== undefined && !wholeIn(raw.extraHp, 1, ENTITY_EXTRA_HP_CAP))
+    errors.push(`${path}.entityKit.extraHp must be a whole number 1-${ENTITY_EXTRA_HP_CAP}`);
   const l = raw.limbs;
   if (l === null) return errors;
   if (!isRecord(l)) return [...errors, `${path}.entityKit.limbs must be null or an object`];
@@ -82,5 +102,6 @@ export function entityKitSummaryLines(raw) {
       `The Entity grows limbs where it is struck from (up to ${kit.limbs.maxAlive} at once)`,
     );
   if (kit.undertow) lines.push("The Entity's counter drags you in and holds you");
+  if (kit.extraHp) lines.push(`The Entity has ${kit.extraHp} more HP`);
   return lines;
 }
