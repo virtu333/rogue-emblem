@@ -312,6 +312,35 @@ test('battle rewards: rarity-framed cards with art, for whom, and an elite secon
 test.describe('battle rewards on a computer', () => {
   test.use({ viewport: { width: 1280, height: 800 }, hasTouch: false, userAgent: DESKTOP_UA });
 
+  test('a mercenary with a trait and a long skill is read whole, without scrolling', async ({ page }) => {
+    await settings(page);
+    await page.goto('/?devScene=nodemap&seed=42');
+    await waitForScene(page, 'NodeMap');
+    const skip = page.getByRole('button', { name: 'Skip conversation', exact: true });
+    await skip.waitFor({ state: 'visible' }).catch(() => {});
+    if (await skip.isVisible().catch(() => false)) await skip.click();
+    await page.evaluate(async () => {
+      const s = window.__emblemRogueGame.scene.getScene('NodeMap');
+      s.registry.set('activeSlot', 1);
+      s.runManager.gold = 5000;
+      const { ColosseumOverlay } = await import('/src/ui/ColosseumOverlay.js');
+      window.arena = new ColosseumOverlay(s, s.runManager, s.gameData);
+      window.arena.show(s.runManager.getAvailableNodes()[0], () => {});
+      window.arena._rollMercenaries();
+      // The card that was cut: one trait, then Umbra's two lines.
+      for (const candidate of window.arena._mercCandidates) {
+        candidate.unit.traits = ['lone_wolf'];
+        candidate.unit.skills = ['luna'];
+      }
+    });
+    await page.getByRole('button', { name: 'Mercenary board', exact: true }).click();
+    const board = page.getByRole('dialog', { name: 'Mercenary board', exact: true });
+    const lines = board.locator('.ch-card .ch-lines');
+    await expect(lines.first()).toContainText('Umbra');
+    for (const line of await lines.all())
+      expect(await line.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  });
+
   test('every painted plate fills its card, however short its text', async ({ page }) => {
     await settings(page);
     await page.goto('/?devScene=battle&preset=battle_smoke&seed=42&battleLab=1');

@@ -1612,6 +1612,21 @@
   }
 }
 
+/* A shorter desktop window: a candidate's face gives up room, so two skills still read whole. */
+@media (min-width: 1000px) and (min-height: 600px) and (max-height: 860px) {
+  .ch-unit {
+    --ch-fig: 128px;
+    --ch-sprite-w: 72px;
+  }
+  .ch-unit .ch-plate {
+    padding-block: 10px;
+    gap: 6px;
+  }
+  .ch-unit .ch-sprite {
+    right: -52px;
+  }
+}
+
 /* Desktop: rewards, tarot and banners take the room like the recruits do. */
 @media (min-width: 1000px) and (min-height: 600px) {
   /* The earned pick is a dialog (MenuSurface modal): room for two tall tarot cards. */
