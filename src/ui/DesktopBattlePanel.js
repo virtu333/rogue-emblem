@@ -279,7 +279,7 @@ export class DesktopBattlePanel {
     node.replaceChildren(...[build()].flat(3).filter(Boolean));
   }
 
-  button(label, action, { key = '', cls = '', number = false, disabled = false } = {}) {
+  button(label, action, { key = '', cls = '', number = false, disabled = false, onHold } = {}) {
     const button = el('button', `dk-b ${cls}`.trim());
     button.type = 'button';
     button.disabled = disabled;
@@ -290,7 +290,15 @@ export class DesktopBattlePanel {
         action(event);
         this.sync();
       },
-      { enabled: () => this.available() },
+      {
+        enabled: () => this.available(),
+        onLongPress: onHold
+          ? () => {
+              onHold();
+              this.sync();
+            }
+          : null,
+      },
     );
     if (number && !disabled) {
       this.numbered.push(button);
@@ -833,14 +841,19 @@ export class DesktopBattlePanel {
     const s = this.scene;
     const zone = s.dangerZone;
     const shown = Boolean(zone?.visible);
-    const danger = this.button('Danger', () => s._onDangerClick(), {
+    const pinned = Boolean(s.keepDangerVisible);
+    const danger = this.button(pinned ? 'Pinned' : 'Danger', () => s._onDangerClick(), {
       key: 'D',
       cls: `dk-danger${shown ? ' is-on' : ''}${shown && zone.outline ? ' is-outline' : ''}`,
       disabled: !canUseDanger(s),
+      onHold: () => s.togglePersistentDanger(),
     });
     danger.prepend(el('i', 'dk-swatch'));
     danger.setAttribute('aria-pressed', String(shown));
-    danger.title = 'Every tile the enemy can reach. Press again for its outline only.';
+    danger.setAttribute('aria-label', pinned ? 'Danger, pinned' : 'Danger');
+    danger.title = pinned
+      ? 'Danger stays on through every move. Hold to unpin.'
+      : 'Every tile the enemy can reach. Press again for its outline only. Hold to keep it on.';
     danger.dataset.command = 'danger';
     return danger;
   }

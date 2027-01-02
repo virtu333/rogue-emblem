@@ -140,6 +140,35 @@ test.describe('1280x800', () => {
     expect(errors).toEqual([]);
   });
 
+  test('holding Danger pins it: it stays on when a unit is picked up', async ({ page }) => {
+    const errors = await boot(page);
+    const danger = page.locator('.desk-panel [data-command="danger"]');
+    const shown = () => battle(page, 'return s.dangerZone.visible');
+    const holdUntil = async (name) => {
+      await danger.hover();
+      await page.mouse.down();
+      await expect(danger).toHaveAccessibleName(name);
+      await page.mouse.up();
+    };
+    // A plain press shows it until a unit is picked up.
+    await danger.click();
+    expect(await shown()).toBe(true);
+    await click(page, [4, 4]);
+    expect(await shown()).toBe(false);
+    await page.keyboard.press('Escape');
+    await holdUntil('Danger, pinned');
+    await expect(danger).toContainText('Pinned');
+    await click(page, [4, 4]);
+    await expect.poll(() => state(page)).toBe('UNIT_SELECTED');
+    expect(await shown()).toBe(true);
+    await page.screenshot({ path: 'test-results/desktop-danger-pinned.png' });
+    await page.keyboard.press('Escape');
+    await holdUntil('Danger');
+    await click(page, [4, 4]);
+    expect(await shown()).toBe(false);
+    expect(errors).toEqual([]);
+  });
+
   test('number keys play a whole attack from the panel', async ({ page }) => {
     const errors = await boot(page);
     await click(page, [4, 4]);

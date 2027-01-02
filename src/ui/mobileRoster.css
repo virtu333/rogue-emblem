@@ -549,6 +549,16 @@
 .mr-sheet .mr-card.mr-trait-card.is-legend h4 {
   color: var(--re-rarity-legend);
 }
+/* A legendary trait is the rare one: its card is lit in the same colour, edge and ground. */
+html .mr-sheet .mr-card.mr-trait-card.is-legend {
+  padding-left: 12px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--re-rarity-legend) 20%, transparent),
+    transparent 85%
+  );
+  box-shadow: inset 3px 0 0 var(--re-rarity-legend);
+}
 .mr-sheet .mr-card.mr-mark-card h4 {
   color: var(--re-mark);
 }

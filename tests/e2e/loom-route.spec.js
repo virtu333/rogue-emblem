@@ -43,14 +43,14 @@ test('the loom reflects run state, header and inspect card', async ({ page }) =>
     'Act II · Old Kingdom Roads',
   );
   await expect(route.locator('.re-loom-sub')).toHaveText(/OCCUPIED TERRITORY · ROW 2 OF 10/);
-  // Pane order: Menu/Roster, inspect card, Travel, lord chips.
+  // Pane order: Menu/Roster, inspect card, Travel.
   const order = await route
     .locator('.re-node-side > *')
     .evaluateAll((els) => els.map((e) => e.className));
   expect(order[0]).toContain('re-node-actions');
   expect(order[1]).toContain('re-loom-card');
   expect(order[2]).toContain('re-loom-travel');
-  expect(order[3]).toContain('re-loom-party');
+  expect(order).toHaveLength(3);
   // A live choice says nothing of its reach: Travel, enabled, does.
   await route.locator('.re-node.is-live').first().tap();
   await expect(route.locator('.re-loom-state')).toHaveCount(0);
@@ -101,21 +101,6 @@ test('a mouse wheel moves a loom wider than its window, and arrow keys walk the 
   await expect(menu).toBeFocused();
 });
 
-test('narrow looms show each lord chip’s HP numbers whole', async ({ page }) => {
-  const route = await openRoute(page, 667);
-  // Two-digit HP is the norm ("20/20"): the ~41 px chip column must hold it.
-  const hp = await route.locator('.re-loom-party .re-node-unit > span > small').evaluateAll((all) =>
-    all.map((n) => ({
-      text: n.textContent,
-      fits: n.scrollWidth <= n.clientWidth + 1,
-    })),
-  );
-  expect(hp.length).toBe(2);
-  for (const chip of hp) expect(chip, chip.text).toMatchObject({ fits: true });
-  // "HP" still reaches screen readers.
-  await expect(route.locator('.re-loom-party .re-loom-hp-unit').first()).toHaveText(' HP');
-});
-
 test('fx run only while the route is visible and motion is allowed', async ({ page }) => {
   const route = await openRoute(page);
   await expect.poll(() => animating(page)).toBe(true);
@@ -140,12 +125,4 @@ test('fx run only while the route is visible and motion is allowed', async ({ pa
   );
   // Reduced motion: one static frame, no loop (the setting is re-read within 500ms).
   await expect.poll(() => animating(page)).toBe(false);
-});
-
-test('second lord chip opens that unit in the roster', async ({ page }) => {
-  const route = await openRoute(page);
-  await route.locator('.re-node-unit').nth(1).tap();
-  const roster = page.locator('.mr-sheet');
-  await expect(roster).toBeVisible();
-  await expect(roster.locator('[aria-pressed="true"]').filter({ hasText: 'Sera' })).toHaveCount(1);
 });

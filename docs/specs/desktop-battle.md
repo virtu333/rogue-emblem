@@ -31,7 +31,8 @@ panel. It is the same layout at every window size. Phones keep their own rail
    In a list of weapons, items or arts: the full text of the row under the cursor.
 3. **Army**: a face for each ally with its HP, dim once it has acted. A click selects it.
 4. **Commands**: Danger, Roster, Rewind, Menu, End turn; or the open menu, the targets to choose
-   from, Back and Attack. While the foes move, Roster, Rewind and Menu are greyed and Hold to speed
+   from, Back and Attack. Holding the Danger button pins it, as on a phone: it then stays on when a
+   unit is picked up and through the foes' turn. While the foes move, Roster, Rewind and Menu are greyed and Hold to speed
    up takes End turn's place.
 
 ## Keys
