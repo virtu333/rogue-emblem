@@ -886,7 +886,12 @@ export class MobileRewards {
             : !isImbueStone(item) && rewardWeaponCandidates(item, unit.inventory).length
               ? 'Weapons at their forge limit'
               : 'No eligible weapons',
-        describe: () => 'Choose the unit carrying the weapon.',
+        // Each row names the weapons the stone can take, so the units can be told apart.
+        describe: (unit) =>
+          inventoryDisplayOrder(unit)
+            .filter((w) => rewardWeaponEligible(item, w))
+            .map((w) => w.name)
+            .join(' · '),
         next: (unit) => this.weaponStep(item, unit),
       });
     } else {
