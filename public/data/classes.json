@@ -1745,6 +1745,63 @@
     "description": "A court-circle ritualist who holds one verse of the rite and does not leave it. Warded against magic; soft against steel."
   },
   {
+    "name": "Glasswalker",
+    "lore": "The court circle sat its seers before the glass and wrote down who looked away. One name has no entry. He was still looking.",
+    "tier": "promoted",
+    "promotesFrom": "Mercenary",
+    "promotionBonuses": {
+      "HP": 3,
+      "STR": -3,
+      "MAG": 12,
+      "SKL": -3,
+      "SPD": 4,
+      "DEF": 1,
+      "RES": 6,
+      "LCK": 0,
+      "MOV": 1
+    },
+    "growthBonuses": {
+      "MAG": 45,
+      "SPD": 10,
+      "RES": 15
+    },
+    "moveType": "Infantry",
+    "weaponProficiencies": "Swords (M)",
+    "roleChange": "strikes with Magic, answers first when hurt",
+    "enemyWeapon": "Foregone",
+    "enemySkills": ["vantage"],
+    "descentOnly": true,
+    "description": "A swordsman who fights with what he has foreseen: quick, warded, and first to strike once he is hurt."
+  },
+  {
+    "name": "Autocrat",
+    "lore": "Every oath in the Empire ends with his title. The clerks leave a space after it, in case he takes another.",
+    "tier": "promoted",
+    "promotesFrom": "Knight",
+    "promotionBonuses": {
+      "HP": 4,
+      "STR": 2,
+      "MAG": 10,
+      "SKL": 2,
+      "SPD": 4,
+      "DEF": 1,
+      "RES": 7,
+      "LCK": 0,
+      "MOV": 1
+    },
+    "growthBonuses": {
+      "HP": 5,
+      "MAG": 45,
+      "SPD": 10,
+      "RES": 5
+    },
+    "moveType": "Armored",
+    "weaponProficiencies": "Lances (M), Tomes (P)",
+    "roleChange": "armor and spell together",
+    "enemySkills": ["pavise"],
+    "description": "Plate, lance and the power he kept for himself. Keeping out of his reach is no longer safe."
+  },
+  {
     "name": "Hollowed",
     "lore": "Roll call, last entry: 'Present.' Every name answered, in the same voice, at the same moment. None of them was asked.",
     "tier": "base",

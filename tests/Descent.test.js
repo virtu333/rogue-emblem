@@ -131,7 +131,7 @@ describe('the Descent per rung (§2.1, §2.2)', () => {
     expect(byKey.column.fallable).toBe(true);
     expect(byKey.stair.fallable).toBeUndefined();
     expect(byKey.vigil.battleParams).toMatchObject({ setPiece: 'the_vigil', isElite: true });
-    expect(byKey.gate.bossLine).toBe('The Lieutenant · Hero');
+    expect(byKey.gate.bossLine).toBe('The Lieutenant · Glasswalker');
     expect(byKey.entity.bossLine).toBe('The Entity');
   });
 

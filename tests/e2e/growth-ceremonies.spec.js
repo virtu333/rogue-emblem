@@ -203,7 +203,9 @@ test('path chooser at 667×375: class names in full, a tall card scrolls instead
     const deeds = await import('/src/engine/DeedSystem.js');
     u._battleDeeds = { v: 1, maxKillLevelGap: 6 };
     deeds.commitBattleDeeds([u], s.gameData.deeds, { battleKey: 'chooser' });
-    const targets = s.gameData.classes.filter((c) => c.promotesFrom === 'Knight');
+    const targets = s.gameData.classes
+      .find((c) => c.name === 'Knight')
+      .promotesTo.map((name) => s.gameData.classes.find((c) => c.name === name));
     const { PromotionChoicePanel } = await import('/src/ui/PromotionChoicePanel.js');
     s.battleState = 'COMBAT_RESOLVING';
     window.__choice = new PromotionChoicePanel(s, u, targets, s.gameData.skills).show();

@@ -147,6 +147,12 @@
           "type": "string",
           "description": "An enemy-only weapon (weapons.json, price 0, in no loot table) this class carries in place of the tier pick."
         },
+        "enemySkills": {
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 1,
+          "description": "Skills every enemy of this class knows, beside the class innates (skills.json `classInnate`): a boss's own class can hold a skill that is taught elsewhere."
+        },
         "descentOnly": {
           "type": "boolean",
           "description": "Act V's alone (engine/DescentSwitch.js): Help and the Compendium leave it out while the Descent is off."

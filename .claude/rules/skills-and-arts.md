@@ -37,7 +37,7 @@ paths:
 # Units, skills, weapon arts, traits and Marks
 
 - **skills.json** holds: 71 skills across 8 trigger types (the Entity's innate Unfathomed: foes fighting it proc skills and crit at half odds, `ENTITY_PROC_RATE_MULT` / `ENTITY_CRIT_RATE_MULT`; boss-tier classes learn only innate skills)
-- **weaponArts.json** holds: 94 weapon arts across 6 weapon types (Sword, Lance, Axe, Bow, Tome, Light): HP-cost combat mods (incl. `foeDefShare`, Lunar Brace, and `foeMaxHpShare`, Toppling Blow: a share of the foe's max HP after its DEF), `area` blocks (radius, line, around-attacker, cone, arc; a chosen-center `leap`), post-combat moves (incl. `dash`); the legendary rework is docs/specs/legendary-arts-rework.md
+- **weaponArts.json** holds: 95 weapon arts across 6 weapon types (Sword, Lance, Axe, Bow, Tome, Light): HP-cost combat mods (incl. `foeDefShare`, Lunar Brace, and `foeMaxHpShare`, Toppling Blow: a share of the foe's max HP after its DEF), `area` blocks (radius, line, around-attacker, cone, arc; a chosen-center `leap`), post-combat moves (incl. `dash`); the legendary rework is docs/specs/legendary-arts-rework.md
 - **marks.json** holds: 5 Marks (recruit procs): Forge, Hunt, Ember, Veil, Road
 - **classes.json** — Base classes have `growthRanges` (string "55-70", rolled once at recruitment). Promoted classes have `promotionBonuses`. Some have `learnableSkills: [{ skillId, level }]`.
 - A new combat skill is an entry in `skills.json` plus, when its trigger needs one, a handler in `engine/SkillSystem.js`.

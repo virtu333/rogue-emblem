@@ -160,6 +160,7 @@ export const ART_FAMILY = Object.freeze(
       'legend_storm_blade',
       'legend_life_drain',
       'legend_dawnwave',
+      'legend_every_ending',
     ]),
     ...list('dash', [
       'sword_advancing_strike',
