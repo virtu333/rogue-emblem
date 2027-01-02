@@ -12,6 +12,7 @@ same violin's open strings.
 from engine.score import Score
 
 KEY = 'music_emrys_named'
+DRAFT = True
 
 LINE = """
 A5h D5q C5q | A4h. rq | A5h D5q C5q | A4h rq A4e C5e |

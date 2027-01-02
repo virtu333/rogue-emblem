@@ -19,6 +19,7 @@ from scores._opening_song import (CHORDS_1, CHORDS_2, CHORUS_1, CHORUS_2, THREAD
                                   lilt)
 
 KEY = 'music_home_base_whole'
+DRAFT = True
 ROCK = '0 2 4 5 4 2'
 
 

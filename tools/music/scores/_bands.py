@@ -14,7 +14,8 @@ Two voices belong to the player's army and stay in every band: the solo violin a
 A score ends with `return border(b.finish())`. Each of its parts is sorted by what it does (a
 tune, a moving figure, a pad, a stroke, the bass) and its notes go to the seat that does that
 job in the band; several parts may share a seat. The full and calm mixes are seated apart.
-`seats={'part': 'seat' or None}` overrides a part, `army=[(a, b)]` names the bars (b not
+`seats={'part': 'seat' or None}` overrides a part (`'='` keeps it exactly as written, and
+`'=+seat'` also gives it to that seat), `army=[(a, b)]` names the bars (b not
 included) where a violin tune is the army's own rather than the act's, and `hush=[(a, b)]` the
 bars where the band falls silent behind whoever has the tune (Act II). `gains={'calm_oboe': 2}`
 adds decibels to one of the new parts, over the band's own `lift`.

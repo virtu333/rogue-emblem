@@ -28,6 +28,7 @@ from scores import _enrage
 from scores._battle import Battle
 
 KEY = 'music_boss_emperor'
+DRAFT = True
 
 GROUND = 'Bbm:3 F:3 Bbm:3 Ab:3 Db:3 Ab:3 Cb:3 F7:3'
 ANTHEM_CH = 'Bb:3 Eb:3 F:3 Bb:3 Bb:3 Eb:3 F:3 Bb:3'

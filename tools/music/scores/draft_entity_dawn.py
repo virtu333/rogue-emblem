@@ -29,6 +29,7 @@ from scores._opening_song import (CHORDS_1, CHORDS_2, CHORUS_1, CHORUS_2, THREAD
                                   THREAD_UNDER_2)
 
 KEY = 'music_boss_entity_dawn'
+DRAFT = True
 
 UP = 3      # B is in F
 CH_B1 = 'Bb C F A5 Dm Am Bb:2 C:2 F'
