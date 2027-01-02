@@ -586,8 +586,7 @@ export class GrowthCeremonyController {
 
   /**
    * The recruit card: portrait breaking the band, crest, NAME, one line.
-   * kind: 'recruit' (Talk), 'boss' (boss recruit), 'lord' (lord arrival), 'start' (a lord the
-   * run opens with, for its legendary trait: LordTraitCard.js).
+   * kind: 'recruit' (Talk), 'boss' (boss recruit), 'lord' (lord arrival).
    * Skippable; leaves by itself after the reading window.
    */
   async showRecruit({ unit, kind = 'recruit', line = null, frame = 'map' }) {
@@ -604,7 +603,7 @@ export class GrowthCeremonyController {
     const layer = this._open({
       frame,
       className: `gr-join-layer gr-join-layer--${kind}`,
-      label: kind === 'start' ? content.name : `${content.name} joins your army`,
+      label: `${content.name} joins your army`,
       animate: timing.animate,
     });
     if (!layer) return false;
