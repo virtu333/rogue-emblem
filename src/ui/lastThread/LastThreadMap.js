@@ -11,6 +11,7 @@
 
 import {
   canTieLastThread,
+  LAST_THREAD_MILESTONES,
   holdsEveryKeepsake,
   lastThreadConfig,
   lastThreadOn,
@@ -30,7 +31,7 @@ import { safeBattlePresentation } from '../safeBattlePresentation.js';
 import { unitPortrait } from '../unitPortrait.js';
 import { ceremoniesOf, FilmStage, tell } from './FilmStage.js';
 import { keepsakeRow } from './keepsakeCard.js';
-import { LAST_THREAD_MILESTONES, wonMilestone } from './LastThreadBattle.js';
+import { wonMilestone } from './LastThreadBattle.js';
 import { countWord, entriesOf, runTokens } from './lines.js';
 import './lastThread.css';
 

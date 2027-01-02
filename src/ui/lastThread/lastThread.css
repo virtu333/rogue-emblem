@@ -205,10 +205,189 @@
 /* ── Skip: one button for the scene that is on ── */
 .lt-skip {
   position: fixed;
-  top: calc(10px + env(safe-area-inset-top, 0px));
-  right: calc(12px + env(safe-area-inset-right, 0px));
+  top: calc(10px + var(--lt-skip-y, env(safe-area-inset-top, 0px)));
+  right: calc(12px + var(--lt-skip-x, env(safe-area-inset-right, 0px)));
   z-index: var(--lt-skip-z);
   min-width: 72px;
   min-height: 40px;
   background: rgba(7, 6, 11, 0.72);
+}
+
+/* ── The ending: the plate that asks for the first name, and the words over its pictures ── */
+.lt-give {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--lt-give-z);
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 132px;
+  min-height: 48px;
+  padding: 9px 16px 8px;
+  border: 1px solid var(--ce-gold-5);
+  background: rgba(20, 13, 8, 0.94);
+  color: var(--ce-ivory);
+  cursor: pointer;
+  animation: lt-give 1.5s ease-in-out infinite;
+}
+.lt-give strong {
+  font: var(--re-pf-12, 12px) / 1.3 var(--re-pixel);
+  color: var(--ce-gold-6);
+}
+.lt-give small {
+  font-size: 13px;
+  color: var(--ce-bone);
+}
+.lt-give:hover,
+.lt-give:focus-visible {
+  background: rgba(48, 32, 14, 0.96);
+  outline: 2px solid var(--ce-gold-5);
+  outline-offset: 2px;
+}
+:where(html.re-still) .lt-give {
+  animation: none;
+}
+@keyframes lt-give {
+  50% {
+    box-shadow: 0 0 22px 2px var(--ce-glow-gold);
+  }
+}
+.lt-go-in {
+  animation: lt-rise 500ms ease-out both;
+}
+.lt-go-in[hidden] {
+  display: none;
+}
+.lt-call {
+  position: absolute;
+  font: italic 500 calc(clamp(18px, 3.4vmin, 34px) * var(--lt-call, 1)) / 1.2 var(--re-display);
+  color: #fff3d0;
+  text-shadow: 0 0 14px rgba(255, 214, 140, 0.8);
+  animation: lt-call 1.5s ease-out both;
+}
+@keyframes lt-call {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.94);
+  }
+  25% {
+    opacity: 0.95;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(1.04);
+  }
+}
+.lt-fin {
+  position: absolute;
+  inset: 13% 0 auto;
+  margin: 0;
+  text-align: center;
+  font: 600 clamp(38px, 9vmin, 92px) / 1 var(--re-display);
+  letter-spacing: 0.08em;
+  color: #fff6e2;
+  text-shadow: 0 2px 18px rgba(96, 44, 40, 0.65);
+  animation: lt-rise 1.8s ease-out both;
+}
+.lt-black {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  animation: lt-rise 900ms linear both;
+}
+@keyframes lt-rise {
+  from {
+    opacity: 0;
+  }
+}
+:where(html.re-still) :is(.lt-go-in, .lt-call, .lt-fin, .lt-black) {
+  animation: none;
+}
+.lt-again {
+  width: min(420px, calc(100vw - 32px));
+}
+.lt-again .re-menu-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.lt-again .re-btn {
+  flex: 1 1 160px;
+  min-height: 48px;
+}
+
+/* The battle is over while its ending plays: nothing beside the map can be used. */
+html.lt-ending :is(.desk-panel, .mobile-battle-hud) > * {
+  visibility: hidden;
+}
+
+/* ── The loom at camp, and the cloth seen close ── */
+.mu-screen .mh-court > button.lt-loom {
+  position: absolute;
+  left: 33.5%;
+  top: 63%;
+  z-index: auto;
+  width: calc(var(--fig) * 0.95);
+  min-width: var(--re-tap);
+  min-height: var(--re-tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  clip-path: none;
+  transform: translate(-50%, -100%);
+}
+.lt-loom canvas {
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 7px rgba(220, 160, 68, 0.28));
+}
+.lt-loom:hover canvas,
+.lt-loom:focus-visible canvas {
+  filter: drop-shadow(0 0 10px rgba(243, 203, 108, 0.75));
+}
+.lt-loom-card {
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+}
+.lt-loom-card .re-menu-body {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+.lt-loom-cloth {
+  width: min(100%, 368px);
+  image-rendering: pixelated;
+}
+.lt-loom-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: balance;
+}
+.lt-loom-names {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  color: var(--ce-bone);
+  opacity: 0.9;
+}
+.lt-loom-names li:not(.is-on) {
+  opacity: 0.45;
+}
+.lt-loom-names .is-on {
+  color: var(--ce-gold-6);
+}
+@media (max-height: 460px) {
+  .lt-loom-cloth {
+    width: min(100%, 184px);
+  }
 }

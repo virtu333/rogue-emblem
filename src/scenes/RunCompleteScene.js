@@ -12,6 +12,7 @@ import { recordBlessingRunOutcome } from '../utils/blessingAnalytics.js';
 import { transitionToScene, TRANSITION_REASONS } from '../utils/SceneRouter.js';
 import { DialogueOverlay } from '../ui/DialogueOverlay.js';
 import { adaptDialogueEntries } from '../engine/DialogueCast.js';
+import { wonWhole } from '../engine/LastThread.js';
 import {
   buildNarrativeContext,
   selectDialogueEntries,
@@ -173,7 +174,7 @@ export class RunCompleteScene extends Phaser.Scene {
 
   _getRunCompleteDialogue() {
     const dialogue = this.gameData?.dialogue?.runComplete;
-    if (!dialogue) return null;
+    if (!dialogue || (this.result === 'victory' && wonWhole(this.runManager))) return null;
     const key =
       this.result === 'victory' ? victoryEndingKey(this.runManager, this.gameData) : 'defeat';
     // Settle has already run on both paths, so ctx.lastRunResult refers to

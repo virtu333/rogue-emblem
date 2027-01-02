@@ -14,6 +14,7 @@ import {
   ramp,
   reflect,
   rgb,
+  smooth,
   ring,
   shimmer,
   thread,
@@ -242,10 +243,14 @@ export const doorShot = ({ tied = 0, tying = false, open = false } = {}) => ({
     const p = open ? ease(t, 0.5, 2) : 0;
     const near = 2 + p * 70;
     dim(f, (x, y) => {
-      const mirror = y > 184 && y < 236 && Math.abs(x - 240) < 64;
-      if (!inGap(x, y) && !mirror) return 0.9 + 0.1 * p;
+      // The water under the gap has its light, fading out to either side.
+      const mirror = y > 184 && y < 236 ? 1 - smooth(14, 64, Math.abs(x - 240)) : 0;
+      const gap = inGap(x, y);
+      const plain = 0.9 + 0.1 * p;
+      if (!gap && !mirror) return plain;
       const n = clamp(1 - Math.abs(x - 240) / near, 0, 1) ** 0.35;
-      return (mirror ? 0.2 : 0.07) + 0.9 * p * (p < 1 ? n : 1);
+      const lit = (gap ? 0.07 : 0.2) + 0.9 * p * (p < 1 ? n : 1);
+      return gap ? lit : lerp(plain, lit, mirror);
     });
     if (!tying || t > 0.75) return;
     const { kx, ky } = CORNERS[tied];

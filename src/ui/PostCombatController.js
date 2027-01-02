@@ -300,7 +300,6 @@ export class PostCombatController {
       let bossFall = null;
       const recordSavedWin = () => {
         recordVictory(scene);
-        lastThread?.onVictorySaved();
         try {
           bossFall = this.recordBossFall();
         } catch (err) {
@@ -1167,6 +1166,7 @@ export class PostCombatController {
         return;
       }
     }
+    lastThreadOf(scene)?.onDefeat();
     scene._reinforcementsPendingThisTurn = false;
     scene.battleState = 'BATTLE_END';
     scene.clearInspectionVisuals();

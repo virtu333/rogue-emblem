@@ -12,7 +12,8 @@
 //   part=fight        the last battle from its first turn
 //   part=bell         the same battle, one good hit from the moment it takes the fight back
 //   part=blow         the same battle after the bell, one good hit from its end
-//   part=ending       from the last blow to the last shot (`&from=` starts at a scene)
+//   part=ending       from the last blow to the last shot (`&from=` starts at a scene: one of
+//                     Ending.js's ENDING_SCENES)
 //
 // The choices still open, on any of them: `&copies=6`, `&hp=180` (its second bar),
 // `&cost=max|none`, `&seen=1` (a save that has seen the ending).
@@ -31,7 +32,11 @@ import {
   promoteUnit,
   resolvePromotionTargets,
 } from '../engine/UnitManager.js';
-import { lastThreadRecord, writableLastThreadRecord } from '../engine/LastThread.js';
+import {
+  LAST_THREAD_MILESTONES,
+  lastThreadRecord,
+  writableLastThreadRecord,
+} from '../engine/LastThread.js';
 import { NODE_TYPES } from './constants.js';
 import { ensureItemUid } from './itemUid.js';
 
@@ -63,6 +68,7 @@ export function parseLastThreadReview(search) {
     hp: number(params, 'hp'),
     copies: number(params, 'copies'),
     cost: params.get('cost') || null,
+    seen: params.get('seen') === '1',
   };
 }
 
@@ -153,6 +159,7 @@ function buildMeta(gameData, review) {
   const meta = new MetaProgressionManager(gameData.metaUpgrades, META_KEY);
   for (const won of ['beatAct1', 'beatAct2', 'beatAct3', 'beatGame', 'beatDusk', 'beatHard'])
     meta.milestones.add(won);
+  if (review.seen) meta.milestones.add(LAST_THREAD_MILESTONES.done);
   const count = review.lords ?? 5;
   const names = ['Edric', 'Sera', 'Voss', 'Kira', 'Rowan', 'Astrid', 'Cael'].slice(0, count);
   const soldier = (name) => ({
@@ -162,6 +169,7 @@ function buildMeta(gameData, review) {
     isLord: true,
     tier: 'promoted',
   });
+  meta.lordsMet = [...names].sort();
   meta.runRecords = [
     { id: 'dev-lt-1', difficulty: 'hard', roster: names.slice(0, 4).map(soldier), fallen: [] },
     { id: 'dev-lt-2', difficulty: 'hard', roster: names.map(soldier), fallen: [] },
@@ -249,10 +257,11 @@ export function buildLastThreadRoute(sourceData, registry, config) {
     record.tied = true;
     run.visionChargesRemaining = 2;
   }
-  if (['page', 'landing', 'stair', 'door', 'talks', 'ending'].includes(review.part) || !node)
+  if (['page', 'landing', 'stair', 'door', 'talks'].includes(review.part) || !node)
     return { key: 'NodeMap', data: { gameData, runManager: run, difficultyId: 'lunatic' } };
   const battleParams = run.getBattleParams(node);
-  if (['bell', 'blow'].includes(review.part)) battleParams.devScenario = `last_${review.part}`;
+  if (['bell', 'blow', 'ending'].includes(review.part))
+    Object.assign(battleParams, { devScenario: `last_${review.part}`, devFrom: review.from });
   return {
     key: 'Battle',
     data: {

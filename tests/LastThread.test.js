@@ -17,13 +17,16 @@ import {
   payForRewind,
   peopleTakenBack,
   recordUndone,
+  recordWholeWin,
   rewindPayerName,
   sanitizeLastThread,
   takeBackRewinds,
   talkAtGate,
   tieLastThread,
   undoneDeaths,
+  wholeWinReward,
   winsThatDidNotLast,
+  wonWhole,
   writableLastThreadRecord,
 } from '../src/engine/LastThread.js';
 import {
@@ -146,6 +149,7 @@ describe('deaths that were taken back', () => {
         named: false,
         tied: false,
         given: false,
+        won: null,
       },
     );
   });
@@ -255,8 +259,8 @@ describe('the last battle', () => {
       faction: 'enemy',
       col: 11,
       row: 5,
-      stats: { HP: 126 },
-      currentHP: 126,
+      stats: { HP: 150 },
+      currentHP: 150,
     };
     state = openLastBattle({ params, playerUnits: army, enemyUnits: [entity] });
     return run;
@@ -408,7 +412,7 @@ describe('the last battle', () => {
   });
 
   it('lengthens both bars where the run gives the Entity more', () => {
-    Object.assign(entity, { currentHP: 252, stats: { HP: 252 } });
+    Object.assign(entity, { currentHP: 300, stats: { HP: 300 } });
     delete entity._holdsAtOne;
     for (const unit of army) returnName(unit);
     state = openLastBattle({ params, playerUnits: army, enemyUnits: [entity] });
@@ -421,7 +425,7 @@ describe('the last battle', () => {
     damageUnit(entity, 20); // 43 of 63
     named('Sera').currentHP = 0;
     expect(comeLoose({ state, enemyUnits: [entity] })).toBe(true);
-    expect(entity).toMatchObject({ currentHP: 106, stats: { HP: 126 } });
+    expect(entity).toMatchObject({ currentHP: 130, stats: { HP: 150 } });
     damageUnit(entity, 500);
     expect(entity.currentHP).toBe(0);
     expect(isLastVictory({ state, playerUnits: army })).toBe(false);
@@ -440,10 +444,10 @@ describe('the last battle', () => {
   it('is the ordinary battle when she is not on the field', () => {
     army = army.filter((unit) => trueNameOf(unit) !== 'Sera');
     for (const unit of army) returnName(unit);
-    Object.assign(entity, { currentHP: 126, stats: { HP: 126 } });
+    Object.assign(entity, { currentHP: 150, stats: { HP: 150 } });
     delete entity._holdsAtOne;
     state = openLastBattle({ params, playerUnits: army, enemyUnits: [entity] });
-    expect(entity.currentHP).toBe(126);
+    expect(entity.currentHP).toBe(150);
     expect(named('Edric').name).toBe('Edric');
     damageUnit(entity, 500);
     expect(entity.currentHP).toBe(0);
@@ -480,5 +484,62 @@ describe('what earlier wins left', () => {
       'Edric',
       'Sera',
     ]);
+  });
+});
+
+describe('what the whole win pays', () => {
+  const metaOf = (...earned) => {
+    const milestones = new Set(earned);
+    const paid = { valor: 0, supply: 0 };
+    return {
+      milestones,
+      paid,
+      hasMilestone: (id) => milestones.has(id),
+      recordMilestone: (id) => void milestones.add(id),
+      addValor: (n) => void (paid.valor += n),
+      addSupply: (n) => void (paid.supply += n),
+      incrementRunsCompleted: () => {},
+    };
+  };
+  /** A Black Sun run on its last act, won the whole way or only won. */
+  const wonRun = (meta, whole = true) => {
+    const run = startRun();
+    run.metaBattlePoints = 100;
+    run.status = 'victory';
+    if (whole) recordWholeWin(run, meta);
+    return run;
+  };
+
+  it('is 500 of each the first time and 150 after, on top of the run and not multiplied', () => {
+    const plain = wonRun(metaOf(), false).settleEndRunRewards(metaOf(), 'victory');
+    for (const [earned, extra] of [
+      [[], 500],
+      [['lastThread:done'], 150],
+    ]) {
+      const meta = metaOf(...earned);
+      const pay = wonRun(meta).settleEndRunRewards(meta, 'victory');
+      expect([pay.valor - plain.valor, pay.supply - plain.supply]).toEqual([extra, extra]);
+      expect(meta.paid).toEqual({ valor: pay.valor, supply: pay.supply });
+      expect(meta.milestones.has('lastThread:done')).toBe(true);
+    }
+  });
+
+  it('is paid once, and the same after a reload', () => {
+    const meta = metaOf();
+    const run = wonRun(meta);
+    const back = RunManager.fromJSON(JSON.parse(JSON.stringify(run.toJSON())), gameData);
+    expect(wonWhole(back)).toBe(true);
+    const first = back.settleEndRunRewards(meta, 'victory');
+    expect(back.settleEndRunRewards(meta, 'victory')).toMatchObject({ valor: first.valor });
+    expect(meta.paid.valor).toBe(first.valor);
+  });
+
+  it('is nothing for an ordinary win, whose save says so', () => {
+    const meta = metaOf();
+    const run = wonRun(meta, false);
+    expect(wholeWinReward(run)).toBeNull();
+    run.settleEndRunRewards(meta, 'victory');
+    expect(meta.milestones.has('lastThread:done')).toBe(false);
+    expect(wonWhole(run)).toBe(false);
   });
 });

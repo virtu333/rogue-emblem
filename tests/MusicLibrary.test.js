@@ -119,6 +119,15 @@ describe('music library', () => {
     expect(homeBaseMusic(null)).toBe(MUSIC.homeBase);
   });
 
+  it('Home Base keeps its own track for good once the last thread is tied', () => {
+    const meta = (result) => ({
+      hasMilestone: (id) => id === 'lastThread:done',
+      storyFlags: { lastRun: { result } },
+    });
+    expect(homeBaseMusic(meta('victory'))).toBe('music_home_base_whole');
+    expect(homeBaseMusic(meta('defeat'))).toBe('music_home_base_whole');
+  });
+
   it('the login screen track is a whole-file loop (HTML audio loops the file)', () => {
     const loop = getMusicLoop('music_login');
     expect(loop.loopStart).toBe(0);

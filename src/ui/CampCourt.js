@@ -25,15 +25,17 @@ export class CampCourt {
   /**
    * @param {ReturnType<import('./homeBaseModel.js').campView>} view
    * @param {{ open: string, button: (label: string, action: () => void, pressed: boolean) =>
-   *   HTMLButtonElement, onOpen: (name: string) => void }} opts
+   *   HTMLButtonElement, onOpen: (name: string) => void, loom?: HTMLElement|null }} opts
+   *   `loom`: what stands behind them, once there is one (lastThread/CampLoom.js)
    */
-  element(view, { open, button, onOpen }) {
+  element(view, { open, button, onOpen, loom = null }) {
     const court = document.createElement('div');
     court.className = 'mh-court';
     court.setAttribute('role', 'group');
     court.setAttribute('aria-label', 'Lords in camp');
     const plate = this.plate.element();
     if (plate) court.append(plate);
+    if (loom) court.append(loom);
     this.figures = [];
     for (const { lord, x, y } of view.unmet) {
       const figure = spriteFigure(spriteOf(lord), { textures: this.textures, look: 'unknown' });

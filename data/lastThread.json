@@ -11,7 +11,7 @@
   "rules": {
     "firstBar": 63,
     "secondBar": 150,
-    "plainHP": 126,
+    "plainHP": 150,
     "copies": {
       "max": 4,
       "hp": 0.7

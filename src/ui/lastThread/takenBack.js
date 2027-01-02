@@ -11,7 +11,8 @@ const DEPTH = 940; // over the board and its units, under menus
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const partsOf = (unit) =>
+/** Every drawn part of a unit that moves with it. */
+export const partsOf = (unit) =>
   [
     unit.graphic,
     unit.label,
@@ -21,20 +22,20 @@ const partsOf = (unit) =>
     ...(unit.affixPips || []),
   ].filter((part) => part && part.active !== false);
 
-/** The rewind the player knows, in its own colours: black over the whole picture, and bands of
+/** The rewind the player knows, in its own colours: black over the whole map, and bands of
  * gold light running up it. */
 function veil(scene) {
-  const { width, height } = scene.cameras.main;
-  const shade = scene.add.graphics().setDepth(DEPTH).setScrollFactor(0);
-  scene._pinToScreen?.(shade);
+  const shade = scene.add.graphics().setDepth(DEPTH);
+  shade._forceWorldCamera = true; // upright, the other camera is only a band of the canvas
   const draw = ({ k, t }) => {
+    const { x, y, width, height } = scene.cameras.main.worldView;
     shade.clear();
     shade.fillStyle(0x070403, 0.62 * k);
-    shade.fillRect(0, 0, width, height);
+    shade.fillRect(x, y, width, height);
     for (let i = 0; i < 9; i++) {
       const at = (((i / 9 - t * (0.7 + (i % 3) * 0.35)) % 1) + 1) % 1;
       shade.fillStyle(0xffc24a, (i % 2 ? 0.1 : 0.17) * k);
-      shade.fillRect(0, at * height, width, i % 3 ? 1.5 : 4);
+      shade.fillRect(x, y + at * height, width, i % 3 ? 1.5 : 4);
     }
   };
   return { draw, destroy: () => shade.destroy() };

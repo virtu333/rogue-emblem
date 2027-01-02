@@ -36,6 +36,22 @@ describe('TurnManager', () => {
     expect(checkBattleEnd).toHaveBeenCalledTimes(2);
   });
 
+  it('can hand the player the next turn with no enemy turn between', () => {
+    const checkBattleEnd = vi.fn(() => false);
+    const tm = new TurnManager({ onPhaseChange, onVictory, onDefeat, checkBattleEnd });
+    tm.init([makeUnit('Edric')], [makeUnit('Goblin', 'enemy')], [], 'rout');
+    expect(tm.startNextPlayerTurn()).toBe(true);
+    expect([tm.currentPhase, tm.turnNumber]).toEqual(['player', 2]);
+    expect(onPhaseChange.mock.calls).toEqual([['player', 2]]);
+    tm.endPlayerPhase();
+    expect(tm.startNextPlayerTurn()).toBe(false); // the enemy's turn is not skipped
+    expect([tm.currentPhase, tm.turnNumber]).toEqual(['enemy', 2]);
+    tm.endEnemyPhase();
+    checkBattleEnd.mockReturnValue(true);
+    expect(tm.startNextPlayerTurn()).toBe(false);
+    expect(tm.turnNumber).toBe(3);
+  });
+
   it('ignores stale or removed units before marking or changing phase', () => {
     const tm = new TurnManager({ onPhaseChange, onVictory, onDefeat });
     const player = makeUnit('Edric');

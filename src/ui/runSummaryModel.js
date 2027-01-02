@@ -4,6 +4,7 @@
 // carried home, and the full ledger folded away under the seed.
 
 import { everFallenUnits } from '../engine/LaidToRest.js';
+import { wholeWinReward } from '../engine/LastThread.js';
 import { formatPlayTime } from '../engine/RunGrade.js';
 import { runPlayTimeOf } from '../engine/RunLedger.js';
 import { actRegion, runEndContent } from './ceremonyContent.js';
@@ -129,12 +130,19 @@ export function runSummaryModel(
   const multiplier = Number(rewards.currencyMultiplier);
   const multiplierText = Number.isFinite(multiplier) ? `×${multiplier.toFixed(2)}` : '';
   const eclipse = runEclipseSummary(rm);
+  const cloth = result === 'victory' ? wholeWinReward(rm, gameData || undefined) : null;
   // The ledger: the credits' rows, with the rung, the rate and the Eclipse's full line before
   // the seed (which names the fold).
   const rows = credits.details.filter((row) => row.key !== 'seed');
   if (rung) rows.push({ key: 'difficulty', label: 'Difficulty', value: rung });
   if (multiplierText)
     rows.push({ key: 'multiplier', label: 'Currency multiplier', value: multiplierText });
+  if (cloth)
+    rows.push({
+      key: 'cloth',
+      label: 'The cloth, closed',
+      value: `+${cloth.valor} Valor, +${cloth.supply} Supply`,
+    });
   if (eclipse) rows.push({ key: 'eclipse', label: 'Eclipse', value: eclipse });
   const seed = credits.details.find((row) => row.key === 'seed');
   if (seed) rows.push(seed);
@@ -174,6 +182,9 @@ export function runSummaryModel(
         meta && paid && typeof meta.getTotalValor === 'function'
           ? `Total: ${meta.getTotalValor()} Valor · ${meta.getTotalSupply()} Supply`
           : '',
+      bonus: cloth
+        ? `The cloth, closed: +${cloth.valor} Valor and +${cloth.supply} Supply of it`
+        : '',
     },
     ledger: {
       summary: seed ? `Seed ${seed.value} · Full ledger` : 'Full ledger',

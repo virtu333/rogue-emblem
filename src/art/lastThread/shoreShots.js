@@ -81,18 +81,16 @@ export const theyTakeHim = {
   ],
   paint(f, t, { plates }) {
     sheetFrame(f, plates['water-grip'], clamp(Math.floor(t * 6), 0, 12), COLS);
+    const up = Math.round(ease(t, 3.5, 5) * 96);
+    for (let y = 0; up > 0 && y < H; y++) {
+      const from = Math.min(H - 1, y + up);
+      f.copyWithin(y * W, from * W, from * W + W);
+    }
     for (const { plate, flip, x, y, at } of ARMS) {
       if (t < at || !plates[plate]) continue;
       const p = 1 - ease(t, at, at + 0.32);
-      put(f, plates[plate], x + (flip ? -1 : 1) * p * 70, y - p * 120, { flip, shade: under });
-    }
-    const up = ease(t, 3.5, 5) * 96;
-    if (up > 0) {
-      const d = Math.round(up);
-      for (let y = 0; y < H; y++) {
-        const from = Math.min(H - 1, y + d);
-        f.copyWithin(y * W, from * W, from * W + W);
-      }
+      const from = x + (flip ? -1 : 1) * p * 70;
+      put(f, plates[plate], from, y - up - Math.round(p * 120), { flip, shade: under });
     }
     const white = ramp(t, 3.4, 5);
     glow(f, 240, -10, 90 + 260 * white, PALE, 0.25 + white);
@@ -281,11 +279,9 @@ const STONES = 12;
 export const lastPicture = {
   ms: 11000,
   rest: 9,
-  /** An upright phone sees them one after another, then the middle. */
-  focus: (t) => [
-    t < 7.5 ? lerp(128, 352, ease(t, 1.2, 7.5)) : lerp(352, 262, ease(t, 7.5, 9.5)),
-    135,
-  ],
+  whole: true,
+  /** An upright phone sees them one after another, and stays with the last. */
+  focus: (t) => [lerp(128, 352, ease(t, 1.2, 8)), 135],
   paint(f, t, { plates }) {
     const oy = Math.round(lerp(8, 42, ease(t, 0.5, 6.5)));
     copy(f, lake(LEDGE, STONES), 0, oy);

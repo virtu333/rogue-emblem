@@ -3,6 +3,7 @@
 // shot it is given. A shot is { ms, paint(f, t, stage), focus, rest, sounds }:
 //   paint   draws the whole picture `t` seconds into it
 //   focus   the point of the picture a narrower screen keeps in view: [x, y], or of t
+//   whole   never cropped but on an upright phone: black above and below, or beside
 //   rest    the moment that stands for it under Reduce motion, in seconds
 //   sounds  [[ms, sound effect, volume], …]
 // A phone held upright shows a 256-pixel-wide part of it in the upper half, lines under it.
@@ -22,6 +23,8 @@ const FRAME_MS = 1000 / 30;
 const UPRIGHT_W = 256;
 /** Under Reduce motion a shot is one picture, seen for at most this long. */
 const STILL_MS = 2200;
+/** How long the black after the last picture waits for the next scene. */
+const BLACK_MS = 9000;
 
 /** The scene's own ceremony presenter, whichever scene it is. */
 export function ceremoniesOf(scene) {
@@ -49,8 +52,10 @@ export async function tell(scene, entries) {
 }
 
 /** The part of the picture a box shows, and how large: { w, h, scale, upright }. */
-export function viewFor(width, height) {
+export function viewFor(width, height, whole = false) {
   const aspect = width / Math.max(1, height);
+  if (whole && aspect >= 1)
+    return { w: W, h: H, scale: Math.min(width / W, height / H), upright: false };
   if (aspect < 1) {
     const scale = width / UPRIGHT_W;
     return { w: UPRIGHT_W, h: H, scale, upright: true };
@@ -64,8 +69,10 @@ export function viewFor(width, height) {
 }
 
 export class FilmStage {
-  constructor(scene, { label = 'A scene', name = 'last' } = {}) {
+  /** `skip`: the SceneSkip of the scene that is on, which ends every wait here. */
+  constructor(scene, { label = 'A scene', name = 'last', skip = null } = {}) {
     this.scene = scene;
+    this.skip = skip;
     this.label = label;
     this.name = name;
     this.clock = new ForegroundClock();
@@ -127,7 +134,7 @@ export class FilmStage {
   _fit() {
     const box = this.layer?.root?.getBoundingClientRect?.();
     if (!box?.width || !box.height) return;
-    this.view = viewFor(box.width, box.height);
+    this.view = viewFor(box.width, box.height, this.shot?.whole);
     const { w, h, scale, upright } = this.view;
     this.canvas.width = w;
     this.canvas.height = h;
@@ -190,7 +197,9 @@ export class FilmStage {
   /** Put a shot on and leave it there. */
   show(shot) {
     this._quiet();
+    const refit = Boolean(this.shot?.whole) !== Boolean(shot.whole);
     this.shot = shot;
+    if (refit) this._fit();
     this._began = this.clock.now();
     this._stale = true;
     this._last = -Infinity;
@@ -228,17 +237,32 @@ export class FilmStage {
     return this.live;
   }
 
-  /** Time passing on the shot that is on; a tap passes it. */
-  async hold(ms) {
-    if (!this.live) return false;
-    const wait = this.still ? Math.min(ms, STILL_MS) : ms;
-    const how = await this.layer.hold(wait, this.clock.wait(wait));
-    return how !== 'skipped';
+  /** Time passing on the shot that is on; a tap passes it. `patient`: all of it, moving or not. */
+  async hold(ms, { patient = false } = {}) {
+    if (!this.live || this.skip?.skipped) return false;
+    const wait = this.still && !patient ? Math.min(ms, STILL_MS) : ms;
+    const held = this.layer.hold(wait, Promise.race([this.clock.wait(wait), this._passed()]));
+    return (await held) !== 'skipped';
+  }
+
+  /** Settles when Skip is pressed; never, for a scene without one. */
+  _passed() {
+    return this.skip ? this.skip.pressed : new Promise(() => {});
   }
 
   /** Time passing that no tap shortens. */
   wait(ms) {
-    return this.clock.wait(this.still ? Math.min(ms, 400) : ms);
+    if (this.skip?.skipped) return Promise.resolve();
+    return Promise.race([this.clock.wait(this.still ? Math.min(ms, 400) : ms), this._passed()]);
+  }
+
+  /** The last picture goes to black and stays there, for whatever scene comes next. */
+  blackOut() {
+    const black = el('div', 'lt-black');
+    this.layer?.root.append(black);
+    // Should no scene come, the one under it must not stay hidden.
+    this.at(BLACK_MS, () => void this.close(400));
+    return this.clock.wait(this.still ? 0 : 900);
   }
 
   async close(ms = 600) {

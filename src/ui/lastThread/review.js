@@ -23,13 +23,19 @@ const PARTS = [
   ['fight', 'The last battle', 'From its first turn.'],
   ['bell', 'The last battle, first bar nearly empty', 'Strike the Sleeper once, then choose Ring with Sera.'], // prettier-ignore
   ['blow', 'The last battle, one hit from the end', 'Strike the Sleeper once.'],
-  ['ending', 'The ending', 'From the last blow to Fin.'],
+  ['ending', 'The ending', 'From the last blow to Fin, then the results.'],
+  ['ending&from=give', 'The ending: the names', 'Tap the commander’s plate.'],
+  ['ending&from=cloth', 'The ending: the cloth', 'The cutscene, seven shots.'],
+  ['ending&from=under', 'The ending: the water', 'On the map, then the FALLEN screen.'],
+  ['ending&from=rescue', 'The ending: under the lake', 'The second cutscene.'],
+  ['ending&from=dawn', 'The ending: the morning', 'The talk at the lake and the last picture.'],
+  ['ending&from=fin', 'The ending: the last picture', 'Fin.'],
 ];
 const SWITCHES = [
   ['copies', 'Copies of the people you rewound', [['', '4 (script)'], ['0', 'None'], ['6', '6']]], // prettier-ignore
-  ['hp', 'The second bar', [['', '126'], ['140', '140'], ['160', '160'], ['190', '190']]], // prettier-ignore
+  ['hp', 'The second bar', [['', '150 (script)'], ['126', '126'], ['180', '180']]], // prettier-ignore
   ['cost', 'A rewind costs Sera', [['', '1 HP'], ['max', '1 max HP'], ['none', 'Nothing']]], // prettier-ignore
-  ['names', 'Names of the dead at the end', [['', 'Shown'], ['0', 'Lights only']]], // prettier-ignore
+  ['seen', 'A save that has seen the ending', [['', 'No'], ['1', 'Yes: short scenes']]], // prettier-ignore
 ];
 
 /** NodeMapScene is ready on a review link: go to what was asked for. */
@@ -41,16 +47,6 @@ export async function playReviewedPart(scene) {
   const { part } = review;
   if (part === 'talks') {
     await talks(scene);
-    showReviewPage();
-  } else if (part === 'ending') {
-    const { playLastThreadEnding } = await import('./Ending.js');
-    const run = scene.runManager;
-    await playLastThreadEnding(scene, {
-      people: run.roster.filter((unit) => unit.currentHP > 0),
-      run,
-      meta: registry.get('meta'),
-      from: review.from,
-    });
     showReviewPage();
   } else if (['landing', 'stair', 'door'].includes(part)) {
     const [node] = scene.runManager.getAvailableNodes();

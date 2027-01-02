@@ -15,12 +15,14 @@
 
 import {
   grantKeepsake,
+  LAST_THREAD_MILESTONES as MILESTONES,
   lastThreadConfig,
   lastThreadOn,
   lastThreadRecord,
   lastThreadRules,
   onLastThreadRung,
   peopleTakenBack,
+  recordWholeWin,
   takeBackRewinds,
   talkAtGate,
   writableLastThreadRecord,
@@ -58,18 +60,12 @@ import { playCue } from '../ceremonyMusic.js';
 import { restUnitTint } from '../UnitRestAppearance.js';
 import { floatCombatNumber } from '../CombatNumberFloat.js';
 import { safeBattlePresentation } from '../safeBattlePresentation.js';
-import { BELL, NAMED_CUE, NAME_MS, TAKEN } from './cues.js';
+import { BELL, NAMED_TRACK, NAME_MS, TAKEN } from './cues.js';
 import { bubblesOf, entriesOf, runTokens, speakerNamed } from './lines.js';
 import { NameTags } from './nameTags.js';
 import { SceneSkip } from './SceneSkip.js';
 import { playTakenBack } from './takenBack.js';
 
-const MILESTONES = Object.freeze({
-  named: 'lastThread:named',
-  lostNamed: 'lastThread:lostNamed',
-  done: 'lastThread:done',
-});
-export { MILESTONES as LAST_THREAD_MILESTONES };
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** The battle's controller while the run is on that rung, or null. */
@@ -121,6 +117,9 @@ export class LastThreadBattle {
     this._barShare = null; // while its bar grows: 0..1 of the way
     this._tapHint = false;
     this._sealed = false; // the last blow has landed: no fanfare, no quips
+    this._fallen = null; // its body, left on the board for the ending
+    this._ally = null; // and who stood beside them
+    this._from = null; // a review link's first scene of the ending
     this._turnDue = false; // the turn is over and no enemy acts: the next begins (sync)
     this._ringDue = false; // the next turn's start points at the bell
   }
@@ -338,13 +337,11 @@ export class LastThreadBattle {
   _musicToPhase() {
     const music = this.scene._musicCtrl;
     const audio = this._audio();
-    if (this.nameless) {
-      audio?.setBattleHush?.(true);
-      music?.hush?.();
-    } else {
-      audio?.setBattleHush?.(false);
-      if (this.state?.phase === 'named') music?.release?.({ at: 'finale' });
-    }
+    const phase = this.state?.phase;
+    audio?.setBattleHush?.(phase === 'taken');
+    if (phase === 'nameless') music?.holdTheme?.();
+    else if (phase === 'taken') music?.hush?.();
+    else if (phase === 'named') music?.release?.({ at: 'finale' });
   }
 
   _hint(text) {
@@ -477,6 +474,8 @@ export class LastThreadBattle {
     const live = () => this._live(session);
     try {
       // The card still shows the board as it was: the bar empty, everyone where they stood.
+      this._audio()?.setBattleHush?.(true);
+      scene._musicCtrl?.hush?.({ cut: true });
       this._barShare = 0;
       scene._bossPresence?.sync?.({ silent: true });
       scene._bossPresence?.fillTo?.(0);
@@ -484,11 +483,13 @@ export class LastThreadBattle {
       if (!live()) return;
       if (!short) await this._bubbles([words.takesBack], { session, skip });
       if (!live()) return;
-      void playCue(scene, 'rewind', { waitMs: 300, duck: 1, overHush: true });
+      const { cue, ms } = short ? TAKEN.short : TAKEN;
+      const heard = await playCue(scene, cue, { waitMs: 400, duck: 1, overHush: true });
+      if (!live()) return;
       scene._combatFx?.shake?.('boss');
       await skip.until(() =>
         playTakenBack(scene, moves, {
-          ms: short ? TAKEN.shortMs : TAKEN.ms,
+          ms,
           live: () => live() && !skip.skipped,
           grow: (k) => {
             this._barShare = k;
@@ -501,7 +502,11 @@ export class LastThreadBattle {
       this._barShare = null;
       scene._bossPresence?.fillTo?.(null);
       scene.updateHPBar?.(entity);
-      this._audio()?.playSFX?.(TAKEN.hit, 1, { overHush: true });
+      // The cue's own blow falls here. Without it (sound off, the short form) a plain one does.
+      if (short || skip.skipped || !heard) {
+        heard?.stop?.(120);
+        this._audio()?.playSFX?.(TAKEN.short.hit, 1, { overHush: true });
+      }
       scene._combatFx?.shake?.('crit');
       scene._visionController?.playRewindEffect?.({ silent: true });
       for (const { unit, lost } of moves) {
@@ -509,7 +514,10 @@ export class LastThreadBattle {
         scene._removeAllConditionIcons?.(unit);
         if (lost > 0) this._number(unit, lost);
       }
-      await skip.wait(short ? 300 : 1100);
+      await skip.wait(short ? 300 : TAKEN.humMs);
+      if (!live()) return;
+      scene._musicCtrl?.hush?.();
+      await skip.wait(short ? 0 : 400);
       if (!live()) return;
       for (const unit of arrivals) {
         drawArrivalGraphic(scene, unit, 'last battle arrival');
@@ -535,6 +543,7 @@ export class LastThreadBattle {
       await this._bubbles(ask, { session, skip, as: copied ? { copied } : {} });
     } finally {
       this._endScene(skip);
+      if (live() && this.state.phase === 'taken') this._musicToPhase();
     }
   }
 
@@ -567,6 +576,7 @@ export class LastThreadBattle {
       { scene },
     );
     if (!this._live(session)) return;
+    this._ally = ally;
     this._takeOff(ally, scene.playerUnits);
   }
 
@@ -584,6 +594,7 @@ export class LastThreadBattle {
     if (!this.params || !this.state || unit?.faction !== 'player') return;
     if (!unit.isLord || trueNameOf(unit) !== 'Sera' || this.state.phase === 'loose') return;
     const { scene } = this;
+    const { phase } = this.state;
     comeLoose({ state: this.state, enemyUnits: scene.enemyUnits });
     this._calling = null;
     await safeBattlePresentation(
@@ -595,7 +606,7 @@ export class LastThreadBattle {
       'the music after her',
       () => {
         this._audio()?.setBattleHush?.(false);
-        scene._musicCtrl?.release?.({ at: 'theme' });
+        if (phase !== 'named') scene._musicCtrl?.release?.({ at: 'ordinary' });
       },
       { scene },
     );
@@ -675,7 +686,7 @@ export class LastThreadBattle {
       boss._look = { name: boss.name, isBoss: true };
       boss.name = ALLY_NAME;
       scene._bossPresence?.sync?.({ silent: true });
-      void playCue(scene, NAMED_CUE, { waitMs: 600, duck: 1 });
+      void this._audio()?.playMusic?.(NAMED_TRACK, scene, 500);
       if (shown) {
         stage.show(hallNamed);
         await stage.wait(hallNamed.ms);
@@ -768,8 +779,8 @@ export class LastThreadBattle {
         if (!(unit.currentHP > 0)) continue;
         const name = trueNameOf(unit);
         const isSeer = unit === seer;
-        if (!short && !skip.skipped)
-          void playCue(scene, lordCue({ isLord: unit.isLord, name }), { duck: 1, overHush: true });
+        const cue = lordCue({ isLord: unit.isLord, name });
+        if (cue && !short && !skip.skipped) void playCue(scene, cue, { duck: 1, overHush: true });
         said.add(unit);
         for (const [echo, worn] of this._wearing) if (worn === name) this._wearing.delete(echo);
         scene.updateHPBar?.(unit);
@@ -829,12 +840,12 @@ export class LastThreadBattle {
     safeBattlePresentation(
       'bell rings',
       () => {
-        for (const ms of BELL.at)
-          scene.time?.delayedCall?.(ms, () => {
-            if (skip?.skipped) return;
-            this._audio()?.playSFX?.(BELL.sfx, 1, { overHush: true });
-            this._ringAround(seer, 120, 1100);
-          });
+        void playCue(scene, BELL.cue, { waitMs: 500, duck: 0.25, overHush: true }).then(() => {
+          for (const ms of BELL.at)
+            scene.time?.delayedCall?.(ms, () => {
+              if (!skip?.skipped && seer.graphic) this._ringAround(seer, 120, 1100);
+            });
+        });
       },
       { scene },
     );
@@ -911,6 +922,9 @@ export class LastThreadBattle {
   onFall(unit) {
     if (!this.params || !isEntity(unit) || !this._ends()) return false;
     this._sealed = true;
+    this._fallen = unit;
+    this._tags?.destroy();
+    this._tags = null;
     safeBattlePresentation(
       'the last blow',
       () => this._audio()?.stopMusic?.(this.scene, 60, true),
@@ -934,6 +948,8 @@ export class LastThreadBattle {
     this.scene._musicCtrl && this._audio()?.setBattleHush?.(false);
     if (!this.params) return;
     this._wonAll = this.won();
+    // He may have left the field on one knee: he is in the ending all the same.
+    this._ally = scene.playerUnits.find(isLastAlly) || this._ally || null;
     for (let i = scene.playerUnits.length - 1; i >= 0; i--)
       if (isLastAlly(scene.playerUnits[i])) scene.playerUnits.splice(i, 1);
   }
@@ -943,15 +959,11 @@ export class LastThreadBattle {
     return Boolean(this._wonAll || this._named);
   }
 
-  /** The win is on the run, not yet saved: what is written down with it. */
+  /** The win is on the run, not yet saved: what is written down with it (RunPayout.js tells meta). */
   onVictoryCommitted() {
+    if (this._wonAll) recordWholeWin(this.run, this._meta());
     if (this.stage === 'mark')
       this._keepsake = grantKeepsake(this.run, this.scene.battleParams.act, this.scene.gameData);
-  }
-
-  /** The win is on disk. */
-  onVictorySaved() {
-    if (this._wonAll) this._meta()?.recordMilestone?.(MILESTONES.done);
   }
 
   /**
@@ -964,10 +976,11 @@ export class LastThreadBattle {
     if (this._wonAll) {
       const { playLastThreadEnding } = await import('./Ending.js');
       if (!this._live(session)) return true;
-      await playLastThreadEnding(scene, {
-        people: [...scene.playerUnits],
-        run: this.run,
-        meta: this._meta(),
+      await playLastThreadEnding(this, {
+        fallen: this._fallen,
+        ally: this._ally,
+        seen: this._short,
+        from: this._from,
       });
       return true;
     }
@@ -1007,7 +1020,7 @@ export class LastThreadBattle {
   // ── Per frame ──────────────────────────────────────────────────────────
 
   sync() {
-    if (!this.params || !this.scene?.grid) return;
+    if (!this.params || !this.scene?.grid || this._sealed) return;
     if (this._turnDue && this.scene.battleState === 'PLAYER_IDLE') {
       this._turnDue = false;
       this.scene.turnManager.startNextPlayerTurn();

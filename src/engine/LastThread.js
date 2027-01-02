@@ -16,6 +16,13 @@ import { isPrologueRun } from './ScriptedBattle.js';
 import { unitUidOf } from './UnitIdentity.js';
 import { setUnitHP } from './UnitHealth.js';
 
+/** What a save remembers of it, in meta's milestones. */
+export const LAST_THREAD_MILESTONES = Object.freeze({
+  named: 'lastThread:named',
+  lostNamed: 'lastThread:lostNamed',
+  done: 'lastThread:done',
+});
+
 const RECORD_VERSION = 1;
 const KEEPSAKE_ACTS = Object.freeze(['act1', 'act2', 'act3', 'act4']);
 /** More undone deaths than any run has: a hand-edited save cannot grow the record for ever. */
@@ -42,7 +49,7 @@ export function lastThreadRules(gameData) {
     // gives it more (a Knot) lengthens both by as much.
     firstBar: wholeNumber(rules.firstBar ?? 63, 1),
     secondBar: wholeNumber(rules.secondBar ?? 150, 1),
-    plainHP: wholeNumber(rules.plainHP ?? 126, 1),
+    plainHP: wholeNumber(rules.plainHP ?? 150, 1),
     copies: {
       max: wholeNumber(copies.max ?? 4),
       hp: Math.min(1, Math.max(0.1, Number(copies.hp) || 0.7)),
@@ -92,6 +99,8 @@ export function seerOf(run) {
 
 // ── The record ──────────────────────────────────────────────────────────────
 
+/** How a run was won with every name: a save's first time, or not. */
+const WON = Object.freeze(['first', 'again']);
 const emptyRecord = () => ({
   v: RECORD_VERSION,
   keepsakes: [],
@@ -100,6 +109,7 @@ const emptyRecord = () => ({
   named: false,
   tied: false,
   given: false,
+  won: null,
 });
 
 /** The run's record to read (a run without one reads as empty; never write to what this returns). */
@@ -134,7 +144,30 @@ export function sanitizeLastThread(raw) {
     named: raw.named === true,
     tied: raw.tied === true,
     given: raw.given === true,
+    won: WON.includes(raw.won) ? raw.won : null,
   };
+}
+
+// ── What the whole of it is worth ───────────────────────────────────────────
+
+/** The last battle has been won with every name: written down with the win, before it is saved. */
+export function recordWholeWin(run, meta) {
+  const before = meta?.hasMilestone?.(LAST_THREAD_MILESTONES.done) === true;
+  writableLastThreadRecord(run).won = before ? 'again' : 'first';
+}
+
+/** Was this run won that way? */
+export const wonWhole = (run) => Boolean(lastThreadRecord(run).won);
+
+/**
+ * What it pays on top of the run's own: the same sum on every rung and contract.
+ * @returns {{ valor: number, supply: number } | null}
+ */
+export function wholeWinReward(run, gameData = run?.gameData) {
+  const { won } = lastThreadRecord(run);
+  const pay = won ? lastThreadRules(gameData).reward?.[won] : null;
+  const whole = (n) => Math.max(0, Math.trunc(Number(n) || 0));
+  return pay ? { valor: whole(pay.valor), supply: whole(pay.supply) } : null;
 }
 
 // ── The captains' keepsakes ─────────────────────────────────────────────────
