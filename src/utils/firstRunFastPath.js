@@ -47,7 +47,7 @@ function cloudClearer(scene) {
  * @returns {Promise<boolean>} the transition result (true on success)
  */
 export async function startFirstRunFastPath(scene, { gameData, slot }) {
-  // The Far Side of the Glass plays once, before the first real run (docs/specs/films.md).
+  // Who skips the prologue sees The Far Side of the Glass here; it plays once (docs/specs/films.md).
   await playDueFilm(scene, 'farSide');
 
   const meta = scene.registry.get('meta');
@@ -108,6 +108,8 @@ export async function skipPrologueToFirstRun(scene, { gameData, slot }) {
 export async function startPrologueRun(scene, { gameData, slot }) {
   const prologue = gameData?.prologue;
   if (!prologue?.route) return false;
+  // The Far Side of the Glass plays once, ahead of the first chapter (docs/specs/films.md).
+  await playDueFilm(scene, 'farSide');
   const meta = scene.registry.get('meta');
   const runManager = new RunManager(gameData, null);
   runManager.startPrologue(gameData, prologue);

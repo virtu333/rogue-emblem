@@ -79,6 +79,7 @@ export default {
       [0, 1],
       [70, 2],
       [135, 3],
+      [265, 4],
       [395, 5],
       [560, 7],
       [620, 8],
@@ -87,7 +88,7 @@ export default {
     ],
     along: (q) => (q < 395 ? 0 : 118),
     front(ctx, q, H, X, F) {
-      const y = F - 42,
+      const y = F - 48,
         u = seg(q, 375, 420),
         d = seg(q, 420, H);
       if (q >= 375 && q < H + 30) {
@@ -117,10 +118,10 @@ export default {
         }
         ctx.globalAlpha = 1;
         const s = seg(q, 300, 372);
-        if (s > 0 && s < 1) star(ctx, X + 14, F - 36, Math.round(7 * Math.sin(s * Math.PI)));
+        if (s > 0 && s < 1) star(ctx, X + 22, F - 29, Math.round(7 * Math.sin(s * Math.PI)));
       }
       if (q >= H - 16 && q < H + 60)
-        star(ctx, X + 118 + 6, F - 34, Math.round(6 * (1 - seg(q, H - 16, H + 60))));
+        star(ctx, X + 118 + 15, F - 47, Math.round(6 * (1 - seg(q, H - 16, H + 60))));
       const k = seg(q, H, H + 230);
       if (k > 0 && k < 1) {
         const h = Math.max(1, Math.round(7 * (1 - k))),

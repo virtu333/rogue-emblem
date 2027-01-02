@@ -5,7 +5,7 @@ Two films, `src/utils/films.js` (which, where, when) and `src/ui/FilmPlayer.js` 
 | Film | Plays by itself | Listed under Films (title) |
 | --- | --- | --- |
 | Steal the Dawn (`opening`) | The first time the game is opened, before the title's music | Always |
-| The Far Side of the Glass (`farSide`) | Before a save's first real run (`startFirstRunFastPath`: prologue finished or skipped) | Once met, or once any save has begun a run |
+| The Far Side of the Glass (`farSide`) | Before the prologue's first chapter (`startPrologueRun`); a player who skips the prologue sees it before the first run (`startFirstRunFastPath`) | Once met, or once any save has begun a run |
 
 - Once per device (`emblem_rogue_films_seen`), marked at the first frame or on Skip. Offline
   or with the browser's data saver on, a film waits for another time.

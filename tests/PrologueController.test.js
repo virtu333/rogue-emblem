@@ -608,7 +608,7 @@ describe('PrologueController: records, exits and cleanup', () => {
         },
         {
           speaker: 'Gaspar',
-          line: 'The saddle was not consulted.',
+          line: 'The saddle was not consulted. Ten years I taught you, and you came out here alone.',
           portrait: 'portrait:old_knight',
         },
       ],
