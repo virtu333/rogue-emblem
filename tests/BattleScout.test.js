@@ -12,7 +12,6 @@ import { RunManager } from '../src/engine/RunManager.js';
 import {
   applyGenerationFields,
   battleGenerationSeed,
-  bossAt,
   deriveNodeBattleSeed,
   generateSeededBattle,
   reinforcementsOf,
@@ -513,72 +512,5 @@ describe('the route map’s card', () => {
     const eye = runHolding(['seers_eye'], { seed: 61 });
     const shop = eye.nodeMap.nodes.find((n) => !n.battleParams && n.type !== 'boss');
     expect(scoutPanel(render(eye, shop))).toBeNull();
-  });
-
-  const bossOf = (rm) => rm.nodeMap.nodes.find((n) => n.type === 'boss');
-
-  it('names who holds the boss stop, and nothing else of the force', () => {
-    // Failure: a veteran reads "Boss battle" before every act's end and cannot plan for who it is.
-    const rm = runHolding([], { seed: 61 });
-    const node = bossOf(rm);
-    const config = enterAndGenerate(rm, node, 2);
-    const spawn = config.enemySpawns.find((s) => s.isBoss);
-    for (const state of ['live', 'future'])
-      expect(render(rm, node, state).querySelector('.re-loom-boss-name')?.textContent).toBe(
-        `${spawn.name} · ${spawn.className}`,
-      );
-    expect(scoutPanel(render(rm, node))).toBeNull();
-    expect(render(rm, node, 'done').querySelector('.re-loom-boss-name')).toBeNull();
-    // Another stop's card says nothing of it.
-    const other = battleNodes(rm).find((n) => n.type === 'battle');
-    expect(render(rm, other).querySelector('.re-loom-boss-name')).toBeNull();
-  });
-
-  it("Seer's Eye lists the boss with his foes, so the card names him once", () => {
-    const rm = runHolding(['seers_eye'], { seed: 61 });
-    const card = render(rm, bossOf(rm));
-    expect(scoutPanel(card).textContent).toContain(bossAt(rm, bossOf(rm)).name);
-    expect(card.querySelector('.re-loom-boss-name')).toBeNull();
-  });
-});
-
-describe("the boss stop's name", () => {
-  const bossNode = (rm) => rm.nodeMap.nodes.find((n) => n.type === 'boss');
-
-  it('is the boss the battle seats, whatever the seed and however many deploy', () => {
-    for (const seed of [3, 7, 19, 42, 88, 131]) {
-      const rm = runHolding([], { seed });
-      const told = bossAt(rm, bossNode(rm));
-      for (const deployed of [1, 2, 3]) {
-        const seated = enterAndGenerate(rm, bossNode(rm), deployed).enemySpawns.find(
-          (s) => s.isBoss,
-        );
-        expect(told, `seed ${seed}, ${deployed} deployed`).toEqual({
-          name: seated.name,
-          className: seated.className,
-        });
-      }
-    }
-  });
-
-  it('is read without locking the stop, writing to the run or drawing from Math.random', () => {
-    const rm = runHolding([], { seed: 61 });
-    const before = JSON.stringify(rm.toJSON());
-    const draw = vi.fn(() => 0.5);
-    Math.random = draw;
-    expect(bossAt(rm, bossNode(rm))).not.toBeNull();
-    expect(draw).not.toHaveBeenCalled();
-    expect(Math.random).toBe(draw);
-    expect(JSON.stringify(rm.toJSON())).toBe(before);
-    expect(rm.getLockedBattleConfig(bossNode(rm).id)).toBeFalsy();
-  });
-
-  it('keeps quiet past Act III, and where the stop has a line of its own', () => {
-    // Failure: the map names the Emperor or the finale before the story does.
-    const rm = runHolding([], { seed: 61 });
-    const node = bossNode(rm);
-    for (const act of ['act4', 'finalBoss', 'act5'])
-      expect(bossAt(rm, { ...node, battleParams: { ...node.battleParams, act } }), act).toBeNull();
-    expect(bossAt(rm, { ...node, bossLine: 'The Lieutenant · Hero' })).toBeNull();
   });
 });

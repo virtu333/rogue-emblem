@@ -880,18 +880,6 @@
 .re-loom-kind-elite {
   color: var(--re-bad);
 }
-/* The act's boss, on the kind's own row: the card's height is its place's line. */
-.re-loom-screen .re-loom-kind:has(.re-loom-boss-name) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 3px 10px;
-}
-.re-loom-boss-name {
-  font: 600 13px/1.15 var(--re-body);
-  letter-spacing: 0;
-  color: var(--re-parchment);
-}
 .re-loom-screen .re-loom-place {
   margin: 5px 0 0;
   font: 600 15px/1.15 var(--re-body);

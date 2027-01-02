@@ -10,7 +10,7 @@ import {
   recruitShownAt,
   loomHeader,
 } from './loomModel.js';
-import { bossAt, scoutBattle } from '../engine/BattleScout.js';
+import { scoutBattle } from '../engine/BattleScout.js';
 import { traitLines, markLine } from './traitContent.js';
 import { ruinsChoice } from '../engine/RuinsCommands.js';
 import { eventView } from '../engine/EventCommands.js';
@@ -224,13 +224,6 @@ function scoutView(rm, node, gameData) {
   }
 }
 
-/** "Iron Captain · Cavalier" for a boss stop still ahead, or null (BattleScout.bossAt). */
-function bossName(rm, node, state) {
-  if (!rm || node.type !== 'boss' || !SCOUTED_LOOM_STATES.includes(state)) return null;
-  const boss = bossAt(rm, node);
-  return boss ? `${boss.name} · ${boss.className}` : null;
-}
-
 /**
  * Open Roll: the node's other candidate, and the button that meets them instead
  * (`onSwap`: the route map's swap, which saves and redraws the card).
@@ -361,10 +354,6 @@ export function renderLoomCard(card, node, ctx = {}) {
       info.eclipsed ? 're-loom-kind-eclipsed' : info.elite ? 're-loom-kind-elite' : '',
     ),
   );
-  // An act's boss is named beside its kind; Seer's Eye lists him with his foes, so not twice.
-  const scout = SCOUTED_LOOM_STATES.includes(state) ? scoutView(rm, node, gameData) : null;
-  const boss = scout?.rows.some((row) => row.boss) ? null : bossName(rm, node, state);
-  if (boss && !info.eclipsed) kind.append(element('span', boss, 're-loom-boss-name'));
   titles.append(kind);
   if (info.place) titles.append(placeLineElement(info));
   if (info.detail) titles.append(element('p', info.detail, 're-loom-was'));
@@ -408,6 +397,7 @@ export function renderLoomCard(card, node, ctx = {}) {
   // Thief's Lantern and Seer's Eye show the foes waiting at a battle still ahead (a live or
   // future node, an eclipsed battle too: its foes are as real as any), never where the party
   // stands, a road cut off or a node already walked.
+  const scout = SCOUTED_LOOM_STATES.includes(state) ? scoutView(rm, node, gameData) : null;
   if (scout) card.append(scoutBlock(scout));
   if (info.recruit) card.append(recruitBlock(info.recruit));
   // Open Roll: the other candidate, swappable until the encounter is set (travel only: the
