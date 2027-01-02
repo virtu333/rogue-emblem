@@ -194,9 +194,9 @@ describe('CeremonyController — bands', () => {
       band.destroy();
       return text;
     };
-    expect(sub(6)).toBe('Turn 3 · Shadow +6');
-    expect(sub(2)).toBe('Turn 3 · Shadow +6 (sun +2)');
-    expect(sub(0)).toBe('Turn 3 · Shadow +6 (land only)');
+    expect(sub(6)).toBe('Foes routed · Turn 3 · Shadow +6');
+    expect(sub(2)).toBe('Foes routed · Turn 3 · Shadow +6 (sun +2)');
+    expect(sub(0)).toBe('Foes routed · Turn 3 · Shadow +6 (land only)');
   });
 
   it('a tip beside the victory band stays off its result line and leaves with it', async () => {
@@ -208,7 +208,7 @@ describe('CeremonyController — bands', () => {
     expect(tips().map((tip) => tip.textContent)).toEqual([
       'Weapon uses refill after every battle.',
     ]);
-    expect(layers()[0].querySelector('.ce-band-sub').textContent).toBe('Turn 3');
+    expect(layers()[0].querySelector('.ce-band-sub').textContent).toBe('Foes routed · Turn 3');
     const closing = band.release();
     await vi.advanceTimersByTimeAsync(400);
     await closing;

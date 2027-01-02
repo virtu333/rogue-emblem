@@ -116,8 +116,6 @@ export function formatBuildReport({
     } else if (run.inBattle && run.turn) {
       lines.push(`Battle: turn ${run.turn}`);
     }
-  } else {
-    lines.push('Run: none in progress');
   }
   return lines.join('\n');
 }
