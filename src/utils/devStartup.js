@@ -16,6 +16,7 @@ import { normalizeContract } from '../engine/Contracts.js';
 import { DEV_EVENT_FIXTURES } from './devEventFixtures.js';
 import { withDevSetPiece } from './devSetPieceFixtures.js';
 import { applyDevDescent, withDevDescent } from './devDescentFixtures.js';
+import { withPlainReviewMaps } from './devPlainMaps.js';
 import { isGateBossParams } from '../engine/Descent.js';
 import { findSetPiece, setPieceDeployCap } from '../engine/SetPieces.js';
 import { addReviewArmy } from './devReviewArmy.js';
@@ -587,7 +588,12 @@ export function buildDevStartupRoute(sourceGameData, registry, config) {
     ? withDevSetPiece(sourceGameData, config.setPiece)
     : sourceGameData;
   // `&descent=1`: the Descent is on for this page's data only (devDescentFixtures.js).
-  const gameData = config.descent ? withDevDescent(withPiece) : withPiece;
+  const withAct = config.descent ? withDevDescent(withPiece) : withPiece;
+  // A battle route that names no map draws no captains map (devPlainMaps.js).
+  const gameData =
+    config.sceneKey === 'Battle' && !config.template && !config.setPiece
+      ? withPlainReviewMaps(withAct)
+      : withAct;
 
   registry.set('devToolsEnabled', Boolean(config.devTools));
   // A `?devScene=` review route's battles keep the run seed's one stream (BattleScout.js

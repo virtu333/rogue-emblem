@@ -543,6 +543,32 @@ describe('the map-template review route', () => {
   });
 });
 
+describe('a battle review route that names no map', () => {
+  const gameData = loadGameData();
+  const captained = (data) =>
+    data.mapTemplates.rout.filter((t) => t.zones.some((z) => z.group?.captain)).map((t) => t.id);
+  const pageData = (query) =>
+    buildDevStartupRoute(
+      gameData,
+      createRegistry(),
+      parseDevStartupConfig(`?devScene=battle&${query}`, { devMode: true }),
+    ).data.gameData;
+
+  it('draws no captains map, so a fixture that clears the field has not won', () => {
+    const before = structuredClone(gameData.mapTemplates);
+    const left = captained(pageData('preset=combat_actions&seed=42'));
+    const rescues = gameData.mapTemplates.rout.filter((t) => t.rescue).map((t) => t.id);
+    expect(left.sort()).toEqual(rescues.sort()); // only a prisoner stop draws these
+    expect(gameData.mapTemplates).toEqual(before); // this page's copy only
+  });
+
+  it('a route that names its map fights it with its captains', () => {
+    expect(captained(pageData('preset=battle_smoke&template=warband&seed=42'))).toEqual(
+      captained(gameData),
+    );
+  });
+});
+
 describe('the Act V review route (&descent=1)', () => {
   const route = (query, source = loadGameData()) => {
     const config = parseDevStartupConfig(`?devScene=nodemap&preset=fresh&${query}`, {

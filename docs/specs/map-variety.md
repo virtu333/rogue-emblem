@@ -179,6 +179,7 @@ tactician): in Act I the Bandit Camp 96% and the Escapes 82-89% against 86%, a R
 - `tests/harness/TemplateBattles.test.js`: a run's army at the act's first route battle, fought
   as the node was and on each new shape (tactician and scripted agents): invariants, no hung
   battle, a win-rate floor; prints win rate and turns against par.
+- A `?devScene=battle` route that names no map draws no captains map (`utils/devPlainMaps.js`): browser fixtures clear the field or place their own foes there.
 - Review: `?devScene=battle&preset=battle_smoke&template=<id>&act=N` (Act I needs `preset=fresh`; a `rescue_*` map opens on the act's first recruit stop). The review fields the act's full deploy (`DEPLOY_LIMITS` max) so the foe count is a real battle's: the run's units levelled to the act and recruits from the act's `recruits.json` pool at its top level with the act's weapon tier (`utils/devReviewArmy.js`, seeded); `&army=N` sets the size, `&army=0` keeps the starter roster.
 
 ## Next
