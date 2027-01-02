@@ -220,4 +220,14 @@ describe('HeadlessBattle — village & bandit objective', () => {
     // Village still intact and unvisited — irrelevant to the win condition.
     expect(battle._villageState.status).toBe(VILLAGE_STATUS.INTACT);
   });
+
+  it('a battle won from the village tile is a visit', () => {
+    const battle = initBattle();
+    const { col, row } = battle.battleConfig.villageTile;
+    Object.assign(battle.playerUnits[0], { col, row });
+    battle.enemyUnits.length = 0;
+    expect(battle._checkBattleEnd()).toBe(true);
+    expect(battle._villageState.status).toBe(VILLAGE_STATUS.VISITED);
+    expect(battle.goldEarned).toBe(VILLAGE_GOLD_BY_ACT.act1);
+  });
 });

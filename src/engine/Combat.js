@@ -2053,9 +2053,8 @@ function rollStrike(
       finalDmg = targetHP; // instant kill
     } else if (skillResult.procStrike) {
       const procDmg = strikeSkills.procDamage[skillResult.procStrike];
-      finalDmg = isCrit ? Math.floor(procDmg * critMultiplier) : procDmg;
-    } else if ((skillResult.modifiedDamage ?? finalDmg) !== finalDmg) {
-      finalDmg = skillResult.modifiedDamage;
+      // Never less than the plain blow: Lunar Brace's share shrinks with the DEF a proc takes away.
+      finalDmg = Math.max(finalDmg, isCrit ? Math.floor(procDmg * critMultiplier) : procDmg);
     }
     healPercent = Number(skillResult.healPercent) || 0;
     if (skillResult.extraStrike) {

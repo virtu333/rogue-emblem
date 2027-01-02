@@ -32,6 +32,7 @@ import {
   threatsOnTile,
   threatSummaryText,
 } from '../src/engine/ThreatForecast.js';
+import { getPerBattleMaxUses } from '../src/engine/Combat.js';
 import { Grid } from '../src/engine/Grid.js';
 import { doubleTurnHud } from '../src/ui/LieutenantSightController.js';
 
@@ -348,6 +349,33 @@ describe('Danger before a double turn', () => {
     const twice = threatsOnTile(ctx({ foesGoTwice: true }), 5, 0);
     expect(twice.count).toBe(1);
     expect(threatSummaryText(twice)).toBe('1 foe can reach in two moves');
+  });
+
+  // A planted caster whose first go spends its last cast walks on the second. MOV 2, Fire 1-2.
+  const caster = (held) => ({ ...foe, name: 'Mage', col: 3, weapon: held, inventory: [held] });
+  const fire = data.weapons.find((w) => w.name === 'Fire');
+  const row = (tiles) => [...tiles].map((key) => Number(key.split(',')[0])).sort((a, b) => a - b);
+
+  it('follows a caster off its post once the staff that holds it is spent', () => {
+    const lullaby = data.weapons.find((w) => w.name === 'Lullaby Staff'); // 3-5, one use in all
+    const mage = { ...caster(fire), statusStaff: { ...lullaby, uses: 1 } };
+    const reach = (over) => enemyThreatTiles(ctx({ enemyUnits: [mage], ...over }), mage);
+    expect(row(reach().status)).toEqual([0, 6, 7, 8]);
+    expect(Math.max(...row(reach().damage))).toBe(5); // Fire from its post: 3 + 2
+    expect(Math.max(...row(reach({ foesGoTwice: true }).damage))).toBe(7); // 3 + 2 + 2
+    const two = { ...mage, statusStaff: { ...lullaby, uses: 2 } };
+    const held = enemyThreatTiles(ctx({ enemyUnits: [two], foesGoTwice: true }), two);
+    expect(Math.max(...row(held.damage))).toBe(5); // a cast left: it stays
+  });
+
+  it('counts the staff a siege caster turns to once its last shot is spent', () => {
+    const siege = structuredClone(data.weapons.find((w) => w.name === 'Breachbolt'));
+    siege._usesSpent = getPerBattleMaxUses(siege, caster(siege)) - 1;
+    const lullaby = data.weapons.find((w) => w.name === 'Lullaby Staff');
+    const mage = { ...caster(siege), statusStaff: { ...lullaby, uses: 1 } };
+    const status = (over) => row(enemyThreatTiles(ctx({ enemyUnits: [mage], ...over }), mage).status); // prettier-ignore
+    expect(status()).toEqual([]);
+    expect(status({ foesGoTwice: true })).toEqual([0, 6, 7, 8]);
   });
 
   it('a foe held in place still goes nowhere', () => {

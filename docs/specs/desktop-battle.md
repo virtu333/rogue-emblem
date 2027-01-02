@@ -17,14 +17,17 @@ panel. It is the same layout at every window size. Phones keep their own rail
 
 ## What stands where
 
-1. **Top**: turn, par and grade (its tooltip explains par), the goal (press it for help), then only
-   what this battle has: waves, village, caravan, contract, double turn, boss, fog, the Eclipse.
+1. **Top**: turn ("Formation" while the army is placed), par and grade (its tooltip says what the
+   grade is worth), the goal (press it for help), then only what this battle has: waves, village,
+   caravan, contract, double turn, boss, fog, the Eclipse. The goal's other lines follow it, but for
+   those a part here says in short (`objectiveExtra`).
 2. **Middle**: the prologue's guide when it speaks, then one unit (right-clicked, else under the
    mouse, else the target, else the selected one) with its tile. During an attack: the forecast.
    In a list of weapons, items or arts: the full text of the row under the cursor.
 3. **Army**: a face for each ally with its HP, dim once it has acted. A click selects it.
 4. **Commands**: Danger, Roster, Rewind, Menu, End turn; or the open menu, the targets to choose
-   from, Back and Attack.
+   from, Back and Attack. While the foes move, Roster, Rewind and Menu are greyed and Hold to speed
+   up takes End turn's place.
 
 ## Keys
 
@@ -41,7 +44,7 @@ weapon and target.
 - Ask `battleRail(scene)` for "is there a DOM panel for this"; ask `scene._mobileBattleHud` only
   for touch: the phone's forecast is a dialog, its End turn asks first, and a selected unit's menu
   opens at once.
-- `turnCounterText`, `parTooltipText` and `objectiveText` still hold the words the panel reads; they
+- `turnCounterText` and `objectiveText` still hold the words the panel reads; they
   and the canvas's buttons stay hidden.
 - A row follows the mouse only when the mouse really moved (`onHover`): a row redrawn under a still
   mouse gets pointer events as well, and would take back what the arrow keys chose.
@@ -50,5 +53,5 @@ weapon and target.
   a canvas pixel is a world pixel. `isMobileInput` tells a phone apart, not the camera.
 - Check a change at 1440x900, 1280x720 and 640x480, with an 18-wide map and a prologue map.
 
-Tests: `tests/DesktopBattlePanel.test.js`, `tests/e2e/desktop-battle-panel.spec.js`,
-`tests/e2e/desktop-camera.spec.js`.
+Tests: `tests/DesktopBattlePanel.test.js`, `tests/DesktopBattlePanelSync.test.js`,
+`tests/e2e/desktop-battle-panel.spec.js`, `tests/e2e/desktop-camera.spec.js`.

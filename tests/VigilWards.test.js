@@ -325,8 +325,8 @@ describe('a warded unit takes no damage', () => {
     for (const e of strikes) expect(e).toMatchObject({ damage: 0, warded: true });
     expect(result.defenderHP).toBe(30);
     expect(result.attackerHP).toBeLessThanOrEqual(10);
-    // A skill that adds to the blow adds nothing to 0.
-    const boost = { rollStrikeSkills: (_s, d) => ({ modifiedDamage: d + 10, activated: [] }) };
+    // A skill that sets the blow (Fell Stroke) adds nothing to 0.
+    const boost = { rollStrikeSkills: () => ({ lethal: true, activated: [] }) };
     const boosted = unit('V', { warded: true });
     expect(resolveCombat(unit('A'), sword, boosted, sword, 1, null, null, boost).defenderHP).toBe(
       30,

@@ -9,7 +9,8 @@
 //          units to end an action there takes it.
 //   Steal  a player unit with Steal (Thief, Assassin, Trickster) may walk onto the closed chest
 //          (`movementOptionsFor`: `chests`) and take the item from it: one action in all.
-// Foes never take the item, and a battle that ends first leaves it behind.
+// Foes never take the item. A battle won with one of the player's units on the broken chest gives
+// it to them; won otherwise, it stays behind.
 //
 //   ChestStops.js  which stops of a road hold one (`battleParams.hasChest`), as the road is drawn
 //   placeChest     the finished map's chest: `config.chest` { col, row, under, rewards, uid }

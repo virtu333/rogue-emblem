@@ -912,6 +912,14 @@ describe('where it is played from', () => {
     expect(own(b)).toBe(false);
   });
 
+  it('a sword swung at the tile beside it is no thrown one, however far its corner', async () => {
+    const weapon = { name: 'Steel Sword', type: 'Sword', range: '1' };
+    const b = await battle({ weapon, to: [0, 2] }); // fills (0..1, 2..3); Edric is at (2, 2)
+    b.target.footprint = { width: 2, height: 2 };
+    Object.assign(b.target.graphic, { x: 32, y: 96 });
+    expect(b.choreo.describe(b.strike).critMove).toBeFalsy();
+  });
+
   it('the Emperor strikes from where he stands, whoever is beside his foe', async () => {
     const both = [
       [1, 1],

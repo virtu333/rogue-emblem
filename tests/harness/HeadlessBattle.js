@@ -1294,6 +1294,11 @@ export class HeadlessBattle {
   }
 
   _onVictory() {
+    // As PostCombatController.onVictory: a unit on the village or the broken chest has its gift.
+    for (const unit of this.playerUnits) {
+      this._handleVillageVisit(unit);
+      takeFromBrokenChest(this, unit);
+    }
     this.result = 'victory';
     this.battleState = HEADLESS_STATES.BATTLE_END;
     // Deeds commit with the win, like PostCombatController.onVictory (the

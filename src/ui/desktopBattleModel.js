@@ -24,8 +24,8 @@ export function objectiveLine(text) {
   return `${left[1] || ''}${left[2]} ${left[2] === '1' ? 'foe' : 'foes'} left`;
 }
 
-/** The objective's lines that `side` (secondaryObjectiveStatus) already says in short. */
-const SAID_BY = { village: /^Village/, reinforcements: /^Reinforcements / };
+/** The objective's lines that `side` (secondaryObjectiveStatus) already says in short ("Smith village: …"). */
+const SAID_BY = { village: /^(\w+ )?village:/i, reinforcements: /^Reinforcements / };
 
 /** Every line of the objective after its first, but for those a side part of it says in short. */
 export function objectiveExtra(text, side = []) {

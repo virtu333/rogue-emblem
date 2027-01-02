@@ -141,12 +141,18 @@ export function enemyThreatTiles(ctx, enemy, positions = ctx.positions()) {
     adds: (key) => !struckFrom(key, (tiles, t) => tiles.has(t)),
   });
   const spent = ctx.foesGoTwice && planted ? afterLastCast(enemy) : null;
-  if (spent)
-    for (const t of enemyThreatTiles({ ...ctx, foesGoTwice: false }, spent, positions).damage)
-      damage.add(t);
+  if (spent) {
+    const second = enemyThreatTiles({ ...ctx, foesGoTwice: false }, spent, positions);
+    for (const t of second.damage) damage.add(t);
+    for (const t of second.status) status.add(t);
+  }
   return { damage, status, counter };
 }
 
+/**
+ * A planted caster as its second go of a double turn finds it, when its first spends the last cast
+ * that holds it: free to walk. Null while it stays planted.
+ */
 function afterLastCast(enemy) {
   if (holdsAuthoredPost(enemy)) return null;
   const tome = artilleryWeapon(enemy);

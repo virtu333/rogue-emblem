@@ -1,5 +1,6 @@
 // The desktop battle's side panel: what it says, how its map is scaled, and which row an arrow
-// key goes to. The panel itself is exercised in tests/e2e/desktop-battle-panel.spec.js.
+// key goes to. How it follows the battle: DesktopBattlePanelSync.test.js, and in a browser
+// tests/e2e/desktop-battle-panel.spec.js.
 import { describe, expect, it } from 'vitest';
 import {
   actionHint,
@@ -13,7 +14,10 @@ import {
   unitTiles,
 } from '../src/ui/desktopBattleModel.js';
 import { MAX_TILE_CSS, desktopCanvasSize, desktopMapZoom } from '../src/ui/DesktopBattlefield.js';
+import { VILLAGE_KINDS } from '../src/engine/VillageKinds.js';
+import { villageObjectiveLine } from '../src/engine/VillageSystem.js';
 import { battleRail } from '../src/ui/battleRail.js';
+import { secondaryObjectiveStatus } from '../src/ui/battleSidebarDisplay.js';
 import { railOwnsMenus } from '../src/ui/battleMenuModel.js';
 
 const TILE = 32;
@@ -85,6 +89,19 @@ describe('the lines at the top', () => {
       'Village safe',
     ]);
     expect(objectiveExtra('Rout')).toEqual([]);
+  });
+});
+
+describe('the objective’s later lines beside its side parts', () => {
+  const recruit = 'Recruit: reach Rowan with a lord';
+  const tiles = [{}, { uncontested: true }, ...VILLAGE_KINDS.map((kind) => ({ kind }))];
+  it.each(tiles)('leaves out what a village’s own part says (%o), and nothing else', (tile) => {
+    const village = villageObjectiveLine(tile);
+    const text = `Rout: 5 enemies remaining\n${recruit}\n${village}`;
+    expect(objectiveExtra(text, secondaryObjectiveStatus({ village: 'intact' }))).toEqual([
+      recruit,
+    ]);
+    expect(objectiveExtra(text)).toEqual([recruit, village]);
   });
 });
 

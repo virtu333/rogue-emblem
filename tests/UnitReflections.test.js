@@ -156,6 +156,19 @@ describe('UnitReflections', () => {
     expect(made[0].x).toBeCloseTo(144 - 24 - 2 * 0.5);
   });
 
+  it('goes while nothing of the unit is drawn: a critical hit of its own plays', () => {
+    const unit = unitAt(80, 80);
+    const { ctl, made } = lake([unit]);
+    const textureFor = ctl._textureFor;
+    ctl._textureFor = (frame, flip) => (frame.name === 'pose-none' ? null : textureFor(frame, flip)); // prettier-ignore
+    ctl.update(0);
+    expect(made[0].visible).toBe(true);
+    unit.graphic.frame = { ...unit.graphic.frame, name: 'pose-none' };
+    ctl.update(16);
+    ctl.update(16 + LAG_MS);
+    expect(made[0].visible).toBe(false);
+  });
+
   it('ends at a wall below, and falls whole over open water', () => {
     const near = lake([unitAt(80, 80)], { walls: ['2,3'] });
     near.ctl.update(0);

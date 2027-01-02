@@ -706,9 +706,9 @@ function rollBattleSeed() {
  * @param {string} [actId] - optional act id for template act filtering
  * @param {boolean} [isBossNode] - whether this is a boss node
  * @param {string} [biome] - optional biome to prefer (falls back to full pool if no match)
- * @param {{ caravan?: boolean, row?: number, recruit?: boolean }} [options] - recruit: a battle
- *   with a recruit to speak to draws no captains map (MapGenerator.pickTemplate's rule); row: the node's row (a template's
- *   `minRow`); caravan: the node rolled a Merchant Caravan, so
+ * @param {{ caravan?: boolean, row?: number, recruit?: boolean }} [options] - row: the node's row
+ *   (a template's `minRow`); recruit: a battle with a recruit to speak to draws no captains map
+ *   (MapGenerator.pickTemplate's rule); caravan: the node rolled a Merchant Caravan, so
  *   templates marked `caravan: false` are left out (kept if nothing else fits). The pick
  *   is still one Math.random() draw, so a node's other rolls line up with or without it.
  * @returns {Object|null} template or null if mapTemplates not provided
