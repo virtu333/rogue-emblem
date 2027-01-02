@@ -1,5 +1,5 @@
 // plateKit.js — shared low-level helpers for the code-drawn key art plates (hollowSun.js,
-// actVista.js, campPlate.js): palette packing, seeded RNG and value noise, ordered dithering,
+// actVista.js, campScene.js): palette packing, seeded RNG and value noise, ordered dithering,
 // a Uint32 raster and pixel-perfect curve helpers. Pure: no Phaser; the only DOM use is
 // makeCanvas(). Never calls Math.random.
 /** The Ink & Ember ramps: the only colours a key art plate may emit. */

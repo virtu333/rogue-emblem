@@ -2,7 +2,7 @@
 // (CampPlateHost), the starting pair at the fire, the other lords this save has met round
 // them, and a dark shape for each one still to meet. A lord is a button that opens their card;
 // who stands where comes from homeBaseModel.campView.
-import { CampPlateHost } from './CampPlateHost.js';
+import { CampPlateHost, campStage } from './CampPlateHost.js';
 import { spriteFigure } from './spriteFigure.js';
 import { idleFrameAt, IDLE_FRAMES, tracedKeyFor } from './TracedSprites.js';
 import { reduceMotionOf } from '../utils/motionRoot.js';
@@ -20,6 +20,9 @@ export class CampCourt {
     this.plate = new CampPlateHost(getSettings);
     this.figures = [];
     this.timer = null;
+    this.stage = null;
+    this.observer =
+      typeof ResizeObserver === 'function' ? new ResizeObserver(() => this._fit()) : null;
   }
 
   /**
@@ -32,8 +35,14 @@ export class CampCourt {
     court.className = 'mh-court';
     court.setAttribute('role', 'group');
     court.setAttribute('aria-label', 'Lords in camp');
-    const plate = this.plate.element();
-    if (plate) court.append(plate);
+    // The painting, whole: a square that covers the box. Everyone stands at a place in it.
+    const stage = document.createElement('div');
+    stage.className = 'mh-stage';
+    stage.append(this.plate.element());
+    court.append(stage);
+    this.stage = stage;
+    this.observer?.disconnect();
+    this.observer?.observe(court);
     this.figures = [];
     for (const { lord, x, y } of view.unmet) {
       const figure = spriteFigure(spriteOf(lord), { textures: this.textures, look: 'unknown' });
@@ -41,7 +50,7 @@ export class CampCourt {
       figure.el.classList.add('mh-unmet');
       figure.el.style.setProperty('--x', `${x}%`);
       figure.el.style.setProperty('--y', `${y}%`);
-      court.append(figure.el);
+      stage.append(figure.el);
     }
     for (const { lord, role, x, y } of [...view.pair, ...view.spares]) {
       const isOpen = lord.name === open;
@@ -66,10 +75,24 @@ export class CampCourt {
       name.className = 'mh-stand-name';
       name.textContent = lord.name;
       b.append(name);
-      court.append(b);
+      stage.append(b);
     }
     this._breathe();
     return court;
+  }
+
+  /** Size the stage to its box, so the painting's pixels and the sprites' stay even. */
+  _fit() {
+    const box = this.stage?.parentNode?.getBoundingClientRect?.();
+    if (!box?.width || !box.height) return;
+    const dpr = globalThis.devicePixelRatio || 1;
+    const { side, scale } = campStage(box.width, box.height, dpr);
+    this.stage.style.setProperty('--stage', `${side}px`);
+    const fitted = `${scale} ${side} ${box.height}`;
+    if (fitted === this.fitted) return;
+    this.fitted = fitted;
+    const cut = this.stage.getBoundingClientRect();
+    this.plate.fit(scale, Math.max(0, box.top - cut.top) / side);
   }
 
   /** The map's idle loop, slowly; still under reduced motion. */
@@ -89,6 +112,9 @@ export class CampCourt {
     if (this.timer != null) clearInterval(this.timer);
     this.timer = null;
     this.figures = [];
+    this.observer?.disconnect();
+    this.stage = null;
+    this.fitted = null;
     this.plate.destroy();
   }
 }
