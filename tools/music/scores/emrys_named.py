@@ -12,7 +12,6 @@ same violin's open strings.
 from engine.score import Score
 
 KEY = 'music_emrys_named'
-DRAFT = True
 
 LINE = """
 A5h D5q C5q | A4h. rq | A5h D5q C5q | A4h rq A4e C5e |
@@ -27,7 +26,7 @@ rh D4h | rh [D4 A4]h | D4h. rq | G3h. A3q | rw | rh [D4 F#4]h |
 
 
 def build():
-    s = Score('draft_emrys_named', tonic='D', bpm=69, intro_bars=1, loop_bars=14,
+    s = Score('emrys_named', tonic='D', bpm=69, intro_bars=1, loop_bars=14,
               title='Page Nine', seed=1304)
     s.reverb = dict(rt60=4.2, predelay_ms=36, wet_db=2.0, damp=0.45)
     s.master = dict(lufs=-20.0, glue_ratio=1.1, lead_duck=0)
