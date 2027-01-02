@@ -198,6 +198,8 @@ export const RUN_FORMAT_FIELDS = Object.freeze({
     // The stop's map holds a treasure chest (engine/ChestSystem.js): an older client builds the map
     // without one.
     hasChest: 'inert',
+    // The stop's map holds a hidden shop (engine/HiddenShop.js): an older client has none there.
+    hasHiddenShop: 'inert',
     // The rung's Entity kit (RunManager.getBattleParams, final act only): read by the map
     // generator, which locks it into the config of a map that seats the Entity (below).
     entityKit: 'inert',
@@ -237,6 +239,8 @@ export const RUN_FORMAT_FIELDS = Object.freeze({
     entityKit: 'entityKit',
     hammerfall: 'hammerfall',
     chest: 'chest',
+    // The stall stands on ordinary ground: an older client plays the map without it.
+    hiddenShop: 'inert',
     // An older client fights the Lieutenant without his threads or his double turn.
     lieutenantSight: 'inert',
   }),
@@ -268,6 +272,7 @@ export const RUN_FORMAT_FIELDS = Object.freeze({
     battleFeats: 'inert',
     hammerfallState: 'hammerfall',
     chestState: 'chest',
+    hiddenShopState: 'inert',
     lieutenantSightState: 'inert',
   }),
   // The serialized run's top level.

@@ -21,6 +21,8 @@ paths:
   - 'src/engine/ChestSystem.js'
   - 'src/engine/ChestStops.js'
   - 'src/ui/ChestController.js'
+  - 'src/engine/HiddenShop.js'
+  - 'src/ui/HiddenShop*.js'
   - 'tests/ChestSystem.test.js'
   - 'tests/ChestBattle.test.js'
 ---
@@ -30,6 +32,7 @@ paths:
 - **mapTemplates.json** holds: 43 zone-based templates (28 rout, 11 seize, 4 escape) incl. tundra/volcanic/castle/swamp; the formation shapes (Corner Camp, Three Roads, Three Roads Keep, Caught in the Open, Two Camps, the Long Road, Two Gates, the Warband and the Bandit Camp, castle `_hall` and swamp `_mire` versions of them, and the three `rescue_*` maps: enemy groups, seeded choices, mirroring; all drawn in runs); a group's `captain` makes a rout map a defeat of its captains (`BattleObjectives`, the `defeatObjective` run-format capability); a captain guards its camp (`ai: 'guard'`): one in a hold or chase group runs at the army and falls by turn 3; docs/specs/map-variety.md, review `&template=<id>`, which fields the act's full army: `utils/devReviewArmy.js`, `&army=N`)
 - **What battles ask for** (`docs/specs/map-variety.md`, "Goals"; `engine/BattleGoalMix.js`, pure, keyed per stop, after the road is drawn and after a redraw): some ordinary routs become an Escape at ordinary rewards, half the recruit stops a Rescue. About half the battles before a boss are "defeat everyone"; `tests/BattleGoalMix.test.js` holds 40-60%. A recruit stop that is no Rescue draws no captains map.
 - **Treasure chests** (`docs/specs/chests.md`; `engine/ChestStops.js` marks stops with `hasChest`, `engine/ChestSystem.js` places the chest and holds its rules, `ui/ChestController.js`): a closed chest is the terrain `Chest`, a wall to everyone but a player unit with Steal, whose walk passes `chests: true` from `movementOptionsFor`; code that asks what a unit may enter goes through it. Ground under a chest is drawn through `utils/terrainGround.js`. `placeChest` moves one or two of the map's soldiers beside it, so a fixture that needs its foes where they were leaves `hasChest` off.
+- **Hidden shops** (`docs/specs/hidden-shop.md`; `engine/HiddenShop.js`, `ui/HiddenShopController.js`, `ui/HiddenShopMenu.js`): marked beside the chests (`hasHiddenShop`, never on a stop with one) and never named on the route map. The stall is no terrain and moves nobody, so it changes no rule of the map. What it may sell is `lootTables.json` `hiddenShop` (three shelves an act). Its menu stands in `scene.battleTradeMenu` under the `TRADING` state.
 - **mapSizes.json** holds: 10 map size templates by act/phase
 - **terrain.json** holds: 21 terrain types (incl. Ice, Lava Crack, Floor, Pillar, Ballista, Swamp, Bog, Acidic Swamp/Bog, and the Vigil's Abyss at index 19: fliers only; the treasure Chest at index 20; the large-maps Gate is reserved index 21)
 - **turnBonus.json** holds: Turn par calculation config

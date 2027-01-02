@@ -1229,6 +1229,7 @@ export class MobileBattleHUD {
       s._mobileTerrainFocus,
       s._remainsCtrl?.markers?._key,
       s._chestState?.status,
+      s._hiddenShopState?.status,
       s.objectiveText?.text,
       s.turnCounterText?.text,
       s.visionHudText?.text,
@@ -1368,6 +1369,8 @@ export class MobileBattleHUD {
         if (remains) card.append(el('span', 'mb-remains', remains));
         const chest = s._chestCtrl?.infoLine(focus.col, focus.row);
         if (chest) card.append(el('span', 'mb-remains', chest));
+        const stall = s._hiddenShopCtrl?.infoLine(focus.col, focus.row);
+        if (stall) card.append(el('span', 'mb-remains', stall));
         // A ballista the player can see on this tile: its holder, reach, blow and when it fires.
         const ballista = ballistaInfo(visibleBallistaAt(s.grid, s.ballistas, focus.col, focus.row));
         if (ballista)

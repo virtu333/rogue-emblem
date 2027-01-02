@@ -61,7 +61,7 @@ export function commandColor(row, palette) {
  * here, then what the unit does to a foe or for an ally, then its gear and small moves,
  * Wait last. An id not named here keeps its place among the middle ones.
  */
-const FIRST_COMMANDS = ['seize', 'escape', 'talk', 'unweave', 'stealChest'];
+const FIRST_COMMANDS = ['seize', 'escape', 'talk', 'unweave', 'stealChest', 'hiddenShop'];
 const DEED_COMMANDS = [
   'attack',
   'weaponArt',

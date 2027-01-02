@@ -124,6 +124,8 @@ export function captureHistoryFrame(scene, state, archive) {
           details.push(`Village · ${state.villageState.status}`);
         if (state.chestState?.col === x && state.chestState?.row === y)
           details.push(`Treasure chest · ${state.chestState.status}`);
+        if (state.hiddenShopState?.col === x && state.hiddenShopState?.row === y)
+          details.push(`Hidden shop · ${state.hiddenShopState.status}`);
         const temporary = state.temporaryTerrains?.find((t) => t.col === x && t.row === y);
         if (temporary) details.push('Temporary terrain');
       } else if (known) details.push(...(old.details || []));

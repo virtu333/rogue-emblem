@@ -28,6 +28,7 @@ import { createSeededRng } from './ReinforcementScheduler.js';
 import { assignEnemyAreaArts } from './EnemyAreaArts.js';
 import { pickCaravanSpawnTile } from './CaravanSystem.js';
 import { placeChest } from './ChestSystem.js';
+import { placeHiddenShop } from './HiddenShop.js';
 import { ballistaRangeForAct, createBallistaState } from './BallistaEngine.js';
 import {
   pickVillageTile,
@@ -113,6 +114,7 @@ export function generateBattle(params, deps) {
   // A stop that holds a treasure chest puts it on the finished map (ChestSystem.js, on a stream
   // of its own: nothing else of the map moves but the soldiers posted to guard it).
   if (params?.hasChest) return placeChest(first, params, deps);
+  if (params?.hasHiddenShop) return placeHiddenShop(first, params, deps);
   if (!params?.hasCaravan || first.caravanSpawn) return first;
   for (let attempt = 1; attempt < CARAVAN_PLACEMENT_ATTEMPTS; attempt++) {
     const retry = generateBattleLayout(params, deps);
@@ -4261,6 +4263,14 @@ export function validateBattleConfig(config, deps, options = {}) {
         violations.push(`${at} stands on ground no one can walk`);
       if (occupancy.has(`${col},${row}`)) violations.push(`${at} overlaps a spawn`);
       if (!Array.isArray(rewards) || !rewards.length) violations.push(`${at} is empty`);
+    }
+
+    if (config.hiddenShop) {
+      const { col, row } = config.hiddenShop;
+      const at = `hidden shop (${col},${row})`;
+      if (!isPassable(terrainData, mapLayout[row]?.[col], 'Infantry'))
+        violations.push(`${at} stands on ground no one can walk`);
+      if (occupancy.has(`${col},${row}`)) violations.push(`${at} overlaps a spawn`);
     }
 
     // --- Objective-specific requirements ---

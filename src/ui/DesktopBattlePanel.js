@@ -459,6 +459,7 @@ export class DesktopBattlePanel {
       idOf(s.selectedUnit),
       s._remainsCtrl?.markers?._key,
       s._chestState?.status,
+      s._hiddenShopState?.status,
       coach,
       mode === 'formation' ? [s._formation?.version, Boolean(s.dangerZone?.visible)] : null,
     ];
@@ -620,6 +621,8 @@ export class DesktopBattlePanel {
     // A broken chest's item on the ground (a closed chest is terrain, with its own note above).
     const chest = terrain.name === 'Chest' ? null : s._chestCtrl?.infoLine(col, row);
     if (chest) note(chest);
+    const stall = s._hiddenShopCtrl?.infoLine(col, row);
+    if (stall) note(stall);
     if (threat) line.append(threatPreviewLine(threat));
     return line;
   }

@@ -206,6 +206,8 @@ export function parseDevStartupConfig(search, options = {}) {
     ...(params.get('template') ? { template: params.get('template') } : {}),
     // `&chest=1`: the template review's map holds a treasure chest, and a Thief joins the army.
     ...(parseBool(params.get('chest')) ? { chest: true } : {}),
+    // `&shop=1`: its map holds a hidden shop, and the purse is full enough to buy.
+    ...(parseBool(params.get('shop')) ? { hiddenShop: true } : {}),
     // `&army=N` on the template review: the army it fields (0 keeps the starter roster; default
     // the act's full deploy, utils/devReviewArmy.js).
     ...(params.has('army') && Number.isInteger(Number(params.get('army')))

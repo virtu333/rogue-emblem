@@ -70,6 +70,11 @@
       { "item": "Poultice", "weight": 6 },
       { "item": "Gold Pouch", "weight": 3, "value": 300 }
     ],
+    "hiddenShop": [
+      { "from": "accessories", "of": "act2" },
+      { "from": "epicWeapons" },
+      { "items": ["Guard Scroll", "Umbra Scroll", "Reclaim Scroll", "Stifle Scroll", "Pass Scroll", "Rally Cry Scroll", "Healing Circle Scroll"] }
+    ],
     "chestPool": [
       { "from": "accessories", "of": "act2", "weight": 4 },
       { "from": "statBooster", "of": "act2", "weight": 3 },
@@ -245,6 +250,11 @@
       { "item": "Poultice", "weight": 5 },
       { "item": "Gold Pouch", "weight": 3, "value": 300 },
       { "from": "statBooster", "weight": 1 }
+    ],
+    "hiddenShop": [
+      { "from": "accessories", "of": "act3" },
+      { "from": "epicWeapons" },
+      { "from": "skillScroll", "of": "act3" }
     ],
     "chestPool": [
       { "from": "accessories", "of": "act3", "weight": 4 },
@@ -425,6 +435,11 @@
       { "item": "Gold Pouch", "weight": 3, "value": 500 },
       { "from": "statBooster", "weight": 1 }
     ],
+    "hiddenShop": [
+      { "from": "accessories", "of": "act4" },
+      { "from": "legendaryWeapon", "price": 6000 },
+      { "from": "skillScroll" }
+    ],
     "chestPool": [
       { "from": "accessories", "of": "act4", "weight": 3 },
       { "from": "statBooster", "weight": 2 },
@@ -591,6 +606,11 @@
       { "item": "Gold Pouch", "weight": 3, "value": 800 },
       { "from": "statBooster", "weight": 1 },
       { "item": "Sovereign Seal", "weight": 1 }
+    ],
+    "hiddenShop": [
+      { "from": "accessories" },
+      { "from": "legendaryWeapon", "price": 6000 },
+      { "from": "skillScroll" }
     ],
     "chestPool": [
       { "from": "accessories", "weight": 3 },

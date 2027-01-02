@@ -460,6 +460,19 @@ const STATIC_HELP_TABS = [
         ],
       },
       {
+        title: 'Hidden Shops',
+        lines: [
+          p('Some maps hold a trader’s stall. The route map never says which.'),
+          p('Move a unit onto it and choose Shop. Looking is free.'),
+          p(
+            'You may buy one of its three rare items, below the usual price. That is the unit’s action, and the stall closes.',
+          ),
+          p(
+            'Only gold you carried into the battle counts. A foe standing on the stall keeps you out.',
+          ),
+        ],
+      },
+      {
         title: 'Learning Skills',
         lines: [
           p('Three ways to learn skills:'),

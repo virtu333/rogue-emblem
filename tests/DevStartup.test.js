@@ -489,6 +489,14 @@ describe('the map-template review route', () => {
     }
   });
 
+  it('holds a hidden shop, and the gold to buy, only when the route asks', () => {
+    const asked = battleRoute('template=open_field&act=1&shop=1');
+    expect(asked.data.battleParams.hasHiddenShop).toBe(true);
+    expect(asked.data.runManager.gold).toBeGreaterThanOrEqual(2500);
+    const plain = battleRoute('template=open_field&act=1');
+    expect(plain.data.battleParams.hasHiddenShop).toBeUndefined();
+  });
+
   it("reaches the template's first act when no act is named, with the act's whole pool", () => {
     // The smoke preset's battle is its run's first, which draws Fighters only; a template review
     // shows the act's whole pool (the owner's Corner Camp review met six Fighters).
