@@ -715,7 +715,7 @@ for (const vp of phoneSizes(PORTRAIT_PHONES.slice(0, 2))) {
       );
       // The last category, past the edge: a swipe away, then chosen and kept in view.
       const last = categories.locator('.re-btn').last();
-      await expect(last).toHaveText('Deeds');
+      await expect(last).toHaveText('Places');
       await last.tap();
       await expect(categories.locator('.re-btn').last()).toHaveAttribute('aria-pressed', 'true');
       await expect(dialog.locator('nav[aria-label="Categories"] .re-btn').last()).toBeInViewport({
