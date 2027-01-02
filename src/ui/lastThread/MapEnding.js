@@ -3,7 +3,7 @@
 // gold thread, and after the cutscene the lake fills the hole and the one left standing in it goes
 // under. The battle is won and saved before any of it: what it moves are pictures, never units.
 
-import { bodyCenter, footprintSize } from '../../engine/EntitySystem.js';
+import { bodyCenter, combatDistance, footprintSize } from '../../engine/EntitySystem.js';
 import { trueNameOf } from '../../engine/TakenNames.js';
 import { CLOTH_SPAN, paintCloth, paintPit, paintWater } from '../../art/lastThread/mapCloth.js';
 import { TILE_SIZE } from '../../utils/constants.js';
@@ -182,7 +182,6 @@ export class MapEnding {
 
   /** The commander's plate, lit: it waits for the player. */
   _ask(unit, hint, skip) {
-    const { scene } = this;
     const plate = el('button', 'lt-give');
     plate.type = 'button';
     plate.style.setProperty('--lt-give-z', DOM_UI_DEPTHS.RALLY);
@@ -323,7 +322,8 @@ export class MapEnding {
       [mid.col - 2, mid.row + i],
       [mid.col + 2, mid.row + i],
     ]);
-    const far = ([col, row]) => Math.abs(col - who.col) + Math.abs(row - who.row) + (col === mid.col || row === mid.row ? 0.5 : 0); // prettier-ignore
+    const far = ([col, row]) =>
+      combatDistance({ col, row }, who) + (col === mid.col || row === mid.row ? 0.5 : 0);
     return beside.filter((tile) => this._free(tile)).sort((a, b) => far(b) - far(a))[0] || [who.col, who.row]; // prettier-ignore
   }
 

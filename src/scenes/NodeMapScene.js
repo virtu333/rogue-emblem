@@ -590,7 +590,7 @@ export class NodeMapScene extends Phaser.Scene {
             this._maybeOpenPendingCaravanShop?.(lifecycleGeneration);
           }
           // A review link of the last thread (devLastThread.js) plays its part at once.
-          if (this.registry.get('lastThreadReview'))
+          if (this.registry?.get('lastThreadReview'))
             void import('../ui/lastThread/review.js').then((m) => m.playReviewedPart(this));
         }
       }

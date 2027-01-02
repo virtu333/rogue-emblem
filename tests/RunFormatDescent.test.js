@@ -83,7 +83,8 @@ describe('the Descent’s capabilities', () => {
   it('four ids at format 2, after the guard’s seven, and this build plays them', () => {
     // The Entity's kit (EntityKit.js, Nightfall and Black Sun) follows them, then NG+'s one
     // (NgPlus.test.js), then the Vigil's shields and its Abyss (the bridge map), then the Iron
-    // Guardian's Hammerfall (IronGuardian.test.js), then a map's chest (ChestSystem.test.js).
+    // Guardian's Hammerfall (IronGuardian.test.js), then a map's chest (ChestSystem.test.js),
+    // then Black Sun's last battle (LastThread.test.js).
     expect(CAPABILITY_IDS.slice(7, 11)).toEqual(DESCENT_IDS);
     for (const id of DESCENT_IDS) expect(RUN_CAPABILITIES[id]).toBe(2);
     expect([...CLIENT_CAPABILITIES]).toEqual([
@@ -96,6 +97,7 @@ describe('the Descent’s capabilities', () => {
       'abyss',
       'hammerfall',
       'chest',
+      'lastBattle',
     ]);
     // Not the large-maps model: a written objectives model beyond `defeat` is still refused.
     expect(CLIENT_CAPABILITIES).not.toContain('objectives');

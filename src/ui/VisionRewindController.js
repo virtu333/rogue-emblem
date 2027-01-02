@@ -6,7 +6,6 @@ import {
   undoneDeaths,
 } from '../engine/LastThread.js';
 import { trueNameOf } from '../engine/TakenNames.js';
-import { lastThreadOf } from './lastThread/LastThreadBattle.js';
 import { visionLabel } from './visionLabel.js';
 import { BattleHistorySession } from './BattleHistorySession.js';
 import { observeHistoryAction, resetHistoryRecording } from './BattleHistoryRecorder.js';
@@ -557,7 +556,7 @@ export class VisionRewindController {
       listing,
       charges: this.getChargesRemaining(),
       policy: history.policy,
-      costNote: lastThreadOf(scene)?.costNote() || null,
+      costNote: scene._lastThread?.costNote() || null,
       fatal,
       session,
       selectedId: selectedId ?? this._pickerSelection ?? null,
@@ -780,7 +779,7 @@ export class VisionRewindController {
         sera: (this.scene.playerUnits || []).find(isSera) || visionPool.find(isSera) || null,
         seraPresent,
         remaining,
-        costNote: lastThreadOf(this.scene)?.costNote() || null,
+        costNote: this.scene._lastThread?.costNote() || null,
       },
       title: seraPresent ? "Sera's vision fractures!" : 'A vision fractures!',
       body: this.scene._prologue
@@ -1014,7 +1013,7 @@ export class VisionRewindController {
       // are part of what is saved here.
       const rm = this.runManager;
       const standing = [...scene.playerUnits, ...(scene.escapedUnits || [])];
-      const undone = lastThreadOf(scene) && state ? undoneDeaths(state, standing) : [];
+      const undone = scene._lastThread && state ? undoneDeaths(state, standing) : [];
       const paid =
         state &&
         payForRewind(state, {
@@ -1078,7 +1077,7 @@ export class VisionRewindController {
         if (applied) guardUndrawnUnits(scene, { saved: true });
         // A prologue chapter watches the replayed move (the rewind exercise).
         if (applied) void scene._prologue?.onRewound?.();
-        if (applied) void lastThreadOf(scene)?.onRewound({ undone, paid });
+        if (applied) void scene._lastThread?.onRewound({ undone, paid });
         return applied;
       } catch (error) {
         scene.battleState = 'PAUSED';

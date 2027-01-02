@@ -157,6 +157,15 @@ describe('the Act IV to Act V transition follows where the road ends', () => {
     expect(shown[0].lines.at(-1)).toBe(cael.entries.at(-1).line);
   });
 
+  // On Black Sun, Edric and Sera talk once the act's own lines are over (data/lastThread.json).
+  const THREAD_LEFT = [
+    'How much thread is left?',
+    'Enough to get you down there.',
+    'I asked how much.',
+    'Five.',
+  ];
+  const after = (difficultyId) => (difficultyId === 'lunatic' ? THREAD_LEFT : []);
+
   it.each(['hard', 'lunatic'])(
     "%s keeps the Entity's descent exactly: the ground wakes, then the arrival",
     async (difficultyId) => {
@@ -167,9 +176,10 @@ describe('the Act IV to Act V transition follows where the road ends', () => {
       // The Descent is off here: Edric's lines from before it (its variants name `descent`).
       const lines = (section) =>
         section.variants.find((v) => v.when.commander === 'Edric' && !v.when.descent).entries;
-      expect(shown[0].lines).toEqual(
-        [...lines(act.finalBoss_to_secretAct), ...lines(act.secretAct_start)].map((e) => e.line),
-      );
+      expect(shown[0].lines).toEqual([
+        ...[...lines(act.finalBoss_to_secretAct), ...lines(act.secretAct_start)].map((e) => e.line),
+        ...after(difficultyId),
+      ]);
     },
   );
 
@@ -183,9 +193,10 @@ describe('the Act IV to Act V transition follows where the road ends', () => {
       const lines = (section) =>
         section.variants.find((v) => v.when.commander === 'Edric' && v.when.descent === true)
           .entries;
-      expect(shown[0].lines).toEqual(
-        [...lines(act.finalBoss_to_secretAct), ...lines(act.secretAct_start)].map((e) => e.line),
-      );
+      expect(shown[0].lines).toEqual([
+        ...[...lines(act.finalBoss_to_secretAct), ...lines(act.secretAct_start)].map((e) => e.line),
+        ...after(difficultyId),
+      ]);
     },
   );
 });
