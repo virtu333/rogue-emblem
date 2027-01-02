@@ -17,7 +17,7 @@ import { HEADS_FROM, HEAD_FITS } from '../head-fits.mjs';
 import { recolour } from './recolour.mjs';
 import { RECOLOURS } from '../recolours.mjs';
 import { repaint } from './repaint.mjs';
-import { figureAt, marksAt } from './figureSize.mjs';
+import { figureAt, headLinesOf, marksAt } from './figureSize.mjs';
 import { HEADS } from '../heads.mjs';
 import { RIDERS, RIDERS_OWN, STANDS, STANDS_OWN } from '../size-fits.mjs';
 import { REPAINTS } from '../repaints.mjs';
@@ -78,16 +78,25 @@ export async function traceId(id, { density = DENSITY, ...opts } = {}) {
     t.sprite = withHeadOf(t.sprite, small.sprite, fit);
   }
   const face = HEADS_FROM[id];
-  if (face) {
-    const other = await traceId(face.from, { density, drawn: true });
-    t.sprite = wearHead(t.sprite, other.sprite, face);
-  }
+  const other = face && (await traceId(face.from, { density, drawn: true })).sprite;
+  if (face) t.sprite = wearHead(t.sprite, other, face);
   if (RECOLOURS[id]) t.sprite = recolour(t.sprite, RECOLOURS[id]);
   if (REPAINTS[id]) t.sprite = repaint(t.sprite, REPAINTS[id]);
   // last of all, so what is painted and marked by hand keeps the drawing's own places
   const figureId = recipe.recolourOf ?? id;
   const by = opts.drawn ? 1 : sizeOf(figureId, recipe.kind);
-  if (Math.abs(by - 1) > 0.02) Object.assign(t, figureAt(t.sprite, by, { head: HEADS[figureId] }));
+  if (Math.abs(by - 1) > 0.02) {
+    const head = HEADS[figureId];
+    const [x, y] = face ? face.by : [];
+    Object.assign(
+      t,
+      figureAt(t.sprite, by, {
+        head,
+        lines: figureId === id ? null : (await traceId(figureId, { density })).lines,
+        headLines: face && headLinesOf(other, by, [head[0] - x, head[1] - y]),
+      }),
+    );
+  }
   traces.set(k, t);
   return t;
 }

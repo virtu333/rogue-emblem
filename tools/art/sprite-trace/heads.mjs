@@ -7,11 +7,11 @@
 export const HEADS = {
   special_old_knight: [62, 21], edric: [69, 19], edric_promoted_s: [72, 16], sera: [64, 33],
   sera_promoted_g: [65, 30], kira_g: [61, 20], kira_promoted_g: [63, 20], voss_g: [63, 15],
-  voss_promoted_g: [65, 15], rowan_s: [62, 16], rowan_promoted_s: [63, 14], astrid_g: [62, 23],
+  voss_promoted_g: [65, 14], rowan_s: [62, 16], rowan_promoted_s: [63, 14], astrid_g: [62, 23],
   astrid_promoted_g: [64, 19], cael_g: [60, 22], cael_promoted_g: [62, 23],
   sera__hollow_sun_vestments: [62, 28], sera_promoted__hollow_sun_vestments: [58, 28],
   kira__field_marshal: [65, 21], kira_promoted__field_marshal: [64, 20], voss__winter_ranger: [68, 16],
-  voss_promoted__winter_ranger: [66, 15], rowan__black_banner: [62, 15],
+  voss_promoted__winter_ranger: [67, 16], rowan__black_banner: [62, 15],
   rowan_promoted__black_banner: [62, 17], astrid__storm_rider: [68, 24],
   astrid_promoted__storm_rider: [66, 24], cael__old_guard: [63, 20],
   cael_promoted__old_guard: [60, 20], myrmidon_b: [65, 26], myrmidon_a: [65, 21], myrmidon_e: [66, 26],

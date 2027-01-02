@@ -42,10 +42,10 @@ const LEAST = 0.06; // a smaller change than this leaves a head as it is drawn: 
  * `n` lines of from..to, `inHead` of them in the head, which is [first, last]. Left to chance a
  * small change takes a row from a head and no column, and a hat goes flat.
  */
-function spread(cost, from, to, n, head, inHead) {
+function spread(cost, from, to, n, head, inHead, chosen) {
   if (!head) return dull(cost, from, to, n);
   const [lo, hi] = [Math.max(from, head[0]), Math.min(to, head[1])];
-  const own = dull(cost, lo, hi, inHead);
+  const own = chosen ?? dull(cost, lo, hi, inHead);
   const [before, after] = [Math.max(0, lo - from), Math.max(0, to - hi)];
   const first = Math.round(((n - own.length) * before) / (before + after || 1));
   return [
@@ -59,10 +59,17 @@ function spread(cost, from, to, n, head, inHead) {
  * `sprite` at `by` of its size, its feet and its middle where they were. `ground`, the last row
  * over the ground, and `middle` are the sprite's own unless it is a pose that jumps or leans:
  * then how far it is from them changes with it. `head`: [the middle of its head, the top row],
- * which then loses or gains as many rows as columns.
- * Returns { sprite, point }: point([x, y]) is where a pixel of the old one is now.
+ * which then loses or gains as many rows as columns. Drawings that have to stay alike are given
+ * the same lines: `lines`, all of them (one figure in other colours), or `headLines`, from the
+ * head's top and middle (one head on several bodies).
+ * Returns { sprite, point, lines }: point([x, y]) is where a pixel of the old one is now, and
+ * lines the { rows, cols } that went, or are there twice.
  */
-export function figureAt(sprite, by, { ground = null, middle = sprite.w / 2, head = null } = {}) {
+export function figureAt(
+  sprite,
+  by,
+  { ground = null, middle = sprite.w / 2, head = null, lines = null, headLines = null } = {},
+) {
   const { w } = sprite;
   const b = sprite.bounds();
   const sum = (n, at) => Array.from({ length: n }, (_, i) => at(i)).reduce((a, c) => a + c, 0);
@@ -71,16 +78,35 @@ export function figureAt(sprite, by, { ground = null, middle = sprite.w / 2, hea
     sum(b.height, (i) => contrast(sprite, (b.y + i) * w + x, (b.y + i) * w + x + 1));
   const grow = by > 1 ? 1 : -1;
   const share = Math.abs(by - 1);
-  const lines = (cost, from, to, end, inHead) => {
+  const inHead = share < LEAST ? 0 : Math.round(HEAD.size * share);
+  const choose = (cost, from, to, end, ofHead, chosen) => {
     const n = Math.round((to - from + 1) * share);
-    return spread(cost, from + 1, to - end, n, inHead, share < LEAST ? 0 : Math.round(HEAD.size * share)); // prettier-ignore
+    return spread(cost, from + 1, to - end, n, ofHead, inHead, chosen);
   };
   const [x, y] = head ?? [];
   const foot = ground ?? b.y + b.height - 1;
-  const rows = lines(row, Math.min(b.y, foot), foot, 3, head && [y, y + HEAD.h - 1]);
+  const rows =
+    lines?.rows ??
+    choose(
+      row,
+      Math.min(b.y, foot),
+      foot,
+      3,
+      head && [y, y + HEAD.h - 1],
+      headLines?.rows.map((l) => l + y),
+    );
   const mid = Math.floor(middle);
   const [left, right] = [Math.min(b.x, mid), Math.max(b.x + b.width - 1, mid)];
-  const cols = lines(col, left, right, 2, head && [x - HEAD.w / 2, x + HEAD.w / 2 - 1]);
+  const cols =
+    lines?.cols ??
+    choose(
+      col,
+      left,
+      right,
+      2,
+      head && [x - HEAD.w / 2, x + HEAD.w / 2 - 1],
+      headLines?.cols.map((l) => l + x),
+    );
   const under = (taken, v) => taken.filter((l) => l < v).length;
   const before = under(cols, middle);
   const toY = (y) => y - grow * (rows.length - under(rows, y));
@@ -105,7 +131,17 @@ export function figureAt(sprite, by, { ground = null, middle = sprite.w / 2, hea
           );
     }
   const point = ([x, y]) => [toX(Math.floor(x)) + (x % 1), toY(Math.floor(y)) + (y % 1)];
-  return { sprite: out, point };
+  return { sprite: out, point, lines: { rows, cols } };
+}
+
+/** The lines `figureAt` takes from a head, [its middle, its top row], counted from there. */
+export function headLinesOf(sprite, by, head) {
+  const { rows, cols } = figureAt(sprite, by, { head }).lines;
+  const [x, y] = head;
+  return {
+    rows: rows.map((l) => l - y).filter((l) => l >= 0 && l < HEAD.h),
+    cols: cols.map((l) => l - x).filter((l) => l >= -HEAD.w / 2 && l < HEAD.w / 2),
+  };
 }
 
 const isBox = (v) => Array.isArray(v) && v.length === 4 && v.every(Number.isFinite);
