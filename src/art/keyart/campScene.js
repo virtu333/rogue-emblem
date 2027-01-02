@@ -6,7 +6,7 @@
 // repaints only the boxes that move. Reduced motion shows one frozen frame.
 
 import { CAMP_PLATES } from './campPlates.js';
-import { PALETTE, clamp, hash2, mulberry32 } from './plateKit.js';
+import { PALETTE, hash2, mulberry32 } from './plateKit.js';
 
 const S = CAMP_PLATES.side;
 const { ember: EMBER, blood: BLOOD, ink: INK } = PALETTE;
