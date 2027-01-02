@@ -7,7 +7,6 @@ import { pushInputScope, popInputScope } from '../utils/inputFocus.js';
 import { InputAction } from '../utils/InputActions.js';
 import { createHealthBar } from './healthBar.js';
 import { pc98PortraitElement, portraitFaction, portraitIdForUnit } from './portraitArt.js';
-import { partyAtAGlance } from './loomModel.js';
 import { createRouteGraph } from './RouteGraph.js';
 import {
   appendLoomCardNote,
@@ -290,7 +289,7 @@ export class NodeMapMenu {
       're-btn re-btn--primary re-loom-travel',
     );
     const party = element('div', null, 're-node-party re-loom-party');
-    for (const unit of partyAtAGlance(rm.roster)) {
+    for (const unit of (rm.roster || []).filter((u) => u.isLord).slice(0, 2)) {
       const row = button(null, () => s._openRoster(unit), 're-btn re-node-unit');
       const pc98Id = portraitIdForUnit(unit, s.gameData || {});
       if (pc98Id) {

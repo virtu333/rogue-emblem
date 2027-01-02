@@ -129,19 +129,17 @@ describe('NodeMapScene gamepad routing', () => {
     expect(scene.requestCancel).toHaveBeenCalledTimes(1);
   });
 
-  it('the party row names the worst hurt, then a lord, and each opens the roster on themself', () => {
+  it('the party row names the lords only, and a lord opens the roster on themself', () => {
     const run = newRun();
     addUnit(run, 'Fighter', { name: 'Axehand' });
-    const axehand = run.roster.find((u) => u.name === 'Axehand');
-    axehand.currentHP = 3;
     const { scene, root } = openMap({ runManager: run });
     const chips = root.querySelectorAll('.re-node-unit');
-    const shown = [axehand, run.roster.find((u) => u.isLord)];
+    const lords = run.roster.filter((u) => u.isLord);
     expect(chips.map((c) => c.querySelector('strong').textContent)).toEqual(
-      shown.map((u) => `${u.name}${u.className}`),
+      lords.map((u) => `${u.name}${u.className}`),
     );
     chips[1].click();
-    expect(scene._openRoster).toHaveBeenCalledWith(shown[1]);
+    expect(scene._openRoster).toHaveBeenCalledWith(lords[1]);
   });
 
   it('the Menu and Roster buttons open what they name', () => {

@@ -9,7 +9,6 @@ import {
   loomScrollToRow,
   loomShortLabel,
   loomViewRow,
-  partyAtAGlance,
   stableIndex,
   toRoman,
   LOOM_MEDAL,
@@ -764,40 +763,5 @@ describe('the roads on from an inspected stop', () => {
     expect(model.nodeState('act1_3_0')).toBe('cut');
     expect(targets(model, 'act1_3_0')).toEqual([]);
     expect(targets(model, undefined)).toEqual([]);
-  });
-});
-
-describe('the two units beside the route', () => {
-  const unit = (name, currentHP, HP, isLord = false) => ({
-    name,
-    currentHP,
-    stats: { HP },
-    isLord,
-  });
-  const names = (...roster) => partyAtAGlance(roster).map((u) => u.name);
-
-  it('are the worst hurt, by the share of health left', () => {
-    expect(
-      names(
-        unit('Edric', 15, 23, true),
-        unit('Sera', 19, 19, true),
-        unit('Astrid', 9, 19),
-        unit('Brom', 11, 40),
-      ),
-    ).toEqual(['Brom', 'Astrid']);
-  });
-
-  it('a lord stands beside the only one hurt; the lords when nobody is', () => {
-    const lords = [unit('Edric', 23, 23, true), unit('Sera', 19, 19, true)];
-    expect(names(unit('Gaspar', 18, 18), ...lords, unit('Astrid', 9, 19))).toEqual([
-      'Astrid',
-      'Edric',
-    ]);
-    expect(names(unit('Gaspar', 18, 18), ...lords)).toEqual(['Edric', 'Sera']);
-  });
-
-  it('a party of one is one', () => {
-    expect(names(unit('Edric', 20, 20, true))).toEqual(['Edric']);
-    expect(partyAtAGlance(undefined)).toEqual([]);
   });
 });
