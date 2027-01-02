@@ -161,7 +161,13 @@ export function victoryContent({
   if (Number.isFinite(shadowGain)) parts.push(victoryShadowText(shadowGain, shadowMeterGain));
   if (Number.isFinite(shadowGain) && shadowRelief > 0)
     parts.push(`Sun flares −${Math.trunc(shadowRelief)}`);
-  return { word: objectiveWord(objective), sub: parts.join(' · ') };
+  let word = objectiveWord(objective);
+  // "ROUTED" alone over the field reads like the player's own army broke.
+  if (word === OBJECTIVE_WORDS.rout) {
+    word = 'VICTORY';
+    parts.unshift('Foes routed');
+  }
+  return { word, sub: parts.join(' · ') };
 }
 
 export function defeatContent({ commanderName } = {}) {
