@@ -449,7 +449,7 @@ export default {
       // the order: the light runs up the lance as he lifts it
       const lit = seg(q, 200, 420);
       if (lit > 0 && lit < 1)
-        star(ctx, s.x - 2, s.y - 112, Math.round(11 * Math.sin(lit * Math.PI)));
+        star(ctx, s.x - 7, s.y - 91, Math.round(11 * Math.sin(lit * Math.PI)));
       const call = seg(q, 290, 520);
       if (call > 0 && call < 1)
         for (const r of [34, 58])
@@ -632,7 +632,7 @@ export default {
       streak(ctx, seg(q, 225, 380), [s.x + foe.x - 50, y - 38], [s.x + foe.x + 56, y - 42], 5, steel); // prettier-ignore
       if (round) dust(ctx, s.x + beyond + 16, s.y + 2, q, TURNS - 20, D1.slice(8, 26), EARTH);
       // he lifts the lance, and the light goes down it to the point
-      gather(ctx, seg(q, 520, 735), s.x + from + (round ? -34 : 34), s.y - 66, 46, gold, {
+      gather(ctx, seg(q, 520, 735), s.x + from + (round ? -19 : 19), s.y - 86, 46, gold, {
         glint: 15,
         rate: 1.7,
       });

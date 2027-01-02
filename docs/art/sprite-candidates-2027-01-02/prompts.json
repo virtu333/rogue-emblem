@@ -8,5 +8,15 @@
     "from": "docs/art/rebuilt-sprite-sources/boss_knight_commander.png",
     "edited": "brought to its own pixel grid (8.8 picture px), the free end of the lance slid 14 rows down its own line; the face and the tabard's cross are painted at map size (tools/art/sprite-trace/repaints.mjs); no picture was generated",
     "at": "2027-01-02"
+  },
+  "boss_blade_lord": {
+    "from": "docs/art/rebuilt-sprite-sources/boss_blade_lord.png",
+    "edited": "brought to its own pixel grid, the basket hilt and the saber taken out and a katana painted in (long wrapped hilt, small gold guard); the head is painted at map size (tools/art/sprite-trace/repaints.mjs); no picture was generated",
+    "at": "2027-01-02"
+  },
+  "boss_the_lieutenant": {
+    "from": "docs/art/rebuilt-sprite-sources/boss_the_lieutenant.png",
+    "edited": "brought to its own pixel grid, the head mirrored to face right, the old sword and its gold taken out and the thin red blade painted in, eleven single columns taken out of chest and arms for a leaner build; the head, with longer hair, is painted at map size (tools/art/sprite-trace/repaints.mjs); no picture was generated",
+    "at": "2027-01-02"
   }
 }

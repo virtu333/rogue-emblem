@@ -9,6 +9,9 @@
 //   box, not    boxes [x0, y0, x1, y1] added and left out
 //   wood        boxes where a haft was traced in the horse's, hair's or skin's colours, which
 //               a mark never takes otherwise
+//   body        boxes of the figure's own pixels that the weapon cuts off from the rest (a shin
+//               below a blade lying across it): a swing leaves them where they are
+//   hem         the last row whose back edge is loose cloth, when a boot below it reads as cloth
 //   bare        px from the grip that the drawing hides (a blade behind a head)
 //   gone        boxes of the weapon that a swing leaves behind and must not draw: the far end
 //               of a haft held in two hands, which would sweep out of the other side
@@ -370,15 +373,21 @@ export const WEAPON_MARKS = {
   hood_hero: line([42, 55], [24, 79], 4, { from: [39, 58] }),
   // --- bosses
   boss_blade_lord_g: {
-    grip: [53, 60],
-    tip: [87, 74],
+    grip: [55, 53],
+    tip: [93, 70],
     path: [
-      [55, 61],
-      [65, 66],
-      [75, 72],
-      [87, 74],
+      [57, 54.5],
+      [61, 56.7],
+      [65, 59.2],
+      [69, 61.6],
+      [73, 63.9],
+      [77, 65.8],
+      [81, 67.5],
+      [85, 68.8],
+      [93, 70],
     ],
-    width: 2.4,
+    width: 1.5,
+    box: [[41, 44, 50, 49]],
   },
   boss_iron_captain_g: line([57, 35], [45, 3], 2.2, {
     from: [62, 46],
@@ -402,7 +411,11 @@ export const WEAPON_MARKS = {
     ],
   }),
   boss_archmage_g: line([82, 55], [87, 46], 0.8, { box: [[76, 40, 95, 53]] }),
-  boss_the_lieutenant_g: line([55, 55], [87, 76], 1.2, { from: [57, 56.7] }),
+  boss_the_lieutenant_g: line([56, 58.5], [92, 76], 1.6, {
+    from: [57, 59.2],
+    body: [[70, 76, 86, 90]],
+    hem: 74,
+  }),
 };
 
 /** Where a spell leaves the body, for the drawings whose foremost hand is not the one casting. */

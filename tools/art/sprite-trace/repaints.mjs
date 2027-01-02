@@ -111,6 +111,65 @@ export const REPAINTS = {
       { at: [49, 24], rows: ['c', 'c'] },
     ],
   },
+  // the portrait's pale scarred face between two long locks, the rest tied back
+  boss_blade_lord_g: {
+    colors: {
+      K: 'ink #120c18',
+      H: 'hair #72708a', h: 'hair #4c4a5c', d: 'hair #2e2a38',
+      F: 'skin #f6d4b0', T: 'skin #dcae88', S: 'skin #b08064', m: 'skin #a8705c',
+      W: 'eye #f4f0ec', n: 'eye #1c0a0c',
+    },
+    patches: [
+      {
+        at: [57, 14],
+        rows: [
+          '....KKKKKK....',
+          '...KhHHHHhKK..',
+          '..KhHHHHHhhdK.',
+          '..KHHhhHhhhdK.',
+          '..KHhhdhHFFhK.',
+          'KKKhhdhHFFFTdK',
+          'KHKhdThTnnFndK',
+          'KhKddThFWnFndK',
+          'KhdKdShFFFTFdK',
+          '.KhKKShTFFFSdK',
+          '.K...KhSFmmTK.',
+          '......hKTFTKK.',
+        ],
+      },
+    ],
+  },
+  // the portrait's white streak, red eye and cracked cheek, turned the way he faces
+  boss_the_lieutenant_g: {
+    colors: {
+      K: 'ink #120c18',
+      H: 'hair #72727f', h: 'hair #3e3b4a', d: 'hair #221e2b', W: 'hair #fdf4ef',
+      F: 'skin #f0c6a8', T: 'skin #d9a488', S: 'skin #a8725e', m: 'skin #9c5c4e', r: 'skin #c0393f',
+      R: 'eye #e8202f', n: 'eye #1c0a0c',
+    },
+    patches: [
+      {
+        at: [61, 14],
+        rows: [
+          '.....KK.KKK......',
+          '..KKKhdKhWWKKK...',
+          '.KhhdHhdWWhWhdK..',
+          '..KhHhdWWhWWWhK..',
+          '.KhHhdhWWhdhWWdK.',
+          'KhdhhdhWhdhhdWhK.',
+          '.KhhdhdSTFFhhWdK.',
+          '.KhdhdSrFFFFhWdKK',
+          'KhhdTSTrnnFnhhdK.',
+          'KdKdhTSrFRnFnKhK.',
+          '.KhdhKTrFFTFKdK..',
+          '.KhhdKSrTFFTKKK..',
+          'KhdKhdKSTFmmK....',
+          'KKKhdK.K.KKK.....',
+          '..KKK............',
+        ],
+      },
+    ],
+  },
   // over his own figure's new colours (recolours.mjs): the iron circlet and the burning hem
   edric__ashen_crown: {
     colors: EMBERS,

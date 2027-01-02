@@ -471,7 +471,7 @@
   "captain": {
     "sprite": "boss_iron_captain",
     "backdrop": "green",
-    "job": ""
+    "job": "b4b4bc89-1358-4ca6-aa60-87a01a72af2b"
   },
   "warchief": {
     "sprite": "boss_warchief",
@@ -481,7 +481,7 @@
   "commander": {
     "sprite": "boss_knight_commander",
     "backdrop": "green",
-    "job": ""
+    "job": "32a2838d-0d60-45f2-b26b-964a871cfd04"
   },
   "archmage": {
     "sprite": "boss_archmage",

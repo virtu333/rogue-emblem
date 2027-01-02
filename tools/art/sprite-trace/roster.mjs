@@ -58,12 +58,17 @@ const FLAG_LANCE = [
   { slot: 'wood', box: [0, 0, 0.29, 0.41], from: ['main', 'sub', 'trim', 'leather', 'skin'] },
   { slot: 'wood', box: [0.22, 0.12, 0.37, 0.41], from: ['leather', 'skin'] },
 ];
-// The Lieutenant's red blade (46 x 72 px drawing): drawn in his cape's red, so the colour
-// rules read it as cloth. One box a row down its slant, four pixels wide.
-const RED_BLADE = Array.from({ length: 21 }, (_, i) => {
-  const [x, y] = [13 + i * 1.53, 40 + i];
-  return { slot: 'metal', box: [x / 46, y / 72, (x + 4) / 46, (y + 1) / 72] };
-});
+// A thin blade across the body, for a drawing whose colour rules read it as cloth: one box a
+// row of the w x h drawing from hilt to point, `sag` px below the straight line for a curve.
+// The Lieutenant's is his cape's red, the Blade Lord's katana lies over his coat.
+const along = (w, h, [x0, y0], [x1, y1], sag = 0) =>
+  Array.from({ length: y1 - y0 + 1 }, (_, i) => {
+    const k = i / (y1 - y0);
+    const x = x0 + (x1 - x0) * k - sag * 4 * k * (1 - k);
+    return { slot: 'metal', box: [(x - 3) / w, (y0 + i) / h, (x + 4) / w, (y0 + i + 1) / h] };
+  });
+const RED_BLADE = along(97, 118, [38, 71], [94, 98]);
+const KATANA = along(99, 117, [40, 63], [96, 90], 6);
 
 export const ROSTER = {
   sources: {
@@ -756,17 +761,16 @@ const GENERATED = {
   },
   boss_dark_rider: { rects: HORSE },
   boss_iron_wall: {},
-  // a pale, bloodless face reads as plate to the colour rules
+  // the full-size art with a katana in place of its basket-hilted sword
   boss_blade_lord: {
-    head: [0.3, 0.02, 0.7, 0.3],
-    rects: [
-      { slot: 'skin', box: [0.4, 0.12, 0.6, 0.29], from: ['armor', 'linen', 'metal', 'sub'] },
-    ],
+    src: H4('boss_blade_lord'),
+    rects: KATANA,
+    keep: ['trim', 'metal', 'armor', 'linen'],
   },
   // the Emperor's gold plate and crown are his; the empire's iron swap would grey them
   boss_the_emperor: { keep: ['trim', 'armor'] },
   boss_the_lieutenant: {
-    src: H('boss_the_lieutenant'),
+    src: H4('boss_the_lieutenant'),
     rects: RED_BLADE,
     keep: ['metal', 'armor', 'linen'],
   },
