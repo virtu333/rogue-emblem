@@ -310,6 +310,9 @@ before a run that marches for weeks. Now one leads to the other.
   the win the Lieutenant is seen small on a far ridge by day (`WatchPicture`) and named. Without Sera
   in the army nobody can name him, so it waits for a run that has her. A place with words of its
   own keeps them for its next visit.
+- **Review routes** (dev server and deploy previews): `?devScene=nodemap&preset=prologue_end` plays
+  the ending from the won gate into the first run, and `?devScene=battle&preset=hunted&seed=3` is
+  the first recruit stop, with the sighting after its win. Each visit is a first save's.
 - **Home Base** opens when that run ends, won or lost. The map's first note says so: "If Edric
   falls, this run ends. Home Base opens after it."
 

@@ -9,6 +9,7 @@ import { applyPromotionOath, commitBattleDeeds, emptyBattleDeeds } from '../engi
 import { findCommander } from '../engine/Commander.js';
 import { MetaProgressionManager } from '../engine/MetaProgressionManager.js';
 import { RunManager } from '../engine/RunManager.js';
+import { MARCH_MILESTONES } from '../engine/MarchStory.js';
 import { NODE_TYPES } from './constants.js';
 import { PINNED_BATTLE_STREAM_KEY } from '../engine/BattleScout.js';
 import { addBurden } from '../engine/Burdens.js';
@@ -67,6 +68,13 @@ function applyWardrobeReviewMeta(meta, gameData) {
 function applyMetaPreset(meta, preset, gameData) {
   if (!meta) return;
   if (preset === 'fresh' || preset === 'event') return;
+  // Each visit is the save's first: nothing of this story has been told yet.
+  if (preset === 'prologue_end' || preset === 'hunted') {
+    meta.runsStarted = 0;
+    meta.runsCompleted = 0;
+    for (const id of Object.values(MARCH_MILESTONES)) meta.milestones.delete(id);
+    return;
+  }
 
   meta.totalValor = 20000;
   meta.totalSupply = 20000;
@@ -86,6 +94,18 @@ function applyMetaPreset(meta, preset, gameData) {
     meta.purchasedUpgrades.steel_arms = 1;
     meta.purchasedUpgrades.art_adept = 1;
   }
+}
+
+/** The prologue with its last chapter won: the route map plays its ending at once. */
+function createWonPrologue(gameData) {
+  const runManager = new RunManager(gameData, null);
+  runManager.startPrologue(gameData);
+  const chapters = gameData.prologue.chapters;
+  runManager.roster = runManager._buildPrologueJoinUnits(chapters[chapters.length - 1].roster);
+  runManager.ensureUnitUids();
+  runManager.ensurePortraitVariants();
+  for (const node of runManager.nodeMap.nodes) node.completed = true;
+  return runManager;
 }
 
 function createRunPreset(gameData, meta, config) {
@@ -612,6 +632,8 @@ export function buildDevStartupRoute(sourceGameData, registry, config) {
     config.preset === 'roster_checks' ||
     config.preset === 'roster_review' ||
     config.preset === 'crits' ||
+    config.preset === 'prologue_end' ||
+    config.preset === 'hunted' ||
     config.sceneKey === 'RunComplete'
   )
     registry.set('activeSlot', null);
@@ -654,7 +676,10 @@ export function buildDevStartupRoute(sourceGameData, registry, config) {
     };
   }
 
-  const runManager = createRunPreset(gameData, meta, config);
+  const runManager =
+    config.preset === 'prologue_end'
+      ? createWonPrologue(gameData)
+      : createRunPreset(gameData, meta, config);
   if (config.sceneKey === 'NodeMap') {
     return {
       key: 'NodeMap',
@@ -693,9 +718,12 @@ export function buildDevStartupRoute(sourceGameData, registry, config) {
     (gameData.mapTemplates?.rout || []).some(
       (t) => t.id === config.template && isRescueTemplate(t),
     );
+  // The hunted stop is a recruit stop, and never the run's opening fight.
+  const reviewsHunt = config.preset === 'hunted';
+  if (reviewsHunt) runManager.completedBattles = Math.max(1, runManager.completedBattles);
   const battleNode = pickBattleNode(
     runManager,
-    reviewsRescue ? NODE_TYPES.RECRUIT : config.nodeType,
+    reviewsRescue || reviewsHunt ? NODE_TYPES.RECRUIT : config.nodeType,
   );
   if (reviewsRescue && battleNode?.battleParams) battleNode.battleParams.rescue = true;
   const battleParams = (battleNode && runManager.getBattleParams(battleNode)) || {

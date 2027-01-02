@@ -107,7 +107,7 @@ async function pickForEdric(page, name, offered) {
   await expect(rewards).toHaveCount(0);
 }
 
-test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the fork joins Tamsin, P3 recruits Sera, the watchtower rests, P4 opens with all four and falls to the ending, Home Base with the grant', async ({
+test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the fork joins Tamsin, P3 recruits Sera, the watchtower rests, P4 opens with all four and falls to the ending, and the first run with the grant', async ({
   browser,
 }) => {
   const { context, page, errors } = await boot(browser);
