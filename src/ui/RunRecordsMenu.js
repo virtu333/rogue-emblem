@@ -208,9 +208,7 @@ export function showRunRecords(scene, { tab = 'victories' } = {}) {
     view = 'list';
     menu.root.dataset.view = 'list';
     selectTab('victories');
-    menu.body.replaceChildren(
-      element('p', 'Each save slot keeps its latest 50 wins.', 'rr-intro'),
-    );
+    menu.body.replaceChildren(element('p', 'Each save slot keeps its latest 50 wins.', 'rr-intro'));
     if (!rows.length)
       menu.body.append(
         element(

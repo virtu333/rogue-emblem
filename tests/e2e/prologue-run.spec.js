@@ -204,7 +204,9 @@ test('New Game offers the prologue; Play opens P1 as a run, P1 joins Gaspar, the
 
   // Row 2: the fork. Its own note (never a stop), two service nodes that say what they hold.
   await waitForScene(page, 'NodeMap');
-  await expect(page.getByText('Click a node to see what it holds. Travel is one-way.')).toBeVisible();
+  await expect(
+    page.getByText('Click a node to see what it holds. Travel is one-way.'),
+  ).toBeVisible();
   await expect(page.getByRole('dialog', { name: 'Field notes', exact: true })).toHaveCount(0);
   expect(
     await page.evaluate(() => [...document.querySelectorAll('.re-node.is-live')].map((n) => n.dataset.node)), // prettier-ignore

@@ -111,7 +111,7 @@ describe("Smith's Mark: the first forge", () => {
     const first = forgeOnce(run, sword, 0);
     expect(first.ok).toBe(true);
     expect(first.free).toBe(true);
-    expect(first.message).toBe("Forged Steel Sword +1 for free with your blessing.");
+    expect(first.message).toBe('Forged Steel Sword +1 for free with your blessing.');
     expect(run.gold).toBe(1000);
     expect(sword.might).toBe(might + 1);
 
@@ -183,7 +183,7 @@ describe("Smith's Mark: repairs", () => {
     });
     expect(result.ok).toBe(true);
     expect(result.free).toBe(true);
-    expect(result.message).toBe("Repaired Steel Sword -1 for free with your blessing.");
+    expect(result.message).toBe('Repaired Steel Sword -1 for free with your blessing.');
     expect(run.gold).toBe(1000);
     expect(sword.hit).toBe(hit + 5); // the most recent step (Bent) is mended
     expect(wearCount(sword)).toBe(1);
@@ -336,7 +336,7 @@ describe('the credit stops at 1,000 gold', () => {
     expect(shopForgePrice(sword, 'might', act1Terms(run, 0))).toBe(400);
     const result = forgeOnce(run, sword, 0);
     expect(result).toMatchObject({ ok: true, free: false, credited: 1000 });
-    expect(result.message).toBe("Forged Steel Sword +3 for 400G (your blessing took 1000G off).");
+    expect(result.message).toBe('Forged Steel Sword +3 for 400G (your blessing took 1000G off).');
     expect(run.gold).toBe(600);
     expect(sword.price).toBe(priceBefore + 400);
     expect(sword._forgeHistory.at(-1)).toEqual({ stat: 'might', cost: 400 });

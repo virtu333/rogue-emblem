@@ -35,11 +35,7 @@ describe('a spoil in one line', () => {
       rewardRowLine({ type: 'gold', goldAmount: 500, xpAmount: 40 }, gameData),
       rewardRowLine({ type: 'skip' }, gameData),
     ];
-    expect(lines).toEqual([
-      'Added to your gold',
-      'Every unit gets 40 XP',
-      'Instead of an item',
-    ]);
+    expect(lines).toEqual(['Added to your gold', 'Every unit gets 40 XP', 'Instead of an item']);
   });
 
   it('a pick made for one unit says its own plain line', () => {

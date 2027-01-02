@@ -91,7 +91,9 @@ describe('keyword row', () => {
   it('draws the base line and one tag per rule, each with its full rule', () => {
     const row = itemKeywordRow(weapon('Axehook'));
     const all = row._descendants();
-    expect(all.find((n) => n.classList?.contains('re-item-base')).textContent).toBe('Steel · Lance');
+    expect(all.find((n) => n.classList?.contains('re-item-base')).textContent).toBe(
+      'Steel · Lance',
+    );
     const tag = all.find((n) => n.classList?.contains('re-item-tag'));
     expect(tag.textContent).toBe('Beats Axes');
     expect(tag.title).toMatch(/loses to Swords/);

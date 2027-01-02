@@ -31,7 +31,13 @@ describe('the New badge on How to Play', () => {
     dom.doc.documentElement ||= {};
     dom.doc.documentElement.classList = { contains: () => false };
     const title = new TitleScene();
-    vi.stubGlobal('MutationObserver', class { observe() {} disconnect() {} });
+    vi.stubGlobal(
+      'MutationObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
     title.titleView = new TitleScreen(title, {
       items: buildTitleMenu({ seenHowToPlay: false }),
       variant: 'dawn',

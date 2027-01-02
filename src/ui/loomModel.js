@@ -783,8 +783,7 @@ export function describeLoomNode(
             ? 'The fight is won · the spoils await'
             : 'Still open · Purchases and services retained',
     };
-  else if (state === 'current')
-    stateLine = { tone: 'done', text: activeLabel || 'You are here' };
+  else if (state === 'current') stateLine = { tone: 'done', text: activeLabel || 'You are here' };
   else if (state === 'done') stateLine = { tone: 'done', text: 'Woven · already walked' };
   else if (state === 'live') stateLine = { tone: 'live', text: 'Within reach · the next stop' };
   else if (state === 'future')
