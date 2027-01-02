@@ -77,13 +77,13 @@ import {
 import { showRunGold } from './countUp.js';
 
 /**
- * A forge or repair's price as the shop shows it, naming Smith's Mark's credit when it applies
- * (`short`: the forge picker's line, which leaves the card's name out).
+ * A forge or repair's price as the shop shows it, saying a blessing's credit when it applies
+ * (Smith's Mark or Covenant; `short`: the forge picker's line, which leaves that out).
  */
 function creditedCost(price, saved, { short = false } = {}) {
   if (!(saved > 0)) return `${price} gold`;
-  if (price <= 0) return short ? 'Free' : "Free (Smith's Mark)";
-  return short ? `${price} gold (${saved} off)` : `${price} gold (Smith's Mark: ${saved} off)`;
+  if (price <= 0) return short ? 'Free' : 'Free (blessing)';
+  return short ? `${price} gold (${saved} off)` : `${price} gold (blessing: ${saved} off)`;
 }
 
 const amount = (gold) => Number(gold).toLocaleString('en-US');
