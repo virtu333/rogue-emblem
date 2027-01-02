@@ -6,6 +6,8 @@
 // actions sit in the lower-right cluster. The focus order is run then reference, and
 // More Info / Records always close it (second-to-last / last).
 
+import { romanNumeral } from '../utils/actNames.js';
+
 /**
  * @param {object} state
  * @param {boolean} state.hasSlots        any save slot exists
@@ -52,7 +54,7 @@ export function buildTitleMenu({
           : 'Resume'
         : resumeSlot.requiresSelection
           ? 'Continue · Select save'
-          : `Resume · Act ${resumeSlot.actReached ?? 1}`,
+          : `Resume · Act ${romanNumeral(resumeSlot.actReached ?? 1)}`,
       group: 'run',
       // With several runs going, say which one Resume opens. Short: the desktop stage snaps
       // the 7px subline up to the label's size on some screens ("Latest save · Slot 1" was cut).

@@ -151,7 +151,7 @@ describe('an intrinsic price in the offer', () => {
     const price = rollPriceForBlessing(catalog, byId('slow_fuse'), counting);
     expect(draws).toBe(1);
     expect(price).toEqual({
-      label: 'The Act 1 dip',
+      label: 'The Act I dip',
       effects: [],
       points: 2,
       kind: 'intrinsic',
@@ -197,7 +197,7 @@ describe('a held intrinsic price survives the run', () => {
     const rm = runHolding('slow_fuse');
     const held = rm.activeBlessings.find((b) => b.id === 'slow_fuse');
     expect(held.rolledCost).toEqual({
-      label: 'The Act 1 dip',
+      label: 'The Act I dip',
       effects: [],
       kind: 'intrinsic',
     });
@@ -225,7 +225,7 @@ describe('a held intrinsic price survives the run', () => {
     const rm = new RunManager(data);
     rm.startRun({ runSeed: 3, applyBlessingsAtStart: false });
     const resolved = rm._resolveBlessingOfferForSelection(byId('slow_fuse'), 0, 'test');
-    expect(resolved.rolledCost).toMatchObject({ label: 'The Act 1 dip', kind: 'intrinsic' });
+    expect(resolved.rolledCost).toMatchObject({ label: 'The Act I dip', kind: 'intrinsic' });
   });
 
   it('a mid-run grant of an intrinsic- or pact-priced card is refused and records nothing', () => {
@@ -249,18 +249,18 @@ describe('the shrine calls it a Price, not a Cost or a clean gift', () => {
   beforeEach(() => installFakeDom(vi));
   afterEach(() => vi.unstubAllGlobals());
 
-  it('the card reads "Price: The Act 1 dip"', () => {
+  it('the card reads "Price: The Act I dip"', () => {
     const offer = { ...structuredClone(byId('slow_fuse')), rolledCost: null };
     // Even before a price is rolled onto it, the catalog's own label is the card's cost line.
     expect(blessingCardContent(offer)).toMatchObject({
       costLabel: 'Price',
-      cost: 'The Act 1 dip',
+      cost: 'The Act I dip',
       pact: false,
     });
     const rolled = rollPriceForBlessing(catalog, offer, createSeededRng(1));
     expect(blessingCardContent({ ...offer, rolledCost: rolled })).toMatchObject({
       costLabel: 'Price',
-      cost: 'The Act 1 dip',
+      cost: 'The Act I dip',
     });
     // A rolled cost and a pact keep their own words.
     expect(blessingPriceKind({ rolledCost: { kind: 'pact' } })).toBe('Pact');
@@ -269,12 +269,12 @@ describe('the shrine calls it a Price, not a Cost or a clean gift', () => {
     expect(blessingPriceKind(null)).toBe('Cost');
   });
 
-  it('the held list and the pause menu say "Price: The Act 1 dip"', () => {
+  it('the held list and the pause menu say "Price: The Act I dip"', () => {
     const rm = runHolding('slow_fuse');
     const entry = heldBlessingEntries(rm).find((e) => e.id === 'slow_fuse');
-    expect(entry).toMatchObject({ price: 'The Act 1 dip', priceKind: 'Price', tier: 'II' });
+    expect(entry).toMatchObject({ price: 'The Act I dip', priceKind: 'Price', tier: 'II' });
     const list = pauseBlessingList([entry]);
-    expect(list.querySelector('li').textContent).toContain('Price: The Act 1 dip');
+    expect(list.querySelector('li').textContent).toContain('Price: The Act I dip');
     expect(list.querySelector('li').textContent).not.toContain('Cost:');
   });
 });

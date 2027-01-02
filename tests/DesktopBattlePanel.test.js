@@ -1,5 +1,6 @@
 // The desktop battle's side panel: what it says, how its map is scaled, and which row an arrow
-// key goes to. The whole panel is exercised in tests/e2e/desktop-battle-panel.spec.js.
+// key goes to. How it follows the battle: DesktopBattlePanelSync.test.js, and in a browser
+// tests/e2e/desktop-battle-panel.spec.js.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('phaser', () => ({ default: { Scene: class {} } }));
 import {
@@ -9,6 +10,7 @@ import {
   objectiveLine,
   panelMode,
   stepMenuCell,
+  stillPress,
   turnLine,
   unitSubtitle,
   unitTiles,
@@ -17,7 +19,10 @@ import { MAX_TILE_CSS, desktopCanvasSize, desktopMapZoom } from '../src/ui/Deskt
 import { DesktopBattlePanel } from '../src/ui/DesktopBattlePanel.js';
 import { installMenuDom } from './helpers/menuDom.js';
 import { loadGameData } from './testData.js';
+import { VILLAGE_KINDS } from '../src/engine/VillageKinds.js';
+import { villageObjectiveLine } from '../src/engine/VillageSystem.js';
 import { battleRail } from '../src/ui/battleRail.js';
+import { secondaryObjectiveStatus } from '../src/ui/battleSidebarDisplay.js';
 import { railOwnsMenus } from '../src/ui/battleMenuModel.js';
 
 const TILE = 32;
@@ -89,6 +94,19 @@ describe('the lines at the top', () => {
       'Village safe',
     ]);
     expect(objectiveExtra('Rout')).toEqual([]);
+  });
+});
+
+describe('the objective’s later lines beside its side parts', () => {
+  const recruit = 'Recruit: reach Rowan with a lord';
+  const tiles = [{}, { uncontested: true }, ...VILLAGE_KINDS.map((kind) => ({ kind }))];
+  it.each(tiles)('leaves out what a village’s own part says (%o), and nothing else', (tile) => {
+    const village = villageObjectiveLine(tile);
+    const text = `Rout: 5 enemies remaining\n${recruit}\n${village}`;
+    expect(objectiveExtra(text, secondaryObjectiveStatus({ village: 'intact' }))).toEqual([
+      recruit,
+    ]);
+    expect(objectiveExtra(text)).toEqual([recruit, village]);
   });
 });
 
@@ -204,6 +222,27 @@ describe('arrow keys in a two-column menu', () => {
   });
   it('has nowhere to go in a menu with nothing to choose', () => {
     expect(stepMenuCell([false, false], 0, 0, 1)).toBe(-1);
+  });
+});
+
+describe('a press under a mouse that has not moved', () => {
+  const at = (x, y, command = null) => ({ x, y, command });
+  const pressed = stillPress(null, at(1300, 860, 'back'));
+
+  it('stays the first one through a double click, a shake of the hand included', () => {
+    expect(stillPress(pressed, at(1300, 860, 'end-turn')).command).toBe('back');
+    expect(stillPress(pressed, at(1302, 861, 'end-turn')).command).toBe('back');
+  });
+
+  it('is over once the mouse goes anywhere, so the next press counts', () => {
+    const moved = stillPress(pressed, at(1310, 860));
+    expect(moved).toBeNull();
+    expect(stillPress(moved, at(1310, 860, 'end-turn')).command).toBe('end-turn');
+    expect(stillPress(pressed, at(1310, 860, 'end-turn')).command).toBe('end-turn');
+  });
+
+  it('is none for a press on the map', () => {
+    expect(stillPress(null, at(400, 300))).toBeNull();
   });
 });
 

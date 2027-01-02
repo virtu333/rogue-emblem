@@ -10,6 +10,7 @@ import { dressLeaveButton } from './leaveButton.js';
 import {
   goldAmount,
   goldText,
+  saysSaveFailed,
   serviceArtIcon,
   serviceCard,
   serviceFace,
@@ -85,6 +86,7 @@ import { PROLOGUE_SERVICE_LINES } from '../data/prologueContent.js';
 import { canShowRunNote, markNoteSeen } from './guidanceGate.js';
 import { guidanceText } from '../engine/Guidance.js';
 import { showRunGold } from './countUp.js';
+import { withCommas } from '../utils/numberText.js';
 // The sanctuary's band kicker: both paths before the choice, the chosen one after.
 const RUINS_KICKER = Object.freeze({
   none: 'Heal or wares',
@@ -120,7 +122,7 @@ export function churchPromoteHeading(run) {
 /** What promoting this unit here costs, as the confirm button says it. */
 export function churchPromotePriceText(unit, run) {
   const cost = churchPromoteCost(unit, run);
-  return cost > 0 ? `${cost} G` : 'Free';
+  return cost > 0 ? `${withCommas(cost)} G` : 'Free';
 }
 
 /** The path chooser's note: the price and the purse, or what Kingmaker's Oath adds. */
@@ -128,7 +130,7 @@ export function churchPromoteNote(unit, run) {
   const oath = kingmakerOf(run);
   if (oath)
     return `Free (Kingmaker's Oath): +${oath.bonus} to the ${oath.stats === 1 ? 'stat' : `${oath.stats} stats`} the class favours most`;
-  return `${churchPromoteCost(unit, run)} G · you have ${run.gold} G`;
+  return `${withCommas(churchPromoteCost(unit, run))} G · you have ${withCommas(run.gold)} G`;
 }
 
 // A seal in the army that would promote one of these units without the church.
@@ -221,6 +223,7 @@ export class ChurchMenu {
     );
     showRunGold(this.gold, run, goldText);
     const status = el('p', this.status, 'svc-status');
+    status.classList.toggle('is-bad', saysSaveFailed(this.status));
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
     body.append(status);
@@ -303,9 +306,9 @@ export class ChurchMenu {
       const catchUp = revivalCatchUpPlan(unit, run.roster);
       const cost = reviveCostFor(run, unit);
       const priceText = cost.discounted
-        ? `${cost.price} gold (full price ${cost.full})`
-        : `${cost.price} gold`;
-      const label = `${unit.name} · ${unit.className} · Revive ${cost.price} G`;
+        ? `${withCommas(cost.price)} gold (full price ${withCommas(cost.full)})`
+        : `${withCommas(cost.price)} gold`;
+      const label = `${unit.name} · ${unit.className} · Revive ${withCommas(cost.price)} G`;
       const b = serviceCard(
         label,
         () =>
@@ -671,7 +674,10 @@ export class ChurchMenu {
     const after = Math.max(0, shadow - amount);
     const lift = Math.min(amount, shadow);
     // A clear sun has nothing to lift: no "−0 shadow" on the (disabled) button.
-    const label = lift > 0 ? `Kindle · −${lift} shadow · ${price} G` : `Kindle · ${price} G`;
+    const label =
+      lift > 0
+        ? `Kindle · −${lift} shadow · ${withCommas(price)} G`
+        : `Kindle · ${withCommas(price)} G`;
     body.append(
       serviceCard(
         label,
@@ -682,7 +688,7 @@ export class ChurchMenu {
             confirmation: true,
             label: () => 'Kindle',
             describe: () =>
-              `${price} gold. Shadow ${shadow} → ${after} (${eclipsePhase(after, config).name}). Nodes fall later this act; places already taken stay taken.`,
+              `${withCommas(price)} gold. Shadow ${shadow} → ${after} (${eclipsePhase(after, config).name}). Nodes fall later this act; places already taken stay taken.`,
             blocked: () => churchKindleBlock(run, nodeId),
             apply: () => this.finish(kindleAtChurch(run, nodeId)),
           }),

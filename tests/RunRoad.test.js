@@ -11,6 +11,8 @@ import {
   mergeBestRoads,
   normalizeBestRoads,
   roadPlaceOf,
+  sanitizeDefeatContext,
+  savedFallContext,
 } from '../src/engine/RunRoad.js';
 import { MetaProgressionManager } from '../src/engine/MetaProgressionManager.js';
 import { RunManager } from '../src/engine/RunManager.js';
@@ -53,6 +55,15 @@ describe('where a run ended', () => {
   it('a fall saved before the node was kept falls back on the last node reached', () => {
     expect(roadPlaceOf(fellAt(undefined, { currentNodeId: 'n4' }), 'defeat')).toBe(1.5);
     expect(roadPlaceOf({}, 'defeat')).toBe(0);
+  });
+
+  // The slot screen's Accept defeat, when the recorded fall can no longer be resumed.
+  it('a fall left in a suspended battle still says where, and to whom', () => {
+    const checkpoint = { commanderKillerName: 'Fighter', bossName: 'Warchief' };
+    const fall = (flag) => sanitizeDefeatContext(savedFallContext({ nodeId: 'n3', ...flag }));
+    expect(fall({ checkpoint })).toEqual({ defeatedBy: 'Fighter', wasBoss: false, nodeId: 'n3' });
+    expect(fall({ isBoss: true, checkpoint })).toEqual({ defeatedBy: 'Warchief', wasBoss: true, nodeId: 'n3' }); // prettier-ignore
+    expect(fall({ checkpoint: null })).toEqual({ defeatedBy: null, wasBoss: false, nodeId: 'n3' });
   });
 });
 

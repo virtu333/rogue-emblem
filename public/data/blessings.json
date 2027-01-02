@@ -189,7 +189,7 @@
       ]
     },
     "act1_deploy_down": {
-      "label": "Deploy 1 fewer unit in Act 1",
+      "label": "Deploy 1 fewer unit in Act I",
       "points": 1.5,
       "effects": [
         {
@@ -254,7 +254,7 @@
       ]
     },
     "act1_def_down_1": {
-      "label": "-1 DEF to all units in Act 1",
+      "label": "-1 DEF to all units in Act I",
       "points": 0.5,
       "effects": [
         {
@@ -268,7 +268,7 @@
       ]
     },
     "act1_def_down_2": {
-      "label": "-2 DEF to all units in Act 1",
+      "label": "-2 DEF to all units in Act I",
       "points": 3,
       "effects": [
         {
@@ -282,7 +282,7 @@
       ]
     },
     "act1_hit_down": {
-      "label": "-8 Hit for all units in Act 1",
+      "label": "-8 Hit for all units in Act I",
       "points": 0.5,
       "effects": [
         {
@@ -319,7 +319,7 @@
       ]
     },
     "personal_skills_off": {
-      "label": "Personal skills disabled until Act 3",
+      "label": "Personal skills disabled until Act III",
       "points": 6,
       "effects": [
         {
@@ -526,7 +526,7 @@
       "lore": "Shouted three times at the shrine door, then again at the first ditch you hold.",
       "name": "First Muster",
       "tier": 2,
-      "description": "+3 STR and +3 MAG to all units in Act 1.",
+      "description": "+3 STR and +3 MAG to all units in Act I.",
       "weight": 1,
       "boons": [
         {
@@ -925,7 +925,7 @@
       "name": "Slow Fuse",
       "tier": 2,
       "weight": 1,
-      "description": "Starting lords: -1 to all stats but Move in Act 1, +1 to all stats but Move from Act 2.",
+      "description": "Starting lords: -1 to all stats but Move in Act I, +1 to all stats but Move from Act II.",
       "lore": "Lit at the first frost it only smoulders. Stand clear when the thaw comes.",
       "boons": [
         {
@@ -949,7 +949,7 @@
         }
       ],
       "intrinsicPrice": {
-        "label": "The Act 1 dip",
+        "label": "The Act I dip",
         "points": 2
       },
       "costs": []
@@ -2597,7 +2597,7 @@
         ]
       },
       {
-        "label": "-1 DEF to all units in Act 1",
+        "label": "-1 DEF to all units in Act I",
         "effects": [
           {
             "type": "act_stat_delta_all_units",
@@ -2610,7 +2610,7 @@
         ]
       },
       {
-        "label": "-8 Hit for all units in Act 1",
+        "label": "-8 Hit for all units in Act I",
         "effects": [
           {
             "type": "act_hit_bonus",
@@ -2668,7 +2668,7 @@
         ]
       },
       {
-        "label": "-2 DEF to all units in Act 1",
+        "label": "-2 DEF to all units in Act I",
         "effects": [
           {
             "type": "act_stat_delta_all_units",
@@ -2681,7 +2681,7 @@
         ]
       },
       {
-        "label": "Personal skills disabled until Act 3",
+        "label": "Personal skills disabled until Act III",
         "effects": [
           {
             "type": "disable_personal_skills_until_act",
@@ -2807,7 +2807,7 @@
           "imbue": true
         },
         "catch": {
-          "label": "Sworn Enemy on the Act 1 boss",
+          "label": "Sworn Enemy on the Act I boss",
           "prices": [
             "sworn_enemy"
           ]
@@ -2829,7 +2829,7 @@
           "waivePact": true
         },
         "catch": {
-          "label": "+15 shadow; one Act 1 node falls now",
+          "label": "+15 shadow; one Act I node falls now",
           "effects": [
             {
               "type": "eclipse_shadow_delta",
@@ -2859,7 +2859,7 @@
           "count": 3
         },
         "catch": {
-          "label": "-2 DEF to all units in Act 1",
+          "label": "-2 DEF to all units in Act I",
           "prices": [
             "act1_def_down_2"
           ]

@@ -483,6 +483,16 @@ export function createRouteGraph({
     updateCues();
   };
 
+  // A mouse wheel turns one way: on a sideways loom too wide for its window it moves the road.
+  const onWheel = (event) => {
+    if (layout?.axis !== 'horizontal' || event.ctrlKey) return;
+    if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+    if (scrollEl.scrollWidth <= scrollEl.clientWidth) return;
+    event.preventDefault();
+    // Some mice count in lines (deltaMode 1) instead of pixels.
+    scrollEl.scrollLeft += event.deltaY * (event.deltaMode === 1 ? 16 : 1);
+  };
+
   // The portrait-ui class toggled or the viewport turned: the CSS may have moved the
   // pane and changed the axis. Lay out now and once more after the browser settles.
   const onViewport = () => {
@@ -532,6 +542,7 @@ export function createRouteGraph({
       horizontalCues = hCues;
       pendingScroll = position ?? 'anchor';
       el.addEventListener('scroll', onScroll, { passive: true });
+      el.addEventListener('wheel', onWheel, { passive: false });
       if (typeof ResizeObserver !== 'undefined') {
         resizeObserver = new ResizeObserver(() => relayout());
         resizeObserver.observe(el);
@@ -651,6 +662,7 @@ export function createRouteGraph({
       viewportRaf = 0;
       for (const type of VIEWPORT_EVENTS) window.removeEventListener(type, onViewport);
       scrollEl?.removeEventListener('scroll', onScroll);
+      scrollEl?.removeEventListener('wheel', onWheel);
       document.removeEventListener('visibilitychange', onVisibility);
       // Release canvas backing stores promptly (iOS canvas memory is tight).
       for (const c of [weave, fx]) {

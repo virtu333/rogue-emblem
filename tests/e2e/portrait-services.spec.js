@@ -382,7 +382,7 @@ for (const viewport of phoneSizes([SE, IPHONE_13])) {
       await expect(church).toBeVisible();
       for (const name of ['Leave', 'Heal all · Free', 'View map', 'Roster'])
         await expectTappable(church.getByRole('button', { name, exact: true }));
-      const revive = church.getByRole('button', { name: /^Benedetta · Fighter · Revive 1100 G$/ });
+      const revive = church.getByRole('button', { name: /^Benedetta · Fighter · Revive 1,100 G$/ });
       await expectTappable(revive);
       await expectClean(page, '.service-menu');
       if (insets) await expectInsideSafeArea(page, '.service-menu .re-header', insets);

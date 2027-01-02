@@ -122,8 +122,9 @@ export class EventMenu {
   }
 
   focusPrimary() {
-    if (this.primary) this.primary.focus();
-    else this.surface?.focusContent();
+    // The page opens at its picture and title, however far down the first open choice is.
+    if (this.primary) this.primary.focus({ preventScroll: true });
+    else this.surface?.focusContent({ preventScroll: true });
   }
 
   render(message) {

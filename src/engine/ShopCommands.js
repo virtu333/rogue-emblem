@@ -25,6 +25,7 @@ import {
   SHOP_FORGE_LIMITS,
   SHOP_FORGE_CREDIT,
 } from '../utils/constants.js';
+import { withCommas } from '../utils/numberText.js';
 
 export function shopOwnedItems(run) {
   return [
@@ -223,7 +224,7 @@ export function sellShopItem(run, row) {
         : '';
   return {
     ok: true,
-    message: `Sold ${itemDisplayName(row.item, run.gameData?.skills)} for ${price}G.${after}`,
+    message: `Sold ${itemDisplayName(row.item, run.gameData?.skills)} for ${withCommas(price)} G.${after}`,
   };
 }
 // A forge price ratio: 0.3 is 30% off, -0.2 is 20% dearer (a blessing's forge-cost price).
@@ -347,9 +348,9 @@ export function shopForgeBlock(
 // The credit comes from Smith's Mark or Smith's Covenant (or both), so the words name neither.
 /** The result's words for a forge or repair that took the shop credit, or that paid in full. */
 function creditMessage(verb, name, cost, saved) {
-  if (saved <= 0) return `${verb} ${name} for ${cost}G.`;
+  if (saved <= 0) return `${verb} ${name} for ${withCommas(cost)} G.`;
   if (cost <= 0) return `${verb} ${name} for free with your blessing.`;
-  return `${verb} ${name} for ${cost}G (your blessing took ${saved}G off).`;
+  return `${verb} ${name} for ${withCommas(cost)} G (your blessing took ${withCommas(saved)} G off).`;
 }
 
 export function forgeShopWeapon(run, weapon, stat, options) {

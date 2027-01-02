@@ -76,19 +76,20 @@ import {
   vignetteMotes,
 } from './itemMoments.js';
 import { showRunGold } from './countUp.js';
+import { goldText, saysSaveFailed } from './serviceCards.js';
+import { withCommas } from '../utils/numberText.js';
 
 /**
  * A forge or repair's price as the shop shows it, saying a blessing's credit when it applies
  * (Smith's Mark or Covenant; `short`: the forge picker's line, which leaves that out).
  */
 function creditedCost(price, saved, { short = false } = {}) {
-  if (!(saved > 0)) return `${price} gold`;
+  if (!(saved > 0)) return `${withCommas(price)} gold`;
   if (price <= 0) return short ? 'Free' : 'Free (blessing)';
-  return short ? `${price} gold (${saved} off)` : `${price} gold (blessing: ${saved} off)`;
+  return short
+    ? `${withCommas(price)} gold (${withCommas(saved)} off)`
+    : `${withCommas(price)} gold (blessing: ${withCommas(saved)} off)`;
 }
-
-const amount = (gold) => Number(gold).toLocaleString('en-US');
-const goldText = (gold) => `${amount(gold)} gold`;
 
 export class ShopMenu {
   constructor(controller) {
@@ -300,28 +301,36 @@ export class ShopMenu {
     split.append(stock, detail);
     const footer = el('footer', null, 'shop-footer');
     const status = el('p', this.status, `shop-status${this.flavor ? ' is-flavor' : ''}`);
+    status.classList.toggle('is-bad', saysSaveFailed(this.status));
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
     const actions = el('div', null, 'shop-tools');
     if (this.scene.activeShopTab === 'buy' && canRestock) {
       const cost = SHOP_REROLL_COST + this.scene.shopRerollCount * SHOP_REROLL_ESCALATION;
-      const reroll = button(`${verb} for ${amount(cost)}`, () =>
+      const reroll = button(`${verb} for ${withCommas(cost)}`, () =>
         this.confirm(
           `${verb} shop?`,
           bought
-            ? `Spend ${cost} gold. What is left stays; the empty slots refill.`
-            : `Spend ${cost} gold. All the wares here are replaced.`,
+            ? `Spend ${withCommas(cost)} gold. What is left stays; the empty slots refill.`
+            : `Spend ${withCommas(cost)} gold. All the wares here are replaced.`,
           () => {
             if (
               this.run.gold < cost ||
               cost !== SHOP_REROLL_COST + this.scene.shopRerollCount * SHOP_REROLL_ESCALATION
             )
               return { ok: false, reason: 'Shop changed. Review the cost again.' };
+            const held = this.scene.shopBuyItems.map((entry) => entry.item);
             if (!this.controller.rerollShop()) return { ok: false, reason: 'Not enough gold.' };
-            return this.complete({
+            // The new goods join the end of the list: open the first of them, in view.
+            this.selected = this.scene.shopBuyItems.find(({ item }) => !held.includes(item))?.item;
+            const done = this.complete({
               ok: true,
               message: bought ? 'Shop refilled.' : 'Shop restocked.',
             });
+            this.surface?.body
+              .querySelector('.shop-stock [aria-pressed="true"]')
+              ?.scrollIntoView?.({ block: 'start' });
+            return done;
           },
         ),
       );
@@ -357,8 +366,8 @@ export class ShopMenu {
   }
   rowPrice({ item, entry }) {
     const tab = this.scene.activeShopTab;
-    if (tab === 'buy') return amount(entry.price);
-    return tab === 'sell' ? `+${amount(getSellPrice(item))}` : '';
+    if (tab === 'buy') return withCommas(entry.price);
+    return tab === 'sell' ? `+${withCommas(getSellPrice(item))}` : '';
   }
   /** An item's display name: an accessory with a bound skill shows it. */
   shown(item) {
@@ -387,14 +396,14 @@ export class ShopMenu {
     if (tab === 'buy') {
       reason = shopBuyBlock(this.run, this.scene.shopBuyItems, row.entry);
       const b = button(
-        `Buy for ${amount(row.entry.price)} gold`,
+        `Buy for ${withCommas(row.entry.price)} gold`,
         () => this.buy(row.entry),
         're-btn re-btn--primary',
       );
       b.disabled = !!reason;
       goldShort = reason === 'Not enough gold.';
       if (goldShort) {
-        reason = `${amount(row.entry.price - this.run.gold)} gold short.`;
+        reason = `${withCommas(row.entry.price - this.run.gold)} gold short.`;
         b.classList.add('shop-buy--short');
       }
       action.append(b);
@@ -408,11 +417,11 @@ export class ShopMenu {
       const soft = (w) => w.code === TRADE_WARNINGS.leavesNoType;
       const warning = warnings.map(sentence).join(' ');
       const b = button(
-        `Sell for ${amount(getSellPrice(item))} gold`,
+        `Sell for ${withCommas(getSellPrice(item))} gold`,
         () =>
           this.confirm(
             `Sell ${this.shown(item)}?`,
-            `${row.owner} loses this item.${warning ? ` ${warning}` : ''} Receive ${getSellPrice(item)} gold.`,
+            `${row.owner} loses this item.${warning ? ` ${warning}` : ''} Receive ${withCommas(getSellPrice(item))} gold.`,
             () => this.complete(sellShopItem(this.run, row)),
           ),
         're-btn re-btn--primary',
@@ -435,7 +444,7 @@ export class ShopMenu {
       const remaining = Math.max(0, options.forgeLimit - options.forgesUsed);
       const creditNote =
         options.free && remaining > 0
-          ? ` The ${options.forgesUsed > 0 ? 'next' : 'first'} costs up to ${amount(options.credit)} gold less.`
+          ? ` The ${options.forgesUsed > 0 ? 'next' : 'first'} costs up to ${withCommas(options.credit)} gold less.`
           : '';
       copy.append(
         el('p', `${remaining} of ${options.forgeLimit} shop forges remaining.${creditNote}`),
@@ -444,7 +453,7 @@ export class ShopMenu {
         // A worn weapon shows Repair in place of the forge stats; it spends a forge use.
         const price = shopRepairPrice(item, options);
         const b = button(
-          options.free && price === 0 ? 'Repair for free' : `Repair for ${amount(price)} gold`,
+          options.free && price === 0 ? 'Repair for free' : `Repair for ${withCommas(price)} gold`,
           () => this.repair(item),
           're-btn re-btn--primary',
         );
@@ -452,7 +461,7 @@ export class ShopMenu {
         b.disabled = !!reason;
         goldShort = reason === 'Not enough gold.';
         if (goldShort) {
-          reason = `${amount(price - this.run.gold)} gold short.`;
+          reason = `${withCommas(price - this.run.gold)} gold short.`;
           b.classList.add('shop-buy--short');
         }
         action.append(b);
@@ -544,7 +553,7 @@ export class ShopMenu {
         label: (unit) => (unit === 'pool' ? 'Keep in shared pool' : unit.name),
         face: (unit) => this.face(unit),
         describe: (unit) =>
-          `${entry.price} gold · ` +
+          `${withCommas(entry.price)} gold · ` +
           (unit === 'pool'
             ? 'Equip later.'
             : `${accessoryChangeText(unit, entry.item) || 'Equip now'}${unit.accessory ? `; ${this.shown(unit.accessory)} returns to the shared pool` : ''}.`),
@@ -560,7 +569,7 @@ export class ShopMenu {
     if (entry.type === 'scroll') {
       this.confirm(
         `Buy ${this.shown(entry.item)}?`,
-        `${entry.price} gold · Added to the team ${entry.type} pool.`,
+        `${withCommas(entry.price)} gold · Added to the team ${entry.type} pool.`,
         () =>
           this.complete(purchaseShopItem(this.run, this.scene.shopBuyItems, entry), 'sfx_purchase'),
       );
@@ -579,10 +588,10 @@ export class ShopMenu {
       label: (unit) => (unit === 'convoy' ? 'Convoy' : unit.name),
       face: (unit) => this.face(unit),
       describe: (unit) => {
-        if (unit === 'convoy') return `${entry.price} gold · Store for later.`;
+        if (unit === 'convoy') return `${withCommas(entry.price)} gold · Store for later.`;
         const count = supply ? (unit.consumables || []).length : (unit.inventory || []).length;
         const max = supply ? CONSUMABLE_MAX : INVENTORY_MAX;
-        const head = `${supply ? 'Supplies' : 'Items'} ${count}/${max} · ${count >= max ? 'Full: sent to convoy · trade it in from Roster' : supply ? 'Can carry' : canEquip(unit, entry.item) ? 'Can equip' : 'Cannot equip; can carry'} · ${entry.price} gold`;
+        const head = `${supply ? 'Supplies' : 'Items'} ${count}/${max} · ${count >= max ? 'Full: sent to convoy · trade it in from Roster' : supply ? 'Can carry' : canEquip(unit, entry.item) ? 'Can equip' : 'Cannot equip; can carry'} · ${withCommas(entry.price)} gold`;
         if (supply || !canEquip(unit, entry.item)) return head;
         return comparisonFragment([
           { text: `${head} · `, better: null },
@@ -597,7 +606,10 @@ export class ShopMenu {
           (supply
             ? (unit.consumables || []).length >= CONSUMABLE_MAX
             : (unit.inventory || []).length >= INVENTORY_MAX);
-        return full && !this.run.canAddToConvoy(entry.item) ? 'No space in convoy.' : '';
+        if (!full || this.run.canAddToConvoy(entry.item)) return '';
+        if (unit === 'convoy') return 'The convoy is full.';
+        const max = supply ? CONSUMABLE_MAX : INVENTORY_MAX;
+        return `${supply ? 'Supplies' : 'Items'} ${max}/${max}, and the convoy is full.`;
       },
       apply: (unit) =>
         this.complete(
@@ -636,14 +648,14 @@ export class ShopMenu {
     const next = nextDormantForge(weapon);
     const price = wakePrice(weapon, options.discount);
     const b = button(
-      `Wake ${next.label} for ${amount(price)} gold`,
+      `Wake ${next.label} for ${withCommas(price)} gold`,
       () => this.wake(weapon),
       're-btn',
     );
     b.dataset.shopWake = 'true';
     let reason = shopWakeBlock(this.run, weapon, options);
     b.disabled = !!reason;
-    if (reason === 'Not enough gold.') reason = `${amount(price - this.run.gold)} gold short.`;
+    if (reason === 'Not enough gold.') reason = `${withCommas(price - this.run.gold)} gold short.`;
     action.append(b);
     return reason;
   }
@@ -655,7 +667,7 @@ export class ShopMenu {
     if (!next) return;
     this.confirm(
       `Wake a forge on ${weapon.name}?`,
-      `${next.label} wakes now instead of at an act start. ${wakePrice(weapon, options.discount)} gold and one of this shop's wakes.`,
+      `${next.label} wakes now instead of at an act start. ${withCommas(wakePrice(weapon, options.discount))} gold and one of this shop's wakes.`,
       () => {
         const result = wakeShopWeapon(this.run, weapon, { ...this.wakeOptions(), expectedDormant });
         if (result.ok) this.scene.shopWakesUsed = (this.scene.shopWakesUsed || 0) + 1;

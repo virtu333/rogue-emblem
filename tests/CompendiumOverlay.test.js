@@ -249,7 +249,7 @@ describe('CompendiumOverlay', () => {
       expect(items.length).toBe(bossCount + openClassCount);
       expect(items.slice(0, bossCount).every((i) => i._kind === 'boss')).toBe(true);
       expect(items.slice(bossCount).every((i) => i._kind === 'class')).toBe(true);
-      expect(items[0]._actLabel).toBe('Act 1');
+      expect(items[0]._actLabel).toBe('Act I');
       // Memoized: identities stable across calls
       expect(overlay._getItemsForTab(9)).toBe(items);
     });
@@ -271,10 +271,10 @@ describe('CompendiumOverlay', () => {
         className: 'Cavalier',
         level: 3,
         _kind: 'boss',
-        _actLabel: 'Act 1',
+        _actLabel: 'Act I',
         lore,
       });
-      const meta = lines.find((l) => l.includes('Act 1'));
+      const meta = lines.find((l) => l.includes('Act I'));
       expect(meta).toContain('Cavalier');
       expect(meta).toContain('Level 3');
       expect(lines.some((l) => l.includes(lore))).toBe(true);
@@ -330,7 +330,7 @@ describe('CompendiumOverlay', () => {
     it('reveals only the acts that have been reached', () => {
       seedSlotMilestones(1, ['reachedAct1', 'reachedAct2']);
       const overlay = new CompendiumOverlay(makeScene(), gameData, vi.fn());
-      expect(labelsOf(overlay)).toEqual(new Set(['Act 1', 'Act 2']));
+      expect(labelsOf(overlay)).toEqual(new Set(['Act I', 'Act II']));
     });
 
     it('gates the final boss behind reachedFinalBoss', () => {
@@ -347,7 +347,7 @@ describe('CompendiumOverlay', () => {
       // No registry meta (Title-screen access); milestone lives only in slot 2.
       seedSlotMilestones(2, ['reachedAct3']);
       const overlay = new CompendiumOverlay(makeScene(), gameData, vi.fn());
-      expect(labelsOf(overlay).has('Act 3')).toBe(true);
+      expect(labelsOf(overlay).has('Act III')).toBe(true);
     });
 
     it('never finds a hidden boss by search', () => {
@@ -366,7 +366,7 @@ describe('CompendiumOverlay', () => {
 
       seedSlotMilestones(1, ['reachedAct1']);
       overlay.show();
-      expect(labelsOf(overlay)).toEqual(new Set(['Act 1']));
+      expect(labelsOf(overlay)).toEqual(new Set(['Act I']));
       overlay.hide();
     });
 
@@ -434,6 +434,31 @@ describe('CompendiumOverlay', () => {
       const lord = gameData.lords.find((l) => typeof l.weapon === 'string');
       expect(lord).toBeTruthy();
       expect(linesOf('lords', lord)).toContain(`Wields: ${lord.weapon}`);
+    });
+
+    it('a terrain says its numbers in whole words, and who cannot enter it', () => {
+      const terrain = (name) => gameData.terrain.find((t) => t.name === name);
+      expect(linesOf('terrain', terrain('Mountain')).slice(0, 5)).toEqual([
+        'Avoid +30 · Def/Res +2',
+        'Infantry: 3 Move',
+        'Armored: cannot enter',
+        'Cavalry: cannot enter',
+        'Flying: 1 Move',
+      ]);
+      expect(linesOf('terrain', terrain('Plain'))[0]).toBe('Avoid 0 · Defense 0');
+    });
+
+    it('a row names its tier in words, never the bare number or the stored key', () => {
+      const under = (key, name) => {
+        const row = open(gameData, key)
+          .menu.list.querySelectorAll('button')
+          .find((b) => b.querySelector('strong')?.textContent === name);
+        return row.textContent.slice(name.length);
+      };
+      expect(under('blessings', 'Keen Eye')).toBe('Tier 1');
+      expect(under('affixes', 'Waller')).toBe('Tier 2');
+      expect(under('classes', 'Myrmidon')).toBe('Base');
+      expect(under('classes', 'Swordmaster')).toBe('Promoted');
     });
 
     it('every entry of every category has a name and some text', () => {

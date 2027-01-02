@@ -140,14 +140,13 @@ export function counterRisk(forecast, attackerHP = forecast?.attacker?.hp) {
   // A ready Warden's Buckler takes a lone counter blow down to 1.
   if (a.ward && forecastStrikeGroups(d).reduce((n, g) => n + g.count, 0) <= 1 && attackerHP > 1)
     return '';
-  const base = Math.max(forecastRawDamage(d), d.damage);
-  const possible = base * (d.crit > 0 ? 3 : 1);
-  if (possible < attackerHP) return '';
-  const blow = d.crit > 0 && base < attackerHP ? 'A critical counter' : 'The counterattack';
+  // Plain blows only. The crit chance stands in the forecast's own cell, and a note for what
+  // only a crit could do would follow almost every attack.
+  if (Math.max(forecastRawDamage(d), d.damage) < attackerHP) return '';
   // The Unbroken Banner would hold the attacker: the counter cannot defeat it, only spend it.
   return a.banner
-    ? `${blow} could fell ${a.name}: the ${BANNER_NAME} would hold at 1 HP.`
-    : `${blow} could defeat ${a.name}.`;
+    ? `The counterattack could fell ${a.name}: the ${BANNER_NAME} would hold at 1 HP.`
+    : `The counterattack could defeat ${a.name}.`;
 }
 
 /** True when the side's first strike rolls differently from the ones after it. */

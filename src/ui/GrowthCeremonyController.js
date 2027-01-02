@@ -1309,6 +1309,6 @@ export function buildJoinCard(scene, unit, content) {
   text.append(hairline('gold'));
   band.append(text);
   card.append(band);
-  card.append(skipHint(scene));
+  card.append(skipHint());
   return { card, name };
 }

@@ -1156,15 +1156,15 @@ export class MobileBattleHUD {
       s._holdBattleFast = false;
       this.speedHold.setAttribute('aria-pressed', 'false');
     }
-    // The lab's canvas has no room of its own for them: under a boss card, a talk or a note they
-    // would stand on the map, loose.
-    if (show || this.lab) this.hideLabels();
+    // The lab's canvas never shows them: a boss is met before the rail first appears.
+    if (this.lab) this.hideLabels();
     if (tutorialHint) return;
     if (!show) {
       if (!this.lab) this.restoreLabels();
       this.endTurnPending = null;
       return;
     }
+    this.hideLabels();
     if (s.dangerZone?.visible && s.dangerZoneStale) s.refreshVisibleDangerZone?.();
     const candidate =
       (s.inspectionPanel?.visible ? s.inspectionPanel._unit : null) || s.selectedUnit;
@@ -1226,6 +1226,7 @@ export class MobileBattleHUD {
       s._remainsCtrl?.markers?._key,
       s._chestState?.status,
       s._hiddenShopState?.status,
+      s._sightCtrl?._key,
       s.objectiveText?.text,
       s.turnCounterText?.text,
       s.visionHudText?.text,
@@ -1360,8 +1361,8 @@ export class MobileBattleHUD {
           ),
         );
         // Move preview: how many visible foes could strike this tile next phase.
-        if (threat && threat.col === focus.col && threat.row === focus.row)
-          card.append(threatPreviewLine(threat.result));
+        const previewed = threat && threat.col === focus.col && threat.row === focus.row;
+        if (previewed) card.append(threatPreviewLine(threat.result));
         // Zombie remains the player knows of on this tile, and when they rise.
         const remains = s._zombieTombstones?.length
           ? s._zombieRemains?.().infoLine(focus.col, focus.row)
@@ -1371,6 +1372,9 @@ export class MobileBattleHUD {
         if (chest) card.append(el('span', 'mb-remains', chest));
         const stall = s._hiddenShopCtrl?.infoLine(focus.col, focus.row);
         if (stall) card.append(el('span', 'mb-remains', stall));
+        // (The preview above says what the threads would do to the unit.)
+        const threads = previewed ? null : s._sightCtrl?.infoLine(focus.col, focus.row);
+        if (threads) card.append(el('span', 'mb-remains', threads));
         // A ballista the player can see on this tile: its holder, reach, blow and when it fires.
         const ballista = ballistaInfo(visibleBallistaAt(s.grid, s.ballistas, focus.col, focus.row));
         if (ballista)
@@ -2078,7 +2082,7 @@ export class MobileBattleHUD {
     container.append(control);
   }
 
-  /** The game keeps the canvas labels' text up to date; the rail says it at a readable size. */
+  /** Keep source text updated by the game, but present it at a readable CSS size. */
   hideLabels() {
     const s = this.scene;
     for (const label of [s.infoText, s.objectiveText, s.turnCounterText, s.visionHudText]) {

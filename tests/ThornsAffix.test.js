@@ -52,7 +52,7 @@ const noMods = () => ({
 const ctx = () => ({
   atkMods: noMods(),
   defMods: noMods(),
-  rollStrikeSkills: (s, dmg) => ({ modifiedDamage: dmg, activated: [] }),
+  rollStrikeSkills: () => ({ activated: [] }),
   rollDefenseAffixes,
   affixData,
   skillsData: [],

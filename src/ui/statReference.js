@@ -7,6 +7,14 @@ import {
 } from '../utils/constants.js';
 
 // Detailed reference copy has a different job from the roster's short tooltips.
+/** What the recruit growth upgrades add, as the Upgrades screen sells them. */
+function recruitGrowthText(upgrades = []) {
+  const tiers = (upgrades || []).find((u) => u.effects?.[0]?.recruitGrowth)?.effects;
+  if (!tiers) return '';
+  const [first, last] = [tiers[0].growthValue, tiers.at(-1).growthValue];
+  return `Recruit-growth upgrades add ${first} percentage points per tier, up to ${last}. `;
+}
+
 export function statReferenceEntries(gameData = {}) {
   const row = (name, type, role, rule, progression) => ({
     name,
@@ -141,7 +149,7 @@ export function statReferenceEntries(gameData = {}) {
       'Stat Boosters & Meta',
       'Growth',
       'Stat boosters permanently raise a stat and are consumed on use.',
-      'Recruit-growth upgrades add 5 percentage points per tier, up to 25. Recruitment stat/growth bonuses apply to newly created recruits, not retroactively.',
+      `${recruitGrowthText(gameData.metaUpgrades)}Recruitment stat/growth bonuses apply to newly created recruits, not retroactively.`,
       'Other upgrades have their own scope. Stat gains are not subject to a general stat cap; level limits and extended-level rules still apply.',
     ),
   ];

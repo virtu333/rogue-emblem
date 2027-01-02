@@ -7,6 +7,7 @@ import { isDescentEnabled, isDescentOnly } from '../engine/DescentSwitch.js';
 import { CHURCH_PROMOTE_COST_LORD, CHURCH_PROMOTE_COST_RECRUIT } from '../utils/constants.js';
 import { isSkillClosed } from '../engine/ClosedContent.js';
 import { isWeaponUsesEnabled, weaponUsesConfig } from '../engine/WeaponUses.js';
+import { withCommas } from '../utils/numberText.js';
 
 // A page is a list of blocks, drawn by ui/helpBlocks.js. Every `text` is a whole sentence or
 // phrase: the screen wraps it, so never break one by hand or line columns up with spaces.
@@ -749,7 +750,7 @@ const STATIC_HELP_TABS = [
             'Battle with an NPC to recruit. Talk to them with your lord! Some are prisoners: beat their Captor too.',
           ),
           term(
-            'Village',
+            'Shop',
             'Buy, sell, and forge weapons. Forging costs more on better weapons: Iron ×0.6, Steel ×1, Silver and Epic ×1.5, Legend ×2.',
           ),
           term(
@@ -763,7 +764,9 @@ const STATIC_HELP_TABS = [
         lines: [
           head('Church'),
           p('Heal and revive allies. Then one vow: promote units, or take a blessing.'),
-          p(`Promotion: ${CHURCH_PROMOTE_COST_RECRUIT} G, lords ${CHURCH_PROMOTE_COST_LORD} G.`),
+          p(
+            `Promotion: ${withCommas(CHURCH_PROMOTE_COST_RECRUIT)} G, lords ${withCommas(CHURCH_PROMOTE_COST_LORD)} G.`,
+          ),
           head('Colosseum'),
           p('Wager on fights or hire mercenaries.'),
           head('Boss'),

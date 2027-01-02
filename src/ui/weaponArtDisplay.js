@@ -373,10 +373,14 @@ export function weaponArtCostParts(art, { mapLimit = art?.perMapLimit } = {}) {
   return { hp: `${Math.max(0, Number(art?.hpCost) || 0)} HP`, limits };
 }
 
+/** The rank an art asks for: "Proficient", "Master rank". */
+export const weaponArtRankText = (art) =>
+  RANK_NAMES[art?.requiredRank] || art?.requiredRank || RANK_NAMES.Prof;
+
 /** Who can use the art: "Sword · Master rank". */
 export function weaponArtNeedsText(art) {
   const types = art.allowedTypes?.length ? art.allowedTypes : [art.weaponType].filter(Boolean);
-  return `${types.join(' / ')} · ${RANK_NAMES[art.requiredRank] || art.requiredRank || 'Proficient'}`;
+  return `${types.join(' / ')} · ${weaponArtRankText(art)}`;
 }
 
 /**

@@ -1,7 +1,13 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { generateLootChoices, generateShopInventory } from '../src/engine/LootSystem.js';
 import { applyRewardTarget } from '../src/engine/LootRewardCommands.js';
-import { purchaseShopItem, shopBuyBlock } from '../src/engine/ShopCommands.js';
+import { settleChestTake } from '../src/engine/ChestSystem.js';
+import {
+  purchaseShopItem,
+  sellShopItem,
+  shopBuyBlock,
+  shopOwnedItems,
+} from '../src/engine/ShopCommands.js';
 import {
   ownedLegendaryNames,
   recordLegendaryGrant,
@@ -279,5 +285,39 @@ describe('scope and old saves', () => {
     });
     const entry = { item: card, price: 999999, type: 'weapon' };
     expect(shopBuyBlock({ ...run, gold: 0 }, [entry], entry)).toBe('Already owned this run.');
+  });
+});
+
+// Parrying Blade: an Epic sword, one a run. Mid-battle a find may still be taken back.
+describe('a find in the middle of a battle', () => {
+  const NAME = 'Parrying Blade';
+  const blade = () => structuredClone(data.weapons.find((w) => w.name === NAME));
+  const inBattle = () => {
+    const run = new RunManager(data);
+    run.startRun({ runSeed: 5, applyBlessingsAtStart: false });
+    const node = run.getAvailableNodes()[0];
+    run.beginBattleInProgress(node.id, { battleParams: {} });
+    run.setBattleCheckpoint({ version: 2 });
+    return { run, node };
+  };
+
+  it('from a chest stays owned after the victory, once it is sold', () => {
+    const { run, node } = inBattle();
+    const taker = { ...structuredClone(run.roster[0]), faction: 'player', col: 1, row: 1 };
+    const broken = { col: 1, row: 1, status: 'open' };
+    expect(settleChestTake(broken, taker, blade(), run)).toBeTruthy();
+    run.completeBattle([taker, ...run.roster.slice(1)], node.id, 100, {});
+    const row = shopOwnedItems(run).find((r) => r.item.name === NAME);
+    expect(sellShopItem(run, row).ok).toBe(true);
+    expect([...ownedLegendaryNames(run)]).toEqual([NAME]);
+  });
+
+  it('is not owned once the battle is given back to the map, after a reload too', () => {
+    const { run } = inBattle();
+    run.addToConvoy(blade());
+    const back = RunManager.fromJSON(JSON.parse(JSON.stringify(run.toJSON())), data);
+    expect([...ownedLegendaryNames(back)]).toEqual([NAME]);
+    expect(back.revertBattleInProgressToEntry()).toBe(true);
+    expect([...ownedLegendaryNames(back)]).toEqual([]);
   });
 });

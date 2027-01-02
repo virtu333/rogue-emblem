@@ -169,7 +169,7 @@ describe('the first revival each act', () => {
     addFallen(run, 'Bo', 1);
     const church = { id: 'church_1', type: 'church', completed: false };
     expect(reviveNodeNotes(run, church)).toEqual([
-      'Revive up to 2: Ana 1000 G, Bo 800 G. First revival this act at hire price.',
+      'Revive up to 2: Ana 1,000 G, Bo 800 G. First revival this act at hire price.',
     ]);
     reviveAtChurch(run, a, 'church_1');
     expect(reviveNodeNotes(run, church)).toEqual(['Revive up to 1: Bo 800 G.']);

@@ -20,7 +20,7 @@ import {
   storeFoundItem,
 } from './ChestSystem.js';
 import { settleGeminiStat } from './GeminiRing.js';
-import { isDuplicateLegendary, recordLegendaryGrant } from './LegendaryOwnership.js';
+import { isDuplicateLegendary } from './LegendaryOwnership.js';
 import { actShopPrice, runPriceFactor } from './ShopEconomy.js';
 import { arrivalCopy } from './SmithsExile.js';
 import { canEquip, equipIfUnarmed } from './UnitManager.js';
@@ -165,7 +165,6 @@ export function buyFromHiddenShop(state, unit, offer, run) {
   const destination = chestItemDestination(unit, item, run);
   if (!storeFoundItem(unit, item, destination, run)) return null;
   run.spendGold(offer.price);
-  recordLegendaryGrant(run, item);
   if (destination === 'bag') equipIfUnarmed(unit, item);
   state.status = HIDDEN_SHOP_STATUS.SOLD;
   return { item, destination, price: offer.price };

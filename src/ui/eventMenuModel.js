@@ -18,6 +18,7 @@ import { statSum } from '../engine/EventSystem.js';
 import { riteBurdenEntry } from './riteModel.js';
 import { omensPauseEntry } from './omensModel.js';
 import { echoEffectLines, runEcho } from '../engine/NgPlusEcho.js';
+import { withCommas } from '../utils/numberText.js';
 
 // The words of a result record live in the engine (EventResultWords), shared with the
 // contract's victory band; these two are re-exported for the pages that already import them.
@@ -74,7 +75,7 @@ export function eventTargetFigure(unit, preview) {
 /** "150 G" for a gold cost (the seal on a choice), '' for a free one. */
 export function eventCostSeal(cost) {
   const n = num(cost);
-  return n > 0 ? `${n} G` : '';
+  return n > 0 ? `${withCommas(n)} G` : '';
 }
 
 /**

@@ -336,7 +336,9 @@ describe('the credit stops at 1,000 gold', () => {
     expect(shopForgePrice(sword, 'might', act1Terms(run, 0))).toBe(400);
     const result = forgeOnce(run, sword, 0);
     expect(result).toMatchObject({ ok: true, free: false, credited: 1000 });
-    expect(result.message).toBe('Forged Steel Sword +3 for 400G (your blessing took 1000G off).');
+    expect(result.message).toBe(
+      'Forged Steel Sword +3 for 400 G (your blessing took 1,000 G off).',
+    );
     expect(run.gold).toBe(600);
     expect(sword.price).toBe(priceBefore + 400);
     expect(sword._forgeHistory.at(-1)).toEqual({ stat: 'might', cost: 400 });
@@ -457,7 +459,7 @@ describe("Smith's Mark in the shop menu", () => {
     button('Choose forge').onclick();
     const { choices, describe: describeChoice } = d.menu.child.options;
     expect(describeChoice(choices.find((c) => c.key === 'might'))).toMatch(
-      /^400 gold \(1000 off\) · 2\/\d upgrades/,
+      /^400 gold \(1,000 off\) · 2\/\d upgrades/,
     );
   });
 

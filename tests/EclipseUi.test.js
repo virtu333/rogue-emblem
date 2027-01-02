@@ -124,7 +124,7 @@ describe('Eclipse copy', () => {
     expect(info.phase).toBe('Totality');
     expect(text).toMatch(/3 turns under par/);
     expect(text).toMatch(new RegExp(`lifts ${config.bossRelief}`));
-    expect(text).toMatch(/−8, 1000 G here/);
+    expect(text).toMatch(/−8, 1,000 G here/);
     expect(text).toMatch(/1 level higher/);
     expect(text).toMatch(/as often as on Nightfall/);
     expect(text).toMatch(/1 more affix/);

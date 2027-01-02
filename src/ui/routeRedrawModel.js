@@ -8,8 +8,9 @@ import {
   routeRedrawPrice,
   routeRedrawsLeft,
 } from '../engine/RouteRedraw.js';
+import { withCommas } from '../utils/numberText.js';
 
-const valorText = (n) => `${Math.max(0, Math.floor(Number(n) || 0)).toLocaleString('en-US')} Valor`;
+const valorText = (n) => `${withCommas(Math.max(0, Math.floor(Number(n) || 0)))} Valor`;
 
 /**
  * The button, or null when the route map does not offer it (the prologue, a no-upgrade run, the

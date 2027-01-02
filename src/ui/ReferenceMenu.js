@@ -419,6 +419,10 @@ function artCarrierText(controller, view, art, arts) {
   return names.join(', ');
 }
 
+/** A tier as a row says it: a blessing's or an affix's number, a class's "Promoted". */
+const tierName = (tier) =>
+  typeof tier === 'number' ? `Tier ${tier}` : tier && tier[0].toUpperCase() + tier.slice(1);
+
 /**
  * One Compendium tab's entries for the menu. The view inherits the controller's data and
  * rules, and holds only which tab and filter is being read.
@@ -468,7 +472,7 @@ export function compendiumEntries(controller, tab, filter, tabKey = null) {
       ? [itemBaseLineFor(item), itemKeywordText(item)].filter(Boolean).join(' · ')
       : item.earned === true
         ? 'Earned'
-        : [item.type, item.tier, item.className].filter(Boolean).join(' · ');
+        : [item.type, tierName(item.tier), item.className].filter(Boolean).join(' · ');
     return {
       name: item.name || 'Unknown',
       item,

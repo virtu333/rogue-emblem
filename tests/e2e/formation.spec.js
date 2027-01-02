@@ -136,6 +136,22 @@ test.describe('phone', () => {
     expect(errors).toEqual([]);
   });
 
+  test('a boss is met before the rail opens, with none of its words left on the canvas', async ({
+    page,
+  }) => {
+    await page.goto(
+      '/?devScene=battle&preset=late_act&act=1&seed=7&devNode=boss&mobilePreview=1&formation=1',
+    );
+    await expect(page.locator('.ce-boss-layer')).toBeVisible({ timeout: 30_000 });
+    expect(
+      await battle(
+        page,
+        `return ['infoText', 'objectiveText', 'turnCounterText', 'visionHudText']
+           .filter((key) => s[key]?.visible)`,
+      ),
+    ).toEqual([]);
+  });
+
   test('tap a placed unit to pick it up: move it, swap it, open its menu, send it to wait', async ({
     page,
   }) => {
@@ -364,4 +380,37 @@ test('dev routes without formation=1 still start on turn 1', async ({ page }) =>
   await waitForScene(page, 'Battle');
   await page.waitForFunction(() => window.__sceneState?.battle?.state === 'PLAYER_IDLE');
   expect(await battle(page, 'return [s._formation, s.playerUnits.length];')).toEqual([null, 5]);
+});
+
+test('desktop: a click on a foe during placement shows its numbers, its reach and its full page', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await ready(page, DESKTOP);
+  const panel = page.getByRole('complementary', { name: 'Battle commands' });
+  const at = (who) =>
+    battle(
+      page,
+      `const u = ${who};
+       const w = s.grid.gridToPixel(u.col, u.row);
+       const p = s._worldToScreen(w.x, w.y);
+       const r = s.game.canvas.getBoundingClientRect();
+       return { x: r.left + (p.x * r.width) / s.scale.width, y: r.top + (p.y * r.height) / s.scale.height };`,
+    );
+  const unit = await at('s._formation.units[0]');
+  await page.mouse.click(unit.x, unit.y);
+  await expect(panel).toContainText('Move Edric');
+  // Pointing at a foe already shows its numbers; a click keeps it there with its reach drawn.
+  const foe = await at('s.enemyUnits[0]');
+  await page.mouse.move(foe.x - 4, foe.y);
+  await page.mouse.move(foe.x, foe.y);
+  await expect(panel.locator('.dk-unit.is-foe .dk-tiles')).toBeVisible();
+  await page.mouse.click(foe.x, foe.y);
+  await expect
+    .poll(() => battle(page, 'return s.grid.attackHighlightTiles.length;'))
+    .toBeGreaterThan(0);
+  await panel.getByRole('button', { name: 'Details', exact: false }).click();
+  await expect.poll(() => battle(page, 'return s.unitDetailOverlay.visible;')).toBe(true);
+  // Looking put nobody down.
+  expect(await battle(page, 'return s._formation.heldUnit?.name ?? null;')).toBe('Edric');
 });

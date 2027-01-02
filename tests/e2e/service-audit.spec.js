@@ -48,7 +48,7 @@ test('Church heal, roster, map, promotion cancellation and arena forecast/reward
     await page.evaluate(() => window.__emblemRogueGame.scene.getScene('NodeMap').runManager.gold),
   ).toBe(10000);
   await church.getByRole('button', { name: /Edric.*Lord/ }).tap();
-  await promote.getByRole('button', { name: /^Promote to Great Lord · 3500 G$/ }).tap();
+  await promote.getByRole('button', { name: /^Promote to Great Lord · 3,500 G$/ }).tap();
   // The rite plays over the church once gold, promotion and save are committed.
   const rite = page.getByRole('dialog', { name: 'Promotion', exact: true });
   await expect(rite).toBeVisible();

@@ -26,6 +26,7 @@ import { TWISTED_BOON_TYPES, TWISTED_TWIST_TYPES, twistedEffectErrors } from './
 import { TRADE_ROLES, TRADE_TWIST_TYPES, tradeEffectErrors } from './TradeBoons.js';
 import { BURDEN_IDS, TWIST_BURDEN_IDS } from './Burdens.js';
 import { ACT_SEQUENCE } from '../utils/constants.js';
+import { withCommas } from '../utils/numberText.js';
 
 export const BLESSINGS_CONTRACT_VERSION = 3;
 const SUPPORTED_VERSIONS = new Set([2, 3]);
@@ -895,7 +896,7 @@ export function resolvePriceOption(
           Math.round((Number(copy.params.owed) * debtScale) / DEBT_ROUNDING) * DEBT_ROUNDING,
         );
         copy.params.owed = owed;
-        label = label.replace('{owed}', owed.toLocaleString('en-US'));
+        label = label.replace('{owed}', withCommas(owed));
       }
       effects.push(copy);
     }

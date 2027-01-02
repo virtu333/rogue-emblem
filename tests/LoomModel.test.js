@@ -729,9 +729,9 @@ describe('the colosseum card names what a mercenary costs', () => {
     );
 
   it('shows the range ahead of arrival', () => {
-    expect(tag({ mercPrices: { min: 1050, max: 3000 } })?.text).toBe('Mercenaries 1050–3000 G');
+    expect(tag({ mercPrices: { min: 1050, max: 3000 } })?.text).toBe('Mercenaries 1,050–3,000 G');
     expect(tag({ state: 'future', mercPrices: { min: 700, max: 2000 } })?.text).toBe(
-      'Mercenaries 700–2000 G',
+      'Mercenaries 700–2,000 G',
     );
   });
 

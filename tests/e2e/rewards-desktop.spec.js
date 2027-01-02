@@ -81,7 +81,9 @@ test('a skip worth less than a gold card on offer is quieted until that card is 
     rewards.render();
     return rewards.skipGold;
   });
-  const skip = dialog.getByRole('button', { name: new RegExp(`^Take ${skipGold} gold instead`) });
+  const skip = dialog.getByRole('button', {
+    name: new RegExp(`^Take ${skipGold.toLocaleString('en-US')} gold instead`),
+  });
   await expect(skip).toHaveClass(/\bis-dominated\b/);
   await expect(skip).toContainText('The gold reward pays more.');
   await expect(skip).toBeEnabled();

@@ -614,9 +614,8 @@ export function partedLine(className, text) {
   return line;
 }
 
-export function skipHint(scene = null) {
-  const text = inputHint(scene, 'Click to continue', 'Tap to continue');
-  const hint = el('div', 'ce-skip', text);
+export function skipHint() {
+  const hint = el('div', 'ce-skip', inputHint(null, 'Click to continue', 'Tap to continue'));
   hint.setAttribute('aria-hidden', 'true');
   return hint;
 }

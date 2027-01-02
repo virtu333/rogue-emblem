@@ -742,10 +742,10 @@ export class InputController {
       battleRail(scene)?.sync();
       return;
     }
-    // Mobile: touch has no hover or right-click, so a plain tap on a visible
-    // non-player unit toggles its inspection panel + threat range
+    // A plain tap or click on a visible non-player unit toggles its inspection and threat
+    // range: touch has no hover or right-click, and nothing on a desktop says to right-click.
     if (
-      scene.isMobileInput &&
+      (scene.isMobileInput || scene._desktopPanel) &&
       unit &&
       unit.faction !== 'player' &&
       canInspectUnit(scene.grid, unit)
