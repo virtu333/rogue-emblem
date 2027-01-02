@@ -155,6 +155,8 @@ export const PRACTISED_HINT_IDS = Object.freeze({
 /** The route map's note at the prologue's first fork (once per slot). Short: a longer line
     (HintDisplay.hintReadingPolicy, over 12 words) would stop play until dismissed. */
 export const PROLOGUE_FORK_NOTE = 'Tap a node to see what it holds. Travel is one-way.';
+/** The same note for a mouse. */
+export const PROLOGUE_FORK_NOTE_CLICK = 'Click a node to see what it holds. Travel is one-way.';
 
 /** P4's formation lesson: the line the placement panel adds (FormationController). */
 export const PROLOGUE_FORMATION_LINE = 'Whoever stands in front takes the first blow.';

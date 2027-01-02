@@ -81,6 +81,10 @@
 }
 /* The kit's generic button looks (chamfer clip, pressed fill, left thread)
    would clip the rim glow: a card draws its own plate. */
+/* An old row layout's `align-items: center` would shrink a card's plate to its text. */
+.mu-screen .ch-card.reward-card {
+  align-items: stretch;
+}
 .mu-screen button.ch-card,
 .mu-screen button.ch-card[aria-pressed]:not(.re-node),
 .mu-screen button.ch-card[aria-pressed]:not(.re-node):active {
@@ -1605,6 +1609,21 @@
   .ch-banner-tag,
   .ch-banner-reward {
     font-size: 14px;
+  }
+}
+
+/* A shorter desktop window: a candidate's face gives up room, so two skills still read whole. */
+@media (min-width: 1000px) and (min-height: 600px) and (max-height: 860px) {
+  .ch-unit {
+    --ch-fig: 128px;
+    --ch-sprite-w: 72px;
+  }
+  .ch-unit .ch-plate {
+    padding-block: 10px;
+    gap: 6px;
+  }
+  .ch-unit .ch-sprite {
+    right: -52px;
   }
 }
 

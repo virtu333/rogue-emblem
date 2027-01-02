@@ -5,6 +5,7 @@ import {
   changeTable,
   comparisonFragment,
   equipmentComparisonSegments,
+  accessoryChangeText,
   stackedLines,
   weaponComparisonRows,
 } from './equipmentComparison.js';
@@ -279,7 +280,7 @@ export class MobileRewards {
         ? `${this.skipGold} gold`
         : (c.item
             ? `${itemDisplayName(c.item, scene.gameData?.skills)}${c.quantity > 1 ? ` ×${c.quantity}` : ''}`
-            : '') || `${c.goldAmount || 0} gold${c.xpAmount ? ` + ${c.xpAmount} team XP` : ''}`;
+            : '') || `${c.goldAmount || 0} gold${c.xpAmount ? ` + ${c.xpAmount} XP` : ''}`;
     const describe = (c) =>
       c.type === 'skip'
         ? skipDominated
@@ -289,7 +290,7 @@ export class MobileRewards {
           ? c.note
           : c.item
             ? rewardDetailText(scene.gameData, c, c.item)
-            : 'Gold is added to your vault. Team XP is shared with your roster.';
+            : 'Gold is added to your vault.';
     // The spoils as cards: art, rarity frame, what it does, and for whom. Upright
     // they are a list that scrolls, its edges fading while there is more.
     const row = softList(node('div', null, 'ch-draft ch-rewards'));
@@ -870,7 +871,7 @@ export class MobileRewards {
         describe: (unit) =>
           unit === 'pool'
             ? 'Choose who equips it later.'
-            : `Equip now${unit.accessory ? `; ${itemDisplayName(unit.accessory, this.scene.gameData?.skills)} returns to the shared pool` : ''}.`,
+            : `${accessoryChangeText(unit, item) || 'Equip now'}${unit.accessory ? `; ${itemDisplayName(unit.accessory, this.scene.gameData?.skills)} returns to the shared pool` : ''}.`,
         final: true,
         apply: (unit) => applyAccessoryReward(run, item, unit),
       });
@@ -886,7 +887,12 @@ export class MobileRewards {
             : !isImbueStone(item) && rewardWeaponCandidates(item, unit.inventory).length
               ? 'Weapons at their forge limit'
               : 'No eligible weapons',
-        describe: () => 'Choose the unit carrying the weapon.',
+        // Each row names the weapons the stone can take, so the units can be told apart.
+        describe: (unit) =>
+          inventoryDisplayOrder(unit)
+            .filter((w) => rewardWeaponEligible(item, w))
+            .map((w) => w.name)
+            .join(' · '),
         next: (unit) => this.weaponStep(item, unit),
       });
     } else {

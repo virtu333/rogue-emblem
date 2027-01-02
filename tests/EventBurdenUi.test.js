@@ -151,7 +151,9 @@ describe('the victory band', () => {
     const c = new CeremonyController(sceneFor());
     const band = c.showVictory({ objective: 'rout', turn: 4, par: 5, rating: 'A' });
     const layer = dom.doc.querySelectorAll('.ce-layer')[0];
-    expect(layer.querySelector('.ce-band-sub').textContent).toBe('Turn 4 · Par 5 · Rank A');
+    expect(layer.querySelector('.ce-band-sub').textContent).toBe(
+      'Foes routed · Turn 4 · Par 5 · Rank A',
+    );
     const run = burdenedRun();
     // A 400 G battle on Nightfall: Debt takes half (200), Ill Omen adds 1 shadow.
     const settlement = {
@@ -161,7 +163,7 @@ describe('the victory band', () => {
     expect(settlementLines(settlement)).toEqual(['Debt −200 G', 'Ill Omen +1']);
     band.addParts(settlementLines(settlement));
     expect(layer.querySelector('.ce-band-sub').textContent).toBe(
-      'Turn 4 · Par 5 · Rank A · Debt −200 G · Ill Omen +1',
+      'Foes routed · Turn 4 · Par 5 · Rank A · Debt −200 G · Ill Omen +1',
     );
     band.addParts([]); // nothing settled: nothing added
     expect(layer.querySelector('.ce-band-sub').textContent).toContain('Ill Omen +1');
@@ -171,7 +173,7 @@ describe('the victory band', () => {
 
   it('a band with no line of its own grows one', () => {
     const c = new CeremonyController(sceneFor());
-    const band = c.showVictory({ objective: 'rout' });
+    const band = c.showVictory({ objective: 'seize' }); // a rout always has "Foes routed"
     const layer = dom.doc.querySelectorAll('.ce-layer')[0];
     expect(layer.querySelector('.ce-band-sub')).toBeNull();
     band.addParts(['Debt paid off']);

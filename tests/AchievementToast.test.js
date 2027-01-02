@@ -52,6 +52,21 @@ describe('achievement cards', () => {
     expect(playSFX).toHaveBeenCalledTimes(1);
   });
 
+  it.each(['rite', 'level', 'join', 'sealed', 'deed'])(
+    'waits while a %s ceremony has the screen (a first promotion earns one)',
+    (kind) => {
+      const rite = dom.doc.createElement('div');
+      rite.className = `ce-layer gr-${kind}-layer`;
+      host.append(rite);
+      announce([id]);
+      vi.advanceTimersByTime(20_000);
+      expect(toasts()).toBe(0);
+      rite.remove();
+      vi.advanceTimersByTime(300);
+      expect(toasts()).toBe(1);
+    },
+  );
+
   it("waits for the route map when a battle's end earned it", () => {
     let active = true;
     battle = { battleState: 'BATTLE_END', scene: { isActive: () => active } };

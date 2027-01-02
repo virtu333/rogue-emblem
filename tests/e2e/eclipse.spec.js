@@ -97,6 +97,21 @@ for (const vp of VIEWPORTS) {
   });
 }
 
+test('a picked stop that is about to fall still shows its ring', async ({ page }) => {
+  const route = await openEclipseRoute(page, VIEWPORTS[1]);
+  await expect(route.locator('.re-node.is-eclipse-pending')).toHaveCount(0, { timeout: 15_000 });
+  const waning = route.locator('.re-node.is-waning').first();
+  const id = await waning.getAttribute('data-node');
+  await waning.click();
+  const picked = route.locator(`.re-node[data-node="${id}"]`);
+  await expect(picked).toHaveClass(/is-selected/);
+  // Keyboard focus draws a ring of its own; a finger has only the selection's.
+  await page.evaluate(() => document.activeElement?.blur());
+  await expect
+    .poll(() => picked.locator('.re-loom-medal').evaluate((e) => getComputedStyle(e).boxShadow))
+    .toContain('0px 0px 0px 6px');
+});
+
 test('reduced motion swaps fallen knots at once', async ({ page }) => {
   await page.addInitScript(() =>
     localStorage.setItem('emblem_rogue_settings', JSON.stringify({ reduceMotion: true })),

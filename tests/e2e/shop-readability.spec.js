@@ -96,7 +96,7 @@ for (const width of phoneSizes([667, 844], { shapeOf: () => 'sideways' })) {
         'aria-label',
         /· You are here ·/,
       );
-      await expect(map.locator('.re-loom-card .re-loom-state')).toHaveText('The party rests here');
+      await expect(map.locator('.re-loom-card .re-loom-state')).toHaveText('You are here');
       await map.getByRole('button', { name: 'Close', exact: true }).tap();
       await expect(shop).toBeVisible();
       await page.setViewportSize({ width: 390, height: 844 });

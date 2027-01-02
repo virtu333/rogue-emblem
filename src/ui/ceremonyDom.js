@@ -9,6 +9,7 @@
 // --ce-scale that grows type on large desktop canvases, and owns nothing but
 // presentation: no game state, no RNG, no saves.
 
+import { inputHint } from '../utils/inputHint.js';
 import { snapPixelFontSize } from '../utils/pixelFontGrid.js';
 import { DOM_UI_DEPTHS } from '../utils/uiDepths.js';
 import { DOM_INPUT_EVENTS, hasDOMHost } from '../utils/domUI.js';
@@ -613,8 +614,9 @@ export function partedLine(className, text) {
   return line;
 }
 
-export function skipHint() {
-  const hint = el('div', 'ce-skip', 'Tap to continue');
+export function skipHint(scene = null) {
+  const text = inputHint(scene, 'Click to continue', 'Tap to continue');
+  const hint = el('div', 'ce-skip', text);
   hint.setAttribute('aria-hidden', 'true');
   return hint;
 }

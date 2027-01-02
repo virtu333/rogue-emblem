@@ -171,6 +171,10 @@ const PATHS = {
     needs: 'classChangeItemBlock',
     why: 'rosterClassChangeBlock: the roster sheet and the convoy apply through it',
   },
+  'src/ui/ChurchMenu.js': {
+    needs: 'classChangeItemBlock',
+    why: 'usableSeal: the church only points at a carried seal the run may use',
+  },
   'src/ui/MobileRosterSheet.js': {
     needs: 'rosterClassChangeBlock',
     why: 'the bag card and the convoy card ask RosterCommands before they offer Promote',

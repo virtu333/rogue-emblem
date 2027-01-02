@@ -126,6 +126,17 @@ describe('Home Base: a first visit', () => {
   });
 });
 
+describe('Home Base: the first-visit note', () => {
+  it('is gone once an upgrade is owned, even unanswered', () => {
+    scene.mobileHome.onboarding = 'Spend your first Valor and Supply in Upgrades.';
+    scene.mobileHome.render();
+    expect(scene.mobileHome.root.querySelector('.mh-onboarding')).toBeTruthy();
+    expect(meta.buyUpgrade('recruit_hp_growth').ok).toBe(true);
+    scene.mobileHome.render();
+    expect(scene.mobileHome.root.querySelector('.mh-onboarding')).toBeNull();
+  });
+});
+
 describe('Home Base: leaving', () => {
   it('a transition that began blocks every later one', async () => {
     expect(await scene.runTransition(async () => true)).toBe(true);

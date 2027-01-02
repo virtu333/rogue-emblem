@@ -795,7 +795,7 @@ const STATIC_HELP_TABS = [
           p('He earns little XP and barely grows. Let him weaken foes; others take kills.'),
           p('Measured Step uses remaining movement after a noncombat action, never a fight.'),
           p('His personal skills cannot be benched.'),
-          p('Win with meta disabled to earn the no-meta victory badge.'),
+          p('Win with Army upgrades: Off to earn the No Meta Victory badge.'),
         ],
       },
       {
@@ -869,9 +869,9 @@ const STATIC_HELP_TABS = [
             mobileTerm: 'Wait',
             mobileText: 'Finish the unit action',
           }),
-          term('R', 'Rewind (restore: 1 Vision)', {
+          term('R', 'Rewind (costs 1 Vision)', {
             mobileTerm: 'Rewind',
-            mobileText: 'Restore costs 1 Vision',
+            mobileText: 'Rewind costs 1 Vision',
           }),
           term('Left/Right', 'Swap weapon in forecast', {
             mobileTerm: 'Weapon ‹/›',

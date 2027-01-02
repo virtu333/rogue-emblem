@@ -344,11 +344,12 @@ export function shopForgeBlock(
   return run.gold < cost ? 'Not enough gold.' : '';
 }
 
+// The credit comes from Smith's Mark or Smith's Covenant (or both), so the words name neither.
 /** The result's words for a forge or repair that took the shop credit, or that paid in full. */
 function creditMessage(verb, name, cost, saved) {
   if (saved <= 0) return `${verb} ${name} for ${cost}G.`;
-  if (cost <= 0) return `${verb} ${name} for free (Smith's Mark).`;
-  return `${verb} ${name} for ${cost}G (Smith's Mark took ${saved}G off).`;
+  if (cost <= 0) return `${verb} ${name} for free with your blessing.`;
+  return `${verb} ${name} for ${cost}G (your blessing took ${saved}G off).`;
 }
 
 export function forgeShopWeapon(run, weapon, stat, options) {

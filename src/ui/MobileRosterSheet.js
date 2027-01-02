@@ -1418,8 +1418,10 @@ export class MobileRosterSheet {
     showWeapons();
   }
 
-  chooseUnit(title, blocked, apply, describe = (unit) => unit.className) {
+  /** The unit whose page is open is picked to start with, unless it can't take this. */
+  chooseUnit(title, blocked, apply, describe = (unit) => unit.className, confirmLabel) {
     if (this.picker || this.destroyed) return;
+    const shown = this.units[this.index];
     this.picker = new ChoicePicker({
       scene: this.scene,
       title,
@@ -1428,6 +1430,9 @@ export class MobileRosterSheet {
       describe,
       blocked,
       apply,
+      initialChoice: shown && !blocked(shown) ? shown : null,
+      confirmLabel,
+      face: (unit) => this.portrait(unit, 'mr-unit-face'),
       onClose: () => {
         this.picker = null;
         this.root.querySelector('button')?.focus();
@@ -1561,6 +1566,7 @@ export class MobileRosterSheet {
         const count = equippedOfKind(unit, kind, this.gameData.skills).length;
         return `${unit.className} · ${count}/${slotCapOf(kind)} ${kind === ABILITY_SLOT ? 'abilities' : 'skills'}`;
       },
+      'Teach',
     );
   }
   /**

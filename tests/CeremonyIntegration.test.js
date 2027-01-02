@@ -352,8 +352,10 @@ describe('victory band', () => {
     const { scene } = victoryScene();
     new PostCombatController(scene).onVictory();
     const band = dom.doc.querySelector('.ce-band-layer--victory');
-    expect(band.querySelector('.ce-band-word').textContent).toBe('ROUTED');
-    expect(band.querySelector('.ce-band-sub').textContent).toBe('Turn 7 · Par 8 · Rank S');
+    expect(band.querySelector('.ce-band-word').textContent).toBe('VICTORY');
+    expect(band.querySelector('.ce-band-sub').textContent).toBe(
+      'Foes routed · Turn 7 · Par 8 · Rank S',
+    );
     expect(scene.add.text).not.toHaveBeenCalled();
     expect(typeof scene._victoryBanner.destroy).toBe('function');
   });

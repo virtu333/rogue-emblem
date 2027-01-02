@@ -185,7 +185,7 @@ export class CeremonyController {
     });
     if (!layer) return false;
     const portrait = ceremonyPortrait(this.scene, unit);
-    layer.root.append(el('div', 'ce-dim'), buildBossCard(content, portrait), skipHint());
+    layer.root.append(el('div', 'ce-dim'), buildBossCard(content, portrait), skipHint(this.scene));
     const name = layer.root.querySelector('.ce-boss-name');
     const epithet = layer.root.querySelector('.ce-boss-epithet');
     if (!entity) {
@@ -299,7 +299,7 @@ export class CeremonyController {
     if (!built) return null;
     const { layer, timing } = built;
     let unbind = null;
-    const hint = typeof onSkip === 'function' ? skipHint() : null;
+    const hint = typeof onSkip === 'function' ? skipHint(this.scene) : null;
     if (hint) {
       layer.root.append(hint);
       unbind = this._bindSkip(
@@ -525,7 +525,7 @@ export class CeremonyController {
           layer.root.classList.add('is-blocking');
           this._block(1);
           try {
-            layer.root.append(skipHint());
+            layer.root.append(skipHint(this.scene));
             await this._holdUntilSkip(layer, remaining, label);
           } finally {
             this._block(-1);
@@ -663,7 +663,7 @@ export class CeremonyController {
       return this._close(layer, ms);
     };
     const hold = async (ms, waiting) => {
-      const hint = skipHint();
+      const hint = skipHint(this.scene);
       layer.root.classList.add('is-blocking');
       layer.root.append(hint);
       this._block(1);

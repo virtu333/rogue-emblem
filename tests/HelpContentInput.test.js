@@ -60,3 +60,13 @@ it('no help page lines text up by hand or breaks a sentence in two', () => {
     }
   }
 });
+
+it('the help speaks of the game in its own words', () => {
+  const text = HELP_TABS.flatMap((tab) => tab.pages)
+    .flatMap((page) => page.lines)
+    .flatMap((line) => [line.text, line.mobileText])
+    .join('\n');
+  // The button is "Rewind" and the run switch is "Army upgrades: Off".
+  expect(text).not.toMatch(/restore costs|\(restore:|meta disabled/i);
+  expect(text).toContain('Army upgrades: Off');
+});

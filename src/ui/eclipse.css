@@ -280,7 +280,9 @@
     inset 1px -1px 0 var(--re-danger-line),
     -1px 1px 3px var(--re-shade-deep);
 }
-.re-node.is-waning .re-loom-medal {
+/* Never over the inspect ring or a live stop's glow (loom.css): the bite and the card
+   still say it falls soon. */
+.re-node.is-waning:not(.is-selected, .is-live) .re-loom-medal {
   box-shadow:
     0 0 0 2px var(--rim, var(--re-line)),
     0 0 0 3px var(--re-void),

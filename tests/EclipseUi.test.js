@@ -135,6 +135,16 @@ describe('Eclipse copy', () => {
     );
     expect(pale.sections[1].lines).toEqual(['Nothing yet. The land is whole.']);
     expect(pale.sections[2].lines[0]).toMatch(/safe|No stop within reach/);
+    // A stop the dark has already taken: the land is not whole.
+    const scarred = eclipseExplainer(
+      {
+        ...view,
+        phase: { id: 'pale', name: 'Pale', index: 0 },
+        nodes: new Map([['act1_1_0', { eclipsed: true }]]),
+      },
+      config,
+    );
+    expect(scarred.sections[1].lines).toEqual(['Nothing yet.']);
     expect(text).not.toMatch(/darken no further/);
     // A Hollow sun: the act's own shadow still counts down to the next fall.
     const hollow = eclipseExplainer(
@@ -170,21 +180,23 @@ describe('Eclipse copy', () => {
 describe('ceremonies', () => {
   it('the victory band says whether the sun held', () => {
     const base = { objective: 'rout', turn: 7, par: 9, rating: 'A' };
-    expect(victoryContent(base).sub).toBe('Turn 7 · Par 9 · Rank A');
+    expect(victoryContent(base).sub).toBe('Foes routed · Turn 7 · Par 9 · Rank A');
     expect(victoryContent({ ...base, shadowGain: 0 }).sub).toBe(
-      'Turn 7 · Par 9 · Rank A · Sun held',
+      'Foes routed · Turn 7 · Par 9 · Rank A · Sun held',
     );
     expect(victoryContent({ ...base, shadowGain: 1 }).sub).toBe(
-      'Turn 7 · Par 9 · Rank A · Shadow +1',
+      'Foes routed · Turn 7 · Par 9 · Rank A · Shadow +1',
     );
     expect(victoryContent({ ...base, shadowGain: 0, shadowRelief: 3 }).sub).toBe(
-      'Turn 7 · Par 9 · Rank A · Sun held · Sun flares −3',
+      'Foes routed · Turn 7 · Par 9 · Rank A · Sun held · Sun flares −3',
     );
     // No Eclipse, no relief line.
-    expect(victoryContent({ ...base, shadowRelief: 3 }).sub).toBe('Turn 7 · Par 9 · Rank A');
+    expect(victoryContent({ ...base, shadowRelief: 3 }).sub).toBe(
+      'Foes routed · Turn 7 · Par 9 · Rank A',
+    );
     // At the cap: the sun cannot take it, the land does.
     expect(victoryContent({ ...base, shadowGain: 6, shadowMeterGain: 0 }).sub).toBe(
-      'Turn 7 · Par 9 · Rank A · Shadow +6 (land only)',
+      'Foes routed · Turn 7 · Par 9 · Rank A · Shadow +6 (land only)',
     );
   });
 

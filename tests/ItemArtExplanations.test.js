@@ -32,12 +32,14 @@ it('shows static art costs and limits without leaking previous-map usage', () =>
 it('a skill scroll says it teaches a skill, and a command skill says so', () => {
   const blink = data.weapons.find((w) => w.skillId === 'blink');
   const text = skillScrollText(blink, data.skills);
-  expect(text.split('\n')[0]).toBe('Skill scroll: teaches Blink, a battle command, to one unit.');
+  // The effect comes first: a card that cuts its text must not cut that.
+  expect(text.split('\n')[0]).toBe(data.skills.find((s) => s.id === 'blink').description);
+  expect(text).toContain('Skill scroll: teaches Blink, a battle command, to one unit.');
   expect(text).toContain('Use: Roster → Skills → Teach. Kept until taught.');
   expect(text).toContain(data.skills.find((s) => s.id === 'blink').description);
   const sol = skillScrollText(
     data.weapons.find((w) => w.skillId === 'sol'),
     data.skills,
   );
-  expect(sol.split('\n')[0]).toBe('Skill scroll: teaches Reclaim to one unit.');
+  expect(sol).toContain('Skill scroll: teaches Reclaim to one unit.');
 });

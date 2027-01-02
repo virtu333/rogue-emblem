@@ -367,23 +367,44 @@ function drawLaneDark(ctx, { model, layout, W, H, laneDarkness, under }) {
     [bottom, H, layout.y(last) - dy * 0.5],
   ]) {
     if (amount <= 0) continue;
-    const g = ctx.createLinearGradient(0, y0, 0, y1);
-    g.addColorStop(0, `rgba(44,22,69,${(0.34 * amount).toFixed(3)})`);
-    g.addColorStop(1, 'rgba(23,12,36,0)');
-    const xg = ctx.createLinearGradient(xa, 0, xb, 0);
-    ctx.save();
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.rect(xa, Math.min(y0, y1), W - xa, Math.abs(y1 - y0));
-    ctx.clip();
-    ctx.fillRect(xa, Math.min(y0, y1), W - xa, Math.abs(y1 - y0));
-    // Soften the leading edge so the bruise has no hard vertical start.
-    xg.addColorStop(0, 'rgba(14,12,20,0.9)');
-    xg.addColorStop(1, 'rgba(14,12,20,0)');
-    ctx.fillStyle = xg;
-    ctx.fillRect(xa, Math.min(y0, y1), xb - xa, Math.abs(y1 - y0));
-    ctx.restore();
+    const box = [xa, Math.min(y0, y1), W, Math.max(y0, y1)];
+    drawBruise(ctx, amount, box, (x, y) => [(y - y0) / (y1 - y0), (x - xa) / (xb - xa)]);
   }
+}
+
+const BRUISE_EDGE = [44, 22, 69];
+const BRUISE_INNER = [23, 12, 36];
+const unit01 = (v) => Math.max(0, Math.min(1, v));
+
+/**
+ * The bruise inside `box`: strongest at the loom's edge (`at` gives depth 0 there, 1 where
+ * it ends) and faded out along its leading side (reach 0 → 1), so it has no hard start over
+ * the painted country. Painted by pixel: its alpha is the only thing that fades.
+ */
+function drawBruise(ctx, amount, [left, top, right, bottom], at) {
+  const x0 = Math.floor(left);
+  const y0 = Math.floor(top);
+  const width = Math.ceil(right) - x0;
+  const height = Math.ceil(bottom) - y0;
+  if (width <= 0 || height <= 0) return;
+  ctx.drawImage(
+    pixelLayer(width, height, (d, w, h) => {
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const [depth, reach] = at(x0 + x + 0.5, y0 + y + 0.5);
+          const t = unit01(depth);
+          const alpha = 0.34 * amount * (1 - t) * unit01(reach) * 255;
+          if (alpha < 0.5) continue;
+          const i = (y * w + x) * 4;
+          for (let c = 0; c < 3; c++)
+            d[i + c] = BRUISE_EDGE[c] + (BRUISE_INNER[c] - BRUISE_EDGE[c]) * t;
+          d[i + 3] = Math.round(alpha);
+        }
+      }
+    }),
+    x0,
+    y0,
+  );
 }
 
 /**
@@ -439,22 +460,8 @@ function drawLaneDarkVertical(ctx, { model, layout, W, H, lanes, under }) {
     [right, W, layout.lane(last) - step * 0.5],
   ]) {
     if (amount <= 0) continue;
-    const g = ctx.createLinearGradient(x0, 0, x1, 0);
-    g.addColorStop(0, `rgba(44,22,69,${(0.34 * amount).toFixed(3)})`);
-    g.addColorStop(1, 'rgba(23,12,36,0)');
-    const yg = ctx.createLinearGradient(0, ya, 0, yb);
-    ctx.save();
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.rect(Math.min(x0, x1), 0, Math.abs(x1 - x0), ya);
-    ctx.clip();
-    ctx.fillRect(Math.min(x0, x1), 0, Math.abs(x1 - x0), ya);
-    // Soften the leading edge so the bruise has no hard horizontal start.
-    yg.addColorStop(0, 'rgba(14,12,20,0.9)');
-    yg.addColorStop(1, 'rgba(14,12,20,0)');
-    ctx.fillStyle = yg;
-    ctx.fillRect(Math.min(x0, x1), yb, Math.abs(x1 - x0), ya - yb);
-    ctx.restore();
+    const box = [Math.min(x0, x1), 0, Math.max(x0, x1), ya];
+    drawBruise(ctx, amount, box, (x, y) => [(x - x0) / (x1 - x0), (ya - y) / (ya - yb)]);
   }
 }
 

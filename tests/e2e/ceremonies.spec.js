@@ -230,7 +230,7 @@ test.describe('boss encounter, bar and resume', () => {
 test.describe('victory band and act title', () => {
   test.use(phone);
 
-  test('ROUTED with turn · par · rank; a tap moves on to the rewards', async ({ page }) => {
+  test('VICTORY with turn · par · rank; a tap moves on to the rewards', async ({ page }) => {
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await quietSettings(page);
@@ -249,7 +249,7 @@ test.describe('victory band and act title', () => {
       s.checkBattleEnd();
     });
     const band = page.locator('.ce-band-layer--victory');
-    await expect(band.locator('.ce-band-word')).toHaveText('ROUTED');
+    await expect(band.locator('.ce-band-word')).toHaveText('VICTORY');
     await expect(band.locator('.ce-band-sub')).toContainText(/Turn \d+ · Par \d+ · Rank [SABC]/);
     await page.waitForTimeout(300);
     await band.tap();

@@ -257,3 +257,49 @@ test.describe('pause at its fullest in an upright desktop window', () => {
     expect(errors).toEqual([]);
   });
 });
+
+// A wide screen: the run's lists stand in the left column with room to spare, so neither is held
+// to a share of it. Only a column that is really full scrolls, and it fades at its foot.
+test.describe('pause on a wide desktop screen', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, hasTouch: false, isMobile: false });
+
+  async function wideRouteMap(page, query) {
+    await quietSettings(page);
+    await page.goto(`/?devScene=nodemap&preset=event&seed=42${query}`);
+    await waitForScene(page, 'NodeMap');
+    await page.getByRole('button', { name: 'Skip conversation', exact: true }).click();
+    const map = page.locator('.re-node-map');
+    await expect(map).toBeVisible();
+    return map;
+  }
+
+  test('three blessings are all on screen', async ({ page }) => {
+    const map = await wideRouteMap(page, '');
+    await holdBlessings(page, 'NodeMap');
+    await page.evaluate(() => {
+      const run = window.__emblemRogueGame.scene.getScene('NodeMap').runManager;
+      run.startGift = null;
+      run.activeBlessings = run.activeBlessings.slice(0, 3);
+    });
+    await map.getByRole('button', { name: 'Menu', exact: true }).click();
+    const pause = page.getByRole('dialog', { name: 'Paused' });
+    const rows = pause.locator('.mp-blessings li');
+    await expect(rows).toHaveCount(3);
+    for (const row of await rows.all()) await expectWholeInViewport(row);
+    const hidden = await pause
+      .locator('.mp-blessings')
+      .evaluate((list) => list.scrollHeight - list.clientHeight);
+    expect(hidden, 'no blessing is scrolled out of its own list').toBeLessThanOrEqual(1);
+    expect(await clippedText(page, '.mp-blessings')).toEqual([]);
+  });
+
+  test('a column that is full says there is more', async ({ page }) => {
+    const map = await wideRouteMap(page, `&burdens=${BURDENS}&contract=${CONTRACT}`);
+    await holdBlessings(page, 'NodeMap');
+    await map.getByRole('button', { name: 'Menu', exact: true }).click();
+    const lists = page.getByRole('dialog', { name: 'Paused' }).locator('.mp-lists');
+    await expect(lists).toHaveAttribute('data-more', '');
+    await lists.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await expect(lists).not.toHaveAttribute('data-more', '');
+  });
+});

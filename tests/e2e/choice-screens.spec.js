@@ -309,6 +309,95 @@ test('battle rewards: rarity-framed cards with art, for whom, and an elite secon
   await snap(page, info, 'rewards-claimed');
 });
 
+test.describe('battle rewards on a computer', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, hasTouch: false, userAgent: DESKTOP_UA });
+
+  test('a mercenary with a trait and a long skill is read whole, without scrolling', async ({
+    page,
+  }) => {
+    await settings(page);
+    await page.goto('/?devScene=nodemap&seed=42');
+    await waitForScene(page, 'NodeMap');
+    const skip = page.getByRole('button', { name: 'Skip conversation', exact: true });
+    await skip.waitFor({ state: 'visible' }).catch(() => {});
+    if (await skip.isVisible().catch(() => false)) await skip.click();
+    await page.evaluate(async () => {
+      const s = window.__emblemRogueGame.scene.getScene('NodeMap');
+      s.registry.set('activeSlot', 1);
+      s.runManager.gold = 5000;
+      const { ColosseumOverlay } = await import('/src/ui/ColosseumOverlay.js');
+      window.arena = new ColosseumOverlay(s, s.runManager, s.gameData);
+      window.arena.show(s.runManager.getAvailableNodes()[0], () => {});
+      window.arena._rollMercenaries();
+      // The card that was cut: one trait, then Umbra's two lines.
+      for (const candidate of window.arena._mercCandidates) {
+        candidate.unit.traits = ['lone_wolf'];
+        candidate.unit.skills = ['luna'];
+      }
+    });
+    await page.getByRole('button', { name: 'Mercenary board', exact: true }).click();
+    const board = page.getByRole('dialog', { name: 'Mercenary board', exact: true });
+    const lines = board.locator('.ch-card .ch-lines');
+    await expect(lines.first()).toContainText('Umbra');
+    for (const line of await lines.all())
+      expect(await line.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  });
+
+  test('a picker is as tall as its choices: five units in view, no blank half', async ({
+    page,
+  }) => {
+    await settings(page);
+    await page.goto('/?devScene=nodemap&seed=42');
+    await waitForScene(page, 'NodeMap');
+    await page.getByRole('button', { name: 'Skip conversation', exact: true }).click();
+    await expect(page.locator('.re-node-map')).toBeVisible();
+    const open = (names) =>
+      page.evaluate(async (list) => {
+        const { ChoicePicker } = await import('/src/ui/ChoicePicker.js');
+        window.picker?.close();
+        window.picker = new ChoicePicker({
+          scene: window.__emblemRogueGame.scene.getScene('NodeMap'),
+          title: 'Buy and equip',
+          choices: list,
+          label: (name) => name,
+          describe: () => '2000 gold · Equip now.',
+          apply: () => ({ ok: true }),
+        });
+      }, names);
+    await open(['Edric', 'Sera', 'Gaspar', 'Theron', 'Keep in shared pool']);
+    const dialog = page.getByRole('dialog', { name: 'Buy and equip', exact: true });
+    const list = dialog.locator('.re-choice-list');
+    await expect(list.locator('.re-row')).toHaveCount(5);
+    expect(await list.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    await open(['Edric']);
+    await expect(list.locator('.re-row')).toHaveCount(1);
+    expect((await dialog.boundingBox()).height).toBeLessThan(300);
+  });
+
+  test('every painted plate fills its card, however short its text', async ({ page }) => {
+    await settings(page);
+    await page.goto('/?devScene=battle&preset=battle_smoke&seed=42&battleLab=1');
+    await waitForScene(page, 'Battle');
+    await waitForBattleState(page, 'PLAYER_IDLE');
+    await page.evaluate(() => window.__emblemRogueGame.scene.getScene('Battle').onVictory());
+    const dialog = page.getByRole('dialog', { name: 'Battle rewards', exact: true });
+    const story = page.getByRole('dialog', { name: 'Story', exact: true });
+    await expect(dialog.or(story)).toBeVisible();
+    while (await story.isVisible().catch(() => false)) {
+      await story.getByRole('button', { name: 'Continue', exact: true }).click();
+      await page.waitForTimeout(300);
+    }
+    await expect(dialog).toBeVisible();
+    const cards = dialog.locator('.reward-card');
+    await expect(cards.first()).toBeVisible();
+    const widths = await cards.evaluateAll((all) =>
+      all.map((card) => [card.clientWidth, card.querySelector('.ch-plate').offsetWidth]),
+    );
+    expect(widths.length).toBeGreaterThan(1);
+    for (const [card, plate] of widths) expect(Math.abs(card - plate)).toBeLessThanOrEqual(2);
+  });
+});
+
 test('blessings as tarot: the cost is always in view, No blessing sits by Confirm', async ({
   page,
 }, info) => {

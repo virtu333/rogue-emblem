@@ -80,7 +80,10 @@ export function eclipseExplainer(view, config, { kindlePrice = null } = {}) {
     effects.push(
       `Affixed enemies can carry ${Math.max(1, affix.extraMaxAffixes || 1)} more affix.`,
     );
-  if (!effects.length) effects.push('Nothing yet. The land is whole.');
+  if (!effects.length) {
+    const burned = [...(view.nodes?.values() || [])].some((node) => node.eclipsed);
+    effects.push(burned ? 'Nothing yet.' : 'Nothing yet. The land is whole.');
+  }
   const next = view.nextFall;
   const fallLine =
     next == null

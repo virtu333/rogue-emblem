@@ -193,13 +193,16 @@ export function guidanceText(id, context = {}) {
     case 'guide_first_shop':
       return 'A shop: buy and sell here, and Forge makes a weapon stronger for gold. Every shop stocks its own wares; gold also pays for revivals and promotions.';
     case 'guide_first_event':
-      return "An event: choose how to meet it. ⓘ explains a choice's terms.";
+      // The ⓘ is only on a choice whose words need explaining: a page with none has none.
+      return context.hasNotes === false
+        ? 'An event: choose how to meet it.'
+        : "An event: choose how to meet it. ⓘ explains a choice's terms.";
     case 'guide_first_church':
       return 'A church: Heal all is free, and the fallen revive for gold. Each church takes one vow: a promotion or a blessing, not both.';
     case 'guide_prepare':
-      return `${context.hurt?.name || 'A unit'} ended that battle badly hurt. HP carries between battles: staves refill, consumables don't. Roster › Equipment heals now, or a church or ruins Rest heals everyone.`;
+      return `${context.hurt?.name || 'A unit'} is badly hurt. HP carries between battles: staves refill, consumables don't. Roster › Equipment heals now, or a church or ruins Rest heals everyone.`;
     case 'guide_first_shadow':
-      return 'Long battles darken the Hollow Sun: finish well under par and it holds. As shadow gathers, places on the road fall to the dark and become harder fights. Tap the sun to see what falls next.';
+      return 'Long battles darken the Hollow Sun: finish well under par and it holds. As shadow gathers, places on the road fall to the dark and become harder fights. The sun, top right, shows what falls next.';
     case 'guide_objective_changed':
       return context.objective === 'seize'
         ? `${context.boss || 'The boss'} has fallen. The objective is the throne now: move a Lord onto it (the SEIZE tile) and choose Seize.`
