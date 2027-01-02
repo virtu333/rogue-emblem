@@ -309,6 +309,33 @@ test('battle rewards: rarity-framed cards with art, for whom, and an elite secon
   await snap(page, info, 'rewards-claimed');
 });
 
+test.describe('battle rewards on a computer', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, hasTouch: false, userAgent: DESKTOP_UA });
+
+  test('every painted plate fills its card, however short its text', async ({ page }) => {
+    await settings(page);
+    await page.goto('/?devScene=battle&preset=battle_smoke&seed=42&battleLab=1');
+    await waitForScene(page, 'Battle');
+    await waitForBattleState(page, 'PLAYER_IDLE');
+    await page.evaluate(() => window.__emblemRogueGame.scene.getScene('Battle').onVictory());
+    const dialog = page.getByRole('dialog', { name: 'Battle rewards', exact: true });
+    const story = page.getByRole('dialog', { name: 'Story', exact: true });
+    await expect(dialog.or(story)).toBeVisible();
+    while (await story.isVisible().catch(() => false)) {
+      await story.getByRole('button', { name: 'Continue', exact: true }).click();
+      await page.waitForTimeout(300);
+    }
+    await expect(dialog).toBeVisible();
+    const cards = dialog.locator('.reward-card');
+    await expect(cards.first()).toBeVisible();
+    const widths = await cards.evaluateAll((all) =>
+      all.map((card) => [card.clientWidth, card.querySelector('.ch-plate').offsetWidth]),
+    );
+    expect(widths.length).toBeGreaterThan(1);
+    for (const [card, plate] of widths) expect(Math.abs(card - plate)).toBeLessThanOrEqual(2);
+  });
+});
+
 test('blessings as tarot: the cost is always in view, No blessing sits by Confirm', async ({
   page,
 }, info) => {

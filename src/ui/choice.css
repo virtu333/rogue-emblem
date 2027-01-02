@@ -81,6 +81,10 @@
 }
 /* The kit's generic button looks (chamfer clip, pressed fill, left thread)
    would clip the rim glow: a card draws its own plate. */
+/* An old row layout's `align-items: center` would shrink a card's plate to its text. */
+.mu-screen .ch-card.reward-card {
+  align-items: stretch;
+}
 .mu-screen button.ch-card,
 .mu-screen button.ch-card[aria-pressed]:not(.re-node),
 .mu-screen button.ch-card[aria-pressed]:not(.re-node):active {
