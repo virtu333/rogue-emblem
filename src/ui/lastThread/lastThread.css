@@ -306,10 +306,11 @@
 }
 .lt-again {
   width: min(420px, calc(100vw - 32px));
+  min-height: 0;
 }
 .lt-again .re-menu-body {
   display: flex;
-  flex-wrap: wrap;
+  flex-flow: row wrap;
   gap: 12px;
 }
 .lt-again .re-btn {
