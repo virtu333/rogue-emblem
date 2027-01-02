@@ -325,20 +325,29 @@ html.lt-ending :is(.desk-panel, .mobile-battle-hud) > * {
 }
 
 /* ── The loom at camp, and the cloth seen close ── */
-.mu-screen .mh-court > button.lt-loom {
+.mu-screen .mh-stage > button.lt-loom {
   position: absolute;
-  left: 33.5%;
-  top: 63%;
+  /* In the open ground behind the fire, its 61 pixels the size of the painting's 560. */
+  left: 37.2%;
+  top: 61.5%;
   z-index: auto;
-  width: calc(var(--fig) * 0.95);
-  min-width: var(--re-tap);
-  min-height: var(--re-tap);
+  width: calc(var(--stage) * 61 / 560);
+  min-width: 0;
+  min-height: 0;
   padding: 0;
   border: 0;
   background: none;
   box-shadow: none;
   clip-path: none;
   transform: translate(-50%, -100%);
+}
+.lt-loom::after {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: max(100%, var(--re-tap));
+  height: max(100%, var(--re-tap));
+  transform: translate(-50%, -50%);
 }
 .lt-loom canvas {
   display: block;

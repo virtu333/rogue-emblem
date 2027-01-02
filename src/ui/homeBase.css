@@ -69,7 +69,7 @@
   mask-image: none;
 }
 .mh-court {
-  --fig: 128px;
+  container-type: size;
   position: relative;
   isolation: isolate;
   flex: 1;
@@ -77,17 +77,31 @@
   min-height: 0;
   overflow: hidden;
   border: 1px solid var(--re-line);
-  background: var(--re-sunken);
+  background: #171425; /* the top of its sky */
 }
-/* The plate is paint: the people in front of it are the buttons. */
+/* The painting is a square as wide as the box (CampCourt sets --stage in whole pixels). A flat box
+   keeps the ground people stand on and loses sky; a tall one gets more sky, in the same colour. */
+.mh-stage {
+  --stage: max(100cqw, min(100cqh, 107cqw));
+  /* A sprite's square is 128 of the painting's 560 pixels: one pixel size for both. */
+  --fig: calc(var(--stage) * 0.2286);
+  position: absolute;
+  left: calc((100cqw - var(--stage)) / 2);
+  top: max(100cqh - var(--stage), min(0px, 100cqh - var(--stage) * 0.875));
+  width: var(--stage);
+  height: var(--stage);
+}
+/* Paint: the people in front of it are the buttons. */
 .mh-camp {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
   pointer-events: none;
 }
-.mh-camp.mh-camp-small {
-  visibility: hidden;
+.mh-camp.is-painted {
+  opacity: 1;
 }
 /* A sprite: --fig is its whole square, of which the canvas holds the drawn part. */
 .re-figure {
@@ -98,17 +112,15 @@
   pointer-events: none;
 }
 .mh-unmet {
-  --fig: 84px;
   position: absolute;
   left: var(--x);
   top: var(--y);
   transform: translate(-50%, -100%);
 }
-.mu-screen .mh-court > button.mh-stand {
+.mu-screen .mh-stage > button.mh-stand {
   position: absolute;
   left: var(--x);
   top: var(--y);
-  z-index: var(--re-depth-lab);
   display: grid;
   justify-items: center;
   min-width: var(--re-tap);
@@ -119,10 +131,6 @@
   box-shadow: none;
   clip-path: none;
   transform: translate(-50%, -100%);
-}
-.mu-screen .mh-court > button.mh-stand.is-spare {
-  --fig: 84px;
-  z-index: auto;
 }
 /* The ground under them: their shadow, and the ring of whoever's card is open. */
 .mh-stand::before {
@@ -139,6 +147,20 @@
 .mh-stand[aria-pressed='true']::before {
   background: rgba(220, 160, 68, 0.22);
   box-shadow: 0 0 0 2px var(--re-accent-text);
+}
+/* Reached by keyboard or pad: the ring at their feet and their name, never a box round them. */
+.mu-screen .mh-stage > button.mh-stand:focus-visible {
+  outline: none;
+}
+.mh-stand:focus-visible::before {
+  background: rgba(220, 160, 68, 0.34);
+  box-shadow:
+    0 0 0 2px var(--re-focus),
+    0 0 0 4px var(--re-sunken);
+}
+.mh-stand:focus-visible > .mh-stand-name {
+  text-decoration: underline 2px;
+  text-underline-offset: 3px;
 }
 .mh-stand > .re-figure {
   position: relative;
@@ -429,13 +451,6 @@
 
 /* ───────── Phones held sideways: a small card, its button always in sight */
 @media (orientation: landscape) and (max-height: 500px) {
-  .mh-court {
-    --fig: 104px;
-  }
-  .mh-unmet,
-  .mu-screen .mh-court > button.mh-stand.is-spare {
-    --fig: 72px;
-  }
   .mh-identity .mh-portrait {
     width: 56px;
     height: 56px;
@@ -517,12 +532,8 @@
 }
 /* Tablets and desktops. */
 @media (min-width: 1000px) and (min-height: 640px) {
-  .mh-court {
-    --fig: 192px;
-  }
-  .mh-unmet,
-  .mu-screen .mh-court > button.mh-stand.is-spare {
-    --fig: 128px;
+  .mh-stand-name {
+    font-size: 15px;
   }
   .mu-screen.mh-screen .mu-detail p.mh-bio {
     display: block;
@@ -567,13 +578,6 @@
 }
 /* A short upright phone keeps the camp: the remark is a tap away in the Compendium. */
 @media (orientation: portrait) and (max-height: 759px) {
-  html.portrait-ui .mh-court {
-    --fig: 104px;
-  }
-  html.portrait-ui .mh-unmet,
-  html.portrait-ui .mu-screen .mh-court > button.mh-stand.is-spare {
-    --fig: 72px;
-  }
   html.portrait-ui .mu-screen.mh-screen p.mh-remark {
     display: none;
   }

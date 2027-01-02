@@ -4,18 +4,18 @@
 import { metLords } from '../engine/LordsMet.js';
 import { lordRemarkText } from './lordBio.js';
 
-/** Where the lords stand in the camp plate, their feet in percent of its box. */
+/** Where the lords stand in the painted camp (campScene.js), their feet in percent of it. */
 const PAIR_SPOTS = [
-  { x: 33, y: 93 },
-  { x: 63, y: 93 },
+  { x: 33, y: 85.5 },
+  { x: 67, y: 85.5 },
 ];
 /** The five places round them, the near ones first: a lord met stands closer than a shape. */
 const OTHER_SPOTS = [
-  { met: { x: 10, y: 90 }, unmet: { x: 7, y: 77 } },
-  { met: { x: 91, y: 90 }, unmet: { x: 94, y: 79 } },
-  { met: { x: 18, y: 69 }, unmet: { x: 18, y: 66 } },
-  { met: { x: 77, y: 69 }, unmet: { x: 82, y: 67 } },
-  { met: { x: 49, y: 64 }, unmet: { x: 49, y: 61 } },
+  { met: { x: 12, y: 82 }, unmet: { x: 11, y: 76 } },
+  { met: { x: 88, y: 82 }, unmet: { x: 90, y: 76 } },
+  { met: { x: 27, y: 65.5 }, unmet: { x: 26, y: 63 } },
+  { met: { x: 73, y: 65.5 }, unmet: { x: 74, y: 63 } },
+  { met: { x: 47, y: 62 }, unmet: { x: 46, y: 60 } },
 ];
 
 const CARD_STATS = ['HP', 'STR', 'MAG', 'SKL', 'SPD', 'DEF', 'RES', 'LCK'];
