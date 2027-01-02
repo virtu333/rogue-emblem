@@ -175,7 +175,8 @@ import { BATTLEFIELD_LAB_MAPS } from '../utils/battlefieldLabMaps.js';
 import { paintBattlefieldTerrain, battlefieldSpriteArtEnabled } from '../ui/BattlefieldArt.js';
 import { AtmosphereController } from '../ui/AtmosphereController.js';
 import { WeatherController } from '../ui/WeatherController.js';
-import { DesktopBattleHud } from '../ui/DesktopBattleHud.js';
+import { DesktopBattlePanel, canUseDesktopPanel } from '../ui/DesktopBattlePanel.js';
+import { battleRail } from '../ui/battleRail.js';
 import { EclipseHudController } from '../ui/EclipseHudController.js';
 import { ContractHudController } from '../ui/ContractHudController.js';
 import { createFactionRing, RING_OFFSET_Y } from '../ui/FactionRings.js';
@@ -782,6 +783,8 @@ export class BattleScene extends Phaser.Scene {
     this.hideForecast();
     this._mobileBattleHud?.destroy();
     this._mobileBattleHud = null;
+    this._desktopPanel?.destroy();
+    this._desktopPanel = null;
     this._portraitBattle?.destroy();
     this._portraitBattle = null;
     this.closeVisionDialog();
@@ -936,8 +939,6 @@ export class BattleScene extends Phaser.Scene {
     this._atmosphere = null;
     this._weather?.destroy();
     this._weather = null;
-    this._desktopHud?.destroy();
-    this._desktopHud = null;
     this._eclipseHud?.destroy();
     this._eclipseHud = null;
     this._contractHud?.destroy();
@@ -983,7 +984,8 @@ export class BattleScene extends Phaser.Scene {
     switch (action) {
       case InputAction.NAVIGATE:
         if (inMenu) {
-          if (payload?.dy) this._menuFocus?.move(payload.dy);
+          if (!this._desktopPanel?.menuMove(payload?.dx || 0, payload?.dy || 0) && payload?.dy)
+            this._menuFocus?.move(payload.dy);
         } else if (!battleOver) {
           this._gridCursor?.move(payload?.dx || 0, payload?.dy || 0);
         }
@@ -1368,7 +1370,8 @@ export class BattleScene extends Phaser.Scene {
           return;
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
           event.preventDefault();
-          this._menuFocus?.move(event.key === 'ArrowDown' ? 1 : -1);
+          const step = event.key === 'ArrowDown' ? 1 : -1;
+          if (!this._desktopPanel?.menuMove(0, step)) this._menuFocus?.move(step);
         } else if (event.key === 'Enter' && !event.repeat) {
           event.preventDefault();
           this._menuFocus?.activate();
@@ -1554,6 +1557,8 @@ export class BattleScene extends Phaser.Scene {
       this.mobileCameraEnabled = Boolean(
         typeof mobileCameraFlag === 'boolean' ? mobileCameraFlag : this.isMobileInput,
       );
+      // The side panel's map is scaled to the window by the same camera (DesktopBattlefield).
+      if (canUseDesktopPanel(this)) this.mobileCameraEnabled = true;
       this.inspectMode = false;
       this._playerDeathsThisBattle = 0;
       this._battleRecruits = [];
@@ -2239,6 +2244,8 @@ export class BattleScene extends Phaser.Scene {
       if (canUseTouchUI(this)) {
         this._mobileBattleHud = new MobileBattleHUD(this);
       }
+      this._desktopPanel?.destroy();
+      this._desktopPanel = canUseDesktopPanel(this) ? new DesktopBattlePanel(this) : null;
 
       // Start battle music: per-act tracks, the antagonists' own themes, and
       // the calm/full layers of adaptive battle themes.
@@ -2323,14 +2330,12 @@ export class BattleScene extends Phaser.Scene {
       this._pinToScreen(this.visionHudText);
       this.updateVisionHud();
 
-      // Presentation: the Eclipse projection, reliquary desktop HUD plates, then the
-      // act mood (grade + night) and its weather.
+      // Presentation: the Eclipse projection, then the act
+      // mood (grade + night) and its weather.
       this._eclipseHud?.destroy();
       this._eclipseHud = new EclipseHudController(this).create();
       this._contractHud?.destroy();
       this._contractHud = new ContractHudController(this).create();
-      this._desktopHud?.destroy();
-      this._desktopHud = new DesktopBattleHud(this).create();
       this._atmosphere?.destroy();
       this._atmosphere = new AtmosphereController(this).create();
       // Weather over the map, matched to the mood (presentation only, its own RNG).
@@ -2338,7 +2343,7 @@ export class BattleScene extends Phaser.Scene {
       this._weather = new WeatherController(this).create();
 
       // Not in a recruit battle: it would open as a dialog there (see battle_first_turn_hints).
-      if (this.mobileCameraEnabled && !hasRecruitNpc(this.npcUnits)) {
+      if (this.mobileCameraEnabled && !this._desktopPanel && !hasRecruitNpc(this.npcUnits)) {
         const hints = this.registry.get('hints');
         // Upright, Recenter is not on the rail (portraitBattle.css): the lesson names
         // Overview, and a later upright battle says the phone can turn sideways.
@@ -3725,7 +3730,7 @@ export class BattleScene extends Phaser.Scene {
     this._vigilCtrl?.sync();
     this._hammerfallCtrl?.sync();
     this._sightCtrl?.sync();
-    this._mobileBattleHud?.sync();
+    battleRail(this)?.sync();
     this._portraitBattle?.update();
     if (!this._uiCamera) return;
     const childCount = this.children?.list?.length || 0;
@@ -3776,7 +3781,7 @@ export class BattleScene extends Phaser.Scene {
       this._scaleResizeHandler = () => {
         if (!this._uiCamera) return;
         // The phone battle layout owns the UI camera's band (portrait battles).
-        const lab = this._mobileBattleHud?.lab;
+        const lab = battleRail(this)?.lab;
         if (lab && !lab.destroyed) {
           lab.syncUiCamera();
           return;
@@ -4423,7 +4428,7 @@ export class BattleScene extends Phaser.Scene {
       this.dangerZoneStale = false;
       this.dangerZone.show(this.dangerZoneCache);
     }
-    this._mobileBattleHud?.sync();
+    battleRail(this)?.sync();
   }
 
   _onRosterClick() {
@@ -6492,8 +6497,9 @@ export class BattleScene extends Phaser.Scene {
           return run();
         },
         onFocus: () => {
-          if (this._mobileBattleHud?.menu?.objects === objects) {
-            this._mobileBattleHud.focusMenuItem(item);
+          const rail = battleRail(this);
+          if (rail?.menu?.objects === objects) {
+            rail.focusMenuItem(item);
           } else {
             entry.button?.setColor?.(UI_PALETTE.accentText);
             entry.button?._focusPlate?.setVisible(true);
@@ -6508,13 +6514,13 @@ export class BattleScene extends Phaser.Scene {
     });
     // The open menu's commands, whichever renderer shows them (openMenuCommand).
     this._actionMenuPublished = { objects, items };
-    this._mobileBattleHud?.showMenu(items, objects);
+    battleRail(this)?.showMenu(items, objects);
     this._menuFocus?.setItems(items.filter((item) => !item.disabled));
   }
 
   hideActionMenu() {
     this._actionMenuPublished = null;
-    this._mobileBattleHud?.hideMenu();
+    battleRail(this)?.hideMenu();
     this._menuFocus?.clear();
     const cleanup = this._actionMenuCleanup;
     this._actionMenuCleanup = null;
@@ -11257,7 +11263,7 @@ export class BattleScene extends Phaser.Scene {
 
   togglePinnedThreat(unit) {
     const changed = this._pinnedThreats?.toggle(unit) || false;
-    this._mobileBattleHud?.sync();
+    battleRail(this)?.sync();
     return changed;
   }
 

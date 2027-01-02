@@ -15,6 +15,8 @@
 //   color        the canvas text colour
 //   invoke()     what choosing the row does
 
+import { battleRail } from './battleRail.js';
+
 /**
  * The commands that win the battle (Seize on the throne, Escape on an exit). Both menus
  * mark them apart from the ordinary commands, in the green the exits are drawn in: the
@@ -101,7 +103,7 @@ export function rowText(row) {
  * any canvas rows). A menu built from rows skips its canvas rows then.
  */
 export function railOwnsMenus(scene) {
-  return Boolean(scene?._mobileBattleHud);
+  return Boolean(battleRail(scene));
 }
 
 /**

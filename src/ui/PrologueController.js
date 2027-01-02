@@ -59,6 +59,7 @@ import { TILE_SIZE } from '../utils/constants.js';
 import { getCombatForecast, gridDistance, parseRange } from '../engine/Combat.js';
 import { UI_HEX } from '../utils/uiStyles.js';
 import { battleSession, isCurrentBattleSession } from './BattleSession.js';
+import { battleRail } from './battleRail.js';
 
 // States where the pause menu (and so the chapter's exits) can open safely.
 const PAUSABLE_STATES = new Set(['PLAYER_IDLE', 'UNIT_SELECTED', 'UNIT_ACTION_MENU']);
@@ -436,7 +437,7 @@ export class PrologueController {
     if (this.destroyed || !folded) return;
     if (this.gate) this.releaseGate();
     this.gatesSkipped = true;
-    this.scene._mobileBattleHud?.sync?.();
+    battleRail(this.scene)?.sync?.();
   }
 
   /** The live guided step's coach goal (prologueContent), or null. */
@@ -1045,7 +1046,7 @@ export class PrologueController {
       // The preview shows the arrived tile, whose cover the step was about.
       scene._mobileTerrainFocus = { col: unit.col, row: unit.row };
       scene._inputController?.refreshTileInfo?.(unit.col, unit.row);
-      scene._mobileBattleHud?.sync?.();
+      battleRail(scene)?.sync?.();
     }
     return this.runActions(actions, event, {
       ctx: { terrain, count: dangerFrom.length, unit: unit.name },

@@ -1,0 +1,913 @@
+/* Desktop battles (DesktopBattlePanel.js, DesktopBattlefield.js): the map takes the window, and
+   one panel on the right holds everything that used to lie over it. Sizes follow the window's
+   height: below 780px the rows close up, so a small laptop still shows the whole panel. */
+#game-wrapper.desktop-battle {
+  --dk-w: clamp(220px, calc(128px + 12.2vw), 360px);
+  --dk-pad: 18px;
+  --dk-gap: 12px;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) var(--dk-w);
+  grid-template-rows: minmax(0, 1fr);
+  background: var(--re-sunken);
+}
+.desktop-battle #game-container {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--re-sunken);
+}
+.desk-panel {
+  grid-area: 1 / 2;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+  container: desk-panel / inline-size;
+  padding: var(--dk-pad) var(--dk-pad) 16px;
+  border-left: 1px solid var(--re-line);
+  background: linear-gradient(180deg, var(--re-panel), var(--re-bg));
+  color: var(--re-text);
+  font: 14px/1.35 var(--re-body);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.desk-panel * {
+  box-sizing: border-box;
+}
+.desk-panel :is(h2, h3, p, dl, dd, ul) {
+  margin: 0;
+  padding: 0;
+}
+.desk-panel [hidden] {
+  display: none !important;
+}
+.desk-panel .is-gain {
+  color: var(--re-good);
+}
+.desk-panel .is-loss {
+  color: var(--re-bad);
+}
+
+/* Turn and goal */
+.dk-top {
+  flex: none;
+  padding-bottom: var(--dk-gap);
+  border-bottom: 1px solid var(--re-line-soft);
+}
+.dk-turn {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.dk-turn h2 {
+  color: var(--re-text);
+  font: 700 24px/1.15 var(--re-display);
+  letter-spacing: 0.01em;
+  text-shadow: none;
+}
+.dk-phase {
+  color: var(--re-bad);
+  font-weight: 600;
+}
+.dk-par {
+  margin-left: auto;
+  color: var(--re-muted);
+}
+.dk-par b {
+  color: var(--re-bad);
+}
+.dk-par .is-s {
+  color: var(--re-good);
+}
+.dk-par .is-a {
+  color: var(--re-info);
+}
+.dk-par .is-b {
+  color: var(--re-warn);
+}
+.dk-goal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+}
+.dk-objective {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 26px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--re-text);
+  font: 600 15px/1.3 var(--re-body);
+  text-align: left;
+  cursor: pointer;
+}
+.dk-info {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--re-line-strong);
+  border-radius: 50%;
+  color: var(--re-muted);
+  font:
+    italic 600 10px/1 Georgia,
+    serif;
+}
+.dk-objective:hover .dk-info {
+  border-color: var(--re-accent);
+  color: var(--re-accent-text);
+}
+.dk-sun {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--re-muted);
+  font-size: 13px;
+}
+/* The Hollow Sun in miniature: a gold disc bitten by ink, deeper as the eclipse grows. */
+.dk-sun i {
+  position: relative;
+  overflow: hidden;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--re-accent-text);
+}
+.dk-sun i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--re-void);
+  transform: translate(7px, -2px);
+}
+.dk-sun.is-rising i::after {
+  transform: translate(4px, -1px);
+}
+.dk-sun.is-dark i::after {
+  transform: translate(1.5px, -0.5px);
+}
+.dk-side {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  color: var(--re-muted);
+  font-size: 13px;
+}
+.dk-side .is-good {
+  color: var(--re-good);
+}
+.dk-side .is-warn,
+.dk-side .is-near {
+  color: var(--re-warn);
+}
+.dk-side .is-bad,
+.dk-side .is-now {
+  color: var(--re-bad);
+}
+.dk-contract {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--re-accent-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dk-contract.is-missed {
+  color: var(--re-bad);
+}
+
+/* The middle: who and where, or the fight being planned */
+.dk-mid {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--dk-gap);
+  min-height: 0;
+  padding: 14px 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--re-line) transparent;
+}
+.dk-unit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dk-gap);
+}
+.dk-who {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 1px 12px;
+  align-items: center;
+}
+.dk-who > :first-child:not(h3) {
+  grid-row: 1 / 3;
+}
+.dk-who h3 {
+  align-self: end;
+  color: var(--re-text);
+  font: 700 19px/1.15 var(--re-display);
+  overflow-wrap: anywhere;
+}
+.dk-who p {
+  align-self: start;
+  color: var(--re-muted);
+}
+.dk-unit.is-foe h3,
+.dk-fighter.is-foe h3 {
+  color: var(--re-bad);
+}
+.dk-face,
+.dk-duel-face,
+.dk-ally-face {
+  display: block;
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--re-line);
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+.desk-panel picture > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.dk-hp {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 8px;
+  align-items: baseline;
+}
+.dk-hp > span:first-child {
+  color: var(--re-muted);
+}
+.dk-hp b {
+  font-size: 16px;
+}
+.desk-panel .re-health {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin: 0;
+}
+.dk-hp .re-health {
+  grid-column: 1 / -1;
+}
+.dk-weapon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.dk-weapon em {
+  margin-left: auto;
+  color: var(--re-muted);
+  font: 400 13px/1.3 var(--re-body);
+  text-align: right;
+}
+.dk-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+.dk-tiles div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 1px 6px;
+  background: linear-gradient(180deg, var(--re-raised), var(--re-sunken));
+  box-shadow: inset 0 0 0 1px var(--re-line-soft);
+}
+.dk-tiles dt {
+  color: var(--re-muted);
+  font: 600 11px/1 var(--re-body);
+}
+.dk-tiles dd {
+  font: 700 17px/1 var(--re-body);
+}
+.dk-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  color: var(--re-info);
+  font-size: 13px;
+}
+.dk-skills .is-affix {
+  color: var(--re-warn);
+}
+.dk-gear {
+  color: var(--re-muted);
+  font-size: 13px;
+}
+.dk-tile {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  padding-top: 11px;
+  border-top: 1px solid var(--re-line-soft);
+}
+.dk-tile:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.dk-tile b {
+  font-weight: 600;
+}
+.dk-tile > span {
+  color: var(--re-muted);
+}
+.dk-note-line,
+.dk-tile .mb-threat-line {
+  grid-column: 1 / -1;
+  color: var(--re-muted);
+  font-size: 13px;
+}
+.dk-tile .mb-threat-line {
+  margin-top: 2px;
+  font-size: 14px;
+}
+.dk-tile .mb-threat-line--reached,
+.dk-tile .mb-threat-line--danger {
+  color: var(--re-threat-edge);
+  font-weight: 600;
+}
+.dk-tile .mb-threat-line--status {
+  color: var(--re-threat-status);
+}
+.dk-tile .mb-threat-line--counter {
+  color: var(--re-threat-counter);
+}
+.dk-tile .mb-threat-clause {
+  display: inline-block;
+  white-space: pre;
+}
+.dk-tile .mb-threat-clause.is-calm {
+  color: var(--re-muted);
+  font-weight: 400;
+}
+.dk-tile .mb-threat-line.is-unaimed {
+  color: var(--re-warn);
+}
+.dk-hint {
+  color: var(--re-muted);
+  font-size: 13px;
+}
+.dk-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.dk-detail {
+  padding-top: 11px;
+  border-top: 1px solid var(--re-line-soft);
+  color: var(--re-muted);
+  font-size: 13px;
+}
+.dk-detail b {
+  color: var(--re-text);
+}
+.dk-formation .fm-count {
+  color: var(--re-muted);
+  font: 13px/1.35 var(--re-body);
+  text-transform: none;
+}
+.dk-formation .fm-tools > .dk-b {
+  justify-content: center;
+}
+.dk-formation .mr-unit-face {
+  width: 40px;
+  height: 40px;
+}
+
+/* The army: who is still to move, and how hurt */
+.dk-army {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px 6px;
+  padding: 12px 0;
+}
+.dk-ally {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--re-text);
+  cursor: pointer;
+}
+.dk-ally-face {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.dk-ally .re-health {
+  height: 5px;
+  margin-top: 3px;
+}
+.dk-ally.is-spent .dk-ally-face {
+  filter: grayscale(1) brightness(0.6);
+}
+.dk-ally.is-selected .dk-ally-face {
+  outline: 2px solid var(--re-accent);
+}
+.dk-ally:hover .dk-ally-face {
+  border-color: var(--re-accent-text);
+}
+
+/* Commands */
+.dk-cmd {
+  display: grid;
+  flex: 0 1 auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 7px;
+  max-height: 62%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--re-line) transparent;
+}
+.desk-panel .dk-b {
+  display: flex;
+  align-items: center;
+  gap: 0 8px;
+  width: 100%;
+  min-height: var(--dk-row, 40px);
+  padding: 4px 10px 4px 12px;
+  border: 1px solid var(--re-line);
+  border-radius: 0;
+  background: var(--re-raised);
+  box-shadow: inset 0 1px var(--re-sheen, #ffffff10);
+  color: var(--re-text);
+  font: 600 14px/1.2 var(--re-body);
+  text-align: left;
+  cursor: pointer;
+}
+.desk-panel .dk-b:hover:not(:disabled),
+.desk-panel .dk-b.is-focused {
+  border-color: var(--re-accent);
+  background: var(--re-selected);
+}
+.desk-panel .dk-b[aria-pressed='true'] {
+  border-color: var(--re-accent);
+  background: var(--re-selected);
+}
+.desk-panel .dk-b:disabled {
+  color: var(--re-muted);
+  cursor: default;
+}
+.desk-panel .dk-b:disabled > :is(.dk-label, kbd, i, svg) {
+  opacity: 0.55;
+}
+.desk-panel :is(.dk-b, .dk-ally, .dk-objective, .dk-contract):focus-visible {
+  outline: 2px solid var(--re-focus);
+  outline-offset: 1px;
+}
+.desk-panel .dk-rewind {
+  gap: 0 6px;
+  padding-left: 9px;
+}
+.dk-rewind .dk-label {
+  white-space: nowrap;
+}
+/* A row with lines under its name. */
+.desk-panel .dk-item {
+  flex-wrap: wrap;
+}
+.dk-item > .dk-label {
+  flex: 1 1 0;
+}
+.dk-label {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.dk-b kbd,
+.dk-stepper kbd {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: var(--re-muted);
+  font: 500 12px/1 var(--re-body);
+}
+.dk-b .dk-sub {
+  flex: 1 0 100%;
+  order: 2;
+  color: var(--re-muted);
+  font: 400 12px/1.35 var(--re-body);
+}
+.dk-label small {
+  color: var(--re-accent-text);
+  font: 400 12px/1 var(--re-body);
+}
+.desk-panel .dk-wide {
+  grid-column: 1 / -1;
+}
+.desk-panel .dk-b.dk-gold {
+  min-height: calc(var(--dk-row, 40px) + 6px);
+  border-color: var(--re-accent-text);
+  background: var(--re-action);
+  color: var(--re-action-ink);
+  font-size: 15px;
+}
+.desk-panel .dk-b.dk-gold kbd {
+  color: inherit;
+  opacity: 0.7;
+}
+.desk-panel .dk-b.dk-gold:hover:not(:disabled) {
+  background: var(--re-action);
+  filter: brightness(1.08);
+}
+.desk-panel .dk-b.dk-gold:disabled {
+  border-color: var(--re-line);
+  background: var(--re-raised);
+  color: var(--re-muted);
+}
+.desk-panel .dk-b.dk-leave {
+  border-color: var(--re-leave-line);
+  background: var(--re-leave);
+  color: var(--re-leave-ink);
+}
+.desk-panel .dk-b.dk-leave.is-focused,
+.desk-panel .dk-b.dk-leave:hover {
+  border-color: var(--re-accent);
+}
+.desk-panel .dk-b.dk-leave kbd {
+  color: inherit;
+  opacity: 0.65;
+}
+.desk-panel .dk-b.dk-key {
+  border-color: var(--re-accent);
+  color: var(--re-accent-text);
+}
+.desk-panel .dk-b.dk-win {
+  border-color: var(--re-good);
+  color: var(--re-good);
+}
+.desk-panel .dk-b.dk-heal:not(:disabled) {
+  color: var(--re-good);
+}
+.dk-swatch {
+  width: 15px;
+  height: 15px;
+  border: 2px solid var(--re-threat-edge);
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--re-threat-edge) 0 1.5px,
+    transparent 1.5px 5px
+  );
+}
+.dk-danger.is-outline .dk-swatch {
+  background: none;
+}
+.desk-panel .dk-danger.is-on {
+  border-color: var(--re-threat-edge);
+}
+.dk-b .mg-glyph {
+  width: 18px;
+  height: 18px;
+}
+.dk-rewind .dk-label b {
+  color: var(--re-info);
+}
+.desk-panel .dk-rewind.is-spent {
+  color: var(--re-muted);
+}
+.dk-target .re-health {
+  flex: 1 0 100%;
+  order: 3;
+  margin-top: 4px;
+}
+
+/* The fight being planned: two fighters, what is left of them, and one table */
+.dk-versus,
+.dk-outcome {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 5px 12px;
+}
+.dk-fighter {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  min-width: 0;
+}
+.dk-duel-face {
+  width: 72px;
+  height: 72px;
+  margin-bottom: 8px;
+}
+.dk-fighter h3 {
+  font: 700 19px/1.15 var(--re-display);
+}
+.dk-fighter h3.is-long {
+  font-size: 15px;
+  line-height: 1.45;
+}
+.dk-fighter p {
+  color: var(--re-muted);
+  line-height: 1.3;
+}
+.dk-fighter .is-gain,
+.dk-fighter .is-loss {
+  margin-inline: 4px;
+  font-size: 12px;
+}
+.dk-fighter.is-foe {
+  justify-items: end;
+  text-align: right;
+}
+.dk-steppers {
+  display: grid;
+  gap: 6px;
+}
+.dk-stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--re-muted);
+  font-size: 13px;
+}
+.desk-panel .dk-b.dk-step {
+  justify-content: center;
+  width: 28px;
+  min-height: 28px;
+  padding: 0;
+  font-size: 10px;
+}
+.dk-outcome p {
+  margin-bottom: 5px;
+  color: var(--re-muted);
+  font-size: 13px;
+}
+.dk-outcome b {
+  color: var(--re-text);
+  font-size: 22px;
+  line-height: 1;
+}
+.dk-outcome b.is-loss {
+  color: var(--re-bad);
+}
+.dk-outcome .re-health {
+  height: 9px;
+}
+.dk-outcome > :last-child {
+  text-align: right;
+}
+.dk-outcome > :last-child .re-health {
+  transform: scaleX(-1);
+}
+.dk-table > div {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  min-height: var(--dk-line, 42px);
+  border-top: 1px solid var(--re-line-soft);
+}
+.dk-table b {
+  font-size: var(--dk-number, 23px);
+  line-height: 1;
+}
+.dk-table b:last-child {
+  text-align: right;
+}
+.dk-table span {
+  color: var(--re-muted);
+}
+.dk-table i {
+  margin-left: 5px;
+  color: var(--re-accent-text);
+  font-style: normal;
+}
+.dk-table .is-none {
+  color: var(--re-muted);
+}
+.dk-table .is-effect b {
+  font-size: 15px;
+  line-height: 1.15;
+}
+.dk-table .is-quiet b {
+  color: var(--re-muted);
+  font-size: 16px;
+  font-weight: 600;
+}
+.dk-notes {
+  display: grid;
+  gap: 3px;
+  padding-top: 9px;
+  border-top: 1px solid var(--re-line-soft);
+  color: var(--re-muted);
+  font-size: 13px;
+  list-style: none;
+}
+.dk-notes b {
+  color: var(--re-text);
+}
+.dk-notes .is-warn {
+  color: var(--re-warn);
+}
+.dk-notes .is-lesson {
+  padding-left: 10px;
+  border-left: 3px solid var(--re-accent);
+  color: var(--re-text);
+}
+
+/* The prologue's guide (PrologueCoach) stands in the panel, never over the map. */
+.dk-coach-slot {
+  flex: none;
+}
+.dk-coach-slot:has(.re-coach:not([hidden])) {
+  padding-top: 14px;
+}
+.desk-panel .re-coach {
+  position: static;
+  align-items: flex-start;
+  width: auto !important;
+  max-width: none !important;
+  padding: 2px 0 2px 12px;
+  border: 0;
+  border-left: 3px solid var(--re-accent);
+  background: none;
+  box-shadow: none;
+  clip-path: none;
+}
+.desk-panel .re-coach-goal {
+  font-size: 17px;
+  line-height: 1.3;
+}
+.desk-panel .re-coach-detail {
+  margin-top: 4px;
+  font: 14px/1.4 var(--re-body);
+}
+.desk-panel .re-coach-btn {
+  min-width: 0;
+  min-height: 26px;
+}
+.desk-panel .re-coach.is-folded {
+  border-left-color: var(--re-line);
+}
+.desk-panel[data-coach-target='end-turn'] [data-command='end-turn'],
+.desk-panel[data-coach-target='attack'] [data-command='attack'] {
+  outline: 2px solid var(--re-accent-text);
+  outline-offset: 2px;
+  animation: re-coach-target 1.1s ease-in-out infinite;
+}
+:where(html.re-still) .desk-panel[data-coach-target] .dk-b {
+  animation: none;
+}
+/* A note of the prologue covers the map, never the panel. */
+.desktop-battle .re-modal-shield:has(.re-tutorial-note) {
+  right: var(--dk-w);
+}
+
+@media (max-height: 779px) {
+  #game-wrapper.desktop-battle {
+    --dk-pad: 14px;
+    --dk-gap: 9px;
+    --dk-row: 36px;
+    --dk-line: 30px;
+    --dk-number: 19px;
+  }
+  .desk-panel {
+    padding-block: 12px;
+  }
+  .dk-mid {
+    padding: 10px 0;
+  }
+  .dk-army {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    padding: 8px 0;
+  }
+  .dk-weapon {
+    gap: 6px;
+  }
+  .dk-weapon em {
+    font-size: 12px;
+  }
+  .dk-duel-face {
+    width: 52px;
+    height: 52px;
+    margin-bottom: 5px;
+  }
+  .dk-fighter h3 {
+    font-size: 17px;
+  }
+  .dk-fighter h3.is-long {
+    font-size: 14px;
+  }
+}
+/* A narrow panel has no room for the eye beside "Rewind ×1" and its key. */
+@container desk-panel (max-width: 235px) {
+  .dk-rewind .mg-glyph {
+    display: none;
+  }
+}
+/* A large window: the panel is wide enough for larger type. */
+@media (min-width: 1700px) and (min-height: 940px) {
+  #game-wrapper.desktop-battle {
+    --dk-row: 44px;
+  }
+  .desk-panel {
+    font-size: 15px;
+  }
+  .desk-panel .dk-b,
+  .dk-objective {
+    font-size: 16px;
+  }
+  .dk-side,
+  .dk-sun,
+  .dk-skills,
+  .dk-gear,
+  .dk-note-line,
+  .dk-hint,
+  .dk-detail,
+  .dk-notes,
+  .dk-stepper,
+  .dk-outcome p {
+    font-size: 14px;
+  }
+  .dk-b .dk-sub,
+  .dk-label small {
+    font-size: 13px;
+  }
+  .dk-tiles dt {
+    font-size: 12px;
+  }
+  .dk-tiles dd {
+    font-size: 19px;
+  }
+  .dk-who h3,
+  .dk-fighter h3 {
+    font-size: 21px;
+  }
+}
+/* A very small window (a browser in a corner): the same panel, packed. */
+@media (max-height: 559px), (max-width: 899px) {
+  #game-wrapper.desktop-battle {
+    --dk-pad: 10px;
+    --dk-gap: 7px;
+    --dk-row: 30px;
+    --dk-line: 26px;
+    --dk-number: 16px;
+  }
+  .desk-panel {
+    padding-block: 8px;
+    font-size: 13px;
+  }
+  .dk-turn h2 {
+    font-size: 19px;
+  }
+  .desk-panel .dk-b {
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+  .dk-tiles div {
+    gap: 3px;
+    padding: 4px 1px;
+  }
+  .dk-tiles dt {
+    font-size: 10px;
+  }
+  .dk-tiles dd {
+    font-size: 14px;
+  }
+  .dk-danger .dk-swatch {
+    width: 11px;
+    height: 11px;
+  }
+  .desk-panel .dk-b:not(.dk-item) {
+    gap: 0 5px;
+  }
+  .desk-panel .dk-b.dk-gold {
+    font-size: 14px;
+  }
+  .dk-who {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+  .dk-face,
+  .dk-duel-face {
+    width: 40px;
+    height: 40px;
+  }
+  .dk-who h3,
+  .dk-fighter h3 {
+    font-size: 15px;
+  }
+  .dk-outcome b {
+    font-size: 17px;
+  }
+}
+/* Too low for the army's faces as well: the map and the roster have them. */
+@media (max-height: 559px) {
+  .dk-army {
+    display: none;
+  }
+}

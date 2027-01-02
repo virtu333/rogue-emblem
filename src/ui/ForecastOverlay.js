@@ -19,6 +19,7 @@ import { isWorn } from '../engine/WeaponWear.js';
 import { hasEffectiveSkill } from '../engine/EffectiveSkills.js';
 import { healthBarsBadge } from '../engine/RevivalStones.js';
 import { portraitCanvasFrame } from './portraitArt.js';
+import { battleRail } from './battleRail.js';
 
 /**
  * Forecast HP bar: current HP in its health colour, the HP the exchange is
@@ -87,8 +88,9 @@ export class ForecastOverlay {
   }) {
     const scene = this.scene;
     validWeapons = Array.isArray(validWeapons) ? validWeapons : [];
-    if (scene._mobileBattleHud) {
-      scene._mobileBattleHud.showForecast({
+    const rail = battleRail(scene);
+    if (rail) {
+      rail.showForecast({
         attacker,
         defender,
         forecast,
@@ -100,7 +102,7 @@ export class ForecastOverlay {
         targetIndex,
         targetCount,
       });
-      this.mobileHud = scene._mobileBattleHud;
+      this.mobileHud = rail;
       return;
     }
     const depth = 200;

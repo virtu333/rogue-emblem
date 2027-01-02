@@ -7,6 +7,8 @@
 // for a moment a new player could miss: an unmet objective, someone badly hurt, a turn
 // left to end, foes that will not come. Null means nothing to say: the strip hides.
 
+import { battleRail } from './battleRail.js';
+
 /**
  * Which edge of the map the strip docks on: away from what it points at (an anchor in the
  * upper half sends it down; no anchor, up), then off the units. It leaves its edge only
@@ -185,7 +187,7 @@ function nearestFoe(foes, units) {
  * `.text`). Greyed rows (Silenced, a guidance hold) are not offered.
  */
 export function availableMenuLabels(scene) {
-  const hudItems = scene?._mobileBattleHud?.menu?.items;
+  const hudItems = battleRail(scene)?.menu?.items;
   if (Array.isArray(hudItems))
     return hudItems
       .filter((item) => item && !item.disabled && item.label)

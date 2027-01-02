@@ -1,4 +1,5 @@
 import { displayHistoryBeats, displayHistoryFrame } from '../utils/boardOrientation.js';
+import { battleRail } from './battleRail.js';
 
 let nextSession = 1;
 
@@ -17,7 +18,7 @@ export class BattleHistorySession {
     this.wasVisible = host.scene?.isVisible?.() !== false;
     host.scene?.setVisible?.(false);
     this.wrapper?.classList.add('battle-history-active');
-    host._mobileBattleHud?.lab?.resize();
+    battleRail(host)?.lab?.resize();
     this.shutdown = () => this.destroy({ resume: false });
     host.events?.once('shutdown', this.shutdown);
     // ScenePlugin.pause/resume queue their work until the next game tick.
@@ -237,7 +238,7 @@ export class BattleHistorySession {
     if (this.host.game.scene.keys[this.key]) this.host.game.scene.remove(this.key);
     this.wrapper?.classList.remove('battle-history-active');
     if (resume) {
-      this.host._mobileBattleHud?.lab?.resize();
+      battleRail(this.host)?.lab?.resize();
       if (this.cameraState)
         this.host.cameras.main
           .setZoom(this.cameraState.zoom)
