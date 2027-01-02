@@ -37,7 +37,7 @@ describe('a spoil in one line', () => {
     ];
     expect(lines).toEqual([
       'Added to your gold',
-      'The whole army shares the XP',
+      'Every unit gets 40 XP',
       'Instead of an item',
     ]);
   });

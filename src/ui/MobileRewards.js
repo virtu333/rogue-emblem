@@ -279,7 +279,7 @@ export class MobileRewards {
         ? `${this.skipGold} gold`
         : (c.item
             ? `${itemDisplayName(c.item, scene.gameData?.skills)}${c.quantity > 1 ? ` ×${c.quantity}` : ''}`
-            : '') || `${c.goldAmount || 0} gold${c.xpAmount ? ` + ${c.xpAmount} team XP` : ''}`;
+            : '') || `${c.goldAmount || 0} gold${c.xpAmount ? ` + ${c.xpAmount} XP` : ''}`;
     const describe = (c) =>
       c.type === 'skip'
         ? skipDominated
@@ -289,7 +289,7 @@ export class MobileRewards {
           ? c.note
           : c.item
             ? rewardDetailText(scene.gameData, c, c.item)
-            : 'Gold is added to your vault. Team XP is shared with your roster.';
+            : 'Gold is added to your vault.';
     // The spoils as cards: art, rarity frame, what it does, and for whom. Upright
     // they are a list that scrolls, its edges fading while there is more.
     const row = softList(node('div', null, 'ch-draft ch-rewards'));
