@@ -417,9 +417,8 @@ describe('Tier 4 drainPercent combat resolution', () => {
       currentHP: 60,
       stats: { HP: 60, STR: 8, MAG: 0, SKL: 8, SPD: 8, DEF: 3, RES: 2, LCK: 5 },
     });
-    const rollStrikeSkills = vi.fn((striker, normalDamage) => ({
-      modifiedDamage: normalDamage,
-      heal: 2,
+    const rollStrikeSkills = vi.fn(() => ({
+      healPercent: 10,
       lethal: false,
       extraStrike: false,
       activated: [],
@@ -440,7 +439,6 @@ describe('Tier 4 drainPercent combat resolution', () => {
     const expectedHeal = Math.min(strike.damage, defender.currentHP);
     expect(rollStrikeSkills).toHaveBeenCalled();
     expect(strike.heal).toBe(expectedHeal);
-    expect(strike.heal).not.toBe(2);
   });
 
   it('caps highest-heal-wins at target HP when skill heal is oversized', () => {
@@ -457,9 +455,8 @@ describe('Tier 4 drainPercent combat resolution', () => {
       currentHP: 5,
       stats: { HP: 60, STR: 8, MAG: 0, SKL: 8, SPD: 8, DEF: 3, RES: 2, LCK: 5 },
     });
-    const rollStrikeSkills = vi.fn((striker, normalDamage) => ({
-      modifiedDamage: normalDamage,
-      heal: 12,
+    const rollStrikeSkills = vi.fn(() => ({
+      healPercent: 100,
       lethal: false,
       extraStrike: false,
       activated: [],
@@ -479,7 +476,7 @@ describe('Tier 4 drainPercent combat resolution', () => {
     const strike = result.events.find((e) => e.type === 'strike' && e.attacker === attacker.name);
     expect(rollStrikeSkills).toHaveBeenCalled();
     expect(strike.heal).toBe(defender.currentHP);
-    expect(strike.heal).not.toBe(12);
+    expect(strike.damage).toBeGreaterThan(defender.currentHP);
   });
 });
 

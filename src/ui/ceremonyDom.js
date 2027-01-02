@@ -18,6 +18,7 @@ import { InputAction } from '../utils/InputActions.js';
 import { ignoreRepeatedActivation } from '../utils/domInputBoundary.js';
 import { portraitFraming } from './ceremonyContent.js';
 import { PC98_MASTER, pc98FigureUrl, portraitFaction, portraitIdForUnit } from './portraitArt.js';
+import { inputHint } from '../utils/inputHint.js';
 import { DISPLAY_FONT_PROBE } from '../utils/loadGameFont.js';
 import { PORTRAIT_UI_CHANGE_EVENT, PORTRAIT_UI_CLASS } from '../utils/portraitBattle.js';
 
@@ -614,7 +615,7 @@ export function partedLine(className, text) {
 }
 
 export function skipHint() {
-  const hint = el('div', 'ce-skip', 'Tap to continue');
+  const hint = el('div', 'ce-skip', inputHint(null, 'Click to continue', 'Tap to continue'));
   hint.setAttribute('aria-hidden', 'true');
   return hint;
 }

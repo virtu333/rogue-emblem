@@ -13,7 +13,7 @@
 //   - a captain carries an item (the Steal pass skips authored foes) or loses its name;
 //   - a run that locked a captains map is not marked for the defeat model (an older client would
 //     load it and play the map as a plain rout);
-//   - a boss's map, a seize template or a choice's zone grows a captain;
+//   - a boss's map, a seize template, a choice's zone or an event's recruit fight grows a captain;
 //   - the group split for templates without captains changes.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -33,6 +33,8 @@ import { objectivesOf, statusView } from '../src/engine/BattleObjectives.js';
 import { previewObjectives } from '../src/engine/ObjectivePreview.js';
 import { deployObjectiveLine } from '../src/ui/PartyMenus.js';
 import { requiredRunFormat } from '../src/engine/RunFormat.js';
+import { applyStep } from '../src/engine/EventEffects.js';
+import { RunManager } from '../src/engine/RunManager.js';
 import { HeadlessBattle } from './harness/HeadlessBattle.js';
 import { installSeed, restoreMathRandom } from '../sim/lib/SeededRNG.js';
 import { loadGameData } from './testData.js';
@@ -271,6 +273,28 @@ describe("the captains' map", () => {
     );
     // A boss node draws no captains, so the preview says none either.
     expect(previewObjectives({ ...p, isBoss: true }, data.setPieces, data.mapTemplates)).toBeNull();
+  });
+
+  // The captain's fall would end the fight with the recruit still waiting to be spoken to.
+  it("an event's fight for a recruit never draws it", () => {
+    for (const act of ['act2', 'act3', 'act4'])
+      for (let seed = 1; seed <= 40; seed++) {
+        installSeed(seed);
+        const run = new RunManager(data);
+        run.startRun({ runSeed: seed, applyBlessingsAtStart: false });
+        run.actIndex = run.actSequence.indexOf(act);
+        run.nodeMap = run._buildActNodeMap();
+        const node = run.nodeMap.nodes.find((n) => n.row === 4);
+        node.type = 'event';
+        const recruit = { className: 'Fighter', name: 'Tam' };
+        applyStep({ run, node, nodeId: node.id }, { type: 'battle', enemyLevelBonus: 0, recruit });
+        const p = run.getBattleParams(node);
+        expect(p.isRecruitBattle).toBe(true);
+        expect(
+          previewObjectives(p, data.setPieces, data.mapTemplates),
+          `${act} ${seed} ${p.templateId}`,
+        ).toBeNull();
+      }
   });
 });
 

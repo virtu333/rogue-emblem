@@ -133,7 +133,10 @@ export class UnitReflections {
   _place(u, g, p) {
     const f = p.frame;
     const key = this._textureFor(f, p.flip);
-    if (!key) return;
+    if (!key) {
+      u.image?.setVisible(false); // nothing of it is drawn: a critical hit of its own plays
+      return;
+    }
     const plan = this.plans.get(key);
     if (!u.image?.scene)
       u.image = this.scene.add.image(0, 0, key).setOrigin(0, 0).setDepth(UNIT_REFLECTION_DEPTH);

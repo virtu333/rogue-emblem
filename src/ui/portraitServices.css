@@ -129,6 +129,9 @@
   html.portrait-ui .service-menu .re-menu-body > p.svc-status {
     color: var(--re-good);
   }
+  html.portrait-ui .service-menu .re-menu-body > p.svc-status.is-bad {
+    color: var(--re-bad);
+  }
 
   /* ── Headings: plain words, what is left of it at the edge */
   html.portrait-ui .service-menu h3.svc-sec {

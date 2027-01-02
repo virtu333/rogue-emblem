@@ -1246,7 +1246,7 @@
   {
     "id": "loot_quality",
     "name": "Lucky Finds",
-    "description": "A weapon in your loot is more likely to be a better one. From Act III it can become a Legend, at half the chance.",
+    "description": "Loot offers weapons more often, and better ones. From Act III a better one can be a Legend, at half the chance.",
     "brief": "{value} chance of a better weapon",
     "category": "economy",
     "maxLevel": 2,
@@ -1927,7 +1927,7 @@
   {
     "id": "iron_arms",
     "name": "Iron Arms",
-    "description": "Every Iron weapon you start with or find carries a random weapon art",
+    "description": "Iron weapons your lords start with, and those in loot and shops, carry a random weapon art",
     "brief": "Iron weapons carry an art",
     "category": "starting_equipment",
     "maxLevel": 1,
@@ -1943,7 +1943,7 @@
   {
     "id": "steel_arms",
     "name": "Steel Arms",
-    "description": "Every Steel weapon you start with or find carries a random weapon art",
+    "description": "Steel weapons your lords start with, and those in loot and shops, carry a random weapon art",
     "brief": "Steel weapons carry an art",
     "category": "starting_equipment",
     "maxLevel": 1,
@@ -2110,8 +2110,8 @@
   {
     "id": "unlock_vantage",
     "name": "Forestall",
-    "description": "Attack first when below 50% HP",
-    "brief": "Strike first below half HP",
+    "description": "Attack first at half HP or less",
+    "brief": "Strike first at half HP",
     "category": "starting_skills",
     "maxLevel": 1,
     "costs": [
@@ -2126,8 +2126,8 @@
   {
     "id": "unlock_wrath",
     "name": "Seethe",
-    "description": "+30 Crit when below 50% HP",
-    "brief": "+30 Crit below half HP",
+    "description": "+30 Crit at half HP or less",
+    "brief": "+30 Crit at half HP or less",
     "category": "starting_skills",
     "maxLevel": 1,
     "costs": [

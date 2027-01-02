@@ -37,6 +37,7 @@ import { riteNoteContent } from './RiteView.js';
 import { showRunGold } from './countUp.js';
 import { guidanceLevelOf } from './guidanceGate.js';
 import { createMoreAboveArrow } from './moreAboveArrow.js';
+import { withCommas } from '../utils/numberText.js';
 
 const ECLIPSE_TOAST_MS = 4200;
 // How long an event's change to the route (a new road, a redrawn place) stays ringed.
@@ -74,6 +75,11 @@ export class NodeMapMenu {
         e.preventDefault();
         scene.requestCancel();
       }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+        e.preventDefault();
+        this._moveFocus(['ArrowUp', 'ArrowLeft'].includes(e.key) ? -1 : 1);
+      }
     });
     document.getElementById('game-wrapper').append(this.root);
     this.sync = () => {
@@ -99,12 +105,7 @@ export class NodeMapMenu {
           pushInputScope(this, (action, payload) => {
             if ([InputAction.CANCEL, InputAction.PAUSE].includes(action)) scene.requestCancel();
             if (action === InputAction.ROSTER) scene._openRoster();
-            if (action === InputAction.NAVIGATE) {
-              const nodes = [...this.root.querySelectorAll('button:not(:disabled)')];
-              const i = nodes.indexOf(document.activeElement),
-                d = payload?.dy || payload?.dx || 1;
-              nodes[(i + d + nodes.length) % nodes.length]?.focus();
-            }
+            if (action === InputAction.NAVIGATE) this._moveFocus(payload?.dy || payload?.dx || 1);
             if (action === InputAction.CONFIRM && this.root.contains(document.activeElement))
               document.activeElement.click();
           });
@@ -221,7 +222,7 @@ export class NodeMapMenu {
     const gold = element('span', null, 're-loom-gold');
     const goldValue = element('span');
     gold.append(goldValue);
-    showRunGold(goldValue, rm, (n) => `${n.toLocaleString('en-US')} G`);
+    showRunGold(goldValue, rm, (n) => `${withCommas(n)} G`);
     meta.append(gold);
     meta.append(
       element(
@@ -688,6 +689,12 @@ export class NodeMapMenu {
       b.removeAttribute('aria-description');
       b.removeAttribute('title');
     }
+  }
+  /** The next control from the focused one, in reading order (arrow keys and the pad). */
+  _moveFocus(delta) {
+    const controls = [...this.root.querySelectorAll('button:not(:disabled)')];
+    const i = controls.indexOf(document.activeElement);
+    controls[(i + delta + controls.length) % controls.length]?.focus();
   }
   destroy() {
     if (this.destroyed) return;

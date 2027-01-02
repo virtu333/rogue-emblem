@@ -232,6 +232,9 @@
   margin: 0;
   color: var(--re-good);
 }
+.service-menu p.svc-status.is-bad {
+  color: var(--re-bad);
+}
 /* The priest's line over a revival or a promotion, under the plain result. */
 .service-menu p.svc-flavor {
   margin: 0;

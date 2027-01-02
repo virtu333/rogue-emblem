@@ -74,6 +74,18 @@ describe('ColosseumEngine', () => {
   });
 
   describe('generateChallenger', () => {
+    it('always sends a foe who can strike back, in every act and rung', () => {
+      const unarmed = new Set();
+      for (const act of ['act1', 'act2', 'act3', 'act4'])
+        for (const rung of ['normal', 'lunatic'])
+          for (let seed = 1; seed <= 60; seed++) {
+            const { unit, weapon } = generateChallenger(12, colosseumData.arena.tiers.gold, act, gameData.enemies, gameData.classes, gameData.weapons, rung, colosseumData, makeRng(seed), gameData.difficulty); // prettier-ignore
+            if (getArenaWeapon(unit) === null || getArenaWeapon(unit) !== weapon)
+              unarmed.add(unit.className);
+          }
+      expect([...unarmed]).toEqual([]);
+    });
+
     const bronzeTier = colosseumData.arena.tiers.bronze;
     const silverTier = colosseumData.arena.tiers.silver;
     const goldTier = colosseumData.arena.tiers.gold;

@@ -5,6 +5,7 @@
 // is Eclipsed. Every string a surface shows is built here so the words stay one voice.
 
 import { eclipsePhase } from '../engine/EclipseSystem.js';
+import { withCommas } from '../utils/numberText.js';
 
 /**
  * How much of a gain reaches the sun, when the global meter's cap stops part of it:
@@ -98,7 +99,7 @@ export function eclipseExplainer(view, config, { kindlePrice = null } = {}) {
         title: 'What darkens it',
         lines: [
           `Only battle time. A clear ${grace} turns under par holds the sun; every turn past that adds 1 shadow at victory.`,
-          `Defeating an act's boss lifts ${relief}. Churches can Kindle the sun for gold (−${kindle}${kindlePrice != null ? `, ${kindlePrice} G here` : ''}).`,
+          `Defeating an act's boss lifts ${relief}. Churches can Kindle the sun for gold (−${kindle}${kindlePrice != null ? `, ${withCommas(kindlePrice)} G here` : ''}).`,
         ],
       },
       { title: `What ${phase.name} does now`, lines: effects },

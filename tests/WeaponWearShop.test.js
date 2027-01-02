@@ -49,7 +49,7 @@ describe('a repair at the forge', () => {
     const hit = weapon.hit;
     const result = repairShopWeapon(run, weapon, options());
     expect(result.ok).toBe(true);
-    expect(result.message).toBe('Repaired Steel Sword -1 for 125G.');
+    expect(result.message).toBe('Repaired Steel Sword -1 for 125 G.');
     expect(run.gold).toBe(1000 - 125);
     expect(weapon.hit).toBe(hit + 5);
     expect(weapon.might).toBe(might);

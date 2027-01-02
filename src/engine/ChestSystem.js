@@ -9,7 +9,8 @@
 //          units to end an action there takes it.
 //   Steal  a player unit with Steal (Thief, Assassin, Trickster) may walk onto the closed chest
 //          (`movementOptionsFor`: `chests`) and take the item from it: one action in all.
-// Foes never take the item, and a battle that ends first leaves it behind.
+// Foes never take the item. A battle won with one of the player's units on the broken chest gives
+// it to them; won otherwise, it stays behind.
 //
 //   ChestStops.js  which stops of a road hold one (`battleParams.hasChest`), as the road is drawn
 //   placeChest     the finished map's chest: `config.chest` { col, row, under, rewards, uid }
@@ -19,6 +20,7 @@
 // the item's catalog name, then a second choice for a one-per-run weapon the run already has.
 import { fnv1a, mulberry32 } from './CasterGear.js';
 import { getAttackRange, getAttackWeapons } from './AttackOptions.js';
+import { arrivalCopy } from './SmithsExile.js';
 import { isDuplicateLegendary, isOnePerRunWeapon } from './LegendaryOwnership.js';
 import { canStandOnChest } from './PassMovement.js';
 import { bagHasRoom } from './Steal.js';
@@ -312,7 +314,7 @@ export function chestItem(chest, { run = null, weapons, consumables, accessories
       // The chest's own uid: making the item draws nothing, and a rewind makes the same one.
       if (typeof chest.uid === 'string') item.uid = chest.uid;
       settleGeminiStat(item);
-      return item;
+      return arrivalCopy(run, item); // Smith's Exile forges what is found
     }
   }
   return null;

@@ -1,6 +1,7 @@
 // Weapons marked by hand, for the drawings whose weapon the shape rules (lib/motion.mjs
 // weaponOf) misread: a blade drawn in the coat's own colours, a haft that runs behind the
-// body, a bow whose curve breaks the line. Texture px of the 128 px cell; `lib/rig.mjs`
+// body, a bow whose curve breaks the line. Px of the 128 px cell before the
+// figure is sized for the map (size-fits.mjs); `lib/rig.mjs`
 // markedWeapon says how a mark selects pixels.
 //
 //   grip, tip   the hand and the business end
@@ -48,9 +49,9 @@ export const WEAPON_MARKS = {
     wood: [[86, 64, 102, 76]],
   }),
   rowan__black_banner: false,
-  astrid_g: line([79, 61], [96, 68], 2.2, { from: [76, 59] }),
-  astrid__storm_rider: line([80, 62], [101, 71], 2.2, { from: [76, 59] }),
-  astrid_promoted__storm_rider: line([80, 62], [101, 71], 2.2, { from: [76, 59] }),
+  astrid_g: line([82.4, 56.9], [101.9, 64.9], 2.5, { from: [78.9, 54.6] }),
+  astrid__storm_rider: line([82.8, 58.4], [106.9, 68.7], 2.5, { from: [78.3, 54.9] }),
+  astrid_promoted__storm_rider: line([80.8, 58.4], [104.9, 68.7], 2.5, { from: [76.3, 54.9] }),
   cael_g: line([77, 60], [95, 75], 2.1, {
     from: [76, 60],
     to: [93, 68],
@@ -288,21 +289,21 @@ export const WEAPON_MARKS = {
   pegasus_knight_a: line([64, 45], [100, 67], 2.4, { from: [62, 44] }),
   pegasus_knight_b: line([64, 46], [100, 67], 2.4, { from: [62, 45] }),
   pegasus_knight_e: line([63, 45], [103, 68], 2.2, { from: [61, 44] }),
-  wyvern_rider_a: line([64, 50], [88, 61], 1.7, { from: [61, 48] }),
-  wyvern_rider_b: line([64, 50], [88, 61], 1.7, { from: [62, 49] }),
-  paladin_a: line([73, 41], [67, 9], 2, {
+  wyvern_rider_a: line([64.3, 47], [90, 58.8], 1.8, { from: [61.1, 44.9] }),
+  wyvern_rider_b: line([65, 47.5], [90.8, 59.3], 1.8, { from: [62.8, 46.4] }),
+  paladin_a: line([73.5, 37], [67, 2.3], 2.2, {
     box: [
-      [66, 8, 72, 21],
-      [68, 17, 87, 34],
+      [65.9, 1.2, 72.4, 15.3],
+      [68, 11, 88.6, 29.4],
     ],
-    wood: [[66, 8, 76, 41]],
+    wood: [[65.9, 1.2, 76.7, 37]],
   }),
-  paladin_b: line([72, 40], [68, 8], 2, {
+  paladin_b: line([72.4, 35.8], [68, 0.9], 2.2, {
     box: [
-      [66, 7, 73, 20],
-      [69, 17, 88, 32],
+      [65.8, -0.2, 73.5, 14],
+      [69.1, 10.7, 89.8, 27.1],
     ],
-    wood: [[66, 7, 76, 40]],
+    wood: [[65.8, -0.2, 76.7, 35.8]],
   }),
   bow_knight_a: bow(
     [79, 36],
@@ -330,21 +331,21 @@ export const WEAPON_MARKS = {
     2,
     { wood: [[69, 16, 84, 45]] },
   ),
-  wyvern_lord_a: line([71, 53], [104, 72], 2.2, { from: [68, 51] }),
-  wyvern_lord_b: line([71, 52], [104, 74], 2.2, { from: [68, 50] }),
-  wyvern_lord_e: line([70, 51], [105, 73], 2.2, { from: [66, 48] }),
-  falcon_knight_a: line([66, 51], [102, 67], 2.2, { from: [64, 50] }),
-  falcon_knight_b: line([65, 51], [100, 68], 2.2, { from: [62, 50] }),
+  wyvern_lord_a: line([70.4, 49.6], [106.5, 70.4], 2.4, { from: [67.1, 47.5] }),
+  wyvern_lord_b: line([71.9, 49], [107.9, 72.9], 2.4, { from: [68.7, 46.8] }),
+  wyvern_lord_e: line([70.2, 48.6], [107.5, 72.1], 2.3, { from: [65.9, 45.4] }),
+  falcon_knight_a: line([64.9, 48.2], [104.3, 65.7], 2.4, { from: [62.8, 47.1] }),
+  falcon_knight_b: line([65.6, 46.4], [104.9, 65.5], 2.5, { from: [62.2, 45.2] }),
   wyvern_rider_e: false,
-  paladin_e: line([71, 41], [68, 7], 1.9, {
+  paladin_e: line([71.6, 37], [68.4, -0.1], 2.1, {
     box: [
-      [65, 6, 70, 19],
-      [68, 18, 80, 27],
-      [76, 25, 85, 33],
+      [65.1, -1.2, 70.5, 13],
+      [68.4, 11.9, 81.5, 21.8],
+      [77.1, 19.6, 86.9, 28.3],
     ],
-    wood: [[65, 6, 76, 39]],
+    wood: [[65.1, -1.2, 77.1, 34.9]],
   }),
-  falcon_knight_e: line([66, 51], [99, 69], 2, { from: [65, 50] }),
+  falcon_knight_e: line([65.7, 47.8], [101.9, 67.5], 2.2, { from: [64.6, 46.7] }),
   // long blades lacquered in the coat's colours, in the hand behind the saddle
   great_knight_a: line([45, 51], [28, 72], 2.6),
   great_knight_b: line([47, 51], [28, 73], 2.6),
@@ -353,8 +354,8 @@ export const WEAPON_MARKS = {
     box: [[85, 60, 100, 71]],
     wood: [[66, 50, 74, 60]],
   }),
-  dark_knight_b: line([59, 50], [97, 70], 1.9, { wood: [[68, 52, 78, 62]] }),
-  dark_knight_e: line([58, 50], [97, 70], 1.9),
+  dark_knight_b: line([57.7, 46.7], [98.9, 68.4], 2.1, { wood: [[67.4, 48.8, 78.3, 59.7]] }),
+  dark_knight_e: line([57.3, 47.1], [97.7, 67.8], 2),
   // --- the Lieutenant's hooded soldiers
   hood_soldier: line([48, 52], [46, 14], 1.9, { from: [47, 87], box: [[42, 13, 50, 31]] }),
   hood_general: line([40, 53], [39, 22], 1.8, { from: [41, 84], box: [[35, 21, 43, 46]] }),

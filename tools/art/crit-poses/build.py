@@ -5,10 +5,12 @@
 Reads References/crit-poses/<move>.gif (raw material, not in git) and the traced sprites, and
 writes assets/sprites/crits/<move>.webp and src/art/critMoves/casts.json. Each picture of a
 sheet holds colour numbers, not colours: casts.json has the colours behind them for every
-sprite that shares the body, so a fighter in other colours costs one line.
+sprite that shares the body, so a fighter in other colours costs one line. resize.mjs, which
+this runs at the end, then brings a sheet to the size its fighter has on the map.
 """
 import argparse
 import json
+import subprocess
 from collections import Counter
 from multiprocessing import Pool
 from pathlib import Path
@@ -69,6 +71,20 @@ class Sprites:
                 continue
             if ((self[other][..., 3] > 0) == outline).all():
                 yield other
+
+
+def as_drawn(sprite, by):
+    """The sprite as large as it was when the picture was drawn from it: `by` in a recipe is its
+    size on the map now against that. About the middle of its feet, and only for measuring."""
+    size = len(sprite)
+    middle, ground = LARGE_FOOT if size > 128 else np.subtract(FEET, SPRITE_AT)
+    at = lambda origin: np.floor(origin + (np.arange(size) + 0.5 - origin) * by).astype(int)
+    return sprite[np.clip(at(ground), 0, size - 1)][:, np.clip(at(middle), 0, size - 1)]
+
+
+def resize(names):
+    """Bring the sheets just cut to the size their fighters have on the map."""
+    subprocess.run(['node', HERE / 'resize.mjs', '--only', ','.join(names)], check=True)
 
 
 def extent(mask):
@@ -351,11 +367,12 @@ def draw(job):
     path = path if path.exists() else path.with_suffix('.png')
     air = recipe.get('air', [])
     grid = recipe.get('grid', GRID)
-    cells = cut(path, sprites[key], recipe['backdrop'], air, recipe.get('wide'), grid)
+    drawn = as_drawn(sprites[key], recipe.get('by', 1))
+    cells = cut(path, drawn, recipe['backdrop'], air, recipe.get('wide'), grid)
     for pose, by in recipe.get('nudge', {}).items():
         cells[int(pose)] = np.roll(cells[int(pose)], by, (1, 0))
     for pose, other in recipe.get('swap', {}).items():
-        cells[int(pose)] = cut(GIFS / other, sprites[key], recipe['backdrop'], air)[int(pose)]
+        cells[int(pose)] = cut(GIFS / other, drawn, recipe['backdrop'], air)[int(pose)]
     for pose, box in recipe.get('shade', {}).items():
         shade(cells[int(pose)], box, sprites[key])
     for pose, boxes in recipe.get('rub', {}).items():
@@ -394,6 +411,7 @@ def main():
             write(casts, name, looks, LARGE if large else 0, body)
             review.append([c for v in looks.values() for c in (v[len(v) // 2], v[-3])])
     CASTS.write_text(json.dumps(casts, indent=1) + '\n')
+    resize([name for name, *_ in jobs])
     if args.sheet:
         wide = max(map(len, review))
         im = Image.new('RGBA', (wide * 150, len(review) * 130), (104, 124, 86, 255))

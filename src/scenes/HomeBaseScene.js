@@ -36,6 +36,7 @@ import {
   legendaryLordChanceFor,
 } from '../engine/RunManager.js';
 import { deleteRunSave } from '../cloud/CloudSync.js';
+import { withCommas } from '../utils/numberText.js';
 
 const PAYOUT_OWED_NOTE =
   "Your last run's rewards couldn't be saved yet, and a new run would erase them. Free some storage on this device, then try again.";
@@ -224,7 +225,7 @@ export class HomeBaseScene extends Phaser.Scene {
     if (effect.recruitGrowth !== undefined || effect.lordGrowth !== undefined)
       return `+${effect.growthValue}%`;
     if (effect.stat !== undefined || effect.lordStat !== undefined) return `+${effect.value}`;
-    if (effect.goldBonus !== undefined) return `+${effect.goldBonus}G`;
+    if (effect.goldBonus !== undefined) return `+${withCommas(effect.goldBonus)} G`;
     if (effect.battleGoldMultiplier !== undefined)
       return `+${Math.round(effect.battleGoldMultiplier * 100)}%`;
     if (effect.extraVulnerary !== undefined) return `+${effect.extraVulnerary}`;

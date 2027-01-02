@@ -16,6 +16,7 @@ import {
   serviceHealth,
   serviceHeading,
 } from './serviceCards.js';
+import { withCommas } from '../utils/numberText.js';
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -73,7 +74,7 @@ function mercenaryPicks(c, content, { selected = -1, onSelect }) {
         unit,
         content: content[i],
         selected: i === selected,
-        extra: `${hireCost} G${unit._hired ? ' · Hired' : ''}`,
+        extra: `${withCommas(hireCost)} G${unit._hired ? ' · Hired' : ''}`,
         price: unit._hired ? 'Hired' : goldAmount(hireCost),
         onSelect: () => onSelect(i),
       }),

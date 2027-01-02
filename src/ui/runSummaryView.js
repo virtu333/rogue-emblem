@@ -11,6 +11,7 @@ import { mountActVista } from '../art/keyart/actVistaBackdrop.js';
 import { actVistaId } from '../art/keyart/actVista.js';
 import { runRoad } from './runRoadView.js';
 import { showCount } from './countUp.js';
+import { withCommas } from '../utils/numberText.js';
 
 // The purse counts up once it has risen into place (runSummary.css: `.rs-purse` rises at
 // 1080 ms for 520 ms); until then it holds at nothing.
@@ -120,7 +121,7 @@ function purseBlock(model, notes, still) {
     if (Number.isFinite(coin.amount))
       showCount(amount, coin.amount, {
         from: 0,
-        format: (n) => `+${n}`,
+        format: (n) => `+${withCommas(n)}`,
         delayMs: PURSE_COUNT_DELAY_MS,
         durationMs: PURSE_COUNT_MS,
         still,

@@ -80,6 +80,20 @@ describe('historical scene lifecycle', () => {
     expect(h.game.scene.resume).toHaveBeenCalledTimes(1);
     expect(h.events.listenerCount('shutdown')).toBe(0);
   });
+  it('gives the camera back as it was, unless the window was fitted anew meanwhile', () => {
+    for (const resized of [false, true]) {
+      const h = host();
+      const view = h.cameras.main;
+      const lab = { lastViewportKey: '1136,900', resize: () => {} };
+      h._desktopPanel = { lab };
+      const session = new BattleHistorySession(h);
+      view.setZoom(2.5).setScroll(0, 0);
+      if (resized) lab.lastViewportKey = '500,400';
+      session.destroy();
+      expect(view.zoom).toBe(resized ? 2.5 : 1.3);
+    }
+  });
+
   it('latest selection owns settlement, and shutdown never resumes its old host', async () => {
     const h = host(),
       session = new BattleHistorySession(h),

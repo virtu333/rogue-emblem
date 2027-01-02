@@ -943,7 +943,8 @@ export function restoreRun(createRun, saved, gameData) {
   rm.ngPlus = restoreNgPlusRun(rm, saved);
   rm.omens = sanitizeOmensRecord(saved.omens);
   rm.calledNames = sanitizeCalledNames(saved.calledNames);
-  adoptHeldLegendaries(rm);
+  // Not over a suspended battle: a rewind or Continue from Map may yet take its finds back.
+  if (!saved.battleInProgress) adoptHeldLegendaries(rm);
   rm.pendingBossRecruit = restorePendingBossRecruit(saved.pendingBossRecruit, {
     actId: rm.currentAct,
     hasPendingReward: Boolean(rm.pendingBattleReward),

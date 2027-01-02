@@ -34,7 +34,7 @@ const ctx = (atk = {}, art = null) => ({
   atkWeaponArtMods: art,
   atkMods: { ...mods(), ...atk },
   defMods: mods(),
-  rollStrikeSkills: (s, dmg) => ({ modifiedDamage: dmg, activated: [] }),
+  rollStrikeSkills: () => ({ activated: [] }),
   rollDefenseAffixes,
   affixData: data.affixes,
   skillsData: [],

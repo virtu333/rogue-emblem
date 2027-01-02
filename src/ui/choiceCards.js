@@ -18,6 +18,7 @@ import { ROSTER_DESKTOP_QUERY } from './unitPortrait.js';
 import { itemIcon, itemHero, itemIconId } from './itemIcons.js';
 import { blessingCardArt, costSeal } from './itemMoments.js';
 import { bindHold } from './infoAffordance.js';
+import { withCommas } from '../utils/numberText.js';
 
 export const CHOICE_SMALL_QUERY = '(max-width: 700px)';
 
@@ -508,8 +509,8 @@ export function blessingTarotCard(
 /** A gold wax seal with a price: { amount, after, short } */
 export function priceSeal({ amount, after = null, short = false }) {
   const seal = span(null, `ch-seal${short ? ' is-short' : ''}`);
-  seal.append(element('b', `${amount} G`));
-  if (after != null) seal.append(span(`${after} G after`, 'ch-seal-after'));
+  seal.append(element('b', `${withCommas(amount)} G`));
+  if (after != null) seal.append(span(`${withCommas(after)} G after`, 'ch-seal-after'));
   return seal;
 }
 

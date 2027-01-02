@@ -17,6 +17,9 @@ import { HEADS_FROM, HEAD_FITS } from '../head-fits.mjs';
 import { recolour } from './recolour.mjs';
 import { RECOLOURS } from '../recolours.mjs';
 import { repaint } from './repaint.mjs';
+import { figureAt, headLinesOf, marksAt } from './figureSize.mjs';
+import { HEADS } from '../heads.mjs';
+import { RIDERS, RIDERS_OWN, STANDS, STANDS_OWN } from '../size-fits.mjs';
 import { REPAINTS } from '../repaints.mjs';
 import { ROSTER, bakeEntries, peopleForClass } from '../roster.mjs';
 
@@ -51,8 +54,17 @@ export async function loadNative(id) {
   return out;
 }
 
-export async function traceId(id, { density = DENSITY } = {}) {
-  const k = `${id}@${density}`;
+const GROUND = 88; // the row under the soles
+
+/** How much smaller or larger than it is traced a figure is to stand on the map (size-fits.mjs). */
+export function sizeOf(id, kind) {
+  if (kind === 'mounted' || kind === 'flyer') return RIDERS_OWN[id] ?? RIDERS;
+  const stands = STANDS_OWN[id] ?? STANDS[kind];
+  return stands ? stands / (GROUND - HEADS[id][1]) : 1;
+}
+
+export async function traceId(id, { density = DENSITY, ...opts } = {}) {
+  const k = `${id}@${density}${opts.drawn ? ' as drawn' : ''}`;
   if (traces.has(k)) return traces.get(k);
   const { native, pitch } = await loadNative(id);
   const aspect = pitch && pitch.x ? pitch.y / pitch.x : 1;
@@ -66,12 +78,25 @@ export async function traceId(id, { density = DENSITY } = {}) {
     t.sprite = withHeadOf(t.sprite, small.sprite, fit);
   }
   const face = HEADS_FROM[id];
-  if (face) {
-    const other = await traceId(face.from, { density });
-    t.sprite = wearHead(t.sprite, other.sprite, face);
-  }
+  const other = face && (await traceId(face.from, { density, drawn: true })).sprite;
+  if (face) t.sprite = wearHead(t.sprite, other, face);
   if (RECOLOURS[id]) t.sprite = recolour(t.sprite, RECOLOURS[id]);
   if (REPAINTS[id]) t.sprite = repaint(t.sprite, REPAINTS[id]);
+  // last of all, so what is painted and marked by hand keeps the drawing's own places
+  const figureId = recipe.recolourOf ?? id;
+  const by = opts.drawn ? 1 : sizeOf(figureId, recipe.kind);
+  if (Math.abs(by - 1) > 0.02) {
+    const head = HEADS[figureId];
+    const [x, y] = face ? face.by : [];
+    Object.assign(
+      t,
+      figureAt(t.sprite, by, {
+        head,
+        lines: figureId === id ? null : (await traceId(figureId, { density })).lines,
+        headLines: face && headLinesOf(other, by, [head[0] - x, head[1] - y]),
+      }),
+    );
+  }
   traces.set(k, t);
   return t;
 }
@@ -84,9 +109,8 @@ export async function bakeFrames(entry, { density = DENSITY } = {}) {
   const t = await traceId(entry.source, { density });
   const grade = entry.faction === 'corrupted' ? unlightGrade() : entry.grade || null;
   // a recruit wears another person's hair and skin
-  const found = entry.identity
-    ? findPerson(t.sprite, PERSON_MARKS[entry.source])
-    : { sprite: t.sprite };
+  const marks = marksAt(PERSON_MARKS[entry.source], t.point, 1);
+  const found = entry.identity ? findPerson(t.sprite, marks) : { sprite: t.sprite };
   const { swaps, ...palette } = paletteFor(
     { ...t, like: found.like },
     {
@@ -98,7 +122,7 @@ export async function bakeFrames(entry, { density = DENSITY } = {}) {
     },
   );
   let { sprite } = found;
-  if (entry.identity?.band) sprite = addHeadband(sprite, PERSON_MARKS[entry.source]?.brow);
+  if (entry.identity?.band) sprite = addHeadband(sprite, marks?.brow);
   // after the band, so a circlet stays on the scalp
   if (entry.identity?.bald) sprite = makeBald(sprite, found.like);
   const painted = paint(sprite, { ramps: t.ramps, swaps });

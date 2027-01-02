@@ -30,6 +30,7 @@ import { unitTemperament } from './unitVoiceDisplay.js';
 import { recruitLine } from './growthContent.js';
 import { buildXpGauge } from './XpGaugeController.js';
 import { canRenderCeremony } from './ceremonyDom.js';
+import { withCommas } from '../utils/numberText.js';
 
 // Mercenary cards compare the whole board (best-of-board marks).
 function mercContent(c) {
@@ -42,7 +43,7 @@ function mercContent(c) {
   );
 }
 function mercLabel(u, hireCost) {
-  return `${u.name} · ${u.className} · Lv ${getDisplayLevel(u)} · ${hireCost} G${u._hired ? ' · Hired' : ''}`;
+  return `${u.name} · ${u.className} · Lv ${getDisplayLevel(u)} · ${withCommas(hireCost)} G${u._hired ? ' · Hired' : ''}`;
 }
 
 // The arena never shows the odds as a percentage (a number makes the bout a sum, not a
@@ -257,12 +258,12 @@ export class ArenaMenu {
       const fee = c._entryFee(tier);
       const title = name[0].toUpperCase() + name.slice(1);
       m.action(
-        `${title} · Win +${tier.goldReward} G · Loss −${fee} G · XP ×${tier.xpMultiplier}`,
+        `${title} · Win +${withCommas(tier.goldReward)} G · Loss −${withCommas(fee)} G · XP ×${tier.xpMultiplier}`,
         () => {
           c._selectedTier = { name, ...tier };
           c._generateAndShowForecast();
         },
-        c._canAffordTier(tier) ? '' : `Requires ${fee} gold.`,
+        c._canAffordTier(tier) ? '' : `Requires ${withCommas(fee)} gold.`,
         {
           // The tier's medal: a disc in its metal (achievements.css; platinum: serviceCards.css).
           icon: achievementMedal(name),
@@ -336,7 +337,7 @@ export class ArenaMenu {
     for (const line of lines) if (line.text) m.text(line.text);
     m.text(`Round ${round} of ${maxRounds}. Both fighters stand.`);
     m.action('Next round', () => c._fightRound());
-    m.action(`Yield (forfeit ${fee} G)`, () => c._yieldBout());
+    m.action(`Yield (forfeit ${withCommas(fee)} G)`, () => c._yieldBout());
     return m.focus();
   }
   static log(c, lines, outcome, tier) {
@@ -360,7 +361,9 @@ export class ArenaMenu {
     const u = c._selectedUnit;
     m.text(`${u.name} · HP ${u.currentHP}/${u.stats.HP}`);
     if (c._saveWarning) m.text(c._saveWarning);
-    m.text(`Gold ${reward.goldDelta >= 0 ? '+' : ''}${reward.goldDelta} · XP +${reward.xpGained}`);
+    m.text(
+      `Gold ${reward.goldDelta >= 0 ? '+' : ''}${withCommas(reward.goldDelta)} · XP +${reward.xpGained}`,
+    );
     // The EXP bar: the battle gauge's gilt bar, filled by the overlay (fillXpGauge) once.
     if (xpRecord && canRenderCeremony()) {
       m.xpView = buildXpGauge(xpRecord);
@@ -414,7 +417,10 @@ export class ArenaMenu {
             unit: u,
             content: content[i],
             selected: false,
-            label: unitCardLabel(content[i], `${hireCost} G${u._hired ? ' · Hired' : ''}`),
+            label: unitCardLabel(
+              content[i],
+              `${withCommas(hireCost)} G${u._hired ? ' · Hired' : ''}`,
+            ),
             seal: { amount: hireCost, after: u._hired ? null : c.runManager.gold - hireCost },
             stamp: u._hired ? 'Hired' : '',
             onSelect: () => {
@@ -464,8 +470,11 @@ export class ArenaMenu {
     terms.setAttribute('aria-label', 'Contract');
     terms.append(
       el('h3', 'Contract'),
-      el('p', `${hireCost} G`, 'ch-terms-cost'),
-      el('p', `Hire cost: ${hireCost} G · Gold after hire ${c.runManager.gold - hireCost} G`),
+      el('p', `${withCommas(hireCost)} G`, 'ch-terms-cost'),
+      el(
+        'p',
+        `Hire cost: ${withCommas(hireCost)} G · Gold after hire ${withCommas(c.runManager.gold - hireCost)} G`,
+      ),
       el('p', `Roster ${c.runManager.roster.length} · One hire per visit`),
     );
     if (reason) terms.append(el('p', reason, 'ch-terms-warn'));

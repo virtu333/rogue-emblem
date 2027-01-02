@@ -144,8 +144,8 @@ export function assignMetaWeaponArtsToStartingWeapons(run, lords) {
   const addExtraArt = Boolean(run.metaEffects?.artAdept);
 
   const poolsByTier = run._buildWeaponArtSpawnPools({
-    includeIron,
-    includeSteel,
+    includeIron: includeIron || addExtraArt,
+    includeSteel: includeSteel || addExtraArt,
     includeSilver: true,
   });
   if (!poolsByTier) return;
@@ -163,13 +163,13 @@ export function assignMetaWeaponArtsToStartingWeapons(run, lords) {
       if (!weapon || !WEAPON_ART_SPAWN_WEAPON_TYPES.has(weapon.type)) continue;
       const tier = typeof weapon.tier === 'string' ? weapon.tier : null;
       if (!WEAPON_ART_SPAWN_TIERS.has(tier)) continue;
-      if (tier === 'Iron' && !includeIron) continue;
-      if (tier === 'Steel' && !includeSteel) continue;
 
       const pool = poolsByTier.get(tier)?.get(weapon.type) || [];
       if (pool.length <= 0) continue;
 
-      const firstArtId = rollFromPool(pool);
+      // Its Arms upgrade gives each weapon of the tier an art; Art Adept then adds one to any.
+      const armed = tier === 'Iron' ? includeIron : tier === 'Steel' ? includeSteel : true;
+      const firstArtId = armed ? rollFromPool(pool) : null;
       if (firstArtId) {
         run._appendWeaponArtBinding(weapon, firstArtId, 'meta_innate');
       }

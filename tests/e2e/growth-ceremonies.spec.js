@@ -297,9 +297,9 @@ test('church: chooser shows the path; the rite plays after gold, promotion and s
   await church.getByRole('button', { name: /Edric.*Lord/ }).tap();
   const chooser = page.getByRole('dialog', { name: 'Promote Edric', exact: true });
   await expect(chooser.locator('.gr-path .re-crest')).toHaveCount(1);
-  await expect(chooser.locator('.gr-chooser-lead')).toContainText('3500 G');
+  await expect(chooser.locator('.gr-chooser-lead')).toContainText('3,500 G');
   await page.screenshot({ path: info.outputPath('church-chooser.png') });
-  await chooser.getByRole('button', { name: /^Promote to Great Lord · 3500 G$/ }).tap();
+  await chooser.getByRole('button', { name: /^Promote to Great Lord · 3,500 G$/ }).tap();
   const rite = page.getByRole('dialog', { name: 'Promotion', exact: true });
   await expect(rite).toBeVisible();
   // Over a menu the rite owns the whole screen.

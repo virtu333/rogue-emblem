@@ -1,7 +1,8 @@
 // Where each recruit design's face is, by hand (2026-12-29). The tracer finds a face by its
 // colours and took a hand, a spear head or a breastplate for one in a dozen of these drawings;
 // a recruit's hair and skin are read from the face (lib/person.mjs), so it has to be right.
-// Boxes are [x0, y0, x1, y1] in the 128 px picture's pixels, x1 and y1 excluded:
+// Boxes are [x0, y0, x1, y1] in the 128 px picture's pixels before it is sized for the map
+// (size-fits.mjs), x1 and y1 excluded:
 //   face       the bare face and neck
 //   skin       more bare skin the tracer files as something else (hands, arms)
 //   hair       hair it files as something else
@@ -37,11 +38,11 @@ export const PERSON_MARKS = {
     ],
   },
   dark_knight_a: { face: [60, 26, 66, 30], brow: 26 },
-  dark_knight_b: { face: [63, 27, 70, 33] },
+  dark_knight_b: { face: [62, 22, 70, 28] },
   duelist_a: { face: [67, 35, 75, 42], hair: [[63, 26, 81, 35]], brow: 34 },
   duelist_b: { face: [69, 34, 75, 41] },
-  falcon_knight_a: { face: [65, 32, 71, 36], brow: 32 },
-  falcon_knight_b: { face: [66, 33, 71, 38] },
+  falcon_knight_a: { face: [64, 27, 70, 32], brow: 27 },
+  falcon_knight_b: { face: [67, 26, 72, 32] },
   fighter_a: { face: [52, 25, 62, 42] },
   fighter_b: { face: [50, 26, 62, 36] },
   // a closed helm: nobody's face
@@ -68,8 +69,8 @@ export const PERSON_MARKS = {
   },
   myrmidon_a: { face: [61, 29, 69, 40] },
   myrmidon_b: { face: [60, 32, 69, 42] },
-  paladin_a: { face: [57, 31, 61, 35] },
-  paladin_b: { face: [58, 31, 63, 36] },
+  paladin_a: { face: [56, 26, 60, 30] },
+  paladin_b: { face: [57, 26, 63, 31] },
   pegasus_knight_a: { face: [61, 25, 68, 32] },
   pegasus_knight_b: { face: [63, 25, 70, 32] },
   sage_a: { face: [61, 33, 70, 40] },
@@ -88,8 +89,8 @@ export const PERSON_MARKS = {
   warlock_b: { face: [60, 31, 66, 39] },
   warrior_a: { face: [57, 28, 66, 37] },
   warrior_b: { face: [56, 28, 65, 40] },
-  wyvern_lord_a: { face: [65, 35, 70, 39] },
-  wyvern_lord_b: { face: [63, 34, 68, 39] },
-  wyvern_rider_a: { face: [59, 30, 69, 37] },
-  wyvern_rider_b: { face: [61, 30, 68, 37] },
+  wyvern_lord_a: { face: [64, 30, 69, 34] },
+  wyvern_lord_b: { face: [63, 29, 69, 35] },
+  wyvern_rider_a: { face: [59, 26, 70, 33] },
+  wyvern_rider_b: { face: [62, 26, 69, 34] },
 };

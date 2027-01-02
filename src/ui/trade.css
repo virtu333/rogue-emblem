@@ -157,9 +157,7 @@ html .tm-trade.re-compact-menu.re-screen {
   overflow-wrap: anywhere;
 }
 .tm-trade .tm-row .tm-brief {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .tm-trade .tm-row .tm-warn {
   color: var(--re-warn);
@@ -278,12 +276,6 @@ html .tm-trade.re-compact-menu.re-screen {
   /* A row scrolled into view (focus, the held item) stops clear of that fade. */
   html.portrait-ui .tm-trade .tm-row {
     scroll-margin-bottom: 18px;
-  }
-
-  /* Full-width rows have room for the whole brief line; a long one wraps. */
-  html.portrait-ui .tm-trade .tm-row .tm-brief {
-    overflow: visible;
-    white-space: normal;
   }
 
   /* Two lines held for the status, so a longer message never resizes the lists. */

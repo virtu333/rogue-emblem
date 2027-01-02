@@ -46,7 +46,7 @@ describe('a legendary weapon’s _grantedSkill, read today', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
     const attacker = unit({ weapon: granted('sol') });
     const r = rollStrikeSkills(attacker, 7, unit({ faction: 'enemy' }), skills);
-    expect(r.heal).toBe(7);
+    expect(r.healPercent).toBe(100);
     expect(r.activated.map((a) => a.id)).toEqual(['sol']);
   });
 
@@ -54,7 +54,7 @@ describe('a legendary weapon’s _grantedSkill, read today', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
     const attacker = unit({ weapon: granted('luna') });
     const r = rollStrikeSkills(attacker, 7, unit({ faction: 'enemy' }), skills);
-    expect(r.luna).toBe(true);
+    expect(r.procStrike).toBe('luna');
     expect(r.activated.map((a) => a.id)).toEqual(['luna']);
   });
 
@@ -62,7 +62,7 @@ describe('a legendary weapon’s _grantedSkill, read today', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.999);
     const attacker = unit({ weapon: granted('sol') });
     const r = rollStrikeSkills(attacker, 7, unit({ faction: 'enemy' }), skills);
-    expect(r.heal).toBe(0);
+    expect(r.healPercent).toBe(0);
     expect(r.activated).toEqual([]);
   });
 
@@ -163,7 +163,7 @@ describe('a skill in unit.skills, read on every battle path', () => {
   it('on-attack: Reclaim procs from the list', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
     const r = rollStrikeSkills(unit({ skills: ['sol'] }), 7, unit({ faction: 'enemy' }), skills);
-    expect(r.heal).toBe(7);
+    expect(r.healPercent).toBe(100);
   });
 
   it('on-defend: Shieldwall halves physical damage', () => {

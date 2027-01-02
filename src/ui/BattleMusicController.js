@@ -246,6 +246,15 @@ export default class BattleMusicController {
     this._checkLieutenant();
   }
 
+  /** A rewind has put an earlier moment back: what has not happened yet is not heard either. */
+  onRewind() {
+    this._checkLieutenant({ rewound: true });
+    if (this.enraged && !this._isEnraged()) {
+      this.enraged = false;
+      this._audio()?.setMusicIntensity?.(this.state.level, SETTLE_FADE_MS);
+    }
+  }
+
   /** A phase is starting. */
   onPhaseStart(phase) {
     this._checkEntity();
@@ -263,14 +272,15 @@ export default class BattleMusicController {
 
   // ------------------------------------------------------------ the Lieutenant's last bar
 
-  _checkLieutenant() {
+  /** Once begun, the song stays (his throne may heal him back over half); only a rewind ends it. */
+  _checkLieutenant({ rewound = false } = {}) {
     if (!this.lastStage) return;
     const stand = this._stand();
     if (!stand) return;
     const audio = this._audio();
     if (this.lastStage === 'theme' && stand.last) {
       void this._playSong(LIEUTENANT_LAST.fadeMs);
-    } else if (this.lastStage === 'song' && !stand.last) {
+    } else if (rewound && this.lastStage === 'song' && !stand.last) {
       this.lastStage = 'theme';
       this.key = LIEUTENANT_LAST.theme;
       const layers = this.enrageLayer ? { enrage: this.enrageLayer } : null;
@@ -312,6 +322,7 @@ export default class BattleMusicController {
       return true;
     }
     audio.stopMusic(this.scene, ENTITY_FINALE.cutMs, true);
+    audio.stopStingers?.(ENTITY_FINALE.cutMs); // a lord's tune, when their critical hit drew the blood
     const token = ++this._finaleToken;
     this._finaleTimer = setTimeout(() => {
       this._finaleTimer = null;

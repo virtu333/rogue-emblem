@@ -52,9 +52,10 @@ def main():
     only = set(filter(None, args.parse_args().only.split(',')))
     sprites = build.Sprites()
     casts = json.loads(build.CASTS.read_text())
-    for name, recipe in json.loads((build.HERE / 'lords.json').read_text()).items():
-        if only and name not in only:
-            continue
+    recipes = json.loads((build.HERE / 'lords.json').read_text())
+    names = [name for name in recipes if not only or name in only]
+    for name in names:
+        recipe = recipes[name]
         pack = json.loads((build.GIFS / f'lords/pack-{name}.json').read_text())
 
         def raw(number):
@@ -81,6 +82,7 @@ def main():
             looks[other] = [turn(c) for c in cells]
         build.write(casts, name, looks, offset=40, body={'frames': recipe['frames']})
     build.CASTS.write_text(json.dumps(casts, indent=1) + '\n')
+    build.resize(names)
 
 
 if __name__ == '__main__':
